@@ -5,6 +5,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import type { DecidedDays } from "@/lib/decidedDaysPack";
 import { formatInt } from "@/lib/format";
+import { formatShareOf } from "@convex/lib/format";
 import { parseTimeFrame, timeFrameDays, timeFrameKey, type TimeFrame } from "@/lib/timeFrame";
 import { certifiedShareOfOutcomes } from "@convex/lib/approval";
 import { longDate } from "@convex/lib/months";
@@ -80,7 +81,7 @@ function Picked({ pick, days, through }: { pick: TimeFrame; days: DecidedDays; t
       ) : (
         <>
           <b className="font-heading text-2xl font-bold tabular-nums">{formatInt(total)}</b>{" "}
-          {`PERM ${total === 1 ? "decision" : "decisions"} ${when}${share === null ? "" : `, ${Math.round(share * 100)}% of them certified`}.`}
+          {`PERM ${total === 1 ? "decision" : "decisions"} ${when}${share === null ? "" : `, ${formatShareOf(certified, total)} of them certified`}.`}
           {unheld > 0 ? ` ${formatInt(unheld)} of those days are in neither DOL's files nor our check, so they aren't counted.` : null}
         </>
       )}

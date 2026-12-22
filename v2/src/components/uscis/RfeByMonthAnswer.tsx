@@ -1,6 +1,7 @@
 "use client";
 
 import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
+import { formatShareOf } from "@convex/lib/format";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
 import { monthSpanWords } from "@/lib/timeFrame";
@@ -8,7 +9,6 @@ import { monthSpanWords } from "@/lib/timeFrame";
 /** A month's H-1B decisions, how many of them had a request for evidence, and how many of those were approved. */
 export type RfeMonthCounts = [month: string, decided: number, rfe: number, approvedAfter: number];
 
-const share = (part: number, of: number) => `${Math.round((part / of) * 1000) / 10}%`;
 
 /** The share of decisions with an RFE in the months the reader picks, above the month-by-month columns. */
 export function RfeByMonthAnswer({ months }: { months: RfeMonthCounts[] }) {
@@ -29,7 +29,7 @@ export function RfeByMonthAnswer({ months }: { months: RfeMonthCounts[] }) {
         <KeepWhole>
           {decided === 0
             ? `USCIS's files hold no H-1B decisions ${words}.`
-            : `${share(rfe, decided)} of the ${formatInt(decided)} H-1B petitions USCIS decided ${words} had a request for evidence${rfe ? `, and ${share(approved, rfe)} of those were approved` : ""}.`}
+            : `${formatShareOf(rfe, decided)} of the ${formatInt(decided)} H-1B petitions USCIS decided ${words} had a request for evidence${rfe ? `, and ${formatShareOf(approved, rfe)} of those were approved` : ""}.`}
         </KeepWhole>
       </p>{" "}
       <div className="mb-5">

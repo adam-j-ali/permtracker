@@ -6,6 +6,7 @@ import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { formatInt } from "@/lib/format";
+import { formatShareOf } from "@convex/lib/format";
 import { recordsPeriodPath } from "@/lib/search/periodLinks";
 import { monthSpanWords } from "@/lib/timeFrame";
 import { monthTick, monthYear } from "@convex/lib/months";
@@ -124,7 +125,7 @@ export function EncountersByMonth({
         const total = picked.reduce((a, m) => a + m[1], 0);
         const southwest = picked.reduce((a, m) => a + (m[2] ?? 0), 0);
         const average = picked.length > 1 ? `, an average of ${formatInt(Math.round(total / picked.length))} a month` : "";
-        return `CBP recorded ${formatInt(total)} encounters ${words}${average}${total ? `, ${Math.round((southwest / total) * 100)}% of them at the southwest border` : ""}.`;
+        return `CBP recorded ${formatInt(total)} encounters ${words}${average}${total ? `, ${formatShareOf(southwest, total)} of them at the southwest border` : ""}.`;
       }}
     >
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="Regions">
