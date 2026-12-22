@@ -386,6 +386,11 @@
    "rule": "kept: the record, one row per number DOL never confirmed; it grows with the source's own activity",
    "by": "scripts/sweep_serial_gaps.py"
   },
+  "main:perm_recruitment_months": {
+   "kind": "derived",
+   "rule": "replaced whole on each run, one row a month",
+   "by": "scripts/build_recruitment.py"
+  },
   "main:perm_wage_stats": {
    "kind": "derived",
    "rule": "rebuilt from other tables on each run",
