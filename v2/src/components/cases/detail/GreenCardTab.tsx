@@ -452,7 +452,7 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
 
       {/* A server a release behind has no receipts query: the tab keeps its rows without the card. */}
       <ErrorBoundary fallback={<></>}>
-        <CaseReceiptsCard caseId={caseData._id} />
+        <CaseReceiptsCard caseId={caseData._id} neighbours={caseData} />
       </ErrorBoundary>
 
       {/* Its figures are employment-based (USCIS's posted time for those I-485s, people's employment timelines), and
