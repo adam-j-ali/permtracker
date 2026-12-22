@@ -3,6 +3,14 @@ import { describe, expect, it } from "vitest";
 import { classifyRoadNumber, formOfWords, heldNumbersOf } from "./roadNumbers";
 
 describe("a number added to a person's road", () => {
+  it("says a wage request for an H-1B, H-1B1 or E-3 job isn't a green card step", () => {
+    for (const n of ["P-200-26152-966538", "P-201-26152-966538", "P-202-26152-966538", "P-203-26152-966538"]) {
+      const placed = classifyRoadNumber(n);
+      expect(placed.kind).toBe("other");
+      expect(placed.kind === "other" && placed.message).toContain("H-1B, H-1B1 or E-3 job");
+    }
+  });
+
   it("places a PERM case and a wage request by their DOL number", () => {
     expect(classifyRoadNumber("G-100-26059-671463")).toEqual({ kind: "perm", field: "caseNumber", value: "G-100-26059-671463" });
     expect(classifyRoadNumber(" g10026059671463 ")).toMatchObject({ kind: "perm", value: "G-100-26059-671463" });

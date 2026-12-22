@@ -243,6 +243,15 @@ export function classifyRoadNumber(raw: string, form?: string | null): RoadNumbe
   }
   const ref = normaliseFlagCaseNumber(raw);
   if (ref?.program === "perm") return { kind: "perm", field: "caseNumber", value: ref.caseNumber };
+  // P-200 to P-203 are the visa jobs' wage requests: 44 of the newest 60,000 PERM filings name one (Dec 22 2026), and
+  // those few still go in the case's own wage request field.
+  if (ref?.program === "pwd" && /^P-20[0-3]-/.test(ref.caseNumber)) {
+    return {
+      kind: "other",
+      message:
+        "That's a wage request for an H-1B, H-1B1 or E-3 job, so it isn't a step of a green card. Look it up in the search box to follow it. If your PERM case used it, add it on the case under the wage request.",
+    };
+  }
   if (ref?.program === "pwd") return { kind: "pwd", field: "pwdCaseNumber", value: ref.caseNumber };
   if (ref?.program === "lca") return { kind: "lca", field: "lcaCaseNumber", value: ref.caseNumber };
   if (ref) {
