@@ -156,6 +156,28 @@ describe("deletePerson (a deleted account's PostHog person)", () => {
     }
   });
 
+  it("holds a deletion while the project's number is on its way, and sends it once it's there", async () => {
+    const calls = answer({ persons_queued_for_deletion: 1 });
+    vi.stubGlobal("fetch", calls);
+    vi.stubEnv("POSTHOG_PROJECT_ID", "");
+    const t = createTestContext();
+    await t.action(internal.analytics.deletePerson, { distinctId: "profile_123" });
+    expect(calls).not.toHaveBeenCalled();
+    expect(await retries(t)).toEqual([{ distinctId: "profile_123", held: 1 }]);
+    vi.stubEnv("POSTHOG_PROJECT_ID", "42");
+    await t.action(internal.analytics.deletePerson, { distinctId: "profile_123", held: 1 });
+    expect(calls).toHaveBeenCalledOnce();
+  });
+
+  it("stops holding after two weeks, and records the account it couldn't ask for", async () => {
+    vi.stubEnv("POSTHOG_PROJECT_ID", "");
+    const t = createTestContext();
+    await t.action(internal.analytics.deletePerson, { distinctId: "profile_123", held: 56 });
+    const next = await retries(t);
+    expect(next.filter((a) => "held" in (a as object))).toEqual([]);
+    expect(JSON.stringify(next)).toContain("analytics.deletePerson");
+  });
+
   it("does nothing without its key", async () => {
     vi.stubEnv("POSTHOG_PERSON_DELETE_KEY", "");
     const calls = answer({});

@@ -2188,15 +2188,9 @@ export default function PrivacyPage() {
                 with the address you used
               </li>{" "}
               <li>
-                <strong>Usage analytics:</strong> events already sent to PostHog
-                (Section 7) aren&apos;t deleted with your account. They stay under
-                your account&apos;s number and, if you signed in before November
-                11, 2026, the name on the account, until PostHog&apos;s own
-                retention period removes them. To have them deleted sooner,
-                write to{" "}
-                <a href="mailto:support@permtracker.app" className="link">
-                  support@permtracker.app
-                </a>
+                <strong>Usage analytics:</strong> when your account is deleted, we also ask PostHog to delete the
+                events and recordings kept under your account&apos;s number. PostHog removes them in the background, so
+                it can take a while after the account is gone.
               </li>{" "}
               <li>
                 <strong>Deleted cases:</strong> when you delete a case, or replace it by importing a file, we keep a
