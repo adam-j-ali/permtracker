@@ -21,6 +21,8 @@ const getUscisFormRows = vi.fn(async () => []);
 const getHistoricalMedians = vi.fn(async () => null);
 const getOfficesByPending = vi.fn(async () => [] as string[]);
 vi.mock("@/lib/db/uscisQuarterly", () => ({
+  getUscisFormMedianSeries: async () => [],
+  getUscisFormMedian: async () => null,
   getUscisFormRows,
   getHistoricalMedians,
   getOfficesByPending,
@@ -38,7 +40,7 @@ vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly }));
 const getReportedSummary = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/reportedSummary", () => ({ getReportedSummary, getFamilySummary: getReportedSummary }));
 const getSampleMonths = vi.fn(async () => null as unknown);
-vi.mock("@/lib/db/uscisSample", () => ({ getSampleMonths, getSamplePremium: async () => null }));
+vi.mock("@/lib/db/uscisSample", () => ({ getSampleMonths, getSamplePremium: async () => null, getSampleSteps: async () => null }));
 
 const { default: UscisFormPage, generateMetadata: formMetadata } = await import("../page");
 const { FORM_PAGES } = await import("@/lib/uscisForms");
