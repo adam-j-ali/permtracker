@@ -50,7 +50,7 @@ export async function WorkPostPage({ post, revalidate }: { post: WorkPost; reval
         <h1 className={PAGE_TITLE}>{heading}</h1>{" "}
         <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground">
           {keepWhole(
-            `The consulate in ${post.name} handles visas such as H-1B, H-4, L-1, F-1 and B-1/B-2. It issues no immigrant visas, so a green card interview is held at another consulate.`,
+            `The consulate in ${post.name} handles visas such as H-1B, H-4, L-1, F-1 and B1/B2. It issues no immigrant visas, so a green card interview is held at another consulate.`,
           )}
         </p>{" "}
         <div className="mt-4">

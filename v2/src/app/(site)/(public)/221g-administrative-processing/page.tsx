@@ -140,7 +140,7 @@ export default async function AdministrativeProcessingPage() {
           <li>
             <b>Set your social media to public</b>
             <KeepWhole>
-              {" if you applied for an H-1B, H-4, F, M or J visa. State has told those applicants to since December 15, 2025 for the H visas, and earlier for students."}
+              {" if you applied for an H-1B, H-4, F, M or J visa. State asks this of all of them, and of H-1B and H-4 applicants since December 15, 2025."}
             </KeepWhole>
           </li>{" "}
           <li>

@@ -16,7 +16,7 @@ import { longDate, monthYear } from "@convex/lib/months";
 
 const SOURCE = "Posts people wrote about their own visas. Self-reported, never State's figure";
 const days = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
-/** From a week's wait to a month's, a bar's share reads against the whole: every bar is drawn out of 100%. */
+/** Each bar is a share of everyone, drawn out of 100%. */
 const shareRows = (f: HoldFigures): BarRow[] => [
   ...f.byDay.map((d) => ({
     key: String(d.day),
@@ -85,6 +85,8 @@ export function HoldTimes({ holds, className }: { holds: VisaHolds; className?: 
     { title: "By visa", label: "Days from the interview to the approval, by visa", rows: holds.groups.visa.map((g) => groupRow(g, holdVisaLabel(g.id))) },
     { title: "By reason given", label: "Days from the interview to the approval, by the reason given", rows: holds.groups.reason.map((g) => groupRow(g, holdReasonLabel(g.id))) },
   ].filter((g) => g.rows.length > 0);
+  // One scale for every group, so 24 days never draws as long as 33.
+  const longest = Math.max(1, ...groups.flatMap((g) => g.rows.map((r) => r.value ?? 0)));
   return (
     <div className={className}>
       {holds.byDay.length ? (
@@ -110,7 +112,7 @@ export function HoldTimes({ holds, className }: { holds: VisaHolds; className?: 
               <div key={g.title}>
                 {" "}
                 <p className="font-heading text-lg font-bold">{g.title}</p>{" "}
-                <BarRows className="mt-3" rows={g.rows} label={g.label} />
+                <BarRows className="mt-3" rows={g.rows} max={longest} label={g.label} />
               </div>
             ))}
           </div>
