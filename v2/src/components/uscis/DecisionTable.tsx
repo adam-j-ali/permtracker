@@ -33,7 +33,7 @@ export function DecisionTable({
 }) {
   const number = (r: ShownDecision) =>
     r.block ? (
-      <Link href={`/uscis-receipt-blocks/${r.block}`} className="link font-mono font-semibold">
+      <Link href={`/uscis-receipt-blocks/${r.block}`} className="link py-3 font-mono font-semibold sm:py-0">
         {r.shown}
       </Link>
     ) : (

@@ -225,7 +225,7 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
                   <li>
                     <Link
                       href={href}
-                      className="link"
+                      className="link inline-flex min-h-11 items-center"
                     >
                       {label}
                     </Link>

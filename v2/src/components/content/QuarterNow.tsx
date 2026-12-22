@@ -29,7 +29,7 @@ import { softFail } from "@/lib/softRead";
 
 export type QuarterPart = "headline" | "outcomes" | "employers" | "firms" | "jobs" | "states" | "new" | "programs" | "newer";
 
-const LIST_LINK = "link py-[10px] sm:py-0";
+const LIST_LINK = "link py-3 sm:py-0";
 
 /** Both comparisons in words, for a ranked row's hover tip. */
 function beforeNote(r: QuarterReport, now: number, prior: number, yearAgo: number): string {

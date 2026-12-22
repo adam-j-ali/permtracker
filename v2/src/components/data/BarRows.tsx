@@ -111,7 +111,7 @@ export function BarRows({
               className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 sm:grid-cols-[minmax(10rem,22rem)_minmax(0,1fr)_auto] sm:gap-x-6"
             >
               <div className="col-span-2 min-w-0 sm:col-span-1">
-                <p className="text-base font-semibold leading-snug">{keepWhole(r.label)}</p>{" "}
+                <p className="text-base font-semibold leading-snug [&_a]:py-3 sm:[&_a]:py-0">{keepWhole(r.label)}</p>{" "}
                 {r.sub ? <p className="text-sm text-muted-foreground">{keepWhole(r.sub)}</p> : null}
               </div>{" "}
               <div className="h-2.5 w-full bg-sage" aria-hidden="true">
@@ -131,7 +131,7 @@ export function BarRows({
             {/* The figure sits on its label's line, flush right, and the bar runs the full width under both:
                 every track is the same length, so the bars compare, and no figure floats away from its row. */}
             <div className="flex items-baseline justify-between gap-x-4">
-              <p className="min-w-0 text-base font-semibold leading-snug">{keepWhole(r.label)}</p>{" "}
+              <p className="min-w-0 text-base font-semibold leading-snug [&_a]:py-3 sm:[&_a]:py-0">{keepWhole(r.label)}</p>{" "}
               <span className="shrink-0 whitespace-nowrap text-right font-mono text-sm font-bold tabular-nums sm:text-base">
                 {figureText(r)}
               </span>

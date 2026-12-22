@@ -365,17 +365,17 @@ export default async function I140AwaitingVisaPage() {
         <h2 className="font-heading text-2xl font-bold">Read next</h2>{" "}
         <ul className="mt-4 space-y-2">
           <li>
-            <Link href="/guides/approved-i140-no-visa-number-eb2-india" className="link">
+            <Link href="/guides/approved-i140-no-visa-number-eb2-india" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"Approved I-140, no visa number: what the India wait actually is"}</KeepWhole>
             </Link>
           </li>{" "}
           <li>
-            <Link href="/visa-bulletin" className="link">
+            <Link href="/visa-bulletin" className="link inline-flex min-h-11 items-center">
               What the next visa bulletin could do, from every bulletin since 2014
             </Link>
           </li>{" "}
           <li>
-            <Link href="/tools/i485-queue-position#i485-ahead" className="link">
+            <Link href="/tools/i485-queue-position#i485-ahead" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"The I-485 inventory ahead of a priority date"}</KeepWhole>
             </Link>
           </li>

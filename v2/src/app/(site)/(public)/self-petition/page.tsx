@@ -249,7 +249,7 @@ export default async function SelfPetitionPage() {
           )}
         </p>{" "}
         <p className="mt-3 text-base">
-          <Link href="/guides/perm-vs-niw" className="link">
+          <Link href="/guides/perm-vs-niw" className="link inline-flex min-h-11 items-center">
             PERM or the national interest waiver: how they compare
           </Link>
         </p>

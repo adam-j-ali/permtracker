@@ -62,7 +62,7 @@ export function EmbedGallery({ origin }: { origin: string }) {
                   <p className="font-heading text-base font-bold">{keepWhole(e.title)}</p>{" "}
                   <p className="mt-1 flex-1 text-sm leading-relaxed text-soft">{keepWhole(e.blurb)}</p>{" "}
                   <p className="mt-2 text-sm">
-                    <a href={`/embed/${e.slug}`} target="_blank" rel="noopener noreferrer" className="font-bold link">
+                    <a href={`/embed/${e.slug}`} target="_blank" rel="noopener noreferrer" className="font-bold link inline-flex min-h-11 items-center">
                       Preview the frame
                     </a>
                   </p>{" "}

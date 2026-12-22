@@ -1282,9 +1282,7 @@ function CohortQueues({
         />
       </FinePrint>
       <p className="mt-4 text-sm">
-        <Link href={`/perm-queue/${month}`} className="link">
-          The full split for {label}
-        </Link>
+        <Link href={`/perm-queue/${month}`} className="link inline-flex min-h-11 items-center"><span>The full split for {label}</span></Link>
       </p>
     </div>
   );
@@ -1300,7 +1298,7 @@ function Neighbours({ months, month }: { months: readonly CohortMonth[]; month: 
       </p>{" "}
       <CohortNeighbours months={months} subjectMonth={month} className="mt-5" />{" "}
       <p className="mt-4 text-sm">
-        <Link href="/perm-queue" className="link">
+        <Link href="/perm-queue" className="link inline-flex min-h-11 items-center">
           Every filing month
         </Link>
       </p>

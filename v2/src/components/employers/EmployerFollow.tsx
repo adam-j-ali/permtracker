@@ -165,7 +165,7 @@ export function EmployerFollow({
           />{" "}
           {/* For the reader who is here for work: what the tick box is for, on its own page. */}
           <p className="mt-3 text-sm print:hidden">
-            <Link href="/for-employers" className="link">
+            <Link href="/for-employers" className="link inline-flex min-h-11 items-center">
               PERM tracking for HR and legal teams
             </Link>
           </p>

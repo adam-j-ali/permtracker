@@ -33,7 +33,7 @@ export async function CodeTitles({ code, className }: { code: string | null | un
     key: t.key,
     label:
       t.keyFilings >= pageMin ? (
-        <Link href={`/soc-codes/${titleSlug(t.key)}`} className="link">
+        <Link href={`/soc-codes/${titleSlug(t.key)}`} className="link py-3 sm:py-0">
           {keepWhole(t.title)}
         </Link>
       ) : (

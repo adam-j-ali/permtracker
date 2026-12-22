@@ -209,7 +209,7 @@ export default async function PressPage() {
           ))}
         </ul>{" "}
         <p className="mt-5 text-base">
-          <Link href="/open-data#figures" className={link}>
+          <Link href="/open-data#figures" className={`${link} inline-flex min-h-11 items-center`}>
             Every dataset with the date it runs to
           </Link>
         </p>

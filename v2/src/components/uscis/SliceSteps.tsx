@@ -79,9 +79,7 @@ export function SliceSteps({
       ) : null}{" "}
       {last ? (
         <p className="mt-4 text-base">
-          <Link href={`/uscis-receipt-blocks/${slice.prefix}/numbers`} className="link">
-            See each number checked that starts {slice.prefix}
-          </Link>
+          <Link href={`/uscis-receipt-blocks/${slice.prefix}/numbers`} className="link inline-flex min-h-11 items-center"><span>See each number checked that starts {slice.prefix}</span></Link>
         </p>
       ) : null}
     </section>

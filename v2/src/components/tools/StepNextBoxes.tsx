@@ -28,12 +28,12 @@ export function ConsulateNextStep({ className }: { className?: string }) {
       </p>{" "}
       <ul className="mt-4 flex flex-col gap-3 text-base sm:flex-row sm:gap-8">
         <li>
-          <Link href="/consular-posts" className="link font-bold">
+          <Link href="/consular-posts" className="link font-bold inline-flex min-h-11 items-center">
             Find your consulate
           </Link>
         </li>{" "}
         <li>
-          <Link href="/nvc-waiting-list" className="link font-bold">
+          <Link href="/nvc-waiting-list" className="link font-bold inline-flex min-h-11 items-center">
             The National Visa Center&apos;s backlog
           </Link>
         </li>

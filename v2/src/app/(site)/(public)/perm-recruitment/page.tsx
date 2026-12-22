@@ -313,22 +313,22 @@ export default async function PermRecruitmentPage() {
             <h2 id="more" className="font-heading text-2xl font-bold">The rules, step by step</h2>{" "}
             <ul className="mt-3 space-y-1 text-base">
               <li>
-                <Link href="/guides/perm-recruitment-checklist" className="link">
+                <Link href="/guides/perm-recruitment-checklist" className="link inline-flex min-h-11 items-center">
                   PERM recruitment requirements checklist
                 </Link>
               </li>{" "}
               <li>
-                <Link href="/guides/perm-sunday-ads-additional-recruitment-steps" className="link">
+                <Link href="/guides/perm-sunday-ads-additional-recruitment-steps" className="link inline-flex min-h-11 items-center">
                   Sunday ads and additional recruitment steps
                 </Link>
               </li>{" "}
               <li>
-                <Link href="/guides/how-long-perm-recruitment-stays-valid" className="link">
+                <Link href="/guides/how-long-perm-recruitment-stays-valid" className="link inline-flex min-h-11 items-center">
                   How long recruitment stays valid
                 </Link>
               </li>{" "}
               <li>
-                <Link href="/guides/perm-notice-of-filing-sample" className="link">
+                <Link href="/guides/perm-notice-of-filing-sample" className="link inline-flex min-h-11 items-center">
                   The notice of filing, with a sample
                 </Link>
               </li>

@@ -884,7 +884,7 @@ function MonthActivity({
         })}
       </ol>{" "}
       <p className="mt-3 text-sm text-muted-foreground">
-        <Link href={`/perm-cases?filed=${month}#live`} className="link">
+        <Link href={`/perm-cases?filed=${month}#live`} className="link inline-flex min-h-11 items-center">
           {`Every ${label} case, pending and decided`}
         </Link>
       </p>

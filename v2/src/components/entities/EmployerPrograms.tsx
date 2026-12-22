@@ -142,7 +142,7 @@ export function EmployerPrograms({
       ) : null}{" "}
       {searchHref ? (
         <p className="mt-3 text-sm">
-          <Link href={searchHref} className="link font-semibold">
+          <Link href={searchHref} className="link font-semibold inline-flex min-h-11 items-center">
             Every case across these programs, in the case search
           </Link>
         </p>
