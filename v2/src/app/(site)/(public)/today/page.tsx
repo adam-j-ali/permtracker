@@ -251,7 +251,7 @@ export default async function TodayPage() {
       who: "The employer, usually through its attorney",
       form: "ETA-9141, filed with DOL's National Prevailing Wage Center in FLAG",
       howLong: pwdRuler ? aboutMonths(pwdRuler.waitedDays) : "Not read yet",
-      howLongNote: pwd && pwdRuler ? `Filed to decided, for DOL's middle decision on ${monthDay(pwd.day)}` : undefined,
+      howLongNote: pwd && pwdRuler ? `Filed to decided, for DOL's middle decision on ${monthDay(pwd.day)}` : "Shows after our next read of DOL's decisions",
       what: "DOL sets the lowest wage the job may offer, for its occupation and where the work is.",
       watch: "The determination is valid for 90 days to a year, and recruitment has to begin before it expires.",
       href: "/pwd-cases",
@@ -275,7 +275,7 @@ export default async function TodayPage() {
       who: "The employer, through its attorney",
       form: "ETA-9089, filed with DOL in FLAG",
       howLong: permRuler ? aboutMonths(permRuler.waitedDays) : "Not read yet",
-      howLongNote: perm && permRuler ? `Filed to decided, for DOL's middle decision on ${monthDay(perm.day)}` : undefined,
+      howLongNote: perm && permRuler ? `Filed to decided, for DOL's middle decision on ${monthDay(perm.day)}` : "Shows after our next read of DOL's decisions",
       what: "A DOL analyst reviews the application and certifies or denies it, sometimes after asking for more: an audit or a request for information.",
       watch: "Cases wait in filing order. One put on hold, sent an RFI or under appeal leaves that order.",
       href: "/perm-queue",
@@ -287,7 +287,7 @@ export default async function TodayPage() {
       who: "The employer",
       form: "I-140, filed with USCIS with the certified ETA-9089",
       howLong: i140Now ? `${i140Now.value} months` : "Not read yet",
-      howLongNote: i140Now ? `USCIS's median, ${i140Now.tick}. Premium processing is quicker, for a fee` : undefined,
+      howLongNote: i140Now ? `USCIS's median, ${i140Now.tick}. Premium processing is quicker, for a fee` : "Shows after our next read of USCIS's quarterly file",
       what: "USCIS checks that the worker meets the job's requirements and that the employer can pay the wage. The PERM's filing date becomes the priority date.",
       watch: "File within 180 days of the PERM's certification, or the certification expires.",
       href: "/uscis-processing-times",
@@ -299,7 +299,7 @@ export default async function TodayPage() {
       who: "The worker and their family, inside the US",
       form: "I-485, filed with USCIS once the priority date is current",
       howLong: i485 ? `${i485.medianMonths} months` : "Not read yet",
-      howLongNote: i485 ? `USCIS's median for employment-based cases, Q${i485.quarter} ’${String(i485.fy).slice(2)}` : undefined,
+      howLongNote: i485 ? `USCIS's median for employment-based cases, Q${i485.quarter} ’${String(i485.fy).slice(2)}` : "Shows after our next read of USCIS's quarterly file",
       what: "USCIS decides the green card itself. A work permit and a travel document can come while it waits.",
       watch: "The visa bulletin decides the month you can file, from your category, country and priority date.",
       moving: i485Line ? <FlowPair flow={i485Line.flow} period={i485Line.period} labels={["Received", "Completed"]} say /> : undefined,
@@ -314,7 +314,7 @@ export default async function TodayPage() {
       howLong: nvcNewest ? `Reviewing ${shortDate(nvcNewest.reviewedThrough)}` : "Not read yet",
       howLongNote: nvcNewest
         ? `The documents the National Visa Center is reviewing, by the day they were sent, as of ${shortDate(nvcNewest.asOf)}`
-        : undefined,
+        : "Shows after our next read of State's National Visa Center dates",
       what: "The other way to the same green card: the case goes to the State Department and ends with an immigrant visa.",
       watch: pauseActive()
         ? `Immigrant visa interviews have been paused since ${CONSULAR_PAUSE.sinceLabel}.`
@@ -328,7 +328,7 @@ export default async function TodayPage() {
       who: "USCIS approves it, once a visa number is free",
       form: "No new form: the I-485's approval",
       howLong: eb2Cut?.kind === "date" ? `Filed before ${shortDate(eb2Cut.iso)}` : eb2?.latest ?? "Not read yet",
-      howLongNote: bulletinLabel ? `EB-2, rest of world, in the ${bulletinLabel} bulletin. Other lines differ` : undefined,
+      howLongNote: bulletinLabel ? `EB-2, rest of world, in the ${bulletinLabel} bulletin. Other lines differ` : "Shows after our next read of the visa bulletin",
       what: "USCIS approves the I-485 once the priority date is earlier than the final action date for its line.",
       watch: "A cutoff can move back (retrogression), so a date that's current one month may not be the next.",
       href: "/visa-bulletin",
@@ -452,7 +452,7 @@ export default async function TodayPage() {
           {latest && bulletinLabel && bulletinLines.length ? (
             <BulletinStation step={4} lines={bulletinLines} bulletinMonth={latest.bulletinMonth} monthLabel={bulletinLabel} />
           ) : (
-            <Station step={4} name="Visa bulletin" lead="The newest bulletin" big="Not read yet" picture={null} href="/visa-bulletin" linkLabel="The visa bulletin" />
+            <Station step={4} name="Visa bulletin" lead="The newest bulletin, after our next read of it" big="Not read yet" picture={null} href="/visa-bulletin" linkLabel="The visa bulletin" />
           )}
         </Track>
       </div>{" "}

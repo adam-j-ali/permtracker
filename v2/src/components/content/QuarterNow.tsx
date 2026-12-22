@@ -160,7 +160,7 @@ function NewEmployers({ r }: { r: QuarterReport }) {
 
 /** A program's count with its moves, or, when DOL's file for the quarter isn't read yet, says so: never a 0. */
 function programFigure(n: { this: number | null; prior: number | null; yearAgo: number | null }) {
-  if (n.this === null) return { value: "Not read yet", note: "DOL's file for these months isn't read yet" };
+  if (n.this === null) return { value: "Not read yet", note: "Shows once we've read DOL's file for these months, which it posts after the quarter ends" };
   return {
     trend: n.prior === null ? undefined : quarterCountMoved(n.this, n.prior),
     value: formatInt(n.this),
