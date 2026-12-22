@@ -33,6 +33,7 @@ import { OnboardingTourWrapper } from "@/components/onboarding/OnboardingTourWra
 import { SentryUserContext } from "@/components/layout/SentryUserContext";
 import { SentryClientInit } from "@/components/layout/SentryClientInit";
 import { ServiceWorkerRegistration } from "@/components/pwa";
+import { AppBadge } from "@/components/pwa/AppBadge";
 import { ConvexProviders } from "@/app/providers";
 import { ConvexAuthNextjsServerProvider } from "@convex-dev/auth/nextjs/server";
 
@@ -61,6 +62,9 @@ export default function AuthenticatedLayout({
 
       {/* Register unified service worker (caching + push) */}
       <ServiceWorkerRegistration />
+
+      {/* The unread count on the installed app's icon. */}
+      <AppBadge />
 
       {/* Handle pending terms acceptance from Google OAuth redirect */}
       <PendingTermsHandler />

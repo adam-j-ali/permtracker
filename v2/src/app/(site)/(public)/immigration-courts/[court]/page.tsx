@@ -21,6 +21,9 @@ import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { FigurePlate } from "@/components/tools/FigurePlate";
+import { LinePicture } from "@/components/tools/LinePicture";
+import { ShareLine } from "@/components/updates/ShareLine";
+import { eoirShare } from "@/lib/eoirShare";
 import { ListPages } from "@/components/ui/list-pages";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
 import { judgeHref, judgesAt, shownJudges } from "@/lib/eoirJudges";
@@ -114,6 +117,7 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
   const decidedBefore = c.completed_by_fy[prev] ?? 0;
   const outcomes = outcomeRows(c.outcomes);
   const decisions = outcomes.reduce((a, o) => a + o.n, 0);
+  const share = eoirShare({ subject: `The ${heading(c)}`, title: `How decisions ended at the ${heading(c)}`, fy, outcomes: c.outcomes, asOf, address: `${SITE_URL}${courtHref(c)}` });
   const years = fiscalYears(c);
   const most = Math.max(1, ...years.map((y) => Math.max(c.received_by_fy[y] ?? 0, c.completed_by_fy[y] ?? 0)));
   // A decided year opens in the search; the search counts decisions, so received years open nothing.
@@ -222,6 +226,16 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
             tones={OUTCOMES.map((o) => o.tone)}
           />
         </FigurePlate>
+      ) : null}{" "}
+      {share ? (
+        <ShareLine
+          quiet
+          className="mt-6"
+          event="court_line_shared"
+          line={share.line}
+          day={doc.as_of}
+          picture={<LinePicture spec={share.picture} line={share.line} file={`court-${c.slug}-fy${fy}`} event="court_line_shared" day={doc.as_of} />}
+        />
       ) : null}{" "}
       <FigurePlate
         title="Cases received and decided each fiscal year"

@@ -38,7 +38,7 @@ export interface BarsSpec {
   /** The count the picture opens on, marked, and the words after it. */
   lead: { value: string; rest: string };
   /** `value` sets the bar's length, `text` is what's printed. The one bar for everything older is drawn in blue. */
-  rows: { label: string; value: number; text: string; older?: true }[];
+  rows: { label: string; value: number; text: string; older?: true; fill?: string }[];
   note: string;
 }
 

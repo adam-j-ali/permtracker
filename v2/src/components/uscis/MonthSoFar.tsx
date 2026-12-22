@@ -1,14 +1,12 @@
-import Link from "next/link";
-
-import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { LinePicture } from "@/components/tools/LinePicture";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ShareLine } from "@/components/updates/ShareLine";
+import { FiledBars } from "@/components/uscis/FiledBars";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { ordinal } from "@/lib/bulletinRelease";
 import { formatInt } from "@/lib/format";
 import { FILED_BARS, turnSentence, turnShare, WHOSE_TURN_ID, type MonthPace, type OfficialMonth, type WhoseTurn } from "@/lib/uscisMonthPace";
-import { formMonthPath } from "@/lib/uscisMonthShare";
 import { federalHolidayName } from "@convex/lib/perm/dates/holidays";
 import { longDate, monthDay, monthYear, weekdayName } from "@convex/lib/months";
 
@@ -125,37 +123,15 @@ export function WhoseTurnNow({
   premium: boolean;
 }) {
   const share = pace ? turnShare(pace, turn, address, premium) : null;
-  const rows: BarRow[] = turn.months.map((m) => ({
-    key: m.month,
-    label: linked.has(m.month) ? (
-      <Link href={formMonthPath(slug, m.month)} className="link">
-        {`Filed ${monthYear(m.month)}`}
-      </Link>
-    ) : (
-      `Filed ${monthYear(m.month)}`
-    ),
-    value: m.approved,
-    text: m.share,
-    tone: "green",
-    tip: `Filed ${monthYear(m.month)}\n${formatInt(m.approved)} approved in ${monthYear(month)}, ${m.share} of them`,
-  }));
-  if (turn.older) {
-    rows.push({
-      key: "older",
-      label: `Filed before ${monthYear(turn.older.before)}`,
-      value: turn.older.approved,
-      text: turn.older.share,
-      tone: "blue",
-      tip: `Filed before ${monthYear(turn.older.before)}\n${formatInt(turn.older.approved)} approved in ${monthYear(month)}, ${turn.older.share} of them`,
-    });
-  }
   return (
     <section id={WHOSE_TURN_ID} aria-labelledby="turn-title" className="mt-12 max-w-3xl scroll-mt-24">
       <h2 id="turn-title" className={H2}>
         <KeepWhole>{`Which ${form}s is USCIS approving now?`}</KeepWhole>
       </h2>{" "}
       <p className="mt-2 text-base leading-relaxed">{`${turnSentence(turn)} Find the month you filed:`}</p>{" "}
-      <BarRows inline rows={rows} label={`${form}s approved in ${monthYear(month)}, by the month they were filed`} className="mt-5" />{" "}
+      <SearchParamsBoundary>
+        <FiledBars form={form} slug={slug} month={month} turn={{ months: turn.months, older: turn.older }} linked={[...linked]} />
+      </SearchParamsBoundary>{" "}
       <p className="mt-4 text-sm text-muted-foreground">
         {`Share of the ${formatInt(turn.counted)} approved cases whose filing month we know. Every kind of ${form} is counted together, so a busy filing month has more approvals. The newest ${FILED_BARS} months are shown one by one.`}
       </p>{" "}
