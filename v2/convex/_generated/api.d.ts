@@ -324,6 +324,7 @@ import type * as lib_perm_validators_index from "../lib/perm/validators/index.js
 import type * as lib_perm_validators_premium from "../lib/perm/validators/premium.js";
 import type * as lib_perm_validators_pwd from "../lib/perm/validators/pwd.js";
 import type * as lib_perm_validators_recruitment from "../lib/perm/validators/recruitment.js";
+import type * as lib_perm_validators_requestEntries from "../lib/perm/validators/requestEntries.js";
 import type * as lib_perm_validators_rfe from "../lib/perm/validators/rfe.js";
 import type * as lib_perm_validators_rfi from "../lib/perm/validators/rfi.js";
 import type * as lib_perm_validators_stemReports from "../lib/perm/validators/stemReports.js";
@@ -829,6 +830,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/validators/premium": typeof lib_perm_validators_premium;
   "lib/perm/validators/pwd": typeof lib_perm_validators_pwd;
   "lib/perm/validators/recruitment": typeof lib_perm_validators_recruitment;
+  "lib/perm/validators/requestEntries": typeof lib_perm_validators_requestEntries;
   "lib/perm/validators/rfe": typeof lib_perm_validators_rfe;
   "lib/perm/validators/rfi": typeof lib_perm_validators_rfi;
   "lib/perm/validators/stemReports": typeof lib_perm_validators_stemReports;
