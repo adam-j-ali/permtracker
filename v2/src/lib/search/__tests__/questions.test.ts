@@ -4,7 +4,7 @@ import { join } from "node:path";
 import GithubSlugger from "github-slugger";
 import { describe, expect, it } from "vitest";
 
-import { questionFor, readsAsQuestion, TYPED_QUESTIONS } from "../questions";
+import { questionFor, questionsByStep, readsAsQuestion, TYPED_QUESTIONS } from "../questions";
 
 /**
  * A question typed the way people type it opens the place that answers it. Each question finds itself in its own
@@ -47,6 +47,11 @@ describe("questionFor", () => {
       expect(id(line)).toBeNull();
     },
   );
+
+  it("lists every question under one step", () => {
+    const listed = questionsByStep().flatMap((s) => s.questions.map((q) => q.id));
+    expect(listed.toSorted()).toEqual(TYPED_QUESTIONS.map((q) => q.id).toSorted());
+  });
 
   it("points only at guide sections that exist", () => {
     const missing: string[] = [];

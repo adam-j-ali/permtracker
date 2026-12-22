@@ -10,6 +10,7 @@ import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
 import Link from "next/link";
 import { BriefcaseIcon, CalculatorIcon, ChartBarIcon, ClockIcon } from "@phosphor-icons/react/ssr";
+import { QuestionsByStep } from "@/components/content/QuestionsByStep";
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -23,7 +24,7 @@ import { getPermLine } from "@/lib/db/permLine";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { softFail } from "@/lib/softRead";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
-import { keepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 const START_LINKS = [
   { href: "/perm-queue#wait", label: "Processing times", note: "Which month DOL is reviewing now", Icon: ClockIcon },
@@ -216,8 +217,10 @@ export default async function FAQPage() {
               Frequently asked questions
             </h1>{" "}
             <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              What applicants and attorneys ask about PERM Tracker and
-              the PERM labor certification process.
+              <KeepWhole>
+                {"Type your question, or find it by step below: PERM, the I-140, the visa bulletin, the I-485, a " +
+                  "consulate and more."}
+              </KeepWhole>
             </p>{" "}
             {/* Most visits here come from a search for the site's name, and
                 the pages people open next are the lookup, processing times
@@ -241,6 +244,10 @@ export default async function FAQPage() {
           </nav>
         </div>
       </section>{" "}
+
+      <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-8 sm:pt-12">
+        <QuestionsByStep />
+      </div>{" "}
 
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-8 sm:px-8 sm:py-12 lg:grid-cols-[14rem_minmax(0,1fr)] [&>*]:min-w-0">
         {/* The groups: a contents list that stays beside the questions on a

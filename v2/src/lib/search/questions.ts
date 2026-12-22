@@ -58,3 +58,22 @@ export function readsAsQuestion(line: string): boolean {
   const text = normalizeText(line);
   return ASKING.test(text) && text.split(" ").length >= 4;
 }
+
+/** The steps in the road's order, each with its heading and the keys the list files its questions under. */
+const STEPS: readonly { name: string; keys: readonly string[] }[] = [
+  { name: "Your USCIS case", keys: ["any"] },
+  { name: "The wage request and PERM", keys: ["pwd", "perm"] },
+  { name: "The I-140 and premium processing", keys: ["i-140", "premium"] },
+  { name: "The visa bulletin", keys: ["bulletin"] },
+  { name: "The I-485, work permit and travel", keys: ["i-485"] },
+  { name: "The consulate", keys: ["consulate"] },
+  { name: "Family", keys: ["family"] },
+  { name: "H-1B and H-4", keys: ["status"] },
+  { name: "Asylum, TPS, DACA and court", keys: ["asylum", "court"] },
+  { name: "Citizenship", keys: ["citizenship"] },
+];
+
+/** Every question under its step's heading, for the page that lists them. */
+export function questionsByStep(): { name: string; questions: TypedQuestion[] }[] {
+  return STEPS.map(({ name, keys }) => ({ name, questions: TYPED_QUESTIONS.filter((q) => keys.includes(q.step)) }));
+}
