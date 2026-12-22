@@ -1,0 +1,174 @@
+/**
+ * The month so far at USCIS, one form at a time, from the sample ('uscis_sample_month_so_far',
+ * scripts/ingest_uscis_sample.py write_month_so_far): approvals and denials on each day of the month by the day on
+ * USCIS's own notice, and the month each approved case was filed. Set beside USCIS's own count for a whole month, which
+ * comes out about three weeks after the month ends.
+ */
+import { formatInt, formatShareOf } from "@/lib/format";
+import type { UscisMonthly } from "@/lib/uscisMonthly";
+import { isBusinessDay } from "@convex/lib/perm/dates/holidays";
+import { addDaysToISO } from "@convex/lib/dateValidation";
+import { monthYear, shiftMonth } from "@convex/lib/months";
+
+export interface MonthFigures {
+  /** [approved, denied] a day, from the 1st. */
+  days: [number, number][];
+  /** Approved cases by the month they were filed, "YYYY-MM". */
+  filed: Record<string, number>;
+  /** Approved cases with no filing month known. */
+  undated: number;
+}
+
+export interface MonthSoFarDoc {
+  month: string;
+  /** The newest day counted. */
+  to: string;
+  forms: Record<string, MonthFigures>;
+  /** The whole month before, once the sample has watched one from its first day. */
+  before: { month: string; to: string; forms: Record<string, MonthFigures> } | null;
+}
+
+/** A day's decisions keep turning up for about this many days, so a pace is measured only over the days before them. */
+export const SETTLING_DAYS = 2;
+/** Fewer finished working days than this and there's no pace to speak of. */
+export const PACE_MIN_WORKDAYS = 5;
+/** Fewer approvals than this and a form's month is a handful of cases. */
+export const PACE_MIN_APPROVED = 50;
+
+export interface PaceDay {
+  day: string;
+  approved: number;
+  denied: number;
+  /** USCIS's offices are open: a weekday that isn't a federal holiday. */
+  open: boolean;
+  /** Still filling: its decisions are still turning up. */
+  settling: boolean;
+}
+
+export interface MonthPace {
+  form: string;
+  month: string;
+  to: string;
+  days: PaceDay[];
+  approved: number;
+  denied: number;
+  /** Working days in the whole month. */
+  workdays: number;
+  /** Approvals per working day over the days that have finished filling, or null while there are too few. */
+  perWorkday: number | null;
+  /** Where the month ends if every working day left keeps that pace, to the nearest hundred, or null. */
+  projected: number | null;
+}
+
+function daysOf(month: string): string[] {
+  const next = `${shiftMonth(month, 1)}-01`;
+  const out: string[] = [];
+  for (let d = `${month}-01`; d < next; d = addDaysToISO(d, 1)) out.push(d);
+  return out;
+}
+
+/** Working days in a month: weekdays that aren't federal holidays. */
+export function workdaysIn(month: string): number {
+  return daysOf(month).filter(isBusinessDay).length;
+}
+
+export function monthPace(doc: MonthSoFarDoc | null, form: string): MonthPace | null {
+  const got = doc?.forms[form];
+  if (!doc || !got) return null;
+  const settledTo = addDaysToISO(doc.to, -SETTLING_DAYS);
+  const days = got.days.map(([approved, denied], i) => {
+    const day = addDaysToISO(`${doc.month}-01`, i);
+    return { day, approved: Number(approved), denied: Number(denied), open: isBusinessDay(day), settling: day > settledTo };
+  });
+  const approved = days.reduce((n, d) => n + d.approved, 0);
+  if (approved < PACE_MIN_APPROVED) return null;
+  const settled = days.filter((d) => !d.settling);
+  const done = settled.filter((d) => d.open).length;
+  const soFar = settled.reduce((n, d) => n + d.approved, 0);
+  const pace = done >= PACE_MIN_WORKDAYS ? soFar / done : null;
+  const workdays = workdaysIn(doc.month);
+  return {
+    form,
+    month: doc.month,
+    to: doc.to,
+    days,
+    approved,
+    denied: days.reduce((n, d) => n + d.denied, 0),
+    workdays,
+    perWorkday: pace === null ? null : Math.round(pace),
+    projected: pace === null ? null : Math.max(approved, Math.round((soFar + pace * (workdays - done)) / 100) * 100),
+  };
+}
+
+export interface OfficialMonth {
+  month: string;
+  approved: number;
+  workdays: number;
+}
+
+/** USCIS's own count of a form's approvals in the newest month it has reported, every basis added, or null. */
+export function officialMonth(doc: UscisMonthly | null, form: string): OfficialMonth | null {
+  const month = doc?.newest;
+  const lines = doc?.lines.filter((l) => l.form === form) ?? [];
+  if (!month || lines.length === 0) return null;
+  let approved = 0;
+  for (const l of lines) {
+    const n = l.points.find((p) => p.month === month)?.approved;
+    // One basis missing would make the total look like a slow month.
+    if (n === null || n === undefined) return null;
+    approved += n;
+  }
+  return { month, approved, workdays: workdaysIn(month) };
+}
+
+/** How many of the newest filing months are drawn one by one; the rest are one bar. */
+export const FILED_BARS = 18;
+
+export interface WhoseTurn {
+  /** Newest first. */
+  months: { month: string; approved: number; share: string }[];
+  /** Cases filed before the oldest month drawn. */
+  older: { before: string; approved: number; share: string } | null;
+  /** Half the approved cases were filed in this month or later. */
+  half: string;
+  busiest: { month: string; share: string };
+  /** Approved more than a year after the month they were filed. */
+  overAYear: { approved: number; share: string };
+  counted: number;
+}
+
+/** Which filing months the month's approvals came from. */
+export function whoseTurn(doc: MonthSoFarDoc | null, form: string): WhoseTurn | null {
+  const filed = Object.entries(doc?.forms[form]?.filed ?? {})
+    .map(([month, n]) => ({ month, approved: Number(n) }))
+    .sort((a, b) => b.month.localeCompare(a.month));
+  const counted = filed.reduce((n, f) => n + f.approved, 0);
+  if (!doc || counted < PACE_MIN_APPROVED) return null;
+  const share = (n: number) => formatShareOf(n, counted);
+  let seen = 0;
+  const half = filed.find((f) => (seen += f.approved) * 2 >= counted)!.month;
+  const oldest = shiftMonth(doc.month, -(FILED_BARS - 1));
+  const drawn = filed.filter((f) => f.month >= oldest);
+  const before = filed.filter((f) => f.month < oldest).reduce((n, f) => n + f.approved, 0);
+  const yearAgo = shiftMonth(doc.month, -12);
+  const over = filed.filter((f) => f.month < yearAgo).reduce((n, f) => n + f.approved, 0);
+  const busiest = filed.reduce((a, b) => (b.approved > a.approved ? b : a));
+  return {
+    months: drawn.map((f) => ({ ...f, share: share(f.approved) })),
+    older: before > 0 ? { before: oldest, approved: before, share: share(before) } : null,
+    half,
+    busiest: { month: busiest.month, share: share(busiest.approved) },
+    overAYear: { approved: over, share: share(over) },
+    counted,
+  };
+}
+
+/** The answer: "USCIS approved at least 24,346 I-485s from December 1 to December 21, 2026." */
+export function paceSentence(p: Pick<MonthPace, "form" | "month" | "approved">, through: string): string {
+  return `USCIS approved at least ${formatInt(p.approved)} ${p.form}s in ${monthYear(p.month)}, counted through ${through}.`;
+}
+
+/** Whose turn it is, in a sentence. */
+export function turnSentence(t: WhoseTurn): string {
+  return `Half of them were filed in ${monthYear(t.half)} or later. ${t.overAYear.share} had waited more than a year.`;
+}

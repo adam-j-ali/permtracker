@@ -38,6 +38,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib_db import Database, query_rows  # noqa: E402
+from lib_shares import approved_share_of_every_case
 
 FORMS = ("I-765", "I-131", "I-485", "I-130", "I-140", "I-129", "I-90", "N-400", "I-751")
 AHEAD = 30
@@ -81,7 +82,7 @@ def readings(rows: list[Row], received: dt.date, checked: dt.date) -> list[tuple
             continue
         soon = sum(n for on, _g, n in decided if day < on <= day + ahead)
         before = sum(n for on, _g, n in decided if day - ahead < on <= day)
-        out.append((day, approved / total, before / (waiting + before), waiting, soon))
+        out.append((day, approved_share_of_every_case(approved, total), before / (waiting + before), waiting, soon))
     return out
 
 

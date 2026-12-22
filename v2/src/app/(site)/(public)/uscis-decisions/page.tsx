@@ -44,6 +44,7 @@ import {
 } from "@/lib/uscisDecisions";
 import { CASE_STATUS_MARK } from "@/lib/statusTone";
 import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
+import { MONTH_FORMS } from "@convex/lib/monthAlerts";
 import { easternDay } from "@convex/lib/time";
 
 import { DECISIONS_FRAME, DecisionsHead, DecisionsSkeleton } from "./DecisionsShell";
@@ -369,6 +370,22 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                 />
               </>
             )}
+          </section>{" "}
+          <section aria-labelledby="month-title" className="mt-12">
+            <h2 id="month-title" className="font-heading text-2xl font-bold">
+              This month so far, form by form
+            </h2>{" "}
+            <p className="mt-2 max-w-2xl text-base leading-relaxed">How many are approved, and which filing months they came from.</p>{" "}
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {MONTH_FORMS.map((f) => (
+                <li key={f}>
+                  {" "}
+                  <Choice href={`${DECISIONS_PATH}/${f.toLowerCase()}`} picked={false}>
+                    <KeepWhole>{`${f} approvals`}</KeepWhole>
+                  </Choice>
+                </li>
+              ))}
+            </ul>
           </section>{" "}
           <WeekAgainstLast doc={weeks} form={ask.form} className="mt-12" />{" "}
           <WeekdayDecisions doc={weekdays} form={ask.form} />{" "}

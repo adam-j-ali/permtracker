@@ -489,6 +489,13 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           <p>Our own daily sample of USCIS&apos;s Case Status page, beside USCIS&apos;s figures.</p>
         </FinePrint>{" "}
         <WeekAgainstLast doc={weeks} form={page.form} className="mt-10" />{" "}
+        {isMonthForm(page.form) ? (
+          <p className="mt-4 text-base">
+            <Link href={`/uscis-decisions/${page.slug}`} className="link inline-flex min-h-11 items-center font-bold">
+              <KeepWhole>{`${page.form} approvals this month, and which filing months they came from`}</KeepWhole>
+            </Link>
+          </p>
+        ) : null}{" "}
         {waitedLong ? <LongWaits form={page.form} waits={waitedLong} /> : null}{" "}
         {followMonths.length > 0 ? (
           <MonthFollowForm

@@ -44,6 +44,7 @@ import { bulletinMonthDate, employerOwnDate, pageDate, publishedEmployerDate, ty
 import { h1bAsOf as summaryAsOf } from "@/lib/h1bRanks";
 import { SITEMAP_PAGES } from "@/lib/pageRecord";
 import { pickAuditPaths, splitPages, type AuditFamily } from "@/lib/sitemap/audit";
+import { MONTH_FORMS } from "@convex/lib/monthAlerts";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { USCIS_OFFICES } from "@/lib/uscisOffices";
 import { softFail } from "@/lib/softRead";
@@ -353,6 +354,11 @@ export async function pagesEntries(): Promise<Entry[]> {
     "/uscis-processing-times": FORM_PAGES.map((f) => ({
       url: `${base}/uscis-processing-times/${f.slug}`,
       lastModified: at("/uscis-processing-times/[form]"),
+    })),
+    // The month so far for each form a filing month can be followed for, a fixed list, each dated by the template.
+    "/uscis-decisions": MONTH_FORMS.map((f) => ({
+      url: `${base}/uscis-decisions/${f.toLowerCase()}`,
+      lastModified: at("/uscis-decisions/[form]"),
     })),
     // One page per USCIS office, a fixed list (`USCIS_OFFICES`), each dated by the template.
     "/i485-by-field-office": USCIS_OFFICES.map((o) => ({

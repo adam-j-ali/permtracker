@@ -1,0 +1,151 @@
+/**
+ * /uscis-decisions/i-485: how many of one form USCIS has approved this month, day by day, beside USCIS's own count for
+ * the last whole month, and which filing months the approvals came from. The form's processing-time page says how long
+ * a case takes; /uscis-decisions lists one day's cases. This page answers "how is this month going, and is it my turn".
+ *
+ * The nightly history load writes the figures and expires the page (api/revalidate-uscis-sample).
+ */
+
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { api } from "@convex/_generated/api";
+import { followableMonths, isMonthForm, MONTH_FORMS } from "@convex/lib/monthAlerts";
+import { longDate, monthYear } from "@convex/lib/months";
+import { DataProvenance } from "@/components/data/DataProvenance";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { KeepWhole } from "@/components/ui/keep-whole";
+import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
+import { MonthAnswer, MonthDays, WhoseTurnNow } from "@/components/uscis/MonthSoFar";
+import { WeekAgainstLast } from "@/components/uscis/WeekAgainstLast";
+import { SITE_URL } from "@/lib/constants/site";
+import { queryStatic } from "@/lib/convexStatic";
+import { datasetSchemaFor } from "@/lib/datasetSchema";
+import { getMonthSoFar, getTwoWeeks } from "@/lib/db/uscisDecisions";
+import { getUscisMonthly } from "@/lib/db/uscisMonthly";
+import { getSampleMonths } from "@/lib/db/uscisSample";
+import { openGraphBase } from "@/lib/openGraphBase";
+import { withSocialCard } from "@/lib/socialCard";
+import { softFail } from "@/lib/softRead";
+import { formPage } from "@/lib/uscisForms";
+import { monthPace, officialMonth, paceSentence, turnSentence, whoseTurn } from "@/lib/uscisMonthPace";
+import { formMonthRow } from "@/lib/uscisMonthShare";
+
+export const revalidate = 86400;
+export const dynamicParams = false;
+
+type Params = Promise<{ form: string }>;
+
+export function generateStaticParams(): { form: string }[] {
+  return MONTH_FORMS.map((f) => ({ form: f.toLowerCase() }));
+}
+
+const titleOf = (form: string) => `${form} Approvals This Month, by Day`;
+const descriptionOf = (form: string) =>
+  `How many ${form}s USCIS has approved this month, day by day, beside its own count for last month, and the filing months being approved now.`;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const page = formPage((await params).form);
+  if (!page) notFound();
+  const path = `/uscis-decisions/${page.slug}`;
+  const title = titleOf(page.form);
+  const description = descriptionOf(page.form);
+  return withSocialCard(
+    { title, description, alternates: { canonical: path }, openGraph: { ...openGraphBase, title: `${title} | PERM Tracker`, description, url: path } },
+    "uscis-decisions",
+  );
+}
+
+const NEXT = "inline-flex min-h-11 items-center border-2 border-foreground px-4 text-base font-semibold";
+
+export default async function FormApprovalsPage({ params }: { params: Params }) {
+  const page = formPage((await params).form);
+  if (!page || !isMonthForm(page.form)) notFound();
+  const { form, slug } = page;
+  const [doc, monthly, weeks, sample, followOpen] = await Promise.all([
+    // Throws on a failed read, so the page keeps its last good render.
+    getMonthSoFar(),
+    getUscisMonthly().catch(softFail("uscis-decisions/[form].monthly", null)),
+    getTwoWeeks().catch(softFail("uscis-decisions/[form].weeks", null)),
+    getSampleMonths().catch(softFail("uscis-decisions/[form].sample", null)),
+    queryStatic(api.monthAlerts.isOpen, {}, revalidate).catch(softFail("uscis-decisions/[form].followOpen", false)),
+  ]);
+  const pace = monthPace(doc, form);
+  const turn = whoseTurn(doc, form);
+  const official = officialMonth(monthly, form);
+  const months = followOpen && sample ? followableMonths(sample, form) : [];
+  const linked = new Set(sample ? (turn?.months ?? []).map((m) => m.month).filter((m) => formMonthRow(sample, form, m)) : []);
+  const path = `/uscis-decisions/${slug}`;
+
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 pb-12 pt-10 sm:px-6 sm:pb-16 sm:pt-12">
+      {pace ? (
+        <JsonLdScript
+          schema={datasetSchemaFor(SITE_URL, ["uscis-sample"], {
+            name: `${form} approvals in ${monthYear(pace.month)}, by day and filing month`,
+            description: [paceSentence(pace, longDate(pace.to) ?? pace.to), turn ? turnSentence(turn) : ""].join(" ").trim(),
+            url: `${SITE_URL}${path}`,
+            dateModified: pace.to,
+            variableMeasured: [`${form} approvals per day`, `${form} denials per day`, "Month the case was filed"],
+          })}
+        />
+      ) : null}
+      <header className="max-w-3xl">
+        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+          <KeepWhole>{`${form} approvals this month`}</KeepWhole>
+        </h1>{" "}
+        <p className="mt-3 text-lg leading-relaxed text-muted-foreground">
+          <KeepWhole>{pace ? `${monthYear(pace.month)}, by the day on USCIS's own notice.` : "By the day on USCIS's own notice."}</KeepWhole>
+        </p>
+      </header>{" "}
+      {pace ? (
+        <MonthAnswer pace={pace} official={official} />
+      ) : (
+        <p className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base">
+          The month has just begun, so there are too few approvals to count.{" "}
+          <Link href="/uscis-decisions" className="link">
+            See the last days, case by case
+          </Link>
+          .
+        </p>
+      )}{" "}
+      {turn && doc ? <WhoseTurnNow form={form} slug={slug} month={doc.month} turn={turn} linked={linked} /> : null}{" "}
+      <section aria-labelledby="yours-title" className="mt-12 max-w-3xl">
+        <h2 id="yours-title" className="font-heading text-2xl font-bold sm:text-3xl">
+          Waiting on yours?
+        </h2>{" "}
+        <p className="mt-2 text-base leading-relaxed">Check your receipt number and we&apos;ll email you when its status changes. It&apos;s free.</p>{" "}
+        <p className="mt-4 flex flex-wrap gap-3">
+          <Link href="/uscis-case-status" className={`${NEXT} bg-primary text-primary-foreground`}>
+            Check my receipt
+          </Link>{" "}
+          <Link href={`/uscis-processing-times/${slug}`} className={`${NEXT} bg-card hover:bg-tint`}>
+            <KeepWhole>{`How long an ${form} takes`}</KeepWhole>
+          </Link>
+        </p>{" "}
+        {months.length > 0 ? (
+          <MonthFollowForm forms={[{ form, name: form, months }]} source="uscis-month-so-far" className="mt-6 border-2 border-border bg-card p-5" />
+        ) : null}
+      </section>{" "}
+      {pace ? <MonthDays pace={pace} official={official} /> : null}{" "}
+      <WeekAgainstLast doc={weeks} form={form} className="mt-12" />{" "}
+      <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
+        <h2 id="how-title" className="font-heading text-xl font-bold">
+          How we count
+        </h2>{" "}
+        <p className="mt-2 text-base leading-relaxed">
+          We look up millions of online receipt numbers on USCIS&apos;s Case Status page, each about every two days, and count an
+          approval on the day its notice gives. Paper cases aren&apos;t included, and the newest two days are still filling. USCIS
+          reports its own total for a month about three weeks after it ends.
+        </p>{" "}
+        <p className="mt-2 text-base">
+          <Link href="/uscis-decisions" className="link inline-flex min-h-11 items-center">
+            See each day&apos;s decisions, case by case
+          </Link>
+        </p>
+      </section>{" "}
+      <DataProvenance datasets={["uscis-sample"]} className="mt-10" />
+    </div>
+  );
+}

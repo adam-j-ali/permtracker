@@ -73,6 +73,7 @@ export const FAMILY_HUBS: Readonly<Record<string, FamilyHub>> = {
     owed: `The table renders every row (89 of 89 posts linked on the live index, Nov 20 2026). ${UNTESTED}`,
   },
   "/uscis-processing-times/[form]": { hub: "/uscis-processing-times", owed: UNTESTED },
+  "/uscis-decisions/[form]": { hub: "/uscis-decisions", owed: UNTESTED },
   "/i485-by-field-office/[office]": { hub: "/i485-by-field-office", owed: UNTESTED },
   "/immigration-courts/[court]": {
     hub: "/immigration-courts",

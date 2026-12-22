@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+
+import type { UscisMonthly } from "@/lib/uscisMonthly";
+import { monthPace, officialMonth, whoseTurn, workdaysIn, type MonthSoFarDoc } from "@/lib/uscisMonthPace";
+
+/** December 2026 to the 14th: 100 approvals every weekday, 10 on a weekend day. */
+const days = Array.from({ length: 14 }, (_, i): [number, number] => {
+  const weekday = new Date(Date.UTC(2026, 11, i + 1)).getUTCDay();
+  return [weekday === 0 || weekday === 6 ? 10 : 100, 1];
+});
+const doc = (over: Partial<MonthSoFarDoc["forms"][string]> = {}): MonthSoFarDoc => ({
+  month: "2026-12",
+  to: "2026-12-14",
+  forms: { "I-485": { days, filed: { "2025-10": 200, "2026-04": 100, "2026-07": 400, "2026-09": 300 }, undated: 40, ...over } },
+  before: null,
+});
+
+describe("the month so far", () => {
+  it("counts working days without weekends and federal holidays", () => {
+    expect(workdaysIn("2026-11")).toBe(19); // Veterans Day and Thanksgiving
+    expect(workdaysIn("2026-12")).toBe(22); // Christmas Day
+  });
+
+  it("measures the pace over the days that have finished filling, and carries it over the working days left", () => {
+    const p = monthPace(doc(), "I-485")!;
+    // Through the 14th: 10 weekdays and 4 weekend days. The 13th and 14th still fill, so 9 weekdays and 3 weekend days count.
+    expect(p.approved).toBe(1040);
+    expect(p.days.filter((d) => d.settling).map((d) => d.day)).toEqual(["2026-12-13", "2026-12-14"]);
+    expect(p.perWorkday).toBe(103);
+    expect(p.projected).toBe(2300); // 930 + 103.3 for each of the 13 working days left = 2,273
+  });
+
+  it("names no pace in the first days of a month, and no month for a handful of cases", () => {
+    const early = { ...doc({ days: days.slice(0, 4) }), to: "2026-12-04" };
+    expect(monthPace(early, "I-485")).toMatchObject({ approved: 400, perWorkday: null, projected: null });
+    expect(monthPace(doc({ days: [[3, 0]] }), "I-485")).toBeNull();
+    expect(monthPace(doc(), "I-140")).toBeNull();
+  });
+
+  it("adds every basis of USCIS's own count, and gives none when one is missing", () => {
+    const line = (basis: string, approved: number | null) => ({
+      form: "I-485", line: basis, basis,
+      points: [{ month: "2026-11", received: null, approved, denied: null, pending: null, pending_6mo: null, avg_months: null }],
+    });
+    const monthly = (a: number | null): UscisMonthly => ({ newest: "2026-11", months: ["2026-11"], missing: [], source: "USCIS", lines: [line("Employment", a), line("Family", 200)] });
+    expect(officialMonth(monthly(100), "I-485")).toEqual({ month: "2026-11", approved: 300, workdays: 19 });
+    expect(officialMonth(monthly(null), "I-485")).toBeNull();
+    expect(officialMonth(monthly(100), "I-539")).toBeNull();
+  });
+
+  it("says whose turn it is from the approved cases' filing months", () => {
+    const t = whoseTurn(doc(), "I-485")!;
+    expect(t.half).toBe("2026-07"); // 300, then 700 of 1,000
+    expect(t.busiest).toEqual({ month: "2026-07", share: "40%" });
+    expect(t.overAYear.approved).toBe(200);
+    expect(t.months.map((m) => m.month)).toEqual(["2026-09", "2026-07", "2026-04", "2025-10"]);
+    expect(t.older).toBeNull();
+    expect(whoseTurn(doc({ filed: { "2024-01": 60, "2026-08": 40 } }), "I-485")!.older).toMatchObject({ approved: 60, before: "2025-07" });
+  });
+});

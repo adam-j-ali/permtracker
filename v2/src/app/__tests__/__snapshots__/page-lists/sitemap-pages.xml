@@ -275,6 +275,13 @@
 <url><loc>https://permtracker.app/perm-case-status</loc><lastmod>at /perm-case-status</lastmod><image:image><image:loc>https://permtracker.app/og/perm-case-status.jpg</image:loc></image:image></url>
 <url><loc>https://permtracker.app/uscis-receipt-blocks</loc><lastmod>at /uscis-receipt-blocks</lastmod></url>
 <url><loc>https://permtracker.app/uscis-decisions</loc><lastmod>at /uscis-decisions</lastmod><image:image><image:loc>https://permtracker.app/og/uscis-decisions.jpg</image:loc></image:image></url>
+<url><loc>https://permtracker.app/uscis-decisions/i-485</loc><lastmod>at /uscis-decisions/[form]</lastmod></url>
+<url><loc>https://permtracker.app/uscis-decisions/i-140</loc><lastmod>at /uscis-decisions/[form]</lastmod></url>
+<url><loc>https://permtracker.app/uscis-decisions/i-765</loc><lastmod>at /uscis-decisions/[form]</lastmod></url>
+<url><loc>https://permtracker.app/uscis-decisions/i-131</loc><lastmod>at /uscis-decisions/[form]</lastmod></url>
+<url><loc>https://permtracker.app/uscis-decisions/i-130</loc><lastmod>at /uscis-decisions/[form]</lastmod></url>
+<url><loc>https://permtracker.app/uscis-decisions/i-129</loc><lastmod>at /uscis-decisions/[form]</lastmod></url>
+<url><loc>https://permtracker.app/uscis-decisions/i-539</loc><lastmod>at /uscis-decisions/[form]</lastmod></url>
 <url><loc>https://permtracker.app/immigration-courts</loc><lastmod>at /immigration-courts</lastmod><image:image><image:loc>https://permtracker.app/og/immigration-courts.jpg</image:loc></image:image></url>
 <url><loc>https://permtracker.app/immigration-judges</loc><lastmod>at /immigration-judges</lastmod><image:image><image:loc>https://permtracker.app/og/immigration-judges.jpg</image:loc></image:image></url>
 <url><loc>https://permtracker.app/uscis-case-status</loc><lastmod>at /uscis-case-status</lastmod><image:image><image:loc>https://permtracker.app/og/uscis-case-status.jpg</image:loc></image:image></url>

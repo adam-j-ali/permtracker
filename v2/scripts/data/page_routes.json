@@ -217,6 +217,10 @@
       "day": "2026-12-08",
       "reason": "One immigration judge's decisions: how many this fiscal year and their rank, how they ended beside every court's, removal orders in absentia, the court where the judge decided most, and each year's count."
     },
+    "/uscis-decisions/[form]": {
+      "day": "2026-12-22",
+      "reason": "How many I-485s has USCIS approved this month, and which filing months is it approving? One form's approvals and denials each day of the month by the day on USCIS's notice, the pace per working day, USCIS's own count for its newest whole month, and the approved cases by the month they were filed. /uscis-decisions lists one day's cases; the form's processing-time page says how long a case takes and how much of each filing month is decided."
+    },
     "/uscis-decisions": {
       "day": "2026-12-07",
       "reason": "Which USCIS cases were approved today? Every case the sample saw USCIS approve, deny or send an evidence request on each of the last days, by form, service center and the month its receipt was issued, each linked to its block."

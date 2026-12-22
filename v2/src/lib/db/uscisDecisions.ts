@@ -7,6 +7,7 @@ import { ListCache } from "@/lib/lists/listCache";
 import { DECISION_GROUPS, isDecisionMove, type DecisionRow } from "@/lib/uscisDecisions";
 import type { BlockFigures } from "@/lib/uscisSample";
 import type { WeekdaysDoc } from "@/lib/uscisWeekdays";
+import type { MonthSoFarDoc } from "@/lib/uscisMonthPace";
 import type { TwoWeeksDoc } from "@/lib/uscisWeeks";
 
 import { one, rows } from "./client";
@@ -98,10 +99,23 @@ export async function getTwoWeeks(): Promise<TwoWeeksDoc | null> {
   return got;
 }
 
+const MONTH_SO_FAR = new ListCache<MonthSoFarDoc | null>(30 * 60_000, 1);
+
+/** The month's approvals by day and by filing month, counted by the nightly history load; null before the first. */
+export async function getMonthSoFar(): Promise<MonthSoFarDoc | null> {
+  const got = await MONTH_SO_FAR.get("month", async () => {
+    const row = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'uscis_sample_month_so_far'");
+    return row ? (JSON.parse(String(row.json)) as MonthSoFarDoc) : null;
+  });
+  if (!got) MONTH_SO_FAR.delete("month");
+  return got;
+}
+
 /** Test hook: forget what this copy keeps. */
 export function resetDecisionReadsForTests(): void {
   DAY_LIST.clear();
   TWO_WEEKS.clear();
+  MONTH_SO_FAR.clear();
   SPANS.clear();
   DAYS.clear();
   WEEKDAYS.clear();

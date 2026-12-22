@@ -773,7 +773,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "uscis-decisions",
     llms: "data",
     about:
-      "Every case the site's sample saw USCIS approve, deny or send an evidence request on each of the last days, read on USCIS's own Case Status page, by form, service center (online or a paper lockbox) and the month its receipt was issued. Each receipt shows as its block, linked to the block's page.",
+      "Every case the site's sample saw USCIS approve, deny or send an evidence request on each of the last days, read on USCIS's own Case Status page, by form, service center (online or a paper lockbox) and the month its receipt was issued. Each receipt shows as its block, linked to the block's page. A page for each of the I-485, I-140, I-765, I-131, I-130, I-129 and I-539 at /uscis-decisions/<form> counts the month so far: approvals and denials each day, the pace per working day beside USCIS's own count for its newest whole month, and the approved cases by the month they were filed.",
   },
   {
     path: "/h1b-lottery-odds",

@@ -19,3 +19,8 @@ def approved_share_of_decisions(approved: int, denied: int) -> float | None:
     None when nothing was decided. A request still waiting on its answer is on neither side."""
     decided = approved + denied
     return approved / decided if decided > 0 else None
+
+
+def approved_share_of_every_case(approved: int, cases: int) -> float:
+    """Approved cases over every case, waiting ones too, from 0 to 1: how far a group has got, never an approval rate."""
+    return approved / cases if cases else 0.0

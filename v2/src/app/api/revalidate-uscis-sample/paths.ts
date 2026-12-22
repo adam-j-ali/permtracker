@@ -87,6 +87,7 @@ export const USCIS_SAMPLE_PAGES = [
 export const USCIS_SAMPLE_PAGE_FAMILIES = [
   "/(site)/(public)/uscis-receipt-blocks/[block]",
   "/(site)/(public)/uscis-receipt-blocks/[block]/numbers",
+  "/(site)/(public)/uscis-decisions/[form]",
   "/(site)/(public)/uscis-processing-times/[form]",
   "/(site)/(public)/uscis-processing-times/[form]/[month]",
   "/(site)/(public)/i485-by-field-office/[office]",

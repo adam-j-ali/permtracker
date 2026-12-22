@@ -12,6 +12,7 @@ import {
   SECTIONS,
   type SitePage,
 } from "@/lib/siteMap";
+import { MONTH_FORMS } from "@convex/lib/monthAlerts";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { offersPremium } from "@/lib/uscisPremium";
 import { USCIS_OFFICES, isCenter } from "@/lib/uscisOffices";
@@ -203,6 +204,10 @@ export function staticIndex(): SiteIndexEntry[] {
   for (const f of FORM_PAGES) {
     const words = offersPremium(f.form) ? `${f.terms} ${PREMIUM_WORDS}` : f.terms;
     add({ href: `/uscis-processing-times/${f.slug}`, name: `${f.form} processing time` }, "USCIS processing times", words);
+  }
+  // The month so far for each form a filing month can be followed for ("i-485 approvals this month").
+  for (const f of MONTH_FORMS) {
+    add({ href: `/uscis-decisions/${f.toLowerCase()}`, name: `${f} approvals this month` }, "USCIS decisions by day", "approved monthly pace so far trend trends weekly daily december january filing month being approved now whose turn");
   }
   // One page per USCIS office, under the words people type ("hartford field office", "nbc i-485").
   for (const o of USCIS_OFFICES) {
