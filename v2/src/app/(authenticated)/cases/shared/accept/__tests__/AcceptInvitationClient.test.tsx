@@ -34,7 +34,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: state.replace, 
 const { AcceptInvitationClient } = await import("../AcceptInvitationClient");
 
 const KEY = `pcl_${"Zx9".repeat(13)}q`;
-const open = { state: "open", inviter: "Jordan Lee", caseLine: "Robotics Engineer at ACME Robotics", expiresAt: Date.now() + 86_400_000 };
+const open = { state: "open", inviter: "Jordan Lee", caseLine: "Robotics Engineer at ACME Robotics", expiresAt: Date.now() + 86_400_000, mayShowAccount: false };
 
 describe("the invitation page", () => {
   beforeEach(() => {

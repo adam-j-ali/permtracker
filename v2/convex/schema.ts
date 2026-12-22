@@ -1214,6 +1214,11 @@ export default defineSchema({
      * case kept for a client: opens only while OWN_CASE_SHARING_OPEN is on (convex/lib/clientCaseLinks.ts).
      */
     ownShare: v.optional(v.literal(true)),
+    /**
+     * The receipts on this case the client chose to show the firm from their own USCIS account, each after seeing what
+     * it shows (convex/lib/accountBesideFirm.ts). Absent: nothing is shown. Only while FIRM_SEES_ACCOUNT_OPEN is on.
+     */
+    accountReceipts: v.optional(v.array(v.string())),
   })
     .index("by_caseId", ["caseId"])
     .index("by_ownerId", ["ownerId"])

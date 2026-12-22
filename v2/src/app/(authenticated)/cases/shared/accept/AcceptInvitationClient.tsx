@@ -14,7 +14,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRightIcon, CheckCircleIcon, XIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
-import { inviterAtStart, isClientLinkKey, sharedCasePath } from "@convex/lib/clientCaseLinks";
+import { inviterAtStart, isClientLinkKey, sharedCasePath, whatInviterSees } from "@convex/lib/clientCaseLinks";
 import { longDate } from "@convex/lib/months";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -193,7 +193,7 @@ export function AcceptInvitationClient() {
       <ul className="list-disc space-y-2 pl-5 text-base">
         <li>You&apos;ll see its steps, its dates and where it stands. You can&apos;t change anything.</li>{" "}
         <li>You can turn on email alerts for it.</li>{" "}
-        <li className="[overflow-wrap:anywhere]">{`${Who} sees only that you accepted, never anything else in your account.`}</li>{" "}
+        <li className="[overflow-wrap:anywhere]">{whatInviterSees(Who, invitation.mayShowAccount)}</li>{" "}
         <li className="[overflow-wrap:anywhere]">
           {`You or ${who} can end the link at any time, and ending it removes the case from your account.`}
         </li>
