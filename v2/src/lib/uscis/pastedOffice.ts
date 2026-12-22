@@ -10,7 +10,8 @@
  */
 import { officesIn } from "@/lib/extension/uscisRequest";
 
-import { MAX_PASTE, pastedReads, readAccountValue, type PastedRead } from "./accountReader";
+import { MAX_PASTE, readAccountValue, readSplit, savedReads, type PastedRead, type ReadCase } from "./accountReader";
+import { splitAnswers } from "./pastedAnswers";
 import { caseBody } from "./scrub";
 
 /**
@@ -34,24 +35,17 @@ export interface PastedOffice {
 
 const mask = (receipt: string): string => `${receipt.slice(0, 3)}••••••${receipt.slice(-4)}`;
 
-/** The office each pasted receipt detail names, one per receipt. Empty for any other paste. Never throws. */
-export function pastedOffices(text: string): PastedOffice[] {
-  const trimmed = text.slice(0, MAX_PASTE).trim();
-  if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return [];
-  let value: unknown;
-  try {
-    value = JSON.parse(trimmed);
-  } catch {
-    return [];
-  }
-  const body = caseBody(value);
-  if (body === null) return [];
+/** The office each receipt detail among some answers names, one per receipt. Empty for any other answer. Never throws. */
+export function officesFound(values: readonly unknown[]): PastedOffice[] {
+  const bodies = values.flatMap((v) => caseBody(v) ?? []);
   const forms = new Map<string, string | null>();
-  for (const c of readAccountValue(body, { fullReceipts: true }).cases) {
-    if (c.receiptNumber && !forms.get(c.receiptNumber)) forms.set(c.receiptNumber, c.formLabel);
+  for (const body of bodies) {
+    for (const c of readAccountValue(body, { fullReceipts: true }).cases) {
+      if (c.receiptNumber && !forms.get(c.receiptNumber)) forms.set(c.receiptNumber, c.formLabel);
+    }
   }
   const found = new Map<string, PastedOffice>();
-  for (const { receipt, office, from } of officesIn(body)) {
+  for (const { receipt, office, from } of bodies.flatMap(officesIn)) {
     // A receipt detail's own office only: a case status's jurisdiction is the updates' business.
     if (from !== "receipt" || found.has(receipt)) continue;
     found.set(receipt, { receipt, masked: mask(receipt), form: forms.get(receipt) ?? null, office });
@@ -59,14 +53,19 @@ export function pastedOffices(text: string): PastedOffice[] {
   return [...found.values()];
 }
 
+/** The office each receipt detail in a paste names. */
+export function pastedOffices(text: string): PastedOffice[] {
+  return officesFound(splitAnswers({ name: null, text: text.slice(0, MAX_PASTE) }).answers.map((a) => a.value));
+}
+
 /**
- * What Save to my case carries from a paste: its reads (`pastedReads`), each with the office its receipt details name
+ * What Save to my case carries: each case read with its whole receipt number, with the office its receipt details name
  * while saving the office is on, and a read of its own for a receipt only its details name. Off, no read carries one.
  */
-export function pastedSaves(text: string, officeOn: boolean = PASTE_OFFICE_SAVE): PastedRead[] {
-  const reads = pastedReads(text);
+export function savesFound(cases: readonly ReadCase[], values: readonly unknown[], officeOn: boolean = PASTE_OFFICE_SAVE): PastedRead[] {
+  const reads = savedReads(cases);
   if (!officeOn) return reads;
-  const offices = pastedOffices(text);
+  const offices = officesFound(values);
   const out = reads.map((r) => {
     const o = offices.find((x) => x.receipt === r.receipt);
     return o ? { ...r, office: o.office } : r;
@@ -77,4 +76,10 @@ export function pastedSaves(text: string, officeOn: boolean = PASTE_OFFICE_SAVE)
     }
   }
   return out;
+}
+
+/** What Save to my case carries from one paste. */
+export function pastedSaves(text: string, officeOn: boolean = PASTE_OFFICE_SAVE): PastedRead[] {
+  const split = splitAnswers({ name: null, text: text.slice(0, MAX_PASTE) });
+  return savesFound(readSplit([split], { fullReceipts: true }).cases, split.answers.map((a) => a.value), officeOn);
 }

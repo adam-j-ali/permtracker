@@ -26,10 +26,12 @@ import {
   type EventFormId,
   type TimelineInput,
 } from "@/lib/communityTimeline";
-import { ACCOUNT_CODE_STEP, NOT_LISTED, OBSERVED_CODES, accountCode } from "@/lib/uscis/accountCodes";
+import { ACCOUNT_CODE_STEP, OBSERVED_CODES } from "@/lib/uscis/accountCodes";
+import { MAX_SOURCE, splitAnswers, type SplitSource } from "@/lib/uscis/pastedAnswers";
 import { RECEIPT_PREFIXES, decodeReceipt } from "@/lib/uscis/receipt";
 import { isCalendarDay } from "@convex/lib/perm/validators/dates";
-import { receiptRoad, type Road, type RoadVisit, type StepKey } from "@convex/lib/uscisRoad";
+import { daysBetween } from "@convex/lib/time";
+import type { StepKey } from "@convex/lib/uscisRoad";
 
 export interface ReadUpdate {
   /** The Eastern day the update shows. */
@@ -298,23 +300,36 @@ function tidy(found: ReadCase[]): ReadCase[] {
     .filter((c) => c.updates.length > 0 || c.receipt !== null);
 }
 
-/** The most of a paste the reader reads: a case's data runs to tens of thousands of characters, never millions. */
-export const MAX_PASTE = 1_000_000;
+/** The most of a paste the reader reads. */
+export const MAX_PASTE = MAX_SOURCE;
+
+/**
+ * Read what was found in a paste or its files (splitAnswers): every case any of its answers holds, one case a receipt.
+ * A source with no case in its answers is read line by line. Never throws: a reading of nothing is `kind: "none"`.
+ */
+export function readSplit(sources: readonly SplitSource[], opts: ReadOptions = {}): ReadResult {
+  let kind: ReadResult["kind"] = "none";
+  const found: ReadCase[] = [];
+  for (const s of sources) {
+    const fromAnswers = readJson(s.answers.map((a) => a.value), opts);
+    if (tidy(fromAnswers).length > 0) {
+      found.push(...fromAnswers);
+      kind = "json";
+      continue;
+    }
+    const fromLines = readText(s.rest);
+    if (fromLines.length > 0) {
+      found.push(...fromLines);
+      if (kind === "none") kind = "text";
+    }
+  }
+  const cases = tidy(found);
+  return cases.length > 0 ? { kind, cases } : { kind: "none", cases: [] };
+}
 
 /** Read a paste. Never throws: data it can't read comes back as `kind: "none"`. */
 export function readAccount(text: string, opts: ReadOptions = {}): ReadResult {
-  const trimmed = text.slice(0, MAX_PASTE).trim();
-  if (trimmed === "") return { kind: "none", cases: [] };
-  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-    try {
-      const cases = tidy(readJson(JSON.parse(trimmed), opts));
-      return cases.length > 0 ? { kind: "json", cases } : { kind: "none", cases: [] };
-    } catch {
-      // Not JSON after all: read it as text.
-    }
-  }
-  const cases = tidy(readText(trimmed));
-  return cases.length > 0 ? { kind: "text", cases } : { kind: "none", cases: [] };
+  return readSplit([splitAnswers({ name: null, text: text.slice(0, MAX_PASTE) })], opts);
 }
 
 /**
@@ -335,31 +350,32 @@ export const isListed = (code: string): boolean => LISTED.has(code);
 
 const STEP_GROUP: Partial<Record<StepKey, string>> = { approved: "approved", card: "approved", evidence: "rfe" };
 
+/** One line on a case's own timeline: the day USCIS received it, an update, or a touch with no code to show for it. */
+export interface AccountStep {
+  kind: "received" | "update" | "touch";
+  on: string;
+  code: string | null;
+  /** The status colour's group, from the step the code names. A code that names none waits. */
+  group: string;
+  /** Days since USCIS received it, or since its first update when the paste gives no received day. */
+  afterDays: number | null;
+}
+
 /**
- * One case's updates as a receipt's road (plan N27 E.5): each update a step on the same road the lookup draws, dated
- * by the account itself, marked as the person's own. It stays in the browser like the rest of the reading, and never
- * joins the sample's figures. The step comes from the code (ACCOUNT_CODE_STEP); a code that names none stays an update.
+ * One case's updates by date, as the page draws them. `silentOn` is the day USCIS last touched it when that's newer than
+ * its newest update. It stays in the browser like the rest of the reading, and never joins the sample's figures.
  */
-export function accountRoad(c: ReadCase): Road {
-  const updates: RoadVisit[] = [...c.updates]
-    .sort((a, b) => a.on.localeCompare(b.on))
-    .map((u) => {
-      let step = (u.code ? ACCOUNT_CODE_STEP[u.code] : undefined) ?? "other";
-      // With the day USCIS received the case in the data, that day is the received step; the receipt letter is an update.
-      if (step === "received" && c.receivedOn) step = "other";
-      return {
-        status: u.code ? (accountCode(u.code)?.short ?? `${u.code}, ${NOT_LISTED.toLowerCase()}`) : "An update with no code",
-        grp: STEP_GROUP[step] ?? "waiting",
-        firstSeen: u.on,
-        lastSeen: u.on,
-        uscOn: u.on,
-        step,
-      };
-    });
-  const received: RoadVisit[] = c.receivedOn
-    ? [{ status: "Received by USCIS", grp: "waiting", firstSeen: c.receivedOn, lastSeen: c.receivedOn, uscOn: c.receivedOn, step: "received" }]
-    : [];
-  return receiptRoad([...received, ...updates]);
+export function accountSteps(c: ReadCase, silentOn: string | null = null): AccountStep[] {
+  const updates = [...c.updates].sort((a, b) => a.on.localeCompare(b.on));
+  const start = c.receivedOn ?? updates[0]?.on ?? null;
+  const step = (kind: AccountStep["kind"], on: string, code: string | null, group: string): AccountStep => ({
+    kind, on, code, group, afterDays: start && on >= start ? daysBetween(start, on) : null,
+  });
+  return [
+    ...(c.receivedOn ? [step("received", c.receivedOn, null, "waiting")] : []),
+    ...updates.map((u) => step("update", u.on, u.code, STEP_GROUP[(u.code ? ACCOUNT_CODE_STEP[u.code] : undefined) ?? "other"] ?? "waiting")),
+    ...(silentOn ? [step("touch", silentOn, null, "waiting")] : []),
+  ];
 }
 
 /** A day as the timeline takes it, or null: a real day, written YYYY-MM-DD, from the floor on. */
@@ -414,7 +430,12 @@ const MAX_PASTED_UPDATES = 400;
  * account reader's Save to my case asks for this; the reading shown on the page keeps the receipt masked.
  */
 export function pastedReads(text: string): PastedRead[] {
-  return readAccount(text, { fullReceipts: true }).cases.flatMap((c) =>
+  return savedReads(readAccount(text, { fullReceipts: true }).cases);
+}
+
+/** The cases a save can carry, from a reading made with `fullReceipts`. */
+export function savedReads(cases: readonly ReadCase[]): PastedRead[] {
+  return cases.flatMap((c) =>
     c.receiptNumber
       ? [{
           receipt: c.receiptNumber,

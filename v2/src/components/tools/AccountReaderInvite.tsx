@@ -3,6 +3,7 @@ import { BellRingingIcon, CheckIcon, EyeIcon, PuzzlePieceIcon, UserPlusIcon } fr
 
 import { buttonVariants } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { CHROME_STORE_URL } from "@/lib/extensionStore";
 import { cn } from "@/lib/utils";
 
 /** The three steps, each tile in its meaning's colour: lime for the one thing to do, blue for the tool, ink for the result. */
@@ -15,7 +16,7 @@ const STEPS = [
   },
   {
     icon: PuzzlePieceIcon,
-    title: "Add the PERM Tracker extension to Chrome",
+    title: CHROME_STORE_URL ? "Add the PERM Tracker extension to Chrome" : "Add the PERM Tracker extension to Chrome, soon",
     text: "It reads only what your own USCIS account page receives, and removes your name, A-Number and other details first.",
     tile: "bg-data-info text-white",
   },
@@ -75,17 +76,16 @@ function ExampleRoad() {
 }
 
 /**
- * The reader page's first part: the way to have your USCIS account read for you (an account and the extension), with a
- * picture of what lands on a road, before the paste that needs neither. The steps are a sequence, so they're numbered.
+ * The way to have your USCIS account read for you (an account and the extension), with a picture of what lands on a
+ * road. It sits under the paste, which works today with neither. The steps are a sequence, so they're numbered.
  */
 export function AccountReaderInvite() {
   return (
-    // The page's answer now: how to have the account read for you (the first-screen check reads data-answer).
-    <section aria-labelledby="reader-invite-h" data-answer className="object mt-8 p-5 sm:p-7">
+    <section aria-labelledby="reader-invite-h" className="object mt-12 p-5 sm:p-7">
       <div className="grid grid-cols-1 gap-8 [&>*]:min-w-0 lg:grid-cols-[1.2fr_1fr] lg:items-start">
         <div>
           <h2 id="reader-invite-h" className="font-heading text-2xl font-bold sm:text-3xl">
-            Let your account read it for you
+            {CHROME_STORE_URL ? "Let your account read it for you" : "Soon, your account can read it for you"}
           </h2>{" "}
           <ol className="mt-5 space-y-4">
             {STEPS.map((s, i) => {
@@ -121,8 +121,7 @@ export function AccountReaderInvite() {
           </div>
         </div>{" "}
         <ExampleRoad />
-      </div>{" "}
-      <p className="mt-6 text-sm text-soft">No account? Paste what your USCIS account shows below, and it&apos;s read here in this browser.</p>
+      </div>
     </section>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MAX_LISTED, addressKind, caseAddresses, documentsPath, listedReceipts, officePath, withReceipt } from "../accountAddresses";
+import { ACCOUNT_ANSWERS, MAX_LISTED, addressKind, answerUrl, caseAddresses, documentsPath, listedReceipts, officePath, withReceipt } from "../accountAddresses";
 
 // Receipts from the IOE00000000xx family only: never a real case.
 const R1 = "IOE0000000001";
@@ -47,5 +47,16 @@ describe("a documents answer", () => {
   it("goes on wrapped in the receipt its address names; every other answer goes as it came", () => {
     expect(withReceipt(documentsPath(R1), { data: [] })).toEqual({ receiptNumber: R1, documents: { data: [] } });
     expect(withReceipt(officePath(R1), { data: null })).toEqual({ data: null });
+  });
+});
+
+describe("the pages a person opens themselves", () => {
+  it("one address for each answer, all at USCIS's account and nowhere else", () => {
+    expect(ACCOUNT_ANSWERS.map((a) => answerUrl(a.kind, R1, "I-485"))).toEqual([
+      `https://my.uscis.gov/account/case-service/api/cases/${R1}`,
+      `https://my.uscis.gov/secure-messaging/api/case-service/receipt_info/${R1}`,
+      `https://my.uscis.gov/account/case-service/api/cases/I-485/processing_times/${R1}`,
+      `https://my.uscis.gov/account/case-service/api/cases/${R1}/documents`,
+    ]);
   });
 });
