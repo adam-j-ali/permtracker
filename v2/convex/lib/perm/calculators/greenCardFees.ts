@@ -57,6 +57,15 @@ export const FEE_SCHEDULE = {
   // unless named). An online figure is here only where the schedule prints one.
   i765Paper: 520,
   i765Online: 470,
+  // An asylum applicant's fees under Pub. L. 119-21, from the I-589's and I-765's entries in the same edition, read Dec 22
+  // 2026, and the notice that set them for fiscal year 2027 (91 FR 62540, Oct 1 2026).
+  /** With the I-589, the principal applicant only. */
+  i589Filing: 100,
+  /** The first (c)(8) work permit: the whole cost, the filing fee being $0 while the I-589 is pending. */
+  i765AsylumFirst: 570,
+  /** A (c)(8) renewal: added to the I-765's filing fee. */
+  i765AsylumRenewalAdded: 275,
+  asylumReadIso: "2026-12-22",
   i129H1bPaper: 780,
   i129H1bOnline: 730,
   i539Paper: 470,

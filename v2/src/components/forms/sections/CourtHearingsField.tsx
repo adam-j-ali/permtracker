@@ -3,6 +3,7 @@
 import * as React from "react";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 
+import { AdjournmentCodeSelect } from "@/components/forms/AdjournmentCodeSelect";
 import { FormField } from "@/components/forms/FormField";
 import { DateInput } from "@/components/forms/DateInput";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,7 @@ import type { CourtHearingEntry } from "@/lib/forms/case-form-schema";
 import { useCourts } from "@/lib/courtList";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { ADJOURNMENT_CODES, ASYLUM_COURT_LABELS, type AsylumCourtField } from "@convex/lib/asylumCourt";
+import { ASYLUM_COURT_LABELS, type AsylumCourtField } from "@convex/lib/asylumCourt";
 import { HEARINGS_MAX, HEARING_KINDS, HEARING_KIND_LABELS } from "@convex/lib/courtHearings";
 import { newEntryId } from "@convex/lib/ids";
 
@@ -35,7 +36,6 @@ export interface CourtHearingsFieldProps {
   };
 }
 
-const CLOCK_WORDS = { runs: "runs the clock", stops: "stops the clock", neutral: "leaves the clock as it was" } as const;
 /** What the judge's decision and the remand mean, under their boxes. */
 const CLOCK_HINTS: Record<AsylumCourtField, string> = {
   asylumJudgeDecisionDate: "Granted or denied (optional). The work permit clock stops on this day",
@@ -154,20 +154,12 @@ export function CourtHearingsField({ court, hearings, errors, onCourtChange, onH
                   }
                   className="md:col-span-2"
                 >
-                  <select
+                  <AdjournmentCodeSelect
                     id={`courtHearings.${i}.adjournment`}
-                    name={`courtHearings.${i}.adjournment`}
-                    value={h.adjournment || ""}
-                    onChange={(e) => change(i, { adjournment: e.target.value || undefined })}
+                    value={h.adjournment}
+                    onChange={(adjournment) => change(i, { adjournment })}
                     className={SELECT_CLASS}
-                  >
-                    <option value="">Not known yet</option>
-                    {ADJOURNMENT_CODES.map((c) => (
-                      <option key={c.value} value={c.value}>
-                        {`${c.code}, ${CLOCK_WORDS[c.effect]}: ${c.name}`}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </FormField>
               ) : null}
             </div>{" "}
