@@ -16,7 +16,8 @@ import { timeFrameKey, timeFrameWords, type TimeFrame } from "@/lib/timeFrame";
 type Figure = Pick<StepFigure, "n" | "median" | "p25" | "p75" | "within"> & { p90?: number | null };
 
 /** The first day the picker offers: before it, almost nobody's dates are in the reports. */
-const EARLIEST = "2019-01-01";
+/** The first day a picked frame can reach back to. */
+export const EARLIEST = "2019-01-01";
 
 /**
  * "Did anyone get it within 2 months?", for any reported step over any time frame. The page opens on its own step and
@@ -128,7 +129,7 @@ export function HowSoon({
 }
 
 /** The figure in a sentence, then a bar for each number of months. A handful of cases says how many, with no share. */
-function Answer({ figure, label, time, by }: { figure: Figure; label: string; time: TimeFrame; by: CountedBy }) {
+export function Answer({ figure, label, time, by }: { figure: Figure; label: string; time: TimeFrame; by: CountedBy }) {
   const rows = withinRows(figure);
   const when = `${by === "started" ? "started" : "finished"} ${timeFrameWords(time)}`;
   const heading = (
