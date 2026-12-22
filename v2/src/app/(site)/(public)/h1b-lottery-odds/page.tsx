@@ -74,6 +74,77 @@ const FAQS = [
   },
 ];
 
+const USCIS = "https://www.uscis.gov/working-in-the-united-states";
+const NOT_SAID = "USCIS's page doesn't say.";
+
+/** The work roads that skip the lottery, as USCIS's pages describe them. */
+const ROADS: { name: string; who: string; cap: string; files: string; links: { href: string; label: string }[] }[] = [
+  {
+    name: "A cap-exempt employer",
+    who: "Jobs at universities, their affiliated nonprofits, and nonprofit or government research organizations.",
+    cap: "None. These employers can file an H-1B at any time of year.",
+    files: "The employer, with Form I-129.",
+    links: [
+      { href: "/h1b-cap-exempt-employers", label: "Employers that file outside the lottery" },
+      { href: `${USCIS}/h-1b-specialty-occupations`, label: "USCIS on the H-1B" },
+    ],
+  },
+  {
+    name: "An O-1",
+    who: "People with extraordinary ability in the sciences, arts, education, business or athletics, or achievement in film or television.",
+    cap: "No yearly cap.",
+    files: "A US employer or agent, with Form I-129. You can't file it yourself.",
+    links: [
+      { href: "/o1-visa-processing-time", label: "How long USCIS takes on one" },
+      { href: `${USCIS}/temporary-workers/o-1-visa-individuals-with-extraordinary-ability-or-achievement`, label: "USCIS on the O-1" },
+    ],
+  },
+  {
+    name: "An L-1 transfer",
+    who: "Generally, someone who worked for the company abroad for one continuous year in the last three, moving to its US office as a manager, executive or specialized knowledge worker.",
+    cap: NOT_SAID,
+    files: "The employer, with Form I-129. Some have a blanket petition.",
+    links: [
+      { href: `${USCIS}/temporary-workers/l-1a-intracompany-transferee-executive-or-manager`, label: "USCIS on the L-1A" },
+      { href: `${USCIS}/temporary-workers/l-1b-intracompany-transferee-specialized-knowledge`, label: "USCIS on the L-1B" },
+    ],
+  },
+  {
+    name: "A TN",
+    who: "Citizens of Canada or Mexico with a prearranged job in a profession the USMCA lists.",
+    cap: NOT_SAID,
+    files: "Canadians can ask at a port of entry with the employer's letter, or the employer files Form I-129. Mexicans apply for a visa at a US embassy or consulate.",
+    links: [{ href: `${USCIS}/temporary-workers/tn-usmca-professionals`, label: "USCIS on the TN" }],
+  },
+  {
+    name: "An E-3",
+    who: "Australian nationals with a job offer in a specialty occupation.",
+    cap: NOT_SAID,
+    files: "The employer gets a Labor Condition Application. Inside the US, Form I-129 changes or extends your status.",
+    links: [{ href: `${USCIS}/temporary-workers/e-3-specialty-occupation-workers-from-australia`, label: "USCIS on the E-3" }],
+  },
+  {
+    name: "An H-1B1",
+    who: "Citizens of Chile and Singapore in a specialty occupation.",
+    cap: "Up to 6,800 a year, set aside from the H-1B's 65,000.",
+    files: "Inside the US, Form I-129 asks for a change or extension of status.",
+    links: [
+      { href: `${USCIS}/temporary-workers/h-1b-specialty-occupations/h-1b-cap-season`, label: "USCIS on the H-1B1 set-aside" },
+      { href: "https://www.uscis.gov/i-129", label: "USCIS on Form I-129" },
+    ],
+  },
+  {
+    name: "STEM OPT",
+    who: "F-1 students with a STEM degree whose employer uses E-Verify. It adds 24 months of practical training, which can carry you to next year's registration.",
+    cap: NOT_SAID,
+    files: "You, with Form I-765, after your school's official recommends it. Your employer signs the Form I-983 training plan.",
+    links: [
+      { href: "/tools/cap-gap-calculator", label: "How OPT runs into an H-1B start" },
+      { href: `${USCIS}/students-and-exchange-visitors/optional-practical-training-extension-for-stem-students-stem-opt`, label: "USCIS on STEM OPT" },
+    ],
+  },
+];
+
 /**
  * The year chart: eligible registrations as the frame, selected filled in. Drawn twice, each to its own width, so every
  * year fits a phone without a sideways scroll; the one that's hidden is out of the page for a screen reader too.
@@ -282,51 +353,49 @@ export default function H1bLotteryOddsPage() {
         </p>
       </section>
 
-      {/* What the reader can do if the lottery passes them by: each route outside it, each read from its source
-          (8 CFR 214.2(h)(8)(iii)(F), (f)(10)(ii)(C) and (l)(1)(ii)(A), 8 CFR 214.6, 8 U.S.C. 1101(a)(15)(E)(iii),
-          (H)(i)(b1) and (O)(i); read Dec 14 2026). */}
+      {/* What the reader can do if the lottery passes them by: each road outside it, side by side, with who it's
+          for, its yearly cap and who files. Read from USCIS's own pages Dec 22 2026; O-1's "none" is the statute's
+          (8 U.S.C. 1101(a)(15)(O), read Dec 14 2026). A page that names no cap is reported as not saying. */}
       <section className="mt-12" aria-labelledby="not-selected">
         <h2 id="not-selected" className="font-heading text-2xl font-bold">
           Not selected?
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base text-muted-foreground"><KeepWhole>{"The lottery only decides cap-subject H-1Bs. None of these go through it."}</KeepWhole></p>{" "}
         <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
-          <li className="object p-4">
-            <p className="font-bold">A cap-exempt employer</p>{" "}
-            <p className="mt-1 text-base">
-              <KeepWhole>
-                {"Universities, their affiliated nonprofits, and nonprofit or government research organizations " +
-                  "can file an H-1B at any time of year."}
-              </KeepWhole>{" "}
-              <Link href="/h1b-cap-exempt-employers" className="link font-semibold">Employers that file outside the lottery</Link>
-            </p>
-          </li>{" "}
-          <li className="object p-4">
-            <p className="font-bold"><KeepWhole>{"An O-1"}</KeepWhole></p>{" "}
-            <p className="mt-1 text-base">
-              For extraordinary ability in the sciences, arts, education, business or athletics, with no yearly cap.{" "}
-              <Link href="/o1-visa-processing-time" className="link font-semibold">How long USCIS takes on one</Link>
-            </p>
-          </li>{" "}
-          <li className="object p-4">
-            <p className="font-bold">Your passport&apos;s own work visa</p>{" "}
-            <p className="mt-1 text-base"><KeepWhole>{"Australians have the E-3, Chileans and Singaporeans the H-1B1, and Canadians and Mexicans the TN."}</KeepWhole></p>
-          </li>{" "}
-          <li className="object p-4">
-            <p className="font-bold"><KeepWhole>{"An L-1 transfer"}</KeepWhole></p>{" "}
-            <p className="mt-1 text-base">
-              A company you&apos;ve worked for abroad for one continuous year in the last three can move you to its US office as a manager,
-              executive or specialist.
-            </p>
-          </li>{" "}
-          <li className="object p-4 sm:col-span-2">
-            <p className="font-bold">STEM OPT</p>{" "}
-            <p className="mt-1 text-base">
-              A STEM degree adds 24 months of practical training, which can carry you to next year&apos;s registration.{" "}
-              <Link href="/tools/cap-gap-calculator" className="link font-semibold"><KeepWhole>{"How OPT runs into an H-1B start"}</KeepWhole></Link>
-            </p>
-          </li>
-        </ul>
+          {ROADS.map((r) => (
+            <li key={r.name} className="object p-4">
+              <h3 className="font-bold"><KeepWhole>{r.name}</KeepWhole></h3>{" "}
+              <dl className="mt-2 space-y-2 text-base">
+                {(
+                  [
+                    ["Who it's for", r.who],
+                    ["Yearly cap", r.cap],
+                    ["Who files", r.files],
+                  ] as const
+                ).map(([term, detail]) => (
+                  <div key={term}>
+                    <dt className="text-sm font-bold text-muted-foreground">{term}{" "}</dt>{" "}
+                    <dd><KeepWhole>{detail}</KeepWhole>{" "}</dd>
+                  </div>
+                ))}
+              </dl>{" "}
+              <ul className="mt-2 flex flex-wrap gap-x-4">
+                {r.links.map((l) => (
+                  <li key={l.href}>
+                    {l.href.startsWith("/") ? (
+                      <Link href={l.href} className="link inline-flex min-h-11 items-center font-semibold"><KeepWhole>{l.label}</KeepWhole></Link>
+                    ) : (
+                      <a href={l.href} className="link inline-flex min-h-11 items-center font-semibold" rel="noopener" target="_blank">
+                        <KeepWhole>{l.label}</KeepWhole>
+                      </a>
+                    )}{" "}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>{" "}
+        <p className="mt-3 text-base text-soft">Read from USCIS&apos;s pages on {longDate("2026-12-22")}.</p>
       </section>{" "}
 
       <CaveatFold title="What this can't tell you" className="mt-12">
