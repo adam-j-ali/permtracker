@@ -42,6 +42,7 @@ import { queryStatic } from "@/lib/convexStatic";
 import { softFail } from "@/lib/softRead";
 import { api } from "@convex/_generated/api";
 import { RecordStrip } from "@/components/home/RecordStrip";
+import ShareButtons from "@/components/content/ShareButtons";
 import { QuarterlyEmpty } from "@/components/data/BarRows";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { countVs } from "@/lib/uscisTrends";
@@ -518,7 +519,10 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
             <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
               What USCIS&apos;s {center ? office.name : `field office in ${place}`} received, decided and still holds, from USCIS&apos;s own quarterly file.
             </p>
-          )}
+          )}{" "}
+          <div className="mt-4">
+            <ShareButtons title={`I-485s at ${theOffice(office)}`} url={path} />
+          </div>
         </header>{" "}
 
         <OfficeGroupSwitch label="Figures for" className="mt-6" />{" "}

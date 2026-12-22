@@ -25,6 +25,7 @@ import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
 import { FinePrint } from "@/components/data/FinePrint";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import ShareButtons from "@/components/content/ShareButtons";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
@@ -194,7 +195,10 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
           ) : (
             <>State&apos;s monthly tables show no immigrant visas issued in {post.name} in the newest 12 months they cover.</>
           )}
-        </p>
+        </p>{" "}
+        <div className="mt-4">
+          <ShareButtons title={`${post.name}: immigrant visas`} url={path} />
+        </div>
       </header>
 
       {/* This post's own status first (State says it isn't holding interviews), then the worldwide pause: both before
