@@ -6,11 +6,13 @@ import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 import { Fold, FoldList } from "@/components/data/Fold";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { DacaRenewalCalculator } from "@/components/tools/DacaRenewalCalculator";
+import { DacaHolders, DacaRequestsByYear } from "@/components/uscis/DacaFigures";
 import { FaqList } from "@/components/tools/FaqList";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { buttonVariants } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { dacaPostedTimes } from "@/lib/caseStepFigures";
+import { getDacaActive, getDacaRequests } from "@/lib/db/uscisFigures";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
 import { formatInt } from "@/lib/format";
@@ -58,8 +60,14 @@ const STILL_VALID_WORDS = "Current grants of DACA and related Employment Authori
 
 export default async function DacaPage() {
   const today = easternDay();
-  // Both reads throw on a failure, so the page keeps its last good render.
-  const [posted, quarter] = await Promise.all([getUscisPosted(), getUscisFormQuarter()]);
+  // Every read throws on a failure, so the page keeps its last good render.
+  const [posted, quarter, byCountry, byState, requests] = await Promise.all([
+    getUscisPosted(),
+    getUscisFormQuarter(),
+    getDacaActive("country"),
+    getDacaActive("state"),
+    getDacaRequests(),
+  ]);
   const renewal = dacaPostedTimes(posted, today)?.i821d.renewal ?? null;
   const i821d = quarter ? pickFormRow(quarter.forms, { form: "I-821D" }) : null;
 
@@ -148,6 +156,8 @@ export default async function DacaPage() {
           </p>
         </div>
       </section>{" "}
+      <DacaRequestsByYear requests={requests} />{" "}
+      <DacaHolders byCountry={byCountry} byState={byState} />{" "}
       <section id="courts" className="mt-12 scroll-mt-24" aria-labelledby="courts-title">
         <h2 id="courts-title" className="font-heading text-2xl font-bold">
           Where the courts leave DACA
