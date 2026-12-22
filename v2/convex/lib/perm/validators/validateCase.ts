@@ -39,7 +39,7 @@ function validateI485RFE(caseData: ValidationCaseData): ValidationResult {
  * Validates:
  * - PWD (V-PWD-01 to V-PWD-04)
  * - Recruitment (V-REC-01 to V-REC-12)
- * - ETA 9089 (V-ETA-01 to V-ETA-05)
+ * - ETA 9089 (V-ETA-01 to V-ETA-07)
  * - ETA 9089 denial, reconsideration and BALCA review (V-DEN-01 to V-DEN-04)
  * - I-140 (V-I140-01 to V-I140-03)
  * - RFI (V-RFI-01 to V-RFI-05)

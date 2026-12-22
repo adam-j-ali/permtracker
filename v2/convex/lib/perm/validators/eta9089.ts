@@ -31,6 +31,8 @@ export type ETA9089ValidationInput = Pick<
  * - V-ETA-04: ETA 9089 certification must be after filing date
  * - V-ETA-05: Warning if expiration doesn't match calculated value (180 days after certification)
  * - V-ETA-06: An audit letter (20 CFR 656.20) answers a filed application, so it can't be dated before the filing
+ * - V-ETA-07: DOL decides an audited application after its audit letter (20 CFR 656.20, 656.24), so a certification
+ *   must be after the letter's day, as the date picker holds it (src/lib/forms/date-constraints.ts)
  *
  * Filing window logic:
  * - OPENS: 30 days after LAST recruitment step ends (recruitment_end_date)
@@ -213,6 +215,22 @@ export function validateETA9089(
         severity: 'error',
         field: 'eta9089_audit_date',
         message: 'The audit letter cannot be dated before the ETA 9089 was filed',
+      });
+    }
+  }
+
+  // V-ETA-07: 20 CFR 656.20 gives the employer 30 days from the audit letter to answer, and the certifying officer
+  // reviews the answer before deciding, so a certification can't be dated on or before the letter.
+  if (input.eta9089_audit_date && eta9089_certification_date) {
+    const audit = parseISO(input.eta9089_audit_date);
+    const certification = parseISO(eta9089_certification_date);
+    if (isValid(audit) && isValid(certification) && !isAfter(certification, audit)) {
+      errors.push({
+        ruleId: 'V-ETA-07',
+        severity: 'error',
+        field: 'eta9089_certification_date',
+        message: 'The certification date must be after the date on the audit letter',
+        regulation: '20 CFR § 656.20',
       });
     }
   }
