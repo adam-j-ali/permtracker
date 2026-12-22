@@ -34,6 +34,8 @@ import { formatDay } from "@/lib/dolFormat";
 import { statusRecordRows, statusSourceLine } from "@/lib/statusDates";
 import { prettyStatus } from "@/components/queue/stages";
 import { softFail } from "@/lib/softRead";
+import { getSeenDecision } from "@/lib/db/statusHistory";
+import { SeenDecision } from "./SeenDecision";
 import { caseHref } from "@/lib/caseLinks";
 import { entityHref } from "@/lib/entityPayload";
 import { naicsTitle } from "@/lib/naicsTitles";
@@ -372,6 +374,9 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
         timing,
         group,
       });
+  // Decided in DOL's live record, its own decision day not out yet.
+  const undated = row.isFinal && !record?.decisionDate;
+  const seen = undated ? await getSeenDecision("seasonal", row.caseNumber, row.status) : null;
   const u = row.status.toUpperCase();
   const granted = u === "FULL CERTIFICATION" || u === "PARTIAL CERTIFICATION" || u === "DETERMINATION ISSUED";
   const filed = formatDay(row.submittedDate) ?? formatDay(row.filingDate);
@@ -407,7 +412,10 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
             updated on some applications DOL has already decided.
           </>
         ) : (
-          (entry?.summary ?? null)
+          <>
+            {entry?.summary ?? null}{" "}
+            {undated ? <SeenDecision status={row.status} seen={seen} filedOn={row.submittedDate ?? row.filingDate} daily={false} /> : null}
+          </>
         )}
       </AnswerPanel>
 

@@ -47,6 +47,8 @@ import { getEmployerPermsForWageRequest } from "@/lib/db/employerWageRequests";
 import { EmployerPermCasesForWage } from "@/components/tools/EmployerWageRequests";
 import { WAGE_ISSUED_RE } from "@/lib/employerWageRequests";
 import { softFail } from "@/lib/softRead";
+import { getSeenDecision } from "@/lib/db/statusHistory";
+import { SeenDecision } from "./SeenDecision";
 
 /**
  * A prevailing wage request (ETA-9141) by number: DOL's own status for it,
@@ -363,6 +365,9 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
   const issuedNow = ISSUED.test(upper);
   const filed = formatDay(row.submittedDate) ?? formatDay(row.filingDate);
   const oews = est?.frontier?.oewsMonth ?? null;
+  // Decided in DOL's live record, its own determination day not out yet.
+  const undated = row.isFinal && !detail?.determinedOn && !disclosed?.decisionDate;
+  const seen = undated ? await getSeenDecision("pwd", row.caseNumber, row.status) : null;
   // Issued and still good: what's left to watch for is the PERM case that may follow it.
   const expires = validUntil(detail?.determinedOn ?? disclosed?.decisionDate ?? null);
   const matchWatch = pwdMatchWindowOpen({
@@ -423,7 +428,8 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
           ? ` By our daily check of DOL's case status, DOL is deciding requests filed ${longDate(line.day)}.`
           : pending && !notPerm && oews
             ? ` DOL is working requests received in ${formatMonth(oews)} where the wage comes from the OEWS survey.`
-            : ""}
+            : ""}{" "}
+        {undated ? <SeenDecision status={row.status} seen={seen} filedOn={row.submittedDate ?? row.filingDate} /> : null}
       </AnswerPanel>{" "}
       {!notPerm ? (
         <AddToMyCases

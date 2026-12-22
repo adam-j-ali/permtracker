@@ -15,6 +15,8 @@ import { formatDay } from "@/lib/dolFormat";
 import { statusRecordRows, statusSourceLine } from "@/lib/statusDates";
 import { prettyStatus } from "@/components/queue/stages";
 import { softFail } from "@/lib/softRead";
+import { getSeenDecision } from "@/lib/db/statusHistory";
+import { SeenDecision } from "./SeenDecision";
 import { caseHref } from "@/lib/caseLinks";
 import { KeepWhole } from "@/components/ui/keep-whole";
 
@@ -218,6 +220,9 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
 
   const u = row.status.toUpperCase();
   const filed = formatDay(row.submittedDate) ?? formatDay(row.filingDate);
+  // Decided in DOL's live record, its own decision day not out yet.
+  const undated = row.isFinal && !disclosed?.decisionDate;
+  const seen = undated ? await getSeenDecision("lca", row.caseNumber, row.status) : null;
   return (
     <div>
       <AnswerPanel
@@ -240,7 +245,8 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
         <b className="font-semibold" translate="no">
           {prettyStatus(row.status)}
         </b>
-        .{filed ? ` It was filed ${filed}.` : ""} {statusMeaning(row.status)}
+        .{filed ? ` It was filed ${filed}.` : ""} {statusMeaning(row.status)}{" "}
+        {undated ? <SeenDecision status={row.status} seen={seen} filedOn={row.submittedDate ?? row.filingDate} /> : null}
       </AnswerPanel>
 
       {disclosed ? <Disclosed d={disclosed} detail={detail} /> : null}

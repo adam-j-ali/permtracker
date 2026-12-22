@@ -3,7 +3,6 @@ import { SocCodeLink } from "@/components/soc/SocCodeLink";
 import { DecidedTimeline } from "@/components/tools/DecidedTimeline";
 import { StatusHistory } from "@/components/tools/StatusHistory";
 import { seenInStatusSince, seenStatusMove, type StatusEvent } from "@/lib/statusHistory";
-import { daysBetween } from "@/lib/time";
 import type { DecidedTimelineRead } from "@/lib/db/decidedTimeline";
 import type { EmployerWageRequests as FoundWageRequests } from "@/lib/employerWageRequests";
 import { EmployerWageRequests } from "@/components/tools/EmployerWageRequests";
@@ -85,6 +84,7 @@ import type { CohortMonth } from "@/lib/liveQueue";
 import { cn } from "@/lib/utils";
 import { DOL_CASE_STATUS_URL } from "@/components/queue/SourceNote";
 import { formatInt } from "@/lib/format";
+import { SeenDecision } from "./SeenDecision";
 import { entityHref } from "@/lib/entityPayload";
 import { CURRENT_FIRST_FY } from "@/lib/permEras";
 import { planHref } from "@/components/tools/planner/planUrl";
@@ -650,24 +650,7 @@ function Answer({
         // DECIDED IN DOL'S LIVE RECORD, NOT YET IN ITS QUARTERLY FILE. The file is where DOL's own decision date
         // comes from, and it runs up to three months behind. Until Nov 11 2026 a case in this gap fell through to
         // the sentence below and was told how many cases were "filed before this one" in a queue it had left.
-        seenFinalOn ? (
-          // Never the day we looked as the decision's day: on or just before a move our check saw, by the day it first saw
-          // a case already decided.
-          <>
-            {seenFinalFrom ? (
-              <>
-                DOL decided it on or just before {formatAsOf(seenFinalOn)}, when our daily check saw it move from{" "}
-                {prettyStatus(seenFinalFrom)}
-              </>
-            ) : (
-              <>DOL decided it by {formatAsOf(seenFinalOn)}, the first day our daily check saw the case</>
-            )}
-            {filingDate && daysBetween(filingDate, seenFinalOn) > 0 ? <>, {formatInt(daysBetween(filingDate, seenFinalOn))} days after filing</> : null}. DOL
-            prints its own decision date in its next quarterly file.
-          </>
-        ) : (
-          <>DOL prints its decision date in its next quarterly file.</>
-        )
+        <SeenDecision status={status ?? ""} seen={seenFinalOn ? { day: seenFinalOn, from: seenFinalFrom } : null} filedOn={filingDate} />
       ) : wall && !wall.isPastFront ? (
         <>
           {/* Our own daily check leads, the month every other page names; DOL's table, which can sit weeks old,

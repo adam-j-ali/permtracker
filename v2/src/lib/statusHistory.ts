@@ -18,6 +18,10 @@ import { daysBetween } from "@/lib/time";
  */
 export const HISTORY_FROM = "2026-08-29";
 
+/** The other programs' records of changes, each by its first day: a change seen on that day may have happened before it. */
+export const PROGRAM_HISTORY_FROM = { pwd: "2026-09-03", lca: "2026-09-03", seasonal: "2026-10-02" } as const;
+export type HistoryProgram = keyof typeof PROGRAM_HISTORY_FROM;
+
 /** One change as the event log holds it. */
 export interface StatusEvent {
   /** When our check saw it, epoch ms. */
@@ -102,14 +106,18 @@ export function seenInStatusSince(events: readonly StatusEvent[], status: string
  * move (the decision fell on or just before that day), or none when that was the first time it saw the case at all
  * (decided by that day, no sooner known). DOL's own decision date comes with its quarterly file.
  */
-export function seenStatusMove(events: readonly StatusEvent[], status: string): { day: string; from: string | null } | null {
+export function seenStatusMove(
+  events: readonly StatusEvent[],
+  status: string,
+  recordFrom: string = HISTORY_FROM,
+): { day: string; from: string | null } | null {
   const want = status.trim().toUpperCase().split(/\s+/).join(" ");
   const last = [...events]
     .filter((e) => e.to.trim().toUpperCase().split(/\s+/).join(" ") === want)
     .sort((a, b) => b.at - a.at)[0];
   if (!last) return null;
   const day = dolDayOf(last.at);
-  if (day <= HISTORY_FROM) return null;
+  if (day <= recordFrom) return null;
   const from = last.from.trim();
   return { day, from: from && from.toUpperCase() !== want ? from : null };
 }
