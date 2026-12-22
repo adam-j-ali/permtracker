@@ -115,6 +115,13 @@ def intents() -> None:
     check(w["intents"] == [{"intent": "my case's status", "impressions": [100, 400], "clicks": [2, 4], "position": [5.0, 7.0]}],
           f"sums a group over both weeks, position averaged over impressions: {w['intents']}")
 
+    near = [row("2026-12-18", "i140 tracker", 9, 200, 10.0), row("2026-12-18", "perm status check", 400, 4000, 3.9),
+            row("2026-12-18", "cspa calculator", 1, 150, 8.7), row("2026-12-18", "perm tracker", 5, 500, 6.0),
+            row("2026-12-18", "eb2 company list", 0, 900, 7.0), row("2026-12-18", "lca status", 0, 99, 6.0)]
+    got = [q["query"] for q in g.weekly([], "2026-12-18", near)["nearWins"]]
+    check(got == ["i140 tracker", "cspa calculator"],
+          f"names searches ready to use the site ranked 4th to 15th, leaving out the top, our name, thin ones and lookups: {got}")
+
 
 def main() -> int:
     check(g.settled_days(dt.date(2026, 12, 21), 2) == ["2026-12-17", "2026-12-18"], "reads the newest settled days, oldest first")

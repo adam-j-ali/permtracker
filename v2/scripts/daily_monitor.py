@@ -2609,6 +2609,8 @@ def gsc_verdict(doc: dict | None, now_ms: int) -> dict:
     lines += [f"Searching for {g['intent']}: {g['clicks'][1]:,} clicks (week before {g['clicks'][0]:,}), "
               f"{g['impressions'][1]:,} impressions ({g['impressions'][0]:,}), {at(g['position'][1])} "
               f"({at(g['position'][0])})" for g in (doc.get("intents") or [])]
+    lines += [f"Worth moving up: \"{q['query']}\" at position {q['position']}, {q['impressions']:,} impressions, "
+              f"{q['clicks']:,} clicks" for q in (doc.get("nearWins") or [])[:6]]
     return section(key, title, "warn" if before and change <= -0.2 else "ok", summary, lines)
 
 
