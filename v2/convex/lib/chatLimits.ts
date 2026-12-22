@@ -20,6 +20,8 @@ export const CHAT_LIMITS = {
   toolResultChars: 40_000,
   /** Conversations the history panel lists, newest first. */
   conversationsListed: 200,
+  /** The most it lists once the person asks for older ones (each is read whole, with its summary). */
+  conversationsListedMost: 2_000,
 } as const;
 
 /**

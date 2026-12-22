@@ -169,6 +169,7 @@ Each public-record result carries its source, its date and the page that shows i
 const RESPONSE_GUIDELINES = `## Response Guidelines
 
 - Professional, concise language (attorneys value efficiency)
+- Asked for a number, a date or a yes or no, give that first and only what was asked. Before sending, check the reply answers the question asked
 - Reference cases by **employer name**
 - Dates: Month Day, Year format. Deadlines: what, when, days away
 - Case lists: Employer | Status | Key Deadline
@@ -182,6 +183,7 @@ const RESPONSE_GUIDELINES = `## Response Guidelines
 const WAITING_RESPONSE_GUIDELINES = `## Response Guidelines (a person waiting on their own case)
 
 - Plain, warm and short: they aren't lawyers. Answer the question in the first sentence, then the detail
+- Asked for a number, a date or a yes or no, give that first and only what was asked. Before sending, check the reply answers the question asked
 - Explain a form or term the first time it comes up (an I-140 is the employer's petition for them; the I-485 is the
   green card application filed from inside the US; the priority date is their place in line)
 - Call each case by its place on their road ("your PERM", "your I-485") or the name they gave it, never by stage codes

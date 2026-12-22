@@ -722,6 +722,60 @@ export function i140LaneOf(figures: StepFiguresPayload, c: EstimateCaseDates): {
   return step ? { step, who: `${kind}, ${premium ? "with" : "without"} premium processing` } : null;
 }
 
+/** The steps people report by their filing day. */
+export type ReportedGroupStep = "i130" | "i140" | "i485" | "ead" | "ap";
+
+/**
+ * The people whose reports a case's pending step is read against, with who they are in a few words: the case's own
+ * I-140 lane, its field office's I-485s once enough people reported there, else everyone's with the same basis. Null
+ * under the floor. One rule for the home's "people like you" and the case page's table of days.
+ */
+export function reportedGroupOf(step: ReportedGroupStep, figures: StepFiguresPayload, c: EstimateCaseDates): { step: ReportedStep; who: string } | null {
+  const atOffice = figures.office?.i485 && figures.office.i485.n >= OFFICE_MIN_PEOPLE ? { step: figures.office.i485, who: `I-485s at ${figures.office.name}` } : null;
+  if (step === "i485" && atOffice) return atOffice;
+  const everyone: { step: ReportedStep | null; who: string } | null =
+    step === "i140"
+      ? i140LaneOf(figures, c)
+      : step === "i130"
+        ? { step: figures.steps.i130?.community ?? null, who: "I-130s" }
+        : step === "i485"
+          ? { step: figures.steps.i485.community, who: (c as { caseBasis?: unknown }).caseBasis === "family" ? "family-based I-485s" : "employment-based I-485s" }
+          : { step: figures.steps[step]?.community ?? null, who: step === "ead" ? "work permits" : "travel documents" };
+  return everyone?.step && everyone.step.n >= REPORTED_MIN_PEOPLE ? { step: everyone.step, who: everyone.who } : null;
+}
+
+export interface StepDayRow {
+  name: string;
+  /** The person's days so far, counted from the day the reports count from. */
+  days: number;
+  median: number;
+  p75: number;
+  n: number;
+  who: string;
+}
+
+const DAY_ROW_NAMES: Record<ReportedGroupStep, string> = {
+  i130: "I-130",
+  i140: "I-140",
+  i485: "I-485",
+  ead: "Work permit, from the I-485's filing",
+  ap: "Travel document, from the I-485's filing",
+};
+
+/** Each of `steps` the case is waiting on, as days: its own so far, the typical, and where the slowest quarter starts. */
+export function stepDayRows(steps: readonly ReportedGroupStep[], figures: StepFiguresPayload | null, c: EstimateCaseDates, today: string): StepDayRow[] {
+  if (!figures) return [];
+  return steps.flatMap((step) => {
+    const { filed, reportedFrom, decided } = caseClock(step, c);
+    // A step with no filing of its own on the case isn't one it's waiting on.
+    if (!filed || !reportedFrom || decided) return [];
+    const g = reportedGroupOf(step, figures, c);
+    const days = daysBetween(reportedFrom, today);
+    if (!g || g.step.median === null || g.step.p75 === null || days < 0) return [];
+    return [{ name: DAY_ROW_NAMES[step], days, median: g.step.median, p75: g.step.p75, n: g.step.n, who: g.who }];
+  });
+}
+
 const isoDayOf = (v: unknown): string | null => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
 
 /** The fewest finished H-1B cases with the same premium choice that date a person's own petition. */

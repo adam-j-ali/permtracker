@@ -2,6 +2,7 @@
 
 import { familyRoads } from "@convex/lib/ownRoad";
 import { roadCaseOf, visaCaseOf } from "@/lib/myCase/roadCase";
+import { LcaClosedNote } from "@/components/cases/detail/LcaClosedNote";
 import { h1bSteps } from "@/lib/myCase/h1bSteps";
 import { isOwnSeasonal, seasonalSteps } from "@/lib/myCase/seasonalSteps";
 import { caseNameOf } from "@/lib/myCase/whose";
@@ -253,6 +254,7 @@ export function H1bCard({ c, titled, compact = false }: { c: CaseRow; titled: bo
           ))}
         </ol>
       )}{" "}
+      <LcaClosedNote status={text(c.liveStatus)} className="mt-5" />{" "}
       {limit ? (
         <div className="mt-6">
           <p className="flex flex-wrap items-baseline justify-between gap-2 text-base">

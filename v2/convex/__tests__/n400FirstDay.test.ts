@@ -24,6 +24,7 @@ const DAY = "2027-01-08";
 async function owner() {
   vi.setSystemTime(NOW);
   vi.stubEnv("N400_ROAD", "on");
+  vi.stubEnv("FIRM_ROADS_OPEN", "on");
   const t = createTestContext();
   const me = await createAuthenticatedContext(t, "Owner");
   const email = "owner@example.com";

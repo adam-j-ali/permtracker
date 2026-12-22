@@ -21,9 +21,10 @@ import { receiptRangeOf } from "./receiptRange";
 import { softFail } from "@/lib/softRead";
 import { targetFor } from "./address";
 import { SEARCH_TEXT_MAX, SEARCH_TEXT_MIN } from "./limits";
-import { batchParam, readNumbers } from "./numbers";
+import { NAMES_MAX, namesIn } from "./nameList";
+import { batchParam, NUMBERS_TEXT_MAX, readNumbers } from "./numbers";
 import { MATCH, matchScore } from "./paletteRank";
-import { searchToParams, type SearchQuery } from "./query";
+import { LEFT_SHOWN, searchToParams, type SearchQuery } from "./query";
 import { questionFor, readsAsQuestion } from "./questions";
 import { staticIndex, type SiteIndexEntry } from "./siteIndex";
 import { understand } from "./understand";
@@ -49,7 +50,7 @@ export interface FindReads {
   jobFilings(text: string): Promise<number>;
 }
 
-export type FindReason = "empty" | "batch" | "record" | "number" | "page" | "question" | "name" | "name-search" | "search";
+export type FindReason = "empty" | "batch" | "names" | "record" | "number" | "page" | "question" | "name" | "name-search" | "search";
 
 export interface FindAnswer {
   href: string;
@@ -131,6 +132,34 @@ function searchHref(q: SearchQuery): string {
   return params ? `${CASE_SEARCH_PATH}?${params}` : CASE_SEARCH_PATH;
 }
 
+/** Names read at once: each is a few reads of the name index. */
+const NAMES_AT_ONCE = 4;
+
+/**
+ * A pasted list of employer names: the search of exactly those employers, each name that isn't one employer carried
+ * along for the search to name. Null when the text isn't a list or none of it is an employer, and it's read as words.
+ */
+async function namesTarget(raw: string, reads: FindReads): Promise<FindAnswer | null> {
+  const names = namesIn(raw.slice(0, NUMBERS_TEXT_MAX));
+  if (!names) return null;
+  const asked = names.slice(0, NAMES_MAX);
+  const slugs: string[] = [];
+  const left = names.slice(NAMES_MAX);
+  for (let i = 0; i < asked.length; i += NAMES_AT_ONCE) {
+    const some = asked.slice(i, i + NAMES_AT_ONCE);
+    const hits = await Promise.all(some.map((n) => (n.length > SEARCH_TEXT_MAX ? Promise.resolve([]) : reads.names(n))));
+    some.forEach((name, j) => {
+      const one = theName(name, hits[j]!.filter((h) => h.kind === "employer"), 0);
+      if (!one) left.push(name);
+      else if (!slugs.includes(one.slug)) slugs.push(one.slug);
+    });
+  }
+  if (slugs.length === 0) return null;
+  const params = new URLSearchParams({ employer: slugs.join(",") });
+  for (const name of left) params.append("left", name.slice(0, LEFT_SHOWN));
+  return { href: `${CASE_SEARCH_PATH}?${params}`, reason: "names" };
+}
+
 /**
  * Where `raw` goes. `master` says whether /case-search draws the master search (src/lib/search/switch.ts); while it
  * doesn't, a search goes as the earlier search's words, exactly as the homepage's box sent them before.
@@ -147,6 +176,8 @@ export async function findTarget(raw: string, reads: FindReads, { master }: { ma
     const once = targetFor(pasted.numbers[0]!);
     if (once) return { href: once, reason: "record" };
   }
+  const several = master ? await namesTarget(raw, reads) : null;
+  if (several) return several;
   // The cap first: everything after it walks the string.
   const line = raw.slice(0, FIND_TEXT_MAX * 2).replace(/\s+/g, " ").trim().slice(0, FIND_TEXT_MAX).trim();
   if (!line) return { href: CASE_SEARCH_PATH, reason: "empty" };

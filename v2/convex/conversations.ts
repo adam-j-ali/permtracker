@@ -133,8 +133,9 @@ export const get = query({
  * ```
  */
 export const list = query({
-  args: {},
-  handler: async (ctx) => {
+  // How many to list; without it the newest CHAT_LIMITS.conversationsListed. The panel asks for more as it's scrolled.
+  args: { most: v.optional(v.number()) },
+  handler: async (ctx, args) => {
     const userId = await getCurrentUserIdOrNull(ctx);
     if (userId === null) return [];
 
@@ -148,7 +149,7 @@ export const list = query({
       .query("conversations")
       .withIndex("by_user_and_updated", (q) => q.eq("userId", userId))
       .order("desc")
-      .take(CHAT_LIMITS.conversationsListed);
+      .take(Math.min(Math.max(1, Math.floor(args.most ?? CHAT_LIMITS.conversationsListed)), CHAT_LIMITS.conversationsListedMost));
     return conversations.map(({ summary: _summary, ...rest }) => rest);
   },
 });

@@ -20,7 +20,7 @@ import { caseDeadlineDates, caseGreenCardDates, type CaseDeadlineDates, type Cas
 import type { CaseStatus, ProgressStatus } from "./lib/perm/statusTypes";
 import { onTimeline, timelineSwitchFor } from "./lib/timelineShow";
 import { timeRangeValidator, type TimeRange } from "./lib/timelineRange";
-import { givenNameOf } from "./lib/caseLabel";
+import { givenNameOf, whoseCaseTitle } from "./lib/caseLabel";
 
 
 /**
@@ -219,7 +219,8 @@ export const getCasesForTimeline = query({
     return filteredCases.map((caseDoc) => ({
       id: caseDoc._id,
       employerName: caseDoc.employerName,
-      ...givenNameOf(caseDoc),
+      // A family member's case is titled as theirs, by the name it was given or by whose it is.
+      ...(caseDoc.householdRole ? { roadName: whoseCaseTitle(caseDoc) ?? "" } : givenNameOf(caseDoc)),
       ...(caseDoc.caseType ? { caseType: caseDoc.caseType } : {}),
       positionTitle: caseDoc.positionTitle,
       caseStatus: caseDoc.caseStatus,

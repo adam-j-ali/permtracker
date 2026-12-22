@@ -81,6 +81,7 @@ import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN, consularDetailsHeld, consular
 import { CASE_TYPES, WORK_VISA_CASES_OPEN, WORK_VISA_DATE_FIELDS, WORK_VISA_TEXT_FIELDS, caseTypeOf, pickWorkVisaFields, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
 import { HEARING_DATES_OPEN, courtDetailsRefused, courtHearingsProblem } from "./lib/courtHearings";
 import { sideOf } from "./lib/audience";
+import { FIRM_ROADS_CLOSED, firmRoadRefused, firmRoadsOpen } from "./lib/firmRoads";
 import { readWithMainFacts } from "./lib/derivativeRead";
 import { sentenceStart } from "./lib/reminderRecipients";
 
@@ -889,6 +890,14 @@ export async function insertCaseByCreateRules(
  * Create a new case
  * Sets defaults for all optional fields
  */
+/** Why an account on the managing side can't make one of these cases yet (lib/firmRoads.ts), or null. */
+async function firmRoadRefusal(ctx: MutationCtx, userId: Id<"users">, made: readonly { caseBasis?: unknown }[]): Promise<string | null> {
+  const open = firmRoadsOpen();
+  if (open || !made.some((c) => firmRoadRefused(c.caseBasis, false, open))) return null;
+  const profile = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", userId)).first();
+  return sideOf(profile) === "waiting" ? null : FIRM_ROADS_CLOSED;
+}
+
 export const create = mutation({
   args: caseCreateArgs,
   handler: async (ctx, args) => {
@@ -904,6 +913,10 @@ export const create = mutation({
     if (args.documents && filesNotHeld([], args.documents).length > 0) {
       throw new ConvexError(DOCUMENTS_THROUGH_UPLOAD_MESSAGE);
     }
+
+    // An asylum, TPS, DACA or other personal kind of case is the person's own until a firm may keep a client's.
+    const firmRefusal = await firmRoadRefusal(ctx, userId, [args]);
+    if (firmRefusal) throw new ConvexError(firmRefusal);
 
     const plan = planCaseCreate(args);
     const { validationErrors, effectiveCaseStatus } = plan;
@@ -2813,6 +2826,10 @@ export const importCases = mutation({
     // before anything is written, so a refused file leaves no half an import behind.
     if (!FAMILY_CASES_OPEN && args.cases.some((c) => c.caseBasis === "family")) {
       throw new ConvexError("This file holds a family-based case, and family-based cases can't be added yet. Remove it and import the rest.");
+    }
+    // So does a client's asylum, TPS, DACA or other personal kind of case (FIRM_ROADS_OPEN).
+    if (await firmRoadRefusal(ctx, userId, args.cases)) {
+      throw new ConvexError("This file holds a kind of case that can't be added for a client yet. Remove it and import the rest.");
     }
     // So do the consulate, the visa and the entry (CONSULAR_DETAILS_OPEN).
     for (const c of args.cases) {

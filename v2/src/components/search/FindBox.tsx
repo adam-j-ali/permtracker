@@ -41,6 +41,7 @@ import { hasEveryWord, normalizeText } from "@/lib/fuzzy";
 import { FIND_PATH, targetFor } from "@/lib/search/address";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 import { lookupNames, type KindMatches } from "@/lib/search/nameLookup";
+import { namesIn, onPasteLines } from "@/lib/search/nameList";
 import { batchOf, NUMBERS_TEXT_MAX } from "@/lib/search/numbers";
 import { idOf } from "@/lib/search/plan";
 import { recordSearch } from "@/lib/search/recentSearches";
@@ -146,7 +147,7 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
   const asQuestion = asked !== null && questions!.readsAsQuestion(typed);
   // The words a name can be (none in a question): the times, programs and outcomes taken out, any state left in, as the route reads them.
   const read = record || listed || asQuestion ? null : understand(typed, { states: false });
-  const words = read && read.kind === "search" && !receiptish && nameLike(typed) ? (read.query.text ?? "").slice(0, SEARCH_TEXT_MAX) : "";
+  const words = read && read.kind === "search" && !receiptish && !namesIn(typed) && nameLike(typed) ? (read.query.text ?? "").slice(0, SEARCH_TEXT_MAX) : "";
   const asking = words.length >= 2;
 
   // The name lookup sits behind Cloudflare's browser check: a box in use gets its clearance while the reader types.
@@ -343,6 +344,12 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
               setValue(e.target.value);
               setDismissed(false);
             }}
+            onPaste={(e) =>
+              onPasteLines(e, (v) => {
+                setValue(v);
+                setDismissed(false);
+              })
+            }
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             onKeyDown={onKeyDown}

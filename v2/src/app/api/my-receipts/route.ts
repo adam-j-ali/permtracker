@@ -11,12 +11,15 @@ import {
   getBlockMixAsOf,
   getBlockMixes,
   getBlockReceivedSpans,
+  getGroupsAround,
   getReceiptVisits,
   getReceiptsLastStatus,
   getSampleMonths,
   getSampleSteps,
   type ReceiptVisits,
 } from "@/lib/db/uscisSample";
+import { AROUND_SPAN } from "@/components/uscis/AroundNumbers";
+import { RECEIPT_LAST_STATUS_SHOWN, orderGroups } from "@/lib/uscisSample";
 import { blockOfReceipt, receiptFigures, type MyReceiptsPayload, type ReceiptSources } from "@/lib/myReceipts";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +38,7 @@ export const dynamic = "force-dynamic";
  */
 
 type Source = MyReceiptsPayload["unreadable"][number];
-/** The most receipts one answer draws a road for: each is one indexed read. */
+/** The most receipts one answer draws a road for, or counts the neighbours of: each is one indexed read. */
 const ROADS_MAX = 20;
 const HEADERS = { "Cache-Control": "private, no-store" };
 
@@ -101,6 +104,16 @@ export async function GET(request: Request): Promise<NextResponse> {
     const v = visits[i];
     if (v && v.visits.length > 0) roads[r] = v;
   });
-  const body: MyReceiptsPayload = { ok: true, figures, unreadable, roads, steps };
+
+  // How the numbers nearest each one stand, on a case's own page (the dashboard's list has no room for it).
+  const around: NonNullable<MyReceiptsPayload["around"]> = {};
+  if (caseId && RECEIPT_LAST_STATUS_SHOWN) {
+    const near = receipts.slice(0, ROADS_MAX);
+    const counted = await Promise.all(near.map((r) => read("sample", () => getGroupsAround(r, AROUND_SPAN), [])));
+    near.forEach((r, i) => {
+      if (counted[i]!.length > 0) around[r] = orderGroups(counted[i]!);
+    });
+  }
+  const body: MyReceiptsPayload = { ok: true, figures, unreadable, roads, around, steps };
   return NextResponse.json(body, { headers: HEADERS });
 }

@@ -19,6 +19,7 @@ const getSampleMonths = vi.fn();
 const getBlockReceivedSpans = vi.fn();
 const getReceiptVisits = vi.fn();
 const getSampleSteps = vi.fn();
+const getGroupsAround = vi.fn();
 vi.mock("@/lib/db/uscisSample", () => ({
   OWN_RECEIPTS_MAX: 200,
   getReceiptsLastStatus,
@@ -29,6 +30,7 @@ vi.mock("@/lib/db/uscisSample", () => ({
   getBlockReceivedSpans,
   getReceiptVisits,
   getSampleSteps,
+  getGroupsAround,
 }));
 
 const { GET } = await import("../route");
@@ -66,6 +68,7 @@ describe("GET /api/my-receipts", () => {
       ],
     });
     getSampleSteps.mockReset().mockResolvedValue(null);
+    getGroupsAround.mockReset().mockResolvedValue([]);
   });
 
   it("answers each of the account's own receipts, never cached", async () => {
@@ -96,6 +99,15 @@ describe("GET /api/my-receipts", () => {
   it("asks Convex for one case's receipts when a case is named, with the session's own token", async () => {
     await GET(req("?case=abc123"));
     expect(fetchQuery).toHaveBeenCalledWith(expect.anything(), { caseId: "abc123" }, { token: "session-token" });
+  });
+
+  it("counts the numbers around a case's receipts, as counts alone, and none for the dashboard's list", async () => {
+    getGroupsAround.mockResolvedValue([{ grp: "waiting", n: 4 }, { grp: "approved", n: 6 }]);
+    const body = await (await GET(req("?case=abc123"))).json();
+    expect(body.around.IOE0000000001).toEqual([{ grp: "approved", n: 6 }, { grp: "waiting", n: 4 }]);
+    getGroupsAround.mockClear();
+    expect((await (await GET(req())).json()).around).toEqual({});
+    expect(getGroupsAround).not.toHaveBeenCalled();
   });
 
   it("is a 401 when signed out, and reads nothing", async () => {

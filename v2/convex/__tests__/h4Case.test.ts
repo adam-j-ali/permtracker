@@ -25,6 +25,7 @@ describe("an H-4 work permit case", () => {
 
   it("keeps its facts and clears them while it's on, and shows a firm's client none of them", async () => {
     vi.stubEnv("H4_ROAD", "on");
+    vi.stubEnv("FIRM_ROADS_OPEN", "on");
     const t = createTestContext();
     const me = await createAuthenticatedContext(t, "Owner");
     const id = await me.mutation(api.cases.create, { employerName: "", positionTitle: "", caseBasis: "h4" });

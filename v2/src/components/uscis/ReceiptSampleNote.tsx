@@ -1,15 +1,14 @@
 import Link from "next/link";
 
+import { AROUND_SPAN, AroundNumbers } from "@/components/uscis/AroundNumbers";
 import { SampleCaseTable } from "@/components/uscis/SampleCaseTable";
 import { blockPlace, getCasesAround } from "@/lib/db/uscisSample";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { softFail } from "@/lib/softRead";
-import { BLOCK_NUMBERS_PER, RECEIPT_LAST_STATUS_SHOWN, SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, blockFromInput, decidedOn, groupCounts } from "@/lib/uscisSample";
+import { BLOCK_NUMBERS_PER, RECEIPT_LAST_STATUS_SHOWN, SAMPLE_GROUP_TINT, blockFromInput, decidedOn, groupCounts } from "@/lib/uscisSample";
 
 const NO_PLACE = { place: 0, checked: 0, open: 0 };
 
-/** How far either side of a typed number the note reads: 500, so 1,000 numbers around it. */
-export const AROUND_SPAN = 500;
 /** The nearest checked numbers listed on each side; the rest are counted, and the block's list has every one. */
 const NEAREST = 10;
 /** On a phone, the nearest three each side as cards (a short list; the block's list has every one). */
@@ -62,30 +61,8 @@ export async function ReceiptSampleNote({ receipt, form }: { receipt: string; fo
       ) : null}{" "}
       {around.length > 0 ? (
         <div className="mt-4">
-          {/* The same counts as the sentence below, drawn: one stripe a status, as wide as its share. */}
-          <div aria-hidden="true" className="flex h-8 w-full overflow-hidden border-2 border-foreground bg-card">
-            {counts.map((c) => (
-              <span
-                key={c.grp}
-                className={`h-full border-r-2 border-card last:border-r-0 ${CASE_STATUS_FILL[SAMPLE_GROUP_TINT[c.grp] ?? "flat"]}`}
-                style={{ width: `${(100 * c.n) / around.length}%` }}
-              />
-            ))}
-          </div>{" "}
-          <p className="mt-2 text-base leading-relaxed">
-            Of the 1,000 numbers around yours, 500 on each side, our sample checked {around.length.toLocaleString("en-US")}:{" "}
-            {counts.map((c, i) => (
-              <span key={c.grp}>
-                <span className="whitespace-nowrap">
-                  <span aria-hidden="true" className={`mr-1 inline-block size-3 border border-foreground align-middle ${CASE_STATUS_FILL[SAMPLE_GROUP_TINT[c.grp] ?? "flat"]}`} />
-                  {c.n.toLocaleString("en-US")} {(SAMPLE_GROUP_WORD[c.grp] ?? c.grp).toLowerCase()}
-                  {i < counts.length - 1 ? "," : ""}
-                </span>
-                {i < counts.length - 1 ? " " : ""}
-              </span>
-            ))}
-            . The nearest are listed below.
-          </p>{" "}
+          <AroundNumbers counts={counts} checked={around.length} />{" "}
+          <p className="mt-2 text-base">The nearest:</p>{" "}
           <SampleCaseTable
             rows={[...before, ...after]}
             phoneRows={[...before.slice(-PHONE_NEAREST), ...after.slice(0, PHONE_NEAREST)]}

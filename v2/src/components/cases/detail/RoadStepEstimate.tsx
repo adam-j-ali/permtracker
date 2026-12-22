@@ -1,13 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { longDate } from "@convex/lib/months";
 import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
+import { StepDaysTable } from "@/components/data/StepDaysTable";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { needsStepFigures, roadStepFacts, roadStepLines } from "@/lib/caseRoadView";
+import { stepDayRows, type EstimateCaseDates, type ReportedGroupStep } from "@/lib/caseStepEstimates";
+import { formatInt } from "@/lib/format";
+import { readerToday } from "@/lib/readerToday";
 import { cn } from "@/lib/utils";
+
+const REPORTED_AT: Partial<Record<CaseRoadStepId, readonly ReportedGroupStep[]>> = { i130: ["i130"], i140: ["i140"], i485: ["i485", "ead", "ap"] };
 
 /**
  * Under a pending step: a green card road's I-130, I-140 or I-485, or a road with no green card at its end (TPS's or
@@ -32,7 +39,10 @@ export function RoadStepEstimate({
   const line = roadStepLines(figures, caseData, (d) => longDate(d) ?? d)[step];
   // Beside it, USCIS's quarterly counts for the step (a field office's N-400s, the I-821D's median): roadStepFacts.
   const fact = roadStepFacts(figures, caseData)[step];
-  if (!line && !fact) return null;
+  // The person's days so far beside people's, for a step people report: the I-485 brings its two permits.
+  const theirs = Boolean(caseData.householdRole);
+  const rows = stepDayRows(REPORTED_AT[step] ?? [], figures, caseData as EstimateCaseDates, readerToday());
+  if (!line && !fact && rows.length === 0) return null;
   return (
     <div className={cn("space-y-2 text-base", className)}>
       {line ? (
@@ -44,6 +54,17 @@ export function RoadStepEstimate({
         <p>
           <KeepWhole>{fact}</KeepWhole>
         </p>
+      ) : null}{" "}
+      {rows.length > 0 ? (
+        <>
+          <StepDaysTable rows={rows} whose={theirs ? "Theirs" : "You"} caption={`${theirs ? "Their" : "Your"} days beside people's reports, from filing`} className="mt-1" />{" "}
+          <p className="text-sm text-muted-foreground">
+            <KeepWhole>{rows.map((x) => `${formatInt(x.n)} people's ${x.who}`).join(", ")}</KeepWhole>.{" "}
+            <Link href="/green-card-timelines" className="link">
+              See the reports
+            </Link>
+          </p>
+        </>
       ) : null}
     </div>
   );
