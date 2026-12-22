@@ -28,7 +28,6 @@ const part = (name: string) => {
 vi.mock("@/components/greenCard/YourGreenCardHome", () => ({ YourGreenCardHome: part("home") }));
 // The waiting side's home names the goal around the green card home (WaitingHome): drawn here as the home part.
 vi.mock("@/components/greenCard/WaitingHome", () => ({ WaitingHome: part("home") }));
-vi.mock("@/components/dashboard/AddYourReceipt", () => ({ AddYourReceipt: part("addReceipt") }));
 vi.mock("@/components/dashboard/DeadlineHeroWidget", () => ({ default: part("deadlines") }));
 vi.mock("@/components/dashboard/CountCasesAsk", () => ({ CountCasesAsk: part("countAsk") }));
 vi.mock("@/components/dashboard/MyReceiptsWidget", () => ({ default: part("receipts") }));
