@@ -6,7 +6,10 @@ import { bulletinsOf } from "@/lib/bulletinLineHistory";
 
 const getVisaBulletinSeries = vi.fn();
 const getFamilyBulletinSeries = vi.fn();
+const getUscisCharts = vi.fn();
 vi.mock("@/lib/db/publicData", () => ({ getVisaBulletinSeries, getFamilyBulletinSeries }));
+// USCIS's own page: a test never asks it.
+vi.mock("@/lib/uscisChartsFetch", () => ({ getUscisCharts }));
 
 const { GET } = await import("../route");
 const get = (q: string) => GET(new Request(`https://permtracker.app/api/bulletin-line?${q}`));
@@ -20,6 +23,7 @@ describe("GET /api/bulletin-line", () => {
   beforeEach(() => {
     getVisaBulletinSeries.mockReset();
     getFamilyBulletinSeries.mockReset();
+    getUscisCharts.mockReset().mockResolvedValue({ month: "2026-12", employment: "finalAction", family: "datesForFiling" });
   });
 
   it("refuses a bad set, category or country with 400 and reads nothing", async () => {
@@ -38,6 +42,7 @@ describe("GET /api/bulletin-line", () => {
       { month: "2026-10", finalAction: "15DEC13", datesForFiling: null },
       { month: "2026-11", finalAction: "01JAN14", datesForFiling: "15JUL14" },
     ]);
+    expect(body.uscisChart).toEqual({ month: "2026-12", chart: "finalAction" });
     expect(res.headers.get("cache-control")).toMatch(/s-maxage=3600/);
     // And back into the calculators' shape, cell for cell.
     expect(bulletinsOf(body.line)[1]).toEqual({
@@ -52,6 +57,17 @@ describe("GET /api/bulletin-line", () => {
     const res = await get("set=family&category=F2A&country=mexico");
     expect(res.status).toBe(200);
     expect(getVisaBulletinSeries).not.toHaveBeenCalled();
+    expect((await res.json()).uscisChart).toEqual({ month: "2026-12", chart: "datesForFiling" });
+  });
+
+  it("still answers the line when USCIS's chart choice can't be read", async () => {
+    getVisaBulletinSeries.mockResolvedValue(series);
+    getUscisCharts.mockResolvedValue(null);
+    const res = await get("category=EB2&country=india");
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.uscisChart).toBeNull();
+    expect(body.line.months).toHaveLength(2);
   });
 
   it("names the categories it holds when asked for one it doesn't", async () => {
