@@ -51,7 +51,7 @@ export interface StateStat {
 /** Too small to carry an inside label; they stack at the right edge. */
 const SMALL_STATES = new Set(["VT", "NH", "MA", "RI", "CT", "NJ", "DE", "MD", "DC"]);
 
-/** Where a phone's larger letters would sit on a neighbour's, in drawing units from the state's centre. */
+/** Where the larger letters of a narrower drawing would sit on a neighbour's, in drawing units from the state's centre. */
 const PHONE_NUDGE: Readonly<Record<string, readonly [number, number]>> = {
   HI: [-30, -2],
   IN: [4, 0],
@@ -66,12 +66,13 @@ const PHONE_NUDGE: Readonly<Record<string, readonly [number, number]>> = {
  * take the pointer: the shapes own the interaction, and each says its own name to a screen reader.
  */
 function MapLabels({ size, step, top, className }: { size: number; step: number; top: number; className: string }) {
-  const phone = size > 20;
+  const large = size > 20;
+  const phone = size > 30;
   const letters = { fontSize: size, fontFamily: "var(--font-mono)", fontWeight: 700, fill: "var(--foreground)" } as const;
   return (
     <g aria-hidden="true" pointerEvents="none" className={className}>
       {US_STATES.filter((sh) => !SMALL_STATES.has(sh.abbr)).map((sh) => {
-        const [dx, dy] = (phone && PHONE_NUDGE[sh.abbr]) || [0, 0];
+        const [dx, dy] = (large && PHONE_NUDGE[sh.abbr]) || [0, 0];
         return (
           <text
             key={sh.abbr}
@@ -80,7 +81,7 @@ function MapLabels({ size, step, top, className }: { size: number; step: number;
             textAnchor="middle"
             {...letters}
             stroke="var(--card)"
-            strokeWidth={phone ? 8 : 3}
+            strokeWidth={phone ? 8 : large ? 5 : 3}
             strokeLinejoin="round"
             paintOrder="stroke"
           >
@@ -400,10 +401,12 @@ export function USStateMap({
               />
             );
           })}
-          {/* Labels at the drawing's own scale: a phone's map is about a third of its drawn size, so its letters are
-              drawn three times larger to be read there. */}
-          <MapLabels size={11} step={30} top={150} className="@max-[36rem]:hidden" />
+          {/* Letters drawn in the drawing's units shrink with it, so each width of column gets its own size and none
+              reads under 12px: the drawing is 1,035 units wide. */}
           <MapLabels size={36} step={42} top={130} className="@min-[36rem]:hidden" />
+          <MapLabels size={22} step={30} top={140} className="@max-[36rem]:hidden @min-[52rem]:hidden" />
+          <MapLabels size={15} step={30} top={150} className="@max-[52rem]:hidden @min-[68rem]:hidden" />
+          <MapLabels size={12} step={30} top={150} className="@max-[68rem]:hidden" />
 
           {/* Re-draw the active outline last so it wins the paint order. */}
           {activeAbbr
