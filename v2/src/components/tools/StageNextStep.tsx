@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ArrowDownIcon, ArrowRightIcon, BellSimpleIcon, CalculatorIcon } from "@phosphor-icons/react/ssr";
+import { ArrowDownIcon, ArrowRightIcon, BellSimpleIcon, CalculatorIcon, UserPlusIcon } from "@phosphor-icons/react/ssr";
 
+import { choiceVariants } from "@/components/ui/choice";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import type { SitePage } from "@/lib/siteMap";
 import { STAGE_LINKS, linksFor, type Stage, type StageLinks } from "@/lib/stageLinks";
@@ -14,20 +15,44 @@ import { BulletinNextStep, ConsulateNextStep } from "./StepNextBoxes";
  * that step, then the road around it. The data pages (DataShell) and every guide and post (ContentCTA) end with these.
  */
 export function StageClosingBox({ stage, source, className }: { stage: Stage; source: string; className?: string }) {
-  switch (STAGE_LINKS[stage].box) {
-    case "receipt":
-      return <ReceiptNextStep className={className} />;
-    case "bulletin":
-      return <BulletinNextStep className={className} />;
-    case "consulate":
-      return <ConsulateNextStep className={className} />;
-    case "wage":
-      return <CaseNextStep question="Waiting on a case?" source={source} className={className} />;
-    case "dol":
-      return <CaseNextStep question="Waiting on a case?" source={source} className={className} />;
-    default:
-      return <CaseNextStep question="Waiting on a case?" source={source} className={className} />;
-  }
+  const { box } = STAGE_LINKS[stage];
+  return (
+    <div className={className}>
+      {box === "receipt" ? (
+        <ReceiptNextStep />
+      ) : box === "bulletin" ? (
+        <BulletinNextStep />
+      ) : box === "consulate" ? (
+        <ConsulateNextStep />
+      ) : (
+        <CaseNextStep question="Waiting on a case?" source={source} />
+      )}{" "}
+      <OtherWaysIn month={box === "perm" ? "/perm-queue#month-alert" : box === "wage" ? "/pwd-cases#month-alert" : null} />
+    </div>
+  );
+}
+
+/** Under the box, for a reader with no number to type: the email for their filing month, and the free account. */
+function OtherWaysIn({ month }: { month: string | null }) {
+  const way = cn(choiceVariants({ on: false }), "h-full w-full gap-2 py-2 font-semibold sm:w-auto");
+  return (
+    <ul className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap print:hidden">
+      {month ? (
+        <li>
+          <Link href={month} className={way}>
+            <BellSimpleIcon className="size-5 shrink-0 text-primary-text" weight="duotone" aria-hidden="true" />
+            <span>No number? Email me when DOL reaches my month</span>
+          </Link>
+        </li>
+      ) : null}{" "}
+      <li>
+        <Link href="/signup?side=waiting" className={way}>
+          <UserPlusIcon className="size-5 shrink-0 text-primary-text" weight="duotone" aria-hidden="true" />
+          <span>Keep your dates in a free account</span>
+        </Link>
+      </li>
+    </ul>
+  );
 }
 
 /** Whether the step's box already signs the reader up for the step's alert, so the strip needn't offer it twice. */
