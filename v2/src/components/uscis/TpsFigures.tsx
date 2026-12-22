@@ -32,7 +32,8 @@ export function TpsDecisions({ tps }: { tps: TpsApplications | null }) {
   if (!newest || !approved || !denied) return null;
   const soFar = tps.report.quarter < 4;
   const countries = tps.countries
-    .filter((f) => f.measure === "approved" && f.span !== "quarter")
+    // The year's own row alone (whole, or so far): never a quarter beside it.
+    .filter((f) => f.measure === "approved" && f.period === String(tps.report.fy) && (f.span === "fiscal_year" || f.span === "year_to_date"))
     .sort(byCount)
     .slice(0, TOP);
   const title = `Approved by country, FY${tps.report.fy}${soFar ? " so far" : ""}`;

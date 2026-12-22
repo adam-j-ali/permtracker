@@ -57,6 +57,7 @@ export function LineChart({
   className,
   format = (v: number) => formatInt(Math.round(v)),
   dateLabel,
+  axisDateLabel,
   valueName,
   axisFormat,
   minWidth,
@@ -75,6 +76,8 @@ export function LineChart({
   format?: (v: number) => string;
   /** How a point's day reads on the axis and readout: month and day by default (a month for a monthly line). */
   dateLabel?: (date: string) => string;
+  /** A shorter form for the dates under the axis, when `dateLabel`'s run into each other; a "\n" stacks two lines. */
+  axisDateLabel?: (date: string) => string;
   /** The table's heading for the values, when the noun isn't one ("Cutoff"). */
   valueName?: string;
   /** A shorter form for the axis's three labels, when `format`'s is too long for the margin ("Jan '13"). */
@@ -212,17 +215,18 @@ export function LineChart({
                 surface === "card" ? "bg-card" : "bg-background",
               )}
             />
-            <div className="relative h-7 min-w-0 flex-1">
+            <div className={cn("relative min-w-0 flex-1", ticks.some((i) => axisDateLabel?.(points[i]!.date).includes("\n")) ? "h-12" : "h-7")}>
               {ticks.map((i, n) => (
                 <span
                   key={i}
                   className={cn(
-                    "absolute top-1 whitespace-nowrap font-mono text-sm text-muted-foreground",
+                    "absolute top-1 whitespace-pre font-mono text-sm text-muted-foreground",
+                    n === ticks.length - 1 && "text-right",
                     ANCHOR[tickAnchor(n, ticks.length)],
                   )}
                   style={{ left: `${(x(i) / W) * 100}%` }}
                 >
-                  {`${i === last && nowLabel ? nowLabel : dateLabel ? dateLabel(points[i]!.date) : (monthDay(points[i]!.date) ?? points[i]!.date)} `}
+                  {`${i === last && nowLabel ? nowLabel : axisDateLabel ? axisDateLabel(points[i]!.date) : dateLabel ? dateLabel(points[i]!.date) : (monthDay(points[i]!.date) ?? points[i]!.date)} `}
                 </span>
               ))}
             </div>

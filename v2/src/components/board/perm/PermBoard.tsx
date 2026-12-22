@@ -476,7 +476,8 @@ export async function PermBoard({
               <QueueDayPicker
                 days={pastDays}
                 today={{
-                  months: census.months,
+                  // Two decimals: the wall prints whole percents, and the long fraction travelled with every month.
+                  months: census.months.map((m) => (m.decidedPct === null ? m : { ...m, decidedPct: Math.round(m.decidedPct * 100) / 100 })),
                   // Today's wall marks the month our daily check sees, as the lead says; a past day keeps DOL's table then.
                   frontierMonth: line?.month ?? dolMonth,
                   frontierAsOf: line ? `${monthDay(line.asOf) ?? line.asOf}, our check` : dolAsOf,

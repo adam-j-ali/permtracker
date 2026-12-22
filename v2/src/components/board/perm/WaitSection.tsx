@@ -75,7 +75,7 @@ import { getEstimatorData } from "@/lib/db/estimate";
 
 import { Chapter } from "@/components/entities/Chapter";
 import { DolUpdatesTable } from "@/components/board/perm/DolUpdatesTable";
-import { dolUpdateRows } from "@/lib/dolUpdates";
+import { dolUpdateRows, packDolRows } from "@/lib/dolUpdates";
 import { FinePrint } from "@/components/data/FinePrint";
 import { FaqList } from "@/components/tools/FaqList";
 import { SITE_URL } from "@/lib/constants/site";
@@ -594,7 +594,7 @@ export async function WaitSection() {
               title="Every DOL update"
               dek="Each time DOL changed its processing-times page: the date it printed, where its queues stood and its average."
             >
-              <DolUpdatesTable rows={updates} className="mt-6" />{" "}
+              <DolUpdatesTable rows={packDolRows(updates)} className="mt-6" />{" "}
               <FinePrint summary="Where the older updates come from" className="mt-3">
                 <p>DOL overwrites the page, so the updates before August 20, 2026 come from the Internet Archive&apos;s copies of it.</p>
               </FinePrint>

@@ -224,6 +224,7 @@ export function PagedTable({
   rows,
   noun,
   sorts,
+  drawPageOnly,
   tableClassName,
   bodyClassName,
   boxClassName,
@@ -252,6 +253,11 @@ export function PagedTable({
    * rows themselves are reordered, never copied or re-wrapped, so rows drawn on the server keep everything in them.
    */
   sorts?: readonly TableSort[];
+  /**
+   * Draw the page shown and no other row, for a long table of facts the browser already holds (a client component's
+   * rows), where drawing them all weighs the page down. Leave it out where an off-page row holds a link to be found.
+   */
+  drawPageOnly?: boolean;
   tableClassName?: string;
   /** The `<tbody>`'s own class (a monospace body, say). */
   bodyClassName?: string;
@@ -270,9 +276,12 @@ export function PagedTable({
   const headerKeys = header && columns ? columns[header.index]?.keys : undefined;
   const sort: TableSort | null = headerKeys ? { label: "", keys: headerKeys, descending: header?.desc } : chosen;
 
+  const ordered = sort ? sortedOrder(sort, rows.length).map((i) => rows[i]) : rows;
+  const skipped = drawPageOnly ? 0 : paged.start;
+
   return (
     <div ref={top} className={cn("scroll-mt-24", className)}>
-      <style dangerouslySetInnerHTML={{ __html: pageRule(bodyId, paged.start, paged.perPage, paged.page === 1 && !paged.picked ? paged.narrow : null) }} />
+      <style dangerouslySetInnerHTML={{ __html: pageRule(bodyId, skipped, paged.perPage, paged.page === 1 && !paged.picked ? paged.narrow : null) }} />
       {choices.length > 0 ? (
         <ChoiceRow
           className="mb-3 flex flex-wrap items-center gap-2"
@@ -297,7 +306,7 @@ export function PagedTable({
             head
           )}
           <tbody id={bodyId} className={bodyClassName}>
-            {sort ? sortedOrder(sort, rows.length).map((i) => rows[i]) : rows}
+            {drawPageOnly ? ordered.slice(paged.start, paged.start + paged.perPage) : ordered}
           </tbody>
         </table>
       </ScrollBox>{" "}

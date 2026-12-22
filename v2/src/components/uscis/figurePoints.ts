@@ -18,11 +18,11 @@ export function quarterPoint(period: string): { month: string; label: string } |
 
 /**
  * A figure as the chart takes it. A withheld count has no value to draw and is never a zero. Petitions received that
- * USCIS has printed only once (`early`) are drawn hatched, with their caution in words.
+ * USCIS has printed only once (`early`) are drawn hatched and marked, and the chart says the caution once under its table.
  */
 export function cell(f: UscisFigure): FigureCell {
   if (f.kind !== "counted") return { value: null, text: figureText(f) };
-  return f.early ? { value: f.value, text: `${figureText(f)} (may rise: USCIS often prints this too low at first)`, early: true } : { value: f.value, text: figureText(f) };
+  return f.early ? { value: f.value, text: `${figureText(f)} (may rise)`, early: true } : { value: f.value, text: figureText(f) };
 }
 
 /** A count inside an answer sentence: never a zero for one USCIS withheld. */
