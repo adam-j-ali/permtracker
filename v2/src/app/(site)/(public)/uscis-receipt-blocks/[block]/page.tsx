@@ -25,6 +25,7 @@ import { LookupFollowBox } from "@/components/tools/LookupFollowBox";
 import { BlockNeighbours } from "@/components/uscis/BlockNeighbours";
 import { BlockSearch } from "@/components/uscis/BlockSearch";
 import { BlockStatusChooser } from "@/components/uscis/BlockStatusChooser";
+import { I130CategoryNote } from "@/components/uscis/I130Categories";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { CaveatBox } from "@/components/ui/note";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -182,6 +183,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   const hasMix = Boolean(mix && mix.total > 0);
   const formCount = mixRows ? Object.entries(mixRows.byForm).filter(([f, rows]) => f !== "" && rows.some((r) => r.n > 0)).length : 0;
   const hasCases = Boolean(lead) || hasMix;
+  const holdsI130 = forms.some((f) => f.form === "I-130") || Boolean(mixRows?.byForm["I-130"]?.some((r) => r.n > 0));
   // A paper block of a fiscal year that hasn't started can't be on anyone's notice (not-found.tsx says so).
   if (!hasCases && yearNotStarted(block)) notFound();
   const path = `/uscis-receipt-blocks/${block}`;
@@ -245,6 +247,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
         </section>
       ) : null}
 
+      {holdsI130 ? <I130CategoryNote className="mt-6" /> : null}{" "}
       {!hasCases ? (
         <div className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base leading-relaxed">
           <p>

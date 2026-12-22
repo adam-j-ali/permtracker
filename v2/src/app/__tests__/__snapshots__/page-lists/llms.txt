@@ -114,10 +114,10 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 ### Family
 
 - [Why was my I-130 transferred to a field office, and how long until the next step?](https://permtracker.app/uscis-processing-times/i-130#moved-to-field-office)
-- [Does an I-130 take longer for F2A than for an immediate relative (IR)?](https://permtracker.app/uscis-processing-times/i-130#posted)
 - [Did family reunification parole end?](https://permtracker.app/uscis-processing-times/i-130#family-reunification-parole)
 - [How many I-130s have waited over a year, and what can I do?](https://permtracker.app/uscis-processing-times/i-130#over-a-year)
 - [How long does an I-130 take?](https://permtracker.app/uscis-processing-times/i-130)
+- [Does it matter if I'm an IR or F2A?](https://permtracker.app/uscis-processing-times/i-130#ir-or-f2a)
 - [Marrying a US citizen: which visa or form, and how long?](https://permtracker.app/guides/marrying-a-us-citizen)
 - [By what day do we have to marry on a K-1?](https://permtracker.app/guides/marrying-a-us-citizen#the-day-to-marry-by-on-a-k-1)
 - [When do I file the I-751 to remove conditions?](https://permtracker.app/tools/i751-filing-window)
