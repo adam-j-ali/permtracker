@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useState } from "react";
+import { Fragment, useState, useSyncExternalStore } from "react";
 
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -158,6 +158,8 @@ function columnsOf(bars: readonly BoardBar[], lens: BoardLens, compare: BoardCom
   });
 }
 
+const never = () => () => {};
+
 export function MonthBars({ bars, scheme = PERM_SCHEME, initialCompare = "previous" }: MonthBarsProps) {
   const lensOptions = LENS_OPTIONS.filter((o) => !scheme.lenses || scheme.lenses.includes(o.value));
   const grainOptions = GRAIN_OPTIONS.filter((o) => !scheme.grains || scheme.grains.includes(o.value));
@@ -165,7 +167,9 @@ export function MonthBars({ bars, scheme = PERM_SCHEME, initialCompare = "previo
   const [grain, setGrain] = useState<BoardGrain>(grainOptions[0]?.value ?? "month");
   const [compare, setCompare] = useState<BoardCompare>(initialCompare);
   const shown = bars[lens][grain];
-  const columns = columnsOf(shown, lens, compare, scheme);
+  // The readout's words join once the page is running: a hover needs that anyway, and the server's HTML stays short.
+  const live = useSyncExternalStore(never, () => true, () => false);
+  const columns = columnsOf(shown, lens, compare, scheme).map((c) => (live ? c : { ...c, tip: "" }));
   const parts = scheme.parts[lens];
   // The newest whole period leads the readout: one still running is read beside it, never instead of it.
   const newestWhole = [...shown].reverse().find((b) => !b.current) ?? null;
@@ -238,13 +242,14 @@ export function MonthBars({ bars, scheme = PERM_SCHEME, initialCompare = "previo
                     <th scope="col" className="hidden py-2 text-right sm:table-cell">{againstLabel}{" "}</th>
                   </tr>
                 </thead>
-                <tbody>
+                {/* The cells are styled by `.mbt` (globals.css). */}
+                <tbody className="mbt">
                   {[...shown].reverse().map((b) => {
                     const other = againstOf(b, compare);
                     const against = other ? `${changeText(b.total, other.total)} on ${other.label}` : (uncountedText(b) ?? "Not on record");
                     return (
-                      <tr key={b.key} className="border-b border-border max-sm:align-top">
-                        <th scope="row" className="py-2 pr-3 font-semibold max-sm:w-full">
+                      <tr key={b.key}>
+                        <th scope="row">
                           {b.href ? (
                             <Link href={b.href} className="link inline-flex min-h-11 items-center">
                               {b.label}
@@ -261,13 +266,13 @@ export function MonthBars({ bars, scheme = PERM_SCHEME, initialCompare = "previo
                             ]}
                           />
                         </th>
-                        <td className="py-2 pr-3 text-right font-mono tabular-nums">{b.gap ? "Not counted" : formatInt(b.total)}{" "}</td>
+                        <td>{b.gap ? "Not counted" : formatInt(b.total)}{" "}</td>
                         {parts.map((k) => (
-                          <td key={k.key} className={cn("py-2 pr-3 text-right font-mono tabular-nums", folds(k.key) && "hidden sm:table-cell")}>
+                          <td key={k.key} className={folds(k.key) ? "max-sm:hidden" : undefined}>
                             {b.gap ? "" : formatInt(b[k.key])}{" "}
                           </td>
                         ))}
-                        <td className="hidden py-2 text-right sm:table-cell">
+                        <td>
                           {against}{" "}
                         </td>
                       </tr>

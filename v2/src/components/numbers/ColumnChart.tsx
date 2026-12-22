@@ -65,6 +65,9 @@ export interface Column {
 /** The most columns whose `top` labels have room to stand side by side: past it they print over each other. */
 const TOPS_MAX = 16;
 
+/** A share of the chart's height, to two places: more digits are page weight nobody can see. */
+const pct = (n: number) => `${Math.round(n * 100) / 100}%`;
+
 export function ColumnChart({
   columns,
   tone = "blue",
@@ -124,7 +127,7 @@ export function ColumnChart({
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 z-10 h-[3px] bg-foreground ring-1 ring-card"
-        style={{ bottom: `calc(${(c.mark / max) * 100}% - 1px)` }}
+        style={{ bottom: `calc(${pct((c.mark / max) * 100)} - 1px)` }}
       />
     );
   const labelled = columns.length <= TOPS_MAX && columns.some((c) => c.top);
@@ -168,10 +171,10 @@ export function ColumnChart({
                     c.now && "outline outline-2 outline-offset-1 outline-foreground",
                     c.partial && "outline outline-2 outline-dashed outline-offset-1 outline-foreground",
                   )}
-                  style={{ height: `${h}%` }}
+                  style={{ height: pct(h) }}
                 >
                   {c.parts.map((p, i) => (
-                    <div key={i} className={p.fill} style={{ height: `${c.value ? (p.value / c.value) * 100 : 0}%` }} />
+                    <div key={i} className={p.fill} style={{ height: pct(c.value ? (p.value / c.value) * 100 : 0) }} />
                   ))}
                 </div>
               );
@@ -210,7 +213,7 @@ export function ColumnChart({
                   // striped bar (and the key's small square) read as the letter Z.
                   c.partial && "border-2 border-foreground bg-hatch text-input",
                 )}
-                style={{ height: `${h}%` }}
+                style={{ height: pct(h) }}
               >
                 {labelled && c.top ? (
                   <span className={cn("absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-sm tabular-nums text-soft", topShown)} aria-hidden="true">

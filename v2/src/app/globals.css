@@ -2276,6 +2276,11 @@ html.privacy-mask [data-private] ::placeholder {
   .coh span.pk { @apply select-auto text-foreground; }
   .coh div div { @apply w-full border border-border; background-color: var(--coh); }
   .coh div div.z { @apply h-px border-0; background-color: var(--border); opacity: 0.15; }
+  /* The period bars' table: a period, its counts, and the change (hidden on a phone, where it prints under the period). */
+  .mbt > tr { @apply border-b border-border max-sm:align-top; }
+  .mbt th { @apply py-2 pr-3 font-semibold max-sm:w-full; }
+  .mbt td { @apply py-2 pr-3 text-right font-mono tabular-nums; }
+  .mbt td:last-child { @apply pr-0 max-sm:hidden; font-family: inherit; font-variant-numeric: normal; }
   .blk-dots [data-tip] > line { @apply stroke-foreground/40; stroke-width: 2px; }
   .blk-dots [data-tip] > circle { @apply fill-data-good-ink; }
   .blk-row { @apply flex min-h-11 items-baseline justify-between gap-3 border-2 border-border bg-card px-4 py-2 hover:bg-tint; }
