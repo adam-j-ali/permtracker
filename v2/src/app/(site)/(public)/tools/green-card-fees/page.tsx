@@ -108,6 +108,7 @@ export default function GreenCardFeesPage() {
       <ToolPageFooter
         currentHref="/tools/green-card-fees"
         reading={[
+          { href: "/guides/employment-green-card-cost", label: "Who pays each green card fee", note: "the employer's part and yours, step by step" },
           { href: "/tools/green-card-timeline", label: "Green card timeline", note: "how long each of these stages takes" },
           { href: "/tools/i140-calculator", label: "I-140 queue", note: "what premium processing skips" },
           { href: "/tools/i485-queue-position", label: "Your place in the green card line", note: "the wait no fee shortens" },

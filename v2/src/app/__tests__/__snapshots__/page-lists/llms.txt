@@ -37,6 +37,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 ### Your USCIS case
 
 - [How long do I have to tell USCIS I moved?](https://permtracker.app/guides/which-uscis-office-has-your-case#if-you-move)
+- [How much does an employment green card cost, and who pays?](https://permtracker.app/guides/employment-green-card-cost)
 - [USCIS told me two different places for my case. Which is right?](https://permtracker.app/guides/which-uscis-office-has-your-case#when-uscis-gives-you-two-different-answers)
 - [Where do I send a demand letter to USCIS?](https://permtracker.app/guides/uscis-congressional-inquiry#after-congress-the-ombudsman-then-a-lawyer)
 - [How many people have waited over a year for their case?](https://permtracker.app/uscis-processing-times/i-485#over-a-year)
@@ -95,7 +96,8 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [How long does the I-485's work permit (EAD) take?](https://permtracker.app/uscis-processing-times/i-765)
 - [My spouse's work permit was approved and mine wasn't. Is that normal?](https://permtracker.app/uscis-processing-times/i-765#waits)
 - [How long does advance parole (I-131) take?](https://permtracker.app/uscis-processing-times/i-131)
-- [How long after filing the I-485 do biometrics come?](https://permtracker.app/guides/i485-timeline-each-step)
+- [How long after filing the I-485 do biometrics come?](https://permtracker.app/guides/i485-timeline-each-step#biometrics-the-notice-the-visit-and-rescheduling)
+- [Can I reschedule my biometrics appointment?](https://permtracker.app/guides/i485-timeline-each-step#biometrics-the-notice-the-visit-and-rescheduling)
 - [How many I-485s have waited over a year, and what can I do?](https://permtracker.app/uscis-processing-times/i-485#over-a-year)
 - [Did the I-485 processing time go up or down?](https://permtracker.app/uscis-processing-times/i-485#went-up-or-down)
 - [How long does the I-485 take?](https://permtracker.app/uscis-processing-times/i-485)
