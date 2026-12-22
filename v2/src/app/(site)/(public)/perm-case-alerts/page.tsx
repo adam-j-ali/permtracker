@@ -15,6 +15,7 @@ import { PageSection } from "@/components/data/PageSection";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { BulletinAlertForm } from "@/components/tools/BulletinAlertForm";
+import { OwnNumberLinks } from "@/components/search/OwnNumberLinks";
 import { CaseListAlertForm } from "@/components/tools/CaseListAlertForm";
 import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
 import { DigestSignupForm } from "@/components/tools/DigestSignupForm";
@@ -138,7 +139,8 @@ export default function Page() {
       </header>{" "}
       <PageSection id="case" title="Your case" lede="Enter its number. On the next page, add your email under the answer.">
         <div className="max-w-2xl">
-          <CaseLookupForm action="/perm-case-status#watch" label="Your case number" source="alerts-page" buttonLabel="Next" />
+          <CaseLookupForm action="/perm-case-status#watch" label="Your case number" source="alerts-page" buttonLabel="Next" />{" "}
+          <OwnNumberLinks own="cases" hash="#watch" className="mt-5" />
         </div>{" "}
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
           <KeepWhole>

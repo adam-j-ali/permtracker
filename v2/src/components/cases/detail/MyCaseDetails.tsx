@@ -26,6 +26,9 @@ import { O1PeriodNote, O1RfeNote } from "./O1Note";
 import { PremiumNote, premiumWords } from "./PremiumNote";
 import { OptPeriodNote } from "./OptNote";
 import { o1RfeWaiting } from "@convex/lib/o1Road";
+import { extractStepSpans, type CaseWithDates } from "@/lib/timeline";
+import { InlineCaseTimeline } from "./InlineCaseTimeline";
+import { CaseNumberPost } from "@/components/consular/CaseNumberPost";
 import { RoadStepEstimate } from "./RoadStepEstimate";
 import { StepEstimatesCard } from "./StepEstimatesCard";
 import { CardMailNote } from "./CardMailNote";
@@ -490,6 +493,8 @@ export function MyCaseDetails({
   // A date just saved that clears a step is said at once, and only once: the home reads the same record by case id.
   const roadView = caseRoadView(roadData as never);
   const journey = roadView.map((s) => s.name);
+  // Drawn once a step has a filing day: before that there's no span to draw.
+  const hasSpans = extractStepSpans(roadData as CaseWithDates, today).length > 0;
   const { milestone, close } = useMilestone(caseData.isSample === true ? null : String(caseId), roadView);
   return (
     <>
@@ -544,6 +549,12 @@ export function MyCaseDetails({
             ))}
           </ol>
         </div>{" "}
+        {hasSpans ? (
+          <div>
+            <h3 className="font-heading text-xl font-bold">Your timeline</h3>{" "}
+            <InlineCaseTimeline caseData={roadData as CaseWithDates} className="mt-4" />
+          </div>
+        ) : null}{" "}
         {/* What the road reads from the person: after the road itself, which is what they came for. */}
         <div>
           <h3 className="font-heading text-xl font-bold">{aboutHeading(caseData)}</h3>{" "}
@@ -1027,6 +1038,7 @@ function RoadStep({
   );
   // A receipt the person still waits on takes the updates their USCIS account shows, the first time or newer ones since.
   const offer = !!doors && (doors.extension || doors.paste) && step.state === "now" && receipts.length > 0;
+  const nvc = numbers.find((n) => n.field === "nvcCaseNumber")?.value ?? null;
   const tiles = (
     <>
       {numbers.length > 0 ? (
@@ -1036,6 +1048,7 @@ function RoadStep({
           )}
         </div>
       ) : null}{" "}
+      {nvc ? <CaseNumberPost number={nvc} className="mt-2 text-base" /> : null}{" "}
       {dates.length > 0 ? (
         // Two to a row only where a date fits on one line ("Apr 14, 2026" broke after its comma on a phone).
         <div className="mt-3 grid grid-cols-1 gap-2 min-[440px]:grid-cols-2 sm:grid-cols-3 [&>*]:min-w-0">

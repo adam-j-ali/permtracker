@@ -9,6 +9,7 @@
  * speak this shape, and STATUS_RANK must match RANK in the Python script.
  */
 
+import { latePasses, type PassRow } from "./newsPasses";
 import { signupVerdict, type SignupMethods } from "./signupMethods";
 import { channelOf } from "./alertRoutes";
 import type { KeyCounts } from "./apiKeyStats";
@@ -154,7 +155,7 @@ export interface Facts {
    * When the server last posted what block and receipt alerts read: the newest day of block moves stored (a new day
    * comes with each day's first sample load), and the USCIS receipt checker's last results. Absent in older reports.
    */
-  feeds?: { blockDayAt: number | null; receiptResultsAt: number | null; receiptsWatched: number };
+  feeds?: { blockDayAt: number | null; receiptResultsAt: number | null; receiptsWatched: number; passes?: PassRow[] };
   /** Browser notifications and Telegram messages since yesterday (convex/channelSends.ts); absent in older reports. */
   channels?: Array<{ day: string; channel: "push" | "telegram"; sent: number; failed: number; closed: number; held: number }>;
   /** Confirmations waiting in convex/confirmationQueue.ts (absent in older callers). */
@@ -280,11 +281,12 @@ export function feedSection(f: Facts, now: number): ReportSection | null {
       stale.push(`the receipt checker quiet ${hours(now - feeds.receiptResultsAt)}`);
     }
   }
+  const late = latePasses(feeds.passes ?? [], now);
   return {
     key: "feeds",
     title: "What block and receipt alerts read",
-    status: stale.length > 0 ? "warn" : "ok",
-    summary: stale.length > 0 ? stale.join("; ") : "both posted on time",
+    status: late.length > 0 ? "fail" : stale.length > 0 ? "warn" : "ok",
+    summary: late.length + stale.length > 0 ? [...late, ...stale].join("; ") : "both posted on time",
     lines,
   };
 }

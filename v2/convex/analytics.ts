@@ -11,8 +11,10 @@
  * Analytics must never affect (or block) the user-facing flow.
  */
 
+import { internal } from "./_generated/api";
 import { internalAction } from "./_generated/server";
 import { v } from "convex/values";
+import { recordError } from "./lib/errorRecording";
 import { logWarn } from "./lib/logging";
 import { isEmailPostHogExcluded } from "./lib/posthog";
 
@@ -65,5 +67,41 @@ export const captureServerEvent = internalAction({
         error: error instanceof Error ? error.message : String(error),
       });
     }
+  },
+});
+
+/** Waits before each retry of a PostHog deletion that failed: 10 minutes, 1 hour, 6 hours, a day. */
+const DELETE_RETRY_MS = [10, 60, 360, 1440].map((m) => m * 60_000);
+
+/**
+ * Delete a person, their events and their recordings from PostHog, when their account is deleted. It needs two values
+ * that aren't the capture key: POSTHOG_PERSON_DELETE_KEY, a personal API key whose only scope is person:write, and
+ * POSTHOG_PROJECT_ID. Without either it does nothing, and the Privacy Policy's Usage analytics line is what holds.
+ * PostHog answers 202 with the persons it queued, and lists failures in `deletion_errors`, never by its status. An
+ * account PostHog never saw is a success: there's nothing to delete.
+ */
+export const deletePerson = internalAction({
+  args: { distinctId: v.string(), attempt: v.optional(v.number()) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const key = process.env.POSTHOG_PERSON_DELETE_KEY;
+    const project = process.env.POSTHOG_PROJECT_ID;
+    if (!key || !project) return null;
+    const attempt = args.attempt ?? 0;
+    try {
+      const res = await fetch(`https://us.posthog.com/api/projects/${encodeURIComponent(project)}/persons/bulk_delete/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify({ distinct_ids: [args.distinctId], delete_events: true, delete_recordings: true }),
+      });
+      if (!res.ok) throw new Error(`PostHog answered ${res.status} to a person's deletion`);
+      const body = (await res.json()) as { deletion_errors?: unknown[] };
+      if (body.deletion_errors?.length) throw new Error("PostHog couldn't finish a person's deletion");
+    } catch (error) {
+      const wait = DELETE_RETRY_MS[attempt];
+      if (wait !== undefined) await ctx.scheduler.runAfter(wait, internal.analytics.deletePerson, { distinctId: args.distinctId, attempt: attempt + 1 });
+      else await recordError(ctx, "action", "analytics.deletePerson", error, { resourceId: args.distinctId });
+    }
+    return null;
   },
 });

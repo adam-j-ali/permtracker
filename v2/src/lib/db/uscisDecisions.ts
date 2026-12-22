@@ -6,8 +6,9 @@ import { easternDay, MS_PER_DAY } from "@convex/lib/time";
 import { ListCache } from "@/lib/lists/listCache";
 import { DECISION_GROUPS, isDecisionMove, type DecisionRow } from "@/lib/uscisDecisions";
 import type { BlockFigures } from "@/lib/uscisSample";
+import type { WeekdaysDoc } from "@/lib/uscisWeekdays";
 
-import { rows } from "./client";
+import { one, rows } from "./client";
 import { getBlockReceivedSpans } from "./uscisSample";
 
 /**
@@ -72,11 +73,24 @@ export async function getDecisionSpans(): Promise<Record<string, BlockFigures>> 
 // Every listed day, and one more for a shared link to an older day.
 const DAYS = new ListCache<DecisionRow[]>(30 * 60_000, DECISION_DAYS + 1);
 
+const WEEKDAYS = new ListCache<WeekdaysDoc | null>(30 * 60_000, 1);
+
+/** Decisions by weekday, counted by the nightly history load; null before the first. */
+export async function getWeekdays(): Promise<WeekdaysDoc | null> {
+  const got = await WEEKDAYS.get("weekdays", async () => {
+    const row = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'uscis_sample_weekdays'");
+    return row ? (JSON.parse(String(row.json)) as WeekdaysDoc) : null;
+  });
+  if (!got) WEEKDAYS.delete("weekdays");
+  return got;
+}
+
 /** Test hook: forget what this copy keeps. */
 export function resetDecisionReadsForTests(): void {
   DAY_LIST.clear();
   SPANS.clear();
   DAYS.clear();
+  WEEKDAYS.clear();
 }
 
 export function getDayDecisions(day: string): Promise<DecisionRow[]> {

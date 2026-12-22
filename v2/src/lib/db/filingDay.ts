@@ -269,17 +269,38 @@ export const getFiledOn = cache(async (day: string): Promise<FiledOn> => {
   return { perm: perm.cases, pwd: pwd.cases, capped: perm.capped || pwd.capped, checked: { perm: perm.checked, pwd: pwd.checked } };
 });
 
+/** DOL's final PERM statuses by what they say; a certification that later lapsed was still certified. */
+const FINAL_AS = { CERTIFIED: "certified", "CERTIFIED - EXPIRED": "certified", DENIED: "denied", WITHDRAWN: "withdrawn" } as const;
+
 /**
- * A filing month's PERM cases by day: filed, and still waiting (not decided). The same
- * table and the same "waiting" as the day page, so a day's square and its page agree. One
- * read of the (is_final, filing_date) index, which covers it. A failed read throws.
+ * A filing month's PERM cases by day: filed, still waiting (not decided), and how the decided ones ended. The same
+ * table and the same "waiting" as the day page, so a day's square and its page agree. Two reads, each covered by its
+ * index ((is_final, filing_date) and case_status_stage). A failed read throws.
  */
 export const getMonthDays = cache(async (month: string): Promise<Record<string, DayTally>> => {
-  const got = await rows<{ d: string; n: number; w: number }>(
-    `SELECT filing_date AS d, COUNT(*) AS n, SUM(is_final = 0) AS w
-       FROM perm_case_status WHERE is_final IN (0, 1) AND filing_date >= ? AND filing_date < ?
-      GROUP BY filing_date`,
-    [`${month}-01`, `${shiftMonth(month, 1)}-01`],
-  );
-  return Object.fromEntries(got.map((r) => [String(r.d), { filed: Number(r.n) || 0, waiting: Number(r.w) || 0 }]));
+  const span = [`${month}-01`, `${shiftMonth(month, 1)}-01`];
+  const finals = Object.keys(FINAL_AS) as (keyof typeof FINAL_AS)[];
+  const [got, ended] = await Promise.all([
+    rows<{ d: string; n: number; w: number }>(
+      `SELECT filing_date AS d, COUNT(*) AS n, SUM(is_final = 0) AS w
+         FROM perm_case_status WHERE is_final IN (0, 1) AND filing_date >= ? AND filing_date < ?
+        GROUP BY filing_date`,
+      span,
+    ),
+    rows<{ s: keyof typeof FINAL_AS; d: string; n: number }>(
+      `SELECT current_status AS s, filing_date AS d, COUNT(*) AS n
+         FROM perm_case_status WHERE current_status IN (${finals.map(() => "?").join(", ")}) AND is_final = 1
+          AND filing_date >= ? AND filing_date < ?
+        GROUP BY current_status, filing_date`,
+      [...finals, ...span],
+    ),
+  ]);
+  const days: Record<string, DayTally> = {};
+  for (const r of got) days[String(r.d)] = { filed: Number(r.n) || 0, waiting: Number(r.w) || 0, certified: 0, denied: 0, withdrawn: 0 };
+  for (const r of ended) {
+    const day = days[String(r.d)];
+    const as = FINAL_AS[r.s];
+    if (day && as) day[as] += Number(r.n) || 0;
+  }
+  return days;
 });

@@ -63,7 +63,7 @@ _GROUPS = {g: s["key"] for s in _STEPS["steps"] for g in s.get("groups", ())}
 FROM_RECEIVED = ("biometrics", "evidence", "transfer", "interview", "decided")
 PAIRS = (
     ("biometrics", "interview"), ("biometrics", "decided"), ("evidence", "evidence-answered"),
-    ("evidence-answered", "decided"), ("transfer", "interview"), ("transfer", "decided"), ("interview", "decided"),
+    ("evidence", "decided"), ("evidence-answered", "decided"), ("transfer", "interview"), ("transfer", "decided"), ("interview", "decided"),
     ("approved", "card"),
 )
 MEASURES = tuple((f"received-{t}", "received", t) for t in FROM_RECEIVED) + tuple((f"{a}-{b}", a, b) for a, b in PAIRS)

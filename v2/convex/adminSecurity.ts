@@ -232,31 +232,3 @@ export const adminSuspendByEmail = mutation({
     return { ok: true };
   },
 });
-
-/** Admin: manually suspend a user. Used from the flagged-users tab's override. */
-export const adminSuspendUser = mutation({
-  args: {
-    userId: v.id("users"),
-    reason: v.string(),
-    durationMs: v.optional(v.number()),
-  },
-  handler: async (ctx, { userId, reason, durationMs }) => {
-    await requireAdmin(ctx);
-    const profile = await ctx.db
-      .query("userProfiles")
-      .withIndex("by_user_id", (q) => q.eq("userId", userId))
-      .unique();
-    if (!profile) throw new Error("User profile not found");
-    const now = Date.now();
-    await ctx.db.patch(
-      profile._id,
-      setSuspension({
-        atMs: now,
-        reason,
-        untilMs: durationMs ? now + durationMs : undefined,
-      }),
-    );
-    return { ok: true };
-  },
-});
-

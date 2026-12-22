@@ -731,6 +731,56 @@ def write_day_moves(db, today: str) -> int:
     return total
 
 
+# ---- Decisions by weekday, for /uscis-decisions ----
+# Whole weeks, Monday to Sunday, from the first the sample watched, at most WEEKDAY_WEEKS. A day's count grows for about
+# two days after it (the sample checks a case about every two days), so a week waits until SETTLE_DAYS past its Sunday.
+# A federal holiday isn't an ordinary weekday: it's left out and counted apart.
+WEEKDAY_FROM = "2026-11-30"
+WEEKDAY_WEEKS = 12
+SETTLE_DAYS = 3
+WEEKDAY_FORM_FLOOR = 1000
+WEEKDAY_SQL = ("SELECT form, to_grp, COUNT(*) FROM uscis_sample_events WHERE decided_on = ? "
+               "AND to_grp IN ('approved', 'denied') AND from_grp IS NOT to_grp GROUP BY 1, 2")
+
+
+def weekday_window(today: dt.date) -> tuple[dt.date, dt.date] | None:
+    """The first Monday and last Sunday counted, or None before a whole week has settled."""
+    settled = today - dt.timedelta(days=SETTLE_DAYS)
+    last = settled - dt.timedelta(days=(settled.weekday() + 1) % 7)
+    first = max(dt.date.fromisoformat(WEEKDAY_FROM), last - dt.timedelta(days=7 * WEEKDAY_WEEKS - 1))
+    return (first, last) if first < last else None
+
+
+def write_weekdays(db, today: dt.date) -> int:
+    """Write 'uscis_sample_weekdays': for every form together and each busy one, each weekday's approvals and denials
+    and how many such days were counted. One small read a day, through the decided-day index. Returns the days read."""
+    from lib_db import query_rows, write_doc
+    from lib_holidays import is_federal_holiday
+
+    window = weekday_window(today)
+    if window is None:
+        return 0
+    first, last = window
+    days, holidays = [0] * 7, []
+    forms: dict[str, list[list[int]]] = {}
+    day = first
+    while day <= last:
+        if is_federal_holiday(day):
+            holidays.append(day.isoformat())
+        else:
+            days[day.weekday()] += 1
+            for form, grp, n in query_rows(db, WEEKDAY_SQL, [day.isoformat()]):
+                for key in {"", str(form or "")}:
+                    forms.setdefault(key, [[0, 0] for _ in range(7)])[day.weekday()][grp == "denied"] += int(n)
+        day += dt.timedelta(days=1)
+    kept = {k: v for k, v in sorted(forms.items()) if k == "" or sum(map(sum, v)) >= WEEKDAY_FORM_FLOOR}
+    if "" not in kept:
+        return 0
+    write_doc(db, "uscis_sample_weekdays", {"from": first.isoformat(), "to": last.isoformat(), "days": days,
+                                            "holidays": holidays, "forms": kept})
+    return sum(days)
+
+
 def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
     from lib_db import Database, read_doc, record_run, write_doc
 
@@ -1323,8 +1373,9 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     """Load sample-history.csv: what differs from the table into uscis_sample_history (the guard above: a stopped load
     resumes), then the step times worked out from every history (scripts/lib_step_times.py) into perm_docs
     'uscis_sample_steps', what usually comes next after each status (scripts/lib_next_statuses.py) into
-    'uscis_sample_next', and how often USCIS meets the premium clock (scripts/lib_premium_clock.py) into
-    'uscis_sample_premium', all from the same read of the file. The whole file is checked
+    'uscis_sample_next', how often USCIS meets the premium clock (scripts/lib_premium_clock.py) into
+    'uscis_sample_premium', and the share of open cases that showed a request for evidence (scripts/lib_rfe_share.py)
+    into 'uscis_sample_rfe', all from the same read of the file. The whole file is checked
     first; a file under 95% of the last load's rows, or figures holding a receipt number, are refused. No file yet (none
     arrives before its export is built) is nothing to do, and neither is the file the last whole load already loaded
     (compared byte for byte with its copy, before any read of the rows). `budget_s` (the command's --budget-min) stops
@@ -1332,6 +1383,7 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     from lib_db import Database, read_doc, record_run, write_doc
     import lib_next_statuses
     import lib_premium_clock
+    import lib_rfe_share
     import lib_step_times
 
     started = time.time()
@@ -1357,11 +1409,10 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
                 saved = json.loads(open(figures_path).read())
             except ValueError:
                 saved = None
-        # A saved file from before the next statuses or the premium clocks were counted is read again rather than
-        # taken without them.
-        if saved and saved.get("signature") == signature and "next" in saved and "premium" in saved:
+        # A saved file from before one of these was counted is read again rather than taken without it.
+        if saved and saved.get("signature") == signature and all(k in saved for k in ("next", "premium", "rfe")):
             figs, nxt, count, as_of = saved["figs"], saved["next"], int(saved["count"]), str(saved["as_of"])
-            premium = saved["premium"]
+            premium, rfe = saved["premium"], saved["rfe"]
         else:
             seen = {"count": 0, "as_of": ""}
 
@@ -1374,11 +1425,13 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
 
             nexts = lib_next_statuses.NextStatuses()
             clocks = lib_premium_clock.PremiumClocks(HISTORY_FROM)
-            histories = clocks.watch(nexts.watch(lib_step_times.history_from_rows(counted())))
+            rfes = lib_rfe_share.RfeShares()
+            histories = clocks.watch(nexts.watch(lib_step_times.history_from_rows(rfes.watch(counted()))))
             figs = lib_step_times.step_figures(histories, as_of=lambda: seen["as_of"], since=HISTORY_FROM)
             count, as_of = seen["count"], seen["as_of"]
             nxt = nexts.figures(as_of)
             premium = clocks.figures(as_of)
+            rfe = rfes.figures(as_of)
             saved = None
         last = read_doc(db, "uscis_sample_history_load")
         if last and count < SHRINK_FLOOR * int(last.get("rows") or 0):
@@ -1389,11 +1442,13 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
             raise SampleError("the next statuses hold a receipt number")
         if ANY_RECEIPT.search(json.dumps(premium)):
             raise SampleError("the premium clocks hold a receipt number")
+        if ANY_RECEIPT.search(json.dumps(rfe)):
+            raise SampleError("the request shares hold a receipt number")
         if saved is None:
             os.makedirs(os.path.join(folder, LOADED), exist_ok=True)
             with open(figures_path + ".tmp", "w") as f:
                 json.dump({"signature": signature, "count": count, "as_of": as_of, "figs": figs, "next": nxt,
-                           "premium": premium}, f)
+                           "premium": premium, "rfe": rfe}, f)
             os.replace(figures_path + ".tmp", figures_path)
     except SampleError as exc:
         record_run(db, f"{SCRIPT}:history", status="failed", rows_written=0, note=f"refused: {exc}"[:500], started_at=started)
@@ -1423,6 +1478,7 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     # or not the table's writes finished: a load stopped on its budget otherwise left /uscis-case-statuses without it.
     write_doc(db, "uscis_sample_next", nxt)
     write_doc(db, "uscis_sample_premium", premium)
+    write_doc(db, "uscis_sample_rfe", rfe)
     if stopped:
         done = (f"{counts.get('put', 0):,} written, {counts.get('change', 0):,} updated, {counts.get('delete', 0):,} "
                 f"deleted")
@@ -1449,6 +1505,7 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     from lib_days import today_et
 
     note += redate(db, kept, (today_et() - dt.timedelta(days=REFINE_DAYS)).isoformat())
+    note += f", {write_weekdays(db, today_et())} days by weekday"
     print(note)
     return 0 if record_run(db, f"{SCRIPT}:history", status="ok", rows_written=sum(counts.values()),
                            note=note, started_at=started) else 1

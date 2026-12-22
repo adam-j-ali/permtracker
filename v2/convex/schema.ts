@@ -384,7 +384,6 @@ export default defineSchema({
     ),
   })
     .index("by_user_id", ["userId"])
-    .index("by_deleted_at", ["deletedAt"])
     .index("by_count_case_dates", ["countCaseDates"]),
 
   // PERM case tracking
@@ -1039,9 +1038,6 @@ export default defineSchema({
     .index("by_user_id", ["userId"])
     .index("by_user_and_deleted", ["userId", "deletedAt"])
     .index("by_user_and_duplicate", ["userId", "duplicateOf"])
-    .index("by_user_and_status", ["userId", "caseStatus"])
-    .index("by_user_and_favorite", ["userId", "isFavorite"])
-    .index("by_user_and_priority", ["userId", "priorityLevel"])
     .index("by_user_and_updated_at", ["userId", "updatedAt"]) // ISS-009: Sorting index
     .index("by_deleted_at", ["deletedAt"])
     // Collect every watchable saved case across all accounts for the 5-minute
@@ -1051,12 +1047,7 @@ export default defineSchema({
     // without a number are skipped by the range, not read (Nov 4 2026: the
     // sweep had walked `by_case_number` and filtered deleted cases in JS,
     // reading each one whole every 5 minutes; nothing else read that index).
-    .index("by_deletedAt_caseNumber", ["deletedAt", "caseNumber"])
-    // Chatbot-ready indexes for deadline queries
-    .index("by_user_and_filing_deadline", ["userId", "filingWindowCloses"])
-    .index("by_user_and_pwd_expiration", ["userId", "pwdExpirationDate"])
-    .index("by_user_and_recruitment_end", ["userId", "recruitmentEndDate"])
-    .index("by_user_and_recruitment_window", ["userId", "recruitmentWindowCloses"]),
+    .index("by_deletedAt_caseNumber", ["deletedAt", "caseNumber"]),
 
   /**
    * A case's applicant log (20 CFR 656.17(g)): one row per U.S. applicant, with a reference the account chooses (the
@@ -1278,8 +1269,7 @@ export default defineSchema({
   })
     .index("by_user_id", ["userId"])
     .index("by_user_and_unread", ["userId", "isRead"])
-    .index("by_case_id", ["caseId"])
-    .index("by_deadline_date", ["deadlineDate"]),
+    .index("by_case_id", ["caseId"]),
 
   // Chatbot conversation tracking
   conversations: defineTable({
@@ -1321,7 +1311,6 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_user_id", ["userId"])
-    .index("by_user_and_archived", ["userId", "isArchived"])
     // Newest first for the history panel and "resume the latest" (bounded reads).
     .index("by_user_and_updated", ["userId", "updatedAt"]),
 
@@ -1383,8 +1372,7 @@ export default defineSchema({
     ),
     createdAt: v.number(),
   })
-    .index("by_conversation_id", ["conversationId"])
-    .index("by_created_at", ["createdAt"]),
+    .index("by_conversation_id", ["conversationId"]),
 
   // Audit logging for detailed change tracking (append-only, but for a deleted case's copy: convex/lib/deletedCases.ts)
   auditLogs: defineTable({
@@ -1422,11 +1410,7 @@ export default defineSchema({
     erasedAt: v.optional(v.number()),
   })
     .index("by_user_id", ["userId"])
-    .index("by_table_name", ["tableName"])
     .index("by_document_id", ["documentId"])
-    .index("by_timestamp", ["timestamp"])
-    .index("by_user_and_table", ["userId", "tableName"])
-    .index("by_user_and_timestamp", ["userId", "timestamp"])
     // An account's case deletions not yet restored, newest first: Settings' "Recently deleted".
     .index("by_user_table_action_restored_and_timestamp", ["userId", "tableName", "action", "restoredAt", "timestamp"])
     // Case deletions whose copy is still held, oldest first: the retention run's erasure.
@@ -1590,9 +1574,7 @@ export default defineSchema({
     updatedAt: v.number(),
     deletedAt: v.optional(v.number()), // Soft delete
   })
-    .index("by_user_id", ["userId"])
-    .index("by_user_and_name", ["userId", "name"])
-    .index("by_deleted_at", ["deletedAt"]),
+    .index("by_user_id", ["userId"]),
 
   // =========================================================================
   // Support Emails
@@ -1658,7 +1640,6 @@ export default defineSchema({
     // A message Cloudflare delivers twice (a retry) is stored once.
     .index("by_message_id", ["messageId"])
     .index("by_created_at", ["createdAt"])
-    .index("by_from_email", ["fromEmail"])
     .index("by_held_at", ["heldAt"]),
 
   /**
@@ -1697,7 +1678,6 @@ export default defineSchema({
     route: v.optional(v.string()),
   })
     .index("by_resolved", ["resolved", "createdAt"])
-    .index("by_source", ["source", "createdAt"])
     .index("by_created_at", ["createdAt"]),
 
   /**
@@ -1722,9 +1702,7 @@ export default defineSchema({
     rawPayload: v.string(), // Full event JSON for debugging
   })
     .index("by_svix_id", ["svixId"])
-    .index("by_email_and_time", ["email", "occurredAt"])
-    .index("by_occurred", ["occurredAt"])
-    .index("by_event_type_and_time", ["eventType", "occurredAt"]),
+    .index("by_email_and_time", ["email", "occurredAt"]),
 
   /**
    * DOL processing-times snapshots
@@ -2249,8 +2227,7 @@ export default defineSchema({
     sendingAt: v.optional(v.number()),
   })
     .index("by_subscription", ["subscriptionId"])
-    .index("by_email_perm", ["email", "permCaseNumber"])
-    .index("by_told", ["toldAt"]),
+    .index("by_email_perm", ["email", "permCaseNumber"]),
 
   /**
    * The founder's congratulations note, one row per watched case that earned one (convex/congratsNotes.ts,
@@ -2477,8 +2454,7 @@ export default defineSchema({
     /** SHA-256 of the forwarded address, computed by the HTTP layer; dedupe only. */
     ipHash: v.string(),
   })
-    .index("by_case", ["caseNumber"])
-    .index("by_case_ip_kind", ["caseNumber", "ipHash", "kind"]),
+    .index("by_case", ["caseNumber"]),
 
   /**
    * A person's whole timeline after PERM, the successor to `caseMilestones`
@@ -2627,7 +2603,6 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_case", ["caseNumber"])
-    .index("by_case_key", ["caseNumber", "editKeyHash"])
     .index("by_case_ip", ["caseNumber", "ipHash"])
     .index("by_perm_checked", ["permCheckedAt"])
     .index("by_editKeyHash", ["editKeyHash"])
@@ -2746,7 +2721,6 @@ export default defineSchema({
     /** First sent with no answer from Cloudflare's check that it's a person (lib/formCheck.ts): for the moderator. */
     unchecked: v.optional(v.boolean()),
   })
-    .index("by_post", ["post"])
     .index("by_post_key", ["post", "editKeyHash"])
     .index("by_post_ip", ["post", "ipHash"])
     .index("by_ip_until", ["ipHashUntil"])
@@ -2971,7 +2945,6 @@ export default defineSchema({
     .index("by_closed", ["closedAt"])
     .index("by_chat", ["chatId"])
     .index("by_kind_closed", ["kind", "closedAt"])
-    .index("by_case_closed", ["caseNumber", "closedAt"])
     .index("by_receipt_closed", ["receipt", "closedAt"])
     .index("by_block_closed", ["block", "closedAt"]),
 
@@ -3649,6 +3622,13 @@ export default defineSchema({
     closed: v.number(),
     held: v.number(),
   }).index("by_day_channel", ["day", "channel"]),
+
+  /** When each block-news pass was asked for and last finished (convex/newsPasses.ts): five rows, times only. */
+  newsPasses: defineTable({
+    pass: v.union(v.literal("load"), v.literal("email"), v.literal("daily"), v.literal("push"), v.literal("telegram")),
+    askedAt: v.number(),
+    ranAt: v.optional(v.number()),
+  }).index("by_pass", ["pass"]),
 
   budgetRefusals: defineTable({
     day: v.string(),

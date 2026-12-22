@@ -2,12 +2,10 @@
  * The live backlog, per filing month AND per DOL queue stage.
  *
  * WHY THIS FILE EXISTS SEPARATELY FROM `publicData.ts`. That module already
- * reads the mirror twice - `getLiveBacklog` for month totals and
- * `getLiveCohort` for one month's status split - and neither can answer the
+ * reads the mirror for month totals (`getLiveBacklog`), which can't answer the
  * question these pages are actually for: of the cases still waiting in a
  * given month, how many are in the ordinary queue and how many have been
- * pulled out of filing order. That needs month AND status in one read, which
- * is a third shape rather than a variation on the first two.
+ * pulled out of filing order. That needs month AND status in one read.
  *
  * `perm_case_status` IS THE ONLY PLACE A PENDING CASE EXISTS. DOL's quarterly
  * disclosure files carry a decision date on every record and no pending rows

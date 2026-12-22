@@ -93,9 +93,6 @@ const ENVS: Record<UscisEnv, EnvConfig> = {
   },
 };
 
-/** The env var names. Values never pass through a transcript; set them by clipboard. */
-export const USCIS_ENV_VARS = ["USCIS_ENV", "USCIS_CLIENT_ID", "USCIS_CLIENT_SECRET"] as const;
-
 export function uscisEnv(): UscisEnv | null {
   const e = process.env.USCIS_ENV;
   if (e !== "sandbox" && e !== "production") return null;

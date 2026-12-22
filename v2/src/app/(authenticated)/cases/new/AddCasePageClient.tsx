@@ -31,6 +31,7 @@ import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import type { Id } from "@convex/_generated/dataModel";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
+import NewCaseLoading from "./loading";
 import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
 
 // ============================================================================
@@ -40,8 +41,11 @@ import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
 export function AddCasePageClient() {
   // Someone waiting on their own green card has one road: a new number goes on it, never into a second case made with
   // the case form, which the green card home, calendar and timeline wouldn't read as theirs.
-  const side = useOnboardingOptional()?.side ?? null;
+  const onboarding = useOnboardingOptional();
+  const side = onboarding?.side ?? null;
   if (side === "waiting") return <WaitingAddCase />;
+  // Until the account says which side it's on, the form's outline: a case form drawn first took typing it then threw away.
+  if (onboarding && side === null) return <NewCaseLoading />;
   return <ManagingAddCase />;
 }
 

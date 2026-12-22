@@ -27,7 +27,7 @@ import {
   denialReviewDeadline,
   type LooseDeadlineCaseData,
 } from "@/lib/perm";
-import { getUrgencyLevelExtended, type UrgencyLevelExtended } from "@/lib/status";
+import { getUrgencyLevelExtended, type UrgencyLevelExtended } from "@/lib/status/urgency";
 import type { AdditionalRecruitmentMethod } from "@/lib/shared/types";
 import { MS_PER_DAY } from "@/lib/time";
 

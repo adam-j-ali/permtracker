@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { PassRow } from "../newsPasses";
 import {
   type DailyReport,
   type Facts,
@@ -450,5 +451,18 @@ describe("the server's alert feeds", () => {
       NOW,
     ).find((x) => x.key === "feeds")!;
     expect(idle.status, "nothing watched, nothing to check").toBe("ok");
+  });
+
+  it("fails, by name, when a block-news pass was asked for and never finished, or the counts stopped coming", () => {
+    const at = (passes: PassRow[]) =>
+      convexSections(facts({ feeds: { blockDayAt: NOW - HOUR, receiptResultsAt: null, receiptsWatched: 0, passes } }), RESEND_SEND_ONLY, NOW).find(
+        (x) => x.key === "feeds",
+      )!;
+    const load: PassRow = { pass: "load", askedAt: NOW - 2 * HOUR, ranAt: NOW - 2 * HOUR };
+    expect(at([load, { pass: "email", askedAt: NOW - 50 * HOUR, ranAt: NOW - 50 * HOUR }]).status, "asked and finished").toBe("ok");
+    const dead = at([load, { pass: "telegram", askedAt: NOW - 3 * HOUR, ranAt: NOW - 30 * HOUR }]);
+    expect(dead.status).toBe("fail");
+    expect(dead.summary).toBe("block Telegram messages asked for 3 h ago and never finished");
+    expect(at([{ ...load, askedAt: NOW - 40 * HOUR }]).summary).toBe("the server's block counts haven't arrived for 40 h");
   });
 });

@@ -129,10 +129,6 @@ interface LiveListDbRow {
 }
 
 export type LiveSort = "filed" | "employer" | "status";
-export const LIVE_SORTS = ["filed", "employer", "status"] as const;
-export function isLiveSort(v: string): v is LiveSort {
-  return (LIVE_SORTS as readonly string[]).includes(v);
-}
 
 export interface LiveListArgs {
   kind: LiveKind;

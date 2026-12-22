@@ -380,7 +380,7 @@ export interface ChipNames {
   employers?: Record<string, string>;
   firms?: Record<string, string>;
   socs?: Record<string, string>;
-  /** The courts', judges', nationalities', case types' and custody codes' names (courts.ts chipNamesOf). */
+  /** The courts', judges', nationalities', case types' and custody codes' names. */
   courts?: Partial<Record<NameDim, Record<string, string>>>;
   /** A list of records' picked pages by name, by slug (an employer's, a law firm's). */
   pages?: Record<string, string>;

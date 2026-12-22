@@ -11,6 +11,7 @@ import {
   STATE_NUMBER_MESSAGE,
   stateCaseNumber,
 } from "../receipt";
+import { postOfCaseNumber } from "@/lib/consular/postCodes";
 
 /**
  * The receipt parser is the shape gate in front of a federal endpoint, so it
@@ -281,5 +282,14 @@ describe("a State Department case number", () => {
     expect(describeTypedReceipt("MTL2024626035")).toEqual({ tone: "warn", text: STATE_NUMBER_MESSAGE });
     // A USCIS prefix, a day no year has, or a year no case carries is a receipt or nothing.
     for (const n of ["LIN2024626035", "IOE2024100001", "MTL2024400001", "MTL2024900001", "MTL3512345678", ""]) expect(stateCaseNumber(n), n).toBeNull();
+  });
+});
+
+describe("a State case number's consulate", () => {
+  it("reads the letters by State's own post codes, and names nothing it doesn't list", () => {
+    expect(postOfCaseNumber("GUZ2024626035")).toEqual({ code: "GUZ", name: "Guangzhou", slug: "guangzhou" });
+    expect(postOfCaseNumber("BMB2024626035")?.slug).toBe("mumbai");
+    expect(postOfCaseNumber("BRF2024626035")?.name).toBe("Abu Dhabi");
+    expect(postOfCaseNumber("ZZZ2024626035")).toBeNull();
   });
 });
