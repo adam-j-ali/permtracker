@@ -121,9 +121,10 @@ SITE_AUDIT_UNIT = "permtracker-site-audit.service"
 MONTHS = {m: i for i, m in enumerate("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(), 1)}
 # People's AI assistants fetching a page for someone, the same list as nginx's $pt_assist_ua map
 # (nginx/permtracker.conf; test_perf.py holds the two equal).
-ASSISTANT_UA = re.compile(r"(ChatGPT-User|Claude-User|Perplexity-User|Meta-ExternalFetcher|DuckAssistBot)", re.I)
+ASSISTANT_UA = re.compile(r"(ChatGPT-User|Claude-User|Perplexity-User|Meta-ExternalFetcher|DuckAssistBot|Google-Agent|Claude-Agent|Muse-PersonalAgent|HatchFeed)", re.I)
 ASSISTANT_NAMES = {"chatgpt-user": "ChatGPT", "claude-user": "Claude", "perplexity-user": "Perplexity",
-                   "meta-externalfetcher": "Meta AI", "duckassistbot": "DuckDuckGo"}
+                   "meta-externalfetcher": "Meta AI", "duckassistbot": "DuckDuckGo", "google-agent": "Google",
+                   "claude-agent": "Claude", "muse-personalagent": "Meta AI", "hatchfeed": "Meta AI"}
 
 
 # ── 1 and 2: the logs ─────────────────────────────────────────────────────
