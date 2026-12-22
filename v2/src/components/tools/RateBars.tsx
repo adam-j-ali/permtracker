@@ -32,6 +32,7 @@ import { DataView, ScopeSelect } from "./DataView";
 import { FilterableStatTable, type CsvSpec, type Facet, type StatColumn } from "./FilterableStatTable";
 import { SortMark } from "@/components/ui/sort-mark";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { FoldedFigures, PhoneSortBox, sortWords } from "@/components/ui/phone-table";
 
 export interface RateRow {
   label: string;
@@ -168,11 +169,19 @@ export function RateTable({
 
   if (rows.length === 0) return null;
 
-  const head = (key: SortKey, label: string, numeric = true) => (
+  // Every order the headers offer, for a phone, where the Denied column folds under the group's name.
+  const sortBox: { key: SortKey; label: string; kind: "number" | "text" }[] = [
+    { key: "rate", label: "Denial rate", kind: "number" },
+    { key: "label", label: unitLabel, kind: "text" },
+    { key: "denied", label: "Denied", kind: "number" },
+    { key: "decided", label: "Decided", kind: "number" },
+  ];
+
+  const head = (key: SortKey, label: string, numeric = true, folds = false) => (
     <th
       scope="col"
       aria-sort={sortKey === key ? (desc ? "descending" : "ascending") : "none"}
-      className={"p-0 " + (numeric ? "text-right" : "text-left")}
+      className={"p-0 " + (numeric ? "text-right" : "text-left") + (folds ? " hidden sm:table-cell" : "")}
     >
       <button
         type="button"
@@ -184,7 +193,7 @@ export function RateTable({
           }
         }}
         className={
-          "min-h-[44px] w-full px-3 py-2 text-sm font-semibold text-soft transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring " +
+          "min-h-[44px] w-full px-3 py-2 text-sm font-semibold text-soft transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-sm:px-2 " +
           (numeric ? "text-right" : "text-left") +
           (sortKey === key ? " text-foreground" : "")
         }
@@ -198,61 +207,85 @@ export function RateTable({
   );
 
   return (
-    <div className="relative overflow-x-auto">
-      <table className="w-full min-w-[560px] border-t-2 border-[var(--object-border)] text-left text-sm">
-        <caption className="sr-only">{caption}</caption>
-        <thead className="dark border-b border-black bg-[#141414] text-foreground">
-          <tr>
-            {/* No whitespace between these: a text node whose parent is
-                <tr> is invalid HTML and React warns it breaks hydration.
-                Each head() already carries its own trailing separator. */}
-            {head("label", unitLabel, false)}
-            {head("rate", "Denial rate")}
-            <th
-              scope="col"
-              className="hidden px-3 py-2 text-right text-sm font-bold sm:table-cell"
-            >
-              95% range
-            {" "}</th>
-            {head("denied", "Denied")}
-            {head("decided", "Decided")}
-            <th
-              scope="col"
-              className="hidden px-3 py-2 text-right text-sm font-bold sm:table-cell"
-            >
-              vs field{" "}
-            </th>
-          </tr>
-        </thead>
-        <tbody className="bg-card">
-          {sorted.map((r) => {
-            const ci = r.denied === undefined ? null : wilsonInterval(r.denied, r.decided);
-            return (
-              <tr key={r.label} className="border-t border-border/40">
-                <td className="px-3 py-2.5 font-bold">
-                  {keepWhole(r.label)}
-                  {r.note ? (
-                    <span className="block text-sm font-normal leading-relaxed text-muted-foreground">
-                      {keepWhole(r.note)}
-                    </span>
-                  ) : null}
-                {" "}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums">{r.rate.toFixed(2)}%{" "}</td>
-                <td className="hidden px-3 py-2.5 text-right tabular-nums text-muted-foreground sm:table-cell">
-                  {ci ? `${ci.lo.toFixed(2)} to ${ci.hi.toFixed(2)}%` : "—"}
-                {" "}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums">
-                  {r.denied === undefined ? "—" : formatInt(r.denied)}
-                {" "}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums">{formatInt(r.decided)}{" "}</td>
-                <td className="hidden px-3 py-2.5 text-right sm:table-cell">
-                  <BaselineMultiple rate={r.rate} baseline={baseline} />
-                {" "}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+    <div>
+      <PhoneSortBox
+        className="mb-3"
+        value={`${sortKey}:${desc ? "desc" : "asc"}`}
+        onChange={(value) => {
+          const [key, dir] = value.split(":");
+          setSortKey(key as SortKey);
+          setDesc(dir === "desc");
+        }}
+        options={sortBox.flatMap((c) =>
+          (c.kind === "number" ? (["desc", "asc"] as const) : (["asc", "desc"] as const)).map((dir) => ({
+            value: `${c.key}:${dir}`,
+            words: sortWords(c.label, dir === "desc", c.kind),
+          })),
+        )}
+      />{" "}
+      <div className="relative overflow-x-auto">
+        <table className="w-full border-t-2 border-[var(--object-border)] text-left text-sm sm:min-w-[560px]">
+          <caption className="sr-only">{caption}</caption>
+          <thead className="dark border-b border-black bg-[#141414] text-foreground">
+            <tr>
+              {/* No whitespace between these: a text node whose parent is
+                  <tr> is invalid HTML and React warns it breaks hydration.
+                  Each head() already carries its own trailing separator. */}
+              {head("label", unitLabel, false)}
+              {head("rate", "Denial rate")}
+              <th
+                scope="col"
+                className="hidden px-3 py-2 text-right text-sm font-bold sm:table-cell"
+              >
+                95% range
+              {" "}</th>
+              {head("denied", "Denied", true, true)}
+              {head("decided", "Decided")}
+              <th
+                scope="col"
+                className="hidden px-3 py-2 text-right text-sm font-bold sm:table-cell"
+              >
+                vs field{" "}
+              </th>
+            </tr>
+          </thead>
+          <tbody className="bg-card">
+            {sorted.map((r) => {
+              const ci = r.denied === undefined ? null : wilsonInterval(r.denied, r.decided);
+              return (
+                <tr key={r.label} className="border-t border-border/40">
+                  <td className="px-3 py-2.5 font-bold max-sm:w-full max-sm:px-2 max-sm:align-top">
+                    {keepWhole(r.label)}
+                    {r.note ? (
+                      <span className="block text-sm font-normal leading-relaxed text-muted-foreground">
+                        {keepWhole(r.note)}
+                      </span>
+                    ) : null}{" "}
+                    <FoldedFigures
+                      items={[
+                        { key: "denied", label: "Denied", value: r.denied === undefined ? "—" : formatInt(r.denied) },
+                        { key: "ci", label: "95% range", value: ci ? `${ci.lo.toFixed(2)} to ${ci.hi.toFixed(2)}%` : "—" },
+                        { key: "field", label: "vs field", value: <BaselineMultiple rate={r.rate} baseline={baseline} /> },
+                      ]}
+                    />
+                  {" "}</td>
+                  <td className="px-3 py-2.5 text-right tabular-nums max-sm:px-2 max-sm:align-top">{r.rate.toFixed(2)}%{" "}</td>
+                  <td className="hidden px-3 py-2.5 text-right tabular-nums text-muted-foreground sm:table-cell">
+                    {ci ? `${ci.lo.toFixed(2)} to ${ci.hi.toFixed(2)}%` : "—"}
+                  {" "}</td>
+                  <td className="hidden px-3 py-2.5 text-right tabular-nums sm:table-cell">
+                    {r.denied === undefined ? "—" : formatInt(r.denied)}
+                  {" "}</td>
+                  <td className="px-3 py-2.5 text-right tabular-nums max-sm:px-2 max-sm:align-top">{formatInt(r.decided)}{" "}</td>
+                  <td className="hidden px-3 py-2.5 text-right sm:table-cell">
+                    <BaselineMultiple rate={r.rate} baseline={baseline} />
+                  {" "}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

@@ -2,6 +2,8 @@ import { RUNGS, RUNG_LABEL, isComplete, type Ladder } from "@/lib/wageLadder";
 import { formatDollars } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { FoldedFigures } from "@/components/ui/phone-table";
+import { cn } from "@/lib/utils";
 
 /**
  * The same ladders as exact figures.
@@ -38,23 +40,23 @@ export function LadderTable({
   if (rows.length === 0) return null;
   return (
     <ScrollBox label={`Offered wage percentiles by ${subjectLabel.toLowerCase()}`} className="-mx-1 px-1">
-      <table className="w-full min-w-[640px] border-t-2 border-[var(--object-border)] text-left text-sm">
+      <table className="w-full border-t-2 border-[var(--object-border)] text-left text-sm sm:min-w-[640px]">
         <caption className="sr-only">
           {`Offered wage percentiles by ${subjectLabel.toLowerCase()}, with the number of ${unit} behind each row.`}
         </caption>
         <thead>
           <tr className="border-b-2 border-border bg-sage">
-            <th scope="col" className="px-3 py-2 text-sm font-bold">
+            <th scope="col" className="px-3 py-2 text-sm font-bold max-sm:px-2">
               {subjectLabel}{" "}
             </th>
-            <th scope="col" className="px-3 py-2 text-right text-sm font-bold">
+            <th scope="col" className="px-3 py-2 text-right text-sm font-bold max-sm:px-2">
               Cases{" "}
             </th>
             {RUNGS.map((r) => (
               <th
                 key={r}
                 scope="col"
-                className="px-3 py-2 text-right text-sm font-bold"
+                className={cn("px-3 py-2 text-right text-sm font-bold max-sm:px-2", r !== "p50" && "hidden sm:table-cell")}
               >
                 {RUNG_LABEL[r]}{" "}
               </th>
@@ -64,14 +66,19 @@ export function LadderTable({
         <tbody>
           {rows.map((l) => (
             <tr key={l.key} className="border-b border-border last:border-b-0">
-              <th scope="row" className="px-3 py-2 text-left font-bold">
+              <th scope="row" className="px-3 py-2 text-left font-bold max-sm:w-full max-sm:px-2 max-sm:align-top">
                 {keepWhole(l.label)}{" "}
+                {/* A phone shows the median as its column; the other rungs print under the name. */}
+                <FoldedFigures
+                  className="flex-row flex-wrap gap-x-4 font-mono tabular-nums"
+                  items={RUNGS.filter((r) => r !== "p50").map((r) => ({ key: r, label: RUNG_LABEL[r], value: formatDollars(l[r] as number) }))}
+                />
               </th>
-              <td className="px-3 py-2 text-right font-mono tabular-nums">
+              <td className="px-3 py-2 text-right font-mono tabular-nums max-sm:px-2 max-sm:align-top">
                 {l.count.toLocaleString("en-US")}{" "}
               </td>
               {RUNGS.map((r) => (
-                <td key={r} className="px-3 py-2 text-right font-mono tabular-nums">
+                <td key={r} className={cn("px-3 py-2 text-right font-mono tabular-nums max-sm:px-2 max-sm:align-top", r !== "p50" && "hidden sm:table-cell")}>
                   {formatDollars(l[r] as number)}{" "}
                 </td>
               ))}

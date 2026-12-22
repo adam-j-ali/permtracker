@@ -5,6 +5,7 @@ import { Fragment } from "react";
 import { ChartTips } from "@/components/data/ChartTips";
 import { Pagination, usePagedRows } from "@/components/ui/pagination";
 import { PagedTable } from "@/components/ui/paged-table";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { SplitLadderNote } from "@/components/wages/SplitLadderNote";
 import { formatDollars, formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,8 @@ export interface StateSpreadRow {
   p95: number | null;
 }
 
+// A phone's table shows the state, the count and the median; the rest print under the state.
+const FOLDED = new Set(["5th", "10th", "25th", "75th", "90th", "95th", "Average"]);
 // Fifteen states keep one page's shared scale readable; a phone shows ten.
 const SIZES = { wide: 15, narrow: 10, options: [10, 15, 30, 60] } as const;
 /** Tails and bands only from this many cases: under it the ends move with a handful of filings. */
@@ -144,7 +147,7 @@ export function StateWageSpread({ rows, nounPlural, minCases }: { rows: StateSpr
           noun="states"
           bodyClassName="[&>tr:nth-child(even)]:bg-sage"
           boxClassName="border-t border-border"
-          tableClassName="w-full min-w-[44rem] text-left text-sm"
+          tableClassName="w-full text-left text-sm sm:min-w-[44rem]"
           sortParam="wage-states"
           headClassName="dark border-b border-black bg-[#141414] text-foreground"
           columns={columns.map((h, i) => {
@@ -166,9 +169,10 @@ export function StateWageSpread({ rows, nounPlural, minCases }: { rows: StateSpr
             return {
               key: h.toLowerCase(),
               label: h,
-              className: cn("px-3 py-2 text-sm font-bold", i > 0 && "text-right"),
+              className: cn("px-3 py-2 text-sm font-bold max-sm:px-2", i > 0 && "text-right"),
               keys: get ? rows.map(get) : undefined,
               descending: i > 0,
+              fold: FOLDED.has(h),
             };
           })}
           rows={rows.map((r) => {
@@ -186,11 +190,22 @@ export function StateWageSpread({ rows, nounPlural, minCases }: { rows: StateSpr
             ];
             return (
               <tr key={r.state} className="border-t-2 border-border">
-                <th scope="row" className="px-3 py-2 font-bold">
+                <th scope="row" className="px-3 py-2 font-bold max-sm:w-full max-sm:px-2 max-sm:align-top">
                   {r.state}{" "}
+                  <FoldedFigures
+                    className="flex-row flex-wrap gap-x-4"
+                    items={cells.flatMap((c, j) => (FOLDED.has(columns[j + 1]!) ? [{ key: columns[j + 1]!, label: columns[j + 1]!, value: c }] : []))}
+                  />
                 </th>
                 {cells.map((c, j) => (
-                  <td key={columns[j + 1]} className={cn("px-3 py-2 text-right tabular-nums", columns[j + 1] === "Median" && "font-bold")}>
+                  <td
+                    key={columns[j + 1]}
+                    className={cn(
+                      "px-3 py-2 text-right tabular-nums max-sm:px-2 max-sm:align-top",
+                      columns[j + 1] === "Median" && "font-bold",
+                      FOLDED.has(columns[j + 1]!) && "hidden sm:table-cell",
+                    )}
+                  >
                     {c}{" "}
                   </td>
                 ))}

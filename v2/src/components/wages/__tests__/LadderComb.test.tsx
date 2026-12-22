@@ -235,11 +235,12 @@ describe("WageAxis", () => {
 
 describe("LadderTable", () => {
   it("prints every rung as an exact figure, so an offer can be checked against it", () => {
-    render(<LadderTable ladders={[software]} subjectLabel="Occupation" />);
-    for (const v of ["$89,565", "$98,904", "$116,938", "$139,027", "$159,810", "$184,662", "$199,779"]) {
-      expect(screen.getByText((t) => t.trim() === v)).toBeTruthy();
-    }
-    expect(screen.getByText((t) => t.trim() === "73,058")).toBeTruthy();
+    const { container } = render(<LadderTable ladders={[software]} subjectLabel="Occupation" />);
+    const rungs = ["$89,565", "$98,904", "$116,938", "$139,027", "$159,810", "$184,662", "$199,779"];
+    expect([...container.querySelectorAll("tbody td")].map((td) => td.textContent?.trim())).toEqual(["73,058", ...rungs]);
+    // A phone shows the median as its column and reads the other six under the name.
+    const folded = container.querySelector("tbody th [data-folded]")!.textContent!;
+    for (const v of rungs.filter((v) => v !== "$139,027")) expect(folded).toContain(v);
   });
 
   it("puts the cell separator INSIDE the cell, never after the closing tag", () => {

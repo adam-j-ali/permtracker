@@ -3,7 +3,8 @@
 import { Fragment, useMemo, useRef, type ReactNode } from "react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
-import { ColumnsHead, sortedOrder, useHeaderSort, type PagedColumn } from "@/components/ui/paged-table";
+import { ColumnsHead, ColumnsSortBox, sortedOrder, useHeaderSort, type PagedColumn } from "@/components/ui/paged-table";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { Pagination, usePagedRows, useQueryString, writeQuery } from "@/components/ui/pagination";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { cn } from "@/lib/utils";
@@ -33,6 +34,10 @@ export interface CaseColumn {
   descending?: boolean;
   /** Offer a filter on this column's values (a category, a country). */
   filter?: string;
+  /** A phone has no room for it: it prints under the first column there, and the Sort box sorts by it. */
+  fold?: boolean;
+  /** Its name in words, for the Sort box and the folded line, where `label` isn't a plain string. */
+  sortLabel?: string;
 }
 
 const DAY_CELL = /^([A-Z][a-z]{2}) (\d{1,2}), (\d{4})$/;
@@ -95,18 +100,22 @@ export function OfficeCaseTable({
         label: c.label,
         className: thClassName,
         descending: c.descending,
+        fold: c.fold,
+        sortLabel: c.sortLabel,
+        date: c.sort === "date",
         keys: kept.map((r) => (c.sort === "date" ? cellDay(r[j] ?? "") : (r[j] ?? null))),
       })),
     [columns, kept, thClassName],
   );
   const paged = usePagedRows(kept);
-  const { header, press } = useHeaderSort(sortColumns, param, () => paged.setPage(1));
+  const { header, press, pick } = useHeaderSort(sortColumns, param, () => paged.setPage(1));
   const sortKeys = header ? sortColumns[header.index]?.keys : undefined;
   const ordered = sortKeys
     ? sortedOrder({ label: "", keys: sortKeys, descending: header?.desc }, kept.length).map((i) => kept[i]!)
     : kept;
   const shown = ordered.slice(paged.start, paged.start + paged.perPage);
   const filters = columns.map((c, j) => ({ c, j })).filter(({ c }) => c.filter);
+  const folded = columns.map((c, j) => ({ c, j })).filter(({ c }) => c.fold);
 
   return (
     <div ref={top} className="mt-4 scroll-mt-24">
@@ -134,6 +143,7 @@ export function OfficeCaseTable({
           ))}
         </div>
       ) : null}
+      {folded.length ? <ColumnsSortBox columns={sortColumns} header={header} onPick={pick} className="mb-3" /> : null}{" "}
       {kept.length < rows.length ? (
         <p role="status" className="mb-2 text-sm text-muted-foreground">
           {`${kept.length.toLocaleString("en-US")} of ${rows.length.toLocaleString("en-US")} ${noun} match`}
@@ -146,8 +156,27 @@ export function OfficeCaseTable({
             {shown.map((cells, i) => (
               <tr key={paged.start + i} className={cn("border-b border-border", paged.hide(i))}>
                 {cells.map((cell, j) => (
-                  <td key={j} className={cellClassName}>
+                  <td
+                    key={j}
+                    className={cn(
+                      cellClassName,
+                      columns[j]?.fold && "hidden sm:table-cell",
+                      folded.length > 0 && "max-sm:align-top",
+                      // The first column holds the folded lines, so it takes the spare width and may wrap.
+                      folded.length > 0 && j === 0 && "max-sm:w-full max-sm:whitespace-normal",
+                    )}
+                  >
                     {cell}{" "}
+                    {folded.length > 0 && j === 0 ? (
+                      // A detail nobody gave isn't a line of its own on a phone.
+                      <FoldedFigures
+                        items={folded.map(({ c, j: at }) => ({
+                          key: c.key,
+                          label: c.sortLabel ?? String(c.label),
+                          value: cells[at] === "Not given" ? null : cells[at],
+                        }))}
+                      />
+                    ) : null}
                   </td>
                 ))}
               </tr>

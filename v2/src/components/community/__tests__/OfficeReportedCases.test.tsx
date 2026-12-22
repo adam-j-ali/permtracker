@@ -51,7 +51,14 @@ describe("the cases people reported at an office", () => {
     fireEvent.click(nav.querySelector('button[aria-label="Next page"]')!);
     expect(document.body.textContent).toContain("26 to 50 of 1,568 cases");
     const first = caseRows(document)[0]!;
-    expect([...first.querySelectorAll("td")].map((c) => c.textContent?.trim())).toEqual(caseCells(MANY[25]!));
+    const words = [...first.querySelectorAll("td")].map((c) => {
+      const cell = c.cloneNode(true) as Element;
+      cell.querySelector("[data-folded]")?.remove();
+      return cell.textContent?.trim();
+    });
+    expect(words).toEqual(caseCells(MANY[25]!));
+    // A phone reads the columns it can't show under the row's first cell, the ones nobody gave left out.
+    expect(first.querySelector("[data-folded]")!.textContent).toContain("I-485 received: Apr 1, 2024");
   });
 
   it("hands the browser each case as a short row of text, not a drawn row", () => {

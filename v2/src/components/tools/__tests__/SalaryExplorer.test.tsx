@@ -130,7 +130,7 @@ describe("SalaryExplorer", () => {
     const vt = screen.getByRole("row", { name: /^VT/ });
     expect(within(vt).getByText("$68,000")).toBeInTheDocument();
     // VT has 44 cases, so its 5th and 95th read n/a while CA's are printed.
-    expect(within(vt).getAllByText("n/a")).toHaveLength(2);
+    expect([...vt.querySelectorAll("td")].filter((td) => td.textContent?.trim() === "n/a")).toHaveLength(2);
     const ca = screen.getByRole("row", { name: /^CA/ });
     expect(within(ca).queryByText("n/a")).not.toBeInTheDocument();
   });

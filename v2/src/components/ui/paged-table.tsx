@@ -4,6 +4,7 @@ import { Fragment, useId, useRef, useState, type ReactNode } from "react";
 
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { Pagination, usePagedRows, useQueryString, writeQuery } from "@/components/ui/pagination";
+import { PhoneSortBox, sortWords } from "@/components/ui/phone-table";
 import { SortMark } from "@/components/ui/sort-mark";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { cn } from "@/lib/utils";
@@ -67,6 +68,15 @@ export interface PagedColumn {
   descending?: boolean;
   /** The column's name in the address, for a table that keeps its sort there (`sortParam`). */
   key?: string;
+  /**
+   * A phone has no room for it: its header leaves below `sm` and the Sort box takes over. The caller hides the cells
+   * and prints their figures under the row's name (FoldedFigures).
+   */
+  fold?: boolean;
+  /** The Sort box's words for it, where `label` isn't a plain string. */
+  sortLabel?: string;
+  /** Its keys are dates, so the Sort box says newest and oldest. */
+  date?: boolean;
 }
 
 /** The sort a header press asks for: a column and its direction, or null for the rows as listed. */
@@ -91,7 +101,7 @@ export function useHeaderSort(
   columns: readonly PagedColumn[] | undefined,
   sortParam: string | undefined,
   onChange?: () => void,
-): { header: HeaderSort; press: (index: number) => void } {
+): { header: HeaderSort; press: (index: number) => void; pick: (next: HeaderSort) => void } {
   const [own, setOwn] = useState<HeaderSort>(null);
   const addressText = useQueryString();
   let header: HeaderSort = own;
@@ -102,9 +112,8 @@ export function useHeaderSort(
     header =
       index < 0 ? null : { index, desc: dir === "asc" ? false : dir === "desc" ? true : Boolean(columns![index]!.descending) };
   }
-  const press = (index: number) => {
+  const pick = (next: HeaderSort) => {
     if (!columns) return;
-    const next = nextHeaderSort(header, index, columns);
     onChange?.();
     if (!sortParam) {
       setOwn(next);
@@ -116,7 +125,42 @@ export function useHeaderSort(
       [`${sortParam}-dir`]: next && col && next.desc !== Boolean(col.descending) ? (next.desc ? "desc" : "asc") : null,
     });
   };
-  return { header, press };
+  const press = (index: number) => {
+    if (columns) pick(nextHeaderSort(header, index, columns));
+  };
+  return { header, press, pick };
+}
+
+/** The phone's Sort box for a table drawn from `columns`: every column that sorts, both ways, and the listed order. */
+export function ColumnsSortBox({
+  columns,
+  header,
+  onPick,
+  className,
+}: {
+  columns: readonly PagedColumn[];
+  header: HeaderSort;
+  onPick: (next: HeaderSort) => void;
+  className?: string;
+}) {
+  const options = columns.flatMap((c, i) => {
+    if (!c.keys) return [];
+    const label = c.sortLabel ?? (typeof c.label === "string" ? c.label : (c.key ?? ""));
+    const kind = c.date ? "date" : c.keys.some((k) => typeof k === "number") ? "number" : "text";
+    const first = Boolean(c.descending);
+    return [first, !first].map((desc) => ({ value: `${i}:${desc ? "desc" : "asc"}`, words: sortWords(label, desc, kind) }));
+  });
+  return (
+    <PhoneSortBox
+      className={className}
+      value={header ? `${header.index}:${header.desc ? "desc" : "asc"}` : AS_LISTED}
+      onChange={(value) => {
+        const [index, dir] = value.split(":");
+        onPick(value === AS_LISTED ? null : { index: Number(index), desc: dir === "desc" });
+      }}
+      options={[{ value: AS_LISTED, words: "As listed" }, ...options]}
+    />
+  );
 }
 
 /**
@@ -144,7 +188,7 @@ export function ColumnsHead({
               <th
                 scope="col"
                 aria-sort={c.keys ? (on ? (header.desc ? "descending" : "ascending") : "none") : undefined}
-                className={c.className}
+                className={c.fold ? cn(c.className, "hidden sm:table-cell") : c.className}
               >
                 {c.keys ? (
                   <button
@@ -222,7 +266,7 @@ export function PagedTable({
   const chosen = choices.find((c) => c.label === picked) ?? null;
 
   // THE HEADER SORT, in the table or in the address.
-  const { header, press: pressHeader } = useHeaderSort(columns, sortParam, () => paged.setPage(1));
+  const { header, press: pressHeader, pick } = useHeaderSort(columns, sortParam, () => paged.setPage(1));
   const headerKeys = header && columns ? columns[header.index]?.keys : undefined;
   const sort: TableSort | null = headerKeys ? { label: "", keys: headerKeys, descending: header?.desc } : chosen;
 
@@ -243,6 +287,7 @@ export function PagedTable({
           }}
         />
       ) : null}
+      {columns?.some((c) => c.fold) ? <ColumnsSortBox columns={columns} header={header} onPick={pick} className="mb-3" /> : null}{" "}
       <ScrollBox label={label} className={boxClassName}>
         <table className={tableClassName}>
           {caption}

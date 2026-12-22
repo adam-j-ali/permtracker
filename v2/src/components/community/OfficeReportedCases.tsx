@@ -4,6 +4,7 @@ import { OfficeCaseTable, type CaseColumn } from "@/components/community/OfficeC
 import { FinePrint } from "@/components/data/FinePrint";
 import { PageSection } from "@/components/data/PageSection";
 import { PagedTable } from "@/components/ui/paged-table";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { sheetFor } from "@/lib/communitySheets";
 import { formatInt } from "@/lib/format";
 import { MEDIAN_FROM, reportedIn, shortSourceName, sourcesIn, transferCohorts, type ReportedCase } from "@/lib/reportedCases";
@@ -75,19 +76,27 @@ export function OfficeReportedCases({
         sortParam="moved"
         headClassName="border-b-2 border-border text-sm text-muted-foreground"
         columns={[
-          { key: "day", label: "Moved here", className: TH, keys: cohorts.map((c) => c.transferDate), descending: true },
+          { key: "day", label: "Moved here", className: TH, keys: cohorts.map((c) => c.transferDate), descending: true, date: true },
           { key: "cases", label: "Cases", className: TH, keys: cohorts.map((c) => c.cases), descending: true },
           { key: "approved", label: "Approved", className: TH, keys: cohorts.map((c) => c.approved), descending: true },
-          { key: "days", label: "Median days to approval", className: TH, keys: cohorts.map((c) => c.medianDays) },
-          { key: "waiting", label: "Waiting with a visa available", className: TH, keys: cohorts.map((c) => c.waitingAvailable), descending: true },
+          { key: "days", label: "Median days to approval", className: TH, keys: cohorts.map((c) => c.medianDays), fold: true },
+          { key: "waiting", label: "Waiting with a visa available", className: TH, keys: cohorts.map((c) => c.waitingAvailable), descending: true, fold: true },
         ]}
         rows={cohorts.map((c) => (
           <tr key={c.transferDate} className="border-b border-border">
-            <th scope="row" className={`${TD} text-left font-semibold`}>{day(c.transferDate)}{" "}</th>
-            <td className={TD}>{formatInt(c.cases)}{" "}</td>
-            <td className={TD}>{formatInt(c.approved)}{" "}</td>
-            <td className={TD}>{c.medianDays === null ? "Too few" : formatInt(c.medianDays)}{" "}</td>
-            <td className={TD}>{formatInt(c.waitingAvailable)}{" "}</td>
+            <th scope="row" className={`${TD} text-left font-semibold max-sm:w-full max-sm:whitespace-normal max-sm:align-top`}>
+              {day(c.transferDate)}{" "}
+              <FoldedFigures
+                items={[
+                  { key: "days", label: "Median days to approval", value: c.medianDays === null ? "Too few" : formatInt(c.medianDays) },
+                  { key: "waiting", label: "Waiting with a visa available", value: formatInt(c.waitingAvailable) },
+                ]}
+              />
+            </th>
+            <td className={`${TD} max-sm:align-top`}>{formatInt(c.cases)}{" "}</td>
+            <td className={`${TD} max-sm:align-top`}>{formatInt(c.approved)}{" "}</td>
+            <td className={`${TD} hidden sm:table-cell`}>{c.medianDays === null ? "Too few" : formatInt(c.medianDays)}{" "}</td>
+            <td className={`${TD} hidden sm:table-cell`}>{formatInt(c.waitingAvailable)}{" "}</td>
           </tr>
         ))}
       />{" "}
@@ -108,14 +117,14 @@ export function OfficeReportedCases({
 /** The every-case table's columns, in `caseCells`' order: each sorts, and the category and the country filter. */
 const CASE_COLUMNS: CaseColumn[] = [
   { key: "category", label: "Category", sort: "text", filter: "Category" },
-  { key: "country", label: "Country", sort: "text", filter: "Country" },
+  { key: "country", label: "Country", sort: "text", filter: "Country", fold: true },
   { key: "priority", label: "Priority date", sort: "date", descending: true },
-  { key: "received", label: <KeepWhole>{"I-485 received"}</KeepWhole>, sort: "date", descending: true },
-  { key: "biometrics", label: "Biometrics", sort: "date", descending: true },
-  { key: "moved", label: "Moved here", sort: "date", descending: true },
-  { key: "approved", label: "Approved", sort: "date", descending: true },
-  { key: "card", label: "Card", sort: "date", descending: true },
-  { key: "source", label: "Reported in", sort: "text" },
+  { key: "received", label: <KeepWhole>{"I-485 received"}</KeepWhole>, sortLabel: "I-485 received", sort: "date", descending: true, fold: true },
+  { key: "biometrics", label: "Biometrics", sort: "date", descending: true, fold: true },
+  { key: "moved", label: "Moved here", sort: "date", descending: true, fold: true },
+  { key: "approved", label: "Approved", sort: "date", descending: true, fold: true },
+  { key: "card", label: "Card", sort: "date", descending: true, fold: true },
+  { key: "source", label: "Reported in", sort: "text", fold: true },
 ];
 
 /**

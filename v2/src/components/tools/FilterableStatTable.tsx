@@ -20,6 +20,7 @@ import { NARROW_HIDDEN, Pagination, useNarrowScreen, useQueryString, writeQuery 
 import { cn } from "@/lib/utils";
 import { SortMark } from "@/components/ui/sort-mark";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { FoldedFigures, PhoneSortBox, sortWords } from "@/components/ui/phone-table";
 import { useClearanceFor } from "@/hooks/useClearanceFor";
 
 /**
@@ -185,34 +186,6 @@ const PAGE_SIZES = [10, 25, 50, 100, 250, 0] as const;
 const PHONE_FIT_COLUMNS = 3;
 /** The most rows a page holds on a phone until the reader picks a size. */
 export const PHONE_ROWS = 25;
-
-/** The Sort box's words for a column in one direction. */
-function sortWords<T>(c: StatColumn<T>, desc: boolean): string {
-  const label = c.sortLabel ?? c.label;
-  if (c.date) return `${label}, ${desc ? "newest" : "oldest"} first`;
-  if (c.numeric) return `${label}, ${desc ? "highest" : "lowest"} first`;
-  return `${label}, ${desc ? "Z to A" : "A to Z"}`;
-}
-
-/** The columns a phone has no room for, each on a line of its own under the row's name, so no figure is lost. */
-function FoldedFigures<T>({ columns, row, index }: { columns: StatColumn<T>[]; row: T; index: number }) {
-  return (
-    <span className="mt-1 flex flex-col gap-0.5 text-sm font-normal sm:hidden [&_a]:inline-block [&_a]:py-[13px]">
-      {columns.map((c) => {
-        const value = c.render(row, index);
-        if (value === null || value === undefined || value === false || value === "") return null;
-        return (
-          <Fragment key={c.key}>
-            <span>
-              <span className="text-muted-foreground">{keepWhole(c.sortLabel ?? c.label)}:</span>{" "}
-              {value}
-            </span>{" "}
-          </Fragment>
-        );
-      })}
-    </span>
-  );
-}
 
 /** What the server answered, and the picks it answered. */
 interface ServerAnswer<T> extends ListSlice<T> {
@@ -677,29 +650,23 @@ export function FilterableStatTable<T>({
           {/* A folded column has no header to tap on a phone, so a phone sorts from here. */}
           {folded.length ? (
             <Fragment>{" "}
-            <label className="flex min-h-[44px] w-full min-w-0 items-center gap-2 border-2 border-input bg-card px-3 focus-within:ring-2 focus-within:ring-primary shadow-hard-sm sm:hidden">
-              <span className="text-sm font-bold text-muted-foreground">
-                Sort
-              </span>{" "}
-              <select
-                value={`${sortKey}:${sortDesc ? "desc" : "asc"}`}
-                onFocus={ensureAll}
-                onChange={(e) => {
-                  const at = e.target.value.lastIndexOf(":");
-                  ensureAll();
-                  setView({ sort: e.target.value.slice(0, at), desc: e.target.value.slice(at + 1) === "desc", page: 0 });
-                }}
-                className="min-h-11 min-w-0 max-w-full flex-1 truncate bg-transparent text-base outline-none"
-              >
-                {columns
-                  .filter((c) => !c.secondary)
-                  .flatMap((c) =>
-                    (c.numeric || c.date ? (["desc", "asc"] as const) : (["asc", "desc"] as const)).map((dir) => (
-                      <option key={`${c.key}:${dir}`} value={`${c.key}:${dir}`}>{`${sortWords(c, dir === "desc")} `}</option>
-                    )),
-                  )}
-              </select>
-            </label>
+            <PhoneSortBox
+              value={`${sortKey}:${sortDesc ? "desc" : "asc"}`}
+              onFocus={ensureAll}
+              onChange={(value) => {
+                const at = value.lastIndexOf(":");
+                ensureAll();
+                setView({ sort: value.slice(0, at), desc: value.slice(at + 1) === "desc", page: 0 });
+              }}
+              options={columns
+                .filter((c) => !c.secondary)
+                .flatMap((c) =>
+                  (c.numeric || c.date ? (["desc", "asc"] as const) : (["asc", "desc"] as const)).map((dir) => ({
+                    value: `${c.key}:${dir}`,
+                    words: sortWords(c.sortLabel ?? c.label, dir === "desc", c.date ? "date" : c.numeric ? "number" : "text"),
+                  })),
+                )}
+            />
             </Fragment>
           ) : null}
 
@@ -928,7 +895,11 @@ export function FilterableStatTable<T>({
                       ) : (
                         c.render(row, safePage * pageSize + i)
                       )}{" "}
-                      {folded.length && c.key === foldHost ? <FoldedFigures columns={folded} row={row} index={safePage * pageSize + i} /> : null}
+                      {folded.length && c.key === foldHost ? (
+                        <FoldedFigures
+                          items={folded.map((f) => ({ key: f.key, label: f.sortLabel ?? f.label, value: f.render(row, safePage * pageSize + i) }))}
+                        />
+                      ) : null}
                     </td>
                   </Fragment>
                 ))}

@@ -1,0 +1,78 @@
+import { Fragment, type ReactNode } from "react";
+
+import { keepWhole } from "@/components/ui/keep-whole";
+import { cn } from "@/lib/utils";
+
+/**
+ * What a table does where a phone has no room for some of its columns: their figures print under the row's name
+ * (FoldedFigures) and their sorts move to a box above the table (PhoneSortBox), so no figure and no sort is lost.
+ */
+
+/** The Sort box's words for a column in one direction. */
+export function sortWords(label: string, desc: boolean, kind: "date" | "number" | "text"): string {
+  if (kind === "date") return `${label}, ${desc ? "newest" : "oldest"} first`;
+  if (kind === "number") return `${label}, ${desc ? "highest" : "lowest"} first`;
+  return `${label}, ${desc ? "Z to A" : "A to Z"}`;
+}
+
+/** Each folded column's figure, named, on a line of its own (or wrapping with `className`), below `sm` only. */
+export function FoldedFigures({
+  items,
+  className,
+}: {
+  items: readonly { key: string; label: string; value: ReactNode }[];
+  className?: string;
+}) {
+  return (
+    <span data-folded="" className={cn("mt-1 flex flex-col gap-0.5 text-sm font-normal sm:hidden [&_a]:inline-block [&_a]:py-[13px]", className)}>
+      {items.map(({ key, label, value }) =>
+        value === null || value === undefined || value === false || value === "" ? null : (
+          <Fragment key={key}>
+            <span>
+              <span className="text-muted-foreground">{keepWhole(label)}:</span>{" "}
+              {value}
+            </span>{" "}
+          </Fragment>
+        ),
+      )}
+    </span>
+  );
+}
+
+/** The phone's way to sort by a column whose header isn't on screen. */
+export function PhoneSortBox({
+  value,
+  onChange,
+  onFocus,
+  options,
+  className,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  onFocus?: () => void;
+  options: readonly { value: string; words: string }[];
+  className?: string;
+}) {
+  return (
+    <label
+      className={cn(
+        "flex min-h-[44px] w-full min-w-0 items-center gap-2 border-2 border-input bg-card px-3 focus-within:ring-2 focus-within:ring-primary shadow-hard-sm sm:hidden",
+        className,
+      )}
+    >
+      <span className="text-sm font-bold text-muted-foreground">
+        Sort
+      </span>{" "}
+      <select
+        value={value}
+        onFocus={onFocus}
+        onChange={(e) => onChange(e.target.value)}
+        className="min-h-11 min-w-0 max-w-full flex-1 truncate bg-transparent text-base outline-none"
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>{`${o.words} `}</option>
+        ))}
+      </select>
+    </label>
+  );
+}

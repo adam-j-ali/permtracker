@@ -63,9 +63,11 @@ describe("wilsonInterval", () => {
 });
 
 describe("RateTable", () => {
-  it("prints the interval beside every rate", () => {
+  it("prints the interval beside every rate, and under the group's name on a phone", () => {
     render(<RateTable rows={SMALL} baseline={2.57} caption="Test" />);
-    expect(screen.getByText("49.30 to 59.23%")).toBeInTheDocument();
+    const at = screen.getAllByText("49.30 to 59.23%").map((e) => e.closest("td"));
+    expect(at).toHaveLength(2);
+    expect(at[0]!.querySelector("[data-folded]")?.textContent).toContain("95% range: 49.30 to 59.23%");
   });
 
   it("re-orders the rows when a column heading is pressed", () => {
