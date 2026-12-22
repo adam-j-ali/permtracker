@@ -60,6 +60,10 @@ export function ConsularPauseNote({
         <Link href="/visa-refusals#public-charge" className="link">
           visa refusals by ground
         </Link>
+        . Under the pause on 75 countries that ended August 21, 2026:{" "}
+        <Link href="/visa-issuances#iv-75" className="link">
+          visas to their nationals against everyone else
+        </Link>
         .
       </p>{" "}
       <p className="mt-2 text-sm text-muted-foreground">Checked against the sources below on {checked}.</p>{" "}
