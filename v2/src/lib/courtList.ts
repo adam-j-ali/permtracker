@@ -11,6 +11,9 @@ export interface CourtRef {
   /** The fiscal year the median covers: the newest full one in EOIR's file. */
   medianFy?: number;
   asylum?: { decided: number; granted: number } | null;
+  /** The court's phone and one-line address, when EOIR's court list gives them. */
+  phone?: string | null;
+  address?: string | null;
 }
 
 /**

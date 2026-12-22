@@ -11,6 +11,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon, GavelIcon, HourglassMediumIcon, ScalesIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 
+import { CourtContact } from "@/components/courts/CourtContact";
 import { CourtClock } from "@/components/courts/CourtClock";
 import { HearingLinks } from "@/components/courts/HearingLinks";
 import { JudgesFilter, nationalityChoices } from "@/components/courts/JudgesFilter";
@@ -27,7 +28,7 @@ import { judgeHref, judgesAt, shownJudges } from "@/lib/eoirJudges";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getEoirHearingLinks } from "@/lib/db/eoirHearingLinks";
 import { courtNames } from "@/lib/db/eoirDecisions";
-import { COURTS_PATH, courtHref, fiscalYears, OUTCOMES, outcomeRows, shownCourts, type ShownCourt } from "@/lib/eoirCourts";
+import { COURTS_PATH, courtAddress, courtHref, fiscalYears, OUTCOMES, outcomeRows, shownCourts, type ShownCourt } from "@/lib/eoirCourts";
 import { firstThatFits } from "@/lib/describe";
 import { hearingCourtsFor } from "@/lib/eoirHearingLinks";
 import { formatInt, formatShare } from "@/lib/format";
@@ -142,6 +143,7 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
           {`${formatInt(c.pending)} cases were waiting here on ${asOf}, ${c.rank === 1 ? `the most of any of the ${courts.length} courts` : `the ${ordinal(c.rank)} most of ${courts.length} courts`}. It decided ${formatInt(decided)} in FY${fy}.`}
         </p>{" "}
+        <CourtContact address={courtAddress(c)} phone={c.phone} className="mt-3 text-base" />{" "}
         <EoirCaseLookup className="mt-3 max-w-2xl text-base leading-relaxed" />
       </header>{" "}
       <FigureRow className="mt-8">

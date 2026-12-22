@@ -30,13 +30,13 @@ describe("/immigration-courts.json", () => {
   });
 
   it("lists each court with a page by its address segment and name, in name order", async () => {
-    vi.mocked(getEoirCourts).mockResolvedValue(doc([court("MIA", "MIAMI, FLORIDA", 900), court("ATL", "ATLANTA, GEORGIA", 50), court("TST", "TEST COURT", 5)]));
+    vi.mocked(getEoirCourts).mockResolvedValue(doc([court("MIA", "MIAMI, FLORIDA", 900), { ...court("ATL", "ATLANTA, GEORGIA", 50), street: "180 TED TURNER DRIVE SW", city: "ATLANTA", state: "GA", zip: "30303", phone: "4045549400" }, court("TST", "TEST COURT", 5)]));
     const res = await route.GET();
     expect(res.status).toBe(200);
     expect(res.headers.get("X-Robots-Tag")).toBe("noindex");
     expect(await res.json()).toEqual([
-      { slug: "atlanta-georgia", name: "Atlanta, Georgia", pending: 50, medianDays: null, medianFy: 2026, asylum: figures.asylum },
-      { slug: "miami-florida", name: "Miami, Florida", pending: 900, medianDays: null, medianFy: 2026, asylum: figures.asylum },
+      { slug: "atlanta-georgia", name: "Atlanta, Georgia", pending: 50, medianDays: null, medianFy: 2026, asylum: figures.asylum, phone: "4045549400", address: "180 Ted Turner Drive SW, Atlanta, GA 30303" },
+      { slug: "miami-florida", name: "Miami, Florida", pending: 900, medianDays: null, medianFy: 2026, asylum: figures.asylum, phone: null, address: null },
     ]);
   });
 
