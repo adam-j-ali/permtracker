@@ -119,7 +119,7 @@ export function layoutBarsPicture(spec: BarsSpec): PictureLayout {
   spec.rows.forEach((r, i) => {
     p.text(X0, y + 36, labels[i]!, "bold", 34, C.ink);
     p.rect(barX, y + 6, barW, 38, C.tint);
-    if (r.value > 0) p.rect(barX, y + 6, Math.max(4, Math.round((r.value / top) * barW)), 38, r.older ? CHART_FILLS.blue! : CHART_FILLS.green!, C.ink, 2);
+    if (r.value > 0) p.rect(barX, y + 6, Math.max(4, Math.round((r.value / top) * barW)), 38, CHART_FILLS[r.fill ?? (r.older ? "blue" : "green")]!, C.ink, 2);
     p.text(X0 + W, y + 36, r.text, "bold", 34, C.ink, "right");
     y += 62;
   });

@@ -1197,7 +1197,7 @@ export default async function EmployerPage({
             </section>{" "}
             {starts?.newestPerm ? (
               <SearchParamsBoundary>
-                <FilingPace months={starts.permMonths} thisMonth={today.slice(0, 7)} className="mt-8" />
+                <FilingPace months={starts.permMonths} thisMonth={today.slice(0, 7)} newestFiled={starts.newestPerm} className="mt-8" />
               </SearchParamsBoundary>
             ) : null}{" "}
             {/* The questions people search, answered from the figures above and below: after the case box and the
