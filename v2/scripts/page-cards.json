@@ -542,6 +542,20 @@
   "from": "Employment-based, by category"
  },
  {
+  "slug": "221g-administrative-processing",
+  "path": "/221g-administrative-processing",
+  "title": "221(g) administrative processing",
+  "label": "What a 221(g) means after a visa interview, how long it can take and when the passport comes back.",
+  "shot": "221g-administrative-processing.png",
+  "crop": [
+   0,
+   0,
+   1504,
+   1100
+  ],
+  "mask": "figures"
+ },
+ {
   "slug": "consular-posts",
   "path": "/consular-posts",
   "title": "US consulates",
