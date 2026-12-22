@@ -673,8 +673,11 @@ export interface DatasetFreshness {
   readRecently: boolean;
 }
 
-/** How long a read counts as recent: a day, or five weeks for a yearly source, whose page we open once a month. */
-export const readWindowDays = (cadence: string): number => (cadence === "Yearly" ? 35 : 1);
+/**
+ * How long a read counts as recent: a day; eight for a weekly source, opened once a week (ICE's detention page is read
+ * on Mondays, and a day's window called it overdue every Tuesday); five weeks for a yearly one, opened once a month.
+ */
+export const readWindowDays = (cadence: string): number => (cadence === "Yearly" ? 35 : cadence === "Weekly" ? 8 : 1);
 
 export interface DailyDecisions {
   /** ISO date, "YYYY-MM-DD". */
