@@ -62,16 +62,21 @@ export function ChatHistory({
   const { isSigningOut } = useAuthContext();
 
   // Skip query during sign-out to prevent "not authenticated" errors
-  const conversations = useQuery(
+  const [most, setMost] = useState<number>(CHAT_LIMITS.conversationsListed);
+  const listed = useQuery(
     api.conversations.list,
-    isSigningOut ? 'skip' : {}
+    isSigningOut ? 'skip' : most === CHAT_LIMITS.conversationsListed ? {} : { most }
   );
+  // While older ones load, the list already on screen stays.
+  const [kept, setKept] = useState(listed);
+  if (listed !== undefined && listed !== kept) setKept(listed);
+  const conversations = listed ?? kept;
+  const loadingOlder = listed === undefined && kept !== undefined;
   const [shown, setShown] = useState(HISTORY_PAGE);
   const deleteConversation = useMutation(api.conversations.deleteConversation);
   const deleteAllConversations = useMutation(api.conversations.deleteAll);
-  // The list holds the newest CHAT_LIMITS.conversationsListed; at that length
-  // there may be older ones it doesn't show, and it says so.
-  const atListLimit = (conversations?.length ?? 0) >= CHAT_LIMITS.conversationsListed;
+  // The list holds the newest `most`; at that length there may be older ones, which its last button asks for.
+  const atListLimit = (conversations?.length ?? 0) >= CHAT_LIMITS.conversationsListed && (loadingOlder || (conversations?.length ?? 0) >= most);
 
   // A delete asks with a second press in the panel, never a browser dialog that blocks the page. Each press swaps
   // buttons, so focus moves to what replaced the pressed one.
@@ -291,9 +296,24 @@ export function ChatHistory({
               );
             })()}
             {atListLimit && conversations && shown >= conversations.length && (
-              <p className="text-sm text-muted-foreground">
-                Older conversations aren&rsquo;t listed here. A conversation is deleted 90 days after its last message.
-              </p>
+              most < CHAT_LIMITS.conversationsListedMost ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full h-11 md:h-9 shadow-hard-sm"
+                  disabled={loadingOlder}
+                  onClick={() => {
+                    setMost((n) => Math.min(n + CHAT_LIMITS.conversationsListed, CHAT_LIMITS.conversationsListedMost));
+                    setShown((n) => n + HISTORY_PAGE);
+                  }}
+                >
+                  {loadingOlder ? 'Loading older conversations' : 'Show older conversations'}
+                </Button>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Older conversations aren&rsquo;t listed here. A conversation is deleted 90 days after its last message.
+                </p>
+              )
             )}
           </div>
 

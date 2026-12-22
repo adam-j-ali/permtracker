@@ -19,8 +19,9 @@ import rag from "@convex-dev/rag/test";
 const modules = import.meta.glob("../convex/**/*.ts");
 
 /** Create a new test context with clean database state and registered components */
-export function createTestContext() {
-  const t = convexTest(schema, modules);
+export function createTestContext(opts: { convexLimits?: boolean } = {}) {
+  // `convexLimits`: each transaction fails past Convex's own limits, as it does deployed (off by default: slower).
+  const t = convexTest({ schema, modules, transactionLimits: opts.convexLimits ?? false });
   // Register the same components the running app uses (convex/convex.config.ts).
   rateLimiter.register(t);
   rag.register(t);
