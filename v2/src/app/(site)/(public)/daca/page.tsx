@@ -122,9 +122,14 @@ export default async function DacaPage() {
             </p>
           ) : null}{" "}
           <p>
-            <Link href="/uscis-processing-times/i-821d" className="link">
+            <Link href="/uscis-processing-times/i-821d" className="link inline-flex min-h-11 items-center">
               <KeepWhole>Every quarter of I-821D processing time and backlog</KeepWhole>
-            </Link>
+            </Link>{" "}
+            <span className="block">
+              <Link href="/uscis-processing-times/i-821d#sample" className="link inline-flex min-h-11 items-center">
+                <KeepWhole>How far USCIS has got with online I-821Ds, month by month</KeepWhole>
+              </Link>
+            </span>
           </p>
         </div>{" "}
         <div className="mt-6">
