@@ -691,7 +691,7 @@ export function DocumentsTab({
                           ))}
                         </select>
                       </span>
-                    ) : selectedDoc.category ? (                    
+                    ) : selectedDoc.category ? (
                       <span
                         style={{
                           fontWeight: 700,

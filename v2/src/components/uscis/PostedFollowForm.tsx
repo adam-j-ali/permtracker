@@ -47,7 +47,7 @@ export function PostedFollowForm({
   const title = office
     ? `Email me when USCIS posts a new ${form} time for ${office.name}`
     : `Email me when USCIS posts a new time for the ${form}`;
-  const what = office ? `the family-based ${form} time it posts for ${office.name}` : `the ${form}`;
+  const what = office ? `the family-based ${form} time for ${office.name}` : `the ${form} time`;
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -89,7 +89,7 @@ export function PostedFollowForm({
       <p className="font-heading text-lg font-bold">{keepWhole(title)}</p>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed">
         {keepWhole(
-          `USCIS posts its processing times about once a month. We'll email you when it posts a figure for ${what} that differs from the one before, until you stop following.`,
+          `USCIS posts its processing times about once a month. We'll email you when ${what} changes, until you stop.`,
         )}
       </p>{" "}
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end [&>*]:min-w-0">

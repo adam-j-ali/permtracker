@@ -844,7 +844,6 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                         label: null,
                         officeLabel: office.name,
                         points: ownPosted,
-                        code: "family",
                         name: `Family-based, ${office.name}`,
                       },
                     ]}
