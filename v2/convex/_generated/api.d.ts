@@ -414,6 +414,7 @@ import type * as lib_suspension from "../lib/suspension.js";
 import type * as lib_switchedDeadlines from "../lib/switchedDeadlines.js";
 import type * as lib_tableRetention from "../lib/tableRetention.js";
 import type * as lib_telegramAccount from "../lib/telegramAccount.js";
+import type * as lib_telegramApprovals from "../lib/telegramApprovals.js";
 import type * as lib_telegramCommands from "../lib/telegramCommands.js";
 import type * as lib_telegramDailyParts from "../lib/telegramDailyParts.js";
 import type * as lib_telegramDelivery from "../lib/telegramDelivery.js";
@@ -937,6 +938,7 @@ declare const fullApi: ApiFromModules<{
   "lib/switchedDeadlines": typeof lib_switchedDeadlines;
   "lib/tableRetention": typeof lib_tableRetention;
   "lib/telegramAccount": typeof lib_telegramAccount;
+  "lib/telegramApprovals": typeof lib_telegramApprovals;
   "lib/telegramCommands": typeof lib_telegramCommands;
   "lib/telegramDailyParts": typeof lib_telegramDailyParts;
   "lib/telegramDelivery": typeof lib_telegramDelivery;

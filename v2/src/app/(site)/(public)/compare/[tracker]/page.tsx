@@ -82,7 +82,7 @@ export default async function TrackerAlternativePage({ params }: { params: Promi
   const facts: { label: string; theirs: React.ReactNode; ours: string }[] = [
     {
       label: "Works on",
-      theirs: stores ? (stores.android ? "iPhone and Android" : "iPhone only") : "Any browser",
+      theirs: stores ? (stores.android ? "iPhone and Android" : stores.androidNamed ? "iPhone, and an Android app we didn't find" : "iPhone only") : "Any browser",
       ours: "Any browser, on Android, iPhone and computers",
     },
     { label: "Cost", theirs: keepWhole(t.price), ours: PERM_TRACKER.price },

@@ -13,7 +13,7 @@
  *   (`/start <code>`, a follow command such as `/case <number>`, `/today ...`, `/daily ...`, a lookup such as
  *   `/office <place>` (convex/telegramLookup.ts), `/list ...`, `/help`,
  *   `/stop` alone or with what to stop, and an account's `/link <code>` (or `/start link_<code>`), `/mine`, `/unlink`:
- *   convex/telegramAccount.ts), the help for any other command, or text naming something to follow; and a tap on a decision's rating
+ *   convex/telegramAccount.ts), the help for any other command, a question about which cases USCIS is approving (convex/lib/telegramApprovals.ts), or text naming something to follow; and a tap on a decision's rating
  *   button (a callback_query, `rateTap`), answered without a message. A group's message, or anything not text, gets
  *   nothing, and every update answers 200 so Telegram doesn't send it again. The bot's reply goes out through the one
  *   sender, scheduled.
@@ -31,12 +31,14 @@ import { recordError } from "./errorRecording";
 import { callerIp } from "./callerIp";
 import { ipHash } from "./ipHash";
 import { botUsername, telegramToken, webhookSecret } from "./telegramDelivery";
+import { approvalQuestion } from "./telegramApprovals";
 import type { BotCommandName } from "./telegramCommands";
 import type { TelegramKind } from "./telegramKinds";
 import type { LookupKind } from "./telegramLookup";
 import { readRatingData, type RatedKind } from "./telegramWords";
 import { ACCOUNT_CODE_SCOPE, ACCOUNT_START_PREFIX, readAccountCode } from "./telegramAccount";
 import { SITE_URL } from "./links";
+import { easternDay } from "./time";
 import { sharedSecretOk } from "../watchedCases";
 import { TELEGRAM_ON } from "../../src/lib/alertChannels";
 
@@ -141,6 +143,8 @@ const COMMAND_READS: Record<BotCommandName, (rest: string) => Ask | null> = {
   // A job's four wage levels in a place, and a form's premium clock.
   wages: (rest) => ({ act: "lookup", kind: "wages", text: rest }),
   premium: (rest) => ({ act: "lookup", kind: "premium", text: rest }),
+  // How many of a form's cases USCIS approved, and the months they were filed.
+  approvals: (rest) => ({ act: "lookup", kind: "approvals", text: rest }),
   // /list, with words that narrow or sort it: "receipts approved", "newest" (convex/lib/telegramList.ts).
   list: (rest) => ({ act: "list", text: rest }),
   help: () => ({ act: "help" }),
@@ -201,7 +205,10 @@ export function readUpdate(update: unknown): ChatAsk | null {
     const asked = command && read ? read((command[2] ?? "").trim()) : null;
     return { chatId, ...(asked ?? HELP) };
   }
-  return trimmed ? { chatId, act: "follow", text: trimmed } : null;
+  if (!trimmed) return null;
+  // Which cases USCIS is approving, asked in words: the figures themselves, charged like the command.
+  if (approvalQuestion(trimmed, easternDay())) return { chatId, act: "lookup", kind: "approvals", text: trimmed };
+  return { chatId, act: "follow", text: trimmed };
 }
 
 const HELP: Ask = { act: "help" };

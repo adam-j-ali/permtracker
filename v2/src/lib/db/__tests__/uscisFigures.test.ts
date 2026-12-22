@@ -85,10 +85,12 @@ describe("USCIS's quarterly figures", () => {
     expect(petitions.filter((f) => f.early).map((f) => [f.period, f.measure])).toEqual([
       ["2025", "received"], ["2025Q4", "received"], ["2026", "received"], ["2026Q2", "received"],
     ]);
-    // Neither an early count nor a withheld one (parents in 2010) is a point.
-    expect(trendOf(petitions).map((f) => [f.period, f.measure, f.value])).toEqual([
+    // Early counts stay on the line, marked; a withheld one (parents in 2010) is never a point.
+    expect(trendOf(petitions).filter((f) => !f.early).map((f) => [f.period, f.measure, f.value])).toEqual([
       ["2023", "received", 50000], ["2026Q1", "received", 18518], ["2026Q2", "approved", 2000],
     ]);
+    expect(trendOf(petitions).filter((f) => f.early).map((f) => f.period)).toEqual(["2025", "2025Q4", "2026", "2026Q2"]);
+    expect(trendOf(petitions)).toHaveLength(petitions.filter((f) => f.kind === "counted").length);
     expect((await read.getHumanitarianPetitions("sij"))!.petitions.map((f) => f.early)).toEqual([false]);
   });
 

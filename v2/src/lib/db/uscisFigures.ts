@@ -17,7 +17,7 @@ import { beforeFirstLoad } from "./firstLoad";
  * every report that printed it.
  *
  * A withheld count comes back with its reason and no value, and petitions received that were printed once come back
- * `early` (`src/lib/uscisFigures.ts` says why; draw a trend from its `trendOf`).
+ * `early` (`src/lib/uscisFigures.ts` says why; draw a trend from its `trendOf`, with those points hatched).
  *
  * Each reader answers null before the first load and throws when the database can't be read.
  */

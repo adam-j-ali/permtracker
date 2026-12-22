@@ -25,6 +25,7 @@ export const BOT_COMMANDS = [
   { command: "consulate", menu: "Where NVC is scheduling interviews at a consulate: /consulate Mumbai" },
   { command: "wages", menu: "DOL's four wage levels: /wages software developer in Austin" },
   { command: "premium", menu: "A form's premium processing clock: /premium I-140" },
+  { command: "approvals", menu: "How many USCIS approved, and which filing months: /approvals I-485" },
   { command: "list", menu: "What this chat follows. Narrow or sort it: /list receipts approved, /list newest" },
   { command: "mine", menu: "Your account's road and alerts, once this chat is linked", account: true },
   { command: "link", menu: "Link this chat to your account: /link and the code from Settings", account: true },

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { approvalQuestion, readApprovalsAsk } from "../lib/telegramApprovals";
 
 /**
  * The Telegram bot's lookups (/office, /nvc, /consulate) through the real webhook: the cheap checks answered with how
@@ -161,6 +162,85 @@ describe("a lookup in a chat", () => {
     await chatSays(t, "/office Hartford");
     expect(lastText()).toBe(LOOKUP_PAUSED_REPLY);
     expect(asked).toEqual([]);
+  });
+});
+
+describe("which cases USCIS is approving", () => {
+  const APPROVALS = { found: true, title: "I-485 approvals in December 2026", lines: ["USCIS approved at least 24,346 I-485s in December 2026, counted through December 21, 2026."], link: { label: "Every filing month of the I-485", path: "/uscis-decisions/i-485#whose-turn" } };
+
+  it("answers the command and the question typed out with one message each, both charged, keeping nothing", async () => {
+    const t = createTestContext();
+    site = () => Response.json({ answer: APPROVALS });
+    await chatSays(t, "/approvals I-485");
+    await chatSays(t, "which I-485s are being approved this month?");
+    expect(asked.map((a) => a.body)).toEqual([
+      { kind: "approvals", q: "I-485" },
+      { kind: "approvals", q: "which I-485s are being approved this month?" },
+    ]);
+    expect(sent()).toHaveLength(2);
+    expect(lastText()).toContain(`${SITE_URL}/uscis-decisions/i-485#whose-turn`);
+    expect(await pool(t, TELEGRAM_BUDGETS.lookup.key)).toBe(2);
+    expect(await t.run(async (ctx) => ctx.db.query("telegramFollows").collect())).toEqual([]);
+  });
+
+  it("spends no lookup on a command that names no form, or two", async () => {
+    const t = createTestContext();
+    for (const words of ["/approvals", "/approvals this month", "/approvals I-485 and I-140"]) {
+      await chatSays(t, words);
+      expect(lastText(), words).toBe(LOOKUP_HOW.approvals);
+    }
+    expect(asked).toEqual([]);
+    expect(await pool(t, TELEGRAM_BUDGETS.lookup.key)).toBe(0);
+  });
+
+  it("holds the typed question to the chat's hourly share and the day's pool, as the command is", async () => {
+    const t = createTestContext();
+    for (let i = 0; i < TELEGRAM_LOOKUP_CHAT_LIMIT.limit + 1; i++) await chatSays(t, "how many I-140s were approved in October?");
+    expect(asked).toHaveLength(TELEGRAM_LOOKUP_CHAT_LIMIT.limit);
+    expect(lastText()).toMatch(/^You've looked up 12 things/);
+    const other = createTestContext();
+    const action = TELEGRAM_BUDGETS.lookup.key;
+    await other.run(async (ctx) => {
+      for (let i = 0; i < TELEGRAM_BUDGETS.lookup.limit; i++) await ctx.db.insert("rateLimits", { identifier: "all", action, key: `${action}:all`, timestamp: Date.now() });
+    });
+    asked = [];
+    await chatSays(other, "how many I-140s were approved in October?");
+    expect(lastText()).toBe(LOOKUP_PAUSED_REPLY);
+    expect(asked).toEqual([]);
+  });
+
+  it("leaves someone's own case, a receipt number and other questions to their own answers", () => {
+    const today = "2026-12-22";
+    for (const line of [
+      "why was my I-485 not approved this month?",
+      "how long after I-140 approval can I file?",
+      "what does I-485J approved mean now?",
+      "is IOE0000000000 I-485 approved now?",
+      "I-485",
+      "EB-2 India",
+      "is USCIS approving more I-485s this week?",
+    ]) expect(approvalQuestion(line, today), line).toBe(false);
+    for (const line of ["which I-485s are being approved this month", "Which filing months is USCIS approving for the I-765?", "how many I-140s approved in october 2026", "what 485 months are they approving now"]) {
+      expect(approvalQuestion(line, today), line).toBe(true);
+    }
+  });
+
+  it("reads the form, the time and the filing month asked about", () => {
+    const read = (w: string) => readApprovalsAsk(w, "2026-12-22");
+    expect(read("i485")).toEqual({ form: "I-485", time: null, filed: null, byFiling: false });
+    expect(read("I-821D this month")).toMatchObject({ form: "I-821D", time: null });
+    expect(read("all last 3 months")).toMatchObject({ form: "all", time: "3" });
+    expect(read("I-140 October")).toMatchObject({ time: "2026-10" });
+    expect(read("I-140 last month")).toMatchObject({ time: "2026-11" });
+    expect(read("I-765 2026-10 to 2026-11")).toMatchObject({ time: "2026-10-01..2026-11-30" });
+    expect(read("I-765 from November to January 2026")).toMatchObject({ time: "2025-11-01..2026-01-31" });
+    expect(read("I-130 December 1 to December 15, 2026")).toMatchObject({ time: "2026-12-01..2026-12-15" });
+    expect(read("I-130 since October")).toMatchObject({ time: "2026-10-01..2026-12-22" });
+    expect(read("which I-485s may be approved now")).toMatchObject({ time: null });
+    expect(read("I-485 may 2026")).toMatchObject({ time: "2026-05" });
+    expect(read("I-485 filed in November 2025")).toEqual({ form: "I-485", time: null, filed: { from: "2025-11", to: "2025-11" }, byFiling: true });
+    expect(read("I-485 filed October to December 2025 approved in November")).toMatchObject({ time: "2026-11", filed: { from: "2025-10", to: "2025-12" } });
+    expect(read("I-485 and I-140")).toBeNull();
   });
 });
 
