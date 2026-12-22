@@ -173,7 +173,8 @@ describe("a pending I-485's work permit and travel document, saved through the a
     expect(deletes).toHaveLength(1);
     // The same switch holds the person's own documents and an I-751 case's two days.
     expect([...(deletes[0]!.args[0] as { eventSchemaFields: string[] }).eventSchemaFields].sort()).toEqual(
-      [...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES, ...I751_DEADLINE_TYPES].sort(),
+      // An I-539's answer goes with the other requests for evidence (calendarSyncRfe).
+      [...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES.filter((t) => t !== "i539_rfe_due"), ...I751_DEADLINE_TYPES].sort(),
     );
   });
 

@@ -4,12 +4,15 @@ import { pushWithProgress } from "@/lib/navigationProgress";
 import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
 import { useOpenRoads, withOpenRoads } from "@/hooks/useOpenRoads";
 import { useCitizenshipOpen } from "@/hooks/useCitizenshipOpen";
+import { useI539Open } from "@/hooks/useI539Open";
 import { usePersonalDocDatesOpen } from "@/hooks/usePersonalDocDatesOpen";
 import { useI485jReceiptsOpen } from "@/hooks/useI485jReceiptsOpen";
 import { usePremiumFormsOpen } from "@/hooks/usePremiumFormsOpen";
 import { useStemReportsOpen } from "@/hooks/useStemReportsOpen";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { ShareYourCaseCard } from "./ClientLinkCard";
+import { holdsI539, I539_LABELS, I539_RECEIPT_FIELD, I539_RFE_DAYS, I539_RFE_MAIL_DAYS, i539Decided, i539Filed, type I539Facts, type I539Field } from "@convex/lib/i539";
+import { isPermanentResident } from "@convex/lib/perm/deadlines/personalDocDeadlines";
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
 import { caseRoadView, OWN_ROAD_ESTIMATED_STEPS, type CaseRoadStepId } from "@/lib/caseRoadView";
 import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCard";
@@ -554,6 +557,7 @@ export function MyCaseDetails({
           <SwitchedTravelBanNote caseData={caseData} citizenship={citizenship} />
         </div>{" "}
         <YourDocuments caseId={caseId} caseData={caseData} open={open} onToggle={toggle} onClose={() => setOpen(null)} />{" "}
+        <YourI539 caseId={caseId} caseData={caseData} today={today} open={open} onToggle={toggle} onClose={() => setOpen(null)} />{" "}
       </section>
       <ShareYourCaseCard caseId={caseId} caseData={caseData} />
       {caseData.isSample === true ? null : <CaseTimelineShare caseData={caseData as unknown as CaseForTimeline} own />}
@@ -618,6 +622,73 @@ function YourDocuments({
           </li>
         ))}
       </ul>
+    </details>
+  );
+}
+
+/** The I-539's facts as they come up: what the person files, then what USCIS asks and decides once it's in. */
+const I539_FILING: readonly I539Field[] = [I539_RECEIPT_FIELD, "i539FilingDate"];
+const I539_AFTER: readonly I539Field[] = ["i539BiometricsDate", "i539RfeDate", "i539RfeDueDate", "i539RfeAnsweredDate", "i539ApprovalDate", "i539DenialDate"];
+
+/**
+ * "Your I-539": the person's own application to extend their stay or change status, optional and folded, whatever the
+ * case is for (convex/lib/i539.ts). Shown only while its switch is on, never to a permanent resident; open from the start
+ * once anything is kept. An answer USCIS asked for is listed and reminded like any other.
+ */
+function YourI539({
+  caseId,
+  caseData,
+  today,
+  open,
+  onToggle,
+  onClose,
+}: {
+  caseId: Id<"cases">;
+  caseData: Record<string, unknown>;
+  today: string;
+  open: string | null;
+  onToggle: (field: string) => void;
+  onClose: () => void;
+}): ReactNode {
+  const i539Open = useI539Open();
+  const facts = caseData as I539Facts & { i94ExpirationDate?: string | null };
+  const filed = i539Filed(facts);
+  const decided = i539Decided(facts);
+  if (!i539Open || !holdsI539(caseData) || (!filed && isPermanentResident(caseData))) return null;
+  const fields: MyCaseField[] = [...I539_FILING, ...I539_AFTER]
+    // Nothing past the filing is asked before it, and a decided one asks only what it already holds.
+    .filter((f) => !!facts[f] || f === open || I539_FILING.includes(f) || (filed && !decided))
+    .map((field) => ({ field, label: I539_LABELS[field], kind: field === I539_RECEIPT_FIELD ? "number" : "date", value: facts[field] || null }));
+  const i94Ends = facts.i94ExpirationDate;
+  const check = ((caseData.receiptChecks ?? {}) as ReceiptChecks)[I539_RECEIPT_FIELD];
+  return (
+    <details className="group" open={filed || fields.some((f) => f.field === open) || undefined} data-fold="your-i539">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+        <CaretRightIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 group-open:rotate-90" />
+        <span className="font-heading text-xl font-bold">
+          <KeepWhole>Your I-539</KeepWhole>
+        </span>
+      </summary>{" "}
+      <p className="mt-2 max-w-2xl text-base text-muted-foreground">
+        <KeepWhole>
+          {filed
+            ? `If USCIS asks for evidence, type the due date printed on its notice. On an I-539 it gives ${I539_RFE_DAYS} days, plus ${I539_RFE_MAIL_DAYS} when the notice is mailed in the US.`
+            : "Optional. The I-539 is the form to extend your stay or change your status."}
+        </KeepWhole>
+      </p>{" "}
+      {!filed && i94Ends && i94Ends >= today ? (
+        <p className="mt-2 max-w-2xl text-base font-semibold">
+          <KeepWhole>{`Your I-94 ends ${longDate(i94Ends) ?? i94Ends}. An I-539 has to be filed before your status ends.`}</KeepWhole>
+        </p>
+      ) : null}{" "}
+      <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
+        {fields.map((f) => (
+          <li key={f.field} className={cn(open === f.field && "sm:col-span-3")}>
+            {open === f.field ? <FieldEditor caseId={caseId} f={f} onDone={onClose} /> : <Tile f={f} onOpen={() => onToggle(f.field)} mono={f.kind === "number"} />}
+          </li>
+        ))}
+      </ul>
+      {check && check.receipt === facts.i539ReceiptNumber ? <ReceiptRecord caseId={caseId} field={I539_RECEIPT_FIELD} check={check} /> : null}
     </details>
   );
 }

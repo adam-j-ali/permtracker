@@ -421,6 +421,7 @@ describe("getEventTypeLabel", () => {
     ap_expiration: "Travel document expires",
     passport_expiration: "Passport expires",
     i94_expiration: "I-94 expires",
+    i539_rfe_due: "I-539 request for evidence due",
     visa_stamp_expiration: "Visa stamp expires",
     i751_window_opens: "I-751 filing window opens",
     conditional_card_ends: "Conditional green card ends",

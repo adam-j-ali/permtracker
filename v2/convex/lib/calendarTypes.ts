@@ -213,6 +213,8 @@ export const EVENT_TYPE_TO_PREF: Record<CalendarEventType, CalendarSyncPreferenc
   ...workVisaRecord(() => "calendarSyncWorkVisa" as const),
   ...renewalRecord(() => "calendarSyncEadAp" as const),
   ...personalDocRecord(() => "calendarSyncEadAp" as const),
+  // An answer USCIS asked for on an I-539 goes with every other one.
+  i539_rfe_due: "calendarSyncRfe",
   // An I-751 case's two days: a card's end too, so the same switch.
   ...i751Record(() => "calendarSyncEadAp" as const),
   n400_filing_opens: "calendarSyncN400",

@@ -7,15 +7,19 @@
  * card received, or the day they entered the US on the immigrant visa. A closed or deleted case has none. A day that
  * has passed stays listed as passed, like a card's expiry, until a new day is entered.
  *
+ * With them, the day an answer is due on the person's own I-539 (../../i539.ts), which keeps the stay the I-94 sets:
+ * listed from the day its notice prints until the answer is sent or the I-539 is decided, behind its own switch.
+ *
  * None of them is a step, none counts in a public figure, and none reaches the assistant or a firm's client view
  * (perm/greenCard.ts PERSONAL_ONLY_FIELDS).
  *
  * @module
  */
 
+import { i539AnswerDue } from "../../i539";
 import { PERSONAL_DOC_DATE_FIELDS, type PersonalDocDateField } from "../../personalDocDates";
 
-export const PERSONAL_DOC_DEADLINE_TYPES = ["passport_expiration", "i94_expiration", "visa_stamp_expiration"] as const;
+export const PERSONAL_DOC_DEADLINE_TYPES = ["passport_expiration", "i94_expiration", "visa_stamp_expiration", "i539_rfe_due"] as const;
 export type PersonalDocDeadlineType = (typeof PERSONAL_DOC_DEADLINE_TYPES)[number];
 
 /** What each date is called wherever it's listed: the dashboard, the calendars and the reminders. */
@@ -23,10 +27,11 @@ export const PERSONAL_DOC_DEADLINE_LABELS: Record<PersonalDocDeadlineType, strin
   passport_expiration: "Passport expires",
   i94_expiration: "I-94 expires",
   visa_stamp_expiration: "Visa stamp expires",
+  i539_rfe_due: "I-539 request for evidence due",
 };
 
-/** The case field each date is read from. */
-export const PERSONAL_DOC_FIELD_OF: Record<PersonalDocDeadlineType, PersonalDocDateField> = {
+/** The case field each document's end is read from. */
+export const PERSONAL_DOC_FIELD_OF: Record<Exclude<PersonalDocDeadlineType, "i539_rfe_due">, PersonalDocDateField> = {
   passport_expiration: "passportExpirationDate",
   i94_expiration: "i94ExpirationDate",
   visa_stamp_expiration: "visaStampExpirationDate",
@@ -54,6 +59,7 @@ export const PERSONAL_DOC_DEADLINE_NOTES: Partial<Record<PersonalDocDeadlineType
   i94_expiration: "Your I-94 sets how long you may stay in the US, so this is the date that matters most for your status.",
   visa_stamp_expiration:
     "A visa stamp that ends while you're in the US doesn't end your stay: your I-94 does. You'll usually need a new stamp only to come back in after travel abroad.",
+  i539_rfe_due: "USCIS has to have your whole answer by the due date on its notice. It gives no extra time.",
 };
 
 /** Whether a deadline type is one of the person's own documents'. */
@@ -61,8 +67,16 @@ export function isPersonalDocDeadlineType(type: string): type is PersonalDocDead
   return (PERSONAL_DOC_DEADLINE_TYPES as readonly string[]).includes(type);
 }
 
-/** The case's fields these dates are drawn from: the three days, and the two days a person becomes a resident besides the I-485's approval. */
-export const PERSONAL_DOC_INPUT_FIELDS = [...PERSONAL_DOC_DATE_FIELDS, "cardReceivedDate", "usEntryDate"] as const;
+/** The case's fields these dates are drawn from: the three days, an I-539's request and decision, and the two days a person becomes a resident besides the I-485's approval. */
+export const PERSONAL_DOC_INPUT_FIELDS = [
+  ...PERSONAL_DOC_DATE_FIELDS,
+  "i539RfeDueDate",
+  "i539RfeAnsweredDate",
+  "i539ApprovalDate",
+  "i539DenialDate",
+  "cardReceivedDate",
+  "usEntryDate",
+] as const;
 export type PersonalDocInputField = (typeof PERSONAL_DOC_INPUT_FIELDS)[number];
 
 /** Those fields as a case or a page holds them: each optional, an empty string or a null meaning no date. */
@@ -85,5 +99,5 @@ export function isPermanentResident(c: PersonalDocDeadlineCase): boolean {
 
 /** The day a kind falls on for the case, or undefined while it has none. */
 export function personalDocDeadlineDate(type: PersonalDocDeadlineType, c: PersonalDocDeadlineCase): string | undefined {
-  return c[PERSONAL_DOC_FIELD_OF[type]] || undefined;
+  return type === "i539_rfe_due" ? i539AnswerDue(c) : c[PERSONAL_DOC_FIELD_OF[type]] || undefined;
 }

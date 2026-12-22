@@ -70,6 +70,7 @@ export const CENTRAL_TO_EVENT: Record<DeadlineType, CalendarEventType> = {
   passport_expiration: "passport_expiration",
   i94_expiration: "i94_expiration",
   visa_stamp_expiration: "visa_stamp_expiration",
+  i539_rfe_due: "i539_rfe_due",
   // An I-751 case's 90 days to file and its conditional card's end: each event type carries the central name
   i751_window_opens: "i751_window_opens",
   conditional_card_ends: "conditional_card_ends",

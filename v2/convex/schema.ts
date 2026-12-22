@@ -804,6 +804,16 @@ export default defineSchema({
     passportExpirationDate: v.optional(v.string()),
     i94ExpirationDate: v.optional(v.string()),
     visaStampExpirationDate: v.optional(v.string()),
+    // The person's own I-539, to extend their stay or change status (convex/lib/i539.ts): its receipt, its days, and a
+    // request for evidence on it. Kept only while I539_OPEN is on and the Privacy Policy names it.
+    i539ReceiptNumber: v.optional(v.string()),
+    i539FilingDate: v.optional(v.string()),
+    i539BiometricsDate: v.optional(v.string()),
+    i539RfeDate: v.optional(v.string()),
+    i539RfeDueDate: v.optional(v.string()),
+    i539RfeAnsweredDate: v.optional(v.string()),
+    i539ApprovalDate: v.optional(v.string()),
+    i539DenialDate: v.optional(v.string()),
 
     // Organization & Metadata
     priorityLevel: v.union(
@@ -925,6 +935,8 @@ export default defineSchema({
         passport_expiration: v.optional(v.string()),
         i94_expiration: v.optional(v.string()),
         visa_stamp_expiration: v.optional(v.string()),
+        // An answer to USCIS on the person's own I-539 (EVENT_TYPE_TO_SLOT)
+        i539_rfe_due: v.optional(v.string()),
         // An I-751 case's 90 days to file and its conditional card's end, one slot each (EVENT_TYPE_TO_SLOT)
         i751_window_opens: v.optional(v.string()),
         conditional_card_ends: v.optional(v.string()),

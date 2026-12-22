@@ -168,6 +168,7 @@ export const updateCaseCalendarEventIds = internalMutation({
       passport_expiration: v.optional(v.string()),
       i94_expiration: v.optional(v.string()),
       visa_stamp_expiration: v.optional(v.string()),
+      i539_rfe_due: v.optional(v.string()),
       i751_window_opens: v.optional(v.string()),
       conditional_card_ends: v.optional(v.string()),
       n400_filing_opens: v.optional(v.string()),

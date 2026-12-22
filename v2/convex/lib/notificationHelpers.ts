@@ -225,6 +225,8 @@ export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, 
   passport_expiration: "emailDeadlineReminderEadAp",
   i94_expiration: "emailDeadlineReminderEadAp",
   visa_stamp_expiration: "emailDeadlineReminderEadAp",
+  // An answer USCIS asked for on an I-539: the switch every other request for evidence is under.
+  i539_rfe_due: "emailDeadlineReminderI140",
   // An I-751 case's 90 days to file and its conditional card's end: a switch of their own, since missing them ends the
   // status (8 CFR 216.4(a)(6)) and nobody turning off the work permit's reminders means to turn these off.
   i751_window_opens: "emailDeadlineReminderI751",
@@ -665,6 +667,7 @@ const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: k
   passport_expiration: { noun: "Passport", verb: "expires" },
   i94_expiration: { noun: "I-94", verb: "expires" },
   visa_stamp_expiration: { noun: "Visa stamp", verb: "expires" },
+  i539_rfe_due: { noun: "I-539 RFE response", verb: "due" },
   // An I-751 case's 90 days to file and its conditional card's end (I751_DEADLINE_LABELS)
   i751_window_opens: { noun: "I-751 filing window", verb: "opens" },
   conditional_card_ends: { noun: "Conditional green card", verb: "ends" },

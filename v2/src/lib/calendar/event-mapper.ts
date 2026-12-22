@@ -241,6 +241,7 @@ export const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: Dead
   passport_expiration: { type: "passportExpires", stage: "i485" },
   i94_expiration: { type: "i94Expires", stage: "i485" },
   visa_stamp_expiration: { type: "visaStampExpires", stage: "i485" },
+  i539_rfe_due: { type: "i539RfeDue", stage: "i485" },
   // An I-751 case's 90 days to file and its conditional card's end: the green card's colour, the card it keeps.
   i751_window_opens: { type: "i751WindowOpens", stage: "i485" },
   conditional_card_ends: { type: "conditionalCardEnds", stage: "i485" },
