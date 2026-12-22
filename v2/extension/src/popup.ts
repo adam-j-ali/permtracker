@@ -19,7 +19,8 @@ import {
 import { BULLETIN_CATEGORIES, BULLETIN_COUNTRIES, categoryName, countryName } from "./answers";
 import { createLookups } from "./lookups";
 import { EXTENSION_VERSION } from "./manifest";
-import { routeQuery } from "./route";
+import { routeQuery, type Routed } from "./route";
+import { readSaved, removeNumber, saveNumber, type SavedNumber } from "./saved";
 import { blocksEl } from "./blocks";
 import type { Answer } from "./lookups";
 import { accountEl, el, errorEl, signedOutEl, viewEl, watchInto, watchLabel, type WatchHandler } from "./view";
@@ -99,13 +100,64 @@ $("lookup-form").addEventListener("submit", (e) => {
   e.preventDefault();
   const out = $("lookup-out");
   const routed = routeQuery($<HTMLInputElement>("q").value);
+  offerSave(null);
   show(out, el(doc, "p", "hint", "Looking it up…"));
   void lookups.ask(routed).then(async (a) => {
     // The site called this browser's token signed out: forget it before drawing, so the card offers to sign in.
     if (a.ok && a.signedOut) await signedOut("This browser was signed out. Sign in again.");
     show(out, a.ok ? answerEl(a) : errorEl(doc, a.message));
+    offerSave(a.ok ? routed : null);
   });
 });
+
+/* ---------------- numbers saved in this browser ---------------- */
+
+let toSave: string | null = null;
+
+/** The save row shows only under an answer for a case or a receipt. */
+function offerSave(routed: Routed | null): void {
+  toSave = routed?.kind === "case" ? routed.number : routed?.kind === "receipt" ? routed.receipt : null;
+  $("save-row").hidden = toSave === null;
+  $("save-status").textContent = "";
+  $<HTMLInputElement>("nickname").value = "";
+  if (toSave !== null) {
+    const number = toSave;
+    void readSaved(chrome.storage.local).then((list) => {
+      const had = list.find((s) => s.number === number);
+      if (had && toSave === number) $<HTMLInputElement>("nickname").value = had.nickname;
+    });
+  }
+}
+
+function drawSaved(list: SavedNumber[]): void {
+  $("saved").hidden = list.length === 0;
+  $("saved-list").replaceChildren(
+    ...list.map((s) => {
+      const li = el(doc, "li");
+      const open = el(doc, "button", "small", s.nickname ? `${s.nickname} (${s.number})` : s.number);
+      open.type = "button";
+      open.addEventListener("click", () => {
+        $<HTMLInputElement>("q").value = s.number;
+        $<HTMLFormElement>("lookup-form").requestSubmit();
+      });
+      const remove = el(doc, "button", "small", "Remove");
+      remove.type = "button";
+      remove.setAttribute("aria-label", `Remove ${s.nickname || s.number}`);
+      remove.addEventListener("click", () => void removeNumber(chrome.storage.local, s.number).then(drawSaved));
+      li.append(open, remove);
+      return li;
+    }),
+  );
+}
+
+$("save").addEventListener("click", () => {
+  if (toSave === null) return;
+  void saveNumber(chrome.storage.local, toSave, $<HTMLInputElement>("nickname").value).then((list) => {
+    $("save-status").textContent = "Saved in this browser only.";
+    drawSaved(list);
+  });
+});
+void readSaved(chrome.storage.local).then(drawSaved);
 
 /* ---------------- the employer on this tab's job posting ---------------- */
 

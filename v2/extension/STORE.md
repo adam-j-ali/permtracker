@@ -99,6 +99,7 @@ The listing (producthunt.com/products/perm-tracker) takes a 240x240 thumbnail an
 | Permission | Justification |
 |---|---|
 | `storage` | Keeps each employer answer in session storage for six hours, so going back to a posting doesn't ask again. It's cleared when the browser closes. Once the user signs in, keeps this browser's PERM Tracker sign-in token in the extension's own storage until they sign out. |
+| `contextMenus` | Adds one item to the right-click menu of selected text. It opens permtracker.app's page for a selected case number, receipt or receipt block; any other text opens the case lookup empty, and isn't sent. |
 | `activeTab` | When the user chooses "Check the employer on this page" in the popup, lets the extension read that one page's posting, once. On a Google search page it reads only the employer line of the job open in Google's job results. The extension has no access to Google otherwise and never runs there while the user searches. |
 | `scripting` | Injects the panel's script into that page after the click. Nothing runs on other sites without it. |
 | `identity` | Opens Chrome's own sign-in window (`chrome.identity.launchWebAuthFlow`) at permtracker.app when the user chooses Sign in, so they sign in to PERM Tracker the way they do on the site. It reads nothing from the user's Google account or Chrome profile. |
