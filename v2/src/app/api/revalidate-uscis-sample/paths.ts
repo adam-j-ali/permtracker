@@ -41,6 +41,16 @@ export const USCIS_SAMPLE_PAGES = [
   "/embed/uscis-receipt-blocks",
   // Every badge's canonical address: one read draws them all (see revalidate-dol/paths.ts on the variants).
   ...BADGE_KINDS.map((k) => `/badge/${k}.svg`),
+  // The guides that show where the sample says a form stands (UscisSampleNow)
+  "/guides/ead-and-advance-parole-timelines",
+  "/guides/i140-processing-times-and-premium",
+  "/guides/i485-interview-to-green-card",
+  "/guides/i485-timeline-each-step",
+  "/guides/i485-transferred-to-field-office",
+  "/guides/uscis-processing-times-median-vs-80-percent",
+  "/guides/uscis-receipt-number",
+  "/guides/uscis-silent-updates",
+  "/guides/what-emma-told-you",
 ];
 
 export const USCIS_SAMPLE_PAGE_FAMILIES = [
