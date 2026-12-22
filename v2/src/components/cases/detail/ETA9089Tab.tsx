@@ -1,5 +1,6 @@
 "use client";
 
+import { auditAnswerDue } from "@convex/lib/perm/deadlines/auditAnswer";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ClockIcon, FileTextIcon } from "@phosphor-icons/react";
@@ -106,9 +107,15 @@ export function ETA9089Tab({
                 <div className={`fc-val fc-val-text mono ${!caseData.eta9089CaseNumber ? "dim" : ""}`} title={caseData.eta9089CaseNumber || undefined} data-private><PublicNumber isPrivate value={caseData.eta9089CaseNumber} href={dolCasePageHref(caseData.eta9089CaseNumber)} /></div>
               </div>
               <div className="field-cell">
-                <div className="fc-label">Audit date</div>
+                <div className="fc-label">Audit letter date</div>
                 <div className={`fc-val num ${!caseData.eta9089AuditDate ? "dim" : ""}`}>{fmtISODate(caseData.eta9089AuditDate)}</div>
               </div>
+              {caseData.eta9089AuditResponseDate || (auditAnswerDue(caseData) && !isCertified && !isDenied) ? (
+                <div className="field-cell">
+                  <div className="fc-label">{caseData.eta9089AuditResponseDate ? "Audit answered" : "Audit answer due"}</div>{" "}
+                  <div className="fc-val num">{fmtISODate(caseData.eta9089AuditResponseDate || auditAnswerDue(caseData))}</div>
+                </div>
+              ) : null}
               <div className="field-cell">
                 <div className="fc-label">Certification date</div>
                 <div className={`fc-val num ${!isCertified ? "dim" : ""}`}>{fmtISODate(caseData.eta9089CertificationDate)}</div>

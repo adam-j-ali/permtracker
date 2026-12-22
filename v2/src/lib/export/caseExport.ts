@@ -170,6 +170,8 @@ export interface ExportedCase {
   // ETA 9089
   eta9089FilingDate?: string;
   eta9089AuditDate?: string;
+  eta9089AuditDueDate?: string;
+  eta9089AuditResponseDate?: string;
   eta9089CertificationDate?: string;
   eta9089ExpirationDate?: string;
   eta9089DenialDate?: string;
@@ -338,6 +340,8 @@ export interface FullCaseData {
   noticeOfFilingEndDate?: string;
   eta9089FilingDate?: string;
   eta9089AuditDate?: string;
+  eta9089AuditDueDate?: string;
+  eta9089AuditResponseDate?: string;
   eta9089CertificationDate?: string;
   eta9089ExpirationDate?: string;
   eta9089DenialDate?: string;
@@ -540,6 +544,8 @@ function transformFullCaseForExport(caseData: FullCaseData): ExportedCase {
     // ETA 9089
     eta9089FilingDate: caseData.eta9089FilingDate,
     eta9089AuditDate: caseData.eta9089AuditDate,
+    eta9089AuditDueDate: caseData.eta9089AuditDueDate,
+    eta9089AuditResponseDate: caseData.eta9089AuditResponseDate,
     eta9089CertificationDate: caseData.eta9089CertificationDate,
     eta9089ExpirationDate: caseData.eta9089ExpirationDate,
     eta9089DenialDate: caseData.eta9089DenialDate,
@@ -787,6 +793,9 @@ const FULL_CSV_COLUMNS = [
   "pwdRfiReceivedDate",
   "pwdRfiDueDate",
   "pwdRfiSubmittedDate",
+  // The answer to DOL's audit letter
+  "eta9089AuditDueDate",
+  "eta9089AuditResponseDate",
   // The field office handling the I-485, by name, after every older column
   "i485FieldOffice",
   // The wage the employer offers (convex/lib/offeredWage.ts)

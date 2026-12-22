@@ -104,6 +104,8 @@ const KEPT_FROM_CLIENT = [
   "pwdRfiReceivedDate",
   "pwdRfiDueDate",
   "pwdRfiSubmittedDate",
+  "eta9089AuditDueDate",
+  "eta9089AuditResponseDate",
   "sundayAdNewspaper",
   "recruitmentNotes",
   "recruitmentApplicantsCount",

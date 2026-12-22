@@ -496,6 +496,8 @@ export default defineSchema({
     // ETA 9089
     eta9089FilingDate: v.optional(v.string()),
     eta9089AuditDate: v.optional(v.string()),
+    eta9089AuditDueDate: v.optional(v.string()),
+    eta9089AuditResponseDate: v.optional(v.string()),
     eta9089CertificationDate: v.optional(v.string()),
     // Where the certification day came from when nobody typed it: "dol" is DOL's quarterly disclosure file, written
     // only into an empty day (convex/certificationFromDol.ts). A save that changes the day clears it.
@@ -923,6 +925,7 @@ export default defineSchema({
         notice_of_filing_start_deadline: v.optional(v.string()),
         first_sunday_ad_deadline: v.optional(v.string()),
         second_sunday_ad_deadline: v.optional(v.string()),
+        audit_answer_due: v.optional(v.string()),
         denial_review_due: v.optional(v.string()),
         balca_request_due: v.optional(v.string()),
         // USCIS's premium day on the I-140 (lib/perm/calculators/premiumClock.ts)

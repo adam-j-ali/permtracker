@@ -427,6 +427,8 @@ const V2_DATE_FIELDS = [
   "noticeOfFilingEndDate",
   "eta9089FilingDate",
   "eta9089AuditDate",
+  "eta9089AuditDueDate",
+  "eta9089AuditResponseDate",
   "eta9089CertificationDate",
   "eta9089ExpirationDate",
   "eta9089DenialDate",

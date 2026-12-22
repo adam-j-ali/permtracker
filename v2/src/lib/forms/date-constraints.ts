@@ -20,6 +20,7 @@
  * 30, 60, 37 and 30 days before the expiry.
  */
 
+import { auditLetterDue } from "@convex/lib/perm/deadlines/auditAnswer";
 import { addDays, subDays, format, parseISO } from "date-fns";
 import type { CaseFormData } from "./case-form-schema";
 import {
@@ -553,8 +554,19 @@ export function getETA9089DateConstraints(values: Partial<CaseFormData>) {
       min: eta9089FilingDate ? addDaysToDateStr(eta9089FilingDate, 1) : undefined,
       max: todayStr,
       hint: eta9089FilingDate
-        ? `Must be after filing (${formatDateForDisplay(eta9089FilingDate)})`
+        ? `The date on DOL's audit letter, after filing (${formatDateForDisplay(eta9089FilingDate)})`
         : "Enter filing date first",
+    },
+    eta9089AuditDueDate: {
+      min: eta9089AuditDate ? addDaysToDateStr(eta9089AuditDate, 1) : undefined,
+      hint: eta9089AuditDate
+        ? `Leave empty for ${formatDateForDisplay(auditLetterDue(eta9089AuditDate))}, 30 days from the letter. Enter the day only if the letter or an extension names another`
+        : undefined,
+    },
+    eta9089AuditResponseDate: {
+      min: eta9089AuditDate || undefined,
+      max: todayStr,
+      hint: "The day you sent it. Stops the reminders",
     },
     eta9089CertificationDate: {
       min: certMinRef ? addDaysToDateStr(certMinRef, 1) : undefined,

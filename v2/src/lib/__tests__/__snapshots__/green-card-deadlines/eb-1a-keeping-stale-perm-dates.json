@@ -84,6 +84,10 @@
    "isActive": false,
    "supersededReason": "RFE response has been submitted"
   },
+  "audit_answer_due": {
+   "isActive": false,
+   "supersededReason": "This case's category needs no labor certification"
+  },
   "denial_review_due": {
    "isActive": false,
    "supersededReason": "This case's category needs no labor certification"

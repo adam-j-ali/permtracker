@@ -52,6 +52,7 @@ export type PermDeadlineType =
   | "rfi_due"
   | "pwd_rfi_due"
   | "rfe_due"
+  | "audit_answer_due"
   | "denial_review_due"
   | "balca_request_due"
   // USCIS's own day under premium processing (calculators/premiumClock.ts): the I-140's clock's last day.
@@ -76,6 +77,7 @@ export const ALL_DEADLINE_TYPES: readonly PermDeadlineType[] = [
   "rfi_due",
   "pwd_rfi_due",
   "rfe_due",
+  "audit_answer_due",
   "denial_review_due",
   "balca_request_due",
   "premium_action_due",
@@ -97,6 +99,7 @@ export const DEADLINE_LABELS: Record<DeadlineType, string> = {
   rfi_due: "RFI response due",
   pwd_rfi_due: "Wage request RFI response due",
   rfe_due: "RFE response due",
+  audit_answer_due: "Audit answer due",
   denial_review_due: "Reconsideration or BALCA request due",
   balca_request_due: "BALCA request due",
   premium_action_due: premiumDeadlineLabel("I-140"),
@@ -183,6 +186,10 @@ export interface CaseDataForDeadlines
 
   // ETA 9089 dates (for supersession checks)
   eta9089FilingDate?: string;
+  // DOL's audit letter, the day its answer is due if one was typed, and the day it was answered (auditAnswer.ts)
+  eta9089AuditDate?: string;
+  eta9089AuditDueDate?: string;
+  eta9089AuditResponseDate?: string;
   eta9089CertificationDate?: string;
   eta9089ExpirationDate?: string;
 
@@ -320,6 +327,8 @@ export const SUPERSESSION_REASONS = {
   NO_FIRST_RECRUITMENT: "No recruitment activity started yet",
   RECRUITMENT_BEGAN_IN_VALIDITY: "Recruitment began while the wage determination was valid",
   RECRUITMENT_COMPLETE: "All recruitment activities completed",
+  AUDIT_ANSWERED: "The audit letter has been answered",
+  ETA9089_DENIED: "ETA 9089 has been denied",
   NOT_DENIED: "ETA 9089 has not been denied",
   ETA9089_CERTIFIED: "ETA 9089 has been certified",
   REVIEW_REQUESTED: "Reconsideration or BALCA review has been requested",

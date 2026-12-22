@@ -1,5 +1,6 @@
 "use client";
 
+import { AUDIT_ANSWER_FIELDS, AUDIT_ANSWER_LABELS, type AuditAnswerField } from "@convex/lib/perm/deadlines/auditAnswer";
 import { WarningIcon } from "@phosphor-icons/react";
 import * as React from "react";
 import { FormField } from "@/components/forms/FormField";
@@ -336,10 +337,10 @@ export function ETA9089Section(props: ETA9089SectionProps) {
 
           {/* Audit Date */}
           <FormField
-            label="Audit date (optional)"
+            label="Audit letter date (optional)"
             name="eta9089AuditDate"
             error={errors?.eta9089AuditDate}
-            hint={auditIsDisabled ? auditDisabled.reason : (auditHint || "Date case was selected for audit, if applicable")}
+            hint={auditIsDisabled ? auditDisabled.reason : (auditHint || "The date on DOL's audit letter, if it sent one")}
             validationState={validationStates?.eta9089AuditDate}
           >
             <DateInput
@@ -355,6 +356,24 @@ export function ETA9089Section(props: ETA9089SectionProps) {
               disabled={auditDisabled?.disabled}
             />
           </FormField>
+
+          {/* The answer to the letter, once there is one */}
+          {values.eta9089AuditDate || values.eta9089AuditDueDate || values.eta9089AuditResponseDate
+            ? AUDIT_ANSWER_FIELDS.map((field) => (
+                <FollowUpDateField
+                  key={field}
+                  field={field}
+                  label={AUDIT_ANSWER_LABELS[field]}
+                  values={values}
+                  errors={errors}
+                  dateConstraints={dateConstraints}
+                  validationStates={validationStates}
+                  fieldDisabledStates={fieldDisabledStates}
+                  onChange={handleDateChange}
+                  onBlur={handleDateBlur}
+                />
+              ))
+            : null}
 
           {/* Certification Date */}
           <FormField
@@ -445,7 +464,7 @@ export function ETA9089Section(props: ETA9089SectionProps) {
         <div className="space-y-3 pt-2">
           <h3 className="text-sm font-semibold text-muted-foreground">Denial, reconsideration and BALCA review</h3>
           <div className="grid [&>*]:min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
-            <DenialDateField
+            <FollowUpDateField
               field="eta9089DenialDate"
               label="Denial date (optional)"
               fallbackHint="The date on DOL's Final Determination letter, if it denied the case"
@@ -459,7 +478,7 @@ export function ETA9089Section(props: ETA9089SectionProps) {
             />
             {values.eta9089DenialDate ? (
               <>
-                <DenialDateField
+                <FollowUpDateField
                   field="eta9089ReconsiderationDate"
                   label="Reconsideration requested"
                   values={values}
@@ -470,7 +489,7 @@ export function ETA9089Section(props: ETA9089SectionProps) {
                   onChange={handleDateChange}
                   onBlur={handleDateBlur}
                 />
-                <DenialDateField
+                <FollowUpDateField
                   field="eta9089ReconsiderationDeniedDate"
                   label="Reconsideration denied"
                   values={values}
@@ -481,7 +500,7 @@ export function ETA9089Section(props: ETA9089SectionProps) {
                   onChange={handleDateChange}
                   onBlur={handleDateBlur}
                 />
-                <DenialDateField
+                <FollowUpDateField
                   field="eta9089BalcaRequestDate"
                   label="BALCA review requested"
                   values={values}
@@ -532,17 +551,18 @@ export function ETA9089Section(props: ETA9089SectionProps) {
 }
 
 // ============================================================================
-// DENIAL FIELDS
+// AUDIT AND DENIAL FIELDS
 // ============================================================================
 
-type DenialField =
+type FollowUpField =
+  | AuditAnswerField
   | "eta9089DenialDate"
   | "eta9089ReconsiderationDate"
   | "eta9089ReconsiderationDeniedDate"
   | "eta9089BalcaRequestDate";
 
-interface DenialDateFieldProps {
-  field: DenialField;
+interface FollowUpDateFieldProps {
+  field: FollowUpField;
   label: string;
   fallbackHint?: string;
   values: Partial<CaseFormData>;
@@ -554,8 +574,8 @@ interface DenialDateFieldProps {
   onBlur: (field: string) => (event: React.FocusEvent<HTMLInputElement>) => void;
 }
 
-/** One date on the denial path, with its rule's hint (date-constraints.ts). */
-function DenialDateField({
+/** One date after a denial or an audit letter, with its rule's hint (date-constraints.ts). */
+function FollowUpDateField({
   field,
   label,
   fallbackHint,
@@ -566,7 +586,7 @@ function DenialDateField({
   fieldDisabledStates,
   onChange,
   onBlur,
-}: DenialDateFieldProps) {
+}: FollowUpDateFieldProps) {
   const constraint = dateConstraints?.[field];
   const disabled = fieldDisabledStates?.[field];
   const hint = disabled?.disabled ? disabled.reason : constraint?.hint || fallbackHint;

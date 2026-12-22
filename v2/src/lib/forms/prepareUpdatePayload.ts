@@ -35,7 +35,7 @@ export const NULLABLE_FIELDS = new Set([
   'recruitmentNotes', 'recruitmentSummaryCustom',
   'noticeOfFilingStartDate', 'noticeOfFilingEndDate',
   // ETA-9089 stage
-  'eta9089FilingDate', 'eta9089AuditDate', 'eta9089CertificationDate',
+  'eta9089FilingDate', 'eta9089AuditDate', 'eta9089AuditDueDate', 'eta9089AuditResponseDate', 'eta9089CertificationDate',
   'eta9089ExpirationDate', 'eta9089CaseNumber',
   'eta9089DenialDate', 'eta9089ReconsiderationDate',
   'eta9089ReconsiderationDeniedDate', 'eta9089BalcaRequestDate',

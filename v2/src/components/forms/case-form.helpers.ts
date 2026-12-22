@@ -114,6 +114,8 @@ export function initializeFormData(
     noticeOfFilingEndDate: base.noticeOfFilingEndDate,
     eta9089FilingDate: base.eta9089FilingDate,
     eta9089AuditDate: base.eta9089AuditDate,
+    eta9089AuditDueDate: base.eta9089AuditDueDate,
+    eta9089AuditResponseDate: base.eta9089AuditResponseDate,
     eta9089CertificationDate: base.eta9089CertificationDate,
     eta9089ExpirationDate: base.eta9089ExpirationDate,
     eta9089DenialDate: base.eta9089DenialDate,

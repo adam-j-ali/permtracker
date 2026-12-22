@@ -53,6 +53,7 @@ import { OPT_DEADLINE_TYPES, isOptDeadlineType, optDeadlineDate, type OptDeadlin
  * - I-140 deadline: Inactive when I-140 filed
  * - RFI due: Inactive when response submitted
  * - Wage request RFI due: Inactive when answered, or once the wage determination is in
+ * - Audit answer due: Active from DOL's audit letter until it's answered or the case is decided
  * - RFE due: Inactive when response submitted
  * - Denial review due: Active from an ETA 9089 denial until a request is filed
  * - BALCA request due: Active from a reconsideration that upheld the denial
@@ -186,6 +187,9 @@ export function isDeadlineActive(
     case "rfe_due":
       return checkRfeActive(caseData);
 
+    case "audit_answer_due":
+      return checkAuditAnswerActive(caseData);
+
     case "denial_review_due":
       return checkDenialStepActive(caseData, "request-review");
 
@@ -215,6 +219,15 @@ function checkPremiumActive(caseData: CaseDataForDeadlines): DeadlineActiveStatu
   return casePremium(caseData, null)?.clock.phase === "running"
     ? { isActive: true }
     : { isActive: false, supersededReason: SUPERSESSION_REASONS.PREMIUM_NOT_RUNNING };
+}
+
+/** An audit letter's answer is due until it's sent or DOL decides the case (auditAnswer.ts). */
+function checkAuditAnswerActive(caseData: CaseDataForDeadlines): DeadlineActiveStatus {
+  if (!caseData.eta9089AuditDate && !caseData.eta9089AuditDueDate) return { isActive: false, supersededReason: SUPERSESSION_REASONS.NO_DATE };
+  if (caseData.eta9089AuditResponseDate) return { isActive: false, supersededReason: SUPERSESSION_REASONS.AUDIT_ANSWERED };
+  if (caseData.eta9089CertificationDate) return { isActive: false, supersededReason: SUPERSESSION_REASONS.ETA9089_CERTIFIED };
+  if (caseData.eta9089DenialDate) return { isActive: false, supersededReason: SUPERSESSION_REASONS.ETA9089_DENIED };
+  return { isActive: true };
 }
 
 /** A wage request's RFI is due until it's answered, or DOL issues the wage, or the PERM is filed. */

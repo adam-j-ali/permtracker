@@ -294,6 +294,7 @@ export const ALL_CALENDAR_EVENT_TYPES: CalendarEventType[] = [
   "rfi_due",
   "pwd_rfi_due",
   "rfe_due",
+  "audit_answer_due",
   "denial_review_due",
   "balca_request_due",
   "premium_action_due",

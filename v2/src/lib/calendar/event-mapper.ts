@@ -223,6 +223,7 @@ export const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: Dead
   rfi_due: { type: "rfiDue", stage: "rfi" },
   pwd_rfi_due: { type: "pwdRfiDue", stage: "pwd" },
   rfe_due: { type: "rfeDue", stage: "rfe" },
+  audit_answer_due: { type: "auditAnswerDue", stage: "eta9089" },
   denial_review_due: { type: "denialReviewDue", stage: "eta9089" },
   balca_request_due: { type: "balcaRequestDue", stage: "eta9089" },
   premium_action_due: { type: "premiumActionDue", stage: "i140" },

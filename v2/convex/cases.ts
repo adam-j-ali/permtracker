@@ -51,6 +51,7 @@ import { validateStemReports } from "./lib/perm/validators/stemReports";
 import { isStemOpt } from "./lib/optRoad";
 import { STEM_REPORT_FIELDS, stemReportsKept, stemReportsOpen, stemReportsRefused } from "./lib/stemReports";
 import { requestEntryProblems } from "./lib/perm/validators/requestEntries";
+import { AUDIT_ANSWER_FIELDS, auditAnswerProblems, type AuditFacts } from "./lib/perm/deadlines/auditAnswer";
 import { PWD_RFI_FIELDS, pwdRfiProblems, type PwdRfiFacts } from "./lib/perm/deadlines/pwdRfi";
 import { holdsI539, I539_FIELDS, i539Of, i539Open, i539Refused, type I539Facts } from "./lib/i539";
 import { validateI539 } from "./lib/perm/validators/i539";
@@ -430,6 +431,8 @@ const caseUpdateArgs = {
   noticeOfFilingEndDate: clearableText,
   eta9089FilingDate: clearableText,
   eta9089AuditDate: clearableText,
+  eta9089AuditDueDate: clearableText,
+  eta9089AuditResponseDate: clearableText,
   eta9089CertificationDate: clearableText,
   eta9089DenialDate: clearableText,
   eta9089ReconsiderationDate: clearableText,
@@ -616,6 +619,8 @@ export function planCaseCreate(args: CaseCreateArgs) {
   // A wage request's RFI days, in an order that can be (lib/perm/deadlines/pwdRfi.ts).
   for (const e of requestEntryProblems(args)) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
   for (const e of pwdRfiProblems(args, easternDay())) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
+  // And the answer to an audit letter (lib/perm/deadlines/auditAnswer.ts).
+  for (const e of auditAnswerProblems(args, easternDay())) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
   // And the person's own I-539 (I539_OPEN: lib/i539.ts).
   const i539Refusal = i539Refused(args, i539Open(), holdsI539(args));
   if (i539Refusal) validationErrors.push(`[V-I539-01] i539: ${i539Refusal}`);
@@ -804,6 +809,8 @@ export async function insertCaseByCreateRules(
     recruitmentWindowCloses: derivedDates.recruitmentWindowCloses ?? undefined,
     eta9089FilingDate: args.eta9089FilingDate,
     eta9089AuditDate: args.eta9089AuditDate,
+    eta9089AuditDueDate: args.eta9089AuditDueDate,
+    eta9089AuditResponseDate: args.eta9089AuditResponseDate,
     eta9089CertificationDate: args.eta9089CertificationDate,
     eta9089ExpirationDate,
     eta9089DenialDate: args.eta9089DenialDate,
@@ -1190,6 +1197,9 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   if (!isMetadataOnlyUpdate) {
     const pwdRfi: PwdRfiFacts = Object.fromEntries(PWD_RFI_FIELDS.map((f) => [f, resolve(args[f], caseDoc[f])]));
     for (const e of pwdRfiProblems(pwdRfi, easternDay())) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
+    // And the answer to an audit letter (lib/perm/deadlines/auditAnswer.ts).
+    const audit: AuditFacts = Object.fromEntries((["eta9089AuditDate", ...AUDIT_ANSWER_FIELDS] as const).map((f) => [f, resolve(args[f], caseDoc[f])]));
+    for (const e of auditAnswerProblems(audit, easternDay())) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
   }
   // And the person's own I-539 (lib/i539.ts), its days judged together as this save leaves them.
   const i539Refusal = i539Refused(args, i539Open(), holdsI539(caseDoc), caseDoc);
@@ -2734,6 +2744,8 @@ export const importCases = mutation({
             "recruitmentSummaryCustom",
             "recruitmentNotes",
             "eta9089AuditDate",
+            "eta9089AuditDueDate",
+            "eta9089AuditResponseDate",
             "eta9089DenialDate",
             "eta9089ReconsiderationDate",
             "eta9089ReconsiderationDeniedDate",
@@ -3155,6 +3167,8 @@ export const importCases = mutation({
         ),
         eta9089CaseNumber: caseData.eta9089CaseNumber,
         eta9089AuditDate: caseData.eta9089AuditDate,
+        eta9089AuditDueDate: caseData.eta9089AuditDueDate,
+        eta9089AuditResponseDate: caseData.eta9089AuditResponseDate,
         eta9089DenialDate: caseData.eta9089DenialDate,
         eta9089ReconsiderationDate: caseData.eta9089ReconsiderationDate,
         eta9089ReconsiderationDeniedDate: caseData.eta9089ReconsiderationDeniedDate,

@@ -100,7 +100,7 @@ describe('ETA9089Section', () => {
       renderETA9089Section(values);
 
       expect(screen.getByLabelText(/filing date/i)).toBeInTheDocument();
-      expect(screen.getByLabelText(/audit date/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/audit letter date/i)).toBeInTheDocument();
       expect(screen.getByLabelText(/certification date/i)).toBeInTheDocument();
       expect(screen.getByLabelText(/expiration date/i)).toBeInTheDocument();
       expect(screen.getByLabelText(/case number/i)).toBeInTheDocument();
@@ -411,7 +411,7 @@ describe('ETA9089Section', () => {
 
       renderETA9089Section(values);
 
-      const auditInput = screen.getByLabelText(/audit date/i) as HTMLInputElement;
+      const auditInput = screen.getByLabelText(/audit letter date/i) as HTMLInputElement;
       expect(auditInput.value).toBe('');
     });
   });
@@ -438,11 +438,20 @@ describe('ETA9089Section', () => {
 
       renderETA9089Section(values);
 
-      const auditInput = screen.getByLabelText(/audit date/i);
+      const auditInput = screen.getByLabelText(/audit letter date/i);
       fireEvent.change(auditInput, { target: { value: '2024-07-01' } });
 
       // Date fields call onDateChange, not onChange
       expect(mockOnDateChange).toHaveBeenCalledWith('eta9089AuditDate', '2024-07-01');
+    });
+
+    it('asks for the answer once there is an audit letter, and says the day it is due', () => {
+      renderETA9089Section(createFormValues());
+      expect(screen.queryByLabelText('Audit answered')).toBeNull();
+      renderETA9089Section(createFormValues({ eta9089AuditDate: '2026-12-10' }));
+      fireEvent.change(screen.getByLabelText('Audit answered'), { target: { value: '2026-12-20' } });
+      expect(mockOnDateChange).toHaveBeenCalledWith('eta9089AuditResponseDate', '2026-12-20');
+      expect(screen.getByLabelText('Audit answer due')).toBeInTheDocument();
     });
 
     it('calls onChange when case number changes', async () => {

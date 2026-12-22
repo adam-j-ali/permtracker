@@ -71,6 +71,7 @@ export type CalendarEventType =
   | "rfi_due"
   | "pwd_rfi_due"
   | "rfe_due"
+  | "audit_answer_due"
   | "denial_review_due"
   | "balca_request_due"
   // USCIS's premium day on the I-140 (perm/calculators/premiumClock.ts), with the I-140's switch
@@ -114,6 +115,7 @@ export const CALENDAR_EVENT_LABELS: Record<CalendarEventType, string> = {
   rfi_due: "RFI response due",
   pwd_rfi_due: "Wage request RFI due",
   rfe_due: "RFE response due",
+  audit_answer_due: "Audit answer due",
   denial_review_due: "Reconsideration or BALCA request due",
   balca_request_due: "BALCA request due",
   premium_action_due: "USCIS acts on the premium I-140 by",
@@ -206,6 +208,7 @@ export const EVENT_TYPE_TO_PREF: Record<CalendarEventType, CalendarSyncPreferenc
   rfi_due: "calendarSyncRfi",
   pwd_rfi_due: "calendarSyncRfi",
   rfe_due: "calendarSyncRfe",
+  audit_answer_due: "calendarSyncEta9089",
   denial_review_due: "calendarSyncEta9089",
   balca_request_due: "calendarSyncEta9089",
   premium_action_due: "calendarSyncI140",
@@ -243,6 +246,7 @@ export const EVENT_TYPE_TO_SLOT: Record<CalendarEventType, CalendarEventSlot> = 
   rfi_due: "rfi_due",
   pwd_rfi_due: "pwd_rfi_due",
   rfe_due: "rfe_due",
+  audit_answer_due: "audit_answer_due",
   denial_review_due: "denial_review_due",
   balca_request_due: "balca_request_due",
   premium_action_due: "premium_action_due",
@@ -293,6 +297,7 @@ export const CALENDAR_EVENT_SLOTS = [
   "notice_of_filing_start_deadline",
   "first_sunday_ad_deadline",
   "second_sunday_ad_deadline",
+  "audit_answer_due",
   "denial_review_due",
   "balca_request_due",
   "premium_action_due",
@@ -501,6 +506,10 @@ export interface CaseDataForCalendar
 
   // ETA 9089 dates
   eta9089FilingDate?: string;
+  // DOL's audit letter, the day its answer is due if one was typed, and the day it was answered (auditAnswer.ts)
+  eta9089AuditDate?: string;
+  eta9089AuditDueDate?: string;
+  eta9089AuditResponseDate?: string;
   eta9089CertificationDate?: string;
   eta9089ExpirationDate?: string;
   // A denial and the review that follows it (calculators/denialReview.ts)

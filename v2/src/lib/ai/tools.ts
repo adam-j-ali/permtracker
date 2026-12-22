@@ -1080,6 +1080,8 @@ export const CLEARABLE_CASE_FIELDS = [
   'recruitmentSummaryCustom',
   'eta9089FilingDate',
   'eta9089AuditDate',
+  'eta9089AuditDueDate',
+  'eta9089AuditResponseDate',
   'eta9089CertificationDate',
   'eta9089ExpirationDate',
   'eta9089DenialDate',
@@ -1175,7 +1177,9 @@ export const UpdateCaseInputSchema = z.object({
 
   // ETA 9089
   eta9089FilingDate: ISODateString.optional(),
-  eta9089AuditDate: ISODateString.optional(),
+  eta9089AuditDate: ISODateString.optional().describe("The date on DOL's audit letter"),
+  eta9089AuditDueDate: ISODateString.optional().describe('Only when the letter or an extension names a day other than the letter + 30 days'),
+  eta9089AuditResponseDate: ISODateString.optional().describe('When the employer answered the audit letter'),
   eta9089CertificationDate: ISODateString.optional().describe('Sets the ETA 9089 expiration too (certification + 179 days)'),
   eta9089ExpirationDate: ISODateString.optional(),
   eta9089DenialDate: ISODateString.optional().describe("The date on DOL's Final Determination letter denying certification"),

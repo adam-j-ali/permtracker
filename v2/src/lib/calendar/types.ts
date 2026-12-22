@@ -149,6 +149,7 @@ export type DeadlineType =
   | "pwdRfiDue"
   | "rfeDue"
   // ETA 9089 denial: reconsideration or BALCA review
+  | "auditAnswerDue"
   | "denialReviewDue"
   | "balcaRequestDue"
   // USCIS's premium day on the I-140 (convex/lib/perm/calculators/premiumClock.ts)
@@ -260,6 +261,7 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   rfiDue: "RFI due",
   pwdRfiDue: "Wage RFI due",
   rfeDue: "RFE due",
+  auditAnswerDue: "Audit answer due",
   denialReviewDue: "Denial review due",
   balcaRequestDue: "BALCA request due",
   premiumActionDue: "USCIS premium day",
@@ -538,6 +540,9 @@ export interface CalendarCaseData
 
   // ETA 9089 phase
   eta9089FilingDate?: string | null;
+  eta9089AuditDate?: string | null;
+  eta9089AuditDueDate?: string | null;
+  eta9089AuditResponseDate?: string | null;
   eta9089CertificationDate?: string | null;
   eta9089ExpirationDate?: string | null;
   // A denial and the review that follows it (calculators/denialReview.ts)
