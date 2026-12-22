@@ -670,9 +670,12 @@ export interface DatasetFreshness {
   ageDays: number | null;
   /** ageDays past maxAgeDays. An ingest has probably stopped. */
   stale: boolean;
-  /** Our ingest read the source within the last day: a stale dataset is then the source's pause, not ours. */
+  /** We read the source lately (`readWindowDays`): a stale dataset is then the source's pause, not ours. */
   readRecently: boolean;
 }
+
+/** How long a read counts as recent: a day, or five weeks for a yearly source, whose page we open once a month. */
+export const readWindowDays = (cadence: string): number => (cadence === "Yearly" ? 35 : 1);
 
 export interface DailyDecisions {
   /** ISO date, "YYYY-MM-DD". */
@@ -772,7 +775,7 @@ const freshnessUncached = async (): Promise<Record<string, DatasetFreshness>> =>
       // evidence of freshness, but it is not evidence of staleness either,
       // and a false alarm on every page teaches people to ignore the real one.
       stale: ageDays !== null && maxAgeDays !== null && ageDays > maxAgeDays,
-      readRecently: Number(x.fetched_at ?? 0) > 0 && now - Number(x.fetched_at) < MS_PER_DAY,
+      readRecently: Number(x.fetched_at ?? 0) > 0 && now - Number(x.fetched_at) < readWindowDays(cadence) * MS_PER_DAY,
     };
   }
   return out;

@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { DatasetFreshness } from "@/lib/db/publicData";
-import { SOURCE_STATE_LABEL, sourceState, sourceStateCounts, sourceStatusRows, statusVerdict } from "@/lib/sourceStatus";
+import { SOURCE_OFFLINE, SOURCE_STATE_LABEL, sourceState, sourceStateCounts, sourceStatusRows, statusVerdict } from "@/lib/sourceStatus";
 
 const row = (dataset: string, over: Partial<DatasetFreshness> = {}): DatasetFreshness => ({
   dataset,
@@ -46,7 +46,7 @@ describe("sourceStatusRows", () => {
       ["processing-times", "overdue"],
       ["visa-bulletin", "current"],
     ]);
-    expect(sourceStateCounts(rows)).toEqual({ current: 1, quiet: 0, overdue: 1, undated: 0, shared: 0 });
+    expect(sourceStateCounts(rows)).toEqual({ current: 1, quiet: 0, down: 0, overdue: 1, undated: 0, shared: 0 });
   });
 
   it("makes sources sharing a name one row, at the newest dates", () => {
@@ -114,7 +114,7 @@ describe("statusVerdict", () => {
     );
     expect(v.tone).toBe("late");
     expect(v.headline).toBe("1 of 3 sources is late: Processing times.");
-    expect(v.detail).toBe("Nothing newer at the source, though we read it in the last day: Wage request statuses.");
+    expect(v.detail).toBe("Nothing newer at the source, though we've read it lately: Wage request statuses.");
   });
 
   it("calls a source past its schedule but read in the last day waiting, never late or current", () => {
@@ -122,6 +122,17 @@ describe("statusVerdict", () => {
     expect(v.tone).toBe("wait");
     expect(v.headline).toBe("No source is late.");
     expect(v.detail).toContain("Wage request statuses");
+  });
+
+  it("names a source whose own site is offline apart, never as late", () => {
+    const offline = row("pwd-status", { stale: true, readRecently: false, note: `${SOURCE_OFFLINE} the agency's outage notice` });
+    expect(sourceState(offline)).toBe("down");
+    const v = statusVerdict(sourceStatusRows({ "visa-bulletin": row("visa-bulletin"), "pwd-status": offline }));
+    expect(v).toEqual({
+      tone: "wait",
+      headline: "No source is late.",
+      detail: "The source's own site is offline, so there's nothing to read: Wage request statuses.",
+    });
   });
 
   it("says all are current only when every one is", () => {

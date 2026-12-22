@@ -5,8 +5,10 @@
  * each page, so the table and a page's own warning never disagree:
  *
  *   - current: the data is within its schedule (`stale` false, both the age and the schedule known);
- *   - quiet: past its schedule, but we read the source in the last day, so the source itself has posted nothing newer;
- *   - overdue: past its schedule and not read in the last day;
+ *   - quiet: past its schedule, but we read the source lately (the last day; a yearly one, the last five weeks), so the
+ *     source itself has posted nothing newer;
+ *   - down: past its schedule because the source's own site is offline: our run asks it and says so in the row's note;
+ *   - overdue: past its schedule and not read lately;
  *   - undated: no date or no schedule to hold it to. An unknown age isn't called current or overdue;
  *   - shared: a source that grows only when people share with us (fedWhenShared, a property of the source), whatever
  *     its row says: it has no schedule to fall behind.
@@ -35,24 +37,28 @@ function withHandRead(r: DatasetFreshness, today: string): DatasetFreshness {
   return { ...r, asOf: read, fetchedAt: Date.parse(`${read}T12:00:00Z`), ageDays, maxAgeDays: HAND_READ_WARN_DAYS, stale: ageDays > HAND_READ_WARN_DAYS, readRecently: false };
 }
 
-export type SourceState = "current" | "quiet" | "overdue" | "undated" | "shared";
+export type SourceState = "current" | "quiet" | "down" | "overdue" | "undated" | "shared";
 
 export const SOURCE_STATE_LABEL: Record<SourceState, string> = {
   current: "Current",
   quiet: "Nothing newer at the source",
+  down: "The source's site is offline",
   overdue: "Overdue",
   undated: "No schedule to check",
   shared: "When shared",
 };
 
 /** Worst first, the order the table lists them in. */
-const STATE_ORDER: readonly SourceState[] = ["overdue", "quiet", "undated", "shared", "current"];
+const STATE_ORDER: readonly SourceState[] = ["overdue", "down", "quiet", "undated", "shared", "current"];
 
-type Freshness = Pick<DatasetFreshness, "dataset" | "stale" | "readRecently" | "ageDays" | "maxAgeDays">;
+type Freshness = Pick<DatasetFreshness, "dataset" | "stale" | "readRecently" | "ageDays" | "maxAgeDays"> & { note?: string | null };
+
+/** How a run's note begins when the source's own site is offline (SOURCE_OFFLINE in scripts/lib_db.py). */
+export const SOURCE_OFFLINE = "Source offline:";
 
 export function sourceState(r: Freshness): SourceState {
   if (fedWhenShared(r.dataset)) return "shared";
-  if (r.stale) return r.readRecently ? "quiet" : "overdue";
+  if (r.stale) return r.readRecently ? "quiet" : r.note?.startsWith(SOURCE_OFFLINE) ? "down" : "overdue";
   if (r.ageDays === null || r.maxAgeDays === null) return "undated";
   return "current";
 }
@@ -110,7 +116,7 @@ export function sourceStatusRows(all: Readonly<Record<string, DatasetFreshness>>
 
 /** How many rows are in each state. */
 export function sourceStateCounts(rows: readonly SourceStatusRow[]): Record<SourceState, number> {
-  const out: Record<SourceState, number> = { current: 0, quiet: 0, overdue: 0, undated: 0, shared: 0 };
+  const out: Record<SourceState, number> = { current: 0, quiet: 0, down: 0, overdue: 0, undated: 0, shared: 0 };
   for (const r of rows) out[r.state] += 1;
   return out;
 }
@@ -133,13 +139,13 @@ export interface StatusVerdict {
   tone: VerdictTone;
   /** The answer in one sentence: how many sources are late, each by name. */
   headline: string;
-  /** The sources past their schedule whose source has posted nothing newer, by name; null when there are none. */
+  /** The sources past their schedule whose source is offline or has posted nothing newer, by name; null when none. */
   detail: string | null;
 }
 
 /**
  * The status page's first line (/status): whether any source is late, by the same states as the table under it.
- * Late is overdue only: a quiet source is the agency's pause, named apart, never called late or current. "All current"
+ * Late is overdue only: a quiet or offline source is the agency's pause, named apart, never called late or current. "All current"
  * only when every row is; a source with no schedule to check makes it "no source is late". No rows means the registry
  * couldn't be read, which is said, never read as nothing late.
  */
@@ -149,14 +155,20 @@ export function statusVerdict(rows: readonly SourceStatusRow[]): StatusVerdict {
   }
   const late = rows.filter((r) => r.state === "overdue").map((r) => r.label);
   const quiet = rows.filter((r) => r.state === "quiet").map((r) => r.label);
+  const down = rows.filter((r) => r.state === "down").map((r) => r.label);
   const detail =
-    quiet.length > 0
-      ? `Nothing newer at the source, though we read ${quiet.length === 1 ? "it" : "each"} in the last day: ${nameList(quiet)}.`
-      : null;
+    [
+      down.length > 0 ? `The source's own site is offline, so there's nothing to read: ${nameList(down)}.` : null,
+      quiet.length > 0
+        ? `Nothing newer at the source, though we've read ${quiet.length === 1 ? "it" : "each"} lately: ${nameList(quiet)}.`
+        : null,
+    ]
+      .filter(Boolean)
+      .join(" ") || null;
   if (late.length > 0) {
     return { tone: "late", headline: `${late.length} of ${rows.length} sources ${late.length === 1 ? "is" : "are"} late: ${nameList(late)}.`, detail };
   }
-  if (quiet.length > 0) return { tone: "wait", headline: "No source is late.", detail };
+  if (detail) return { tone: "wait", headline: "No source is late.", detail };
   const allCurrent = rows.every((r) => r.state === "current");
   return { tone: "good", headline: allCurrent ? `All ${rows.length} sources are current.` : "No source is late.", detail: null };
 }

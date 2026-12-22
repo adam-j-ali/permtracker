@@ -55,7 +55,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import warn_states  # noqa: E402
 from entity_identity import SpacedKeyMap, entity_key, program_key  # noqa: E402
 from lib_db import (  # noqa: E402
-    Database, add_missing_columns, query_rows, record_run, stamp_freshness,
+    Database, add_missing_columns, note_offline, query_rows, record_run, stamp_freshness,
 )
 from lib_gov_data import robots_allowed  # noqa: E402
 from lib_warn import DownloadsOff, NoneSince, as_of_date, assign_ids, get, is_unreachable  # noqa: E402
@@ -837,6 +837,10 @@ def stamp_date(d: str) -> str:
     return min(as_of_date(d), today_et().isoformat())
 
 
+# The states whose own site said it's offline in this run, and what it said.
+OFFLINE: dict[str, str] = {}
+
+
 def load_state(st: str, from_file: str | None) -> tuple[list[dict], str]:
     """One state's rows and how the read went: "ok"; "none" when the state's own
     search says it has nothing in the window; "down" when its site was down or
@@ -850,6 +854,8 @@ def load_state(st: str, from_file: str | None) -> tuple[list[dict], str]:
         return [], "none"
     except Exception as e:  # noqa: BLE001
         down = is_unreachable(e)
+        if isinstance(e, warn_states.SiteOffline):
+            OFFLINE[st] = str(e)
         log(f"{'::warning::' if down else ''}{name}: {type(e).__name__}: {str(e)[:200]}")
         return [], "down" if down else "failed"
     if not rows:
@@ -899,6 +905,9 @@ def main() -> int:
             f"{max(r['notice_date'] for r in rows)} ({time.time() - t0:.0f}s)")
     if a.parse_only:
         return report_parsed(parsed, failed, unreachable, quiet)
+    if not a.dry_run:
+        for st, why in OFFLINE.items():
+            note_offline(db, f"{DATASET}-{st}", why)
     if not parsed:
         if quiet and not failed:
             # Every state asked answered that it has nothing new: a clean run with nothing to write.

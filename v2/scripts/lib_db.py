@@ -827,6 +827,23 @@ def restamp_note(db: "Database", dataset: str, note: str) -> bool:
         return False
 
 
+# How a note begins when the source's own site is offline: the status table says so instead of "Overdue"
+# (SOURCE_OFFLINE in src/lib/sourceStatus.ts reads the same words).
+SOURCE_OFFLINE = "Source offline:"
+
+
+def note_offline(db: "Database", dataset: str, why: str) -> bool:
+    """Say on a dataset's row that its source's own site is offline, leaving when we last read it alone.
+
+    The next good read replaces the note. Never raises; False when nothing was written.
+    """
+    try:
+        db.execute("UPDATE data_freshness SET note = ? WHERE dataset = ?", [f"{SOURCE_OFFLINE} {why}"[:500], dataset])
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def record_run(
     db: "Database",
     script: str,

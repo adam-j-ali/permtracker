@@ -40,7 +40,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lib_db import Database, read_doc, record_run, stamp_freshness, write_doc  # noqa: E402
+from lib_db import Database, read_doc, record_run, restamp_note, stamp_freshness, write_doc  # noqa: E402
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 
 DOC_KEY = "visa_annual_limits"
@@ -294,11 +294,23 @@ def main() -> int:
     ap.add_argument("--table-v", help="Table V PDF from a Report of the Visa Office, saved from a browser")
     ap.add_argument("--discover", action="store_true",
                     help="Read State's own pages on adoption.state.gov and load any new fiscal year")
+    ap.add_argument("--seen", type=int, metavar="FY",
+                    help="the newest fiscal year State's page lists, read in a browser: stamps the read when it's held")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
-    if not a.limits and not a.table_v and not a.discover:
-        ap.error("give --limits and/or --table-v, or --discover")
+    if not a.limits and not a.table_v and not a.discover and not a.seen:
+        ap.error("give --limits and/or --table-v, --discover, or --seen")
     started = time.time()
+    if a.seen:
+        db0 = Database()
+        if str(a.seen) not in (read_doc(db0, DOC_KEY) or {}).get("limits", {}):
+            log(f"FY{a.seen} isn't held: save its PDF from the browser and run --limits")
+            return 1
+        if not a.dry_run and not restamp_note(db0, DATASET, f"State's page read in a browser: FY{a.seen} is its newest, and it's held"):
+            log("the read couldn't be stamped")
+            return 1
+        log(f"FY{a.seen} is State's newest and it's held")
+        return 0
     limits_bytes = open(a.limits, "rb").read() if a.limits else None
     table_v_bytes = open(a.table_v, "rb").read() if a.table_v else None
     if a.discover:
