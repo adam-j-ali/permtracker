@@ -10,6 +10,7 @@ import { UscisAccountReader } from "@/components/tools/UscisAccountReader";
 import { AccountCodeList } from "@/components/tools/AccountCodeList";
 import { AccountReaderInvite } from "@/components/tools/AccountReaderInvite";
 import { AccountAnswerLinks } from "@/components/uscis/AccountAnswerLinks";
+import { DataProvenance } from "@/components/data/DataProvenance";
 import { AccountCodeTimes } from "@/components/uscis/AccountCodeTimes";
 import { SilentUpdateDays } from "@/components/uscis/SilentUpdateDays";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -257,6 +258,8 @@ export default function UscisAccountReaderPage() {
         </ul>
       </section>{" "}
 
+      {/* The code and silent-update figures come from the hourly build of what people reported. */}
+      <DataProvenance datasets={["reported-cases"]} />{" "}
       <PageBasics page="uscis-account-reader" entries={ENTRIES} />
     </div>
   );

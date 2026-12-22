@@ -271,9 +271,8 @@ export default async function VisaBulletinPage() {
     <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-8 sm:px-6 sm:pb-24">
       <JsonLdScript schema={faqSchema} />
 
-      <h1 className={PAGE_TITLE}>
-        The {monthLabel(last.bulletinMonth)} visa bulletin, and what every {monthName(targetMonth)} has moved
-      </h1>{" "}
+      {/* Two lines at most on a phone: the searched words alone, the past bulletins said in the lead under it. */}
+      <h1 className={PAGE_TITLE}>{`${monthLabel(last.bulletinMonth)} visa bulletin`}</h1>{" "}
       {/* The answer to a search for "visa bulletin" first: the bulletin that's out, with its cutoffs a
           click away, then the picture of what it moved (owner, Oct 28 2026: pictures, not text). */}
       <p className="mt-5 max-w-3xl text-lg leading-relaxed">

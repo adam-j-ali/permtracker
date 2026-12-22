@@ -99,7 +99,7 @@ describe("a consular case's green card tab", () => {
 
   it("asks for no consulate and reads no schedule while the policy doesn't name the consulate", () => {
     render(<GreenCardTab caseData={consular()} />);
-    expect(screen.queryByText("Consulate")).not.toBeInTheDocument();
+    expect(screen.queryByText("Post (US embassy or consulate)")).not.toBeInTheDocument();
     expect(screen.queryByText("NVC should schedule your interview")).not.toBeInTheDocument();
     expect(scheduled()).toEqual([]);
   });

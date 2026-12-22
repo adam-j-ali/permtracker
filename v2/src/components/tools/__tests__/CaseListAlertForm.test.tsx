@@ -38,7 +38,7 @@ describe("the box for a list of case numbers", () => {
     render(<CaseListAlertForm source="alerts-page" />);
 
     expect(readLine()).toHaveTextContent("0 case numbers read");
-    expect(screen.getByText(/One email then names them all, each with DOL's status, and one click confirms the list\./)).toBeInTheDocument();
+    expect(screen.getByText(/One email then names them all, each with DOL's status, and one confirmation turns them all on\./)).toBeInTheDocument();
     // And a picture of the outcome: the email's list, labelled as an example, one row per state it can show.
     expect(screen.getByText("An example of the email's list")).toBeInTheDocument();
     expect(screen.getAllByRole("listitem").map((li) => li.textContent?.trim())).toEqual([

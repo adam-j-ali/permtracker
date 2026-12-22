@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
+import { StackedBar } from "@/components/data/BarRows";
 import { Tile } from "@/components/numbers/Tile";
 import { WaitTrendChart } from "@/components/numbers/WaitTrendChart";
 import { PwdDateEstimate } from "@/components/pwd/PwdDateEstimate";
@@ -110,11 +111,13 @@ export function PwdWaitSection({ line, dayData, queue, trend, dol, others, revie
   const mix = queue ? outcomeMix(queue) : null;
   const yoy = trend ? yearOnYear(trend) : null;
   const newest = trend ? [...trend.months].reverse().find((m) => !m.partial) : undefined;
-  const mixRows = mix
+  // Every request filed since the record began, by where it stands now, in the site's status colours.
+  const outcomes = mix
     ? [
-        { label: "Determination issued", n: mix.issued, fill: "bg-chart-green" },
-        { label: "Withdrawn by the employer", n: mix.withdrawn, fill: "bg-chart-purple" },
-        { label: "Returned or ended another way", n: mix.other, fill: "bg-muted-foreground/40" },
+        { key: "issued", label: "Determination issued", value: mix.issued },
+        { key: "other", label: "Returned or ended another way", value: mix.other },
+        { key: "withdrawn", label: "Withdrawn by the employer", value: mix.withdrawn },
+        { key: "waiting", label: "Still waiting", value: mix.waiting + mix.rfi },
       ]
     : [];
 
@@ -170,25 +173,12 @@ export function PwdWaitSection({ line, dayData, queue, trend, dol, others, revie
             sub={`Every PERM wage request filed since ${longDate(mix.filedSince)}: ${formatInt(mix.closed)} ended, ${formatInt(mix.waiting)} still waiting, ${formatInt(mix.rfi)} waiting on the employer's answer to an RFI.`}
             foot={`Our daily check of DOL's case status, ${longDate(queue!.asOf)}.`}
           >
-            <div className="flex h-4 w-full overflow-hidden border-2 border-foreground" aria-hidden="true">
-              {mixRows.map((r) =>
-                r.n > 0 ? <div key={r.label} className={r.fill} style={{ width: `${(r.n / Math.max(1, mix.closed)) * 100}%` }} /> : null,
-              )}
-            </div>{" "}
-            <dl className="mt-4 space-y-2">
-              {mixRows.map((r) => (
-                <div key={r.label} className="flex items-baseline justify-between gap-3 text-base">
-                  <dt className="flex items-center gap-2">
-                    <span className={`inline-block size-3 border border-foreground ${r.fill}`} aria-hidden="true" />{" "}
-                    {keepWhole(r.label)}
-                  </dt>{" "}
-                  <dd className="tabular-nums">
-                    {formatInt(r.n)}
-                    {mix.closed > 0 ? <span className="text-muted-foreground">, {pct(r.n / mix.closed)}</span> : null}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <StackedBar
+              label="Where every PERM wage request stands now"
+              segments={outcomes}
+              tones={["bg-chart-green", "bg-chart-red", "bg-chart-purple", "bg-chart-yellow"]}
+            />{" "}
+            <p className="mt-2 text-sm text-soft">The bar counts every request, the waiting ones too.</p>
           </Tile>
         ) : null}{" "}
 

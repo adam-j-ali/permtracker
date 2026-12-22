@@ -227,6 +227,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
             wait={wait}
             file={disclosure ? { rows: disclosure.rows, through: longDate(disclosure.latestDecision) } : null}
           />{" "}
+          <p className="mt-3 text-base text-soft">DOL&apos;s National Prevailing Wage Center decides wage requests.</p>{" "}
           {/* Under the search and the figures: the page opens on finding a request. */}
           <SkipTheWait from="pwd" wait={heads.pwd?.wait ? `about ${heads.pwd.wait.value}` : undefined} />
         </section>

@@ -303,7 +303,7 @@ export default async function PermRecruitmentPage() {
               listId="papers-by-state"
               total={Object.keys(doc.byState).length}
               perPage={60}
-              phonePerPage={20}
+              phonePerPage={10}
               paramKey="states"
               noun="states"
             />

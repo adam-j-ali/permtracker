@@ -18,7 +18,7 @@ import { formatInt } from "@convex/lib/format";
 
 /**
  * Watch several cases with one form: paste the numbers, get ONE confirmation email naming each with DOL's status,
- * and one click confirms them all.
+ * and one confirmation turns them all on.
  *
  * For the person who keeps a list: an HR or mobility lead, a paralegal, a household with a PERM case and its wage
  * request. The single-case form asks for one number at a time, which is the wrong shape for a spreadsheet column.
@@ -211,7 +211,7 @@ function ReadSoFar({
         <>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
             Each number you paste shows here as it&apos;ll be sent. One email then names them all, each with DOL&apos;s
-            status, and one click confirms the list.
+            status, and one confirmation turns them all on.
           </p>{" "}
           <p className="mt-4 text-sm font-semibold text-foreground">An example of the email&apos;s list</p>{" "}
           <ul className="mt-2 border-t border-border">

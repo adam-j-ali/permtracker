@@ -62,6 +62,7 @@ import { softFail } from "@/lib/softRead";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import ShareButtons from "@/components/content/ShareButtons";
 
 /**
  * Where every step stands today: the one hub, one place with everything. It
@@ -340,9 +341,12 @@ export default async function TodayPage() {
     <div className="mx-auto w-full max-w-[1200px] px-4 pt-10 sm:px-6 sm:pt-14">
       <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
         <h1 className={PAGE_TITLE}>Where every step stands today</h1>{" "}
-        <p className="text-sm text-soft">
-          From DOL, USCIS and the State Department{checks ? <>, PERM cases {checkedPhrase(checks)}</> : null}
-        </p>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <p className="text-sm text-soft">
+            From DOL, USCIS and the State Department{checks ? <>, PERM cases {checkedPhrase(checks)}</> : null}
+          </p>{" "}
+          <ShareButtons title="Where every green card step stands today" url="/today" />
+        </div>
       </header>{" "}
       {/* The way in first, and one lookup a page (docs/DESIGN_SYSTEM.md, "First things first"): the one box takes a DOL
           case number, a USCIS receipt, an employer or a law firm, and a receipt opens its own USCIS status page. */}

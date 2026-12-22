@@ -67,6 +67,7 @@ import { longDate, monthDay, monthYear } from "@convex/lib/months";
 import { softFail } from "@/lib/softRead";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import ShareButtons from "@/components/content/ShareButtons";
 
 const TITLE = "PERM RFI, Audits and Appeals";
 // 148 characters unescaped. Measure the UNESCAPED text: house style is
@@ -211,6 +212,9 @@ export default async function PermRfiAuditPage() {
             </AnswerPanel>
           </div>
         ) : null}
+        <div className="mt-4">
+          <ShareButtons title="PERM RFIs, audits and appeals" url="/perm-rfi-audit" />
+        </div>
 
         {/* 1. THE CENSUS ------------------------------------------------- */}
         <Section

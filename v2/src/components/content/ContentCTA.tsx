@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { StageClosingBox, StageRoad } from "@/components/tools/StageNextStep";
-import { PAST_PERM, type Stage } from "@/lib/stageLinks";
+import { PAST_PERM, STAGE_LINKS, type Stage } from "@/lib/stageLinks";
 
 /**
  * The end of every article: the next step for the two people who read them.
@@ -17,12 +17,20 @@ import { PAST_PERM, type Stage } from "@/lib/stageLinks";
  * into a caseload manager built for attorneys.
  */
 export default function ContentCTA({ stage = "perm", url = "" }: { stage?: Stage; url?: string }) {
+  // The step's own alert: what this article's reader would want to hear about.
+  const { alert } = STAGE_LINKS[stage];
   return (
     // On the page's own ground: the box's foot is the tint, and on a tinted band the box looked open at the bottom.
     <section className="border-y-2 border-border bg-background">
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-8 sm:py-12">
         <StageClosingBox stage={stage} source="article-end" />{" "}
-        <StageRoad stage={stage} pathname={url} className="mt-10" />{" "}
+        <p className="mt-4 text-base text-soft">
+          Rather not keep checking?{" "}
+          <Link href={alert.href} className="link inline-flex min-h-11 items-center font-semibold">
+            {alert.label}
+          </Link>
+        </p>{" "}
+        <StageRoad stage={stage} pathname={url} className="mt-10" alertSaid />{" "}
         {PAST_PERM.has(stage) ? null : (
           <p className="mt-6 text-base text-soft">
             File PERM cases for clients or your company?{" "}

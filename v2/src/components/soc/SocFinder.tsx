@@ -11,6 +11,7 @@ import { codeHref, zoneLabelOf, type CodeAnswer, type TitleAnswer } from "@/lib/
 import { formText } from "@/lib/forms/formText";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { DidYouMean, useNameSuggestions } from "@/components/search/DidYouMean";
 import { dataFetch } from "@/lib/net/dataFetch";
 
 /**
@@ -85,6 +86,12 @@ export function SocFinder({ examples }: { examples: { slug: string; title: strin
     timer.current = setTimeout(() => void ask(v), WAIT_MS);
   }
 
+  function pick(value: string) {
+    setText(value);
+    asked.current = "";
+    void ask(value);
+  }
+
   const shown = state.kind === "done" ? state.found : state.kind === "loading" ? state.previous : null;
   const short = text.trim().length > 0 && text.trim().length < MIN;
 
@@ -145,11 +152,7 @@ export function SocFinder({ examples }: { examples: { slug: string; title: strin
                 <button
                   type="button"
                   className="inline-flex min-h-11 items-center border-2 border-input bg-card px-3 font-semibold hover:bg-sage focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  onClick={() => {
-                    setText(x.title);
-                    asked.current = "";
-                    void ask(x.title);
-                  }}
+                  onClick={() => pick(x.title)}
                 >
                   {keepWhole(x.title)}
                 </button>{" "}
@@ -172,20 +175,33 @@ export function SocFinder({ examples }: { examples: { slug: string; title: strin
             Looking up job codes…
           </p>
         ) : null}{" "}
-        {shown ? <Results found={shown} /> : null}
+        {shown ? <Results found={shown} onPick={pick} /> : null}
       </div>
     </div>
   );
 }
 
-function Results({ found }: { found: Found }) {
+function Results({ found, onPick }: { found: Found; onPick: (name: string) => void }) {
+  const nothing = !found.code && !found.titles.length && !found.codes.length;
+  const near = useNameSuggestions("occupation", found.query, nothing);
   if (found.code) return <CodeResult code={found.code} />;
-  if (!found.titles.length && !found.codes.length) {
+  if (nothing) {
+    // A name that starts with a code ("132011.01, Accountants") finds nothing when asked again, so it's left out.
+    const chips = near.suggestions
+      .filter((s) => !/^\d/.test(s.name))
+      .map((s) => ({
+        label: s.name,
+        onPick: () => onPick(s.name),
+        note: `${s.cases.toLocaleString("en-US")} ${s.cases === 1 ? "filing" : "filings"}`,
+      }));
     return (
-      <p className="mt-6 text-base text-soft">
-        No title or code matched &ldquo;{found.query}&rdquo;. Try fewer words (&ldquo;engineer&rdquo; rather than the full
-        title), or find the job by group below.
-      </p>
+      <div className="mt-6 space-y-4">
+        <p className="text-base text-soft">
+          No title or code matched &ldquo;{found.query}&rdquo;. Try fewer words (&ldquo;engineer&rdquo; rather than the
+          full title), or find the job by group below.
+        </p>{" "}
+        <DidYouMean suggestions={chips} loading={near.loading} />
+      </div>
     );
   }
   return (

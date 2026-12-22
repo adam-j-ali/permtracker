@@ -546,7 +546,7 @@ export const GREEN_CARD_FIELD_LABELS: Record<
   consularAdminProcessingDate: "221(g) administrative processing began",
   visaIssuedDate: "Immigrant visa issued",
   usEntryDate: "Entered the US",
-  consularPost: "Consulate",
+  consularPost: "Post (US embassy or consulate)",
   cardProducedDate: "Card produced",
   cardReceivedDate: "Card received",
 };

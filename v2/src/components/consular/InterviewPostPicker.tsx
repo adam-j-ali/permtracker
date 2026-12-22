@@ -36,7 +36,7 @@ export function InterviewPostPicker({ posts, className }: { posts: readonly { sl
         }}
       >
         <label className="block min-w-0 flex-1">
-          <span className="mb-1 block text-sm font-bold">Your consulate</span>{" "}
+          <span className="mb-1 block text-sm font-bold">Your post (US embassy or consulate)</span>{" "}
           <select value={slug} onChange={(e) => setSlug(e.target.value)} className={CONTROL}>
             {sorted.map((p) => (
               <option key={p.slug} value={p.slug}>

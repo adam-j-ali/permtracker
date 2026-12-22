@@ -19,6 +19,7 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import { CaseNextStep } from "@/components/tools/CaseNextStep";
+import ShareButtons from "@/components/content/ShareButtons";
 import Link from "next/link";
 import { hasOwnPage, MIN_DECIDED_FOR_RATE, ENTITY_BASE, entityHref } from "@/lib/entityPayload";
 import { realCities } from "@/lib/facetClean";
@@ -402,6 +403,7 @@ async function OtherEmployerPage({ slug, record }: { slug: string; record: Other
       <JsonLdScript schema={breadcrumbSchema(`${BASE}/${slug}`, record.name)} />{" "}
       {answers.length > 0 ? <JsonLdScript schema={getFAQPageSchema(answers)} /> : null}
       <OtherEmployer
+        share={<ShareButtons title={`${record.name}: DOL filings`} url={`${BASE}/${slug}`} />}
         record={record}
         pending={pending}
         answers={<EmployerAnswers name={record.name} answers={answers} links={{}} className="mt-8" />}
@@ -721,6 +723,7 @@ export default async function EmployerPage({
         <SiteBreadcrumbs date={updated} />
         <JsonLdScript schema={breadcrumbSchema(`${BASE}/${slug}`, live.record.name)} />
         <UnpublishedEmployer
+          share={<ShareButtons title={`${live.record.name}: PERM cases`} url={`${BASE}/${slug}`} />}
           record={live.record}
           cases={live.cases}
           notices={
@@ -1106,6 +1109,7 @@ export default async function EmployerPage({
         name={row.name}
         answer={profileLine(row.recent12m, newestOf(newestFiled(recentLive), starts?.newestPerm ?? null), pending, easternDay())}
         note={<PastFilingsNote />}
+        share={<ShareButtons title={`${row.name}: PERM filings`} url={`${BASE}/${canonicalSlug}`} />}
         facts={facts}
         tags={tags}
         aside={

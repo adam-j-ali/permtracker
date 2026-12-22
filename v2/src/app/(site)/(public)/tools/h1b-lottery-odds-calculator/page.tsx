@@ -1,3 +1,4 @@
+import { longDate } from "@convex/lib/months";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -58,6 +59,8 @@ const FAQS = [
 
 export default function H1bLotteryCalculatorPage() {
   const faqSchema = getFAQPageSchema(FAQS);
+  const lowest = WEIGHTED_ESTIMATE.levels[0];
+  const highest = WEIGHTED_ESTIMATE.levels[WEIGHTED_ESTIMATE.levels.length - 1]!;
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
@@ -72,6 +75,19 @@ export default function H1bLotteryCalculatorPage() {
           From the FY{WEIGHTED_FROM} cap the draw is weighted by wage.
         </p>
       </header>
+      {/* The newest cap year's picture before the form: DHS's estimate at the lowest and highest wage level. */}
+      <section aria-labelledby="weighted-answer" className="object mt-6 max-w-xl p-5" data-answer="">
+        <h2 id="weighted-answer" className="sr-only">
+          The odds under the weighted draw
+        </h2>{" "}
+        <p className="font-mono text-4xl font-bold leading-none tabular-nums sm:text-5xl">
+          {`${Math.round(lowest.percent)}% to ${Math.round(highest.percent)}%`}
+        </p>{" "}
+        <p className="mt-2 text-base leading-snug">{`estimated chance of selection, from wage level ${lowest.level} to level ${highest.level}`}</p>{" "}
+        <p className="mt-1 text-sm text-soft">
+          {`DHS's estimate for the weighted draw, published ${longDate(WEIGHTED_ESTIMATE.published)}, against ${WEIGHTED_ESTIMATE.randomPercent}% under the old random one`}
+        </p>
+      </section>
       <section data-embed="h1b-lottery" className="mt-10">
         {/* The calculator reads ?soc= (a link can name the job). The boundary keeps the page static:
             its fallback is the calculator itself with no query. */}

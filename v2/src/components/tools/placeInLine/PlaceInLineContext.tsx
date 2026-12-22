@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useMemo, useS
 
 import { DateInput } from "@/components/forms/DateInput";
 import { OwnLines } from "@/components/search/OwnLines";
+import { FilingDateFinder, PERM_FILED_LINES } from "@/components/tools/FilingDateFinder";
 import { Label } from "@/components/ui/label";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -136,7 +137,10 @@ export function PlaceInLineForm({ className }: { className?: string }) {
           {/* Shared DateInput: it carries min-w-0, which keeps a date field inside its grid track on iOS. */}
           <DateInput id={`${uid}-pd`} value={linked.priorityDate} onChange={(e) => linked.set({ priorityDate: e.target.value })} className="mt-2" />
         </div>
-      </div>
+      </div>{" "}
+      {PERM_FILED_LINES.has(linked.category) ? (
+        <FilingDateFinder className="mt-4" date={linked.priorityDate} onDate={(d) => linked.set({ priorityDate: d })} source="place-in-line" />
+      ) : null}
     </div>
   );
 }

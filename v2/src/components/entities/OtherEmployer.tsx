@@ -119,12 +119,15 @@ export function OtherEmployer({
   nextStep,
   notices,
   answers,
+  share,
 }: {
   record: OtherEmployerRecord;
   /** The case-number box for someone waiting on one of its filings (CaseNextStep). */
   nextStep?: ReactNode;
   /** DOL's own notices about the employer (a debarment), right under the heading. */
   notices?: ReactNode;
+  /** The share buttons, under the answer. */
+  share?: ReactNode;
   /** Open cases across its programs in DOL's live record; null when the live record couldn't be read. */
   pending: number | null;
   /** The program ledger (EmployerPrograms), already built by the caller. */
@@ -172,7 +175,8 @@ export function OtherEmployer({
         {/* Every employer page says it near the top (owner, Nov 23 2026), this one too. */}
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           <PastFilingsNote />
-        </p>
+        </p>{" "}
+        {share ? <div className="mt-3">{share}</div> : null}
       </header>{" "}
       {notices}{" "}
       {nextStep ? <div className="mt-8">{nextStep}</div> : null}{" "}
