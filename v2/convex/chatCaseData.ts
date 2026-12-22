@@ -20,7 +20,7 @@ import { withoutCourtDetails } from "./lib/courtHearings";
 import { dayInZone } from "./lib/time";
 import { buildDeadlineInput, extractActiveDeadlines, isI751DeadlineType, isN400DeadlineType, isOptDeadlineType, type LooseDeadlineCaseData } from "./lib/perm/deadlines";
 import { isWorkVisaDetailDeadline } from "./lib/workVisaDetails";
-import { isCaseBasis, PERSONAL_ONLY_BASES, PERSONAL_ONLY_FIELDS, withoutPersonalOnlyDetails } from "./lib/perm/greenCard";
+import { isCaseBasis, PERSONAL_ONLY_BASES, PERSONAL_ONLY_COPIES, PERSONAL_ONLY_FIELDS, withoutPersonalOnlyDetails } from "./lib/perm/greenCard";
 import { withoutPersonalDocDates } from "./lib/personalDocDates";
 
 /**
@@ -151,7 +151,7 @@ export function caseMatchesSearch(c: CaseDoc, query: string): boolean {
 const HIDDEN_FIELDS = new Set<string>([
   "userId",
   "employerFein",
-  "calendarEventIds",
+  ...PERSONAL_ONLY_COPIES,
   "immigrationCourt",
   "courtHearings",
   ...PERSONAL_ONLY_FIELDS,
@@ -171,7 +171,7 @@ function projectFields(
     // Every field but the owner, the calendar's own ids, the employer's FEIN
     // (it's stored encrypted, and the assistant has no use for a tax id), and
     // the immigration court and its hearings.
-    const { userId: _userId, employerFein: _fein, calendarEventIds: _events, ...rest } = caseData;
+    const { userId: _userId, employerFein: _fein, ...rest } = caseData;
     return { ...result, ...withoutPersonalOnlyDetails(withoutCourtDetails(rest)) };
   }
 

@@ -365,6 +365,9 @@ export const PERSONAL_ONLY_FIELDS = [
   ...WORK_VISA_DETAIL_FIELDS,
 ] as const;
 
+/** What a case keeps beside its fields that repeats personal-only ones (lib/receiptReconcile.ts, the calendar sync). */
+export const PERSONAL_ONLY_COPIES = ["receiptChecks", "calendarEventIds"] as const;
+
 /**
  * A case without what its Privacy Policy lines keep for the person's own case page and reminders alone: every
  * PERSONAL_ONLY_FIELDS field, and the kind itself when it's one of PERSONAL_ONLY_BASES. What the assistant reads.
@@ -372,6 +375,9 @@ export const PERSONAL_ONLY_FIELDS = [
 export function withoutPersonalOnlyDetails<T extends object>(c: T): T {
   const out = { ...c } as Record<string, unknown>;
   for (const f of PERSONAL_ONLY_FIELDS) delete out[f];
+  // And the records that repeat them: each receipt check holds its receipt's number and status under the field's name,
+  // and the calendar's event ids are keyed by the kind of day.
+  for (const f of PERSONAL_ONLY_COPIES) delete out[f];
   if (isCaseBasis(out.caseBasis) && PERSONAL_ONLY_BASES.has(out.caseBasis)) delete out.caseBasis;
   return out as T;
 }

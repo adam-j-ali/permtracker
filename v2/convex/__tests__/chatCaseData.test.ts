@@ -644,13 +644,17 @@ describe("queryCases", () => {
           nvcCaseNumber: "MBA2026123456",
           citizenshipCountry: "IR",
           premiumStartDate: "2026-11-23",
+          // The receipt check repeats the receipt under its field's name.
+          receiptChecks: { i589ReceiptNumber: { receipt: "ZLA0000000000", checkedAt: 1, form: "I-589", status: "Case Was Received" } },
           userId: asUser.userId,
         });
       });
       const all = getCases(await asUser.query(api.chatCaseData.queryCases, { returnAllFields: true }))[0];
       expect(all).toHaveProperty("employerName", "Road");
       for (const f of [...PRIVATE, "caseBasis"]) expect(all).not.toHaveProperty(f);
-      const asked = getCases(await asUser.query(api.chatCaseData.queryCases, { fields: [...PRIVATE, "caseBasis", "employerName"] }))[0];
+      expect(JSON.stringify(all)).not.toContain("ZLA");
+      const asked = getCases(await asUser.query(api.chatCaseData.queryCases, { fields: [...PRIVATE, "receiptChecks", "caseBasis", "employerName"] }))[0];
+      expect(JSON.stringify(asked)).not.toContain("ZLA");
       for (const f of [...PRIVATE, "caseBasis"]) expect(asked).not.toHaveProperty(f);
     });
 
