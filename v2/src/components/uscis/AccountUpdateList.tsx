@@ -5,12 +5,21 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { shortDate } from "@convex/lib/months";
+import { daysBetween, easternDay } from "@convex/lib/time";
 import type { AccountUpdateLine } from "@/lib/uscis/accountUpdates";
 import { deviceStore, keepSeen, lineKey, newLines, readSeen, UPDATES_SEEN_ON } from "@/lib/uscis/updatesSeen";
 import { cn } from "@/lib/utils";
 
 /** How many updates show before the rest fold away. */
 const SHOWN = 3;
+
+/** "Last read today, Dec 22, 2026.", "Last read 5 days ago, Dec 17, 2026.": whole Eastern days. */
+export function lastReadWords(readAt: number, today: string = easternDay()): string {
+  const on = easternDay(readAt);
+  const days = daysBetween(on, today);
+  const ago = days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
+  return `Last read ${ago}, ${shortDate(on) ?? on}.`;
+}
 
 /**
  * One receipt's updates from the person's own USCIS account, in place on its step: the day, the code and its few words
@@ -23,6 +32,7 @@ export function AccountUpdateList({
   headingAs: H = "h5",
   whose = "your",
   place,
+  readAt,
   className,
 }: {
   /** What the receipt is for, as its step names it: "I-485", "Work permit". */
@@ -33,6 +43,8 @@ export function AccountUpdateList({
   whose?: "your" | "the";
   /** The case and step the list sits on, so the updates new since the last look here are marked (updatesSeen.ts). */
   place?: string;
+  /** When the account was last read for this receipt. */
+  readAt?: number;
   className?: string;
 }) {
   const [all, setAll] = useState(false);
@@ -52,6 +64,7 @@ export function AccountUpdateList({
       <H id={`${id}-h`} className="text-base font-semibold">
         <KeepWhole>{title}</KeepWhole>
       </H>{" "}
+      {readAt ? <p className="text-sm text-muted-foreground">{lastReadWords(readAt)}</p> : null}{" "}
       {fresh.size > 0 ? (
         <p className="mt-1 text-base font-semibold">{`${fresh.size} new since you last looked`}</p>
       ) : null}{" "}

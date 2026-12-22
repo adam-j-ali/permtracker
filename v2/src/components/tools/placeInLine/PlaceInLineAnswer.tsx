@@ -15,6 +15,7 @@ import { estimatePriorityDate, type BulletinMonth, type ChartKind, type PaceBasi
 import { PLACE_SECTION, filingVerdict, gapWords, i485LineOf, placeLineName, reachOf, type Reach } from "@/lib/placeInLine";
 import { USCIS_CHARTS_URL, type UscisChart } from "@/lib/uscisCharts";
 import { cn } from "@/lib/utils";
+import { daysBetween } from "@convex/lib/time";
 
 import { usePlaceInLine } from "./PlaceInLineContext";
 
@@ -79,6 +80,25 @@ function chartTile(e: PriorityDateEstimate | null, pd: string | null): { value: 
     note: late === 0 ? "Your date is the cutoff day itself, which isn't current yet." : late === null ? "Not current yet." : `Your date is ${gapWords(late)} later: not current yet.`,
     tone: "wait",
   };
+}
+
+/**
+ * How far the newest cutoff moved from the bulletin before it, both as State printed them. Null unless both are dates.
+ */
+function movedWords(e: PriorityDateEstimate | null): string | null {
+  const [before, latest] = e?.history.slice(-2) ?? [];
+  if (!before || !latest || before.cutoff.kind !== "date" || latest.cutoff.kind !== "date") return null;
+  const moved = daysBetween(before.cutoff.iso, latest.cutoff.iso);
+  const since = `the ${formatMonth(before.bulletinMonth)} bulletin`;
+  if (moved === 0) return `It didn't move from ${since}.`;
+  return `It moved ${moved > 0 ? "forward" : "back"} ${gapWords(Math.abs(moved))} from ${since}.`;
+}
+
+/** The middle of the range, as one month and how many months past the newest bulletin it falls. */
+function likelyWords(r: Reach | null, paceMonth: string | null): string | null {
+  if (r?.kind !== "window" || !paceMonth) return null;
+  const months = Math.max(1, Math.round(r.months.mid));
+  return `Most likely ${monthWindow(r.mid, r.mid)}, about ${months.toLocaleString("en-US")} ${months === 1 ? "month" : "months"} after the ${formatMonth(paceMonth)} bulletin.`;
 }
 
 function reachWords(r: Reach | null): string {
@@ -188,6 +208,7 @@ export function PlaceInLineAnswer({
   const name = placeLineName(category, country);
   const bulletinMonth = fa?.asOfBulletin ?? dff?.asOfBulletin ?? null;
   const faTile = chartTile(fa, pd);
+  const moved = movedWords(fa);
   const dffTile = chartTile(dff, pd);
 
   // The headline: the final action chart decides when the green card can be approved.
@@ -251,11 +272,12 @@ export function PlaceInLineAnswer({
         : filingReach.kind === "stalled"
           ? "hasn't moved enough to date it"
           : `should reach it about ${monthWindow(filingReach.mid, filingReach.mid)}`;
+  const likely = likelyWords(finalReach, paceMonth);
   const when: { value: string; note: string } = !pd
     ? { value: "Needs your date", note: "Each chart's past pace, carried on from the newest bulletin." }
     : {
         value: reachWords(finalReach),
-        note: `${finalReach?.kind === "window" && finalReach.low !== finalReach.high ? "The final action date, at its past pace. The range is how far off that pace has run for dates this far back." : "The final action date, at its past pace."} The dates for filing chart ${filingWords}.`,
+        note: `${likely ? `${likely} ` : ""}${finalReach?.kind === "window" && finalReach.low !== finalReach.high ? "The final action date, at its past pace. The range is how far off that pace has run for dates this far back." : "The final action date, at its past pace."} The dates for filing chart ${filingWords}.`,
       };
 
   return (
@@ -279,7 +301,7 @@ export function PlaceInLineAnswer({
         ) : null}
       </div>{" "}
       <dl className="grid grid-cols-1 gap-px bg-border sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
-        <Tile label={CHART_WORDS.finalAction.name} sub={CHART_WORDS.finalAction.does} value={faTile.value} note={faTile.note} tone={faTile.tone} />{" "}
+        <Tile label={CHART_WORDS.finalAction.name} sub={CHART_WORDS.finalAction.does} value={faTile.value} note={moved ? `${faTile.note} ${moved}` : faTile.note} tone={faTile.tone} />{" "}
         <Tile label={CHART_WORDS.datesForFiling.name} sub={CHART_WORDS.datesForFiling.does} value={dffTile.value} note={dffTile.note} tone={dffTile.tone} />{" "}
         <Tile
           label="The chart USCIS takes I-485s by"

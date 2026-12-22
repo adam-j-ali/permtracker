@@ -29,7 +29,7 @@ const y = (year: number, wageRequests: number, permFiled: number, scheduleA = 0,
 const starts = (years: StartYear[], newestWageRequest: string | null, newestPerm: string | null): EmployerStarts => ({
   years,
   newestWageRequest,
-  newestPerm,
+  newestPerm, permMonths: {},
 });
 
 describe("fillStartYears", () => {

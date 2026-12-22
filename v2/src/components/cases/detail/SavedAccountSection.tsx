@@ -28,7 +28,7 @@ export function SavedAccountSection({ caseData, today }: { caseData: Record<stri
       {shown.map((r) => (
         <div key={r.field}>
           <SavedEstimate thing={r.form} saved={r.its} today={today} whose="the" />{" "}
-          <AccountUpdateList thing={r.form} lines={r.its.lines} headingAs="h4" whose="the" />
+          <AccountUpdateList thing={r.form} lines={r.its.lines} readAt={r.its.readAt} headingAs="h4" whose="the" />
         </div>
       ))}{" "}
       {shown.length === 0 ? (

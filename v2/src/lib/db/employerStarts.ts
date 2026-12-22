@@ -47,7 +47,7 @@ interface WageRow {
 }
 
 interface PermRow {
-  y: string | null;
+  m: string | null;
   n: number | string;
   newest: string | null;
 }
@@ -73,7 +73,7 @@ export const getEmployerStarts = cache(async (slug: string): Promise<EmployerSta
       [...match.args, from, PWD_VISA_CLASS, ...match.args, from, PWD_VISA_CLASS],
     ),
     rows<PermRow>(
-      `SELECT substr(d, 1, 4) AS y, COUNT(*) AS n, MAX(d) AS newest FROM (` +
+      `SELECT substr(d, 1, 7) AS m, COUNT(*) AS n, MAX(d) AS newest FROM (` +
         `SELECT case_number, MIN(d) AS d FROM (` +
         `SELECT case_number, received_date AS d FROM perm_cases INDEXED BY idx_pc_emp_dec_recv ` +
         `WHERE ${perm.where} AND decision_date >= ? AND received_date >= ? ` +
@@ -84,7 +84,7 @@ export const getEmployerStarts = cache(async (slug: string): Promise<EmployerSta
         `SELECT case_number, filing_date AS d FROM perm_live_recent INDEXED BY perm_live_recent_emp_case ` +
         `WHERE ${perm.where} AND filing_date >= ?` +
         `) GROUP BY case_number` +
-        `) GROUP BY y ORDER BY y`,
+        `) GROUP BY m ORDER BY m`,
       [...perm.args, from, from, ...perm.args, from, from, ...perm.args, from],
     ),
   ]);
@@ -116,10 +116,13 @@ export const getEmployerStarts = cache(async (slug: string): Promise<EmployerSta
     newestWageRequest = newer(newestWageRequest, r.newest);
   }
   let newestPerm: string | null = null;
+  const permMonths: Record<string, number> = {};
   for (const r of permRows) {
-    const year = Number(r.y);
+    const month = r.m ?? "";
+    const year = Number(month.slice(0, 4));
     if (!inWindow(year)) continue;
     at(year).permFiled += num(r.n);
+    permMonths[month] = num(r.n);
     newestPerm = newer(newestPerm, r.newest);
   }
 
@@ -127,5 +130,6 @@ export const getEmployerStarts = cache(async (slug: string): Promise<EmployerSta
     years: fillStartYears([...byYear.values()], thisYear),
     newestWageRequest,
     newestPerm,
+    permMonths,
   };
 });

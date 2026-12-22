@@ -74,9 +74,9 @@ describe("how biometrics went", () => {
   const save = (over: Record<string, unknown>, open = true) => validateTimeline({ ...base, ...over }, TODAY, true, open);
 
   it("is refused by every save and left out of the fields read while its switch is off", () => {
-    expect(BIOMETRICS_OUTCOME_OPEN).toBe(false);
+    expect(BIOMETRICS_OUTCOME_OPEN).toBe(true);
     expect(save({ biometrics: "reused" }, false)).toMatchObject({ ok: false, code: "biometrics-held" });
-    expect(timelineTextFields(true)).not.toContain("biometrics");
+    expect(timelineTextFields(true, false)).not.toContain("biometrics");
     expect(timelineTextFields(true, true)).toContain("biometrics");
   });
 

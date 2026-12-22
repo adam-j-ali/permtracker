@@ -12,10 +12,10 @@ import { redactAddress } from "@/lib/analyticsRedact";
 export const GA4_ID: string = process.env.NEXT_PUBLIC_GA4_ID || "";
 
 /**
- * Whether Google Analytics is told of a new account and an alert (src/lib/ga4Counts.ts). Off until the Privacy Policy's
- * line about the two counts is live; policy-covers-switches.test.ts holds the two together.
+ * Whether Google Analytics is told of a new account and an alert (src/lib/ga4Counts.ts). On since the Privacy Policy's
+ * line about the two counts went live; policy-covers-switches.test.ts holds the two together.
  */
-export const GA4_COUNTS_OPEN: boolean = false;
+export const GA4_COUNTS_OPEN: boolean = true;
 
 /** Where a visitor is asked before any analytics cookie: the 27 EU countries, Iceland, Liechtenstein, Norway, the UK
  *  and Switzerland. */

@@ -36,7 +36,7 @@ export function AppsTable({ rows, ownSlug }: { rows: readonly AppRow[]; ownSlug:
             onClick={() => toggle(f.key)}
             className={`min-h-11 border-2 border-foreground px-4 text-base font-semibold ${on.includes(f.key) ? "bg-primary text-primary-foreground" : "bg-card hover:bg-tint"}`}
           >
-            {keepWhole(f.label)}
+            {keepWhole(f.label)}{" "}
           </button>
         ))}
       </div>{" "}
