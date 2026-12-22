@@ -1085,7 +1085,7 @@ def data_section(now_ms: int) -> dict:
         rec, graded, miss = ours.get("recorded"), ours.get("graded"), ours.get("typicalMissDays")
         if rec is not None:
             lines.append(f"Estimate scorecard: {rec} predictions recorded, {graded or 0} graded"
-                         + (f", typical miss {miss} days" if miss is not None else " (grading starts 30 days after the first)"))
+                         + (" (grading starts 30 days after the first)" if miss is None else miss_words(graded, miss)))
     # The verdicts the admin page prints, written by the site with the summary
     # (src/lib/scorecard/verdict.ts), so the email and the page say the same.
     if rivals and rivals[0]:
@@ -1958,6 +1958,15 @@ RETIRED_METHODS = {"dol-average", "pwd-queue-request-month", "pwd-day", "decisio
 WAGE_METHODS = (("pwd-workday", "wage-request days"), ("pwd-queue", "wage-request months"))
 
 
+# Held equal to MIN_GRADED in src/lib/scorecard/score.ts by the test.
+MIN_GRADED = 30
+
+
+def miss_words(graded: int | None, miss: float) -> str:
+    """A typical miss, or that there are too few grades to read one from."""
+    return ", too early to read" if (graded or 0) < MIN_GRADED else f", typical miss {miss} days"
+
+
 def estimate_lines(priv: dict) -> list[str]:
     """One line per estimate besides PERM's: each wage-request method in use,
     then the seasonal dates and the bulletin release days as wholes."""
@@ -1966,7 +1975,7 @@ def estimate_lines(priv: dict) -> list[str]:
             return None
         miss = cell.get("typicalMissDays")
         return (f"Scorecard, {label}: {cell['recorded']} recorded, {cell.get('graded') or 0} graded"
-                + (f", typical miss {miss} days" if miss is not None and cell.get("graded") else ""))
+                + (miss_words(cell["graded"], miss) if miss is not None and cell.get("graded") else ""))
 
     def ours(key: str) -> dict:
         return ((priv.get(key) or {}).get("bySource") or {}).get("ours") or {}
