@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -33,7 +34,7 @@ export const dynamic = "force-static";
 const FAQS = [
   {
     q: "What's the cap-gap?",
-    a: "The months between an F-1 student's OPT ending in spring or summer and an H-1B starting on October 1. Under 8 CFR 214.2(f)(5)(vii), a timely filed, nonfrivolous cap petition asking for a change of status extends the student's F-1 status and OPT work authorization across it.",
+    a: "The months between an F-1 student's OPT ending in spring or summer and an H-1B starting on October 1. Under 8 CFR 214.2(f)(5)(vi), a timely filed, nonfrivolous cap petition asking for a change of status extends the student's F-1 status and OPT work authorization across it.",
   },
   {
     q: "Until when does the cap-gap last now?",
@@ -41,7 +42,7 @@ const FAQS = [
   },
   {
     q: "What ends it early?",
-    a: "The petition being rejected, denied, revoked or withdrawn, or the change of status being denied or withdrawn, even when the petition is approved for consular processing instead (8 CFR 214.2(f)(5)(vii)(B)).",
+    a: "The petition being rejected, denied, revoked or withdrawn, or the change of status being denied or withdrawn, even when the petition is approved for consular processing instead (8 CFR 214.2(f)(5)(vi)(B)).",
   },
   {
     q: "How many unemployment days does OPT allow?",
@@ -79,7 +80,7 @@ export default function CapGapCalculatorPage() {
         <h1 className={PAGE_TITLE}>Cap-gap and OPT days</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>
-            {"How far a pending H-1B carries F-1 status and OPT, the OPT days left, STEM OPT, and full-time CPT."}
+            {"F-1 status, and any OPT work permission, runs up to April 1 when an employer files a timely H-1B cap petition to change your status."}
           </KeepWhole>
         </p>
       </header>
@@ -88,6 +89,55 @@ export default function CapGapCalculatorPage() {
           How long the cap-gap lasts
         </h2>{" "}
         <CapGapPart />
+      </section>{" "}
+      <section id="when" aria-labelledby="when-h" className="mt-14">
+        <h2 id="when-h" className="font-heading text-2xl font-bold sm:text-3xl">
+          When status and work carry on, and when they don&apos;t
+        </h2>{" "}
+        <p className="mt-3 max-w-2xl text-base leading-relaxed">
+          Work carries on only if you&apos;re on post-completion OPT or STEM OPT when the petition is filed. Filed during the 60-day
+          grace period after your program or OPT ends, it carries your status alone, with no work permission.
+        </p>{" "}
+        <h3 className="mt-6 font-heading text-lg font-bold">It starts only if all of these are true</h3>{" "}
+        <ul className="mt-2 max-w-2xl list-disc space-y-1 pl-5 text-base leading-relaxed">
+          <li><KeepWhole>{"The petition is for a cap-subject H-1B and asks to change your status."}</KeepWhole></li>{" "}
+          <li>It&apos;s filed on time, isn&apos;t frivolous and asks for a start date in that fiscal year.</li>{" "}
+          <li><KeepWhole>{"You haven't broken the terms of your F-1 status."}</KeepWhole></li>
+        </ul>{" "}
+        <h3 className="mt-6 font-heading text-lg font-bold">It ends early, or never starts</h3>{" "}
+        <ul className="mt-2 max-w-2xl list-disc space-y-1 pl-5 text-base leading-relaxed">
+          <li>The petition is rejected, denied, revoked or withdrawn, or the change of status is denied or withdrawn.</li>{" "}
+          <li>The petition is approved for consular processing instead of a change of status.</li>{" "}
+          <li>You aren&apos;t selected, so no petition is filed for you.</li>{" "}
+          <li>You leave the US before the change of status is approved: USCIS treats the request as abandoned.</li>
+        </ul>{" "}
+        <p className="mt-4 max-w-2xl text-base leading-relaxed">
+          <KeepWhole>
+            {"If the petition is denied, withdrawn, revoked or not selected, DHS says you have 60 days to leave, " +
+              "counted from the notice or from the end of your program or OPT, whichever is later. Ask your " +
+              "school's DSO for an updated I-20 when the extension starts: it's your proof."}
+          </KeepWhole>
+        </p>{" "}
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          Sources: the rule as{" "}
+          <a className="link" href="https://www.federalregister.gov/documents/2024/12/18/2024-29354/modernizing-h-1b-requirements-providing-flexibility-in-the-f-1-program-and-program-improvements" target="_blank" rel="noopener noreferrer">
+            DHS adopted it (89 FR 103054)
+          </a>{" "}
+          and DHS&apos;s{" "}
+          <a className="link" href="https://studyinthestates.dhs.gov/students/h-1b-status-and-the-cap-gap-extension" target="_blank" rel="noopener noreferrer">
+            cap-gap page for students
+          </a>
+          . A 2026 rule that would have renumbered it and cut the grace period to 30 days was{" "}
+          <a className="link" href="https://www.ice.gov/sevis" target="_blank" rel="noopener noreferrer">
+            set aside by a federal court on November 16, 2026
+          </a>
+          , though the eCFR may still print that text.
+        </p>{" "}
+        <p className="mt-4 text-base">
+          <Link href="/signup?side=waiting" className="link inline-flex min-h-11 items-center font-semibold">
+            <KeepWhole>{"Keep your OPT and H-1B dates on a free road"}</KeepWhole>
+          </Link>
+        </p>
       </section>{" "}
       <section id="opt-days" aria-labelledby="optdays-h" className="mt-14">
         <h2 id="optdays-h" className="mb-4 font-heading text-2xl font-bold sm:text-3xl">
