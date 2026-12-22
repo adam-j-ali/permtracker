@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { ChoiceRow } from "@/components/ui/choice-row";
@@ -37,15 +37,21 @@ export interface MonthDaysProps {
   casesHref: string;
 }
 
+const never = () => () => {};
+
 export function MonthDays({ months, initial, frontDay, nouns, casesHref }: MonthDaysProps) {
   const [at, setAt] = useState(months.some((m) => m.key === initial) ? initial! : (months.at(-1)?.key ?? ""));
+  // The readout's words join once the page is running: a hover needs that anyway, and the server's HTML stays short.
+  const live = useSyncExternalStore(never, () => true, () => false);
   const month = months.find((m) => m.key === at);
   if (!month) return null;
   const columns: Column[] = month.days.map((d) => ({
     key: d.date,
     value: d.filed,
     label: monthDay(d.date) ?? d.date,
-    tip: `Filed ${monthDay(d.date) ?? d.date}${d.date === frontDay ? ", DOL is deciding this day" : ""}\n${formatInt(d.filed)} filed\n${formatInt(d.decided)} decided\n${formatInt(d.waiting)} still in process`,
+    tip: live
+      ? `Filed ${monthDay(d.date) ?? d.date}${d.date === frontDay ? ", DOL is deciding this day" : ""}\n${formatInt(d.filed)} filed\n${formatInt(d.decided)} decided\n${formatInt(d.waiting)} still in process`
+      : "",
     now: d.date === frontDay,
     top: d.date === frontDay ? "DOL is here" : undefined,
     parts: [
