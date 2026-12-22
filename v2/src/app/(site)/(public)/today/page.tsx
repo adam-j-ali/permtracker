@@ -14,6 +14,7 @@ import {
   WaitBar,
 } from "@/components/board/BoardParts";
 import { BulletinStation, type BulletinLine } from "@/components/board/BulletinStation";
+import { OtherDays } from "@/components/board/OtherDays";
 import { StagePicker, type StageCard } from "@/components/board/StagePicker";
 import { DecisionPeriods } from "@/components/pulse/DecisionPeriods";
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
@@ -507,6 +508,7 @@ export default async function TodayPage() {
           <DecisionPeriods views={views} />
         </div>
       </section>{" "}
+      <OtherDays className="mt-16" />{" "}
       {moves.length && bulletinLabel ? (
         <section aria-labelledby="bulletin" className="mt-16">
           <h2 id="bulletin" className="font-heading text-2xl font-bold">
