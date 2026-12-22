@@ -127,11 +127,12 @@ export default function CapGapCalculatorPage() {
           <a className="link" href="https://studyinthestates.dhs.gov/students/h-1b-status-and-the-cap-gap-extension" target="_blank" rel="noopener noreferrer">
             cap-gap page for students
           </a>
-          . A 2026 rule that would have renumbered it and cut the grace period to 30 days was{" "}
+          . The rule is 8 CFR 214.2(f)(5)(vi), which eCFR still prints as (f)(5)(vii) because it hasn&apos;t caught up with a November 16,
+          2026 court order (
           <a className="link" href="https://www.ice.gov/sevis" target="_blank" rel="noopener noreferrer">
-            set aside by a federal court on November 16, 2026
+            ICE&apos;s notice
           </a>
-          , though the eCFR may still print that text.
+          ).
         </p>{" "}
         <p className="mt-4 text-base">
           <Link href="/signup?side=waiting" className="link inline-flex min-h-11 items-center font-semibold">
