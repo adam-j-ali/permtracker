@@ -87,7 +87,7 @@ describe("the API's index", () => {
     const body = (await index().json()) as { endpoints: { operationId: string; method: string; key: string; tool?: string }[] };
     expect(body.endpoints.map((e) => e.operationId)).toEqual(ENDPOINTS.map((e) => e.id));
     expect(body.endpoints.find((e) => e.operationId === "createWebhook")).toMatchObject({ method: "POST", key: "needs the webhooks scope" });
-    expect(body.endpoints.find((e) => e.operationId === "lookupSoc")).toMatchObject({ key: "none", tool: "lookup_soc" });
+    expect(body.endpoints.find((e) => e.operationId === "lookupSoc")).toMatchObject({ key: "none", tool: "look_up" });
   });
 });
 

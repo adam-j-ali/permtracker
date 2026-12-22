@@ -2,11 +2,9 @@
  * The MCP server behind permtracker.app/mcp: the API's reads as tools an AI
  * assistant can call.
  *
- * THE TOOLS ARE BUILT FROM THE API'S OWN REGISTRY (./openapi.ts): one tool per
- * read operation, named after it (getCase is get_case), with the endpoint's
- * parameters, limits and description. Each tool calls the same function as its
- * /v1 endpoint, so an answer in an assistant and an answer from the API can't
- * disagree. Every tool only reads.
+ * THE TOOLS ARE BUILT FROM TWO LISTS: the API's own registry (./openapi.ts) for what each read takes, and
+ * ./mcpTools.ts for which reads share a tool and the tool's words. Each call runs the same function as its /v1
+ * endpoint, so an answer in an assistant and an answer from the API can't disagree. Every tool only reads.
  *
  * NO KEY NEEDED. Assistants connected by URL (Claude's custom connectors, for
  * one) can't send a header, and they arrive from their maker's own addresses,
@@ -44,7 +42,8 @@ import {
   readUscisRfeRates,
 } from "./figureReads";
 import { logShapeMiss } from "./mcpLog";
-import { API_VERSION, TOOL_ENDPOINTS, toolName, type EndpointDoc } from "./openapi";
+import { ASSISTANT_TOOLS, operationOf, toolParams, type ToolArgs } from "./mcpTools";
+import { API_VERSION, TOOL_ENDPOINTS, toolName, type EndpointDoc, type ParamDoc } from "./openapi";
 import { findCases, readBulletin, readCase, readEntity, readEstimate, readQueue, searchEntities, type ReadResult } from "./reads";
 import { lookupSoc } from "./socLookup";
 import { lookupAnswer } from "./answerLookup";
@@ -123,7 +122,6 @@ async function answer(caller: ApiCaller, e: EndpointDoc, read: () => Promise<Rea
 
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
-type ToolArgs = Record<string, string | number | undefined>;
 const str = (v: string | number | undefined): string | null => (v === undefined || v === "" ? null : String(v));
 
 /**
@@ -186,10 +184,10 @@ const RUNNERS: Record<string, (a: ToolArgs) => Promise<ReadResult<unknown>>> = {
 /** Results a search tool returns when the assistant names no limit: enough to choose from, small enough to read. */
 const SEARCH_DEFAULT = 10;
 
-/** A tool's inputs, from its operation's parameters: the same names, limits and descriptions as the endpoint's. */
-function inputSchema(e: EndpointDoc) {
+/** A tool's inputs: its operations' parameters, by the same names and limits. */
+function inputSchema(params: readonly ParamDoc[]) {
   const shape: Record<string, z.ZodType> = {};
-  for (const p of (e.params ?? []).filter((x) => !x.apiOnly)) {
+  for (const p of params) {
     let field: z.ZodType;
     if (p.enum) {
       field = z.enum(p.enum as [string, ...string[]]);
@@ -205,39 +203,33 @@ function inputSchema(e: EndpointDoc) {
       if (p.minLength !== undefined) t = t.min(p.minLength);
       field = t;
     }
-    const isSearchLimit = p.name === "limit" && e.id.startsWith("search");
-    const text = isSearchLimit ? `Results to return, 1 to 100. ${SEARCH_DEFAULT} when left out.` : p.description;
-    field = field.describe(`${text} Example: ${p.example}.`);
+    field = field.describe(p.name === "limit" ? `Results to return. ${SEARCH_DEFAULT} when left out.` : p.description);
     shape[p.name] = p.required ? field : field.optional();
   }
   return z.object(shape);
 }
 
-/** "No such record" as data: an answer too, so it has a shape of its own. */
-const NotFoundSchema = z
-  .object({
-    found: z.literal(false).describe("False: no record matched."),
-    message: z.string().describe("What wasn't found and what to try, in a sentence."),
-  })
-  .describe("No such record. Say so; don't retry the same call.");
-
 /**
- * What a tool answers, published in full: where it came from first, so an assistant has what it needs to cite,
- * then the data in the operation's own shape (the one the OpenAPI document publishes), or "no such record".
+ * What a tool answers: where it came from first, so an assistant has what it needs to cite, then the data. The data's
+ * own shape is named, by the schema the OpenAPI document publishes in full: written out here, 34 of them made the tool
+ * list 160 KB.
  *
  * IT DESCRIBES, IT NEVER REFUSES. The server checks a tool's output with this object's `validate`, and a schema
  * that refused would turn a real answer into a failed call the day a read gains a variant. So `validate` passes
- * everything, the JSON Schema is the full one, and `answer` logs any answer that misses it (`logShapeMiss`).
+ * everything, and `answer` logs any answer that misses its operation's schema (`logShapeMiss`).
  */
-function outputSchema(e: EndpointDoc): StandardSchemaWithJSON {
-  const full = z.object({
-    source: z.string().describe("Who published the underlying records."),
-    asOf: z.string().nullable().describe("The date the data is true for, YYYY-MM-DD, when one applies."),
-    page: z.string().describe("The page on permtracker.app that shows the same thing. Cite it."),
-    data: z.union([e.response.schema, NotFoundSchema]).describe("The answer, or found: false when no record matched."),
-  });
-  const { $schema: _drop, ...json } = z.toJSONSchema(full, { target: "draft-2020-12", unrepresentable: "any" }) as Record<string, unknown>;
-  void _drop;
+function outputSchema(ops: readonly EndpointDoc[]): StandardSchemaWithJSON {
+  const shapes = [...new Set(ops.map((e) => e.response.schemaName))].join(", ");
+  const json = {
+    type: "object",
+    properties: {
+      source: { type: "string", description: "Who published the records." },
+      asOf: { type: ["string", "null"], description: "The date the data is true for." },
+      page: { type: "string", description: "The page that shows it. Cite it." },
+      data: { type: "object", description: `${shapes} in /v1/openapi.json, or found: false.` },
+    },
+    required: ["source", "asOf", "page", "data"],
+  };
   return {
     "~standard": {
       version: 1,
@@ -246,11 +238,6 @@ function outputSchema(e: EndpointDoc): StandardSchemaWithJSON {
       jsonSchema: { input: () => json, output: () => json },
     },
   };
-}
-
-function toolDescription(e: EndpointDoc): string {
-  const args = Object.fromEntries((e.params ?? []).filter((p) => !p.apiOnly && (p.required || e.example.includes(`${p.name}=`))).map((p) => [p.name, p.example]));
-  return `${e.description} Example: ${JSON.stringify(args)}.`;
 }
 
 export function buildMcpServer(caller: ApiCaller): McpServer {
@@ -265,7 +252,7 @@ export function buildMcpServer(caller: ApiCaller): McpServer {
         "timelines people reported (self-reported, family-based ones apart), and how close its estimates land. " +
         "Every answer names its source and the page it came from. Cite that page. Estimates are labelled as " +
         "estimates and make no promise. " +
-        "To read one employer, law firm or occupation, search for it by name first: the search returns the slug the get tool takes.",
+        "To read one employer, law firm or occupation, search for it by name first: the search returns the slug get_perm_record takes.",
       // Every tool takes a few short strings, so a call's arguments never hold
       // more than a handful of keys. Without a cap a 256 KB body of one big
       // array can exhaust memory during validation (GHSA-46jr-4wx8-v453).
@@ -273,53 +260,31 @@ export function buildMcpServer(caller: ApiCaller): McpServer {
     },
   );
 
-  for (const e of TOOL_ENDPOINTS) {
-    const run = RUNNERS[e.id];
-    if (!run) throw new Error(`mcp: the read operation ${e.id} has no runner`);
+  for (const tool of ASSISTANT_TOOLS) {
+    const ops = Object.keys(tool.ops).map((id) => {
+      const e = TOOL_ENDPOINTS.find((x) => x.id === id);
+      if (!e || !RUNNERS[id]) throw new Error(`mcp: the read operation ${id} has no ${e ? "runner" : "endpoint"}`);
+      return e;
+    });
     server.registerTool(
-      toolName(e.id),
+      tool.name,
       {
-        title: e.tool!.title,
-        description: toolDescription(e),
-        inputSchema: inputSchema(e),
-        outputSchema: outputSchema(e),
+        title: tool.title,
+        description: `${tool.description} Example: ${JSON.stringify(tool.example)}.`,
+        inputSchema: inputSchema(toolParams(tool, ops)),
+        outputSchema: outputSchema(ops),
         annotations: readOnly,
       },
-      async (args) => answer(caller, e, () => run(args as ToolArgs)),
+      async (given) => {
+        const { id, args } = operationOf(tool, given as ToolArgs);
+        const e = ops.find((x) => x.id === id)!;
+        // A tool that answers several operations can't mark what only one of them needs, so the call is told.
+        const missing = (e.params ?? []).filter((p) => p.required && !p.apiOnly && !str(args[p.name])).map((p) => p.name);
+        if (missing.length > 0) return text(`This call needs ${missing.join(" and ")} too.`, true);
+        return answer(caller, e, () => RUNNERS[id]!(args));
+      },
     );
   }
 
   return server;
-}
-
-/**
- * A call under a tool name version 1.0 used, as the call it is now. Null for a current name. The route applies it
- * before the server sees the request, so an assistant or a script that learned the old names keeps working while
- * the list shows only the new ones.
- */
-export function legacyToolCall(name: string, args: Record<string, unknown> = {}): { name: string; arguments: Record<string, unknown> } | null {
-  const kind = String(args.kind ?? "");
-  const family = kind === "law firm" ? "law_firm" : kind === "occupation" ? "occupation" : "employer";
-  const plural = family === "law_firm" ? "law_firms" : `${family}s`;
-  switch (name) {
-    case "lookup_case":
-      return { name: "get_case", arguments: { caseNumber: args.case_number } };
-    case "find_case":
-      return { name: "find_cases", arguments: args };
-    case "estimate_decision":
-      // The same name then and now; only its case argument was renamed.
-      return "case_number" in args ? { name, arguments: { case: args.case_number, filed: args.filed } } : null;
-    case "queue_status":
-      return { name: "get_queue", arguments: {} };
-    case "visa_bulletin":
-      return { name: "get_visa_bulletin", arguments: { month: args.month } };
-    case "search_sponsors":
-      return { name: `search_${plural}`, arguments: { q: args.name } };
-    case "employer_profile":
-      return { name: `get_${family}`, arguments: { slug: args.slug } };
-    case "find_soc_code":
-      return { name: "lookup_soc", arguments: { q: args.query } };
-    default:
-      return null;
-  }
 }

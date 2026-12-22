@@ -66,8 +66,8 @@ vi.mock("../mcpLog", () => ({
 }));
 
 import { OPTIONS, POST } from "@/app/mcp/route";
-import { legacyToolCall } from "../mcp";
-import { ENDPOINTS, LEGACY_TOOLS, MCP_TOOLS, TOOL_ENDPOINTS, toolName } from "../openapi";
+import { ASSISTANT_TOOLS, currentToolCall, RETIRED_TOOLS, toolParams } from "../mcpTools";
+import { ENDPOINTS, MCP_TOOLS, TOOL_ENDPOINTS, toolName } from "../openapi";
 
 const meta = { source: "DOL", asOf: "2026-09-22", url: "https://permtracker.app/perm-processing-times" };
 
@@ -240,33 +240,75 @@ describe("the MCP server at /mcp", () => {
 describe("the tools are the API's read operations", () => {
   type Listed = { name: string; title?: string; description?: string; inputSchema: { properties?: Record<string, { description?: string }>; required?: string[] }; outputSchema?: unknown };
 
-  it("lists each read operation as one tool, with its title, its description and typed output", async () => {
+  it("answers every read operation from exactly one tool, with a title and typed output", async () => {
     const { body } = await rpc("tools/list");
     const tools = body.result.tools as Listed[];
-    expect(tools.map((t) => t.name)).toEqual(TOOL_ENDPOINTS.map((e) => toolName(e.id)));
-    for (const e of TOOL_ENDPOINTS) {
-      const t = tools.find((x) => x.name === toolName(e.id))!;
-      expect(t.title, e.id).toBe(e.tool!.title);
-      expect(t.description, e.id).toContain(e.description);
-      expect(t.outputSchema, e.id).toBeTruthy();
+    expect(tools.map((t) => t.name)).toEqual(ASSISTANT_TOOLS.map((t) => t.name));
+    expect(ASSISTANT_TOOLS.flatMap((t) => Object.keys(t.ops)).sort()).toEqual(TOOL_ENDPOINTS.map((e) => e.id).sort());
+    for (const t of tools) {
+      expect(t.title, t.name).toBeTruthy();
+      expect(t.outputSchema, t.name).toBeTruthy();
     }
   });
 
-  it("takes the endpoint's own parameters, by the same names, and marks the same ones required", async () => {
+  it("keeps the whole list small: an assistant reads it before every conversation", async () => {
+    // It had grown to 211 KB over 34 tools.
+    const { body } = await rpc("tools/list");
+    expect(JSON.stringify(body.result.tools).length).toBeLessThan(24_000);
+    expect(body.result.tools.length).toBeLessThanOrEqual(15);
+  });
+
+  it("takes its operations' own parameters, and marks required what every one of them needs", async () => {
     const { body } = await rpc("tools/list");
     const tools = body.result.tools as Listed[];
-    for (const e of TOOL_ENDPOINTS) {
-      const t = tools.find((x) => x.name === toolName(e.id))!;
-      const offered = (e.params ?? []).filter((p) => !p.apiOnly);
-      expect(Object.keys(t.inputSchema.properties ?? {}).sort(), e.id).toEqual(offered.map((p) => p.name).sort());
-      expect([...(t.inputSchema.required ?? [])].sort(), e.id).toEqual(offered.filter((p) => p.required).map((p) => p.name).sort());
-      for (const p of offered) expect(t.inputSchema.properties?.[p.name]?.description, `${e.id} ${p.name}`).toBeTruthy();
+    for (const tool of ASSISTANT_TOOLS) {
+      const t = tools.find((x) => x.name === tool.name)!;
+      const offered = toolParams(tool, Object.keys(tool.ops).map((id) => TOOL_ENDPOINTS.find((e) => e.id === id)!));
+      expect(Object.keys(t.inputSchema.properties ?? {}).sort(), tool.name).toEqual(offered.map((p) => p.name).sort());
+      expect([...(t.inputSchema.required ?? [])].sort(), tool.name).toEqual(offered.filter((p) => p.required).map((p) => p.name).sort());
+      for (const p of offered) expect(t.inputSchema.properties?.[p.name]?.description, `${tool.name} ${p.name}`).toBeTruthy();
+      // Its words name parameters it has, and its example picks an operation it answers.
+      for (const w of Object.keys({ ...tool.words, ...tool.example })) expect(offered.map((p) => p.name), `${tool.name} ${w}`).toContain(w);
+      if (tool.pick) expect(Object.keys(tool.ops), tool.name).toContain(tool.pick(tool.example));
     }
     // A live DOL lookup needs a scope a tool call can't hold, so the tool doesn't offer it.
     expect(Object.keys(tools.find((t) => t.name === "get_case")!.inputSchema.properties ?? {})).toEqual(["caseNumber"]);
+    expect(tools.find((t) => t.name === "get_wages")!.inputSchema.required!.sort()).toEqual(["soc", "source"]);
   });
 
-  it("has a runner for every read operation: each tool answers", async () => {
+  it("says what a call left out when only the figures it picked need it", async () => {
+    const { body } = await rpc("tools/call", { name: "get_wages", arguments: { source: "levels", soc: "15-1252" } });
+    expect(body.result.isError).toBe(true);
+    expect(body.result.content[0].text).toContain("state");
+    expect(figures.readWageLevels).not.toHaveBeenCalled();
+  });
+
+  it("reads what each shared tool's arguments pick", async () => {
+    for (const [name, args, read, asked] of [
+      ["search_perm_records", { kind: "law_firm", q: "fragomen" }, searchEntities, ["attorney", "fragomen", 10]],
+      ["get_perm_record", { kind: "occupation", slug: "software-developers" }, readEntity, ["occupation", "software-developers"]],
+      ["get_wages", { source: "levels", soc: "15-1252", state: "TX" }, figures.readWageLevels, [{ soc: "15-1252", state: "TX", area: null }]],
+      ["get_wages", { source: "lca", soc: "15-1252" }, figures.readLcaWages, [{ soc: "15-1252", state: null, fiscalYear: null }]],
+      ["get_receipt_sample", { by: "month" }, figures.readReceiptMonths, [null]],
+      ["get_receipt_sample", {}, figures.readReceiptBlocks, [null, null]],
+      ["get_receipt_sample", { block: "EAC359021" }, figures.readReceiptBlock, ["EAC359021"]],
+      ["get_uscis_figures", { about: "step_times", form: "I-485", office: "NBC" }, figures.readStepTimes, [{ form: "I-485", office: "NBC" }]],
+      ["get_uscis_figures", { about: "premium", form: "I-140" }, figures.readUscisPremium, ["I-140"]],
+      ["get_uscis_figures", { about: "filing_charts" }, figures.readUscisFilingCharts, []],
+      ["get_consulates", {}, figures.readConsulates, []],
+      ["get_consulates", { slug: "mumbai" }, figures.readConsulate, ["mumbai"]],
+      ["get_courts", { kind: "judge", court: "miami-florida" }, figures.readJudges, ["miami-florida"]],
+      ["get_courts", { kind: "court", slug: "miami-florida" }, figures.readCourt, ["miami-florida"]],
+      ["look_up", { what: "employer", q: "Google" }, lookupEmployer, ["Google"]],
+      ["look_up", { what: "soc_code", q: "data scientist" }, lookupSoc, ["data scientist"]],
+    ] as const) {
+      const { body } = await rpc("tools/call", { name, arguments: args });
+      expect(body.result?.isError, `${name} ${JSON.stringify(args)}: ${JSON.stringify(body.error ?? "")}`).toBeUndefined();
+      expect(read, name).toHaveBeenLastCalledWith(...asked);
+    }
+  });
+
+  it("has a runner for every read operation: each still answers under its own older name", async () => {
     readCase.mockResolvedValue({ ok: true, data: {}, meta });
     findCases.mockReset().mockResolvedValue({ ok: true, data: {}, meta });
     lookupSoc.mockReset().mockResolvedValue({ ok: true, data: {}, meta });
@@ -294,11 +336,15 @@ describe("the tools are the API's read operations", () => {
 
   it("offers no tool for an operation that changes something or needs a scope", () => {
     const tools = new Set(MCP_TOOLS.map((t) => t.name));
-    for (const e of ENDPOINTS.filter((x) => x.method || x.scope)) expect(tools.has(toolName(e.id)), e.id).toBe(false);
+    const answered = new Set(ASSISTANT_TOOLS.flatMap((t) => Object.keys(t.ops)));
+    for (const e of ENDPOINTS.filter((x) => x.method || x.scope)) {
+      expect(tools.has(toolName(e.id)), e.id).toBe(false);
+      expect(answered.has(e.id), e.id).toBe(false);
+    }
   });
 });
 
-describe("a call under a tool name version 1.0 used is still answered", () => {
+describe("a call under a name a tool used to have is still answered", () => {
   it("answers each old name as the tool it is now, with its arguments renamed", async () => {
     readCase.mockResolvedValue({ ok: true, data: {}, meta });
     await rpc("tools/call", { name: "lookup_case", arguments: { case_number: "G-100-26045-123456" } });
@@ -323,35 +369,33 @@ describe("a call under a tool name version 1.0 used is still answered", () => {
     expect(readEstimate).toHaveBeenLastCalledWith({ caseNumber: "G-100-26045-123456", filed: null });
   });
 
-  it("maps every retired name, and leaves a current name alone", () => {
-    for (const old of Object.keys(LEGACY_TOOLS)) {
-      const now = legacyToolCall(old, { kind: "employer" });
-      expect(now, old).not.toBeNull();
-      expect(MCP_TOOLS.map((t) => t.name), old).toContain(now!.name);
+  it("maps every retired name to a current tool that takes the call, and leaves a current name alone", () => {
+    const names = MCP_TOOLS.map((t) => t.name);
+    for (const [old, now] of Object.entries(RETIRED_TOOLS)) {
+      expect(currentToolCall(old, { kind: "employer" })?.name, old).toBe(now);
+      expect(names, old).toContain(now);
     }
-    for (const t of MCP_TOOLS) {
-      if (t.name === "estimate_decision") continue;
-      expect(legacyToolCall(t.name, { q: "x" }), t.name).toBeNull();
-    }
-    expect(legacyToolCall("estimate_decision", { filed: "2026-01-15" })).toBeNull();
+    for (const name of names) expect(currentToolCall(name, { q: "x" }), name).toBeNull();
   });
 
-  it("still knows every name version 1.0 shipped, in the list the docs print and in the mapping", () => {
-    // The eight tools version 1.0 registered, written out: a name leaving either place breaks whoever learned it.
-    const shipped = ["lookup_case", "find_case", "estimate_decision", "queue_status", "visa_bulletin", "search_sponsors", "employer_profile", "find_soc_code"];
+  it("still knows every name a tool ever had, in the list the docs print and in the mapping", () => {
+    // The eight tools version 1.0 registered and the 34 of version 1.11, written out: a name leaving either place
+    // breaks whoever learned it.
+    const shipped = [
+      ..."lookup_case find_case estimate_decision queue_status visa_bulletin search_sponsors employer_profile find_soc_code".split(" "),
+      ..."get_case find_cases get_queue get_visa_bulletin get_uscis_filing_charts search_employers get_employer search_law_firms get_law_firm".split(" "),
+      ..."search_occupations get_occupation get_lca_wages get_wage_levels get_receipt_blocks get_receipt_block get_uscis_step_times".split(" "),
+      ..."get_uscis_processing_times get_receipt_months get_uscis_petitions get_uscis_adjustments get_uscis_premium get_uscis_rfe_rates".split(" "),
+      ..."list_consulates get_consulate list_courts get_court list_judges get_judge get_timelines get_accuracy lookup_employer lookup_soc lookup_answer".split(" "),
+    ];
     const current = new Set(MCP_TOOLS.map((t) => t.name));
-    for (const name of shipped) {
-      if (current.has(name)) continue;
-      expect(Object.keys(LEGACY_TOOLS), `${name} is missing from the docs' list`).toContain(name);
-      expect(legacyToolCall(name, { kind: "employer" }), `${name} is no longer answered`).not.toBeNull();
-    }
-    expect(Object.keys(LEGACY_TOOLS).sort()).toEqual(shipped.filter((n) => !current.has(n)).sort());
+    expect(Object.keys(RETIRED_TOOLS).sort()).toEqual(shipped.filter((n) => !current.has(n)).sort());
   });
 
   it("lists only the current names", async () => {
     const { body } = await rpc("tools/list");
     const names = (body.result.tools as { name: string }[]).map((t) => t.name);
-    for (const old of Object.keys(LEGACY_TOOLS)) expect(names, old).not.toContain(old);
+    for (const old of Object.keys(RETIRED_TOOLS)) expect(names, old).not.toContain(old);
   });
 
   it("leaves every other message as it was sent", async () => {
@@ -360,29 +404,18 @@ describe("a call under a tool name version 1.0 used is still answered", () => {
   });
 });
 
-describe("each tool says what its answer looks like, in full", () => {
-  type Listed = { name: string; outputSchema?: { type?: string; properties?: Record<string, { anyOf?: { properties?: Record<string, unknown>; required?: string[] }[] }> } };
-
-  it("advertises the envelope and the operation's own answer shape, field by field", async () => {
-    // Act
+describe("each tool says what its answer looks like", () => {
+  it("advertises the envelope, and names each answer's shape in the OpenAPI document", async () => {
     const { body } = await rpc("tools/list");
-    const tools = body.result.tools as Listed[];
-    // Assert
-    for (const e of TOOL_ENDPOINTS) {
-      const out = tools.find((t) => t.name === toolName(e.id))!.outputSchema!;
-      expect(out.type, e.id).toBe("object");
-      expect(Object.keys(out.properties ?? {}).sort(), e.id).toEqual(["asOf", "data", "page", "source"]);
-      const variants = out.properties!.data!.anyOf ?? [];
-      expect(variants.length, `${e.id}: the answer, or "nothing found"`).toBe(2);
-      // The first is the answer the API documents for this operation: the same field names.
-      const example = e.response.example as Record<string, unknown>;
-      const named = Object.keys(variants[0]!.properties ?? {});
-      expect(named.length, e.id).toBeGreaterThan(1);
-      for (const field of named.filter((f) => (variants[0]!.required ?? []).includes(f))) expect(example, `${e.id}.${field}`).toHaveProperty(field);
-      // The second is "no such record", which is an answer too.
-      expect(Object.keys(variants[1]!.properties ?? {}).sort(), e.id).toEqual(["found", "message"]);
+    const tools = body.result.tools as { name: string; outputSchema: { type: string; properties: Record<string, { description: string }> } }[];
+    for (const tool of ASSISTANT_TOOLS) {
+      const out = tools.find((t) => t.name === tool.name)!.outputSchema;
+      expect(out.type, tool.name).toBe("object");
+      expect(Object.keys(out.properties).sort(), tool.name).toEqual(["asOf", "data", "page", "source"]);
+      for (const id of Object.keys(tool.ops)) {
+        expect(out.properties.data!.description, id).toContain(TOOL_ENDPOINTS.find((e) => e.id === id)!.response.schemaName);
+      }
     }
-    expect(Object.keys((tools.find((t) => t.name === "get_case")!.outputSchema!.properties!.data!.anyOf![0]!.properties ?? {}))).toContain("caseNumber");
   });
 
   it("never refuses a real answer for its shape, and says so in the log when one misses", async () => {

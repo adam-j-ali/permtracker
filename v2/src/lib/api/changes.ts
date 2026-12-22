@@ -11,6 +11,13 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.12.0",
+    date: "2026-12-22",
+    changes: [
+      "The assistant server at /mcp lists 15 tools instead of 34, in a tenth of the words. Tools that answer the same kind of question are one now: search_perm_records, get_perm_record, get_wages, get_receipt_sample, get_uscis_figures, get_consulates, get_courts and look_up. A call under any older name is still answered. The endpoints and the SDKs are unchanged.",
+    ],
+  },
+  {
     version: "1.11.0",
     date: "2026-12-22",
     changes: [
