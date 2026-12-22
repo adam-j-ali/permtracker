@@ -150,6 +150,18 @@ def main() -> int:
             "as_of": ago(40)}] * 6
     ids = lambda basis: [s["id"] for s in rs.summarize(fam, TODAY, basis=basis)["steps"]]  # noqa: E731
     check("i130" in ids("family") and "i130" not in ids("employment"), "the I-130 is a family-based figure only")
+    # The I-130 by filing month: an open petition counts as longer than any approved one, so no day for half until half
+    # are approved.
+    f130 = lambda filed, decided=None, **kw: {"category": "Family", "i130_receipt": filed, "i130_decided": decided, **kw}  # noqa: E731
+    may = [f130("2026-05-01", f"2026-06-{d:02d}") for d in (10, 12, 14, 16, 30)] + [f130("2026-05-01")] * 3
+    june = [f130("2026-06-01", "2026-07-01")] * 5 + [f130("2026-06-01")] * 6
+    rest = [f130("2026-07-01")] * 4 + [f130("2023-01-01", "2023-02-01")] * 9 + [f130("2026-05-01", "2026-05-20", i130_decision="denied")]
+    split = rs.i130_months(may + june + rest, TODAY)
+    check(split == [{"month": "2026-05", "people": 8, "approved": 5, "halfDays": 46},
+                    {"month": "2026-06", "people": 11, "approved": 5, "halfDays": None}],
+          f"half by day 46 or none; under five people, an old month and a denial are out: {split}")
+    check("i130Months" in rs.summarize(fam, TODAY, basis="family") and "i130Months" not in rs.summarize(fam, TODAY),
+          "the split is the family summary's alone")
     check(next(s for s in rs.summarize(fam, TODAY, basis="family")["steps"] if s["id"] == "i130")["median"] == 360,
           "and its days are the filing to the approval")
 

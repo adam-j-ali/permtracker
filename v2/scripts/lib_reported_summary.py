@@ -527,6 +527,37 @@ def case_basis(c: dict) -> str | None:
     return "employment"
 
 
+I130_MONTHS = 12  # the filing months the I-130 split goes back
+
+
+def i130_months(cases: list[dict], today: dt.date) -> list[dict]:
+    """The reported I-130s by the month they were filed, which is the priority date's month: how many people, how many
+    approved so far, and the days by which half of all of them were approved. An open petition counts as longer than
+    any approved one, so a month where fewer than half are approved has no such day: a median over the approved alone
+    would describe only the quick ones. A month shows from MIN_CELL people, oldest first; a denied petition is out."""
+    held = set(months_back(today, I130_MONTHS))
+    by: dict[str, list[int | None]] = {}
+    for c in cases:
+        start, rough_start = _when(c.get("i130_receipt"))
+        if not start or start > today or _month_key(start) not in held or c.get("i130_decision") == "denied":
+            continue
+        end, rough_end = _when(c.get("i130_decided"))
+        days = (end - start).days if end and end <= today else None
+        # A length no figure could use: a typo, or a short wait with a month for a day (spans' rule).
+        if days is not None and (not 0 <= days <= MAX_DAYS or ((rough_start or rough_end) and days < MONTH_SPAN_MIN)):
+            continue
+        by.setdefault(_month_key(start), []).append(days)
+    out = []
+    for month, all_ in sorted(by.items()):
+        if len(all_) < MIN_CELL:
+            continue
+        done = sorted(d for d in all_ if d is not None)
+        half = -(-len(all_) // 2)
+        out.append({"month": month, "people": len(all_), "approved": len(done),
+                    "halfDays": done[half - 1] if len(done) >= max(half, FLOOR) else None})
+    return out
+
+
 def summarize(cases: list[dict], today: dt.date, basis: str = "employment") -> dict:
     """The figures over people's timelines. Employment-based figures never count a family-based case, nor family ones an
     employment case (the owner's rule, Nov 26 2026), except the consulate's steps in the employment summary: they cover
@@ -543,7 +574,8 @@ def summarize(cases: list[dict], today: dt.date, basis: str = "employment") -> d
     return {"today": today.isoformat(), "basis": basis, "headline": headline(own, today), "week": week(own, today),
             "steps": [figure(s) for s in STEPS if family or not s.get("family_only")],
             "side": [step_figure(own, s, today) for s in SIDE_STEPS],
-            "waiting": waiting(own, today), "i140": i140_figures(own, today)}
+            "waiting": waiting(own, today), "i140": i140_figures(own, today),
+            **({"i130Months": i130_months(own, today)} if family else {})}
 
 
 def office_summaries(cases: list[dict], today: dt.date, family: bool = False) -> dict[str, dict]:

@@ -85,6 +85,15 @@ export interface I140Summary {
   rfeShare: number | null;
 }
 
+/** The I-130s people reported filing in one month: from 5 people. */
+export interface I130Month {
+  month: string;
+  people: number;
+  approved: number;
+  /** The days by which half of all of them, open ones included, were approved; null until half are. */
+  halfDays: number | null;
+}
+
 /** A figure beside the case, worked out like a step (ReportedSummary.side). */
 export interface SideFigure extends Omit<StepFigure, "group"> {
   group: "side";
@@ -103,6 +112,8 @@ export interface ReportedSummary {
   side?: SideFigure[];
   waiting: WaitingSummary;
   i140: I140Summary[];
+  /** The family summary's I-130s by filing month (the priority date's month), oldest first. Absent before Dec 22 2026. */
+  i130Months?: I130Month[];
 }
 
 export interface PlaceSummary {

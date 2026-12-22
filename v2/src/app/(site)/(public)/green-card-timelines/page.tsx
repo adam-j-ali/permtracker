@@ -3,6 +3,7 @@ import Link from "next/link";
 import { queryStatic } from "@/lib/convexStatic";
 
 import { api } from "@convex/_generated/api";
+import { I130ByFilingMonth } from "@/components/community/I130ByFilingMonth";
 import { PriorityDateCohorts } from "@/components/community/PriorityDateCohorts";
 import { ShareTimeline } from "@/components/community/ShareTimeline";
 import { FoldCaret } from "@/components/data/Fold";
@@ -350,7 +351,8 @@ export default async function GreenCardTimelinesPage() {
                 {/* Its stages named apart, so the page never holds two headings with the same words. */}
                 <ShareFirstGate>
                   <StepsByStage steps={familySteps} agency={agencyNotes} stages={FAMILY_STAGES} shareHref="#share" />
-                </ShareFirstGate>
+                </ShareFirstGate>{" "}
+                {family?.i130Months ? <I130ByFilingMonth months={family.i130Months} asOf={family.today} /> : null}
               </div>
             </section>
           ) : null}
