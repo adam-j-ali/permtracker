@@ -66,7 +66,8 @@ function postWord(type: string): string {
 }
 
 function markClass(type: string): string {
-  if (type === "Rule") return "fill-primary stroke-foreground";
+  // The lime itself, not `fill-primary`, which globals.css redraws as the darker green ink for words.
+  if (type === "Rule") return "fill-[var(--primary)] stroke-foreground";
   // Colour, not black and grey (round 3, Oct 15 2026): a proposal is
   // pending, so yellow; a notice is blue.
   if (type === "Proposed Rule") return "fill-chart-yellow stroke-foreground";
@@ -131,7 +132,7 @@ export function PolicyStrip({ strip }: { strip: Strip }) {
               height={6}
               // Not `fill-border`: the border token is ink in light mode, so a
               // closed window drew as black as a proposed rule's mark.
-              className={m.bar.open ? "fill-primary" : "fill-chart-sage stroke-foreground/40"}
+              className={m.bar.open ? "fill-[var(--primary)] stroke-foreground" : "fill-chart-sage stroke-foreground/40"}
               data-tip={`Comment window ${m.bar.open ? "open" : "closed"}\n${m.title}\nProposed ${dayLabel(m.publicationDate)}`}
             />
           ) : null,
@@ -197,7 +198,7 @@ export function StripLegend() {
       {item("inline-block size-3 border-foreground bg-chart-yellow border", "proposed rule")}{" "}
       {item("inline-block size-3 border-foreground bg-chart-blue border", "notice")}{" "}
       {item("inline-block size-3 border-foreground bg-chart-orange border", "presidential document")}{" "}
-      {item("inline-block h-1.5 w-6 bg-primary", "comment window, open")}{" "}
+      {item("inline-block h-1.5 w-6 border border-foreground bg-primary", "comment window, open")}{" "}
       {item("inline-block h-1.5 w-6 border border-foreground/40 bg-chart-sage", "comment window, closed")}{" "}
       {item("inline-block h-3.5 w-[4px] border border-foreground bg-chart-green", "agency announcement")}
     </ul>
