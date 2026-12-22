@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+
 import { ADJOURNMENT_CODES, type ClockEffect } from "@convex/lib/asylumCourt";
 
 /** EOIR's adjournment codes with one effect on the work permit clock, from the list the count reads. */
@@ -16,7 +18,18 @@ export function AdjournmentCodeTable({ effect, caption }: { effect: ClockEffect;
           {ADJOURNMENT_CODES.filter((c) => c.effect === effect).map((c) => (
             <tr key={c.value} className="border-b border-border align-top">
               <th scope="row" className="py-2 pr-4 font-bold tabular-nums">{c.code}{" "}</th>
-              <td className="py-2 [overflow-wrap:anywhere]">{c.name}{" "}</td>
+              <td className="py-2">
+                {c.name.split("/").map((part, i) => (
+                  <Fragment key={i}>
+                    {i > 0 ? (
+                      <>
+                        /<wbr />
+                      </>
+                    ) : null}
+                    {part}
+                  </Fragment>
+                ))}{" "}
+              </td>
             </tr>
           ))}
         </tbody>
