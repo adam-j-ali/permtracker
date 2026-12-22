@@ -381,7 +381,7 @@ export async function PermBoard({ decisions, filings, caseBox, end }: { decision
               The wall, by filing month
             </h2>{" "}
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-              Each bar is one filing month&rsquo;s cases still waiting, in the colours above. Open a month to see its cases day by day.
+              Each bar is one filing month&rsquo;s cases still waiting, in the colours above.
             </p>{" "}
 
             <div data-embed="perm-queue" className="mt-6">

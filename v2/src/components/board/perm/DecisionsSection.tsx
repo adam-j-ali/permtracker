@@ -163,9 +163,6 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
           <h2 className="font-heading text-2xl font-bold">
             The cases DOL moved, day by day
           </h2>{" "}
-          <p className="mt-2 max-w-3xl text-base text-soft">
-            Pick a day, or a range, and filter every case DOL moved.
-          </p>{" "}
           <details className="mt-2 max-w-3xl">
             <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-sm font-bold underline decoration-2 underline-offset-4">
               What each date gives you

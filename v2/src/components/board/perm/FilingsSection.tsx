@@ -167,7 +167,6 @@ export async function FilingsSection() {
         <h3 id="any-day" className="font-heading text-2xl font-bold">
           Any day or period
         </h3>{" "}
-        <p className="mt-2 max-w-2xl text-base text-soft">Pick a program and a period, and each day opens its cases.</p>{" "}
         <div className="mt-5">
           <SearchParamsBoundary>
             <FilingsExplorer
