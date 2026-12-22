@@ -21,6 +21,7 @@ import { CheckCircleIcon, HourglassMediumIcon, StampIcon } from "@phosphor-icons
 
 import { NvcNow } from "@/components/consular/NvcNow";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
+import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
 import { NivByPost } from "@/components/consular/NivByPost";
 import { ConsularPostsTable } from "@/components/consular/ConsularPostsTable";
 import { InterviewPostPicker } from "@/components/consular/InterviewPostPicker";
@@ -48,9 +49,9 @@ import { Sparkline } from "@/components/data/Sparkline";
 
 export const revalidate = 86400;
 
-const TITLE = "US Consulates: Immigrant Visa Interviews by Post";
+const TITLE = "US Consulate Immigrant Visa Wait Times";
 const DESCRIPTION =
-  "Where each US consulate stands on immigrant visas: the month NVC is scheduling, the visas it issued, and the interview pause, from State's own records.";
+  "Pick your consulate: the month NVC is scheduling, the immigrant visas it issued and where the interview pause stands, from the State Department.";
 const PATH = "/consular-posts";
 /** The two things people ask most about a consulate interview. */
 const FAQS = [
@@ -131,17 +132,21 @@ export default async function ConsularPostsPage() {
       <header>
         <h1 className={PAGE_TITLE}>US consulates and immigrant visas</h1>{" "}
         <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground">
-          Here&apos;s where each consulate stands for employment, family preference and immediate relative cases, from
-          the State Department&apos;s own records.
+          Pick your consulate to see the month NVC is scheduling.
+          {pauseActive(CONSULAR_PAUSE) ? ` Most interviews have been paused since ${CONSULAR_PAUSE.sinceLabel}.` : null}
         </p>
       </header>
 
+      {/* One's own consulate first: the picker, then the pause and the overview. */}
+      <InterviewPostPicker className="mt-6 scroll-mt-24" posts={listed.map((p) => ({ slug: p.slug, name: p.name }))} />{" "}
       <ConsularPauseNote variant="full" className="mt-8" />{" "}
+      <p className="mt-6 max-w-3xl text-base leading-relaxed text-muted-foreground">
+        Here&apos;s where each consulate stands for employment, family preference and immediate relative cases, from
+        the State Department&apos;s own records.
+      </p>{" "}
       <p className="mt-6 max-w-3xl text-base leading-relaxed text-muted-foreground">
         In fiscal 2024, about one employment green card in three ended with an interview at a consulate abroad.
       </p>{" "}
-      {/* One's own consulate first: the picker, then the overview. */}
-      <InterviewPostPicker className="mt-10 scroll-mt-24" posts={listed.map((p) => ({ slug: p.slug, name: p.name }))} />{" "}
       <InterviewsSincePause data={sincePause} posts={posts} className="mt-10" />
 
       <FigureRow className="mt-8">

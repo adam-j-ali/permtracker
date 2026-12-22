@@ -1,11 +1,15 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { buttonVariants } from "@/components/ui/button";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
 import { getReportedSummary } from "@/lib/db/reportedSummary";
 import { formatInt } from "@/lib/format";
 import { softFail } from "@/lib/softRead";
+import { windowText } from "@/lib/reportedSummary";
+import { longDate } from "@convex/lib/months";
 
 /**
  * The answer at the top of an article whose title asks a question: one line and the next thing to do, above the
@@ -13,20 +17,24 @@ import { softFail } from "@/lib/softRead";
  * already shows, never typed, and a line with no figure to read isn't drawn.
  */
 
-function Answer({ line, href, label }: { line: ReactNode; href: string; label: string }) {
+function Answer({ line, href, label, box }: { line: ReactNode; href?: string; label?: string; box?: boolean }) {
   return (
     <div className="mt-4 max-w-2xl">
       <p className="text-lg leading-relaxed text-foreground" data-answer="">
         {line}
       </p>{" "}
-      <Link href={href} className={`${buttonVariants()} mt-3`}>
-        {label}
-      </Link>
+      {href ? (
+        <Link href={href} className={`${buttonVariants()} mt-3`}>
+          {label}
+        </Link>
+      ) : null}
+      {/* The article's case box, up here instead of under the picture: the box is the answer. */}
+      {box ? <UniversalCaseBox className="mt-3 w-full" source="article-top" flatFinder /> : null}
     </div>
   );
 }
 
-async function TransferredAnswer() {
+async function transferredAnswer() {
   const summary = await getReportedSummary().catch(softFail("ArticleAnswer.transferred", null));
   const move = summary?.steps.find((s) => s.id === "i485-office")?.median;
   const card = summary?.steps.find((s) => s.id === "office-gc")?.median;
@@ -42,7 +50,36 @@ async function TransferredAnswer() {
   );
 }
 
-const ANSWERS: Record<string, () => ReactNode> = {
+async function timelineAnswer() {
+  const summary = await getReportedSummary().catch(softFail("ArticleAnswer.timeline", null));
+  const s = summary?.steps.find((x) => x.id === "i485-gc");
+  if (!s || s.median === null) return null;
+  return (
+    <Answer
+      line={keepWhole(
+        `Filing to approval took ${formatInt(s.median)} days, the middle of reported cases approved in ${windowText(s.windowDays)}. Each step is below.`,
+      )}
+      href="/uscis-case-status"
+      label="Check my receipt"
+    />
+  );
+}
+
+/** "Still" is said with the day the record was last checked, and nothing once the pause has ended. */
+function pauseAnswer() {
+  if (!pauseActive(CONSULAR_PAUSE)) return null;
+  return (
+    <Answer
+      line={keepWhole(
+        `Interviews are still paused at most consulates, and State has named no end date (checked ${longDate(CONSULAR_PAUSE.checked)}).`,
+      )}
+      href="/consular-posts"
+      label="Find your consulate"
+    />
+  );
+}
+
+const ANSWERS: Record<string, () => ReactNode | Promise<ReactNode>> = {
   "guides/uscis-silent-updates": () => (
     <Answer
       line={keepWhole(
@@ -52,9 +89,22 @@ const ANSWERS: Record<string, () => ReactNode> = {
       label="Read your account's codes"
     />
   ),
-  "guides/i485-transferred-to-field-office": () => <TransferredAnswer />,
+  "guides/i485-transferred-to-field-office": transferredAnswer,
+  "guides/find-your-lca-without-the-number": () => (
+    <Answer line={keepWhole("Type your employer's name to find your LCA, pending ones included. You don't need the case number.")} box />
+  ),
+  "guides/i485-timeline-each-step": timelineAnswer,
+  "guides/immigrant-visa-interview-pause": pauseAnswer,
 };
 
-export function articleAnswer(type: string, slug: string): ReactNode {
-  return ANSWERS[`${type}/${slug}`]?.() ?? null;
+/** The articles whose answer carries the case box, so the layout doesn't draw it a second time under the header. */
+const OWN_BOX = new Set(["guides/find-your-lca-without-the-number"]);
+
+export function answerHoldsBox(type: string, slug: string): boolean {
+  return OWN_BOX.has(`${type}/${slug}`);
+}
+
+/** Awaited by the page, so the layout stays a plain component. */
+export async function articleAnswer(type: string, slug: string): Promise<ReactNode> {
+  return (await ANSWERS[`${type}/${slug}`]?.()) ?? null;
 }
