@@ -106,12 +106,16 @@ export interface CaseFinderProps {
    * the estimate under the date already says what the day holds.
    */
   dayAlone?: boolean;
+  /** The name box's label on a host's date, where the host is asking for something other than a case number. */
+  nameLabel?: string;
   /** A nearby day the reader picked, for a host that owns the date. */
   onDay?: (day: string) => void;
   /** A name to open with: the employer whose page the finder is on. */
   employer?: string;
   /** A host that takes a case from the list (the signed-in form fills its number in): each row gets one button. */
   onPick?: (c: FoundCase) => void;
+  /** Which rows offer that button; every row when left out. A row with nothing to take stays a plain link. */
+  pickable?: (c: FoundCase) => boolean;
   /** That button's words. */
   pickLabel?: string;
   /** Which page it's on, for the funnel's event. */
@@ -137,7 +141,7 @@ function spanWords(from: string, to: string): string {
   return `from ${longDate(from) ?? from} to ${longDate(to) ?? to}`;
 }
 
-export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hostDay, dayAlone: hostDayAlone = false, onDay, employer = "", onPick, pickLabel = "Use this case", source, heading, flat = false, autoFocus = false, className }: CaseFinderProps) {
+export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hostDay, dayAlone: hostDayAlone = false, onDay, employer = "", nameLabel = "No number? Type your employer’s name", onPick, pickable, pickLabel = "Use this case", source, heading, flat = false, autoFocus = false, className }: CaseFinderProps) {
   const nameId = useId();
   const jobId = useId();
   const firmId = useId();
@@ -330,7 +334,7 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
       >
         <div>
           <Label htmlFor={nameId} className="text-sm font-bold">
-            {hosted ? "No number? Type your employer’s name" : "Employer’s name"}
+            {hosted ? nameLabel : "Employer’s name"}
           </Label>{" "}
           {/* The site's own text field, on the date control's ground beside it: the boxes read as one form. */}
           <Input
@@ -504,7 +508,7 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
                     filed={oneDay === null}
                     firm={answer.decidedOnly}
                     action={
-                      onPick ? (
+                      onPick && (pickable?.(c) ?? true) ? (
                         <button type="button" onClick={() => onPick(c)} aria-label={`${pickLabel}: ${c.caseNumber}`} className={choiceVariants({ on: false })}>
                           {pickLabel}
                         </button>

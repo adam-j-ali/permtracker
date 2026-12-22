@@ -43,6 +43,7 @@ import { cn } from "@/lib/utils";
 import { MS_PER_DAY, daysBetween } from "@/lib/time";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PlaceSelectionNote, usePlaceInLine } from "@/components/tools/placeInLine/PlaceInLineContext";
+import { FilingDateFinder, PERM_FILED_LINES } from "@/components/tools/FilingDateFinder";
 import { filingVerdict } from "@/lib/placeInLine";
 
 export interface PriorityDateEstimatorProps {
@@ -674,7 +675,10 @@ export function PriorityDateEstimator({
               {keepWhole(CHARTS.find((c) => c.code === chart)?.note)}
             </p>
           </div>
-        </div>
+        </div>{" "}
+        {!linked && PERM_FILED_LINES.has(category) ? (
+          <FilingDateFinder className="mt-4" date={priorityDate} onDate={setPriorityDate} source="priority-date" />
+        ) : null}
       </div>
 
       {warnings.length > 0 ? (

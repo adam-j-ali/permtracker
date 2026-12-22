@@ -5,6 +5,7 @@ import { useId, type ReactNode } from "react";
 import { DateInput } from "@/components/forms/DateInput";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { Label } from "@/components/ui/label";
+import { FilingDateFinder } from "@/components/tools/FilingDateFinder";
 import { ROUTE_LABEL } from "@/components/tools/greenCardRoute";
 import { GREEN_CARD_ROUTES, milestoneLabel, type Milestone } from "@/lib/perm";
 import { PLAN_CATEGORIES, PLAN_COUNTRIES, type PlanCategory, type PlanCountry } from "@/lib/planQuery";
@@ -123,6 +124,9 @@ export function CaseInputs({ state, set }: { state: PlanUrlState; set: (patch: R
           <KeepWhole>{"Premium processing on the I-140"}</KeepWhole>
         </label>
       </div>{" "}
+      {required.includes("permFiled") ? (
+        <FilingDateFinder className="mt-4" date={state.known.permFiled ?? ""} onDate={(d) => set(planPatch({ permFiled: d }))} source="green-card-planner" />
+      ) : null}{" "}
       {more.length > 0 ? (
         <details className="group mt-5 border-t-2 border-border pt-3" open={knownMore || undefined}>
           <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold">I know more dates</summary>{" "}
