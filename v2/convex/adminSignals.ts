@@ -25,7 +25,8 @@ import { adminSummaryValidator } from "./lib/newsletterValidators";
 
 import { query } from "./_generated/server";
 import { requireAdmin } from "./lib/admin";
-import { MS_PER_DAY } from "./lib/time";
+import { MS_PER_DAY, MS_PER_MINUTE } from "./lib/time";
+import { needsConsent, POLICY_CONSENT_VERSION } from "./lib/policyConsent";
 import { sideOf } from "./lib/audience";
 import { greenCardKindName, nowStepLabel } from "./lib/road/caseRoadView";
 import type { DolQueue } from "./lib/mailKinds";
@@ -47,6 +48,8 @@ const SUBSCRIPTIONS_SHOWN = 500;
 const USERS_SHOWN = 200;
 /** Profiles read to join onto those accounts. */
 const PROFILES_READ = 1000;
+/** Accounts read to count who accepted the policy version in force: past this the count says it's partial. */
+const POLICY_ACCOUNTS_READ = 5000;
 /** Newest in-app case additions the panel shows. */
 const CASES_SCANNED = 150;
 const CASES_SHOWN = 100;
@@ -123,6 +126,15 @@ export const getSignals = query({
       users: v.union(v.number(), v.null()),
       activeLast7d: v.number(),
       signupsLast14d: v.number(),
+    }),
+    /** Who has accepted the policy version in force, as counts alone. */
+    policy: v.object({
+      version: v.string(),
+      accounts: v.number(),
+      accepted: v.number(),
+      /** Of those, the accounts older than their acceptance: they accepted the change when the banner asked. */
+      acceptedWhenAsked: v.number(),
+      partial: v.boolean(),
     }),
     recentUsers: v.array(
       v.object({ email: v.string(), createdAt: v.number() }),
@@ -275,7 +287,19 @@ export const getSignals = query({
       });
     }
 
+    const everyone = await ctx.db.query("users").take(POLICY_ACCOUNTS_READ);
+    const accounts = everyone.filter((u) => !u.deletedAt);
+    const accepted = accounts.filter((u) => !needsConsent(u.policyAcceptedVersion));
+
     return {
+      policy: {
+        version: POLICY_CONSENT_VERSION,
+        accounts: accounts.length,
+        accepted: accepted.length,
+        // Signing up stamps the version in the same moment; an acceptance a minute later or more was asked for.
+        acceptedWhenAsked: accepted.filter((u) => (u.policyAcceptedAt ?? 0) - u._creationTime > MS_PER_MINUTE).length,
+        partial: everyone.length >= POLICY_ACCOUNTS_READ,
+      },
       totals: {
         users: living.length >= 200 ? null : living.length,
         activeLast7d,
