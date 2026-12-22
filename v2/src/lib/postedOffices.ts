@@ -17,7 +17,7 @@ import { andList } from "@/lib/describe";
 import type { TrendReading } from "@/lib/figureTrend";
 import { monthsLabel, monthsPhrase } from "@/lib/uscisQuarterlyShape";
 import { formatAsOf } from "@/lib/dolFormat";
-import type { UscisPosted } from "@/lib/uscisPosted";
+import { paperOffice, type PaperTime, type PostedCategory, type UscisPosted } from "@/lib/uscisPosted";
 
 /** One posting of the row at one office, as `uscis_posted_times` holds it. */
 export interface PostedReading {
@@ -244,4 +244,17 @@ export function postedAtCenters(doc: UscisPosted | null): PostedAtOffice[] {
   );
   const centerRows = { ...doc, newest: doc.newest.filter((r) => CENTER_CODES.includes(r.office)) };
   return postedAtOffices(centerRows, forms);
+}
+
+/** One category's posted months as its bar says them: one figure, or the quickest and the slowest office's. */
+export function postedCategoryWords(c: PostedCategory): string {
+  if (c.min === null || c.max === null) return "";
+  return c.min === c.max ? monthsPhrase(c.max) : `${monthsLabel(c.min)} to ${monthsPhrase(c.max)}`;
+}
+
+/** The I-765 and I-131 pages each lead with the one row a pending I-485 waits on; other forms have none. */
+export function keyRow(form: string, ead: PaperTime | null, ap: PaperTime | null) {
+  if (form === "I-765" && ead) return { time: ead, what: "a work permit based on a pending I-485 (category (c)(9))", at: paperOffice("ead", ead) };
+  if (form === "I-131" && ap) return { time: ap, what: "advance parole", at: paperOffice("ap", ap) };
+  return null;
 }

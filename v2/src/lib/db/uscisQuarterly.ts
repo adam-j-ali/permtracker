@@ -402,6 +402,35 @@ export const getI130Offices = cache(async (): Promise<I130Offices | null> => {
   };
 });
 
+/** Where the waiting I-130s were at one quarter's end, by USCIS's count. */
+export interface I130Where {
+  quarterEnd: string;
+  /** The five service centers, together. */
+  centers: number;
+  /** Every field office, together. */
+  field: number;
+  /** Every waiting I-130: the two above, the National Benefits Center and cells too small to print. */
+  total: number;
+}
+
+/** The last `quarters` quarter ends, oldest first. The file holds about a hundred rows a quarter. A failed read throws. */
+export const getI130Where = cache(async (quarters = 4): Promise<I130Where[]> => {
+  const got = await rows<Record<string, unknown>>(
+    `SELECT quarter_end,
+            SUM(CASE WHEN state = 'Service Center by State' THEN all_pending END) AS centers,
+            SUM(CASE WHEN state <> 'Service Center by State' AND code NOT IN ('NBC', 'ALL') THEN all_pending END) AS field,
+            SUM(CASE WHEN code = 'ALL' THEN all_pending END) AS total
+       FROM uscis_i130_offices GROUP BY quarter_end ORDER BY quarter_end DESC LIMIT ?`,
+    [quarters],
+  ).catch(beforeFirstLoad<Record<string, unknown>[]>([]));
+  return got
+    .flatMap((r) => {
+      const [centers, field, total] = [num(r.centers), num(r.field), num(r.total)];
+      return centers === null || field === null || total === null ? [] : [{ quarterEnd: String(r.quarter_end), centers, field, total }];
+    })
+    .reverse();
+});
+
 /**
  * Each form USCIS posts a time for at every field office, the office file that ranks those offices and its column of
  * cases waiting. USCIS counts no N-600 or N-600K by office, so the N-400's count, the same offices' citizenship work,

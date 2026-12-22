@@ -182,3 +182,12 @@ export function rankPosts(rows: readonly { post_key: string; post: string; visa_
     .map((r) => ({ postKey: r.post_key, post: r.post, n: r.n }))
     .sort((a, b) => b.n - a.n || a.post.localeCompare(b.post));
 }
+
+/**
+ * K-1 fiancé(e) visas a post issued, one count for each month State's table is held for, oldest first; null for a post
+ * State's tables don't list at all. The consulate page, the API and the Telegram answer read this one list.
+ */
+export function k1Months(data: { held: readonly string[]; byMonth: PostMonths } | null): { month: string; issued: number }[] | null {
+  if (!data || data.byMonth.size === 0 || data.held.length === 0) return null;
+  return data.held.map((month) => ({ month, issued: data.byMonth.get(month)?.K1 ?? 0 }));
+}

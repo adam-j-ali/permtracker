@@ -20,7 +20,7 @@ interface NotesTabProps {
 const ITEMS_PER_PAGE = 10;
 
 /** A select at the controls' height (44px), 16px on a phone so iOS doesn't zoom in. */
-const SELECT = "min-h-11 min-w-0 border border-input bg-card px-2 text-base md:text-sm font-semibold text-foreground";
+const SELECT = "min-h-11 min-w-0 border-2 border-input bg-card px-2 text-base md:text-sm font-semibold text-foreground";
 
 /** A note's first words, to name the buttons that act on it. */
 function noteName(content: string): string {
@@ -590,7 +590,7 @@ export function NotesTab({ notes, onUpdateNotes }: NotesTabProps) {
                       type="date"
                       value={newDueDate}
                       onChange={(e) => setNewDueDate(e.target.value)}
-                      className="min-h-11 min-w-0 border border-input bg-card px-2 text-base md:text-sm font-semibold text-foreground"
+                      className="min-h-11 min-w-0 border-2 border-input bg-card px-2 text-base md:text-sm font-semibold text-foreground"
                     />
                     {newDueDate && (
                       <button

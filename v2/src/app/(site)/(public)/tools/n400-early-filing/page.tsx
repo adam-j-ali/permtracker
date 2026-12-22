@@ -4,6 +4,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { FaqList } from "@/components/tools/FaqList";
 import { N400EarlyFilingCalculator } from "@/components/tools/N400EarlyFilingCalculator";
+import { N400EditionNote } from "@/components/tools/N400EditionNote";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -70,7 +71,8 @@ export default function N400EarlyFilingPage() {
         </p>{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
           Enter the date on your green card.
-        </p>
+        </p>{" "}
+        <N400EditionNote className="mt-3 max-w-2xl" />
       </header>
       <section className="mt-10">
         <N400EarlyFilingCalculator />

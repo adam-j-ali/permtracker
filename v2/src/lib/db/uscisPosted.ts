@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
+import type { PostedPair } from "@/lib/postedMoves";
 import type { PostedReading } from "@/lib/postedOffices";
 import { parseUscisPosted, type UscisPosted } from "@/lib/uscisPosted";
 import { one, rows } from "./client";
@@ -90,3 +91,30 @@ export const getPostedReadings = cache(
     }
   },
 );
+
+/**
+ * A form's posted times in USCIS's newest posting beside the posting before it, for the rows both carry
+ * (src/lib/postedMoves.ts). Two seeks on the table's key. Null before a second posting. A failed read throws.
+ */
+export const getPostedPair = cache(async (form: string): Promise<PostedPair | null> => {
+  const doc = await getUscisPosted();
+  const days = doc ? [...doc.postings].sort() : [];
+  const on = days[days.length - 1];
+  const was = days[days.length - 2];
+  if (!doc || !on || !was || on !== doc.published) return null;
+  const older = await rows<{ subtype: string; office: string; posted: number | string }>(
+    "SELECT subtype, office, posted FROM uscis_posted_times WHERE form = ? AND published = ? AND posted IS NOT NULL",
+    [form, was],
+  );
+  const held = new Map(older.map((r) => [`${r.subtype}|${r.office}`, Number(r.posted)]));
+  return {
+    on,
+    was,
+    rows: doc.newest.flatMap((r) => {
+      const before = held.get(`${r.subtype}|${r.office}`);
+      return r.form === form && r.posted !== null && before !== undefined
+        ? [{ subtype: r.subtype, office: r.office, label: r.label, officeLabel: r.officeLabel, now: r.posted, before }]
+        : [];
+    }),
+  };
+});

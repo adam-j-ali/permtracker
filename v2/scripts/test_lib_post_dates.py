@@ -270,6 +270,22 @@ def main() -> int:
     r = read(timeline.replace("Emma said interview waived", "Interview at the field office"), "mixed", p9)
     check(r is not None and r.get("interview") == "2026-06-30", f"a real interview still reads: {r}")
 
+    # A move with its office between the word and the day (a Reddit timeline, Dec 17 2026, lost both).
+    p17 = dt.date(2026, 12, 17)
+    moved = ("I-485 RD: 06/29/2026\nBiometrics: 07/17/2026 (1st and 2nd FTA0)\nTransferred to non-local office (LNY): 10/06/2026\n"
+             "3rd FTA0 + Silent Update: 12/15/2026\nCase approved: 12/16/2026")
+    r = read(moved, "i485", p17)
+    check(r is not None and r.get("transfer") == "2026-10-06" and r.get("i485_decided") == "2026-12-16", f"the move beside its office: {r}")
+    r = read("I-485 filed 06/29/2026\nTransferred to San Fernando Valley field office - 09/21/2026", "i485", p17)
+    check(r is not None and r.get("transfer") == "2026-09-21", f"a named office: {r}")
+    r = read("I-485 filed 06/29/2026\nI485 transferred to Newark Field Office 10/07/26\nI765 transferred to Texas Service Center 8/03/26\n"
+             "Biometrics 07/17/2026", "i485", p17)
+    check(r is not None and r.get("transfer") == "2026-10-07" and r.get("biometrics") == "2026-07-17", f"another form's move is left out: {r}")
+    r = read("I-485 filed 06/29/2026\nCase transferred to NBC: 08/01/2026\nTransferred to non local field office: 10/07/2026", "i485", p17)
+    check(r is not None and r.get("transfer") == "2026-10-07", f"two moves keep the last: {r}")
+    r = read("I-485 filed 06/29/2026. Transferred to NBC and biometrics 07/17/2026", "i485", p17)
+    check(r is not None and r.get("biometrics") == "2026-07-17" and "transfer" not in r, f"the next step keeps its own day: {r}")
+
     # A family timeline posted to a WhatsApp group (the outside review, Dec 12 2026). A mention of another petition
     # ("given for a pending EB-2 I-485") labelled the case EB-2, and a line's own event ("BG check update") took the
     # approval written on the line above, so the real approval conflicted and the whole post was dropped.

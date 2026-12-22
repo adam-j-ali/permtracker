@@ -637,6 +637,26 @@ export class PermTracker {
     return this.get(`/consulates/${encodeURIComponent(slug)}`);
   }
 
+  /** Every immigration court with cases: the backlog, the newest year's decisions and the median wait. */
+  courts(): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/courts");
+  }
+
+  /** One immigration court by its slug, beside every court's figures. */
+  court(slug: string): Promise<Answer<Record<string, unknown>>> {
+    return this.get(`/courts/${encodeURIComponent(slug)}`);
+  }
+
+  /** The immigration judges, or one court's with `court` (its slug). */
+  judges(by: { court?: string } = {}): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/judges", { court: by.court });
+  }
+
+  /** One immigration judge by their slug. */
+  judge(slug: string): Promise<Answer<Record<string, unknown>>> {
+    return this.get(`/judges/${encodeURIComponent(slug)}`);
+  }
+
   /**
    * The timelines people reported, for everyone or for one USCIS office (three letters) or consulate (its slug).
    * An office's figures are employment-based; `basis: "family"` gives its family-based cases instead. Self-reported.

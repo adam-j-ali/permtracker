@@ -115,6 +115,8 @@ _POST_PLACES = (
     re.compile(r"\b(?:[Tt]ransferr?ed|[Mm]oved|[Ss]ent)\b[^.\n]{0,40}?\bto\s+(?:the\s+)?" + _NAME),
     re.compile(r"\b[Ii]nterview(?:ed)?\s+(?:day\s+)?(?:at|in)\s+(?:the\s+)?" + _NAME),
     re.compile(r"\b(?:FO|F\.O\.|[Ff]ield [Oo]ffice)[ \t]*[:=][ \t]*" + _NAME),
+    # A move's office in brackets: "Transferred to non-local office (LNY)".
+    re.compile(r"\b[Tt]ransferr?ed\s+to\b[^.\n()]{0,40}\(([A-Z][\w .'’-]{1,30})\)"),
 )
 
 

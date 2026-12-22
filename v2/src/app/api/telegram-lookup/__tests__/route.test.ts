@@ -11,6 +11,8 @@ const reads = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/db/consularPosts", () => ({ getConsularIndex: reads.getConsularIndex }));
 vi.mock("@/lib/db/publicData", () => ({ doc: reads.doc }));
+vi.mock("@/lib/db/nivIssuances", () => ({ postNiv: async () => null }));
+vi.mock("@/lib/db/visaRefusals", () => ({ refusalSummary: async () => null, refusalsYear: async () => [] }));
 vi.mock("@/lib/db/reportedSummary", () => ({ getOfficeSummary: reads.getOfficeSummary }));
 vi.mock("@/lib/db/uscisQuarterly", () => ({ getI485OfficeQuarters: reads.getI485OfficeQuarters, getN400OfficeQuarters: reads.getN400OfficeQuarters }));
 vi.mock("@/lib/db/uscisPosted", () => ({ getPostedHistory: reads.getPostedHistory, getUscisPosted: reads.getUscisPosted }));

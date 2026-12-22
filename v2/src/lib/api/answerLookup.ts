@@ -39,8 +39,8 @@ export async function lookupAnswer(q: string): Promise<ReadResult<AnswerLookup>>
     data: {
       query: q,
       ...link(asked),
-      step: questionsByStep().find((s) => s.questions.includes(asked))!.name,
-      related: TYPED_QUESTIONS.filter((x) => x.step === asked.step && x !== asked).map(link),
+      step: questionsByStep().find((s) => s.questions.some((x) => x.id === asked.id))!.name,
+      related: TYPED_QUESTIONS.filter((x) => x.step === asked.step && x.id !== asked.id).map(link),
     },
     meta: { source: "PERM Tracker; each page names its own sources and dates", asOf: null, url: `${SITE_URL}${asked.page}` },
   };

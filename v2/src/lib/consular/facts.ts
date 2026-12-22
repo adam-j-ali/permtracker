@@ -48,6 +48,21 @@ export interface SeventyFivePause {
   countries: [string, string][];
 }
 
+/** The end of family reunification parole, by DHS's notice. */
+export interface FamilyParole {
+  status: "ended";
+  since: string;
+  checked: string;
+  recheckBy: string;
+  countries: string[];
+  /** An I-485 USCIS received by this day keeps the person's parole. */
+  receivedBy: string;
+  noticeDays: number;
+  court: string;
+  source: FactSource;
+}
+
+export const FAMILY_PAROLE = facts.familyParole as FamilyParole;
 export const CONSULAR_PAUSE = facts.pause as ConsularPause;
 export const SEVENTY_FIVE = facts.seventyFive as SeventyFivePause;
 /** State's issuance keys for the 75 countries. */

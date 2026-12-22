@@ -493,6 +493,7 @@ const SAMPLE_STEP_TIMES = {
 };
 
 const SAMPLE_RECEIPT_MONTHS = {
+  waitingOverAYear: { cases: 420, open: 1200, share: 0.35, filedThrough: "2025-07" },
   form: "I-485",
   forms: ["I-485", "I-765", "I-131"],
   months: [{ month: "2026-02", counted: 60, walked: false, approved: SAMPLE_GROUPS_I485.approved, rfe: SAMPLE_GROUPS_I485.rfe, waiting: SAMPLE_GROUPS_I485.waiting }],
@@ -596,6 +597,50 @@ const SAMPLE_ACCURACY = {
   unreadable: [],
 };
 
+const SAMPLE_OUTCOMES = { removal: 500, protection: 20, relief: 100, voluntaryDeparture: 50, terminated: 200, other: 10 };
+const SAMPLE_COURT_FIGURES = {
+  pending: 5_000,
+  receivedByFiscalYear: { "2025": 900 },
+  decidedByFiscalYear: { "2025": 880 },
+  medianDays: 420,
+  outcomes: SAMPLE_OUTCOMES,
+  inAbsentiaShare: 0.2,
+  representedShare: 0.6,
+  asylum: { decided: 100, granted: 30 },
+};
+const SAMPLE_COURT_ROW = { slug: "sample-city", name: "Sample City", state: "NY", city: "Sample City", pending: 5_000, decided: 880, medianDays: 420, url: `${SITE}/immigration-courts` };
+const SAMPLE_JUDGE_ROW = { slug: "sample-judge", name: "Sample Judge", court: "Sample City", courtSlug: "sample-city", decisions: 200, removedShare: 0.5, reliefOrProtectionShare: 0.2, url: `${SITE}/immigration-judges` };
+const EOIR_DATES = { asOf: AS_OF, fiscalYear: 2025 };
+
+/** The courts and judges a sandbox key reads. */
+function sandboxCourts(head: string, params: Record<string, string>): ReadResult<unknown> {
+  if (head === "courts") {
+    if (!params.slug) return { ok: true, data: { ...EOIR_DATES, courts: [SAMPLE_COURT_ROW] }, meta: meta("/immigration-courts") };
+    return params.slug === SAMPLE_COURT_ROW.slug
+      ? { ok: true, data: { ...EOIR_DATES, ...SAMPLE_COURT_ROW, rank: 1, courtsListed: 1, ...SAMPLE_COURT_FIGURES, everyCourt: SAMPLE_COURT_FIGURES }, meta: meta("/immigration-courts") }
+      : notInSandbox(`The sandbox's sample court is ${SAMPLE_COURT_ROW.slug}.`);
+  }
+  if (!params.slug) return { ok: true, data: { ...EOIR_DATES, court: null, judges: [SAMPLE_JUDGE_ROW] }, meta: meta("/immigration-judges") };
+  return params.slug === SAMPLE_JUDGE_ROW.slug
+    ? {
+        ok: true,
+        data: {
+          ...EOIR_DATES,
+          ...SAMPLE_JUDGE_ROW,
+          rank: 1,
+          judgesListed: 1,
+          active: true,
+          outcomes: SAMPLE_OUTCOMES,
+          inAbsentiaShare: 0.2,
+          decisionsByFiscalYear: { "2025": 200 },
+          years: [{ fiscalYear: 2025, decisions: 200, removedShare: 0.5, reliefOrProtectionShare: 0.2, voluntaryDepartureShare: 0.1, inAbsentiaShare: 0.2 }],
+          everyCourt: { removedShare: 0.6, reliefOrProtectionShare: 0.15 },
+        },
+        meta: meta("/immigration-judges"),
+      }
+    : notInSandbox(`The sandbox's sample judge is ${SAMPLE_JUDGE_ROW.slug}.`);
+}
+
 function sandboxFigures(head: string | undefined, second: string | undefined, params: Record<string, string>): ReadResult<unknown> | null {
   if (head === "uscis" && second === "receipt-blocks") {
     if (!params.block) return { ok: true, data: SAMPLE_RECEIPT_BLOCKS, meta: meta("/uscis-receipt-blocks") };
@@ -614,8 +659,9 @@ function sandboxFigures(head: string | undefined, second: string | undefined, pa
   if (head === "uscis" && second === "rfe-rates") return { ok: true, data: SAMPLE_RFE_RATES, meta: meta("/uscis-rfe-rates", "2026-06-30") };
   if (head === "uscis" && second === "i140") return { ok: true, data: SAMPLE_I140, meta: meta("/tools/i140-trends", null) };
   if (head === "uscis" && second === "i485") return { ok: true, data: SAMPLE_I485, meta: meta("/i485-by-field-office", null) };
+  if (head === "courts" || head === "judges") return sandboxCourts(head, params);
   if (head === "consulates" && !params.slug) {
-    return { ok: true, data: { asOf: AS_OF, issuedFrom: "2025-09", issuedTo: "2026-08", posts: [SAMPLE_POST] }, meta: meta("/consular-posts") };
+    return { ok: true, data: { interviewPause: { status: "paused", scope: "worldwide", since: "2026-08-25", sinceAsSaid: "about August 25, 2026", summary: "Sample: the sandbox's pause never changes.", checkedOn: "2026-09-01", sources: [{ label: "Sample source", url: `${SITE}/consular-posts`, date: "2026-09-01" }] }, refusalsWorldwide: { fiscalYear: 2025, scope: "worldwide", immigrantVisaFindings: 120_000, nonimmigrantVisaFindings: 900_000, grounds: [{ code: "221(g)", ground: "Sample ground", immigrantFound: 60_000, immigrantOvercome: 30_000, nonimmigrantFound: 100_000, nonimmigrantOvercome: 50_000 }], url: `${SITE}/visa-refusals` }, unreadable: [], asOf: AS_OF, issuedFrom: "2025-09", issuedTo: "2026-08", posts: [SAMPLE_POST] }, meta: meta("/consular-posts") };
   }
   if (head === "consulates") {
     return params.slug === SAMPLE_POST.slug
@@ -623,8 +669,11 @@ function sandboxFigures(head: string | undefined, second: string | undefined, pa
           ok: true,
           data: {
             ...SAMPLE_POST,
+            interviewPause: { status: "paused", scope: "worldwide", since: "2026-08-25", sinceAsSaid: "about August 25, 2026", summary: "Sample: the sandbox's pause never changes.", checkedOn: "2026-09-01", sources: [{ label: "Sample source", url: `${SITE}/consular-posts`, date: "2026-09-01" }] },
             history: [{ asOf: AS_OF, ...SAMPLE_POST.scheduling }],
             monthlyIssuances: [{ month: "2026-08", byCategory: { "EB-2": 30, "EB-3": 10 } }],
+            k1Visas: [{ month: "2026-08", issued: 12 }],
+            unreadable: [],
           },
           meta: meta(`/consular-posts/${SAMPLE_POST.slug}`),
         }

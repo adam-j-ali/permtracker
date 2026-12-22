@@ -174,8 +174,8 @@ export function PremiumSampleView({ doc, form, className }: { doc: PremiumClocks
           <thead className="dark border-b border-black bg-[#141414] text-foreground">
             <tr>
               <th scope="col" className="px-3 py-3 text-sm font-bold">Form and its clock{" "}</th>
-              <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Clocks watched{" "}</th>
               {decidedColumn ? <th scope="col" className="px-3 py-3 text-sm font-bold">Usually decided in{" "}</th> : null}
+              <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Clocks watched{" "}</th>
               <th scope="col" className="px-3 py-3 text-sm font-bold">Acted on within 5 business days{" "}</th>
               <th scope="col" className="px-3 py-3 text-sm font-bold">Within 10{" "}</th>
               <th scope="col" className="px-3 py-3 text-sm font-bold">By the last day{" "}</th>
@@ -198,7 +198,6 @@ export function PremiumSampleView({ doc, form, className }: { doc: PremiumClocks
                       <span className="block text-sm font-normal text-muted-foreground">{keepWhole(WHO_CAN_BUY[f.form]!)}</span>
                     ) : null}{" "}
                   </th>
-                  <td className="px-3 py-3 text-right tabular-nums">{formatInt(f.watched)}{" "}</td>
                   {decidedColumn ? (
                     <td className="px-3 py-3 tabular-nums">
                       {row?.decidedIn ? (
@@ -217,6 +216,7 @@ export function PremiumSampleView({ doc, form, className }: { doc: PremiumClocks
                       )}{" "}
                     </td>
                   ) : null}
+                  <td className="px-3 py-3 text-right tabular-nums">{formatInt(f.watched)}{" "}</td>
                   <td className="px-3 py-3 tabular-nums">
                     <ShareCell acted={five?.acted ?? 0} watched={five?.watched ?? 0} floor={doc.floor} />{" "}
                   </td>

@@ -4,6 +4,7 @@
  * can't be read is named rather than sent as "none", and no answer ever holds a receipt number.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CONSULAR_PAUSE } from "@/lib/consular/facts";
 
 const getSampleBlocks = vi.fn();
 const getSampleMeta = vi.fn();
@@ -55,6 +56,15 @@ vi.mock("@/lib/db/consularPosts", () => ({
   getConsularIndex: () => getConsularIndex(),
   getPostDetail: (...a: unknown[]) => getPostDetail(...a),
 }));
+const refusalSummary = vi.fn();
+const refusalsYear = vi.fn();
+vi.mock("@/lib/db/visaRefusals", () => ({ refusalSummary: () => refusalSummary(), refusalsYear: (...a: unknown[]) => refusalsYear(...a) }));
+const postNiv = vi.fn();
+vi.mock("@/lib/db/nivIssuances", () => ({ postNiv: (...a: unknown[]) => postNiv(...a) }));
+const getEoirCourts = vi.fn();
+const getEoirJudges = vi.fn();
+vi.mock("@/lib/db/eoirCourts", () => ({ getEoirCourts: () => getEoirCourts() }));
+vi.mock("@/lib/db/eoirJudges", () => ({ getEoirJudges: () => getEoirJudges() }));
 const getReportedSummary = vi.fn();
 const getOfficeSummary = vi.fn();
 const getOfficeFamilySummary = vi.fn();
@@ -86,6 +96,11 @@ import {
   formName,
   noReceipts,
   readAccuracy,
+  pauseOut,
+  readCourt,
+  readCourts,
+  readJudge,
+  readJudges,
   readConsulate,
   readConsulates,
   readReceiptBlock,
@@ -389,6 +404,9 @@ function fits(id: string, r: ReadResult<unknown>) {
 
 beforeEach(() => {
   forgetKeptFigures();
+  refusalSummary.mockReset().mockResolvedValue({ years: [2025], newest: 2025, totals: { "2025": { iv_found: 10, iv_overcome: 4, niv_found: 20, niv_overcome: 5 } } });
+  refusalsYear.mockReset().mockResolvedValue([{ fy: 2025, line: 1, code: "221(g)", ground: "Documents", ivFound: 7, ivOvercome: 3, nivFound: null, nivOvercome: null }]);
+  postNiv.mockReset().mockResolvedValue({ months: ["2026-08"], held: ["2026-08"], byMonth: new Map([["2026-08", { K1: 3 }]]) });
   getSampleBlocks.mockReset().mockResolvedValue(BLOCKS);
   getRfeMonths.mockReset().mockResolvedValue(RFE_MONTHS);
   getRfeSummary.mockReset().mockResolvedValue({ quarterLabel: "FY2026 Q1", asOf: "2025-12-31" });
@@ -654,6 +672,7 @@ describe("the consulates", () => {
   it("lists each consulate's line with how far behind it is, and its year of issuances", async () => {
     const r = await readConsulates();
     fits("listConsulates", r);
+    expect(r.ok && r.data.refusalsWorldwide).toMatchObject({ fiscalYear: 2025, scope: "worldwide", immigrantVisaFindings: 10, grounds: [expect.objectContaining({ code: "221(g)", immigrantFound: 7, nonimmigrantFound: null })] });
     expect(r.ok && r.data.posts).toEqual([
       expect.objectContaining({
         slug: "mumbai",
@@ -672,8 +691,17 @@ describe("the consulates", () => {
     const r = await readConsulate("Mumbai");
     fits("getConsulate", r);
     expect(r.ok && r.data.monthlyIssuances).toEqual([{ month: "2026-08", byCategory: { "EB-2": 30 } }]);
+    expect(r.ok && r.data.interviewPause).toMatchObject({ status: "paused", scope: "worldwide", since: "2026-08-25" });
+    expect(r.ok && r.data.k1Visas).toEqual([{ month: "2026-08", issued: 3 }]);
     expect(await readConsulate("no such place")).toMatchObject({ ok: false, status: 400 });
     expect(await readConsulate("atlantis")).toMatchObject({ ok: false, status: 404 });
+  });
+
+  it("names the K-1 visas as unread rather than sending none", async () => {
+    postNiv.mockRejectedValue(new Error("down"));
+    const r = await readConsulate("mumbai");
+    fits("getConsulate", r);
+    expect(r.ok && r.data.unreadable).toEqual(["k1Visas"]);
   });
 });
 
@@ -832,5 +860,45 @@ describe("no answer holds a receipt number", () => {
     expect(() => noReceipts({ ok: true, data: { note: "IOE0000000003" }, meta: { source: "x", asOf: null, url: "x" } })).toThrow();
     getSampleBlocks.mockResolvedValue({ ...BLOCKS, by_block: { ...BLOCKS.by_block, IOE09364: { ...BLOCKS.by_block.IOE09364, "IOE0000000003": form(3, 1) } } });
     await expect(readReceiptBlock("IOE09364")).rejects.toThrow(/receipt/);
+  });
+});
+
+describe("the interview pause in the consulate answers", () => {
+  it("is left out once the record says interviews resumed", () => {
+    expect(pauseOut({ ...CONSULAR_PAUSE, status: "resumed" })).toBeNull();
+  });
+});
+
+describe("the immigration courts and judges", () => {
+  const outcomes = { removal: 6, protection: 1, relief: 2, voluntary_departure: 1, terminated: 1, other: 0 };
+  const figures = { pending: 100, received_by_fy: { "2026": 40 }, completed_by_fy: { "2026": 20 }, median_days: null, outcomes, in_absentia: null, represented_share: 0.5, asylum: { decided: 0, granted: 0 } };
+  beforeEach(() => {
+    getEoirCourts.mockReset().mockResolvedValue({ as_of: "2026-11-01", fy: 2026, national: { ...figures, decisions: 11 }, courts: [{ code: "AAA", name: "MIAMI, FLORIDA", city: "Miami", state: "FL", ...figures }] });
+    getEoirJudges.mockReset().mockResolvedValue({
+      as_of: "2026-11-01",
+      fy: 2026,
+      judges: [
+        { code: "A", name: "Doe, Jane", active: true, court: "AAA", decisions: 11, outcomes, in_absentia: null, decisions_by_fy: { "2026": 11 } },
+        { code: "B", name: "Roe, Sam", active: true, court: "AAA", decisions: 3, outcomes: { ...outcomes, removal: 3, protection: 0, relief: 0, voluntary_departure: 0, terminated: 0 }, in_absentia: null, decisions_by_fy: { "2026": 3 } },
+      ],
+    });
+  });
+
+  it("gives a court's figures with what the page leaves out as null", async () => {
+    const r = await readCourt("miami-florida");
+    fits("getCourt", r);
+    expect(r.ok && r.data).toMatchObject({ pending: 100, medianDays: null, asylum: null, everyCourt: { pending: 100 } });
+    fits("listCourts", await readCourts());
+    expect(await readCourt("atlantis")).toMatchObject({ ok: false, status: 404 });
+  });
+
+  it("gives no shares or outcomes for a judge under ten decisions", async () => {
+    const list = await readJudges();
+    fits("listJudges", list);
+    expect(list.ok && list.data.judges).toEqual([expect.objectContaining({ slug: "jane-doe", removedShare: 6 / 11 }), expect.objectContaining({ slug: "sam-roe", removedShare: null, reliefOrProtectionShare: null })]);
+    const sam = await readJudge("sam-roe");
+    fits("getJudge", sam);
+    expect(sam.ok && sam.data.outcomes).toBeNull();
+    expect(await readJudges("atlantis")).toMatchObject({ ok: false, status: 404 });
   });
 });

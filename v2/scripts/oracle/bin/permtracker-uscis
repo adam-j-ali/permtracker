@@ -179,7 +179,7 @@ case "$job" in
     # Its cases join the merged list now, not at the next hourly build.
     site_refresh_env
     convex_export_env
-    timeout 5m python3 scripts/build_reported_cases.py --from-convex \
+    timeout 30m python3 scripts/build_reported_cases.py --from-convex \
       || { rc=1; fail build_reported_cases.py "the reported-cases build after the VisaStats load failed"; } ;;
   # People's own case reports from Reddit, Telegram, WhatsApp and Facebook posts (Facebook's typed in by hand),
   # prepared where they were read as records (dates and categories only, the author link salted there), then
@@ -193,7 +193,7 @@ case "$job" in
       || { rc=1; fail ingest_community_posts.py "the community posts ($f) were refused"; }
     site_refresh_env
     convex_export_env
-    timeout 5m python3 scripts/build_reported_cases.py --from-convex \
+    timeout 30m python3 scripts/build_reported_cases.py --from-convex \
       || { rc=1; fail build_reported_cases.py "the reported-cases build after the posts load failed"; } ;;
   # Every source's reported cases merged into one list, each person once, hourly: the sheets (loaded by GitHub's
   # hourly ingest), VisaStats, the posts, and the timelines and consulate reports shared on this site, read from

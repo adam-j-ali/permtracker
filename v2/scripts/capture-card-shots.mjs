@@ -186,7 +186,7 @@ try {
       const cutFn = ([top, bottom, left, right, thinOk, commit]) => {
         const seen = (el) => {
           const cs = getComputedStyle(el);
-          if (cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) === 0) return false;
+          if (cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) < 0.05) return false;
           const painted =
             (cs.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) ||
             cs.backgroundImage !== "none" ||

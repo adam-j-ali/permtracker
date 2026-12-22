@@ -47,7 +47,7 @@ describe("BulletinCutoffFigure on the server", () => {
   });
 
   it("hides nothing but the gate's second copy, which waits on the far side of the block", () => {
-    expect(html).not.toMatch(/opacity:\s*0[;"]/);
+    expect(html).not.toMatch(/opacity:\s*0(?:\.001)?[;"]/);
     expect((html.match(/display:\s*none/g) ?? []).length).toBe(1);
     expect(html).not.toContain('type="range"');
     expect(html).not.toContain("tabindex");

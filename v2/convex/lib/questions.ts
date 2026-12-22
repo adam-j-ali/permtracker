@@ -9,6 +9,7 @@
  * search boxes, the assistant and the Telegram bot all read this one list.
  */
 import { normalizeText } from "./fuzzy";
+import { isCenter, USCIS_OFFICES, type UscisOffice } from "../../src/lib/uscisOffices";
 
 import questionMap from "../../scripts/data/question_map.json";
 
@@ -40,9 +41,44 @@ const WORDINGS: readonly { q: TypedQuestion; parts: readonly Part[] }[] = TYPED_
   })),
 );
 
-/** The question a line asks, or null when no wording fits it whole. */
+/** The field offices by the words a line names them with, the longest first ("los angeles county" before "los angeles"). */
+const OFFICE_NAMES: readonly { office: UscisOffice; name: string; state: string }[] = USCIS_OFFICES.filter((o) => !isCenter(o))
+  .map((office) => ({ office, name: ` ${normalizeText(office.name)} `, state: ` ${normalizeText(office.state)} ` }))
+  .sort((a, b) => b.name.length - a.name.length);
+
+/** The one field office a line names. A name two states share ("Portland") needs its state beside it. */
+function officeIn(text: string): UscisOffice | null {
+  const name = OFFICE_NAMES.find((o) => text.includes(o.name))?.name;
+  if (!name) return null;
+  const same = OFFICE_NAMES.filter((o) => o.name === name);
+  const named = same.length === 1 ? same : same.filter((o) => text.includes(o.state));
+  return named.length === 1 ? named[0]!.office : null;
+}
+
+/** The questions a named field office answers with its own figures: how long its I-485s take, and after a move there. */
+const OFFICE_ANSWERS: ReadonlySet<string> = new Set(["i485-wait", "transferred", "i130-moved"]);
+const HOW_LONG = /\b(how long|how many|how much time|processing time|wait|take|takes|taking|when|timeline|usually|average|fast|slow)\b/;
+
+/**
+ * The question a line asks, or null when no wording fits it whole. One about an office's wait that names the office
+ * opens that office's own page, with the office in the question.
+ */
 export function questionFor(line: string): TypedQuestion | null {
   const text = wordsOf(line);
+  const asked = listedQuestion(text);
+  const forOffice = asked ? OFFICE_ANSWERS.has(asked.id) : / (field office|fo) /.test(text);
+  const office = forOffice && HOW_LONG.test(text) ? officeIn(text) : null;
+  if (!office) return asked;
+  const base = asked ?? TYPED_QUESTIONS.find((q) => q.id === "i485-wait")!;
+  const petition = base.id === "i130-moved";
+  return {
+    ...base,
+    question: petition ? `My I-130 moved to the ${office.name} field office. How fast does it decide them?` : `How long does the I-485 take at the ${office.name} field office?`,
+    page: `/i485-by-field-office/${office.slug}${petition ? "#i130" : ""}`,
+  };
+}
+
+function listedQuestion(text: string): TypedQuestion | null {
   let best: { q: TypedQuestion; parts: number } | null = null;
   for (const { q, parts } of WORDINGS) {
     if (best && parts.length <= best.parts) continue;

@@ -11,6 +11,16 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.11.0",
+    date: "2026-12-22",
+    changes: [
+      "New endpoints /courts, /courts/{slug}, /judges and /judges/{slug}: each immigration court's and judge's figures from EOIR's case file, counts and shares only. Assistants get them as list_courts, get_court, list_judges and get_judge.",
+      "/consulates and /consulates/{slug} have interviewPause: the worldwide pause on immigrant visa interviews, since when, State's sources and the day they were last read. Null once interviews resume.",
+      "/consulates has refusalsWorldwide: State's count of visa refusals by ground for its newest fiscal year, for every post together, never one consulate's figure.",
+      "/consulates/{slug} has k1Visas: the K-1 fiancé(e) visas the post issued each month, from State's monthly tables. It's a count, with no wait estimate. Assistants get the same through get_consulate.",
+    ],
+  },
+  {
     version: "1.10.0",
     date: "2026-12-22",
     changes: [

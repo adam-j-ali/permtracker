@@ -40,6 +40,6 @@ describe("FilingWindowFigure on the server", () => {
 
   it("says it's an illustration on an example case, and hides nothing", () => {
     expect(html).toContain("An illustration, on an example case whose recruitment began March 2, 2026");
-    expect(html).not.toMatch(/opacity:\s*0[;"]/);
+    expect(html).not.toMatch(/opacity:\s*0(?:\.001)?[;"]/);
   });
 });

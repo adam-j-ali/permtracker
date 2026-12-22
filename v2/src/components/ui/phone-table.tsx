@@ -33,7 +33,7 @@ export function FoldedFigures({
     <span
       data-folded=""
       className={cn(
-        "mt-1 flex gap-y-0.5 text-sm font-normal sm:hidden [&_a]:inline-block [&_a]:py-[13px]",
+        "folded sm:hidden",
         wrap ? "flex-wrap gap-x-4" : "flex-col",
         className,
       )}
