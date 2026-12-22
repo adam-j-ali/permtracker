@@ -61,6 +61,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import {
   action,
   internalMutation,
+  internalQuery,
   mutation,
   query,
   type ActionCtx,
@@ -104,6 +105,7 @@ import {
   ownCaseSharingOpen,
   ownShareRefusal,
   sharedCaseLine,
+  sharedVisaStepOpen,
   CLIENT_CASE_FIELDS,
 } from "./lib/clientCaseLinks";
 import { ROWS_PER_CASE, accountAlertAddress, deleteLink, endLinkByClient, linkedCase } from "./lib/clientCaseLinkStore";
@@ -112,6 +114,9 @@ import { isEmailBlocked } from "./lib/emailBlocklist";
 import { recordError } from "./lib/errorRecording";
 import { createLogger } from "./lib/logging";
 import { longDate } from "./lib/months";
+import { readWithMainFacts } from "./lib/derivativeRead";
+import { finalActionValidator, parseFinalActionChart, readFinalActionJson } from "./lib/road/finalActionRead";
+import { finalActionCurrent } from "./lib/road/visaFinalAction";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { RECIPIENT_EMAIL_MAX, normaliseRecipientEmail } from "./lib/reminderRecipients";
 import { easternDay } from "./lib/time";
@@ -862,6 +867,43 @@ export const sharedCase = query({
       alerts: await alertStateFor(ctx, userId, found.caseDoc.caseNumber),
       case: clientCaseView(found.caseDoc),
     };
+  },
+});
+
+/**
+ * The visa step's reading for one shared case: whether its priority date is current on the chart given. "unread" when
+ * there's a reading to make and no chart was passed; null for a link that isn't the caller's, a kind that stays with
+ * the person it's about (PERSONAL_ONLY_BASES), or a case whose line can't be named.
+ */
+export const visaForLink = internalQuery({
+  args: { linkId: v.string(), finalAction: v.optional(finalActionValidator) },
+  returns: v.union(v.null(), v.boolean(), v.literal("unread")),
+  handler: async (ctx, { linkId, finalAction }) => {
+    if (!CLIENT_LINK_OPEN || !sharedVisaStepOpen()) return null;
+    const userId = await getCurrentUserIdOrNull(ctx);
+    const found = userId ? await myLink(ctx, userId, linkId) : null;
+    if (!found) return null;
+    const [c] = await readWithMainFacts(ctx, [found.caseDoc]);
+    if (!c || (isCaseBasis(c.caseBasis) && PERSONAL_ONLY_BASES.has(c.caseBasis))) return null;
+    if (finalAction === undefined) return "unread" as const;
+    return finalActionCurrent(c, parseFinalActionChart(finalAction));
+  },
+});
+
+/**
+ * Whether a visa number is available this month for the case a link opens, for the visa step on its page: yes, no, or
+ * null when it can't be told. The answer is all that leaves: never the country it was worked out from.
+ */
+export const sharedVisaCurrent = action({
+  args: { linkId: v.string() },
+  returns: v.union(v.null(), v.boolean()),
+  handler: async (ctx, { linkId }): Promise<boolean | null> => {
+    const first: boolean | null | "unread" = await ctx.runQuery(internal.clientCaseLinks.visaForLink, { linkId });
+    if (first !== "unread") return first;
+    const finalAction = await readFinalActionJson();
+    if (!finalAction) return null;
+    const read: boolean | null | "unread" = await ctx.runQuery(internal.clientCaseLinks.visaForLink, { linkId, finalAction });
+    return read === "unread" ? null : read;
   },
 });
 

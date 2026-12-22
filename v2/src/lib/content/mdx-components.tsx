@@ -31,6 +31,7 @@ import { UscisSampleNow } from "@/components/content/UscisSampleNow";
 import { OnHoldNow } from "@/components/content/OnHoldNow";
 import { AppealStepsNow } from "@/components/content/AppealStepsNow";
 import { AppealWaitingNow } from "@/components/content/AppealWaitingNow";
+import { HowSoonNow } from "@/components/content/HowSoonNow";
 import { ReportedMedianNow, ReportedStepsNow } from "@/components/content/ReportedStepsNow";
 import { MonthFold } from "@/components/content/MonthFold";
 import { ReconsiderationNow } from "@/components/content/ReconsiderationNow";
@@ -241,6 +242,7 @@ export const mdxComponents: MDXComponents = {
   // the hourly reported-cases build refreshes the pages that draw them).
   MonthFold,
   ReportedStepsNow,
+  HowSoonNow,
   ReportedMedianNow,
   ReconsiderationNow,
   RfiJourneyNow,

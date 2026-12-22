@@ -64,6 +64,10 @@ def main() -> int:
     check(rs.step_figure(old + few[:3], step("i485-gc"), TODAY)["bins"] is None, "under the floor: no buckets")
     # The average beside the median, and the days nine in ten took or less: true of the very cases counted.
     check(rs._average([10, 20, 30, 40, 50, 60, 70, 80, 90, 1000]) == {"mean": 145, "p90": 90}, "nine of ten within 90, one long wait lifts the average")
+    check(rs.within([10, 31, 32, 62, 63, 184, 366, 900]) == [[1, 2], [2, 4], [3, 5], [6, 6], [12, 7]],
+          "each mark counts everyone at or under it, and the long wait past a year in none")
+    check(rs.step_figure(spread, step("i485-gc"), TODAY)["within"][-1][1] <= rs.step_figure(spread, step("i485-gc"), TODAY)["n"]
+          and rs.step_figure(old + few[:3], step("i485-gc"), TODAY)["within"] is None, "the marks count the figure's own cases, none under the floor")
     check(rs._average([5]) == {"mean": 5, "p90": 5} and rs._average(list(range(1, 12)))["p90"] == 10, "one case, and eleven (ten of them within 10)")
     f = rs.step_figure(spread, step("i485-gc"), TODAY)
     check(f["mean"] >= 1 and f["median"] <= f["p90"], "a drawn step carries both")

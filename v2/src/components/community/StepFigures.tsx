@@ -5,7 +5,7 @@ import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { TrendChip } from "@/components/data/FigureRow";
 import { postNameFromSlug } from "@/lib/consular/postName";
 import { formatInt } from "@/lib/format";
-import { averageWords, stepTrend, stepsIn, WHY_MEDIAN, windowText, type SideFigure, type StepFigure, type StepGroup, type StepMonth } from "@/lib/reportedSummary";
+import { averageWords, stepTrend, stepsIn, WHY_MEDIAN, windowText, withinWords, type SideFigure, type StepFigure, type StepGroup, type StepMonth } from "@/lib/reportedSummary";
 import type { SourceKind } from "@/lib/sourceKind";
 import { cn } from "@/lib/utils";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -190,6 +190,7 @@ function StepRow({
             </p>
           ) : null}{" "}
           <p>{`Median ${days(s.median!)}, the middle half ${formatInt(s.p25!)} to ${days(s.p75!)}.`}</p>{" "}
+          {withinWords(s) ? <p>{withinWords(s)}</p> : null}{" "}
           {average ? <p>{WHY_MEDIAN}</p> : null}{" "}
           {trend ? <p>{`${trend.text} ${trend.dir === "level" ? "from" : "than"} the 6 months before (${days(s.before!.median)}, ${cases(s.before!.n)}).`}</p> : null}{" "}
           {own.map((m) => (

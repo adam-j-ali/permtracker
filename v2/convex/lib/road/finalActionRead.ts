@@ -9,14 +9,20 @@ import { v } from "convex/values";
 import { one } from "../publicMirror";
 import type { FinalActionChart } from "./visaFinalAction";
 
-/** The chart as a query argument: visa_bulletins.final_action's JSON, as stored (category, country, cell). */
+/** The chart as a query argument: its JSON, as visa_bulletins stores each set (category, country, cell). */
 export const finalActionValidator = v.string();
 
-/** The chart's JSON, or null when it can't be read. */
+/**
+ * The chart's JSON, employment (EB1 to EB5) and family (F1 to F4) lines together, or null when neither can be read. The
+ * bulletin's two sets are stored apart and share no category name, so one chart answers for either kind of case.
+ */
 export async function readFinalActionJson(): Promise<string | null> {
   try {
-    const row = await one("SELECT final_action FROM visa_bulletins ORDER BY bulletin_month DESC LIMIT 1");
-    return row && row.final_action ? String(row.final_action) : null;
+    const row = await one("SELECT final_action, family_final_action FROM visa_bulletins ORDER BY bulletin_month DESC LIMIT 1");
+    const sets = [row?.final_action, row?.family_final_action]
+      .map((cell) => parseFinalActionChart(cell ? String(cell) : null))
+      .filter((chart) => chart !== null);
+    return sets.length > 0 ? JSON.stringify(Object.assign({}, ...sets)) : null;
   } catch (error) {
     console.warn("Final Action chart unreadable; visa steps stay open", error instanceof Error ? error.message : String(error));
     return null;

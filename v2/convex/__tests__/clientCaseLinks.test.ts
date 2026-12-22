@@ -628,6 +628,26 @@ describe("the shared case in the client's account", () => {
     vi.unstubAllEnvs();
   });
 
+  it("says only whether a visa number is available, never the country, and nothing while its switch is off", async () => {
+    const { t, client, other, caseId, linkId } = await accepted();
+    await t.run((ctx) => ctx.db.patch(caseId, { ebCategory: "EB-2", countryOfBirth: "IN", eta9089FilingDate: "2012-01-05" } as never));
+    const finalAction = JSON.stringify({ EB2: { india: "01JUN13" } });
+    const read = (who: typeof client, chart?: string) => who.query(internal.clientCaseLinks.visaForLink, { linkId, ...(chart ? { finalAction: chart } : {}) });
+    vi.stubEnv("SHARED_VISA_STEP_OPEN", "");
+    expect(await read(client, finalAction)).toBeNull();
+    vi.stubEnv("SHARED_VISA_STEP_OPEN", "on");
+    expect(await read(client)).toBe("unread");
+    expect(await read(client, finalAction)).toBe(true);
+    await t.run((ctx) => ctx.db.patch(caseId, { eta9089FilingDate: "2020-01-05" }));
+    expect(await read(client, finalAction)).toBe(false);
+    expect(await read(other, finalAction)).toBeNull();
+    await t.run((ctx) => ctx.db.patch(caseId, { caseBasis: "asylum" } as never));
+    expect(await read(client, finalAction)).toBeNull();
+    const view = await client.query(api.clientCaseLinks.sharedCase, { linkId });
+    expect(view!.case).not.toHaveProperty("countryOfBirth");
+    vi.unstubAllEnvs();
+  });
+
   it("reads it only through a link that names the caller as its client", async () => {
     const { owner, other, linkId } = await accepted();
     expect(await other.query(api.clientCaseLinks.sharedCase, { linkId })).toBeNull();

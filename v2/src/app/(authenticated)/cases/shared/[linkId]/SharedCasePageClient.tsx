@@ -8,8 +8,8 @@
  * from their account.
  */
 
-import { use, useId, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { use, useEffect, useId, useState } from "react";
+import { useAction, useMutation, useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
 import { BellIcon, ListNumbersIcon, SignOutIcon } from "@phosphor-icons/react";
 
@@ -44,13 +44,14 @@ import { Button } from "@/components/ui/button";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { caseRoadView, needsStepFigures, roadEstimateLines, roadStepLines } from "@/lib/caseRoadView";
+import { needsStepFigures, roadEstimateLines, roadStepLines } from "@/lib/caseRoadView";
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { normaliseCaseNumber } from "@/lib/caseNumberShape";
 import { caseRoadOf, greenCardPathOf, shownProgress } from "@/lib/perm";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { readerToday } from "@/lib/readerToday";
 import { easternDay } from "@/lib/time";
+import { sharedRoadView } from "@/lib/sharedRoad";
 import { toast } from "@/lib/toast";
 
 type Shared = NonNullable<ReturnType<typeof useQuery<typeof api.clientCaseLinks.sharedCase>>>;
@@ -218,12 +219,34 @@ function LeaveCard({ linkId, sharedBy }: { linkId: Id<"clientCaseLinks">; shared
   );
 }
 
+/** Whether a visa number is available this month for the shared case, read again when it changes; null until it's told. */
+function useSharedVisa(linkId: string, updatedAt: number): boolean | null {
+  const ask = useAction(api.clientCaseLinks.sharedVisaCurrent);
+  const [current, setCurrent] = useState<boolean | null>(null);
+  useEffect(() => {
+    let live = true;
+    ask({ linkId })
+      .then((r) => {
+        if (live) setCurrent(r);
+      })
+      .catch(() => {
+        // Unread, the step stays unticked.
+        if (live) setCurrent(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [ask, linkId, updatedAt]);
+  return current;
+}
+
 function SharedCase({ shared }: { shared: Shared }) {
   const c = shared.case;
   const title = caseTitle({ employerName: c.employerName, caseNumber: c.caseNumber });
   const road = caseRoadOf(c);
   const shown = shownProgress(c, readerToday());
   const numbers = caseNumbers(c);
+  const visaCurrent = useSharedVisa(shared.linkId, c.updatedAt);
   const dolNumber = c.caseNumber ? normaliseCaseNumber(c.caseNumber) : null;
   // The same estimate under each step as the case page shows its keeper: DOL's queue for the PERM or wage request,
   // and the best window for a pending I-140 or I-485, from the one estimator both pages read.
@@ -286,7 +309,7 @@ function SharedCase({ shared }: { shared: Shared }) {
         <h2 id="road-title" className="font-heading text-xl font-bold">
           Your road to the green card
         </h2>{" "}
-        <CaseRoadView steps={caseRoadView(c)} extra={estimates} className="mt-5" />
+        <CaseRoadView steps={sharedRoadView(c, visaCurrent)} extra={estimates} className="mt-5" />
       </section>
 
       <div className="gantt-wrap">
