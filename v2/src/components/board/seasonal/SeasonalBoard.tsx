@@ -560,7 +560,11 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
                     title: longDate(shareDay) ?? shareDay,
                     value: all.reading?.last ? formatInt(all.reading.last.total) : undefined,
                     unit: all.reading?.last ? `${all.nouns} decided` : undefined,
-                    under: [shareWords],
+                    under: all.reading?.last
+                      ? all.line
+                        ? [`Deciding wage requests filed ${longDate(all.line.day)}`]
+                        : []
+                      : [shareWords],
                   }}
                   line={shareWords}
                   file="seasonal-queue"

@@ -405,6 +405,35 @@ export const UscisRfeRatesSchema = z
   })
   .describe("How often USCIS sent a request for evidence before deciding an I-129, by visa: USCIS's counts, with the shares worked out from them.");
 
+export const UscisQuarterlyFiguresSchema = z
+  .looseObject({
+    family: z.string().describe("The family asked for."),
+    quarter: z.string().describe("The newest report's quarter, as USCIS counts fiscal years, e.g. FY2026 Q4."),
+    through: z.string().optional().describe("For daca_active, the day the newest counts are for."),
+    marks: z
+      .looseObject({ D: z.string().describe("Too small to publish."), H: z.string().describe("Held back to protect a smaller count."), NA: z.string().describe("No figure for the period.") })
+     .describe("What each mark on a withheld figure means."),
+    figures: z
+      .array(
+        z
+          .looseObject({
+            table: z.string().describe("Which part of the answer the row is in, such as history, countries or petitions."),
+            breakdown: z.string().describe("Which of the report's tables it's from."),
+            item: z.string().describe("Who or what is counted: a country, a form, a category; all or Total for everyone."),
+            item2: z.string().describe("The table's second side, such as initial or renewal, or an EB-5 country. Empty where there's none."),
+            period: z.string().describe("A month (2026-09), a fiscal quarter (2026Q3), a fiscal year (2025) or a day."),
+            span: z.string().describe("month, quarter, fiscal_year, year_to_date, cumulative or snapshot. Never add across spans."),
+            measure: z.string().describe("What's counted, such as received, approved, denied, pending or active."),
+            value: z.number().nullable().describe("The figure. Null when USCIS withheld it, never read that as zero."),
+            mark: z.string().nullable().describe("D, H or NA when the figure is withheld, otherwise null."),
+            early: z.boolean().describe("A count of petitions received that USCIS has printed only once, which can be far too low. Leave it out of a trend."),
+          })
+          .describe("One figure."),
+      )
+      .describe("Every figure the family's page part reads."),
+  })
+  .describe("USCIS's quarterly DACA, TPS, U, T, VAWA, juvenile (SIJ), waiver and EB-5 figures.");
+
 const uscisChart = z
   .enum(["Final Action Dates", "Dates for Filing"])
   .nullable()

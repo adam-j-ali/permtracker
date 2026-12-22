@@ -7,10 +7,10 @@ import { dolShareWhen, dolStatusSpec, receiptStatusSpec } from "@/lib/shareSpecs
 /** A lookup's picture never carries the number it was looked up by, the employer or the job. */
 const EMPLOYER = "Zephyrine Robotics";
 const JOB = "Quux Engineer";
-const NUMBERS = ["G-100-24036-123456", "A-18123-12345", "I-200-26001-123456", "H-400-26001-123456", "P-100-26001-123456", "IOE0912345678", "I-07135-3458699"];
+const NUMBERS = ["G-100-24036-123456", "A-18123-12345", "I-200-26001-123456", "H-400-26001-123456", "P-100-26001-123456", "IOE0000000013", "I-07135-3458699"];
 
 /** Whole rows, as a lookup holds them: the spec takes its few fields and leaves the rest behind. */
-const row = (extra: object) => ({ caseNumber: NUMBERS[0], receipt: "IOE0912345678", employerName: EMPLOYER, jobTitle: JOB, ...extra });
+const row = (extra: object) => ({ caseNumber: NUMBERS[0], receipt: "IOE0000000013", employerName: EMPLOYER, jobTitle: JOB, ...extra });
 
 const words = (spec: Parameters<typeof layoutSharePicture>[0]) => pictureWords(layoutSharePicture(spec));
 

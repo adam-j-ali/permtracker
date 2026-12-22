@@ -276,7 +276,7 @@ export function compareFaq(trackers: readonly Tracker[]): { q: string; a: string
     },
     {
       q: "Which have an Android app, and which are iPhone only?",
-      a: `Apps for both: ${nameList(phones("both"))}. iPhone only: ${nameList(phones("iphoneOnly"))}. The rest work in a browser, on any phone, and so does PERM Tracker.`,
+      a: `Apps for both: ${nameList(phones("both"))}. iPhone only: ${nameList(phones("iphoneOnly"))}.${phones("androidNamed").length ? ` An iPhone app, with an Android app its own policy names that we didn't find on Google Play: ${nameList(phones("androidNamed"))}.` : ""} The rest work in a browser, on any phone, and so does PERM Tracker.`,
     },
     {
       q: "Which let me look up a case without an account?",

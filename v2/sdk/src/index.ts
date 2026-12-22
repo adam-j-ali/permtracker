@@ -631,6 +631,11 @@ export class PermTracker {
     return this.get("/uscis/rfe-rates", { visa, time });
   }
 
+  /** USCIS's quarterly figures, one family: daca_active, daca_requests, tps, u_visa, t_visa, vawa, sij, sij_timing, waivers, eb5_i526 or eb5_i526e. */
+  quarterlyFigures(family: string): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/uscis/figures", { family });
+  }
+
   /** One USCIS form's approval shares by the month USCIS received the cases, newest first. I-485 unless `form` says. */
   receiptMonths(form?: string): Promise<Answer<Record<string, unknown>>> {
     return this.get("/uscis/receipt-months", { form });

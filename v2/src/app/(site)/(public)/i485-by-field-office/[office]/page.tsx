@@ -708,7 +708,14 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                   kicker: "USCIS field office",
                   title: `I-485s at ${theOffice(office)}`,
                   value: postedMonths !== null && posted ? monthsPhrase(postedMonths) : undefined,
-                  under: [shareFact.charAt(0).toUpperCase() + shareFact.slice(1)],
+                  under:
+                    postedMonths !== null && posted
+                      ? [
+                          "USCIS's posted time, employment-based, every field office",
+                          ...(ownNow && ownNow[0] === posted.published ? [`Family-based here: ${monthsPhrase(ownNow[1])}`] : []),
+                          `As of ${day(posted.published)}`,
+                        ]
+                      : [shareFact.charAt(0).toUpperCase() + shareFact.slice(1)],
                 }}
                 line={shareText}
                 file={`i485-office-${office.slug}`}

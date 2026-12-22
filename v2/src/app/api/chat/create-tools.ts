@@ -103,6 +103,7 @@ import {
   readLcaWages,
   readWageLevels,
   readUscisRfeRates,
+  readUscisQuarterlyFigures,
 } from '@/lib/api/figureReads';
 import type { ActionMode } from '@/lib/ai/tool-permissions';
 import { executeWithCache, createCacheStats, type CacheableToolName } from '@/lib/ai/cache';
@@ -206,6 +207,7 @@ export const PUBLIC_RECORD_TOOLS = {
   get_uscis_decisions: 'uscisFigures',
   get_uscis_premium: 'uscisFigures',
   get_uscis_rfe_rates: 'uscisFigures',
+  get_uscis_quarterly_figures: 'uscisFigures',
   get_receipt_blocks: 'receiptSample',
   get_receipt_block: 'receiptSample',
   get_receipt_months: 'receiptSample',
@@ -747,10 +749,10 @@ AUTONOMOUS: No confirmation needed.`,
     },
 
     uscisFigures: {
-      description: "USCIS's own I-140 or I-485 figures: counts by quarter, processing times, and what's waiting for a visa number. For the I-130, where the waiting petitions are held and each field office's pace. For the I-129, how often it sent a request for evidence, by visa. With premium, premium processing's clock, fee and record. With thisMonth, a form's approvals this month by day, this week against last, and the filing months being approved. With time, how many were approved and denied over that time.",
+      description: "USCIS's own I-140 or I-485 figures: counts by quarter, processing times, and what's waiting for a visa number. For the I-130, where the waiting petitions are held and each field office's pace. For the I-129, how often it sent a request for evidence, by visa. With premium, premium processing's clock, fee and record. With thisMonth, a form's approvals this month by day, this week against last, and the filing months being approved. With time, how many were approved and denied over that time. With family, USCIS's own DACA, TPS, U, T, VAWA, juvenile, waiver or EB-5 figures.",
       inputSchema: UscisFiguresInputSchema,
-      execute: async ({ form, visa, premium, thisMonth, time }: { form?: 'I-130' | 'I-140' | 'I-485' | 'I-129'; visa?: string; premium?: boolean; thisMonth?: boolean; time?: string }) =>
-        publicRecord(() => (time && form === 'I-129' ? readUscisRfeRates(visa ?? null, time) : time ? readUscisDecisions(form ?? null, time) : premium ? readUscisPremium(null) : thisMonth ? readUscisMonthSoFar(form ?? null) : form === 'I-129' ? readUscisRfeRates(visa ?? null) : form === 'I-130' ? readUscisI130() : form === 'I-485' ? readUscisI485() : readUscisI140())),
+      execute: async ({ form, visa, premium, thisMonth, time, family }: { form?: 'I-130' | 'I-140' | 'I-485' | 'I-129'; visa?: string; premium?: boolean; thisMonth?: boolean; time?: string; family?: string }) =>
+        publicRecord(() => (family ? readUscisQuarterlyFigures(family) : time && form === 'I-129' ? readUscisRfeRates(visa ?? null, time) : time ? readUscisDecisions(form ?? null, time) : premium ? readUscisPremium(null) : thisMonth ? readUscisMonthSoFar(form ?? null) : form === 'I-129' ? readUscisRfeRates(visa ?? null) : form === 'I-130' ? readUscisI130() : form === 'I-485' ? readUscisI485() : readUscisI140())),
     },
 
     receiptSample: {

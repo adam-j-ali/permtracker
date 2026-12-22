@@ -6,7 +6,9 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { PageSection } from "@/components/data/PageSection";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
+import { LinePicture } from "@/components/tools/LinePicture";
 import { PremiumClock } from "@/components/tools/PremiumClock";
+import { ShareLine } from "@/components/updates/ShareLine";
 import { PremiumRequests } from "@/components/uscis/PremiumRequests";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
@@ -18,6 +20,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 import { FEE_SCHEDULE } from "@/lib/perm";
 import { PREMIUM_GUIDE, PREMIUM_PAGE_FAQS, PREMIUM_ROWS } from "@/lib/premiumPage";
 import { DHS_PREMIUM_REFUNDS } from "@/lib/premiumSample";
+import { SITE_URL } from "@/lib/constants/site";
 import { softFail } from "@/lib/softRead";
 import { packPremium } from "@/lib/uscisLoads";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
@@ -64,6 +67,14 @@ export default async function PremiumProcessingPage() {
   const total = DHS_PREMIUM_REFUNDS.total;
   const requests = packPremium(await getPremiumRequests().catch(softFail("premium-processing.getPremiumRequests", [])));
   const newest = requests.at(-1);
+  // One line for a group chat, about the I-140, the petition most readers here file. DHS's count is of refunds, which
+  // isn't the same as every case acted on in time, so the line says what was counted.
+  const i140 = PREMIUM_ROWS.find((r) => r.key === "i140")!;
+  const i140Long = PREMIUM_ROWS.find((r) => r.key === "i140-long")!;
+  const refunds = DHS_PREMIUM_REFUNDS.forms["I-140"];
+  const refundShare = formatShareOf(refunds.refunds, refunds.requests);
+  const longDays = `${i140Long.days} for an EB-1C or national interest waiver`;
+  const shareWords = `Premium processing on an I-140 costs ${formatDollars(i140.fee)} and gives USCIS ${i140.days} business days (${longDays}). DHS counted refunds on ${refundShare} of I-140 requests, over ${DHS_PREMIUM_REFUNDS.years}.`;
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
@@ -113,6 +124,29 @@ export default async function PremiumProcessingPage() {
         </a>
         {`, edition ${FEE_SCHEDULE.edition}, read ${formatAsOf(FEE_SCHEDULE.i907ReadIso)}. The premium fee comes on top of the form's own fee, and USCIS can pause the service for a form, so check its page before you pay.`}
       </p>{" "}
+      <ShareLine
+        quiet
+        className="mt-6"
+        event="board_line_shared"
+        line={`${shareWords} ${SITE_URL}${PATH}`}
+        day={DHS_PREMIUM_REFUNDS.asOf}
+        picture={
+          <LinePicture
+            spec={{
+              kind: "figure",
+              kicker: "USCIS premium processing",
+              title: "Form I-140",
+              value: String(i140.days),
+              unit: "business days",
+              under: [`Fee ${formatDollars(i140.fee)}`, `${i140Long.days} days for an EB-1C or NIW petition`, `DHS counted refunds on ${refundShare} of requests, ${DHS_PREMIUM_REFUNDS.years}`],
+            }}
+            line={shareWords}
+            file="premium-i140"
+            event="board_line_shared"
+            day={DHS_PREMIUM_REFUNDS.asOf}
+          />
+        }
+      />{" "}
       <PageSection id="refund" title="When you get the fee back" lede="USCIS refunds the premium fee when its last day passes and it hasn't acted. It still decides the case.">
         <div className="max-w-3xl space-y-3 text-base leading-relaxed">
           <p>

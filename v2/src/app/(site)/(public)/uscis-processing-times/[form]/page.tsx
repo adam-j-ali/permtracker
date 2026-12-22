@@ -180,14 +180,26 @@ const titleOf = (p: FormPage) =>
     : p.postedOnly
       ? `${p.form} Processing Time`
       : `${p.form} Processing Time and Backlog`;
+/** The forms whose page also holds USCIS's own report on that kind of case, said in the description. */
+const REPORT_DESCRIPTIONS: Partial<Record<string, string>> = {
+  "I-360": "How long the I-360 takes, how many VAWA and juvenile (SIJ) petitions USCIS approves each year, and how long juvenile ones wait.",
+  "I-526": "How long the I-526 takes, and EB-5 petitions USCIS received by month, investment category and country of birth.",
+  "I-526E": "How long the I-526E takes, and EB-5 petitions USCIS received by month, investment category and country of birth.",
+  "I-601": "The time USCIS posts for the I-601 by office, and how many waiver applications it approves and denies.",
+  "I-212": "The time USCIS posts for the I-212 by office, and how many I-212 applications it approves and denies.",
+  "I-612": "The time USCIS posts for the I-612, and how many I-612 applications it approves and denies.",
+  "I-914": "How long the I-914 takes, and how many T visa applications USCIS approves, denies and has waiting each year.",
+  "I-918": "How long the I-918 takes, and how many U visa petitions USCIS approves, denies and has waiting each year.",
+};
 const descriptionOf = (p: FormPage) =>
-  p.noTime
+  REPORT_DESCRIPTIONS[p.form] ??
+  (p.noTime
     ? `USCIS posts no processing time for the ${p.form}. How many are waiting, and how many it received and completed each quarter, from USCIS's quarterly data.`
     : FORM_STEPS[p.form]
     ? `How long the ${p.form} takes and how many are waiting: USCIS's median and backlog, and each step's days from thousands of reported cases, updated hourly.`
     : p.postedOnly
       ? `How long the ${p.form} takes: the time USCIS posts for it, office by office, within which it decided 8 cases in 10, and the day it posted it.`
-      : `How long USCIS took to decide the ${p.form} each quarter (its median), with forms received, decided and waiting (the backlog), from USCIS's quarterly data.`;
+      : `How long USCIS took to decide the ${p.form} each quarter (its median), with forms received, decided and waiting (the backlog), from USCIS's quarterly data.`);
 
 export async function generateMetadata({ params }: { params: Promise<{ form: string }> }): Promise<Metadata> {
   const page = formPage((await params).form);
@@ -1002,7 +1014,10 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                     kicker: "USCIS processing time",
                     title: `Form ${page.form}`,
                     value: lead && leadNow?.row?.medianMonths != null ? monthsPhrase(leadNow.row.medianMonths) : undefined,
-                    under: [shareWords],
+                    under:
+                      lead && leadNow?.row?.medianMonths != null
+                        ? [`USCIS decided half its ${lead.line.inSentence} within this`, `Its median, ${quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)}`]
+                        : [shareWords],
                   }}
                   line={shareWords}
                   file={`uscis-${page.slug}-time`}

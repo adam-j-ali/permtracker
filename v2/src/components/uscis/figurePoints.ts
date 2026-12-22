@@ -22,7 +22,7 @@ export function quarterPoint(period: string): { month: string; label: string } |
  */
 export function cell(f: UscisFigure): FigureCell {
   if (f.kind !== "counted") return { value: null, text: figureText(f) };
-  return f.early ? { value: f.value, text: `${figureText(f)} (may be far too low)`, early: true } : { value: f.value, text: figureText(f) };
+  return f.early ? { value: f.value, text: `${figureText(f)} (may rise: USCIS often prints this too low at first)`, early: true } : { value: f.value, text: figureText(f) };
 }
 
 /** A count inside an answer sentence: never a zero for one USCIS withheld. */

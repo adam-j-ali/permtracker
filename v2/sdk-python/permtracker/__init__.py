@@ -310,6 +310,11 @@ class PermTracker:
         visa, like h1b. time adds sums over the months picked."""
         return self.get("/uscis/rfe-rates", {"visa": visa, "time": time})
 
+    def quarterly_figures(self, family: str) -> Answer:
+        """USCIS's quarterly figures, one family: daca_active, daca_requests, tps, u_visa, t_visa, vawa, sij, sij_timing,
+        waivers, eb5_i526 or eb5_i526e."""
+        return self.get("/uscis/figures", {"family": family})
+
     def receipt_months(self, form: Optional[str] = None) -> Answer:
         """One USCIS form's approval shares by the month USCIS received the cases, newest first. I-485 unless form says."""
         return self.get("/uscis/receipt-months", {"form": form})
