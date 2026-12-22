@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildReadLimit, readLimiter } from "../buildReadLimit";
+import { buildReadLimit, readLimiter, readsAtOnce } from "../buildReadLimit";
 
 describe("the build's database read limit", () => {
   it("never runs more reads at once than its limit, and runs every one", async () => {
@@ -35,5 +35,12 @@ describe("the build's database read limit", () => {
     expect(buildReadLimit({ BUILD_DB_READS: "6" })).toBe(6);
     expect(buildReadLimit({ BUILD_DB_READS: "0" })).toBe(4);
     expect(buildReadLimit({ BUILD_DB_READS: "x" })).toBe(4);
+  });
+
+  it("holds a development server to 2 reads and never limits the live site", () => {
+    expect(readsAtOnce({ NODE_ENV: "development" })).toBe(2);
+    expect(readsAtOnce({ NODE_ENV: "development", DEV_DB_READS: "4" })).toBe(4);
+    expect(readsAtOnce({ NODE_ENV: "production", NEXT_PHASE: "phase-production-build" })).toBe(4);
+    expect(readsAtOnce({ NODE_ENV: "production", DEV_DB_READS: "2", BUILD_DB_READS: "2" })).toBeNull();
   });
 });
