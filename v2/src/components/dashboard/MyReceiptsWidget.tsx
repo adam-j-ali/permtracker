@@ -201,7 +201,13 @@ export default function MyReceiptsWidget(): ReactNode {
             />
           )} />
       ) : null}
-      {followed.length > 0 ? <FollowedByEmail followed={followed} /> : null}
+      {followed.length > 0 ? <FollowedByEmail followed={followed} /> : null}{" "}
+      {/* Several numbers at once: the search box takes a pasted list. */}
+      <p className="border-t border-border px-5 py-1 text-sm">
+        <Link href="/case-search" className="link inline-flex min-h-11 items-center">
+          Look up several numbers at once
+        </Link>
+      </p>
     </section>
   );
 }
