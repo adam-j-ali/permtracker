@@ -6,7 +6,7 @@ const DAY = "2026-03-04";
 
 describe("receiptOffer: what a typed receipt may fill, once the person says so", () => {
   it("offers the received day for both empty dates and the center the letters name", () => {
-    expect(receiptOffer("i140ReceiptNumber", "lin2612345678", { form: "I-140", receivedOn: DAY }, {})).toEqual({
+    expect(receiptOffer("i140ReceiptNumber", "lin3512345678", { form: "I-140", receivedOn: DAY }, {})).toEqual({
       wrongForm: null,
       fill: [
         { field: "i140FilingDate", value: DAY },
