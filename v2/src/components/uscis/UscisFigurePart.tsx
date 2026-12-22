@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { UscisFigureChart, type UscisFigureChartProps } from "@/components/uscis/UscisFigureChart";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { longDate } from "@convex/lib/months";
 
 /** One question a USCIS quarterly figure report answers: the answer in a sentence, the chart, then the source. */
@@ -31,7 +32,10 @@ export function UscisFigurePart({
       <p className="mt-2 max-w-3xl text-base leading-relaxed">
         <KeepWhole>{answer}</KeepWhole>
       </p>{" "}
-      <UscisFigureChart {...chart} />{" "}
+      {/* The chart reads the time picked from the address, which a page built ahead of time can't know. */}
+      <SearchParamsBoundary>
+        <UscisFigureChart {...chart} />
+      </SearchParamsBoundary>{" "}
       {children}{" "}
       <p className="mt-3 text-sm text-muted-foreground">
         <a href={source.href} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center">
