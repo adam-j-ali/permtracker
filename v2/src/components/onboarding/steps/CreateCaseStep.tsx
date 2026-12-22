@@ -15,6 +15,7 @@ import { carriedSummary, forgetCarried } from "@/lib/carriedCase";
 import { carriedCaseFields } from "@/lib/carriedCaseFields";
 import { useCarriedDates } from "@/hooks/useCarriedDates";
 import { plainError } from "@/lib/caseWriteErrors";
+import { KeepWhole } from "@/components/ui/keep-whole";
 
 interface CreateCaseStepProps {
   onNext: () => void;
@@ -104,8 +105,10 @@ export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
     <div className="flex flex-col">
       <h2 className="font-heading text-2xl font-bold leading-tight sm:text-3xl">Add your cases</h2>{" "}
       <p className="mt-2 max-w-lg text-base text-muted-foreground">
-        Paste their DOL case numbers: PERM, wage request, H-1B LCA, H-2A or H-2B. We fill in each one from DOL&apos;s record:
-        the employer, the job, the dates and DOL&apos;s decision.
+        <KeepWhole>
+          {"Paste their DOL case numbers: PERM, wage request, H-1B LCA, H-2A or H-2B. We fill in each one from " +
+            "DOL's record: the employer, the job, the dates and DOL's decision."}
+        </KeepWhole>
       </p>{" "}
       <p className="mt-2 max-w-lg text-base text-muted-foreground">
         Each case belongs to the account that adds it. A colleague can get its deadline reminders too, set on the

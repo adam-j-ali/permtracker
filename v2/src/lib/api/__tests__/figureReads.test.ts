@@ -37,7 +37,8 @@ vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly: () => getUscisMonthly
 vi.mock("@/lib/db/uscisI140", () => ({ getI140Snapshot: (...a: unknown[]) => getI140Snapshot(...a) }));
 const getI140Trends = vi.fn();
 const getI485Trend = vi.fn();
-vi.mock("@/lib/db/publicData", () => ({ getI140Trends: () => getI140Trends(), getI485Trend: () => getI485Trend() }));
+const publicDoc = vi.fn(async (_key: string) => null as unknown);
+vi.mock("@/lib/db/publicData", () => ({ doc: (k: string) => publicDoc(k), getI140Trends: () => getI140Trends(), getI485Trend: () => getI485Trend() }));
 const getEbAwaitingVisa = vi.fn();
 const getI485Offices = vi.fn();
 const getUscisFormMedian = vi.fn();
@@ -776,6 +777,21 @@ describe("the consulates", () => {
         url: "https://permtracker.app/consular-posts/mumbai",
       }),
     ]);
+  });
+
+  it("says where the National Visa Center is, null before a reading, and names it when it can't be read", async () => {
+    const none = await readConsulates();
+    expect(none.ok && none.data.nationalVisaCenter).toBeNull();
+    forgetKeptFigures();
+    publicDoc.mockResolvedValueOnce({ readings: [{ asOf: "2026-12-14", createdThrough: "2026-12-01", reviewedThrough: "2026-10-20", creationLagDays: 13, reviewLagDays: 55 }] });
+    const r = await readConsulates();
+    fits("listConsulates", r);
+    expect(publicDoc).toHaveBeenLastCalledWith("nvc_timeframes");
+    expect(r.ok && r.data.nationalVisaCenter).toMatchObject({ asOf: "2026-12-14", creatingCasesSentOn: "2026-12-01", creatingDaysBehind: 13, reviewingDocumentsSentOn: "2026-10-20", reviewingDaysBehind: 55 });
+    forgetKeptFigures();
+    publicDoc.mockRejectedValueOnce(new Error("down"));
+    const down = await readConsulates();
+    expect(down.ok && down.data.unreadable).toContain("nationalVisaCenter");
   });
 
   it("gives one consulate's history and monthly issuances, and refuses a slug that isn't one", async () => {

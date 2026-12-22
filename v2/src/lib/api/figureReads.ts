@@ -33,7 +33,8 @@ import { nextInterviewsAt } from "@/lib/visaWaits";
 import { getReportedOverview } from "@/lib/db/communityReports";
 import { getEstimateChecks } from "@/lib/db/estimateChecks";
 import { getEstimatorBacktest, getScorecardSummary } from "@/lib/db/predictions";
-import { getI140Trends, getI485Trend } from "@/lib/db/publicData";
+import type { NvcReading } from "@/lib/db/planFigures";
+import { doc, getI140Trends, getI485Trend } from "@/lib/db/publicData";
 import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary } from "@/lib/db/reportedSummary";
 import { getMonthSoFar, getTwoWeeks } from "@/lib/db/uscisDecisions";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
@@ -1036,21 +1037,38 @@ export function pauseOut(pause: ConsularPause = CONSULAR_PAUSE) {
   };
 }
 
+/** Where the National Visa Center was in State's newest weekly reading, the site's own box (NvcNow); null before one is held. */
+function nvcOut(n: NvcReading | undefined) {
+  const days = (v: number) => (Number.isFinite(v) ? v : null);
+  return n
+    ? {
+        asOf: n.asOf,
+        creatingCasesSentOn: n.createdThrough,
+        creatingDaysBehind: days(n.creationLagDays),
+        reviewingDocumentsSentOn: n.reviewedThrough,
+        reviewingDaysBehind: days(n.reviewLagDays),
+        url: `${SITE_URL}/nvc-waiting-list#nvc-now-h`,
+      }
+    : null;
+}
+
 export async function readConsulates(): Promise<ReadResult<Record<string, unknown>>> {
   return keep("consulates", async () => {
     const index = await getConsularIndex();
     if (!index.posts.length) return notLoaded("State's consulate figures");
     const { unreadable, soft } = partsReader("readConsulates");
-    const [refusalsWorldwide, work, holds] = await Promise.all([
+    const [refusalsWorldwide, work, holds, nvc] = await Promise.all([
       soft("refusalsWorldwide", worldwideRefusals()),
       soft("workVisaPosts", getWorkPosts()),
       soft("administrativeProcessing", getVisaHolds()),
+      soft("nationalVisaCenter", doc<{ readings?: NvcReading[] }>("nvc_timeframes")),
     ]);
     return {
       ok: true,
       data: { interviewPause: pauseOut(), refusalsWorldwide, unreadable, asOf: index.asOf, issuedFrom: index.issuedFrom, issuedTo: index.issuedTo, posts: index.posts.map((p) => postOut(p, index.asOf)),
         workVisaPosts: work?.map((p) => ({ slug: p.slug, name: p.name, url: `${SITE_URL}/consular-posts/${p.slug}` })) ?? null,
-        administrativeProcessing: holdsOut(holds, holds) },
+        administrativeProcessing: holdsOut(holds, holds),
+        nationalVisaCenter: nvcOut(nvc?.readings?.[0]) },
       meta: { source: STATE_SOURCE, asOf: index.asOf, url: `${SITE_URL}/consular-posts` },
     };
   });

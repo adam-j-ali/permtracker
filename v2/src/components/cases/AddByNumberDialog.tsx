@@ -21,6 +21,7 @@ import { analytics } from "@/lib/analytics";
 import { carriesToMyCases, dolCarriedFields, workVisaCaseFor, type DolCarried, type DolCarriedFields } from "@/lib/dolCarried";
 import { tidyCaseNumber } from "@/lib/tidyCaseNumber";
 import { toast } from "@/lib/toast";
+import { KeepWhole } from "@/components/ui/keep-whole";
 
 export const MAX_NUMBERS = 50;
 const AT_ONCE = 3;
@@ -285,8 +286,10 @@ export function AddByNumberDialog({ open, onOpenChange }: { open: boolean; onOpe
         <DialogHeader>
           <DialogTitle>Add cases by number</DialogTitle>
           <DialogDescription>
-            Paste DOL case numbers: PERM, wage request, H-1B LCA, H-2A or H-2B. We read each one&apos;s DOL record and fill in the
-            employer, the job, the dates and DOL&apos;s decision.
+            <KeepWhole>
+              {"Paste DOL case numbers: PERM, wage request, H-1B LCA, H-2A or H-2B. We read each one's DOL record " +
+                "and fill in the employer, the job, the dates and DOL's decision."}
+            </KeepWhole>
           </DialogDescription>
         </DialogHeader>
         <AddByNumberFields state={state} />
