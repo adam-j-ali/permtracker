@@ -558,23 +558,34 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const soon = SOON_STEP[page.form];
   const soonFigure = soon ? reportedSteps.find((st) => st.id === soon.step) : undefined;
   const stepChoices = soonFigure ? await getStepChoices().catch(softFail("uscis-processing-times/step-choices", null)) : null;
+  const howSoon =
+    soon && soonFigure && withinRows(soonFigure).length > 1 ? (
+      <SearchParamsBoundary>
+        <HowSoon
+          step={soonFigure}
+          basis={FAMILY_FORMS.has(page.form) ? "family" : "employment"}
+          figure={howSoonFigure(soonFigure)}
+          choices={stepChoices?.steps ?? null}
+          today={stepChoices?.today ?? easternDay()}
+        />
+      </SearchParamsBoundary>
+    ) : null;
   const reported = (
     <>
-      {soon && soonFigure && withinRows(soonFigure).length > 1 ? (
-        <PageSection id="how-soon" title={soon.title}>
-          <SearchParamsBoundary>
-            <HowSoon
-              step={soonFigure}
-              basis={FAMILY_FORMS.has(page.form) ? "family" : "employment"}
-              figure={howSoonFigure(soonFigure)}
-              choices={stepChoices?.steps ?? null}
-              today={stepChoices?.today ?? easternDay()}
-            />
-          </SearchParamsBoundary>
+      {/* The I-140 page's own reports hold the picker, under one heading: the same step isn't answered twice. */}
+      {howSoon && !(page.form === "I-140" && summary) ? (
+        <PageSection id="how-soon" title={soon!.title}>
+          {howSoon}
         </PageSection>
       ) : null}{" "}
       {page.form === "I-140" && summary ? (
-        <ReportedI140 figures={summary.i140} steps={reportedSteps} marks={marks} share={false} />
+        <ReportedI140
+          figures={summary.i140}
+          steps={reportedSteps}
+          marks={marks}
+          share={false}
+          soon={howSoon ? { title: soon!.title, body: howSoon } : undefined}
+        />
       ) : reportedSteps.some((st) => st.median !== null) ? (
         <PageSection
           id="reported"
