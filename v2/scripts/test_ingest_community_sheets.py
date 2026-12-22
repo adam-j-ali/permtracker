@@ -143,7 +143,7 @@ def main() -> int:
     conf = {"key": "d", "name": "d", "min_rows": 1,
             "headers": {"category": ["column 1"], "row": ["category"], "ignore": ["rfe"]}}
     r = cs.parse_tabs([("TimeLine", discord)], conf, "2026-11-19")[0][0]
-    check(r["category"] == "EB-1" and r["chargeability"] == "row" and r["office"] == "SBD" and r["rfe"] is None,
+    check(r["category"] == "EB-1A" and r["chargeability"] == "row" and r["office"] == "SBD" and r["rfe"] is None,
           "a sheet's own column names win: its category, its ROW column, its status column ignored")
     moved = tab("Username,Category,Receive Date,FO if moved from SAC,Case Still at Santa Ana",
                 "u,EB2,2/2/2026,Cincinnati,", "v,EB2,2/3/2026,,No", "w,EB2,2/4/2026,,Yes")
