@@ -41,8 +41,9 @@ export function StageBand({
   /** A second picture shown in the static layout only (inside the pinned frame it would run past the bottom). */
   extra?: ReactNode;
   /**
-   * The picture runs off the right edge (the default, for a capture read from its top left). Off, it stays inside
-   * the page whole: for a picture whose point is at its right, such as the extension's panel.
+   * The picture is read from its top left (the default): an ordinary band shows its top in a wide frame, and in the
+   * pinned frame it runs off the right edge. Off, it keeps its own shape: for a picture whose point is at its right,
+   * such as the extension's panel.
    */
   bleed?: boolean;
   /** A layer of TourStage's pinned frame (the attorney page). Off, the band is an ordinary section. */
@@ -77,9 +78,9 @@ export function StageBand({
           <p className={cn("mt-4 text-lg leading-relaxed", ink ? "text-white/80 dark:text-soft" : "text-soft")}>{keepWhole(lead)}</p>{" "}
           {children}
         </div>{" "}
-        {/* The window runs off the right edge; on a flipped row it stops at the page's own margin, because a
-            window cut on the left loses its address bar and the page's heading. In the pinned frame every window
-            runs off the right, cut to one height from the top so each band's window lies exactly over the last. */}
+        {/* An ordinary band's window stays inside the page: a negative margin ran it past the edge on any page beside
+            the side menu, and cut what the capture shows. In the pinned frame every window runs off the right, cut to
+            one height from the top so each band's window lies exactly over the last. */}
         <div
           data-tour-window=""
           className={cn(
@@ -90,13 +91,13 @@ export function StageBand({
               (bleed
                 ? "lg:motion-safe:-mr-[12%] lg:motion-safe:[&_img]:h-[calc(100dvh-var(--site-header-h)-16rem)] lg:motion-safe:[&_img]:object-cover lg:motion-safe:[&_img]:object-left-top"
                 : "lg:motion-safe:[&_img]:max-h-[calc(100dvh-var(--site-header-h)-16rem)] lg:motion-safe:[&_img]:object-contain"),
-            // The static layout's sides: always for an ordinary band, only below the pinned layout for a stage's.
-            // Every class written out whole, so Tailwind finds it.
+            // The static layout's sides: an ordinary band's picture keeps the page's own edges, and only the stage's
+            // bands (stacked under reduced motion) still run past them. Every class written out whole, so Tailwind finds it.
             flip
               ? pinned
                 ? "lg:motion-reduce:order-1 lg:motion-reduce:-ml-8"
-                : "lg:order-1 lg:-ml-8"
-              : bleed && (pinned ? "lg:motion-reduce:-mr-[12%]" : "lg:-mr-[12%]"),
+                : "lg:order-1"
+              : bleed && pinned && "lg:motion-reduce:-mr-[12%]",
           )}
         >
           {picture}
