@@ -5,6 +5,7 @@ import { cache } from "react";
 import { rows } from "@/lib/db/client";
 import { sectorMonths, sectorTotals, type WarnSectorMonths, type WarnSectorTotals } from "@/lib/warnIndustry";
 import { beforeFirstLoad } from "./firstLoad";
+import { doc } from "./publicData";
 import type { WarnGroup } from "@/lib/warnPack";
 
 /**
@@ -137,15 +138,21 @@ export const matchedWarn = cache(async (limit = 2000): Promise<WarnNotice[]> => 
 
 /**
  * Every notice that names an industry, by NAICS sector. Only some states print one, so the totals carry how many
- * notices and states they cover.
+ * notices and states they cover. The job that loads the notices stores them by month, industry and state, so a
+ * build reads one document. Until it has, the totals are counted from the table and there's no month to pick.
  */
 export const warnIndustries = cache(async (): Promise<WarnSectorTotals & { byMonth: WarnSectorMonths }> => {
-  const r = await rows<{ month: string; industry: string; state: string; notices: number | string; workers: number | string }>(
-    `SELECT substr(notice_date, 1, 7) AS month, industry, state, COUNT(*) AS notices, COALESCE(SUM(employees), 0) AS workers
-       FROM warn_notices WHERE industry IS NOT NULL AND industry != '' GROUP BY 1, industry, state`,
-  ).catch(beforeFirstLoad<{ month: string; industry: string; state: string; notices: number; workers: number }[]>([]));
-  const list = r.map((x) => ({ month: String(x.month), industry: x.industry, state: x.state, notices: Number(x.notices), workers: Number(x.workers) }));
-  return { ...sectorTotals(list), byMonth: sectorMonths(list) };
+  const held = await doc<{ rows: [string, string, string, number, number][] }>("warn_industry_months");
+  if (held) {
+    const list = held.rows.map(([month, industry, state, notices, workers]) => ({ month, industry, state, notices, workers }));
+    return { ...sectorTotals(list), byMonth: sectorMonths(list) };
+  }
+  const r = await rows<{ industry: string; state: string; notices: number | string; workers: number | string }>(
+    `SELECT industry, state, COUNT(*) AS notices, COALESCE(SUM(employees), 0) AS workers
+       FROM warn_notices WHERE industry IS NOT NULL AND industry != '' GROUP BY industry, state`,
+  ).catch(beforeFirstLoad<{ industry: string; state: string; notices: number; workers: number }[]>([]));
+  const list = r.map((x) => ({ industry: x.industry, state: x.state, notices: Number(x.notices), workers: Number(x.workers) }));
+  return { ...sectorTotals(list), byMonth: { names: [], months: [] } };
 });
 
 /**

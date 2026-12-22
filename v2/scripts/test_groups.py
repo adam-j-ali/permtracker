@@ -46,6 +46,15 @@ def main() -> int:
     city = out.get(("city", "mclean-va"))
     check(f"McLean pools four rows under the mixed-case label (got {city and city[3:8]})",
           city is not None and city[3] == "McLean, VA" and city[4:8] == (4, 3, 1, 0))
+    detail = json.loads(city[11]) if city else {}
+    check(f"each year holds its own sponsors, jobs and states (got {detail.get('byYear')})",
+          detail.get("byYear") == {"2021": {"employers": [{"slug": "acme-inc", "name": "ACME INC", "n": 4}],
+                                           "occupations": [{"code": "15-1252", "title": "Software Developers",
+                                                            "slug": "software-developers", "n": 4}],
+                                           "states": [["VA", 4]]}})
+    index = g.year_index(list(out.values()))
+    check(f"each kind's busiest groups by year (got {index.get('city')})",
+          index["city"] == {"2021": [["mclean-va", "McLean, VA", 3, 1, 0]]})
     check("median wage reads certified cases only", city is not None and city[8] == 100000)
     check("a city under the floor gets no row", ("city", "tiny-tx") not in out)
     check("an industry needs a 6-digit code (5415 is not one)",
