@@ -11,7 +11,7 @@ import type { Cell } from "@/lib/scorecard/score";
 
 const cell = (over: Partial<Cell>): Cell => ({
   recorded: 200,
-  graded: 13,
+  graded: 40,
   typicalMissDays: 6,
   biasDays: -6,
   inBandShare: null,
@@ -45,8 +45,8 @@ const doc: Record<string, unknown> = {
   },
   headToHead: {
     "rival-a": {
-      shared: 203, decided: 13, oursTypicalDays: 6, rivalTypicalDays: 1,
-      oursCloser: 4, rivalCloser: 8, ties: 1, settledWhileWaiting: 0,
+      shared: 203, decided: 31, oursTypicalDays: 6, rivalTypicalDays: 1,
+      oursCloser: 10, rivalCloser: 20, ties: 1, oursMornings: 4, rivalMornings: 8, settledWhileWaiting: 0,
     },
   },
 };
@@ -61,9 +61,9 @@ describe("ScorecardPanel", () => {
   it("leads with who's closer, in words, with a square per judged case", async () => {
     render(<ScorecardPanel />);
     expect(await screen.findByText("Rival A leads so far, not clearly yet")).toBeTruthy();
-    expect(screen.getByText(/8 to 4 could still be luck/)).toBeTruthy();
-    const strip = screen.getByRole("img", { name: "We were closer on 4, Rival A on 8, 1 tied." });
-    expect(strip.children).toHaveLength(13);
+    expect(screen.getByText(/closer on 4 mornings and Rival A on 8. That could still be luck/)).toBeTruthy();
+    const strip = screen.getByRole("img", { name: "We were closer on 10, Rival A on 20, 1 tied." });
+    expect(strip.children).toHaveLength(31);
   });
 
   it("grades each source on the printed scale", async () => {

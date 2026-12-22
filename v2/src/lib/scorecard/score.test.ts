@@ -200,6 +200,22 @@ describe("headToHead", () => {
     expect(h.oursCloser).toBe(1);
   });
 
+  it("counts one morning's decisions once, for the side closer on more of them", () => {
+    const pair = (n: string, ours: string, rival: string, decidedOn: string) => [
+      r({ caseNumber: n, predicted: ours, decidedOn, outcome: "CERTIFIED" }),
+      r({ caseNumber: n, source: "rival-b", model: "rival", predicted: rival, decidedOn, outcome: "CERTIFIED" }),
+    ];
+    const rows = [
+      ...pair("G-1", "2026-09-20", "2026-09-10", "2026-09-21"),
+      ...pair("G-2", "2026-09-20", "2026-09-10", "2026-09-21"),
+      ...pair("G-3", "2026-09-10", "2026-09-20", "2026-09-21"),
+      ...pair("G-4", "2026-09-10", "2026-09-20", "2026-09-22"),
+    ];
+    const h = headToHead(rows, "2026-10-01")["rival-b"]!;
+    expect([h.oursCloser, h.rivalCloser]).toEqual([2, 2]);
+    expect([h.oursMornings, h.rivalMornings]).toEqual([1, 1]);
+  });
+
   it("settles a case still waiting past both dates in favour of the later one", () => {
     const rows = [
       r({ caseNumber: "G-3", predicted: "2026-09-20" }),

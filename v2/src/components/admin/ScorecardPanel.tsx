@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 import { api } from "@convex/_generated/api";
 import { otherEstimateRows } from "@/lib/scorecard/otherEstimates";
-import { CASE_KINDS, HORIZONS, type CaseKind, type Cell, type HeadToHead, type Summary } from "@/lib/scorecard/score";
+import { CASE_KINDS, HORIZONS, TOO_EARLY, tooEarly, type CaseKind, type Cell, type HeadToHead, type Summary } from "@/lib/scorecard/score";
 import type { SeasonalCheck } from "@/lib/seasonalTiming";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import {
@@ -142,7 +142,8 @@ function RivalCard({ r, h }: { r: RivalReading; h: HeadToHead | undefined }) {
 }
 
 function GradeRow({ name, c }: { name: string; c: Cell }) {
-  const grade = letterFor(gradedMiss(c));
+  const early = tooEarly(c.graded);
+  const grade = early ? null : letterFor(gradedMiss(c));
   return (
     <tr className="border-t-2 border-border">
       <th scope="row" className="px-3 py-2 text-left font-bold">{`${sourceName(name)} `}</th>
@@ -155,9 +156,9 @@ function GradeRow({ name, c }: { name: string; c: Cell }) {
           "-"
         )}{" "}
       </td>
-      <td className="px-3 py-2 text-right tabular-nums">{`${days(gradedMiss(c))} `}</td>
-      <td className="px-3 py-2 text-right tabular-nums">{`${leans(c.biasAtLeastDays ?? c.biasDays)} `}</td>
-      <td className="px-3 py-2 text-right tabular-nums">{`${pct(c.within14Share)} `}</td>
+      <td className="px-3 py-2 text-right tabular-nums">{`${early ? TOO_EARLY : days(gradedMiss(c))} `}</td>
+      <td className="px-3 py-2 text-right tabular-nums">{`${early ? "-" : leans(c.biasAtLeastDays ?? c.biasDays)} `}</td>
+      <td className="px-3 py-2 text-right tabular-nums">{`${early ? "-" : pct(c.within14Share)} `}</td>
       <td className="px-3 py-2 text-right tabular-nums">{`${formatInt(c.overdue ?? 0)} `}</td>
       <td className="px-3 py-2 text-right tabular-nums">{`${formatInt(c.graded)} of ${formatInt(c.recorded)} `}</td>
     </tr>
@@ -320,8 +321,8 @@ export function ScorecardPanel() {
                     <th scope="row" className="px-3 py-2 text-left font-bold">{`${r.label} `}</th>
                     <td className="px-3 py-2 text-right tabular-nums">{`${r.recorded} `}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{`${r.graded} `}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{`${days(r.typicalMissDays)} `}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{`${pct(r.inRangeShare)} `}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{`${r.graded > 0 && tooEarly(r.graded) ? TOO_EARLY : days(r.typicalMissDays)} `}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{`${tooEarly(r.graded) ? "-" : pct(r.inRangeShare)} `}</td>
                     <td className="px-3 py-2 text-right tabular-nums">
                       {`${r.tested ? `${pct(r.tested.share)} of ${formatInt(r.tested.cases)}` : "-"} `}
                     </td>

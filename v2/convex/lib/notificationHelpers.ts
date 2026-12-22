@@ -214,6 +214,7 @@ export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, 
   h2_application_closes: "emailDeadlineReminderWorkVisa",
   h2a_application_due: "emailDeadlineReminderWorkVisa",
   h2_recruitment_report_due: "emailDeadlineReminderWorkVisa",
+  h2_deficiency_response_due: "emailDeadlineReminderWorkVisa",
   h2_three_years_end: "emailDeadlineReminderWorkVisa",
   work_visa_grace_ends: "emailDeadlineReminderWorkVisa",
   // A pending I-485's work permit and travel document, one switch for all three. The renewal's first day is never
@@ -225,6 +226,8 @@ export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, 
   passport_expiration: "emailDeadlineReminderEadAp",
   i94_expiration: "emailDeadlineReminderEadAp",
   visa_stamp_expiration: "emailDeadlineReminderEadAp",
+  // An answer USCIS asked for on an I-539: the switch every other request for evidence is under.
+  i539_rfe_due: "emailDeadlineReminderI140",
   // An I-751 case's 90 days to file and its conditional card's end: a switch of their own, since missing them ends the
   // status (8 CFR 216.4(a)(6)) and nobody turning off the work permit's reminders means to turn these off.
   i751_window_opens: "emailDeadlineReminderI751",
@@ -655,6 +658,7 @@ const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: k
   h2_application_closes: { noun: "H-2B application window", verb: "closes" },
   h2a_application_due: { noun: "H-2A application", verb: "due" },
   h2_recruitment_report_due: { noun: "Recruitment report", verb: "due" },
+  h2_deficiency_response_due: { noun: "Answer to the notice of deficiency", verb: "due" },
   h2_three_years_end: { noun: "Three years in H-2", verb: "end" },
   work_visa_grace_ends: { noun: "Grace period after the job", verb: "ends" },
   // A pending I-485's work permit and travel document (RENEWAL_DEADLINE_LABELS)
@@ -665,6 +669,7 @@ const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: k
   passport_expiration: { noun: "Passport", verb: "expires" },
   i94_expiration: { noun: "I-94", verb: "expires" },
   visa_stamp_expiration: { noun: "Visa stamp", verb: "expires" },
+  i539_rfe_due: { noun: "I-539 RFE response", verb: "due" },
   // An I-751 case's 90 days to file and its conditional card's end (I751_DEADLINE_LABELS)
   i751_window_opens: { noun: "I-751 filing window", verb: "opens" },
   conditional_card_ends: { noun: "Conditional green card", verb: "ends" },

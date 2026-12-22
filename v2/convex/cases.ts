@@ -47,6 +47,8 @@ import { workVisaDetailsOpen, workVisaDetailsRefused } from "./lib/workVisaDetai
 import { validateStemReports } from "./lib/perm/validators/stemReports";
 import { isStemOpt } from "./lib/optRoad";
 import { STEM_REPORT_FIELDS, stemReportsKept, stemReportsOpen, stemReportsRefused } from "./lib/stemReports";
+import { holdsI539, I539_FIELDS, i539Of, i539Open, i539Refused, type I539Facts } from "./lib/i539";
+import { validateI539 } from "./lib/perm/validators/i539";
 import { i485jReceiptRefused, i485jReceiptsOpen } from "./lib/i485jReceipts";
 import { changedCaseFields, DELETED_KEPT_LINE, namedCases, noticeOwnChange } from "./lib/caseActivityNotice";
 import { deleteReadsLeavingCase, stopAlertsLeavingCase } from "./lib/caseAlertsLeaving";
@@ -72,7 +74,7 @@ import { timelineSwitchForEdit, timelineSwitchForNewCase } from "./lib/timelineS
 import { caseGonePhrase, caseGoneWords, caseInSentence, duplicateKey, personKey } from "./lib/caseLabel";
 import { pickAc21Source } from "./lib/perm/ac21";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN, consularDetailsHeld, consularDetailsRefused } from "./lib/perm/greenCard";
-import { CASE_TYPES, WORK_VISA_CASES_OPEN, WORK_VISA_TEXT_FIELDS, caseTypeOf, pickWorkVisaFields, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
+import { CASE_TYPES, WORK_VISA_CASES_OPEN, WORK_VISA_DATE_FIELDS, WORK_VISA_TEXT_FIELDS, caseTypeOf, pickWorkVisaFields, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
 import { HEARING_DATES_OPEN, courtDetailsRefused, courtHearingsProblem } from "./lib/courtHearings";
 import { sideOf } from "./lib/audience";
 import { readWithMainFacts } from "./lib/derivativeRead";
@@ -585,6 +587,10 @@ export function planCaseCreate(args: CaseCreateArgs) {
   const stemRefusal = stemReportsRefused(args, stemReportsOpen(), args.caseBasis === "opt" && isStemOpt(args));
   if (stemRefusal) validationErrors.push(`[V-STEM-01] stem_reports: ${stemRefusal}`);
   else for (const e of validateStemReports(args, easternDay()).errors) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
+  // And the person's own I-539 (I539_OPEN: lib/i539.ts).
+  const i539Refusal = i539Refused(args, i539Open(), holdsI539(args));
+  if (i539Refusal) validationErrors.push(`[V-I539-01] i539: ${i539Refusal}`);
+  else for (const e of validateI539(args, easternDay()).errors) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
   // And an I-485J (Supplement J) receipt (I485J_RECEIPTS_OPEN: lib/i485jReceipts.ts).
   const i485jRefusal = i485jReceiptRefused(args, i485jReceiptsOpen());
   if (i485jRefusal) validationErrors.push(`[V-I485J-01] i485j_receipt_number: ${i485jRefusal}`);
@@ -797,6 +803,8 @@ export async function insertCaseByCreateRules(
     ...premiumStartOf(args),
     // The days a STEM OPT student's reports went to the school (planCaseCreate refused them while their switch is off).
     ...stemReportsKept(args),
+    // The person's own I-539 (planCaseCreate refused it while its switch is off).
+    ...i539Of(args),
     // An immigration court case (lib/courtHearings.ts): the court and its hearings, read only by the reminders and
     // the person's calendar.
     ...(args.immigrationCourt ? { immigrationCourt: args.immigrationCourt } : {}),
@@ -1010,6 +1018,11 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     const value = resolve(args[f], caseDoc[f]);
     if (value) (greenCardText as Record<string, string>)[f] = value;
   }
+  // An H-1B or H-2 case's dates, so each is a real day and in order on every save (V-WV-02 to V-WV-04).
+  for (const f of WORK_VISA_DATE_FIELDS) {
+    const value = resolve(args[f], caseDoc[f]);
+    if (value) (greenCardText as Record<string, string>)[f] = value;
+  }
   // The country of citizenship, so it's checked as a country code on every save (V-GC-07).
   for (const f of CITIZENSHIP_FIELDS) {
     const value = resolve(args[f], caseDoc[f]);
@@ -1106,6 +1119,13 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   if (stemRefusal) validationErrors.push(`[V-STEM-01] stem_reports: ${stemRefusal}`);
   else if (!isMetadataOnlyUpdate) {
     for (const e of validateStemReports(stemFacts, easternDay()).errors) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
+  }
+  // And the person's own I-539 (lib/i539.ts), its days judged together as this save leaves them.
+  const i539Refusal = i539Refused(args, i539Open(), holdsI539(caseDoc), caseDoc);
+  if (i539Refusal) validationErrors.push(`[V-I539-01] i539: ${i539Refusal}`);
+  else if (!isMetadataOnlyUpdate) {
+    const i539Facts: I539Facts = Object.fromEntries(I539_FIELDS.map((f) => [f, resolve(args[f], caseDoc[f])]));
+    for (const e of validateI539(i539Facts, easternDay()).errors) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
   }
   // And an I-485J (Supplement J) receipt (lib/i485jReceipts.ts); a clear, or the value the case already holds, is taken.
   const i485jRefusal = i485jReceiptRefused(args, i485jReceiptsOpen(), caseDoc);

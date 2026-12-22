@@ -135,7 +135,8 @@ export function validateCase(caseData: ValidationCaseData, options: { today?: st
     validateRFEs(caseData),
     validateGreenCard(caseData),
     validateFamily(caseData),
-    // An H-1B or H-2B case reads as this branch's kind: it has no basis and no category.
+    // An H-1B or H-2 case reads as this branch's kind: it has no basis and no category, so its own dates are judged here.
+    validateWorkVisa(caseData.work_visa, options.today),
     validatePremiumStart(caseData.premium, options.today),
     dates,
   ]);

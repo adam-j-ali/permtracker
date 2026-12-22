@@ -76,25 +76,40 @@ describe("chanceWords", () => {
 });
 
 describe("readRival", () => {
+  it("calls no lead on fewer than 30 cases, however lopsided", () => {
+    const r = readRival("rival-b", h2h({ decided: 29, oursCloser: 29, rivalCloser: 0, ties: 0, oursMornings: 29, rivalMornings: 0 }));
+    expect(r.clear).toBe(false);
+    expect(r.headline).toBe("Against Rival B: too early to read");
+    expect(r.points.join(" ")).not.toMatch(/luck|Typical miss/);
+  });
+
+  it("counts a morning's decisions once: thirty cases from two mornings are no clear lead", () => {
+    const r = readRival("rival-b", h2h({ decided: 34, oursCloser: 32, rivalCloser: 2, ties: 0, oursMornings: 2, rivalMornings: 0 }));
+    expect(r.leader).toBe("ours");
+    expect(r.clear).toBe(false);
+    expect(r.headline).toBe("We lead Rival B so far, not clearly yet");
+    expect(r.points.join(" ")).toContain("we were closer on 2 mornings and Rival B on 0. That could still be luck");
+  });
+
   it("calls a small lead a lead, not a win, and names what grading the decided hides", () => {
-    const r = readRival("rival-a", h2h({}));
+    const r = readRival("rival-a", h2h({ decided: 31, oursCloser: 10, rivalCloser: 20, oursMornings: 4, rivalMornings: 8 }));
     expect(r.leader).toBe("rival");
     expect(r.clear).toBe(false);
     expect(r.headline).toBe("Rival A leads so far, not clearly yet");
     const text = r.points.join(" ");
-    expect(text).toContain("we were closer on 4, Rival A on 8, 1 tied");
+    expect(text).toContain("we were closer on 10, Rival A on 20, 1 tied");
     expect(text).toContain("us 6 days, Rival A 1 day");
-    expect(text).toContain("8 to 4 could still be luck");
+    expect(text).toContain("we were closer on 4 mornings and Rival A on 8. That could still be luck");
     expect(text).toContain("Rival A has 18 dates on these cases already passed with no decision, against none of ours");
     expect(text).toContain("so its lead can shrink");
   });
 
   it("calls a lopsided split clear", () => {
-    const r = readRival("rival-b", h2h({ oursCloser: 11, rivalCloser: 0, ties: 2, rivalTypicalDays: 15, rivalLateWaiting: 0 }));
+    const r = readRival("rival-b", h2h({ decided: 40, oursCloser: 38, rivalCloser: 0, ties: 2, oursMornings: 11, rivalMornings: 0, rivalTypicalDays: 15, rivalLateWaiting: 0 }));
     expect(r.leader).toBe("ours");
     expect(r.clear).toBe(true);
     expect(r.headline).toBe("We're ahead of Rival B");
-    expect(r.points.join(" ")).toContain("11 to 0 is unlikely to be luck");
+    expect(r.points.join(" ")).toContain("closer on 11 mornings and Rival B on 0. That's unlikely to be luck");
     expect(r.points.join(" ")).not.toContain("already passed");
   });
 
@@ -143,7 +158,7 @@ describe("readOurs", () => {
 
   it("says nothing about a lean under two days, or from a handful of grades", () => {
     expect(readOurs(cell({ biasDays: -1 }), null, null, null).join(" ")).not.toContain("run late");
-    expect(readOurs(cell({ graded: 4 }), null, null, null).join(" ")).not.toContain("run late");
+    expect(readOurs(cell({ graded: 29 }), null, null, null).join(" ")).not.toContain("run late");
   });
 
   it("drops the fair-test date once predictions have settled", () => {
@@ -171,15 +186,17 @@ describe("letterFor and settlesFrom", () => {
 describe("readMethods", () => {
   it("names each method, busiest first, with its misses and lean", () => {
     const out = readMethods({
-      "decision-pace-yearend": cell({ graded: 11, typicalMissDays: 4, biasDays: -4, within14Share: 1 }),
-      "dol-average": cell({ graded: 19, typicalMissDays: 6, biasDays: -6, within14Share: 12 / 19 }),
+      "decision-pace-yearend": cell({ graded: 31, typicalMissDays: 4, biasDays: -4, within14Share: 1 }),
+      "dol-average": cell({ graded: 39, typicalMissDays: 6, biasDays: -6, within14Share: 32 / 39 }),
+      "rfi-clock": cell({ graded: 29, typicalMissDays: 1 }),
       stragglers: cell({ graded: 2, typicalMissDays: 7 }),
     });
-    expect(out).toHaveLength(2);
+    expect(out).toHaveLength(3);
+    expect(out[2]).toMatch(/: 29 graded, too early to read\.$/);
     expect(out[0]).toBe(
-      "DOL's published average, which the case page used for cases DOL's queue had just passed: 19 graded, typically 6 days off, 7 more than two weeks off, and its dates run late. Retired October 7, 2026: the case page no longer dates cases this way.",
+      "DOL's published average, which the case page used for cases DOL's queue had just passed: 39 graded, typically 6 days off, 7 more than two weeks off, and its dates run late. Retired October 7, 2026: the case page no longer dates cases this way.",
     );
-    expect(out[1]).toBe("Our main method (cases ahead of yours, at DOL's measured pace, late December counted slower): 11 graded, typically 4 days off, and its dates run late.");
+    expect(out[1]).toBe("Our main method (cases ahead of yours, at DOL's measured pace, late December counted slower): 31 graded, typically 4 days off, and its dates run late.");
   });
 
   it("reads the calendar walk as the earlier version of the one in use, replaced Dec 14", () => {
@@ -245,7 +262,7 @@ describe("readRival on the waiting cases and by kind", () => {
       oursCloser: 6, rivalCloser: 12, ties: 0, decided: 17, settledWhileWaiting: 1,
       floorCases: 40, oursAtLeastDays: 3, rivalAtLeastDays: 9,
       byKind: {
-        working: h2h({ oursCloser: 5, rivalCloser: 1, ties: 0, oursTypicalDays: 4, rivalTypicalDays: 12 }),
+        working: h2h({ decided: 31, oursCloser: 5, rivalCloser: 1, ties: 0, oursTypicalDays: 4, rivalTypicalDays: 12 }),
         passed: h2h({ oursCloser: 1, rivalCloser: 11, ties: 0, oursTypicalDays: 9, rivalTypicalDays: 2 }),
       },
     }));

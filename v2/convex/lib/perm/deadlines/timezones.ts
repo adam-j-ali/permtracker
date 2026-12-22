@@ -80,6 +80,7 @@ export const DEADLINE_TIMEZONE_RULES = {
   h2_application_closes: "dol",
   h2a_application_due: "dol", // The H-2A application (ETA-9142A) is filed in DOL FLAG
   h2_recruitment_report_due: "local",
+  h2_deficiency_response_due: "dol", // The answer goes to DOL
   h2_three_years_end: "local",
   work_visa_grace_ends: "local",
   // A pending I-485's work permit and travel document (renewalDeadlines.ts): a USCIS filing and a card's own day
@@ -90,6 +91,7 @@ export const DEADLINE_TIMEZONE_RULES = {
   passport_expiration: "local",
   i94_expiration: "local",
   visa_stamp_expiration: "local",
+  i539_rfe_due: "local", // The answer goes to USCIS
   // An I-751 case's 90 days to file and the conditional card's end (i751Deadlines.ts): the I-751 goes to USCIS
   i751_window_opens: "local",
   conditional_card_ends: "local",

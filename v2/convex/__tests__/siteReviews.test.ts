@@ -50,6 +50,36 @@ async function adminAuth(t: T) {
   return t.withIdentity({ subject: id, email: ADMIN });
 }
 
+describe("the review form's check that a person is sending", () => {
+  const answered = (ok: boolean) => {
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "secret");
+    global.fetch = vi.fn(async () => new Response(JSON.stringify(ok ? { success: true, action: "review" } : { success: false, "error-codes": ["invalid-input-response"] }))) as unknown as typeof fetch;
+  };
+
+  it("asks Cloudflare nothing while the switch is off", async () => {
+    const t = createTestContext();
+    answered(false);
+    expect(await (await t.fetch("/form-check", { method: "GET" })).json()).toEqual({ on: false });
+    expect((await post(t, { ...REVIEW, turnstile: "bad" })).status).toBe(200);
+    expect(vi.mocked(global.fetch).mock.calls.some(([u]) => String(u).includes("siteverify"))).toBe(false);
+    expect((await rows(t))[0]!.unchecked).toBeUndefined();
+  });
+
+  it("refuses a bad token, keeps a good one, and marks a review that came with none; a tapped rating needs none", async () => {
+    vi.stubEnv("FORM_CHECK_OPEN", "on");
+    const t = createTestContext();
+    answered(false);
+    expect((await post(t, { ...REVIEW, turnstile: "bad" })).status).toBe(400);
+    expect(await rows(t)).toHaveLength(0);
+    answered(true);
+    expect((await post(t, { ...REVIEW, turnstile: "good" })).status).toBe(200);
+    expect((await post(t, { ...REVIEW, name: "Sam" })).status).toBe(200);
+    expect((await rows(t)).map((r) => [r.name, r.unchecked])).toEqual([["Pat", undefined], ["Sam", true]]);
+    const sealed = await sealEmail("tapper@example.com", SECRET, Date.now() + 60_000);
+    expect((await post(t, { t: sealed, r: 5 }, "203.0.113.9", "/review/tap")).status).toBe(200);
+  });
+});
+
 describe("the review form's route", () => {
   it("stores a good review as waiting, unshown, and says so", async () => {
     const t = createTestContext();

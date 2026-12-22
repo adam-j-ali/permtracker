@@ -41,11 +41,11 @@ const GROUPS: Record<Exclude<CaseType, "green-card">, { title: string; fields: F
     { title: "The six years", fields: ["h1bFirstStatusDate", "h1bRecapturedDays"] },
   ],
   h2a: [
-    { title: "The labor certification", fields: ["h2CaseNumber", "h2DateOfNeed", "h2EndDate", "h2JobOrderDate", "h2ApplicationDate", "h2RecruitmentReportDue", "h2CertificationDate"] },
+    { title: "The labor certification", fields: ["h2CaseNumber", "h2DateOfNeed", "h2EndDate", "h2JobOrderDate", "h2ApplicationDate", "h2DeficiencyDate", "h2DeficiencyResponseDate", "h2RecruitmentReportDue", "h2CertificationDate"] },
     { title: "The H-2A petition", fields: ["h2ReceiptNumber", "h2PetitionFilingDate", "h2PetitionApprovalDate", "h2FirstStatusDate", "h2JobEndedDate"] },
   ],
   h2b: [
-    { title: "The labor certification", fields: ["h2CaseNumber", "h2DateOfNeed", "h2EndDate", "h2ApplicationDate", "h2RecruitmentReportDue", "h2CertificationDate"] },
+    { title: "The labor certification", fields: ["h2CaseNumber", "h2DateOfNeed", "h2EndDate", "h2ApplicationDate", "h2DeficiencyDate", "h2DeficiencyResponseDate", "h2RecruitmentReportDue", "h2CertificationDate"] },
     { title: "The H-2B petition", fields: ["h2ReceiptNumber", "h2PetitionFilingDate", "premiumStartDate", "h2PetitionApprovalDate", "h2FirstStatusDate", "h2JobEndedDate"] },
   ],
 };

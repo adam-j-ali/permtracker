@@ -18,6 +18,7 @@ import {
   type CaseGreenCardDates,
   type CaseI751Dates,
   type CaseN400Dates,
+  type CaseI539Dates,
   type CaseOptDates,
   type CasePremiumDates,
   type CasePersonalDocDates,
@@ -44,7 +45,7 @@ interface CalendarRfiRfeEntry {
 /**
  * Calendar event data type - case with all deadline-relevant fields
  */
-interface CalendarEventData extends CaseDeadlineDates, CaseGreenCardDates, CasePersonalDocDates, CaseI751Dates, CaseN400Dates, CaseOptDates, CasePremiumDates, CaseWorkVisaFields {
+interface CalendarEventData extends CaseDeadlineDates, CaseGreenCardDates, CasePersonalDocDates, CaseI539Dates, CaseI751Dates, CaseN400Dates, CaseOptDates, CasePremiumDates, CaseWorkVisaFields {
   id: Id<"cases">;
   employerName: string;
   beneficiaryIdentifier: string;

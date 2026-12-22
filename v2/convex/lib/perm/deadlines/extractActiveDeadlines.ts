@@ -452,6 +452,7 @@ export function shouldRemindForDeadline(
     case "passport_expiration":
     case "i94_expiration":
     case "visa_stamp_expiration":
+    case "i539_rfe_due":
       return !!personalDocDeadlineDate(deadlineType, caseData);
     case "i751_window_opens":
     case "conditional_card_ends":

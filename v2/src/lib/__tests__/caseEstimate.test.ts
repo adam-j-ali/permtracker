@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildCaseEstimate, holidayLine } from "../caseEstimate";
 import type { EstimatorData } from "../db/estimate";
+import { daysBetween } from "../time";
 
 /**
  * The per-case estimate: the composite that finally answers "when could MY
@@ -70,6 +71,22 @@ describe("buildCaseEstimate", () => {
         today: TODAY,
       }),
     ).toBeNull();
+  });
+
+  it("keeps every range within 60 days when the pace model is missing, at every stage and for a case behind the queue", () => {
+    const width = (e: ReturnType<typeof buildCaseEstimate>) =>
+      e?.kind === "date" && e.earliestDate && e.latestDate ? daysBetween(e.earliestDate, e.latestDate) : null;
+    const at = (filingDate: string, status: string, more = {}) => buildCaseEstimate({ filingDate, status, isFinal: false, estimator: ESTIMATOR, today: TODAY, ...more });
+    // Filed the month before today: the frontier's fastest and slowest advance put the ends about nine months apart.
+    for (const status of ["ANALYST REVIEW", "RFI ISSUED", "ON HOLD"]) {
+      const e = at("2026-07-20", status);
+      if (e?.kind !== "date") throw new Error(`no date at ${status}`);
+      expect(e.modelId).not.toBe("decision-pace");
+      expect(width(e)).toBe(60);
+      expect(e.earliestDate! <= e.estimatedDate && e.estimatedDate <= e.latestDate!).toBe(true);
+    }
+    const stragglers = { dailyRate: 0.01, medianDays: 45, p80Days: 160, windowDays: 28, decided: 300, pool: 1000 };
+    expect(width(at("2025-07-20", "ANALYST REVIEW", { stragglers }))).toBe(60);
   });
 
   it("gives an analyst-review case the cohort estimate at the median, unshifted", () => {

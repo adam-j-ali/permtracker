@@ -10,12 +10,15 @@ import { lcaRecord, type CaseEmployerAnswer, type CaseEmployerRecord } from "@/l
 import { seasonalLine } from "@/lib/db/employerPrograms";
 import { WAGE_FLOOR } from "@/lib/employerPrograms";
 import { employerMatch } from "@/lib/db/employerSlugs";
+import { jobOrderMatch } from "@/lib/db/seasonalCases";
+import { softFail } from "@/lib/softRead";
 import { lcaYears } from "@/lib/db/lcaYears";
 
 export const dynamic = "force-dynamic";
 
 /**
  * GET /api/case-employer?case=<id>
+ * An H-2A case also gets its job order and application, once DOL's SeasonalJobs feed shows them matched.
  *
  * The employer's own record for a signed-in person's H-1B or H-2 case (src/lib/caseEmployerRecord.ts): its H-1B LCAs
  * by fiscal year, or its H-2A, H-2B and CW-1 line, read by the same readers as its public employer page. The case
@@ -56,16 +59,21 @@ export async function GET(request: Request): Promise<NextResponse> {
 
   const kind = caseTypeOf(c);
   const name = (c.employerName ?? "").trim();
-  if (kind === "green-card" || name.length < 2) return answer({ ok: true, employer: null });
+  if (kind === "green-card") return answer({ ok: true, employer: null });
+  // An H-2A case's job order and application, matched by DOL's number, so the employer's name plays no part. The card
+  // can live without it: a read that fails is logged and the line is left out.
+  const match = kind === "h2a" && c.h2CaseNumber ? await jobOrderMatch(c.h2CaseNumber).catch(softFail("caseEmployer.jobOrderMatch", null)) : null;
+  const matched = match ? { match } : {};
+  if (name.length < 2) return answer({ ok: true, employer: null, ...matched });
 
   try {
     const found = await lookupEmployer(name);
     if (!found.ok) {
       // A name the lookup can't take is no page; anything else is a read that failed.
-      if (found.status === 400) return answer({ ok: true, employer: null });
+      if (found.status === 400) return answer({ ok: true, employer: null, ...matched });
       throw new Error(`lookup ${found.status} ${found.code}`);
     }
-    if (found.data.match !== "exact") return answer({ ok: true, employer: null });
+    if (found.data.match !== "exact") return answer({ ok: true, employer: null, ...matched });
     const { name: pageName, slug } = found.data.employer;
     const record: CaseEmployerRecord = { name: pageName, slug };
     if (kind === "h1b") {
@@ -84,7 +92,7 @@ export async function GET(request: Request): Promise<NextResponse> {
         };
       }
     }
-    return answer({ ok: true, employer: record });
+    return answer({ ok: true, employer: record, ...matched });
   } catch (error) {
     console.error("[case-employer] read failed", error);
     return answer({ ok: false, message: UNREADABLE }, 503, NO_STORE);

@@ -12,7 +12,7 @@ import Link from "next/link";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
-import type { CaseEmployerAnswer, CaseEmployerRecord, LcaRecord, SeasonalRecord } from "@/lib/caseEmployerRecord";
+import type { CaseEmployerAnswer, CaseEmployerRecord, CaseJobOrder, LcaRecord, SeasonalRecord } from "@/lib/caseEmployerRecord";
 import { formatApprovalRate, formatInt } from "@/lib/format";
 import type { CaseType } from "@/lib/perm";
 import { cn } from "@/lib/utils";
@@ -136,8 +136,38 @@ function Body({ employer, kind }: { employer: CaseEmployerRecord; kind: Exclude<
 
 export function EmployerRecordCard({ caseId, kind }: { caseId: string; kind: Exclude<CaseType, "green-card"> }) {
   const answer = useCaseEmployerRecord(caseId);
-  if (!answer || (answer.ok && !answer.employer)) return null;
-  return <EmployerRecordView answer={answer} kind={kind} />;
+  if (!answer) return null;
+  return (
+    <>
+      {answer.ok && answer.match ? <JobOrderMatchCard match={answer.match} /> : null}{" "}
+      {answer.ok && !answer.employer ? null : <EmployerRecordView answer={answer} kind={kind} />}
+    </>
+  );
+}
+
+/** An H-2A case's job order and the application DOL accepted on it, each with its status page. */
+function JobOrderMatchCard({ match }: { match: CaseJobOrder }) {
+  const link = (n: string) => (
+    <Link className="link inline-flex min-h-11 items-center font-mono font-semibold" href={`/perm-case-status?case=${encodeURIComponent(n)}`} data-private>
+      {n}
+    </Link>
+  );
+  return (
+    <section aria-labelledby="work-visa-job-order" className="object p-4 sm:p-6">
+      <h2 id="work-visa-job-order" className="font-heading text-xl font-bold">
+        The job order is matched to its application
+      </h2>{" "}
+      <dl className="mt-2 grid grid-cols-1 gap-x-6 [&>*]:min-w-0 sm:grid-cols-2">
+        <div>
+          <dt className="text-sm">Job order</dt> <dd>{link(match.jobOrder)}</dd>
+        </div>{" "}
+        <div>
+          <dt className="text-sm">{keepWhole("H-2A application")}</dt> <dd>{link(match.application)}</dd>
+        </div>
+      </dl>{" "}
+      <p className="mt-2 text-sm text-soft">{"From DOL's SeasonalJobs feed, which lists the applications it has accepted."}</p>
+    </section>
+  );
 }
 
 /** The card's drawing, given the route's answer (pure, so it can be shown apart). */

@@ -197,6 +197,36 @@ export async function lookupSeasonalPosting(caseNumber: string): Promise<Seasona
   };
 }
 
+/** An H-2A application and the job order DOL accepted it on. */
+export interface JobOrderMatch {
+  jobOrder: string;
+  application: string;
+}
+
+/**
+ * The match DOL's SeasonalJobs feed gives a number: an H-2A application's job order, or the application a job order went
+ * on to. Null when the feed holds none, which isn't proof there's none (a job order waits for its application, and the
+ * feed began Feb 25 2024). A read that fails throws: "no match" is said only from an answer.
+ */
+export async function jobOrderMatch(caseNumber: string): Promise<JobOrderMatch | null> {
+  const cn = normaliseSeasonalCaseNumber(caseNumber);
+  if (!cn || !/^(?:H-300|JO-A-300)-/.test(cn)) return null;
+  const own = await one<RecordRow>("SELECT employer_slug, job_order_number FROM seasonal_postings WHERE case_number = ?", [cn]);
+  if (cn.startsWith("H-300-")) {
+    const jobOrder = str(own?.job_order_number);
+    return jobOrder ? { jobOrder, application: cn } : null;
+  }
+  // Read through the employer's own rows (seasonal_postings_emp), since the job order's number has no index.
+  const slug = str(own?.employer_slug);
+  if (!slug) return null;
+  const app = await one<RecordRow>(
+    "SELECT case_number FROM seasonal_postings WHERE employer_slug = ? AND job_order_number = ? AND case_number LIKE 'H-300-%' ORDER BY accepted_date DESC LIMIT 1",
+    [slug, cn],
+  );
+  const application = str(app?.case_number);
+  return application ? { jobOrder: cn, application } : null;
+}
+
 /**
  * What DOL's quarterly H-2A, H-2B and CW-1 files hold, one summary per visa:
  * the ingest writes `flag_disclosure_summary_<program>` after every load,
