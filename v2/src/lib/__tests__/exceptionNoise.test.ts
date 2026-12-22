@@ -94,6 +94,14 @@ describe("fromInjectedPageScript", () => {
     expect(fromInjectedPageScript(at("https://permtracker.app/perm-employers/bartlett-foods-llc?ref=x"), CHROME_IOS)).toBe(true);
   });
 
+  it("is true in the Google app on an iPhone, which injects the same scripts", () => {
+    const app = "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) GSA/451.3.1037362368 Mobile/15E148 Safari/604.1";
+    const frame = { filename: "app:///reset-password", function: "Ak" };
+    expect(fromInjectedPageScript({ $exception_list: [{ stacktrace: { frames: [frame] } }] }, app)).toBe(true);
+    expect(sentryEventFromInjectedPageScript({ exception: { values: [{ stacktrace: { frames: [frame, frame] } }] } }, app)).toBe(true);
+    expect(fromInjectedPageScript(at("https://permtracker.app/_next/static/chunks/app-1.js"), app)).toBe(false);
+  });
+
   it("keeps anything that ran in one of the site's script files", () => {
     expect(fromInjectedPageScript(at("https://permtracker.app/case-search", "https://permtracker.app/_next/static/chunks/app-1.js"), CHROME_IOS)).toBe(false);
     expect(fromInjectedPageScript(at("https://permtracker.app/sw.js"), CHROME_IOS)).toBe(false);

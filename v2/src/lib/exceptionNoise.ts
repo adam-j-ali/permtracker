@@ -59,6 +59,9 @@ export function onlyPageDocuments(files: string[]): boolean {
   });
 }
 
+/** Chrome (`CriOS/`) and the Google app (`GSA/`) on an iPhone: both put the same Translate and form scripts into a page. */
+const GOOGLE_ON_IPHONE = /\b(?:CriOS|GSA)\//;
+
 /**
  * True when Chrome for iPhone threw inside a script it put into the page itself
  * (its Translate and form helpers). Chrome files such a script's frames under
@@ -67,10 +70,11 @@ export function onlyPageDocuments(files: string[]): boolean {
  * in the month to Oct 16 2026, lines 192 to 495 of a 130-line page), or inside
  * it on plain HTML (Sentry 5E, Oct 25 2026: "Maximum call stack size exceeded."
  * on /signup, every frame on an employer page, lines 193 to 229 of 296, all in
- * attribute text).
+ * attribute text). The Google app does the same (Sentry 72 and 73, Dec 19 2026:
+ * the overflow on /reset-password at line 236 of a 134-line page).
  */
 export function fromInjectedPageScript(props: Record<string, unknown> | undefined, userAgent = ""): boolean {
-  if (!/\bCriOS\//.test(userAgent)) return false;
+  if (!GOOGLE_ON_IPHONE.test(userAgent)) return false;
   const frames = ((props?.$exception_list as ExceptionList | undefined) || []).flatMap((e) => e.stacktrace?.frames || []);
   return onlyPageDocuments(frames.map((f) => f.filename || ""));
 }
@@ -80,7 +84,7 @@ export function sentryEventFromInjectedPageScript(
   event: { exception?: { values?: ExceptionList } } | undefined,
   userAgent = "",
 ): boolean {
-  if (!/\bCriOS\//.test(userAgent)) return false;
+  if (!GOOGLE_ON_IPHONE.test(userAgent)) return false;
   const frames = (event?.exception?.values || []).flatMap((e) => e.stacktrace?.frames || []);
   return onlyPageDocuments(frames.map((f) => f.filename || ""));
 }
@@ -97,7 +101,7 @@ export function framelessStackOverflowOnChromeIos(
   msg = "",
   userAgent = "",
 ): boolean {
-  if (!/\bCriOS\//.test(userAgent) || !/^\s*Maximum call stack size exceeded\.?\s*$/.test(msg)) return false;
+  if (!GOOGLE_ON_IPHONE.test(userAgent) || !/^\s*Maximum call stack size exceeded\.?\s*$/.test(msg)) return false;
   const list = props?.$exception_list as ExceptionList | undefined;
   if (!list || list.length === 0) return false;
   return list.every((e) => (e.stacktrace?.frames || []).length === 0);
