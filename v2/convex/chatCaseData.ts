@@ -20,7 +20,7 @@ import { withoutCourtDetails } from "./lib/courtHearings";
 import { dayInZone } from "./lib/time";
 import { buildDeadlineInput, extractActiveDeadlines, isI751DeadlineType, isN400DeadlineType, isOptDeadlineType, isPersonalDocDeadlineType, type LooseDeadlineCaseData } from "./lib/perm/deadlines";
 import { isWorkVisaDetailDeadline } from "./lib/workVisaDetails";
-import { isCaseBasis, PERSONAL_ONLY_BASES, PERSONAL_ONLY_COPIES, PERSONAL_ONLY_FIELDS, withoutPersonalOnlyDetails } from "./lib/perm/greenCard";
+import { isCaseBasis, PERSONAL_ONLY_BASES, PERSONAL_ONLY_COPIES, PERSONAL_ONLY_FIELDS, requestsInDates, withoutPersonalOnlyDetails } from "./lib/perm/greenCard";
 import { withoutPersonalDocDates } from "./lib/personalDocDates";
 
 /**
@@ -185,6 +185,7 @@ function projectFields(
     if (field in caseData && !HIDDEN_FIELDS.has(field)) {
       result[field] = field === "documents" ? filesInWords(caseData.documents) : (caseData as Record<string, unknown>)[field];
     }
+    if (field === "rfeEntries") result[field] = requestsInDates(caseData.caseBasis, caseData.rfeEntries);
     if (field === "caseBasis" && isCaseBasis(result.caseBasis) && PERSONAL_ONLY_BASES.has(result.caseBasis)) delete result.caseBasis;
   }
 
