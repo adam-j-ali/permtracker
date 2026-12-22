@@ -1,11 +1,8 @@
 import { approvedShareOfDecisions } from "@convex/lib/approval";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Fragment } from "react";
 import { notFound } from "next/navigation";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
-import { ChartTips } from "@/components/data/ChartTips";
 import { EmptyState } from "@/components/data/EmptyState";
 import { IndexHeader, IndexSearch } from "@/components/data/IndexHeader";
 import { ChapterFold } from "@/components/entities/ChapterFold";
@@ -19,7 +16,10 @@ import { breadcrumbSchema } from "@/lib/breadcrumbs";
 import { groupDescription, h1bCityDescription } from "@/lib/groupDescription";
 import { naicsSectorTitle } from "@/lib/naicsSectors";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { countryYears, getGroup, GROUP_PATH, listGroups, type GroupKind } from "@/lib/db/groups";
+import { BusiestByYear } from "@/components/groups/BusiestByYear";
+import { BusiestList } from "@/components/groups/BusiestList";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
+import { countryYears, getGroup, GROUP_PATH, groupYears, listGroups, type GroupKind } from "@/lib/db/groups";
 import { formatInt } from "@/lib/format";
 import { lcaCityByKey, lcaCityBySlug, type LcaCity } from "@/lib/db/lcaCities";
 
@@ -129,7 +129,12 @@ export function groupIndexMetadata(kind: GroupKind): Metadata {
 export async function GroupIndexPage({ kind }: { kind: GroupKind }) {
   const c = COPY[kind];
   const path = GROUP_PATH[kind];
-  const groups = await listGroups(kind);
+  const [groups, held] = await Promise.all([listGroups(kind), groupYears(kind)]);
+  // An industry is named from the NAICS table at render, as on its own page.
+  const yearIndex =
+    held && kind === "industry"
+      ? Object.fromEntries(Object.entries(held).map(([fy, list]) => [fy, list.map(([slug, , ...n]): [string, string, number, number, number] => [slug, industryLabel(slug), ...n])]))
+      : held;
   const rows: GroupIndexRow[] = groups.map((g) => ({
     slug: g.slug,
     label: g.label,
@@ -144,7 +149,6 @@ export async function GroupIndexPage({ kind }: { kind: GroupKind }) {
   }));
   const all = rows.reduce((n, r) => n + r.total, 0);
   const top = rows.slice(0, 12);
-  const topMax = Math.max(1, ...top.map((r) => r.total));
   const leader = rows[0] ?? null;
   const tenShare = all > 0 ? Math.round((rows.slice(0, 10).reduce((n, r) => n + r.total, 0) / all) * 100) : null;
   return (
@@ -181,49 +185,57 @@ export async function GroupIndexPage({ kind }: { kind: GroupKind }) {
       ) : (
         <>
           <section className="mt-10">
-            <div >
+            {yearIndex ? (
+              <SearchParamsBoundary>
+                <BusiestByYear years={yearIndex} noun={c.noun} path={path}>
               <h2 className="font-heading text-xl font-bold">{`The ${top.length} busiest, by decisions`}</h2>{" "}
-              <ChartTips label={`The ${top.length} busiest ${c.noun}, by PERM decisions`} className="mt-5">
-                <ol className="space-y-2.5">
-                  {top.map((r) => {
-                    const share = approvedShareOfDecisions(r.certified, r.denied);
-                    return (
-                      <Fragment key={r.slug}>
-                      {" "}
-                      <li
-                        data-tip={[
-                          r.label,
-                          `${formatInt(r.total)} decisions`,
-                          share !== null ? `${(share * 100).toFixed(1)}% approved` : null,
-                          r.medianWage ? `Median wage $${formatInt(r.medianWage)}` : null,
-                        ]
-                          .filter(Boolean)
-                          .join("\n")}
-                        // On a phone the name sits above its bar; side by side, a
-                        // long name took the whole row and the bar vanished.
-                        className="grid grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,20rem)_minmax(0,1fr)_5rem] lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)_5rem] [&>*]:min-w-0"
-                      >
-                        {/* 44px to tap on a phone, where the name sits alone on its line. */}
-                        <Link
-                          href={`${path}/${r.slug}`}
-                          className="link col-span-2 block break-words py-3 text-sm leading-5 sm:col-span-1 sm:py-0"
-                        >
-                          {keepWhole(r.label)}
-                        </Link>{" "}
-                        <span aria-hidden="true" className="block h-5">
-                          <span
-                            className="block h-full border-input bg-primary border"
-                            style={{ width: `${Math.max(3, (r.total / topMax) * 100)}%` }}
-                          />
-                        </span>{" "}
-                        <span className="text-right text-sm font-bold tabular-nums">{formatInt(r.total)}</span>
-                      </li>
-                      </Fragment>
-                    );
-                  })}
-                </ol>
-              </ChartTips>
-            </div>
+              <BusiestList
+                label={`The ${top.length} busiest ${c.noun}, by PERM decisions`}
+                path={path}
+                items={top.map((r) => {
+                  const share = approvedShareOfDecisions(r.certified, r.denied);
+                  return {
+                    slug: r.slug,
+                    label: r.label,
+                    total: r.total,
+                    tip: [
+                      r.label,
+                      `${formatInt(r.total)} decisions`,
+                      share !== null ? `${(share * 100).toFixed(1)}% approved` : null,
+                      r.medianWage ? `Median wage $${formatInt(r.medianWage)}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join("\n"),
+                  };
+                })}
+              />
+                </BusiestByYear>
+              </SearchParamsBoundary>
+            ) : (
+              <div>
+              <h2 className="font-heading text-xl font-bold">{`The ${top.length} busiest, by decisions`}</h2>{" "}
+              <BusiestList
+                label={`The ${top.length} busiest ${c.noun}, by PERM decisions`}
+                path={path}
+                items={top.map((r) => {
+                  const share = approvedShareOfDecisions(r.certified, r.denied);
+                  return {
+                    slug: r.slug,
+                    label: r.label,
+                    total: r.total,
+                    tip: [
+                      r.label,
+                      `${formatInt(r.total)} decisions`,
+                      share !== null ? `${(share * 100).toFixed(1)}% approved` : null,
+                      r.medianWage ? `Median wage $${formatInt(r.medianWage)}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join("\n"),
+                  };
+                })}
+              />
+              </div>
+            )}
           </section>{" "}
           <section id="all" className="mt-16 border-t-4 border-foreground pt-4">
             <h2 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">{`All ${formatInt(rows.length)} ${c.noun}`}</h2>{" "}
