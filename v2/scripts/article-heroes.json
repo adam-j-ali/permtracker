@@ -471,7 +471,12 @@
     },
     "credit": "The September 2026 Visa Bulletin, page 1. U.S. Department of State",
     "source": "https://adoption.state.gov/content/dam/visas/Bulletins/visabulletin_September2026.pdf",
-    "alt": "The first page of the State Department's Visa Bulletin for September 2026"
+    "alt": "The first page of the State Department's Visa Bulletin for September 2026",
+    "capture": {
+      "url": "/visa-bulletin/categories",
+      "clip": "sel:#cutoffs",
+      "maxHeight": 900
+    }
   },
   "guides/perm-vs-niw": {
     "photo": {
@@ -2077,5 +2082,20 @@
     "credit": "Photo: Ken Lund / Wikimedia Commons, CC BY-SA 2.0",
     "source": "https://commons.wikimedia.org/wiki/File:Jacob_K._Javits_Federal_Office_Building,_Manhattan,_New_York_(7237337480).jpg",
     "alt": "The Jacob K. Javits Federal Building at 26 Federal Plaza in Manhattan, home of the Federal Plaza Immigration Court"
+  },
+  "guides/uscis-request-for-evidence": {
+    "capture": {
+      "url": "/tools/rfe-response-deadline",
+      "steps": [
+        {
+          "fill": "Notice date",
+          "text": "2026-11-02"
+        }
+      ],
+      "clip": "sel:main section",
+      "maxHeight": 900
+    },
+    "credit": "Screenshot of permtracker.app, December 22, 2026",
+    "alt": "PERM Tracker's USCIS response deadline calculator, with a notice date filled in and the day the answer must arrive"
   }
 }

@@ -259,6 +259,8 @@ def perm_summary_block() -> None:
            {"month": "2026-07", "total": 4, "decided": 1, "pending": 3}])
     check("each month's open requests by DOL's status", perm.get("openByMonth"),
           {"2026-07": {"IN PROCESS": 1, "PENDING REDETERMINATION": 1, "RFI ISSUED": 1}, "2026-08": {"IN PROCESS": 1}})
+    check("each month's finished requests by DOL's status", perm.get("closedByMonth"),
+          {"2026-07": {"DETERMINATION ISSUED": 1}})
     check("the whole table's counts stay as they were", (doc["total"], doc["pending"]), (7, 6))
 
 

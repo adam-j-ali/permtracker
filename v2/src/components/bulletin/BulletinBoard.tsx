@@ -26,6 +26,7 @@ import { formatMonth, formatAsOf } from "@/lib/dolFormat";
 // value import from here would drag it into the client bundle. The type
 // import is erased at compile time; the labels below are presentation and
 // live with the presentation.
+import { PhoneFold } from "@/components/ui/phone-fold";
 import type { BulletinBoardSummary as Board, BoardCellSummary as BoardCell } from "@/lib/db/bulletin";
 import type { ChartKind, CountryKey } from "@/lib/perm";
 import { cn } from "@/lib/utils";
@@ -266,9 +267,13 @@ export function BulletinBoard({ board, className }: BulletinBoardProps) {
 
       {paced.length > 0 ? (
         <div className="border-b-2 border-border p-6 sm:p-8">
-          <h3 className="font-heading text-lg font-bold">
-            Cutoff days gained per calendar month
-          </h3>{" "}
+          <PhoneFold
+            title={
+              <h3 className="font-heading text-lg font-bold">
+                Cutoff days gained per calendar month
+              </h3>
+            }
+          >
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
             Between the first and last bulletin with a real cutoff for each line. At 1.00 the cutoff keeps
             pace with the calendar. Below it, the wait got longer even as the date moved forward.
@@ -346,6 +351,7 @@ export function BulletinBoard({ board, className }: BulletinBoardProps) {
             {paced.filter((c) => c.pace < 1).length} of the {paced.length}{" "}
             queues measured here moved slower than one month per month.
           </p>
+          </PhoneFold>
         </div>
       ) : null}
 

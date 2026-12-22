@@ -32,7 +32,7 @@ import { dolPwdNow, pwdLine } from "@/lib/dolNow";
 import { waitingSplit } from "@/lib/figureVisuals";
 import { formatInt } from "@/lib/format";
 import { backlogTrend } from "@/lib/homeTrends";
-import { filingMonthDays, pwdDecidedBars, pwdFiledBars } from "@/lib/pwdBoardMonths";
+import { filingMonthDays, pwdDecidedBars, pwdFiledBars, pwdMonthOutcomes } from "@/lib/pwdBoardMonths";
 import { lineSentence, waitPhrase } from "@/lib/pwdLine";
 import { softFail } from "@/lib/softRead";
 import { easternDay } from "@/lib/time";
@@ -117,7 +117,8 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
     .sort()
     .flatMap((m) => {
       const days = filingMonthDays(nowDocs.queue?.filedByDay ?? [], dayData?.queue.byDay ?? [], m);
-      return days ? [{ key: m, label: formatMonth(m) ?? m, days }] : [];
+      const outcomes = pwdMonthOutcomes(summary?.perm, m);
+      return days ? [{ key: m, label: formatMonth(m) ?? m, days, ...(outcomes ? { outcomes } : {}) }] : [];
     });
 
   // The strip's wait: what the requests DOL decided on its last working day had waited, by our check.
@@ -190,6 +191,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
             now={now}
             reading={reading}
             weekBefore={step.weekBefore}
+            recent={(nowDocs.queue?.days ?? []).filter((d) => d.n > 0 && d.date <= (reading?.last?.day ?? "")).slice(-10).map((d) => d.n)}
             working={
               line && lineDay
                 ? {
