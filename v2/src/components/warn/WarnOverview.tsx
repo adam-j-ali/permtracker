@@ -1,11 +1,16 @@
+"use client";
+
 import Link from "next/link";
 import { Fragment } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
+import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
 import { formatInt } from "@/lib/format";
 import type { WarnNotice } from "@/lib/db/warn";
 import { entityHref } from "@/lib/entityPayload";
+import { monthSpanWords } from "@/lib/timeFrame";
 import { warnStateName } from "@/lib/warnStates";
+import { monthFromIndex, monthIndex } from "@convex/lib/months";
 
 /**
  * The notices matched to a sponsor, drawn two ways before the table: by the
@@ -22,6 +27,12 @@ import { warnStateName } from "@/lib/warnStates";
  *
  * Employees are as each state printed them; a notice that printed none adds
  * to the counts and nothing to the employees.
+ *
+ * The reader can narrow both drawings to a span of months. Months, not days:
+ * two states print only the month of a notice.
+ *
+ * The page holds the newest notices only, so where more are held than it
+ * carries, it says so and offers no month it holds part of.
  */
 
 const SPONSORS_DRAWN = 8;
@@ -30,8 +41,23 @@ const STATES_DRAWN = 12;
 const monthShort = (d: string) =>
   new Date(`${d.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 
-export function WarnOverview({ rows }: { rows: WarnNotice[] }) {
-  if (rows.length === 0) return null;
+export function WarnOverview({ rows: all, held, thisMonth }: { rows: WarnNotice[]; held: number; thisMonth: string }) {
+  const oldest = all.reduce((m, r) => (r.noticeDate.slice(0, 7) < m ? r.noticeDate.slice(0, 7) : m), thisMonth);
+  const capped = held > all.length;
+  const first = capped && oldest < thisMonth ? monthFromIndex(monthIndex(oldest) + 1) : oldest;
+  const standing = capped ? `the newest ${formatInt(all.length)} of ${formatInt(held)}` : "every notice held";
+  const { pick, span, set } = useMonthFrame(first, thisMonth);
+  if (all.length === 0) return null;
+  const rows = span ? all.filter((r) => r.noticeDate.slice(0, 7) >= span.from && r.noticeDate.slice(0, 7) <= span.to) : all;
+  const employees = rows.reduce((n, r) => n + (r.employees ?? 0), 0);
+  const count = `${formatInt(rows.length)} ${rows.length === 1 ? "notice" : "notices"} from sponsors`;
+  const answer = span
+    ? rows.length === 0
+      ? `No sponsor's notice held is dated ${monthSpanWords(span)}.`
+      : `${count} dated ${monthSpanWords(span)}, naming ${formatInt(employees)} employees.`
+    : capped
+      ? `The newest ${formatInt(all.length)} of ${formatInt(held)} notices from sponsors name ${formatInt(employees)} employees.`
+      : `${count} held, naming ${formatInt(employees)} employees.`;
   const byState = new Map<string, { notices: number; employees: number; first: string; last: string }>();
   for (const r of rows) {
     const b = byState.get(r.state) ?? { notices: 0, employees: 0, first: r.noticeDate, last: r.noticeDate };
@@ -66,8 +92,14 @@ export function WarnOverview({ rows }: { rows: WarnNotice[] }) {
   return (
     <section aria-labelledby="warn-overview" className="mt-10 grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
       <h2 id="warn-overview" className="sr-only">
-        The notices, by month and by sponsor
+        The notices, by state and by sponsor
       </h2>{" "}
+      <div className="lg:col-span-2">
+        <MonthFrameBoxes pick={pick} set={set} first={first} newest={thisMonth} usual={capped ? "The newest notices" : "Every notice held"} label="Pick the months of the notices" />{" "}
+        <p aria-live="polite" className="mt-3 max-w-3xl text-lg leading-relaxed">
+          {answer}
+        </p>
+      </div>{" "}
       <figure className="m-0 bg-tint p-5 sm:p-6 border-2 shadow-hard border-border">
         <figcaption>
           <span className="block font-heading text-xl font-bold">By the state that published them</span>{" "}
@@ -111,7 +143,7 @@ export function WarnOverview({ rows }: { rows: WarnNotice[] }) {
       <figure className="m-0 bg-tint p-5 sm:p-6 border-2 shadow-hard border-border">
         <figcaption>
           <span className="block font-heading text-xl font-bold">The sponsors whose notices named the most</span>{" "}
-          <span className="mt-1 block text-sm text-muted-foreground">Every notice held, each sponsor by its own page.</span>
+          <span className="mt-1 block text-sm text-muted-foreground">{span ? `Notices dated ${monthSpanWords(span)}` : standing.replace(/^./, (c) => c.toUpperCase())}, each sponsor by its own page.</span>
         </figcaption>{" "}
         <ChartTips label="Sponsors by employees named in their layoff notices" className="mt-5">
           <ol className="space-y-0 sm:space-y-2">

@@ -12,6 +12,11 @@ const to = (params: URLSearchParams): string => `/case-search?${params.toString(
 /** One month ("2025-03") or fiscal year of a record set. */
 export function recordsPeriodHref(set: string, field: "month" | "fy", value: string): string | undefined {
   if (!searchOn()) return undefined;
+  return recordsPeriodPath(set, field, value);
+}
+
+/** The same address, for a part drawn in the browser, which is told by the server whether the search is on. */
+export function recordsPeriodPath(set: string, field: "month" | "fy", value: string): string {
   return to(new URLSearchParams({ programs: set, [`${set}.${field}`]: value }));
 }
 

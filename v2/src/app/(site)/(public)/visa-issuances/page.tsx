@@ -5,6 +5,9 @@
  * in the table at the end.
  */
 
+import { IssuedByCategory } from "@/components/consular/IssuedByCategory";
+import { PeriodCell, PeriodHead, PeriodPick } from "@/components/consular/PeriodTotals";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { Fragment } from "react";
 
@@ -26,7 +29,6 @@ import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
-import { ScrollBox } from "@/components/ui/scroll-box";
 import {
   ALL_CATEGORIES,
   EMPLOYMENT_CATEGORIES,
@@ -138,7 +140,13 @@ export default async function VisaIssuancesPage() {
   const latest = summary.byMonth[newest] ?? {};
   const monthTotal = Object.values(latest).reduce((a, n) => a + n, 0);
   const ebLatest = EMPLOYMENT_CATEGORIES.reduce((a, c) => a + (latest[c] ?? 0), 0);
-  const yearOf = (cat: string) => summary.months.filter((m) => m >= yearFrom).reduce((a, m) => a + (summary.byMonth[m]?.[cat] ?? 0), 0);
+  // Each category's visas in every month held. Both tables are handed these same arrays, so the page carries them once.
+  const counts: [string, number[]][] = ALL_CATEGORIES.filter((c) => summary.months.some((m) => summary.byMonth[m]?.[c])).map((c) => [
+    c,
+    summary.months.map((m) => summary.byMonth[m]?.[c] ?? 0),
+  ]);
+  const countsOf = new Map(counts);
+  const employmentCounts = EMPLOYMENT_CATEGORIES.map((c) => countsOf.get(c) ?? summary.months.map(() => 0));
   const series = EMPLOYMENT_CATEGORIES.map((c) => ({ c, points: sparkMonths.map((m) => ({ month: m, n: summary.byMonth[m]?.[c] ?? 0 })) }));
   const sparkMax = Math.max(...series.flatMap((s) => s.points.map((p) => p.n)), 1);
   const ebByPost = new Map<string, { label: string; n: number }>();
@@ -172,6 +180,8 @@ export default async function VisaIssuancesPage() {
         source="U.S. Department of State, monthly immigrant visa issuances"
         className="mt-10"
       >
+        <SearchParamsBoundary>
+        <PeriodPick months={summary.months} counts={employmentCounts} />{" "}
         <ChartTips label="Employment visas issued abroad by month">
           {/* On a phone the bars take their own line under each category, so the
               two figures sit beside the name instead of off the right edge. */}
@@ -182,11 +192,13 @@ export default async function VisaIssuancesPage() {
                 <th className="py-2 pr-4 font-bold">Category{" "}</th>
                 <th className="hidden py-2 pr-4 font-bold sm:table-cell">Each month{" "}</th>
                 <th className="py-2 pr-4 text-right font-bold">{`${monthName(newest).split(" ")[0]}`}{" "}</th>
-                <th className="py-2 text-right font-bold">12 months{" "}</th>
+                <th className="py-2 text-right font-bold">
+                  <PeriodHead months={summary.months} />{" "}
+                </th>
               </tr>
             </thead>
             <tbody>
-              {series.map((s) => (
+              {series.map((s, i) => (
                 <Fragment key={s.c}>
                   <tr className="border-border/60 sm:border-b">
                     <th scope="row" className="py-2 pr-4 font-bold">{s.c}{" "}</th>
@@ -194,7 +206,9 @@ export default async function VisaIssuancesPage() {
                       <Spark label={s.c} points={s.points} max={sparkMax} />{" "}
                     </td>
                     <td className="py-2 pr-4 text-right tabular-nums">{formatInt(latest[s.c] ?? 0)}{" "}</td>
-                    <td className="py-2 text-right font-bold tabular-nums">{formatInt(yearOf(s.c))}{" "}</td>
+                    <td className="py-2 text-right font-bold tabular-nums">
+                      <PeriodCell months={summary.months} n={employmentCounts[i]!} />{" "}
+                    </td>
                   </tr>
                   <tr className="border-b border-border/60 sm:hidden">
                     <td colSpan={3} className="pb-3">
@@ -206,6 +220,7 @@ export default async function VisaIssuancesPage() {
             </tbody>
           </table>
         </ChartTips>
+        </SearchParamsBoundary>
       </FigurePlate>
 
       {pauseColumns.length ? (
@@ -322,27 +337,13 @@ export default async function VisaIssuancesPage() {
         <h2 id="iv-all" className="font-heading text-2xl font-bold">
           Every category
         </h2>{" "}
-        <ScrollBox cue label="Immigrant visas issued abroad, by category" className="mt-4 border-t-2 border-[var(--object-border)] bg-card">
-          <table className="w-full min-w-[32rem] text-left text-base">
-            <caption className="sr-only">Immigrant visas issued abroad by category{" "}</caption>
-            <thead className="border-b-2 border-border bg-sage">
-              <tr>
-                <th scope="col" className="px-4 py-3 font-bold">Category{" "}</th>
-                <th scope="col" className="px-4 py-3 text-right font-bold">{monthName(newest)}{" "}</th>
-                <th scope="col" className="px-4 py-3 text-right font-bold">Last 12 months{" "}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ALL_CATEGORIES.filter((c) => yearOf(c) > 0).map((c) => (
-                <tr key={c} className="border-b border-border last:border-b-0">
-                  <th scope="row" className="px-4 py-3 font-bold">{c}{" "}</th>
-                  <td className="px-4 py-3 text-right tabular-nums">{formatInt(latest[c] ?? 0)}{" "}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{formatInt(yearOf(c))}{" "}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollBox>
+        <SearchParamsBoundary>
+          <IssuedByCategory
+            months={summary.months}
+            counts={counts}
+            employment={EMPLOYMENT_CATEGORIES}
+          />
+        </SearchParamsBoundary>
         <FinePrint summary="How State's symbols map to these categories" className="mt-3">
           <p>
             Each row of State&apos;s tables carries a visa symbol. The categories follow State&apos;s own legend,{" "}

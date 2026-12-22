@@ -77,12 +77,12 @@ export function StageLadder({ stages, marker = null }: StageLadderProps) {
                     {keepWhole(meta.label)}
                   </div>{" "}
                   <div className="font-mono text-sm tabular-nums text-muted-foreground">
-                    {s.cases.toLocaleString()} cases
+                    {s.cases.toLocaleString("en-US")} cases
                   </div>
                 </div>{" "}
                 <div
                   className="relative h-8"
-                  data-tip={`${meta.label}\n${s.cases.toLocaleString()} cases\nMedian ${band.median.toLocaleString()} days past filing\nMiddle 80%: ${band.p10.toLocaleString()} to ${band.p90.toLocaleString()} days\n${s.employerNames.toLocaleString()} employer names`}
+                  data-tip={`${meta.label}\n${s.cases.toLocaleString("en-US")} cases\nMedian ${band.median.toLocaleString("en-US")} days past filing\nMiddle 80%: ${band.p10.toLocaleString("en-US")} to ${band.p90.toLocaleString("en-US")} days\n${s.employerNames.toLocaleString("en-US")} employer names`}
                 >
                   <Rails ticks={ticks} pct={pct} />
                   {/*
@@ -271,18 +271,18 @@ export function StageLadderTable({ stages }: { stages: ReviewStage[] }) {
                   {keepWhole(meta.label)}{" "}
                 </td>
                 <td className="py-2 pr-3 text-right font-mono tabular-nums">
-                  {s.cases.toLocaleString()}{" "}
+                  {s.cases.toLocaleString("en-US")}{" "}
                 </td>
                 <td className="py-2 pr-3 text-right font-mono tabular-nums">
-                  {band ? band.median.toLocaleString() : withheld()}{" "}
+                  {band ? band.median.toLocaleString("en-US") : withheld()}{" "}
                 </td>
                 <td className="py-2 pr-3 text-right font-mono tabular-nums">
                   {band
-                    ? `${band.p10.toLocaleString()} to ${band.p90.toLocaleString()}`
+                    ? `${band.p10.toLocaleString("en-US")} to ${band.p90.toLocaleString("en-US")}`
                     : withheld()}{" "}
                 </td>
                 <td className="py-2 text-right font-mono tabular-nums">
-                  {s.employerNames.toLocaleString()}{" "}
+                  {s.employerNames.toLocaleString("en-US")}{" "}
                 </td>
               </tr>
             );

@@ -12,7 +12,8 @@ import { BarRowsSearch } from "@/components/data/BarRowsSearch";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { Sparkline } from "@/components/data/Sparkline";
-import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
+import { DetentionByMonth } from "@/components/data/MonthSeriesPlate";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -28,7 +29,7 @@ import { recordsPeriodHref } from "@/lib/search/periodLinks";
 import { searchOn } from "@/lib/search/switch";
 import { stateName } from "@/lib/usStateNames";
 import { withSocialCard } from "@/lib/socialCard";
-import { longDate, monthTick, monthYear } from "@convex/lib/months";
+import { longDate, monthYear } from "@convex/lib/months";
 
 // ICE posts a new workbook every few weeks to months; the stored figures are read again daily.
 export const revalidate = 86400;
@@ -48,7 +49,6 @@ export const metadata: Metadata = withSocialCard(
 );
 
 const monthName = (key: string) => monthYear(key) ?? key;
-const shortMonth = (key: string) => monthTick(key) ?? key;
 /** The fiscal year a month belongs to: October opens the next one. */
 const fiscalYear = (key: string) => Number(key.slice(0, 4)) + (Number(key.slice(5, 7)) >= 10 ? 1 : 0);
 /** Months the chart shows; the year table holds the rest. */
@@ -92,15 +92,6 @@ export default async function IceDetentionPage() {
   const cbpShare = last.adpCbp !== undefined ? last.adpCbp / last.adp : null;
   const trail = doc.months.filter((m) => !m.partial).slice(-24).map((m) => m.adp);
   const shown = doc.months.slice(-CHART_MONTHS);
-  const columns: Column[] = shown.map((m, i) => ({
-    key: m.month,
-    label: monthName(m.month),
-    value: m.adp,
-    tip: `${monthName(m.month)}\n${formatInt(m.adp)} held on an average day${m.partial ? " (first days only)" : ""}`,
-    now: i === shown.length - 1,
-    partial: m.partial,
-    href: recordsPeriodHref("ice-detention-months", "month", m.month),
-  }));
   const parts = [
     { key: "convicted", label: "Convicted of a crime", value: last.adpConvicted ?? 0 },
     { key: "pending", label: "Criminal charges pending", value: last.adpPending ?? 0 },
@@ -189,25 +180,17 @@ export default async function IceDetentionPage() {
           />
         ) : null}
       </FigureRow>{" "}
-      <FigurePlate
-        title="People held on an average day, each month"
-        subject={`${monthName(shown[0]!.month)} to ${monthName(shown[shown.length - 1]!.month)}`}
-        caption={`An average day's count over the month, as ICE reports it.${
-          shown[shown.length - 1]!.partial ? ` ${monthName(shown[shown.length - 1]!.month)} covers only the days before ICE pulled the data.` : ""
-        }${peak ? ` The highest month since October 2018 was ${monthName(peak.month)}, at ${formatInt(peak.adp)}.` : ""}`}
-        source="ICE detention statistics"
-        className="mt-10"
-      >
-        <ColumnChart
-          columns={columns}
-          label="People held in ICE detention on an average day, each month"
-          first={shortMonth(shown[0]!.month)}
-          last={shortMonth(shown[shown.length - 1]!.month)}
-          unit="people"
-          tone="blue"
-          partialKey="Only the days before ICE pulled the data"
+      <SearchParamsBoundary>
+        <DetentionByMonth
+          title="People held on an average day, each month"
+          caption={`An average day's count over the month, as ICE reports it.${
+            shown[shown.length - 1]!.partial ? ` ${monthName(shown[shown.length - 1]!.month)} covers only the days before ICE pulled the data.` : ""
+          }${peak ? ` The highest month since October 2018 was ${monthName(peak.month)}, at ${formatInt(peak.adp)}.` : ""}`}
+          source="ICE detention statistics"
+          months={doc.months.map((m) => [m.month, m.adp, m.partial ? 1 : 0])}
+          searchable={searchOn()}
         />
-      </FigurePlate>{" "}
+      </SearchParamsBoundary>{" "}
       {partsTotal > 0 ? (
         <FigurePlate
           title={`Criminal history of the people held in ${monthName(last.month)}`}

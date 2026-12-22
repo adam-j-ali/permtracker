@@ -1,3 +1,5 @@
+"use client";
+
 import {
   assignBarLanes,
   assignLanes,
@@ -31,8 +33,8 @@ import { dayLabel } from "./format";
  * below is the navigation, and each mark names its document on hover, tap
  * or arrow key (`ChartTips`).
  *
- * Plain SVG in a server component: no client bundle, and it paints with the
- * HTML. The drawing keeps a minimum width so its labels never scale below
+ * Plain SVG, written into the server's HTML. A client component, so the page's
+ * data holds the marks rather than every square of both drawings. The drawing keeps a minimum width so its labels never scale below
  * the 14px floor; on a phone it scrolls inside its own box.
  */
 

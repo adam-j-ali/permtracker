@@ -1,5 +1,5 @@
 import { ISO_DATE_REGEX } from "@convex/lib/dateValidation";
-import { boundEnd, boundStart, longDate, monthYear } from "@convex/lib/months";
+import { boundEnd, boundStart, longDate, monthFromIndex, monthIndex, monthYear } from "@convex/lib/months";
 import { dayFromNumber, dayNumber } from "@convex/lib/time";
 
 /**
@@ -58,4 +58,25 @@ export function timeFrameWords(f: TimeFrame): string {
   if (f.kind === "month") return `in ${monthYear(f.month) ?? f.month}`;
   if (f.kind === "range") return f.from === f.to ? `on ${longDate(f.from)}` : `from ${longDate(f.from)} to ${longDate(f.to)}`;
   return "at any time";
+}
+
+/**
+ * A pick over figures held by the month (`YYYY-MM`, oldest `first` to newest `newest`): the last N are the N newest
+ * months held, a day range counts every month it touches, and nothing falls outside what's held.
+ */
+export function timeFrameMonths(f: TimeFrame, newest: string, first: string): { from: string; to: string } {
+  if (f.kind === "all") return { from: first, to: newest };
+  const [from, to] =
+    f.kind === "last"
+      ? [monthFromIndex(monthIndex(newest) - f.months + 1), newest]
+      : f.kind === "month"
+        ? [f.month, f.month]
+        : [f.from.slice(0, 7), f.to.slice(0, 7)];
+  const held = (m: string) => (m < first ? first : m > newest ? newest : m);
+  return { from: held(from), to: held(to) };
+}
+
+/** "in September 2026", "from October 2025 to September 2026": the months a figure covers, named. */
+export function monthSpanWords({ from, to }: { from: string; to: string }): string {
+  return from === to ? `in ${monthYear(from) ?? from}` : `from ${monthYear(from) ?? from} to ${monthYear(to) ?? to}`;
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { FinePrint } from "@/components/data/FinePrint";
 import { PageSection } from "@/components/data/PageSection";
@@ -30,6 +31,7 @@ export function ReportedI140({
   steps,
   marks,
   share = true,
+  soon,
 }: {
   figures: readonly I140Summary[];
   steps: readonly StepFigure[];
@@ -37,6 +39,8 @@ export function ReportedI140({
   marks?: readonly AgencyMark[];
   /** A link to add one's own dates; false where the page carries the form itself (the form pages, the timelines page). */
   share?: boolean;
+  /** "How soon?" for any step over any time (HowSoon), first in the section. */
+  soon?: { title: string; body: ReactNode };
 }) {
   if (figures.length === 0 && steps.length === 0) return null;
   const reported = figures.reduce((n, f) => n + f.reported, 0);
@@ -59,6 +63,12 @@ export function ReportedI140({
       title="What people reported about their own I-140s"
       lede={`${formatInt(reported)} I-140s people reported themselves, ${formatInt(decided)} of them decided in the last ${wide ? "6 to 12" : "6"} months. Older decisions are left out of every figure, so past years don't outvote this one.`}
     >
+      {soon ? (
+        <div id="how-soon" className="mb-8 scroll-mt-24">
+          <h3 className="mb-4 font-heading text-xl font-bold sm:text-2xl">{soon.title}</h3>{" "}
+          {soon.body}
+        </div>
+      ) : null}{" "}
       {steps.length ? <StepFigures steps={steps} marks={marks} className="mb-6" /> : null}{" "}
       {/* That nothing is checked changes how every figure reads, so it stays open; the sources and thresholds fold below. */}
       <p className="max-w-3xl text-base leading-relaxed text-muted-foreground">

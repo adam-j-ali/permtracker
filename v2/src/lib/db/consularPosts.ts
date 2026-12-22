@@ -77,6 +77,12 @@ export async function getCaughtUpHistory(): Promise<{ asOf: string; caughtUp: nu
   }
 }
 
+/** The newest 12 months, oldest first, and by post key each month's employment then all immigrant visas, flat. */
+export interface PostIssuedMonths {
+  months: string[];
+  posts: Record<string, number[]>;
+}
+
 export const getConsularIndex = cache(async (): Promise<ConsularIndex> => {
   const [readings, summary] = await Promise.all([readingDays(), issuanceSummary()]);
   const asOf = readings[readings.length - 1] ?? null;
@@ -183,6 +189,29 @@ export interface PostDetail extends PostSummary {
   /** Visas issued at the post each month by category, oldest first. */
   months: { month: string; byCategory: Record<string, number> }[];
 }
+
+/** Each post's employment and all immigrant visas in each of the newest 12 months, for the table's time frame. */
+export const getPostIssuedMonths = cache(async (): Promise<PostIssuedMonths | null> => {
+  const newest = (await issuanceSummary())?.newest;
+  if (!newest) return null;
+  const months = Array.from({ length: 12 }, (_, i) => shiftMonth(newest, i - 11));
+  const got = await rows<{ group_key: string; month: string; n: unknown; eb: unknown }>(
+    `SELECT group_key, month, sum(n) AS n,
+       sum(CASE WHEN category IN (${EMPLOYMENT_CATEGORIES.map(() => "?").join(",")}) THEN n ELSE 0 END) AS eb
+     FROM visa_issuances WHERE dim = 'post' AND month >= ? AND month <= ? GROUP BY group_key, month`,
+    [...EMPLOYMENT_CATEGORIES, months[0]!, newest],
+  );
+  const posts: PostIssuedMonths["posts"] = {};
+  for (const r of got) {
+    const at = months.indexOf(r.month);
+    if (at < 0) continue;
+    // Flat, two numbers a month, and only for a post that issued any: it travels in the page (144 posts).
+    const own = (posts[r.group_key] ??= new Array<number>(months.length * 2).fill(0));
+    own[at * 2] = Number(r.eb);
+    own[at * 2 + 1] = Number(r.n);
+  }
+  return { months, posts };
+});
 
 /** How many published months a post page draws. */
 const POST_MONTHS = 36;
