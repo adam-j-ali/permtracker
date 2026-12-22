@@ -32,7 +32,7 @@
     "name": "Can I watch more than one case?",
     "acceptedAnswer": {
      "@type": "Answer",
-     "text": "Yes, up to 100 for one email address. Paste the numbers into the list box on this page: one email names each case with DOL's status for it, and one click confirms them all. Entering them one after another works too, and you won't get an email for each."
+     "text": "Yes, up to 100 for one email address. Paste the numbers into the list box on this page: one email names each case with DOL's status for it, and one confirmation turns them all on. Entering them one after another works too, and you won't get an email for each."
     }
    },
    {
@@ -72,7 +72,7 @@
     "name": "How do I stop the emails?",
     "acceptedAnswer": {
      "@type": "Answer",
-     "text": "Every email has a one-click link that stops it, and a link to a page listing everything your address follows, where each can be turned off."
+     "text": "Every email has a link that stops it, and a link to a page listing everything your address follows, where each can be turned off."
     }
    }
   ]

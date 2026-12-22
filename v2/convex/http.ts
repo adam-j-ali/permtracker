@@ -649,8 +649,8 @@ http.route({
     const token = new URL(req.url).searchParams.get("token");
     if (!token) return badLinkPage();
     return messagePage(
-      "Confirm your case alerts",
-      "We'll email you when the Department of Labor's status for your case changes, and for a year after it's decided, in case it's appealed or reopened.",
+      "One more step",
+      "Press Confirm to turn this alert on.",
       {
         post: `/case-alert/confirm?token=${encodeURIComponent(token)}`,
         label: "Confirm",

@@ -58,7 +58,7 @@ export const metadata: Metadata = withSocialCard(
 
 const STEPS = [
   { title: "Enter your case number", body: "The case page shows DOL's record for it, with an alert form under the answer." },
-  { title: "Add your email, and confirm it once", body: "One click in the confirmation email turns the alert on." },
+  { title: "Add your email, and confirm it once", body: "Open the confirmation email and press Confirm. That turns the alert on." },
   { title: "Hear the moment it moves", body: "When DOL changes your case's status, the email goes out within minutes." },
 ] as const;
 
@@ -77,7 +77,7 @@ const FAQS = [
   },
   {
     q: "Can I watch more than one case?",
-    a: "Yes, up to 100 for one email address. Paste the numbers into the list box on this page: one email names each case with DOL's status for it, and one click confirms them all. Entering them one after another works too, and you won't get an email for each.",
+    a: "Yes, up to 100 for one email address. Paste the numbers into the list box on this page: one email names each case with DOL's status for it, and one confirmation turns them all on. Entering them one after another works too, and you won't get an email for each.",
   },
   {
     q: "Can I get alerts for my USCIS receipt too?",
@@ -97,7 +97,7 @@ const FAQS = [
   },
   {
     q: "How do I stop the emails?",
-    a: "Every email has a one-click link that stops it, and a link to a page listing everything your address follows, where each can be turned off.",
+    a: "Every email has a link that stops it, and a link to a page listing everything your address follows, where each can be turned off.",
   },
 ];
 
@@ -128,7 +128,7 @@ export default function Page() {
           No account needed.
         </p>{" "}
         <p className="mt-3 text-base text-soft">
-          There&apos;s a <a href="#digest" className="link">weekly digest</a> too, and one click stops any email. Already
+          There&apos;s a <a href="#digest" className="link">weekly digest</a> too, and every email has a link that stops it. Already
           signed up?{" "}
           <Link href="/email-preferences" className="link">
             See and change everything your address gets
@@ -166,7 +166,7 @@ export default function Page() {
         <div id="list" className="mt-10 scroll-mt-28">
           <h3 className="font-heading text-xl font-bold leading-snug">Several cases at once</h3>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
-            Paste the numbers. One email names them all, each with DOL&apos;s status, and one click confirms the list.
+            Paste the numbers. One email names them all, each with DOL&apos;s status, and one confirmation turns them all on.
           </p>{" "}
           <CaseListAlertForm source="alerts-page" className="mt-5" />
         </div>
