@@ -1223,13 +1223,13 @@ def test_the_month_so_far():
     db.execute("CREATE TABLE perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
     m.ensure_events(db)
     rows = [  # receipt, seen, decided, was, to, form, filed
-        *[(f"IOE1{i:09d}", "2026-12-03", "2026-12-02", "waiting", "approved", "I-485", "2026-07") for i in range(40)],
-        *[(f"IOE2{i:09d}", "2026-12-09", "2026-12-08", "waiting", "approved", "I-485", "2025-10") for i in range(20)],
-        ("IOE3000000001", "2026-12-09", "2026-12-08", "waiting", "denied", "I-485", "2026-07"),
-        ("IOE3000000002", "2026-12-09", "2026-12-08", "waiting", "approved", "I-485", ""),
-        ("IOE1000000000", "2026-12-10", "2026-12-10", "rfe", "approved", "I-485", "2026-07"),  # the same case again
-        ("IOE1000000001", "2026-12-10", "2026-12-10", "approved", "approved", "I-485", "2026-07"),  # its card, no decision
-        ("IOE4000000001", "2026-12-10", "2026-12-10", "waiting", "approved", "I-140", "2026-06"),  # too few of its form
+        *[(f"LIN3510{i:06d}", "2026-12-03", "2026-12-02", "waiting", "approved", "I-485", "2026-07") for i in range(40)],
+        *[(f"LIN3520{i:06d}", "2026-12-09", "2026-12-08", "waiting", "approved", "I-485", "2025-10") for i in range(20)],
+        ("LIN3530000001", "2026-12-09", "2026-12-08", "waiting", "denied", "I-485", "2026-07"),
+        ("LIN3530000002", "2026-12-09", "2026-12-08", "waiting", "approved", "I-485", ""),
+        ("LIN3510000000", "2026-12-10", "2026-12-10", "rfe", "approved", "I-485", "2026-07"),  # the same case again
+        ("LIN3510000001", "2026-12-10", "2026-12-10", "approved", "approved", "I-485", "2026-07"),  # its card, no decision
+        ("LIN3540000001", "2026-12-10", "2026-12-10", "waiting", "approved", "I-140", "2026-06"),  # too few of its form
     ]
     for r, seen, decided, was, to, form, _ in rows:
         db.execute("INSERT INTO uscis_sample_events (receipt, on_day, from_grp, to_grp, to_status, form, decided_on) "
