@@ -6,9 +6,13 @@
  * prints the moved day; the Federal Register printed no notice of those orders. Where the notice and USCIS's page
  * disagree with nothing to explain it, no day is kept.
  *
- * El Salvador, Sudan and Ukraine: the periods their January 17 2025 notices set have ended and no later notice was
+ * El Salvador and Ukraine: the periods their January 17 2025 notices set have ended and no later notice was
  * printed; USCIS's pages (updated December 1 2026) say holders keep TPS until DHS announces more. No re-registration
  * window is open for any country today: the last ones closed March 18 2025.
+ *
+ * Sudan: terminated by a notice printed December 17 2026. Read on Tuesday, December 22 2026, with every country page
+ * here and USCIS's TPS page (updated December 17 2026) once more; nothing else moved. The Venezuela application's response
+ * came December 18 and the government's reply December 21 2026, with no further order on the docket.
  *
  * Read again on Monday, December 14 2026: USCIS's TPS page (updated December 10 2026), every country page here, each
  * notice's DATES line through federalregister.gov's API (`noticeEndsOn` where a court or USCIS later moved the day),
@@ -145,9 +149,10 @@ export const DESIGNATIONS: readonly TpsDesignation[] = [
     notice: { citation: "91 FR 82262", published: "2026-12-14", url: `${FR}/2026/12/14/2026-25329/termination-of-the-designation-of-lebanon-for-temporary-protected-status` },
     uscis: {
       words: "TPS benefits under the Lebanon designation will end on Feb. 12, 2027.",
-      updated: "2026-12-10",
+      updated: "2026-12-14",
       url: `${USCIS}/humanitarian/temporary-protected-status/temporary-protected-status-designated-country-lebanon`,
     },
+    workPermits: { through: "2027-02-12", cardDates: ["2026-11-27", "2026-05-27"] },
   },
   {
     // The notice and the alert on USCIS's page say August 5 2025, and the same page's table "TPS Continues Through:
@@ -208,18 +213,32 @@ export const DESIGNATIONS: readonly TpsDesignation[] = [
   {
     country: "SD",
     name: "Sudan",
-    status: "designated",
-    period: { from: "2025-04-20", to: "2026-10-19" },
-    reregistration: { opens: "2025-01-17", closes: "2025-03-18" },
-    endsOn: null,
-    notice: { citation: "90 FR 5944", published: "2025-01-17", url: `${FR}/2025/01/17/2025-00770/extension-of-the-designation-of-sudan-for-temporary-protected-status` },
+    status: "terminated",
+    period: null,
+    reregistration: null,
+    endsOn: "2027-02-16",
+    notice: { citation: "91 FR 83270", published: "2026-12-17", url: `${FR}/2026/12/17/2026-25758/termination-of-the-designation-of-sudan-for-temporary-protected-status` },
     uscis: {
-      words:
-        "An announcement on Sudan’s TPS will be made at the appropriate time. Until such announcement is made, Sudanese individuals present in the U.S. under TPS retain protection including work authorization.",
-      updated: "2026-12-01",
+      words: "TPS benefits under the Sudan designation will end on Feb. 16, 2027.",
+      updated: "2026-12-17",
       url: `${USCIS}/humanitarian/temporary-protected-status/temporary-protected-status-designated-country-sudan`,
     },
-    continues: true,
+    workPermits: {
+      through: "2027-02-16",
+      cardDates: [
+        "2026-10-19",
+        "2025-04-19",
+        "2024-06-30",
+        "2022-12-31",
+        "2021-10-04",
+        "2021-01-04",
+        "2020-01-02",
+        "2019-04-02",
+        "2018-11-02",
+        "2017-11-02",
+      ],
+      cardRange: { from: "2026-07-22", before: "2026-10-19" },
+    },
   },
   {
     country: "SY",

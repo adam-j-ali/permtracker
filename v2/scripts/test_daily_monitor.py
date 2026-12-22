@@ -1131,6 +1131,11 @@ def data_section_reads_the_scorecard_alarms() -> None:
     check("November 2026" in (dm.month_post_line("2026-11", held) or ""), "a month of USCIS's report with no write-up is a line")
     check(dm.month_post_line("2026-10", held) is None, "a month already written up says nothing")
     check(dm.month_post_line(None, held) is None, "no month held says nothing")
+    printed = [("2026-12-17", "2026-25758", "Termination of the Designation of Sudan for Temporary Protected Status"),
+               ("2027-01-05", "2027-00012", "Extension of the Designation of Ukraine for Temporary Protected Status")]
+    unread = dm.tps_notice_lines(printed, dm.tps_record_numbers())
+    check(len(unread) == 1 and "Ukraine" in unread[0] and "2027-00012" in unread[0], "a TPS notice the record hasn't read is a line, one it has isn't")
+    check(dm.tps_notice_lines(None, set()) == [], "no TPS notice read says nothing")
     check("uscis-monthly-report-2026-10" in dm.blog_slugs(), "the blog's own posts are read from the repository")
     check(dm.bulletin_wait_line(None, read_at, now_ms) is None, "no bulletin waiting says nothing")
     check("never checked" in (dm.bulletin_wait_line(("bulletin:2026-12", "2026-11-13"), None, now_ms) or ""),

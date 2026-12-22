@@ -9,8 +9,10 @@ import { FaqList } from "@/components/tools/FaqList";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { ToneBadge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { DocRow } from "@/components/policy/DocRow";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { tpsPostedTimes } from "@/lib/caseStepFigures";
+import { listPolicyNotices } from "@/lib/db/policyNotices";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
 import { formatInt } from "@/lib/format";
@@ -18,9 +20,11 @@ import { openGraphBaseNoImage } from "@/lib/openGraphBase";
 import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { easternDay } from "@/lib/time";
-import { courtOrderGroups, openWindows, tpsRows, type TpsRow } from "@/lib/tpsPage";
+import { softFail } from "@/lib/softRead";
+import { courtOrderGroups, openWindows, tpsNews, tpsRows, type TpsRow } from "@/lib/tpsPage";
 import { monthsPhrase, pickFormRow } from "@/lib/uscisQuarterlyShape";
 import { longDate } from "@convex/lib/months";
+import { workPermitLine } from "@convex/lib/tps";
 
 /**
  * "Which countries have TPS, and until when?" Every country with a TPS designation in force at any time since January
@@ -82,6 +86,7 @@ export default async function TpsPage() {
   const orders = courtOrderGroups();
   // Both reads throw on a failure, so the page keeps its last good render.
   const [posted, quarter] = await Promise.all([getUscisPosted(), getUscisFormQuarter()]);
+  const news = tpsNews(await listPolicyNotices().catch(softFail("tps.news", [])));
   const times = tpsPostedTimes(posted, today);
   const i821 = quarter ? pickFormRow(quarter.forms, { form: "I-821" }) : null;
 
@@ -134,6 +139,7 @@ export default async function TpsPage() {
         <ul className="object mt-4 divide-y-2 divide-border">
           {now.map((r) => {
             const time = times?.i821[r.d.country];
+            const permits = workPermitLine(r.d, today, day);
             return (
               <Fragment key={r.d.country}>
                 {" "}
@@ -156,6 +162,11 @@ export default async function TpsPage() {
                     <p>
                       <KeepWhole>{windowLine(r)}</KeepWhole>
                     </p>{" "}
+                    {permits ? (
+                      <p>
+                        <KeepWhole>{permits}</KeepWhole>
+                      </p>
+                    ) : null}{" "}
                     {time ? (
                       <p>
                         <KeepWhole>{`USCIS's posted time for an I-821 from ${r.d.name}: ${monthsPhrase(time.min)}, at ${time.where} (posted ${day(time.postedOn)}).`}</KeepWhole>
@@ -280,6 +291,23 @@ export default async function TpsPage() {
           </ol>
         </section>
       ) : null}{" "}
+      {news.length > 0 ? (
+        <section id="news" className="mt-12 max-w-3xl scroll-mt-24" aria-labelledby="news-title">
+          <h2 id="news-title" className="font-heading text-2xl font-bold">
+            The newest TPS notices
+          </h2>{" "}
+          <div className="mt-4 border-2 border-border bg-card shadow-hard-sm">
+            {news.map((n) => (
+              <DocRow key={n.documentNumber} doc={n} today={today} />
+            ))}
+          </div>{" "}
+          <p className="mt-2 text-base">
+            <Link href="/policy-changes" className="link inline-flex min-h-11 items-center">
+              Every immigration policy change, day by day
+            </Link>
+          </p>
+        </section>
+      ) : null}{" "}
       <section id="i-821" className="mt-12 scroll-mt-24" aria-labelledby="i821-title">
         <h2 id="i821-title" className="font-heading text-2xl font-bold">
           <KeepWhole>How long an I-821 takes</KeepWhole>
@@ -314,15 +342,15 @@ export default async function TpsPage() {
         <FaqList items={faqs} />
       </section>{" "}
       <FoldList className="mt-12 max-w-3xl sm:mt-12">
-        <Fold title="Where this comes from" hint="The Federal Register, USCIS and the Supreme Court, read December 14, 2026">
+        <Fold title="Where this comes from" hint="The Federal Register, USCIS and the Supreme Court, read December 22, 2026">
           <p className="text-base leading-relaxed">
             Each date is the newest Federal Register notice&apos;s for its country, or USCIS&apos;s own country page where a
             court moved the day after the notice. Where the two disagree with nothing to explain it, no day is shown. Read
-            on December 14, 2026:{" "}
+            on December 22, 2026:{" "}
             <a href="https://www.uscis.gov/humanitarian/temporary-protected-status" {...EXTERNAL} className="link">
               USCIS&apos;s TPS page
             </a>{" "}
-            (updated December 10, 2026), each country&apos;s page and notice linked above, and{" "}
+            (updated December 17, 2026), each country&apos;s page and notice linked above, and{" "}
             <a href="https://www.supremecourt.gov/docket/docketfiles/html/public/26A841.html" {...EXTERNAL} className="link">
               the Supreme Court&apos;s docket
             </a>

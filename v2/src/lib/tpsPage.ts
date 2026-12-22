@@ -5,6 +5,7 @@
  */
 
 import { DESIGNATIONS } from "@convex/lib/tpsDesignations";
+import type { PolicyNotice } from "@/lib/db/policyNotices";
 import { reregistrationWindow, type ReregistrationWindow, type TpsDesignation } from "@convex/lib/tps";
 
 /**
@@ -70,4 +71,15 @@ export function courtOrderGroups(): CourtOrderGroup[] {
     }
   }
   return [...groups.values()].sort((a, b) => b.day.localeCompare(a.day) || a.court.localeCompare(b.court));
+}
+
+/** How many notices the page lists. */
+const NEWS_ROWS = 6;
+
+/** The newest documents about TPS in the policy feed: named so in their title, the latest first. */
+export function tpsNews(notices: readonly PolicyNotice[]): PolicyNotice[] {
+  return notices
+    .filter((n) => /temporary protected status|\bTPS\b/i.test(n.title))
+    .sort((a, b) => b.publicationDate.localeCompare(a.publicationDate))
+    .slice(0, NEWS_ROWS);
 }

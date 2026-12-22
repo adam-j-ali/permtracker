@@ -32,10 +32,21 @@ export interface TpsDesignation {
   uscis?: { words: string; updated: string; url: string };
   /** The notice's period has ended with no newer notice, and USCIS says holders keep TPS until DHS announces more. */
   continues?: true;
+  /** The work permits the notice itself extended: through which day, and the "Card Expires" dates it covers. */
+  workPermits?: TpsWorkPermits;
   /** The termination day the notice's own DATES line set, where a court's order or USCIS's page later moved it. */
   noticeEndsOn?: string;
   /** The court orders that moved or held the designation's dates, oldest first, each in its source's own words. */
   courts?: readonly TpsCourtOrder[];
+}
+
+/** TPS work permits a notice extends by itself (category A-12 or C-19), as its own text lists them. */
+export interface TpsWorkPermits {
+  through: string;
+  /** Each "Card Expires" date the notice names, the latest first. */
+  cardDates: readonly string[];
+  /** A run of dates it names as well: on or after `from`, and before `before`. */
+  cardRange?: { from: string; before: string };
 }
 
 /** One court order, as the court's docket or USCIS's country page words it. */
@@ -104,6 +115,19 @@ export function reregisteredForCurrentPeriod(c: TpsFacts): boolean {
 }
 
 /**
+ * What a notice says about work permits already issued, in one sentence, while the day it extended them to is ahead:
+ * which cards still work and until when. Null with no extension, or once it has passed.
+ */
+export function workPermitLine(d: TpsDesignation, today: string, day: (iso: string) => string): string | null {
+  const w = d.workPermits;
+  if (!w || w.through < today) return null;
+  const cards = w.cardDates.map(day);
+  if (w.cardRange) cards.splice(1, 0, `any date from ${day(w.cardRange.from)} up to ${day(w.cardRange.before)}`);
+  const list = cards.length === 1 ? cards[0]! : `${cards.slice(0, -1).join("; ")}; or ${cards[cards.length - 1]}`;
+  return `A TPS work permit (category A-12 or C-19) works through ${day(w.through)} if its “Card Expires” date is ${list}.`;
+}
+
+/**
  * What a TPS case's page says under its re-registration step: where the country's window stands on `today`, or its
  * last window, or the day its TPS ends, in sentences; USCIS's own words where its page says more than the notice; and
  * the notice itself. Null with no country picked, or one with no entry. `day` writes a date the way the page does.
@@ -129,6 +153,8 @@ export function tpsCountryNote(
       lines.push(`The last re-registration window for ${d.name} ran from ${day(w.opens)} to ${day(w.closes)}${period}.`);
     }
   }
+  const permits = workPermitLine(d, today, day);
+  if (permits) lines.push(permits);
   return { lines, uscis: d.uscis ?? null, notice: d.notice };
 }
 

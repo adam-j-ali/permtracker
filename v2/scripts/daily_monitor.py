@@ -917,6 +917,20 @@ def month_post_line(newest_month: str | None, slugs: set[str]) -> str | None:
             f"python3 scripts/new_uscis_month_post.py --month {newest_month}, then write what stands out")
 
 
+def tps_record_numbers() -> set[str]:
+    """Every Federal Register document the TPS record was read from (convex/lib/tpsDesignations.ts), by its number."""
+    text = (HERE.parent / "convex" / "lib" / "tpsDesignations.ts").read_text()
+    return set(re.findall(r"\b20\d\d-\d{5}\b", text))
+
+
+def tps_notice_lines(notices: list | None, held: set[str]) -> list[str]:
+    """TPS designation notices the Federal Register has printed and our TPS record hasn't read: each moves a day people
+    plan around, so each is a line to act on. `notices` is (publication date, document number, title), newest first."""
+    return [f"The Federal Register printed \"{title}\" on {published} and convex/lib/tpsDesignations.ts doesn't have it: "
+            f"read federalregister.gov/d/{number} and that country's USCIS page, then enter its days"
+            for published, number, title in notices or [] if number not in held]
+
+
 # How near the whole a coverage figure's months together come to read as nearly all, and how many of its newest
 # months count (NEARLY_ALL and TOGETHER_MONTHS in figureScores.ts). Only the newest: the sample barely holds the
 # I-751 before it reached the online numbers (Nov 2022 to May 2023, 30% of USCIS's), and those months took its share
@@ -1137,6 +1151,17 @@ def data_section(now_ms: int) -> dict:
             status = "warn"
     except Exception as e:  # noqa: BLE001 - an unread line is said, never a crash of the section
         lines.append(f"USCIS's newest monthly report couldn't be read ({type(e).__name__})")
+    # A TPS country's end or extension is entered the day its notice prints (Sudan's sat in the feed for five days).
+    try:
+        printed = query_rows(db, "SELECT publication_date, document_number, title FROM policy_notices "
+                       "WHERE publication_date >= '2026-12-01' AND document_number GLOB '20[0-9][0-9]-[0-9]*' "
+                       "AND title LIKE '%esignation of % for Temporary Protected Status%' ORDER BY publication_date DESC LIMIT 20", [])
+        unread = tps_notice_lines(printed, tps_record_numbers())
+        if unread:
+            lines.extend(unread)
+            status = "warn"
+    except Exception as e:  # noqa: BLE001 - an unread line is said, never a crash of the section
+        lines.append(f"The TPS notices couldn't be read ({type(e).__name__})")
     if not moved or int(moved[0]) == 0:
         status = "warn"
         lines.append("No PERM status change recorded in 24 h: the sweep may not have written")
