@@ -141,9 +141,8 @@ export default async function ComparePage() {
           <h1 className={PAGE_TITLE}>PERM trackers compared</h1>{" "}
           {/* The answer first (Google: say which suits which use; Ahrefs: never crown yourself). */}
           <p className="mt-4 text-lg leading-relaxed">
-            The {trackers.length} sites here differ most in where their data comes from and which DOL programs they
-            cover. The best one depends on what you need, and the ones that cover PERM or another DOL program are listed
-            first.
+            The {trackers.length} here differ most in where their data comes from and which programs they cover. The ones
+            for PERM come first.
           </p>{" "}
           <p className="mt-2">
             <Link href={APPS_PATH} className="link inline-flex min-h-11 items-center font-semibold">

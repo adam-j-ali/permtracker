@@ -41,8 +41,11 @@ export default function UscisAppsPage() {
       <header>
         <h1 className={PAGE_TITLE}>{keepWhole(APPS_NAME)}</h1>{" "}
         <p className="mt-4 max-w-3xl text-lg leading-relaxed" data-answer="">
+          {keepWhole("Use PERM Tracker for free alerts in a browser with no account, or Lawfully, MiCaso or CaseSignal for an app on your phone.")}
+        </p>{" "}
+        <p className="mt-2 max-w-3xl text-base leading-relaxed">
           {keepWhole(
-            "For free alerts in a browser with no account, that also follow DOL's steps, use PERM Tracker, though it has no store app and is in English only. For a phone app, Lawfully follows USCIS, NVC and court cases, MiCaso adds your court hearing in Spanish too, and CaseSignal reads your own account on an iPhone.",
+            "PERM Tracker also follows DOL's steps, but it has no store app and is in English only. Lawfully follows USCIS, NVC and court cases. MiCaso adds your court hearing, in Spanish too. CaseSignal reads your own USCIS account on an iPhone.",
           )}
         </p>
       </header>{" "}

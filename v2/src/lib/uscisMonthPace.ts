@@ -186,8 +186,8 @@ const PICTURE_MONTHS = 13;
  * processing says its bars hold both kinds, or its newest months would read as how fast a regular case goes.
  */
 export function turnShare(pace: MonthPace, t: WhoseTurn, address: string, premium: boolean): { line: string; picture: BarsSpec } {
-  const small = t.months.findLastIndex((m) => m.approved / t.counted >= 0.01);
-  const shown = t.months.slice(0, Math.min(PICTURE_MONTHS, small + 1));
+  const last = t.months.reduce((at, m, i) => (m.approved / t.counted >= 0.01 ? i : at), 0);
+  const shown = t.months.slice(0, Math.min(PICTURE_MONTHS, last + 1));
   const older = t.counted - shown.reduce((n, m) => n + m.approved, 0);
   const through = longDate(pace.to) ?? pace.to;
   const both = premium ? " Premium and regular cases are counted together." : "";
@@ -199,7 +199,7 @@ export function turnShare(pace: MonthPace, t: WhoseTurn, address: string, premiu
       lead: { value: formatInt(pace.approved), rest: `approved so far in ${monthYear(pace.month)}, by month filed` },
       rows: [
         ...shown.map((m) => ({ label: monthYear(m.month) ?? m.month, value: m.approved, text: m.share.replace("under ", "<") })),
-        ...(older > 0 ? [{ label: `Before ${monthYear(shown.at(-1)!.month)}`, value: older, text: formatShareOf(older, t.counted), older: true as const }] : []),
+        ...(older > 0 ? [{ label: `Before ${monthYear(shown[shown.length - 1]!.month)}`, value: older, text: formatShareOf(older, t.counted), older: true as const }] : []),
       ],
       note: `Every kind of ${pace.form} filed online, by the date on USCIS's notice, through ${through}. Shares of the ${formatInt(t.counted)} with a known filing month.${both}`,
     },
