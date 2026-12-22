@@ -123,8 +123,11 @@ describe("DenialReach", () => {
     // The table is what a crawler and a reader without JavaScript get.
     const { container } = renderReach();
     fireEvent.click(screen.getByRole("button", { name: /figures/i }));
-    const pane = within(visible(container));
-    expect(pane.getByText("10,222")).toBeInTheDocument();
-    expect(pane.getByText("215")).toBeInTheDocument();
+    const pane = visible(container);
+    const cells = [...pane.querySelectorAll("tbody td")].map((td) => td.textContent?.trim());
+    expect(cells).toContain("10,222");
+    expect(cells).toContain("215");
+    // A phone reads the two counts under the factor's name.
+    expect(pane.querySelector("tbody [data-folded]")!.textContent).toContain("Denied:");
   });
 });

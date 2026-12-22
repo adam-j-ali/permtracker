@@ -5,6 +5,7 @@ import { Fragment, useMemo } from "react";
 import { ChartTips } from "@/components/data/ChartTips";
 import { formatInt } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { FoldedFigures } from "@/components/ui/phone-table";
 
 import { DataView } from "./DataView";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -153,19 +154,19 @@ export function DenialReach({
         <caption className="sr-only">{caption}</caption>
         <thead className="dark border-b border-black bg-[#141414] text-foreground">
           <tr>
-            <th scope="col" className="p-3 text-sm font-bold">
+            <th scope="col" className="p-3 text-sm font-bold max-sm:px-2">
               {unitLabel}
             {" "}</th>
-            <th scope="col" className="p-3 text-right text-sm font-bold">
+            <th scope="col" className="hidden p-3 text-right text-sm font-bold sm:table-cell">
               Decided
             {" "}</th>
-            <th scope="col" className="p-3 text-right text-sm font-bold">
+            <th scope="col" className="hidden p-3 text-right text-sm font-bold sm:table-cell">
               Denied
             {" "}</th>
-            <th scope="col" className="p-3 text-right text-sm font-bold">
+            <th scope="col" className="p-3 text-right text-sm font-bold max-sm:px-2">
               Share of cases
             {" "}</th>
-            <th scope="col" className="p-3 text-right text-sm font-bold">
+            <th scope="col" className="p-3 text-right text-sm font-bold max-sm:px-2">
               Share of denials{" "}
             </th>
           </tr>
@@ -173,11 +174,20 @@ export function DenialReach({
         <tbody className="bg-card">
           {computed.map((c) => (
             <tr key={c.label} className="border-t border-border/40">
-              <td className="p-3 font-bold">{keepWhole(c.label)}{" "}</td>
-              <td className="p-3 text-right tabular-nums">{formatInt(c.decided)}{" "}</td>
-              <td className="p-3 text-right tabular-nums">{formatInt(c.denied)}{" "}</td>
-              <td className="p-3 text-right tabular-nums">{pct(c.reach)}{" "}</td>
-              <td className="p-3 text-right font-bold tabular-nums">{pct(c.share)}{" "}</td>
+              <td className="p-3 font-bold max-sm:w-full max-sm:px-2 max-sm:align-top">
+                {keepWhole(c.label)}{" "}
+                {/* A phone shows the two shares, which the module is about; the counts print under the name. */}
+                <FoldedFigures
+                  items={[
+                    { key: "decided", label: "Decided", value: formatInt(c.decided) },
+                    { key: "denied", label: "Denied", value: formatInt(c.denied) },
+                  ]}
+                />
+              </td>
+              <td className="hidden p-3 text-right tabular-nums sm:table-cell">{formatInt(c.decided)}{" "}</td>
+              <td className="hidden p-3 text-right tabular-nums sm:table-cell">{formatInt(c.denied)}{" "}</td>
+              <td className="p-3 text-right tabular-nums max-sm:px-2 max-sm:align-top">{pct(c.reach)}{" "}</td>
+              <td className="p-3 text-right font-bold tabular-nums max-sm:px-2 max-sm:align-top">{pct(c.share)}{" "}</td>
             </tr>
           ))}
         </tbody>
