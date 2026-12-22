@@ -9,6 +9,7 @@ import { parseSlice, SLICE_MAX } from "@convex/lib/receiptSlices";
 import type { IssuedRun } from "@/lib/uscisIssued";
 import type { NextStatusesDoc } from "@/lib/uscisNext";
 import type { PremiumClocksDoc } from "@/lib/premiumSample";
+import type { SampleRfeDoc } from "@/lib/rfeSample";
 import type { BlockFigures, SampleBlocksDoc, SampleMonthsDoc } from "@/lib/uscisSample";
 import { withNewestCheck, type RoadVisit, type StepTimesDoc } from "@/lib/uscisSteps";
 import { foldSliceRows, sliceCounts, sumBlockMixes, type MixRow, type SliceCaseRow, type SliceFigures } from "@/lib/receiptSliceFigures";
@@ -174,6 +175,9 @@ export const getSampleNext = cache(async (): Promise<NextStatusesDoc | null> => 
 
 /** How often USCIS meets the premium clock, by form ('uscis_sample_premium', the history load); null before the first. */
 export const getSamplePremium = cache(async (): Promise<PremiumClocksDoc | null> => doc<PremiumClocksDoc>("uscis_sample_premium"));
+
+/** How many cases showed a request for evidence, by form ('uscis_sample_rfe', the history load); null before the first. */
+export const getSampleRfe = cache(async (): Promise<SampleRfeDoc | null> => doc<SampleRfeDoc>("uscis_sample_rfe"));
 
 /** Whether each receipt's history has loaded yet ('uscis_sample_history_load'): until then the moves stand in. */
 const historyLoaded = cache(async (): Promise<boolean> => (await doc<{ rows?: number }>("uscis_sample_history_load")) !== null);

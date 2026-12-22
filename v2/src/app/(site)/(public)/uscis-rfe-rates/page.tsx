@@ -7,7 +7,8 @@
  * Every share on the page is computed from USCIS's counts in
  * `src/lib/uscisRfe.ts`; nothing is typed into the copy. The file covers the
  * I-129 alone, which is the page's first caveat: there's no published RFE
- * count for the I-140 or the I-485.
+ * count for the I-140 or the I-485. Those come from our own sample, in their
+ * own section (SampleRfe), and are never called USCIS's figures.
  */
 
 import type { Metadata } from "next";
@@ -28,9 +29,12 @@ import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { formatAsOf } from "@/lib/dolFormat";
 import { getRfeMonths, getRfeSummary } from "@/lib/db/uscisRfe";
+import { getSampleRfe, getSampleSteps } from "@/lib/db/uscisSample";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { StepBothSources } from "@/components/community/StepBothSources";
+import { SampleRfe } from "@/components/uscis/SampleRfe";
+import { softFail } from "@/lib/softRead";
 import {
   fiscalYears,
   monthLabel,
@@ -184,7 +188,12 @@ function spikeSentence(years: RfeYear[], peak: RfeMonthPoint | null): string | n
 }
 
 export default async function UscisRfeRatesPage() {
-  const [months, summary] = await Promise.all([getRfeMonths(), getRfeSummary()]);
+  const [months, summary, sampleRfe, sampleSteps] = await Promise.all([
+    getRfeMonths(),
+    getRfeSummary(),
+    getSampleRfe().catch(softFail("uscisRfe.sample", null)),
+    getSampleSteps().catch(softFail("uscisRfe.sampleSteps", null)),
+  ]);
   const h1b = sameMonths(months, "h1b");
 
   const datasetSchema = datasetSchemaFor(SITE_URL, DATASETS, {
@@ -243,7 +252,17 @@ export default async function UscisRfeRatesPage() {
           {monthLabel(firstMonth.fy, firstMonth.month)}, from the counts USCIS publishes each quarter.
         </p>{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed">
-          <KeepWhole>{"USCIS publishes no RFE counts for the I-140 or the I-485. For those, the"}</KeepWhole>{" "}
+          <KeepWhole>{"USCIS publishes no RFE counts for the I-140 or the I-485."}</KeepWhole>{" "}
+          {sampleRfe?.forms.length ? (
+            <>
+              <a href="#our-sample" className="link">
+                Our own sample
+              </a>{" "}
+              shows how often those cases got one. The
+            </>
+          ) : (
+            "For those, the"
+          )}{" "}
           <Link href="/green-card-timelines" className="link">
             green card timelines
           </Link>{" "}
@@ -391,14 +410,15 @@ export default async function UscisRfeRatesPage() {
         </FinePrint>
       </section>
 
+      <SampleRfe doc={sampleRfe} steps={sampleSteps} />{" "}
       <section id="limits" className="mt-12 scroll-mt-24">
         {/* What the counts can't say sits one tap away, folded, between the figures and the next section. */}
         <CaveatFold title="What this can't tell you">
           <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed">
             <li>
               <KeepWhole>
-                {"RFE rates for the I-140, the I-485 or any one employer. USCIS publishes these counts for the " +
-                  "I-129 alone, and for no petitioner by name."}
+                {"USCIS's own RFE rates for the I-140 or the I-485, or for any one employer. USCIS publishes these " +
+                  "counts for the I-129 alone, and for no petitioner by name."}
               </KeepWhole>
             </li>{" "}
             <li>
@@ -445,7 +465,7 @@ export default async function UscisRfeRatesPage() {
 
       <StepBothSources here="/uscis-rfe-rates" groups={["i140"]} />{" "}
       <PageBasics page="uscis-rfe-rates" title="FAQs" figures={figures} />{" "}
-      <DataProvenance datasets={DATASETS} />
+      <DataProvenance datasets={sampleRfe?.forms.length ? [...DATASETS, "uscis-sample"] : DATASETS} />
     </div>
   );
 }
