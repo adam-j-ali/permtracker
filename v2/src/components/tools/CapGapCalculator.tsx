@@ -121,8 +121,8 @@ export function CapGapPart() {
           </p>{" "}
           <RuleNotes
             items={[
-              "8 CFR 214.2(f)(5)(vii)(A): an F-1 student named in a timely filed, nonfrivolous H-1B cap petition asking for a change of status keeps the status and any OPT work authorization until April 1 of that fiscal year, or the approved petition's start date if earlier.",
-              "8 CFR 214.2(f)(5)(vii)(B): the extension ends on the petition's rejection, denial, revocation or withdrawal, or the change of status being denied or withdrawn.",
+              "8 CFR 214.2(f)(5)(vi)(A): an F-1 student named in a timely filed, nonfrivolous H-1B cap petition asking for a change of status keeps the status and any OPT work authorization until April 1 of that fiscal year, or the approved petition's start date if earlier.",
+              "8 CFR 214.2(f)(5)(vi)(B): the extension ends on the petition's rejection, denial, revocation or withdrawal, or the change of status being denied or withdrawn.",
               "April 1 since the H-1B modernization rule, 89 FR 103054, effective January 17, 2025. It was October 1 before.",
             ]}
           />
