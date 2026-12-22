@@ -123,7 +123,12 @@ export default function AsylumClockPage() {
             <a href="https://www.justice.gov/eoir/media/1381801/dl?inline" target="_blank" rel="noopener noreferrer" className="link">
               EOIR&apos;s clock policy (OPPM 25-01)
             </a>
-            . This calculator is a guide to the rules, not advice on your case. Nothing you type here leaves your browser.
+
+            . The settlement&apos;s terms are in{" "}
+            <a href="https://www.uscis.gov/sites/default/files/document/legal-docs/Class-Notice-in-Garcia-Perez-v-USCIS.pdf" target="_blank" rel="noopener noreferrer" className="link">
+              the Garcia Perez class notice (July 2024)
+            </a>
+            , read on Dec 22, 2026. This calculator is a guide to the rules, not advice on your case. Nothing you type here leaves your browser.
           </p>
         </Fold>
       </FoldList>{" "}
