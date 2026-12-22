@@ -5,6 +5,7 @@ import { action } from "./_generated/server";
 import { getAdminEmail } from "./lib/admin";
 import { extractUserIdFromAction } from "./lib/auth";
 import { one as mirrorOne } from "./lib/publicMirror";
+import { sourceNames } from "./lib/sourceNames";
 
 /**
  * The private competitor scorecard, for the admin page only.
@@ -16,11 +17,12 @@ import { one as mirrorOne } from "./lib/publicMirror";
  *
  * An action because reading the public-data database is a network call; the admin check mirrors
  * `sendAdminEmail`. Returns the doc's JSON as a string for the client to
- * parse, rather than a validator the size of the summary's shape.
+ * parse, rather than a validator the size of the summary's shape, with the private names the panel shows for the
+ * letters (lib/sourceNames.ts).
  */
 export const get = action({
   args: {},
-  returns: v.union(v.null(), v.object({ json: v.string(), computedAt: v.number() })),
+  returns: v.union(v.null(), v.object({ json: v.string(), computedAt: v.number(), names: v.record(v.string(), v.string()) })),
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Unauthorized: Not authenticated");
@@ -33,6 +35,6 @@ export const get = action({
       "SELECT json, computed_at FROM perm_docs WHERE key = 'scorecard_rivals'",
     );
     if (!row) return null;
-    return { json: String(row.json), computedAt: Number(row.computed_at) };
+    return { json: String(row.json), computedAt: Number(row.computed_at), names: { ...sourceNames() } };
   },
 });

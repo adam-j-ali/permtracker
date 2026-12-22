@@ -44,6 +44,7 @@ import { waitingForReview } from "./firmClaims";
 import { heldSummary } from "./inboundFilter";
 import { keyCounts } from "./lib/apiKeyStats";
 import { readResetCounts } from "./lib/authOutcomes";
+import { nameSourcesIn, sourceNames } from "./lib/sourceNames";
 import { webhookHealth } from "./webhookDelivery";
 
 const log = loggers.email;
@@ -299,9 +300,10 @@ export const send = internalAction({
     } catch (e) {
       resend = e instanceof Error ? e.name : "error";
     }
+    // The private sources' names go in here, on the server: the report was gathered in a public repository's job.
     const report: DailyReport = {
       ...outside,
-      sections: [...outside.sections, ...convexSections(f, resend, now)],
+      sections: [...nameSourcesIn(outside.sections, sourceNames()), ...convexSections(f, resend, now)],
     };
     const overall = worstStatus(report.sections.map((s) => s.status));
     await ctx.runMutation(internal.dailyReport.store, { day: report.day, overall, report });
