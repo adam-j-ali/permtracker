@@ -7,6 +7,7 @@ import { useCitizenshipOpen } from "@/hooks/useCitizenshipOpen";
 import { usePersonalDocDatesOpen } from "@/hooks/usePersonalDocDatesOpen";
 import { useI485jReceiptsOpen } from "@/hooks/useI485jReceiptsOpen";
 import { usePremiumFormsOpen } from "@/hooks/usePremiumFormsOpen";
+import { useStemReportsOpen } from "@/hooks/useStemReportsOpen";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { ShareYourCaseCard } from "./ClientLinkCard";
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
@@ -461,8 +462,9 @@ export function MyCaseDetails({
   // The I-485's Supplement J receipt shows on the I-485 step once a case may keep one (convex/lib/i485jReceipts.ts),
   // and the country of citizenship beside the country of birth once a case may keep it (convex/lib/citizenship.ts).
   const citizenship = useCitizenshipOpen();
-  // The day premium processing started on an O-1 or an OPT work permit, once a case may keep it (convex/lib/premiumForms.ts).
-  const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship, premium: usePremiumFormsOpen() });
+  // The day premium processing started on an O-1 or an OPT work permit, once a case may keep it (convex/lib/premiumForms.ts),
+  // and the days a STEM OPT student's reports went to the school, the same way (convex/lib/stemReports.ts).
+  const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship, premium: usePremiumFormsOpen(), stemReports: useStemReportsOpen() });
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (field: string) => setOpen((o) => (o === field ? null : field));
   const nowStep = road.steps.find((s) => s.state === "now") ?? null;
@@ -1443,7 +1445,7 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   }
   // An O-1 road's period: where it stands, when an extension is due, and the road on to a green card (EB-1A).
   if (step.key === "o1Period" && step.state !== "ahead" && caseData) return <O1PeriodNote caseData={caseData} className="mt-3" />;
-  // An OPT road's period: the unemployment days used and left, the day it ends, and the cap-gap.
+  // An OPT road's period: the unemployment days used and left, the day it ends, a STEM extension's reports, the cap-gap.
   if (step.key === "optPeriod" && step.state !== "ahead" && caseData) return <OptPeriodNote caseData={caseData} className="mt-3" />;
   // A TPS or DACA road's pending work permit and decision, or the naturalization step the person is at: USCIS's posted
   // time, from the step's own filing.

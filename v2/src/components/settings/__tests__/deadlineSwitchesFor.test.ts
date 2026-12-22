@@ -19,4 +19,11 @@ describe("the deadline reminder switches each side sees", () => {
       expect(deadlineSwitchesFor(waiting, true).map((t) => t.label)).toContain("N-400");
     }
   });
+
+  it("shows either side the OPT days only once they may be reminded", () => {
+    for (const waiting of [true, false]) {
+      expect(deadlineSwitchesFor(waiting, false).map((t) => t.label)).not.toContain("OPT and STEM OPT");
+      expect(deadlineSwitchesFor(waiting, false, true).map((t) => t.label)).toContain("OPT and STEM OPT");
+    }
+  });
 });

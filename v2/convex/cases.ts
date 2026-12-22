@@ -43,6 +43,9 @@ import { CITIZENSHIP_FIELDS, citizenshipOf, citizenshipOpen, citizenshipRefused 
 import { premiumFormsOpen, premiumStartOf, premiumStartRefused } from "./lib/premiumForms";
 import { hasOtherPremiumClock, PREMIUM_CHECK_FIELDS, type CasePremiumFacts } from "./lib/perm/calculators/casePremium";
 import { validatePremiumStart } from "./lib/perm/validators/premium";
+import { validateStemReports } from "./lib/perm/validators/stemReports";
+import { isStemOpt } from "./lib/optRoad";
+import { STEM_REPORT_FIELDS, stemReportsKept, stemReportsOpen, stemReportsRefused } from "./lib/stemReports";
 import { i485jReceiptRefused, i485jReceiptsOpen } from "./lib/i485jReceipts";
 import { changedCaseFields, DELETED_KEPT_LINE, namedCases, noticeOwnChange } from "./lib/caseActivityNotice";
 import { deleteReadsLeavingCase, stopAlertsLeavingCase } from "./lib/caseAlertsLeaving";
@@ -574,6 +577,10 @@ export function planCaseCreate(args: CaseCreateArgs) {
   // And the day premium processing started on a form other than the I-140 (PREMIUM_FORMS_OPEN: lib/premiumForms.ts).
   const premiumRefusal = premiumStartRefused(args, premiumFormsOpen(), hasOtherPremiumClock(args));
   if (premiumRefusal) validationErrors.push(`[V-PRM-01] premium_start_date: ${premiumRefusal}`);
+  // And the days a STEM OPT student's reports went to the school (STEM_REPORTS_OPEN: lib/stemReports.ts).
+  const stemRefusal = stemReportsRefused(args, stemReportsOpen(), args.caseBasis === "opt" && isStemOpt(args));
+  if (stemRefusal) validationErrors.push(`[V-STEM-01] stem_reports: ${stemRefusal}`);
+  else for (const e of validateStemReports(args, easternDay()).errors) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
   // And an I-485J (Supplement J) receipt (I485J_RECEIPTS_OPEN: lib/i485jReceipts.ts).
   const i485jRefusal = i485jReceiptRefused(args, i485jReceiptsOpen());
   if (i485jRefusal) validationErrors.push(`[V-I485J-01] i485j_receipt_number: ${i485jRefusal}`);
@@ -784,6 +791,8 @@ export async function insertCaseByCreateRules(
     ...citizenshipOf(args),
     // The day premium processing started on an H-1B or H-2B petition (planCaseCreate refused it while its switch is off).
     ...premiumStartOf(args),
+    // The days a STEM OPT student's reports went to the school (planCaseCreate refused them while their switch is off).
+    ...stemReportsKept(args),
     // An immigration court case (lib/courtHearings.ts): the court and its hearings, read only by the reminders and
     // the person's calendar.
     ...(args.immigrationCourt ? { immigrationCourt: args.immigrationCourt } : {}),
@@ -1082,6 +1091,14 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   if (premiumRefusal) validationErrors.push(`[V-PRM-01] premium_start_date: ${premiumRefusal}`);
   else if (!isMetadataOnlyUpdate) {
     for (const e of validatePremiumStart(premiumFacts, easternDay()).errors) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
+  }
+  // And the days a STEM OPT student's reports went to the school (lib/stemReports.ts), judged with the extension's first
+  // day as this save leaves it.
+  const stemFacts = Object.fromEntries([...STEM_REPORT_FIELDS, "optStartDate" as const, "optCategory" as const].map((f) => [f, resolve(args[f], caseDoc[f])]));
+  const stemRefusal = stemReportsRefused(args, stemReportsOpen(), caseDoc.caseBasis === "opt" && isStemOpt(stemFacts), caseDoc);
+  if (stemRefusal) validationErrors.push(`[V-STEM-01] stem_reports: ${stemRefusal}`);
+  else if (!isMetadataOnlyUpdate) {
+    for (const e of validateStemReports(stemFacts, easternDay()).errors) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
   }
   // And an I-485J (Supplement J) receipt (lib/i485jReceipts.ts); a clear, or the value the case already holds, is taken.
   const i485jRefusal = i485jReceiptRefused(args, i485jReceiptsOpen(), caseDoc);

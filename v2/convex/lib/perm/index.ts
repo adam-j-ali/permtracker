@@ -598,6 +598,16 @@ export {
   type N400DeadlineType,
 } from './deadlines/n400Deadlines';
 
+// An OPT case's card, unemployment limit and STEM reports: the central list's kinds, behind OPT_ROAD
+export {
+  OPT_DEADLINE_TYPES,
+  OPT_DEADLINE_LABELS,
+  OPT_DEADLINE_NOTES,
+  isOptDeadlineType,
+  optDeadlineDate,
+  type OptDeadlineType,
+} from './deadlines/optDeadlines';
+
 // ============================================================================
 // VALIDATORS
 // ============================================================================

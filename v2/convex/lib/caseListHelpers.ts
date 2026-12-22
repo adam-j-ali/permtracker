@@ -157,6 +157,10 @@ function getDeadlineCardLabel(deadlineType: ExtractedDeadline["type"]): string {
     i751_window_opens: "I-751 window opens",
     conditional_card_ends: "Conditional card ends",
     n400_filing_opens: "N-400 filing opens",
+    opt_ends: "OPT ends",
+    opt_unemployment_limit: "Unemployment limit",
+    stem_validation_due: "Validation report due",
+    stem_evaluation_due: "Self-evaluation due",
   };
   return labelMap[deadlineType] || "Deadline";
 }

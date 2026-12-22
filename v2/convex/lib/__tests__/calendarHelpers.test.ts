@@ -423,6 +423,10 @@ describe("getEventTypeLabel", () => {
     i751_window_opens: "I-751 filing window opens",
     conditional_card_ends: "Conditional green card ends",
     n400_filing_opens: "N-400 filing opens",
+    opt_ends: "OPT ends",
+    opt_unemployment_limit: "Unemployment limit reached",
+    stem_validation_due: "STEM OPT validation report due",
+    stem_evaluation_due: "STEM OPT self-evaluation due",
   };
 
   for (const [type, label] of Object.entries(expectedLabels)) {

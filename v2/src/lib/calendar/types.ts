@@ -11,6 +11,7 @@ import type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod } from "../shared/
 import type { GreenCardDates, WorkVisaDeadlineCase } from "@/lib/perm";
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
 import type { I751InputField } from "@convex/lib/perm/deadlines/i751Deadlines";
+import type { OptInputField } from "@convex/lib/perm/deadlines/optDeadlines";
 import type { N400LooseDates } from "@convex/lib/perm/deadlines/n400Deadlines";
 import type { PremiumFormDates } from "@convex/lib/perm/calculators/casePremium";
 
@@ -180,7 +181,12 @@ export type DeadlineType =
   | "i751WindowOpens"
   | "conditionalCardEnds"
   // A naturalization case's first day to file the N-400 (convex/lib/perm/deadlines/n400Deadlines.ts)
-  | "n400FilingOpens";
+  | "n400FilingOpens"
+  // An OPT case's days (convex/lib/perm/deadlines/optDeadlines.ts)
+  | "optEnds"
+  | "optUnemploymentLimit"
+  | "stemValidationDue"
+  | "stemEvaluationDue";
 
 /**
  * Mapping from milestone field names to DeadlineType.
@@ -275,6 +281,10 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   i751WindowOpens: "I-751 filing window opens",
   conditionalCardEnds: "Conditional green card ends",
   n400FilingOpens: "N-400 filing opens",
+  optEnds: "OPT ends",
+  optUnemploymentLimit: "Unemployment limit",
+  stemValidationDue: "Validation report due",
+  stemEvaluationDue: "Self-evaluation due",
 } as const;
 
 /**
@@ -471,6 +481,8 @@ export interface CalendarCaseData
     Partial<Record<I751InputField, string | null>>,
     // What a naturalization case's first day to file is counted from (convex/lib/perm/deadlines/n400Deadlines.ts)
     N400LooseDates,
+    // What an OPT case's days are drawn from (convex/lib/perm/deadlines/optDeadlines.ts)
+    Partial<Record<OptInputField, string>>,
     // What an O-1's, an H-1B's, an H-2B's or an OPT case's premium clock is drawn from (convex/lib/perm casePremium.ts)
     Omit<PremiumFormDates, "premiumStartDate"> {
   _id: Id<"cases">;

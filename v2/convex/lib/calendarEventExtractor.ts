@@ -23,6 +23,7 @@ import {
 } from "./calendarTypes";
 import { HEARING_DATES_OPEN, type HearingKind } from "./courtHearings";
 import { whileN400RemindersOpen } from "./naturalization";
+import { whileOptRemindersOpen } from "./optRoad";
 import { withPersonalDocDatesWhileOpen } from "./personalDocDates";
 import type {
   CalendarEventType,
@@ -73,6 +74,11 @@ export const CENTRAL_TO_EVENT: Record<DeadlineType, CalendarEventType> = {
   conditional_card_ends: "conditional_card_ends",
   // A naturalization case's first day to file: the event type carries the central name
   n400_filing_opens: "n400_filing_opens",
+  // An OPT case's days: each event type carries the central name
+  opt_ends: "opt_ends",
+  opt_unemployment_limit: "opt_unemployment_limit",
+  stem_validation_due: "stem_validation_due",
+  stem_evaluation_due: "stem_evaluation_due",
 };
 
 /**
@@ -166,7 +172,7 @@ export function extractCalendarEvents(
   caseData: CaseDataForCalendar,
   preferences: UserCalendarPreferences,
   todayISO?: string,
-  options: { appointments: boolean; hearings?: boolean; personalDocs?: boolean; n400?: boolean } = { appointments: APPOINTMENT_SYNC_OPEN }
+  options: { appointments: boolean; hearings?: boolean; personalDocs?: boolean; n400?: boolean; opt?: boolean } = { appointments: APPOINTMENT_SYNC_OPEN }
 ): ExtractionResult {
   const events: CalendarEventInput[] = [];
   const skippedByPreference: CalendarEventType[] = [];
@@ -235,8 +241,9 @@ export function extractCalendarEvents(
   // The synced calendar keeps one event per kind (calendarEventIds), so with an open RFE on two or more forms it
   // carries the one due first; the rules list them most urgent first.
   const added = new Set<string>();
-  // A naturalization case's first day to file goes only while its switch is on (lib/naturalization.ts n400RemindersOpen).
-  for (const d of whileN400RemindersOpen(extractActiveDeadlines(input, todayISO), options.n400)) {
+  // A naturalization case's first day to file goes only while its switch is on (lib/naturalization.ts n400RemindersOpen),
+  // and an OPT case's days while theirs is (lib/optRoad.ts optRemindersOpen).
+  for (const d of whileOptRemindersOpen(whileN400RemindersOpen(extractActiveDeadlines(input, todayISO), options.n400), options.opt)) {
     if (added.has(d.type)) continue;
     added.add(d.type);
     const entryId = d.type === "rfi_due" ? getActiveRfiEntry(input.rfiEntries ?? [])?.id : d.type === "rfe_due" ? d.entryId : undefined;
@@ -293,5 +300,6 @@ export function getDefaultCalendarPreferences(): UserCalendarPreferences {
     calendarSyncWorkVisa: true,
     calendarSyncEadAp: true,
     calendarSyncN400: true,
+    calendarSyncOpt: true,
   };
 }

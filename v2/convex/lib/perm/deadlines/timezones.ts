@@ -93,6 +93,11 @@ export const DEADLINE_TIMEZONE_RULES = {
   conditional_card_ends: "local",
   // A naturalization case's first day to file (n400Deadlines.ts): the N-400 goes to USCIS
   n400_filing_opens: "local",
+  // An OPT case's card, unemployment limit and STEM reports (optDeadlines.ts): the person's own day, and their school's
+  opt_ends: "local",
+  opt_unemployment_limit: "local",
+  stem_validation_due: "local",
+  stem_evaluation_due: "local",
 } as const satisfies Record<DeadlineType, TimezoneRule>;
 
 /**

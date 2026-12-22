@@ -12,6 +12,7 @@ import type { RenewalDeadlineType, RenewalInputField } from "./perm/deadlines/re
 import type { PersonalDocDeadlineType, PersonalDocInputField } from "./perm/deadlines/personalDocDeadlines";
 import type { I751DeadlineType, I751InputField } from "./perm/deadlines/i751Deadlines";
 import type { N400DeadlineType, N400Dates } from "./perm/deadlines/n400Deadlines";
+import type { OptDeadlineType, OptInputField } from "./perm/deadlines/optDeadlines";
 
 // ============================================================================
 // STATUS TYPES (re-exported from canonical source)
@@ -65,6 +66,8 @@ export type DeadlineType =
   | I751DeadlineType
   // A naturalization case's first day to file the N-400 (perm/deadlines/n400Deadlines.ts)
   | N400DeadlineType
+  // An OPT case's card, unemployment limit and STEM reports (perm/deadlines/optDeadlines.ts)
+  | OptDeadlineType
   // An H-1B or H-2 case's dates (perm/deadlines/workVisaDeadlines.ts)
   | WorkVisaDeadlineType;
 
@@ -86,7 +89,9 @@ export interface CaseDataForDeadlines
     // An I-751 case's receipt, filing day and conditional card's end (perm/deadlines/i751Deadlines.ts)
     Partial<Record<I751InputField, string>>,
     // What a naturalization case's first day to file is counted from (perm/deadlines/n400Deadlines.ts)
-    N400Dates {
+    N400Dates,
+    // What an OPT case's days are drawn from (perm/deadlines/optDeadlines.ts)
+    Partial<Record<OptInputField, string>> {
   /** The case's kind (perm/workVisa.ts): an H-1B or H-2 case's deadlines are its own, from the fields above. */
   caseType?: CaseType;
   h1bRecapturedDays?: number;
