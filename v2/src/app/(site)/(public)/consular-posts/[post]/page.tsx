@@ -306,7 +306,10 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
                 title: post.name,
                 value: issuedFact ? formatInt(post.issued!) : (now?.employment.printed ?? undefined),
                 unit: issuedFact ? "visas issued" : undefined,
-                under: [shareFact],
+                // The parts of the sentence the big figure doesn't already say.
+                under: issuedFact
+                  ? [`${formatInt(post.employment!)} employment-based`, `${monthName(index.issuedFrom!)} to ${monthName(index.issuedTo!)}`]
+                  : ["NVC was scheduling employment cases complete then", `State's update of ${longDate(asOf)}`],
               }}
               line={shareText}
               file={`consulate-${post.slug}`}

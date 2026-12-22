@@ -5,7 +5,7 @@
  * Every word passes `clean` first: a case or receipt number is never drawn, whatever a source's text holds.
  */
 import { asciiOnly, textWidth } from "@/lib/pictureFontMetrics";
-import { CHART_FILLS, CONTENT, FIGURE_FOOT, SQUARE, framePicture, pen, PICTURE_COLORS, type PictureLayout } from "@/lib/pictureFrame";
+import { CHART_FILLS, CONTENT, FIGURE_FOOT, SQUARE, framePicture, lastLineFor, pen, PICTURE_COLORS, wrapWords, type PictureLayout } from "@/lib/pictureFrame";
 import type { FigureSpec, PictureSpec, StatusSpec } from "@/lib/shareSpecs";
 import { groupOf } from "@/lib/uscisNext";
 
@@ -30,33 +30,72 @@ function statusFill(status: string): string {
   return CHART_FILLS.yellow!;
 }
 
+/** Where the last line may sit on a square picture, and where a card filling the object ends. */
+const FLOOR = lastLineFor(SQUARE);
+
+/** The kicker over a picture's title. Returns the y the title starts from. */
+function kickerLine(p: ReturnType<typeof pen>, kicker: string): number {
+  const y = CONTENT.top + 30;
+  p.text(X0, y, clean(kicker), "bold", 36, C.muted);
+  return y + 18;
+}
+
+/**
+ * A lookup's status as large as the square holds. It wraps onto as many lines as it needs at the largest size where
+ * the chip and the facts still fit, and the room left over is shared between them, so it reads at thumb size.
+ */
 export function layoutStatusPicture(spec: StatusSpec): PictureLayout {
-  const p = pen();
-  let y = CONTENT.top + 26;
-  p.text(X0, y, clean(spec.kicker), "bold", 30, C.muted);
-  y = p.title(y + 14, clean(spec.status), 80, 48);
-  y = p.chip(y + 40, "Status", statusFill(spec.status), 36);
-  y += 20;
-  for (const fact of spec.facts) y = p.lines(X0, y + 64, clean(fact), "bold", 40, C.ink, W, 54);
+  const status = clean(spec.status);
+  const draw = (size: number, gap: number) => {
+    const p = pen();
+    const top = kickerLine(p, spec.kicker);
+    const lead = Math.round(size * 1.08);
+    let y = top + Math.round(size * 0.8) - lead;
+    for (const l of wrapWords("heading", size, status, W)) p.text(X0, (y += lead), l, "heading", size, C.ink);
+    y = p.chip(y + 44 + gap, "Status", statusFill(spec.status), 48) + gap;
+    for (const fact of spec.facts) y = p.lines(X0, y + 80, clean(fact), "bold", 56, C.ink, W, 70);
+    return { p, y };
+  };
+  const tooWide = (size: number) => status.split(" ").some((w) => textWidth("heading", size, w) > W);
+  let size = 160;
+  while (size > 64 && (tooWide(size) || draw(size, 0).y > FLOOR)) size -= 8;
+  const gap = Math.max(0, Math.floor((FLOOR - draw(size, 0).y) / 2));
+  const { p, y } = draw(size, gap);
   return framePicture(p.ops, y, FIGURE_FOOT, SQUARE);
 }
 
+/**
+ * A page's figure on an ink card that fills the square under the title: the number or date as large as fits, its unit
+ * and the parts beneath it. Without a figure the lines take the card.
+ */
 export function layoutFigurePicture(spec: FigureSpec): PictureLayout {
   const p = pen();
-  let y = CONTENT.top + 26;
-  p.text(X0, y, clean(spec.kicker), "bold", 30, C.muted);
-  y = p.title(y + 14, clean(spec.title), 80, 48);
-  if (spec.value) {
-    // A date or a month is wider than a count: the big line shrinks until it fits the card.
-    const value = clean(spec.value);
-    let size = 128;
-    while (size > 64 && textWidth("heading", size, value) > W - 80) size -= 4;
-    y = p.figure(y + 44, value, clean(spec.unit ?? ""), spec.under.map(clean), size);
-  } else {
-    y += 24;
-    for (const line of spec.under) y = p.lines(X0, y + 56, clean(line), "body", 40, C.ink, W, 54);
+  const top = p.title(kickerLine(p, spec.kicker), clean(spec.title), 88, 56) + 44;
+  const inner = W - 80;
+  const wrap = (font: "body" | "bold", size: number, s: string) => wrapWords(font, size, s, inner);
+  const value = spec.value ? clean(spec.value) : "";
+  const unit = value && spec.unit ? wrap("bold", 68, clean(spec.unit)) : [];
+  const size = value ? 200 : 0;
+  const lineSize = value ? 52 : 56;
+  const lead = Math.round(lineSize * 1.35);
+  const under = spec.under.flatMap((l) => wrap(value ? "body" : "bold", lineSize, clean(l)));
+  let figure = size;
+  while (figure > 72 && textWidth("heading", figure, value) > inner) figure -= 4;
+  const numberH = value ? Math.round(figure * 0.74) : 0;
+  const unitH = unit.length * 82;
+  const underH = under.length * lead + (value && under.length ? 28 : 0);
+  const content = numberH + unitH + underH;
+  const bottom = Math.max(FLOOR + 40, top + content + 96);
+  p.rect(X0, top, W, bottom - top, C.ink);
+  let y = top + Math.round((bottom - top - content) / 2);
+  if (value) {
+    y += numberH;
+    p.text(X0 + 40, y, value, "heading", figure, C.paper);
+    for (const l of unit) p.text(X0 + 40, (y += 82), l, "bold", 68, C.paper);
+    y += 28;
   }
-  return framePicture(p.ops, y, FIGURE_FOOT, SQUARE);
+  for (const l of under) p.text(X0 + 40, (y += lead), l, value ? "body" : "bold", lineSize, value ? C.onInk : C.paper);
+  return framePicture(p.ops, bottom, FIGURE_FOOT, SQUARE);
 }
 
 export function layoutSharePicture(spec: PictureSpec): PictureLayout {

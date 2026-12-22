@@ -268,7 +268,7 @@ export default async function UscisReceiptBlocksPage() {
                           kicker: "PERM Tracker's USCIS receipt sample",
                           title: "I-485s filed through",
                           value: monthYear(i485Reached.reached.month) ?? i485Reached.reached.month,
-                          under: [`At least half the online ones have been decided, checked by ${formatAsOf(monthsDoc.as_of)}`],
+                          under: ["At least half the online ones are decided", `Checked by ${formatAsOf(monthsDoc.as_of)}`],
                         }}
                         line={`USCIS has decided at least half the online I-485s filed through ${monthYear(i485Reached.reached.month)}, in PERM Tracker's sample on ${formatAsOf(monthsDoc.as_of)}.`}
                         file="uscis-receipt-sample"
