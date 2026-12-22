@@ -13,6 +13,7 @@ import {
   blocksInMonth,
   blocksOfMonth,
   decidedThrough,
+  longWaits,
   neighbours,
   neighboursIn,
   paperBlockWords,
@@ -353,5 +354,24 @@ describe("dayMoves", () => {
 
   it("an empty day is an empty mix", () => {
     expect(dayMoves([])).toEqual({ mix: { total: 0, groups: [], waiting: [] }, rows: [] });
+  });
+});
+
+describe("longWaits", () => {
+  const month = (waiting: number, rfe = 0, approved = 0) => {
+    const g = (n: number) => ({ count: n, estimated: n, share: 0, low: 0, high: 0 });
+    return { counted: waiting + rfe + approved, groups: { approved: g(approved), waiting: g(waiting), rfe: g(rfe) } };
+  };
+  const doc = (form: string, as_of = "2026-12-22") =>
+    ({ as_of, groups: [], by_month: { "2025-10": { [form]: month(20, 5, 75) }, "2025-11": { [form]: month(10) }, "2025-12": { [form]: month(30) }, "2026-12": { [form]: month(35) } } }) as never;
+
+  it("counts the open cases filed in months that ended a full year before the sample's day", () => {
+    // Dec 2025 isn't over a year old on Dec 22, 2026 for everyone in it, so it's left out: 25 + 10 of 100.
+    expect(longWaits(doc("I-485"), "I-485")).toEqual({ open: 100, overYear: 35, share: 0.35, through: "2025-11" });
+    expect(longWaits(doc("I-485", "2027-01-02"), "I-485")).toMatchObject({ overYear: 65, through: "2025-12" });
+  });
+  it("says nothing for a form whose old open cases aren't all still waiting, or with none a year old", () => {
+    expect(longWaits(doc("I-765"), "I-765")).toBeNull();
+    expect(longWaits(doc("I-485", "2026-06-01"), "I-485")).toBeNull();
   });
 });

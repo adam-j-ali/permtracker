@@ -705,7 +705,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/uscis/receipt-months",
     summary: "Get the sample's approval shares by receipt month",
     description:
-      "For one USCIS form (I-485 unless asked), the sample's online filings by the month USCIS received them, newest first. Each month gives the share approved, the share sent an evidence request and the share still waiting, with a 95% margin. A month's newest cases are the least decided, so its share approved climbs as the month ages.",
+      "For one USCIS form (I-485 unless asked), the sample's online filings by the month USCIS received them, newest first. Each month gives the share approved, the share sent an evidence request and the share still waiting, with a 95% margin. A month's newest cases are the least decided, so its share approved climbs as the month ages. It also says how many open cases have waited over a year.",
     example: "/uscis/receipt-months?form=I-485",
     params: [FORM],
     counted: true,

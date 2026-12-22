@@ -162,6 +162,49 @@ export function monthProgress(doc: SampleMonthsDoc, form: string, n = 12): Month
     });
 }
 
+/** The month `n` months before `day`'s own, as YYYY-MM. */
+function monthsBefore(day: string, n: number): string {
+  return new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1 - n, 1)).toISOString().slice(0, 7);
+}
+
+/**
+ * The forms whose old open cases are people still waiting for a decision. An I-765 or I-131 filed with a green card
+ * application often never gets a decision of its own once that case is approved, and keeps its last waiting status, so
+ * a count of those would say something untrue.
+ */
+export const LONG_WAIT_FORMS: readonly string[] = ["I-485", "I-140", "I-130", "I-751", "N-400"];
+
+/** A form's online cases still open, and those of them filed more than a year ago. */
+export interface LongWaits {
+  /** Cases still open, over every filing month the sample holds. */
+  open: number;
+  /** The ones filed in `through` or before, so every one has waited over a year. */
+  overYear: number;
+  /** `overYear` over `open`. */
+  share: number;
+  /** The newest filing month counted as over a year: the last one that ended a full year before the sample's day. */
+  through: string;
+}
+
+/**
+ * How many of a form's online cases have waited over a year: an open case is one still waiting or on an evidence
+ * request (`progressParts`). Only months that ended a full year before the sample's day count, so a case filed later in
+ * that same calendar month is never called a year old early. A month counted in full gives its count; an older one gives
+ * the sample's estimate, so the page says "about". Null for a form outside LONG_WAIT_FORMS or with no case a year old.
+ */
+export function longWaits(doc: SampleMonthsDoc, form: string): LongWaits | null {
+  if (!LONG_WAIT_FORMS.includes(form)) return null;
+  const through = monthsBefore(doc.as_of, 13);
+  let open = 0;
+  let overYear = 0;
+  for (const { month, figure } of monthFigures(doc, form)) {
+    const n = (figure.groups.waiting?.estimated ?? 0) + (figure.groups.rfe?.estimated ?? 0);
+    open += n;
+    if (month <= through) overYear += n;
+  }
+  return open > 0 && overYear > 0 ? { open: Math.round(open), overYear: Math.round(overYear), share: overYear / open, through } : null;
+}
+
 /**
  * The newest month at least half decided, by the one reached rule (`decidedThrough`), from `monthProgress`'s rows. The
  * decided range is Wilson's on the cases counted, as scripts/ingest_uscis_sample.py reached_by_month makes it, or the

@@ -562,6 +562,11 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
             <KeepWhole>{"Form I-485 is the application for a green card from inside the United States."}</KeepWhole>
           </p>{" "}
+          <p className="mt-1">
+            <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center font-bold">
+              Is your case here? Get an email when it changes
+            </Link>
+          </p>{" "}
           <div className="mt-4">
             <ShareButtons title={`I-485s at ${theOffice(office)}`} url={path} />
           </div>

@@ -493,6 +493,7 @@ const SAMPLE_STEP_TIMES = {
 };
 
 const SAMPLE_RECEIPT_MONTHS = {
+  waitingOverAYear: { cases: 420, open: 1200, share: 0.35, filedThrough: "2025-07" },
   form: "I-485",
   forms: ["I-485", "I-765", "I-131"],
   months: [{ month: "2026-02", counted: 60, walked: false, approved: SAMPLE_GROUPS_I485.approved, rfe: SAMPLE_GROUPS_I485.rfe, waiting: SAMPLE_GROUPS_I485.waiting }],

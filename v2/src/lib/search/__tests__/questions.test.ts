@@ -25,6 +25,9 @@ describe("questionFor", () => {
     ["premium i-140 eb3 how many days until a decision", "premium-days"],
     ["my wife got her EAD but mine is still pending, anyone else?", "spouse-ead-first"],
     ["husband's i765 approved before mine", "spouse-ead-first"],
+    ["Has anyone experienced the dependent's EAD approved before the principal applicant's?", "spouse-ead-first"],
+    ["How many people here have been waiting for their case for over a year?", "case-over-a-year"],
+    ["my I-140 has been pending for more than 14 months", "i140-over-a-year"],
     ["how long after the interview did you get your green card", "interview-to-card"],
     ["my case was transferred to the local field office, what now", "transferred"],
     ["how do I find out which service center has my I-485", "which-office"],
@@ -43,6 +46,20 @@ describe("questionFor", () => {
     ["mailed to the lockbox on dec 4, still no receipt", "receipt-notice"],
   ])("%s", (line, want) => {
     expect(id(line)).toBe(want);
+  });
+
+  it.each([
+    ["My i485J & 485 eb-2 e21 ROW has been moved from NBC to san bernardino FO. What is the processing time usually this FO takes to approve?", "/i485-by-field-office/san-bernardino-california"],
+    ["san bernardino field office processing time", "/i485-by-field-office/san-bernardino-california"],
+    ["how long does the i-485 take in Los Angeles County", "/i485-by-field-office/los-angeles-county-california"],
+    ["i485 wait at portland field office", "/uscis-processing-times/i-485"],
+    ["i485 wait at portland maine field office", "/i485-by-field-office/portland-maine"],
+    ["my i-485 was transferred to Houston, what does that mean", "/guides/i485-transferred-to-field-office"],
+    ["is there anyway we can track my case through this FO?", "/uscis-case-status"],
+    ["does standalone h4 ead really takes 18.5 month ?", "/uscis-processing-times/i-765#waits"],
+    ["What is the current time line of I-140 filed under premium processing. My H1B expires on 1/1/2027 and the premium was filed on Dec 16 th", "/guides/h1b-six-year-limit-with-perm-pending#if-your-h-1b-ends-while-the-i-140-is-pending"],
+  ])("%s opens %s", (line, page) => {
+    expect(questionFor(line)?.page).toBe(page);
   });
 
   it.each(["software engineer texas 2025", "Texas Instruments", "Fragomen", "Card Factory LLC", "h1b california", "green card", "Premium Water Co"])(

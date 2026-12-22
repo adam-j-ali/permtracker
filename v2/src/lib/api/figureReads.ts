@@ -81,6 +81,7 @@ import {
   topFormsIn,
   type BlockFormChoice,
   type FormFigure,
+  longWaits,
 } from "@/lib/uscisSample";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { reportability } from "@/lib/wageStats";
@@ -437,6 +438,7 @@ export async function readReceiptMonths(formInput?: string | null): Promise<Read
     if (!form || rows.length === 0) {
       return { ok: false, status: 404, code: "not_found", message: `The sample counts no ${asked ?? "form"} in any month. Its forms: ${forms.join(", ")}.`, url: `${SITE_URL}/uscis-receipt-blocks` };
     }
+    const long = longWaits(doc, form);
     return noReceipts({
       ok: true,
       data: {
@@ -451,6 +453,7 @@ export async function readReceiptMonths(formInput?: string | null): Promise<Read
           rfe: r.figure.groups.rfe,
           waiting: r.figure.groups.waiting,
         })),
+        waitingOverAYear: long && { cases: long.overYear, open: long.open, share: long.share, filedThrough: long.through },
       },
       meta: { source: SAMPLE_SOURCE, asOf: doc.as_of, url: `${SITE_URL}/uscis-receipt-blocks` },
     });
