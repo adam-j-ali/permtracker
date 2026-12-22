@@ -32,7 +32,9 @@ def with_unique_slugs(items: list[dict], name_of) -> list[tuple[str, dict]]:
 
 def plan_sticky_slugs(items: list, name_of, prior: dict[str, str],
                       key_of=None, merge_of=None,
-                      prior_merge: dict[str, str] | None = None) -> tuple[list[tuple[str, object]], list[str]]:
+                      prior_merge: dict[str, str] | None = None,
+                      retired: set[str] | None = None,
+                      held: set[str] | None = None) -> tuple[list[tuple[str, object]], list[str]]:
     """Assign slugs so that an entity keeps the slug it already has.
 
     `prior` maps an entity's identity key to the slug it holds in the live
@@ -51,13 +53,20 @@ def plan_sticky_slugs(items: list, name_of, prior: dict[str, str],
     keeps the slug of the prior entity with its merge key, as long as that entity isn't in this run under its own
     identity. Without it the renamed entity moved to `-2` and its own URL redirected (992 pages by Dec 7 2026).
 
+    `held` is every slug of the live table. `prior` gives one slug per identity, so when two live pages are one
+    entity today the second is only here, and it must come back as vanished or its address dies unseen.
+
+    `retired` holds addresses that already point at another page (perm_entity_alias): a newcomer never takes one, or
+    the old link would open a different entity.
+
     This exists because with_unique_slugs assigns suffixes in volume order,
     and volume order changes every quarter: `acme` and `acme-2` would swap
     owners when the second firm out-filed the first. Returns (assigned in input
     order, prior slugs nobody kept).
     """
     key_of = key_of or name_of
-    reserved = set(prior.values())
+    reserved = set(prior.values()) | (held or set())
+    retired = retired or set()
     present = {key_of(item) for item in items}
     # A prior slug whose own identity is gone this run: only those can pass to a renamed entity.
     orphaned = {slug for ident, slug in prior.items() if ident not in present}
@@ -76,7 +85,7 @@ def plan_sticky_slugs(items: list, name_of, prior: dict[str, str],
             base = slugify(name) or "entity"
             n = counters.get(base, 0)
             cand = base if n == 0 else f"{base}-{n + 1}"
-            while cand in reserved or cand in used:
+            while cand in reserved or cand in used or cand in retired:
                 n += 1
                 cand = f"{base}-{n + 1}"
             counters[base] = n + 1

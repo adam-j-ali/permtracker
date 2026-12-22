@@ -11,10 +11,12 @@ from __future__ import annotations
 
 import pathlib
 import sys
+from collections import Counter
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_slugs import carry_vanished, plan_aliases, plan_sticky_slugs, with_aliases, with_unique_slugs  # noqa: E402
-from db_migrate_public import prior_maps  # noqa: E402
+from db_migrate_public import identity_key, prior_maps  # noqa: E402
+from lib_soc import canonical_soc, job_name, most_filed, official_titles  # noqa: E402
 
 FAILURES: list[str] = []
 CHECKS = 0
@@ -115,11 +117,11 @@ def main() -> int:
     # the stored key, its page had nowhere to go and the whole load refused.
     rows = [("employer", "Amgen Incorporated", "amgen-incorporated", "amgen incorporated", None),
             ("employer", "AMGEN INC.", "amgen-inc", "amgen", None),
-            ("occupation", "Software Developers", "software-developers", "15-1252|software developers", "15-1252")]
+            ("occupation", "Software Developers", "software-developers", "15-1252.00|software developers", "15-1252")]
     p_slug, p_key = prior_maps(rows)
     check("an employer's prior key is recomputed from its name", p_key["employer"]["amgen-incorporated"], "amgen")
-    check("an occupation keeps its stored key (its identity carries the SOC code)",
-          p_key["occupation"]["software-developers"], "15-1252|software developers")
+    check("an occupation's key is its SOC code alone, in the one spelling",
+          p_key["occupation"]["software-developers"], "15-1252.00")
     check("prior slugs are found by name as before", p_slug["employer"]["AMGEN INC."], "amgen-inc")
     aliases, unresolved = plan_aliases(["amgen-incorporated"], p_key["employer"], {"amgen": "amgen-inc"})
     check("so the absorbed page redirects instead of blocking the load",
@@ -167,6 +169,47 @@ def main() -> int:
     other = [{"name": "Acme Labs", "total": 2}]
     got, _ = plan_sticky_slugs(other, name_of, prior, merge_of=mk, prior_merge=merge)
     check("another entity never takes a URL by its base", got[0][0], "acme-labs")
+
+    print("one job, one code: DOL's two spellings are one, a specialty and a 2010-only code are their own")
+    for printed, want in (("15-2011", "15-2011.00"), ("15-2011.00", "15-2011.00"), ("132011.01", "13-2011.01"),
+                          ("15-2051.01", "15-2051.01"), ("15-1132", "15-1132.00"), ("15-2051.1", "15-2051.10"),
+                          ("", ""), (None, ""), ("Accountant", "Accountant")):
+        check(f"canonical_soc({printed!r})", canonical_soc(printed), want)
+    check("a title that starts with its code loses it", job_name("132011.01, Accountants"), "Accountants")
+    check("a title that names no job is no title", [job_name(t) for t in ("N/A", "n/a", " ", None)], ["", "", "", ""])
+    check("a name is the spelling most filings used", most_filed(Counter({"BARBER": 2, "Barbers": 3})), "Barbers")
+    titles = official_titles([("13-2011.00", "Accountants and Auditors")])
+    check("a 2010-only code keeps its 2010 title", titles["15-1132.00"], "Software Developers, Applications")
+
+    print("a merged pair keeps the busier page's address, whatever its two titles, and the other points to it")
+    held = [("occupation", "Accountants and Auditors", "accountants-and-auditors", "x", "13-2011.00"),
+            ("occupation", "Validation Engineer", "validation-engineer", "x", "17-2199"),
+            ("occupation", "132011.01, Accountants", "132011-01-accountants", "x", "13-2011"),
+            ("occupation", "Financial Accountants", "financial-accountants", "x", "13-2011.01"),
+            ("occupation", "Engineers, All Other", "engineers-all-other", "x", "17-2199.00"),
+            ("occupation", "Retired Job", "retired-job", "x", "99-1111.00"),
+            ("occupation", "RETIRED JOB", "retired-job-2", "x", "99-1111")]        # busiest first, as the loader reads
+    p_slug, p_key = prior_maps(held)
+    code_key = lambda r: identity_key("occupation", r["title"], r["code"])  # noqa: E731
+    now = [{"title": "Accountants and Auditors", "code": "13-2011.00"},
+           {"title": "Engineers, All Other", "code": "17-2199.00"},
+           {"title": "Accountants", "code": "13-2011.01"},
+           {"title": "RETIRED JOB", "code": "88-1111.00"}]
+    assigned, vanished = plan_sticky_slugs(now, lambda r: r["title"], p_slug["occupation"], key_of=code_key,
+                                           retired={"retired-job-3"}, held=set(p_key["occupation"]))
+    check("the busier page keeps its address, a specialty its own, and a new job takes no old address",
+          [s for s, _ in assigned], ["accountants-and-auditors", "validation-engineer", "financial-accountants",
+                                     "retired-job-4"])
+    lost = sorted({r[2] for r in held} - {s for s, _ in assigned})
+    check("a held address nobody keeps is always accounted for", vanished, lost)
+    targets = {code_key(r): s for s, r in assigned}
+    for ident, slug in p_slug["occupation"].items():
+        targets.setdefault(ident, slug)
+    aliases, unresolved = plan_aliases(lost, p_key["occupation"], targets)
+    check("each other page points at the one that kept the job", sorted(aliases),
+          [("132011-01-accountants", "accountants-and-auditors"), ("engineers-all-other", "validation-engineer"),
+           ("retired-job-2", "retired-job")])
+    check("a job with no filings left keeps one page", unresolved, ["retired-job"])
 
     print()
     print(f"{CHECKS} checks")

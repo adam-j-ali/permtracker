@@ -41,6 +41,7 @@ from entity_identity import SpacedKeyMap, entity_key  # noqa: E402
 from lib_naics import naics_title, normalize_naics  # noqa: E402
 from lib_recruitment import LEAD_BANDS, STEP_LABEL, case_papers, lead_band, step_starts, steps_of  # noqa: E402
 from lib_slugs import slugify  # noqa: E402
+from lib_soc import canonical_soc  # noqa: E402
 from lib_db import (  # noqa: E402
     ET, Database, add_missing_columns, cell, et_date, insert_rows, record_run, rows_of,
     stamp_freshness, write_doc,
@@ -107,20 +108,20 @@ def raw_rows(res) -> list[list]:
 # ---------------------------------------------------------------------------
 
 def slug_maps(db: Database):
-    """merge_key -> (slug, total) per kind, plus code -> slug for occupations."""
-    out: dict[str, dict[str, tuple[str, int]]] = {}
+    """merge_key -> (slug, total, name) per kind, an occupation's by its code in the one spelling."""
+    out: dict[str, dict[str, tuple[str, int, str]]] = {}
     for kind in ("employer", "attorney", "occupation"):
-        m: dict[str, tuple[str, int]] = {}
+        m: dict[str, tuple[str, int, str]] = {}
         off = 0
         while True:
             res = db.execute(
-                "SELECT merge_key, slug, total, code FROM perm_entities WHERE kind = ? "
+                "SELECT merge_key, slug, total, code, name FROM perm_entities WHERE kind = ? "
                 "ORDER BY rank LIMIT 20000 OFFSET ?", [kind, off])
             rs = raw_rows(res)
             for r in rs:
-                key = cell(r[3]) if kind == "occupation" else cell(r[0])
+                key = canonical_soc(cell(r[3])) if kind == "occupation" else cell(r[0])
                 if key:
-                    m[key] = (cell(r[1]), int(cell(r[2])))
+                    m[key] = (cell(r[1]), int(cell(r[2])), cell(r[4]))
             if len(rs) < 20000:
                 break
             off += 20000
@@ -942,10 +943,11 @@ def build_facets(db: Database, maps, cache) -> list[list]:
 
         e = emp.get(entity_key(r["employer_name"])) if r.get("employer_name") else None
         a = att.get(entity_key(r["attorney_name"])) if r.get("attorney_name") else None
-        code = r.get("soc_code")
+        code = canonical_soc(r.get("soc_code"))
         o = occ.get(code) if code else None
         state = r.get("state") or None
-        occ_label = (o and o[0]) and (r.get("soc_title") or code)
+        # The page's own name: a filing's printed title can be "N/A", or a job title.
+        occ_label = o[2] if o else None
         raw_city = " ".join((r.get("worksite_city") or "").split())
         ck = city_key(raw_city, state)
         if ck:

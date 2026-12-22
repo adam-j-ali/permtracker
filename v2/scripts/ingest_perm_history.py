@@ -104,6 +104,7 @@ from lib_db import (  # noqa: E402
 )
 from lib_gov_data import SPREADSHEET_NS, column_index, fetch, log, read_shared_strings  # noqa: E402
 from lib_slugs import slugify  # noqa: E402
+from lib_soc import canonical_soc  # noqa: E402
 from lib_withheld import Matcher, matcher_for  # noqa: E402
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 
@@ -506,7 +507,7 @@ def parse_workbook(path: str, seen: set[str]) -> dict:
             "decisionDate": decided, "days": days, "fiscalYear": str(fy),
             "employerName": employer, "state": state or None,
             "jobTitle": clean(rec.get("job_title"), 80) or None,
-            "socCode": (rec.get("soc_code") or "").strip()[:10] or None,
+            "socCode": canonical_soc(rec.get("soc_code")) or None,
             "socTitle": clean(rec.get("soc_title"), 80) or None,
             "attorneyName": attorney, "wage": wage,
             "naics": normalize_naics(rec.get("naics")),
@@ -742,9 +743,12 @@ def build_history_facets(db, occ_slug_by_code: dict[str, str]) -> int:
     out: list[tuple] = []
     pages = employer_page_slugs(db)
     for kind, key_col in (("employer", "employer_slug"), ("occupation", "soc_code")):
-        totals = {str(r[0]): int(r[1]) for r in rows_of(db.execute(
-            f"SELECT {key_col}, COUNT(*) FROM perm_cases_history WHERE {key_col} IS NOT NULL "
-            f"AND {key_col} != '' GROUP BY {key_col}"))}
+        totals: Counter = Counter()
+        for r in rows_of(db.execute(
+                f"SELECT {key_col}, COUNT(*) FROM perm_cases_history WHERE {key_col} IS NOT NULL "
+                f"AND {key_col} != '' GROUP BY {key_col}")):
+            # The older rows keep the spelling DOL printed, so a job's two are added here.
+            totals[canonical_soc(r[0]) if kind == "occupation" else str(r[0])] += int(r[1])
         for facet in FACETS:
             groups: dict[str, dict[str, int]] = defaultdict(dict)
             for r in rows_of(db.execute(
@@ -752,6 +756,7 @@ def build_history_facets(db, occ_slug_by_code: dict[str, str]) -> int:
                     f"WHERE {key_col} IS NOT NULL AND {key_col} != '' AND {facet} IS NOT NULL "
                     f"AND {facet} != '' GROUP BY {key_col}, {facet}")):
                 k, v, n = str(r[0]), str(r[1]), int(r[2])
+                k = canonical_soc(k) if kind == "occupation" else k
                 slug = (k if k in pages else None) if kind == "employer" else occ_slug_by_code.get(k)
                 if not slug or totals.get(k, 0) < FACET_FLOOR:
                     continue
@@ -1081,7 +1086,7 @@ def build_entity_facets(db, scratch_dir: str | None = None) -> int:
                         att_name = ""
                     e = pages.page("employer", str(emp_slug or "") or None, emp_name or None)
                     a = pages.page("attorney", str(att_slug or "") or None, att_name or None)
-                    code = str(soc or "").strip() or None
+                    code = canonical_soc(soc) or None
                     o = occ_slug.get(code) if code else None
                     if code and soc_title:
                         votes[("soc", code, str(soc_title))] += n
@@ -1192,13 +1197,17 @@ def write_entity_facets(db, scratch: sqlite3.Connection, totals: dict, pages: En
             city_names[ck] = city_labels({ck: spellings}).get(ck, ck) if spellings else ck
         return city_names[ck]
 
+    # A job with a page is written under the page's own name.
+    occ_names = {str(s): str(n) for s, n in rows_of(db.execute(
+        "SELECT slug, name FROM perm_entities WHERE kind = 'occupation'"))}
     batch: list[tuple] = []
     written = 0
     for kind, slug, facet, pos, grp, n, cert, den in top_values(scratch, totals):
         total, first, last = totals[(kind, slug)]
         key, code, label = grp, None, grp
         if facet == "occupation":
-            key, code, label = occ_slug.get(grp), grp, top_vote("soc", grp) or grp
+            key, code = occ_slug.get(grp), grp
+            label = occ_names.get(key) or top_vote("soc", grp) or grp
         elif facet == "city":
             label = city_name(grp)
         elif facet == "industry":
@@ -1482,7 +1491,8 @@ def build_history_years_wages(db, min_cells: int = WAGE_CELL_FLOOR) -> int:
 
 
 def occupation_slugs(db) -> dict[str, str]:
-    return {str(r[0]): str(r[1]) for r in rows_of(db.execute(
+    """An occupation page's slug by its code in the one spelling (lib_soc.canonical_soc)."""
+    return {canonical_soc(r[0]): str(r[1]) for r in rows_of(db.execute(
         "SELECT code, slug FROM perm_entities WHERE kind = 'occupation' AND code IS NOT NULL"))}
 
 

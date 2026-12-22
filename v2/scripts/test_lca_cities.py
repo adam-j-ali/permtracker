@@ -26,10 +26,10 @@ def main() -> int:
         "CREATE TABLE lca_cases (case_number TEXT PRIMARY KEY, case_status TEXT, fiscal_year INTEGER, worksite_city TEXT, "
         "worksite_state TEXT, employer_slug TEXT, employer_name TEXT, soc_code TEXT, soc_title TEXT)",
         "CREATE TABLE employer_page_map (source_slug TEXT PRIMARY KEY, page_slug TEXT, page_kind TEXT, key TEXT)",
-        "CREATE TABLE perm_entities (kind TEXT, slug TEXT, code TEXT)",
+        "CREATE TABLE perm_entities (kind TEXT, slug TEXT, code TEXT, name TEXT, total INTEGER)",
         "CREATE TABLE perm_groups (kind TEXT, slug TEXT, key TEXT)",
         "INSERT INTO employer_page_map VALUES ('acme-corp','acme','perm','acme')",
-        "INSERT INTO perm_entities VALUES ('occupation','software-developers','15-1252')",
+        "INSERT INTO perm_entities VALUES ('occupation','software-developers','15-1252','Software Developers',9)",
         "INSERT INTO perm_groups VALUES ('city','st-louis-mo','ST LOUIS|MO')",
     ])
     n = 0
