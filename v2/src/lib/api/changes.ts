@@ -17,6 +17,7 @@ export const API_CHANGES: readonly ApiChange[] = [
       "A new endpoint, /uscis/i130: where USCIS held the waiting I-130s at each of the last four quarter ends, service centers against field offices, and each office's newest quarter with how many it decided for every 100 waiting. Assistants get it from get_uscis_figures with about: i130.",
       "/uscis/processing-times gives each time's figure in USCIS's posting before (previousMonths, from previousPostedOn), so you can say whether it went up or down.",
       "/uscis/month-so-far gains weekAgainstLast: the approvals and denials of the newest seven days beside the seven before.",
+      "/consulates gains nationalVisaCenter: the day the National Visa Center is working through for new cases and for documents, and how many days behind each is.",
     ],
   },
   {

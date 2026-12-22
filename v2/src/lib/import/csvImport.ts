@@ -31,7 +31,8 @@ const ALIASES: Record<string, readonly string[]> = {
   pwdFilingDate: ["pwdfilingdate", "pwdfiled", "pwdfiledon", "pwdsubmitted", "pwrequestfiled", "pwdrequestdate"],
   pwdDeterminationDate: ["pwddeterminationdate", "pwddetermination", "pwddetermined", "pwdissued", "pwdreceived"],
   pwdExpirationDate: ["pwdexpirationdate", "pwdexpiration", "pwdexpires", "pwdvalidthrough", "pwdexpiry"],
-  pwdWageAmount: ["pwdwageamount", "pwdwage", "wage", "prevailingwage", "offeredwage"],
+  pwdWageAmount: ["pwdwageamount", "pwdwage", "wage", "prevailingwage"],
+  offeredWageAmount: ["offeredwage", "offeredwageamount", "offeredsalary", "wageoffered", "wageoffer"],
   pwdWageLevel: ["pwdwagelevel", "wagelevel", "level"],
   jobOrderStartDate: ["joborderstartdate", "joborderstart", "swastart", "joborderplaced"],
   jobOrderEndDate: ["joborderenddate", "joborderend", "swaend"],
@@ -85,7 +86,7 @@ const FIELD_BY_KEY: ReadonlyMap<string, string> = new Map(
   Object.entries(ALIASES).flatMap(([field, keys]) => [[headerKey(field), field] as const, ...keys.map((k) => [k, field] as const)]),
 );
 
-const NUMBER_FIELDS = new Set(["pwdWageAmount", "recruitmentApplicantsCount"]);
+const NUMBER_FIELDS = new Set(["pwdWageAmount", "offeredWageAmount", "recruitmentApplicantsCount"]);
 const BOOLEAN_FIELDS = new Set(["isProfessionalOccupation", "isFavorite", "isPinned", "calendarSyncEnabled", "showOnTimeline", "i140PremiumProcessing"]);
 export const CSV_DATE_FIELDS = new Set([
   "pwdFilingDate", "pwdDeterminationDate", "pwdExpirationDate", "jobOrderStartDate", "jobOrderEndDate",

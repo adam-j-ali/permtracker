@@ -7,7 +7,7 @@
  * The app tracks PERM cases, so the button is on a PERM case (G-100 to G-400) and a PERM wage request (P-100) page.
  */
 import { calculatePWDExpiration } from "@/lib/perm";
-import { isSeasonalApplication } from "@/lib/seasonalForms";
+import { isSeasonalApplication, seasonalForm } from "@/lib/seasonalForms";
 import { WAGE_ISSUED_RE } from "@/lib/employerWageRequests";
 
 export const DOL_CARRY_PARAM = "add";
@@ -51,6 +51,17 @@ const LCA_NUMBER = /^I-20[0-3]-\d{5}-\d+$/;
  */
 export function fillsFromDol(caseNumber: string): boolean {
   return carriesToMyCases(caseNumber) || LCA_NUMBER.test(caseNumber) || isSeasonalApplication(caseNumber);
+}
+
+/**
+ * The kind of case an H-1B's LCA or a seasonal application opens, and the field its number goes in; null for any other
+ * number. Only an I-200 is an H-1B's: I-201 to I-203 are the H-1B1's and the E-3's, which the H-1B's six years and
+ * extension dates don't fit.
+ */
+export function workVisaCaseFor(caseNumber: string): { caseType: "h1b"; lcaCaseNumber: string } | { caseType: "h2a" | "h2b" | "cw1"; h2CaseNumber: string } | null {
+  if (LCA_NUMBER.test(caseNumber)) return caseNumber.startsWith("I-200-") ? { caseType: "h1b", lcaCaseNumber: caseNumber } : null;
+  const visa = isSeasonalApplication(caseNumber) ? seasonalForm(caseNumber)?.visa : undefined;
+  return visa ? { caseType: ({ "H-2A": "h2a", "H-2B": "h2b", "CW-1": "cw1" } as const)[visa], h2CaseNumber: caseNumber } : null;
 }
 
 /** The new-case form's address with the record in it; null for a number the app doesn't track. */
@@ -135,7 +146,8 @@ export function dolCarriedFields(c: DolCarried): DolCarriedFields {
     if (c.decided && /DENIED/.test(outcome)) out.eta9089DenialDate = c.decided;
   } else if (LCA_NUMBER.test(c.caseNumber)) {
     if (c.filed) out.lcaFilingDate = c.filed;
-    if (c.decided && /CERTIFIED/.test(outcome)) out.lcaCertificationDate = c.decided;
+    // Once a certified LCA is withdrawn, DOL's file prints the withdrawal's day, not the certification's.
+    if (c.decided && /CERTIFIED/.test(outcome) && !/WITHDRAWN/.test(outcome)) out.lcaCertificationDate = c.decided;
   } else if (isSeasonalApplication(c.caseNumber)) {
     if (c.filed) out.h2ApplicationDate = c.filed;
     // DOL's file prints the last decision's day: once a certification is withdrawn or revoked, that isn't its day.

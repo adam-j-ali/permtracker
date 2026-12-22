@@ -82,6 +82,7 @@ import { canonicalAddress } from "./lib/canonicalAddress";
 import { caseTitle } from "./lib/caseLabel";
 import { receiptsOfCase } from "./lib/caseReceipts";
 import {
+  clientFirmNameOpen,
   CLIENT_INVITE_KIND,
   CLIENT_LINK_OPEN,
   ENDED_KEEP_MS,
@@ -267,6 +268,24 @@ async function myLink(
   if (!row || row.status !== "accepted" || row.clientId !== userId || !opens(row)) return null;
   const caseDoc = await linkedCase(ctx, row);
   return caseDoc ? { row, caseDoc } : null;
+}
+
+/**
+ * The firm to name on a client's shared case: the one firm whose page the sharing account's own confirmed address holds
+ * a verified claim on, read now, so a claim taken back stops naming it. Null for a person's own shared case, for an
+ * address with claims on more than one firm, and while CLIENT_FIRM_NAME_OPEN is off.
+ */
+async function sharingFirm(ctx: QueryCtx, row: Doc<"clientCaseLinks">): Promise<{ name: string; slug: string } | null> {
+  if (!clientFirmNameOpen() || row.ownShare) return null;
+  const owner = await ctx.db.get("users", row.ownerId);
+  if (!owner?.email || !(await isEmailVerified(ctx, row.ownerId))) return null;
+  const email = owner.email.trim().toLowerCase();
+  const claims = await ctx.db
+    .query("firmClaims")
+    .withIndex("by_email", (q) => q.eq("email", email))
+    .take(50);
+  const held = claims.filter((x) => x.status === "verified");
+  return held.length === 1 ? { name: held[0]!.firmName, slug: held[0]!.slug } : null;
 }
 
 /** A case's DOL number as the case alerts key it, or null when it has none that's one. */
@@ -822,6 +841,8 @@ export const sharedCase = query({
     v.object({
       linkId: v.id("clientCaseLinks"),
       sharedBy: v.string(),
+      /** The law firm of the account that shares it (sharingFirm), or null. */
+      firm: v.union(v.null(), v.object({ name: v.string(), slug: v.string() })),
       acceptedAt: v.number(),
       alerts: alertsV,
       case: clientCaseV,
@@ -836,6 +857,7 @@ export const sharedCase = query({
     return {
       linkId: found.row._id,
       sharedBy: found.row.sharedBy,
+      firm: await sharingFirm(ctx, found.row),
       acceptedAt: found.row.acceptedAt ?? found.row.invitedAt,
       alerts: await alertStateFor(ctx, userId, found.caseDoc.caseNumber),
       case: clientCaseView(found.caseDoc),

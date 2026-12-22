@@ -104,6 +104,12 @@ describe("csvToCases", () => {
     expect((cases[0]!.notes as Array<{ content: string }>)[0]!.content).toBe("Waiting on DOL");
   });
 
+  it("keeps the offered wage apart from the prevailing wage, whichever column comes first", () => {
+    const { cases, notes } = csvToCases('Employer,Offered wage,Prevailing wage\nAcme Inc,"$130,000",120000');
+    expect(notes).toEqual([]);
+    expect(cases[0]).toEqual({ employerName: "Acme Inc", offeredWageAmount: 130000, pwdWageAmount: 120000 });
+  });
+
   it("reads this app's own CSV export back, bookkeeping columns set aside without a note", () => {
     // Arrange
     const text = "_id,employerName,beneficiaryIdentifier,caseStatus,createdAt,updatedAt\nabc,Acme Inc,Worker A,pwd,1,2";

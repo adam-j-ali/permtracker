@@ -42,6 +42,14 @@ export function firmSeesAccountOpen(): boolean {
   return process.env.FIRM_SEES_ACCOUNT_OPEN === "on";
 }
 
+/**
+ * Whether the client's page of a shared case names the law firm of the account that shares it, from that account's
+ * verified claim on the firm's page (firmClaims). Closed until the Privacy Policy describes it; anything but "on" is off.
+ */
+export function clientFirmNameOpen(): boolean {
+  return process.env.CLIENT_FIRM_NAME_OPEN === "on";
+}
+
 /** What an invitation says the account that sent it sees of the reader's. `mayShow` while the reader can choose to show more. */
 export function whatInviterSees(who: string, mayShow: boolean): string {
   return mayShow

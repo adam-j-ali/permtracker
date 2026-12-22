@@ -600,6 +600,34 @@ describe("the shared case in the client's account", () => {
     for (const secret of PRIVATE) expect(whole, secret).not.toContain(secret);
   });
 
+  it("names the sharing account's law firm only while the switch is on, from its one verified claim, never on a person's own case", async () => {
+    const { t, owner, client, linkId } = await accepted();
+    const firm = async () => (await client.query(api.clientCaseLinks.sharedCase, { linkId }))!.firm;
+    const claim = (slug: string, status: "verified" | "pending_review") =>
+      t.run(async (ctx) => {
+        const email = (await ctx.db.get(owner.userId))!.email!.toLowerCase();
+        const draft = { languages: [], offices: [], focus: [] };
+        return ctx.db.insert("firmClaims", { slug, firmName: `Firm ${slug}`, email, domain: "x.test", role: "partner", status, domainFilings: 0, draft, createdAt: 1 });
+      });
+    const id = await claim("a", "pending_review");
+    vi.stubEnv("CLIENT_FIRM_NAME_OPEN", "on");
+    expect(await firm()).toBeNull();
+    await t.run((ctx) => ctx.db.patch(id, { status: "verified" }));
+    expect(await firm()).toEqual({ name: "Firm a", slug: "a" });
+    vi.stubEnv("CLIENT_FIRM_NAME_OPEN", "");
+    expect(await firm()).toBeNull();
+    vi.stubEnv("CLIENT_FIRM_NAME_OPEN", "on");
+    const second = await claim("b", "verified");
+    expect(await firm()).toBeNull();
+    await t.run(async (ctx) => {
+      await ctx.db.delete(second);
+      await ctx.db.patch(linkId, { ownShare: true });
+    });
+    vi.stubEnv("OWN_CASE_SHARING_OPEN", "on");
+    expect(await firm()).toBeNull();
+    vi.unstubAllEnvs();
+  });
+
   it("reads it only through a link that names the caller as its client", async () => {
     const { owner, other, linkId } = await accepted();
     expect(await other.query(api.clientCaseLinks.sharedCase, { linkId })).toBeNull();
