@@ -139,7 +139,7 @@ export function SampleMonthProgress({
               >
                 <div>
                   <p className="font-heading text-base font-bold">{monthWords(r.month)}</p>{" "}
-                  {on ? <p className="text-sm font-bold">Shared with you</p> : null}
+                  {on ? <p className="text-sm font-bold">The month you opened</p> : null}
                 </div>{" "}
                 <div
                   className={cn("flex h-5 w-full gap-[2px] border-2 border-foreground bg-background", shared && "col-span-2 sm:col-span-1")}

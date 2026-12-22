@@ -1,0 +1,99 @@
+import { Fragment } from "react";
+
+import { ChartTips } from "@/components/data/ChartTips";
+import { KeepWhole } from "@/components/ui/keep-whole";
+import { formatAsOf } from "@/lib/dolFormat";
+import { formatInt } from "@/lib/format";
+import { weekHolidays, weekPair, weekSentence, type TwoWeeksDoc } from "@/lib/uscisWeeks";
+
+export const WEEK_AGAINST_LAST_ID = "this-week";
+
+const words = (iso: string) => formatAsOf(iso) ?? iso;
+const weekday = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+const short = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+
+export const weekQuestion = (form: string | null) => (form ? `Is USCIS approving more ${form}s this week?` : "Is USCIS approving more cases this week?");
+
+/** A form's approval count for the week and its change, as one line for a page's questions; null when it's too few. */
+export function weekAnswer(doc: TwoWeeksDoc | null, form: string | null): string | null {
+  const pair = weekPair(doc, form);
+  return doc && pair ? weekSentence(pair, words(doc.to)) : null;
+}
+
+/** Approvals each day of the newest seven beside the same weekday a week earlier, both counted at the same age. */
+export function WeekAgainstLast({ doc, form, className = "" }: { doc: TwoWeeksDoc | null; form: string | null; className?: string }) {
+  const pair = weekPair(doc, form);
+  if (!doc || !pair) return null;
+  const what = form ? `${form}s` : "Cases";
+  const max = Math.max(1, ...pair.days.flatMap((d) => [d.now, d.before]));
+  const label = `${what} approved each day, this week and the week before`;
+  const shut = weekHolidays(doc, short);
+  const bar = (n: number, tone: string) => <span className={`block flex-1 border border-border ${tone}`} style={{ height: `${Math.max(1, (n / max) * 100)}%` }} />;
+  return (
+    <section id={WEEK_AGAINST_LAST_ID} aria-labelledby="week-title" className={`scroll-mt-24 ${className}`}>
+      <h2 id="week-title" className="font-heading text-2xl font-bold">
+        <KeepWhole>{weekQuestion(form)}</KeepWhole>
+      </h2>{" "}
+      <p className="mt-2 max-w-2xl text-base leading-relaxed">
+        <KeepWhole>{weekSentence(pair, words(doc.to))}</KeepWhole>
+        {shut ? ` ${shut.includes(" and ") ? "Holidays fell" : "A holiday fell"} in these two weeks: ${shut}.` : ""}
+      </p>{" "}
+      <div aria-hidden="true" className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="size-3 border border-border bg-data-good" /> {`${short(doc.from)} to ${short(doc.to)}`}
+        </span>{" "}
+        <span className="inline-flex items-center gap-1.5">
+          <span className="size-3 border border-border bg-card" /> The week before
+        </span>
+      </div>{" "}
+      <ChartTips label={label} className="mt-4 max-w-2xl">
+        <div className="flex h-48 items-end gap-2 sm:gap-4">
+          {pair.days.map((d) => (
+            <div
+              key={d.day}
+              data-tip={`${weekday(d.day)}, ${short(d.day)}: ${formatInt(d.now)} approved\n${weekday(d.dayBefore)}, ${short(d.dayBefore)}: ${formatInt(d.before)} approved`}
+              className="flex h-full min-w-0 flex-1 items-end gap-px sm:gap-1"
+            >
+              {bar(d.before, "bg-card")}
+              {bar(d.now, "bg-data-good")}
+            </div>
+          ))}
+        </div>
+        <div aria-hidden="true" className="mt-1.5 flex gap-2 sm:gap-4">
+          {pair.days.map((d) => (
+            <span key={d.day} className="min-w-0 flex-1 text-center text-sm text-muted-foreground">
+              {weekday(d.day)}{" "}
+              <span className="block font-mono font-semibold tabular-nums tracking-tight text-foreground">{formatInt(d.now)}{" "}</span>
+            </span>
+          ))}
+        </div>
+      </ChartTips>{" "}
+      <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
+        {`Denied: ${formatInt(pair.denied.now)}, against ${formatInt(pair.denied.before)} the week before. These are the cases our sample checks, by the day on USCIS's own notice. Decisions keep turning up for about two days, so the week before is counted only as far as we had seen it a week ago.`}
+      </p>{" "}
+      <div className="sr-only">
+        <table>
+          <caption>{label}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Day{" "}</th>
+              <th scope="col">Approved{" "}</th>
+              <th scope="col">Approved a week earlier{" "}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pair.days.map((d) => (
+              <Fragment key={d.day}>
+                <tr>
+                  <th scope="row">{`${weekday(d.day)}, ${short(d.day)}`}{" "}</th>
+                  <td>{formatInt(d.now)}{" "}</td>
+                  <td>{formatInt(d.before)}{" "}</td>
+                </tr>
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}

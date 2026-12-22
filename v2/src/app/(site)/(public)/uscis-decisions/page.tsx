@@ -19,8 +19,9 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ServerPager } from "@/components/ui/server-pager";
 import { DecisionTable } from "@/components/uscis/DecisionTable";
+import { WEEK_AGAINST_LAST_ID, WeekAgainstLast, weekAnswer } from "@/components/uscis/WeekAgainstLast";
 import { WeekdayDecisions } from "@/components/uscis/WeekdayDecisions";
-import { getDayDecisions, getDecisionDays, getDecisionSpans, getWeekdays } from "@/lib/db/uscisDecisions";
+import { getDayDecisions, getDecisionDays, getDecisionSpans, getTwoWeeks, getWeekdays } from "@/lib/db/uscisDecisions";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -106,14 +107,16 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
   const days = await getDecisionDays();
   const ask = readDecisionsAsk(q, days);
   const gone = goneDay(q, days);
-  const [rows, spans, weekdays] = await Promise.all([
+  const [rows, spans, weekdays, weeks] = await Promise.all([
     ask.day ? getDayDecisions(ask.day) : Promise.resolve([]),
     getDecisionSpans().catch(softFail("uscisDecisions.spans", {})),
     getWeekdays().catch(softFail("uscisDecisions.weekdays", null)),
+    getTwoWeeks().catch(softFail("uscisDecisions.weeks", null)),
   ]);
   const got = pickDecisions(rows, ask, spans);
   const href = (change: Partial<DecisionsAsk>) => decisionsHref(ask, change, days);
   const today = easternDay();
+  const weekSaid = weekAnswer(weeks, ask.form);
   const dayName = (d: string) => (d === today ? "Today so far" : dayWords(d));
   const quiet = quietDaysSentence(quietDays(days, today));
   const groupWord = ask.group === "all" ? "decided" : (SAMPLE_GROUP_WORD[ask.group] ?? ask.group).toLowerCase();
@@ -212,6 +215,14 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                 </li>
               ))}
             </ul>{" "}
+            {weekSaid ? (
+              <p className="mt-4 max-w-2xl text-base leading-relaxed">
+                <KeepWhole>{weekSaid}</KeepWhole>{" "}
+                <a href={`#${WEEK_AGAINST_LAST_ID}`} className="link">
+                  See it day by day
+                </a>
+              </p>
+            ) : null}{" "}
             {/* The day picker lists only days with a decision: a weekend or a holiday between them is said, never
                 skipped. Under the day's totals, so the answer keeps its place on a phone's first screen. */}
             {quiet ? <p className="mt-3 text-base text-soft">{quiet}</p> : null}
@@ -359,6 +370,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
               </>
             )}
           </section>{" "}
+          <WeekAgainstLast doc={weeks} form={ask.form} className="mt-12" />{" "}
           <WeekdayDecisions doc={weekdays} form={ask.form} />{" "}
           <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
             <h2 id="how-title" className="font-heading text-xl font-bold">
