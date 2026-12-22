@@ -12,6 +12,7 @@ import { CharLimit } from "@/components/ui/char-limit";
 import { DolNumberFinder } from "@/components/forms/DolNumberFinder";
 import { DolRecordFill } from "@/components/forms/DolRecordFill";
 import { WAGE_LEVEL_CHOICES } from "@/lib/caseChoices";
+import { offeredWageWarning } from "@convex/lib/offeredWage";
 import { easternDay } from "@/lib/time";
 import { PWD_RFI_FIELDS, PWD_RFI_LABELS, type PwdRfiField } from "@convex/lib/perm/deadlines/pwdRfi";
 
@@ -20,6 +21,8 @@ import { PWD_RFI_FIELDS, PWD_RFI_LABELS, type PwdRfiField } from "@convex/lib/pe
 // ============================================================================
 
 export interface PWDSectionProps {
+  /** Whether a case may keep the wage the employer offers yet (OFFERED_WAGE_OPEN); one already held always shows. */
+  offeredWageOpen?: boolean;
   /**
    * Form field values (optional when using FormSectionProvider context)
    */
@@ -32,6 +35,7 @@ export interface PWDSectionProps {
     pwdRfiSubmittedDate?: string;
     pwdCaseNumber?: string;
     pwdWageAmount?: number;
+    offeredWageAmount?: number;
     pwdWageLevel?: string;
   };
 
@@ -139,6 +143,9 @@ export function PWDSection(props: PWDSectionProps) {
     onDateChange,
     onBlur,
   } = usePWDSection(props);
+
+  // The offered wage beside the prevailing one, while a case may keep it.
+  const wageWarning = offeredWageWarning(values);
 
   // Generic input handler for text and number fields
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -343,6 +350,28 @@ export function PWDSection(props: PWDSectionProps) {
             step="0.01"
           />
         </FormField>
+
+        {/* The wage the employer offers, once it may be kept */}
+        {props.offeredWageOpen || values.offeredWageAmount !== undefined ? (
+          <FormField
+            label="Offered wage"
+            name="offeredWageAmount"
+            error={errors?.offeredWageAmount}
+            hint={wageWarning ? <span role="status" className="font-semibold text-data-bad-ink">{wageWarning}</span> : "What the employer offers, a year in USD (optional)"}
+          >
+            <Input
+              id="offeredWageAmount"
+              name="offeredWageAmount"
+              type="number"
+              value={values.offeredWageAmount ?? ''}
+              onChange={handleInputChange}
+              aria-invalid={!!errors?.offeredWageAmount}
+              placeholder="e.g., 90000.00"
+              min="0"
+              step="0.01"
+            />
+          </FormField>
+        ) : null}
 
         {/* Wage Level */}
         <FormField

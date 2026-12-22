@@ -33,6 +33,7 @@ import { greenCardDay, n400RemindersOpen as n400RemindersSwitch } from "./lib/na
 import { CW1_CLOSED, cw1CasesOpen as cw1Switch } from "./lib/cw1Cases";
 import { CASE_TYPE_LABELS } from "./lib/perm/workVisa";
 import { caseDraftsOpen as caseDraftsSwitch } from "./lib/caseDrafts";
+import { offeredWageOpen as offeredWageSwitch } from "./lib/offeredWage";
 import { premiumFormsOpen as premiumFormsSwitch } from "./lib/premiumForms";
 import { I485J_FORM, I485J_RECEIPTS_CLOSED, i485jReceiptsOpen } from "./lib/i485jReceipts";
 import { SEASONAL_FINAL_STATUSES } from "../src/lib/seasonalStatuses";
@@ -115,6 +116,13 @@ export const i539Open = query({
   args: {},
   returns: v.boolean(),
   handler: async () => i539Switch(),
+});
+
+/** For the pages: whether a case may keep the wage the employer offers yet (OFFERED_WAGE_OPEN, lib/offeredWage.ts). */
+export const offeredWageOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => offeredWageSwitch(),
 });
 
 /** For the case form: whether it may keep a half-entered case in the browser tab yet (CASE_DRAFTS_OPEN, lib/caseDrafts.ts). */

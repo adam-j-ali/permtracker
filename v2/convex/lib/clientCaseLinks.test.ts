@@ -126,6 +126,8 @@ const KEPT_FROM_CLIENT = [
   "citizenshipCountry",
   // The day premium processing started on a form other than the I-140 (convex/lib/premiumForms.ts): the same.
   "premiumStartDate",
+  // The wage the employer offers (convex/lib/offeredWage.ts): the same.
+  "offeredWageAmount",
   "i140ServiceCenter",
   "consularPost",
   "immigrationCourt",

@@ -96,6 +96,7 @@ export function initializeFormData(
     pwdRfiSubmittedDate: base.pwdRfiSubmittedDate,
     pwdCaseNumber: base.pwdCaseNumber,
     pwdWageAmount: base.pwdWageAmount,
+    offeredWageAmount: base.offeredWageAmount,
     pwdWageLevel: base.pwdWageLevel,
     jobOrderStartDate: base.jobOrderStartDate,
     jobOrderEndDate: base.jobOrderEndDate,

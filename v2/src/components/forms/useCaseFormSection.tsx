@@ -392,6 +392,7 @@ export function usePWDSection(props?: {
     pwdRfiSubmittedDate?: string;
     pwdCaseNumber?: string;
     pwdWageAmount?: number;
+    offeredWageAmount?: number;
     pwdWageLevel?: string;
   };
   errors?: Record<string, string>;
@@ -414,6 +415,7 @@ export function usePWDSection(props?: {
     pwdRfiSubmittedDate: context?.formData.pwdRfiSubmittedDate,
     pwdCaseNumber: context?.formData.pwdCaseNumber,
     pwdWageAmount: context?.formData.pwdWageAmount,
+    offeredWageAmount: context?.formData.offeredWageAmount,
     pwdWageLevel: context?.formData.pwdWageLevel,
   };
 

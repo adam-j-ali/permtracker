@@ -107,6 +107,7 @@ import { useFormErrors } from "@/hooks/useFormErrors";
 import { useFormSubmission } from "@/hooks/useFormSubmission";
 import { useSectionState, type SectionName } from "@/hooks/useSectionState";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
+import { useOfferedWageOpen } from "@/hooks/useOfferedWageOpen";
 import { DraftOffer } from "./DraftOffer";
 import { useCaseDraft } from "./useCaseDraft";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
@@ -643,6 +644,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   // An H-1B or H-2 case's facts the Privacy Policy doesn't name yet, the same way (convex/lib/workVisaDetails.ts).
   const workVisaDetailsOpen = useWorkVisaDetailsOpen();
   const h2AppealOpen = useH2AppealOpen();
+  const offeredOpen = useOfferedWageOpen();
   const cw1Open = useCw1CasesOpen();
   const firmRoads = useFirmRoads();
 
@@ -823,7 +825,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
           <>
             {/* PWD Section */}
             <CollapsibleSection name="pwd" title="PWD (Prevailing Wage Determination)" state={sectionStates.pwd} onToggle={() => toggleSection("pwd")} description="Prevailing wage filing and determination dates">
-              <PWDSection />
+              <PWDSection offeredWageOpen={offeredOpen} />
             </CollapsibleSection>
 
             {/* Recruitment Section */}

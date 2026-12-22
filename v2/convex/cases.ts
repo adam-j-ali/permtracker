@@ -40,6 +40,7 @@ import { formatCaseStatus, formatProgressStatus } from "./lib/notificationHelper
 import { openRoads, SWITCHED, SWITCHED_ROADS, switchedDetailsRefused } from "./lib/roadSwitches";
 import { PERSONAL_DOC_DATE_FIELDS, personalDocDatesOf, personalDocDatesOpen, personalDocDatesRefused } from "./lib/personalDocDates";
 import { CITIZENSHIP_FIELDS, citizenshipOf, citizenshipOpen, citizenshipRefused } from "./lib/citizenship";
+import { offeredWageOf, offeredWageOpen, offeredWageRefused } from "./lib/offeredWage";
 import { premiumFormsOpen, premiumStartOf, premiumStartRefused } from "./lib/premiumForms";
 import { hasOtherPremiumClock, PREMIUM_CHECK_FIELDS, type CasePremiumFacts } from "./lib/perm/calculators/casePremium";
 import { validatePremiumStart } from "./lib/perm/validators/premium";
@@ -447,6 +448,7 @@ const caseUpdateArgs = {
   jobDescriptionPositionTitle: clearableText,
   ...greenCardClearables,
   ...caseDetailClearables,
+  offeredWageAmount: v.optional(v.union(v.number(), v.null())),
   ...workVisaClearables,
   greenCardPath: v.optional(v.union(...caseTable.fields.greenCardPath.members, v.null())),
   ebCategory: v.optional(v.union(...caseTable.fields.ebCategory.members, v.null())),
@@ -596,6 +598,9 @@ export function planCaseCreate(args: CaseCreateArgs) {
   // And the day premium processing started on a form other than the I-140 (PREMIUM_FORMS_OPEN: lib/premiumForms.ts).
   const premiumRefusal = premiumStartRefused(args, premiumFormsOpen(), hasOtherPremiumClock(args));
   if (premiumRefusal) validationErrors.push(`[V-PRM-01] premium_start_date: ${premiumRefusal}`);
+  // And the wage the employer offers (OFFERED_WAGE_OPEN: lib/offeredWage.ts).
+  const wageRefusal = offeredWageRefused(args, offeredWageOpen());
+  if (wageRefusal) validationErrors.push(`[V-OFW-01] offered_wage: ${wageRefusal}`);
   // And the days a STEM OPT student's reports went to the school (STEM_REPORTS_OPEN: lib/stemReports.ts).
   const stemRefusal = stemReportsRefused(args, stemReportsOpen(), args.caseBasis === "opt" && isStemOpt(args));
   if (stemRefusal) validationErrors.push(`[V-STEM-01] stem_reports: ${stemRefusal}`);
@@ -820,6 +825,7 @@ export async function insertCaseByCreateRules(
     ...citizenshipOf(args),
     // The day premium processing started on an H-1B or H-2B petition (planCaseCreate refused it while its switch is off).
     ...premiumStartOf(args),
+    ...offeredWageOf(args),
     // The days a STEM OPT student's reports went to the school (planCaseCreate refused them while their switch is off).
     ...stemReportsKept(args),
     // The person's own I-539 (planCaseCreate refused it while its switch is off).
@@ -1146,6 +1152,9 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   else if (!isMetadataOnlyUpdate) {
     for (const e of validatePremiumStart(premiumFacts, easternDay()).errors) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
   }
+  // And the wage the employer offers (lib/offeredWage.ts); a clear, or the wage the case already holds, is taken.
+  const wageRefusal = offeredWageRefused(args, offeredWageOpen(), caseDoc);
+  if (wageRefusal) validationErrors.push(`[V-OFW-01] offered_wage: ${wageRefusal}`);
   // And the days a STEM OPT student's reports went to the school (lib/stemReports.ts), judged with the extension's first
   // day as this save leaves it.
   const stemFacts = Object.fromEntries([...STEM_REPORT_FIELDS, "optStartDate" as const, "optCategory" as const].map((f) => [f, resolve(args[f], caseDoc[f])]));

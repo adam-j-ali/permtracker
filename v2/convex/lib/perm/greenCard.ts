@@ -20,6 +20,7 @@ import { PERSONAL_DOC_DATE_FIELDS } from "../personalDocDates";
 import { STEM_REPORT_FIELDS } from "../stemReports";
 import { H2_APPEAL_FIELDS, WORK_VISA_DETAIL_FIELDS } from "../workVisaDetails";
 import { CITIZENSHIP_FIELDS } from "../citizenship";
+import { OFFERED_WAGE_FIELDS } from "../offeredWage";
 import { PREMIUM_START_FIELDS } from "../premiumForms";
 
 // ============================================================================
@@ -380,7 +381,8 @@ export type PermitDetailDateField = (typeof PERMIT_DETAIL_DATE_FIELDS)[number];
  * NVC case number, the case's own name, the days the person's passport, I-94 and visa stamp end
  * (../personalDocDates.ts), the person's country of citizenship (../citizenship.ts), the day premium processing
  * started on a form other than the I-140 (../premiumForms.ts), and the days a STEM OPT student's reports went to the
- * school (../stemReports.ts), and an H-1B or H-2 case's switched facts (../workVisaDetails.ts), and the person's own I-539 (../i539.ts). And two details of the later
+ * school (../stemReports.ts), and an H-1B or H-2 case's switched facts (../workVisaDetails.ts), and the person's own I-539 (../i539.ts), and the
+ * wage the employer offers (../offeredWage.ts). And two details of the later
  * steps the person keeps for themself: the work permit's and the travel document's biometrics day and arrival.
  */
 export const PERSONAL_ONLY_FIELDS = [
@@ -401,6 +403,7 @@ export const PERSONAL_ONLY_FIELDS = [
   ...WORK_VISA_DETAIL_FIELDS,
   ...H2_APPEAL_FIELDS,
   ...I539_FIELDS,
+  ...OFFERED_WAGE_FIELDS,
 ] as const;
 
 /** What a case keeps beside its fields that repeats personal-only ones (lib/receiptReconcile.ts, the calendar sync). */

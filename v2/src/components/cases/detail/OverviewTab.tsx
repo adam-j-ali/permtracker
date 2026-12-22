@@ -3,6 +3,7 @@
 import { URGENCY_FILL } from "@/components/cases/DeadlineCountdown";
 import { getUrgencyLevel } from "@/lib/status/urgency";
 import { useState, type ReactNode } from "react";
+import { offeredWageWarning } from "@convex/lib/offeredWage";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowCircleRightIcon, ArrowRightIcon, CaretDownIcon, FlagIcon } from "@phosphor-icons/react";
@@ -239,6 +240,15 @@ export function OverviewTab({
                           : "-"}
                       </div>
                     </div>
+                    {caseData.offeredWageAmount !== undefined ? (
+                      <div className="field-cell">
+                        <div className="fc-label">Offered wage</div>{" "}
+                        <div className="fc-val">{`${fmtCurrency(caseData.offeredWageAmount)} / yr`}</div>{" "}
+                        {offeredWageWarning(caseData) ? (
+                          <p className="mt-1 text-sm font-semibold text-data-bad-ink">{offeredWageWarning(caseData)}</p>
+                        ) : null}
+                      </div>
+                    ) : null}
                     <div className="field-cell">
                       <div className="fc-label">Expires</div>
                       <div className={`fc-val num ${!caseData.pwdExpirationDate ? "dim" : ""}`}>

@@ -253,6 +253,8 @@ export const caseFormSchema = z
     pwdRfiSubmittedDate: optionalIsoDateSchema,
     pwdCaseNumber: z.string().max(50, 'PWD case number must be 50 characters or less').optional(),
     pwdWageAmount: z.number().optional(),
+    // The wage the employer offers, offered only while OFFERED_WAGE_OPEN is on (convex/lib/offeredWage.ts).
+    offeredWageAmount: z.number().optional(),
     pwdWageLevel: z.string().optional(),
 
     // Recruitment - Job Order

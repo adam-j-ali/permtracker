@@ -439,6 +439,8 @@ export default defineSchema({
     pwdRfiDueDate: v.optional(v.string()),
     pwdRfiSubmittedDate: v.optional(v.string()),
     pwdCaseNumber: v.optional(v.string()),
+    // What the employer offers, a year (lib/offeredWage.ts). Kept only while OFFERED_WAGE_OPEN is on.
+    offeredWageAmount: v.optional(v.number()),
     pwdWageAmount: v.optional(v.number()), // Stored as dollars (e.g., 85000 or 85000.50)
     pwdWageLevel: v.optional(v.string()),
 

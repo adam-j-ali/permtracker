@@ -54,6 +54,8 @@ export const NULLABLE_FIELDS = new Set([
   'citizenshipCountry',
   // The day premium processing started on an H-1B or H-2B petition (convex/lib/premiumForms.ts), the same way.
   'premiumStartDate',
+  // The wage the employer offers (convex/lib/offeredWage.ts), the same way.
+  'offeredWageAmount',
   // An immigration court case's court (convex/lib/courtHearings.ts); its hearings are a list, cleared by an empty one.
   'immigrationCourt',
   // An H-1B or H-2 case's dates, numbers and days abroad (convex/lib/perm/workVisa.ts). Its kind is chosen once.
