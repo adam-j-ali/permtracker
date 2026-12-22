@@ -22,6 +22,12 @@ export const WAIT_SOURCES = {
     updated: "2024-08-02",
     read: "2026-11-29",
   },
+  i485Form: {
+    name: "Application to Register Permanent Residence or Adjust Status",
+    href: "https://www.uscis.gov/i-485",
+    updated: "2026-12-01",
+    read: "2026-12-21",
+  },
   i765WithOthers: {
     name: "Filing Form I-765 with Other Forms",
     href: "https://www.uscis.gov/forms/all-forms/filing-form-i-765-with-other-forms",
@@ -90,6 +96,18 @@ const WORK_PERMIT_AND_I485: WaitAnswer = {
   source: "i765WithOthers",
 };
 
+const SPOUSE_WORK_PERMIT_FIRST: WaitAnswer = {
+  id: "spouse-work-permit-first",
+  question: "Can a spouse's work permit be approved before mine?",
+  answer:
+    "Yes, and it goes both ways. A spouse files an I-485 of their own: USCIS's I-485 page has a box to check " +
+    '"If you are the derivative spouse or child of the principal applicant". So each of you has your own I-765 with its ' +
+    "own receipt, and one can come weeks before the other, whoever is the main applicant. One approval doesn't say when " +
+    "the other comes. The times people reported on this page count each receipt by itself.",
+  quote: "If you are the derivative spouse or child of the principal applicant",
+  source: "i485Form",
+};
+
 const TRAVEL_DOCUMENT_AND_I485: WaitAnswer = {
   id: "travel-document-and-i485",
   question: "Does the travel document wait for the I-485 to be decided?",
@@ -133,7 +151,7 @@ const I140_PREMIUM: WaitAnswer = {
 
 const BY_FORM: Readonly<Record<string, readonly WaitAnswer[]>> = {
   "I-140": [I140_PREMIUM],
-  "I-765": [H4_EAD, WORK_PERMIT_AND_I485],
+  "I-765": [H4_EAD, WORK_PERMIT_AND_I485, SPOUSE_WORK_PERMIT_FIRST],
   "I-131": [TRAVEL_DOCUMENT_AND_I485],
   "I-485": [I485J_AND_I485],
   "I-129": [H4_AND_H1B],

@@ -12,7 +12,8 @@
  * WHAT SCRIPTS ADD. Suggestions as someone types, grouped by kind: first the row Enter takes (the case, the receipt,
  * or the search of the words), then this visitor's recent searches that hold the words, then employers, law firms and
  * jobs whose names hold them (the name lookup the palette asks, src/lib/search/nameLookup.ts), and "did you mean" when
- * none do. The words go nowhere else until Search is pressed. The list is an ARIA combobox: the arrows move through it,
+ * none do. A line that asks a question the site answers says that question back, as the row Enter takes
+ * (src/lib/search/questions.ts, loaded once the box is in use). The words go nowhere else until Search is pressed. The list is an ARIA combobox: the arrows move through it,
  * Enter opens the row they're on, Escape closes it, and focus stays in the box. With nothing typed, the box offers
  * the recent searches themselves (RecentSearchesField), kept only in this browser.
  */
@@ -24,6 +25,7 @@ import {
   ClockCounterClockwiseIcon,
   FileTextIcon,
   MagnifyingGlassIcon,
+  QuestionIcon,
   type Icon,
 } from "@phosphor-icons/react";
 
@@ -157,6 +159,20 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
   // "Did you mean" only once the lookup has answered with no name at all.
   const guess = useNameSuggestions("all", words, kinds !== null && !allFailed && found === 0 && words.length >= 3);
 
+  // The questions' list stays out of the page's own scripts: it loads when the box is first used.
+  const [questions, setQuestions] = React.useState<typeof import("@/lib/search/questions") | null>(null);
+  React.useEffect(() => {
+    if (!focused || questions) return;
+    let cancelled = false;
+    // A list that can't load leaves the plain search, which the route still reads as a question.
+    import("@/lib/search/questions").then((m) => { if (!cancelled) setQuestions(m); }, () => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [focused, questions]);
+  const asked = !record && !listed && typed.length >= 4 ? (questions?.questionFor(typed) ?? null) : null;
+  const asQuestion = asked !== null && questions!.readsAsQuestion(typed);
+
   const recents = useRecentSearches("public");
   const shown = SHOWN[useIsMobile() ? "phone" : "wide"];
 
@@ -171,9 +187,13 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
       );
     } else if (listed) {
       out.push({ id: "action", group: "", label: `Look up ${listed} case numbers`, note: "As one list you can sort and filter", icon: MagnifyingGlassIcon, action: true });
+    } else if (asked && asQuestion) {
+      out.push({ id: "action", group: "", label: asked.question, note: "Answered here", href: asked.page, icon: QuestionIcon, action: true });
     } else {
       out.push({ id: "action", group: "", label: `Search for “${typed}”`, icon: MagnifyingGlassIcon, action: true });
     }
+    // The same question in a few words ("premium refund"): offered, while Enter still reads any name first.
+    if (asked && !asQuestion) out.push({ id: `question ${asked.id}`, group: "Answered here", label: asked.question, href: asked.page, icon: QuestionIcon });
     // Kept by the site's one plain search (every typed word, any order); the very line typed is the row above.
     const same = normalizeText(typed);
     for (const r of recents.filter((s) => normalizeText(s.label) !== same && hasEveryWord(typed, [s.label])).slice(0, shown.recent)) {
@@ -200,7 +220,7 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
       out.push({ id: `guess ${s.href}`, group: "Did you mean", label: s.name, note: `${KIND_NOUN[s.kind]}, ${filings(s.cases)}`, href: s.href });
     }
     return out;
-  }, [typed, record, recordHref, listed, recents, kinds, guess.suggestions, shown]);
+  }, [typed, record, recordHref, listed, asked, asQuestion, recents, kinds, guess.suggestions, shown]);
 
   const open = focused && !dismissed && options.length > 0;
   // A new set of rows starts on the first, the row Enter takes anyway.

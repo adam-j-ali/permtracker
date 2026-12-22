@@ -8,7 +8,8 @@
  * words that are an employer's or a law firm's name, its legal ending aside, open its page, and so do words that a
  * single name holds nearly all the filings of ("Fragomen"). A name several fit, a typo and anything else go to the
  * full search, with the words that name a state, a time, a program or an outcome read as those filters; the search
- * lists the names close to its words, a typo's "did you mean" among them. A name typed with filters ("Texas
+ * lists the names close to its words, a typo's "did you mean" among them. A question ("how long does the I-485 take?")
+ * opens the page that answers it (questions.ts). A name typed with filters ("Texas
  * Instruments 2025") is the search narrowed to that name.
  *
  * Pure but for `reads`, which the route fills from the database (src/lib/db/findNames.ts) and the tests by hand.
@@ -23,6 +24,7 @@ import { SEARCH_TEXT_MAX, SEARCH_TEXT_MIN } from "./limits";
 import { batchParam, readNumbers } from "./numbers";
 import { MATCH, matchScore } from "./paletteRank";
 import { searchToParams, type SearchQuery } from "./query";
+import { questionFor, readsAsQuestion } from "./questions";
 import { staticIndex, type SiteIndexEntry } from "./siteIndex";
 import { understand } from "./understand";
 
@@ -47,7 +49,7 @@ export interface FindReads {
   jobFilings(text: string): Promise<number>;
 }
 
-export type FindReason = "empty" | "batch" | "record" | "number" | "page" | "name" | "name-search" | "search";
+export type FindReason = "empty" | "batch" | "record" | "number" | "page" | "question" | "name" | "name-search" | "search";
 
 export interface FindAnswer {
   href: string;
@@ -167,6 +169,12 @@ export async function findTarget(raw: string, reads: FindReads, { master }: { ma
   const wordsLeft = whole.kind === "search" && Boolean(whole.query.text);
   const named = wordsLeft ? thePage(line, PAGE_FIRST) : null;
   if (named) return { href: named, reason: "page" };
+  // A line that reads as a question goes to the page that answers it, before any name: no employer is called
+  // "how long does the I-485 take".
+  if (readsAsQuestion(line)) {
+    const asked = questionFor(line);
+    if (asked) return { href: asked.page, reason: "question" };
+  }
   const plain = understand(line, { states: false });
   // Never a record here: targetFor reads numbers and receipts by the same rule.
   if (plain.kind !== "search") return { href: CASE_SEARCH_PATH, reason: "search" };
@@ -194,6 +202,10 @@ export async function findTarget(raw: string, reads: FindReads, { master }: { ma
       return { href: master ? searchHref(narrowed) : caseSearchHref({ q: line }), reason: "name-search" };
     }
   }
+
+  // The same question in a few words ("premium refund"), once no name took it.
+  const asked = questionFor(line);
+  if (asked) return { href: asked.page, reason: "question" };
 
   // A page every word of the line points to, once no name took it.
   const pointed = wordsLeft ? thePage(line, PAGE_AFTER_NAMES) : null;

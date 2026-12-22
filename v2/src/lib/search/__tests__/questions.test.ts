@@ -1,0 +1,64 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import GithubSlugger from "github-slugger";
+import { describe, expect, it } from "vitest";
+
+import { questionFor, readsAsQuestion, TYPED_QUESTIONS } from "../questions";
+
+/**
+ * A question typed the way people type it opens the place that answers it. Each question finds itself in its own
+ * words, a plain search never does, and every guide section named still exists.
+ */
+const id = (line: string) => questionFor(line)?.id ?? null;
+
+describe("questionFor", () => {
+  it.each(TYPED_QUESTIONS.map((q) => [q.id, q.question]))("%s finds itself: %s", (want, question) => {
+    expect(id(question)).toBe(want);
+    expect(readsAsQuestion(question)).toBe(true);
+  });
+
+  it.each([
+    ["if the decision comes after 15 business days do we get a refund for the premium fee", "premium-refund"],
+    ["premium i-140 eb3 how many days until a decision", "premium-days"],
+    ["my wife got her EAD but mine is still pending, anyone else?", "spouse-ead-first"],
+    ["husband's i765 approved before mine", "spouse-ead-first"],
+    ["how long after the interview did you get your green card", "interview-to-card"],
+    ["my case was transferred to the local field office, what now", "transferred"],
+    ["how do I find out which service center has my I-485", "which-office"],
+    ["is it a good sign, a silent update with no status change?", "silent-update"],
+    ["what does fta0 mean", "account-codes"],
+    ["can i change employer after 180 days of i-485", "change-jobs"],
+    ["when is the january visa bulletin coming out", "bulletin-out"],
+    ["when will EB2 india dates move", "bulletin-current"],
+    ["got laid off, what about my green card", "laid-off"],
+    ["how long for perm now", "perm-wait"],
+    ["can i travel with pending i-485 on advance parole", "travel-pending"],
+    ["NVC documentarily qualified how long for the interview", "visa-interview"],
+    ["how long does H-4 extension take", "h4-wait"],
+    ["mailed to the lockbox on dec 4, still no receipt", "receipt-notice"],
+  ])("%s", (line, want) => {
+    expect(id(line)).toBe(want);
+  });
+
+  it.each(["software engineer texas 2025", "Texas Instruments", "Fragomen", "Card Factory LLC", "h1b california", "green card", "Premium Water Co"])(
+    "leaves a plain search alone: %s",
+    (line) => {
+      expect(id(line)).toBeNull();
+    },
+  );
+
+  it("points only at guide sections that exist", () => {
+    const missing: string[] = [];
+    for (const { page } of TYPED_QUESTIONS) {
+      const [path, hash] = page.split("#");
+      if (!path!.startsWith("/guides/")) continue;
+      const file = join(process.cwd(), "content", `${path}.mdx`);
+      if (!existsSync(file)) { missing.push(page); continue; }
+      const slugs = new GithubSlugger();
+      const ids = [...readFileSync(file, "utf8").matchAll(/^#{2,3} (.+)$/gm)].map((m) => slugs.slug(m[1]!));
+      if (hash && !ids.includes(hash)) missing.push(page);
+    }
+    expect(missing).toEqual([]);
+  });
+});
