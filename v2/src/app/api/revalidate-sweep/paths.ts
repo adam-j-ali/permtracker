@@ -71,6 +71,7 @@ export const SWEEP_PAGES = [
   // Guides holding a drawing that reads the sweep (the line, the RFI record): figure-guides-refresh.test.ts
   // holds this list to the guides' own tags.
   "/guides/how-the-perm-queue-works",
+  "/guides/perm-appeal-reconsideration-balca",
   "/guides/perm-rfi-issued-what-to-do",
   "/guides/track-a-prevailing-wage-request",
   "/guides/waiting-on-your-green-card",
@@ -105,6 +106,7 @@ export const SWEEP_UNLISTED = [
  */
 export const SWEEP_PARTS = [
   "AppealStepsNow",
+  "AppealWaitingNow",
   "DolNow",
   "JourneyNow",
   "OnHoldNow",

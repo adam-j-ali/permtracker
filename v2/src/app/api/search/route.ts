@@ -332,7 +332,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     const missingSet = recordsMissing(err);
     if (missingSet) {
       return NextResponse.json(
-        { error: `${missingSet.label} are being added to search: they'll be here once their figures are next loaded.` },
+        { error: `"${missingSet.label}" is being added to search: it'll be here once its figures are next loaded.` },
         { status: 503, headers: { "Cache-Control": "no-store" } },
       );
     }

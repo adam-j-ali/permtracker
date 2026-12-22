@@ -62,7 +62,7 @@ export default function PremiumProcessingPage() {
         <h1 className={PAGE_TITLE}>{NAME}</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           {keepWhole(
-            "You pay USCIS an extra fee with Form I-907, and it has to act on your case within 15, 30 or 45 business days. If it doesn't, you get the fee back.",
+            "Pay an extra fee with Form I-907, and USCIS has to act in 15, 30 or 45 business days or give the fee back.",
           )}
         </p>
       </header>{" "}

@@ -52,16 +52,18 @@ All cleanup runs via `convex/crons.ts`:
 
 ## AI Provider Data Retention
 
-| Provider | Retention | Training Use |
+The chat uses each provider's free tier and sends nothing until the person agrees. The Privacy Policy's "AI Provider
+Retention" is the text people see; this table repeats it.
+
+| Provider | Retention | Training use |
 |----------|-----------|-------------|
-| Google Gemini | Up to 55 days (abuse monitoring) | No |
-| OpenRouter | Zero Data Retention (ZDR) | No |
-| Mistral AI | Per DPA terms | No |
-| Groq | Zero Data Retention (ZDR) | No |
+| Google Gemini (first) | Google may keep what is sent, and people may read it once it's separated from our account | Yes, under Google's terms for unpaid use |
+| Groq | Not kept by default; may be logged for up to 30 days to fix errors or investigate abuse | Groq's own terms decide |
+| OpenRouter (last) | The policy of the model's own provider | That provider's policy decides |
 
 ## Data Export
 
-Users can export all their data at any time via Settings > "Export All My Data" button.
+Users can export all their data at any time via Settings > "Download everything (.json)" button.
 
 Export includes:
 - User record (email, name, creation date)
