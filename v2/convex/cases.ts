@@ -43,6 +43,7 @@ import { CITIZENSHIP_FIELDS, citizenshipOf, citizenshipOpen, citizenshipRefused 
 import { premiumFormsOpen, premiumStartOf, premiumStartRefused } from "./lib/premiumForms";
 import { hasOtherPremiumClock, PREMIUM_CHECK_FIELDS, type CasePremiumFacts } from "./lib/perm/calculators/casePremium";
 import { validatePremiumStart } from "./lib/perm/validators/premium";
+import { workVisaDetailsOpen, workVisaDetailsRefused } from "./lib/workVisaDetails";
 import { validateStemReports } from "./lib/perm/validators/stemReports";
 import { isStemOpt } from "./lib/optRoad";
 import { STEM_REPORT_FIELDS, stemReportsKept, stemReportsOpen, stemReportsRefused } from "./lib/stemReports";
@@ -563,6 +564,9 @@ export function planCaseCreate(args: CaseCreateArgs) {
   // The H-1B and H-2 kinds and fields wait for the Privacy Policy too (WORK_VISA_CASES_OPEN).
   const workVisaRefusal = workVisaRefused(args, WORK_VISA_CASES_OPEN);
   if (workVisaRefusal) validationErrors.push(`[V-WV-01] work_visa: ${workVisaRefusal}`);
+  // And the facts of those cases the policy doesn't name yet (WORK_VISA_DETAILS_OPEN: lib/workVisaDetails.ts).
+  const detailsRefusal = workVisaDetailsRefused(args, workVisaDetailsOpen());
+  if (detailsRefusal) validationErrors.push(`[V-WV-05] work_visa: ${detailsRefusal}`);
   // So do an immigration court and its hearings (HEARING_DATES_OPEN), which keep only a listed court and real days.
   const courtRefusal = courtDetailsRefused(args, HEARING_DATES_OPEN) ?? courtHearingsProblem(args);
   if (courtRefusal) validationErrors.push(`[V-CT-01] court_hearings: ${courtRefusal}`);
@@ -1072,6 +1076,9 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   // The H-1B and H-2 kinds and fields wait for the Privacy Policy too (WORK_VISA_CASES_OPEN); a clear is taken.
   const workVisaRefusal = workVisaRefused(args, WORK_VISA_CASES_OPEN);
   if (workVisaRefusal) validationErrors.push(`[V-WV-01] work_visa: ${workVisaRefusal}`);
+  // And the facts of those cases the policy doesn't name yet (WORK_VISA_DETAILS_OPEN: lib/workVisaDetails.ts).
+  const detailsRefusal = workVisaDetailsRefused(args, workVisaDetailsOpen(), caseDoc);
+  if (detailsRefusal) validationErrors.push(`[V-WV-05] work_visa: ${detailsRefusal}`);
   // So do an immigration court and its hearings (HEARING_DATES_OPEN); a clear is taken.
   const courtRefusal = courtDetailsRefused(args, HEARING_DATES_OPEN) ?? courtHearingsProblem(args);
   if (courtRefusal) validationErrors.push(`[V-CT-01] court_hearings: ${courtRefusal}`);
@@ -2771,7 +2778,7 @@ export const importCases = mutation({
     }
     // And the H-1B and H-2 kinds and fields (WORK_VISA_CASES_OPEN).
     for (const c of args.cases) {
-      const refused = workVisaRefused(c, WORK_VISA_CASES_OPEN);
+      const refused = workVisaRefused(c, WORK_VISA_CASES_OPEN) ?? workVisaDetailsRefused(c, workVisaDetailsOpen());
       if (refused) throw new ConvexError(`${refused} Remove it from the file and import the rest.`);
     }
 

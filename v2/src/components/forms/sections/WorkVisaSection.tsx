@@ -20,6 +20,7 @@ import { longDate } from "@convex/lib/months";
 import {
   WORK_VISA_FIELD_LABELS,
   extensionFilingOpens,
+  gracePeriodEnd,
   h1bPetitionFilingOpens,
   h1bPetitionValidityEnd,
   h2aApplicationDue,
@@ -30,6 +31,7 @@ import {
   lcaValidityEnd,
   premiumBusinessDays,
   sixYearEnd,
+  timelyExtensionWorkThrough,
   type CaseType,
 } from "@/lib/perm";
 import { caseFieldRenderers } from "./caseFieldRenderers";
@@ -39,6 +41,8 @@ export interface WorkVisaSectionProps {
   kind: Exclude<CaseType, "green-card">;
   /** Whether an H-1B or H-2B case may keep the day USCIS received its I-907 yet (convex/lib/premiumForms.ts). */
   premiumOpen?: boolean;
+  /** Whether the case may keep the facts the Privacy Policy doesn't name yet (convex/lib/workVisaDetails.ts). */
+  detailsOpen?: boolean;
   values?: Partial<CaseFormData>;
   errors?: Record<string, string>;
   dateConstraints?: Record<string, DateConstraint>;
@@ -77,7 +81,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-export function WorkVisaSection({ kind, premiumOpen = false, ...props }: WorkVisaSectionProps) {
+export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false, ...props }: WorkVisaSectionProps) {
   const section = useI140Section(props);
   const { values: v, errors, onChange } = section;
   const { dateField, receiptField, dolNumberField } = caseFieldRenderers(section);
@@ -87,6 +91,15 @@ export function WorkVisaSection({ kind, premiumOpen = false, ...props }: WorkVis
       ? dateField("premiumStartDate", `Only with premium processing: USCIS's ${premiumBusinessDays("I-129")} business days count from this day`)
       : null;
 
+  /** The last day at the job, and the grace period's end it sets: 60 days, or the end of the stay if that's sooner. */
+  const jobEnded = (field: "h1bJobEndedDate" | "h2JobEndedDate", stayEnds: string | undefined) => {
+    const last = v[field];
+    if (!detailsOpen && !last) return null;
+    const ends = last && stayEnds ? dayFrom(() => gracePeriodEnd({ jobEnded: last, validityEnd: stayEnds })) : null;
+    const missing = last && !stayEnds ? `Add the ${kind === "h1b" ? "H-1B end" : "end of the season"} and the grace period's last day shows.` : null;
+    return dateField(field, hintOf([ends && `The grace period runs through ${ends}.`, missing], "Only if the job ended before the stay does"));
+  };
+
   if (kind === "h1b") {
     const lcaOpens = v.lcaStartDate ? dayFrom(() => lcaFilingOpens(v.lcaStartDate!)) : null;
     const lcaLast = v.lcaStartDate && v.lcaEndDate ? tryRule(() => lcaValidityEnd(v.lcaStartDate!, v.lcaEndDate!)) : null;
@@ -94,6 +107,8 @@ export function WorkVisaSection({ kind, premiumOpen = false, ...props }: WorkVis
     const petitionOpens = v.h1bStartDate ? dayFrom(() => h1bPetitionFilingOpens(v.h1bStartDate!)) : null;
     const petitionLast = v.h1bStartDate && lcaLast ? dayFrom(() => h1bPetitionValidityEnd(v.h1bStartDate!, lcaLast)) : null;
     const extensionOpens = v.h1bEndDate ? dayFrom(() => extensionFilingOpens(v.h1bEndDate!)) : null;
+    const onTime = v.h1bExtensionFilingDate && v.h1bEndDate && v.h1bExtensionFilingDate <= v.h1bEndDate;
+    const workThrough = onTime ? dayFrom(() => timelyExtensionWorkThrough(v.h1bEndDate!)) : null;
     const days = v.h1bRecapturedDays ?? 0;
     const sixYears = v.h1bFirstStatusDate ? dayFrom(() => sixYearEnd({ firstStatusDay: v.h1bFirstStatusDate!, recapturedDays: days })) : null;
 
@@ -122,6 +137,13 @@ export function WorkVisaSection({ kind, premiumOpen = false, ...props }: WorkVis
           {dateField("h1bDenialDate", "Only if USCIS denied it: the date on the denial")}
         </Group>{" "}
         <FormRfes form="I-129" filed={v.h1bFilingDate} />{" "}
+        <Group title="After the approval">
+          {dateField(
+            "h1bExtensionFilingDate",
+            hintOf([workThrough && `Work for the same employer can go on through ${workThrough} while it waits.`], "When USCIS received the extension (a new I-129)"),
+          )}
+          {jobEnded("h1bJobEndedDate", v.h1bEndDate)}
+        </Group>{" "}
         <Group title="The six years">
           {dateField("h1bFirstStatusDate", hintOf([sixYears && `The six years end ${sixYears}.`], "The first day in H-1B or L status, with any employer"))}
           <FormField
@@ -175,6 +197,7 @@ export function WorkVisaSection({ kind, premiumOpen = false, ...props }: WorkVis
         {premiumDay}
         {dateField("h2PetitionApprovalDate", "The date on the approval notice")}
         {dateField("h2FirstStatusDate", hintOf([threeYears && `Three years in H-2 status end ${threeYears}.`], "The first day in H-2 status"))}
+        {jobEnded("h2JobEndedDate", v.h2EndDate)}
       </Group>{" "}
       <FormRfes form="I-129" filed={v.h2PetitionFilingDate} />
     </div>

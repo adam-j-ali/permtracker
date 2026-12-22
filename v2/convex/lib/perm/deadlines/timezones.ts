@@ -72,6 +72,7 @@ export const DEADLINE_TIMEZONE_RULES = {
   h1b_petition_filing_opens: "local", // The I-129 goes to USCIS
   h1b_extension_filing_opens: "local", // The I-129 goes to USCIS
   h1b_stay_ends: "local",
+  h1b_extension_work_ends: "local",
   h1b_six_years_end: "local",
   h2_job_order_opens: "dol", // The H-2A job order (ETA-790/790A) is submitted in DOL FLAG
   h2_job_order_closes: "dol",
@@ -80,6 +81,7 @@ export const DEADLINE_TIMEZONE_RULES = {
   h2a_application_due: "dol", // The H-2A application (ETA-9142A) is filed in DOL FLAG
   h2_recruitment_report_due: "local",
   h2_three_years_end: "local",
+  work_visa_grace_ends: "local",
   // A pending I-485's work permit and travel document (renewalDeadlines.ts): a USCIS filing and a card's own day
   ead_renewal_opens: "local", // The I-765 goes to USCIS
   ead_expiration: "local",

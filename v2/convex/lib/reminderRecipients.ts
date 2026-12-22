@@ -19,6 +19,7 @@ import { isPersonalDocDeadlineType } from "./perm/deadlines/personalDocDeadlines
 import { isI751DeadlineType } from "./perm/deadlines/i751Deadlines";
 import { isN400DeadlineType } from "./perm/deadlines/n400Deadlines";
 import { isOptDeadlineType } from "./perm/deadlines/optDeadlines";
+import { isWorkVisaDetailDeadline } from "./workVisaDetails";
 
 /** The longest address SMTP allows. */
 export const RECIPIENT_EMAIL_MAX = 254;
@@ -292,6 +293,8 @@ export function copiesByCase(reminders: readonly CopyInput[]): Map<string, CopyI
     if (isN400DeadlineType(r.deadlineType)) continue;
     // And an OPT case's days (perm/deadlines/optDeadlines.ts), for the same reason.
     if (isOptDeadlineType(r.deadlineType)) continue;
+    // And an H-1B or H-2 case's days worked out from a personal-only fact (workVisaDetails.ts).
+    if (isWorkVisaDetailDeadline(r.deadlineType)) continue;
     if (!emailsDeadlineReminder(r.deadlineType, r.userPrefs)) continue;
     const items = out.get(r.caseId) ?? [];
     items.push({

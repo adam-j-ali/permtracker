@@ -14,7 +14,7 @@
  */
 
 import { daysBetween } from "../../time";
-import { calendarDay, extensionFilingOpens, h1bPetitionFilingOpens, lcaFilingOpens, sixYearEnd } from "../calculators/h1b";
+import { calendarDay, extensionFilingOpens, gracePeriodEnd, h1bPetitionFilingOpens, lcaFilingOpens, sixYearEnd, timelyExtensionWorkThrough } from "../calculators/h1b";
 import { casePremium, premiumDeadlineLabel } from "../calculators/casePremium";
 import type { PremiumForm } from "../calculators/premiumClock";
 import { h2aApplicationDue, h2aJobOrderWindow, h2bApplicationWindow, h2ThreeYearEnd } from "../calculators/h2";
@@ -26,6 +26,7 @@ export const WORK_VISA_DEADLINE_TYPES = [
   "h1b_petition_filing_opens",
   "h1b_extension_filing_opens",
   "h1b_stay_ends",
+  "h1b_extension_work_ends",
   "h1b_six_years_end",
   "h2_job_order_opens",
   "h2_job_order_closes",
@@ -34,6 +35,7 @@ export const WORK_VISA_DEADLINE_TYPES = [
   "h2a_application_due",
   "h2_recruitment_report_due",
   "h2_three_years_end",
+  "work_visa_grace_ends",
 ] as const;
 export type WorkVisaDeadlineType = (typeof WORK_VISA_DEADLINE_TYPES)[number];
 
@@ -43,6 +45,7 @@ export const WORK_VISA_DEADLINE_LABELS: Record<WorkVisaDeadlineType, string> = {
   h1b_petition_filing_opens: "H-1B petition filing opens",
   h1b_extension_filing_opens: "H-1B extension filing opens",
   h1b_stay_ends: "H-1B stay ends",
+  h1b_extension_work_ends: "Work on a pending H-1B extension ends",
   h1b_six_years_end: "Six years in H-1B end",
   h2_job_order_opens: "H-2A job order window opens",
   h2_job_order_closes: "H-2A job order window closes",
@@ -51,6 +54,7 @@ export const WORK_VISA_DEADLINE_LABELS: Record<WorkVisaDeadlineType, string> = {
   h2a_application_due: "H-2A application due",
   h2_recruitment_report_due: "Recruitment report due",
   h2_three_years_end: "Three years in H-2 end",
+  work_visa_grace_ends: "Grace period after the job ends",
 };
 
 /**
@@ -113,6 +117,15 @@ function ruled<T>(rule: () => T): T | null {
   }
 }
 
+/**
+ * The last day work may go on while an extension waits: only one filed on time, between the day the extension's window
+ * opens and the stay's last day (8 CFR 274a.12(b)(20)). A filing from before that window belongs to an earlier stay.
+ */
+function extensionWorkEnds(filed: string | null, stayEnds: string | null): string | null {
+  if (!filed || !stayEnds || filed > stayEnds || filed < extensionFilingOpens(stayEnds)) return null;
+  return timelyExtensionWorkThrough(stayEnds);
+}
+
 /** The dates ahead for an H-1B or H-2 case, soonest first; none for a green card case. */
 export function workVisaDeadlines(c: WorkVisaDeadlineCase, today: string): WorkVisaDeadline[] {
   const kind = caseTypeOf({ caseType: c.caseType ?? undefined });
@@ -125,6 +138,16 @@ export function workVisaDeadlines(c: WorkVisaDeadlineCase, today: string): WorkV
   /** A day the case holds as it is, once it's a real day. */
   const held = (date: string | null | undefined, field: string) => (date ? ruled(() => (calendarDay(date, field), date)) : null);
 
+  /**
+   * The grace period after the job ends, 60 days or the end of the stay, whichever comes first: an H-1B's by 8 CFR
+   * 214.1(l)(2), an H-2's by 8 CFR 214.2(h)(13)(i)(C). Unsaid until the case holds that end, which can be the sooner.
+   */
+  const grace = (jobEnded: string | null | undefined, field: string, validityEnd: string | null) => {
+    const last = held(jobEnded, field);
+    const ends = last && validityEnd ? gracePeriodEnd({ jobEnded: last, validityEnd }) : null;
+    put("work_visa_grace_ends", ends, notPast(ends));
+  };
+
   if (kind === "h1b") {
     const lcaStart = c.lcaStartDate;
     const start = c.h1bStartDate;
@@ -133,8 +156,11 @@ export function workVisaDeadlines(c: WorkVisaDeadlineCase, today: string): WorkV
     put("lca_filing_opens", lcaStart ? ruled(() => lcaFilingOpens(lcaStart)) : null, !c.lcaFilingDate);
     put("h1b_petition_filing_opens", start ? ruled(() => h1bPetitionFilingOpens(start)) : null, !c.h1bFilingDate && !denied);
     const endDay = held(end, "h1bEndDate");
-    put("h1b_extension_filing_opens", end ? ruled(() => extensionFilingOpens(end)) : null, notPast(endDay) && !denied);
+    const workEnds = extensionWorkEnds(held(c.h1bExtensionFilingDate, "h1bExtensionFilingDate"), endDay);
+    put("h1b_extension_filing_opens", end ? ruled(() => extensionFilingOpens(end)) : null, notPast(endDay) && !denied && !workEnds);
     put("h1b_stay_ends", endDay, notPast(endDay) && !denied);
+    put("h1b_extension_work_ends", workEnds, notPast(workEnds) && !denied);
+    grace(c.h1bJobEndedDate, "h1bJobEndedDate", denied ? null : endDay);
     const sixYears = first ? ruled(() => sixYearEnd({ firstStatusDay: first, recapturedDays: c.h1bRecapturedDays ?? 0 })) : null;
     put("h1b_six_years_end", sixYears, notPast(sixYears));
   } else if (kind === "h2a" || kind === "h2b") {
@@ -151,6 +177,7 @@ export function workVisaDeadlines(c: WorkVisaDeadlineCase, today: string): WorkV
     }
     const report = held(c.h2RecruitmentReportDue, "h2RecruitmentReportDue");
     put("h2_recruitment_report_due", report, notPast(report));
+    grace(c.h2JobEndedDate, "h2JobEndedDate", held(c.h2EndDate, "h2EndDate"));
     const first = c.h2FirstStatusDate;
     const threeYears = first ? ruled(() => h2ThreeYearEnd(first)) : null;
     put("h2_three_years_end", threeYears, notPast(threeYears));

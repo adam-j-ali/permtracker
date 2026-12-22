@@ -907,6 +907,7 @@ export default defineSchema({
         h1b_petition_filing_opens: v.optional(v.string()),
         h1b_extension_filing_opens: v.optional(v.string()),
         h1b_stay_ends: v.optional(v.string()),
+        h1b_extension_work_ends: v.optional(v.string()),
         h1b_six_years_end: v.optional(v.string()),
         h2_job_order_opens: v.optional(v.string()),
         h2_job_order_closes: v.optional(v.string()),
@@ -915,6 +916,7 @@ export default defineSchema({
         h2a_application_due: v.optional(v.string()),
         h2_recruitment_report_due: v.optional(v.string()),
         h2_three_years_end: v.optional(v.string()),
+        work_visa_grace_ends: v.optional(v.string()),
         // A green card case's work permit renewal and the two permits' ends, one slot each (EVENT_TYPE_TO_SLOT)
         ead_renewal_opens: v.optional(v.string()),
         ead_expiration: v.optional(v.string()),

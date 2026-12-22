@@ -82,6 +82,7 @@ import { GreenCardSection } from "./sections/GreenCardSection";
 import { useI485jReceiptsOpen } from "@/hooks/useI485jReceiptsOpen";
 import { useCitizenshipOpen } from "@/hooks/useCitizenshipOpen";
 import { usePremiumFormsOpen } from "@/hooks/usePremiumFormsOpen";
+import { useWorkVisaDetailsOpen } from "@/hooks/useWorkVisaDetailsOpen";
 import { I130Section } from "./sections/I130Section";
 import { CaseBasisChoice } from "./sections/CaseBasisChoice";
 import { CaseKindChoice } from "./sections/CaseKindChoice";
@@ -594,6 +595,8 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   const citizenshipOpen = useCitizenshipOpen();
   // The day premium processing started on an H-1B or H-2B petition, the same way (convex/lib/premiumForms.ts).
   const premiumOpen = usePremiumFormsOpen();
+  // An H-1B or H-2 case's facts the Privacy Policy doesn't name yet, the same way (convex/lib/workVisaDetails.ts).
+  const workVisaDetailsOpen = useWorkVisaDetailsOpen();
 
   const handleDeleteConfirm = useCallback(async () => {
     if (!caseId) return;
@@ -757,7 +760,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
             <h2 id="work-visa-heading" className="font-heading text-lg font-semibold">
               {keepWhole(`The ${CASE_TYPE_LABELS[kind]} case`)}
             </h2>{" "}
-            <WorkVisaSection kind={kind} premiumOpen={premiumOpen} />
+            <WorkVisaSection kind={kind} premiumOpen={premiumOpen} detailsOpen={workVisaDetailsOpen} />
           </section>
         ) : family ? (
           /* A family case's petition: the relative's I-130 */

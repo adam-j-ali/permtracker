@@ -22,8 +22,7 @@ import {
   HEARING_SLOTS,
 } from "./calendarTypes";
 import { HEARING_DATES_OPEN, type HearingKind } from "./courtHearings";
-import { whileN400RemindersOpen } from "./naturalization";
-import { whileOptRemindersOpen } from "./optRoad";
+import { whileSwitchesOpen } from "./switchedDeadlines";
 import { withPersonalDocDatesWhileOpen } from "./personalDocDates";
 import type {
   CalendarEventType,
@@ -53,6 +52,7 @@ export const CENTRAL_TO_EVENT: Record<DeadlineType, CalendarEventType> = {
   h1b_petition_filing_opens: "h1b_petition_filing_opens",
   h1b_extension_filing_opens: "h1b_extension_filing_opens",
   h1b_stay_ends: "h1b_stay_ends",
+  h1b_extension_work_ends: "h1b_extension_work_ends",
   h1b_six_years_end: "h1b_six_years_end",
   h2_job_order_opens: "h2_job_order_opens",
   h2_job_order_closes: "h2_job_order_closes",
@@ -61,6 +61,7 @@ export const CENTRAL_TO_EVENT: Record<DeadlineType, CalendarEventType> = {
   h2a_application_due: "h2a_application_due",
   h2_recruitment_report_due: "h2_recruitment_report_due",
   h2_three_years_end: "h2_three_years_end",
+  work_visa_grace_ends: "work_visa_grace_ends",
   // A pending I-485's work permit renewal and the two cards' expiries: each event type carries the central name
   ead_renewal_opens: "ead_renewal_opens",
   ead_expiration: "ead_expiration",
@@ -172,7 +173,7 @@ export function extractCalendarEvents(
   caseData: CaseDataForCalendar,
   preferences: UserCalendarPreferences,
   todayISO?: string,
-  options: { appointments: boolean; hearings?: boolean; personalDocs?: boolean; n400?: boolean; opt?: boolean } = { appointments: APPOINTMENT_SYNC_OPEN }
+  options: { appointments: boolean; hearings?: boolean; personalDocs?: boolean; n400?: boolean; opt?: boolean; workVisaDetails?: boolean } = { appointments: APPOINTMENT_SYNC_OPEN }
 ): ExtractionResult {
   const events: CalendarEventInput[] = [];
   const skippedByPreference: CalendarEventType[] = [];
@@ -242,8 +243,8 @@ export function extractCalendarEvents(
   // carries the one due first; the rules list them most urgent first.
   const added = new Set<string>();
   // A naturalization case's first day to file goes only while its switch is on (lib/naturalization.ts n400RemindersOpen),
-  // and an OPT case's days while theirs is (lib/optRoad.ts optRemindersOpen).
-  for (const d of whileOptRemindersOpen(whileN400RemindersOpen(extractActiveDeadlines(input, todayISO), options.n400), options.opt)) {
+  // and an OPT case's days and an H-1B or H-2 case's switched ones while theirs is (lib/switchedDeadlines.ts).
+  for (const d of whileSwitchesOpen(extractActiveDeadlines(input, todayISO), options)) {
     if (added.has(d.type)) continue;
     added.add(d.type);
     const entryId = d.type === "rfi_due" ? getActiveRfiEntry(input.rfiEntries ?? [])?.id : d.type === "rfe_due" ? d.entryId : undefined;

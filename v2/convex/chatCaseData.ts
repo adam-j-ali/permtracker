@@ -19,6 +19,7 @@ import { readUserCases } from "./lib/userCases";
 import { withoutCourtDetails } from "./lib/courtHearings";
 import { dayInZone } from "./lib/time";
 import { buildDeadlineInput, extractActiveDeadlines, isI751DeadlineType, isN400DeadlineType, isOptDeadlineType, type LooseDeadlineCaseData } from "./lib/perm/deadlines";
+import { isWorkVisaDetailDeadline } from "./lib/workVisaDetails";
 import { isCaseBasis, PERSONAL_ONLY_BASES, PERSONAL_ONLY_FIELDS, withoutPersonalOnlyDetails } from "./lib/perm/greenCard";
 import { withoutPersonalDocDates } from "./lib/personalDocDates";
 
@@ -35,7 +36,7 @@ type CaseDoc = Doc<"cases">;
  */
 function assistantDeadlines(caseData: CaseDoc, todayISO: string) {
   return extractActiveDeadlines(buildDeadlineInput(withoutPersonalDocDates(caseData) as LooseDeadlineCaseData), todayISO).filter(
-    (d) => !isI751DeadlineType(d.type) && !isN400DeadlineType(d.type) && !isOptDeadlineType(d.type) && !d.premiumForm,
+    (d) => !isI751DeadlineType(d.type) && !isN400DeadlineType(d.type) && !isOptDeadlineType(d.type) && !isWorkVisaDetailDeadline(d.type) && !d.premiumForm,
   );
 }
 

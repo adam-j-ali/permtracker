@@ -161,6 +161,7 @@ export type DeadlineType =
   | "h1bPetitionFilingOpens"
   | "h1bExtensionFilingOpens"
   | "h1bStayEnds"
+  | "h1bExtensionWorkEnds"
   | "h1bSixYearsEnd"
   | "h2JobOrderOpens"
   | "h2JobOrderCloses"
@@ -169,6 +170,7 @@ export type DeadlineType =
   | "h2aApplicationDue"
   | "h2RecruitmentReportDue"
   | "h2ThreeYearsEnd"
+  | "workVisaGraceEnds"
   // A pending I-485's work permit and travel document (convex/lib/perm/deadlines/renewalDeadlines.ts)
   | "eadRenewalOpens"
   | "eadExpires"
@@ -264,6 +266,7 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   h1bPetitionFilingOpens: "H-1B filing opens",
   h1bExtensionFilingOpens: "H-1B extension opens",
   h1bStayEnds: "H-1B stay ends",
+  h1bExtensionWorkEnds: "H-1B extension work ends",
   h1bSixYearsEnd: "H-1B six years end",
   h2JobOrderOpens: "H-2A job order opens",
   h2JobOrderCloses: "H-2A job order closes",
@@ -272,6 +275,7 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   h2aApplicationDue: "H-2A filing due",
   h2RecruitmentReportDue: "H-2 report due",
   h2ThreeYearsEnd: "H-2 three years end",
+  workVisaGraceEnds: "Grace period ends",
   eadRenewalOpens: "Work permit renewal opens",
   eadExpires: "Work permit expires",
   apExpires: "Travel document expires",
