@@ -285,6 +285,11 @@ class PermTracker:
         """DOL's four prevailing wage levels for one SOC code in each wage area of a state, or in one area."""
         return self.get("/wages/levels", {"soc": soc, "state": state, "area": area})
 
+    def month_so_far(self, form: Optional[str] = None) -> Answer:
+        """One busy form's approvals and denials this month by day, its pace, and the filing months being approved.
+        I-485 unless form says."""
+        return self.get("/uscis/month-so-far", {"form": form})
+
     def premium(self, form: Optional[str] = None) -> Answer:
         """Premium processing's clock, fee and what starts it, with how often USCIS met it in our sample: every form
         unless form says."""

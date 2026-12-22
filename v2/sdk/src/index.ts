@@ -602,6 +602,11 @@ export class PermTracker {
     return this.get("/wages/levels", { soc, state, area });
   }
 
+  /** One busy form's approvals and denials this month by day, its pace, and the filing months being approved. I-485 unless `form` says. */
+  monthSoFar(form?: string): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/uscis/month-so-far", { form });
+  }
+
   /** Premium processing's clock, fee and what starts it, with how often USCIS met it in our sample: every form unless `form`. */
   premium(form?: string): Promise<Answer<Record<string, unknown>>> {
     return this.get("/uscis/premium", { form });

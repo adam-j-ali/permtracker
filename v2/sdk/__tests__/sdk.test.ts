@@ -146,6 +146,7 @@ describe("PermTracker", () => {
     await pt.receiptBlock(" ioe09366 ");
     await pt.receiptMonths("I-485");
     await pt.lcaWages("15-1252", { state: "CA" });
+    await pt.monthSoFar("I-485");
     await pt.premium("I-140");
     await pt.rfeRates("h1b");
     await pt.i140Figures();
@@ -163,6 +164,7 @@ describe("PermTracker", () => {
       "/uscis/receipt-blocks/IOE09366",
       "/uscis/receipt-months?form=I-485",
       "/wages/lca?soc=15-1252&state=CA",
+      "/uscis/month-so-far?form=I-485",
       "/uscis/premium?form=I-140",
       "/uscis/rfe-rates?visa=h1b",
       "/uscis/i140",

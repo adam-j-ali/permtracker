@@ -39,6 +39,7 @@ const USCIS_ABOUT = {
   filing_charts: "getUscisFilingCharts",
   i140: "getUscisPetitions",
   i485: "getUscisAdjustments",
+  month_so_far: "getUscisMonthSoFar",
   premium: "getUscisPremium",
   rfe_rates: "getUscisRfeRates",
 } as const;
@@ -167,12 +168,12 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_uscis_figures",
     title: "Get USCIS processing times and form figures",
     description:
-      "about picks the figures. processing_times: what USCIS posts by form and office. step_times: how long each step took in our sample. filing_charts: which visa bulletin chart USCIS accepts for an I-485. i140 and i485: receipts, approvals, denials and pending. premium: each filing's premium clock, fee and how often USCIS met it. rfe_rates: evidence requests on I-129 petitions. Each part carries its own date.",
+      "about picks the figures. processing_times: what USCIS posts by form and office. step_times: how long each step took in our sample. month_so_far: a form's approvals this month by day, its pace, and which filing months are being approved. filing_charts: which visa bulletin chart USCIS accepts for an I-485. i140 and i485: receipts, approvals, denials and pending. premium: each filing's premium clock, fee and how often USCIS met it. rfe_rates: evidence requests on I-129 petitions. Each part carries its own date.",
     ops: byValue("about", USCIS_ABOUT),
     pick: (a) => USCIS_ABOUT[String(a.about) as keyof typeof USCIS_ABOUT] ?? "getUscisProcessingTimes",
     selector: { name: "about", required: true, description: "Which figures.", enum: Object.keys(USCIS_ABOUT) },
     words: {
-      form: "A form like I-485, for processing_times, step_times or premium.",
+      form: "A form like I-485, for processing_times, step_times, month_so_far or premium.",
       office: "An office's code like NBC, for processing_times or step_times.",
       visa: "h1b, l1a, l1b, l1, l1_blanket, o, p, r1, tn, h2a or h2b, for rfe_rates.",
     },

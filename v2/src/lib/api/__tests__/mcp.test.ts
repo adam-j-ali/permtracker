@@ -52,6 +52,7 @@ const figures = vi.hoisted(() => ({
   readUscisRfeRates: vi.fn(),
   readLcaWages: vi.fn(),
   readUscisFilingCharts: vi.fn(),
+  readUscisMonthSoFar: vi.fn(),
   readUscisPremium: vi.fn(),
   readWageLevels: vi.fn(),
 }));
@@ -293,6 +294,7 @@ describe("the tools are the API's read operations", () => {
       ["get_receipt_sample", {}, figures.readReceiptBlocks, [null, null]],
       ["get_receipt_sample", { block: "EAC359021" }, figures.readReceiptBlock, ["EAC359021"]],
       ["get_uscis_figures", { about: "step_times", form: "I-485", office: "NBC" }, figures.readStepTimes, [{ form: "I-485", office: "NBC" }]],
+      ["get_uscis_figures", { about: "month_so_far", form: "I-485" }, figures.readUscisMonthSoFar, ["I-485"]],
       ["get_uscis_figures", { about: "premium", form: "I-140" }, figures.readUscisPremium, ["I-140"]],
       ["get_uscis_figures", { about: "filing_charts" }, figures.readUscisFilingCharts, []],
       ["get_consulates", {}, figures.readConsulates, []],
@@ -387,6 +389,8 @@ describe("a call under a name a tool used to have is still answered", () => {
       ..."search_occupations get_occupation get_lca_wages get_wage_levels get_receipt_blocks get_receipt_block get_uscis_step_times".split(" "),
       ..."get_uscis_processing_times get_receipt_months get_uscis_petitions get_uscis_adjustments get_uscis_premium get_uscis_rfe_rates".split(" "),
       ..."list_consulates get_consulate list_courts get_court list_judges get_judge get_timelines get_accuracy lookup_employer lookup_soc lookup_answer".split(" "),
+      // An endpoint added since answers under its own name too, though no list ever printed it.
+      "get_uscis_month_so_far",
     ];
     const current = new Set(MCP_TOOLS.map((t) => t.name));
     expect(Object.keys(RETIRED_TOOLS).sort()).toEqual(shipped.filter((n) => !current.has(n)).sort());

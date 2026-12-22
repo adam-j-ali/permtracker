@@ -81,6 +81,9 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > **Prevailing wage levels (1.10.0).** `/v1/wages/levels` reads `oflc_wage_levels` through the wage-levels tool's state
 > read (`wageLevelsInState`, `src/lib/db/reference.ts`): all industries, the newest wage year.
 >
+> **The month so far (1.13.0).** `/v1/uscis/month-so-far` reads perm_docs `uscis_sample_month_so_far` through the
+> rules `/uscis-decisions/<form>` uses (`src/lib/uscisMonthPace.ts`), with USCIS's own monthly count beside it.
+>
 > **Premium processing (1.10.0).** `/v1/uscis/premium` answers from the premium page's own rows
 > (`src/lib/premiumPage.ts`: the one clock and the one fee schedule) and the nightly sample figures (perm_docs
 > `uscis_sample_premium`). The master search lists the same rows as `programs=premium-processing`.

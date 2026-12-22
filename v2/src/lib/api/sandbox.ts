@@ -425,6 +425,25 @@ const SAMPLE_WAGE_LEVELS = {
   areas: [{ area: "12420", name: "Sample area, TX", level1: 80_000, level2: 100_000, level3: 120_000, level4: 140_000, note: null }],
 };
 
+const SAMPLE_MONTH_SO_FAR = {
+  form: "I-485",
+  month: "2026-09",
+  countedTo: "2026-09-03",
+  approved: 3_000,
+  denied: 300,
+  workingDaysInMonth: 21,
+  approvedPerWorkingDay: null,
+  estimatedApprovedInMonth: null,
+  uscisOwnCount: { month: "2026-07", approved: 30_000, workingDays: 22 },
+  days: [
+    { day: "2026-09-01", approved: 1_500, denied: 150, stillBeingCounted: false },
+    { day: "2026-09-02", approved: 1_000, denied: 100, stillBeingCounted: true },
+    { day: "2026-09-03", approved: 500, denied: 50, stillBeingCounted: true },
+  ],
+  filedIn: { halfFiledSince: "2026-03", waitedOverAYear: 500, filingMonthKnown: 2_800, months: [{ month: "2026-06", approved: 1_000 }, { month: "2026-03", approved: 1_000 }], before: { month: "2025-04", approved: 800 } },
+  unreadable: [],
+};
+
 const SAMPLE_PREMIUM = {
   form: "I-140",
   filings: [
@@ -649,6 +668,7 @@ function sandboxFigures(head: string | undefined, second: string | undefined, pa
       : notInSandbox(`The sandbox's sample block is ${SAMPLE_RECEIPT_BLOCK.block}.`);
   }
   if (head === "uscis" && second === "receipt-months") return { ok: true, data: SAMPLE_RECEIPT_MONTHS, meta: meta("/uscis-receipt-blocks") };
+  if (head === "uscis" && second === "month-so-far") return { ok: true, data: SAMPLE_MONTH_SO_FAR, meta: meta("/uscis-decisions/i-485", SAMPLE_MONTH_SO_FAR.countedTo) };
   if (head === "uscis" && second === "step-times") return { ok: true, data: SAMPLE_STEP_TIMES, meta: meta("/green-card-timelines") };
   if (head === "uscis" && second === "processing-times") {
     return { ok: true, data: SAMPLE_PROCESSING_TIMES, meta: meta("/uscis-processing-times/i-485", SAMPLE_PROCESSING_TIMES.postedOn) };

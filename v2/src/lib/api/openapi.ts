@@ -50,6 +50,7 @@ import {
   UscisFilingChartsSchema,
   UscisI140Schema,
   UscisI485Schema,
+  UscisMonthSoFarSchema,
   UscisPremiumSchema,
   UscisProcessingTimesSchema,
   LcaWagesSchema,
@@ -719,6 +720,19 @@ export const ENDPOINTS: EndpointDoc[] = [
     counted: true,
     response: { schema: ReceiptMonthsSchema, schemaName: "ReceiptMonths", ...sample("/uscis/receipt-months") },
     tool: { title: "Get approval shares by receipt month" },
+  },
+  {
+    id: "getUscisMonthSoFar",
+    tag: "USCIS",
+    path: "/uscis/month-so-far",
+    summary: "Get a form's approvals this month, by day",
+    description:
+      "For one of the busy forms (I-485 unless asked), how many online cases USCIS has approved and denied this month, by the date on its own notice, with the pace per working day, an estimate for the whole month, USCIS's own count for the newest month it has reported, and the months the approved cases were filed in.",
+    example: "/uscis/month-so-far?form=I-485",
+    params: [FORM],
+    counted: true,
+    response: { schema: UscisMonthSoFarSchema, schemaName: "UscisMonthSoFar", ...sample("/uscis/month-so-far") },
+    tool: { title: "Get a form's approvals this month" },
   },
   {
     id: "getUscisPetitions",

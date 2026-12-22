@@ -31,7 +31,9 @@ import { getEstimateChecks } from "@/lib/db/estimateChecks";
 import { getEstimatorBacktest, getScorecardSummary } from "@/lib/db/predictions";
 import { getI140Trends, getI485Trend } from "@/lib/db/publicData";
 import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary } from "@/lib/db/reportedSummary";
+import { getMonthSoFar } from "@/lib/db/uscisDecisions";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
+import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { wageLevelsInState } from "@/lib/db/reference";
 import { lcaWageSpread } from "@/lib/db/lcaWageSpread";
 import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
@@ -39,6 +41,8 @@ import { getRfeMonths, getRfeSummary } from "@/lib/db/uscisRfe";
 import { RFE_VISAS, monthKey, monthsFor, totals, visaLabel, yearsFor, type RfeTotals } from "@/lib/uscisRfe";
 import { USCIS_CHARTS_URL } from "@/lib/uscisCharts";
 import { getUscisChartMonths } from "@/lib/uscisChartsFetch";
+import { monthPace, officialMonth, whoseTurn } from "@/lib/uscisMonthPace";
+import { MONTH_FORMS, isMonthForm } from "@convex/lib/monthAlerts";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { getEbAwaitingVisa, getI485Offices, getUscisFormMedian, type UscisFormMedian } from "@/lib/db/uscisQuarterly";
 import {
@@ -456,6 +460,51 @@ export async function readReceiptMonths(formInput?: string | null): Promise<Read
         waitingOverAYear: long && { cases: long.overYear, open: long.open, share: long.share, filedThrough: long.through },
       },
       meta: { source: SAMPLE_SOURCE, asOf: doc.as_of, url: `${SITE_URL}/uscis-receipt-blocks` },
+    });
+  });
+}
+
+/** The month so far for one form, from the reads and rules /uscis-decisions/<form> uses. */
+export async function readUscisMonthSoFar(formInput?: string | null): Promise<ReadResult<Record<string, unknown>>> {
+  const form = formInput ? formName(formInput) : "I-485";
+  if (!form || !isMonthForm(form)) return bad(`form must be one of ${MONTH_FORMS.join(", ")}.`);
+  return keep(`month-so-far:${form}`, async () => {
+    let unreadable: string[] = [];
+    const [doc, monthly] = await Promise.all([
+      getMonthSoFar(),
+      getUscisMonthly().catch((err: unknown) => {
+        unreadable = ["uscisOwnCount"];
+        return softFail("api/figureReads.readUscisMonthSoFar.monthly", null)(err);
+      }),
+    ]);
+    const url = `${SITE_URL}/uscis-decisions/${form.toLowerCase()}`;
+    const pace = monthPace(doc, form);
+    if (!pace) return notLoaded("This month's count");
+    const turn = whoseTurn(doc, form);
+    const own = officialMonth(monthly, form);
+    return noReceipts({
+      ok: true,
+      data: {
+        form,
+        month: pace.month,
+        countedTo: pace.to,
+        approved: pace.approved,
+        denied: pace.denied,
+        workingDaysInMonth: pace.workdays,
+        approvedPerWorkingDay: pace.perWorkday,
+        estimatedApprovedInMonth: pace.projected,
+        uscisOwnCount: own && { month: own.month, approved: own.approved, workingDays: own.workdays },
+        days: pace.days.map((d) => ({ day: d.day, approved: d.approved, denied: d.denied, stillBeingCounted: d.settling })),
+        filedIn: turn && {
+          halfFiledSince: turn.half,
+          waitedOverAYear: turn.overAYear.approved,
+          filingMonthKnown: turn.counted,
+          months: turn.months.map((m) => ({ month: m.month, approved: m.approved })),
+          before: turn.older && { month: turn.older.before, approved: turn.older.approved },
+        },
+        unreadable,
+      },
+      meta: { source: SAMPLE_SOURCE, asOf: pace.to, url },
     });
   });
 }

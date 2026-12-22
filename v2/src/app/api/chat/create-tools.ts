@@ -95,6 +95,7 @@ import {
   readUscisFilingCharts,
   readUscisI140,
   readUscisI485,
+  readUscisMonthSoFar,
   readUscisPremium,
   readUscisProcessingTimes,
   readLcaWages,
@@ -198,6 +199,7 @@ export const PUBLIC_RECORD_TOOLS = {
   lookup_soc: 'findSocCode',
   get_uscis_petitions: 'uscisFigures',
   get_uscis_adjustments: 'uscisFigures',
+  get_uscis_month_so_far: 'uscisFigures',
   get_uscis_premium: 'uscisFigures',
   get_uscis_rfe_rates: 'uscisFigures',
   get_receipt_blocks: 'receiptSample',
@@ -741,10 +743,10 @@ AUTONOMOUS: No confirmation needed.`,
     },
 
     uscisFigures: {
-      description: "USCIS's own I-140 or I-485 figures: counts by quarter, processing times, and what's waiting for a visa number. For the I-129, how often it sent a request for evidence, by visa. With premium, premium processing's clock, fee and record.",
+      description: "USCIS's own I-140 or I-485 figures: counts by quarter, processing times, and what's waiting for a visa number. For the I-129, how often it sent a request for evidence, by visa. With premium, premium processing's clock, fee and record. With thisMonth, a form's approvals this month by day and the filing months being approved.",
       inputSchema: UscisFiguresInputSchema,
-      execute: async ({ form, visa, premium }: { form?: 'I-140' | 'I-485' | 'I-129'; visa?: string; premium?: boolean }) =>
-        publicRecord(() => (premium ? readUscisPremium(null) : form === 'I-129' ? readUscisRfeRates(visa ?? null) : form === 'I-485' ? readUscisI485() : readUscisI140())),
+      execute: async ({ form, visa, premium, thisMonth }: { form?: 'I-140' | 'I-485' | 'I-129'; visa?: string; premium?: boolean; thisMonth?: boolean }) =>
+        publicRecord(() => (premium ? readUscisPremium(null) : thisMonth ? readUscisMonthSoFar(form ?? null) : form === 'I-129' ? readUscisRfeRates(visa ?? null) : form === 'I-485' ? readUscisI485() : readUscisI140())),
     },
 
     receiptSample: {

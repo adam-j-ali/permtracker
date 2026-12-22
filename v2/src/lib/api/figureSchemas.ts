@@ -396,6 +396,37 @@ const uscisChart = z
   .nullable()
   .describe("The chart USCIS says to use. Null when its notice for that month couldn't be read.");
 
+export const UscisMonthSoFarSchema = z
+  .looseObject({
+    form: z.string().describe("The form counted, e.g. I-485."),
+    month: z.string().describe("The month counted, as YYYY-MM."),
+    countedTo: z.string().describe("The newest day counted, as YYYY-MM-DD. The newest two days are still filling."),
+    approved: count("Online cases approved in the month so far, by the date on USCIS's notice. USCIS's own total is higher: paper cases aren't here."),
+    denied: count("Online cases denied in the month so far."),
+    workingDaysInMonth: count("Weekdays in the month that aren't federal holidays."),
+    approvedPerWorkingDay: z.number().int().nullable().describe("Approvals per working day over the finished days. Null early in a month."),
+    estimatedApprovedInMonth: z.number().int().nullable().describe("An estimate of the whole month if that pace holds, to the nearest hundred. Null early in a month."),
+    uscisOwnCount: z
+      .looseObject({ month: z.string().describe("The newest month USCIS has reported, as YYYY-MM."), approved: count("Approvals USCIS reported for it, paper cases included."), workingDays: count("Working days in that month.") })
+      .nullable()
+      .describe("USCIS's own count for its newest reported month. Null where it reports none for the form."),
+    days: z
+      .array(z.looseObject({ day: z.string().describe("The date on USCIS's notice, as YYYY-MM-DD."), approved: count("Approved that day."), denied: count("Denied that day."), stillBeingCounted: z.boolean().describe("True while the day's decisions are still turning up.") }).describe("One day."))
+      .describe("Every day of the month so far, oldest first."),
+    filedIn: z
+      .looseObject({
+        halfFiledSince: z.string().describe("Half the approved cases were filed in this month or later, as YYYY-MM."),
+        waitedOverAYear: count("Approved more than a year after the month they were filed."),
+        filingMonthKnown: count("Approved cases whose filing month is known: what the filing months add up to."),
+        months: z.array(z.looseObject({ month: z.string().describe("The month filed, as YYYY-MM."), approved: count("Of this month's approvals, how many were filed then.") }).describe("One filing month.")).describe("The newest 18 filing months, newest first."),
+        before: z.looseObject({ month: z.string().describe("The oldest month listed, as YYYY-MM."), approved: count("Approved cases filed before it.") }).nullable().describe("Everything filed before the months listed."),
+      })
+      .nullable()
+      .describe("When this month's approved cases were filed. Null when too few are dated."),
+    unreadable: z.array(z.string()).describe("Parts that couldn't be read just now, sent as null."),
+  })
+  .describe("One form's approvals and denials this month by day, its pace, and the filing months being approved.");
+
 export const UscisPremiumSchema = z
   .looseObject({
     form: z.string().nullable().describe("The form asked for, or null for every one."),
