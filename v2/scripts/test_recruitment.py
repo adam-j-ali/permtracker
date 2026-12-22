@@ -48,6 +48,15 @@ def main() -> int:
     check("each state's own papers", sorted(doc["byState"]), ["CA", "WA"])
     check("first step to filing, by the ingest's percentile", doc["lead"]["firstStep"]["p50"], 82)
     check("the newest decision dates the doc", doc["asOf"], "2026-05-01")
+    # Months: 100 cases each for March and April 2025, the newest decisions on cases filed Sep 30, 2025, so a month
+    # counts up to 180 days before that (Apr 3): March is whole, April isn't.
+    def many(month: str, received: str) -> list[dict]:
+        return [row(job_order_start=f"{month}-03", ad1=f"{month}-09", ad2=f"{month}-16", recr_steps=None, status="Certified",
+                    days=400, received_date=received, decision_date="2026-08-01") for _ in range(100)]
+    last = [row(received_date="2025-09-30", decision_date="2026-09-20", job_order_start="2025-06-01", ad1=None, ad2=None, recr_steps=None)]
+    months = br.recruitment_months(many("2025-03", "2025-06-01") + many("2025-04", "2025-07-01") + last)
+    check("a month counts once its cases could all be decided", [m["month"] for m in months], ["2025-03"])
+    check("its first step to filing and its outcomes", (months[0]["to_filing_p50"], months[0]["certified"], months[0]["to_decision_p50"]), (90, 100, 400))
     print(f"{len(FAILED)} failure(s)")
     return 1 if FAILED else 0
 

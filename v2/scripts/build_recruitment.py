@@ -21,6 +21,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import pathlib
 import sys
@@ -35,7 +36,7 @@ from lib_recruitment import LEAD_BANDS, NOTICE, STEPS, case_papers, lead_band, s
 
 DOC_KEY = "recruitment_summary"
 COLS = ["case_number", "received_date", "decision_date", "state", "job_order_start", "job_order_end",
-        "ad1", "ad2", "paper1", "paper2", "ad_type", "sunday_edition", "recr_steps", "notice"]
+        "ad1", "ad2", "paper1", "paper2", "ad_type", "sunday_edition", "recr_steps", "notice", "status", "days"]
 PAGE = 50_000
 # Newspapers listed nationally, and in each state.
 TOP_PAPERS = 25
@@ -125,17 +126,87 @@ def summarise(rows) -> dict:
     }
 
 
+# One row for each month recruiting began, for the master search's list and the line on a case's recruitment step.
+MONTHS_TABLE = "perm_recruitment_months"
+MONTHS_SCHEMA = f"""CREATE TABLE IF NOT EXISTS {MONTHS_TABLE} (
+    month TEXT PRIMARY KEY, cases INTEGER NOT NULL, certified INTEGER NOT NULL, denied INTEGER NOT NULL,
+    withdrawn INTEGER NOT NULL, to_filing_p25 INTEGER, to_filing_p50 INTEGER, to_filing_p75 INTEGER,
+    to_decision_p50 INTEGER)"""
+MONTHS_COLS = ["month", "cases", "certified", "denied", "withdrawn", "to_filing_p25", "to_filing_p50", "to_filing_p75",
+               "to_decision_p50"]
+# The new form's first filings: the cases that recruited before it are only its slowest, never their month's.
+NEW_FORM_FROM = "2023-06"
+# The longest a filing may follow its first recruitment step: the 180 days of 20 CFR 656.17(e).
+FILE_WITHIN_DAYS = 180
+# Fewer cases than this and a month is left out.
+MONTH_MIN = 100
+
+
+def recruitment_months(rows) -> list[dict]:
+    """Each month recruiting began, once its cases are nearly all decided. Pure, for the test.
+
+    DOL's file holds decided cases only, so a recent month holds just its fastest. A month counts once every case that
+    recruited in it could have been filed (180 days) by the filing day DOL was deciding in the file's newest month,
+    that month's median.
+    """
+    by_month: dict[str, dict] = {}
+    newest: dict[str, list[str]] = defaultdict(list)
+    for r in rows:
+        received, decided = day_of(r.get("received_date")), day_of(r.get("decision_date"))
+        if not received or not decided:
+            continue
+        newest[str(decided)[:7]].append(str(received)[:10])
+        starts = step_starts(r)
+        lead = days_between(day_of(starts[0]), received) if starts else None
+        if lead is None or lead < 0:
+            continue
+        m = by_month.setdefault(str(starts[0])[:7], {"lead": [], "wait": [], "status": Counter()})
+        m["lead"].append(lead)
+        m["status"][str(r.get("status") or "").split("-")[0].strip().lower()] += 1
+        if r.get("days") is not None and not str(r.get("status") or "").lower().startswith("withdrawn"):
+            m["wait"].append(int(r["days"]))
+    if not newest:
+        return []
+    filed = sorted(newest[max(newest)])
+    through = datetime.date.fromisoformat(filed[(len(filed) - 1) // 2]) - datetime.timedelta(days=FILE_WITHIN_DAYS)
+    out = []
+    for month in sorted(by_month):
+        y, mo = int(month[:4]), int(month[5:7])
+        end = datetime.date(y + mo // 12, mo % 12 + 1, 1) - datetime.timedelta(days=1)
+        d = by_month[month]
+        if month < NEW_FORM_FROM or end > through or len(d["lead"]) < MONTH_MIN:
+            continue
+        out.append({"month": month, "cases": len(d["lead"]), "certified": d["status"]["certified"],
+                    "denied": d["status"]["denied"], "withdrawn": d["status"]["withdrawn"],
+                    **{f"to_filing_p{p}": percentile(d["lead"], p) for p in (25, 50, 75)},
+                    "to_decision_p50": percentile(d["wait"], 50) if d["wait"] else None})
+    return out
+
+
+def write_months(db: Database, months: list[dict]) -> None:
+    """The table, replaced whole in one batch: a reader sees the old rows or the new ones."""
+    db.execute(MONTHS_SCHEMA)
+    marks = ",".join("?" * len(MONTHS_COLS))
+    run_stmts(db, [stmt(f"DELETE FROM {MONTHS_TABLE}"),
+                   *[stmt(f"INSERT INTO {MONTHS_TABLE} ({','.join(MONTHS_COLS)}) VALUES ({marks})",
+                          [m[c] for c in MONTHS_COLS]) for m in months]])
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
     started = time.time()
     db = Database()
-    doc = summarise(read(db))
+    cases = list(read(db))
+    doc = summarise(cases)
+    months = recruitment_months(cases)
     first = doc["lead"]["firstStep"] or {}
     log(f"cases with a recruitment record {doc['cases']:,}; papers {len(doc['papers'])} of "
         f"{doc['paperSpellings']:,} spellings; first step to filing median {first.get('p50')} days")
+    log(f"recruitment months {len(months)}" + (f", {months[0]['month']} to {months[-1]['month']}" if months else ""))
     if args.dry_run:
+        log(json.dumps(months[-3:]))
         log(json.dumps({k: doc[k] for k in ("steps", "leadBands")})[:600])
         return 0
     if not doc["cases"]:
@@ -147,7 +218,10 @@ def main() -> int:
         return 0
     # The doc's age is watched by check_precomputed_docs in check_ingest_health.py.
     write_doc(db, DOC_KEY, doc)
-    record_run(db, "build_recruitment.py", status="ok", rows_written=1,
+    # No month to show is a fault of this read, never a reason to empty the list.
+    if months:
+        write_months(db, months)
+    record_run(db, "build_recruitment.py", status="ok", rows_written=1 + len(months),
                note=f"{doc['cases']:,} cases summarised", started_at=started)
     return 0
 
