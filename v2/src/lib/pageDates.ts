@@ -93,9 +93,9 @@ export const TEMPLATE_DAY: Readonly<Record<string, string>> = {
   "/perm-wages/[slug]": "2026-11-26",
   "/perm-wages/browse/[letter]": "2026-10-15",
   // Oct 29 2026: the job title pages are new.
-  "/soc-codes/[title]": "2026-10-29",
+  "/soc-codes/[title]": "2026-11-26",
   // Nov 20 2026: the job title A to Z is new.
-  "/soc-codes/browse/[letter]": "2026-11-20",
+  "/soc-codes/browse/[letter]": "2026-11-26",
   // Dec 22 2026: a busy form's month so far is new.
   "/uscis-decisions/[form]": "2026-12-22",
   // Oct 28 2026: the form pages are new.
