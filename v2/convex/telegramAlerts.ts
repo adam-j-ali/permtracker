@@ -469,8 +469,9 @@ const chatArgs = {
  */
 export const followText = internalMutation({
   args: { ...chatArgs, text: v.string(), kind: v.optional(telegramKind) },
-  returns: replyResult,
-  handler: async (ctx, a) => {
+  // `bulletinCategory`: a visa bulletin line was followed, so the route may add which chart USCIS accepts for it.
+  returns: v.object({ reply: v.union(v.string(), v.null()), bulletinCategory: v.optional(v.string()) }),
+  handler: async (ctx, a): Promise<{ reply: string | null; bulletinCategory?: string }> => {
     if (!TELEGRAM_ON) return { reply: null };
     if (a.chatHash.length !== 64 || !chatIdOk(a.chatId) || a.text.length > 200) return { reply: null };
     const say = async (text: string) => ({ reply: (await mayReply(ctx, a.chatHash)) ? text : null });
@@ -494,7 +495,9 @@ export const followText = internalMutation({
     // Charged last of the checks and before the write: a refusal leaves nothing behind.
     const budget = await checkAndRecordRateLimit(ctx, "all", TELEGRAM_BUDGETS.link.key, telegramWindowFor("link"));
     if (!budget.allowed) return await say("New Telegram alerts are paused for today. Try again tomorrow.");
-    return await say(await startFollow(ctx, a.chatId, target));
+    const started = await startFollow(ctx, a.chatId, target);
+    const said = await say(started);
+    return target.kind === "bulletin" && target.category && started !== CHAT_FULL_REPLY ? { ...said, bulletinCategory: target.category } : said;
   },
 });
 

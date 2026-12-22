@@ -487,6 +487,19 @@ export async function wageLevelsForArea(area: string, codes: string[]): Promise<
   return got.map((r) => ({ soc: String(r.soc7), ...levelYear(r) }));
 }
 
+/** Every wage area in one wage year's file, by DOL's name, with the states it's in. A failed read throws. */
+export const wageAreas = cache(async (wageYear: number): Promise<{ area: string; name: string; states: string[] }[]> => {
+  const got = await rows<Record<string, unknown>>("SELECT DISTINCT area, area_name, state, state_ab FROM oflc_wage_geography WHERE wage_year = ?", [wageYear]);
+  const by = new Map<string, { area: string; name: string; states: string[] }>();
+  for (const r of got) {
+    const area = String(r.area);
+    const held = by.get(area) ?? { area, name: String(r.area_name), states: [] };
+    held.states.push(String(r.state), String(r.state_ab));
+    by.set(area, held);
+  }
+  return [...by.values()];
+});
+
 /** One area's four levels for a job, yearly, in the newest wage year. */
 export interface AreaLevels {
   area: string;

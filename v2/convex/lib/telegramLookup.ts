@@ -1,6 +1,7 @@
 /**
- * The Telegram bot's lookups: /office (a USCIS office's I-485 times), /nvc (where the National Visa Center is this
- * week) and /consulate (where NVC is scheduling at one consulate). One list for both sides, as the day's figures are
+ * The Telegram bot's lookups: /office (a USCIS office's I-485 and citizenship times), /nvc (where the National Visa
+ * Center is this week), /consulate (where NVC is scheduling at one consulate), /wages (DOL's four wage levels for a job
+ * in a place) and /premium (a form's premium processing clock). One list for both sides, as the day's figures are
  * (convex/lib/telegramDailyParts.ts): the site matches the name and words the answer from the same readings its
  * pages print (src/lib/telegramLookup.ts, /api/telegram-lookup), and Convex checks the words, charges the chat and
  * the day's pool, and sends (convex/telegramLookup.ts, `sendLookup` in convex/telegramSend.ts).
@@ -11,11 +12,13 @@
 import { SITE_URL } from "./links";
 import { escapeHtml, partHtml } from "./telegramDailyParts";
 
-export const LOOKUP_KINDS = ["office", "nvc", "consulate"] as const;
+export const LOOKUP_KINDS = ["office", "nvc", "consulate", "wages", "premium"] as const;
 export type LookupKind = (typeof LOOKUP_KINDS)[number];
 
 /** The longest place name a chat may ask for: the longest office or consulate name is under 30 letters. */
 export const LOOKUP_WORDS_MAX = 60;
+/** /wages holds a job title and DOL's name for an area ("Riverside-San Bernardino-Ontario, CA"), so it may be longer. */
+export const lookupWordsMax = (kind: LookupKind): number => (kind === "wages" ? 2 * LOOKUP_WORDS_MAX : LOOKUP_WORDS_MAX);
 
 /** A page on the site, by its path: Convex puts its own address in front, so an answer can only link the site. */
 export interface LookupLink {
@@ -53,10 +56,12 @@ export const LOOKUP_HOW: Record<LookupKind, string> = {
     "Send /office and a USCIS field office or service center: its city, its name or its code, such as /office Hartford, /office Santa Ana or /office Nebraska Service Center.",
   nvc: "Send /nvc for where the National Visa Center is this week.",
   consulate: "Send /consulate and the consulate's city or its country, such as /consulate Mumbai or /consulate Ciudad Juarez.",
+  wages: "Send /wages, a job and a place, such as /wages software developer in Austin.",
+  premium: "Send /premium and a form, such as /premium I-140. Add the day the clock began for its last day: /premium I-140 2026-12-01.",
 };
 
 /** What a chat asked about, in a sentence. */
-const NOUN: Record<Exclude<LookupKind, "nvc">, string> = { office: "USCIS office", consulate: "consulate" };
+const NOUN: Record<LookupKind, string> = { office: "USCIS office", nvc: "place", consulate: "consulate", wages: "wage area", premium: "form" };
 
 export const LOOKUP_UNREAD_REPLY = "That couldn't be read just now. Ask again in a few minutes.";
 export const LOOKUP_PAUSED_REPLY = "Lookups are paused for today. Try again tomorrow.";
@@ -74,7 +79,8 @@ export function lookupLimitReply(limit: number, resetInMs: number): string {
 export function readLookupWords(kind: LookupKind, text: string): string | null {
   if (kind === "nvc") return "";
   const words = text.replace(/\s+/g, " ").trim();
-  if (!words || words.length > LOOKUP_WORDS_MAX || !/\p{L}/u.test(words)) return null;
+  if (!words || words.length > lookupWordsMax(kind) || !/\p{L}/u.test(words)) return null;
+  if (kind === "wages" && !/\S in \S/i.test(words)) return null;
   return words;
 }
 
@@ -99,7 +105,7 @@ export function readLookupAnswer(body: unknown): LookupAnswer | null {
     return { found: true, title: a.title, lines: a.lines, link: { label: a.link.label, path: a.link.path } };
   }
   if (a.found !== false || (a.why !== "several" && a.why !== "near" && a.why !== "none")) return null;
-  if (!text(a.asked, LOOKUP_WORDS_MAX) || !strings(a.choices, CHOICES_MAX, 120) || !link(a.index)) return null;
+  if (!text(a.asked, 2 * LOOKUP_WORDS_MAX) || !strings(a.choices, CHOICES_MAX, 120) || !link(a.index)) return null;
   const more = typeof a.more === "number" && Number.isSafeInteger(a.more) && a.more >= 0 ? a.more : 0;
   return { found: false, why: a.why, asked: a.asked, choices: a.choices, more, index: { label: a.index.label, path: a.index.path } };
 }
@@ -114,7 +120,7 @@ export function lookupMessage(kind: LookupKind, answer: LookupAnswer): string {
   if (answer.found) {
     return partHtml({ title: answer.title, lines: answer.lines, links: [{ label: answer.link.label, url: `${SITE_URL}${answer.link.path}` }] });
   }
-  const noun = kind === "nvc" ? "place" : NOUN[kind];
+  const noun = NOUN[kind];
   const asked = escapeHtml(answer.asked);
   const head =
     answer.why === "several"

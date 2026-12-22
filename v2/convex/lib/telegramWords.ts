@@ -115,8 +115,10 @@ export function helpReply(account: boolean): string {
     "",
     "/today (or /daily now) sends the day's figures so far: PERM, wage requests, USCIS decisions, the bulletin and more. /today uscis perm sends just those parts.",
     "/daily sends them each evening, the parts you choose.",
-    "/office and a USCIS office, such as /office Hartford, sends its I-485 times.",
+    "/office and a USCIS office, such as /office Hartford, sends its I-485 and citizenship times.",
     "/consulate and a city, such as /consulate Mumbai, sends where NVC is scheduling interviews there.",
+    "/wages, a job and a place, such as /wages software developer in Austin, sends DOL's four wage levels there.",
+    "/premium and a form, such as /premium I-140, sends its premium processing clock.",
     "/nvc sends where the National Visa Center is this week.",
     "/list shows what this chat follows. Add words to narrow or sort it: /list receipts approved, /list newest.",
     ...(account

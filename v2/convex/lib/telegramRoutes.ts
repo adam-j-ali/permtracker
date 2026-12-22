@@ -19,7 +19,9 @@
  *   sender, scheduled.
  */
 import type { HttpRouter } from "convex/server";
+import { newestChartSentence } from "./bulletinChartWords";
 import { readFinalActionJson } from "./road/finalActionRead";
+import { readUscisCharts } from "./uscisChartNotice";
 
 import { internal } from "../_generated/api";
 import { httpAction } from "../_generated/server";
@@ -136,6 +138,9 @@ const COMMAND_READS: Record<BotCommandName, (rest: string) => Ask | null> = {
   office: (rest) => ({ act: "lookup", kind: "office", text: rest }),
   nvc: (rest) => ({ act: "lookup", kind: "nvc", text: rest }),
   consulate: (rest) => ({ act: "lookup", kind: "consulate", text: rest }),
+  // A job's four wage levels in a place, and a form's premium clock.
+  wages: (rest) => ({ act: "lookup", kind: "wages", text: rest }),
+  premium: (rest) => ({ act: "lookup", kind: "premium", text: rest }),
   // /list, with words that narrow or sort it: "receipts approved", "newest" (convex/lib/telegramList.ts).
   list: (rest) => ({ act: "list", text: rest }),
   help: () => ({ act: "help" }),
@@ -340,7 +345,12 @@ export function addTelegramRoutes(http: HttpRouter, corsHeaders: (origin: string
           out = await ctx.runMutation(internal.telegramAlerts.accountAnswerChat, chat);
           break;
         case "follow":
-          out = await ctx.runMutation(internal.telegramAlerts.followText, { ...chat, text: asked.text, ...(asked.kind ? { kind: asked.kind } : {}) });
+          out = await ctx.runMutation(internal.telegramAlerts.followText, { ...chat, text: asked.text, ...(asked.kind ? { kind: asked.kind } : {}) }).then(async (f) => {
+            // A visa bulletin line just followed also says which chart USCIS takes filings by this month. Read only
+            // after the follow passed its limits; when USCIS's notice can't be read, the reply goes without it.
+            const chart = f.reply && f.bulletinCategory ? newestChartSentence(await readUscisCharts(), f.bulletinCategory) : null;
+            return { reply: chart ? `${f.reply}\n\n${chart}` : f.reply };
+          });
           break;
       }
       if (out.reply) await ctx.scheduler.runAfter(0, internal.telegramSend.reply, { chatId: asked.chatId, text: out.reply });
