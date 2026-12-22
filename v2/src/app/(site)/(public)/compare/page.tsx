@@ -18,6 +18,8 @@ import Link from "next/link";
 
 import { SiteImage } from "@/components/ui/site-image";
 import { RivalEvidence } from "@/components/compare/RivalEvidence";
+import { FoldCaret } from "@/components/data/Fold";
+import { OpenOnHash } from "@/components/legal/OpenOnHash";
 import { MarkIcon } from "@/components/compare/marks";
 import { MarkSprite } from "@/components/compare/MarkSprite";
 import { TrackerMatrix } from "@/components/compare/TrackerMatrix";
@@ -211,10 +213,11 @@ export default async function ComparePage() {
         </section>
       ) : null}{" "}
       <section aria-labelledby="each" className="mt-14">
+        <OpenOnHash />
         <h2 id="each" className="font-heading text-2xl font-bold">
           Each site
         </h2>{" "}
-        {/* One site a row, picture beside its words: every entry the same shape, so no
+        {/* One site a row, its picture beside its words once opened: every entry the same shape, so no
             card sits alone on a row (owner, Oct 29 2026: the three-across cards left one
             card by itself and ran to uneven heights). */}
         {GROUPS.map((g) => {
@@ -229,69 +232,72 @@ export default async function ComparePage() {
                 {rivals.map((t) => {
                   const shot = HOME_SHOTS[t.slug];
                   return (
-                    <li
-                      key={t.slug}
-                      id={`site-${t.slug}`}
-                      className="object grid scroll-mt-24 grid-cols-1 md:grid-cols-[minmax(0,320px)_minmax(0,1fr)] [&>*]:min-w-0"
-                    >
-                      {shot ? (
-                        <a
-                          href={t.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`${t.name}'s homepage (opens in a new tab)`}
-                          className="block border-b-2 border-foreground md:border-b-0 md:border-r-2"
-                        >
-                          <SiteImage
-                            src={shot.src}
-                            width={shot.width}
-                            height={shot.height}
-                            alt={shot.alt}
-                            sizes="(min-width: 768px) 320px, 100vw"
-                            className="block aspect-[16/10] h-auto w-full object-cover object-left-top md:aspect-auto md:h-full"
-                          />
-                        </a>
-                      ) : null}{" "}
-                      <div className="flex flex-col gap-4 p-5 sm:p-6">
-                        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-                          <div className="min-w-0">
-                            <p className="font-heading text-xl font-bold">{t.name}</p>{" "}
+                    <li key={t.slug} className="min-w-0">
+                      {/* Shut until asked: what tells the sites apart stays on the face, the rest opens. The id sits
+                          on the fold, so a link from the table above opens it (OpenOnHash). */}
+                      <details id={`site-${t.slug}`} className="object group/fold scroll-mt-24">
+                        <summary className="flex cursor-pointer list-none items-start justify-between gap-4 p-5 sm:p-6 [&::-webkit-details-marker]:hidden">
+                          <span className="min-w-0">
+                            <span className="block font-heading text-xl font-bold">{t.name}</span>{" "}
+                            <span className="mt-1 block text-base">
+                              <span className="font-semibold">Best for:</span> {keepWhole(t.bestFor)}{" "}
+                            </span>{" "}
+                            <span className="mt-2 inline-block bg-tint px-2.5 py-1 text-sm font-semibold">{keepWhole(t.price)}</span>
+                          </span>{" "}
+                          <FoldCaret className="mt-1" />
+                        </summary>{" "}
+                        <div className="grid grid-cols-1 border-t-2 border-foreground md:grid-cols-[minmax(0,320px)_minmax(0,1fr)] [&>*]:min-w-0">
+                          {shot ? (
+                            <a
+                              href={t.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`${t.name}'s homepage (opens in a new tab)`}
+                              className="block border-b-2 border-foreground md:border-b-0 md:border-r-2"
+                            >
+                              <SiteImage
+                                src={shot.src}
+                                width={shot.width}
+                                height={shot.height}
+                                alt={shot.alt}
+                                sizes="(min-width: 768px) 320px, 100vw"
+                                className="block aspect-[16/10] h-auto w-full object-cover object-left-top md:aspect-auto md:h-full"
+                              />
+                            </a>
+                          ) : null}{" "}
+                          <div className="flex flex-col gap-4 p-5 sm:p-6">
                             <p className="text-sm text-soft">
                               {t.url.replace(/^https?:\/\//, "")}
                               {t.operator ? <>, run by {t.operator}</> : null}{" "}
-                            </p>
-                          </div>{" "}
-                          <p className="bg-tint px-2.5 py-1 text-sm font-semibold">{keepWhole(t.price)}</p>
-                        </div>{" "}
-                        <p className="text-base">
-                          <span className="font-semibold">Best for:</span> {keepWhole(t.bestFor)}{" "}
-                        </p>{" "}
-                        <div className={t.beatsUs.length ? "grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0" : undefined}>
-                          {t.strengths.length ? (
-                            <div>
-                              <p className="text-sm font-semibold text-soft">What it does well</p>{" "}
-                              <ul className="mt-2 space-y-2 text-base">
-                                {ownStrengths(t).map((s) => (
-                                  <li key={s} className="flex items-start gap-2.5">
-                                    <MarkIcon mark="yes" className="mt-0.5 size-5 shrink-0 [&_svg]:size-3" />
-                                    <span>{keepWhole(s)}{" "}</span>
-                                  </li>
-                                ))}
-                              </ul>
+                            </p>{" "}
+                            <div className={t.beatsUs.length ? "grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0" : undefined}>
+                              {t.strengths.length ? (
+                                <div>
+                                  <p className="text-sm font-semibold text-soft">What it does well</p>{" "}
+                                  <ul className="mt-2 space-y-2 text-base">
+                                    {ownStrengths(t).map((s) => (
+                                      <li key={s} className="flex items-start gap-2.5">
+                                        <MarkIcon mark="yes" className="mt-0.5 size-5 shrink-0 [&_svg]:size-3" />
+                                        <span>{keepWhole(s)}{" "}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              ) : null}{" "}
+                              {t.beatsUs.length ? (
+                                <div className="border-l-4 border-chart-blue pl-4">
+                                  <p className="text-sm font-semibold text-soft">What it does that we don&apos;t</p>{" "}
+                                  <ul className="mt-2 space-y-2 text-base">
+                                    {t.beatsUs.map((s) => (
+                                      <li key={s}>{keepWhole(s)}{" "}</li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              ) : null}
                             </div>
-                          ) : null}{" "}
-                          {t.beatsUs.length ? (
-                            <div className="border-l-4 border-chart-blue pl-4">
-                              <p className="text-sm font-semibold text-soft">What it does that we don&apos;t</p>{" "}
-                              <ul className="mt-2 space-y-2 text-base">
-                                {t.beatsUs.map((s) => (
-                                  <li key={s}>{keepWhole(s)}{" "}</li>
-                                ))}
-                              </ul>
-                            </div>
-                          ) : null}
+                          </div>
                         </div>
-                      </div>
+                      </details>
                     </li>
                   );
                 })}
