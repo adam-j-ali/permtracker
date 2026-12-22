@@ -548,6 +548,7 @@ PRECOMPUTED_DOCS = {
     # Rewritten after each case-status pass (build_filings_by_day.py): /filings-by-day and the day pages' counts.
     "filings_by_day": (2, "the daily filings page, /filings-by-day"),
     # The month counts a reader picks on /perm-by-the-numbers, rebuilt on each Eastern day's first pass.
+    "warn_industry_months": (3, "the layoff notices by industry on /layoffs"),
     "filing_months": (2, "the month picker on /perm-by-the-numbers"),
     "pwd_wait_trend": (3, "the wage-request page's monthly wait"),
     "h2b_group_timing": (3, "the H-2B lookup's assignment-group timing"),

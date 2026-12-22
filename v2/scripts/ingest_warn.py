@@ -55,7 +55,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import warn_states  # noqa: E402
 from entity_identity import SpacedKeyMap, entity_key, program_key  # noqa: E402
 from lib_db import (  # noqa: E402
-    Database, add_missing_columns, note_offline, query_rows, record_run, stamp_freshness,
+    Database, add_missing_columns, note_offline, query_rows, record_run, stamp_freshness, write_doc,
 )
 from lib_gov_data import robots_allowed  # noqa: E402
 from lib_warn import DownloadsOff, NoneSince, as_of_date, assign_ids, get, is_unreachable  # noqa: E402
@@ -864,6 +864,22 @@ def load_state(st: str, from_file: str | None) -> tuple[list[dict], str]:
     return rows, "ok"
 
 
+INDUSTRY_DOC = "warn_industry_months"
+
+# One scan in the job that loads the notices, so the page reads a document instead. The industry is kept as the state
+# printed it: which sector it is stays one rule, src/lib/warnIndustry.ts.
+INDUSTRY_SQL = (
+    "SELECT substr(notice_date, 1, 7), industry, state, COUNT(*), COALESCE(SUM(employees), 0) "
+    "FROM warn_notices WHERE industry IS NOT NULL AND industry != '' GROUP BY 1, 2, 3")
+
+
+def write_industry_months(db) -> int:
+    """perm_docs[INDUSTRY_DOC]: [month, industry, state, notices, employees] rows. Returns how many."""
+    rows = [[str(m), str(i), str(s), int(n or 0), int(e or 0)] for m, i, s, n, e in query_rows(db, INDUSTRY_SQL)]
+    write_doc(db, INDUSTRY_DOC, {"rows": rows})
+    return len(rows)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="read the database to match employers; write nothing")
@@ -957,6 +973,7 @@ def main() -> int:
             note=note,
             max_age_days=STATES[st]["days"],
         )
+    write_industry_months(db)
     note = f"{len(parsed)} states, {len(every)} notices"
     if unreachable:
         note += f"; site down or refusing: {', '.join(STATES[st]['name'] for st in unreachable)}"
