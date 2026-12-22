@@ -149,6 +149,12 @@ export function unknownReply(account: boolean): string {
 }
 export const UNKNOWN_REPLY = unknownReply(false);
 
+/** What someone's USCIS account shows, sent to the chat: it's read on the site, in their own browser. */
+export const ACCOUNT_ANSWER_REPLY =
+  "That looks like it's from your USCIS account. Paste it here to read it: https://permtracker.app/uscis-account-reader\n\n" +
+  "It's read in your own browser, and you can save it to your case there. I didn't keep your message. " +
+  "It can hold your name and A-Number, so delete it from this chat.";
+
 /** The words a person sent, said back plainly and cut short. */
 const echo = (text: string) => `“${text.trim().replace(/\s+/g, " ").slice(0, 60)}”`;
 
