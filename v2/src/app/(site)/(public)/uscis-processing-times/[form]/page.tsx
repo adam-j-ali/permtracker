@@ -10,6 +10,7 @@
  * `src/lib/uscisForms.ts`.
  */
 
+import { LinePicture } from "@/components/tools/LinePicture";
 import type { Metadata } from "next";
 import { buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
@@ -953,7 +954,28 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {/* A form USCIS offers premium on: how often it meets that clock in our sample (PremiumSample). */}
           <PremiumSample form={page.form} />{" "}
           {shareWords ? (
-            <ShareLine quiet className="mt-8" event="board_line_shared" line={`${shareWords} ${SITE_URL}${path}`} day={fresh?.published ?? ""} />
+            <ShareLine
+              quiet
+              className="mt-8"
+              event="board_line_shared"
+              line={`${shareWords} ${SITE_URL}${path}`}
+              day={fresh?.published ?? ""}
+              picture={
+                <LinePicture
+                  spec={{
+                    kind: "figure",
+                    kicker: "USCIS processing time",
+                    title: `Form ${page.form}`,
+                    value: lead && leadNow?.row?.medianMonths != null ? monthsPhrase(leadNow.row.medianMonths) : undefined,
+                    under: [shareWords],
+                  }}
+                  line={shareWords}
+                  file={`uscis-${page.slug}-time`}
+                  event="board_line_shared"
+                  day={fresh?.published ?? ""}
+                />
+              }
+            />
           ) : null}
         </>
       }
