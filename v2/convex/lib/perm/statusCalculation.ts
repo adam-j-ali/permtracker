@@ -154,6 +154,11 @@ function openPetitionRfe(input: StatusCalculationInput): boolean {
 }
 
 /** An open request for evidence on the I-485: the case is at the I-485, answering it, on any road that files one. */
+/** The same on a family-based case: its petition is the I-130. One on the I-129F, an earlier petition, moves nothing. */
+function openFamilyPetitionRfe(input: StatusCalculationInput): boolean {
+  return openPetitionRfe(input) || hasActiveEntry(rfeEntriesOn(input.rfeEntries, 'I-130'));
+}
+
 const ANSWERING_I485_RFE: AutoStatusResult = { caseStatus: 'i485', progressStatus: 'rfi_rfe' };
 function openI485Rfe(input: StatusCalculationInput): boolean {
   return hasActiveEntry(rfeEntriesOn(input.rfeEntries, 'I-485'));
@@ -317,7 +322,7 @@ function calculateFamilyStatus(input: StatusCalculationInput): AutoStatusResult 
   if (input.cardReceivedDate) return { caseStatus: 'complete', progressStatus: 'approved' };
   const greenCard = greenCardStage(input);
   if (openI485Rfe(input)) return ANSWERING_I485_RFE;
-  if (openPetitionRfe(input)) {
+  if (openFamilyPetitionRfe(input)) {
     if (input.i130ApprovalDate && greenCard) {
       return { caseStatus: greenCard.caseStatus, progressStatus: 'rfi_rfe' };
     }

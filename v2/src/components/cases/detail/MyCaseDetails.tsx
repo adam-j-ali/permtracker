@@ -953,9 +953,9 @@ const STEP_RFE: Partial<Record<MyRoadStep["key"], StepRfeForm>> = {
   optDecision: "I-765",
   h4Decision: "I-765",
 };
-/** That form for one step: the petition's is the I-140's entry, and a family case's I-130 has none (rfeForms.ts). */
+/** That form for one step: the petition's is the I-140's entry, and a family case's is the I-130's (rfeForms.ts). */
 function stepRfeForm(step: MyRoadStep): StepRfeForm | undefined {
-  if (step.key === "petition") return step.dates.some((d) => d.field === "i140FilingDate") ? "I-140" : undefined;
+  if (step.key === "petition") return step.dates.some((d) => d.field === "i140FilingDate") ? "I-140" : step.dates.some((d) => d.field === "i130FilingDate") ? "I-130" : undefined;
   return STEP_RFE[step.key];
 }
 const FOLD_RFE: Partial<Record<string, StepRfeForm>> = { ead: "I-765", ap: "I-131" };
