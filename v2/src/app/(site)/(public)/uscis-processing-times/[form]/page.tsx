@@ -116,6 +116,7 @@ import { getOfficialHeadlines } from "@/lib/db/officialHeadlines";
 import { StepAnswer } from "@/components/board/step/StepAnswer";
 import { FormPicture } from "@/components/board/step/FormPicture";
 import { I130Offices } from "@/components/uscis/I130Offices";
+import { I130CategoryNote, IR_F2A_ANCHOR, IR_F2A_FAQ, IrOrF2a } from "@/components/uscis/I130Categories";
 import { FormFacts } from "@/components/uscis/FormFacts";
 import { PremiumSample } from "@/components/uscis/PremiumSample";
 import { isPremiumForm } from "@convex/lib/perm";
@@ -371,6 +372,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   ]);
   const premiumDataset = premium && isPremiumForm(page.form) ? premiumDatasetSchema(SITE_URL, premium, page.form, path) : null;
   const answerStep = ANSWER_STEP[page.form];
+  const isI130 = page.form === "I-130";
   // For someone with no receipt number: the months this form can be followed for, those USCIS hasn't reached.
   const followMonths = monthAlertsOpen && sample ? followableMonths(sample, page.form) : [];
   // The sample's section shows where it holds this form's cases in a month that has ended.
@@ -443,6 +445,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           <KeepWhole>{`People who filed ${regular.who} without premium reported a median of ${formatInt(regularFigure.median)} days, over ${formatInt(regularFigure.n)} cases that finished in the last ${regularFigure.windowDays > 200 ? 12 : 6} months. Self-reported.`}</KeepWhole>
         </p>
       ) : null}{" "}
+      {isI130 ? <I130CategoryNote /> : null}{" "}
       {categories.length > 0 && posted ? (
         <p>
           <Link href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(page.form)}`} className="link inline-flex min-h-11 items-center font-bold">
@@ -569,8 +572,11 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const heldQuarters = totals.filter((t) => !t.slot.gap).reverse();
   const monthHeld = monthRows.map((r) => r.point);
   const waits = waitFaqs(page.form);
+  // The page's questions and answers: the waits, and on the I-130 whether IR or F2A changes anything.
+  const faqs = isI130 ? [...waits, IR_F2A_FAQ] : waits;
   const chapters = [
     ...(categories.length > 0 && posted ? [{ id: "posted", label: "Posted times" }] : []),
+    ...(isI130 ? [{ id: IR_F2A_ANCHOR, label: "IR or F2A" }] : []),
     ...(waitAnswers(page.form).length > 0 ? [{ id: "waits", label: "What waits for what" }] : []),
     ...(rows.length > 0 ? [page.noTime ? { id: "workload", label: "Each quarter" } : { id: "median", label: "Each quarter" }] : []),
     ...(month && monthly && monthRows.length > 0 ? [{ id: "monthly", label: "Each month" }] : []),
@@ -657,6 +663,18 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       </PageSection>
     ) : null;
 
+  const irOrF2a = isI130 ? (
+    <IrOrF2a
+      posted={fresh ? postedByCategory(fresh, "I-130") : []}
+      published={fresh?.published ?? null}
+      waiting={
+        i130Offices && i130Offices.total.immediatePending !== null && i130Offices.total.otherPending !== null
+          ? { immediate: i130Offices.total.immediatePending, preference: i130Offices.total.otherPending, quarterEnd: i130Offices.quarterEnd }
+          : null
+      }
+    />
+  ) : null;
+
   // For a form with no posted time and no median, the newest quarter's pile is the answer.
   const pileWords =
     page.noTime && newest && newest.pending !== null && newest.completed !== null
@@ -690,7 +708,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       head={
         <>
           <JsonLdScript schema={breadcrumbSchema(path, `${page.form} processing time`)} />
-          {waits.length > 0 ? <JsonLdScript schema={getFAQPageSchema(waits)} /> : null}
+          {faqs.length > 0 ? <JsonLdScript schema={getFAQPageSchema(faqs)} /> : null}
           {premiumDataset ? <JsonLdScript schema={premiumDataset} /> : null}
         </>
       }
@@ -856,6 +874,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {rows.length > 0 ? (
             <>
           {postedSection}{" "}
+              {irOrF2a}{" "}
               <WaitAnswers form={page.form} />{" "}
           {page.noTime ? null : <PageSection
             id="median"
@@ -1181,8 +1200,15 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         </>
       }
       questions={
-        waits.length > 0 ? (
+        faqs.length > 0 ? (
           <ul className="mt-2 space-y-2 text-base">
+            {isI130 ? (
+              <li>
+                <a href={`#${IR_F2A_ANCHOR}`} className="link inline-flex min-h-11 items-center">
+                  {keepWhole(IR_F2A_FAQ.q)}
+                </a>{" "}
+              </li>
+            ) : null}{" "}
             {waitAnswers(page.form).map((a) => (
               <li key={a.id}>
                 <a href={`#${a.id}`} className="link inline-flex min-h-11 items-center">
