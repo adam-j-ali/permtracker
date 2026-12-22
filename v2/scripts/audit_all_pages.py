@@ -258,7 +258,10 @@ def check_dates(path: str, html: str, lastmod: str | None) -> list[str]:
     # A page's figures newer than its own day (/perm-cases read "Updated December 14" over a count checked that day).
     # An article is dated by its writing, and may print a live figure beside it; a closed day's page is dated the morning
     # its counts settled (updatesDayDate in lib/pageDates.ts), whatever its sources have read since. Both are left out.
-    fresh = None if re.match(r"/(guides|blog|changelog|perm-updates)/", path) else freshest_figure(html, date.fromisoformat(str(today_et())))
+    # An employer's page is dated by its own cases (publishedEmployerDate), and its source line says how far the whole
+    # site's statuses run (Dec 22 2026: that line held a release over one whose own cases last moved in November).
+    own = r"/(guides|blog|changelog|perm-updates|perm-employers(?!/(browse|compare|under-review)))/"
+    fresh = None if re.match(own, path) else freshest_figure(html, date.fromisoformat(str(today_et())))
     if fresh and (date.fromisoformat(fresh) - date.fromisoformat(day)).days > DATE_SLACK_DAYS:
         out.append(f"{path}: Updated {day}, but its figures run to {fresh}")
     return out
