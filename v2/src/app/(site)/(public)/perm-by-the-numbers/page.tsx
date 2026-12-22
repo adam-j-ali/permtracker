@@ -313,6 +313,7 @@ export default async function PermByTheNumbersPage() {
             frontier={dolMonth}
             nouns="PERM cases"
             label="PERM cases by filing month, decided and still waiting"
+            listAt="/perm-cases?filed={month}#live"
             className="mt-6"
           />
         </Tile>{" "}
@@ -531,6 +532,7 @@ export default async function PermByTheNumbersPage() {
               frontier={pwdMonth}
               nouns="wage requests"
               label="Wage requests by filing month, decided and still waiting"
+              listAt="/pwd-cases?month={month}#browse"
             />
           </Tile>
         ) : null}{" "}

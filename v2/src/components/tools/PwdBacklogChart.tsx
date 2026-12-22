@@ -65,6 +65,8 @@ function Bars({
             {" "}
             <li
               data-tip={`Received ${formatMonth(row.receiptMonth) ?? row.receiptMonth}\n${formatInt(row.remainingRequests)} ${row.remainingRequests === 1 ? "request" : "requests"} still pending${isSelected ? "\nYour receipt month" : isAhead ? "\nAhead of yours" : ""}`}
+              data-href={`/pwd-cases?month=${row.receiptMonth}#browse`}
+              data-open={`the wage requests received in ${formatMonth(row.receiptMonth) ?? row.receiptMonth}`}
               className="grid grid-cols-[7.5rem_1fr_4.5rem] items-center gap-3 sm:grid-cols-[9rem_1fr_5.5rem]"
             >
               <span

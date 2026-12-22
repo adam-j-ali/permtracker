@@ -13,7 +13,7 @@
  * opens as it did.
  */
 import { readTableView, tableViewPatch, type TableAddressShape } from "@/lib/lists/tableAddress";
-import { BLOCK_NUMBERS_PER, SAMPLE_GROUP_WORD, sampleFormParam, sampleGroupParam } from "@/lib/uscisSample";
+import { BLOCK_MIX_GROUPS, BLOCK_NUMBERS_PER, SAMPLE_GROUP_WORD, sampleFormParam, sampleGroupParam, type BlockMixGroup } from "@/lib/uscisSample";
 
 export const BLOCK_NUMBER_SORTS = ["receipt", "form", "status", "since", "checked"] as const;
 export type BlockNumberSort = (typeof BLOCK_NUMBER_SORTS)[number];
@@ -90,6 +90,16 @@ export function blockNumbersHref(block: string, ask: BlockNumbersAsk, change: Pa
   if (next.at) p.set("at", next.at);
   const s = p.toString();
   return `/uscis-receipt-blocks/${block}/numbers${s ? `?${s}` : ""}`;
+}
+
+/**
+ * The list a group of a block's status bar opens: the block's numbers at that status, in one form when the bar draws
+ * one. Undefined for "Other outcomes", which gathers several statuses, so no one list holds it.
+ */
+export function blockGroupHref(block: string, mixGroup: BlockMixGroup["key"], form?: string): string | undefined {
+  const from = BLOCK_MIX_GROUPS.find((g) => g.key === mixGroup)?.from ?? [];
+  if (from.length !== 1) return undefined;
+  return blockNumbersHref(block, readBlockNumbersAsk({}), { group: from[0], form: form ?? null });
 }
 
 /** The block's checked numbers counted by status group and form (one row each pair), as the read gives them. */

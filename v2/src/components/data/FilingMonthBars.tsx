@@ -30,6 +30,7 @@ export function FilingMonthBars({
   frontier,
   nouns,
   label,
+  listAt,
   className,
 }: {
   months: MonthCount[];
@@ -39,6 +40,8 @@ export function FilingMonthBars({
   nouns: string;
   /** What the chart shows, for the keyboard and the screen-reader table. */
   label: string;
+  /** The list of one month's cases, "{month}" standing for it ("/pwd-cases?month={month}#browse"): a column opens it. */
+  listAt?: string;
   className?: string;
 }) {
   const shown = chartMonths(months);
@@ -79,6 +82,8 @@ export function FilingMonthBars({
                   ) : null}
                   <div
                     data-tip={`Filed in ${MONTH_LONG(m.month)}\n${formatInt(m.total)} ${nouns}\n${formatInt(m.total - m.pending)} decided\n${formatInt(m.pending)} still waiting`}
+                    data-href={listAt?.replace("{month}", m.month)}
+                    data-open={listAt ? `the ${nouns} filed in ${MONTH_LONG(m.month)}` : undefined}
                     className={cn("flex flex-col border-border border", flagged && "outline outline-2 outline-offset-2 outline-primary")}
                     style={{ height: `${Math.max(2, h)}%` }}
                   >

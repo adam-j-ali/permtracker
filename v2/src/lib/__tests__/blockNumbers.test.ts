@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   BLOCK_NUMBER_SORTS,
   blockNumbersFacets,
+  blockGroupHref,
   blockNumbersHref,
   blockNumbersStatement,
   readBlockNumbersAsk,
@@ -111,5 +112,13 @@ describe("the block list's address", () => {
     expect(blockNumbersHref(BLOCK, deep, { group: "rfe" })).toBe(`/uscis-receipt-blocks/${BLOCK}/numbers?group=rfe`);
     const sorted = blockNumbersHref(BLOCK, base, { sort: "checked", desc: true });
     expect(readBlockNumbersAsk(Object.fromEntries(new URL(sorted, "https://x.test").searchParams))).toMatchObject({ sort: "checked", desc: true, page: 1 });
+  });
+});
+
+describe("a status bar's group opens its numbers", () => {
+  it("names the status and the form, and leaves out a group no one list holds", () => {
+    expect(blockGroupHref("IOE09500", "approved", "I-765")).toBe("/uscis-receipt-blocks/IOE09500/numbers?group=approved&form=I-765");
+    expect(blockGroupHref("IOE09500", "waiting")).toBe("/uscis-receipt-blocks/IOE09500/numbers?group=waiting");
+    expect(blockGroupHref("IOE09500", "other")).toBeUndefined();
   });
 });

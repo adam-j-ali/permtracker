@@ -64,7 +64,7 @@ export function BlockFormsCard({
               <span className="font-mono text-xl font-bold tabular-nums">{`${formatInt(c.mix.total)} cases`}</span>
             </p>{" "}
             <ChartTips label={`The ${formatInt(c.mix.total)} ${c.key} cases in ${block} by status`} className="mt-3">
-              <BlockMixBar mix={c.mix} label={`The ${c.key} cases in ${block} by status`} />
+              <BlockMixBar mix={c.mix} label={`The ${c.key} cases in ${block} by status`} list={noun === "block" ? { block, form: c.key } : undefined} />
             </ChartTips>{" "}
             <ul className="mt-3 flex list-none flex-wrap gap-x-5 gap-y-2 p-0 text-base" aria-label={`The ${c.key} cases by status`}>
               {c.mix.groups.map((g) => (

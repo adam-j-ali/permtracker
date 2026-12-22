@@ -80,7 +80,7 @@ export function BlockStatusCard({
       {received ? <p className="mt-2 text-base text-muted-foreground">Received about {receivedSpan(received)}</p> : null}{" "}
       {note ? <div className="mt-4 border-l-4 border-chart-blue bg-card p-4 text-base">{note}</div> : null}{" "}
       <ChartTips label={`The ${formatInt(mix.total)} cases in ${block} by status`} className="mt-5">
-        <BlockMixBar mix={mix} label={`The cases in ${block} by status`} />
+        <BlockMixBar mix={mix} label={`The cases in ${block} by status`} list={noun === "block" ? { block, form } : undefined} />
       </ChartTips>{" "}
       <ul className="mt-5 grid grid-cols-1 gap-x-8 sm:grid-cols-2 [&>*]:min-w-0" aria-label={`The cases in ${block} by status`}>
         {mix.groups.map((g) => (

@@ -49,7 +49,8 @@ function pooled(pts: Dot[]): Dot[] {
 
 /**
  * The approved share of each receipt block, one form at a time: a dot per block with its margin drawn as a line, and a
- * mark after the last block where the sample saw an approval. `highlight` rings one block (the block page's own).
+ * mark after the last block where the sample saw an approval. A dot opens its block's page. `highlight` rings one block
+ * (the block page's own, which opens nothing).
  */
 export function BlockApprovalChart({ series, highlight }: { series: ChartSeries[]; highlight?: string }) {
   const [form, setForm] = useState(series[0]?.form ?? "");
@@ -113,6 +114,7 @@ export function BlockApprovalChart({ series, highlight }: { series: ChartSeries[
             return (
               <ChartHit
                 key={d.block}
+                href={d.block === d.last && !mine ? `/uscis-receipt-blocks/${d.block}` : undefined}
                 tip={`${name}\n${d.count} of ${d.counted} sampled ${s.form} cases approved (${pct(d.share)})\n95% margin: ${pct(d.low)} to ${pct(d.high)}${s.stopAfter && holds(d, s.stopAfter) && stopAt < pts.length - 1 ? "\nNo approvals seen after this run" : ""}`}
                 x={L + i * step2}
                 width={step2}
@@ -166,7 +168,7 @@ export function BlockApprovalChart({ series, highlight }: { series: ChartSeries[
             ].join("\n");
             const mine = p.block === highlight;
             return (
-              <ChartHit key={p.block} tip={tip} x={L + i * step} width={step} y={T} height={plotH}>
+              <ChartHit key={p.block} tip={tip} href={mine ? undefined : `/uscis-receipt-blocks/${p.block}`} x={L + i * step} width={step} y={T} height={plotH}>
                 <line x1={x(i)} x2={x(i)} y1={y(p.high)} y2={y(p.low)} className="stroke-foreground/40" strokeWidth={2} />
                 <circle cx={x(i)} cy={y(p.share)} r={mine ? 6 : 4} className={p.count > 0 ? "fill-data-good-ink" : "fill-muted-foreground"} />
                 {mine ? <circle cx={x(i)} cy={y(p.share)} r={9} className="fill-none stroke-foreground" strokeWidth={2} /> : null}
