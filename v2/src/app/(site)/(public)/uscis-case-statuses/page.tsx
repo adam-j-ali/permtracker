@@ -135,7 +135,7 @@ export default async function UscisCaseStatusesPage() {
             </p>{" "}
             {asking.length > 0 ? (
               <div className="mt-4 max-w-2xl">
-                <h3 className="font-heading text-lg font-bold">These say something else</h3>{" "}
+                <h3 className="font-heading text-lg font-bold">{keepWhole(`With their own next step: ${g.name}`)}</h3>{" "}
                 <ul className="mt-2 grid grid-cols-1 gap-3 [&>*]:min-w-0">
                   {asking.map((a) => (
                     <li key={a.next} className="border-l-4 border-border pl-3 text-base">
