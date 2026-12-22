@@ -6,12 +6,12 @@ import { addBusinessDays } from "../dates/businessDays";
  * Dates people on F-1 and H-1B ask about, each from the regulation as eCFR printed it on Oct 28 2026 (the STEM OPT
  * reports and full-time CPT, at the end, read Dec 14 2026):
  *
- *  - Cap-gap, 8 CFR 214.2(f)(5)(vii)(A): the status, and any post-completion or STEM OPT work authorization, of an
+ *  - Cap-gap, 8 CFR 214.2(f)(5)(vi)(A): the status, and any post-completion or STEM OPT work authorization, of an
  *    F-1 student named in a timely filed, nonfrivolous H-1B cap petition asking for a change of status "will be
  *    automatically extended until April 1 of the fiscal year for which such H-1B status is being requested or until
  *    the validity start date of the approved petition, whichever is earlier" (April 1 since the H-1B modernization
  *    rule, 89 FR 103054, effective Jan 17 2025; it was October 1 before). It ends at once if the petition or the change of status is
- *    rejected, denied, revoked or withdrawn, (vii)(B).
+ *    rejected, denied, revoked or withdrawn, (vi)(B).
  *  - OPT unemployment, 8 CFR 214.2(f)(10)(ii)(E): no more than 90 days in all during post-completion OPT; 150 in all
  *    once a 24-month STEM extension is granted, the first OPT period included.
  *  - The 240-day rule, 8 CFR 274a.12(b)(20): an H-1B (and the other listed classes) whose stay has expired, with an

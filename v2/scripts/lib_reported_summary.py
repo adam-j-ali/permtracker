@@ -270,6 +270,16 @@ def _average(xs: list[int]) -> dict:
     return {"mean": round(statistics.fmean(s)), "p90": s[-(-9 * len(s) // 10) - 1]}
 
 
+#: "Did anyone get it within 2 months?": the marks people ask about, in months, each with the most days it can hold.
+WITHIN = ((1, 31), (2, 62), (3, 92), (6, 184), (12, 366))
+
+
+def within(vals: list[int]) -> list[list[int]]:
+    """How many of a figure's cases took each mark's months or less: [[months, count], ...]. A calendar month runs 28
+    to 31 days, so a mark takes the longest its months can be and a case at the line counts as inside it."""
+    return [[months, sum(1 for d in vals if d <= most)] for months, most in WITHIN]
+
+
 #: A histogram's bucket widths, in days: round numbers a reader counts in (a week, a month, a quarter, a year).
 BIN_WIDTHS = (7, 14, 30, 60, 90, 180, 365)
 #: The most buckets before the long tail's own.
@@ -319,6 +329,7 @@ def step_figure(cases: list[dict], step: dict, today: dt.date) -> dict:
            "n": len(vals) if window else len(wide),
            "windowDays": window, "median": None, "p25": None, "p75": None, "before": None, "allTime": len(done)}
     fig["bins"] = histogram(vals) if window else None
+    fig["within"] = within(vals) if window else None
     if window:
         fig["p25"], fig["median"], fig["p75"] = _quartiles(vals)
         fig.update(_average(vals))
