@@ -16,7 +16,7 @@ export function AdjournmentCodeTable({ effect, caption }: { effect: ClockEffect;
           {ADJOURNMENT_CODES.filter((c) => c.effect === effect).map((c) => (
             <tr key={c.value} className="border-b border-border align-top">
               <th scope="row" className="py-2 pr-4 font-bold tabular-nums">{c.code}{" "}</th>
-              <td className="py-2">{c.name}{" "}</td>
+              <td className="py-2 [overflow-wrap:anywhere]">{c.name}{" "}</td>
             </tr>
           ))}
         </tbody>
