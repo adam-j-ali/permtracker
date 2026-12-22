@@ -10,6 +10,9 @@ const getPostSummary = vi.fn();
 vi.mock("@/lib/db/consularPosts", () => ({ getPostDetail }));
 vi.mock("@/lib/db/reportedSummary", () => ({ getPostSummary }));
 
+const getVisaHolds = vi.fn();
+vi.mock("@/lib/db/visaHolds", () => ({ getVisaHolds }));
+
 const route = await import("../route");
 const get = (q: string) => route.GET(new Request(`https://permtracker.app/api/consular-scheduling?${q}`));
 
@@ -23,6 +26,7 @@ describe("GET /api/consular-scheduling", () => {
   beforeEach(() => {
     getPostDetail.mockReset();
     getPostSummary.mockReset().mockResolvedValue(null);
+    getVisaHolds.mockReset().mockResolvedValue(null);
   });
 
   it("brings what people reported at that consulate, and answers without it when it can't be read", async () => {
@@ -36,6 +40,17 @@ describe("GET /api/consular-scheduling", () => {
     const without = await get("post=mumbai");
     expect(without.status).toBe(200);
     expect((await without.json()).reported).toBeNull();
+  });
+
+  it("words that consulate's 221(g) reports, everyone's where too few reported it there, and nothing before the load", async () => {
+    getPostDetail.mockResolvedValue({ key: "mumbai", slug: "mumbai", name: "Mumbai", history: [] });
+    const figures = { people: 40, approved: 20, approvedMedian: 25, median: null, byDay: [{ day: 60, share: 0.5 }] };
+    const doc = (post: unknown[]) => ({ ...figures, asOf: "2026-12-22", since: "2025-01-01", floor: 5, passport: null, groups: { visa: [], post, reason: [] } });
+    expect((await (await get("post=mumbai")).json()).hold).toBeNull();
+    getVisaHolds.mockResolvedValue(doc([{ id: "mumbai", ...figures, people: 12, approved: 8, approvedMedian: 30 }]));
+    expect((await (await get("post=mumbai")).json()).hold).toContain("12 people reported a 221(g) at this consulate");
+    getVisaHolds.mockResolvedValue(doc([]));
+    expect((await (await get("post=mumbai")).json()).hold).toContain("Half of the people whose visa was approved after a 221(g) had it within 25 days");
   });
 
   it("refuses a post that isn't a page's address with 400 and reads nothing", async () => {
