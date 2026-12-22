@@ -224,7 +224,7 @@ export function MonthBars({ bars, scheme = PERM_SCHEME, initialCompare = "previo
             <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-bold underline decoration-2 underline-offset-4">
               {`Every ${GRAIN_WORD[grain]} in a table`}
             </summary>{" "}
-            <ScrollBox label={`${scheme.nouns} by ${GRAIN_WORD[grain]}`} className="mt-3">
+            <ScrollBox cue label={`${scheme.nouns} by ${GRAIN_WORD[grain]}`} className="mt-3">
               <table className="w-full border-collapse text-left text-sm sm:min-w-[36rem]">
                 <thead>
                   <tr className="border-b-2 border-foreground">

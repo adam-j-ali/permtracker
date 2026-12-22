@@ -21,9 +21,9 @@ const manifest = buildManifest() as {
 };
 
 describe("the manifest", () => {
-  it("asks for storage, activeTab, scripting and identity, and alarms only with USCIS account reading", () => {
+  it("asks for storage, activeTab, scripting, identity and contextMenus, and alarms only with USCIS account reading", () => {
     const reading = USCIS_READING_ENABLED ? ["alarms"] : [];
-    expect([...manifest.permissions].sort()).toEqual(["activeTab", "identity", "scripting", "storage", ...reading].sort());
+    expect([...manifest.permissions].sort()).toEqual(["activeTab", "contextMenus", "identity", "scripting", "storage", ...reading].sort());
   });
 
   it("asks for the USCIS account's site only as an optional host, never at install, and only with reading on", () => {

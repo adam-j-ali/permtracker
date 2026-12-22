@@ -43,6 +43,7 @@ vi.mock("../marketingWebhook", async (importOriginal) => {
 
 import { Webhook } from "svix";
 import { createTestContext } from "../../test-utils/convex";
+import { settleScheduled, trackedTestContext } from "../../test-utils/convexSettle";
 import { api, internal } from "../_generated/api";
 
 const TEST_WEBHOOK_SECRET = Buffer.from("perm-tracker-test-secret-1234").toString("base64");
@@ -79,7 +80,8 @@ describe("marketingEmail subscription actions — IDOR protection (C1)", () => {
     global.fetch = mockFetch as unknown as typeof fetch;
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await settleScheduled();
     global.fetch = originalFetch;
     delete process.env.AUTH_RESEND_KEY;
     vi.clearAllMocks();
@@ -94,7 +96,7 @@ describe("marketingEmail subscription actions — IDOR protection (C1)", () => {
   }
 
   it("getMarketingSubscriptionStatus queries the CALLER's email, ignoring the victim email arg", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const { ctx } = await seedCaller(t, "caller@example.com");
 
     mockFetch.mockResolvedValue({
@@ -119,7 +121,7 @@ describe("marketingEmail subscription actions — IDOR protection (C1)", () => {
   });
 
   it("updateMarketingSubscription patches the CALLER's email, ignoring the victim email arg", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const { ctx } = await seedCaller(t, "owner@example.com");
 
     mockFetch.mockResolvedValue({
@@ -146,7 +148,7 @@ describe("marketingEmail subscription actions — IDOR protection (C1)", () => {
 
   // Everyone who joined after the April 12 2026 sync has no contact, and the switch failed for them (Nov 4 2026).
   it("turning updates on for someone not on the list adds them, subscribed, to the list", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const { ctx } = await seedCaller(t, "new@example.com");
     mockFetch
       .mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}), text: async () => "not found" })
@@ -166,7 +168,7 @@ describe("marketingEmail subscription actions — IDOR protection (C1)", () => {
   // the list is filled from the accounts before each update goes. So an account that isn't on
   // the list yet is one that will be mailed, and the switch has to say so.
   it("an account not on the list yet reads as subscribed, so the switch shows on", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const { ctx } = await seedCaller(t, "new@example.com");
     mockFetch.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}), text: async () => "not found" });
     expect(await ctx.action(api.marketingEmail.getMarketingSubscriptionStatus, { email: "x" })).toBe(true);
@@ -175,7 +177,7 @@ describe("marketingEmail subscription actions — IDOR protection (C1)", () => {
   // It answered "nothing to do", so the choice was recorded nowhere and the next fill of the
   // list subscribed the account.
   it("turning updates off for an account not on the list puts the choice on record", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const { ctx } = await seedCaller(t, "new@example.com");
     mockFetch
       .mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}), text: async () => "not found" })
@@ -190,7 +192,7 @@ describe("marketingEmail subscription actions — IDOR protection (C1)", () => {
   });
 
   it("getMarketingSubscriptionStatus returns null for an unauthenticated caller (no Resend call)", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
 
     const result = await t.action(api.marketingEmail.getMarketingSubscriptionStatus, {
       email: "anyone@firm.com",
@@ -201,7 +203,7 @@ describe("marketingEmail subscription actions — IDOR protection (C1)", () => {
   });
 
   it("updateMarketingSubscription throws for an unauthenticated caller (no Resend call)", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
 
     await expect(
       t.action(api.marketingEmail.updateMarketingSubscription, {
@@ -213,7 +215,7 @@ describe("marketingEmail subscription actions — IDOR protection (C1)", () => {
   });
 
   it("returns null when the authenticated user has no email on record (no Resend call)", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const userId = await t.run(async (ctx) =>
       ctx.db.insert("users", { name: "No Email" }),
     );
@@ -246,7 +248,8 @@ describe("a stop stays on record", () => {
     mockFetch = vi.fn();
     global.fetch = mockFetch as unknown as typeof fetch;
   });
-  afterEach(() => {
+  afterEach(async () => {
+    await settleScheduled();
     global.fetch = originalFetch;
     delete process.env.AUTH_RESEND_KEY;
     vi.clearAllMocks();
@@ -258,7 +261,7 @@ describe("a stop stays on record", () => {
   };
 
   it("marks an existing contact unsubscribed, and never deletes it", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     mockFetch.mockResolvedValueOnce(ok);
     await t.action(internal.marketingEmail.setContactUnsubscribed, { email: "stop@example.com", createIfMissing: true });
     expect(mockFetch).toHaveBeenCalledTimes(1);
@@ -267,7 +270,7 @@ describe("a stop stays on record", () => {
   });
 
   it("creates the contact already unsubscribed for an account that isn't on the list", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     mockFetch.mockResolvedValueOnce(missing).mockResolvedValueOnce(ok);
     await t.action(internal.marketingEmail.setContactUnsubscribed, { email: "stop@example.com", createIfMissing: true });
     expect(mockFetch).toHaveBeenCalledTimes(2);
@@ -275,14 +278,14 @@ describe("a stop stays on record", () => {
   });
 
   it("stores nothing for an address with no account and no contact", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     mockFetch.mockResolvedValueOnce(missing);
     await t.action(internal.marketingEmail.setContactUnsubscribed, { email: "stranger@example.com", createIfMissing: false });
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
   it("records a failed request and doesn't throw", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     mockFetch.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}), text: async () => "boom" });
     await expect(
       t.action(internal.marketingEmail.setContactUnsubscribed, { email: "stop@example.com", createIfMissing: true }),
@@ -317,13 +320,14 @@ describe("filling the list never undoes a stop", () => {
       return new Response(JSON.stringify({ id: "new" }), { status: 200, headers: { "Content-Type": "application/json" } });
     }) as unknown as typeof fetch;
   });
-  afterEach(() => {
+  afterEach(async () => {
+    await settleScheduled();
     global.fetch = originalFetch;
     delete process.env.AUTH_RESEND_KEY;
   });
 
   it("adds a new account subscribed, a stopped one unsubscribed, and leaves an unsubscribed contact alone", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.run(async (ctx) => {
       await ctx.db.insert("users", { name: "New Person", email: "new@example.com" });
       await ctx.db.insert("users", { name: "Stopped Person", email: "Stopped@Example.com" });
@@ -349,12 +353,13 @@ describe("/resend-inbound returns 5xx on internal write failure (C4)", () => {
   beforeEach(() => {
     process.env.RESEND_WEBHOOK_SECRET = TEST_WEBHOOK_SECRET;
   });
-  afterEach(() => {
+  afterEach(async () => {
+    await settleScheduled();
     delete process.env.RESEND_WEBHOOK_SECRET;
   });
 
   it("returns 500 when recordContactEvent throws (lets Resend retry)", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const rawBody = JSON.stringify({
       type: "contact.deleted",
       created_at: "2026-04-15T16:47:45.000Z",

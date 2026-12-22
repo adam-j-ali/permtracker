@@ -357,7 +357,7 @@ export function H1bLotteryCalculator() {
             </div>
           </div>{" "}
           <LevelOdds assigned={assigned.level} />{" "}
-          <ScrollBox label="The level met at each worksite" className="border-t-2 border-[var(--object-border)]">
+          <ScrollBox cue label="The level met at each worksite" className="border-t-2 border-[var(--object-border)]">
             <table className="w-full min-w-[560px] text-left text-base">
               <thead className="border-b-2 border-border bg-sage">
                 <tr>

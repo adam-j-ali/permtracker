@@ -129,7 +129,7 @@ ACRONYMS = frozenset({
     "php", "sql", "dba", "seo", "sem", "crm", "hvac", "mep", "pmo", "ehs", "hse", "cpa", "md", "do", "np",
     "pa", "pt", "ot", "slp", "bcba", "phd", "mba", "r&d", "ios", "api", "ic", "rf", "pcb", "fpga", "asic",
     "soc", "noc", "iot", "gpu", "cpu", "sre", "devops", "mlops", "plc", "scada", "cmm", "nlp", "ar", "vr",
-    "esl", "k", "ii", "iii", "iv", "kyc", "aml", "fp&a", "ap", "rpa", "saas", "b2b", "gm", "ehr", "emr",
+    "esl", "k", "ii", "iii", "iv", "kyc", "aml", "fp&a", "ap", "rpa", "saas", "b2b", "gm", "ehr", "emr", "abap", "a&p",
 })
 SMALL = frozenset({"a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to", "with"})
 
@@ -143,12 +143,17 @@ def nice_case(raw: str) -> str:
     def word(tok: str, first: bool) -> str:
         low = tok.lower()
         bare = re.sub(r"[^a-z0-9&]", "", low)
-        if bare in ACRONYMS or re.search(r"\d", low) or low.startswith("."):
+        if bare in ACRONYMS or low.startswith("."):
             return tok.upper()
         if not first and bare in SMALL:
             return low
-        # Capitalise each part of a hyphen or slash compound: "Full-Stack", "Analyst/Programmer".
-        return re.sub(r"(^|[-/(])([a-z])", lambda m: m.group(1) + m.group(2).upper(), low)
+        # Each part of a hyphen or slash compound is looked up on its own: "Full-Stack", "Backend/API", "UI/UX".
+        return "".join(part(p) for p in re.split(r"([-/])", low))
+
+    def part(p: str) -> str:
+        if re.sub(r"[^a-z0-9&]", "", p) in ACRONYMS or re.search(r"\d", p):
+            return p.upper()
+        return re.sub(r"^(\(?)([a-z])", lambda m: m.group(1) + m.group(2).upper(), p)
 
     return " ".join(word(t, i == 0) for i, t in enumerate(s.split(" ")))
 

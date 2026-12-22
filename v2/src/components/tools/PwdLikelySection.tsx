@@ -40,7 +40,7 @@ export function PwdLikelySection({ likely, jobTitle, state }: { likely: PwdLikel
             {`This employer's past wage requests for ${jobTitle ? `"${jobTitle}"` : "this job"}, as DOL decided them:`}
           </p>
           {past.length > 6 ? <p className="mt-1 text-sm text-muted-foreground">{`The newest 6 of ${past.length}.`}</p> : null}{" "}
-          <ScrollBox label="The employer's past determinations for the same job title" className="mt-3">
+          <ScrollBox cue label="The employer's past determinations for the same job title" className="mt-3">
             <table className="w-full min-w-[640px] border-collapse text-sm">
               <caption className="sr-only">The employer&apos;s past determinations for the same job title</caption>
               <thead>

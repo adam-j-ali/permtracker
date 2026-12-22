@@ -298,7 +298,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
             <h2 id="forms-title" className="font-heading text-2xl font-bold">
               Each form in {block}
             </h2>{" "}
-            <ScrollBox className="mt-4" label={`Each form in ${block}`}>
+            <ScrollBox cue className="mt-4" label={`Each form in ${block}`}>
               <table className="w-full min-w-[560px] border-2 border-border text-left text-base">
                 <thead className="bg-tint">
                   <tr>

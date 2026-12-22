@@ -60,7 +60,7 @@ function Headline({ rows, month }: { rows: UscisMonthRow[]; month: string }) {
 
 function Table({ rows, month }: { rows: UscisMonthRow[]; month: string }) {
   return (
-    <ScrollBox label={`Every form USCIS reported for ${monthWords(month)}`} className="not-prose my-6 border-t-2 border-[var(--object-border)]">
+    <ScrollBox cue label={`Every form USCIS reported for ${monthWords(month)}`} className="not-prose my-6 border-t-2 border-[var(--object-border)]">
       <table className="w-full min-w-[800px] border-collapse text-left text-base">
         <caption className="sr-only">{`Each form's receipts, decisions, denials and cases waiting in ${monthWords(month)}, from USCIS's monthly report to Congress`}</caption>
         <thead className="dark border-b border-black bg-[#141414] text-foreground">

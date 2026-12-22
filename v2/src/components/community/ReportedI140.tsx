@@ -66,7 +66,7 @@ export function ReportedI140({
           <BarRows rows={bars} label="I-140s people reported: median days from filing to a decision, by category and premium processing" />
         </div>
       ) : null}{" "}
-      <ScrollBox label="Every category and kind of premium processing people reported" className="mt-6">
+      <ScrollBox cue label="Every category and kind of premium processing people reported" className="mt-6">
         <table className="w-full min-w-[820px] border-collapse text-left text-base">
           <caption className="sr-only">
             <KeepWhole>

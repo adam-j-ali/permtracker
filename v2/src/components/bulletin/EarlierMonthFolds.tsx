@@ -84,7 +84,7 @@ export function EarlierMonthFolds({
               <CaretDownIcon className="h-5 w-5 shrink-0 text-primary transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
             </span>
           </summary>{" "}
-          <ScrollBox label={`${s.label} in earlier bulletins`} className="overscroll-x-none border-t border-border/40 p-3 sm:p-4">
+          <ScrollBox cue label={`${s.label} in earlier bulletins`} className="overscroll-x-none border-t border-border/40 p-3 sm:p-4">
             <table className="w-full min-w-[720px] border-t-2 border-[var(--object-border)] text-sm">
               <thead className="dark border-b border-black bg-[#141414] text-foreground">
                 <tr>

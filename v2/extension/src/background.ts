@@ -13,6 +13,7 @@
  */
 import { savedToken } from "./account";
 import { createLookup } from "./lookup";
+import { pageFor } from "./pageFor";
 import { EXTENSION_VERSION } from "./manifest";
 import { ALARM, KEEP_MESSAGE, keepOps, openAccountFromNotice, updateBadge } from "./uscis/control";
 import { USCIS_ACCOUNT_ORIGIN, USCIS_BACKGROUND_READING, USCIS_READING_ENABLED } from "./uscis/flags";
@@ -34,6 +35,15 @@ const reading: Deps = {
 };
 
 const keep = keepOps();
+
+/** One item on the right-click menu of selected text: that number's page on the site, in a new tab. */
+const MENU_ID = "pt-look-up";
+chrome.runtime.onInstalled?.addListener(() => {
+  chrome.contextMenus?.create({ id: MENU_ID, title: "Look up this number on PERM Tracker", contexts: ["selection"] });
+});
+chrome.contextMenus?.onClicked.addListener((info) => {
+  if (info.menuItemId === MENU_ID && info.selectionText) void chrome.tabs.create({ url: pageFor(info.selectionText) });
+});
 
 /** The reading's state changes here one after another, so a check and a capture never overwrite each other. */
 let queue: Promise<unknown> = Promise.resolve();

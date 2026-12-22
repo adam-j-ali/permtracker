@@ -150,7 +150,7 @@ const summary = (median: number | null): PlaceSummary =>
 const row = (code: string, pending: number | null, approved: number | null): OfficeRow =>
   ({ state: "", office: "", code, suppressed: 0, empPending: pending, empApproved: approved }) as OfficeRow;
 const quarters = (byCode: Record<string, OfficeRow>): OfficeQuarter[] => [{ fy: 2026, quarter: 3, quarterEnd: "2026-06-30", sourceFile: "", byCode }];
-const readings = (over: Partial<OfficeReadings>): OfficeReadings => ({ posted: null, ownPosted: [], summary: null, quarters: [], ...over });
+const readings = (over: Partial<OfficeReadings>): OfficeReadings => ({ posted: null, ownPosted: [], summary: null, quarters: [], n400: null, ...over });
 
 describe("an office's answer", () => {
   it("leads with USCIS's posted time and its date, this office's own beside it, then what people here report", () => {

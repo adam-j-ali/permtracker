@@ -10,13 +10,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const query = vi.fn();
 vi.mock("../lib/publicMirror", () => ({ query, rows: vi.fn(), one: vi.fn() }));
 
-const { createTestContext } = await import("../../test-utils/convex");
+const { settleScheduled, trackedTestContext } = await import("../../test-utils/convexSettle");
 const { internal } = await import("../_generated/api");
 const { parseProcessingTimes } = await import("../lib/dolProcessingTimes");
 
 const PAGE = readFileSync(join(__dirname, "../lib/__fixtures__/flag-processingtimes-2026-11-02.html"), "utf8");
 
-afterEach(() => {
+afterEach(async () => {
+  await settleScheduled();
   query.mockReset();
   vi.unstubAllGlobals();
 });
@@ -27,7 +28,7 @@ describe("dolProcessingTimes.refresh", () => {
     vi.stubGlobal("fetch", fetchSpy);
     const snapshot = parseProcessingTimes(PAGE);
     query.mockResolvedValue([[{ json: JSON.stringify(snapshot) }]]);
-    const t = createTestContext();
+    const t = trackedTestContext();
     const got = await t.action(internal.dolProcessingTimes.refresh, {});
     expect(got).toMatchObject({ stored: true, permAsOf: snapshot.permAsOf });
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -38,7 +39,7 @@ describe("dolProcessingTimes.refresh", () => {
 
   it("refuses an empty or broken row rather than storing a month where nothing moved", async () => {
     query.mockResolvedValue([[]]);
-    const t = createTestContext();
+    const t = trackedTestContext();
     await expect(t.action(internal.dolProcessingTimes.refresh, {})).rejects.toThrow(/no stored snapshot/);
     query.mockResolvedValue([[{ json: '{"permAsOf":"2026-11-02"}' }]]);
     await expect(t.action(internal.dolProcessingTimes.refresh, {})).rejects.toThrow(/permQueues/);

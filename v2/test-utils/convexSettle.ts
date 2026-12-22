@@ -35,12 +35,20 @@ export function trackedTestContext(): TestContext {
  * module is loading for the first time in the run.
  */
 export async function finishScheduledNow(t: TestContext): Promise<void> {
-  // Three rounds: a job that has just finished may have scheduled the next one.
-  for (let round = 0; round < 3; round++) {
+  // A job that has just finished may have scheduled the next one (a failed send records an error, which emails about
+  // it), so go round until nothing due now is left, with a ceiling for a job that keeps scheduling itself.
+  for (let round = 0; round < 20; round++) {
     // A zero-delay job hasn't started yet: give it its turn.
     await new Promise((resolve) => setTimeout(resolve, 0));
     await t.finishInProgressScheduledFunctions();
+    if (!(await hasDueWork(t))) return;
   }
+}
+
+/** Whether a scheduled job is running, or waiting with its time come. */
+async function hasDueWork(t: TestContext): Promise<boolean> {
+  const jobs = await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
+  return jobs.some((j) => j.state.kind === "inProgress" || (j.state.kind === "pending" && j.scheduledTime <= Date.now()));
 }
 
 /**

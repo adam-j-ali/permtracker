@@ -9,6 +9,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestContext, setupSchedulerTests } from "../../test-utils/convex";
+import { settleScheduled, trackedTestContext } from "../../test-utils/convexSettle";
 import { internal } from "../_generated/api";
 import {
   LIST_CEILING,
@@ -59,7 +60,7 @@ describe("the day's count", () => {
   pinMidday();
 
   it("counts each send and keeps the highest count Resend reports", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.mutation(internal.emailLedger.recordSend, {});
     await t.mutation(internal.emailLedger.recordSend, { quota: 40 });
     await t.mutation(internal.emailLedger.recordSend, { quota: 12 });
@@ -77,7 +78,7 @@ describe("the retry queue", () => {
   pinMidday();
 
   it("keeps a failed send, retries it in 5 minutes, and emails the admin once a day", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const now = Date.now();
     const a = await t.mutation(internal.emailLedger.enqueueRetry, {
       kind: "alert",
@@ -103,7 +104,7 @@ describe("the retry queue", () => {
   });
 
   it("a quota refusal waits for Resend's day to turn", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const now = Date.now();
     await t.mutation(internal.emailLedger.enqueueRetry, {
       kind: "digest",
@@ -117,7 +118,7 @@ describe("the retry queue", () => {
   });
 
   it("claims only what is due, and a failure backs off while a hard refusal is given up", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.mutation(internal.emailLedger.enqueueRetry, { kind: "a", to: "a@x.com", payload: payload(), error: "e", quota: false });
     expect(await t.mutation(internal.emailLedger.claimRetries, { limit: 5 })).toHaveLength(0);
 
@@ -149,7 +150,7 @@ describe("the retry queue", () => {
   });
 
   it("gives a row back once the drain that claimed it has been gone 10 minutes", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.mutation(internal.emailLedger.enqueueRetry, { kind: "a", to: "a@x.com", payload: payload(), error: "e", quota: false });
     vi.advanceTimersByTime(5 * 60 * 1000 + 1);
     const [claimed] = await t.mutation(internal.emailLedger.claimRetries, { limit: 5 });
@@ -165,7 +166,7 @@ describe("the retry queue", () => {
   });
 
   it("a retry that sends is removed and counted in the day", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.mutation(internal.emailLedger.enqueueRetry, { kind: "a", to: "a@x.com", payload: payload(), error: "e", quota: false });
     vi.advanceTimersByTime(5 * 60 * 1000 + 1);
     const [row] = await t.mutation(internal.emailLedger.claimRetries, { limit: 1 });
@@ -175,7 +176,7 @@ describe("the retry queue", () => {
   });
 
   it("gives up after two weeks and says so", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.mutation(internal.emailLedger.enqueueRetry, { kind: "a", to: "a@x.com", payload: payload(), error: "e", quota: false });
     vi.advanceTimersByTime(RETRY_EXPIRE_MS + 60_000);
     expect(await t.mutation(internal.emailLedger.claimRetries, { limit: 5 })).toHaveLength(0);
@@ -184,7 +185,7 @@ describe("the retry queue", () => {
   });
 
   it("refuses what it can't keep: an oversized email, or a full queue", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const big = await t.mutation(internal.emailLedger.enqueueRetry, {
       kind: "support-forward",
       to: "a@x.com",
@@ -217,7 +218,8 @@ describe("the drain sends due retries first", () => {
   setupSchedulerTests();
   pinMidday();
   const realKey = process.env.AUTH_RESEND_KEY;
-  afterEach(() => {
+  afterEach(async () => {
+    await settleScheduled();
     vi.unstubAllGlobals();
     if (realKey === undefined) delete process.env.AUTH_RESEND_KEY;
     else process.env.AUTH_RESEND_KEY = realKey;
@@ -225,7 +227,7 @@ describe("the drain sends due retries first", () => {
 
   it("sends a due retry through Resend and records it", async () => {
     process.env.AUTH_RESEND_KEY = "re_test_key";
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.mutation(internal.emailLedger.enqueueRetry, { kind: "alert", to: "a@x.com", payload: payload(), error: "e", quota: false });
     vi.advanceTimersByTime(5 * 60 * 1000 + 1);
     const sends: string[] = [];
@@ -254,7 +256,7 @@ describe("the drain sends due retries first", () => {
 
   it("tries a kept send again with the idempotency key its first try used", async () => {
     process.env.AUTH_RESEND_KEY = "re_test_key";
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.mutation(internal.emailLedger.enqueueRetry, {
       kind: "alert",
       to: "a@x.com",
@@ -284,7 +286,7 @@ describe("the drain sends due retries first", () => {
 
   it("waits when the day is at the list ceiling", async () => {
     process.env.AUTH_RESEND_KEY = "re_test_key";
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.mutation(internal.emailLedger.enqueueRetry, { kind: "alert", to: "a@x.com", payload: payload(), error: "e", quota: false });
     await t.mutation(internal.emailLedger.noteReported, { count: LIST_CEILING });
     vi.advanceTimersByTime(5 * 60 * 1000 + 1);

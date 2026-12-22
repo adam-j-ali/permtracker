@@ -6,14 +6,15 @@
  * `storage` (a session cache of answers, and a signed-in browser's token),
  * `activeTab` and `scripting` (read a posting on any other site, only when
  * "Check the employer on this page" is clicked), and `identity` (Chrome's own
- * sign-in window, for signing in with the site's sign-in). The one host
+ * sign-in window, for signing in with the site's sign-in), and `contextMenus`
+ * (one right-click item that looks up a selected number). The one host
  * permission is permtracker.app, for every lookup. The job sites appear only
  * as content-script matches.
  */
 import { SITES } from "./extract";
 import { USCIS_BACKGROUND_READING, USCIS_MATCH, USCIS_READING_ENABLED } from "./uscis/flags";
 
-export const EXTENSION_VERSION = "2.2.0";
+export const EXTENSION_VERSION = "2.3.0";
 export const EXTENSION_NAME = "PERM Tracker: Case Status and Visa Sponsor Check";
 /** The store's short description: at most 132 characters. */
 export const EXTENSION_SUMMARY =
@@ -21,7 +22,7 @@ export const EXTENSION_SUMMARY =
 
 export const ICON_SIZES = [16, 32, 48, 128] as const;
 
-export const PERMISSIONS = ["storage", "activeTab", "scripting", "identity"] as const;
+export const PERMISSIONS = ["storage", "activeTab", "scripting", "identity", "contextMenus"] as const;
 
 /**
  * Reading the person's USCIS account, only when its switch is on (uscis/flags.ts): `alarms` for the six-hourly

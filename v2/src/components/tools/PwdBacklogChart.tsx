@@ -128,7 +128,7 @@ function BacklogTable({
   selectedMonth?: string;
 }) {
   return (
-    <ScrollBox label="Wage requests still pending, by month received">
+    <ScrollBox cue label="Wage requests still pending, by month received">
       <table className="w-full min-w-[560px] border-t-2 border-[var(--object-border)] text-left text-sm">
         <caption className="sr-only">
           Prevailing wage requests still pending by month of receipt, with each

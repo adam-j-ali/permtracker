@@ -104,7 +104,7 @@ export function DecidedTable({
   return (
     <>
     <div ref={top} className="mt-4 scroll-mt-28">
-    <ScrollBox label={caption}>
+    <ScrollBox cue label={caption}>
       <table className="w-full min-w-[1720px] border-collapse text-left text-base">
         <caption className="sr-only">{caption}</caption>
         <SortableHeader

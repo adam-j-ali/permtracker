@@ -53,7 +53,7 @@ export function ChangeTable({
   showDay?: boolean;
 }) {
   return (
-    <ScrollBox label={caption} className="mt-4">
+    <ScrollBox cue label={caption} className="mt-4">
       <table className="w-full min-w-[1040px] border-collapse text-left text-base">
         <caption className="sr-only">{caption}</caption>
         <SortableHeader

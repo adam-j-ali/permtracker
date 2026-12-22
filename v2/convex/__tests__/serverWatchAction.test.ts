@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestContext } from "../../test-utils/convex";
+import { settleScheduled, trackedTestContext } from "../../test-utils/convexSettle";
 import { internal } from "../_generated/api";
 
 /**
@@ -29,14 +30,15 @@ beforeEach(() => {
   vi.stubEnv("DATABASE_URL", "https://example.turso.io");
   vi.stubEnv("DATABASE_AUTH_TOKEN", "stub-token");
 });
-afterEach(() => {
+afterEach(async () => {
+  await settleScheduled();
   global.fetch = originalFetch;
   vi.unstubAllEnvs();
 });
 
 describe("the server watch", () => {
   it("does nothing where SERVER_WATCH isn't on", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     mirrorAnswers(null);
     await t.action(internal.serverWatch.check, {});
     expect(await t.run(async (ctx) => ctx.db.query("serverWatch").collect())).toHaveLength(0);
@@ -45,7 +47,7 @@ describe("the server watch", () => {
 
   it("emails once when the report goes stale, and not again 15 minutes later", async () => {
     vi.stubEnv("SERVER_WATCH", "on");
-    const t = createTestContext();
+    const t = trackedTestContext();
     const stale = Date.now() - 2 * 60 * 60 * 1000;
     mirrorAnswers({ computed_at: stale, json: JSON.stringify({ at: new Date(stale).toISOString(), now: { diskPct: 40 } }) });
     await t.action(internal.serverWatch.check, {});
@@ -59,7 +61,7 @@ describe("the server watch", () => {
   it("pushes to the phone beside the email: once, urgent, with no address in it", async () => {
     vi.stubEnv("SERVER_WATCH", "on");
     vi.stubEnv("NTFY_TOPIC", "test_topic_123456");
-    const t = createTestContext();
+    const t = trackedTestContext();
     const stale = Date.now() - 2 * 60 * 60 * 1000;
     mirrorAnswers({ computed_at: stale, json: JSON.stringify({ at: new Date(stale).toISOString(), now: { diskPct: 40 } }) });
     const mirror = global.fetch;
@@ -84,7 +86,7 @@ describe("the server watch", () => {
   it("mails a database that doesn't answer only on the second check in a row", async () => {
     // Arrange
     vi.stubEnv("SERVER_WATCH", "on");
-    const t = createTestContext();
+    const t = trackedTestContext();
     global.fetch = (async () => {
       throw new TypeError("fetch failed");
     }) as unknown as typeof fetch;
@@ -103,7 +105,7 @@ describe("the server watch", () => {
   it("still emails when the push fails", async () => {
     vi.stubEnv("SERVER_WATCH", "on");
     vi.stubEnv("NTFY_TOPIC", "test_topic_123456");
-    const t = createTestContext();
+    const t = trackedTestContext();
     const stale = Date.now() - 2 * 60 * 60 * 1000;
     mirrorAnswers({ computed_at: stale, json: JSON.stringify({ at: new Date(stale).toISOString(), now: { diskPct: 40 } }) });
     const mirror = global.fetch;
