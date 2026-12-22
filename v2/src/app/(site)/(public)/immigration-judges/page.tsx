@@ -9,6 +9,7 @@ import { GavelIcon, ScalesIcon, UserListIcon } from "@phosphor-icons/react/ssr";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { BarRows } from "@/components/data/BarRows";
 import { CourtClock } from "@/components/courts/CourtClock";
 import { JudgesExplorer } from "@/components/courts/JudgesExplorer";
 import { JudgesFilter, nationalityChoices } from "@/components/courts/JudgesFilter";
@@ -20,7 +21,7 @@ import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { courtNames } from "@/lib/db/eoirDecisions";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
 import { COURTS_PATH, fiscalYears, outcomeRows, shownCourts } from "@/lib/eoirCourts";
-import { JUDGES_PATH, MIN_SHARE_DECISIONS, packJudges, shownJudges } from "@/lib/eoirJudges";
+import { JUDGES_PATH, judgeHref, MIN_SHARE_DECISIONS, packJudges, shownJudges } from "@/lib/eoirJudges";
 import { formatInt, formatShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
@@ -78,6 +79,8 @@ export default async function ImmigrationJudgesPage() {
   // Every judge and every year they decided in, packed for the table (packJudges).
   const packed = packJudges(judges, courtOf, doc.fy);
 
+  const busiest = [...judges].sort((a, b) => b.decisions - a.decisions).slice(0, 10);
+
   const dataset = datasetSchemaFor(SITE_URL, ["eoir-courts"], {
     name: "US immigration judges' decisions by judge",
     description: DESCRIPTION,
@@ -129,6 +132,33 @@ export default async function ImmigrationJudgesPage() {
           />
         ) : null}
       </FigureRow>{" "}
+      <section aria-labelledby="busiest-title" className="mt-12">
+        <h2 id="busiest-title" className="font-heading text-2xl font-bold sm:text-3xl">
+          {`The ${busiest.length} judges with the most decisions`}
+        </h2>{" "}
+        {busiest[0] ? (
+          <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+            {`${busiest[0].name} decided the most removal cases in FY${fy}: ${formatInt(busiest[0].decisions)}.`}
+          </p>
+        ) : null}{" "}
+        <BarRows
+          className="mt-5"
+          inline
+          label={`The judges with the most decisions in FY${fy}`}
+          rows={busiest.map((j) => ({
+            key: j.slug,
+            label: (
+              <Link href={judgeHref(j)} className="link inline-block">
+                {j.name}
+              </Link>
+            ),
+            sub: courtOf(j.court),
+            value: j.decisions,
+            text: formatInt(j.decisions),
+            href: judgeHref(j),
+          }))}
+        />
+      </section>{" "}
       <section aria-labelledby="judges-title" className="mt-12">
         <h2 id="judges-title" className="font-heading text-2xl font-bold sm:text-3xl">
           Every judge: search, filter, sort and download
