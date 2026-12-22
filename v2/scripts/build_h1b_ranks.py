@@ -37,6 +37,12 @@ fiscal year made, and `willful` counts the LCAs declaring a willful violation
 `perm_docs['h1b_ranks_summary']` carries each year's totals per place, so the
 page can say how much of the year the top ten hold.
 
+`perm_docs['h1b_metros']` holds, for each year of DOL's files, the metro areas
+with the most certified H-1B LCAs by worksite. It's folded from the same read:
+each worksite city is placed in Census's metro (`city_geo`), and a city that
+table doesn't hold is counted in the year's total and in no metro, so the page
+can say what share was placed.
+
 Usage:
     python3 scripts/build_h1b_ranks.py            # rebuild the table and the doc
     python3 scripts/build_h1b_ranks.py --dry-run  # read and report only
@@ -55,11 +61,14 @@ from collections import Counter, defaultdict
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_wage import ANNUAL_WAGE_SQL, FLAG_BAND  # noqa: E402
 from lib_slugs import slugify  # noqa: E402
+from build_entity_detail import city_key  # noqa: E402
 from lib_db import Database, read_doc, record_run, rows_of, write_doc  # noqa: E402
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 
 TABLE = "h1b_employer_ranks"
 DOC_KEY = "h1b_ranks_summary"
+METRO_DOC_KEY = "h1b_metros"
+TOP_METROS = 20
 COLS = [
     "fy", "state", "slug", "linked", "name", "rank_lca", "rank_uscis",
     "lcas", "positions", "transfers", "senior", "leveled", "wage_median",
@@ -194,7 +203,43 @@ def lca_years_held(db: Database) -> list[int]:
     return sorted(years)
 
 
-def read_lca(db: Database, fy: int, page_of: dict[str, str]):
+def read_metros(db: Database) -> dict[str, tuple[str, str]]:
+    """city key -> (metro code, metro title), for the cities Census places in a metro or micro area."""
+    try:
+        found = db.execute("SELECT city_key, cbsa, cbsa_title FROM city_geo WHERE cbsa IS NOT NULL")
+        return {str(k): (str(code), str(title)) for k, code, title in rows_of(found) if code and title}
+    except Exception as e:  # noqa: BLE001
+        if "no such table" not in str(e):
+            raise
+        return {}
+
+
+def blank_metros() -> dict:
+    return {"lcas": 0, "placed": 0, "by": {}}
+
+
+def add_metro(year: dict, hit: tuple[str, str] | None, page: str, lcas: int, positions: int) -> None:
+    year["lcas"] += lcas
+    if hit is None:
+        return
+    year["placed"] += lcas
+    m = year["by"].setdefault(hit, [0, 0, set()])
+    m[0] += lcas
+    m[1] += positions
+    m[2].add(page)
+
+
+def top_metros(year: dict) -> dict | None:
+    """The year's metros with the most LCAs, as [title, LCAs, positions, employers]; None when no city was placed."""
+    if not year["placed"]:
+        return None
+    best = sorted(year["by"].items(), key=lambda kv: (-kv[1][0], kv[0][1]))[:TOP_METROS]
+    return {"lcas": year["lcas"], "placed": year["placed"],
+            "metros": [[title, m[0], m[1], len(m[2])] for (_code, title), m in best]}
+
+
+def read_lca(db: Database, fy: int, page_of: dict[str, str], metro_of: dict[str, tuple[str, str]] | None = None,
+             metros: dict | None = None):
     """One fiscal year's certified H-1B LCAs, folded onto pages and places. A year before FY2020 is read from
     the history table; its older layouts lack the job-change and wage-level columns, which then count nothing
     and stay unshown (a share needs 20 leveled LCAs)."""
@@ -204,17 +249,20 @@ def read_lca(db: Database, fy: int, page_of: dict[str, str]):
     dep: dict[str, list] = defaultdict(lambda: [0, 0])  # LCAs declaring dependent, not dependent
     willful: Counter = Counter()
     where = "fiscal_year = ? AND case_status = 'CERTIFIED' AND visa_class = 'H-1B'"
-    for slug, name, st, n, pos, chg, sen, lev, dyes, dno, wil in rows_of(db.execute(
-            "SELECT employer_slug, MAX(employer_name), worksite_state, COUNT(*), SUM(COALESCE(workers, 1)), "
+    for slug, name, st, city, n, pos, chg, sen, lev, dyes, dno, wil in rows_of(db.execute(
+            "SELECT employer_slug, MAX(employer_name), worksite_state, worksite_city, COUNT(*), SUM(COALESCE(workers, 1)), "
             "SUM(COALESCE(change_employer, 0)), SUM(CASE WHEN wage_level IN ('III', 'IV') THEN 1 ELSE 0 END), "
             "SUM(CASE WHEN wage_level IS NOT NULL THEN 1 ELSE 0 END), "
             "SUM(CASE WHEN h1b_dependent = 1 THEN 1 ELSE 0 END), "
             "SUM(CASE WHEN h1b_dependent = 0 THEN 1 ELSE 0 END), "
             "SUM(CASE WHEN willful_violator = 1 THEN 1 ELSE 0 END) "
-            f"FROM {table} WHERE {where} AND employer_slug IS NOT NULL GROUP BY employer_slug, worksite_state",
+            f"FROM {table} WHERE {where} AND employer_slug IS NOT NULL GROUP BY employer_slug, worksite_state, worksite_city",
             [fy])):
         page = page_of.get(str(slug), str(slug))
         spell[page][str(name or slug)] += num(n)
+        if metros is not None:
+            key = city_key(str(city or ""), place(st))
+            add_metro(metros, (metro_of or {}).get(key or ""), page, num(n), num(pos))
         for p in {NATION, place(st)} - {None}:
             a = agg[(page, p)]
             a["lcas"] += num(n)
@@ -407,6 +455,8 @@ def main() -> int:
     newest_hub = max(uscis_years, default=0)
     rows: list[list] = []
     years: dict[str, dict] = {}
+    metro_of = read_metros(db)
+    metro_years: dict[str, dict] = {}
     for fy in sorted(set(lca_years) | set(uscis_years)):
         if fy < FIRST_FY:
             continue
@@ -416,7 +466,12 @@ def main() -> int:
         willful: Counter = Counter()
         lca_through = None
         if fy in lca_years:
-            agg, spell, dependent, willful, lca_through = read_lca(db, fy, page_of)
+            metros = blank_metros()
+            agg, spell, dependent, willful, lca_through = read_lca(db, fy, page_of, metro_of, metros)
+            top = top_metros(metros)
+            if top:
+                metro_years[str(fy)] = top
+                log(f"  FY{fy}: {top['placed']:,} of {top['lcas']:,} LCAs placed in a metro")
         if fy in uscis_years:
             read_uscis(db, fy, page_of, agg, spell)
         year_rows, totals = plan_year(fy, agg, spell, names, pages, dependent, willful, current)
@@ -432,6 +487,9 @@ def main() -> int:
             f"{len(totals)} places, {len(year_rows):,} rows")
     doc = {"years": years, "top": TOP, "builtOn": today.isoformat()}
     log(f"rows {len(rows):,} over {len(years)} fiscal years")
+    metro_doc = {"top": TOP_METROS, "builtOn": today.isoformat(), "years": metro_years}
+    log(f"metros: {len(metro_years)} years, "
+        f"{sum(len(y['metros']) for y in metro_years.values())} lines, {len(json.dumps(metro_doc)):,} bytes")
     if args.show:
         fy, st, k = int(args.show[0]), args.show[1].upper(), int(args.show[2])
         pick = sorted((r for r in rows if r[0] == fy and r[1] == st and r[5]), key=lambda r: r[5])[:k]
@@ -444,6 +502,8 @@ def main() -> int:
         db.execute(ddl)
     changed, gone = write_diff(db, rows)
     write_doc(db, DOC_KEY, doc)
+    if metro_years:  # with no city placed (city_geo not built), the last good list stays
+        write_doc(db, METRO_DOC_KEY, metro_doc)
     got = int(rows_of(db.execute(f"SELECT count(*) FROM {TABLE}"))[0][0] or 0)
     back = read_doc(db, DOC_KEY)
     ok = got == len(rows) and bool(back and back.get("years"))

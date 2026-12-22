@@ -3,8 +3,10 @@ import "server-only";
 import { cache } from "react";
 
 import {
+  parseH1bMetros,
   parseH1bSummary,
   type H1bBasis,
+  type H1bMetroYear,
   type H1bRankRow,
   type H1bSummary,
   type H1bView,
@@ -30,6 +32,14 @@ export const getH1bSummary = cache(async (): Promise<H1bSummary | null> => {
     beforeFirstLoad(null),
   );
   return r ? parseH1bSummary(String(r.json)) : null;
+});
+
+/** The busiest metro areas by year (the same builder); empty until it has run. */
+export const getH1bMetros = cache(async (): Promise<H1bMetroYear[]> => {
+  const r = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'h1b_metros'").catch(
+    beforeFirstLoad(null),
+  );
+  return r ? parseH1bMetros(String(r.json)) : [];
 });
 
 const n = (v: unknown) => Number(v ?? 0) || 0;
