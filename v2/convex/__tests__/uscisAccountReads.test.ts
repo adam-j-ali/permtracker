@@ -149,7 +149,7 @@ describe("reading a USCIS account", () => {
     const hash = await signIn(t, a);
     await t.mutation(api.uscisAccountReads.consentFromExtension, { tokenHash: hash, version: USCIS_READING_CONSENT_VERSION });
 
-    await as(t, a).mutation(api.uscisAccountReads.saveMine, {
+    await t.mutation(api.uscisAccountReads.saveFromExtension, { tokenHash: hash,
       reads: [
         read(R2, "Card Was Mailed To Me, call 555-010-0199", { form: "I-765" }),
         // Two open cases: an unheld receipt fills neither.
@@ -378,7 +378,7 @@ describe("which saved case a read receipt fills", () => {
     await finishScheduledFunctions(t);
     const hash = await signIn(t, a);
     await t.mutation(api.uscisAccountReads.consentFromExtension, { tokenHash: hash, version: USCIS_READING_CONSENT_VERSION });
-    await as(t, a).mutation(api.uscisAccountReads.saveMine, {
+    await t.mutation(api.uscisAccountReads.saveFromExtension, { tokenHash: hash,
       reads: [read(R2, "Case Was Received", { form: "N-400" }), read(R1, "Case Was Received", { receivedOn: "2026-02-31", updates: [{ on: "2026-02-31", code: "IAF" }] })],
     });
     const rows = await t.run((ctx) => ctx.db.query("uscisAccountReads").collect());

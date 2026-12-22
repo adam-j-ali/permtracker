@@ -4,7 +4,7 @@
  * convex/lib/uscisAccountReads.ts.
  *
  * Two doors to the same path: the Chrome extension, by its session token's hash (convex/extensionLink.ts), and a
- * signed-in page on the site (`saveMine`), for the account reader when it saves. Neither has a second way in.
+ * signed-in page on the site (`savePaste`), for the account reader when it saves. Neither has a second way in.
  *
  * Everything here refuses while Convex's `USCIS_ACCOUNT_READING` isn't "on".
  */
@@ -614,17 +614,6 @@ export const savePaste = mutation({
     if (!userId) return { ok: false, message: "Sign in to save these updates to your case." };
     if ((args.on?.length ?? 0) > MAX_READS) return { ok: false, message: `One save carries ${MAX_READS} receipts at most.` };
     return await saveReads(ctx, userId, args.reads, { paste: true, chosen: new Map((args.on ?? []).map((o) => [o.receipt, o.caseId])) });
-  },
-});
-
-/** The account reader's save, signed in: the same path the extension takes. */
-export const saveMine = mutation({
-  args: { reads: v.array(readArg) },
-  returns: result,
-  handler: async (ctx, args): Promise<Result> => {
-    const userId = await getCurrentUserIdOrNull(ctx);
-    if (!userId) return { ok: false, message: "Sign in to save to your account." };
-    return await saveReads(ctx, userId, args.reads);
   },
 });
 
