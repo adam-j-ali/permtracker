@@ -761,6 +761,17 @@ export const ConsulatesSchema = z
       .nullable()
       .describe("The posts that issue work, student and visitor visas and no immigrant ones, such as Hyderabad. Null when the list couldn't be read."),
     administrativeProcessing: holdTimes.nullable().describe("Every consulate together. Null when not enough people have reported one."),
+    nationalVisaCenter: z
+      .looseObject({
+        asOf: day("The day State's NVC Timeframes page gives"),
+        creatingCasesSentOn: day("NVC is creating the cases USCIS sent it on this day"),
+        creatingDaysBehind: z.number().nullable().describe("Days from then to asOf: about how long a new case waits to be created."),
+        reviewingDocumentsSentOn: day("NVC is reviewing the documents sent to it on this day"),
+        reviewingDaysBehind: z.number().nullable().describe("Days from then to asOf: about how long documents wait for review."),
+        url: z.string().describe("The page that shows it."),
+      })
+      .nullable()
+      .describe("The step before the consulate: how far behind the National Visa Center is, from State's weekly page. Null when no reading could be read."),
   })
   .describe("Every consulate's immigrant visa interview line, from State's IV Scheduling Status Tool, and the visas each issued in the newest 12 months.");
 

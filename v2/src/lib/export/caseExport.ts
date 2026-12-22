@@ -133,6 +133,7 @@ export interface ExportedCase {
   pwdRfiSubmittedDate?: string;
   pwdCaseNumber?: string;
   pwdWageAmount?: number;
+  offeredWageAmount?: number;
   pwdWageLevel?: string;
 
   // Recruitment - Job Order
@@ -310,6 +311,7 @@ export interface FullCaseData {
   pwdRfiSubmittedDate?: string;
   pwdCaseNumber?: string;
   pwdWageAmount?: number;
+  offeredWageAmount?: number;
   pwdWageLevel?: string;
   jobOrderStartDate?: string;
   jobOrderEndDate?: string;
@@ -501,6 +503,7 @@ function transformFullCaseForExport(caseData: FullCaseData): ExportedCase {
     pwdRfiSubmittedDate: caseData.pwdRfiSubmittedDate,
     pwdCaseNumber: caseData.pwdCaseNumber,
     pwdWageAmount: caseData.pwdWageAmount !== undefined ? Number(caseData.pwdWageAmount) : undefined,
+    offeredWageAmount: caseData.offeredWageAmount,
     pwdWageLevel: caseData.pwdWageLevel,
 
     // Recruitment - Job Order
@@ -786,6 +789,8 @@ const FULL_CSV_COLUMNS = [
   "pwdRfiSubmittedDate",
   // The field office handling the I-485, by name, after every older column
   "i485FieldOffice",
+  // The wage the employer offers (convex/lib/offeredWage.ts)
+  "offeredWageAmount",
 ] as const satisfies readonly (keyof ExportedCase)[];
 
 /** The CSV header row for the full export. */
