@@ -75,7 +75,7 @@ import {
   type Slot,
 } from "@/lib/uscisForms";
 import { changeWords, i140ReadIsNewer, isCurrent, paperOffice, postedByCategory, waitPapers, yearChange, type PaperTime, type PostedCategory, h4EadTimes, leadRowsWords } from "@/lib/uscisPosted";
-import { officeMove, officeTimes, postedAtOffices, postedLead, postedSpan, type PostedAtOffice } from "@/lib/postedOffices";
+import { officeMove, officeTimes, postedAtCenters, postedAtOffices, postedLead, postedSpan, type PostedAtOffice } from "@/lib/postedOffices";
 import { postedChoices, postedLine, startRow } from "@/lib/postedHistory";
 import { PostedHistoryPicker } from "@/components/uscis/PostedHistoryPicker";
 import { PostedLineFigure } from "@/components/uscis/PostedLineFigure";
@@ -1186,6 +1186,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             // The calendar works from USCIS's posted times: a form with none would open on another form's.
             ...(categories.length > 0 && posted
               ? [{ href: `/tools/uscis-case-inquiry?form=${encodeURIComponent(page.form)}`, label: `Your own ${page.form} on the calendar, and the day you can ask USCIS` }]
+              : []),
+            ...(postedAtCenters(fresh).some((r) => r.form === page.form)
+              ? [{ href: "/uscis-processing-times#scops", label: "Every form's posted time at SCOPS and the service centers" }]
               : []),
             ...page.links,
           ].map((l) => (
