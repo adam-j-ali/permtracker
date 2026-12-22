@@ -3263,7 +3263,7 @@ export const listFiltered = query({
     filteredCases = applyCaseListFilters(filteredCases, args);
 
     // 7. Project each case to CaseCardData using helper function
-    const todayISO = new Date().toISOString().split("T")[0] as string;
+    const todayISO = easternDay();
     const caseCardDataList = filteredCases.map((caseDoc) =>
       projectCaseForCard(caseDoc, todayISO)
     );
@@ -3350,7 +3350,7 @@ export const listFilteredIds = query({
     // 8. The list's own search, so "select all" and "export what's shown" pick
     // exactly the cases the list shows, fuzzy matches included.
     if (args.searchQuery !== undefined && args.searchQuery.length > 0) {
-      const todayISO = new Date().toISOString().split("T")[0] as string;
+      const todayISO = easternDay();
       const cards = filteredCases.map((caseDoc) => projectCaseForCard(caseDoc, todayISO));
       return filterBySearch(cards, args.searchQuery).map((c) => c._id as Id<"cases">);
     }

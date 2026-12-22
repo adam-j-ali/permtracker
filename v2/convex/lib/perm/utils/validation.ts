@@ -5,7 +5,8 @@
  * used across all PERM validators.
  */
 
-import { parseISO, isValid, isBefore, isAfter, format } from 'date-fns';
+import { parseISO, isValid, isBefore, isAfter } from 'date-fns';
+import { easternDay } from '../../time';
 import type { ValidationIssue, ValidationResult } from '../types';
 import { createValidationResult } from '../types';
 
@@ -40,11 +41,11 @@ interface ParsedDateResult {
 // ============================================================================
 
 /**
- * Get today's date as ISO string (YYYY-MM-DD).
- * Avoids timezone issues by using local date format.
+ * Today as an ISO string (YYYY-MM-DD), on the Eastern calendar DOL and USCIS keep: the server's own clock is UTC,
+ * where the evening is already tomorrow and a deadline would read as passed on its last day.
  */
 export function getTodayISO(): string {
-  return format(new Date(), 'yyyy-MM-dd');
+  return easternDay();
 }
 
 /**
