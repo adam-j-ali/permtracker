@@ -191,6 +191,27 @@ describe("the email", () => {
     expect(told[1]!.text).not.toContain("Houston");
   });
 
+  it("tells an office's N-400 follower of that office's N-400 time, never its I-485 one", async () => {
+    const t = createTestContext();
+    const { sends } = stub();
+    const at = (published: string, hou: number, n400: number) => {
+      const p = posting(published, 8, hou);
+      return { ...p, rows: [...p.rows, row("N-400", "160A", "HOU", n400, "Application for Naturalization")] };
+    };
+    await post(t, at("2026-11-14", 12.5, 7));
+    expect((await signUp(t, "n@example.com", "N-400", "HOU")).status).toBe(200);
+    await confirm(t, "n@example.com");
+    await post(t, at("2026-12-15", 14, 7));
+    expect(alerts(sends)).toHaveLength(0);
+    await post(t, at("2027-01-14", 14, 6.5));
+    const told = alerts(sends);
+    expect(told).toHaveLength(1);
+    expect(told[0]!.subject).toBe("USCIS posted a new N-400 time for Houston");
+    expect(told[0]!.text).toContain("USCIS's posted time for N-400s at the Houston field office:");
+    expect(told[0]!.text).toContain("- 6.5 months, was 7 months.");
+    expect(told[0]!.text).toContain("/i485-by-field-office/houston-texas#n400");
+  });
+
   it("says nothing when USCIS posts the same figure again, or a note in place of one", async () => {
     const t = createTestContext();
     const { sends } = stub();

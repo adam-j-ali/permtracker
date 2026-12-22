@@ -5,8 +5,8 @@
  * - a form's (its page, /uscis-processing-times/<form>): every category USCIS posts for the form, each as the page's
  *   bars print it (`postedByCategory`, src/lib/uscisPosted.ts): the one figure where one office posts the category,
  *   the shortest to the longest where several do;
- * - a field office's (its page, /i485-by-field-office/<office>): the family-based I-485 time USCIS posts for that
- *   office alone, the one time it posts per field office.
+ * - a field office's (its page, /i485-by-field-office/<office>): one of the times USCIS posts for that office alone,
+ *   its family-based I-485 time or its N-400 time (OFFICE_ROWS).
  *
  * After each posted-times load the server sends USCIS's newest posting (POST /posted-update). A figure that differs
  * from the one USCIS posted before is news, told once to each confirmed follow of it. The same figure posted again,
@@ -19,10 +19,16 @@ import { monthsLabel, monthsPhrase } from "../../src/lib/uscisQuarterlyShape";
 import { SITE_URL } from "./links";
 import { longDate } from "./months";
 
-/** The row a field office's follow reads: USCIS's family-based I-485 time at that office (the office page's own). */
-export const OFFICE_ROW = { form: "I-485", subtype: "131A-FAM" } as const;
+/** The rows a field office's follow may read, by form: USCIS's time at that office alone, and where its page draws it. */
+export const OFFICE_ROWS: ReadonlyMap<string, { subtype: string; what: string; anchor: string }> = new Map([
+  ["I-485", { subtype: "131A-FAM", what: "family-based I-485s", anchor: "#posted-time" }],
+  ["N-400", { subtype: "160A", what: "N-400s", anchor: "#n400" }],
+]);
 
-/** A follow's target: a form's page, or a field office's (its office code, the form always the I-485). */
+/** The row a form's field office follow reads, or undefined for a form USCIS posts no followed office time for. */
+export const officeRow = (form: string) => OFFICE_ROWS.get(form);
+
+/** A follow's target: a form's page, or one of a field office's times (its office code, a form in OFFICE_ROWS). */
 export interface PostedTarget {
   form: string;
   office?: string;
@@ -54,7 +60,7 @@ export function targetsOf(r: { form: string; office?: string }): PostedTarget[] 
   return r.office !== undefined ? [{ form: r.form, office: r.office }] : pagesListing(r.form).map((form) => ({ form }));
 }
 
-/** A field office a follow may name: one on the offices list that holds interviews (a center posts no I-485 time). */
+/** A field office a follow may name: one on the offices list that holds interviews (a center posts neither time). */
 export function followableOffice(code: string): UscisOffice | null {
   const o = officeByCode(code);
   return o && !isCenter(o) ? o : null;
@@ -63,20 +69,20 @@ export function followableOffice(code: string): UscisOffice | null {
 /** A follow's form and office checked, or null when the page doesn't offer it. */
 export function followTarget(form: string, office: string | undefined): PostedTarget | null {
   if (office === undefined) return isPostedForm(form) ? { form } : null;
-  return form === OFFICE_ROW.form && followableOffice(office) ? { form, office } : null;
+  return officeRow(form) && followableOffice(office) ? { form, office } : null;
 }
 
-/** "the I-485", "family-based I-485s at the Houston field office": what a follow is about, inside a sentence. */
+/** "the I-485", "family-based I-485s at the Houston field office", "N-400s at ...": what a follow is about, inside a sentence. */
 export function followWords(t: PostedTarget): string {
   const o = t.office ? officeByCode(t.office) : undefined;
-  return o ? `family-based ${OFFICE_ROW.form}s at ${theOffice(o)}` : `the ${t.form}`;
+  return o ? `${officeRow(t.form)?.what ?? `${t.form}s`} at ${theOffice(o)}` : `the ${t.form}`;
 }
 
 /** The page a follow's figures are on, absolute, at the part that draws them. */
 export function followUrl(t: PostedTarget): string {
   if (t.office) {
     const href = officeHref(t.office);
-    return `${SITE_URL}${href ?? "/i485-by-field-office"}${href ? "#posted-time" : ""}`;
+    return `${SITE_URL}${href ?? "/i485-by-field-office"}${href ? (officeRow(t.form)?.anchor ?? "") : ""}`;
   }
   const page = PAGE_BY_FORM.get(t.form);
   return `${SITE_URL}/uscis-processing-times${page ? `/${page.slug}#posted` : ""}`;
@@ -132,7 +138,7 @@ function rowOf(raw: unknown): PostedRowIn | null {
 
 /**
  * The figures a follow can hear about, from one posting's rows: each category of each form at every office together
- * (the page's bar), and each office's family-based I-485 row. A category with no figure (a note) is left out, so a
+ * (the page's bar), and each office's row in OFFICE_ROWS. A category with no figure (a note) is left out, so a
  * note in place of a figure never reads as a change.
  */
 export function readingsOf(rows: readonly PostedRowIn[]): Reading[] {
@@ -144,7 +150,7 @@ export function readingsOf(rows: readonly PostedRowIn[]): Reading[] {
     const held = byCategory.get(key);
     if (held) held.push(r);
     else byCategory.set(key, [r]);
-    if (r.form === OFFICE_ROW.form && r.subtype === OFFICE_ROW.subtype) {
+    if (officeRow(r.form)?.subtype === r.subtype) {
       out.push({
         form: r.form,
         subtype: r.subtype,
@@ -251,7 +257,7 @@ export function postedNews(parts: readonly PostedNewsPart[], prefsUrl: string, l
   const only = parts.length === 1 ? parts[0]! : null;
   const subject = only
     ? only.target.office
-      ? `USCIS posted a new ${OFFICE_ROW.form} time for ${officeByCode(only.target.office)?.name ?? only.target.office}`
+      ? `USCIS posted a new ${only.target.form} time for ${officeByCode(only.target.office)?.name ?? only.target.office}`
       : `USCIS posted ${only.changes.length > 1 ? "new times" : "a new time"} for the ${only.target.form}`
     : "USCIS posted new processing times you follow";
   const lines: string[] = [

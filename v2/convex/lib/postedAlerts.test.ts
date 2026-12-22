@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import { FORM_PAGES } from "../../src/lib/uscisForms";
-import { figureWords, followTarget, formsCovered, pagesListing, parsePostedUpdate, postedNews, readingsOf, type PostedRowIn } from "./postedAlerts";
+import { figureWords, followTarget, followWords, formsCovered, pagesListing, parsePostedUpdate, postedNews, readingsOf, type PostedRowIn } from "./postedAlerts";
 
 const row = (form: string, subtype: string, office: string, posted: number | null, postedText: string | null = null): PostedRowIn => ({
   form,
@@ -24,6 +24,11 @@ describe("what a follow may name", () => {
     // A center posts no field office time, and an office's follow is the I-485's.
     expect(followTarget("I-485", "NBC")).toBeNull();
     expect(followTarget("I-765", "HOU")).toBeNull();
+    expect(followTarget("N-400", "HOU")).toEqual({ form: "N-400", office: "HOU" });
+    expect(followTarget("N-400", "NBC")).toBeNull();
+    expect(followTarget("constructor", "HOU")).toBeNull();
+    expect(followWords({ form: "N-400", office: "HOU" })).toBe("N-400s at the Houston field office");
+    expect(followWords({ form: "I-485", office: "HOU" })).toBe("family-based I-485s at the Houston field office");
     expect(followTarget("I-999", undefined)).toBeNull();
   });
 
@@ -40,6 +45,8 @@ describe("the figures a follow hears about", () => {
     const got = readingsOf([
       row("I-485", "131A-FAM", "HOU", 14, "14 Months"),
       row("I-485", "131A-FAM", "DAL", 8),
+      row("N-400", "160A", "HOU", 7),
+      row("N-400", "160B", "HOU", 3),
       row("I-485", "131A", "FOD", 9.5),
       row("I-765", "C26", "NBC", null, "See notes"),
       row("I-131", "AP", "SCD", 0.46, "2 Weeks"),
@@ -50,7 +57,7 @@ describe("the figures a follow hears about", () => {
     expect(category("I-485", "131A")).toMatchObject({ low: 9.5, high: 9.5, offices: 1, text: "9.5 months" });
     // A note in place of a figure is never a figure, so it can never read as a change.
     expect(category("I-765", "C26")).toBeUndefined();
-    expect(got.filter((r) => r.office !== undefined).map((r) => [r.office, r.low])).toEqual([["HOU", 14], ["DAL", 8]]);
+    expect(got.filter((r) => r.office !== undefined).map((r) => [r.form, r.office, r.low])).toEqual([["I-485", "HOU", 14], ["I-485", "DAL", 8], ["N-400", "HOU", 7]]);
     expect(figureWords(category("I-131", "AP")!)).toBe("2 weeks");
     expect(figureWords(category("I-485", "131A-FAM")!)).toBe("8 to 14 months");
   });

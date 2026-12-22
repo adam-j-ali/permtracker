@@ -2184,7 +2184,7 @@ http.route({
 });
 
 // ============================================================================
-// Following USCIS's posted processing time: a form's, or a field office's I-485 time (convex/postedAlerts.ts)
+// Following USCIS's posted processing time: a form's, or a field office's I-485 or N-400 time (convex/postedAlerts.ts)
 //
 // The month follow's posture: the form sends an address, a form and, from a field office's page, its office code. The
 // form must have a page and the office be a field office on the list, so nothing the caller types reaches an inbox.
