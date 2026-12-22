@@ -21,6 +21,7 @@ import { isBlock } from "./lib/receiptBlocks";
 import { chatIdOk } from "./lib/telegramDelivery";
 import { sameTarget, targetFields, telegramKind, telegramTarget, type TelegramTarget, QUEUE_TOLD } from "./lib/telegramKinds";
 import { chargeDailyNow, chargeSend, closeFollow, mayReply, unlinkChatAccount } from "./lib/telegramStore";
+import { questionFor, readsAsQuestion } from "./lib/questions";
 import {
   ALREADY_REPLY,
   CHAT_FULL_REPLY,
@@ -35,6 +36,7 @@ import {
   STOPPED_REPLY,
   STOPPED_UNLINKED_LINE,
   ACCOUNT_ANSWER_REPLY,
+  questionReply,
   unknownReply,
   notFollowedReply,
 } from "./lib/telegramWords";
@@ -457,10 +459,14 @@ export const followText = internalMutation({
     if (a.chatHash.length !== 64 || !chatIdOk(a.chatId) || a.text.length > 200) return { reply: null };
     const say = async (text: string) => ({ reply: (await mayReply(ctx, a.chatHash)) ? text : null });
 
+    // A question the site answers gets its page, before a line in it ("EB-2 India") is read as one to follow.
+    const question = a.kind ? null : questionFor(a.text);
+    if (question && readsAsQuestion(a.text)) return await say(questionReply(question));
+
     // Shape first, before any limit is charged.
     const asked = a.kind === "queue" ? queueTarget(a.text) : a.kind === "employer" ? null : parseChatText(a.text);
     if (a.kind && asked?.kind !== a.kind) return await say(FOLLOW_HOW[a.kind]);
-    if (!asked) return await say(unknownReply(telegramAccountLinkOn()));
+    if (!asked) return await say(question ? questionReply(question) : unknownReply(telegramAccountLinkOn()));
     const checked = checkTarget(asked);
     if (!checked.ok) return await say(a.kind ? FOLLOW_HOW[a.kind] : checked.message);
     const target = checked.target;

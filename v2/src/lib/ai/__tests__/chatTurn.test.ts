@@ -3,7 +3,7 @@
  * "today" in the person's own time zone.
  */
 import { describe, expect, it } from 'vitest';
-import { HISTORY_FOR_MODEL, nowInZone, savedTurns, stepShowedCard } from '../chatTurn';
+import { HISTORY_FOR_MODEL, nowInZone, savedTurns, stepShowedCard, siteAnswer } from '../chatTurn';
 import { PROMPT_SECTIONS } from '../system-prompt';
 import {
   FIRST_SUNDAY_AD_DEADLINE_DAYS,
@@ -123,5 +123,21 @@ describe('savedTurns', () => {
     expect(savedTurns(undefined)).toEqual([]);
     expect(savedTurns('[]')).toEqual([]);
     expect(savedTurns({})).toEqual([]);
+  });
+});
+
+describe('siteAnswer', () => {
+  const said = (role: 'user' | 'assistant', text: string) => ({ id: 'm', role, parts: [{ type: 'text' as const, text }] });
+
+  it('names the page that answers what was just asked, in the list\'s own words', () => {
+    const asked = siteAnswer(said('user', 'do they refund the premium fee if they are late? asking for Maria'));
+    expect(asked?.url).toMatch(/^https:\/\/permtracker\.app\/guides\/.*#do-you-get-the-premium-fee-back/);
+    expect(asked?.question).not.toContain('Maria');
+  });
+
+  it('is nothing for a task, an assistant turn or no message', () => {
+    expect(siteAnswer(said('user', 'close the Smith case'))).toBeUndefined();
+    expect(siteAnswer(said('assistant', 'Is premium refunded?'))).toBeUndefined();
+    expect(siteAnswer(undefined)).toBeUndefined();
   });
 });

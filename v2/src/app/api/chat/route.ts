@@ -35,7 +35,7 @@ import { compactToFit, compactAt, parseFacts } from '@/lib/ai/compaction';
 import { getClientIp } from '@/lib/net/getClientIp';
 import { sideOf } from '@convex/lib/audience';
 import { getSystemPrompt } from '@/lib/ai/system-prompt';
-import { nowInZone, savedTurns, stepShowedCard } from '@/lib/ai/chatTurn';
+import { nowInZone, savedTurns, siteAnswer, stepShowedCard } from '@/lib/ai/chatTurn';
 import type { ActionMode } from '@/lib/ai/tool-permissions';
 import { createCacheStats } from '@/lib/ai/cache';
 import { captureError } from '@/lib/sentry';
@@ -319,6 +319,7 @@ export async function POST(req: Request) {
       side: userProfile ? sideOf(userProfile) : undefined,
       actionMode,
       currentDate: `${currentDate} at ${currentTime}`,
+      answeredAt: siteAnswer(lastMessage),
       pageContext,
     });
 

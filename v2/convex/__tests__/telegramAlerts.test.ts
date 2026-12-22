@@ -247,6 +247,16 @@ describe("the bot's webhook", () => {
     expect(sent()[0]!.text).toBe(EXPIRED_REPLY);
   });
 
+  it("answers a question the site has a page for with that page, and follows nothing", async () => {
+    const t = createTestContext();
+    await chatSays(t, "do we get the premium fee back after 15 business days?");
+    expect(lastSent().text).toContain("https://permtracker.app/guides/i140-processing-times-and-premium#");
+    // A line named inside a question isn't a line to follow.
+    await chatSays(t, "when will EB-2 India become current?");
+    expect(lastSent().text).toContain("https://permtracker.app/visa-bulletin");
+    expect(await follows(t)).toHaveLength(0);
+  });
+
   it("ignores a group, answers a bare start or any other command with the help, and anything unreadable with both", async () => {
     const t = createTestContext();
     const code = await linkCode(t, "/case-alert/telegram", { caseNumber: CASE });

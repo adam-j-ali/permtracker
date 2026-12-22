@@ -1,5 +1,9 @@
 import type { UIMessage } from 'ai';
 
+import { SITE_URL } from '@convex/lib/links';
+
+import { questionFor } from '@/lib/search/questions';
+
 /**
  * Small pieces of one chat turn, kept pure so they can be tested.
  */
@@ -80,4 +84,14 @@ export function savedTurns(history: unknown): UIMessage[] {
     out.push({ id: typeof m.id === 'string' ? m.id : `saved-${out.length}`, role: m.role, parts: [{ type: 'text', text }] });
   }
   return out;
+}
+
+/**
+ * The page of ours that answers what the person just asked, for the assistant to link. The question is the list's own
+ * wording, never theirs.
+ */
+export function siteAnswer(message: UIMessage | undefined): { question: string; url: string } | undefined {
+  if (message?.role !== 'user') return undefined;
+  const asked = questionFor(message.parts.map((p) => (p.type === 'text' ? p.text : '')).join(' ').slice(0, 1000));
+  return asked ? { question: asked.question, url: `${SITE_URL}${asked.page}` } : undefined;
 }

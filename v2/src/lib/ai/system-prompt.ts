@@ -318,6 +318,8 @@ export function buildSystemPromptWithContext(context?: {
   overdueDeadlines?: number;
   currentDate?: string;
   actionMode?: 'off' | 'confirm' | 'auto';
+  /** The site's own answer to what was just asked (convex/lib/questions.ts). */
+  answeredAt?: { question: string; url: string };
   pageContext?: {
     path?: string;
     pageType?: string;
@@ -356,6 +358,12 @@ export function buildSystemPromptWithContext(context?: {
   }
   if (context.currentDate) {
     contextLines.push(`- Current date: ${context.currentDate}`);
+  }
+
+  if (context.answeredAt) {
+    contextLines.push(
+      `- PERM Tracker answers this on its own page: [${context.answeredAt.question}](${context.answeredAt.url}). Answer in your own words first, from a tool where one fits, then link that page once.`,
+    );
   }
 
   // Add page context section
@@ -443,6 +451,8 @@ export function getSystemPrompt(context?: {
   overdueDeadlines?: number;
   currentDate?: string;
   actionMode?: 'off' | 'confirm' | 'auto';
+  /** The site's own answer to what was just asked (convex/lib/questions.ts). */
+  answeredAt?: { question: string; url: string };
   pageContext?: {
     path?: string;
     pageType?: string;

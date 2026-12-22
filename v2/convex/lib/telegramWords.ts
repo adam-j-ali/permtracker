@@ -149,6 +149,11 @@ export function unknownReply(account: boolean): string {
 }
 export const UNKNOWN_REPLY = unknownReply(false);
 
+/** A question the site answers, said back with the page that answers it. */
+export function questionReply(asked: { question: string; page: string }): string {
+  return `${asked.question}\n\nAnswered here: ${SITE_URL}${asked.page}`;
+}
+
 /** What someone's USCIS account shows, sent to the chat: it's read on the site, in their own browser. */
 export const ACCOUNT_ANSWER_REPLY =
   "That looks like it's from your USCIS account. Paste it here to read it: https://permtracker.app/uscis-account-reader\n\n" +

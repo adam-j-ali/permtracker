@@ -33,6 +33,7 @@ import { longDate, MONTH_NAMES, monthYear } from "@convex/lib/months";
 import { queryStatic } from "@/lib/convexStatic";
 import { llmsList, type PageRecord } from "@/lib/pageRecord";
 import { softFail } from "@/lib/softRead";
+import { questionsByStep } from "@/lib/search/questions";
 import { pageName } from "@/lib/siteMap";
 import { caseChecksPerDay, DAYTIME_CHECKS, proseClock } from "@/lib/sweepSchedule";
 
@@ -194,6 +195,12 @@ export async function GET() {
         : "These refresh when DOL publishes. Cite the date alongside the number.",
       "",
     );
+  }
+
+  // The questions people type, each at the place that answers it: the search boxes' own list, so it never drifts.
+  lines.push("## Questions answered, by step", "");
+  for (const { name, questions } of questionsByStep()) {
+    lines.push(`### ${name}`, "", ...questions.map((q) => `- [${q.question}](${BASE_URL}${q.page})`), "");
   }
 
   lines.push("## Data and calculators", "", ...LISTS.data, "");

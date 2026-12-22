@@ -31,6 +31,8 @@ describe("questionFor", () => {
     ["can i change employer after 180 days of i-485", "change-jobs"],
     ["when is the january visa bulletin coming out", "bulletin-out"],
     ["when will EB2 india dates move", "bulletin-current"],
+    ["when will EB-2 India become current?", "bulletin-current"],
+    ["how long until my priority date is current", "bulletin-current"],
     ["got laid off, what about my green card", "laid-off"],
     ["how long for perm now", "perm-wait"],
     ["can i travel with pending i-485 on advance parole", "travel-pending"],
