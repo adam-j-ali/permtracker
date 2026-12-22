@@ -564,6 +564,10 @@ export default function PrivacyPage() {
                 DOL’s published records, and its link stops that one alert
               </li>{" "}
               <li>
+                If you follow policy changes, we keep your email address and the kinds of change you picked, and email
+                you when one is recorded, until you stop
+              </li>{" "}
+              <li>
                 Nothing else is sent until you click the link in our
                 confirmation email. If you don&rsquo;t confirm an alert, we send one
                 reminder the next day. An unconfirmed sign-up is deleted

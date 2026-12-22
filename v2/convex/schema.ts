@@ -3150,6 +3150,49 @@ export default defineSchema({
     .index("by_confirmed_created", ["confirmedAt", "createdAt"]),
 
   /**
+   * Someone following policy changes by email (convex/policyAlerts.ts, Dec 21 2026): the kinds they picked on
+   * /policy-changes, and an email when one is recorded, until they stop. One row an address; double opt-in like the
+   * other follows, `pendingGroups` staged by the unauthenticated POST and made live only by a confirm click.
+   */
+  policyAlerts: defineTable({
+    email: v.string(),
+    /** The kinds followed (POLICY_GROUPS in convex/lib/policyAlerts.ts). */
+    groups: v.array(v.string()),
+    pendingGroups: v.optional(v.array(v.string())),
+    confirmedAt: v.optional(v.number()),
+    /** When the one reminder to confirm went out (convex/confirmReminder.ts). */
+    confirmRemindedAt: v.optional(v.number()),
+    lastConfirmationSentAt: v.optional(v.number()),
+    /** The newest item (its `recordedAt`) this follow has been read against. Absent until confirmed. */
+    toldThrough: v.optional(v.number()),
+    /** A send's claim (policyAlerts.claimSend), written before the send and cleared when it's recorded or fails. */
+    sendingAt: v.optional(v.number()),
+    /** The Eastern day its address was last sent this kind's email: one a day at most. */
+    lastSentDay: v.optional(v.string()),
+    unsubscribedAt: v.optional(v.number()),
+    createdAt: v.number(),
+    source: v.optional(v.string()),
+  })
+    .index("by_email", ["email"])
+    .index("by_told", ["unsubscribedAt", "toldThrough"])
+    .index("by_confirmed_created", ["confirmedAt", "createdAt"]),
+
+  /**
+   * The policy record's newest items, as the server sends them (POST /policy-update): what a policy alert's email is
+   * made from. The record itself is the policy_notices table; these are kept 45 days.
+   */
+  policyNews: defineTable({
+    documentNumber: v.string(),
+    type: v.string(),
+    title: v.string(),
+    url: v.string(),
+    day: v.string(),
+    recordedAt: v.number(),
+  })
+    .index("by_document", ["documentNumber"])
+    .index("by_recorded", ["recordedAt"]),
+
+  /**
    * USCIS's newest posted figure for each thing a follow can name (POST /posted-update, convex/postedAlerts.ts): a
    * form's category at every office together, or one office's family-based I-485 row. One row a figure, overwritten
    * by each posting, with the figure before its last change.
@@ -3659,6 +3702,7 @@ export default defineSchema({
       v.literal("month"),
       /** A form's or a field office's posted processing time follow (convex/postedAlerts.ts). */
       v.literal("posted"),
+      v.literal("policy"),
     ),
     pool: v.string(),
     email: v.string(),

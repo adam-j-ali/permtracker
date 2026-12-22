@@ -109,6 +109,12 @@ async function liveAtMostTwo(ctx: QueryCtx, email: string): Promise<number> {
       if (++n >= 2) return n;
     }
   }
+  // So is following policy changes.
+  for await (const r of ctx.db.query("policyAlerts").withIndex("by_email", (q) => q.eq("email", email))) {
+    if (r.confirmedAt !== undefined && r.unsubscribedAt === undefined) {
+      if (++n >= 2) return n;
+    }
+  }
   return n;
 }
 

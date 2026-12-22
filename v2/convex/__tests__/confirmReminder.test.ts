@@ -53,6 +53,22 @@ describe("the one reminder to confirm", () => {
     expect(due[0]!.asked.map((a) => a.kind).sort()).toEqual(["bulletin", "case", "month"]);
   });
 
+  it("names what the click will apply: the newest choice, the date it saves, and a list ticked beside it", async () => {
+    const t = createTestContext();
+    await t.run(async (ctx) => {
+      const at = { email: "x@example.com", createdAt: YESTERDAY_9PM_ET };
+      await ctx.db.insert("monthAlerts", { ...at, form: "I-485", month: "2026-05", pendingMonth: "2026-07" } as never);
+      await ctx.db.insert("bulletinAlerts", { ...at, category: "EB-2", country: "india", pendingPriorityDate: "2024-01-11" } as never);
+      await ctx.db.insert("newsletterSubscribers", at as never);
+    });
+    const [due] = await t.mutation(internal.confirmReminder.claimDue, { now: NOW });
+    const words = due!.asked.flatMap((a) => a.what).join(" | ");
+    expect(words).toContain("July 2026");
+    expect(words).toContain("January 11, 2024");
+    expect(due!.also).toEqual(["the weekly digest"]);
+    expect(reminderEmail([{ what: ["x"], confirmUrl: "u" }], due!.also).text).toContain("You also asked for the weekly digest.");
+  });
+
   it("says it's the only one, and gives each kind its own link", () => {
     const { subject, text } = reminderEmail([
       { what: ["When the visa bulletin moves EB-2 India"], confirmUrl: "https://permtracker.app/a" },

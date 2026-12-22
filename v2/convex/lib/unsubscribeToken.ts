@@ -84,6 +84,8 @@ export type TokenPurpose =
   | "month-confirm"
   /** A form's or a field office's posted time follow (convex/postedAlerts.ts): confirm it, nothing else. Its stop is the prefs link's. */
   | "posted-confirm"
+  /** Confirming a policy change follow (convex/policyAlerts.ts). */
+  | "policy-confirm"
   | "queue-confirm"
   | "queue-unsubscribe"
   | "case-confirm"

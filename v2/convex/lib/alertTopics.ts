@@ -43,6 +43,8 @@ export const ALERT_TOPICS = {
   // USCIS posting a new processing time for a form or a field office (convex/postedAlerts.ts). Email only for now: a
   // browser or a chat follow would need a table and a kind of its own first.
   posted: { email: "posted", push: null, telegram: null },
+  // A policy change of a followed kind (convex/policyAlerts.ts). Email only, for the same reason.
+  policy: { email: "policy", push: null, telegram: null },
   // A PERM that may follow a watched wage request (convex/lib/pipelineMatch.ts) rides on the wage request's own follow
   // on every channel: the email's case alert, the browser's case notification and the chat's case follow, so it has no
   // table or kind of its own (RIDES_ON_CASE).

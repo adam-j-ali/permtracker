@@ -106,6 +106,9 @@
  *   filing month alerts            60/day   (convex/monthAlerts.ts; one per follow, a spent pool waits for the next load)
  *   posted time confirmations      30/day   (convex/postedAlerts.ts)
  *   posted time alerts             60/day   (convex/postedAlerts.ts; one per address a posting, a spent pool waits for the next run)
+ *   policy alert confirmations     30/day   (convex/policyAlerts.ts)
+ *   policy alerts                  60/day   (convex/policyAlerts.ts; one per address a day, a spent pool waits for the next run)
+ *   reminders to confirm           30/day   (convex/confirmReminder.ts; one per address, the day after, never a second)
  *   sign-in and reset codes        80/day   (convex/authMail.ts)
  *
  * They add up to more than 100 on purpose: the day's real count decides, and a

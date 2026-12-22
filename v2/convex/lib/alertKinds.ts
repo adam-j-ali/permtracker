@@ -22,6 +22,8 @@ export const alertKindValidator = v.union(
   v.literal("month"),
   // A new posted processing time for a followed form or field office (convex/postedAlerts.ts).
   v.literal("posted"),
+  // A policy change recorded in a kind someone follows (convex/policyAlerts.ts).
+  v.literal("policy"),
 );
 
 export type AlertKind = Infer<typeof alertKindValidator>;

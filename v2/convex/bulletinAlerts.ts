@@ -45,6 +45,7 @@ import { monthLabel } from "./lib/newsletterCompose";
 import { SITE_URL, actionUrl } from "./lib/links";
 import { prefsLink } from "./lib/prefsLink";
 import { seriesLabel } from "./lib/mailKinds";
+import { longDate } from "./lib/months";
 import { one as mirrorOne } from "./lib/publicMirror";
 import {
   makeUnsubscribeToken,
@@ -241,6 +242,7 @@ export const subscribe = internalMutation({
       country: args.country,
       includesNews,
       includesNewsletter,
+      priorityDate,
     });
 
     return { ok: true, message: NEUTRAL_REPLY };
@@ -280,6 +282,8 @@ export const sendConfirmation = internalAction({
      */
     includesNews: v.optional(v.boolean()),
     includesNewsletter: v.optional(v.boolean()),
+    /** The priority date the click will save: named in the email, so the inbox's owner sees what they confirm. */
+    priorityDate: v.optional(v.string()),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -293,6 +297,7 @@ export const sendConfirmation = internalAction({
       );
       const confirmUrl = actionUrl("/bulletin-alert/confirm", token);
       const label = seriesLabel(args.category, args.country);
+      const ownDate = longDate(args.priorityDate);
 
       const html = await renderOrTextOnly(
         ctx,
@@ -306,6 +311,7 @@ export const sendConfirmation = internalAction({
             confirmUrl,
             includesNews,
             includesNewsletter,
+            ownDate,
           });
         },
       );
@@ -321,6 +327,7 @@ export const sendConfirmation = internalAction({
           "Confirm here and we'll email you when a new bulletin changes it:",
           confirmUrl,
           "",
+          ...(ownDate ? [`We'll compare each new cutoff with the priority date entered: ${ownDate}.`, ""] : []),
           // The text part must not disagree with the HTML: both name the news
           // opt-in or neither does. One click confirming two things is only
           // consent for the second if the email said so.

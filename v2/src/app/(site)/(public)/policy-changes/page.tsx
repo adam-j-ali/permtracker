@@ -5,6 +5,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { RecordStrip } from "@/components/home/RecordStrip";
 import { DocRow } from "@/components/policy/DocRow";
+import { PolicyFollowForm } from "@/components/policy/PolicyFollowForm";
 import { PolicySearch } from "@/components/policy/PolicySearch";
 import { monthYear } from "@/components/policy/format";
 import { OflcArchive } from "@/components/policy/OflcArchive";
@@ -54,7 +55,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 
 const TITLE = "Immigration Policy Changes on the Record";
 const DESCRIPTION =
-  "Rules, notices, presidential actions and agency announcements on PERM, H-1B, H-2A, H-2B and green cards, read every 30 minutes from the source.";
+  "Rules, notices, presidential actions and agency announcements on PERM, work visas, green cards, asylum and TPS, with an email when one is recorded.";
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,
@@ -120,8 +121,8 @@ export default async function PolicyChangesPage() {
       </h1>{" "}
       <p className="mt-5 max-w-3xl text-lg leading-relaxed text-soft">
         <KeepWhole>
-          {"Every rule, notice, presidential action, bill and court decision on PERM, prevailing wages, H-1B, " +
-            "H-2A, H-2B and green cards."}
+          {"Every rule, notice, presidential action, bill and court decision on PERM, work visas, green cards, " +
+            "asylum, TPS and citizenship."}
         </KeepWhole>
       </p>{" "}
       <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
@@ -136,6 +137,8 @@ export default async function PolicyChangesPage() {
         </a>
         .
       </p>{" "}
+
+      <PolicyFollowForm className="mt-8 max-w-3xl" />{" "}
 
       {empty ? (
         <p className="mt-10 bg-tint p-5 text-base border-2 border-border">

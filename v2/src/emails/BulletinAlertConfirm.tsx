@@ -27,6 +27,8 @@ export interface BulletinAlertConfirmProps {
   includesNews?: boolean;
   /** Optional, default off: links already in inboxes predate it. */
   includesNewsletter?: boolean;
+  /** The priority date the click will save with the alert, "January 11, 2024": named so its owner sees it first. */
+  ownDate?: string | null;
 }
 
 export function BulletinAlertConfirm({
@@ -34,6 +36,7 @@ export function BulletinAlertConfirm({
   confirmUrl,
   includesNews = false,
   includesNewsletter = false,
+  ownDate = null,
 }: BulletinAlertConfirmProps) {
   return (
     <EmailLayout
@@ -52,6 +55,11 @@ export function BulletinAlertConfirm({
         and we&rsquo;ll email you when it does.
       </Text>
 
+      {ownDate ? (
+        <Text className="em-text-body" style={styles.body}>
+          We&rsquo;ll compare each new cutoff with the priority date entered: {ownDate}.
+        </Text>
+      ) : null}
       {includesNews ? (
         <Text className="em-text-secondary" style={styles.newsNote}>
           You also asked for occasional product news. The same click confirms

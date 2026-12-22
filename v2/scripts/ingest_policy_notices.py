@@ -89,11 +89,23 @@ TOPICS: dict[str, str] = {
     "H-2B": "H-2B",
     "CW-1": '"CW-1"',
     "Premium processing": '"premium processing"',
+    # Dec 21 2026: the site follows family, TPS, DACA, asylum, OPT and naturalization cases too, and none was a term, so
+    # a TPS ending with its effective date never reached the page.
+    "TPS": '"temporary protected status"',
+    "DACA": '"deferred action for childhood arrivals"',
+    "Asylum": "asylum",
+    "Refugees": '"refugee admissions"',
+    "Parole": '"family reunification parole"',
+    "Family petitions": "I-130",
+    "OPT": '"optional practical training"',
+    "Naturalization": "N-400",
+    "Work permits": "I-765",
+    "Immigration fees": '"immigration fees"',
 }
 
 # Forms whose paperwork notices are worth listing.
 FORMS_OF_INTEREST = re.compile(
-    r"\b(ETA[- ]?9089|ETA[- ]?9141|ETA[- ]?9035|I-140|I-485|I-765|I-131|I-129|I-693|G-28)\b"
+    r"\b(ETA[- ]?9089|ETA[- ]?9141|ETA[- ]?9035|I-140|I-485|I-765|I-131|I-129|I-693|G-28|I-130|I-539|I-589|I-751|I-821D?|I-864|I-90|N-400)\b"
 )
 
 FIELDS = ["title", "type", "abstract", "document_number", "html_url",

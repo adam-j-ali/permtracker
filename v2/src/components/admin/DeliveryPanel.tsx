@@ -53,6 +53,7 @@ const KIND_LABEL = {
   block: "Receipt block",
   month: "Filing month",
   posted: "Posted time",
+  policy: "Policy change",
 } as const;
 
 const STATUS_CLASS: Record<string, string> = {

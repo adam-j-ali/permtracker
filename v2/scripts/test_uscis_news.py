@@ -132,29 +132,41 @@ def main() -> int:
         "USCIS Updates Guidance on EB-2 National Interest Waiver Petitions",
         "USCIS Issues Updated Guidance on Evidence for Applicants Under the International Entrepreneur Rule",
         "Tools Outage",
+        # The other roads (Dec 21 2026): family, asylum, TPS, DACA, parole, naturalization, and what a court did.
+        "DHS Terminates Temporary Protected Status for Sudan",
+        "DHS Terminates Chain Migration Loopholes Prone to Fraud and Abuse, Threats to National Security",
+        "USCIS Updates Naturalization Application to Collect Additional Vetting Information",
+        "USCIS Updated Guidance on Address Reporting Requirements",
+        "Court Order on Diversity Immigrant Visa Program Hold Policy",
+        "Recent Court Order on Hold Policies",
+        "USCIS Opens Asylum Office in Charlotte",
+        "USCIS Implements New Immigration Parole Fee Required by H.R. 1",
+        "USCIS Unveils First Changes to Naturalization Test in Multi-Step Overhaul of American Citizenship Standards",
+        "USCIS to Consider Anti-Americanism in Immigrant Benefit Requests",
+        "USCIS Updates Policy on Biometrics for Detainees",
     ]
     drop = [
         "Aliens in Idaho Charged for Illegal Voting",
         "Six Charged in Large-Scale Marriage Fraud Ring",
-        "USCIS Opens Asylum Office in Charlotte",
-        "DHS Terminates Temporary Protected Status for Yemen",
-        "USCIS Implements New Immigration Parole Fee Required by H.R. 1",
         "Grocery Store Manager Convicted of Immigration Document Fraud, Obstruction of Two Federal Labor Investigations, and Conspiracy",
         "Five Defendants Charged with Defrauding and Exploiting H-2A Visa Program Workers",
-        "USCIS Unveils First Changes to Naturalization Test in Multi-Step Overhaul of American Citizenship Standards",
-        "USCIS Updates Policy on Biometrics for Detainees",
+        "Federal Grand Jury Returns Indictment Against Two Louisville Men in Visa Fraud Conspiracy",
+        "Former Medical Doctor Convicted of Naturalization Fraud",
+        "USCIS Celebrates Independence Day 2025 Welcoming Those Who Earned Citizenship the Right Way",
+        "On Constitution Day, President Trump Urges Naturalized Citizens to Honor and Respect American Law and Traditions",
+        "USCIS Received 35,000 Applications for Homeland Defenders, Most for Any Job in Agency History",
     ]
     kept_wrong = [t for t in keep if not u.keep_news(t)]
     dropped_wrong = [t for t in drop if u.keep_news(t)]
-    check("news: work-based titles are kept", not kept_wrong, str(kept_wrong))
-    check("news: fraud cases, naturalization and humanitarian titles are dropped", not dropped_wrong, str(dropped_wrong))
+    check("news: a change on any road the site follows is kept", not kept_wrong, str(kept_wrong))
+    check("news: criminal cases, ceremonies and hiring are dropped", not dropped_wrong, str(dropped_wrong))
     check("news: a crime title is dropped even when it names a visa program",
           not u.keep_news("Five Defendants Charged with Defrauding and Exploiting H-2A Visa Program Workers"))
     check("news: a summary about work keeps a plain title",
           u.keep_news("USCIS Increases Screening, Vetting of Aliens Working in U.S.",
                       "aliens with employment authorization documents will be vetted again"))
-    check("news: a humanitarian summary drops a plain title",
-          not u.keep_news("USCIS Continues to Put the Safety of Americans First",
+    check("news: a summary about another road keeps a plain title",
+          u.keep_news("USCIS Continues to Put the Safety of Americans First",
                           "interview criteria for asylees and refugees filing Form I-485"))
 
     pm_keep = [
@@ -169,7 +181,7 @@ def main() -> int:
         ("Extraordinary Ability Criteria Clarification", [(6, "F")]),
         ("Removal of COVID-19 Vaccine Requirement", [(8, "B")]),
     ]
-    pm_drop = [
+    pm_keep += [
         ("Revocation of Naturalization Referrals", [(12, "L")]),
         ("Family-Based Immigration: Spousal Petitions", [(6, "B")]),
         ("Refugee and Asylee Adjustment of Status Interview Criteria", [(7, "L"), (7, "M")]),
@@ -178,10 +190,14 @@ def main() -> int:
         ("Customer Service Procedures for Persons Protected by 8 U.S.C. 1367", [(1, "A")]),
         ("Biometrics Collection for Aliens in Custody", [(1, "C")]),
     ]
-    check("Policy Manual: updates to work-based parts are kept",
+    pm_drop = [
+        ("Adoption Taxpayer Identification for Certain Children", [(5, "A")]),
+        ("Hague Process Updates", [(5, "D"), (5, "E")]),
+    ]
+    check("Policy Manual: updates to every road's parts are kept",
           all(u.keep_policy_manual(t, "", s) for t, s in pm_keep),
           str([t for t, s in pm_keep if not u.keep_policy_manual(t, "", s)]))
-    check("Policy Manual: naturalization, family and humanitarian updates are dropped",
+    check("Policy Manual: updates to the adoptions volume alone are dropped",
           not any(u.keep_policy_manual(t, "", s) for t, s in pm_drop),
           str([t for t, s in pm_drop if u.keep_policy_manual(t, "", s)]))
 
@@ -214,7 +230,7 @@ def main() -> int:
         news = rows(db, "source = 'uscis-news'")
         pmr = rows(db, "source = 'uscis-policy-manual'")
         check("first run exits 0", code == 0, str(code))
-        check("first run writes the kept news and Policy Manual rows", len(news) == 9 and len(pmr) == 7,
+        check("first run writes the kept news and Policy Manual rows", len(news) == 19 and len(pmr) == 19,
               f"{len(news)} news, {len(pmr)} pm")
         cap = [r for r in news if r["document_number"] == "uscis-uscis-reaches-fiscal-year-2027-h-1b-cap"]
         check("a news row: its slug, type, action, USCIS's own URL and topics",
@@ -236,11 +252,11 @@ def main() -> int:
         r1 = runs(db)
         check("the first run is recorded ok through record_quiet_run",
               len(r1) == 1 and r1[0]["status"] == "ok" and r1[0]["script"] == "ingest_uscis_news.py"
-              and quiet and quiet[0]["written"] == 16, str(r1) + str(quiet))
+              and quiet and quiet[0]["written"] == 38, str(r1) + str(quiet))
 
         code = u.run(db, fetch=fetcher(GOOD), sleep=no_sleep)
         n2 = len(rows(db))
-        check("an unchanged second run exits 0 and writes nothing", code == 0 and n2 == 16, f"{code} {n2}")
+        check("an unchanged second run exits 0 and writes nothing", code == 0 and n2 == 38, f"{code} {n2}")
         check("the quiet second run goes through record_quiet_run with written=0",
               len(quiet) == 2 and quiet[1]["written"] == 0, str(quiet))
         check("and, inside three hours, adds no run row", len(runs(db)) == 1, str(runs(db)))
@@ -269,7 +285,7 @@ def main() -> int:
     code = u.run(db, fetch=fetcher({u.FEED_URL: FEED, u.NEWS_URL: PAGE, u.PM_URL: lost}), sleep=no_sleep)
     r = runs(db)
     check("a Policy Manual page that changed shape exits 1, the news still written",
-          code == 1 and not rows(db, "source = 'uscis-policy-manual'") and len(rows(db, "source = 'uscis-news'")) == 9,
+          code == 1 and not rows(db, "source = 'uscis-policy-manual'") and len(rows(db, "source = 'uscis-news'")) == 19,
           f"{code} {len(rows(db))}")
     check("and is recorded partial", r and r[-1]["status"] == "partial" and "Policy Manual" in r[-1]["note"], str(r))
 
@@ -291,12 +307,12 @@ def main() -> int:
     db = SqliteTurso()
     code = u.run(db, fetch=fetcher({u.FEED_URL: http(429), u.NEWS_URL: PAGE, u.PM_URL: PM}), sleep=no_sleep)
     check("the news refused, the Policy Manual still read",
-          code == 0 and not rows(db, "source = 'uscis-news'") and len(rows(db, "source = 'uscis-policy-manual'")) == 7,
+          code == 0 and not rows(db, "source = 'uscis-news'") and len(rows(db, "source = 'uscis-policy-manual'")) == 19,
           f"{code} {len(rows(db))}")
 
     db = SqliteTurso()
     code = u.run(db, fetch=fetcher({u.FEED_URL: http(404), u.NEWS_URL: PAGE, u.PM_URL: PM}), sleep=no_sleep, only="news")
-    check("a feed that answers 404 (moved) falls back to the newsroom page", code == 0 and len(rows(db)) == 0
+    check("a feed that answers 404 (moved) falls back to the newsroom page", code == 0 and len(rows(db)) == 1
           and "HTTP 404" in runs(db)[-1]["note"], str(runs(db)))
 
     # --- a defect here crashes ----------------------------------------------

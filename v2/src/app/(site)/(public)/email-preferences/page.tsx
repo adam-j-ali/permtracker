@@ -17,6 +17,7 @@ import {
   ListChecksIcon,
   MegaphoneIcon,
   NewspaperIcon,
+  ScalesIcon,
   PowerIcon,
   SealCheckIcon,
 } from "@phosphor-icons/react/ssr";
@@ -72,6 +73,7 @@ const KIND_ICONS: Record<MailKindId, Icon> = {
   block: GridFourIcon,
   month: CalendarDotsIcon,
   posted: HourglassMediumIcon,
+  policy: ScalesIcon,
   newsletter: NewspaperIcon,
   news: MegaphoneIcon,
   reminders: BellRingingIcon,

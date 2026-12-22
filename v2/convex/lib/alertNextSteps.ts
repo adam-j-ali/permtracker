@@ -717,7 +717,7 @@ const RECEIPT_OFFER: ConfirmOffer = {
  * goes through its own form and its own confirmation email.
  */
 export function confirmOffers(
-  kind: "case" | "queue" | "bulletin" | "employer" | "uscis" | "block" | "month" | "posted",
+  kind: "case" | "queue" | "bulletin" | "employer" | "uscis" | "block" | "month" | "posted" | "policy",
   caseNumbers: readonly string[] = [],
   programOf?: (caseNumber: string) => FlagProgram,
 ): ConfirmOffer[] {
@@ -733,6 +733,8 @@ export function confirmOffers(
   if (kind === "month") return [{ ...RECEIPT_OFFER, label: "Once your receipt notice comes, an email when USCIS changes your case" }];
   // A posted time is followed by someone with a case at USCIS, or about to file one: their own receipt is next.
   if (kind === "posted") return [{ ...RECEIPT_OFFER, label: "An email when USCIS changes the status of your own case" }];
+  // Policy changes are followed with or without a case: watching one is the next thing on offer.
+  if (kind === "policy") return [CASE_OFFER];
   const programs = new Set(caseNumbers.map((n) => (programOf ? programOf(n) : "perm")));
   const offers: ConfirmOffer[] = [];
   if (programs.has("perm")) offers.push(QUEUE_OFFER, RECEIPT_OFFER);

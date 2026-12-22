@@ -19,7 +19,7 @@ export const POLICY_ATOM = "/policy-changes/atom.xml";
 
 const FEED_TITLE = "PERM Tracker: immigration policy changes";
 const FEED_SUBTITLE =
-  "Rules, notices, presidential actions, bills, court decisions and agency announcements on PERM, prevailing wages, H-1B, H-2A, H-2B and green cards, read from each source.";
+  "Rules, notices, presidential actions, bills, court decisions and agency announcements on PERM, work visas, green cards, asylum, TPS and citizenship, read from each source.";
 
 export interface PolicyFeedEntry {
   id: string;

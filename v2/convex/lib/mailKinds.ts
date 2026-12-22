@@ -26,7 +26,7 @@ import type { CountryKey } from "./perm/calculators/priorityDate";
  */
 
 /** Kinds anyone can subscribe to, no account needed. Ids are in emailed links. */
-export const SUBSCRIBER_KINDS = ["case", "uscis", "block", "month", "posted", "queue", "bulletin", "employer", "newsletter", "news"] as const;
+export const SUBSCRIBER_KINDS = ["case", "uscis", "block", "month", "posted", "policy", "queue", "bulletin", "employer", "newsletter", "news"] as const;
 
 /** Kinds that come with a PERM Tracker account, controlled in Settings. */
 export const ACCOUNT_KINDS = ["reminders", "updates", "digest"] as const;
@@ -98,6 +98,13 @@ export const MAIL_KINDS: Record<MailKindId, MailKind> = {
     what: "When USCIS posts a processing time for a form, or for a field office's I-485s, that differs from the one it posted before.",
     when: "When it changes",
     start: { label: "Any form's processing times", href: "/uscis-processing-times" },
+  },
+  policy: {
+    name: "Policy alerts",
+    one: "Policy changes you follow",
+    what: "When a policy change of a kind you picked is recorded: a rule or presidential order, an agency announcement, a bill or a court decision.",
+    when: "Once a day at most",
+    start: { label: "Policy changes, on the record", href: "/policy-changes" },
   },
   queue: {
     name: "Queue alerts",
@@ -224,6 +231,8 @@ export interface SubscriptionState {
    * ("the I-485"); absent from callers built before them.
    */
   postedAlerts?: { id: string; what: string; active: boolean }[];
+  /** Policy changes followed, the kinds in words; absent from callers built before them. */
+  policyAlerts?: { id: string; what: string; active: boolean }[];
   news: boolean;
   newsletter: boolean;
   /** Null when no account exists for the address. */
@@ -286,6 +295,9 @@ export function subscriptionRows(state: SubscriptionState): {
     ...(state.postedAlerts ?? [])
       .filter((a) => a.active)
       .map((a) => ({ kind: "posted" as const, id: a.id, detail: `Posted time for ${a.what}` })),
+    ...(state.policyAlerts ?? [])
+      .filter((a) => a.active)
+      .map((a) => ({ kind: "policy" as const, id: a.id, detail: a.what.charAt(0).toUpperCase() + a.what.slice(1) })),
     ...state.queueAlerts
       .filter((a) => a.active)
       .map((a) => ({

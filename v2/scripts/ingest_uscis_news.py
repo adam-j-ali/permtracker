@@ -18,10 +18,10 @@ WHAT THIS IS. Two USCIS lists, read whole, one request each:
   `uscis-policy-manual`, action "Policy alert" or "Technical update", the
   citation the affected sections (`1 USCIS-PM B.6`).
 
-Only work-based immigration is kept (`keep_news`, `keep_policy_manual`): PERM,
-wages, the work visas, employment-based green cards, adjustment of status, work
-permits, fees and premium processing, and the forms those run on. USCIS's fraud
-cases, naturalization, and family-only or humanitarian-only items are left out.
+Kept (`keep_news`, `keep_policy_manual`): anything that changes a case on a road
+the site follows: work visas and employment-based green cards, family, asylum,
+TPS, DACA, parole, naturalization, and the fees, forms and procedure they share.
+USCIS's criminal cases, ceremonies and adoption-only items are left out.
 A missed item is the cost of a rule; the rule is in the code and tested.
 
 WHAT IT IS NOT. A summary. The abstract is USCIS's own summary from the list,
@@ -297,82 +297,61 @@ SPECIFIC_WORK = re.compile(
     r"|\bI-(?:129|140|907|526|956)\b|agricultural workers?|returning workers?|visa bulletin|Child Status Protection Act|\bCSPA\b",
     re.I,
 )
-# Work-based too, but shared with humanitarian and family filings: kept unless
-# the title names a humanitarian or family group.
+# Work-based too, but shared with family and humanitarian filings.
 BROAD_WORK = re.compile(
     r"adjustment of status|adjust(?:ing)? status|green cards?|employment authori[sz]ation|\bEADs?\b"
     r"|work permits?|public charge|\bI-(?:485|765|131|693|539)\b|priority date|medical exam",
     re.I,
 )
-# Procedure every filer meets: kept when the title names one and nothing
-# humanitarian or family-only.
+# Procedure every filer meets.
 GENERAL = re.compile(
     r"\bfees?\b|\bfiling\b|electronic|e-?filing|\bpayments?\b|biometrics|\bevidence\b|offices? (?:are )?closed"
     r"|\boutage\b|\bphotos?\b|screening and vetting|online account|processing times?|\bforms?\b",
     re.I,
 )
-HUMANITARIAN_FAMILY = re.compile(
+# The other roads the site follows (Dec 21 2026; until then these were left out): family, asylum and refugees, TPS,
+# DACA, parole, the visa lottery and naturalization.
+OTHER_ROADS = re.compile(
     r"\bTPS\b|temporary protected status|asylum|asylee|refugee|\bparole|\bVAWA\b|\b[UT] visas?\b"
     r"|\b[UT] nonimmigrant|special immigrant juvenile|\bSIJ\b|diversity (?:immigrant )?visa|naturaliz"
-    r"|citizenship (?:test|interview|ceremon)|oath of allegiance|family-based|family reunification|\bCHNV\b"
-    r"|deferred action|\bDACA\b|\bCBP One\b|\bAfghan|\bUkrain|humanitarian|detainees?|\bI-(?:730|134A?|821D?)\b"
-    r"|adopt(?:ion|ed|ive)|\bspousal\b|victims? of|8 U\.S\.C\. 1367|aliens in custody|certificates? of citizenship|U\.S\. citizens? at birth",
+    r"|citizenship (?:test|interview|standards|application)|family-based|family reunification|chain migration|\bCHNV\b"
+    r"|deferred action|\bDACA\b|\bCBP One\b|\bAfghan|\bUkrain|humanitarian|\bI-(?:130|730|134A?|821D?|751|589)\b|\bN-400\b"
+    r"|\bspousal\b|marriage-based|optional practical training|\bOPT\b|foreign students?|certificates? of citizenship"
+    r"|U\.S\. citizens? at birth|children born in the United States",
     re.I,
 )
+# What a court or the agency did to cases already filed, whichever road they're on.
+CASE_HANDLING = re.compile(
+    r"court orders?|litigation[- ]related|\bhold polic|\bclass members?\b|address (?:change|reporting)|\bguidance\b"
+    r"|(?:field|asylum|application support) (?:office|center)|(?:announces|proposes|issues|publishes) (?:\w+ ){0,3}rule\b"
+    r"|updates? policy|benefit requests?|social media|immigration (?:levels|screening)",
+    re.I,
+)
+# Ceremonies and anniversaries: news about USCIS that changes nothing for anyone.
+CEREMONY = re.compile(r"\bceremon|\bcelebrat|\bwelcom(?:e|es|ing)\b|\bcommemorat|\banniversary\b|oath of allegiance"
+                      r"|(?:constitution|independence|citizenship) day|first 100 days", re.I)
 
 
 def keep_news(title: str, summary: str = "") -> bool:
-    """A newsroom item is kept when it's about work-based immigration."""
-    if CRIME.search(title):
+    """A newsroom item is kept when it changes something for a person with an immigration case, on any road the site
+    follows. USCIS's criminal cases and ceremonies are out, whatever program they name."""
+    if CRIME.search(title) or CEREMONY.search(title):
         return False
-    if SPECIFIC_WORK.search(title):
+    if any(rule.search(title) for rule in (SPECIFIC_WORK, BROAD_WORK, OTHER_ROADS, CASE_HANDLING, GENERAL)):
         return True
-    if HUMANITARIAN_FAMILY.search(title):
-        return False
-    if BROAD_WORK.search(title):
-        return True
-    if HUMANITARIAN_FAMILY.search(summary or ""):
-        return False
-    return bool(SPECIFIC_WORK.search(summary or "") or BROAD_WORK.search(summary or "") or GENERAL.search(title))
+    return any(rule.search(summary or "") for rule in (SPECIFIC_WORK, BROAD_WORK, OTHER_ROADS)) and not CRIME.search(summary or "")
 
 
-# The Policy Manual's volumes and parts that are about work-based immigration
-# or apply to every filer (None means the whole volume). Read from the manual's
-# own table of contents on Oct 27 2026: 1 general policies (all but Part I,
-# deferred action); 2 nonimmigrants; 6 immigrants, Parts A (general), E
-# (employment-based), F (employment classifications), G (investors) and H
-# (special immigrants, religious workers among them); 7 adjustment of status,
-# Parts A, B, C (245(i)), E (employment-based), F (special immigrant) and G
-# (investor); 8 admissibility, Parts B (health, the I-693), C (civil surgeons)
-# and G (public charge); 10 employment authorization; 11 travel and identity
-# documents, Parts A and F. Out: 3 humanitarian, 4 refugees and asylees, 5
-# adoptions, 9 waivers, 12 citizenship, and the family and humanitarian parts.
-PM_WORK_PARTS: dict[int, set[str] | None] = {
-    1: set("ABCDEFGH"),
-    2: None,
-    6: set("AEFGH"),
-    7: set("ABCEFG"),
-    8: set("BCG"),
-    10: None,
-    11: set("AF"),
-}
+# The one Policy Manual volume about no road the site follows: 5, adoptions.
+PM_LEFT_OUT = {5}
 
 
 def keep_policy_manual(title: str, summary: str = "", sections: list | None = None) -> bool:
-    """A Policy Manual update is kept when its title is work-based, or it
-    changed a work-based part of the manual and isn't titled for a
-    humanitarian or family group."""
-    if SPECIFIC_WORK.search(title):
-        return True
-    if HUMANITARIAN_FAMILY.search(title):
-        return False
+    """A Policy Manual update is kept when it changed any part of the manual but adoptions, or names a road the site
+    follows."""
     if sections:
-        for vol, part, *_ in sections:
-            if vol in PM_WORK_PARTS and (PM_WORK_PARTS[vol] is None or part in PM_WORK_PARTS[vol]):
-                return True
-        return bool(BROAD_WORK.search(title))
-    return bool(BROAD_WORK.search(title) or SPECIFIC_WORK.search(summary or "")
-                or (BROAD_WORK.search(summary or "") and not HUMANITARIAN_FAMILY.search(summary or "")))
+        return any(vol not in PM_LEFT_OUT for vol, *_ in sections)
+    return any(rule.search(text or "") for rule in (SPECIFIC_WORK, BROAD_WORK, OTHER_ROADS) for text in (title, summary))
 
 
 # ---------------------------------------------------------------------------

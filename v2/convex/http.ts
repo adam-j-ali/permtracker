@@ -35,6 +35,7 @@ import { DAILY_MOVES, DAILY_MOVES_PROMISE, FORM_RE, blockFollowName, isFollowabl
 import { parseBlockQueue } from "./lib/blockQueue";
 import { yearNotStarted } from "./lib/receiptBlocks";
 import { FILING_MONTH_ALERTS_CLOSED, filingMonthAlertsOpen, formMonthWords, isMonthForm, parseMonthUpdate } from "./lib/monthAlerts";
+import { cleanGroups, groupWords, parsePolicyUpdate } from "./lib/policyAlerts";
 import { followTarget, parsePostedUpdate } from "./lib/postedAlerts";
 import { ISO_MONTH_RE } from "./lib/months";
 import { MAIL_KINDS, PREFS_KINDS, type PrefsKind } from "./lib/mailKinds";
@@ -2199,6 +2200,108 @@ http.route({
 });
 
 // ============================================================================
+// Following policy changes: the kinds picked on /policy-changes (convex/policyAlerts.ts)
+//
+// The posted time follow's posture: the form sends an address and kinds from a fixed list, so nothing the caller types
+// reaches an inbox. GET pages only render; every change is a POST. /policy-update is the server's, after each read of
+// the sources, behind the checker's secret.
+// ============================================================================
+
+http.route({
+  path: "/policy-alert/subscribe",
+  method: "OPTIONS",
+  handler: httpAction(async (_ctx, req) => {
+    return new Response(null, { status: 204, headers: corsHeaders(req.headers.get("Origin")) });
+  }),
+});
+
+http.route({
+  path: "/policy-alert/subscribe",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const cors = corsHeaders(req.headers.get("Origin"));
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+    const raw = await req.text();
+    if (raw.length > 2000) return json({ ok: false, message: "Malformed request." }, 413);
+    let body: unknown;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return json({ ok: false, message: "Malformed request." }, 400);
+    }
+    if (typeof body !== "object" || body === null) return json({ ok: false, message: "Malformed request." }, 400);
+    const { email, groups, source } = body as Record<string, unknown>;
+    if (typeof email !== "string" || !Array.isArray(groups)) {
+      return json({ ok: false, message: "An email address and what to follow are both required." }, 400);
+    }
+    const picked = cleanGroups(groups);
+    if (!picked) return json({ ok: false, message: "Pick at least one kind of change." }, 400);
+    const result = await ctx.runMutation(internal.policyAlerts.subscribe, {
+      email: email.slice(0, 320),
+      groups: picked,
+      source: typeof source === "string" ? source.slice(0, 64) : undefined,
+      ip: callerIp(req),
+    });
+    return json(result, result.ok ? 200 : result.throttled ? 429 : 400);
+  }),
+});
+
+http.route({
+  path: "/policy-alert/confirm",
+  method: "GET",
+  handler: httpAction(async (ctx, req) => {
+    const token = new URL(req.url).searchParams.get("token");
+    if (!token) return badLinkPage();
+    const staged = await ctx.runQuery(internal.policyAlerts.pendingForToken, { token });
+    return messagePage(
+      "Get an email when a policy change is recorded?",
+      `We'll email you about ${groupWords(staged)}: at most one email a day, only on a day something is recorded, until you stop.`,
+      { post: `/policy-alert/confirm?token=${encodeURIComponent(token)}`, label: "Confirm" },
+    );
+  }),
+});
+
+http.route({
+  path: "/policy-alert/confirm",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const token = new URL(req.url).searchParams.get("token");
+    if (!token) return badLinkPage();
+    const result = await ctx.runMutation(internal.policyAlerts.confirmByToken, { token });
+    if (!result) return badLinkPage("This confirmation link is no longer valid.");
+    return messagePage(
+      result.already ? "You're already following" : "You're following",
+      `${result.already ? "Nothing more to do: we'll" : "We'll"} email you about ${groupWords(result.groups)}, at most once a day, until you stop. Every email has a link to stop it.`,
+      undefined,
+      confirmOffers("policy"),
+    );
+  }),
+});
+
+/** The policy record's newest items, from the server after each read of the sources (convex/policyAlerts.ts recordNews). */
+http.route({
+  path: "/policy-update",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const gate = await uscisCheckerGate(req);
+    if (gate) return gate;
+    const raw = await req.text();
+    if (raw.length > 500_000) return serverJson({ ok: false, message: "Too large." }, 413);
+    let body: unknown;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return serverJson({ ok: false, message: "Malformed request." }, 400);
+    }
+    const items = parsePolicyUpdate(body);
+    if (!items) return serverJson({ ok: false, message: "Malformed request." }, 400);
+    const got = await ctx.runMutation(internal.policyAlerts.recordNews, { items });
+    return serverJson({ ok: true, ...got }, 200);
+  }),
+});
+
+// ============================================================================
 // The green card quiz left before its result: the screen it was left on, nothing else (convex/quizResults.ts
 // recordLeft). A tiny body, its value checked against the quiz's own screens there.
 const QUIZ_LEFT_BODY_MAX = 64;
@@ -2758,14 +2861,15 @@ const KIND_WORDS: Record<OneClickKind, string> = {
   block: "alerts for this receipt block",
   month: "the email for this filing month",
   posted: "emails about this posted processing time",
-  alerts: "every alert this address gets (case, USCIS receipt, receipt block, filing month, posted time, queue, bulletin and employer)",
+  policy: "emails about policy changes",
+  alerts: "every alert this address gets (case, USCIS receipt, receipt block, filing month, posted time, policy change, queue, bulletin and employer)",
   newsletter: `the ${MAIL_KINDS.newsletter.name.toLowerCase()}`,
   news: MAIL_KINDS.news.name.toLowerCase(),
   digest: `your ${MAIL_KINDS.digest.name.toLowerCase()}`,
 };
 
 /** The kinds whose link names one alert by its id. The others turn off a whole list for the address. */
-const ONE_ROW_KINDS: ReadonlySet<string> = new Set(["case", "uscis", "block", "month", "posted", "queue", "bulletin", "employer"]);
+const ONE_ROW_KINDS: ReadonlySet<string> = new Set(["case", "uscis", "block", "month", "posted", "policy", "queue", "bulletin", "employer"]);
 
 function oneClickParams(req: Request): { token: string; kind: OneClickKind; id?: string } | null {
   const url = new URL(req.url);

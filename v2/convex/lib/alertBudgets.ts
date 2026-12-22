@@ -136,6 +136,15 @@ export const BUDGETS = {
    * posting answers every follow at once; a spent pool leaves the rest owed, and the next run sends them.
    */
   postedAlert: { key: "posted_alert_global", limit: 60, label: "Posted time alerts" },
+  /** Confirmations for following policy changes (convex/policyAlerts.ts), a form anyone can post to with any address. */
+  policyConfirm: { key: "policy_subscribe_global", limit: 30, label: "Policy alert confirmations" },
+  /**
+   * The email a policy follow gets when a change it follows is recorded (convex/policyAlerts.ts): one an address a day
+   * at most. An item answers every follow of its kind at once; a spent pool leaves the rest owed for the next run.
+   */
+  policyAlert: { key: "policy_alert_global", limit: 60, label: "Policy alerts" },
+  /** The one reminder to confirm an alert (convex/confirmReminder.ts). A spent pool leaves the rest without one. */
+  confirmReminder: { key: "confirm_reminder_global", limit: 30, label: "Reminders to confirm" },
   /**
    * Sign-in and password-reset codes (convex/authMail.ts). Not list mail: these
    * are the emails whose absence locks someone out, so the pool sits above the
@@ -171,6 +180,9 @@ export const LIST_MAIL_POOLS = [
   "monthAlert",
   "postedConfirm",
   "postedAlert",
+  "policyConfirm",
+  "policyAlert",
+  "confirmReminder",
 ] as const satisfies readonly (keyof typeof BUDGETS)[];
 
 /**

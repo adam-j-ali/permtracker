@@ -55,6 +55,7 @@
  */
 
 import { followScope } from "../src/lib/employerCaseMoves";
+import { groupWords } from "./lib/policyAlerts";
 import { followWords } from "./lib/postedAlerts";
 import type { ReactElement } from "react";
 
@@ -443,6 +444,8 @@ export const stateValidator = v.object({
       active: v.boolean(),
     }),
   ),
+  /** Policy changes followed (convex/policyAlerts.ts), the kinds in words. */
+  policyAlerts: v.array(v.object({ id: v.id("policyAlerts"), what: v.string(), confirmed: v.boolean(), active: v.boolean() })),
   news: v.boolean(),
   newsletter: v.boolean(),
   /** Null when no account exists for the address. */
@@ -451,7 +454,7 @@ export const stateValidator = v.object({
 
 /** Does any alert, digest, news or account row exist for this address? */
 async function holdsAnything(ctx: QueryCtx, email: string): Promise<boolean> {
-  for (const table of ["dolQueueAlerts", "caseStatusAlerts", "bulletinAlerts", "employerAlerts", "blockAlerts", "monthAlerts", "postedAlerts", "uscisWatches"] as const) {
+  for (const table of ["dolQueueAlerts", "caseStatusAlerts", "bulletinAlerts", "employerAlerts", "blockAlerts", "monthAlerts", "postedAlerts", "policyAlerts", "uscisWatches"] as const) {
     if (await ctx.db.query(table).withIndex("by_email", (q) => q.eq("email", email)).first()) return true;
   }
   for (const table of ["newsSubscribers", "newsletterSubscribers"] as const) {
@@ -488,6 +491,10 @@ export async function stateForEmail(ctx: QueryCtx, email: string) {
     .collect();
   const postedRows = await ctx.db
     .query("postedAlerts")
+    .withIndex("by_email", (q) => q.eq("email", email))
+    .collect();
+  const policyRows = await ctx.db
+    .query("policyAlerts")
     .withIndex("by_email", (q) => q.eq("email", email))
     .collect();
   const news = await ctx.db
@@ -568,6 +575,12 @@ export async function stateForEmail(ctx: QueryCtx, email: string) {
       confirmed: r.confirmedAt !== undefined,
       active: r.unsubscribedAt === undefined && r.confirmedAt !== undefined,
     })),
+    policyAlerts: policyRows.map((r) => ({
+      id: r._id,
+      what: groupWords(r.groups),
+      confirmed: r.confirmedAt !== undefined,
+      active: r.unsubscribedAt === undefined && r.confirmedAt !== undefined,
+    })),
     news: news !== null && news.confirmedAt !== undefined && news.unsubscribedAt === undefined,
     newsletter:
       newsletter !== null && newsletter.confirmedAt !== undefined && newsletter.unsubscribedAt === undefined,
@@ -600,6 +613,7 @@ export const disableKind = v.union(
   v.literal("block"),
   v.literal("month"),
   v.literal("posted"),
+  v.literal("policy"),
   v.literal("news"),
   v.literal("newsletter"),
   v.literal("digest"),
@@ -707,6 +721,13 @@ export async function disableForEmail(
     if (row && row.email === email && row.unsubscribedAt === undefined) {
       await ctx.db.patch(row._id, { unsubscribedAt: now, pending: undefined, confirmationOwed: undefined, sendingAt: undefined });
       await dropQueued(ctx, email, `posted:${row._id}`);
+    }
+  } else if (kind === "policy") {
+    const wanted = ctx.db.normalizeId("policyAlerts", id);
+    const row = wanted ? await ctx.db.get(wanted) : null;
+    if (row && row.email === email && row.unsubscribedAt === undefined) {
+      await ctx.db.patch(row._id, { unsubscribedAt: now, pendingGroups: undefined, sendingAt: undefined });
+      await dropQueued(ctx, email, `policy:${row._id}`);
     }
   } else {
     const wanted = ctx.db.normalizeId("employerAlerts", id);
