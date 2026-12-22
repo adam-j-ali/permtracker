@@ -41,6 +41,8 @@ export const nivSummary = cache(async (): Promise<NivSummary | null> => {
 
 /** How many months a consulate page draws. */
 export const POST_MONTHS = 12;
+/** How many a reader of that page can pick among. */
+export const PICKABLE_MONTHS = 36;
 
 export interface PostNiv {
   /** The months drawn, oldest first, ending at State's newest table. */
@@ -50,11 +52,11 @@ export interface PostNiv {
   byMonth: PostMonths;
 }
 
-/** One post's nonimmigrant visas over the newest `POST_MONTHS` months State has published. */
-export async function postNiv(postKey: string): Promise<PostNiv | null> {
+/** One post's nonimmigrant visas over the newest `count` months State has published. */
+export async function postNiv(postKey: string, count: number = POST_MONTHS): Promise<PostNiv | null> {
   const summary = await nivSummary();
   if (!summary?.newest) return null;
-  const months = monthsTo(summary.newest, POST_MONTHS);
+  const months = monthsTo(summary.newest, count);
   const got = await rows<{ month: string; visa_class: string; n: unknown }>(
     "SELECT month, visa_class, n FROM niv_issuances WHERE post_key = ? AND month >= ? AND month <= ?",
     [postKey, months[0], summary.newest],

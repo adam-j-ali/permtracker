@@ -28,13 +28,13 @@ import { InterviewEstimate } from "@/components/consular/InterviewEstimate";
 import { schedulingReadings } from "@/lib/consular/interviewEstimate";
 import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
 import { FinePrint } from "@/components/data/FinePrint";
-import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
+import type { Column } from "@/components/numbers/ColumnChart";
+import { BehindByUpdate } from "@/components/consular/BehindByUpdate";
 import { PostVisasByMonth, type PostMonth } from "@/components/consular/PostVisasByMonth";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import ShareButtons from "@/components/content/ShareButtons";
 import { ShareLine } from "@/components/updates/ShareLine";
-import { FigurePlate } from "@/components/tools/FigurePlate";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
 import { SITE_URL } from "@/lib/constants/site";
@@ -319,30 +319,12 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
       {embassy ? <EmbassyNoticeList data={embassy} /> : null}
 
       {charted ? (
-        <FigurePlate
-          title="How far back NVC was scheduling, update by update"
-          subject={`State's updates of ${shortDate(post.history[0]!.asOf)} to ${shortDate(post.history.at(-1)!.asOf)}`}
-          caption="Each column is one of State's monthly updates: how many months before it the cases NVC was scheduling were completed. No column means the post had no backlog on paper. The newest is lime. A dashed outline is an update with no month shown."
-          source="U.S. Department of State, IV Scheduling Status Tool"
-          className="mt-10"
-        >
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-3 [&>*]:min-w-0">
-            {IV_CATEGORIES.map((c) => (
-              <div key={c}>
-                <p className="font-heading text-lg font-bold">{IV_CATEGORY_LABEL[c]}</p>{" "}
-                <ColumnChart
-                  columns={behindColumns(post, c)}
-                  label={`${post.name}, ${IV_CATEGORY_LABEL[c]}: months back NVC was scheduling at each update`}
-                  first={shortDate(post.history[0]!.asOf) ?? ""}
-                  last={shortDate(post.history.at(-1)!.asOf) ?? ""}
-                  unit="months back"
-                  className="mt-3"
-                  gapKey="No month shown"
-                />
-              </div>
-            ))}
-          </div>
-        </FigurePlate>
+        <SearchParamsBoundary>
+          <BehindByUpdate
+            categories={IV_CATEGORIES.map((c) => ({ name: IV_CATEGORY_LABEL[c], columns: behindColumns(post, c) }))}
+            post={post.name}
+          />
+        </SearchParamsBoundary>
       ) : null}
 
       {issued.length ? (
