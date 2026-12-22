@@ -11,6 +11,7 @@
 import type { Id } from "../_generated/dataModel";
 import { givenNameOf } from "./caseLabel";
 import { DEADLINE_LABELS, type DeadlineType } from "./perm/deadlines/types";
+import { digestItemWords } from "./deadlineDigestWords";
 import { HEARING_REMINDER_LABEL, HEARING_REMINDER_TYPE } from "./courtHearings";
 import { ASYLUM_INTERVIEW_LABEL, ASYLUM_INTERVIEW_REMINDER_TYPE } from "./asylumInterview";
 
@@ -431,9 +432,13 @@ export function roadMoveCount(roads: readonly DigestRoad[]): number {
 /**
  * The weekly email's subject. Someone waiting on their own green card gets their journey, with the week's moves
  * counted; a case manager gets the deadline summary's words. A quiet week's subject names the summary and nothing
- * else, never "all clear".
+ * else, never "all clear". A Monday whose email also carries the day's reminders (convex/deadlineDigest.ts) says them
+ * first, in the words their own email would have used.
  */
-export function digestSubject(content: DigestContent): string {
+export function digestSubject(content: DigestContent, reminders: Parameters<typeof digestItemWords>[0] = []): string {
+  if (reminders.length > 0) {
+    return `${digestItemWords(reminders).subject}, and your ${content.roads ? "journey this week" : "weekly case summary"}`;
+  }
   if (content.roads) {
     const n = roadMoveCount(content.roads);
     return n > 0 ? `Your journey: ${n} update${n === 1 ? "" : "s"} this week` : "Your journey this week";

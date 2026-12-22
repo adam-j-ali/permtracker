@@ -477,6 +477,8 @@ export const deleteNotification = internalMutation({
  *
  * Either side's email carries that week's bulletin digest after the cases when the person
  * also takes it (convex/newsletter.ts foldFor), so they get one email that week, not two.
+ *
+ * The day's deadline reminders go in it too, first, instead of in an email of their own (convex/deadlineDigest.ts).
  */
 /** The employer-wide moves in the daily sweep's employer_stages document, by employer slug; none when it's stale. */
 async function readEmployerMovesBySlug(): Promise<Map<string, EmployerMove[]>> {
@@ -783,6 +785,7 @@ export const sendWeeklyDigest = internalAction({
           to: email,
           digestContent: content,
           ...(fold ? { fold } : {}),
+          ...(profile.mondayRemindersJob ? { remindersJob: profile.mondayRemindersJob } : {}),
         });
 
         emailIndex++;

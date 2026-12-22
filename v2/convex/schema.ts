@@ -166,6 +166,9 @@ export default defineSchema({
     emailStatusUpdates: v.boolean(),
     emailRfeAlerts: v.boolean(),
     emailWeeklyDigest: v.optional(v.boolean()), // Weekly case summary email (Mondays at 15:00 UTC: 10 AM EST, 11 AM EDT): absent means on
+    // This Monday's own reminder email, waiting to go only if the weekly summary doesn't carry its reminders
+    // (convex/deadlineDigest.ts). An older one has run or been cancelled, and is read as nothing.
+    mondayRemindersJob: v.optional(v.id("_scheduled_functions")),
     // Global switch for the DOL live-status watch on saved cases
     // (convex/appCaseWatch.ts). Absent means on; false turns every saved
     // case's automatic watch off for this account.

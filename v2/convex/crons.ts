@@ -105,8 +105,9 @@ crons.hourly(
 /**
  * Weekly digest email (Mondays at 15:00 UTC / ~11 AM ET)
  *
- * Staggered one hour AFTER the daily deadline-reminders job (14:00 UTC) so the
- * two bulk sends never collide in the same minute on Mondays.
+ * One hour AFTER the daily deadline-reminders job (14:00 UTC), whose reminders it carries: that run holds each
+ * reader's reminder email until past this hour (convex/deadlineDigest.ts MONDAY_HOLD_MS), so they get one email. A
+ * new hour here changes SUMMARY_HOUR_UTC there.
  *
  * Sends a summary email to users with weekly digest enabled, containing:
  * - All upcoming deadlines for the week

@@ -447,6 +447,8 @@ export const sendWeeklyDigestEmail = internalAction({
     digestContent: digestContentValidator,
     /** This week's bulletin digest, folded in after the cases for someone who takes it (convex/newsletter.ts foldFor). */
     fold: v.optional(foldValidator),
+    /** The email holding this Monday's reminders (convex/deadlineDigest.ts), carried here instead when it hasn't gone. */
+    remindersJob: v.optional(v.id("_scheduled_functions")),
   },
   handler: async (ctx, args) => {
     // Guard: verify user still exists before sending digest
@@ -481,6 +483,14 @@ export const sendWeeklyDigestEmail = internalAction({
       }
     }
 
+    // Today's reminders, unless their own email has gone. One that can't be read leaves them to that email.
+    const reminders = args.remindersJob
+      ? await ctx.runQuery(internal.deadlineDigest.heldReminders, { job: args.remindersJob }).catch(async (error: unknown) => {
+          await recordError(ctx, "action", "notificationActions.sendWeeklyDigestEmail.reminders", error);
+          return [];
+        })
+      : [];
+
     // Render React Email template to HTML
     const html = await render(
       WeeklyDigest({
@@ -489,11 +499,12 @@ export const sendWeeklyDigestEmail = internalAction({
         settingsUrl,
         unsubscribeUrl,
         ...(week ? { week } : {}),
+        ...(reminders.length > 0 ? { reminders } : {}),
       })
     );
 
     // The case manager's deadline summary, or the waiting side's journey (convex/lib/digestHelpers.ts).
-    const subject = digestSubject(digestContent);
+    const subject = digestSubject(digestContent, reminders);
 
     const resend = getResend();
     const { error } = await sendOrQueue(ctx, "notification:sendWeeklyDigestEmail", resend, {
@@ -510,7 +521,14 @@ export const sendWeeklyDigestEmail = internalAction({
       throw new Error(`Email failed: ${error.message}`);
     }
 
-    // Sent, or kept in the retry queue to go later: either way this person has the week's issue, so Tuesday skips them.
+    // Sent, or kept in the retry queue to go later: the reminders went with it, so their own email doesn't go.
+    if (reminders.length > 0 && args.remindersJob) {
+      await ctx.runMutation(internal.deadlineDigest.dropHeldReminders, { job: args.remindersJob }).catch((error: unknown) =>
+        recordError(ctx, "action", "notificationActions.sendWeeklyDigestEmail.dropHeldReminders", error),
+      );
+    }
+
+    // Either way this person has the week's issue too, so Tuesday skips them.
     if (week && args.fold) {
       await ctx.runMutation(internal.newsletter.markFolded, { email: args.to, weekOf: args.fold.weekOf });
     }

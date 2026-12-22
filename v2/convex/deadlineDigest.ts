@@ -11,12 +11,17 @@
  * avoid expanding scheduledJobs.ts, which is large and full of un-indexed
  * full-table `.filter` scans (see CONCERNS.md) we don't want to risk touching.
  *
+ * ONE EMAIL ON A MONDAY. The weekly summary goes an hour after this run, so on a Monday the reminders of someone who
+ * takes it go inside it, first (`sendWeeklyDigestEmail`). Their own email is still scheduled here, for after the
+ * summary's turn, and the summary cancels it only once it's sent: a summary that's skipped, fails or is switched off
+ * in between leaves the reminders to go on their own. The in-app notifications and pushes never wait.
+ *
  * Wired from crons.ts ("deadline-reminders").
  *
  * @module
  */
 
-import { internalAction, internalQuery } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery } from "./_generated/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -35,6 +40,9 @@ import {
 import { groupRemindersByUser, type DigestReminderInput } from "./lib/reminderDigest";
 import { copiesByCase } from "./lib/reminderRecipients";
 import { caseInSentence, givenNameOf } from "./lib/caseLabel";
+import { savingEmail } from "./lib/emailAllowance";
+import { MS_PER_HOUR } from "./lib/time";
+import type { DeadlineDigestItem } from "./lib/reminderDigest";
 
 const log = loggers.scheduler;
 
@@ -52,6 +60,51 @@ function getCurrentTimeInTimezone(timezone: string): string {
     return `${now.getUTCHours().toString().padStart(2, "0")}:${now.getUTCMinutes().toString().padStart(2, "0")}`;
   }
 }
+
+/** The hour, UTC, the weekly summary goes on Mondays (convex/crons.ts "weekly-digest"). */
+const SUMMARY_HOUR_UTC = 15;
+/** How long a Monday's own reminder email waits: past the summary's turn, an hour after this run. */
+export const MONDAY_HOLD_MS = 2 * MS_PER_HOUR;
+
+/** Whether the weekly summary is still to come today. While email is scarce it goes only some weeks, so nothing waits for it. */
+export function summaryComesToday(now: Date): boolean {
+  return now.getUTCDay() === 1 && now.getUTCHours() < SUMMARY_HOUR_UTC && !savingEmail();
+}
+
+/** Keep which scheduled email holds this Monday's reminders, for the summary to find. */
+export const holdMondayReminders = internalMutation({
+  args: { userId: v.id("users"), job: v.id("_scheduled_functions") },
+  returns: v.null(),
+  handler: async (ctx, { userId, job }) => {
+    const profile = await ctx.db
+      .query("userProfiles")
+      .withIndex("by_user_id", (q) => q.eq("userId", userId))
+      .first();
+    if (profile) await ctx.db.patch(profile._id, { mondayRemindersJob: job });
+    return null;
+  },
+});
+
+/** The reminders a held email carries, or none once it has gone, been cancelled or been cleared away. */
+export const heldReminders = internalQuery({
+  args: { job: v.id("_scheduled_functions") },
+  handler: async (ctx, { job }): Promise<DeadlineDigestItem[]> => {
+    const held = await ctx.db.system.get(job);
+    if (held?.state.kind !== "pending") return [];
+    return (held.args[0] as { items?: DeadlineDigestItem[] } | undefined)?.items ?? [];
+  },
+});
+
+/** The summary carried them: the held email doesn't go. */
+export const dropHeldReminders = internalMutation({
+  args: { job: v.id("_scheduled_functions") },
+  returns: v.null(),
+  handler: async (ctx, { job }) => {
+    const held = await ctx.db.system.get(job);
+    if (held?.state.kind === "pending") await ctx.scheduler.cancel(job);
+    return null;
+  },
+});
 
 /** Resolve first names for a set of users, for the digest greeting. */
 export const getDisplayNames = internalQuery({
@@ -191,13 +244,23 @@ export const runDeadlineReminders = internalAction({
       }));
 
       const digests = groupRemindersByUser(inputs);
+      const takesSummary = summaryComesToday(new Date())
+        ? new Set((await ctx.runQuery(internal.scheduledJobs.getUsersForWeeklyDigest)).map((u) => u.userId))
+        : new Set<Id<"users">>();
       for (const digest of digests) {
+        const held = takesSummary.has(digest.userId);
         // Stagger one digest per user, ~1/sec, to stay under Resend's rate limit.
-        await ctx.scheduler.runAfter(
-          emailIndex * 1000,
+        const job = await ctx.scheduler.runAfter(
+          (held ? MONDAY_HOLD_MS : 0) + emailIndex * 1000,
           internal.notificationActions.sendDeadlineDigestEmail,
           { to: digest.to, userName: digest.userName, items: digest.items }
         );
+        // A hold that can't be kept costs a second email, never a reminder.
+        if (held) {
+          await ctx.runMutation(internal.deadlineDigest.holdMondayReminders, { userId: digest.userId, job }).catch((error: unknown) =>
+            recordError(ctx, "cron", "deadlineDigest.holdMondayReminders", error),
+          );
+        }
         emailIndex++;
         emailsScheduled++;
       }

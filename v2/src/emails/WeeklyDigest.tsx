@@ -16,6 +16,9 @@
  * Someone on either side who also takes the weekly bulletin digest gets that week's issue after their cases (`week`,
  * FoldedWeek below), so they get one email that week instead of a second on Tuesday.
  *
+ * On a Monday with deadline reminders due they come first (`reminders`), instead of in an email of their own, and the
+ * lists under them hold the rest.
+ *
  * Urgency colors:
  * - overdue: #991B1B (dark red)
  * - urgent (1-7): #DC2626 (red)
@@ -28,7 +31,9 @@ import * as React from "react";
 import { EmailLayout } from "./components";
 import { EmailKeepWhole } from "./components/EmailKeepWhole";
 import type { DigestContent, DigestDeadline, DigestCaseUpdate, DigestRoad } from "../../convex/lib/digestHelpers";
-import { digestStatusLine, formatRelativeDays, roadMoveCount } from "../../convex/lib/digestHelpers";
+import { digestStatusLine, formatRelativeDays, getUrgencyColor, roadMoveCount } from "../../convex/lib/digestHelpers";
+import { digestItemWords } from "../../convex/lib/deadlineDigestWords";
+import type { DeadlineDigestItem } from "../../convex/lib/reminderDigest";
 import { MS_PER_DAY } from "../../convex/lib/time";
 import { SITE_URL } from "../../convex/lib/links";
 import { NOTIFICATION_SETTINGS_PATH } from "../../convex/lib/mailKinds";
@@ -61,6 +66,8 @@ export interface WeeklyDigestProps {
    * so they get one email that week. Absent, the email is exactly as before.
    */
   week?: DigestData;
+  /** Today's deadline reminders (convex/deadlineDigest.ts), most urgent first. Absent, the email is exactly as before. */
+  reminders?: DeadlineDigestItem[];
 }
 
 /**
@@ -73,6 +80,7 @@ export function WeeklyDigest({
   settingsUrl = `${SITE_URL}${NOTIFICATION_SETTINGS_PATH}`,
   unsubscribeUrl,
   week,
+  reminders = [],
 }: WeeklyDigestProps) {
   if (digestContent.roads) {
     return (
@@ -83,6 +91,7 @@ export function WeeklyDigest({
         settingsUrl={settingsUrl}
         unsubscribeUrl={unsubscribeUrl}
         week={week}
+        reminders={reminders}
       />
     );
   }
@@ -105,7 +114,9 @@ export function WeeklyDigest({
     nextWeek: digestContent.next14DaysDeadlines.length,
   });
   const previewText =
-    stats.overdueCount + stats.urgentCount > 0
+    reminders.length > 0
+      ? digestItemWords(reminders).preview
+      : stats.overdueCount + stats.urgentCount > 0
       ? `Your weekly case summary: ${stats.overdueCount} overdue, ${stats.urgentCount} due this week`
       : (statusLine ?? "Where your cases stand this week.");
 
@@ -119,12 +130,14 @@ export function WeeklyDigest({
         <Text className="em-text-secondary" style={styles.weekRange}>
           Week of {weekRange}
         </Text>
-        {statusLine ? (
+        {statusLine && reminders.length === 0 ? (
           <Text className="em-text" style={styles.statusLine}>
             {statusLine}
           </Text>
         ) : null}
       </Section>
+
+      <RemindersToday reminders={reminders} baseUrl={baseUrl} then={statusLine} />
 
       {/* Stats Summary */}
       <Section style={styles.statsContainer}>
@@ -152,7 +165,7 @@ export function WeeklyDigest({
         </table>
       </Section>
 
-      <DeadlineSections digestContent={digestContent} baseUrl={baseUrl} />
+      <DeadlineSections digestContent={digestContent} baseUrl={baseUrl} reminders={reminders} />
 
       {/* Recent Activity */}
       {recentCaseUpdates.length > 0 && (
@@ -205,6 +218,7 @@ function JourneyWeek({
   settingsUrl,
   unsubscribeUrl,
   week,
+  reminders,
 }: {
   digestContent: DigestContent;
   roads: DigestRoad[];
@@ -212,15 +226,19 @@ function JourneyWeek({
   settingsUrl: string;
   unsubscribeUrl?: string;
   week?: DigestData;
+  reminders: DeadlineDigestItem[];
 }) {
   const { userName } = digestContent;
   const moved = roadMoveCount(roads) > 0;
   const firstMoved = roads.find((r) => r.moves.length > 0);
-  const previewText = firstMoved
-    ? `${firstMoved.title}: ${firstMoved.moves[0]}`
-    : "Where your journey stands.";
+  const previewText =
+    reminders.length > 0
+      ? digestItemWords(reminders).preview
+      : firstMoved
+        ? `${firstMoved.title}: ${firstMoved.moves[0]}`
+        : "Where your journey stands.";
   const hasDeadlines =
-    digestContent.overdueDeadlines.length + digestContent.next7DaysDeadlines.length + digestContent.next14DaysDeadlines.length > 0;
+    [...digestContent.overdueDeadlines, ...digestContent.next7DaysDeadlines, ...digestContent.next14DaysDeadlines].filter(notIn(reminders)).length > 0;
 
   return (
     <EmailLayout previewText={previewText} settingsUrl={settingsUrl}>
@@ -231,12 +249,14 @@ function JourneyWeek({
           Hi {userName},
         </Text>
         {/* Nothing to say, say nothing: a quiet week shows where things stand without saying it was quiet. */}
-        {moved ? (
+        {moved && reminders.length === 0 ? (
           <Text className="em-text" style={styles.statusLine}>
             Here&apos;s what moved this week.
           </Text>
         ) : null}
       </Section>
+
+      <RemindersToday reminders={reminders} baseUrl={baseUrl} then={moved ? "Here's what moved this week." : null} />
 
       {roads.map((road) => (
         <Section key={road.href} className="em-card" style={styles.roadCard}>
@@ -275,7 +295,7 @@ function JourneyWeek({
           <Text className="em-text" style={styles.sectionHeader}>
             Your deadlines
           </Text>
-          <DeadlineSections digestContent={digestContent} baseUrl={baseUrl} />
+          <DeadlineSections digestContent={digestContent} baseUrl={baseUrl} reminders={reminders} />
         </>
       ) : null}
 
@@ -344,21 +364,68 @@ function shortDay(dateStr: string): string {
   });
 }
 
-/** Deadlines by urgency: the banner's colour carries it, the label is plain words. A band with none is left out. */
-function DeadlineSections({ digestContent, baseUrl }: { digestContent: DigestContent; baseUrl: string }) {
-  const { overdueDeadlines, next7DaysDeadlines, next14DaysDeadlines } = digestContent;
+/** Whether a deadline isn't among today's reminders, which list it already. */
+function notIn(reminders: readonly DeadlineDigestItem[]) {
+  const key = (d: DigestDeadline) => `${d.caseId}|${d.deadlineType}|${d.deadlineDate}`;
+  const listed = new Set(reminders.map(key));
+  return (d: DigestDeadline) => !listed.has(key(d));
+}
+
+/**
+ * Today's deadline reminders, before everything else, in the colour of the most urgent. The line that opens the week
+ * (`then`) follows them, so it sits over the part it's about.
+ */
+function RemindersToday({ reminders, baseUrl, then }: { reminders: DeadlineDigestItem[]; baseUrl: string; then: string | null }) {
+  const first = reminders[0];
+  if (!first) return null;
+  return (
+    <>
+      <Section style={styles.deadlineSection}>
+        <Section className="em-banner" style={urgencyHeadStyle(getUrgencyColor(first.urgency))}>
+          <Text className="em-text-white" style={urgencyHeadText}>
+            {`Your reminders today (${reminders.length})`}
+          </Text>
+        </Section>
+        {reminders.map((item, i) => (
+          <DeadlineRow
+            key={`today-${item.caseId}-${item.deadlineType}-${item.deadlineDate}`}
+            deadline={item}
+            baseUrl={baseUrl}
+            last={i === reminders.length - 1}
+          />
+        ))}
+      </Section>
+      {then ? (
+        <Text className="em-text" style={{ ...styles.statusLine, margin: "0 0 16px" }}>
+          {then}
+        </Text>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * Deadlines by urgency: the banner's colour carries it, the label is plain words. A band with none is left out. Under
+ * today's reminders each band holds the rest, and says "also".
+ */
+function DeadlineSections({ digestContent, baseUrl, reminders }: { digestContent: DigestContent; baseUrl: string; reminders: DeadlineDigestItem[] }) {
+  const rest = notIn(reminders);
+  const label = (words: string) => (reminders.length > 0 ? `Also ${words.toLowerCase()}` : words);
+  const overdueDeadlines = digestContent.overdueDeadlines.filter(rest);
+  const next7DaysDeadlines = digestContent.next7DaysDeadlines.filter(rest);
+  const next14DaysDeadlines = digestContent.next14DaysDeadlines.filter(rest);
   return (
     <>
       {([
-        { key: "overdue", label: "Overdue", color: "#991B1B", list: overdueDeadlines },
-        { key: "week", label: "This week", color: "#DC2626", list: next7DaysDeadlines },
-        { key: "next", label: "Next week", color: "#C2410C", list: next14DaysDeadlines },
-      ] as const).map(({ key, label, color, list }) =>
+        { key: "overdue", label: label("Overdue"), color: "#991B1B", list: overdueDeadlines },
+        { key: "week", label: label("This week"), color: "#DC2626", list: next7DaysDeadlines },
+        { key: "next", label: label("Next week"), color: "#C2410C", list: next14DaysDeadlines },
+      ] as const).map(({ key, label: words, color, list }) =>
         list.length === 0 ? null : (
           <Section key={key} style={styles.deadlineSection}>
             <Section className="em-banner" style={urgencyHeadStyle(color)}>
               <Text className="em-text-white" style={urgencyHeadText}>
-                {`${label} (${list.length})`}
+                {`${words} (${list.length})`}
               </Text>
             </Section>
             {list.map((deadline, i) => (
@@ -399,7 +466,7 @@ function DeadlineRow({
   baseUrl,
   last,
 }: {
-  deadline: DigestDeadline;
+  deadline: DigestDeadline & { note?: string };
   baseUrl: string;
   last: boolean;
 }) {
@@ -415,6 +482,11 @@ function DeadlineRow({
               <Text className="em-text-secondary" style={styles.deadlineType}>
                 {deadline.deadlineType}
               </Text>
+              {deadline.note ? (
+                <Text className="em-text-secondary" style={styles.deadlineNote}>
+                  {deadline.note}
+                </Text>
+              ) : null}
             </td>
             <td style={styles.deadlineDateCell}>
               <Text className="em-text" style={styles.deadlineDate}>
@@ -591,6 +663,12 @@ const styles = {
     color: "#71717a",
     fontSize: "14px",
     margin: "0",
+  },
+  deadlineNote: {
+    color: "#52525b",
+    fontSize: "14px",
+    lineHeight: "20px",
+    margin: "4px 0 0 0",
   },
   deadlineDateCell: {
     textAlign: "right" as const,
