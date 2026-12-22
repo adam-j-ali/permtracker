@@ -38,6 +38,7 @@ vi.mock("@/components/onboarding/OnboardingChecklist", () => ({ OnboardingCheckl
 vi.mock("@/components/dashboard/SummaryTilesGrid", () => ({ default: part("summary") }));
 vi.mock("@/components/dashboard/RecentActivityWidget", () => ({ default: part("activity") }));
 vi.mock("@/components/dashboard/CarriedCaseCard", () => ({ CarriedCaseCard: () => null }));
+vi.mock("@/components/cases/PastedReadsSaver", () => ({ PastedReadsSaver: () => null }));
 vi.mock("@/components/cases/CaseCapNotice", () => ({ CaseCapNotice: () => null }));
 vi.mock("@/components/dashboard/AutoClosureAlertBanner", () => ({ default: () => null }));
 

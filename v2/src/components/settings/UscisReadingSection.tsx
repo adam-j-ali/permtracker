@@ -8,6 +8,7 @@ import { IdentificationCardIcon } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import { shortDate } from "@convex/lib/months";
 import { checkedLabel } from "@convex/lib/time";
+import { AccountPasteButton } from "@/components/cases/AccountPasteButton";
 import { Button } from "@/components/ui/button";
 import { codeWithMeaning } from "@/lib/uscis/accountCodes";
 
@@ -90,9 +91,9 @@ export default function UscisReadingSection() {
         <Button type="button" variant="outline" onClick={() => void off(true)} disabled={busy} className="min-h-11">
           {mine.on ? "Turn off and delete what it saved" : "Delete all of it"}
         </Button>{" "}
-        <Link href="/uscis-account-reader" className="link inline-flex min-h-11 items-center text-base">
+        <AccountPasteButton from="settings" className="text-base">
           Add newer updates
-        </Link>
+        </AccountPasteButton>
       </div>{" "}
       {message ? (
         <p role="status" className="mt-3 text-base">

@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useQuery } from "convex/react";
 import { IdentificationCardIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
+import { AccountPasteButton } from "@/components/cases/AccountPasteButton";
 import ExtensionSection from "@/components/settings/ExtensionSection";
 import UscisReadingSection from "@/components/settings/UscisReadingSection";
 
@@ -32,9 +32,11 @@ export default function UscisAccountTab() {
             Paste what your USCIS online account shows, and each update is listed by date with what its code is known to
             mean. Save them to your case and they&apos;re listed here, to add to or delete.
           </p>{" "}
-          <Link href="/uscis-account-reader" className="mt-3 inline-flex min-h-11 items-center font-bold underline underline-offset-4">
-            Read your USCIS account updates
-          </Link>
+<div className="mt-3">
+            <AccountPasteButton from="settings" className="text-base font-bold">
+              Add from your USCIS account
+            </AccountPasteButton>
+          </div>
         </section>
       ) : null}
     </div>

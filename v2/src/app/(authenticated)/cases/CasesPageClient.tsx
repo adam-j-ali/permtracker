@@ -1,12 +1,13 @@
 "use client";
 
 import { BackToMine } from "@/components/layout/BackToMine";
+import dynamic from "next/dynamic";
 import { useQuery, useMutation, useConvex } from "convex/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState, useEffect, useTransition } from "react";
 import { MyCasesList, type MyCaseCard } from "@/components/cases/MyCasesList";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
-import { ArrowsDownUpIcon, BracketsCurlyIcon, CaretDownIcon, CheckSquareIcon, FileCsvIcon, ListNumbersIcon, PlusIcon, UploadSimpleIcon, WarningIcon as AlertTriangle } from "@phosphor-icons/react";
+import { ArrowsDownUpIcon, BracketsCurlyIcon, CaretDownIcon, CheckSquareIcon, FileCsvIcon, IdentificationCardIcon, ListNumbersIcon, PlusIcon, UploadSimpleIcon, WarningIcon as AlertTriangle } from "@phosphor-icons/react";
 import {
   DndContext,
   DragOverlay,
@@ -98,6 +99,8 @@ import { pushWithProgress } from "@/lib/navigationProgress";
 import { useCaseDeletedToast } from "@/hooks/useCaseDeletedToast";
 import { ALL_CASES_PARAM, rememberCasesView, useListParams } from "@/lib/cases/casesView";
 import { plainError } from "@/lib/caseWriteErrors";
+
+const AccountPasteDialog = dynamic(() => import("@/components/cases/AccountPasteDialog"), { ssr: false });
 
 // ============================================================================
 // COMPONENT
@@ -196,6 +199,9 @@ function CaseManagerCases() {
   // ============================================================================
 
   const [importModalOpen, setImportModalOpen] = useState(false);
+  // A client's USCIS account, pasted or dropped, saved on the cases picked for it. Offered once a client's case may take it.
+  const pasteOpen = useQuery(api.uscisAccountReads.pasteClientIsOpen) === true;
+  const [accountOpen, setAccountOpen] = useState(false);
   const [byNumberOpen, setByNumberOpen] = useState(false);
 
   // ============================================================================
@@ -1045,6 +1051,12 @@ function CaseManagerCases() {
                 <UploadSimpleIcon className="size-4" aria-hidden="true" />
                 Import cases (JSON or CSV)
               </DropdownMenuItem>
+              {pasteOpen ? (
+                <DropdownMenuItem onSelect={() => setAccountOpen(true)} className="min-h-11 gap-2">
+                  <IdentificationCardIcon className="size-4" aria-hidden="true" />
+                  Add from a USCIS account
+                </DropdownMenuItem>
+              ) : null}
               <DropdownMenuSeparator />
               <DropdownMenuLabel className="text-sm font-normal text-muted-foreground">
                 {totalCount === 0
@@ -1211,6 +1223,7 @@ function CaseManagerCases() {
       )}
 
       {/* Import Modal */}
+      {accountOpen ? <AccountPasteDialog onClose={() => setAccountOpen(false)} /> : null}
       <ImportModal
         open={importModalOpen}
         onOpenChange={setImportModalOpen}

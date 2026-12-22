@@ -3,6 +3,7 @@ import { render, screen, act } from "@testing-library/react";
 import { renderHook } from "@testing-library/react";
 import { AuthProvider, useAuthContext } from "../AuthContext";
 import { RECENT_SEARCHES_KEY } from "@/lib/search/recentSearches";
+import { carryPasted, PASTED_KEY } from "@/lib/uscis/pastedCarry";
 
 // ============================================================================
 // PROVIDER TESTS
@@ -117,6 +118,13 @@ describe("useAuthContext", () => {
 
       // State should still be signingOut (no error, no change)
       expect(result.current.authState).toBe("signingOut");
+    });
+
+    it("beginSignOut drops a pasted USCIS account waiting to be saved, so the next account here never sees it", () => {
+      carryPasted([{ receipt: "IOE0000000000", form: "I-485", status: null, receivedOn: null, updates: [] } as never]);
+      const { result } = renderHook(() => useAuthContext(), { wrapper });
+      act(() => result.current.beginSignOut());
+      expect(window.sessionStorage.getItem(PASTED_KEY)).toBeNull();
     });
 
     it("beginSignOut clears the recent searches, so the next person at this browser starts with none", () => {

@@ -6,7 +6,8 @@ import { getFunctionName, type FunctionReference } from "convex/server";
 let extension: unknown;
 let reading: unknown;
 vi.mock("convex/react", () => ({
-  useQuery: (ref: FunctionReference<"query">) => (getFunctionName(ref) === "extensionLink:mine" ? extension : reading),
+  useQuery: (ref: FunctionReference<"query">) =>
+    ({ "extensionLink:mine": extension, "uscisAccountReads:pasteSaveIsOpen": true })[getFunctionName(ref)] ?? (getFunctionName(ref) === "uscisAccountReads:mine" ? reading : undefined),
   useMutation: () => vi.fn(),
 }));
 vi.mock("@/components/settings/ExtensionSection", () => ({ default: () => null }));
@@ -17,12 +18,12 @@ import UscisAccountTab from "../UscisAccountTab";
 afterEach(cleanup);
 
 describe("Settings' USCIS account tab", () => {
-  it("says what it's for and opens the reader when nothing is connected", () => {
+  it("says what it's for and takes a paste right there when nothing is connected", () => {
     extension = { browsers: 0 };
     reading = { open: false, on: false, reads: [] };
     render(<UscisAccountTab />);
     expect(screen.getByRole("heading", { name: "Your USCIS account" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Read your USCIS account updates" })).toHaveAttribute("href", "/uscis-account-reader");
+    expect(screen.getByRole("button", { name: "Add from your USCIS account" })).toBeInTheDocument();
   });
 
   it("leaves the tab to the extension once it's signed in on a browser", () => {

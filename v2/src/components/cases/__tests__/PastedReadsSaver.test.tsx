@@ -38,12 +38,12 @@ vi.mock("convex/react", async () => {
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/onboarding/OnboardingProvider", () => ({ useOnboardingOptional: () => ({ side: world.side, showWizard: false }) }));
 
-import { PASTED_KEY } from "@/lib/uscis/pastedCarry";
+import { carriedPasted, CARRY_FOR_MS, carryPasted, PASTED_KEY } from "@/lib/uscis/pastedCarry";
 import { PastedReadsSaver } from "../PastedReadsSaver";
 
 const read = (n: number, form: string) => ({ receipt: `IOE000000000${n}`, form, status: "Case Was Received", receivedOn: "2026-08-03", updates: [{ on: "2026-08-05", code: "IAF" }] });
-const carry = (...reads: ReturnType<typeof read>[]) => sessionStorage.setItem(PASTED_KEY, JSON.stringify(reads));
-const left = () => (JSON.parse(sessionStorage.getItem(PASTED_KEY) ?? "[]") as Read[]).map((r) => r.receipt);
+const carry = (...reads: ReturnType<typeof read>[]) => carryPasted(reads as never);
+const left = () => carriedPasted().map((r) => r.receipt);
 const press = () => fireEvent.click(screen.getByRole("button", { name: "Save to my case" }));
 
 beforeEach(() => {
@@ -111,6 +111,13 @@ describe("saving a pasted account", () => {
     fireEvent.click(await screen.findByRole("button", { name: "It's my spouse's" }));
     expect((await screen.findByRole("link", { name: "See it on the case" })).getAttribute("href")).toBe("/cases/spouse1");
     expect(start).toHaveBeenCalledWith({ whose: "spouse" });
+  });
+
+  it("never offers a paste left in the tab for hours", () => {
+    sessionStorage.setItem(PASTED_KEY, JSON.stringify({ at: Date.now() - CARRY_FOR_MS - 1, reads: [read(2, "I-485")] }));
+    const { container } = render(<PastedReadsSaver />);
+    expect(container.textContent).toBe("");
+    expect(sessionStorage.getItem(PASTED_KEY)).toBeNull();
   });
 
   it("keeps the paste and says so when the save fails", async () => {
