@@ -1180,7 +1180,7 @@ function RoadStep({
           ) : null,
         )}{" "}
         {receipts.map((r) => (r.its ? <SavedEstimate key={`estimate-${r.field}`} thing={r.thing} saved={r.its} today={today} /> : null))}{" "}
-        {receipts.map((r) => (r.lines.length > 0 ? <AccountUpdateList key={`updates-${r.field}`} thing={r.thing} lines={r.lines} place={`${caseId}:${r.field}`} /> : null))}{" "}
+        {receipts.map((r) => (r.lines.length > 0 ? <AccountUpdateList key={`updates-${r.field}`} thing={r.thing} lines={r.lines} readAt={r.its?.readAt} place={`${caseId}:${r.field}`} /> : null))}{" "}
         {offer && doors ? <AddAccountUpdates doors={doors} none={receipts.every((r) => r.lines.length === 0)} /> : null}{" "}
         <StepExtra step={step} caseData={caseData} />{" "}
         <StepInquiryLines inquiries={inquiries} asks={asksInquiry} className="mt-3" />
