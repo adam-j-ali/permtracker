@@ -31,7 +31,7 @@ const KIND: Record<Premium, string> = {
 };
 
 /** The case form's categories as the reported figures name them. */
-const CATEGORY: Record<string, string> = { "EB-1": "EB-1", "EB-2": "EB-2", "EB-2-NIW": "EB-2 NIW", "EB-3": "EB-3" };
+const CATEGORY: Record<string, string> = { "EB-1": "EB-1", "EB-1A": "EB-1A", "EB-1B": "EB-1B", "EB-1C": "EB-1C", "EB-2": "EB-2", "EB-2-NIW": "EB-2 NIW", "EB-3": "EB-3" };
 
 /**
  * The reported rows to compare a case with: its category, with premium from filing (or premium when not said, when

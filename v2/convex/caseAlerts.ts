@@ -181,6 +181,7 @@ import type { ReactElement } from "react";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { SITE_URL, actionUrl } from "./lib/links";
 import { prefsLink } from "./lib/prefsLink";
+import { bulletinStartUrl } from "./lib/bulletinStartLink";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
 import { formatAsOf } from "../src/lib/dolFormat";
 import {
@@ -2172,6 +2173,8 @@ export const sweepCaseChanges = internalAction({
           isFinal,
           approved,
           priorityDate: program === "perm" ? context.filingDay : null,
+          // This address is confirmed, so its own email may carry a link that turns the alert on in one tap.
+          bulletinUrl: certified ? await bulletinStartUrl(sub.email, unsubscribeSecret(), context.filingDay, Date.now()) : null,
           certifiedOn: decidedOn,
           employerName: context.employerName,
           jobTitle: context.jobTitle,

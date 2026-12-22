@@ -127,7 +127,7 @@ describe("cases counted in the public figures", () => {
     }
     const byCategory = (c: string | undefined) => rows.find((r) => r.i140Category === c);
     expect(byCategory("EB-2-NIW")).toMatchObject({ i140FilingDate: "2026-07-01" });
-    expect(byCategory("EB-1")).toMatchObject({ i140FilingDate: "2026-07-01" });
+    expect(byCategory("EB-1A")).toMatchObject({ i140FilingDate: "2026-07-01" });
     expect(byCategory(undefined)?.i140FilingDate).toBeUndefined();
   });
 

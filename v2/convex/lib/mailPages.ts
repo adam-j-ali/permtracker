@@ -150,6 +150,44 @@ export function offersHtml(offers: readonly ConfirmOffer[]): string {
 }
 
 /**
+ * The one-tap bulletin alert from a certified PERM's email (convex/bulletinStart.ts): the category, the country and the
+ * priority date the case's filing gives, with one button. `picked` keeps what was chosen when the date needs fixing.
+ */
+export function bulletinStartPage(opts: {
+  email: string;
+  token: string;
+  categories: readonly { value: string; label: string }[];
+  countries: readonly { value: string; label: string }[];
+  /** Shown while a bulletin alert may hold the reader's own date. */
+  priorityDate: string | null;
+  picked?: { category: string; country: string };
+  problem?: string;
+}): Response {
+  const options = (list: readonly { value: string; label: string }[], chosen: string | undefined) =>
+    `<option value="">Choose one</option>${list
+      .map((o) => `<option value="${escapeHtml(o.value)}"${o.value === chosen ? " selected" : ""}>${escapeHtml(o.label)}</option>`)
+      .join("")}`;
+  const date =
+    opts.priorityDate === null
+      ? ""
+      : `<label for="pd">Your priority date <span class="hint" id="pd-why">Optional. Each email then says whether your date is current.</span></label>
+<input class="field" type="date" id="pd" name="pd" value="${escapeHtml(opts.priorityDate)}" aria-describedby="pd-why${opts.problem ? " pd-problem" : ""}"${opts.problem ? ' aria-invalid="true"' : ""}/>${opts.problem ? `<p class="err" id="pd-problem" role="alert">${escapeHtml(opts.problem)}</p>` : ""}`;
+  return htmlPage(
+    "Turn on your visa bulletin alert",
+    `<style>.field{display:block;width:100%;min-height:44px;margin-top:6px;padding:10px 12px;font:inherit;border:2px solid #000;border-radius:0;background:#fff;color:#18181b}</style>
+<h1>An email when the bulletin moves</h1><p class="muted">We&rsquo;ll write to ${escapeHtml(opts.email)} when a new visa bulletin moves the cutoff for your line. Every email has a link to stop it.</p>
+<form method="POST" action="/bulletin-alert/start?token=${encodeURIComponent(opts.token)}">
+<label for="category">Green card category <span class="hint">It&rsquo;s on the employer&rsquo;s I-140. Ask the employer or the attorney if you aren&rsquo;t sure.</span></label>
+<select class="field" id="category" name="category" required>${options(opts.categories, opts.picked?.category)}</select>
+<label for="country">Country of birth</label>
+<select class="field" id="country" name="country" required>${options(opts.countries, opts.picked?.country)}</select>
+${date}
+<p class="actions"><button type="submit" class="btn go">Email me when it moves</button></p>
+</form>`,
+  );
+}
+
+/**
  * A link that can't be used: missing or forged token, or one for a
  * subscription that's gone. Status 400, with a way forward instead of a bare
  * line of text.

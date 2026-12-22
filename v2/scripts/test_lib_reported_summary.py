@@ -245,6 +245,12 @@ def main() -> int:
     check(fig["windowDays"] == rs.RECENT_DAYS and fig["decided"] == 25 and fig["decidedAllTime"] == 125
           and abs(fig["approvedShare"] - 0.8) < 1e-9 and fig["medianDays"] == 270-12, "the I-140s over the window, old ones out")
 
+    # EB-1's kinds: apart once there are enough of one, and a small one counts with the EB-1s that name no kind.
+    kinds = [{"category": cat, "premium": "yes", "i140_receipt": ago(60 + k), "i140_decided": ago(30), "i140_decision": "approved"}
+             for cat, n in (("EB-1A", 6), ("EB-1C", 1), ("EB-1", 5)) for k in range(n)]
+    rows = {x["category"]: x["reported"] for x in rs.i140_figures(kinds, TODAY)}
+    check(rows == {"EB-1A": 6, "EB-1": 6}, f"EB-1A apart, the one EB-1C never on its own: {rows}")
+
     # An office gets its own summary only with enough cases.
     office = [dict(c, office="SFV") for c in recent] + [dict(c, office="NYC") for c in recent[:4]]
     offices = rs.office_summaries(office, TODAY)
