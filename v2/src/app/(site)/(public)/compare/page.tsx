@@ -27,6 +27,7 @@ import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { FinderDock, FinderDockPanel } from "@/components/tools/FinderDock";
 import { HOME_SHOTS } from "@/lib/compare/homeShots";
+import { APPS_NAME, APPS_PATH, dolFirst } from "@/lib/compare/categories";
 import { packRival, ROW_LABELS } from "@/lib/compare/packEvidence";
 import { RIVALS } from "@/lib/compare/rivals";
 import { checkedPhrase, compareFaq, GROUPS, PERM_TRACKER, readingDays, type Tracker } from "@/lib/compare/trackers";
@@ -141,7 +142,13 @@ export default async function ComparePage() {
           {/* The answer first (Google: say which suits which use; Ahrefs: never crown yourself). */}
           <p className="mt-4 text-lg leading-relaxed">
             The {trackers.length} sites here differ most in where their data comes from and which DOL programs they
-            cover. The best one depends on what you need.
+            cover. The best one depends on what you need, and the ones that cover PERM or another DOL program are listed
+            first.
+          </p>{" "}
+          <p className="mt-2">
+            <Link href={APPS_PATH} className="link inline-flex min-h-11 items-center font-semibold">
+              {keepWhole(APPS_NAME)}
+            </Link>
           </p>{" "}
         </div>{" "}
         <div className="object p-5 sm:p-6">
@@ -173,7 +180,7 @@ export default async function ComparePage() {
               </tr>
             </thead>
             <tbody>
-              {trackers.map((t) => (
+              {dolFirst(trackers).map((t) => (
                 <tr key={t.slug} className={t.slug === PERM_TRACKER.slug ? "border-t-2 border-border bg-sage" : "border-t border-border/25"}>
                   <th scope="row" className="px-4 py-3 align-top font-semibold">
                     {t.slug === PERM_TRACKER.slug ? (

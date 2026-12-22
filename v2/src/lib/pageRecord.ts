@@ -1019,6 +1019,14 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       `${RIVALS.length} other PERM case trackers and green card sites checked beside this one on their own pages (${checkedPhrase(RIVALS.map((t) => t.checkedOn))}): what each looks up, where its data comes from, how fresh it is and what it costs, each mark quoted and linked`,
   },
   {
+    path: "/compare/uscis-apps",
+    sitemap: 132,
+    card: "compare",
+    llms: "product",
+    about:
+      "Every tracker that follows a USCIS receipt, side by side: where each works, what it costs, whether it reads your account or a receipt number, its alerts, languages, account and ads, with filters and each mark from the tracker's own pages",
+  },
+  {
     path: "/compare/lawfully",
     llms: "product",
     family: "One tracker compared with PERM Tracker",

@@ -895,6 +895,7 @@ export const RIVALS: readonly Tracker[] = [
     operator: "Lawfully Inc.",
     price: "Free app with paid features, and a business plan with a 14-day trial",
     group: "greenCard",
+    apps: { reads: "notSaid", spanish: true },
     checkedOn: "2026-11-03",
     newestData: {
       day: "2026-11-02",
@@ -1026,6 +1027,7 @@ export const RIVALS: readonly Tracker[] = [
     operator: "FADI IT Solutions LLC",
     price: "A free lookup; WhatsApp and email alerts at $4.99 a month; law firm plans from $100 a month",
     group: "greenCard",
+    apps: { reads: "receipt", spanish: true },
     checkedOn: "2026-11-25",
     newestData: {
       day: "2026-11-24",
@@ -1155,6 +1157,7 @@ export const RIVALS: readonly Tracker[] = [
     operator: "ComplyWhiz LLC",
     price: "Free to check, with a $2.99 report or Premium from $7.99 a month",
     group: "greenCard",
+    apps: { reads: "account", spanish: false },
     checkedOn: "2026-11-29",
     newestData: {
       day: "2026-11-29",
@@ -1225,6 +1228,7 @@ export const RIVALS: readonly Tracker[] = [
     operator: "Startup58 LLC (Wyoming)",
     price: "A free check and 1 watched case, with paid plans from $4.99 a month",
     group: "greenCard",
+    apps: { reads: "receipt", spanish: true },
     checkedOn: "2026-11-29",
     newestData: { day: null, note: "No data stamp on the pages read" },
     cells: {
@@ -1287,6 +1291,7 @@ export const RIVALS: readonly Tracker[] = [
     operator: "MyVisa Immigration, Inc.",
     price: "Free to track with ads, and paid plans at $4.99 or $12.99 a month",
     group: "greenCard",
+    apps: { reads: "receipt", spanish: false },
     checkedOn: "2026-11-29",
     newestData: { day: null, note: "No data stamp on the pages read" },
     cells: {
@@ -1346,6 +1351,7 @@ export const RIVALS: readonly Tracker[] = [
     operator: "MyCasesHub, Inc.",
     price: "Free for 3 cases with ads, with paid plans from $5.99 a month and law firm seats from $49 a month",
     group: "greenCard",
+    apps: { reads: "account", spanish: false },
     checkedOn: "2026-12-07",
     newestData: {
       day: "2026-11-23",
@@ -1418,6 +1424,7 @@ export const RIVALS: readonly Tracker[] = [
     operator: "a founder named only as Anto",
     price: "Free with ads, and Pro at $4.99 a month ($3.99 for accounts made by December 31) without ads, with status emails",
     group: "greenCard",
+    apps: { reads: "receipt", spanish: true },
     checkedOn: "2026-12-06",
     newestData: {
       day: "2026-12-05",
@@ -1488,6 +1495,7 @@ export const RIVALS: readonly Tracker[] = [
     operator: "ImmiVision, LLC",
     price: "A free app with ads, which a one-time purchase removes",
     group: "greenCard",
+    apps: { reads: "receipt", spanish: true },
     checkedOn: "2026-11-29",
     newestData: { day: null, note: "Its app wasn't opened" },
     cells: {
@@ -1549,6 +1557,7 @@ export const RIVALS: readonly Tracker[] = [
     operator: "Inmigreat LLC, a Florida company in Miami",
     price: "Free, with Pro at $6.99 a month or $29.99 a year in its app, and a paid service for attorneys",
     group: "greenCard",
+    apps: { reads: "receipt", spanish: true },
     checkedOn: "2026-12-06",
     newestData: {
       day: "2026-12-06",
@@ -1621,6 +1630,7 @@ export const RIVALS: readonly Tracker[] = [
     operator: "Tecso Solutions LLC, by its App Store listing",
     price: "Free lookups, with alerts on MigraConnect+ at $1.99 to $4.99 a month and plans for firms at $11.99 and $54.99 a month",
     group: "greenCard",
+    apps: { reads: "receipt", spanish: true },
     checkedOn: "2026-12-07",
     newestData: {
       day: null,
@@ -1688,6 +1698,7 @@ export const RIVALS: readonly Tracker[] = [
     operator: "LosLagartos LLC, by its App Store listing",
     price: "Free to read your cases. A one-time $1.99 Pro unlock adds alerts, the wait comparison and AI explanations",
     group: "greenCard",
+    apps: { reads: "account", spanish: true },
     checkedOn: D22,
     newestData: {
       day: null,
@@ -1742,6 +1753,7 @@ export const RIVALS: readonly Tracker[] = [
     operator: "A developer named on its App Store listing",
     price: "Free, with Summi+ listed at $0.99",
     group: "greenCard",
+    apps: { reads: "receipt", spanish: false },
     checkedOn: D22,
     newestData: {
       day: null,
@@ -1794,6 +1806,7 @@ export const RIVALS: readonly Tracker[] = [
     operator: "A developer named on its App Store listing",
     price: "Free with ads; Remove Advertisements is listed at $5.99",
     group: "greenCard",
+    apps: { reads: "receipt", spanish: true },
     checkedOn: D22,
     newestData: {
       day: null,
@@ -1849,6 +1862,7 @@ export const RIVALS: readonly Tracker[] = [
     operator: "A developer named on its App Store listing and site",
     price: "Free with ads; optional tips from $2.99 to $9.99",
     group: "greenCard",
+    apps: { reads: "receipt", spanish: false },
     checkedOn: D22,
     newestData: {
       day: null,
@@ -1902,6 +1916,7 @@ export const RIVALS: readonly Tracker[] = [
     operator: "Rue Technology LLC, by its own site",
     price: "Free with ads. Optional subscriptions listed from $1.99 to $6.99",
     group: "greenCard",
+    apps: { reads: "receipt", spanish: true },
     checkedOn: D22,
     newestData: {
       day: null,
@@ -1957,6 +1972,7 @@ export const RIVALS: readonly Tracker[] = [
     operator: "1Point3Acres, LLC, by its own site",
     price: "Free; optional tips from $2.99 to $4.99",
     group: "greenCard",
+    apps: { reads: "receipt", spanish: false },
     checkedOn: D22,
     newestData: {
       day: null,
@@ -2010,6 +2026,7 @@ export const RIVALS: readonly Tracker[] = [
     operator: "PetitionPro LLC, by its own site",
     price: "Free for 1 USCIS and 1 court case. Plus $5.99, Pro $9.99 and Business $29.99 a month",
     group: "greenCard",
+    apps: { reads: "receipt", spanish: true },
     checkedOn: D22,
     newestData: {
       day: null,
@@ -2066,6 +2083,7 @@ export const RIVALS: readonly Tracker[] = [
     operator: "American Solutions Center LLC, by its own site",
     price: "Free with ads. Premium at $3.99 a month or $19.99 a year",
     group: "greenCard",
+    apps: { reads: "receipt", spanish: true },
     checkedOn: D22,
     newestData: {
       day: null,
