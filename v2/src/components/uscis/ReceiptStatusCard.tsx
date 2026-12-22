@@ -7,6 +7,7 @@ import type { ReceiptLastStatus } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { pdHref } from "@/lib/priorityDateCohorts";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
+import { statusAnchor, uscisStatusTitle, whatToDo } from "@/lib/uscis/statusGroups";
 import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, decidedOnLine } from "@/lib/uscisSample";
 
 /**
@@ -72,6 +73,8 @@ export function ReceiptStatusCard({
   const elsewhere = decidedOnLine(seen.form ?? undefined);
   const checked = formatAsOf(seen.checked_on) ?? seen.checked_on;
   const since = formatAsOf(seen.since_on) ?? seen.since_on;
+  const title = uscisStatusTitle(seen.status);
+  const todo = title ? whatToDo(title) : null;
   return (
     <section aria-labelledby="status-card-title" aria-live="polite" className="object mt-8 p-5 sm:p-6">
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-muted-foreground">
@@ -90,6 +93,11 @@ export function ReceiptStatusCard({
           <Link href="/uscis-case-status" className="font-bold underline underline-offset-2 hover:text-primary">
             Look up that receipt
           </Link>
+        </p>
+      ) : null}{" "}
+      {todo ? (
+        <p className="mt-3 max-w-2xl text-lg leading-relaxed">
+          <b>What to do:</b> {keepWhole(todo)}
         </p>
       ) : null}{" "}
       <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2 [&>*]:min-w-0">
@@ -111,7 +119,7 @@ export function ReceiptStatusCard({
       </p>{" "}
       <p className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-1">
         <Link
-          href="/uscis-case-statuses"
+          href={title ? `/uscis-case-statuses#${statusAnchor(title)}` : "/uscis-case-statuses"}
           className="inline-flex min-h-[44px] items-center font-bold underline underline-offset-2 hover:text-primary"
         >
           What this status means
