@@ -869,6 +869,14 @@ export default function PrivacyPage() {
                 </KeepWhole>
               </li>{" "}
               <li>
+                <KeepWhole>
+                  {"If you add them, the papers beside your case: an OPT or STEM OPT work permit, an I-539 for a visitor, " +
+                    "a student or an L-2 spouse or child, the day a Supplement J was filed, and the Department of Labor's " +
+                    "request for information on a PERM, each with its dates, and whether you asked for premium processing. " +
+                    "They count only toward the anonymous medians"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
                 No account is needed. Your browser keeps a random key for your
                 timeline, and we keep only a one-way hash of it. Anyone using
                 that browser can change or remove the timeline, and removing it
