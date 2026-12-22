@@ -39,7 +39,7 @@ describe("the verdict", () => {
     expect(worstStatus(["ok", "warn", "unknown"])).toBe("warn");
     expect(worstStatus(["warn", "fail"])).toBe("fail");
     expect(worstStatus([])).toBe("ok");
-    expect(reportSubject(report(["ok", "off"]))).toBe("PERM Tracker daily, Mon Sep 28: all clear");
+    expect(reportSubject(report(["ok", "off"]))).toBe("PERM Tracker daily, Mon Sep 28");
   });
 
   it("puts the count needing a look in the subject, failures first", () => {

@@ -285,7 +285,7 @@ export function composeSubject(d: DigestData): string {
         ? `${advanced} ${advanced === 1 ? "cutoff" : "cutoffs"} moved (${mon} bulletin)`
         : retrogressed > 0
           ? `${retrogressed} ${retrogressed === 1 ? "cutoff" : "cutoffs"} went backwards (${mon} bulletin)`
-          : `${mon} bulletin unchanged`,
+          : `${mon} bulletin out`,
     );
   }
   if (uscisIsNews(d)) parts.push(`USCIS ${d.uscisQuarter} medians`);

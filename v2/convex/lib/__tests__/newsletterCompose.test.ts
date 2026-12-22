@@ -36,13 +36,13 @@ describe("newsletter composition", () => {
     expect(composeSubject(full).length).toBeLessThanOrEqual(SUBJECT_MAX);
   });
 
-  it("says a bulletin was unchanged rather than inventing movement", () => {
+  it("says a bulletin is out when no cutoff moved, never a movement or "unchanged"", () => {
     expect(composeSubject({ ...full, bulletinMoves: { advanced: 0, held: 30, retrogressed: 0, total: 30 }, notices: [] })).toBe(
-      "DOL at Nov 2025, Sep bulletin unchanged · week of Sep 8",
+      "DOL at Nov 2025, Sep bulletin out · week of Sep 8",
     );
   });
 
-  it("names cutoffs that went backwards, never calling that bulletin unchanged", () => {
+  it("names cutoffs that went backwards, never calling that bulletin only out", () => {
     expect(composeSubject({ ...full, bulletinMoves: { advanced: 0, held: 27, retrogressed: 3, total: 30 }, notices: [] })).toBe(
       "DOL at Nov 2025, 3 cutoffs went backwards (Sep bulletin) · week of Sep 8",
     );

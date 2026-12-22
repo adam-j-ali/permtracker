@@ -105,17 +105,17 @@ export function dayLabel(day: string): string {
   return `${wd} ${mo} ${d}`;
 }
 
-/** The subject line: the verdict first, so the inbox preview is the answer. */
+/** The subject line: the verdict when something needs a look, so the inbox preview is the answer; else the day alone. */
 export function reportSubject(report: DailyReport): string {
   const need = attention(report);
   const failing = need.filter((s) => s.status === "fail").length;
   const verdict =
     need.length === 0
-      ? "all clear"
+      ? ""
       : failing > 0
         ? `${failing} failing${need.length > failing ? `, ${need.length - failing} to watch` : ""}`
         : `${need.length} to watch`;
-  return `PERM Tracker daily, ${dayLabel(report.day)}: ${verdict}`;
+  return `PERM Tracker daily, ${dayLabel(report.day)}${verdict ? `: ${verdict}` : ""}`;
 }
 
 /** The same report as plain text, for the email's text part and the routine. */
