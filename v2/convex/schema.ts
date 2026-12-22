@@ -3623,6 +3623,13 @@ export default defineSchema({
     held: v.number(),
   }).index("by_day_channel", ["day", "channel"]),
 
+  /** When each block-news pass was asked for and last finished (convex/newsPasses.ts): five rows, times only. */
+  newsPasses: defineTable({
+    pass: v.union(v.literal("load"), v.literal("email"), v.literal("daily"), v.literal("push"), v.literal("telegram")),
+    askedAt: v.number(),
+    ranAt: v.optional(v.number()),
+  }).index("by_pass", ["pass"]),
+
   budgetRefusals: defineTable({
     day: v.string(),
     /** A key of BUDGETS in convex/lib/alertBudgets.ts. */

@@ -555,3 +555,22 @@ describe("the stop link in a block's email", () => {
     expect(rows.other?.unsubscribedAt, "the other block keeps its emails").toBeUndefined();
   });
 });
+
+describe("a record of each block-news pass", () => {
+  const block = [{ block: "IOE09366", every: false, checked: 1000, byForm: { "I-765": counts(1000, 260) } }];
+  const passes = (t: T) => t.run(async (ctx) => Object.fromEntries((await ctx.db.query("newsPasses").collect()).map((r) => [r.pass, r])));
+
+  it("is asked for by the load and stamped by the send, and one that dies stays asked for", async () => {
+    stub();
+    const t = createTestContext();
+    await follow(t, "a@example.com");
+    await update(t, block);
+    const asked = await passes(t);
+    expect(asked.email?.ranAt).toBeUndefined();
+    expect(asked.telegram, "nobody follows by Telegram, so nothing is owed").toBeUndefined();
+    await finishScheduledNow(t);
+    const done = await passes(t);
+    expect(done.email?.ranAt).toBeGreaterThanOrEqual(done.email!.askedAt);
+    expect(done.load?.ranAt).toBeDefined();
+  });
+});
