@@ -17,6 +17,7 @@ import { ALL_CATEGORIES } from "@/lib/consular/issuanceCategories";
 import { IV_CATEGORY_LABEL } from "@/lib/consular/scheduling";
 import { WAIT_COLUMNS } from "@/lib/visaWaits";
 import { H1B_KINDS } from "@/lib/uscisH1b";
+import { H2A_FIRST_FY } from "@/lib/uscisH2a";
 import { RFE_VISAS } from "@/lib/uscisRfe";
 import { PREMIUM_ROWS } from "@/lib/premiumPage";
 import { SECTOR_GROUPS, sectorRange } from "@/lib/naicsSectors";
@@ -206,6 +207,49 @@ const H1B_APPROVALS: RecordSet = {
   pageView: { group: ["fy"], sort: { key: "fy", dir: "desc" } },
   source:
     "From USCIS's H-1B Employer Data Hub: the workers USCIS approved and denied on its first decision, for each petitioner, address and fiscal year, by the kind of petition. Appeals, revocations and petitions still pending aren't in it. The state is the petitioner's address.",
+};
+
+/**
+ * USCIS's H-2A Employer Data Hub: WORKERS approved and denied on the first decision, per employer, city and fiscal
+ * year (scripts/ingest_uscis_h2a_hub.py writes `uscis_h2a_employers`). Read up to three fiscal years at a time.
+ */
+const H2A_APPROVALS: RecordSet = {
+  key: "h2a-approvals",
+  label: "USCIS H-2A workers by employer",
+  one: "employer row",
+  many: "employer rows",
+  shelf: ENTITIES,
+  family: "employer",
+  table: "uscis_h2a_employers",
+  fields: [
+    { key: "employer", label: "Employer", kind: "text", sql: "employer", words: true, group: true },
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: H2A_FIRST_FY },
+    { key: "state", label: "Employer state", kind: "choice", sql: "state", choices: STATES, pattern: STATE_RE },
+    { key: "city", label: "City", kind: "text", sql: "city", group: true },
+    {
+      key: "naics_sector",
+      label: "Industry",
+      kind: "choice",
+      sql: "naics_sector",
+      choices: Object.fromEntries(SECTOR_GROUPS.map((g) => [sectorRange(g), `${g.label} (${sectorRange(g)})`])),
+    },
+    count("approvals", "Workers approved", { sql: `(${APPROVED})`, bands: [0, 1, 10, 100, 1000] }),
+    count("denials", "Workers denied", { sql: `(${DENIED})`, bands: [0, 1, 10, 100] }),
+    ...H1B_KINDS.flatMap((k) => [
+      count(`${k.key}_appr`, `${k.label}, workers approved`),
+      count(`${k.key}_den`, `${k.label}, workers denied`),
+    ]),
+    employerPage("employer_slug IN (SELECT source_slug FROM employer_page_map WHERE page_slug = ? UNION SELECT ?)"),
+  ],
+  title: "employer",
+  link: { kind: "employer", slug: "employer_slug", mapped: true },
+  tie: ["fy", "employer", "naics_sector", "city", "state"],
+  sort: { key: "approvals", dir: "desc" },
+  lead: ["fy", "state", "approvals", "denials"],
+  bound: { field: "fy", max: 3, unless: ["page"] },
+  pageView: { group: ["fy"], sort: { key: "fy", dir: "desc" } },
+  source:
+    "From USCIS's H-2A Employer Data Hub: the workers (not petitions) USCIS approved and denied on its first decision, for each employer, city and fiscal year, by the kind of petition. Appeals, revocations and petitions still pending aren't in it. The state is the employer's petition address.",
 };
 
 /** A law firm page, by its slug in the address. */
@@ -2727,6 +2771,7 @@ export const RECORD_SETS: readonly RecordSet[] = [
   OTHER_EMPLOYERS,
   H1B_RANKS,
   H1B_APPROVALS,
+  H2A_APPROVALS,
   H1B_LOTTERY,
   CAP_EXEMPT,
   OPT_EMPLOYERS,

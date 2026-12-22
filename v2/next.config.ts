@@ -213,6 +213,10 @@ const nextConfig: NextConfig = {
     // across pages, re-parsed per navigation, and doubled delivery. Inlining
     // pays only when the CSS is small; this site's is not.
     inlineCss: false,
+    // Webpack compiles in a process of its own, which ends before the pages are made. A custom `webpack` function
+    // (below) turns that off by default, and the compiler then held several GB while 2,829 pages were made: builds
+    // ran out of a 16 GB machine's memory. The function holds no state, so running it in that process is safe.
+    webpackBuildWorker: true,
     // Tree-shake barrel exports for these packages
     // motion/react removed — its dep motion-dom has ESM export bugs with Webpack
     // zod removed — optimizePackageImports breaks ZodNumber.int() (ReferenceError: int is not defined)

@@ -296,6 +296,20 @@ export const EntitySchema = z
       })
       .nullable()
       .describe("Its cases pending at DOL right now, by stage. Null when the live record can't be read."),
+    period: z
+      .looseObject({
+        time: z.string().describe("The time asked for."),
+        months: z.object({ from: z.string().describe("The first month, YYYY-MM."), to: z.string().describe("The last month, YYYY-MM.") }).describe("The first and last month counted, YYYY-MM."),
+        wholeMonths: z.boolean().describe("Always true: the counts are held by the month."),
+        note: z.string().describe("What each count goes by."),
+        filed: z.number().int().nullable().describe("Cases filed in those months."),
+        certified: z.number().int().nullable().describe("Cases seen certified in those months."),
+        denied: z.number().int().nullable().describe("Cases seen denied in those months."),
+        medianDays: z.number().nullable().describe("Median days from filing to decision, for decisions in those months. Null under the floor."),
+        decidedForMedian: z.number().int().nullable().describe("How many decisions the median is over."),
+      })
+      .optional()
+      .describe("Employers only, and only when time is sent."),
   })
   .describe("One employer's, law firm's or occupation's PERM record, with its cases pending at DOL now.");
 

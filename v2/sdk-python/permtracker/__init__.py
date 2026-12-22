@@ -224,8 +224,9 @@ class PermTracker:
     def employers(self, q: str, limit: Optional[int] = None) -> Answer:
         return self.get("/employers", {"q": q, "limit": limit})
 
-    def employer(self, slug: str) -> Answer:
-        return self.get("/employers/" + urllib.parse.quote(slug))
+    def employer(self, slug: str, time: Optional[str] = None) -> Answer:
+        """With time ("3" months, "2026-11", "2026-07-01..2026-09-30" or "all"), adds period, by whole months."""
+        return self.get("/employers/" + urllib.parse.quote(slug), {"time": time})
 
     def law_firms(self, q: str, limit: Optional[int] = None) -> Answer:
         return self.get("/law-firms", {"q": q, "limit": limit})
@@ -304,10 +305,10 @@ class PermTracker:
         unless form says."""
         return self.get("/uscis/premium", {"form": form})
 
-    def rfe_rates(self, visa: Optional[str] = None) -> Answer:
+    def rfe_rates(self, visa: Optional[str] = None, time: Optional[str] = None) -> Answer:
         """How often USCIS sent a request for evidence on an I-129, by visa and fiscal year; one visa's months too with
-        visa, like h1b."""
-        return self.get("/uscis/rfe-rates", {"visa": visa})
+        visa, like h1b. time adds sums over the months picked."""
+        return self.get("/uscis/rfe-rates", {"visa": visa, "time": time})
 
     def receipt_months(self, form: Optional[str] = None) -> Answer:
         """One USCIS form's approval shares by the month USCIS received the cases, newest first. I-485 unless form says."""

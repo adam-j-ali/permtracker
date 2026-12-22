@@ -4,6 +4,7 @@ import { getFunctionName } from "convex/server";
 
 const state = vi.hoisted(() => ({ profile: undefined as unknown }));
 
+vi.mock("@/components/share/ShareMyCasesButton", () => ({ useCaseCards: () => [], ShareMyCasesButton: () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("@/lib/sentry", () => ({ captureError: vi.fn() }));
 vi.mock("convex/react", () => ({

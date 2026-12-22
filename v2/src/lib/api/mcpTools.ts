@@ -132,7 +132,10 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     ops: { getEmployer: { kind: "employer" }, getLawFirm: { kind: "law_firm" }, getOccupation: { kind: "occupation" } },
     pick: (a) => `get${kindOf(a)}`,
     selector: PERM_KIND,
-    words: { slug: "From search_perm_records." },
+    words: {
+      slug: "From search_perm_records.",
+      time: "Employers only, counted by whole months: 1, 2, 3, 6 or 12 months back, a month (2026-11), two days (2026-07-01..2026-09-30) or all.",
+    },
     example: { kind: "employer", slug: "google-llc" },
   },
   {
@@ -176,7 +179,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     selector: { name: "about", required: true, description: "Which figures.", enum: Object.keys(USCIS_ABOUT) },
     words: {
       form: "A form like I-485, for processing_times, step_times, month_so_far, decisions or premium.",
-      time: "For decisions: 1, 2, 3, 6 or 12 months back, a month (2026-11), two days (2026-12-01..2026-12-15) or all.",
+      time: "For decisions, and for rfe_rates by whole months: 1, 2, 3, 6 or 12 months back, a month (2026-11), two days (2026-12-01..2026-12-15) or all.",
       office: "An office's code like NBC, for processing_times or step_times.",
       visa: "h1b, l1a, l1b, l1, l1_blanket, o, p, r1, tn, h2a or h2b, for rfe_rates.",
     },

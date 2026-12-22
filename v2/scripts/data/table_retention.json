@@ -571,6 +571,11 @@
    "rule": "USCIS's H-1B employer hub, replaced each load",
    "by": "scripts/ingest_uscis_h1b_hub.py"
   },
+  "main:uscis_h2a_employers": {
+   "kind": "mirror",
+   "rule": "USCIS's H-2A employer hub, replaced year by year",
+   "by": "scripts/ingest_uscis_h2a_hub.py"
+  },
   "main:uscis_i129_rfe": {
    "kind": "record",
    "rule": "kept: the record, one row per USCIS month; it grows with the source's own activity",
