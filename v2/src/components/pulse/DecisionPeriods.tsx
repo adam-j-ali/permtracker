@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { ColumnChart } from "@/components/numbers/ColumnChart";
@@ -11,6 +11,7 @@ import { ChoiceRow } from "@/components/ui/choice-row";
 import { PagedTable } from "@/components/ui/paged-table";
 import type { WeekdayProfile } from "@/lib/activityStats";
 import type { DecisionViews, PeriodAgainst, PeriodCount, PeriodUnit, WeekStanding } from "@/lib/decisionPeriods";
+import { unpackViews, type PackedViews } from "@/lib/decisionPeriodsPack";
 import { formatInt } from "@/lib/format";
 import { federalHolidayName } from "@/lib/perm";
 import { SHUTDOWN_SOURCE_URL } from "@/lib/permShutdown2025";
@@ -85,7 +86,7 @@ function tipFor(p: PeriodAgainst, compare: boolean): string {
 const partial = (p: PeriodAgainst) => p.toDate || p.missingWorkdays > 0;
 
 export function DecisionPeriods({
-  views,
+  views: sent,
   highlightDay = null,
   table = false,
   bare = false,
@@ -93,7 +94,8 @@ export function DecisionPeriods({
   id,
   className,
 }: {
-  views: DecisionViews;
+  /** As counted, or packed for the page's data (packViews), which every server page sends. */
+  views: DecisionViews | PackedViews;
   /** The day the headline above names, outlined in the day view. */
   highlightDay?: string | null;
   /** The list of every period under the chart, with its change against a year earlier. */
@@ -108,6 +110,7 @@ export function DecisionPeriods({
 }) {
   const [unit, setUnit] = useState<PeriodUnit>("day");
   const [compare, setCompare] = useState(true);
+  const views = useMemo(() => ("packed" in sent ? unpackViews(sent) : sent), [sent]);
 
   // A link to "#by-month" (or any unit) opens on that view.
   useEffect(() => {
