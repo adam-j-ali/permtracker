@@ -198,7 +198,8 @@ describe("law firms as rows", () => {
     expect(readRecordValue(f, "2024-02")).toBe("2024-02-01..2024-02-29");
     expect(readRecordValue(f, "2024-03-05..")).toBe("2024-03-05..");
     expect(readRecordValue(f, "2024-02-30")).toBeNull();
-    expect(readRecordValue(f, "2025..2024")).toBeNull();
+    // Given backwards: the earlier first, each widened to its own end, as the case search reads one.
+    expect(readRecordValue(f, "2025..2024")).toBe("2024-01-01..2025-12-31");
   });
 });
 
