@@ -60,6 +60,11 @@ export interface FormPage {
    */
   postedOnly?: true;
   /**
+   * USCIS posts no processing time for this form and its quarterly workbook prints no usable median, so the page says
+   * that and leads with what's waiting and what USCIS completed in the newest quarter.
+   */
+  noTime?: true;
+  /**
    * Other codes USCIS posts this form's times under, listed beside its own: a supplement filed on an approved form is
    * posted as a form of its own ("I-600A3", Supplement 3 to the I-600A, on USCIS's I-600A page).
    */
@@ -352,6 +357,20 @@ export const FORM_PAGES: readonly FormPage[] = [
     ],
     links: [HUB],
     terms: "i-90 i90 renew replace green card processing time backlog pending waiting how many",
+  },
+  {
+    slug: "i-589",
+    form: "I-589",
+    noTime: true,
+    name: "Application for Asylum and for Withholding of Removal",
+    who: "Filed to ask for asylum in the United States, or for protection from removal.",
+    lines: [{ key: "all", label: "Every I-589", inSentence: "I-589s", titles: ["Application for Asylum and for Withholding of Removal"] }],
+    links: [
+      { href: "/tools/asylum-clock", label: "When you can file for a work permit: the asylum clock" },
+      { href: "/immigration-courts", label: "Asylum cases in immigration court" },
+      HUB,
+    ],
+    terms: "i-589 i589 asylum withholding of removal backlog pending waiting how many uscis",
   },
   {
     slug: "i-129f",
