@@ -1,4 +1,4 @@
-import { BellRingingIcon, PuzzlePieceIcon } from "@phosphor-icons/react";
+import { BellRingingIcon, PuzzlePieceIcon } from "@phosphor-icons/react/ssr";
 
 import { buttonVariants } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";

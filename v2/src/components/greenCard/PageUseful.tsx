@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
+import { useFocusNext } from "@/components/ui/use-focus-next";
 import { analytics } from "@/lib/analytics";
 
 const BOX =
@@ -13,13 +14,17 @@ const BOX =
  */
 export function PageUseful() {
   const [answered, setAnswered] = useState(false);
+  // The buttons go once one is pressed, so the thanks takes the focus they held.
+  const said = useRef<HTMLParagraphElement>(null);
+  const focusNext = useFocusNext();
   const answer = (useful: "yes" | "no") => {
     analytics.capture("green_card_useful", { useful });
+    focusNext(() => said.current);
     setAnswered(true);
   };
   return (
     <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 border-t-2 border-border pt-4">
-      <p className="text-base font-semibold" role="status">
+      <p ref={said} tabIndex={-1} className="text-base font-semibold focus:outline-none" role="status">
         {answered ? "Thanks for telling us." : "Was this page useful?"}
       </p>{" "}
       {answered ? null : (
