@@ -131,6 +131,12 @@ export const BUDGETS = {
    */
   monthAlert: { key: "month_alert_global", limit: 60, label: "Filing month alerts" },
   /**
+   * The one email each consulate month follow gets when State's scheduling table reaches its month
+   * (convex/monthAlerts.ts). State updates the table about once a month and one update can answer many follows, so it's
+   * apart from the filing months' pool; a spent pool leaves the rest owed for the next daily send of the table.
+   */
+  consulateAlert: { key: "consulate_alert_global", limit: 60, label: "Consulate month alerts" },
+  /**
    * Confirmations for following USCIS's posted processing time for a form or a field office (convex/postedAlerts.ts),
    * a form anyone can post to with any address: the bound the address cooldown and the connection's hourly share
    * can't give.
@@ -185,6 +191,7 @@ export const LIST_MAIL_POOLS = [
   "inquiryReminder",
   "monthConfirm",
   "monthAlert",
+  "consulateAlert",
   "postedConfirm",
   "postedAlert",
   "policyConfirm",

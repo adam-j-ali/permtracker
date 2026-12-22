@@ -15,6 +15,7 @@ import { dropQueued } from "./alertOutboxStore";
 import { blockFollowName } from "./blockUpdate";
 import { seriesLabel, type WaitingKind, type WaitingSignups } from "./mailKinds";
 import { longDate, monthYear } from "./months";
+import { consulateOfKey, formMonthWords } from "./monthAlerts";
 import { groupWords } from "./policyAlerts";
 import { followWords } from "./postedAlerts";
 import { followScope } from "../../src/lib/employerCaseMoves";
@@ -54,7 +55,7 @@ export const SIGNUP_WORDS = {
     const form = r.pendingBlock !== undefined ? r.pendingForm : r.form;
     return `Moves in ${blockFollowName(r.pendingBlock ?? r.block)}${form ? `, ${form} cases` : ""}`;
   },
-  month: (r: Doc<"monthAlerts">) => `When USCIS reaches ${r.form}s filed in ${inMonth(r.pendingMonth ?? r.month)}`,
+  month: (r: Doc<"monthAlerts">) => `When ${consulateOfKey(r.form) ? "NVC" : "USCIS"} reaches ${formMonthWords(r.form, r.pendingMonth ?? r.month)}`,
   posted: (r: Doc<"postedAlerts">) => `New USCIS times for ${followWords(r)}`,
   policy: (r: Doc<"policyAlerts">) => `New ${groupWords(r.pendingGroups ?? r.groups)}`,
   newsletter: "The weekly digest",

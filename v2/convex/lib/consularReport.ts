@@ -218,6 +218,17 @@ export function postSlug(name: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+const SMALL_WORDS = new Set(["de", "of", "es", "au"]);
+
+/** "new-delhi" as "New Delhi": a stored post's name where the list of names isn't at hand. */
+export function postNameFromSlug(slug: string): string {
+  if (slug === "port-au-prince") return "Port-au-Prince";
+  return slug
+    .split("-")
+    .map((w, i) => (w && !(i > 0 && SMALL_WORDS.has(w)) ? w[0]!.toUpperCase() + w.slice(1) : w))
+    .join(" ");
+}
+
 /** State's issuance tables call some posts by another name than the one people use. */
 const DISPLAY: Record<string, string> = { "ait taipei": "Taipei" };
 

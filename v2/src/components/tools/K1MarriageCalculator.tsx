@@ -30,10 +30,10 @@ export default function K1MarriageCalculator() {
   return (
     <div className="not-prose object my-6 p-5 sm:p-8">
       <div className="max-w-sm">
-        <Label htmlFor={ids.entered}>Day you entered on the K-1</Label>{" "}
+        <Label htmlFor={ids.entered}><KeepWhole>{"Day you entered on the K-1"}</KeepWhole></Label>{" "}
         <DateInput id={ids.entered} value={entered} onChange={(e) => setEntered(e.target.value)} aria-describedby={ids.hint} className="mt-1.5" />{" "}
         <p id={ids.hint} className="mt-1 text-sm text-muted-foreground">
-          The admission date on your I-94.
+          <KeepWhole>{"The admission date on your I-94."}</KeepWhole>
         </p>
       </div>{" "}
       <DateRuler

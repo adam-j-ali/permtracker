@@ -12,6 +12,10 @@
  * form's place and schedules the sends. Each send is claimed first, charged to monthAlert before it goes, and leaves
  * through `deliverAlert`; a refusal leaves the follow owed for the next load, with no trace of a send.
  *
+ * A CONSULATE'S MONTH is followed the same way, in the same table (monthTarget, convex/lib/monthAlerts.ts): its key sits
+ * in the form's place, State's scheduling table is its figure (POST /consulate-update) and its alerts have their own
+ * pool (consulateAlert), behind CONSULATE_MONTH_ALERTS_OPEN.
+ *
  * Behind FILING_MONTH_ALERTS_OPEN (convex/lib/monthAlerts.ts) until the Privacy Policy names it: while off, the
  * pages hide the form, the sign-up and the confirm link refuse in a plain sentence, and nothing is sent. The
  * server's figures are kept either way, so the form opens on the newest months.
@@ -33,25 +37,27 @@ import { BUDGETS, CONFIRMATION_COOLDOWN_MS, SUBSCRIBE_IP_LIMIT, noteRefusal, win
 import { claimHolds, deliverAlert, deliveredSince } from "./lib/alertDelivery";
 import { connectionThrottleReply } from "./lib/throttleReply";
 import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmationQueue";
-import { MS_PER_HOUR } from "./lib/time";
-import { ISO_MONTH_RE, longDate, monthYear } from "./lib/months";
+import { MS_PER_HOUR, easternDay } from "./lib/time";
+import { ISO_MONTH_RE, monthYear } from "./lib/months";
+import { postNameFromSlug } from "./lib/consularReport";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import {
-  FILING_MONTH_ALERTS_CLOSED,
+  CONSULATE_KINDS,
   MONTH_FORMS,
+  consulateMonthAlertsOpen,
+  consulateOfKey,
   filingMonthAlertsOpen,
-  formMonthPage,
   formMonthWords,
-  isMonthForm,
   isReached,
   monthFollowRefusal,
+  monthTarget,
 } from "./lib/monthAlerts";
 
 const log = createLogger("MonthAlerts");
 
-/** One follow per form for an address: every followable form at most. */
-export const MAX_FOLLOWS_PER_ADDRESS = MONTH_FORMS.length;
+/** One follow per form for an address, and as many consulate months as there are kinds of case. */
+export const MAX_FOLLOWS_PER_ADDRESS = MONTH_FORMS.length + Object.keys(CONSULATE_KINDS).length;
 /** Follows one send reads; a fuller list sends the rest in the next run, scheduled once this one made progress. */
 const FOLLOWS_PER_RUN = 500;
 const FOLLOW_UP_TRIES = 6;
@@ -63,9 +69,9 @@ function unsubscribeSecret(): string {
   return secret;
 }
 
-/** The form's own page at the month followed, absolute: where every month's figures are. */
+/** The follow's own page, absolute: the form's at the month followed, or the consulate's. */
 export function monthUrl(form: string, month: string): string {
-  return `${SITE_URL}${formMonthPage(form, month)}`;
+  return `${SITE_URL}${monthTarget(form)?.page(month) ?? "/uscis-receipt-blocks"}`;
 }
 
 /** For the pages: whether filing month follows are open yet (FILING_MONTH_ALERTS_OPEN). False until it's on. */
@@ -73,6 +79,13 @@ export const isOpen = query({
   args: {},
   returns: v.boolean(),
   handler: async () => filingMonthAlertsOpen(),
+});
+
+/** For the consulate pages: whether a consulate's month can be followed yet (CONSULATE_MONTH_ALERTS_OPEN). */
+export const consulateOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => consulateMonthAlertsOpen(),
 });
 
 async function stateOf(ctx: Pick<QueryCtx, "db">, form: string): Promise<Doc<"monthReached"> | null> {
@@ -124,11 +137,12 @@ export const subscribe = internalMutation({
   },
   returns: v.object({ ok: v.boolean(), message: v.string(), throttled: v.optional(v.boolean()), queued: v.optional(v.boolean()) }),
   handler: async (ctx, args) => {
-    if (!filingMonthAlertsOpen()) return { ok: false, message: FILING_MONTH_ALERTS_CLOSED };
+    const target = monthTarget(args.form);
+    if (target && !target.open) return { ok: false, message: target.closed };
     const email = args.email.trim().toLowerCase();
     if (!isPlausibleEmail(email)) return { ok: false, message: "That email address doesn't look right." };
-    if (!isMonthForm(args.form) || !ISO_MONTH_RE.test(args.month)) return { ok: false, message: "Pick a form and the month you filed it." };
-    const refusal = monthFollowRefusal(args.form, args.month, placeOf(await stateOf(ctx, args.form)));
+    if (!target || !ISO_MONTH_RE.test(args.month)) return { ok: false, message: "Pick a form and the month you filed it." };
+    const refusal = monthFollowRefusal(args.form, args.month, placeOf(await stateOf(ctx, args.form)), easternDay().slice(0, 7));
     if (refusal) return { ok: false, message: refusal };
 
     const ip = args.ip?.trim();
@@ -236,22 +250,31 @@ export const clearConfirmationCooldown = internalMutation({
   },
 });
 
+/** The confirmation's subject: a form's month in few words, or the consulate's. */
+function confirmSubject(form: string, month: string): string {
+  const consulate = consulateOfKey(form);
+  return consulate
+    ? `Confirm: an email when NVC reaches your month for ${postNameFromSlug(consulate.slug)}`
+    : `Confirm: an email when USCIS reaches ${form}s filed in ${monthYear(month) ?? month}`;
+}
+
 export const sendConfirmation = internalAction({
   args: { email: v.string(), form: v.string(), month: v.string(), also: v.optional(v.array(v.string())) },
   returns: v.null(),
   handler: async (ctx, args) => {
     const also = args.also ?? [];
-    const what = formMonthWords(args.form, args.month);
+    const target = monthTarget(args.form);
+    if (!target) return null;
     try {
       const token = await makeUnsubscribeToken(args.email, unsubscribeSecret(), "month-confirm");
       const result = await sendOrQueue(ctx, "month-confirmation", getResend(), {
         from: FROM_EMAIL,
         to: args.email,
-        subject: `Confirm: an email when USCIS reaches ${args.form}s filed in ${monthYear(args.month) ?? args.month}`,
+        subject: confirmSubject(args.form, args.month),
         text: [
-          `You asked PERM Tracker to email you when USCIS reaches ${what}.`,
+          `You asked PERM Tracker to email you when ${target.reaches(args.month)}.`,
           "",
-          "We'll send one email, when our sample of USCIS's Case Status page shows at least half that month's online cases decided. It's about the month as a whole. Your own case may be decided sooner or later.",
+          target.promise,
           "",
           ...(also.length > 0 ? [`The same click also confirms: ${also.join(", ")}`, ""] : []),
           "Confirm here:",
@@ -301,6 +324,8 @@ export const confirmByToken = internalMutation({
         if (isLive(row)) active.push({ form: row.form, month: row.month, reached: null });
         continue;
       }
+      // One link confirms every month an address asked for; a kind whose switch is off waits, whatever the link says.
+      if (!monthTarget(row.form)?.open) continue;
       const reached = (await stateOf(ctx, row.form))?.reached ?? null;
       const answered = isReached(row.pendingMonth, reached);
       await ctx.db.patch(row._id, {
@@ -329,7 +354,7 @@ export const pendingForToken = internalQuery({
     const email = await verifyUnsubscribeToken(args.token, unsubscribeSecret(), "month-confirm");
     if (!email) return [];
     const rows = await ctx.db.query("monthAlerts").withIndex("by_email", (q) => q.eq("email", email)).take(MAX_FOLLOWS_PER_ADDRESS);
-    return rows.flatMap((r) => (r.pendingMonth !== undefined ? [{ form: r.form, month: r.pendingMonth }] : []));
+    return rows.flatMap((r) => (r.pendingMonth !== undefined && monthTarget(r.form)?.open ? [{ form: r.form, month: r.pendingMonth }] : []));
   },
 });
 
@@ -349,17 +374,17 @@ export const recordReached = internalMutation({
   },
   returns: v.object({ stored: v.number(), scheduled: v.number() }),
   handler: async (ctx, args) => {
-    const open = filingMonthAlertsOpen();
     let stored = 0;
     let scheduled = 0;
     for (const f of args.forms) {
-      if (!isMonthForm(f.form)) continue;
+      const target = monthTarget(f.form);
+      if (!target) continue;
       const had = await stateOf(ctx, f.form);
       const row = { form: f.form, reached: f.reached ?? undefined, newest: f.newest ?? undefined, asOf: args.asOf, updatedAt: Date.now() };
       if (had) await ctx.db.patch(had._id, row);
       else await ctx.db.insert("monthReached", row);
       stored++;
-      if (!open || f.reached === null) continue;
+      if (!target.open || f.reached === null) continue;
       if ((await owedFollows(ctx, f.form, f.reached, 1)).rows.length > 0) {
         await ctx.scheduler.runAfter(0, internal.monthAlerts.sendForForm, { form: f.form });
         scheduled++;
@@ -386,17 +411,17 @@ export const followsForForm = internalQuery({
   },
 });
 
-/** One unit of the day's filing month pool, or none: charged before the send it pays for. */
+/** One unit of the day's pool for the kind of month, or none: charged before the send it pays for. */
 export const claimAlertBudget = internalMutation({
-  args: {},
+  args: { pool: v.union(v.literal("monthAlert"), v.literal("consulateAlert")) },
   returns: v.boolean(),
-  handler: async (ctx) => {
-    const state = await checkRateLimit(ctx, "all", BUDGETS.monthAlert.key, windowFor("monthAlert"));
+  handler: async (ctx, { pool }) => {
+    const state = await checkRateLimit(ctx, "all", BUDGETS[pool].key, windowFor(pool));
     if (!state.allowed) {
-      await noteRefusal(ctx, "monthAlert", 1);
+      await noteRefusal(ctx, pool, 1);
       return false;
     }
-    await recordRateLimitAttempt(ctx, "all", BUDGETS.monthAlert.key);
+    await recordRateLimitAttempt(ctx, "all", BUDGETS[pool].key);
     return true;
   },
 });
@@ -454,25 +479,13 @@ export const recordAnswered = internalMutation({
   },
 });
 
-/** The one email's subject and lines, in plain words. */
-export function reachedNews(form: string, month: string, reached: string, asOf: string | null): { subject: string; lines: string[] } {
-  const later = reached > month ? ` The newest month at least half decided is now ${monthYear(reached)}.` : "";
-  const day = longDate(asOf);
-  return {
-    subject: `USCIS has reached ${formMonthWords(form, month)}`.slice(0, 78),
-    lines: [
-      `USCIS has reached ${formMonthWords(form, month)}: our sample of USCIS's Case Status page shows at least half of that month's online ${form}s decided${day ? `, as of ${day}` : ""}.${later}`,
-      "It's about the month as a whole. Some of its cases are still open, and field offices and service centers each move at their own pace.",
-    ],
-  };
-}
-
 /** Each follow a form's reached month answers: its one email, claimed and charged first, then the follow ends. */
 export const sendForForm = internalAction({
   args: { form: v.string() },
   returns: v.number(),
   handler: async (ctx, args) => {
-    if (!filingMonthAlertsOpen()) return 0;
+    const target = monthTarget(args.form);
+    if (!target?.open) return 0;
     const { reached, asOf, follows, full } = await ctx.runQuery(internal.monthAlerts.followsForForm, { form: args.form });
     if (reached === null) return 0;
     let sent = 0;
@@ -480,33 +493,32 @@ export const sendForForm = internalAction({
     for (const f of follows) {
       if (!(await ctx.runMutation(internal.monthAlerts.claimMonthSend, { id: f.id, reached }))) continue;
       // Charged before the send: a refusal leaves the follow owed, with no trace of a send.
-      if (!(await ctx.runMutation(internal.monthAlerts.claimAlertBudget, {}))) {
+      if (!(await ctx.runMutation(internal.monthAlerts.claimAlertBudget, { pool: target.pool }))) {
         await ctx.runMutation(internal.monthAlerts.releaseMonthSend, { id: f.id });
         spent = true;
         break;
       }
       let delivered = false;
       try {
-        const news = reachedNews(args.form, f.month, reached, asOf);
+        const subject = target.hasReached(f.month).slice(0, 78);
         const stop = oneClickUnsubscribeUrl(await makeUnsubscribeToken(f.email, unsubscribeSecret(), "prefs"), "month", f.id);
         const prefsUrl = await prefsLink(f.email, unsubscribeSecret(), `month:${f.id}`);
         const result = await deliverAlert(ctx, {
           email: f.email,
           kind: "month",
           ref: sendRef(f.id),
-          subject: news.subject,
+          subject,
           text: [
-            ...news.lines,
+            ...target.news(f.month, reached, asOf),
             "",
-            `Every month's figures for the ${args.form}: ${monthUrl(args.form, f.month)}`,
-            `When your receipt notice comes, watch your own case: ${SITE_URL}/uscis-case-status`,
+            ...target.links(f.month).map(([label, path]) => `${label}: ${SITE_URL}${path}`),
             "",
             "This was the one email for this follow, so it ends here.",
             `All your email settings: ${prefsUrl}`,
             TEXT_LEGAL_LINE,
           ].join("\n"),
           listUnsubscribe: stop,
-          summary: { title: `${args.form}, ${monthYear(f.month) ?? f.month}`, line: news.subject, url: monthUrl(args.form, f.month), tone: "good" },
+          summary: { title: target.what(f.month), line: subject, url: monthUrl(args.form, f.month), tone: "good" },
         });
         if (result.status === "failed") {
           log.error("filing month alert send failed", { error: result.error });
