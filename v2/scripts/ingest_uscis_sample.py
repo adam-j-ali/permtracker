@@ -73,7 +73,8 @@ EVENT_COLUMNS = {"from_first": "TEXT", "from_last": "TEXT", "decided_on": "TEXT"
 DECIDED_INDEX = "CREATE INDEX IF NOT EXISTS uscis_sample_events_decided ON uscis_sample_events (decided_on, to_grp)"
 DECIDED_WINDOW_DAYS = 45
 REFINE_DAYS = 30
-REDATE_BUDGET_S = 5 * 60
+REDATE_BUDGET_S = 20 * 60
+RECEIPT_LEN = 13
 
 
 class SampleError(ValueError):
@@ -486,20 +487,43 @@ def decided_day(first_seen: str, usc_on: str | None) -> str | None:
     return usc_on if usc_on >= floor else None
 
 
-def redate_statements(history_rows, since: str):
-    """One small write per move whose notice dates it: a primary-key update, never a scan, so no write holds the
-    database's lock for long (Dec 7 2026: a day-wide UPDATE with lookups ran on in the database for 20 minutes after its
-    client was stopped, and no write could commit). `history_rows` is iter_history's stream."""
+def undated_moves(db, since: str) -> dict[str, set[tuple[str, str]]]:
+    """The moves first seen since `since` that still carry their sighting day, as {receipt: {(sighting day, status)}}:
+    the only ones a notice can still date. One read a day, through the sighting-day index."""
+    from lib_db import query_rows
+
+    out: dict[str, set[tuple[str, str]]] = {}
+    days = [str(r[0]) for r in query_rows(db, "SELECT DISTINCT on_day FROM uscis_sample_events WHERE on_day >= ?", [since])]
+    for day in days:
+        for receipt, status in query_rows(db, "SELECT receipt, to_status FROM uscis_sample_events WHERE on_day = ? "
+                                              "AND (decided_on IS NULL OR decided_on = on_day)", [day]):
+            out.setdefault(str(receipt), set()).add((day, str(status)))
+    return out
+
+
+def rows_of_receipts(path: str, wanted):
+    """The history rows of the receipts in `wanted`, read past the other 28 million without parsing them."""
+    with open_csv(path) as f:
+        next(f, None)
+        for line in f:
+            if line[:RECEIPT_LEN] in wanted:
+                yield from csv.reader([line])
+
+
+def redate_statements(rows, undated: dict[str, set[tuple[str, str]]]):
+    """One small write per undated move whose notice dates it: a primary-key update, never a scan, so no write holds
+    the database's lock for long (Dec 7 2026: a day-wide UPDATE with lookups ran on in the database for 20 minutes after
+    its client was stopped, and no write could commit). `rows` are history rows, in HISTORY_FIELDS' order."""
     from lib_db import stmt
 
-    for _key, (receipt, _form, status, _grp, usc_on, first, _last, _office) in history_rows:
-        if first < since:
+    for receipt, _form, status, _grp, usc_on, first, _last, _office in rows:
+        if (first, status) not in undated.get(receipt, ()):
             continue
         day = decided_day(first, usc_on)
         if day is None or day == first:
             continue
-        yield stmt("UPDATE uscis_sample_events SET decided_on = ? WHERE receipt = ? AND on_day = ? AND to_status = ? "
-                   "AND decided_on IS NOT ?", [day, receipt, first, status, day])
+        yield stmt("UPDATE uscis_sample_events SET decided_on = ? WHERE receipt = ? AND on_day = ? AND to_status = ?",
+                   [day, receipt, first, status])
 
 
 def fill_decided(db, since: str) -> None:
@@ -511,14 +535,20 @@ def fill_decided(db, since: str) -> None:
                    [str(r["on_day"])])
 
 
-def redate(db, history_path: str, since: str, budget_s: float = REDATE_BUDGET_S) -> str:
-    """Date the moves first seen since `since` by USCIS's own notices, from a history file; a note for the run."""
+def redate(db, history_path: str, since: str, budget_s: float = REDATE_BUDGET_S) -> tuple[str, bool]:
+    """Date the moves first seen since `since` by USCIS's own notices, from a history file: a note for the run, and
+    whether every one was dated. Only the moves not dated yet are read and written: until Dec 22 2026 each night walked
+    the whole file and every move of the month again, ran out of its five minutes, and said "ok", so most decisions
+    stood on the day the sample saw them (Dec 10: 2,884 I-485 approvals, of which USCIS dated 1,475 that day)."""
     if not os.path.exists(history_path):
-        return ", no history file to date decisions from"
+        return ", no history file to date decisions from", False
     ensure_events(db)
-    stmts = Drained(redate_statements(iter_history(history_path), since))
+    undated = undated_moves(db, since)
+    stmts = Drained(redate_statements(rows_of_receipts(history_path, undated), undated))
     stopped = run_guarded(db, stmts, time.time(), per_request=500, budget_s=budget_s)
-    return f", decisions dated by USCIS's notices{'' if stmts.done else f' (stopped: {stopped})'}"
+    if stmts.done:
+        return ", decisions dated by USCIS's notices", True
+    return f", DECISIONS NOT ALL DATED ({stopped}): their days read late until the next load", False
 
 
 def made_after(made_at, loaded_at) -> bool:
@@ -736,6 +766,8 @@ def write_day_moves(db, today: str) -> int:
 # two days after it (the sample checks a case about every two days), so a week waits until SETTLE_DAYS past its Sunday.
 # A federal holiday isn't an ordinary weekday: it's left out and counted apart.
 WEEKDAY_FROM = "2026-11-30"
+# The first calendar month the sample watched from its first day.
+WHOLE_MONTHS_FROM = "2026-12-01"
 WEEKDAY_WEEKS = 12
 SETTLE_DAYS = 3
 WEEKDAY_FORM_FLOOR = 1000
@@ -819,6 +851,73 @@ def write_two_weeks(db, today: dt.date) -> int:
     write_doc(db, "uscis_sample_two_weeks", {"from": days[0].isoformat(), "to": end.isoformat(), "holidays": sorted(shut),
                                              "forms": kept})
     return sum(map(sum, kept[""]["now"]))
+
+
+# ---- The month so far, and whose turn it is ----
+# Each day of the month's approvals and denials by USCIS's own dates, and the month each approved case was filed, for
+# every form together and each busy one. The filing months come from the cases file the load already holds: a lookup of
+# every approved receipt in the table is 150,000 scattered reads of the live database.
+MONTH_FORM_FLOOR = 50
+MONTH_SQL = ("SELECT receipt, form, to_grp FROM uscis_sample_events WHERE decided_on = ? "
+             "AND to_grp IN ('approved', 'denied') AND from_grp IS NOT to_grp AND on_day <= ?")
+CASE_MONTH_AT = CASE_FIELDS.index("month")
+
+
+def month_so_far(days: list[str], by_day: dict[str, list[tuple[str, str, str]]], filed: dict[str, str]) -> dict[str, dict]:
+    """{form: {"days": [[approved, denied] a day], "filed": {filing month: approved}, "undated": approved with no filing
+    month}}, "" for every form. A case decided twice in the month counts once, on its first day."""
+    forms: dict[str, dict] = {}
+    seen: set[tuple[str, str]] = set()
+    for i, day in enumerate(days):
+        for receipt, form, grp in by_day.get(day, ()):
+            if (receipt, grp) in seen:
+                continue
+            seen.add((receipt, grp))
+            for key in {"", form}:
+                f = forms.setdefault(key, {"days": [[0, 0] for _ in days], "filed": {}, "undated": 0})
+                f["days"][i][grp == "denied"] += 1
+                if grp == "approved":
+                    month = filed.get(receipt)
+                    if month:
+                        f["filed"][month] = f["filed"].get(month, 0) + 1
+                    else:
+                        f["undated"] += 1
+    return {k: {**v, "filed": dict(sorted(v["filed"].items()))} for k, v in sorted(forms.items())
+            if k == "" or sum(d[0] for d in v["days"]) >= MONTH_FORM_FLOOR}
+
+
+def write_month_so_far(db, cases_path: str | None, today: dt.date) -> int:
+    """Write 'uscis_sample_month_so_far' for the newest day's month, keeping the finished month before it under
+    'before' (from the last write, so nothing is counted twice). Returns the month's approvals, every form."""
+    from lib_db import query_rows, read_doc, write_doc
+    from lib_holidays import is_federal_holiday
+
+    newest = db.scalar("SELECT MAX(on_day) FROM uscis_sample_events WHERE on_day < ?", [today.isoformat()])
+    if not cases_path or not newest or (today - dt.date.fromisoformat(str(newest))).days > SETTLE_DAYS:
+        return 0
+    end = dt.date.fromisoformat(str(newest))
+
+    def counted(first: dt.date, last: dt.date) -> dict:
+        days = [(first + dt.timedelta(days=i)).isoformat() for i in range((last - first).days + 1)]
+        by_day = {d: [(str(r), str(f or ""), str(g)) for r, f, g in query_rows(db, MONTH_SQL, [d, end.isoformat()])] for d in days}
+        wanted = {r for rows in by_day.values() for r, _f, g in rows if g == "approved"}
+        filed = {row[0]: row[CASE_MONTH_AT] for row in rows_of_receipts(cases_path, wanted) if row[CASE_MONTH_AT]}
+        return {"month": first.isoformat()[:7], "to": last.isoformat(),
+                "holidays": [d for d in days if is_federal_holiday(dt.date.fromisoformat(d))],
+                "forms": month_so_far(days, by_day, filed)}
+
+    first = end.replace(day=1)
+    now = counted(first, end)
+    if "" not in now["forms"]:
+        return 0
+    last_month = first - dt.timedelta(days=1)
+    # The month before is read again while its last days can still grow, then kept as it was written.
+    held = (read_doc(db, "uscis_sample_month_so_far") or {}).get("before") or {}
+    before = held if held.get("month") == last_month.isoformat()[:7] and end.day > 7 else None
+    if before is None and last_month.replace(day=1).isoformat() >= WHOLE_MONTHS_FROM:
+        before = counted(last_month.replace(day=1), last_month)
+    write_doc(db, "uscis_sample_month_so_far", {**now, "before": before})
+    return sum(d[0] for d in now["forms"][""]["days"])
 
 
 def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
@@ -1544,12 +1643,15 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     # The history brings each notice's own date: the last weeks' decisions take USCIS's day (small keyed writes).
     from lib_days import today_et
 
-    note += redate(db, kept, (today_et() - dt.timedelta(days=REFINE_DAYS)).isoformat())
+    dated, all_dated = redate(db, kept, (today_et() - dt.timedelta(days=REFINE_DAYS)).isoformat())
+    note += dated
     note += f", {write_weekdays(db, today_et())} days by weekday"
     note += f", {write_two_weeks(db, today_et()):,} decisions this week"
+    note += f", {write_month_so_far(db, kept_copy(folder, 'sample-cases.csv'), today_et()):,} approvals this month"
     print(note)
-    return 0 if record_run(db, f"{SCRIPT}:history", status="ok", rows_written=sum(counts.values()),
-                           note=note, started_at=started) else 1
+    recorded = record_run(db, f"{SCRIPT}:history", status="ok" if all_dated else "failed",
+                          rows_written=sum(counts.values()), note=note, started_at=started)
+    return 0 if recorded and all_dated else 1
 
 
 # The cases table loads in the night window only, 1:00 to 4:59 AM Eastern, as the site's deploys do. About three million
@@ -1597,14 +1699,18 @@ def main() -> int:
     if args.cmd == "redate":
         if not DAY.match(args.since):
             ap.error("--since takes YYYY-MM-DD")
+        from lib_days import today_et
         from lib_db import Database
 
         db = Database()
         ensure_events(db)
         fill_decided(db, args.since)
         path = kept_copy(args.folder, "sample-history.csv") or os.path.join(args.folder, LOADED, "sample-history.csv.gz")
-        print(f"since {args.since}" + redate(db, path, args.since, budget_s=40 * 60))
-        return 0
+        note, done = redate(db, path, args.since, budget_s=40 * 60)
+        note += f"; {write_weekdays(db, today_et())} days by weekday, {write_two_weeks(db, today_et()):,} decisions this week"
+        note += f", {write_month_so_far(db, kept_copy(args.folder, 'sample-cases.csv'), today_et()):,} approvals this month"
+        print(f"since {args.since}{note}")
+        return 0 if done else 1
     if args.cmd == "typed":
         return load_typed(args.folder)
     if args.cmd == "blocks":

@@ -92,7 +92,10 @@ export function LineChart({
   const yMax = hi + pad;
   const plotH = H - PAD_T - PAD_B;
   const y = (v: number) => PAD_T + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
-  const yTicks = [lo, (lo + hi) / 2, hi];
+  // A flat or narrow line names each value once: the middle only where it reads apart from both ends.
+  const onAxis = axisFormat ?? format;
+  const mid = (lo + hi) / 2;
+  const yTicks = lo === hi ? [lo] : onAxis(mid) === onAxis(lo) || onAxis(mid) === onAxis(hi) ? [lo, hi] : [lo, mid, hi];
   const last = points.length - 1;
   const dayName = (p: LinePoint, i: number) =>
     i === last && nowLabel
@@ -133,7 +136,7 @@ export function LineChart({
                   className="absolute right-2 -translate-y-1/2 whitespace-nowrap font-mono text-sm text-muted-foreground"
                   style={{ top: `${(y(v) / H) * 100}%` }}
                 >
-                  {`${(axisFormat ?? format)(v)} `}
+                  {`${onAxis(v)} `}
                 </span>
               ))}
             </div>

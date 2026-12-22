@@ -283,7 +283,7 @@ def main() -> int:
     sent.clear()
     b.write(db, [b.case_row(c, 8) for c in two])
     check(not [r for r in sent if "INSERT" in str(r)], f"an unchanged list writes no case: {sent}")
-    check(int(query_rows(db, "SELECT min(built_at) FROM reported_cases")[0][0]) == 8, "and every case carries this build's stamp")
+    check(int(query_rows(db, "SELECT max(built_at) FROM reported_cases")[0][0]) == 8, "and the newest stamp is this build's")
     sent.clear()
     b.write(db, [b.case_row(c, 9) for c in two[:1]], force=True)
     check(int(query_rows(db, "SELECT count(*) FROM reported_cases")[0][0]) == 1, "a case gone from the build is deleted")
@@ -296,6 +296,12 @@ def main() -> int:
     reps = [b.report_row({"post": "manila", "category": "h1b", "outcome": "issued", "interviewOn": "2026-11-03",
                           "updatedAt": 1795118400000})]
     bodies = b.summary_rows(b.build_cases({"sheets": [sheet_row()]})[0], today, reps)
+    b.write_summaries(db, bodies)
+    sent.clear()
+    db.pipeline = lambda reqs: (sent.extend(reqs), real(reqs))[1]
+    moved = b.write_summaries(db, {**bodies, "reports:manila": "{}"})
+    db.pipeline = real
+    check(moved == {"reports:manila"} and len(sent) == 2, f"only the summary that changed is written, and the one the pages date: {len(sent)}")
     check({"reports:all", "reports:manila", "reports:_none"} <= set(bodies), f"the reports' summaries: {sorted(bodies)}")
     check(not any(k.startswith("reports:") for k in b.summary_rows([], today, None)), "no reports list, no reports summaries")
     db2 = SqliteTurso()

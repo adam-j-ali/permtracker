@@ -1186,7 +1186,8 @@ def test_a_decision_takes_the_day_uscis_dates_it():
             f.write(",".join(m.HISTORY_FIELDS) + "\n")
             for r, d, st, usc in ev:
                 f.write(f"{r},I-765,{st},approved,{usc},{d},{d},\n")
-        note = m.redate(db, path, "2026-12-01")
+        note, done = m.redate(db, path, "2026-12-01")
+        check(done, "every move the file can date was dated")
         got = {r: db.scalar("SELECT decided_on FROM uscis_sample_events WHERE receipt = ?", [r]) for r, *_ in ev}
         check(got["IOE0000000001"] == "2026-12-03", f"a notice's own date is its day: {got} {note}")
         check(got["IOE0000000002"] == "2026-12-05", "a move with no dated notice keeps the day it was seen")
@@ -1194,13 +1195,61 @@ def test_a_decision_takes_the_day_uscis_dates_it():
         check(got["IOE0000000004"] == "2026-12-05", "a date months before the sighting isn't taken")
         check(got["IOE0000000005"] == "2026-12-05", "a notice dated the day it was seen stays there")
         check(got["IOE0000000006"] == "2026-11-01", "a move before the first day asked is left alone")
-        stmts = list(m.redate_statements(m.iter_history(path), "2026-12-01"))
+        undated = m.undated_moves(db, "2026-12-01")
+        check("IOE0000000001" not in undated and "IOE0000000002" in undated and "IOE0000000006" not in undated,
+              f"a dated move is never read again, nor one before the first day: {sorted(undated)}")
+        check(not list(m.redate_statements(m.rows_of_receipts(path, undated), undated)), "a second run writes nothing")
+        db.execute("UPDATE uscis_sample_events SET decided_on = on_day WHERE receipt = 'IOE0000000001'")
+        undated = m.undated_moves(db, "2026-12-01")
+        stmts = list(m.redate_statements(m.rows_of_receipts(path, undated), undated))
         check(len(stmts) == 1 and "WHERE receipt = ? AND on_day = ? AND to_status = ?" in stmts[0]["stmt"]["sql"],
               "only the move that moves is written, by its key")
+        note, done = m.redate(db, path, "2026-12-01", budget_s=-1)
+        check(not done and "NOT ALL DATED" in note, f"a run out of time says so: {note}")
     db.execute("UPDATE uscis_sample_events SET decided_on = NULL WHERE receipt = 'IOE0000000002'")
     m.fill_decided(db, "2026-12-01")
     check(db.scalar("SELECT decided_on FROM uscis_sample_events WHERE receipt = 'IOE0000000002'") == "2026-12-05",
           "a move written before the column existed takes its sighting day")
+
+def test_the_month_so_far():
+    """Each day by USCIS's date, a case counted once, and the month each approved case was filed, from the cases file."""
+    import datetime as dt
+
+    import ingest_uscis_sample as m
+    from lib_db import read_doc
+    from lib_sqlite_shim import SqliteTurso
+    db = SqliteTurso()
+    db.script(m.DDL)
+    db.execute("CREATE TABLE perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
+    m.ensure_events(db)
+    rows = [  # receipt, seen, decided, was, to, form, filed
+        *[(f"LIN3510{i:06d}", "2026-12-03", "2026-12-02", "waiting", "approved", "I-485", "2026-07") for i in range(40)],
+        *[(f"LIN3520{i:06d}", "2026-12-09", "2026-12-08", "waiting", "approved", "I-485", "2025-10") for i in range(20)],
+        ("LIN3530000001", "2026-12-09", "2026-12-08", "waiting", "denied", "I-485", "2026-07"),
+        ("LIN3530000002", "2026-12-09", "2026-12-08", "waiting", "approved", "I-485", ""),
+        ("LIN3510000000", "2026-12-10", "2026-12-10", "rfe", "approved", "I-485", "2026-07"),  # the same case again
+        ("LIN3510000001", "2026-12-10", "2026-12-10", "approved", "approved", "I-485", "2026-07"),  # its card, no decision
+        ("LIN3540000001", "2026-12-10", "2026-12-10", "waiting", "approved", "I-140", "2026-06"),  # too few of its form
+    ]
+    for r, seen, decided, was, to, form, _ in rows:
+        db.execute("INSERT INTO uscis_sample_events (receipt, on_day, from_grp, to_grp, to_status, form, decided_on) "
+                   "VALUES (?, ?, ?, ?, ?, ?, ?)", [r, seen, was, to, f"{to} {decided}", form, decided])
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "sample-cases.csv")
+        with open(path, "w") as f:
+            f.write(",".join(m.CASE_FIELDS) + "\n")
+            for r, filed in sorted({(r, filed) for r, *_, filed in rows}):
+                f.write(f"{r},I-485,approved,Case Was Approved,2026-12-10,2026-12-08,{filed},\n")
+        n = m.write_month_so_far(db, path, dt.date(2026, 12, 11))
+        doc = read_doc(db, "uscis_sample_month_so_far")
+        got = doc["forms"]["I-485"]
+        check(n == 62 and doc["month"] == "2026-12" and doc["to"] == "2026-12-10" and len(got["days"]) == 10, f"the month to its newest day: {n} {doc['to']}")
+        check(got["days"][1] == [40, 0] and got["days"][7] == [21, 1] and got["days"][9] == [0, 0], f"a case counts once, on its first day: {got['days']}")
+        check(got["filed"] == {"2025-10": 20, "2026-07": 40} and got["undated"] == 1, f"each approved case's filing month: {got}")
+        check("I-140" not in doc["forms"] and doc["before"] is None, "too few of a form aren't shown, nor a month never watched whole")
+        check(m.write_month_so_far(db, path, dt.date(2026, 12, 20)) == 0, "a sample that stopped has no month so far")
+        check(m.write_month_so_far(db, None, dt.date(2026, 12, 11)) == 0, "no cases file, no filing months: nothing written")
+
 
 def test_decisions_by_weekday():
     """Whole settled weeks only, a holiday left out, a later notice in the same group never a second decision."""
@@ -1338,7 +1387,7 @@ def test_an_asked_blocks_load():
 
 
 def main() -> int:
-    for fn in (test_decisions_by_weekday, test_this_week_against_last, test_an_asked_blocks_load, test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_a_stopped_cases_load_resumes_where_it_stopped, test_block_rows, test_day_moves,
+    for fn in (test_the_month_so_far, test_decisions_by_weekday, test_this_week_against_last, test_an_asked_blocks_load, test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_a_stopped_cases_load_resumes_where_it_stopped, test_block_rows, test_day_moves,
                test_a_history_file_already_loaded_is_skipped_at_once, test_the_history_budget_comes_from_the_command,
                test_a_resumed_history_load_reuses_its_step_times, test_a_stopped_load_still_writes_every_move_and_the_days_moves,
                test_a_decision_takes_the_day_uscis_dates_it, test_frozen_estimates_kept_only_when_sent,

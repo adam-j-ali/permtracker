@@ -20,7 +20,7 @@ export function StageHistory({ series }: { series: Record<string, { date: string
         return (
           <li key={status} className="border-2 border-border bg-card p-4">
             {" "}
-            <h3 className="font-heading text-lg font-bold">{label}</h3>{" "}
+            <h3 className="font-heading text-lg font-bold">{`${label}, day by day`}</h3>{" "}
             <p className="mt-1 text-base text-soft">{`${newest?.toLocaleString("en-US") ?? 0} at the end of the newest day counted.`}</p>{" "}
             <LineChart
               className="mt-3"

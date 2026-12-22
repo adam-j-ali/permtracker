@@ -11,6 +11,15 @@ import { createTestContext } from "../../test-utils/convex";
 
 // Every host resolves to a public address, so the delivery runs without the network.
 vi.mock("node:dns/promises", () => ({ lookup: async () => [{ address: "93.184.216.34", family: 4 }] }));
+// The connection itself (convex/lib/pinnedPost.ts, tested on its own) answers through the same `fetch` stand-in.
+vi.mock("../lib/pinnedPost", async (original) => ({
+  ...(await original<typeof import("../lib/pinnedPost")>()),
+  pinnedPost: async (p: { url: string; headers: Record<string, string>; body: string; addresses: { address: string }[] }) => {
+    if (p.addresses[0]?.address !== "93.184.216.34") throw new Error("sent to an address that wasn't checked");
+    const res = await fetch(p.url, { method: "POST", headers: p.headers, body: p.body });
+    return { statusCode: res.status };
+  },
+}));
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { makeUnsubscribeToken } from "../lib/unsubscribeToken";
