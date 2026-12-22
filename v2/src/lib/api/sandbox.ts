@@ -406,6 +406,15 @@ const SAMPLE_PROCESSING_TIMES = {
   ],
 };
 
+const SAMPLE_RFE_COUNTS = { received: 1_200, completions: 1_000, approved: 960, denied: 40, decidedAfterRfe: 100, approvedAfterRfe: 80, rfeShare: 0.1, approvedShareAfterRfe: 0.8 };
+const SAMPLE_RFE_RATES = {
+  visa: "h1b",
+  visas: [{ key: "h1b", label: "H-1B" }, { key: "o", label: "O-1 and O-2" }],
+  quarter: "FY2026 Q3",
+  years: [{ visa: "h1b", label: "H-1B", fiscalYear: 2026, monthsHeld: 9, ...SAMPLE_RFE_COUNTS }],
+  months: [{ month: "2026-06", ...SAMPLE_RFE_COUNTS }],
+};
+
 const SAMPLE_FILING_CHARTS = {
   newest: "2026-11",
   months: [
@@ -561,6 +570,7 @@ function sandboxFigures(head: string | undefined, second: string | undefined, pa
   if (head === "uscis" && second === "processing-times") {
     return { ok: true, data: SAMPLE_PROCESSING_TIMES, meta: meta("/uscis-processing-times/i-485", SAMPLE_PROCESSING_TIMES.postedOn) };
   }
+  if (head === "uscis" && second === "rfe-rates") return { ok: true, data: SAMPLE_RFE_RATES, meta: meta("/uscis-rfe-rates", "2026-06-30") };
   if (head === "uscis" && second === "i140") return { ok: true, data: SAMPLE_I140, meta: meta("/tools/i140-trends", null) };
   if (head === "uscis" && second === "i485") return { ok: true, data: SAMPLE_I485, meta: meta("/i485-by-field-office", null) };
   if (head === "consulates" && !params.slug) {

@@ -47,6 +47,7 @@ import {
   UscisI140Schema,
   UscisI485Schema,
   UscisProcessingTimesSchema,
+  UscisRfeRatesSchema,
 } from "./figureSchemas";
 import { sandboxAnswer } from "./sandbox";
 import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
@@ -72,7 +73,7 @@ import {
 } from "./schemas";
 
 /** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
-export const API_VERSION = "1.6.0";
+export const API_VERSION = "1.7.0";
 
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
 
@@ -692,6 +693,21 @@ export const ENDPOINTS: EndpointDoc[] = [
     counted: true,
     response: { schema: UscisI485Schema, schemaName: "UscisI485", ...sample("/uscis/i485") },
     tool: { title: "Get USCIS's I-485 figures" },
+  },
+  {
+    id: "getUscisRfeRates",
+    tag: "USCIS",
+    path: "/uscis/rfe-rates",
+    summary: "Get how often USCIS sends a request for evidence",
+    description:
+      "How often USCIS sent a request for evidence (an RFE) before deciding a work visa petition (Form I-129), by visa and fiscal year since FY2015: the counts, the share decided after an RFE, and the share of those approved. Send visa for its months too. USCIS prints these counts for the I-129 alone, so there's no such figure for an I-140 or an I-485 here.",
+    example: "/uscis/rfe-rates?visa=h1b",
+    params: [
+      { name: "visa", in: "query", required: false, description: "One visa, by its key: h1b, l1a, l1b, l1, l1_blanket, o, p, r1, tn, h2a or h2b. Every visa when left out.", example: "h1b", minLength: 1, maxLength: 20 },
+    ],
+    counted: true,
+    response: { schema: UscisRfeRatesSchema, schemaName: "UscisRfeRates", ...sample("/uscis/rfe-rates?visa=h1b") },
+    tool: { title: "Get USCIS's request for evidence rates" },
   },
   {
     id: "listConsulates",

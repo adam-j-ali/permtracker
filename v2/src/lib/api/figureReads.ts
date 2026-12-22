@@ -25,6 +25,8 @@ import { getI140Trends, getI485Trend } from "@/lib/db/publicData";
 import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary } from "@/lib/db/reportedSummary";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
 import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
+import { getRfeMonths, getRfeSummary } from "@/lib/db/uscisRfe";
+import { RFE_VISAS, monthKey, monthsFor, totals, visaLabel, yearsFor, type RfeTotals } from "@/lib/uscisRfe";
 import { USCIS_CHARTS_URL } from "@/lib/uscisCharts";
 import { getUscisChartMonths } from "@/lib/uscisChartsFetch";
 import { FORM_PAGES } from "@/lib/uscisForms";
@@ -614,6 +616,49 @@ export async function readUscisProcessingTimes(args: { form?: string | null; off
         source: `${USCIS}: the processing times page as posted, from the daily copies an open-source project keeps (github.com/jzebedee/uscis).`,
         asOf: posted.published,
         url: `${SITE_URL}/uscis-processing-times${page ? `/${page.slug}` : ""}`,
+      },
+    };
+  });
+}
+
+/** A year's or a month's counts and shares, by the API's names; the RFE page's own totals. */
+const rfeFigures = (t: RfeTotals) => ({
+  received: t.received,
+  completions: t.completions,
+  approved: t.approved,
+  denied: t.denied,
+  decidedAfterRfe: t.rfeCompletions,
+  approvedAfterRfe: t.rfeApproved,
+  rfeShare: t.rfeShare,
+  approvedShareAfterRfe: t.approvedAfterRfe,
+});
+
+/**
+ * How often USCIS sent a request for evidence before deciding an I-129, by visa and fiscal year since FY2015, and by
+ * month for one visa: the rows and the sums /uscis-rfe-rates draws (scripts/ingest_uscis_rfe.py). The I-129 is the one
+ * form USCIS prints these counts for.
+ */
+export async function readUscisRfeRates(visaInput?: string | null): Promise<ReadResult<Record<string, unknown>>> {
+  const asked = (visaInput ?? "").slice(0, 20).trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^(h|l|r)_(?=\d)/, "$1").replace(/^o_?[12]$/, "o");
+  if (asked && !RFE_VISAS.some((v) => v.key === asked)) return bad(`visa must be one of ${RFE_VISAS.map((v) => v.key).join(", ")}.`);
+  return keep(`rfe:${asked}`, async () => {
+    const [rows, summary] = await Promise.all([getRfeMonths(), getRfeSummary()]);
+    if (rows.length === 0) return notLoaded("USCIS's request for evidence counts");
+    return {
+      ok: true,
+      data: {
+        visa: asked || null,
+        visas: RFE_VISAS.map((v) => ({ key: v.key, label: v.label })),
+        quarter: summary?.quarterLabel ?? null,
+        years: RFE_VISAS.filter((v) => !asked || v.key === asked).flatMap((v) =>
+          yearsFor(rows, v.key).map((y) => ({ visa: v.key, label: visaLabel(v.key), fiscalYear: y.fy, monthsHeld: y.months, ...rfeFigures(y) })),
+        ),
+        months: asked ? monthsFor(rows, asked).map((m) => ({ month: monthKey(m.fy, m.month), ...rfeFigures(totals([m])) })) : null,
+      },
+      meta: {
+        source: `${USCIS}: the quarterly I-129 request for evidence files. The shares are worked out from its counts.`,
+        asOf: summary?.asOf ?? null,
+        url: `${SITE_URL}/uscis-rfe-rates`,
       },
     };
   });

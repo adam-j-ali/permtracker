@@ -11,6 +11,13 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.7.0",
+    date: "2026-12-22",
+    changes: [
+      "A new endpoint, /uscis/rfe-rates: how often USCIS sent a request for evidence before deciding a work visa petition (Form I-129), by visa and fiscal year since FY2015, and by month for one visa. Assistants get it as get_uscis_rfe_rates.",
+    ],
+  },
+  {
     version: "1.6.0",
     date: "2026-12-22",
     changes: [

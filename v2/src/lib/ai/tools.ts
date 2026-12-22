@@ -2211,7 +2211,8 @@ export const FindSocCodeInputSchema = z.object({
   query: z.string().min(2).max(80).describe('A job title or a SOC code.'),
 });
 export const UscisFiguresInputSchema = z.object({
-  form: z.enum(['I-140', 'I-485']).describe('I-140 or I-485'),
+  form: z.enum(['I-140', 'I-485', 'I-129']).describe('I-140, I-485, or I-129 for how often a work visa petition gets a request for evidence'),
+  visa: z.string().max(20).optional().describe('For the I-129 alone: h1b, l1a, l1b, l1, l1_blanket, o, p, r1, tn, h2a or h2b, for its months too. Every visa when left out.'),
 });
 export const ReceiptSampleInputSchema = z.object({
   block: z
@@ -2286,8 +2287,8 @@ export const findSocCodeTool = tool({
   inputSchema: FindSocCodeInputSchema,
 });
 export const uscisFiguresTool = tool({
-  description: `USCIS's own I-140 or I-485 figures: receipts, approvals, denials and pending by quarter (the I-485 by office), the median and posted processing times, the I-140s awaiting a visa number and the pending employment-based I-485 inventory.
-Use for: USCIS backlogs and processing times. Prefer this over searchWeb.`,
+  description: `USCIS's own I-140 or I-485 figures: receipts, approvals, denials and pending by quarter (the I-485 by office), the median and posted processing times, the I-140s awaiting a visa number and the pending employment-based I-485 inventory. For the I-129 (H-1B, L-1, O-1 and other work visa petitions), how often USCIS sent a request for evidence before deciding, by visa and fiscal year.
+Use for: USCIS backlogs, processing times and work visa RFE rates. Prefer this over searchWeb.`,
   inputSchema: UscisFiguresInputSchema,
 });
 export const receiptSampleTool = tool({
