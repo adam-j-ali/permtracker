@@ -2029,6 +2029,8 @@ export default defineSchema({
     lastAlertSentAt: v.optional(v.number()),
     /** How many alerts this subscription has produced. Honest volume reporting. */
     alertCount: v.optional(v.number()),
+    /** The one-tap bulletin links from this address's emails already used, by the expiry each carries (convex/bulletinStart.ts). */
+    bulletinLinksUsed: v.optional(v.array(v.number())),
 
     unsubscribedAt: v.optional(v.number()),
     createdAt: v.number(),

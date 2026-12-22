@@ -22,10 +22,10 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { getCurrentUserId, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
 import { ALERT_CATEGORIES } from "./lib/bulletinLineNames";
 import { bulletinLineOf } from "./lib/perm/greenCard";
-import { recordConsentAtConfirm } from "./lib/policyConsentStore";
 import { dropQueued } from "./lib/alertOutboxStore";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { bulletinStopped } from "./lib/bulletinDate";
+import { turnOnLine } from "./lib/bulletinTurnOn";
 import { rateLimiter } from "./rateLimitConfig";
 
 const lineValidator = v.union(
@@ -128,28 +128,8 @@ export const set = mutation({
       return { state: sent.ok ? "pending" : "off", message: sent.message };
     }
 
-    if (existing) {
-      // The account's own signed-in request, so it may put an address back on a line it left: a fresh act by the
-      // inbox's owner, which a replayed token never is. A line coming back starts over, so its first alert is the
-      // next movement, not everything since the opt-out.
-      const rearmed = existing.unsubscribedAt !== undefined;
-      await ctx.db.patch(existing._id, {
-        confirmedAt: existing.confirmedAt ?? now,
-        pendingSeries: undefined,
-        unsubscribedAt: undefined,
-        ...(rearmed ? { lastSeenCutoff: undefined, lastSeenBulletin: undefined, source: "case" } : {}),
-      });
-    } else {
-      await ctx.db.insert("bulletinAlerts", {
-        email,
-        category: line.category,
-        country: line.country,
-        createdAt: now,
-        source: "case",
-        confirmedAt: now,
-      });
-    }
-    await recordConsentAtConfirm(ctx, email);
+    // The account's own signed-in request, so it may put an address back on a line it left.
+    await turnOnLine(ctx, email, line, "case", now);
     return { state: "on", message: `We'll email ${email} when this line moves in a new bulletin.` };
   },
 });

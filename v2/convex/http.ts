@@ -2,7 +2,10 @@ import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { TimelineWire } from "./communityTimelines";
-import { ALERT_CATEGORIES } from "./lib/bulletinLineNames";
+import { PERM_LINES } from "./bulletinStart";
+import { BULLETIN_DATE_OPEN } from "./lib/bulletinDateOpen";
+import { ALERT_CATEGORIES, LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT, LINE_PAGE_COUNTRIES } from "./lib/bulletinLineNames";
+import type { CountryKey } from "./lib/perm/calculators/priorityDate";
 import { MAX_ACCOUNT_EVENTS, MAX_CONTACTS, MAX_MORE_RFES, NVC_TIMELINE_OPEN, timelineTextFields } from "./lib/communityTimeline";
 import { consulateListed, type ReportWire } from "./consularReports";
 import { POST_SLUG, REPORT_FIELD_KEYS } from "./lib/consularReport";
@@ -15,6 +18,7 @@ import { verifyUnsubscribeToken } from "./lib/unsubscribeToken";
 import { POLICY_CHANGE_SUMMARIES, POLICY_CONSENT_VERSION, isPolicyVersion, policyAcceptPurpose } from "./lib/policyConsent";
 import {
   badLinkPage,
+  bulletinStartPage,
   escapeHtml,
   htmlPage,
   messagePage,
@@ -32,7 +36,7 @@ import { newNoteToken, noteKeyOf } from "./lib/reviewNoteKey";
 import { reviewLinkFor, THANKS as SITE_REVIEW_THANKS } from "./siteReviews";
 import { programOf } from "../src/lib/flagCaseNumber";
 import { LIST_ENTRIES_MAX } from "../src/lib/caseList";
-import { confirmOffers, isPermWageRequest, PWD_MATCH_SENTENCE } from "./lib/alertNextSteps";
+import { bulletinAlertUrl, confirmOffers, isPermWageRequest, PWD_MATCH_SENTENCE } from "./lib/alertNextSteps";
 import { DAILY_MOVES, DAILY_MOVES_PROMISE, FORM_RE, blockFollowName, isFollowable, isWalkBlock, parseBlockDayMoves, parseBlockUpdate } from "./lib/blockUpdate";
 import { parseBlockQueue } from "./lib/blockQueue";
 import { yearNotStarted } from "./lib/receiptBlocks";
@@ -40,7 +44,7 @@ import { FILING_MONTH_ALERTS_CLOSED, filingMonthAlertsOpen, formMonthWords, isMo
 import { cleanGroups, groupWords, parsePolicyUpdate } from "./lib/policyAlerts";
 import { followTarget, parsePostedUpdate } from "./lib/postedAlerts";
 import { ISO_MONTH_RE } from "./lib/months";
-import { isDolQueue, MAIL_KINDS, PREFS_KINDS, SUBSCRIBER_KINDS, type PrefsKind, type WaitingKind } from "./lib/mailKinds";
+import { isDolQueue, MAIL_KINDS, PREFS_KINDS, seriesLabel, SUBSCRIBER_KINDS, type PrefsKind, type WaitingKind } from "./lib/mailKinds";
 import { REMINDER_CONFIRM_PATH, REMINDER_DECLINE_PATH, REMINDER_STOP_PATH } from "./lib/reminderRecipients";
 
 const isWaitingKind = (k: string): k is WaitingKind => (SUBSCRIBER_KINDS as readonly string[]).includes(k);
@@ -1567,6 +1571,77 @@ http.route({
       `We'll email you when the State Department moves the final-action cutoff for ${result.series
         .map(escapeHtml)
         .join(", ")}. The full board is always on permtracker.app/tools/i485-queue-position.`,
+      undefined,
+      confirmOffers("bulletin"),
+    );
+  }),
+});
+
+// The one-tap link in a certified PERM's email (convex/bulletinStart.ts). GET only draws the page, since a mail gateway
+// opens the links it carries; the button's POST turns the alert on and spends the link.
+const bulletinStartRefusal = (kind: "used" | "bad") =>
+  messagePage(
+    kind === "used" ? "This link has been used" : "This link no longer works",
+    kind === "used"
+      ? "It turns on one alert, once. For another line, use the form on the visa bulletin page."
+      : "It works for 30 days, for the address we sent it to. The form on the visa bulletin page sets up the same alert.",
+    { href: bulletinAlertUrl(), label: "Open the form" },
+  );
+const isPermLine = (v: string): v is (typeof PERM_LINES)[number] => (PERM_LINES as readonly string[]).includes(v);
+const isLineCountry = (v: string): v is CountryKey => (LINE_PAGE_COUNTRIES as readonly string[]).includes(v);
+const startPage = (token: string, email: string, more: { priorityDate: string | null; picked?: { category: string; country: string }; problem?: string }) =>
+  bulletinStartPage({
+    email,
+    token,
+    categories: PERM_LINES.map((c) => ({ value: c, label: LINE_CATEGORY_SHORT[c] ?? c })),
+    countries: LINE_PAGE_COUNTRIES.map((c) => ({ value: c, label: c === "worldwide" ? "Any other country" : LINE_COUNTRY_SHORT[c] })),
+    ...more,
+  });
+
+http.route({
+  path: "/bulletin-alert/start",
+  method: "GET",
+  handler: httpAction(async (ctx, req) => {
+    const params = new URL(req.url).searchParams;
+    const token = params.get("token");
+    if (!token) return badLinkPage();
+    const got = await ctx.runQuery(internal.bulletinStart.read, { token });
+    if (got.kind !== "ok" || !got.email) return bulletinStartRefusal(got.kind === "used" ? "used" : "bad");
+    const pd = params.get("pd") ?? "";
+    return startPage(token, got.email, { priorityDate: BULLETIN_DATE_OPEN ? (/^\d{4}-\d{2}-\d{2}$/.test(pd) ? pd : "") : null });
+  }),
+});
+
+http.route({
+  path: "/bulletin-alert/start",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const token = new URL(req.url).searchParams.get("token");
+    if (!token) return badLinkPage();
+    let form: FormData;
+    try {
+      form = await req.formData();
+    } catch {
+      return badLinkPage("That request was incomplete.");
+    }
+    const text = (name: string) => {
+      const x = form.get(name);
+      return typeof x === "string" ? x.slice(0, 32) : "";
+    };
+    const category = text("category");
+    const country = text("country");
+    const pd = text("pd");
+    if (!isPermLine(category) || !isLineCountry(country)) return badLinkPage("Choose a category and a country, then try again.");
+    const got = await ctx.runMutation(internal.bulletinStart.start, { token, category, country, ...(pd ? { priorityDate: pd } : {}) });
+    if (got.kind === "date") {
+      const who = await ctx.runQuery(internal.bulletinStart.read, { token });
+      if (who.kind === "ok" && who.email) return startPage(token, who.email, { priorityDate: pd, picked: { category, country }, problem: got.message });
+      return bulletinStartRefusal("bad");
+    }
+    if (got.kind !== "ok") return bulletinStartRefusal(got.kind);
+    return messagePage(
+      "You're on the list",
+      `We'll email you when the State Department moves the final-action cutoff for ${escapeHtml(seriesLabel(category, country))}. The full board is always on permtracker.app/tools/i485-queue-position.`,
       undefined,
       confirmOffers("bulletin"),
     );

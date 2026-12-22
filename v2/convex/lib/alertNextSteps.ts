@@ -84,6 +84,8 @@ export interface NextStepInput {
   deniedOn?: string | null;
   employerName?: string | null;
   jobTitle?: string | null;
+  /** A certified PERM's one-tap bulletin alert link for this address (lib/bulletinStartLink.ts); the public form without it. */
+  bulletinUrl?: string | null;
   /**
    * Where the steps are read: the email (the default), or a Telegram chat, whose follow of a case ends with DOL's
    * decision and whose news comes as a message, so only the words about how we keep watching differ.
@@ -263,11 +265,11 @@ const LCA_VISA: Record<string, string> = {
 };
 
 /** The priority date and the bulletin alert for it: a certified PERM's, and an approved I-140's. */
-function priorityDateStep(body: string, priorityDate: string | null): NextStep {
+function priorityDateStep(body: string, priorityDate: string | null, alertUrl?: string | null): NextStep {
   return {
     title: "Your priority date",
     body,
-    link: { href: bulletinAlertUrl(priorityDate), text: "Email me when the bulletin moves" },
+    link: { href: alertUrl || bulletinAlertUrl(priorityDate), text: "Email me when the bulletin moves" },
     button: true,
   };
 }
@@ -301,6 +303,7 @@ function permCertified(input: NextStepInput): NextSteps {
           ? `It's ${longDate(pd)}, this case's PERM filing date on DOL's record, and the visa bulletin decides when it can be used.`
           : "It's this case's PERM filing date, and the visa bulletin decides when it can be used.",
         pd,
+        input.bulletinUrl,
       ),
       REST_OF_THE_WAY,
     ],
