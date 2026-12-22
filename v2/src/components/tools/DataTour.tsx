@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { BarRows } from "@/components/data/BarRows";
 import { TrendChip } from "@/components/data/FigureRow";
 import { Sparkline } from "@/components/data/Sparkline";
@@ -181,6 +182,11 @@ function PageLinks({ group, ink }: { group: DataGroup; ink: boolean }) {
   );
 }
 
+function pageCount(group: DataGroup): string {
+  const n = SECTIONS.filter((s) => s.group === group).length;
+  return n === 1 ? "Its one page" : `Its ${n} pages`;
+}
+
 export function DataTour({ readings = {} }: { readings?: Partial<Record<DataGroup, TourReading>> }) {
   return (
     <div>
@@ -199,7 +205,10 @@ export function DataTour({ readings = {} }: { readings?: Partial<Record<DataGrou
             lead={BANDS[g].lead}
             picture={<Preview group={g} reading={readings[g]} ink={ink} />}
           >
-            <PageLinks group={g} ink={ink} />
+            {/* Fourteen groups of links ran a phone past fifteen screens: each waits behind one line there. */}
+            <PhoneFold phoneOnly className="mt-4" title={<span className="font-bold">{pageCount(g)}</span>}>
+              <PageLinks group={g} ink={ink} />
+            </PhoneFold>
           </StageBand>
         );
       })}
