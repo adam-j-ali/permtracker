@@ -11,7 +11,9 @@ import { UscisChartNote } from "@/components/bulletin/UscisChartNote";
 import { getUscisCharts } from "@/lib/uscisChartsFetch";
 import Link from "next/link";
 
+import { ChartTips } from "@/components/data/ChartTips";
 import { DataProvenance } from "@/components/data/DataProvenance";
+import { bulletinSearchHref } from "@/lib/bulletinSearch";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { COUNTRY_LABEL, cutoffLabel, gapLabel, sameMonthMoves } from "@/lib/bulletinNext";
 import { formatMonth } from "@/lib/dolFormat";
@@ -62,7 +64,7 @@ const ORDER = ["F1", "F2A", "F2B", "F3", "F4"];
 /** "13 years, 8 months". */
 const monthsInWords = (months: number) => gapLabel({ years: Math.floor(months / 12), rest: months % 12 });
 
-function Movement({ cell }: { cell: BoardCell | null }) {
+function Movement({ cell, name, href }: { cell: BoardCell | null; name: string; href: string }) {
   if (!cell) return <span className="text-muted-foreground">not listed</span>;
   const moved =
     cell.movedDays === null || cell.spanMonths === null
@@ -75,15 +77,23 @@ function Movement({ cell }: { cell: BoardCell | null }) {
   return (
     <>
       <span className="font-mono">{cutoffLabel(cell.latest)}</span>{" "}
-      {pace !== null ? (
-        <span aria-hidden="true" className="mt-1.5 block h-2 w-full max-w-[9rem] border border-input bg-background">
-          <span
-            className={`block h-full ${pace < 0 ? "bg-data-bad-ink" : "bg-primary"}`}
-            style={{ width: `${Math.max(3, Math.min(100, Math.abs(pace) * 100))}%` }}
-          />
+      {/* The bar and its words together are the tap target: the days, the span and a way to every month. */}
+      {pace !== null && moved ? (
+        <span
+          className="mt-1.5 flex min-h-11 w-full max-w-[9rem] cursor-pointer flex-col justify-center"
+          data-tip={`${name}\n${Math.abs(cell.movedDays!).toLocaleString("en-US")} days ${cell.movedDays! >= 0 ? "forward" : "back"}\nover ${cell.spanMonths} months`}
+          data-href={href}
+          data-open={`every month of ${name}`}
+        >
+          <span aria-hidden="true" className="block h-2 w-full border border-input bg-background">
+            <span
+              className={`block h-full ${pace < 0 ? "bg-data-bad-ink" : "bg-primary"}`}
+              style={{ width: `${Math.max(3, Math.min(100, Math.abs(pace) * 100))}%` }}
+            />
+          </span>{" "}
+          <span className="mt-1 block text-sm text-muted-foreground">{moved}</span>
         </span>
       ) : null}{" "}
-      {moved ? <span className="block text-sm text-muted-foreground">{moved}</span> : null}{" "}
       {cell.retrogressions.length > 0 ? (
         <span className="block text-sm text-muted-foreground">
           {cell.retrogressions.length} {cell.retrogressions.length === 1 ? "retrogression" : "retrogressions"}
@@ -101,6 +111,7 @@ function Board({ cells, lastMonth, title, note }: { cells: BoardCell[]; lastMont
     <section className="mt-10" data-answer="">
       <h2 className="font-heading text-2xl font-bold tracking-tight">{title}</h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">{note}</p>{" "}
+      <ChartTips label={`${title}: how far each line moved`}>
       <CountryColumns countries={BOARD_COUNTRIES.map((key) => ({ key, label: COUNTRY_LABEL[key] }))}>
       <ScrollBox label={title} className="mt-4 overscroll-x-none">
         <table className="w-full sm:min-w-[720px] border-t-2 border-[var(--object-border)] text-sm">
@@ -123,7 +134,11 @@ function Board({ cells, lastMonth, title, note }: { cells: BoardCell[]; lastMont
                 </td>
                 {BOARD_COUNTRIES.map((country) => (
                   <td key={country} data-col={country} className="p-3 max-sm:w-[55%]">
-                    <Movement cell={cells.find((x) => x.category === cat && x.country === country) ?? null} />{" "}
+                    <Movement
+                      cell={cells.find((x) => x.category === cat && x.country === country) ?? null}
+                      name={`${CATEGORY[cat]?.label ?? cat} ${COUNTRY_LABEL[country]}`}
+                      href={bulletinSearchHref(cat, country, "family")}
+                    />{" "}
                   </td>
                 ))}
               </tr>
@@ -131,7 +146,8 @@ function Board({ cells, lastMonth, title, note }: { cells: BoardCell[]; lastMont
           </tbody>
         </table>
       </ScrollBox>
-      </CountryColumns>{" "}
+      </CountryColumns>
+      </ChartTips>{" "}
       {/* The legend after the cutoffs: on a phone the chart comes right under its title and meaning. */}
       <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
         {months ? `Under each date is how far it has moved since ${formatMonth(shiftMonth(lastMonth, -months))}. A retrogression is a month it went backwards. ` : null}

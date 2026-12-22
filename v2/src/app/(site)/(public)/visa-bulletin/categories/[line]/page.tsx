@@ -24,6 +24,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { lineIssuance, monthName } from "@/lib/db/visaIssuances";
 import { BulletinAlertForm } from "@/components/tools/BulletinAlertForm";
+import { bulletinSearchHref } from "@/lib/bulletinSearch";
 import { BulletinPushAlert } from "@/components/tools/BulletinPushAlert";
 import { BulletinTelegramAlert } from "@/components/tools/TelegramAlert";
 import { PriorityDateEstimator } from "@/components/tools/PriorityDateEstimator";
@@ -233,6 +234,11 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
             How the visa bulletin works
           </Link>
           .
+        </p>{" "}
+        <p className="mt-1">
+          <Link href={bulletinSearchHref(category, country, "employment")} className="link inline-flex min-h-11 items-center font-bold">
+            Every month of this line, in the case search
+          </Link>
         </p>
       </section>{" "}
       {/* The step after the line (N27 B.3): once a date is current, the I-485 inside the U.S. or the consulate abroad. */}
