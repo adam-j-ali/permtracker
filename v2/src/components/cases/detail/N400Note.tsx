@@ -6,6 +6,7 @@ import { ArrowRightIcon } from "@phosphor-icons/react";
 
 import { longDate } from "@convex/lib/months";
 import { n400EligibilityLines } from "@convex/lib/naturalization";
+import { N400EditionNote } from "@/components/tools/N400EditionNote";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { readerToday } from "@/lib/readerToday";
 import { cn } from "@/lib/utils";
@@ -25,6 +26,7 @@ export function N400EligibilityNote({ caseData, className }: { caseData: Record<
           <KeepWhole>{line}</KeepWhole>
         </p>
       ))}{" "}
+      <N400EditionNote />{" "}
       <p>
         <Link href="/tools/n400-early-filing" className="link inline-flex min-h-11 items-center gap-1 font-semibold">
           How the day is counted <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
