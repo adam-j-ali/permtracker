@@ -25,55 +25,79 @@ export function ChoiceBox({ label, value, onChange, children }: { label: string;
  * or 12 months, any time, one month, or the reader's own first and last day. A month and the two days open their own
  * boxes when picked. The parent holds the pick and says what it changes.
  */
-export function TimeFrameBoxes({
+export function TimeFrameBoxes<V extends TimeFrame | null = TimeFrame>({
   value,
   onChange,
   today,
   earliest,
   label = "Time frame",
+  usual,
+  monthsOnly = false,
 }: {
-  value: TimeFrame;
-  onChange: (next: TimeFrame) => void;
+  /** Null shows the section's own standing figures, under the name `usual` gives them. */
+  value: V;
+  onChange: (next: V) => void;
   /** The last day the data covers. */
   today: string;
   /** The first day the data covers. */
   earliest: string;
   label?: string;
+  /** What the section shows before anything is picked ("Last 7 and 30 days"), offered as its first choice. */
+  usual?: string;
+  /** For data held by the month: the reader's own dates are two months, never two days. */
+  monthsOnly?: boolean;
 }) {
   const id = useId();
-  const span = timeFrameDays(value, today, earliest);
+  const change = onChange as (next: TimeFrame | null) => void;
+  const span = timeFrameDays(value ?? { kind: "all" }, today, earliest);
   const thisMonth = monthIndex(today);
   const months = Array.from({ length: Math.max(1, thisMonth - monthIndex(earliest) + 1) }, (_, i) => monthFromIndex(thisMonth - i));
+  // Two months stay in order as two whole months: passing the other edge leaves that one month.
+  const setMonth = (edge: "from" | "to", month: string) => {
+    const whole = timeFrameDays({ kind: "month", month }, today, earliest);
+    const next = { ...span, [edge]: whole[edge] };
+    change({ kind: "range", ...(next.from > next.to ? whole : next) });
+  };
   const setDay = (edge: "from" | "to", day: string) => {
     if (!day) return;
     const next = { ...span, [edge]: day };
     // The two days stay in order: moving one past the other takes it along.
-    onChange({ kind: "range", from: next.from > next.to ? day : next.from, to: next.from > next.to ? day : next.to });
+    change({ kind: "range", from: next.from > next.to ? day : next.from, to: next.from > next.to ? day : next.to });
   };
   return (
     <>
       <ChoiceBox
         label={label}
-        value={value.kind === "last" ? String(value.months) : value.kind}
+        value={value === null ? "usual" : value.kind === "last" ? String(value.months) : value.kind}
         onChange={(v) =>
-          onChange(v === "month" ? { kind: "month", month: span.to.slice(0, 7) } : v === "range" ? { kind: "range", ...span } : (parseTimeFrame(v) ?? value))
+          change(v === "usual" ? null : v === "month" ? { kind: "month", month: span.to.slice(0, 7) } : v === "range" ? { kind: "range", ...span } : (parseTimeFrame(v) ?? value))
         }
       >
+        {usual ? <option value="usual">{`${usual} `}</option> : null}
         {LAST_MONTHS.map((m) => (
           <option key={m} value={String(m)}>{`${m === 1 ? "Last month" : `Last ${m} months`} `}</option>
         ))}
         <option value="all">{"Any time "}</option>
         <option value="month">{"One month "}</option>
-        <option value="range">{"My own dates "}</option>
+        <option value="range">{monthsOnly ? "My own months " : "My own dates "}</option>
       </ChoiceBox>{" "}
-      {value.kind === "month" ? (
-        <ChoiceBox label="Month" value={value.month} onChange={(month) => onChange({ kind: "month", month })}>
+      {value?.kind === "month" ? (
+        <ChoiceBox label="Month" value={value.month} onChange={(month) => change({ kind: "month", month })}>
           {months.map((m) => (
             <option key={m} value={m}>{`${monthYear(m) ?? m} `}</option>
           ))}
         </ChoiceBox>
       ) : null}{" "}
-      {value.kind === "range"
+      {value?.kind === "range" && monthsOnly
+        ? (["from", "to"] as const).map((edge) => (
+            <ChoiceBox key={edge} label={edge === "from" ? "From" : "To"} value={span[edge].slice(0, 7)} onChange={(month) => setMonth(edge, month)}>
+              {months.map((m) => (
+                <option key={m} value={m}>{`${monthYear(m) ?? m} `}</option>
+              ))}
+            </ChoiceBox>
+          ))
+        : null}{" "}
+      {value?.kind === "range" && !monthsOnly
         ? (["from", "to"] as const).map((edge) => (
             <label key={edge} className={LABEL} htmlFor={`${id}-${edge}`}>
               {edge === "from" ? "From" : "To"}{" "}

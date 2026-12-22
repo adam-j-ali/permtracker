@@ -33,6 +33,8 @@ import { getSampleRfe, getSampleSteps } from "@/lib/db/uscisSample";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { StepBothSources } from "@/components/community/StepBothSources";
+import { RfeByMonthAnswer } from "@/components/uscis/RfeByMonthAnswer";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { SampleRfe } from "@/components/uscis/SampleRfe";
 import { softFail } from "@/lib/softRead";
 import {
@@ -322,6 +324,11 @@ export default async function UscisRfeRatesPage() {
             </>
           }
         >
+          <SearchParamsBoundary>
+            <RfeByMonthAnswer
+              months={series.map((p) => [p.key, p.completions, p.rfeCompletions, p.rfeApproved])}
+            />
+          </SearchParamsBoundary>{" "}
           <MonthChart points={series} label="H-1B decisions with an RFE, by month" />{" "}
           <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
             <li className="flex items-center gap-1.5">
