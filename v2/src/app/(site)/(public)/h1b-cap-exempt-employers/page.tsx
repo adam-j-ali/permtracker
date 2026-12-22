@@ -3,39 +3,30 @@ import Link from "next/link";
 import type { Icon } from "@phosphor-icons/react";
 import { BuildingsIcon, FlaskIcon, GraduationCapIcon, HandshakeIcon } from "@phosphor-icons/react/ssr";
 
-import { BarRows } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { FinePrint } from "@/components/data/FinePrint";
-import { PageSection } from "@/components/data/PageSection";
-import { ROW_LINK } from "@/components/entities/caseRows";
+import { CapExemptByYear } from "@/components/h1b/CapExemptByYear";
 import { SiteBreadcrumbs } from "@/components/layout/SiteBreadcrumbs";
-import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
-import { PagedTable } from "@/components/ui/paged-table";
 import {
   CAP_EXEMPT_KINDS,
   KIND_WORDS,
-  busiestQuarter,
   capExemptAsOf,
-  monthShares,
-  type CapExemptDoc,
   type CapExemptKind,
-  type CapExemptRow,
 } from "@/lib/capExempt";
 import { SITE_URL } from "@/lib/constants/site";
 import { getCapExempt } from "@/lib/db/capExempt";
 import { firstThatFits } from "@/lib/describe";
-import { formatInt, formatShare, formatShareOf } from "@/lib/format";
+import { formatInt, formatShareOf } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { pageDate } from "@/lib/pageDates";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
-import { US_STATE_NAMES } from "@/lib/usStateNames";
-import { MONTH_ABBR, MONTH_NAMES } from "@convex/lib/months";
 import { softFail } from "@/lib/softRead";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
@@ -52,7 +43,6 @@ const DATASETS = ["pw-disclosure", "lca-disclosure", "uscis-h1b-hub"] as const;
 export const revalidate = 604800;
 
 const PATH = "/h1b-cap-exempt-employers";
-const SHOWN = 25;
 const TITLE = "H-1B Cap-Exempt Employers";
 
 /** The three kinds the law exempts, each as a picture: a school, a nonprofit tied to one, a lab. */
@@ -77,14 +67,6 @@ const FAQS = [
   },
 ];
 
-function monthWord(ym: string): string {
-  return MONTH_NAMES[Number(ym.slice(5, 7)) - 1] ?? ym;
-}
-
-function abbr(ym: string): string {
-  return MONTH_ABBR[Number(ym.slice(5, 7)) - 1] ?? ym;
-}
-
 export async function generateMetadata(): Promise<Metadata> {
   const doc = await getCapExempt().catch(softFail("h1b-cap-exempt-employers/page.getCapExempt", null));
   const lead = doc ? `${formatInt(doc.employers)} employers tell DOL that ACWIA covers them.` : "";
@@ -104,86 +86,9 @@ export async function generateMetadata(): Promise<Metadata> {
   );
 }
 
-function employerName(r: CapExemptRow, className = "link py-3 sm:py-0") {
-  return r.linked ? (
-    <Link href={`/perm-employers/${r.slug}`} className={className}>
-      {r.name}
-    </Link>
-  ) : (
-    r.name
-  );
-}
-
-function subLine(r: CapExemptRow): string {
-  const parts: string[] = [];
-  if (r.kind) parts.push(KIND_WORDS[r.kind].one);
-  if (r.state) parts.push(US_STATE_NAMES[r.state] ?? r.state);
-  // USCIS's count shows only where its spelling reaches the employer's page; a zero would be a gap, not a fact.
-  if (r.uscisAppr > 0) parts.push(`${formatInt(r.uscisAppr)} H-1B approvals from USCIS`);
-  return parts.join(", ");
-}
-
-function MonthColumns({ doc }: { doc: CapExemptDoc }) {
-  const shares = monthShares(doc);
-  // Tenths of a percent, so the columns carry whole numbers and one scale serves both charts.
-  const tenths = (v: number) => Math.round(v * 1000);
-  const scale = Math.max(...shares.flatMap((s) => [tenths(s.exempt), tenths(s.others)]));
-  const columns = (pick: "exempt" | "others"): Column[] =>
-    shares.map((s) => ({
-      key: s.month,
-      value: tenths(s[pick]),
-      label: `${monthWord(s.month)} ${s.month.slice(0, 4)}`,
-      tip: `${monthWord(s.month)} ${s.month.slice(0, 4)}\n${formatShare(s[pick])} of the year's LCAs`,
-      top: abbr(s.month)[0],
-    }));
-  const fy = doc.asOf.lcaFy!;
-  const first = `Oct ${fy - 1}`;
-  const last = `Sep ${fy}`;
-  const ex = busiestQuarter(shares.map((s) => s.exempt));
-  const ot = busiestQuarter(shares.map((s) => s.others));
-  const span = (q: { start: number }) => `${monthWord(shares[q.start]!.month)} to ${monthWord(shares[q.start + 2]!.month)}`;
-  return (
-    <>
-      <p className="max-w-2xl text-base leading-relaxed">
-        Everyone else&apos;s busiest three months, {span(ot)}, held {formatShare(ot.share)} of their year: the lottery&apos;s
-        winners file their petitions then. The cap-exempt employers&apos; busiest three held {formatShare(ex.share)}.
-      </p>{" "}
-      <div className="mt-6 grid grid-cols-1 gap-10 md:grid-cols-2 [&>*]:min-w-0">
-        <div>
-          <h3 className="font-heading text-lg font-bold">Cap-exempt employers</h3>{" "}
-          <ColumnChart
-            columns={columns("exempt")}
-            label={`Cap-exempt employers' certified H-1B LCAs by month, FY${fy}, as a share of their year`}
-            first={first}
-            last={last}
-            unit="tenths of a percent of the year"
-            showMax={false}
-            scaleMax={scale}
-            className="mt-4"
-          />
-        </div>{" "}
-        <div>
-          <h3 className="font-heading text-lg font-bold">Every other employer</h3>{" "}
-          <ColumnChart
-            columns={columns("others")}
-            label={`Every other employer's certified H-1B LCAs by month, FY${fy}, as a share of their year`}
-            first={first}
-            last={last}
-            unit="tenths of a percent of the year"
-            showMax={false}
-            scaleMax={scale}
-            className="mt-4"
-          />
-        </div>
-      </div>
-    </>
-  );
-}
-
 export default async function Page() {
   const doc = await getCapExempt();
   const updated = pageDate(PATH, { capExempt: capExemptAsOf(doc) });
-  const fy = doc?.asOf.lcaFy ?? null;
   const schemas: object[] = [
     datasetSchemaFor(SITE_URL, DATASETS, {
       name: "H-1B cap-exempt employers",
@@ -195,8 +100,6 @@ export default async function Page() {
     }),
     getFAQPageSchema(FAQS),
   ];
-  const list = doc?.top ?? [];
-  const rest = list.slice(SHOWN);
   return (
     <>
       <SiteBreadcrumbs date={updated} />
@@ -234,96 +137,9 @@ export default async function Page() {
                 })}
               </FigureRow>{" "}
             </section>{" "}
-            {fy !== null && doc.months.length === 12 ? (
-              <PageSection
-                id="months"
-                title={
-                  <>
-                    When they file<span data-fy>, FY{fy}</span>
-                  </>
-                }
-                lede={`These employers held ${formatShareOf(doc.lcas, doc.allLcas)} of the year's certified H-1B LCAs. Each month's share of each group's year, October ${fy - 1} to September ${fy}, by the month DOL certified them.`}
-              >
-                <MonthColumns doc={doc} />
-              </PageSection>
-            ) : null}{" "}
-            <PageSection
-              id="employers"
-              title="The busiest"
-              lede={fy !== null ? `By certified H-1B LCAs in FY${fy}. ${formatInt(doc.withLcas)} of the ${formatInt(doc.employers)} filed at least one.` : undefined}
-            >
-              <BarRows
-                label={`Cap-exempt employers by certified H-1B LCAs, FY${fy ?? ""}`}
-                rows={list.slice(0, SHOWN).map((r, i) => ({
-                  key: r.slug,
-                  label: (
-                    <>
-                      <span className="mr-1.5 font-mono tabular-nums text-muted-foreground">{i + 1}</span> {employerName(r)}
-                    </>
-                  ),
-                  sub: subLine(r),
-                  value: r.lcas,
-                  text: formatInt(r.lcas),
-                  tone: i === 0 ? "primary" : "blue",
-                  tip: [r.name, `${formatInt(r.lcas)} certified H-1B LCAs`, subLine(r), `${formatInt(r.requests)} wage requests saying ACWIA covers it`]
-                    .filter(Boolean)
-                    .join("\n"),
-                }))}
-              />{" "}
-              {rest.length > 0 ? (
-                <FinePrint summary={`The next ${rest.length}`} className="mt-6">
-                  <PagedTable
-                    label={`Cap-exempt employers ${SHOWN + 1} to ${list.length}`}
-                    boxClassName="border-2 border-border"
-                    tableClassName="w-full border-collapse text-left text-sm sm:min-w-[34rem]"
-                    noun="employers"
-                    caption={
-                      <caption className="sr-only">
-                        Cap-exempt employers ranked {SHOWN + 1} to {list.length}<KeepWhole>{" by certified H-1B LCAs"}</KeepWhole>{" "}
-                      </caption>
-                    }
-                    sortParam="sort"
-                    headClassName="border-b-2 border-border"
-                    columns={[
-                      { key: "name", label: "Employer", className: "p-2.5 font-semibold", keys: rest.map((r) => r.name) },
-                      { key: "lcas", label: "LCAs", className: "p-2.5 text-right font-semibold", keys: rest.map((r) => r.lcas), descending: true },
-                      { key: "kind", label: "Kind", className: "p-2.5 font-semibold", keys: rest.map((r) => (r.kind ? KIND_WORDS[r.kind].one : null)) },
-                      { key: "state", label: "State", className: "p-2.5 font-semibold", keys: rest.map((r) => r.state) },
-                    ]}
-                    rows={rest.map((r) => (
-                          <tr key={r.slug} className="border-b border-border/40 last:border-b-0">
-                            <th scope="row" className="p-2.5 font-semibold">
-                              {employerName(r, ROW_LINK)}{" "}
-                            </th>
-                            <td className="p-2.5 text-right font-mono tabular-nums">{formatInt(r.lcas)}{" "}</td>
-                            <td className="p-2.5">{r.kind ? KIND_WORDS[r.kind].one : "Not said"}{" "}</td>
-                            <td className="p-2.5">{r.state ?? "Not said"}{" "}</td>
-                          </tr>
-                        ))}
-                  />
-                </FinePrint>
-              ) : null}
-            </PageSection>{" "}
-            {doc.states.length > 0 ? (
-              <PageSection
-                id="states"
-                title="By state"
-                lede={`The ${doc.states.length} states with the most of these employers' LCAs, of ${doc.statesTotal} with any.`}
-              >
-                <BarRows
-                  label="Cap-exempt employers' certified H-1B LCAs by state"
-                  inline
-                  rows={doc.states.map((s, i) => ({
-                    key: s.state,
-                    label: US_STATE_NAMES[s.state] ?? s.state,
-                    sub: `${formatInt(s.employers)} employer${s.employers === 1 ? "" : "s"}`,
-                    value: s.lcas,
-                    text: formatInt(s.lcas),
-                    tone: i === 0 ? "primary" : "blue",
-                  }))}
-                />
-              </PageSection>
-            ) : null}
+            <SearchParamsBoundary>
+              <CapExemptByYear doc={doc} />
+            </SearchParamsBoundary>
           </>
         ) : (
           <p className="mt-8 border-2 border-border bg-sage p-5 text-base">
@@ -345,7 +161,7 @@ export default async function Page() {
           </p>{" "}
           {doc ? (
             <p>
-              <KeepWhole>{"LCAs are certified H-1B LCAs (H-1B1 and E-3 left out) in fiscal year "}</KeepWhole>{doc.asOf.lcaFy}, the newest finished one.
+              <KeepWhole>{"LCAs are certified H-1B LCAs (H-1B1 and E-3 left out) in fiscal year "}</KeepWhole>{doc.asOf.lcaFy}, the newest finished one{doc.years?.length ? ", unless you pick another year above" : ""}.
               USCIS&apos;s approvals are its Employer Data Hub for fiscal year {doc.asOf.uscisFy}, shown only where USCIS&apos;s
               spelling of the employer reaches its page. These employers held{" "}
               {formatShareOf(doc.lcas, doc.allLcas)}<KeepWhole>{" of all certified H-1B LCAs that year."}</KeepWhole>
