@@ -50,6 +50,7 @@ import { InfoIcon, LightbulbIcon, WarningIcon, WarningOctagonIcon } from "@phosp
 
 // The drawings load their kit only on the articles that use them.
 const FilingWindowFigure = dynamic(() => import("@/components/figures/filing-window/FilingWindowFigure"));
+const K1MarriageCalculator = dynamic(() => import("@/components/tools/K1MarriageCalculator"));
 const PwdValidityFigure = dynamic(() => import("@/components/figures/pwd-validity/PwdValidityFigure"));
 const I140ClocksFigure = dynamic(() => import("@/components/figures/i140-clocks/I140ClocksFigure"));
 
@@ -217,6 +218,7 @@ export const mdxComponents: MDXComponents = {
   // The filing window as a measuring bench: the reader moves the last recruitment step.
   FilingWindowFigure,
   // A wage determination's validity as a bench: the reader moves the first recruitment step.
+  K1MarriageCalculator,
   PwdValidityFigure,
   // Two of the 180-day clocks as lanes: the reader moves the day they leave.
   I140ClocksFigure,
