@@ -497,6 +497,40 @@ function makeUscisFigures(db: DatabaseSync): void {
       (2026, 3, '2026-06-30', 'initial', 'c8', '541 or more', 541, NULL, 900, 'd.xlsx'),
       (2026, 3, '2026-06-30', 'renewal', 'all', '180 to 540', 180, 540, 40000, 'd.xlsx');
 
+    CREATE TABLE uscis_quarterly_figures (family TEXT NOT NULL, fy INTEGER NOT NULL, quarter INTEGER NOT NULL, quarter_end TEXT NOT NULL,
+      breakdown TEXT NOT NULL, item TEXT NOT NULL, item2 TEXT NOT NULL DEFAULT '', span TEXT NOT NULL, period TEXT NOT NULL, measure TEXT NOT NULL,
+      value NUMERIC, withheld TEXT NOT NULL DEFAULT '', source_file TEXT NOT NULL,
+      PRIMARY KEY (family, fy, quarter, breakdown, period, item, item2, measure), CHECK ((value IS NULL) = (withheld <> '')));
+    CREATE TABLE uscis_figure_periods (family TEXT NOT NULL, breakdown TEXT NOT NULL, period TEXT NOT NULL, fy INTEGER NOT NULL,
+      quarter INTEGER NOT NULL, PRIMARY KEY (family, breakdown, period));
+    INSERT INTO uscis_quarterly_figures VALUES
+      ('tps', 2026, 4, '2026-09-30', 'country', 'Total', '', 'quarter', '2026Q4', 'received', 100, '', 't.xlsx'),
+      ('tps', 2026, 4, '2026-09-30', 'country', 'Haiti', '', 'quarter', '2026Q4', 'received', 95, '', 't.xlsx'),
+      ('tps', 2026, 4, '2026-09-30', 'country', 'Burma', '', 'quarter', '2026Q4', 'received', NULL, 'D', 't.xlsx'),
+      ('vawa', 2026, 3, '2026-06-30', 'petitions', 'all', '', 'quarter', '2026Q2', 'received', 16000, '', 'v3.xlsx'),
+      ('vawa', 2026, 4, '2026-09-30', 'petitions', 'all', '', 'quarter', '2026Q2', 'received', 18330, '', 'v4.xlsx'),
+      ('vawa', 2026, 4, '2026-09-30', 'petitions', 'all', '', 'quarter', '2026Q4', 'received', 3000, '', 'v4.xlsx'),
+      ('vawa', 2026, 4, '2026-09-30', 'petitions', 'all', '', 'fiscal_year', '2023', 'received', 50000, '', 'v4.xlsx'),
+      ('vawa', 2026, 4, '2026-09-30', 'petitions', 'all', '', 'fiscal_year', '2025', 'received', 58592, '', 'v4.xlsx'),
+      ('sij', 2026, 4, '2026-09-30', 'petitions', 'all', '', 'quarter', '2026Q1', 'received', 9000, '', 's.xlsx'),
+      ('u_visa', 2026, 4, '2026-09-30', 'petitions', 'principal', '', 'quarter', '2026Q3', 'approved', 700, '', 'u.xlsx'),
+      ('u_visa', 2026, 4, '2026-09-30', 'bona_fide', 'principal', '', 'quarter', '2026Q3', 'bfd_granted', 4000, '', 'u.xlsx'),
+      ('sij_timing', 2026, 3, '2026-06-30', 'decisions', 'approved', '', 'month', '2025-11', 'decided', 5000, '', 'j.xlsx'),
+      ('sij_timing', 2026, 3, '2026-06-30', 'decisions', 'approved', '', 'month', '2025-11', 'average_days', 164.2, '', 'j.xlsx'),
+      ('daca_active', 2026, 4, '2026-09-30', 'country', 'Mexico', '', 'snapshot', '2026-09-30', 'active', 356920, '', 'd.xlsx'),
+      ('daca_active', 2026, 3, '2026-06-30', 'country', 'Mexico', '', 'snapshot', '2026-06-30', 'active', 356000, '', 'd3.xlsx'),
+      ('daca_requests', 2026, 4, '2026-09-30', 'period', 'renewal', '', 'fiscal_year', '2026', 'accepted', 288764, '', 'r.xlsx'),
+      ('daca_requests', 2026, 4, '2026-09-30', 'country', 'Mexico', 'renewal', 'cumulative', '2026-09-30', 'accepted', 3000000, '', 'r.xlsx'),
+      ('waivers', 2026, 3, '2026-06-30', 'form', 'I-601', '', 'quarter', '2026Q3', 'received', 40, '', 'w3.xlsx'),
+      ('waivers', 2026, 4, '2026-09-30', 'form', 'I-601', '', 'quarter', '2026Q4', 'received', 50, '', 'w.xlsx'),
+      ('waivers', 2026, 4, '2026-09-30', 'form', 'I-212', '', 'quarter', '2026Q4', 'received', NULL, 'D', 'w.xlsx'),
+      ('waivers', 2026, 4, '2026-09-30', 'form', 'Total', '', 'quarter', '2026Q4', 'received', 55, '', 'w.xlsx'),
+      ('eb5_receipts', 2026, 4, '2026-09-30', 'I-526E', 'Rural', 'India', 'month', '2026-09', 'received', 30, '', 'e.xlsx'),
+      ('eb5_receipts', 2026, 4, '2026-09-30', 'I-526E', 'Rural', 'China', 'month', '2026-09', 'received', 70, '', 'e.xlsx'),
+      ('eb5_receipts', 2026, 4, '2026-09-30', 'I-526E', 'Rural', 'Total', 'month', '2026-09', 'received', 100, '', 'e.xlsx');
+    INSERT INTO uscis_figure_periods SELECT family, breakdown, period, MAX(fy * 10 + quarter) / 10, MAX(fy * 10 + quarter) % 10
+      FROM uscis_quarterly_figures GROUP BY family, breakdown, period;
+
     CREATE TABLE uscis_n400_offices (fy INTEGER NOT NULL, quarter INTEGER NOT NULL, quarter_end TEXT NOT NULL, state TEXT NOT NULL,
       office TEXT NOT NULL, code TEXT NOT NULL, civ_received INTEGER, civ_approved INTEGER, civ_denied INTEGER, civ_pending INTEGER,
       mil_received INTEGER, mil_approved INTEGER, mil_denied INTEGER, mil_pending INTEGER, all_received INTEGER, all_approved INTEGER,

@@ -23,6 +23,7 @@ import { PREMIUM_ROWS } from "@/lib/premiumPage";
 import { SECTOR_GROUPS, sectorRange } from "@/lib/naicsSectors";
 import { OSHA_TYPE_WORDS } from "@/lib/oshaTypes";
 import { TAA_OUTCOME_WORDS } from "@/lib/taaOutcomes";
+import { FIRST_QUARTERS_FY, LATE_RECEIPT_FAMILIES } from "@/lib/uscisFigures";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { HOURS_PER_YEAR } from "@/lib/wageFormat";
 
@@ -2368,6 +2369,306 @@ const ONET: RecordSet = {
     "From O*NET, the Labor Department's occupation database: each occupation's code, title, what the work is, its Job Zone (how much preparation it takes, one to five) and whether O*NET expects it to grow fast or have many openings (Bright Outlook).",
 };
 
+/** isEarly (src/lib/uscisFigures.ts) over a row's petitions received: records.test.ts holds the two to one answer. */
+const EARLY_SQL = `CASE WHEN f.family IN (${LATE_RECEIPT_FAMILIES.map((x) => `'${x}'`).join(", ")}) AND CASE f.span WHEN 'quarter'
+      THEN f.period = f.fy || 'Q' || f.quarter ELSE f.period >= '${FIRST_QUARTERS_FY}' END THEN 1 ELSE 0 END`;
+
+/**
+ * USCIS's reports kept one figure a row (`uscis_quarterly_figures`, scripts/ingest_uscis_quarterly.py), turned into one
+ * row per place or group and period with a column for each count. Each period comes from the newest report that printed
+ * it (`uscis_figure_periods`), as src/lib/db/uscisFigures.ts reads it: never the table alone, which holds every printing.
+ */
+const figuresFrom = (families: readonly string[], measures: readonly string[]): string => {
+  const year = "substr(f.period, 1, 4)";
+  return `(SELECT f.family, f.breakdown, f.item, f.item2, f.span, f.period, f.quarter,
+    CASE WHEN f.span IN ('snapshot', 'cumulative') THEN f.fy WHEN f.span = 'month' THEN ${year} + (substr(f.period, 6) >= '10') ELSE CAST(${year} AS INTEGER) END AS fy,
+    CASE f.span WHEN 'month' THEN date(f.period || '-01', '+1 month', '-1 day') WHEN 'fiscal_year' THEN f.period || '-09-30'
+      WHEN 'quarter' THEN CASE substr(f.period, 6) WHEN '1' THEN (${year} - 1) || '-12-31' WHEN '2' THEN ${year} || '-03-31' WHEN '3' THEN ${year} || '-06-30' ELSE ${year} || '-09-30' END
+      ELSE f.quarter_end END AS quarter_end,
+    ${measures.map((m) => `MAX(CASE WHEN f.measure = '${m}' THEN f.value END) AS ${m}`).join(", ")},
+    ${EARLY_SQL} AS early
+    FROM uscis_figure_periods AS p CROSS JOIN uscis_quarterly_figures AS f
+      ON f.family = p.family AND f.fy = p.fy AND f.quarter = p.quarter AND f.breakdown = p.breakdown AND f.period = p.period
+    WHERE p.family IN (${families.map((x) => `'${x}'`).join(", ")})
+    GROUP BY f.family, f.item, f.item2, f.span, f.period${families.length > 1 ? "" : ", f.breakdown"}) AS figures`;
+};
+const FLOWS = ["received", "approved", "denied", "pending"] as const;
+const COVERS: RecordField = {
+  key: "covers",
+  label: "Covers",
+  kind: "choice",
+  sql: "span",
+  choices: {
+    quarter: "One quarter",
+    fiscal_year: "A whole fiscal year",
+    year_to_date: "The fiscal year so far",
+    month: "One month",
+    cumulative: "Since the program began",
+    snapshot: "The quarter's last day",
+  },
+};
+const PERIOD_ENDS: RecordField = { ...QUARTER_END, label: "Period ended" };
+/** Figures as USCIS prints them, its totals beside their parts and years beside their quarters: never added up. */
+const printed = (key: string, label: string): RecordField => count(key, label, { sum: false, held: true });
+const FOUR_PRINTED: readonly RecordField[] = [
+  printed("received", "Received"),
+  printed("approved", "Approved"),
+  printed("denied", "Denied"),
+  printed("pending", "Pending at the period's end"),
+];
+const NOT_PUBLISHED = "\"Not published\" is a count USCIS withheld, usually because it's small, or never had; it isn't zero.";
+
+/** TPS applications by country (the I-821), each quarter and fiscal year from FY2024. */
+const TPS_APPLICATIONS: RecordSet = {
+  key: "uscis-tps",
+  label: "TPS applications by country",
+  one: "country and period",
+  many: "countries and periods",
+  shelf: USCIS,
+  table: "uscis_figure_periods",
+  from: figuresFrom(["tps"], FLOWS),
+  fields: [
+    { key: "country", label: "Country", kind: "text", sql: "CASE item WHEN 'Total' THEN 'Every country' ELSE item END", words: true, group: true },
+    COVERS,
+    fiscalYear(2024),
+    PERIOD_ENDS,
+    ...FOUR_PRINTED,
+  ],
+  title: "country",
+  rowLink: { path: "/tps" },
+  tie: ["period", "item"],
+  sort: { key: "quarter_end", dir: "desc" },
+  lead: ["quarter_end", "covers", "received", "pending"],
+  source: `From USCIS's quarterly report on temporary protected status (Form I-821): applications received, approved and denied for each country in each quarter and fiscal year from FY2024, and those pending at the period's end, each as USCIS last printed it. ${NOT_PUBLISHED}`,
+};
+
+/** U, T, VAWA and juvenile petitions, by fiscal year since the first and by quarter from FY2024. */
+const HUMANITARIAN_PETITIONS: RecordSet = {
+  key: "uscis-humanitarian",
+  label: "U, T, VAWA and juvenile petitions",
+  one: "group and period",
+  many: "groups and periods",
+  shelf: USCIS,
+  table: "uscis_figure_periods",
+  from: figuresFrom(["u_visa", "t_visa", "vawa", "sij"], [...FLOWS, "bfd_granted", "bfd_ineligible"]),
+  fields: [
+    {
+      key: "petition",
+      label: "Petition",
+      kind: "choice",
+      sql: "family",
+      choices: { u_visa: "U visa (victims of crimes)", t_visa: "T visa (trafficking victims)", vawa: "VAWA self-petition", sij: "Special immigrant juvenile" },
+    },
+    { key: "form", label: "Form", kind: "text", sql: "CASE family WHEN 'u_visa' THEN 'I-918' WHEN 't_visa' THEN 'I-914' ELSE 'I-360' END", words: true, group: true },
+    {
+      key: "who",
+      label: "Who",
+      kind: "choice",
+      sql: "item",
+      choices: { all: "Everyone", principal: "The victim", family: "Family members", spouse: "Spouses", child: "Children", parent: "Parents" },
+    },
+    COVERS,
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2008 },
+    PERIOD_ENDS,
+    ...FOUR_PRINTED,
+    count("bfd_granted", "Bona fide determinations (U)", { sum: false }),
+    count("bfd_ineligible", "Found ineligible for one (U)", { sum: false }),
+    {
+      key: "early",
+      label: "Received count",
+      kind: "choice",
+      sql: "early",
+      numeric: true,
+      choices: { "0": "Settled", "1": "Early, may be far too low" },
+      note: "USCIS's first count of U, T and VAWA petitions received in a quarter can be a small part of the real one.",
+    },
+  ],
+  title: "petition",
+  rowLink: { to: "uscis-form", cols: ["form"] },
+  tie: ["period", "family", "item"],
+  sort: { key: "quarter_end", dir: "desc" },
+  lead: ["who", "quarter_end", "covers", "received", "early"],
+  source: `From USCIS's quarterly reports on U visa (I-918), T visa (I-914), VAWA and special immigrant juvenile (I-360) petitions: each fiscal year since the first it reports and each quarter from FY2024, each as USCIS last printed it. A quarter's petitions received can be printed far too low at first (U petitions for April to June 2025 went from 137 to 19,229 one report later). A fourth quarter is never printed again, so it and its year stay marked early. ${NOT_PUBLISHED}`,
+};
+
+/** The juvenile petitions' waits, decisions, first looks and notices, by month. */
+const SIJ_TIMING: RecordSet = {
+  key: "uscis-sij-timing",
+  label: "Juvenile petitions, waits and decisions by month",
+  one: "count",
+  many: "counts",
+  shelf: USCIS,
+  table: "uscis_figure_periods",
+  from: figuresFrom(["sij_timing"], ["pending", "decided", "issued", "average_days", "average_months"]),
+  fields: [
+    {
+      key: "step",
+      label: "Step",
+      kind: "choice",
+      sql: "breakdown",
+      choices: { pending_by_wait: "Waiting, by how long", decisions: "Decisions", first_touch: "First look at the petition", notices: "Requests and warnings sent" },
+    },
+    {
+      key: "which",
+      label: "Which",
+      kind: "text",
+      sql: "CASE item WHEN 'approved' THEN 'Approved' WHEN 'denied' THEN 'Denied' WHEN 'rfe' THEN 'Request for evidence' WHEN 'noid' THEN 'Notice of intent to deny' WHEN 'all' THEN 'Every petition' WHEN 'Total' THEN 'Every petition' ELSE item END",
+      words: true,
+      group: true,
+    },
+    COVERS,
+    fiscalYear(2024),
+    PERIOD_ENDS,
+    count("petitions", "Petitions", { sql: "COALESCE(pending, decided, issued)", sum: false }),
+    { key: "average_days", label: "Average days from receipt", kind: "number", sql: "average_days", unit: "days" },
+    { key: "average_months", label: "Average months (first report only)", kind: "number", sql: "average_months", unit: "months" },
+  ],
+  title: "which",
+  rowLink: { path: "/uscis-processing-times/i-360" },
+  tie: ["period", "breakdown", "item"],
+  sort: { key: "quarter_end", dir: "desc" },
+  lead: ["step", "quarter_end", "covers", "petitions", "average_days"],
+  source:
+    "From the quarterly report USCIS makes to Congress on special immigrant juvenile petitions (I-360), from October 2023: petitions waiting by how long, approvals and denials with their average days, the average days to a first look, and evidence requests and notices of intent to deny. The months of notices come to a little more than USCIS's own total, so read the total's row.",
+};
+
+/** People with DACA on each quarter's last day, by country, state, age and more. Opens on the newest quarter. */
+const DACA_ACTIVE: RecordSet = {
+  key: "uscis-daca-active",
+  label: "People with DACA",
+  one: "group and quarter",
+  many: "groups and quarters",
+  shelf: USCIS,
+  table: "uscis_figure_periods",
+  from: figuresFrom(["daca_active"], ["active"]),
+  base: "breakdown <> 'age_summary'",
+  fields: [
+    {
+      key: "counted",
+      label: "Counted by",
+      kind: "choice",
+      sql: "breakdown",
+      choices: {
+        country: "Country of birth",
+        state: "State",
+        metro_area: "Metro area",
+        age: "Age",
+        sex: "Sex",
+        marital_status: "Marital status",
+        expiration_month: "Month DACA ends",
+      },
+    },
+    { key: "who", label: "Group", kind: "text", sql: "CASE item WHEN 'Total' THEN 'Everyone' ELSE item END", words: true, group: true },
+    fiscalYear(2024),
+    QUARTER,
+    { ...QUARTER_END, label: "On" },
+    printed("active", "People with DACA"),
+  ],
+  title: "who",
+  rowLink: { path: "/daca" },
+  tie: ["quarter_end", "breakdown", "item"],
+  sort: { key: "active", dir: "desc" },
+  lead: ["counted", "quarter_end", "active"],
+  bound: newestQuarter(["who"]),
+  start: { filters: { counted: ["country"] } },
+  source: `From USCIS's quarterly report on active DACA recipients, from December 2023: the people whose DACA was in effect on the quarter's last day, which USCIS rounds to the ten. ${NOT_PUBLISHED}`,
+};
+
+/** DACA requests over time, and since 2012 by country of birth and state. */
+const DACA_REQUESTS: RecordSet = {
+  key: "uscis-daca-requests",
+  label: "DACA requests",
+  one: "count",
+  many: "counts",
+  shelf: USCIS,
+  table: "uscis_figure_periods",
+  from: figuresFrom(["daca_requests"], ["received", "rejected", "accepted", "approved", "denied", "pending"]),
+  fields: [
+    { key: "counted", label: "Counted by", kind: "choice", sql: "breakdown", choices: { period: "Quarter and year", country: "Country of birth", state: "State" } },
+    { key: "place", label: "Place", kind: "text", sql: "CASE WHEN breakdown = 'period' OR item = 'Total' THEN 'Everywhere' ELSE item END", words: true, group: true },
+    {
+      key: "request",
+      label: "Request",
+      kind: "choice",
+      sql: "CASE breakdown WHEN 'period' THEN item ELSE item2 END",
+      choices: { all: "First requests and renewals", initial: "First requests", renewal: "Renewals" },
+    },
+    COVERS,
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2012 },
+    PERIOD_ENDS,
+    printed("accepted", "Accepted"),
+    printed("approved", "Approved"),
+    count("received", "Received", { sum: false }),
+    count("rejected", "Rejected at intake", { sum: false }),
+    count("denied", "Denied", { sum: false }),
+    count("pending", "Pending at the period's end", { sum: false }),
+  ],
+  title: "place",
+  rowLink: { path: "/daca" },
+  tie: ["period", "breakdown", "item", "item2"],
+  sort: { key: "quarter_end", dir: "desc" },
+  lead: ["request", "quarter_end", "covers", "accepted", "approved"],
+  start: { filters: { counted: ["period"] } },
+  source:
+    "From USCIS's quarterly DACA report (Form I-821D): requests received, rejected, accepted, approved, denied and pending by fiscal year since 2012 and by quarter from FY2024, and those accepted and approved since August 2012 by country of birth and by state. Each as USCIS last printed it.",
+};
+
+/** Waiver applications by form, each quarter from FY2025. USCIS's total row is left out, so a sum is the forms'. */
+const WAIVERS: RecordSet = {
+  key: "uscis-waivers",
+  label: "Waiver applications by form",
+  one: "form and quarter",
+  many: "forms and quarters",
+  shelf: USCIS,
+  table: "uscis_figure_periods",
+  from: figuresFrom(["waivers"], FLOWS),
+  base: "item <> 'Total'",
+  fields: [
+    { key: "form", label: "Form", kind: "text", sql: "item", words: true, group: true },
+    fiscalYear(2025),
+    QUARTER,
+    QUARTER_END,
+    count("received", "Received", { held: true }),
+    count("approved", "Approved", { held: true }),
+    count("denied", "Denied", { held: true }),
+    printed("pending", "Pending at the quarter's end"),
+  ],
+  title: "form",
+  rowLink: { to: "uscis-form", cols: ["form"] },
+  tie: ["period", "item"],
+  sort: { key: "quarter_end", dir: "desc" },
+  lead: ["quarter_end", "received", "approved", "pending"],
+  source:
+    "From USCIS's quarterly waiver report, from October 2024: applications for a waiver of a ground of inadmissibility received, approved and denied in each quarter and pending at its end, by form (I-191, I-192, I-193, I-212, I-601, I-602 and I-612).",
+};
+
+/** EB-5 petitions received each month by category and country of birth. USCIS's totals are left out, so a sum is the parts'. */
+const EB5_RECEIPTS: RecordSet = {
+  key: "uscis-eb5-receipts",
+  label: "EB-5 petitions received",
+  one: "category, country and month",
+  many: "categories, countries and months",
+  shelf: USCIS,
+  table: "uscis_figure_periods",
+  from: figuresFrom(["eb5_receipts"], ["received"]),
+  base: "span = 'month' AND item <> 'Total' AND item2 <> 'Total'",
+  fields: [
+    { key: "form", label: "Form", kind: "choice", sql: "breakdown", choices: { "I-526": "I-526, standalone investors", "I-526E": "I-526E, regional center investors" } },
+    { key: "country", label: "Country of birth", kind: "text", sql: "item2", words: true, group: true },
+    { key: "category", label: "Category, as USCIS names it", kind: "text", sql: "item", words: true, group: true },
+    { key: "month", label: "Month", kind: "date", sql: "period || '-01'", grain: "month" },
+    fiscalYear(2022),
+    count("received", "Received", { held: true }),
+  ],
+  title: "country",
+  rowLink: { to: "uscis-form", cols: ["form"] },
+  tie: ["period", "breakdown", "item", "item2"],
+  sort: { key: "month", dir: "desc" },
+  lead: ["form", "category", "month", "received"],
+  source:
+    "From USCIS's quarterly reports on EB-5 petitions (I-526 and I-526E), from October 2021: petitions received each month by investment category and country of birth. USCIS lists a few countries and puts the others under Rest of the World, and it renamed the categories in fiscal year 2026 (Rural Area became Rural).",
+};
+
 const DETENTION = "ICE detention";
 const DETAINED_BANDS = [0, 20_000, 40_000, 60_000] as const;
 const ICE_SOURCE =
@@ -2493,6 +2794,13 @@ export const RECORD_SETS: readonly RecordSet[] = [
   I129_RFE,
   PREMIUM,
   I765_CATEGORIES,
+  TPS_APPLICATIONS,
+  HUMANITARIAN_PETITIONS,
+  SIJ_TIMING,
+  DACA_ACTIVE,
+  DACA_REQUESTS,
+  WAIVERS,
+  EB5_RECEIPTS,
   IV_ISSUED,
   NIV_ISSUED,
   VISA_REFUSALS,
