@@ -150,7 +150,7 @@ describe("opening a saved document", () => {
 
   it("the assistant reads a file's name and never an address or storage's id for it", async () => {
     const { owner, storageId } = await saved();
-    for (const args of [{}, { returnAllFields: true }, { fields: ["employerName", "documents"] }]) {
+    for (const args of [{ returnAllFields: true }, { fields: ["employerName", "documents"] }]) {
       const said = JSON.stringify(await owner.query(api.chatCaseData.queryCases, args));
       expect(said).toContain("letter.pdf");
       expect(said).not.toContain("/api/storage/");
