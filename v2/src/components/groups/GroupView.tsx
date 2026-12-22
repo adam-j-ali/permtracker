@@ -1,5 +1,6 @@
 import { approvedShareOfDecisions } from "@convex/lib/approval";
 import { FiscalYearsPick } from "@/components/groups/FiscalYearsPick";
+import { GroupMonthsPick } from "@/components/groups/GroupMonthsPick";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -238,6 +239,7 @@ export function GroupView({
     <>
       {lead.length > 0 ? (
         <Chapter id="who" title="Who files here, and for what" dek="The sponsors and the jobs with the most decisions.">
+          {d.months ? <p className="mb-4 max-w-3xl text-base">The lists of sponsors, occupations and states go by fiscal year, never by the months picked further down.</p> : null}{" "}
           {d.byYear ? (
             <SearchParamsBoundary>
               <WhoByYear years={packGroupYears(d.byYear)} showStates={kind !== "city"}>
@@ -261,7 +263,11 @@ export function GroupView({
             }
           />{" "}
           <SearchParamsBoundary>
-            <FiscalYearsPick years={years.map((y) => ({ fy: y.fy, certified: y.certified, denied: y.denied, withdrawn: y.withdrawn }))} />
+            {d.months ? (
+              <GroupMonthsPick months={d.months} years={years.map((y) => ({ fy: y.fy, certified: y.certified, denied: y.denied, withdrawn: y.withdrawn }))} />
+            ) : (
+              <FiscalYearsPick years={years.map((y) => ({ fy: y.fy, certified: y.certified, denied: y.denied, withdrawn: y.withdrawn }))} />
+            )}
           </SearchParamsBoundary>
         </Chapter>
       ) : null}
