@@ -484,6 +484,7 @@ export default async function VisaBulletinPage() {
       <DataProvenance datasets={["visa-bulletin", "i485-inventory"]} />
 
       <ToolPageFooter
+        guide={{ href: "/guides/how-the-visa-bulletin-works", label: "How the visa bulletin works" }}
         currentHref="/visa-bulletin"
         reading={[
           { href: `/visa-bulletin/${last.bulletinMonth}`, label: `The ${monthLabel(last.bulletinMonth)} bulletin, every cutoff`, note: "both charts, all nine categories, five countries, and what each cell did since the month before" },

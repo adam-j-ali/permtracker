@@ -355,6 +355,7 @@ export default function H1bLotteryOddsPage() {
       </section>
 
       <ToolPageFooter
+        guide={{ href: "/blog/h1b-offers-after-the-weighted-lottery", label: "The middle H-1B offer rose 13% after the weighted lottery" }}
         currentHref={PATH}
         reading={[
           { href: "/tools/h1b-lottery-odds-calculator", label: "H-1B lottery odds for a job", note: "the level an offer meets, and DHS's estimate at it" },

@@ -445,6 +445,7 @@ export default async function BulletinMonthPage({
       <DataProvenance datasets={["visa-bulletin"]} />{" "}
 
       <ToolPageFooter
+        guide={{ href: "/guides/how-the-visa-bulletin-works", label: "How the visa bulletin works" }}
         currentHref={`/visa-bulletin/${month}`}
         reading={[
           { href: "/visa-bulletin", label: "What the next bulletin usually does", note: "every earlier same-month bulletin, and the inventory ahead of each cutoff" },

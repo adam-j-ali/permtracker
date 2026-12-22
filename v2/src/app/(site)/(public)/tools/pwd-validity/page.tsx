@@ -73,6 +73,7 @@ export default function PwdValidityPage() {
         <FaqList items={FAQS} />
       </section>
       <ToolPageFooter
+        guide={{ href: "/guides/file-perm-after-prevailing-wage-expires", label: "Can you file PERM after the prevailing wage expires?" }}
         currentHref="/tools/pwd-validity"
         reading={[
           { href: "/tools/pwd-calculator", label: "Wage request wait", note: "how long a request waits before the determination exists" },

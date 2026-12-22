@@ -131,6 +131,7 @@ export default async function LcaWagesPage() {
       <DataProvenance datasets={["lca-disclosure"]} />
 
       <ToolPageFooter
+        guide={{ href: "/guides/what-an-lca-is", label: "What an H-1B labor condition application is" }}
         currentHref="/lca-wages"
         reading={[
           {

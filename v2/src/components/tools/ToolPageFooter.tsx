@@ -26,13 +26,15 @@ export interface ToolPageFooterProps {
   /** The page rendering this. Kept for callers; its siblings are the section list. */
   currentHref?: string;
   reading: readonly RelatedReading[];
+  /** The guide that explains the page, named on its own line under the cards. */
+  guide?: { href: string; label: string };
 }
 
 /** A page ends with a few related reads, never a wall of links. */
 const MAX_READING = 3;
 const COLUMNS: Record<number, string> = { 1: "", 2: "sm:grid-cols-2", 3: "md:grid-cols-3" };
 
-export function ToolPageFooter({ reading }: ToolPageFooterProps) {
+export function ToolPageFooter({ reading, guide }: ToolPageFooterProps) {
   return (
     <>
       {reading.length > 0 ? (
@@ -62,7 +64,14 @@ export function ToolPageFooter({ reading }: ToolPageFooterProps) {
                 </Link>
               </li>
             ))}
-          </ul>
+          </ul>{" "}
+          {guide ? (
+            <p className="mt-4">
+              <Link href={guide.href} className="link inline-flex min-h-11 items-center text-base font-bold">
+                The guide: {keepWhole(guide.label)}
+              </Link>
+            </p>
+          ) : null}
         </section>
       ) : null}
 

@@ -82,6 +82,7 @@ export default function RfeResponseDeadlinePage() {
         <FaqList items={FAQS} />
       </section>
       <ToolPageFooter
+        guide={{ href: "/guides/uscis-request-for-evidence", label: "USCIS requests for evidence (RFE) and the response day" }}
         currentHref="/tools/rfe-response-deadline"
         reading={[
           { href: "/uscis-rfe-rates", label: "USCIS RFE rates", note: "how often USCIS asks for more evidence, form by form" },

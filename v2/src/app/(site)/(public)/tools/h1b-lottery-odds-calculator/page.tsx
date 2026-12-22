@@ -107,6 +107,7 @@ export default function H1bLotteryCalculatorPage() {
         <FaqList items={FAQS} />
       </section>
       <ToolPageFooter
+        guide={{ href: "/blog/h1b-offers-after-the-weighted-lottery", label: "The middle H-1B offer rose 13% after the weighted lottery" }}
         currentHref={PATH}
         reading={[
           { href: "/h1b-lottery-odds", label: "H-1B lottery odds by year", note: "USCIS's registrations and selections since FY2021" },
