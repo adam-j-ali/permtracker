@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { monthTick } from "@convex/lib/months";
 import { HOME_WIDTH } from "./homeWidth";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { formatShareOf } from "@convex/lib/format";
 
 /**
  * The home page's first screen answers before it explains (owner, Oct 27 2026:
@@ -189,7 +190,7 @@ export function monthColumns(months: readonly HomeMonth[]): Column[] {
     if (m.total === 0) lines.push("No cases on DOL's record");
     else {
       lines.push(`${formatInt(m.decided)} decided`, `${formatInt(m.waiting)} waiting`);
-      lines.push(`${Math.round((m.decided / m.total) * 100)}% decided`);
+      lines.push(`${formatShareOf(m.decided, m.total)} decided`);
     }
     if (m.isPartial) lines.push("Still taking filings");
     return {
