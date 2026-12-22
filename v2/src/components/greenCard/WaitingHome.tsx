@@ -27,9 +27,12 @@ import { cn } from "@/lib/utils";
 import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { YourGreenCardHome } from "./YourGreenCardHome";
+import { ShareMyCasesButton, useCaseCards } from "@/components/share/ShareMyCasesButton";
 import { RoadAsk } from "./RoadAsk";
 
 type CaseRow = Record<string, unknown> & { _id: string; isSample?: boolean; ownVisa?: boolean; caseType?: string };
+
+const NO_CASES: CaseRow[] = [];
 
 const text = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v : null);
 
@@ -46,9 +49,10 @@ export function WaitingHome(): ReactNode {
   const mine = useQuery(api.caseReceipts.mine);
   // The visa bulletin read for each case's line: a lane's visa step ticks only once its priority date is current.
   const withVisa = useVisaCurrent(cases?.filter((c) => c.isSample !== true));
+  const today = readerToday();
+  const cards = useCaseCards(cases ?? NO_CASES, today);
   if (cases === undefined) return null;
   const follows = (mine?.followed?.length ?? 0) > 0;
-  const today = readerToday();
   const rows = cases.map((c) => withVisa(c)) as unknown as (CaseRow & { _creationTime: number })[];
   const visa = visaCaseOf(rows);
   const road = roadCaseOf(rows);
@@ -100,7 +104,8 @@ export function WaitingHome(): ReactNode {
           {lanes.length === 0 ? <p className="mt-2 max-w-2xl text-base text-muted-foreground">Add a case number and your road fills in.</p> : null}
         </header>{" "}
         <RoadAsk cases={rows as never} />{" "}
-        <JourneyMap lanes={lanes} today={today} />
+        <JourneyMap lanes={lanes} today={today} />{" "}
+        <ShareMyCasesButton cards={cards} today={today} />
       </div>{" "}
       {greenCardRoad || follows ? <YourGreenCardHome headingAs="h2" mapAbove /> : null}{" "}
       {opt ? <OptCard c={opt} visa={visa} /> : null}{" "}

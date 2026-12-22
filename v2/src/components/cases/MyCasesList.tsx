@@ -22,6 +22,8 @@ import { daysBetween } from "@convex/lib/time";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { useRoadWindow } from "./useRoadWindow";
 import { cn } from "@/lib/utils";
+import { ShareMyCasesButton, useCaseCards } from "@/components/share/ShareMyCasesButton";
+import { CasesAtAGlance } from "./CasesAtAGlance";
 import { DeleteBar, PickBox, SelectToDeleteProvider, SelectToggle, useSelectToDelete } from "./SelectToDelete";
 
 export interface MyCaseCard {
@@ -41,6 +43,7 @@ export function MyCasesList({ cases: saved, onShowAll, today = readerToday() }: 
   // The visa bulletin read for each case's line: a road's visa step ticks only once its priority date is current.
   const withVisa = useVisaCurrent(saved);
   const cases = saved.map((c) => withVisa(c));
+  const cards = useCaseCards(saved, today);
   const picking = useSelectToDelete();
   // Each checkbox names its case the way its card does (caseNameOf), so two cases never both read "Select your case".
   const pickName = (c: MyCaseCard) => {
@@ -60,6 +63,12 @@ export function MyCasesList({ cases: saved, onShowAll, today = readerToday() }: 
         </button>{" "}
         <SelectToggle on={picking.on} start={picking.start} stop={picking.stop} />
       </div>{" "}
+      {cards.length > 0 ? (
+        <div className="space-y-5">
+          <CasesAtAGlance cards={cards} today={today} />{" "}
+          <ShareMyCasesButton cards={cards} today={today} />
+        </div>
+      ) : null}{" "}
       <ul className="grid grid-cols-1 items-start gap-6 md:grid-cols-2 [&>*]:min-w-0">
         {cases.map((c) => {
           // The person's own H-1B is its own card, never a green card road read from its empty steps.

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 
+vi.mock("@/components/share/ShareMyCasesButton", () => ({ useCaseCards: () => [], ShareMyCasesButton: () => null }));
 vi.mock("@/components/dashboard/AddToMyRoad", () => ({ AddToMyRoad: () => <p>add box</p> }));
 const windows = vi.hoisted(() => ({ value: null as null | { step: string; from: string; to: string; source: string } }));
 vi.mock("../useRoadWindow", () => ({ useRoadWindow: (_c: unknown, enabled = true) => (enabled ? windows.value : null) }));
