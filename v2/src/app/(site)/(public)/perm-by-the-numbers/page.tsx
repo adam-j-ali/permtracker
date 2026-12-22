@@ -55,7 +55,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { checkedLabel } from "@/lib/time";
 import { analystReviewQueue } from "@convex/lib/dolProcessingTimes";
-import { longDate, monthDay, monthTick, monthYear, weekdayName } from "@convex/lib/months";
+import { longDate, monthDay, monthYear, weekdayName } from "@convex/lib/months";
 import { softFail } from "@/lib/softRead";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -515,8 +515,8 @@ export default async function PermByTheNumbersPage() {
             id="dol-page"
             className="lg:col-span-4"
             figure={monthYear(lastStep.month)}
-            claim={`where DOL's line stood on ${monthDay(lastStep.asOf)}`}
-            sub={`Up ${moved} ${moved === 1 ? "month" : "months"} since ${monthDay(firstStep!.asOf)}. DOL replaces its page each time, and we keep every reading.`}
+            claim={`the last month DOL's page showed, on ${longDate(lastStep.asOf)}`}
+            sub={`Up ${moved} ${moved === 1 ? "month" : "months"} since ${longDate(firstStep!.asOf)}. DOL took the month off its page on October 31, 2026. The month it works now is in the first card, from its case statuses.`}
             more={{ href: "/perm-queue#wait", label: "Processing times" }}
           >
             <ColumnChart
@@ -526,16 +526,14 @@ export default async function PermByTheNumbersPage() {
               height="min-h-40"
               grow
               showMax={false}
-              first={monthDay(steps[0]!.asOf) ?? ""}
-              last={monthDay(lastStep.asOf) ?? ""}
-              columns={steps.map((s, i) => ({
+              first={monthYear(steps[0]!.asOf.slice(0, 7)) ?? ""}
+              last={monthYear(lastStep.asOf.slice(0, 7)) ?? ""}
+              columns={steps.map((s) => ({
                 key: s.asOf,
                 value: monthIndex(s.month) - base,
                 label: `${longDate(s.asOf)}: ${monthYear(s.month)}`,
-                tip: `DOL's page, ${monthDay(s.asOf)}\nAnalyst review at ${monthYear(s.month)}`,
-                top: monthTick(s.month) ?? undefined,
-                now: i === steps.length - 1,
-              }))}
+                tip: `DOL's page, ${longDate(s.asOf)}\nAnalyst review at ${monthYear(s.month)}`,
+                }))}
             />
           </Tile>
         ) : null}{" "}

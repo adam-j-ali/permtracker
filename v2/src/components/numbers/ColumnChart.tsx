@@ -62,6 +62,9 @@ export interface Column {
   mark?: number;
 }
 
+/** The most columns whose `top` labels have room to stand side by side: past it they print over each other. */
+const TOPS_MAX = 16;
+
 export function ColumnChart({
   columns,
   tone = "blue",
@@ -124,7 +127,7 @@ export function ColumnChart({
         style={{ bottom: `calc(${(c.mark / max) * 100}% - 1px)` }}
       />
     );
-  const labelled = columns.some((c) => c.top);
+  const labelled = columns.length <= TOPS_MAX && columns.some((c) => c.top);
   const topShown = topsFrom === "sm" ? "hidden sm:block" : topsFrom === "xl" ? "hidden xl:block" : "";
   const topRoom = topsFrom === "sm" ? "sm:pt-7" : topsFrom === "xl" ? "xl:pt-7" : "pt-7";
   return (
@@ -172,7 +175,7 @@ export function ColumnChart({
                   ))}
                 </div>
               );
-              if (!c.top) {
+              if (!labelled || !c.top) {
                 return (
                   <div key={c.key} className="relative flex h-full flex-1 items-end">
                     {bar}
@@ -209,7 +212,7 @@ export function ColumnChart({
                 )}
                 style={{ height: `${h}%` }}
               >
-                {c.top ? (
+                {labelled && c.top ? (
                   <span className={cn("absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-sm tabular-nums text-soft", topShown)} aria-hidden="true">
                     {c.top}{" "}
                   </span>
