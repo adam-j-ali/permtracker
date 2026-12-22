@@ -21,8 +21,8 @@ import { formatAsOf, formatDay } from "@/lib/dolFormat";
 import { daysBetween, easternDay } from "@convex/lib/time";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { daysToAnchor } from "@/lib/predictionLedger";
-import { HORIZONS, PWD_BEFORE_FIX, TOO_EARLY, tooEarly, type Cell } from "@/lib/scorecard/score";
-import { EARLIER_VERSION_OF, RETIRED_METHODS, readMethods, readOurs } from "@/lib/scorecard/verdict";
+import { HORIZONS, PWD_BEFORE_FIX, TOO_EARLY, tooEarly, withoutPace, type Cell } from "@/lib/scorecard/score";
+import { EARLIER_VERSION_OF, RETIRED_METHODS, readMethods, readOurs, readWithoutPace } from "@/lib/scorecard/verdict";
 import { printedRangeCheck } from "@/lib/rangeCoverage";
 import { otherEstimateRows } from "@/lib/scorecard/otherEstimates";
 import { EstimateChecksList } from "@/components/scorecard/EstimateChecksList";
@@ -208,6 +208,7 @@ export default async function EstimateScorecardPage() {
   const shortAnswer = [
     ...(perm && permNow ? readOurs(permNow, permNowByHorizon, sample?.perm.since ?? null, backtest, today) : []),
     ...(perm ? readMethods(perm.byModel, 3, { retired: false }) : []),
+    ...readWithoutPace(perm?.withoutPace),
   ];
   const retiredReadings = perm
     ? RETIRED_ONLY.flatMap((m) => (perm.byModel[m] ? readMethods({ [m]: perm.byModel[m] }, 1) : []))
@@ -382,7 +383,7 @@ export default async function EstimateScorecardPage() {
                           </Link>{" "}
                         </td>
                         <td className="py-2 pr-3 tabular-nums">{`${long(r.recordedOn)} `}</td>
-                        <td className="py-2 pr-3 tabular-nums">{`${long(r.predicted)} `}</td>
+                        <td className="py-2 pr-3 tabular-nums">{`${long(r.predicted)} `}{withoutPace(r.model) ? <span className="block text-sm text-muted-foreground">{"made without DOL\u2019s pace "}</span> : null}</td>
                         <td className="py-2 pr-3 tabular-nums">{`${long(r.decidedOn)} `}</td>
                         <td className="py-2 text-right tabular-nums">
                           {`${signed(daysBetween(r.predicted, r.decidedOn))} days `}

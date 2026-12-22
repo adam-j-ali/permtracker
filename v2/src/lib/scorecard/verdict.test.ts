@@ -13,6 +13,7 @@ import {
   readOurs,
   readRival,
   readSupplyDivision,
+  readWithoutPace,
   settlesFrom,
 } from "./verdict";
 
@@ -239,6 +240,16 @@ describe("readMethods", () => {
     expect(out).toHaveLength(1);
     expect(out[0]).toContain("Our main method");
     expect(out.join(" ")).not.toContain("Retired");
+  });
+});
+
+describe("readWithoutPace", () => {
+  it("gives them one line, never the per-method list", () => {
+    expect(readWithoutPace(cell({ recorded: 1, graded: 0 }))[0]).toMatch(/^1 date was made without DOL's measured pace.*None graded yet\.$/);
+    expect(readWithoutPace(cell({ recorded: 40, graded: 12 }))[0]).toContain("12 graded, too early to read");
+    expect(readWithoutPace(cell({ recorded: 60, graded: 33 }))[0]).toContain("33 graded, typically 6 days off");
+    expect(readWithoutPace(undefined)).toEqual([]);
+    expect(readMethods({ "queue-advance": cell({ graded: 50 }) })).toEqual([]);
   });
 });
 

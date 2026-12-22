@@ -87,8 +87,21 @@ export const PWD_DAY_MODEL = "pwd-workday";
  * predictions. The earlier two are in RETIRED_METHODS.
  */
 export const PACE_MODEL = "decision-pace-yearend";
-/** The name a prediction is stored under: the case page's model id, the main method under PACE_MODEL. */
-export const storedModel = (modelId: string): string => (modelId === "decision-pace" ? PACE_MODEL : modelId);
+/**
+ * DOL's average, standing in on a morning the measured pace couldn't be read. "dol-average" alone is the retired rule
+ * for cases the queue had just passed, whose grades are kept apart from today's.
+ */
+export const AVERAGE_WITHOUT_PACE = "dol-average-without-pace";
+/** The name a prediction is stored under: the case page's model id, except where one id has meant two methods. */
+export const storedModel = (modelId: string): string =>
+  modelId === "decision-pace" ? PACE_MODEL : modelId === "dol-average" ? AVERAGE_WITHOUT_PACE : modelId;
+
+const WITHOUT_PACE: ReadonlySet<string> = new Set([AVERAGE_WITHOUT_PACE, "queue-advance", "cohort-percentile", "cohort-shape"]);
+/**
+ * Whether a PERM date was made without DOL's measured pace: one of the month-level methods the case page falls back on
+ * when that reading is missing. They count in every total, since a reader was shown them, and have a line of their own.
+ */
+export const withoutPace = (model: string): boolean => WITHOUT_PACE.has(model);
 
 /**
  * Methods whose dates are DOL's days: each is graded on the day DOL decided
@@ -250,6 +263,8 @@ export interface Summary {
      */
     current?: Cell;
     currentByHorizon?: Record<Horizon, Cell>;
+    /** The PERM dates made without the measured pace (Dec 22 2026); absent when there are none. */
+    withoutPace?: Cell;
   }>;
 }
 
@@ -277,12 +292,14 @@ export function summarise(
       Object.fromEntries(
         HORIZONS.map((h) => [h, summariseCell(list.filter((r) => horizonOf(r.recordedOn, r.predicted) === h), today)]),
       ) as Record<Horizon, Cell>;
+    const fallback = program === "perm" ? s.filter((r) => withoutPace(r.model)) : [];
     const now = isCurrent ? s.filter((r) => isCurrent(r.model)) : null;
     bySource[src] = {
       all: summariseCell(s, today),
       byModel,
       byHorizon,
       ...(now ? { current: summariseCell(now, today), currentByHorizon: horizonCells(now) } : {}),
+      ...(fallback.length ? { withoutPace: summariseCell(fallback, today) } : {}),
     };
   }
   return { computedOn: today, since, bySource };
