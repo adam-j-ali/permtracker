@@ -1278,8 +1278,58 @@ def test_the_month_so_far():
         check(got["days"][1] == [40, 0] and got["days"][7] == [21, 1] and got["days"][9] == [0, 0], f"a case counts once, on its first day: {got['days']}")
         check(got["filed"] == {"2025-10": 20, "2026-07": 40} and got["undated"] == 1, f"each approved case's filing month: {got}")
         check("I-140" not in doc["forms"] and doc["before"] is None, "too few of a form aren't shown, nor a month never watched whole")
+        day_doc = read_doc(db, "uscis_decision_days:I-485")
+        check(day_doc["from"] == "2026-12-01" and day_doc["to"] == "2026-12-10" and day_doc["months"]["2026-12"] == got["days"],
+              f"the form's own days are the month's: {day_doc}")
+        check(read_doc(db, "uscis_decision_days:I-140")["months"]["2026-12"][9] == [1, 0], "a form too small for the month keeps its days")
+        check(read_doc(db, "uscis_decision_days:all")["months"]["2026-12"][9] == [1, 0], "and every form together")
         check(m.write_month_so_far(db, path, dt.date(2026, 12, 20)) == 0, "a sample that stopped has no month so far")
         check(m.write_month_so_far(db, None, dt.date(2026, 12, 11)) == 0, "no cases file, no filing months: nothing written")
+
+
+def test_decision_days_across_months():
+    """A new month joins the ones held, a recounted month replaces its old count, a quiet form gets its zeros."""
+    import datetime as dt
+
+    import ingest_uscis_sample as m
+    from lib_db import read_doc
+    from lib_sqlite_shim import SqliteTurso
+    db = SqliteTurso()
+    db.script(m.DDL)
+    db.execute("CREATE TABLE perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
+    db.execute("INSERT INTO perm_docs VALUES ('uscis_decision_days_other', '{}', 1), ('uscis_decision_day', '{}', 1)")
+    m.ensure_events(db)
+
+    def decided(receipt: str, seen: str, day: str, to: str = "approved", form: str = "I-485") -> None:
+        db.execute("INSERT INTO uscis_sample_events (receipt, on_day, from_grp, to_grp, to_status, form, decided_on) "
+                   "VALUES (?, ?, 'waiting', ?, ?, ?, ?)", [receipt, seen, to, to, form, day])
+
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "sample-cases.csv")
+        with open(path, "w") as f:
+            f.write(",".join(m.CASE_FIELDS) + "\n")
+        decided("LIN3510000001", "2026-12-30", "2026-12-30")
+        decided("LIN3510000002", "2026-12-30", "2026-12-30", form="I-90")
+        decided("LIN3510000003", "2026-12-30", "2026-12-30", form="not a form")
+        m.write_month_so_far(db, path, dt.date(2026, 12, 31))
+        # Two more December days turn up in January's first week, one of them on a notice dated late.
+        decided("LIN3510000004", "2027-01-03", "2026-12-31", "denied")
+        decided("LIN3510000005", "2027-01-03", "2027-01-02")
+        m.write_month_so_far(db, path, dt.date(2027, 1, 4))
+        doc = read_doc(db, "uscis_decision_days:I-485")
+        check((doc["from"], doc["to"], list(doc["months"])) == ("2026-12-01", "2027-01-03", ["2026-12", "2027-01"]), f"both months: {doc}")
+        check(doc["months"]["2026-12"][29:] == [[1, 0], [0, 1]] and len(doc["months"]["2026-12"]) == 31, "December counted again, whole")
+        check(doc["months"]["2027-01"] == [[0, 0], [1, 0], [0, 0]], "January to its newest day")
+        quiet = read_doc(db, "uscis_decision_days:I-90")
+        check(quiet["to"] == "2027-01-03" and quiet["months"]["2027-01"] == [[0, 0]] * 3, "a quiet form runs to the same day")
+        # Past the first week the finished month stands as it was written.
+        decided("LIN3510000006", "2027-01-09", "2026-12-31")
+        decided("LIN3510000007", "2027-01-09", "2027-01-09")
+        m.write_month_so_far(db, path, dt.date(2027, 1, 10))
+        doc = read_doc(db, "uscis_decision_days:I-485")
+        check(doc["months"]["2026-12"][30] == [0, 1] and doc["months"]["2027-01"][8] == [1, 0], "December stands, January goes on")
+        check(read_doc(db, "uscis_decision_days:not a form") is None, "words that aren't a form's name get no document")
+        check(read_doc(db, "uscis_decision_days_other") == {}, "a neighbouring document is left alone")
 
 
 def test_decisions_by_weekday():
@@ -1418,7 +1468,7 @@ def test_an_asked_blocks_load():
 
 
 def main() -> int:
-    for fn in (test_the_month_so_far, test_decisions_by_weekday, test_this_week_against_last, test_an_asked_blocks_load, test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_a_stopped_cases_load_resumes_where_it_stopped, test_block_rows, test_day_moves,
+    for fn in (test_the_month_so_far, test_decision_days_across_months, test_decisions_by_weekday, test_this_week_against_last, test_an_asked_blocks_load, test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_a_stopped_cases_load_resumes_where_it_stopped, test_block_rows, test_day_moves,
                test_a_history_file_already_loaded_is_skipped_at_once, test_the_history_budget_comes_from_the_command,
                test_a_resumed_history_load_reuses_its_step_times, test_a_stopped_load_still_writes_every_move_and_the_days_moves,
                test_a_decision_takes_the_day_uscis_dates_it, test_a_case_is_approved_once, test_frozen_estimates_kept_only_when_sent,

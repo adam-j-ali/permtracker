@@ -50,6 +50,7 @@ const METHODS: Record<string, { js: string; py: string }> = {
   getLcaWages: { js: "lcaWages", py: "lca_wages" },
   getWageLevels: { js: "wageLevels", py: "wage_levels" },
   getUscisRelatives: { js: "i130Figures", py: "i130_figures" },
+  getUscisDecisions: { js: "decisions", py: "decisions" },
   getUscisMonthSoFar: { js: "monthSoFar", py: "month_so_far" },
   getUscisPremium: { js: "premium", py: "premium" },
   getUscisRfeRates: { js: "rfeRates", py: "rfe_rates" },
