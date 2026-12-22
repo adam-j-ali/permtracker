@@ -50,6 +50,7 @@ import { REMINDER_CONFIRM_PATH, REMINDER_DECLINE_PATH, REMINDER_STOP_PATH } from
 const isWaitingKind = (k: string): k is WaitingKind => (SUBSCRIBER_KINDS as readonly string[]).includes(k);
 const isPrefsKind = (k: string): k is PrefsKind => (PREFS_KINDS as readonly string[]).includes(k);
 import { SLUG_RE as EMPLOYER_SLUG_RE, employerNameFor } from "./employerAlerts";
+import { FIRM_FOLLOW_PROMISE, firmFollowKey, firmFollowOpen } from "./lib/firmFollow";
 import { followPromise, followScope, type FollowScope } from "../src/lib/employerCaseMoves";
 import { FIRM_SLUG_RE, firmNameFor, verdictFor } from "./firmClaims";
 import { verifyExpiringToken } from "./lib/expiringToken";
@@ -1778,32 +1779,36 @@ http.route({
     if (typeof body !== "object" || body === null) {
       return json({ ok: false, message: "Malformed request." }, 400);
     }
-    const { email, slug, source, news, newsletter, scope } = body as Record<string, unknown>;
+    const { email, slug, source, news, newsletter, scope, kind } = body as Record<string, unknown>;
+    // A law firm is the same follow under its own key (convex/lib/firmFollow.ts); anything else is an employer.
+    const firm = kind === "firm";
+    if (firm && !firmFollowOpen()) return json({ ok: false, message: "Law firms can't be followed yet." }, 400);
+    const thing = firm ? "law firm" : "employer";
     if (typeof email !== "string" || typeof slug !== "string") {
-      return json({ ok: false, message: "An email address and an employer are both required." }, 400);
+      return json({ ok: false, message: `An email address and ${firm ? "a law firm" : "an employer"} are both required.` }, 400);
     }
     const cleanSlug = slug.slice(0, 120);
     if (!EMPLOYER_SLUG_RE.test(cleanSlug)) {
-      return json({ ok: false, message: "We don't know that employer." }, 400);
+      return json({ ok: false, message: `We don't know that ${thing}.` }, 400);
     }
     let employerName: string | null;
     try {
-      employerName = await employerNameFor(cleanSlug);
+      employerName = await (firm ? firmNameFor(cleanSlug) : employerNameFor(cleanSlug));
     } catch (error) {
       await recordError(ctx, "webhook", "http.employerAlert.lookup", error);
-      return json({ ok: false, message: "We can't check that employer right now. Please try again shortly.", throttled: true }, 503);
+      return json({ ok: false, message: `We can't check that ${thing} right now. Please try again shortly.`, throttled: true }, 503);
     }
     if (!employerName) {
-      return json({ ok: false, message: "We don't know that employer." }, 400);
+      return json({ ok: false, message: `We don't know that ${thing}.` }, 400);
     }
 
     const result = await ctx.runMutation(internal.employerAlerts.subscribe, {
       email: email.slice(0, 320),
-      slug: cleanSlug,
+      slug: firm ? firmFollowKey(cleanSlug) : cleanSlug,
       employerName: employerName.slice(0, 200),
       source: typeof source === "string" ? source.slice(0, 64) : undefined,
       // Two sizes and nothing else: any other value is the group follow.
-      scope: followScope(scope),
+      scope: firm ? "group" : followScope(scope),
       news: news === true,
       newsletter: newsletter === true,
       ip: callerIp(req),
@@ -1820,10 +1825,10 @@ http.route({
     if (!token) return badLinkPage();
     // A read, never a write: the page says which size of follow the button confirms.
     const staged = await ctx.runQuery(internal.employerAlerts.pendingForToken, { token });
-    const sizes: FollowScope[] = staged.length > 0 ? [...new Set(staged)] : ["group"];
+    const sizes: (FollowScope | "firm")[] = staged.length > 0 ? [...new Set(staged)] : ["group"];
     return messagePage(
-      "Follow this employer?",
-      sizes.map(followPromise).join(" "),
+      sizes.every((s) => s === "firm") ? "Follow this law firm?" : sizes.includes("firm") ? "Confirm these follows?" : "Follow this employer?",
+      sizes.map((s) => (s === "firm" ? FIRM_FOLLOW_PROMISE : followPromise(s))).join(" "),
       {
         post: `/employer-alert/confirm?token=${encodeURIComponent(token)}`,
         label: "Confirm",
@@ -1844,11 +1849,12 @@ http.route({
     // own endings ("ADOBE INC."), so "ADOBE INC.'s" and "INC.." are both out.
     const at = (list: string[]) =>
       escapeHtml(list.length === 1 ? list[0]! : `${list.slice(0, -1).join(", ")} or ${list[list.length - 1]}`);
-    const byGroup = result.employers.filter((n) => !result.everyCase.includes(n));
+    const byGroup = result.employers.filter((n) => !result.everyCase.includes(n) && !result.firms.includes(n));
     // One sentence per size, each naming its employers, so the page says exactly what was confirmed.
     const promise = [
       result.everyCase.length > 0 ? `we'll write each time the status of a PERM case at ${at(result.everyCase)} changes` : "",
       byGroup.length > 0 ? `we'll write when DOL moves PERM cases at ${at(byGroup)} as a group` : "",
+      result.firms.length > 0 ? `we'll write when DOL's quarterly file adds PERM cases filed by ${at(result.firms)}` : "",
     ]
       .filter(Boolean)
       .join(", and ");
@@ -1862,7 +1868,7 @@ http.route({
     }
     return messagePage(
       "You're following",
-      `${promise.charAt(0).toUpperCase()}${promise.slice(1)}. Every figure is on permtracker.app/perm-employers/under-review.`,
+      `${promise.charAt(0).toUpperCase()}${promise.slice(1)}.${result.firms.length < result.employers.length ? " Every figure is on permtracker.app/perm-employers/under-review." : ""}`,
       undefined,
       confirmOffers("employer"),
     );
@@ -1879,7 +1885,7 @@ http.route({
     if (!ok) return badLinkPage("This link has expired or was changed.");
     return messagePage(
       "You're unsubscribed",
-      "You won't receive employer alerts from us. That covers every employer this address was following.",
+      "You won't receive employer or law firm alerts from us. That covers every employer and law firm this address was following.",
     );
   }),
 });
@@ -1892,7 +1898,7 @@ http.route({
     if (!token) return badLinkPage();
     return messagePage(
       "Stop your employer alerts?",
-      "You'll stop receiving alerts for every employer this address follows.",
+      "You'll stop receiving alerts for every employer and law firm this address follows.",
       { post: `/employer-alert/unsubscribe?token=${encodeURIComponent(token)}` },
     );
   }),

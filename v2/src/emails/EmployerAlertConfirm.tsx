@@ -9,6 +9,7 @@
 import { Section, Text } from "react-email";
 import { EmailButton, EmailLayout } from "./components";
 import { SANS_STACK } from "./components/QueueStamp";
+import { FIRM_FOLLOW_PROMISE } from "../../convex/lib/firmFollow";
 
 export interface EmployerAlertConfirmProps {
   /** The employer as DOL prints it. */
@@ -17,6 +18,8 @@ export interface EmployerAlertConfirmProps {
   confirmUrl: string;
   /** Which size of follow the click confirms: bulk moves, or every case. The email must say which. */
   scope?: "group" | "each";
+  /** The click confirms a law firm's follow (convex/lib/firmFollow.ts). */
+  firm?: boolean;
   /**
    * Other employers the same click confirms, as they should read ("Acme Corp (every case)"): the ones asked for
    * inside this address's ten minutes after an earlier confirmation. Named above the button, because a click is
@@ -42,6 +45,7 @@ export function EmployerAlertConfirm({
   employerName,
   confirmUrl,
   scope = "group",
+  firm = false,
   alsoEmployers = [],
   includesNews = false,
   includesNewsletter = false,
@@ -50,7 +54,9 @@ export function EmployerAlertConfirm({
   return (
     <EmailLayout
       previewText={
-        each
+        firm
+          ? `Confirm to follow ${employerName}, and we’ll email you when DOL’s quarterly file adds PERM cases it filed.`
+          : each
           ? `Confirm to follow ${employerName}, and we’ll email you each time the status of one of its PERM cases changes.`
           : `Confirm to follow ${employerName}, and we’ll email you when DOL moves its PERM cases as a group.`
       }
@@ -58,11 +64,15 @@ export function EmployerAlertConfirm({
       footerText={`This address was entered to follow ${employerName} on PERM Tracker. It isn’t confirmed yet.`}
     >
       <Section style={styles.stamp}>
-        <Text className="em-text-secondary" style={styles.stampEyebrow}>Employer to follow</Text>
+        <Text className="em-text-secondary" style={styles.stampEyebrow}>{firm ? "Law firm to follow" : "Employer to follow"}</Text>
         <Text className="em-text" style={styles.stampValue}>{employerName}</Text>
       </Section>
 
-      {each ? (
+      {firm ? (
+        <Text className="em-text-body" style={styles.body}>
+          {`You asked to follow this law firm. ${FIRM_FOLLOW_PROMISE}`}
+        </Text>
+      ) : each ? (
         <Text className="em-text-body" style={styles.body}>
           You asked to follow this employer&rsquo;s PERM cases, case by case.
           Confirm and we&rsquo;ll email you each time the status of one of them
@@ -100,7 +110,7 @@ export function EmployerAlertConfirm({
 
       <Section style={styles.cta}>
         <EmailButton href={confirmUrl} variant="primary">
-          Follow this employer
+          {firm ? "Follow this law firm" : "Follow this employer"}
         </EmailButton>
       </Section>
 

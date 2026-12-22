@@ -1,4 +1,5 @@
 import { monthLabel } from "./newsletterCompose";
+import { firmOfFollow } from "./firmFollow";
 import { checkedLabel } from "./time";
 import { DAILY_MOVES } from "./blockUpdate";
 import { formMonthWords } from "./monthAlerts";
@@ -240,7 +241,8 @@ export interface SubscriptionState {
     notFound: boolean;
   }[];
   bulletinAlerts: { id: string; category: string; country: string; active: boolean }[];
-  employerAlerts: { id: string; employerName: string; active: boolean; scope?: "group" | "each" }[];
+  /** Employers followed, and law firms (a `slug` under firmFollow.ts's key). */
+  employerAlerts: { id: string; slug?: string; employerName: string; active: boolean; scope?: "group" | "each" }[];
   /** USCIS receipt blocks followed; absent from callers built before block follows. */
   blockAlerts?: { id: string; block: string; form?: string; active: boolean }[];
   /** USCIS filing months followed (a form and the month filed); absent from callers built before them. */
@@ -345,7 +347,12 @@ export function subscriptionRows(state: SubscriptionState): {
       .map((a) => ({
         kind: "employer" as const,
         id: a.id,
-        detail: a.scope === "each" ? `${a.employerName}, every case` : `${a.employerName}, group moves`,
+        detail:
+          firmOfFollow(a.slug ?? "") !== null
+            ? `${a.employerName}, a law firm: DOL's quarterly results`
+            : a.scope === "each"
+              ? `${a.employerName}, every case`
+              : `${a.employerName}, group moves`,
       })),
   ];
   const digests: SubscriptionRow[] = [];

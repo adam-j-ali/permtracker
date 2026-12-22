@@ -20,6 +20,7 @@ import { Link, Section, Text } from "react-email";
 import { EmailLayout } from "./components";
 import { SANS_STACK } from "./components/QueueStamp";
 import { formatInt } from "../../convex/lib/format";
+import { FIRM_CLOSING, firmFollowFooter } from "../../convex/lib/firmFollow";
 import { closingLine, followFooter } from "../lib/employerCaseMoves";
 
 export interface EmployerMovedCase {
@@ -47,6 +48,8 @@ export interface EmployerMovedProps {
   asOf: string;
   /** Which size of follow sent this: it decides the footer's "why you got this". */
   scope?: "group" | "each";
+  /** A law firm's follow (convex/lib/firmFollow.ts): its own words, and no pending mix. */
+  firm?: boolean;
   unsubscribeUrl: string;
   prefsUrl?: string;
 }
@@ -75,6 +78,7 @@ export function EmployerMoved({
   mix,
   asOf,
   scope = "group",
+  firm = false,
   unsubscribeUrl,
   prefsUrl,
 }: EmployerMovedProps) {
@@ -93,17 +97,17 @@ export function EmployerMoved({
       hideSettingsLink={!prefsUrl}
       settingsUrl={prefsUrl}
       settingsLabel="Email preferences"
-      footerText={followFooter(employerName, scope)}
+      footerText={firm ? firmFollowFooter(employerName) : followFooter(employerName, scope)}
       footerExtra={
         <Text className="em-text-secondary" style={styles.footerExtra}>
           <Link href={unsubscribeUrl} className="em-link" style={styles.footerLink}>
-            Stop employer alerts
+            Stop employer and law firm alerts
           </Link>
         </Text>
       }
     >
       <Section style={styles.stamp}>
-        <Text className="em-text-secondary" style={styles.eyebrow}>Employer you follow</Text>
+        <Text className="em-text-secondary" style={styles.eyebrow}>{firm ? "Law firm you follow" : "Employer you follow"}</Text>
         <Text className="em-text" style={styles.name}>{employerName}</Text>
       </Section>
 
@@ -117,7 +121,7 @@ export function EmployerMoved({
                 </td>
                 <td style={styles.body}>
                   <Text className="em-text-secondary" style={styles.date}>
-                    {`Recorded ${m.dateLabel} `}
+                    {`${firm ? "DOL's file" : "Recorded"} ${m.dateLabel} `}
                   </Text>
                   <Text className="em-text" style={styles.sentence}>{`${m.sentence}.`}</Text>
                   {(m.cases ?? []).map((c) => (
@@ -163,7 +167,7 @@ export function EmployerMoved({
       ) : null}
 
       <Text className="em-text-body" style={styles.bodyText}>
-        {closingLine(scope, asOf, mix !== null)}
+        {firm ? FIRM_CLOSING : closingLine(scope, asOf, mix !== null)}
       </Text>
       <Link href={employerUrl} className="em-link" style={styles.open}>
         {`See every figure for ${employerName}`}
