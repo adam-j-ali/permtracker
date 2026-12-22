@@ -6,8 +6,12 @@
 import type { PastedRead } from "./accountReader";
 
 export const PASTED_KEY = "pt.pastedReads";
-/** Where the reader sends the person: their cases, which asks to save what they carried. */
-export const PASTED_SAVE_PATH = "/cases?save=pasted";
+/**
+ * Where the reader sends the person: sign-up, which passes someone already signed in on to their dashboard. The
+ * dashboard and the cases page both ask to save what this tab holds.
+ */
+export const PASTED_SAVE_PATH = "/signup?side=waiting";
+export const PASTED_SIGN_IN_PATH = "/login";
 
 export function carryPasted(reads: readonly PastedRead[]): boolean {
   try {

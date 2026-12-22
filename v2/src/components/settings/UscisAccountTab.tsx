@@ -17,7 +17,7 @@ export default function UscisAccountTab() {
   const extension = useQuery(api.extensionLink.mine, {});
   const reading = useQuery(api.uscisAccountReads.mine, {});
   const connected =
-    (!!extension && extension.browsers > 0) || (!!reading && reading.open && (reading.on || reading.reads.length > 0));
+    (!!extension && extension.browsers > 0) || (!!reading && (reading.on || reading.reads.length > 0));
   return (
     <div className="space-y-6">
       <ExtensionSection />
@@ -30,7 +30,7 @@ export default function UscisAccountTab() {
           </h2>{" "}
           <p className="mt-2 max-w-prose text-base text-muted-foreground">
             Paste what your USCIS online account shows, and each update is listed by date with what its code is known to
-            mean. If you use the PERM Tracker browser extension, its settings show here once it&apos;s connected.
+            mean. Save them to your case and they&apos;re listed here, to add to or delete.
           </p>{" "}
           <Link href="/uscis-account-reader" className="mt-3 inline-flex min-h-11 items-center font-bold underline underline-offset-4">
             Read your USCIS account updates

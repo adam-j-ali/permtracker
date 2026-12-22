@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { IdentificationCardIcon } from "@phosphor-icons/react";
@@ -19,7 +20,8 @@ export default function UscisReadingSection() {
   const turnOff = useMutation(api.uscisAccountReads.turnOffMine);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  if (!mine || !mine.open || (!mine.on && mine.reads.length === 0)) return null;
+  // What was saved is always here to see and delete, whether it came from the reader or the extension.
+  if (!mine || (!mine.on && mine.reads.length === 0)) return null;
 
   async function off(deleteSaved: boolean) {
     setBusy(true);
@@ -34,12 +36,14 @@ export default function UscisReadingSection() {
   return (
     <section aria-labelledby="uscis-reading-h" className="border-2 border-border bg-card p-5 sm:p-6">
       <h2 id="uscis-reading-h" className="flex items-center gap-2 font-heading text-xl font-bold">
-        <IdentificationCardIcon aria-hidden="true" weight="bold" className="size-6 text-primary-text" /> Your USCIS account, read by the extension
+        <IdentificationCardIcon aria-hidden="true" weight="bold" className="size-6 text-primary-text" /> Your USCIS account updates
       </h2>{" "}
       <p className="mt-2 text-base text-muted-foreground">
         {mine.on && mine.consentedAt
           ? `On since ${checkedLabel(mine.consentedAt)}. It reads what your account shows when you open it in that browser.`
-          : "Off. What it saved before stays until you delete it."}
+          : mine.consentedAt
+            ? "Reading is off. What it saved stays until you delete it."
+            : "What you saved from the reader. It stays until you delete it."}
       </p>{" "}
       {mine.on && mine.background ? (
         <p
@@ -63,9 +67,16 @@ export default function UscisReadingSection() {
               </span>
               {r.status ? `, ${r.status}` : ""}
               {r.lastUpdate
-                ? `, newest update ${r.lastUpdate.code ? codeWithMeaning(r.lastUpdate.code) : "without a code"} on ${shortDate(r.lastUpdate.on) ?? r.lastUpdate.on}`
+                ? `, newest update ${r.lastUpdate.code ? codeWithMeaning(r.lastUpdate.code, ", ") : "without a code"}${r.lastUpdate.code ? "," : ""} on ${shortDate(r.lastUpdate.on) ?? r.lastUpdate.on}`
                 : ""}
-              <span className="block text-sm text-muted-foreground">Read {checkedLabel(r.readAt)}</span>
+              <span className="block text-sm text-muted-foreground">Saved {checkedLabel(r.readAt)}</span>{" "}
+              {r.caseId ? (
+                <Link href={`/cases/${r.caseId}`} className="link inline-flex min-h-11 items-center">
+                  See it on the case
+                </Link>
+              ) : (
+                <span className="block text-sm text-muted-foreground">Not on a case.</span>
+              )}
             </li>
           ))}
         </ul>
@@ -77,8 +88,11 @@ export default function UscisReadingSection() {
           </Button>
         ) : null}{" "}
         <Button type="button" variant="outline" onClick={() => void off(true)} disabled={busy} className="min-h-11">
-          {mine.on ? "Turn off and delete what it saved" : "Delete what it saved"}
-        </Button>
+          {mine.on ? "Turn off and delete what it saved" : "Delete all of it"}
+        </Button>{" "}
+        <Link href="/uscis-account-reader" className="link inline-flex min-h-11 items-center text-base">
+          Add newer updates
+        </Link>
       </div>{" "}
       {message ? (
         <p role="status" className="mt-3 text-base">

@@ -3,13 +3,17 @@
  * (convex/uscisAccountReads.ts). Pure, so it's tested without Convex.
  *
  * HELD. A case whose receipt field already holds the receipt (CASE_RECEIPT_FIELDS, convex/lib/caseReceipts.ts, the one
- * list) is that receipt's case, whoever it's kept for: the number itself says which case it is.
+ * list) is that receipt's case, whoever it's kept for: the number itself says which case it is. On the person's own
+ * case, the day USCIS received it fills that field's empty receipt date, as it does for a receipt it fills.
  *
  * FILLED. Otherwise the receipt fills an empty field only on a case the server marked as the person's own (their road,
  * or a case of their own beside it: convex/myRoad.ts), never the sample, a closed case, a duplicate or a family
  * member's, and only where that case's road files the form at the step it's on (`slotFor`). Exactly one such case, or
  * none: an open case alone never proves whose receipt it is, and two that could both take it are never guessed between.
  * The day USCIS received it fills that field's receipt date (RECEIPT_DATE_FIELDS) when it's empty.
+ *
+ * CHOSEN. A receipt no case holds goes on the case the person picks for it (placeOnChosen), a client's included, when
+ * that case's road files the form and its field for it is empty. A field that holds another receipt is never replaced.
  */
 import { CASE_RECEIPT_FIELDS, receiptsOfCase } from "./caseReceipts";
 import { caseBasisOf, hasNoGreenCard, type CaseBasis, type NoGreenCardBasis } from "./perm/greenCard";
@@ -76,7 +80,24 @@ function ownOpenRoad(c: CaseLike, open: Readonly<Record<SwitchedRoad, boolean>>)
   );
 }
 
+/** What a receipt fills on a case: its field, and that field's receipt date when both are known and it's empty. */
+function fieldsFor(field: string, read: Pick<AccountRead, "receipt" | "receivedOn">, c: CaseLike): Record<string, string> {
+  const date = RECEIPT_DATE_FIELDS[field as (typeof CASE_RECEIPT_FIELDS)[number]["field"]]?.receipt;
+  return { [field]: read.receipt, ...(date && read.receivedOn && empty(c[date]) ? { [date]: read.receivedOn } : {}) };
+}
+
 const empty = (v: unknown) => typeof v !== "string" || v.trim() === "";
+
+/** The case holding the receipt, with its empty receipt date filled when the case is the person's own. */
+function heldBy(read: Pick<AccountRead, "receipt" | "receivedOn">, c: CaseLike): Placement | null {
+  const held = receiptsOfCase(c as Record<string, string | undefined>).find((r) => r.receipt === read.receipt);
+  if (!held) return null;
+  const date = RECEIPT_DATE_FIELDS[held.field as (typeof CASE_RECEIPT_FIELDS)[number]["field"]]?.receipt;
+  const own = (c.ownRoad === true || c.ownCase === true) && c.isSample !== true;
+  return own && date && read.receivedOn && empty(c[date])
+    ? { kind: "fill", caseId: c._id, fields: { [date]: read.receivedOn } }
+    : { kind: "held", caseId: c._id };
+}
 
 /** Where a read receipt belongs among the account's saved cases, by the rule at the top of this file. */
 export function placeRead(
@@ -84,8 +105,10 @@ export function placeRead(
   cases: readonly CaseLike[],
   open: Readonly<Record<SwitchedRoad, boolean>> = ALL_CLOSED,
 ): Placement {
-  const holder = cases.find((c) => receiptsOfCase(c as Record<string, string | undefined>).some((r) => r.receipt === read.receipt));
-  if (holder) return { kind: "held", caseId: holder._id };
+  for (const c of cases) {
+    const held = heldBy(read, c);
+    if (held) return held;
+  }
   if (!read.form) return { kind: "none" };
   const form = read.form;
   const fits = cases.flatMap((c) => {
@@ -94,8 +117,28 @@ export function placeRead(
   });
   if (fits.length !== 1) return { kind: "none" };
   const { c, field } = fits[0]!;
-  const fields: Record<string, string> = { [field]: read.receipt };
-  const date = RECEIPT_DATE_FIELDS[field as (typeof CASE_RECEIPT_FIELDS)[number]["field"]]?.receipt;
-  if (date && read.receivedOn && empty(c[date])) fields[date] = read.receivedOn;
-  return { kind: "fill", caseId: c._id, fields };
+  return { kind: "fill", caseId: c._id, fields: fieldsFor(field, read, c) };
+}
+
+/** The receipt field a form has on a case's road, whatever step the case is on: the person says the receipt is its. */
+function fieldOnRoad(form: string, c: CaseLike): string | null {
+  const basis = caseBasisOf(c as { caseBasis?: CaseBasis });
+  if (hasNoGreenCard(c)) return slotFor(form, c);
+  if (PETITION_FORMS.has(form)) return basis === "employment" ? RECEIPT_FIELD["I-140"] : null;
+  if (form === "I-130") return basis === "family" ? RECEIPT_FIELD["I-130"] : null;
+  return ADJUSTMENT_FORMS.has(form) ? RECEIPT_FIELD[form as "I-485" | "I-765" | "I-131"] : null;
+}
+
+/** Where a receipt goes on the case the person picked for it, or why it can't. */
+export function placeOnChosen(
+  read: Pick<AccountRead, "receipt" | "form" | "receivedOn">,
+  c: CaseLike,
+): Placement | { kind: "refused"; why: "sample" | "form" | "taken" } {
+  const held = heldBy(read, c);
+  if (held) return held;
+  if (c.isSample === true) return { kind: "refused", why: "sample" };
+  const field = read.form && (c.caseType ?? "green-card") === "green-card" ? fieldOnRoad(read.form, c) : null;
+  if (!field) return { kind: "refused", why: "form" };
+  if (!empty(c[field])) return { kind: "refused", why: "taken" };
+  return { kind: "fill", caseId: c._id, fields: fieldsFor(field, read, c) };
 }

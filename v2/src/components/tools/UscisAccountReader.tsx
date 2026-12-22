@@ -17,7 +17,7 @@ import { exampleCard, pictureAlt, picturesFromAccount } from "@/lib/timelinePict
 import { layoutPicture } from "@/lib/timelinePictureLayout";
 import { timelineFrom } from "@/lib/uscis/accountReader";
 import type { PasteSource } from "@/lib/uscis/pastedAnswers";
-import { PASTED_SAVE_PATH, carryPasted } from "@/lib/uscis/pastedCarry";
+import { PASTED_SAVE_PATH, PASTED_SIGN_IN_PATH, carryPasted } from "@/lib/uscis/pastedCarry";
 import { readPaste } from "@/lib/uscis/pastedInput";
 
 /**
@@ -62,6 +62,7 @@ export function UscisAccountReader() {
   const uid = useId();
   const today = easternDay();
   const [sources, setSources] = useState<PasteSource[]>([]);
+  const [noRoom, setNoRoom] = useState(false);
   const [prefill, setPrefill] = useState<TimelineInput | null>(null);
   const reading = useMemo(() => readPaste(sources, today), [sources, today]);
   const updates = reading.cases.reduce((n, c) => n + c.updates.length, 0);
@@ -69,8 +70,9 @@ export function UscisAccountReader() {
   const pictures = useMemo(() => picturesFromAccount(reading.cases, today), [reading, today]);
   const hasOffice = reading.reads.some((r) => r.office && r.form === "I-485");
   const canSave = reading.reads.some((r) => r.updates.length > 0) || hasOffice;
-  const saveToCase = () => {
-    if (carryPasted(reading.reads)) window.location.assign(PASTED_SAVE_PATH);
+  const saveToCase = (path: string) => {
+    if (carryPasted(reading.reads)) window.location.assign(path);
+    else setNoRoom(true);
   };
 
   return (
@@ -110,7 +112,7 @@ export function UscisAccountReader() {
                 <p className="font-heading text-lg font-bold">Keep it</p>{" "}
                 <div className="mt-3 flex flex-wrap items-center gap-3">
                   {canSave ? (
-                    <Button type="button" onClick={saveToCase}>
+                    <Button type="button" onClick={() => saveToCase(PASTED_SAVE_PATH)}>
                       Save to my case
                     </Button>
                   ) : null}{" "}
@@ -120,10 +122,21 @@ export function UscisAccountReader() {
                     </Button>
                   ) : null}
                 </div>{" "}
+                {noRoom ? (
+                  <p role="alert" className="mt-3 border-l-4 border-data-warn pl-3 text-base">
+                    Your browser is blocking storage for this site, so it can&apos;t carry this to your account. Turn off
+                    private browsing, or allow site data, and press Save to my case again.
+                  </p>
+                ) : null}{" "}
                 {canSave ? (
-                  <p className="mt-3 text-sm text-muted-foreground">
+                  <button type="button" onClick={() => saveToCase(PASTED_SIGN_IN_PATH)} className="link mt-2 inline-flex min-h-11 items-center text-base">
+                    Have an account? Sign in and save it
+                  </button>
+                ) : null}{" "}
+                {canSave ? (
+                  <p className="mt-1 text-sm text-muted-foreground">
                     {keepWhole(
-                      `Save to my case puts ${savedWords(updates > 0, hasOffice)} on your own case, after you sign in or make a free account. You press Save there before anything is kept.`,
+                      `Save to my case puts ${savedWords(updates > 0, hasOffice)} on your own case in a free account. If you have no case there yet, it starts one. You press Save there before anything is kept.`,
                     )}
                   </p>
                 ) : null}{" "}
