@@ -31,12 +31,15 @@ export const RECEIPT_NEWS_VERSION = "2026-11-29";
 export const LATER_DATES_VERSION = "2026-12-02";
 
 /**
- * The version that first uses facts already saved in four new ways: an OPT case's days in emails and on calendars
- * (lib/switchedDeadlines.ts), a pending step's receipt date for the inquiry reminder (convex/inquiryReminders.ts), and,
- * on a shared case, the firm's name from its claim and whether a visa number is available, worked out from the country
- * of birth (convex/clientCaseLinks.ts). Each waits for its own switch and for the account whose facts they are.
+ * The version that first names five new uses of facts already saved: an OPT case's days and the first day to file the
+ * N-400 in emails and on calendars, a pending step's receipt date for the inquiry reminder, and, on a shared case, the
+ * firm's name from its claim and whether a visa number is available, worked out from the country of birth. It never
+ * becomes POLICY_CONSENT_VERSION: each use is asked about by itself, inside its feature (lib/savedFactUses.ts).
  */
 export const SAVED_FACTS_VERSION = "2026-12-22";
+
+/** The text a new account agrees to when it signs up. Deploy it only after /privacy carries that text. */
+export const SIGNUP_POLICY_VERSION = SAVED_FACTS_VERSION;
 
 /** The newest version that needs active consent. Equal to the baseline until a change affects information given. */
 export const POLICY_CONSENT_VERSION = LATER_DATES_VERSION;
@@ -80,11 +83,6 @@ export function isPolicyVersion(v: unknown): v is string {
 /** Whether someone who last accepted `accepted` (absent: the baseline) must accept `current` before it applies. */
 export function needsConsent(accepted: string | null | undefined, current: string = POLICY_CONSENT_VERSION): boolean {
   return (accepted ?? POLICY_BASELINE_VERSION) < current;
-}
-
-/** Whether an account has accepted the version naming the new uses of its saved facts (SAVED_FACTS_VERSION). */
-export function acceptsSavedFacts(user: { policyAcceptedVersion?: string } | null | undefined): boolean {
-  return !!user && !needsConsent(user.policyAcceptedVersion, SAVED_FACTS_VERSION);
 }
 
 /**

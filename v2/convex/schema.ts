@@ -41,6 +41,7 @@
  * @see /convex/lib/perm/statusTypes.ts for CaseStatus/ProgressStatus types
  */
 
+import { savedFactAnswersValidator } from "./lib/savedFactUses";
 import { dolQueueValidator } from "./lib/dolQueueValidator";
 import { alertChartValidator } from "./lib/bulletinChartWords";
 import { defineSchema, defineTable } from "convex/server";
@@ -104,6 +105,10 @@ export default defineSchema({
      */
     policyAcceptedVersion: v.optional(v.string()),
     policyAcceptedAt: v.optional(v.number()),
+    /** The policy text this account signed up under. Absent on accounts made before it was kept (lib/savedFactUses.ts). */
+    signupPolicyVersion: v.optional(v.string()),
+    /** This account's own yes or no to each new use of facts it already saved (lib/savedFactUses.ts). */
+    savedFactUses: v.optional(savedFactAnswersValidator),
   })
     .index("email", ["email"])
     .index("by_deleted_at", ["deletedAt"]),

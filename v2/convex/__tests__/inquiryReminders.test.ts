@@ -37,7 +37,7 @@ const I140 = { caseStatus: "i140", progressStatus: "filed", ebCategory: "EB-2", 
 async function makeAccount(t: Ctx, name: string, cases: Record<string, unknown>[], profile: Record<string, unknown> = {}, accepted: string = SAVED_FACTS_VERSION) {
   const email = `${name.toLowerCase().replace(/\s/g, ".")}@example.com`;
   return await t.run(async (ctx) => {
-    const userId = await ctx.db.insert("users", { name, email, policyAcceptedVersion: accepted });
+    const userId = await ctx.db.insert("users", { name, email, signupPolicyVersion: accepted });
     await ctx.db.insert("authAccounts", { userId, provider: "password", providerAccountId: email, emailVerified: email });
     const now = Date.now();
     await ctx.db.insert("userProfiles", {
@@ -132,7 +132,7 @@ describe("the inquiry reminder", () => {
     const { userId, ids } = await makeAccount(t, "Jordan Lee", [I140], {}, LATER_DATES_VERSION);
     expect(await runOn(t, "2026-12-19")).toMatchObject({ scheduled: 0, marked: 0, waiting: 1 });
     expect(await t.run(async (ctx) => (await ctx.db.get(ids[0]!))?.inquiryReminders ?? null)).toBeNull();
-    await t.run((ctx) => ctx.db.patch(userId, { policyAcceptedVersion: SAVED_FACTS_VERSION }));
+    await t.run((ctx) => ctx.db.patch(userId, { signupPolicyVersion: SAVED_FACTS_VERSION }));
     expect(await runOn(t, "2026-12-19")).toMatchObject({ scheduled: 0, marked: 1 });
     expect(await runOn(t, "2026-12-20")).toMatchObject({ scheduled: 1 });
   });

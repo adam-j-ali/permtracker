@@ -298,6 +298,11 @@ export function canAskNow(s: StepInquiry): boolean {
   return s.kind === "answer" ? now(s.answer) : s.kind === "byOffice" ? s.parts.some((p) => now(p.answer)) : false;
 }
 
+/** Whether a step's day to ask is still ahead, so an email on that day would tell the person something. */
+export function waitsToAsk(s: StepInquiry): boolean {
+  return s.kind !== "unreadable" && !canAskNow(s);
+}
+
 /** A piece of a sentence; `private` marks a client's detail (an office, a date from the receipt) for the privacy mask. */
 export interface Segment {
   text: string;

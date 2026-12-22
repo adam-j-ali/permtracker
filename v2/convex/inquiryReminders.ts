@@ -46,7 +46,7 @@ import { createLogger } from "./lib/logging";
 import { NOTIFICATION_SETTINGS_PATH } from "./lib/mailKinds";
 import { buildUserNotificationPrefs, shouldSendEmail } from "./lib/notificationHelpers";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
-import { acceptsSavedFacts } from "./lib/policyConsent";
+import { allowsUse } from "./lib/savedFactUses";
 import { replyGreetingName } from "./lib/replyName";
 import { isUserSuspended } from "./lib/suspension";
 import { easternDay } from "./lib/time";
@@ -92,9 +92,9 @@ export const claimFor = internalMutation({
   args: { userId: v.id("users"), posting: inquiryPostingValidator, today: v.string(), delayMs: v.number() },
   returns: v.union(v.literal("scheduled"), v.literal("marked"), v.literal("refused"), v.literal("waiting")),
   handler: async (ctx, { userId, posting, today, delayMs }) => {
-    // Its receipt dates aren't used this way, not even to keep a mark, until the account accepts the policy naming it.
+    // Its receipt dates aren't used this way, not even to keep a mark, until the account allows it (lib/savedFactUses.ts).
     const user = await ctx.db.get(userId);
-    if (!acceptsSavedFacts(user)) return "waiting";
+    if (!allowsUse(user, "inquiry")) return "waiting";
     const cases = await ctx.db
       .query("cases")
       .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))

@@ -25,7 +25,7 @@ import { formatCalendarEvent } from "./lib/calendarHelpers";
 import { APPOINTMENT_SYNC_OPEN, CALENDAR_FEED_OPEN, calendarPreferencesOf } from "./lib/calendarTypes";
 import { getDefaultCalendarPreferences } from "./lib/calendarEventExtractor";
 import { icsCalendar, icsStamp, type IcsEvent } from "./lib/ics";
-import { optRemindersFor } from "./lib/optRoad";
+import { savedFactCalendars } from "./lib/switchedDeadlines";
 
 /** The token's length in base62 characters: about 238 bits. */
 export const FEED_TOKEN_LENGTH = 40;
@@ -145,7 +145,7 @@ export const feedEvents = internalQuery({
     if (!c) return null;
     const profile = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", feed.userId)).unique();
     const chosen = profile ? calendarPreferencesOf(profile) : getDefaultCalendarPreferences();
-    const prefs = { ...chosen, calendarSyncOpt: chosen.calendarSyncOpt && optRemindersFor(await ctx.db.get("users", feed.userId)) };
+    const prefs = savedFactCalendars(chosen, await ctx.db.get("users", feed.userId));
     // The address is its own choice: it serves the case whether or not the case is on Google sync.
     const data = { ...calendarSyncCase(c), calendarSyncEnabled: true };
     const { events } = extractCalendarEvents(data, prefs, undefined, { appointments: APPOINTMENT_SYNC_OPEN });

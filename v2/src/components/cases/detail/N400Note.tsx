@@ -10,6 +10,7 @@ import { N400EditionNote } from "@/components/tools/N400EditionNote";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { readerToday } from "@/lib/readerToday";
 import { cn } from "@/lib/utils";
+import { SavedFactAsk } from "./SavedFactAsk";
 
 /**
  * Under a naturalization road's first step until the N-400 is filed: the first day the person can file, what it's
@@ -31,7 +32,8 @@ export function N400EligibilityNote({ caseData, className }: { caseData: Record<
         <Link href="/tools/n400-early-filing" className="link inline-flex min-h-11 items-center gap-1 font-semibold">
           How the day is counted <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
         </Link>
-      </p>
+      </p>{" "}
+      <SavedFactAsk uses={["n400"]} />
     </div>
   );
 }

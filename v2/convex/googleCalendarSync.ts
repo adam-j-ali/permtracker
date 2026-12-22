@@ -17,7 +17,7 @@ import type {
   CaseDataForCalendar,
   UserCalendarPreferences,
 } from "./lib/calendarTypes";
-import { optRemindersFor } from "./lib/optRoad";
+import { savedFactCalendars } from "./lib/switchedDeadlines";
 
 // ============================================================================
 // INTERNAL QUERIES
@@ -58,7 +58,7 @@ export const getUserCalendarPreferences = internalQuery({
 
     // Defaults if no profile found.
     const prefs = profile ? calendarPreferencesOf(profile) : getDefaultCalendarPreferences();
-    return { ...prefs, calendarSyncOpt: prefs.calendarSyncOpt && optRemindersFor(await ctx.db.get(args.userId)) };
+    return savedFactCalendars(prefs, await ctx.db.get(args.userId));
   },
 });
 

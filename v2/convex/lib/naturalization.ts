@@ -28,6 +28,7 @@
  */
 import { WEEK_NOTE_LEAD_DAYS } from "./digestHelpers";
 import { greenCardDay, isN400DeadlineType, n400Filed, n400FirstDay, residentSinceOf, type N400Facts, type N400FirstDay, type ResidentSince } from "./perm/deadlines/n400Deadlines";
+import { allowsUse, type SavedFactAccount } from "./savedFactUses";
 import { dayNumber } from "./time";
 
 // When residence began, whether the N-400 is filed and the first day to file: one rule, kept with the deadline list.
@@ -44,6 +45,11 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
  */
 export function n400RemindersOpen(): boolean {
   return process.env.N400_REMINDERS_OPEN === "on";
+}
+
+/** The same for one account: the switch on, and the account allowing it (savedFactUses.ts). */
+export function n400RemindersFor(user: SavedFactAccount | null | undefined): boolean {
+  return n400RemindersOpen() && allowsUse(user, "n400");
 }
 
 /** Deadlines as a reminder or an outside calendar may carry them: without the N-400's first day while it's closed. */

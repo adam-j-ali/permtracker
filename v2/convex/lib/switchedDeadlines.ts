@@ -4,8 +4,9 @@
  * pages list them either way.
  */
 import { i539Open } from "./i539";
-import { whileN400RemindersOpen } from "./naturalization";
-import { whileOptRemindersOpen } from "./optRoad";
+import { n400RemindersFor, whileN400RemindersOpen } from "./naturalization";
+import { optRemindersFor, whileOptRemindersOpen } from "./optRoad";
+import type { SavedFactAccount } from "./savedFactUses";
 import { h2AppealOpen, isWorkVisaDetailDeadline, workVisaDetailsOpen } from "./workVisaDetails";
 
 export interface DeadlineSwitches {
@@ -19,6 +20,22 @@ export interface DeadlineSwitches {
   h2Appeal?: boolean;
   /** An answer due on the person's own I-539 (i539.ts). */
   i539?: boolean;
+}
+
+export interface SavedFactSwitches {
+  n400: boolean;
+  opt: boolean;
+}
+
+/** The two switches that also wait for the account itself: its OPT days, and its first day to file the N-400. */
+export function savedFactSwitches(user: SavedFactAccount | null | undefined): SavedFactSwitches {
+  return { n400: n400RemindersFor(user), opt: optRemindersFor(user) };
+}
+
+/** An account's calendar choices, those two kinds only while they may leave the app for it. */
+export function savedFactCalendars<T extends { calendarSyncN400?: boolean; calendarSyncOpt?: boolean }>(prefs: T, user: SavedFactAccount | null | undefined): T {
+  const { n400, opt } = savedFactSwitches(user);
+  return { ...prefs, calendarSyncN400: prefs.calendarSyncN400 !== false && n400, calendarSyncOpt: prefs.calendarSyncOpt !== false && opt };
 }
 
 /** Those deadlines, each switch read from this deployment unless it's given. */
