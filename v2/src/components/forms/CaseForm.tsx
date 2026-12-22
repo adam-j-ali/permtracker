@@ -188,6 +188,7 @@ const FORM_STAGES_BY_ROAD: Record<CaseRoad, readonly SectionName[]> = {
   o1: ["greenCard"],
   opt: ["greenCard"],
   i751: ["greenCard"],
+  h4: ["greenCard"],
 };
 
 /** The section each road opens at. */
@@ -202,6 +203,7 @@ const FIRST_SECTION: Record<CaseRoad, SectionName> = {
   o1: "greenCard",
   opt: "greenCard",
   i751: "greenCard",
+  h4: "greenCard",
 };
 
 /** The I-130 section's fields, so an error on one opens it. */

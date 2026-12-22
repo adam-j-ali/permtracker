@@ -16,6 +16,7 @@
 import * as React from "react";
 import { AirplaneTiltIcon, ArrowRightIcon, IdentificationCardIcon } from "@phosphor-icons/react";
 
+import { ReceiptRecordOffer } from "@/components/forms/ReceiptRecordOffer";
 import { FormField } from "@/components/forms/FormField";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { STAGE_VISUALS } from "@/components/status/stage-visuals";
@@ -259,6 +260,17 @@ export function GreenCardSection(props: GreenCardSectionProps) {
             {dateField("i485FilingDate", "When USCIS received the I-485")}
             {dateField("i485ReceiptDate", "The date on the receipt notice (optional)")}
             {receiptField("i485ReceiptNumber")}
+            <div className="md:col-span-2 empty:hidden">
+              <ReceiptRecordOffer
+                field="i485ReceiptNumber"
+                typed={values.i485ReceiptNumber}
+                values={values as Record<string, unknown>}
+                onFill={(field, value) => {
+                  onChange(field as keyof CaseFormData, value);
+                  section.onDateChange(field as keyof CaseFormData, value);
+                }}
+              />
+            </div>
             {props.i485jOpen || values.i485jReceiptNumber ? receiptField("i485jReceiptNumber") : null}
             {dateField("i485BiometricsDate", "The fingerprint appointment (optional)")}
             {dateField("i485TransferDate", "When USCIS moved it to a field office, the newest move (optional)")}

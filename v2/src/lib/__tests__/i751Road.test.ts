@@ -134,7 +134,7 @@ describe("an I-751 case's dates, across its steps", () => {
 });
 
 describe("I751_ROAD", () => {
-  const off = { tps: true, daca: true, n400: true, o1: true, opt: true, i751: false };
+  const off = { tps: true, daca: true, n400: true, o1: true, opt: true, i751: false, h4: false };
 
   it("refuses the kind, a pick and every field while it's off, and takes a clear", () => {
     expect(closedRoadMessage("i751", off)).toBe("I-751 cases aren't open yet.");
@@ -145,7 +145,7 @@ describe("I751_ROAD", () => {
   });
 
   it("takes them once it's on", () => {
-    expect(closedRoadMessage("i751", { ...off, i751: true })).toBeNull();
-    expect(switchedDetailsRefused({ caseBasis: "i751", ...card }, { ...off, i751: true })).toEqual([]);
+    expect(closedRoadMessage("i751", { ...off, i751: true, h4: true })).toBeNull();
+    expect(switchedDetailsRefused({ caseBasis: "i751", ...card }, { ...off, i751: true, h4: true })).toEqual([]);
   });
 });

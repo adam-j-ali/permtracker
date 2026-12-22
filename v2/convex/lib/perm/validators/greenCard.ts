@@ -1,7 +1,7 @@
 import { isValid, parseISO } from 'date-fns';
 import type { ValidationResult, ValidationIssue } from '../types';
 import { createValidationResult } from '../types';
-import { DACA_REQUEST_TYPES, isCountryCode, NATURALIZATION_PATHS, O1_STATUS_PATHS, OPT_CATEGORIES, YES_NO_TEXT } from '../greenCard';
+import { DACA_REQUEST_TYPES, H4_BASES, isCountryCode, NATURALIZATION_PATHS, O1_STATUS_PATHS, OPT_CATEGORIES, YES_NO_TEXT } from '../greenCard';
 import { i751WindowDays } from '../calculators/conditionalResidence';
 import { POST_SLUG } from '../../consularReport';
 import { error } from '../utils/validation';
@@ -96,6 +96,13 @@ export interface GreenCardValidationInput {
   i751_interview_date?: string | null;
   i751_approval_date?: string | null;
   i751_denial_date?: string | null;
+  h4_filing_date?: string | null;
+  h4_approval_date?: string | null;
+  h4_denial_date?: string | null;
+  h4_card_received_date?: string | null;
+  h4_card_end_date?: string | null;
+  h4_renewal_filing_date?: string | null;
+  h4_basis?: string | null;
   conditional_card_end_date?: string | null;
   country_of_birth?: string | null;
   chargeability_country?: string | null;
@@ -187,6 +194,12 @@ function latest(a: string | null | undefined, b: string | null | undefined): str
  * - V-OPT-05: The card can't end before it starts, nor a job before it starts
  * - V-OPT-06: The category is (c)(3)(B) or (c)(3)(C)
  * - V-OPT-07: The days counted earlier are a whole number no larger than 150
+ *
+ * An H-4 work permit case's steps, in H4_ROAD's order (convex/lib/road/steps.ts):
+ * - V-H4-02: The I-765 can't be approved or denied before it was filed
+ * - V-H4-03: The card can't come before the approval
+ * - V-H4-04: The card can't end before the approval
+ * - V-H4-05: It rests on an approved I-140 or on AC21
  *
  * An I-751 case's steps, in I751_ROAD's order (convex/lib/road/steps.ts):
  * - V-I751-02: The biometrics appointment and the interview can't be before the I-751 was filed
@@ -332,6 +345,15 @@ export function validateGreenCard(input: GreenCardValidationInput): ValidationRe
     errors.push(error('V-OPT-07', 'opt_unemployment_days_before', 'The days counted earlier are a whole number, like 12.'));
   } else if (input.opt_unemployment_days_before && Number(input.opt_unemployment_days_before.trim()) > 150) {
     errors.push(error('V-OPT-07', 'opt_unemployment_days_before', 'No OPT allows more than 150 days without a job.'));
+  }
+  // An H-4 spouse's I-765 (convex/lib/road/steps.ts H4_ROAD, convex/lib/h4Road.ts): the decision after the filing, the
+  // card after the approval, and what it rests on, one of the two ways 8 CFR 214.2(h)(9)(iv) gives.
+  notBefore('V-H4-02', 'h4_approval_date', input.h4_approval_date, input.h4_filing_date, 'The I-765 cannot be approved before it was filed');
+  notBefore('V-H4-02', 'h4_denial_date', input.h4_denial_date, input.h4_filing_date, 'The I-765 cannot be denied before it was filed');
+  notBefore('V-H4-03', 'h4_card_received_date', input.h4_card_received_date, input.h4_approval_date, 'The card cannot come before the I-765 was approved');
+  notBefore('V-H4-04', 'h4_card_end_date', input.h4_card_end_date, input.h4_approval_date, 'The card cannot end before the I-765 was approved');
+  if (input.h4_basis && !(H4_BASES as readonly string[]).includes(input.h4_basis)) {
+    errors.push(error('V-H4-05', 'h4_basis', "An H-4 work permit rests on the H-1B spouse's approved I-140, or on their H-1B past six years."));
   }
   // An I-751 case (convex/lib/road/steps.ts I751_ROAD, convex/lib/i751Road.ts): its appointments and decision come after
   // its filing, and the filing comes in the 90 days before the conditional card ends or after them, never before: the

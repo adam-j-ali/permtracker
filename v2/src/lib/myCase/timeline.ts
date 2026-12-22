@@ -8,6 +8,7 @@ import { daysBetween } from "@convex/lib/time";
 import { noticeLabel, noticeStep, type AccountNotice, type NoticeStep } from "@/lib/uscis/accountNotices";
 import { accountUpdatesOn, receiptThing, type AccountUpdateLine } from "@/lib/uscis/accountUpdates";
 import { dacaWindowEvents } from "@convex/lib/daca";
+import { h4RenewalEvents } from "@convex/lib/h4Road";
 import { i751WindowEvents } from "@convex/lib/i751Road";
 import { n400EligibilityEvents } from "@convex/lib/naturalization";
 import { designationEvents } from "@convex/lib/tps";
@@ -116,6 +117,8 @@ function designationMarks(c: Record<string, unknown>, key: MyRoadStep["key"]): T
   // A DACA road's last step: the renewal window USCIS recommends (convex/lib/daca.ts); its end date is the step's own.
   if (key === "dacaRenewal" && c.caseBasis === "daca") return dacaWindowEvents(c);
   if (key === "n400Filed" && c.caseBasis === "n400") return n400EligibilityEvents(c);
+  // An H-4 road's renewal: the first day it can be filed; the card's end is the step's own date (convex/lib/h4Road.ts).
+  if (key === "h4Renewal" && c.caseBasis === "h4") return h4RenewalEvents(c).slice(0, -1);
   // An I-751 road's first step: the 90 days to file and the day the conditional card ends (convex/lib/i751Road.ts).
   if (key === "i751Filed" && c.caseBasis === "i751") return i751WindowEvents(c);
   return [];

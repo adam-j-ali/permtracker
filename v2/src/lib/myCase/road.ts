@@ -9,12 +9,14 @@ import { hasNoGreenCard, type CaseBasis, type NoGreenCardBasis } from "@convex/l
 import { greenCardStepStatesOf, ownRoadStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
 import {
   DACA_ROAD,
+  H4_ROAD,
   I751_ROAD,
   N400_ROAD,
   O1_ROAD,
   OPT_ROAD,
   TPS_ROAD,
   type DacaStepId,
+  type H4StepId,
   type I751StepId,
   type N400StepId,
   type O1StepId,
@@ -63,6 +65,7 @@ export interface MyRoadStep {
     | N400StepId
     | O1StepId
     | OptStepId
+    | H4StepId
     | I751StepId;
   title: string;
   state: RoadState;
@@ -131,6 +134,10 @@ export const END: Record<MyRoadStep["key"], string> = {
   optCard: "optCardReceivedDate",
   optJob: "optEmploymentStartDate",
   optPeriod: "optEndDate",
+  h4Filed: "h4FilingDate",
+  h4Decision: "h4ApprovalDate",
+  h4Card: "h4CardReceivedDate",
+  h4Renewal: "h4RenewalFilingDate",
   i751Filed: "i751FilingDate",
   i751Biometrics: "i751BiometricsDate",
   i751Interview: "i751InterviewDate",
@@ -565,6 +572,28 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
         { field: "optEndDate", kind: "date", question: "When does your OPT end?", help: "The last day on your card.", step: "OPT period", reached: card || now?.key === "optCard" },
         { field: "optEmploymentStartDate", kind: "date", question: "When did you start work on OPT?", help: "The first day at your first OPT job. Days before it count as days without a job.", step: "First job", reached: card },
         { field: "optUnemploymentDaysBefore", kind: "days", question: "How many days without a job did you use on post-completion OPT?", help: "They count toward the 150 of your STEM extension. Your school's designated school official can see the number in SEVIS.", step: "OPT period", reached: card && val("optCategory") === "c3c" },
+      ];
+    },
+  },
+  h4: {
+    road: H4_ROAD,
+    about: () => [["h4Basis", "choice", "Based on"]],
+    fields: {
+      h4Filed: { numbers: [["h4ReceiptNumber", "number", "I-765 receipt number"]], dates: [["h4FilingDate", "Filed"]] },
+      h4Decision: { numbers: [], dates: [["h4ApprovalDate", "Approved"], ["h4DenialDate", "Denied"]] },
+      h4Card: { numbers: [], dates: [["h4CardReceivedDate", "Card received"]] },
+      // The card's last day, which the renewal counts back from (convex/lib/h4Road.ts).
+      h4Renewal: { numbers: [], dates: [["h4CardEndDate", "Card ends"], ["h4RenewalFilingDate", "Renewal filed"]] },
+    },
+    denied: { step: "h4Decision", field: "h4DenialDate" },
+    // What it rests on, the I-765's receipt and day while it waits, then the card's last day.
+    asks: (now) => {
+      const waiting = now?.key === "h4Filed" || now?.key === "h4Decision";
+      return [
+        { field: "h4Basis", kind: "choice", question: "What does your H-4 work permit rest on?", help: "USCIS gives one to an H-4 spouse when the H-1B spouse has an approved I-140, or an H-1B extended past six years.", step: null, reached: true },
+        { field: "h4ReceiptNumber", kind: "number", question: "What's your I-765 receipt number?", help: "Three letters and ten digits, at the top of your I-797C receipt notice. We'll email you when USCIS moves it.", step: "I-765 for an H-4 spouse", reached: waiting },
+        { field: "h4FilingDate", kind: "date", question: "When was your I-765 filed?", help: "The day on your receipt notice. It dates the estimate after it.", step: "I-765 for an H-4 spouse", reached: waiting },
+        { field: "h4CardEndDate", kind: "date", question: "When does your work permit card end?", help: "The date under \"Card Expires\". The renewal is counted back from it.", step: "Renewal", reached: now?.key === "h4Card" || now?.key === "h4Renewal" },
       ];
     },
   },

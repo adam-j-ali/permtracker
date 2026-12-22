@@ -21,16 +21,16 @@ import { DESIGNATIONS } from "@convex/lib/tpsDesignations";
 import { i485PostedKey, petitionPostedKey } from "@/lib/caseInquiry";
 import { officeByCode } from "@/lib/uscisOffices";
 import type { PlaceSummary, ReportedBins, ReportedSummary } from "@/lib/reportedSummary";
-import { isCurrent, postedByCategory, waitPapers, type PostedRow, type UscisPosted } from "@/lib/uscisPosted";
+import { h4EadTimes, isCurrent, postedByCategory, waitPapers, type PostedRow, type UscisPosted } from "@/lib/uscisPosted";
 import { monthRows, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { pickFormRow } from "@/lib/uscisQuarterlyShape";
 import { O_POSTED } from "@/lib/o1Posted";
 
 /**
  * The green card steps, whose figures come from all three sources (a family road's I-130 too, its posted time by the
- * case's category in `petitions`); a TPS, DACA, naturalization, O-1, OPT or I-751 road's are USCIS's posted times alone.
+ * case's category in `petitions`); a TPS, DACA, naturalization, O-1, OPT, H-4 or I-751 road's are USCIS's posted times alone.
  */
-type GreenCardStep = Exclude<EstimateStep, "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt" | "i751">;
+type GreenCardStep = Exclude<EstimateStep, "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt" | "i751" | "h4">;
 
 /** The sample's form for each step. The I-765 counts every work permit category: the sample doesn't tell them apart. */
 const SAMPLE_FORM: Record<EstimateStep, string> = {
@@ -49,6 +49,7 @@ const SAMPLE_FORM: Record<EstimateStep, string> = {
   o1: "I-129",
   opt: "I-765",
   i751: "I-751",
+  h4: "I-765",
 };
 
 /** The reported step each one reads (scripts/lib_reported_summary.py STEPS); the I-130's is in the family summary only. */
@@ -160,6 +161,17 @@ export function optPostedTime(posted: UscisPosted | null, today: string): Offici
   if (!posted || !isCurrent(posted, today)) return null;
   const row = posted.newest.find((r) => r.form === "I-765" && /\[\(c\)\(3\)\]/.test(r.label ?? ""));
   return row && row.posted !== null ? { min: row.posted, max: row.posted, postedOn: posted.published, where: row.officeLabel ?? row.office } : null;
+}
+
+/**
+ * USCIS's posted times for an H-4 spouse's work permit, from its newest posting while it's current: the shorter and the
+ * longer of its two rows, filed with the H-4 extension (I-539) and on its own (src/lib/uscisPosted.ts h4EadTimes).
+ */
+export function h4PostedTime(posted: UscisPosted | null, today: string): OfficialTime | null {
+  const times = h4EadTimes(posted, today);
+  if (!times) return null;
+  const months = times.rows.map((r) => r.months);
+  return { min: Math.min(...months), max: Math.max(...months), postedOn: times.published, where: "filed on its own or with the H-4 extension" };
 }
 
 /** The I-751's row in USCIS's posted times: one subtype, posted for every field office together. */
@@ -360,6 +372,7 @@ export function buildStepFigures(input: {
       o1: sampled("o1"),
       opt: sampled("opt"),
       i751: sampled("i751"),
+      h4: sampled("h4"),
     },
     i140: i140Lanes(input.summary),
     rfeDecision: sideStep(input.summary, "rfe-decision"),
@@ -371,6 +384,7 @@ export function buildStepFigures(input: {
     o1: o1PostedTime(input.posted, input.today),
     opt: optPostedTime(input.posted, input.today),
     i751: i751PostedTime(input.posted, input.today),
+    h4: h4PostedTime(input.posted, input.today),
     petitions: petitionPostedTimes(input.posted, input.today),
     i485Posted: i485PostedTimes(input.posted, input.today, input.office?.code ?? null),
     ...(input.n400Quarter ? { n400Quarter: input.n400Quarter } : {}),

@@ -18,6 +18,7 @@ import { caseRoadView, OWN_ROAD_ESTIMATED_STEPS, type CaseRoadStepId } from "@/l
 import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCard";
 import type { CaseBasis } from "@convex/lib/perm/greenCard";
 import { DacaInitialNote, DacaRenewalNote } from "./DacaNote";
+import { H4RenewalNote } from "./H4Note";
 import { I751WindowNote } from "./I751Note";
 import { N400EligibilityNote } from "./N400Note";
 import { O1PeriodNote, O1RfeNote } from "./O1Note";
@@ -890,6 +891,10 @@ const OWN_ROAD_NEXT: Partial<Record<MyRoadStep["key"], string | null>> = {
   optCard: null,
   optJob: null,
   optPeriod: null,
+  h4Filed: null,
+  h4Decision: "We'll email you when USCIS moves your I-765.",
+  h4Card: null,
+  h4Renewal: null,
   i751Filed: null,
   i751Biometrics: "We'll email you when USCIS moves your I-751.",
   i751Interview: "We'll email you when USCIS moves your I-751.",
@@ -946,6 +951,7 @@ const STEP_RFE: Partial<Record<MyRoadStep["key"], StepRfeForm>> = {
   tpsWorkPermit: "I-765",
   dacaWorkPermit: "I-765",
   optDecision: "I-765",
+  h4Decision: "I-765",
 };
 /** That form for one step: the petition's is the I-140's entry, and a family case's I-130 has none (rfeForms.ts). */
 function stepRfeForm(step: MyRoadStep): StepRfeForm | undefined {
@@ -1516,6 +1522,8 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   if (step.key === "dacaDecision" && caseData && caseData.dacaRequestType === "initial") return <DacaInitialNote caseData={caseData} className="mt-3" />;
   // A naturalization road's first step until it's filed: the first day to file, by the public calculator's rule.
   if (step.key === "n400Filed" && step.state === "now" && caseData) return <N400EligibilityNote caseData={caseData} className="mt-3" />;
+  // An H-4 road's renewal: when it can be filed, and what the card allows until then.
+  if (step.key === "h4Renewal" && step.state !== "ahead" && caseData) return <H4RenewalNote caseData={caseData} className="mt-3" />;
   // An I-751 road's first step until it's filed: the 90 days to file, by the public calculator's rule.
   if (step.key === "i751Filed" && step.state === "now" && caseData) return <I751WindowNote caseData={caseData} className="mt-3" />;
   // An O-1 road's decision while a request for evidence waits for its answer: every clock waits with it.

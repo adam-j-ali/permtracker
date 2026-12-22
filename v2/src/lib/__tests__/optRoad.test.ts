@@ -182,7 +182,7 @@ describe("an OPT receipt", () => {
     expect(ownRoadOfForm("I-765 OPT")).toBe("opt");
     expect(ownRoadOfForm("I-765")).toBeNull();
     // A receipt our records know only as an I-765 is asked about: the green card's work permit or OPT.
-    expect(picksFiledAs("I-765")).toEqual(["I-765", "I-765 OPT"]);
+    expect(picksFiledAs("I-765")).toEqual(["I-765", "I-765 OPT", "I-765 H-4"]);
   });
 
   it("takes USCIS's received day as an I-765, and is flagged, never moved, when USCIS files it as another form", () => {

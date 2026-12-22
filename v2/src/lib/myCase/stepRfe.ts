@@ -63,10 +63,10 @@ export type StepRfeForm = Exclude<RfeEntryForm, "I-129">;
 const STANDING: Record<StepRfeForm, { filed: readonly string[]; decided: readonly string[] }> = {
   "I-140": { filed: ["i140FilingDate", "i140ReceiptNumber"], decided: ["i140ApprovalDate", "i140DenialDate"] },
   "I-485": { filed: ["i485FilingDate", "i485ReceiptNumber"], decided: ["i485ApprovalDate", "i485DenialDate"] },
-  // An OPT case's own I-765 is the same form under its own fields (convex/lib/perm/rfeForms.ts).
+  // An OPT or an H-4 case's own I-765 is the same form under its own fields (convex/lib/perm/rfeForms.ts).
   "I-765": {
-    filed: ["eadFilingDate", "eadReceiptNumber", "optFilingDate", "optReceiptNumber"],
-    decided: ["eadApprovalDate", "eadReceivedDate", "optApprovalDate", "optDenialDate", "optCardReceivedDate"],
+    filed: ["eadFilingDate", "eadReceiptNumber", "optFilingDate", "optReceiptNumber", "h4FilingDate", "h4ReceiptNumber"],
+    decided: ["eadApprovalDate", "eadReceivedDate", "optApprovalDate", "optDenialDate", "optCardReceivedDate", "h4ApprovalDate", "h4DenialDate", "h4CardReceivedDate", "h4CardEndDate"],
   },
   "I-131": { filed: ["apFilingDate", "apReceiptNumber"], decided: ["apApprovalDate", "apReceivedDate"] },
 };

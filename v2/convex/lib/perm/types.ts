@@ -306,6 +306,13 @@ export interface CaseData {
   i751_interview_date?: string | null;
   i751_approval_date?: string | null;
   i751_denial_date?: string | null;
+  h4_filing_date?: string | null;
+  h4_approval_date?: string | null;
+  h4_denial_date?: string | null;
+  h4_card_received_date?: string | null;
+  h4_card_end_date?: string | null;
+  h4_renewal_filing_date?: string | null;
+  h4_basis?: string | null;
   conditional_card_end_date?: string | null;
   country_of_birth?: string | null;
   chargeability_country?: string | null;

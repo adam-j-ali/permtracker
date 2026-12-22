@@ -35,8 +35,8 @@ function validateRFEs(caseData: ValidationCaseData): ValidationResult {
         form,
         i140_filing_date: caseData.i140_filing_date,
         i485_filing_date: caseData.i485_filing_date || null,
-        // An OPT case's own I-765 is its work permit (greenCard.ts OPT_TEXT_FIELDS).
-        i765_filing_date: caseData.ead_filing_date || caseData.opt_filing_date || null,
+        // An OPT or an H-4 case's own I-765 is its work permit (greenCard.ts OPT_TEXT_FIELDS, H4_TEXT_FIELDS).
+        i765_filing_date: caseData.ead_filing_date || caseData.opt_filing_date || caseData.h4_filing_date || null,
         i131_filing_date: caseData.ap_filing_date || null,
         // An H-1B's or an H-2's petition (workVisa.ts), by the form's own field names.
         i129_filing_date: caseData.work_visa?.h1bFilingDate || caseData.work_visa?.h2PetitionFilingDate || null,
