@@ -154,10 +154,12 @@ const dayName = (iso: string) =>
 export function RecentApprovals({
   recent,
   month,
+  links,
 }: {
   recent: Pick<RecentApprovals, "from" | "through"> & { steps: readonly { id: string; label: string; count: number | null }[] };
   /** The last 30 days' decisions from every source, said under the week's (the summary's headline). */
   month?: ThirtyDays | null;
+  links?: ThirtyDayLinks;
 }) {
   const counted = recent.steps.filter((s) => s.count !== null);
   return (
@@ -178,7 +180,7 @@ export function RecentApprovals({
           </li>
         ))}
       </ul>{" "}
-      {month ? <ThirtyDayLine month={month} className="mt-3" /> : null}{" "}
+      {month ? <ThirtyDayLine month={month} links={links} className="mt-3" /> : null}{" "}
       {counted.length === 0 ? (
         <p className="mt-3 text-base text-soft">Got a work permit, a travel document or a green card this week? Adding the date is how a wave shows here.</p>
       ) : null}
@@ -193,16 +195,31 @@ export interface ThirtyDays {
   perm: number;
 }
 
+/** Where "how soon" opens on the step a word names, over the last month. */
+export interface ThirtyDayLinks {
+  greenCards?: string;
+  perm?: string;
+}
+
+const linked = (href: string | undefined, words: string) =>
+  href ? (
+    <Link href={href} className="link">
+      {words}
+    </Link>
+  ) : (
+    words
+  );
+
 /**
  * The last 30 days in one line under the week's approvals: a wave this week reads against the month around it. It was
  * a fifth figure in the page's top row (Nov 23 2026), where it crowded out the step durations.
  */
-export function ThirtyDayLine({ month, className }: { month: ThirtyDays; className?: string }) {
+export function ThirtyDayLine({ month, links, className }: { month: ThirtyDays; links?: ThirtyDayLinks; className?: string }) {
   const f = (n: number) => n.toLocaleString("en-US");
   return (
     <p className={cn("text-base leading-relaxed", className)}>
       In the last 30 days: <b className="font-heading text-xl font-bold tabular-nums">{f(month.greenCards)}</b>{" "}
-      {month.greenCards === 1 ? "green card" : "green cards"}, with {f(month.i140s)}<KeepWhole>{" I-140 and "}</KeepWhole>{f(month.perm)} PERM decisions,
+      {linked(links?.greenCards, month.greenCards === 1 ? "green card" : "green cards")}, with {f(month.i140s)}<KeepWhole>{" I-140 and "}</KeepWhole>{f(month.perm)} {linked(links?.perm, "PERM decisions")},
       reported by the people who got them.
     </p>
   );

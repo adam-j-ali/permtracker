@@ -4,6 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const ask = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/usePublicQuery", () => ({ usePublicQuery: ask }));
+const address = vi.hoisted(() => ({ value: "" }));
+vi.mock("@/hooks/useUrlSearchParams", () => ({
+  useUrlSearchParams: () => new URLSearchParams(address.value),
+  useUrlPatch: () => () => {},
+}));
 
 import { HowSoon } from "../HowSoon";
 
@@ -17,6 +22,7 @@ const draw = () => render(<HowSoon step={choices[0]!} figure={figure} choices={c
 
 describe("how soon a step comes, over any time", () => {
   beforeEach(() => {
+    address.value = "";
     ask.mockReset();
     ask.mockReturnValue(idle);
   });
@@ -45,5 +51,18 @@ describe("how soon a step comes, over any time", () => {
     fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-03-31" } });
     expect(ask).toHaveBeenLastCalledWith("/api/reported-step?step=perm&basis=employment&time=2026-03-31..2026-03-31&by=finished");
     expect(screen.queryByLabelText("Cases")).toBeNull();
+  });
+
+  it("answers only for a step the section offers, whatever the address asks", () => {
+    address.value = "step=i485-gc&time=1";
+    render(<HowSoon step={choices[0]!} figure={figure} choices={choices} today="2026-12-22" />);
+    expect(ask).toHaveBeenLastCalledWith("skip");
+    expect(document.body.textContent).toContain("I-485 filed to travel document, finished in the last 6 months");
+  });
+
+  it("never names the standing figure by a time it wasn't counted over, with no list to pick from", () => {
+    address.value = "time=1";
+    render(<HowSoon step={choices[0]!} figure={figure} choices={null} today="2026-12-22" />);
+    expect(document.body.textContent).toContain("finished in the last 6 months");
   });
 });
