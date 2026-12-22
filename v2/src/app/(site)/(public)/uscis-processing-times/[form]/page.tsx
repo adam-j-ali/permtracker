@@ -89,7 +89,7 @@ import { getSampleMonths, getSamplePremium } from "@/lib/db/uscisSample";
 import type { PremiumClocksDoc } from "@/lib/premiumSample";
 import { premiumDatasetSchema } from "@/lib/premiumDataset";
 import { SITE_URL } from "@/lib/constants/site";
-import { monthProgress, type SampleMonthsDoc } from "@/lib/uscisSample";
+import { monthProgress, monthReached, progressShare, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
@@ -355,6 +355,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const followMonths = monthAlertsOpen && sample ? followableMonths(sample, page.form) : [];
   // The sample's section shows where it holds this form's cases in a month that has ended.
   const sampleShown = sample !== null && monthProgress(sample, page.form).length > 0;
+  // The I-140's question by receipt month, answered under the lead as well as in the sample's section below.
+  const byMonth = page.form === "I-140" && sample ? monthReached(monthProgress(sample, page.form)) : null;
   const sampleSection =
     sample && sampleShown ? (
       <PageSection
@@ -594,7 +596,23 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
 
   return (
     <StepPage
-      answer={answerStep ? <StepAnswer step={answerStep} h={heads[answerStep]} /> : undefined}
+      answer={
+        answerStep ? (
+          <>
+            <StepAnswer step={answerStep} h={heads[answerStep]} />{" "}
+            {byMonth && sample ? (
+              <div className="object p-4 sm:p-5">
+                <p className="text-base leading-relaxed">
+                  <KeepWhole>{`By filing month: USCIS has decided at least half the online ${page.form}s filed through ${monthWords(byMonth.reached.month)}, ${progressShare(byMonth.reached.decided, byMonth.reached.counted)} of that month's cases in our sample on ${formatAsOf(sample.as_of) ?? sample.as_of}. Premium cases are counted too.`}</KeepWhole>
+                </p>{" "}
+                <a href="#sample" className="link inline-flex min-h-11 items-center font-bold">
+                  Every filing month
+                </a>
+              </div>
+            ) : null}
+          </>
+        ) : undefined
+      }
       head={
         <>
           <JsonLdScript schema={breadcrumbSchema(path, `${page.form} processing time`)} />
