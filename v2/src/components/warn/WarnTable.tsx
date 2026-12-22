@@ -1,9 +1,12 @@
 "use client";
 
+import { useMemo } from "react";
+
 import Link from "next/link";
 
 import { FilterableStatTable, type Facet, type StatColumn } from "@/components/tools/FilterableStatTable";
 // One line, deliberately: no-server-only-in-client.test.ts checks each import line on its own.
+import { unpackNotices, type PackedNotices } from "@/lib/warnPack";
 import type { WarnNotice } from "@/lib/db/warn";
 import { entityHref } from "@/lib/entityPayload";
 import { warnDate, warnKind, warnStateName } from "@/lib/warnStates";
@@ -124,4 +127,10 @@ export function WarnTable({ rows }: { rows: WarnNotice[] }) {
       }}
     />
   );
+}
+
+/** The table as the page sends it: the notices packed. */
+export function PackedWarnTable({ notices }: { notices: PackedNotices }) {
+  const rows = useMemo(() => unpackNotices(notices), [notices]);
+  return <WarnTable rows={rows} />;
 }

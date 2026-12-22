@@ -1,16 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment } from "react";
+import { Fragment, useMemo } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
 import { formatInt } from "@/lib/format";
-import type { WarnNotice } from "@/lib/db/warn";
+import { unpackGroups, type PackedGroups } from "@/lib/warnPack";
 import { entityHref } from "@/lib/entityPayload";
 import { monthSpanWords } from "@/lib/timeFrame";
 import { warnStateName } from "@/lib/warnStates";
-import { monthFromIndex, monthIndex } from "@convex/lib/months";
 
 /**
  * The notices matched to a sponsor, drawn two ways before the table: by the
@@ -31,8 +30,8 @@ import { monthFromIndex, monthIndex } from "@convex/lib/months";
  * The reader can narrow both drawings to a span of months. Months, not days:
  * two states print only the month of a notice.
  *
- * The page holds the newest notices only, so where more are held than it
- * carries, it says so and offers no month it holds part of.
+ * Both drawings cover every matched notice: the database counts them by
+ * month, state and sponsor, and those counts are what the page carries.
  */
 
 const SPONSORS_DRAWN = 8;
@@ -41,31 +40,28 @@ const STATES_DRAWN = 12;
 const monthShort = (d: string) =>
   new Date(`${d.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 
-export function WarnOverview({ rows: all, held, thisMonth }: { rows: WarnNotice[]; held: number; thisMonth: string }) {
-  const oldest = all.reduce((m, r) => (r.noticeDate.slice(0, 7) < m ? r.noticeDate.slice(0, 7) : m), thisMonth);
-  const capped = held > all.length;
-  const first = capped && oldest < thisMonth ? monthFromIndex(monthIndex(oldest) + 1) : oldest;
-  const standing = capped ? `the newest ${formatInt(all.length)} of ${formatInt(held)}` : "every notice held";
+export function WarnOverview({ groups, tableHoldsAll, thisMonth }: { groups: PackedGroups; tableHoldsAll: boolean; thisMonth: string }) {
+  const all = useMemo(() => unpackGroups(groups), [groups]);
+  const first = groups.months[0] ?? thisMonth;
   const { pick, span, set } = useMonthFrame(first, thisMonth);
   if (all.length === 0) return null;
-  const rows = span ? all.filter((r) => r.noticeDate.slice(0, 7) >= span.from && r.noticeDate.slice(0, 7) <= span.to) : all;
-  const employees = rows.reduce((n, r) => n + (r.employees ?? 0), 0);
-  const count = `${formatInt(rows.length)} ${rows.length === 1 ? "notice" : "notices"} from sponsors`;
-  const answer = span
-    ? rows.length === 0
+  const rows = span ? all.filter((g) => g.month >= span.from && g.month <= span.to) : all;
+  const notices = rows.reduce((n, g) => n + g.notices, 0);
+  const employees = rows.reduce((n, g) => n + g.employees, 0);
+  const count = `${formatInt(notices)} ${notices === 1 ? "notice" : "notices"} from sponsors`;
+  const answer = !span
+    ? `${count} held, naming ${formatInt(employees)} employees.`
+    : notices === 0
       ? `No sponsor's notice held is dated ${monthSpanWords(span)}.`
-      : `${count} dated ${monthSpanWords(span)}, naming ${formatInt(employees)} employees.`
-    : capped
-      ? `The newest ${formatInt(all.length)} of ${formatInt(held)} notices from sponsors name ${formatInt(employees)} employees.`
-      : `${count} held, naming ${formatInt(employees)} employees.`;
+      : `${count} dated ${monthSpanWords(span)}, naming ${formatInt(employees)} employees.`;
   const byState = new Map<string, { notices: number; employees: number; first: string; last: string }>();
-  for (const r of rows) {
-    const b = byState.get(r.state) ?? { notices: 0, employees: 0, first: r.noticeDate, last: r.noticeDate };
-    b.notices += 1;
-    b.employees += r.employees ?? 0;
-    if (r.noticeDate < b.first) b.first = r.noticeDate;
-    if (r.noticeDate > b.last) b.last = r.noticeDate;
-    byState.set(r.state, b);
+  for (const g of rows) {
+    const b = byState.get(g.state) ?? { notices: 0, employees: 0, first: g.month, last: g.month };
+    b.notices += g.notices;
+    b.employees += g.employees;
+    if (g.month < b.first) b.first = g.month;
+    if (g.month > b.last) b.last = g.month;
+    byState.set(g.state, b);
   }
   const ranked = [...byState].sort((a, b) => b[1].employees - a[1].employees);
   const states = ranked.slice(0, STATES_DRAWN);
@@ -73,20 +69,14 @@ export function WarnOverview({ rows: all, held, thisMonth }: { rows: WarnNotice[
   const restNotices = rest.reduce((n, [, b]) => n + b.notices, 0);
   const maxState = Math.max(1, ...states.map(([, b]) => b.employees));
 
-  // One row per sponsor page, named by the spelling its notices use most.
-  const bySponsor = new Map<string, { slug: string; names: Map<string, number>; notices: number; employees: number }>();
-  for (const r of rows) {
-    if (!r.employerSlug) continue;
-    const s = bySponsor.get(r.employerSlug) ?? { slug: r.employerSlug, names: new Map(), notices: 0, employees: 0 };
-    s.names.set(r.company, (s.names.get(r.company) ?? 0) + 1);
-    s.notices += 1;
-    s.employees += r.employees ?? 0;
-    bySponsor.set(r.employerSlug, s);
+  const bySponsor = new Map<string, { slug: string; name: string; notices: number; employees: number }>();
+  for (const g of rows) {
+    const s = bySponsor.get(g.slug) ?? { slug: g.slug, name: g.company, notices: 0, employees: 0 };
+    s.notices += g.notices;
+    s.employees += g.employees;
+    bySponsor.set(g.slug, s);
   }
-  const top = [...bySponsor.values()]
-    .sort((a, b) => b.employees - a.employees || b.notices - a.notices)
-    .slice(0, SPONSORS_DRAWN)
-    .map((s) => ({ ...s, name: [...s.names].sort((a, b) => b[1] - a[1])[0]![0] }));
+  const top = [...bySponsor.values()].sort((a, b) => b.employees - a.employees || b.notices - a.notices).slice(0, SPONSORS_DRAWN);
   const maxTop = Math.max(1, ...top.map((s) => s.employees));
 
   return (
@@ -95,7 +85,7 @@ export function WarnOverview({ rows: all, held, thisMonth }: { rows: WarnNotice[
         The notices, by state and by sponsor
       </h2>{" "}
       <div className="lg:col-span-2">
-        <MonthFrameBoxes pick={pick} set={set} first={first} newest={thisMonth} usual={capped ? "The newest notices" : "Every notice held"} label="Pick the months of the notices" />{" "}
+        <MonthFrameBoxes pick={pick} set={set} first={first} newest={thisMonth} usual="Every notice held" label="Pick the months of the notices" />{" "}
         <p aria-live="polite" className="mt-3 max-w-3xl text-lg leading-relaxed">
           {answer}
         </p>
@@ -136,14 +126,14 @@ export function WarnOverview({ rows: all, held, thisMonth }: { rows: WarnNotice[
         {rest.length > 0 ? (
           <p className="mt-4 text-sm text-muted-foreground">
             {formatInt(rest.length)} more {rest.length === 1 ? "state" : "states"} hold {formatInt(restNotices)}{" "}
-            {restNotices === 1 ? "notice" : "notices"} from sponsors. Filter the table by state to see them.
+            {restNotices === 1 ? "notice" : "notices"} from sponsors.{tableHoldsAll ? " Filter the table by state to see them." : null}
           </p>
         ) : null}
       </figure>{" "}
       <figure className="m-0 bg-tint p-5 sm:p-6 border-2 shadow-hard border-border">
         <figcaption>
           <span className="block font-heading text-xl font-bold">The sponsors whose notices named the most</span>{" "}
-          <span className="mt-1 block text-sm text-muted-foreground">{span ? `Notices dated ${monthSpanWords(span)}` : standing.replace(/^./, (c) => c.toUpperCase())}, each sponsor by its own page.</span>
+          <span className="mt-1 block text-sm text-muted-foreground">{span ? `Notices dated ${monthSpanWords(span)}` : "Every notice held"}, each sponsor by its own page.</span>
         </figcaption>{" "}
         <ChartTips label="Sponsors by employees named in their layoff notices" className="mt-5">
           <ol className="space-y-0 sm:space-y-2">

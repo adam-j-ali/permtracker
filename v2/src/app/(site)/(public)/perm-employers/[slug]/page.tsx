@@ -1061,13 +1061,15 @@ export default async function EmployerPage({
   const medianWage = programs?.perm.medianAnnualWage ?? row.medianAnnualWage;
   const hasWork = Boolean(
     byName || medianWage != null || facets.occupation || facets.attorney || facets.industry || facets.newspaper ||
-      facets.recruit_lead || facets.recruit_step || layoffAnswer,
+      facets.recruit_lead || facets.recruit_step,
   );
   const hasHistory =
     years.length > 0 || historyCases.length > 0 || lcaYearRows.length > 1 || makeup !== null ||
     Object.values(workers).some((r) => (r?.length ?? 0) > 0);
-  // Layoff notices and other agencies' records (WHD, OSHA, SAM.gov, TAA, PPP): one part, only when there's one to show.
-  const hasRecords = warn.length > 0 || Boolean(whd) || Boolean(osha) || samRows.length > 0 || taaRows.length > 0 || pppRows.length > 0;
+  // Layoff notices and other agencies' records (WHD, OSHA, SAM.gov, TAA, PPP), and its own answer to DOL's layoff
+  // question: one part, only when there's one to show.
+  const hasMatched = warn.length > 0 || Boolean(whd) || Boolean(osha) || samRows.length > 0 || taaRows.length > 0 || pppRows.length > 0;
+  const hasRecords = hasMatched || Boolean(layoffAnswer);
   const hasNewest = wageReqs.length > 0 || lcas.length > 0 || seasonalRows.length > 0;
   const hasH1bDetail = hasLcaDetail(lcaProfile) || (uscisH1b?.years.length ?? 0) > 0 || (lottery?.length ?? 0) > 0;
   const hasPeers = near.peers.length > 0 || (similar.occupation != null && similar.sponsors.length > 0);
@@ -1076,13 +1078,13 @@ export default async function EmployerPage({
   // Eight parts at most in the bar; the notes are the page's last part, reached at its foot.
   const chapters: ChapterItem[] = [
     { id: "now", label: "Right now" },
-    ...(hasWhere ? [{ id: "where", label: "Where" }] : []),
     { id: "wait", label: "How long" },
-    ...(hasWork ? [{ id: "work", label: "The work" }] : []),
-    { id: "programs", label: "Every program" },
     { id: "compare", label: "Against others" },
-    ...(hasRecords ? [{ id: "records", label: "Records" }] : []),
+    { id: "programs", label: "Every program" },
+    ...(hasWork ? [{ id: "work", label: "The work" }] : []),
+    ...(hasWhere ? [{ id: "where", label: "Where" }] : []),
     ...(hasHistory ? [{ id: "history", label: "History" }] : []),
+    ...(hasRecords ? [{ id: "records", label: "Layoffs and records" }] : []),
   ];
 
   // The questions people search about a sponsor, answered from the figures read above (no read of its own): shown
@@ -1234,29 +1236,6 @@ export default async function EmployerPage({
         />
       </Chapter>
 
-      {hasWhere ? (
-        <Chapter
-          id="where"
-          title="Where the jobs are"
-          dek={`The worksite on each application ${CURRENT_PERIOD}: where the job is, which isn't always where the company is based.`}
-        >
-          {/* The map is the picture; the busiest states and cities sit beside it on a wide screen and under it on a phone. */}
-          <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:[&>*:only-child]:col-span-2">
-            {showMap ? <EntityStateMap eras={eras} label="Filings by worksite state" /> : null}
-            {showPlaces ? (
-              <PlaceMix
-                states={facets.state ?? []}
-                cities={facets.city ?? []}
-                total={row.total}
-                period={CURRENT_PERIOD}
-                title="The busiest states and cities"
-                mapHref={showMap ? "#where" : undefined}
-              />
-            ) : null}
-          </div>
-        </Chapter>
-      ) : null}
-
       <Chapter id="wait" title="How long it takes">
         <EntityWaits waits={waits} className="mb-6" />{" "}
         {waits.perm ? <EmployerSizeWait sizes={timesDoc?.employers.bySize} ownCount={waits.perm.own.n} className="-mt-3 mb-6 max-w-3xl" /> : null}{" "}
@@ -1264,132 +1243,6 @@ export default async function EmployerPage({
           <EmployerWait name={row.name} mine={empWait} field={fieldWait} today={filedToday} late={late} level={3} className={CARD} />{" "}
           <PwdToPerm links={pwdLinks} who={row.name} className={CARD} />
         </div>
-      </Chapter>
-
-      {hasWork ? (
-        <Chapter
-          id="work"
-          title="What they file"
-          dek={
-            <>
-              From its {formatInt(row.total)} {row.total === 1 ? "filing" : "filings"} decided {CURRENT_PERIOD}.
-              {makeup ? (
-                <>
-                  {" "}
-                  Its {historyYears(makeup)} filings are under{" "}
-                  <a href="#history" className="link">
-                    History
-                  </a>
-                  .
-                </>
-              ) : null}
-            </>
-          }
-        >
-          {/* The median wage moved here from the header's figures: it says what the work pays. */}
-          {medianWage != null ? (
-            <p className="mb-6 max-w-3xl text-base leading-relaxed">
-              <span className="font-heading text-2xl font-bold tabular-nums">{formatDollars(medianWage)}</span>{" "}
-              a year is the median wage offered on its PERM filings {CURRENT_PERIOD}.
-            </p>
-          ) : null}{" "}
-          <PhonePart title="Its jobs, industries and law firms">
-          {/* Two even columns: every box in a row is stretched to the row's height and keeps its note on one line,
-              and a box left alone on the last row takes the row whole. */}
-          <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
-            {facets.occupation ? (
-              <OccupationMix
-                rows={facets.occupation}
-                total={row.total}
-                period={CURRENT_PERIOD}
-                filingsHref={(r) => (r.key ? nameSearch(canonicalSlug, row.name, { occupation: r.key }) ?? null : null)}
-              />
-            ) : null}
-            {/* The header already names one industry and one worksite; a box would only repeat it. */}
-            {facets.industry && groupIndustries(facets.industry).length > 1 ? <IndustryMix rows={facets.industry} /> : null}
-            {facets.attorney ? (
-              <PartyMix
-                rows={facets.attorney}
-                total={row.total}
-                period={CURRENT_PERIOD}
-                title="Who files for them"
-                note="The law firm named on the application."
-                hrefBase="/perm-attorneys"
-                filingsHref={(r) => (r.key ? nameSearch(canonicalSlug, row.name, { firm: r.key }) ?? null : null)}
-              />
-            ) : null}
-          </div>{" "}
-          </PhonePart>{" "}
-          {facets.newspaper || facets.recruit_step || facets.recruit_lead ? (
-            <ChapterFold summary="How they recruited" hint="The newspapers and the extra steps named on its applications">
-              <RecruitmentMix papers={facets.newspaper} steps={facets.recruit_step} lead={facets.recruit_lead} />
-            </ChapterFold>
-          ) : null}{" "}
-          {layoffAnswer ? <LayoffAnswerLine answer={layoffAnswer} name={row.name} className="mt-4" /> : null}{" "}
-          {byName ? (
-            <ChapterFold summary="Search their filings by job, state or program">
-              <FilingsSearch
-                what={`the filings of ${row.name}`}
-                fixed={{ q: row.name }}
-                ask="title"
-                jobs={facets.occupation ?? []}
-                states={facets.state ?? []}
-                className={CARD}
-              />
-            </ChapterFold>
-          ) : null}
-        </Chapter>
-      ) : null}
-
-      <Chapter id="programs" title="Every program">
-        <EmployerPrograms
-          name={row.name}
-          perm={
-            programs
-              ? { ...programs.perm, pending: pending ? pending.pending : programs.perm.pending }
-              : {
-                  program: "perm",
-                  published: row.total,
-                  pending: pending ? pending.pending : null,
-                  medianAnnualWage: row.medianAnnualWage,
-                  wageN: row.certified + row.denied,
-                }
-          }
-          pwd={programs?.pwd ?? null}
-          lca={programs?.lca ?? null}
-          seasonal={programs?.seasonal ?? null}
-          stages={stageRow}
-          logFrom={stagesDoc?.logFrom ?? null}
-          searchHref={byName}
-          spellings={programs?.match.basis === "map" ? programs.match.spellings : null}
-          heading={false}
-        />{" "}
-        {/* Whether it's starting green cards, and whether it follows through: the first step beside the second. */}
-        <StartYears
-          starts={starts}
-          spellings={programs?.match.basis === "map" ? programs.match.spellings : null}
-          className="mt-8"
-        />{" "}
-        <CapExemptNote industry={facets.industry} acwia={acwia} />{" "}
-        {/* Four to five phone screens on a large sponsor: the program boxes above carry the H-1B figures people come for. */}
-        {hasH1bDetail ? (
-          <ChapterFold
-            summary="Its H-1B record in detail"
-            hint="The jobs and wages on its LCAs, USCIS's approvals and denials by year, and the lottery"
-          >
-            <LcaProfile name={row.name} profile={lcaProfile} />{" "}
-            <UscisH1bRecord record={uscisH1b} through={freshness["uscis-h1b-hub"]?.asOf ?? null} />{" "}
-            <H1bLotteryHistory years={lottery} />
-          </ChapterFold>
-        ) : null}{" "}
-        {/* The newest filings in each program, five of each: the two that come BEFORE a PERM (the wage request and,
-            for H-1B holders, the LCA) and the seasonal ones. Every number links to its live status. */}
-        {hasNewest ? (
-          <ChapterFold summary="Its newest filings in each program" hint="Wage requests, LCAs and seasonal filings, five of each">
-            <WageAndLcaFilings name={row.name} wageReqs={wageReqs} lcas={lcas} heading="Its newest wage requests and LCAs" className="" level={3} />{" "}
-            <SeasonalFilings name={row.name} rows={seasonalRows} />
-          </ChapterFold>
-        ) : null}
       </Chapter>
 
       <Chapter
@@ -1466,20 +1319,151 @@ export default async function EmployerPage({
         ) : null}
       </Chapter>
 
-      {hasRecords ? (
+      <Chapter id="programs" title="Every program">
+        <EmployerPrograms
+          name={row.name}
+          perm={
+            programs
+              ? { ...programs.perm, pending: pending ? pending.pending : programs.perm.pending }
+              : {
+                  program: "perm",
+                  published: row.total,
+                  pending: pending ? pending.pending : null,
+                  medianAnnualWage: row.medianAnnualWage,
+                  wageN: row.certified + row.denied,
+                }
+          }
+          pwd={programs?.pwd ?? null}
+          lca={programs?.lca ?? null}
+          seasonal={programs?.seasonal ?? null}
+          stages={stageRow}
+          logFrom={stagesDoc?.logFrom ?? null}
+          searchHref={byName}
+          spellings={programs?.match.basis === "map" ? programs.match.spellings : null}
+          heading={false}
+        />{" "}
+        {/* Whether it's starting green cards, and whether it follows through: the first step beside the second. */}
+        <StartYears
+          starts={starts}
+          spellings={programs?.match.basis === "map" ? programs.match.spellings : null}
+          className="mt-8"
+        />{" "}
+        <CapExemptNote industry={facets.industry} acwia={acwia} />{" "}
+        {/* Four to five phone screens on a large sponsor: the program boxes above carry the H-1B figures people come for. */}
+        {hasH1bDetail ? (
+          <ChapterFold
+            summary="Its H-1B record in detail"
+            hint="The jobs and wages on its LCAs, USCIS's approvals and denials by year, and the lottery"
+          >
+            <LcaProfile name={row.name} profile={lcaProfile} />{" "}
+            <UscisH1bRecord record={uscisH1b} through={freshness["uscis-h1b-hub"]?.asOf ?? null} />{" "}
+            <H1bLotteryHistory years={lottery} />
+          </ChapterFold>
+        ) : null}{" "}
+        {/* The newest filings in each program, five of each: the two that come BEFORE a PERM (the wage request and,
+            for H-1B holders, the LCA) and the seasonal ones. Every number links to its live status. */}
+        {hasNewest ? (
+          <ChapterFold summary="Its newest filings in each program" hint="Wage requests, LCAs and seasonal filings, five of each">
+            <WageAndLcaFilings name={row.name} wageReqs={wageReqs} lcas={lcas} heading="Its newest wage requests and LCAs" className="" level={3} />{" "}
+            <SeasonalFilings name={row.name} rows={seasonalRows} />
+          </ChapterFold>
+        ) : null}
+      </Chapter>
+
+      {hasWork ? (
         <Chapter
-          id="records"
-          title="Records"
-          dek="Layoff notices filed with a state, and other agencies' records, matched by name and by city where a name alone could be another company."
+          id="work"
+          title="What they file"
+          dek={
+            <>
+              From its {formatInt(row.total)} {row.total === 1 ? "filing" : "filings"} decided {CURRENT_PERIOD}.
+              {makeup ? (
+                <>
+                  {" "}
+                  Its {historyYears(makeup)} filings are under{" "}
+                  <a href="#history" className="link">
+                    History
+                  </a>
+                  .
+                </>
+              ) : null}
+            </>
+          }
         >
-          <PhonePart title="The records that match it">
-          <WarnNoticeBand rows={warn} pageName={row.name} level={3} className="mt-0" />{" "}
-          <WageHourCases summary={whd} pageName={row.name} level={3} />{" "}
-          <SafetyInspections summary={osha} pageName={row.name} level={3} />{" "}
-          <FederalExclusions rows={samRows} pageName={row.name} />{" "}
-          <TradeAdjustment rows={taaRows} pageName={row.name} />{" "}
-          <PaycheckProtection rows={pppRows} pageName={row.name} />
-          </PhonePart>
+          {/* The median wage moved here from the header's figures: it says what the work pays. */}
+          {medianWage != null ? (
+            <p className="mb-6 max-w-3xl text-base leading-relaxed">
+              <span className="font-heading text-2xl font-bold tabular-nums">{formatDollars(medianWage)}</span>{" "}
+              a year is the median wage offered on its PERM filings {CURRENT_PERIOD}.
+            </p>
+          ) : null}{" "}
+          <PhonePart title="Its jobs, industries and law firms">
+          {/* Two even columns: every box in a row is stretched to the row's height and keeps its note on one line,
+              and a box left alone on the last row takes the row whole. */}
+          <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
+            {facets.occupation ? (
+              <OccupationMix
+                rows={facets.occupation}
+                total={row.total}
+                period={CURRENT_PERIOD}
+                filingsHref={(r) => (r.key ? nameSearch(canonicalSlug, row.name, { occupation: r.key }) ?? null : null)}
+              />
+            ) : null}
+            {/* The header already names one industry and one worksite; a box would only repeat it. */}
+            {facets.industry && groupIndustries(facets.industry).length > 1 ? <IndustryMix rows={facets.industry} /> : null}
+            {facets.attorney ? (
+              <PartyMix
+                rows={facets.attorney}
+                total={row.total}
+                period={CURRENT_PERIOD}
+                title="Who files for them"
+                note="The law firm named on the application."
+                hrefBase="/perm-attorneys"
+                filingsHref={(r) => (r.key ? nameSearch(canonicalSlug, row.name, { firm: r.key }) ?? null : null)}
+              />
+            ) : null}
+          </div>{" "}
+          </PhonePart>{" "}
+          {facets.newspaper || facets.recruit_step || facets.recruit_lead ? (
+            <ChapterFold summary="How they recruited" hint="The newspapers and the extra steps named on its applications">
+              <RecruitmentMix papers={facets.newspaper} steps={facets.recruit_step} lead={facets.recruit_lead} />
+            </ChapterFold>
+          ) : null}{" "}
+          {byName ? (
+            <ChapterFold summary="Search their filings by job, state or program">
+              <FilingsSearch
+                what={`the filings of ${row.name}`}
+                fixed={{ q: row.name }}
+                ask="title"
+                jobs={facets.occupation ?? []}
+                states={facets.state ?? []}
+                className={CARD}
+              />
+            </ChapterFold>
+          ) : null}
+        </Chapter>
+      ) : null}
+
+      {hasWhere ? (
+        <Chapter
+          id="where"
+          title="Where the jobs are"
+          dek={`The worksite on each application ${CURRENT_PERIOD}: where the job is, which isn't always where the company is based.`}
+        >
+          {/* The map is the picture; the busiest states and cities sit beside it on a wide screen and under it on a phone. */}
+          <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:[&>*:only-child]:col-span-2">
+            {showMap ? <EntityStateMap eras={eras} label="Filings by worksite state" /> : null}
+            {showPlaces ? (
+              <PlaceMix
+                states={facets.state ?? []}
+                cities={facets.city ?? []}
+                total={row.total}
+                period={CURRENT_PERIOD}
+                title="The busiest states and cities"
+                mapHref={showMap ? "#where" : undefined}
+              />
+            ) : null}
+          </div>
         </Chapter>
       ) : null}
 
@@ -1502,6 +1486,31 @@ export default async function EmployerPage({
               <HistoryMakeup makeup={makeup} subject="employer" />{" "}
               <WorkerMix facets={workers} subject="employer" />
             </ChapterFold>
+          ) : null}
+        </Chapter>
+      ) : null}
+
+      {/* Layoffs and enforcement come last before the notes: the header's warnings already name them at the top. Its
+          own answer to DOL's layoff question sits with the state's notices, since both answer "has it laid people
+          off". */}
+      {hasRecords ? (
+        <Chapter
+          id="records"
+          title="Layoffs and agency records"
+          dek={
+            hasMatched ? "Layoff notices filed with a state, and other agencies' records, matched by name and by city where a name alone could be another company." : undefined
+          }
+        >
+          {layoffAnswer ? <LayoffAnswerLine answer={layoffAnswer} name={row.name} className={hasMatched ? "mb-6" : ""} /> : null}{" "}
+          {hasMatched ? (
+            <PhonePart title="The records that match it">
+              <WarnNoticeBand rows={warn} pageName={row.name} level={3} className="mt-0" />{" "}
+              <WageHourCases summary={whd} pageName={row.name} level={3} />{" "}
+              <SafetyInspections summary={osha} pageName={row.name} level={3} />{" "}
+              <FederalExclusions rows={samRows} pageName={row.name} />{" "}
+              <TradeAdjustment rows={taaRows} pageName={row.name} />{" "}
+              <PaycheckProtection rows={pppRows} pageName={row.name} />
+            </PhonePart>
           ) : null}
         </Chapter>
       ) : null}

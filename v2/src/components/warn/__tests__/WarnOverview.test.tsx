@@ -8,53 +8,64 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { WarnOverview } from "../WarnOverview";
+import { packGroups, packNotices, unpackGroups, unpackNotices, type WarnGroup } from "@/lib/warnPack";
 import type { WarnNotice } from "@/lib/db/warn";
 
-const notice = (id: string, noticeDate: string, employees: number | null): WarnNotice => ({
-  id,
+const group = (month: string, company: string, notices: number, employees: number): WarnGroup => ({
+  month,
   state: "NJ",
-  noticeDate,
-  effectiveDate: null,
-  company: "Example Co",
-  kind: null,
+  slug: "example-co",
+  company,
+  notices,
   employees,
-  county: null,
-  industry: null,
-  employerSlug: "example-co",
-  sourceUrl: "",
-  site: null,
 });
 
-// Two states print the month alone.
-const rows = [notice("a", "2025-03-04", 100), notice("b", "2026-11", 40), notice("c", "2026-12-02", null)];
+const groups = [group("2025-03", "Example Co", 2, 100), group("2026-11", "Example Company", 1, 40), group("2026-12", "Example Co", 1, 0)];
+const draw = () => render(<WarnOverview groups={packGroups(groups)} tableHoldsAll thisMonth="2026-12" />);
 
 describe("layoff notices over a span of months", () => {
   afterEach(() => window.history.replaceState(null, "", "/"));
 
-  it("opens on every notice held", () => {
-    render(<WarnOverview rows={rows} held={3} thisMonth="2026-12" />);
-    expect(screen.getByText("3 notices from sponsors held, naming 140 employees.")).toBeInTheDocument();
+  it("opens on every matched notice", () => {
+    draw();
+    expect(screen.getByText("4 notices from sponsors held, naming 140 employees.")).toBeInTheDocument();
   });
 
-  it("counts the months the address holds, a month-only notice among them", () => {
+  it("counts the months the address holds", () => {
     window.history.replaceState(null, "", "/layoffs?time=2");
-    render(<WarnOverview rows={rows} held={3} thisMonth="2026-12" />);
+    draw();
     expect(screen.getByText("2 notices from sponsors dated from November 2026 to December 2026, naming 40 employees.")).toBeInTheDocument();
   });
 
   it("writes a reader's pick into the address", () => {
-    render(<WarnOverview rows={rows} held={3} thisMonth="2026-12" />);
+    draw();
     fireEvent.change(screen.getByLabelText("Time frame"), { target: { value: "month" } });
     expect(window.location.search).toBe("?time=2026-12");
   });
+});
 
-  it("says how many of the notices it carries, and offers no month it holds part of", () => {
-    window.history.replaceState(null, "", "/layoffs?time=all");
-    const view = render(<WarnOverview rows={rows} held={9} thisMonth="2026-12" />);
-    expect(screen.getByText("2 notices from sponsors dated from April 2025 to December 2026, naming 40 employees.")).toBeInTheDocument();
-    view.unmount();
-    window.history.replaceState(null, "", "/layoffs");
-    render(<WarnOverview rows={rows} held={9} thisMonth="2026-12" />);
-    expect(screen.getByText("The newest 3 of 9 notices from sponsors name 140 employees.")).toBeInTheDocument();
+describe("the packed layoff payloads", () => {
+  it("names a sponsor by the spelling its notices use most, and keeps every count", () => {
+    const back = unpackGroups(packGroups(groups));
+    expect(back.map((g) => g.company)).toEqual(["Example Co", "Example Co", "Example Co"]);
+    expect(back.map((g) => [g.month, g.state, g.notices, g.employees])).toEqual(groups.map((g) => [g.month, g.state, g.notices, g.employees]));
+  });
+
+  it("gives the table back every field it draws or downloads", () => {
+    const notice: WarnNotice = {
+      id: "a",
+      state: "NJ",
+      noticeDate: "2026-11",
+      effectiveDate: null,
+      company: "Example Co",
+      kind: "layoff",
+      employees: null,
+      county: "Essex",
+      industry: null,
+      employerSlug: "example-co",
+      sourceUrl: "https://example.org/warn",
+      site: "1 Main St",
+    };
+    expect(unpackNotices(packNotices([notice, { ...notice, id: "b" }]))).toEqual([notice, { ...notice, id: "b" }]);
   });
 });

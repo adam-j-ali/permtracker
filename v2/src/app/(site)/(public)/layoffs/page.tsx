@@ -4,9 +4,11 @@ import { softFail } from "@/lib/softRead";
 import Link from "next/link";
 
 import { getFreshness } from "@/lib/db/publicData";
-import { matchedWarn, warnIndustries, warnTotals } from "@/lib/db/warn";
+import { matchedWarn, warnIndustries, warnSponsorGroups, warnTotals } from "@/lib/db/warn";
+import { packGroups, packNotices } from "@/lib/warnPack";
 import { WarnByIndustry } from "@/components/warn/WarnByIndustry";
-import { WarnTable } from "@/components/warn/WarnTable";
+import { PackedWarnTable } from "@/components/warn/WarnTable";
+import { formatInt } from "@/lib/format";
 import { WarnOverview } from "@/components/warn/WarnOverview";
 import { easternDay } from "@convex/lib/time";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
@@ -41,7 +43,7 @@ export const revalidate = 21600;
 
 
 export default async function LayoffsPage() {
-  const [matched, totals, industries, freshness] = await Promise.all([matchedWarn(), warnTotals(), warnIndustries(), getFreshness().catch(softFail("layoffs/page.getFreshness", {} as Record<string, { asOf: string | null } | undefined>))]);
+  const [matched, groups, totals, industries, freshness] = await Promise.all([matchedWarn(), warnSponsorGroups(), warnTotals(), warnIndustries(), getFreshness().catch(softFail("layoffs/page.getFreshness", {} as Record<string, { asOf: string | null } | undefined>))]);
   const asOf = freshness["warn-notices"]?.asOf ?? null;
 
   return (
@@ -83,7 +85,7 @@ export default async function LayoffsPage() {
 
       {matched.length > 0 ? (
         <SearchParamsBoundary>
-          <WarnOverview rows={matched} held={totals.matched} thisMonth={easternDay().slice(0, 7)} />
+          <WarnOverview groups={packGroups(groups)} tableHoldsAll={matched.length >= totals.matched} thisMonth={easternDay().slice(0, 7)} />
         </SearchParamsBoundary>
       ) : null}{" "}
 
@@ -91,7 +93,14 @@ export default async function LayoffsPage() {
         {matched.length === 0 ? (
           <p className="text-sm text-muted-foreground">No notice held matches a PERM sponsor by name.</p>
         ) : (
-          <WarnTable rows={matched} />
+          <>
+            {matched.length < totals.matched ? (
+              <p className="mb-4 text-base text-muted-foreground">
+                {`The table holds the newest ${formatInt(matched.length)} of ${formatInt(totals.matched)} sponsor notices. Its search and filters read those.`}
+              </p>
+            ) : null}{" "}
+            <PackedWarnTable notices={packNotices(matched)} />
+          </>
         )}{" "}
         <p className="mt-4 text-sm text-muted-foreground">
           {matched.length < totals.matched
