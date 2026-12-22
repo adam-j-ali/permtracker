@@ -405,10 +405,10 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
     setIsUpdating(true);
     try {
       await updateMutation({ id: caseId, caseStatus: "closed" });
-      toast.success("Case archived");
+      toast.success("Case closed");
     } catch (error) {
       handleOperationError(error, {
-        userMessage: "Couldn’t archive the case. Try again.",
+        userMessage: "Couldn’t close the case. Try again.",
       });
     } finally {
       setIsUpdating(false);
@@ -666,7 +666,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
                 ) : (
                   <DropdownMenuItem onSelect={handleArchive} disabled={isUpdating}>
                     <ArchiveIcon className="size-4" />
-                    Archive case
+                    Close case
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />

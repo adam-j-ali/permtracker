@@ -37,7 +37,7 @@ describe("SelectionBar", () => {
     ["Export CSV", "onExportCSV"],
     ["Export JSON", "onExportJSON"],
     ["Delete", "onBulkDelete"],
-    ["Archive", "onBulkArchive"],
+    ["Close", "onBulkArchive"],
     ["Cancel", "onCancel"],
   ] as const)("triggers %s callback when clicked", async (label, propName) => {
     const props = { ...defaultProps, [propName]: vi.fn() };

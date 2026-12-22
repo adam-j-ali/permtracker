@@ -108,24 +108,23 @@ export const CaseCard = memo(function CaseCard({
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
+                  {/* A closed case is edited like any other, as its own page offers. */}
+                  <DropdownMenuItem asChild>
+                    <Link href={`/cases/${c._id}/edit`} aria-label="Edit">
+                      <PencilSimpleIcon className="mr-2 size-4" />
+                      Edit
+                    </Link>
+                  </DropdownMenuItem>
                   {isClosed ? (
                     <DropdownMenuItem onSelect={actions.reopen} disabled={actions.busy === "reopening"} aria-label="Reopen">
                       <ArrowCounterClockwiseIcon className="mr-2 size-4" />
                       Reopen
                     </DropdownMenuItem>
                   ) : (
-                    <>
-                      <DropdownMenuItem asChild>
-                        <Link href={`/cases/${c._id}/edit`} aria-label="Edit">
-                          <PencilSimpleIcon className="mr-2 size-4" />
-                          Edit
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => onArchiveRequest?.(c._id, caseName)} aria-label="Archive">
-                        <ArchiveIcon className="mr-2 size-4" />
-                        Archive
-                      </DropdownMenuItem>
-                    </>
+                    <DropdownMenuItem onSelect={() => onArchiveRequest?.(c._id, caseName)} aria-label="Close">
+                      <ArchiveIcon className="mr-2 size-4" />
+                      Close
+                    </DropdownMenuItem>
                   )}
                   <DropdownMenuItem onSelect={() => onDeleteRequest?.(c._id, caseName)} aria-label="Delete">
                     <TrashIcon className="mr-2 size-4" />

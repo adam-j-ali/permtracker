@@ -31,7 +31,7 @@ Key Dashboard Components:
 - Overdue deadlines appear in red with warning indicators
 
 2. Summary Tiles (Top Section)
-- Tiles showing case counts by stage: PWD, Recruitment, ETA 9089, I-140, then I-485 and Consulate once a case reaches them, Complete (the green card arrived), Archived
+- Tiles showing case counts by stage: PWD, Recruitment, ETA 9089, I-140, then I-485 and Consulate once a case reaches them, Complete (the green card arrived), Closed
 - Each tile shows subtotals (e.g., "5 filed, 2 working on it")
 - Click any tile to filter the cases list to that status
 
@@ -107,7 +107,7 @@ Page Structure:
 - Status badge (PWD, Recruitment, ETA 9089, I-140, Closed)
 - Progress status tag (Working on it, Waiting period with the days left until the ETA 9089 may be filed, Filed, Approved, RFI/RFE)
 - Favorite star toggle
-- Actions menu (Edit, Export, Archive, Delete)
+- Actions menu (Edit, Export, Close, Delete)
 
 2. Timeline (Inline or Side Panel)
 - Visual timeline showing case progression
@@ -637,8 +637,8 @@ Available Bulk Actions:
 - Includes all case data and dates
 - Download starts automatically
 
-2. Archive Selected
-- Move selected cases to archived status
+2. Close Selected
+- Move selected cases to Closed
 - Confirmation dialog before action
 - Can be undone by reopening individual cases
 
@@ -654,7 +654,7 @@ Available Bulk Actions:
 Performing Bulk Operations:
 1. Enter selection mode
 2. Select desired cases (or use Select All)
-3. Click the bulk action button (Export, Archive, Delete)
+3. Click the bulk action button (Export, Close, Delete)
 4. Confirm the action in the dialog
 5. Wait for completion message
 6. Exit selection mode
@@ -1035,7 +1035,7 @@ Case Status Colors (5 Stages):
 - From certification to I-140 approval
 - Badge color: Green background with white text
 
-5. Closed/Archived - Gray
+5. Closed - Gray
 - Case completed or terminated
 - Includes successful completions and abandoned cases
 - Badge color: Gray background with muted text
@@ -1604,22 +1604,22 @@ Step 3: Export
 - Choose format (JSON for backup, CSV for reporting)
 - Download starts automatically
 
-Bulk Archive Workflow:
+Bulk Close Workflow:
 
-Step 1: Select Cases to Archive
+Step 1: Select Cases to Close
 - Enter selection mode
 - Select completed or inactive cases
 - Verify selection (check count in toolbar)
 
-Step 2: Archive
-- Click "Archive" or "Archive Selected" button
+Step 2: Close
+- Click the "Close" button
 - Confirmation dialog appears
-- Review the count of cases to be archived
-- Click "Confirm" to proceed
+- Review the count of cases to be closed
+- Click "Close" to proceed
 
 Step 3: Verify
-- Archived cases move to Archived/Closed status
-- Can filter to view archived cases
+- The cases move to the Closed tab
+- Can filter to view closed cases
 - Can reopen individual cases if needed
 
 Bulk Delete Workflow (Use with Caution):
@@ -1706,7 +1706,7 @@ Complete: Enter I-140 approval date
 Completion:
 - Case status shows "Complete" or "I-140 Approved"
 - Success indicator/celebration may display
-- Case can be archived
+- Case can be closed
 
 Related: PWD Stage, Recruitment Stage, ETA 9089 Stage, I-140 Stage`,
     metadata: {
@@ -1740,7 +1740,7 @@ Step 1: Open Filters Panel
 Step 2: Apply Status Filter
 - Check stages you want: PWD, Recruitment, ETA 9089, I-140
 - Multiple selections show cases in ANY checked status
-- Uncheck "Closed" to hide archived cases
+- Uncheck "Closed" to hide closed cases
 
 Step 3: Apply Progress Filter
 - Select progress status: Working on it, Filed, Approved, RFI/RFE, etc.

@@ -462,7 +462,7 @@ function CaseManagerCases() {
     return cases;
   }, [caseListData, sort.sortBy, localOrder, customOrderData]);
 
-  // Check if any selected cases are closed (enables Re-open button)
+  // Check if any selected cases are closed (enables the Reopen button)
   const hasClosedCases = useMemo(() => {
     if (selectedCaseIds.size === 0) return false;
     return processedCases.some(
@@ -775,13 +775,13 @@ function CaseManagerCases() {
         const result = await bulkUpdateStatusMutation({ ids, status: "closed" });
         if (result.successCount > 0) {
           analytics.capture("case_archived", { count: result.successCount, bulk: true });
-          toast.success(`Archived ${result.successCount} case${result.successCount !== 1 ? "s" : ""}`);
+          toast.success(`Closed ${result.successCount} case${result.successCount !== 1 ? "s" : ""}`);
         }
         if (result.unchangedCount > 0) {
-          toast.info(`${result.unchangedCount} case${result.unchangedCount !== 1 ? "s were" : " was"} already archived`);
+          toast.info(`${result.unchangedCount} case${result.unchangedCount !== 1 ? "s were" : " was"} already closed`);
         }
         if (result.failedCount > 0) {
-          toast.error(`Couldn’t archive ${result.failedCount} case${result.failedCount !== 1 ? "s" : ""}. Try again.`);
+          toast.error(`Couldn’t close ${result.failedCount} case${result.failedCount !== 1 ? "s" : ""}. Try again.`);
         }
       } else if (confirmDialog.type === "reopen") {
         // Reopening puts each case at the stage its dates support (the server
@@ -847,7 +847,7 @@ function CaseManagerCases() {
       } else if (singleCaseConfirm.type === "archive") {
         await updateMutation({ id: caseId, caseStatus: "closed" });
         analytics.capture("case_archived", { case_id: caseId, bulk: false });
-        toast.success("Case archived");
+        toast.success("Case closed");
       }
 
       // Close dialog
@@ -858,7 +858,7 @@ function CaseManagerCases() {
       toast.error(
         singleCaseConfirm.type === "delete"
           ? "Failed to delete case. Please try again."
-          : "Failed to archive case. Please try again."
+          : "Failed to close case. Please try again."
       );
     } finally {
       setSingleCaseLoading(false);
@@ -1239,8 +1239,8 @@ function CaseManagerCases() {
             <DialogTitle className="flex items-center gap-2">
               <AlertTriangle className={`size-5 ${confirmDialog.type === "delete" ? "text-destructive" : "text-primary"}`} />
               {confirmDialog.type === "delete" && "Delete cases"}
-              {confirmDialog.type === "archive" && "Archive Cases"}
-              {confirmDialog.type === "reopen" && "Re-open Cases"}
+              {confirmDialog.type === "archive" && "Close cases"}
+              {confirmDialog.type === "reopen" && "Reopen cases"}
             </DialogTitle>
             <DialogDescription>
               {confirmDialog.type === "delete" && (
@@ -1250,13 +1250,13 @@ function CaseManagerCases() {
               )}
               {confirmDialog.type === "archive" && (
                 <>
-                  Are you sure you want to archive {confirmDialog.count} case{confirmDialog.count !== 1 ? "s" : ""}?
-                  Archived cases can be re-opened later.
+                  Are you sure you want to close {confirmDialog.count} case{confirmDialog.count !== 1 ? "s" : ""}?
+                  Closed cases can be reopened later.
                 </>
               )}
               {confirmDialog.type === "reopen" && (
                 <>
-                  Are you sure you want to re-open {confirmDialog.count} case{confirmDialog.count !== 1 ? "s" : ""}?
+                  Are you sure you want to reopen {confirmDialog.count} case{confirmDialog.count !== 1 ? "s" : ""}?
                   Each case goes back to the stage its dates support.
                 </>
               )}
@@ -1276,12 +1276,12 @@ function CaseManagerCases() {
               loading={bulkOperationLoading}
               loadingText={
                 confirmDialog.type === "delete" ? "Deleting..." :
-                confirmDialog.type === "archive" ? "Archiving..." : "Re-opening..."
+                confirmDialog.type === "archive" ? "Closing..." : "Reopening..."
               }
             >
               {confirmDialog.type === "delete" && "Delete"}
-              {confirmDialog.type === "archive" && "Archive"}
-              {confirmDialog.type === "reopen" && "Re-open"}
+              {confirmDialog.type === "archive" && "Close"}
+              {confirmDialog.type === "reopen" && "Reopen"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1293,7 +1293,7 @@ function CaseManagerCases() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <AlertTriangle className={`size-5 ${singleCaseConfirm.type === "delete" ? "text-destructive" : "text-primary"}`} />
-              {singleCaseConfirm.type === "delete" ? "Delete case" : "Archive case"}
+              {singleCaseConfirm.type === "delete" ? "Delete case" : "Close case"}
             </DialogTitle>
             <DialogDescription>
               {singleCaseConfirm.type === "delete" ? (
@@ -1302,8 +1302,8 @@ function CaseManagerCases() {
                 </>
               ) : (
                 <>
-                  Are you sure you want to archive &quot;<span data-private>{singleCaseConfirm.caseName}</span>&quot;?
-                  Archived cases can be re-opened later.
+                  Are you sure you want to close &quot;<span data-private>{singleCaseConfirm.caseName}</span>&quot;?
+                  Closed cases can be reopened later.
                 </>
               )}
             </DialogDescription>
@@ -1320,9 +1320,9 @@ function CaseManagerCases() {
               variant={singleCaseConfirm.type === "delete" ? "destructive" : "default"}
               onClick={handleConfirmSingleCaseAction}
               loading={singleCaseLoading}
-              loadingText={singleCaseConfirm.type === "delete" ? "Deleting..." : "Archiving..."}
+              loadingText={singleCaseConfirm.type === "delete" ? "Deleting..." : "Closing..."}
             >
-              {singleCaseConfirm.type === "delete" ? "Delete" : "Archive"}
+              {singleCaseConfirm.type === "delete" ? "Delete" : "Close"}
             </Button>
           </DialogFooter>
         </DialogContent>

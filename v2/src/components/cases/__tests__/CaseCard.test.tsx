@@ -187,7 +187,7 @@ describe("CaseCard - Action Buttons", () => {
     expect(screen.queryByRole("button", { name: /^view$/i })).not.toBeInTheDocument();
   });
 
-  it.each(["edit", "delete", "archive"])("shows %s option in More menu", async (option) => {
+  it.each(["edit", "delete", "close"])("shows %s option in More menu", async (option) => {
     const { user } = renderWithProviders(<CaseCard case={createMockCaseCardData()} />);
     await user.click(screen.getByRole("button", { name: /more options/i }));
     expect(await screen.findByRole("menuitem", { name: new RegExp(option, "i") })).toBeInTheDocument();

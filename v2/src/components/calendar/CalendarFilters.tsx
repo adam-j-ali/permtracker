@@ -402,7 +402,7 @@ export function CalendarFilters({
               htmlFor="show-closed"
               className="text-sm cursor-pointer whitespace-nowrap"
             >
-              Show closed or archived
+              Show closed
             </Label>
           </div>
         </div>

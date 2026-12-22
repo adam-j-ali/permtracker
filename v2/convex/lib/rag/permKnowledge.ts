@@ -353,7 +353,7 @@ Case Status Types:
    - Ends: I-140 approval
    - Scope: Certification through I-140 approval
 
-5. Closed/Archived (Grayed out)
+5. Closed (Grayed out)
    - Trigger: Manual closure, PWD expiration, missed deadlines, or I-140 approval
    - Progress status: Not applicable
    - Used for completed or abandoned cases
@@ -434,7 +434,7 @@ Closure Process:
 3. Checks when recruitment began against the determination date and the expiration
 4. If no filing date and recruitment didn't begin inside the PWD's validity: Triggers auto-closure
 5. Notification sent with explanation
-6. Case status changes to Closed/Archived
+6. Case status changes to Closed
 7. Progress status becomes "Not Applicable"
 
 Recovery:
@@ -471,7 +471,7 @@ Scenario 1: Missed but PWD still valid
 
 Scenario 2: Missed and PWD expired
 - Cannot restart recruitment under this PWD
-- Case must be closed/archived
+- Case must be closed
 - Notification with explanation sent
 - Must start new PWD application
 
@@ -630,7 +630,7 @@ Summary Tile Categories:
 - Count of cases where I-140 is approved
 - Represents fully completed PERM cases
 
-2. Archived/Closed Tile
+2. Closed Tile
 - Count of cases with Closed status
 - Includes auto-closed (PWD expired, missed deadlines) and manually closed
 
