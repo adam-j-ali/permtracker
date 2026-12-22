@@ -196,7 +196,7 @@ describe("GET /api/search, a list of records", () => {
       vi.mocked(rows).mockClear();
       const r = await GET(get("view=records&programs=other-employers"));
       expect(r.status).toBe(503);
-      expect(((await r.json()) as { error: string }).error).toMatch(/Employers with H-1B, wage request or seasonal filings only are being added to search/);
+      expect(((await r.json()) as { error: string }).error).toMatch(/"Employers with H-1B, wage request or seasonal filings only" is being added to search/);
       // The schema alone was read, never the table.
       expect(vi.mocked(rows).mock.calls.map(([sql]) => sql).filter((sql) => /employer_other_index/.test(sql))).toEqual([]);
     } finally {
@@ -271,14 +271,14 @@ describe("GET /api/search, a list of records", () => {
     missing.current = true;
     const r = await GET(get("view=records&programs=h1b-approvals"));
     expect(r.status).toBe(503);
-    expect(((await r.json()) as { error: string }).error).toMatch(/USCIS H-1B approvals by petitioner are being added to search/);
+    expect(((await r.json()) as { error: string }).error).toMatch(/"USCIS H-1B approvals by petitioner" is being added to search/);
   });
 
   it("says a list is being added while its loader hasn't added a column it reads, and fails on any other", async () => {
     missing.column = "name";
     const added = await GET(get("view=records&programs=cap-exempt"));
     expect(added.status).toBe(503);
-    expect(((await added.json()) as { error: string }).error).toMatch(/Employers likely exempt from the H-1B cap are being added to search/);
+    expect(((await added.json()) as { error: string }).error).toMatch(/"Employers likely exempt from the H-1B cap" is being added to search/);
     missing.column = "kind";
     resetRecordCachesForTests();
     const fault = await GET(get("view=records&programs=cap-exempt"));
