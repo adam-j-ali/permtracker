@@ -4,7 +4,9 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ClockIcon, FileTextIcon } from "@phosphor-icons/react";
 import { readerToday } from "@/lib/readerToday";
-import { denialReviewDeadline, denialReviewStep, isRecruitmentComplete } from "@/lib/perm";
+import { denialReviewDeadline, denialReviewStep, isRecruitmentComplete, pwdFilingLimitFromCase } from "@/lib/perm";
+import { FILING_WINDOW_RULE, FILING_WINDOW_RULE_LIMITED } from "@/lib/cases/dateRules";
+import { RuleHint } from "./RuleHint";
 import { buildEditUrl, buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import type { CaseDetailData } from "./case-detail-types";
 import { fmtISODate, fmtISOShort, computeWindowStatus } from "./case-detail-utils";
@@ -54,6 +56,9 @@ export function ETA9089Tab({
     ? computeWindowStatus(filingWindowOpens, filingWindowCloses, { filed: !!caseData.eta9089FilingDate, filedLabel: `ETA 9089 filed ${fmtISODate(caseData.eta9089FilingDate)}` })
     : null;
 
+  // The window ends on the determination's expiry: that's the rule to say.
+  const pwdSetTheClose = !!pwdFilingLimitFromCase(caseData) && filingWindowCloses === caseData.pwdExpirationDate;
+
   const isCertified = !!caseData.eta9089CertificationDate;
   // A certification after a denial is a reversal, and the certification counts.
   const denialStep = denialReviewStep(caseData);
@@ -70,6 +75,11 @@ export function ETA9089Tab({
           stageColor="var(--stage-eta9089)"
           startDate={filingWindowOpens}
           endDate={filingWindowCloses}
+          hint={
+            <RuleHint label="How the filing window is worked out">
+              <p>{pwdSetTheClose ? FILING_WINDOW_RULE_LIMITED : FILING_WINDOW_RULE}</p>
+            </RuleHint>
+          }
         />
       )}
 

@@ -15,6 +15,7 @@ import { CurrencyDollarIcon, FileTextIcon, MegaphoneIcon, StampIcon } from "@pho
 import { api } from "@convex/_generated/api";
 import type { DeadlineGroups, DeadlineItem } from "@convex/lib/dashboardTypes";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
+import { FILING_WINDOW_RULE_LIMITED } from "@/lib/cases/dateRules";
 import { countdownWords, formatDeadlineDate } from "@/components/cases/case-card.utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import AddCaseButton from "./AddCaseButton";
@@ -108,7 +109,7 @@ const DEADLINE_KINDS = [
   {
     Icon: FileTextIcon,
     name: "ETA-9089 filing window",
-    what: "Opens 30 days after the last ad. Closes 180 days after the first, or sooner when the wage determination expires first.",
+    what: FILING_WINDOW_RULE_LIMITED,
   },
   { Icon: StampIcon, name: "I-140", what: "The last day to file before the certified ETA-9089 expires." },
 ] as const;
