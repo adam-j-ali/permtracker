@@ -24,6 +24,7 @@
     "/changelog/[slug]",
     "/compare",
     "/compare/[tracker]",
+    "/compare/uscis-apps",
     "/consular-posts",
     "/consular-posts/[post]",
     "/contact",
@@ -229,6 +230,10 @@
     "/self-petition": {
       "day": "2026-12-04",
       "reason": "Can I get a green card without an employer? The two employment categories a person files for themselves, with no job offer and no PERM (the EB-2 national interest waiver and EB-1A), how often USCIS approves each against EB-2 with a PERM, the tests, the chooser opened on no employer, people's reported self-petitions, and what a founder sponsoring themselves through their own company faces. No other page answers it: the chooser lists categories, the NIW guide compares one path with PERM."
+    },
+    "/compare/uscis-apps": {
+      "day": "2026-12-22",
+      "reason": "Which USCIS case status app should I use? Every tracker that follows a receipt, this site among them, side by side on where it works, cost, what it reads, alerts, languages, account and ads, with filters. /compare is the PERM and DOL comparison; each tracker's own page compares one with this site."
     },
     "/premium-processing": {
       "day": "2026-12-22",

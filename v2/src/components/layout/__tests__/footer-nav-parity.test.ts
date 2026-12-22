@@ -39,6 +39,7 @@ function staticPages(dir = PUBLIC, out: string[] = []): string[] {
 
 /** Reached from the page they belong to, not from a menu, and why. */
 const REACHED_FROM_PARENT: Record<string, string> = {
+  "/compare/uscis-apps": "the link under the lead on /compare, and every tracker page in it",
   "/perm-employers/browse": "the A to Z link on the employers list",
   "/perm-attorneys/browse": "the A to Z link on the law firms list",
   "/perm-wages/browse": "the A to Z link on the wages list",

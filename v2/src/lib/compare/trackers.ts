@@ -79,6 +79,14 @@ export const ROWS = [
 
 export type RowKey = (typeof ROWS)[number]["key"];
 
+/** What /compare/uscis-apps needs beyond the marks, read from the same pages. */
+export interface AppFacts {
+  /** Whether it reads your own USCIS account or only a receipt number; "notSaid" where its pages don't say. */
+  reads: "account" | "receipt" | "notSaid";
+  /** Its pages or store listing name Spanish for the tracker itself. */
+  spanish: boolean;
+}
+
 export interface Tracker {
   slug: string;
   name: string;
@@ -89,6 +97,8 @@ export interface Tracker {
   price: string;
   /** Which list it sits in: the trackers built around PERM, or the wider green card sites people weigh beside them. */
   group: GroupKey;
+  /** Present when it's in the app comparison: it follows a USCIS receipt (the category, held by a test). */
+  apps?: AppFacts;
   /** "YYYY-MM-DD", the Eastern day every mark below was read. */
   checkedOn: string;
   /**

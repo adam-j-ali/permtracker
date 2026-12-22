@@ -452,6 +452,7 @@ const OTHER_PAGES: readonly SitePage[] = [
   { href: "/press", name: "Press" },
   { href: "/reviews", name: "Reviews" },
   { href: "/compare", name: "PERM trackers compared" },
+  { href: "/compare/uscis-apps", name: "USCIS case tracker apps compared" },
   { href: "/open-data", name: "Open data" },
   { href: "/perm-by-the-numbers", name: "PERM by the numbers" },
   AFTER_PERM,
