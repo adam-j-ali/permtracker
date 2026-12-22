@@ -70,6 +70,10 @@ const FAQS = [
     a: "It can, but DOL looks hard at it. When the worker owns part of the company, is related to its owners, or it has few employees, the employer must show the job is a real opening available to any US worker, with its ownership, finances and who makes hiring decisions (20 CFR 656.17(l)). Many of these cases are audited.",
   },
   {
+    q: "Can I challenge an EB-1A denial in court?",
+    a: "Yes, in federal court. On December 11, 2026, the Eleventh Circuit (Florida, Georgia and Alabama) held that courts can review an EB-1A petition denial, and that you don't have to appeal to USCIS's Administrative Appeals Office first. The same decision upheld USCIS's two-step review: meeting three of the ten criteria isn't enough by itself, because the officer then weighs all the evidence together. The case is Pons-Puig v. Director, Texas Service Center, No. 25-11236. Ask a lawyer about deadlines before you skip an appeal.",
+  },
+  {
     q: "Is O-1 a green card?",
     a: "No. O-1 is a temporary work visa for extraordinary ability, filed by a US employer or an agent. Its evidence overlaps with EB-1A, so people often move from one to the other, but the green card is the separate I-140.",
   },
@@ -307,7 +311,13 @@ export default async function SelfPetitionPage() {
         <h2 id="faq-h" className="font-heading text-2xl font-bold">
           Questions
         </h2>{" "}
-        <FaqList items={FAQS} />
+        <FaqList items={FAQS} />{" "}
+        <p className="mt-3 text-sm text-muted-foreground">
+          Court decision:{" "}
+          <a href="https://www.courtlistener.com/opinion/11433003/rp-v-director-texas-service-center/" target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center">
+            <KeepWhole>{"Pons-Puig v. Director, Texas Service Center, No. 25-11236"}</KeepWhole>
+          </a>
+        </p>
       </section>{" "}
 
       <DataProvenance datasets={["uscis-i140-counts", "community-visastats", "reported-cases"]} />
