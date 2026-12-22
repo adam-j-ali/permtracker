@@ -7,6 +7,7 @@ import { FaqList } from "@/components/tools/FaqList";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { WageLevelsTool } from "@/components/tools/WageLevelsTool";
+import { SameWageArea } from "@/components/tools/SameWageArea";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { SOC_CODE_RE, socGroup } from "@/lib/socCode";
 import { withSocialCard } from "@/lib/socialCard";
@@ -68,6 +69,7 @@ export default async function WageLevelsPage({ searchParams }: { searchParams: P
       <section data-embed="wage-levels" className="mt-10">
         <WageLevelsTool initialSoc={initialSoc} initialState={initialState} />
       </section>
+      <SameWageArea className="mt-12" />{" "}
       <StepBothSources here="/tools/wage-levels" groups={["pwd"]} />{" "}
       <section className="mt-12">
         <h2 className="font-heading text-2xl font-bold">FAQs</h2>

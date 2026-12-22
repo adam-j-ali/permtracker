@@ -500,6 +500,28 @@ export const wageAreas = cache(async (wageYear: number): Promise<{ area: string;
   return [...by.values()];
 });
 
+/** A county and the DOL wage area it's in. */
+export interface CountyWageArea {
+  county: string;
+  area: string;
+  areaName: string;
+}
+
+/** Every county of a state with its wage area, in the newest wage year held. A failed read throws. */
+export async function wageCounties(stateAb: string): Promise<{ wageYear: number | null; counties: CountyWageArea[] }> {
+  const got = await rows<Record<string, unknown>>(
+    "SELECT wage_year, county, area, area_name FROM oflc_wage_geography " +
+      "WHERE wage_year = (SELECT max(wage_year) FROM oflc_wage_geography) AND state_ab = ?",
+    [stateAb],
+  );
+  return {
+    wageYear: got.length > 0 ? Number(got[0]!.wage_year) : null,
+    counties: got
+      .map((r) => ({ county: String(r.county), area: String(r.area), areaName: String(r.area_name ?? r.area) }))
+      .sort((x, y) => x.county.localeCompare(y.county)),
+  };
+}
+
 /** One area's four levels for a job, yearly, in the newest wage year. */
 export interface AreaLevels {
   area: string;
