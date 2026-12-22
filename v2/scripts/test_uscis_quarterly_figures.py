@@ -297,7 +297,17 @@ def probe_store() -> None:
     nxt = copy.deepcopy(tps)
     nxt.quarter = 4
     nxt.rows = [r for r in nxt.rows if r["item"] != "Haiti"]
-    check("so is a TPS country", "country|Haiti" in str(q.drift_findings(q.previous_keys(db, nxt), nxt)))
+    for r in nxt.rows:
+        r["period"] = r["period"].replace("2026Q3", "2026Q4")
+    before = q.previous_keys(db, nxt)
+    check("a country that leaves the TPS list is a logged change, never a refusal",
+          q.drift_findings(before, nxt) == [] and "country|Haiti" in str(q.drift_notes(before, nxt)))
+    next(r for r in nxt.rows if r["period"] == "2026Q4" and r["measure"] == "pending" and r["item"] == "Burma").update(value=None, withheld="H")
+    check("unless a hidden cell keeps the total from proving it wasn't misread", "country|Haiti" in str(q.drift_findings(before, nxt)))
+    def without_haiti(sheets):
+        sheets[0][:] = [r for r in sheets[0] if q.norm(r.get(0)) != "Haiti"]
+    refuses("a country missing from the sheet whose total still counts it is refused", lambda: parse(TPS, without_haiti), "add up")
+    refuses("so is one whose name was lost", lambda: parse(TPS, put("Haiti", 0, "")), "no name")
     nxt.fy, nxt.quarter, nxt.rows = 2027, 1, [{**r, "period": "2027", "span": "year_to_date"} for r in tps.rows]
     check("a new fiscal year isn't a loss for a report that only prints its own", q.drift_findings(q.previous_keys(db, nxt), nxt) == [])
 
