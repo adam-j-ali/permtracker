@@ -17,7 +17,7 @@ import type { AdditionalRecruitmentMethod } from "@/lib/shared/types";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 
 // Import extracted constants and components
-import { US_STATES, RECRUITMENT_METHODS, getMethodCategory } from "./recruitment-section.constants";
+import { US_STATES, RECRUITMENT_METHODS, ETHNIC_NEWSPAPER_HINT, getMethodCategory } from "./recruitment-section.constants";
 import { RecruitmentDeadlineIndicator } from "./recruitment-section.components";
 import { SubEntriesManager } from "./SubEntriesManager";
 import { getMethodDateConstraints } from "@/lib/forms/date-constraints";
@@ -679,6 +679,7 @@ export function RecruitmentSection(props: RecruitmentSectionProps) {
                           label="Method"
                           name={`method-${index}`}
                           error={errors?.[`additionalRecruitmentMethods.${index}.method`]}
+                          hint={method.method === "local_newspaper" ? ETHNIC_NEWSPAPER_HINT : undefined}
                         >
                           <select
                             id={`method-${index}`}
