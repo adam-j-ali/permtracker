@@ -1,3 +1,5 @@
+"use client";
+
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -42,6 +44,8 @@ const rinWords = (rule: RuleRecord): string => `RIN ${[rule.rin, ...(rule.alsoRi
  * timetable is the agency's and is quoted as the agency's ("lists ... for").
  * A step with no date says why in words (next, not yet, or before this record
  * began), so the fill is never the only thing that carries it.
+ *
+ * A client component, so a rule travels in the page's data as its record rather than as every element of its card.
  */
 
 const SEGMENT: Record<TrackState, string> = {

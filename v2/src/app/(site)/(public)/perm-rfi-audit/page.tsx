@@ -32,21 +32,16 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { PageBasics } from "@/components/data/PageBasics";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
-import { DataView } from "@/components/tools/DataView";
 import { AnswerPanel } from "@/components/tools/Insight";
 import { CitedBy } from "@/components/press/CitedBy";
 import { OccupationRates } from "@/components/rfi/OccupationRates";
 import { RfiOutcomes } from "@/components/rfi/RfiOutcomes";
 import { RfiJourney, StageMoves } from "@/components/rfi/StepByStep";
 import { StageCensus, CensusLinks } from "@/components/rfi/StageCensus";
-import {
-  StageCohortsChart,
-  StageCohortsTable,
-} from "@/components/rfi/StageCohorts";
+import { StageCohortsView, StageLadderView } from "@/components/rfi/RfiViews";
 import { StageGlossary } from "@/components/rfi/StageGlossary";
 import { HISTORY_STATUSES, StageHistory } from "@/components/rfi/StageHistory";
 import { getStatusesByDay } from "@/lib/db/backlog";
-import { StageLadder, StageLadderTable } from "@/components/rfi/StageLadder";
 import { isReviewStage, reviewStages, stageMeta } from "@/components/rfi/stageMeta";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { getPermLine } from "@/lib/db/permLine";
@@ -274,22 +269,16 @@ export default async function PermRfiAuditPage() {
             </>
           }
         >
-          <DataView
-            label="Stage timing"
-            chart={
-              <StageLadder
-                stages={stages}
-                marker={
-                  analystDays !== null
-                    ? {
-                        days: analystDays,
-                        label: `DOL: analyst review averaging ${analystDays} days`,
-                      }
-                    : null
-                }
-              />
+          <StageLadderView
+            stages={stages}
+            marker={
+              analystDays !== null
+                ? {
+                    days: analystDays,
+                    label: `DOL: analyst review averaging ${analystDays} days`,
+                  }
+                : null
             }
-            table={<StageLadderTable stages={stages} />}
           />
           <MoreText gist={"Appeals sit late because a case has to be denied first."} className="mt-4">
             <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
@@ -425,15 +414,7 @@ export default async function PermRfiAuditPage() {
             </>
           }
         >
-          <DataView
-            label="Stage by filing month"
-            chart={
-              <StageCohortsChart cohorts={cohortsRaw} statuses={REVIEW_STATUSES} />
-            }
-            table={
-              <StageCohortsTable cohorts={cohortsRaw} statuses={REVIEW_STATUSES} />
-            }
-          />
+          <StageCohortsView cohorts={cohortsRaw} statuses={REVIEW_STATUSES} />
           <FinePrint summary="What this counts" className="mt-4">
             <p>
               This counts cases by filing month, one reading per case. It
