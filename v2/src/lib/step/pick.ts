@@ -41,6 +41,14 @@ export const VS_LABEL: Record<Vs, string> = { before: "Previous", year: "A year 
 /** The address keys a step page owns; nothing else on the page may use them. */
 export const PICK_KEYS = ["pick", "at", "vs", "other"] as const;
 
+/**
+ * The period a section elsewhere on a step page follows: the reader's own, and null while the address picks none, so
+ * each section opens on its usual days.
+ */
+export function followedPick(params: URLSearchParams, b: PickBounds): Period | null {
+  return params.has("pick") || params.has("at") ? readPick(params, b).period : null;
+}
+
 /** What the address is read against: the Eastern day today, the record's first day and its last whole day. */
 export interface PickBounds {
   today: string;

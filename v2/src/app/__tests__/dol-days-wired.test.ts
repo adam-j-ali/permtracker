@@ -24,7 +24,8 @@ describe("the decisions page puts both counts side by side, and every period aga
     const boardPart = activity.slice(activity.indexOf('<section id="decisions"'));
     const recordPart = activity.slice(0, activity.indexOf('<section id="decisions"'));
     const chart = boardPart.indexOf("views={views}\n            table");
-    const board = boardPart.indexOf("<DolDaysBoard days={sideBySide}");
+    const board = boardPart.indexOf("<PickedDecisions");
+    expect(boardPart).toContain("days={sideBySide}");
     expect(chart).toBeGreaterThan(-1);
     expect(board).toBeGreaterThan(chart);
     expect(recordPart).toContain('<section id="day"');

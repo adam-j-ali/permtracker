@@ -64,6 +64,7 @@ import { dolAverageLine, dolNow, waitLead } from "@/lib/dolNow";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { startedOn, startedSentence } from "@/lib/todaySoFar";
 import { getPermStep } from "@/lib/db/stepPerm";
+import { PermRecordProvider } from "./PickedDecisions";
 import { PERM_STEP } from "@/lib/step/schemes";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { StepPage } from "@/components/board/step/StepPage";
@@ -569,7 +570,7 @@ export async function PermBoard({
             : null}{" "}
 
           {/* Every decision, day by day and over the years: the page's slot (an embed leaves it out). */}
-          {decisions ? fold("PERM decisions over time", yearSaid, decisions) : null}{" "}
+          {decisions ? fold("PERM decisions over time", yearSaid, <PermRecordProvider record={records[0]}>{decisions}</PermRecordProvider>) : null}{" "}
 
           {/* How many were filed each day: the page's slot (an embed leaves it out). */}
           {filings ? fold("Cases filed each day", newestCensus ? `${formatInt(newestCensus.total)} filed in ${formatMonth(newestCensus.month) ?? newestCensus.month} so far` : null, filings) : null}{" "}
