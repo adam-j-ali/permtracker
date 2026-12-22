@@ -463,6 +463,9 @@ def main() -> int:
           and [n["month"] for n in nov["newest"]] == sorted([n["month"] for n in nov["newest"]], reverse=True),
           f"the newest reports first, each a month's count: {nov['newest']}")
     check("priority-dates" in rs.all_summaries(eads, TODAY), "stored beside the other summaries as 'priority-dates'")
+    fam_line = [pd_case(0, category="Family", family_line="F2A"), pd_case(1, category="Family", family_line="IR"), pd_case(2, category="Family")]
+    check({c["category"] for c in rs.priority_date_view(fam_line, TODAY)["cohorts"]} == {"F2A", "Immediate relative", "Family"},
+          "a family case is in its own category's line where its source says it, else in the family line")
     denied = [pd_case(i, i485_receipt=ago(300), i485_decided=ago(30), i485_decision="denied") for i in range(5)]
     d_by = {s["id"]: s for s in rs.priority_date_view(denied, TODAY)["cohorts"][0]["steps"]}
     check(d_by["gc"]["n"] == 0, "a denial is never counted as a green card")

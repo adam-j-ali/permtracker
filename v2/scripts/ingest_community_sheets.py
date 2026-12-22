@@ -29,6 +29,7 @@ import re
 import sys
 import time
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
+from lib_reported_cases import family_line  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -94,7 +95,7 @@ COLUMNS = ("source", "row_no", "office", "category", "visa_availability", "visa_
            "priority_date", "priority_note", "receipt_date", "biometrics_date", "transfer_date", "silent_updates",
            "fta0", "fta1", "rfe", "dependent", "approval_date", "card_date", "valid_as_of", "interview_date",
            "ead_date", "i140_approval_date", "i140_receipt_date", "post", "nvc_complete", "consular_scheduled",
-           "visa_issued", "fetched_at")
+           "visa_issued", "family_line", "fetched_at")
 
 CATEGORIES = {"eb1": "EB-1", "eb1a": "EB-1", "eb1b": "EB-1", "eb1c": "EB-1", "eb2": "EB-2", "eb2niw": "EB-2 NIW",
               "niw": "EB-2 NIW", "eb2nationalinterestwaiver": "EB-2 NIW", "eb3": "EB-3", "eb3skilled": "EB-3",
@@ -393,6 +394,8 @@ def parse_tab(rows: list[list[str]], sheet: dict, today: str, tab: str, counts: 
         rec = {
             "source": sheet["key"], "office": office or "",
             "category": category,
+            # Which family category, when the cell says it: "category" keeps the one word the groups read.
+            "family_line": family_line(category_raw) if category == "Family" else None,
             "visa_availability": cell(r, "visa_availability") or None,
             "visa_status": cell(r, "visa_status") or None,
             "chargeability": chargeability,
@@ -462,7 +465,7 @@ def ensure_table(db) -> None:
     from lib_db import add_missing_columns
     add_missing_columns(db, TABLE, {c: "TEXT" for c in ("interview_date", "ead_date", "i140_approval_date",
                                                          "i140_receipt_date", "post", "nvc_complete",
-                                                         "consular_scheduled", "visa_issued")})
+                                                         "consular_scheduled", "visa_issued", "family_line")})
     # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
     db.execute(f"CREATE INDEX IF NOT EXISTS {TABLE}_office ON {TABLE} (office, transfer_date)")
 

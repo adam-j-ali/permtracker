@@ -168,6 +168,7 @@ def main() -> int:
     check(n1["post"] == "ciudad-juarez" and n1["category"] == "Family" and n1["nvc_complete"] == "2025-04-13"
           and n1["consular_scheduled"] == "2025-05-20" and n1["interview_date"] == "2025-07-10"
           and n1["visa_issued"] == "2025-07-24", "a consulate row: its post, its steps and a family category")
+    check(n1["family_line"] == "IR" and n2["family_line"] is None, "a family row keeps which category its cell says")
     check(n2["post"] is None and counts.get("unknown_posts") == 1 and n2["category"] == "EB-2",
           "a consulate the site doesn't list is counted and left blank, never guessed")
     check(cs.category_of("EB-5: Investors") == "EB-5" and cs.category_of("EB-4: Certain Special Immigrants") == "EB-4"

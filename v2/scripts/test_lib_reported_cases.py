@@ -293,6 +293,15 @@ def main() -> int:
     check(len(cases) == 1 and cases[0]["basis"] == "unclear" and cases[0]["category"] == "EB-2",
           f"an unclear post with nothing new joins its likely case: {[(c['category'], c['basis']) for c in cases]}")
 
+    # A family case's own category: read where it's said, never guessed from a student visa, never compared.
+    check([rc.family_line(v) for v in ("IR-1: Spouse of a U.S. Citizen", "CR1", "F2A: Spouses", "f-4", "Family", "EB-2")]
+          == ["IR", "IR", "F2A", "F4", None, None], "a category cell's family category")
+    check([rc.family_line_in_words(v) for v in ("my F2A was approved", "on F1 OPT, married to a citizen", "F2A or F2B?", "IR5 for mom")]
+          == ["F2A", None, None, "IR"], "a post's family category, only when it names one")
+    moved = rc.merge([rec("sfv-filers", "60", category="Family", family_line="F2A", i485_receipt="2026-05-02", biometrics="2026-06-01"),
+                      rec("whatsapp", "w:9", category="Family", family_line="IR", i485_receipt="2026-05-02", biometrics="2026-06-01")])
+    check(len(moved) == 1 and moved[0]["family_line"] == "F2A", "two categories for one person's dates don't split the case")
+
     print(f"{failures} failed")
     return 1 if failures else 0
 

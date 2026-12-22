@@ -31,6 +31,8 @@ from __future__ import annotations
 
 import re
 
+from lib_reported_cases import family_line_in_words
+
 # --- Cells ---------------------------------------------------------------------------------------------------------
 
 _MONTHS = {"jan": 1, "january": 1, "feb": 2, "february": 2, "mar": 3, "march": 3, "apr": 4, "april": 4, "may": 5,
@@ -370,6 +372,8 @@ def person_record(rows: list[dict], n: int, *, source: str, office: str, as_of: 
     rec: dict = {"source": source, "key": str(n), "as_of": as_of, "office": office}
     if category:
         rec["category"] = category
+    if category == "Family":
+        rec["family_line"] = family_line_in_words(" ".join(r.get("category") or "" for r in rows))
     if basis:
         rec["basis"] = basis
     pd_from = None
