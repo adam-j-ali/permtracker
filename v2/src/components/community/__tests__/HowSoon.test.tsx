@@ -4,6 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const ask = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/usePublicQuery", () => ({ usePublicQuery: ask }));
+const replace = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({
+  usePathname: () => window.location.pathname,
+  useRouter: () => ({ replace }),
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
 
 import { HowSoon } from "../HowSoon";
 
@@ -45,5 +51,17 @@ describe("how soon a step comes, over any time", () => {
     fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-03-31" } });
     expect(ask).toHaveBeenLastCalledWith("/api/reported-step?step=perm&basis=employment&time=2026-03-31..2026-03-31&by=finished");
     expect(screen.queryByLabelText("Cases")).toBeNull();
+  });
+
+  it("writes a pick into the address without asking the server for the page again, and adds no history step", () => {
+    window.history.replaceState(null, "", "/green-card-timelines#how-soon");
+    const steps = window.history.length;
+    const view = render(<HowSoon step={choices[0]!} figure={figure} choices={choices} today="2026-12-22" />);
+    fireEvent.change(screen.getByLabelText("Time frame"), { target: { value: "3" } });
+    expect(window.location.search + window.location.hash).toBe("?time=3#how-soon");
+    expect(window.history.length).toBe(steps);
+    expect(replace).not.toHaveBeenCalled();
+    view.unmount();
+    window.history.replaceState(null, "", "/");
   });
 });
