@@ -2251,6 +2251,7 @@ export const LcaWagesInputSchema = z.object({
   soc: z.string().max(10).describe("The occupation's SOC code, like 15-1252. Find it with findSocCode first."),
   state: z.string().max(2).optional().describe('The worksite state, as two letters.'),
   fiscalYear: z.string().max(4).optional().describe('One fiscal year. Every year when left out.'),
+  levels: z.boolean().optional().describe("True for DOL's Level I to IV prevailing wages in each area of the state instead; needs state."),
 });
 export const UscisFilingChartsInputSchema = z.object({});
 export const EstimateAccuracyInputSchema = z.object({});
@@ -2314,7 +2315,7 @@ Use for: "what's USCIS's posted time for an I-130 at my office?". These are USCI
 });
 export const lcaWagesTool = tool({
   description: `What employers offered in certified H-1B LCAs for one occupation (by SOC code): the number of filings, the median, the middle half and the 5th and 95th percentiles, in dollars a year, by worksite state and fiscal year.
-Use for: H-1B wages and whether an offer is high or low for the job. It's an offer on a form, never what a person was paid.`,
+Use for: H-1B wages and whether an offer is high or low for the job. It's an offer on a form, never what a person was paid. With levels, DOL's Level I to IV prevailing wages for the job in each area of a state.`,
   inputSchema: LcaWagesInputSchema,
 });
 export const uscisFilingChartsTool = tool({

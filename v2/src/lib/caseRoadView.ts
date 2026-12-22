@@ -7,6 +7,7 @@ import { initialRequestWaiting } from "@convex/lib/daca";
 import { ownRoadStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
 import { bestWindow, estimatePending, type BestWindow, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload, type WindowBasis } from "./caseStepEstimates";
 import { formatInt } from "./format";
+import { readerToday } from "./readerToday";
 import { monthsPhrase, quarterMonths } from "./uscisQuarterlyShape";
 
 export * from "@convex/lib/road/caseRoadView";
@@ -23,7 +24,7 @@ export function roadStepLines(
   figures: StepFiguresPayload | null,
   c: EstimateCaseDates,
   day: (iso: string) => string,
-  today?: string,
+  today: string = readerToday(),
 ): Partial<Record<CaseRoadStepId, string>> {
   const own = ownEstimatesOf(c);
   if (own) {
@@ -36,7 +37,7 @@ export function roadStepLines(
       if (whileNow && states[step] !== "now") continue;
       const w = figures ? bestWindow(estimate, figures, c, today) : null;
       // USCIS posts one figure for most of these rows: one day, said as one day.
-      if (w && w.basis === "premium") out[step] = windowLine(w, day);
+      if (w && w.basis === "premium") out[step] = windowLine(w, day, today);
       else if (w) out[step] = `USCIS's posted time puts ${words} ${w.from === w.to ? `around ${day(w.from)}` : `between ${day(w.from)} and ${day(w.to)}`}.`;
     }
     return out;
@@ -45,7 +46,7 @@ export function roadStepLines(
   const out: Partial<Record<CaseRoadStepId, string>> = {};
   for (const step of ["i130", "i140", "i485"] as const) {
     const w = bestWindow(step, figures, c, today);
-    if (w) out[step] = windowLine(w, day);
+    if (w) out[step] = windowLine(w, day, today);
   }
   return out;
 }
@@ -121,10 +122,14 @@ function n400QuarterLine(q: NonNullable<StepFiguresPayload["n400Quarter"]>): str
   return [first, second].filter(Boolean).join(" ") || null;
 }
 
-/** A best window in one sentence under its step. */
-function windowLine(w: BestWindow, day: (iso: string) => string): string {
-  if (w.basis === "posted") return `USCIS's posted time puts the decision between ${day(w.from)} and ${day(w.to)}.`;
+/** A best window in one sentence under its step. Once it has begun, its first day is behind the reader and isn't said. */
+function windowLine(w: BestWindow, day: (iso: string) => string, today: string): string {
+  const begun = w.from < w.to && w.from <= today && today <= w.to;
+  if (w.basis === "posted") {
+    return begun ? `By USCIS's posted time, a decision is likely any day now, and by ${day(w.to)}.` : `USCIS's posted time puts the decision between ${day(w.from)} and ${day(w.to)}.`;
+  }
   if (w.basis === "premium") return `Likely decided by ${day(w.to)}. ${w.note}.`;
+  if (begun) return `A decision is likely any day now, and by ${day(w.to)}, based on ${w.note.charAt(0).toLowerCase()}${w.note.slice(1)}.`;
   return `Likely decided between ${day(w.from)} and ${day(w.to)}, based on ${w.note.charAt(0).toLowerCase()}${w.note.slice(1)}.`;
 }
 

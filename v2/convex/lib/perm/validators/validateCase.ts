@@ -79,6 +79,7 @@ export function validateCase(caseData: ValidationCaseData, options: { today?: st
         eta9089_expiration_date: null,
         i140_filing_date: caseData.i140_filing_date,
         i140_approval_date: caseData.i140_approval_date,
+        i140_denial_date: caseData.i140_denial_date ?? null,
       }),
       validateRFEs(caseData),
       validateGreenCard(caseData),
@@ -125,6 +126,7 @@ export function validateCase(caseData: ValidationCaseData, options: { today?: st
       eta9089_expiration_date: caseData.eta9089_expiration_date,
       i140_filing_date: caseData.i140_filing_date,
       i140_approval_date: caseData.i140_approval_date,
+      i140_denial_date: caseData.i140_denial_date ?? null,
       eta9089_filing_date: caseData.eta9089_filing_date,
     }),
     validateRFI({

@@ -174,6 +174,16 @@ describe('validateI140', () => {
     });
   });
 
+  describe('V-I140-05: one decision', () => {
+    const dates = { eta9089_certification_date: '2026-11-15', i140_filing_date: '2026-12-01' };
+    it('refuses an approval and a denial together, and takes either alone', () => {
+      const both = validateI140({ ...dates, i140_approval_date: '2027-02-15', i140_denial_date: '2027-02-10' });
+      expect(both.errors.map((e) => e.ruleId)).toEqual(['V-I140-05']);
+      expect(validateI140({ ...dates, i140_approval_date: null, i140_denial_date: '2027-02-10' }).valid).toBe(true);
+      expect(validateI140({ ...dates, i140_approval_date: '2027-02-15', i140_denial_date: null }).valid).toBe(true);
+    });
+  });
+
   describe('V-I140-03: I-140 approval must be after filing date', () => {
     it('should pass when approval is after filing', () => {
       const result = validateI140({

@@ -19,6 +19,7 @@ import { useMemo, useState } from "react";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "@convex/_generated/api";
 import { between, sourceWords } from "./elapsed";
+import { formatDay } from "@/lib/dolFormat";
 import { EASTERN_TIMEZONE } from "@/lib/time";
 import { hasEveryWord } from "@/lib/fuzzy";
 import { PagedList } from "@/components/ui/paged-list";
@@ -132,7 +133,7 @@ export function SubscriptionsPanel({ signals }: { signals: Signals }) {
 }
 
 export function ActivityPanel({ signals }: { signals: Signals }) {
-  const { totals, recentUsers, recentCases } = signals;
+  const { totals, policy, recentUsers, recentCases } = signals;
   return (
     <section aria-labelledby="activity-h" className="border-2 border-border bg-card p-5 sm:p-6 shadow-hard">
       <h2 id="activity-h" className="font-heading text-xl font-bold">
@@ -140,7 +141,12 @@ export function ActivityPanel({ signals }: { signals: Signals }) {
       </h2>{" "}
       <p className="mt-1 text-sm text-muted-foreground">
         {`${totals.users ?? "200+"} accounts, ${totals.signupsLast14d} new in 14 days, ${totals.activeLast7d} signed in this week.`}
-      </p>
+      </p>{" "}
+      {policy && (
+        <p className="mt-1 text-sm text-muted-foreground">
+          {`Privacy Policy change of ${formatDay(policy.version)}: ${policy.accepted.toLocaleString("en-US")} of ${policy.accounts.toLocaleString("en-US")} accounts have accepted it${policy.partial ? " (the oldest 5,000 only)" : ""}, ${policy.acceptedWhenAsked.toLocaleString("en-US")} when the banner asked and ${(policy.accepted - policy.acceptedWhenAsked).toLocaleString("en-US")} by signing up since.`}
+        </p>
+      )}
       <div className="mt-4 grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
         <div>
           <h3 className="text-base font-bold">Latest signups</h3>

@@ -48,6 +48,7 @@ import { workVisaDetailsOpen, workVisaDetailsRefused } from "./lib/workVisaDetai
 import { validateStemReports } from "./lib/perm/validators/stemReports";
 import { isStemOpt } from "./lib/optRoad";
 import { STEM_REPORT_FIELDS, stemReportsKept, stemReportsOpen, stemReportsRefused } from "./lib/stemReports";
+import { requestEntryProblems } from "./lib/perm/validators/requestEntries";
 import { PWD_RFI_FIELDS, pwdRfiProblems, type PwdRfiFacts } from "./lib/perm/deadlines/pwdRfi";
 import { holdsI539, I539_FIELDS, i539Of, i539Open, i539Refused, type I539Facts } from "./lib/i539";
 import { validateI539 } from "./lib/perm/validators/i539";
@@ -598,6 +599,7 @@ export function planCaseCreate(args: CaseCreateArgs) {
   if (stemRefusal) validationErrors.push(`[V-STEM-01] stem_reports: ${stemRefusal}`);
   else for (const e of validateStemReports(args, easternDay()).errors) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
   // A wage request's RFI days, in an order that can be (lib/perm/deadlines/pwdRfi.ts).
+  for (const e of requestEntryProblems(args)) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
   for (const e of pwdRfiProblems(args, easternDay())) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
   // And the person's own I-539 (I539_OPEN: lib/i539.ts).
   const i539Refusal = i539Refused(args, i539Open(), holdsI539(args));
@@ -1138,6 +1140,8 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   else if (!isMetadataOnlyUpdate) {
     for (const e of validateStemReports(stemFacts, easternDay()).errors) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
   }
+  // One open RFI, and one open RFE a form, only when this save sends the entries.
+  for (const e of requestEntryProblems(args)) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
   // A wage request's RFI days (lib/perm/deadlines/pwdRfi.ts), judged together as this save leaves them.
   if (!isMetadataOnlyUpdate) {
     const pwdRfi: PwdRfiFacts = Object.fromEntries(PWD_RFI_FIELDS.map((f) => [f, resolve(args[f], caseDoc[f])]));

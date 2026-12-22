@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestContext } from "../../test-utils/convex";
 import { api } from "../_generated/api";
+import { POLICY_CONSENT_VERSION } from "../lib/policyConsent";
 import { buildDefaultProfile } from "../lib/userDefaults";
 
 // requireAdmin() reads ADMIN_EMAIL from process.env at call time. Pin it so
@@ -29,6 +30,21 @@ describe("adminSignals.getSignals", () => {
     await expect(auth.query(api.adminSignals.getSignals, {})).rejects.toThrow(
       /Admin access required/,
     );
+  });
+
+  it("counts the accounts on the current policy, by signing up or by accepting, and holds no address there", async () => {
+    const t = createTestContext();
+    const adminId = await t.run(async (ctx) => {
+      const id = await ctx.db.insert("users", { email: TEST_ADMIN_EMAIL }); // never asked: still on the first version
+      const now = Date.now();
+      await ctx.db.insert("users", { email: "new@example.com", policyAcceptedVersion: POLICY_CONSENT_VERSION, policyAcceptedAt: now });
+      await ctx.db.insert("users", { email: "asked@example.com", policyAcceptedVersion: POLICY_CONSENT_VERSION, policyAcceptedAt: now + 3_600_000 });
+      await ctx.db.insert("users", { email: "gone@example.com", policyAcceptedVersion: POLICY_CONSENT_VERSION, deletedAt: now });
+      return id;
+    });
+    const auth = t.withIdentity({ subject: adminId, email: TEST_ADMIN_EMAIL });
+    const { policy } = await auth.query(api.adminSignals.getSignals, {});
+    expect(policy).toEqual({ version: POLICY_CONSENT_VERSION, accounts: 3, accepted: 2, acceptedWhenAsked: 1, partial: false });
   });
 
   it("shapes signups, subscriptions and case additions for the panel", async () => {

@@ -134,6 +134,8 @@ export function SignupPageClient() {
 
   // Turnstile state
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  // Each value is one run of the widget: Cloudflare takes a token once, so a send starts the next run.
+  const [turnstileRun, setTurnstileRun] = useState(0);
   const [turnstileError, setTurnstileError] = useState(false);
 
   // Verification step only needs the email
@@ -224,14 +226,17 @@ export function SignupPageClient() {
 
     try {
       // Pre-flight Turnstile verification — must pass before signIn.
-      // We already know turnstileToken is non-null here (firstMissing guarded it).
       let turnstilePass: string | undefined;
+      // firstMissing guarded that there's a token. It's spent by this send, whatever comes back, so the widget runs
+      // again at once and the next try has one of its own.
+      const token = turnstileToken!;
+      setTurnstileToken(null);
+      setTurnstileRun((n) => n + 1);
       try {
-        const verifyResult = await verifyTurnstile({ token: turnstileToken! });
+        const verifyResult = await verifyTurnstile({ token });
         turnstilePass = verifyResult.pass;
         if (!verifyResult.success) {
           trackTurnstileFail("signup", "siteverify_rejected");
-          setTurnstileToken(null);
           toast.error(verifyResult.error || "Security check failed. Please try again.");
           setIsLoading(false);
           return;
@@ -239,8 +244,7 @@ export function SignupPageClient() {
       } catch (verifyError) {
         captureTurnstileServiceError(verifyError, "signup");
         trackTurnstileFail("signup", "service_error");
-        setTurnstileToken(null);
-        toast.error("Couldn’t verify the security check. Please refresh and try again.");
+        toast.error("Couldn’t verify the security check. Please try again.");
         setIsLoading(false);
         return;
       }
@@ -268,8 +272,8 @@ export function SignupPageClient() {
         trackSignupSucceeded("email_password");
         pushWithProgress(router, afterSignIn("signup"));
       } else {
-        // The code is on its way. The security token was spent getting here, so it's
-        // cleared: coming back to this step asks the check for a fresh one.
+        // The code is on its way. This step's widget goes with the step, so a token it holds is let go too: coming
+        // back asks the check for a fresh one.
         setTurnstileToken(null);
         setStep("verification");
         toast.success("Verification code sent to your email");
@@ -287,11 +291,10 @@ export function SignupPageClient() {
       }
 
       // The one-time pass was missing, used or expired (a page open across a
-      // deploy, or a very slow submit). The widget's token is spent too.
+      // deploy, or a very slow submit).
       if (isSecurityCheckExpired(message)) {
-        setTurnstileToken(null);
         trackTurnstileFail("signup", "expired");
-        toast.error("The security check expired. Refresh the page and try again.");
+        toast.error("The security check expired. Please try again.");
         return;
       }
 
@@ -575,7 +578,7 @@ export function SignupPageClient() {
 
           <div className="space-y-2">
             <AuthTurnstile
-              disabled={isLoading}
+              key={turnstileRun}
               action="signup"
               appearance="interaction-only"
               onVerify={(token) => {
