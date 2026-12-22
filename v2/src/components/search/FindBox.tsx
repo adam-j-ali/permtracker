@@ -51,7 +51,7 @@ import { cn } from "@/lib/utils";
 import { pushWithProgress } from "@/lib/navigationProgress";
 
 /** The box's label, everywhere it's named. */
-export const FIND_LABEL = "Case number, receipt, employer, law firm or job";
+export const FIND_LABEL = "Case number, receipt, employer, law firm, job or question";
 /** What the browser says when Search is pressed with nothing typed. */
 const EMPTY_PRESS = "Type a case number, a receipt or a name first.";
 
@@ -131,8 +131,21 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
   const listed = record ? 0 : (batchOf(typed)?.length ?? 0);
   // A receipt being typed (three letters, then its digits) is never sent to the name lookup, even its first digits.
   const receiptish = !record && (looksLikeReceipt(typed) || RECEIPT_START.test(typed));
-  // The words a name can be: the times, programs and outcomes taken out, any state left in, as the route reads them.
-  const read = record || listed ? null : understand(typed, { states: false });
+  // The questions' list stays out of the page's own scripts: it loads when the box is first used.
+  const [questions, setQuestions] = React.useState<typeof import("@/lib/search/questions") | null>(null);
+  React.useEffect(() => {
+    if (!focused || questions) return;
+    let cancelled = false;
+    // A list that can't load leaves the plain search, which the route still reads as a question.
+    import("@/lib/search/questions").then((m) => { if (!cancelled) setQuestions(m); }, () => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [focused, questions]);
+  const asked = !record && !listed && typed.length >= 4 ? (questions?.questionFor(typed) ?? null) : null;
+  const asQuestion = asked !== null && questions!.readsAsQuestion(typed);
+  // The words a name can be (none in a question): the times, programs and outcomes taken out, any state left in, as the route reads them.
+  const read = record || listed || asQuestion ? null : understand(typed, { states: false });
   const words = read && read.kind === "search" && !receiptish && nameLike(typed) ? (read.query.text ?? "").slice(0, SEARCH_TEXT_MAX) : "";
   const asking = words.length >= 2;
 
@@ -158,20 +171,6 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
   const allFailed = kinds !== null && kinds.every((k) => k.failed);
   // "Did you mean" only once the lookup has answered with no name at all.
   const guess = useNameSuggestions("all", words, kinds !== null && !allFailed && found === 0 && words.length >= 3);
-
-  // The questions' list stays out of the page's own scripts: it loads when the box is first used.
-  const [questions, setQuestions] = React.useState<typeof import("@/lib/search/questions") | null>(null);
-  React.useEffect(() => {
-    if (!focused || questions) return;
-    let cancelled = false;
-    // A list that can't load leaves the plain search, which the route still reads as a question.
-    import("@/lib/search/questions").then((m) => { if (!cancelled) setQuestions(m); }, () => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [focused, questions]);
-  const asked = !record && !listed && typed.length >= 4 ? (questions?.questionFor(typed) ?? null) : null;
-  const asQuestion = asked !== null && questions!.readsAsQuestion(typed);
 
   const recents = useRecentSearches("public");
   const shown = SHOWN[useIsMobile() ? "phone" : "wide"];

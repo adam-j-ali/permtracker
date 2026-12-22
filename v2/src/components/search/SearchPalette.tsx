@@ -38,6 +38,7 @@ import { useArticles } from "@/lib/search/articleList";
 import { useCities } from "@/lib/search/cityList";
 import { useConsulates } from "@/lib/search/consulateList";
 import { rankGroups, type RankGroup, type Rankable } from "@/lib/search/paletteRank";
+import { questionFor, readsAsQuestion, TYPED_QUESTIONS } from "@/lib/search/questions";
 import { socTitleLabel, useSocTitles } from "@/lib/search/socTitleList";
 import { GROUPS } from "@/lib/siteMap";
 import { useNameSuggestions } from "@/components/search/DidYouMean";
@@ -130,6 +131,16 @@ function groupsOf(pages: readonly { group: string }[]): string[] {
   const extra = used.filter((g) => !known.has(g));
   return [...head, ...extra, ...(used.includes("Learn") ? ["Learn"] : [])];
 }
+
+/** The questions people ask, each row opening the place that answers it. */
+const QUESTION_ROWS: readonly PaletteRow[] = TYPED_QUESTIONS.map((q) => ({
+  kind: "words",
+  id: `question ${q.id}`,
+  href: q.page,
+  label: q.question,
+  name: q.question,
+  whole: true,
+}));
 
 /** Rows per kind in the palette. The route says whether more match. */
 const PALETTE_PER_KIND = 5;
@@ -454,6 +465,9 @@ export function SearchPalette({
         { heading: "Articles", rows: articleRows },
       ].filter((g) => g.rows.length > 0);
     }
+    // The question the line asks, however it's worded: first when the line reads as one, else among the rest.
+    const asked = questionFor(ranked);
+    const answered = asked ? QUESTION_ROWS.find((q) => q.id === `question ${asked.id}`) : undefined;
     const groups: RankGroup<PaletteRow>[] = [
       // Kept on the list whatever the ranking says: the closest names to a search that matched none exactly.
       { heading: "Did you mean", rows: suggestionRows, priority: PRIORITY.guesses, given: true },
@@ -462,11 +476,15 @@ export function SearchPalette({
       { heading: "In the data", rows: entityRows, priority: PRIORITY.data, given: entityFor === ranked },
       ...pageGroupRows.map(({ group, rows }) => ({ heading: group, rows, priority: PRIORITY.pages })),
       { heading: "Consulates", rows: consulateRows, priority: PRIORITY.pages },
+      { heading: "Questions", rows: QUESTION_ROWS.filter((q) => q.id !== answered?.id), priority: PRIORITY.articles, limit: LIST_ROWS },
       { heading: "Job titles", rows: titleRows, priority: PRIORITY.lists, limit: LIST_ROWS, longList: true },
       { heading: "Cities", rows: cityRows, priority: PRIORITY.lists, limit: LIST_ROWS, longList: true },
       { heading: "Articles", rows: articleRows, priority: PRIORITY.articles },
     ];
-    return rankGroups(ranked, groups);
+    const matched = rankGroups(ranked, groups);
+    if (!answered) return matched;
+    const answer = { heading: "Answered here", rows: [answered] };
+    return readsAsQuestion(ranked) ? [answer, ...matched] : [...matched, answer];
   }, [ranked, pageGroupRows, articleRows, suggestionRows, entityRows, entityFor, consulateRows, titleRows, cityRows]);
 
   // The row the keys are on follows the best match: when an answer arriving later (the name lookup, a list) puts a
