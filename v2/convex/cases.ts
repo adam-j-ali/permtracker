@@ -449,6 +449,7 @@ const caseUpdateArgs = {
   jobDescriptionPositionTitle: clearableText,
   ...greenCardClearables,
   ...caseDetailClearables,
+  pwdWageAmount: v.optional(v.union(v.number(), v.null())),
   offeredWageAmount: v.optional(v.union(v.number(), v.null())),
   ...workVisaClearables,
   greenCardPath: v.optional(v.union(...caseTable.fields.greenCardPath.members, v.null())),
