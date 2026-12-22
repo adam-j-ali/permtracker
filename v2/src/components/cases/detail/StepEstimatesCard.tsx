@@ -54,7 +54,13 @@ export function StepEstimatesCard({ caseData }: { caseData: EstimateCaseDates & 
                 {stepEstimates(step, figures, caseData).map((f) => (
                   <Figure key={f.kind} kind={f.kind} label={f.label} value={f.value} note={f.note} />
                 ))}
-              </FigureRow>
+              </FigureRow>{" "}
+              {step === "ap" ? (
+                <p className="text-sm">
+                  More than 180 days of unlawful presence can make a trip cost you the green card, even with this document.{" "}
+                  <Link href="/uscis-processing-times/i-131#waits" className="link">Read this before you travel</Link>
+                </p>
+              ) : null}
             </div>
           ))
         )}{" "}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PAROLE_TRAVEL_ANSWER, PAROLE_TRAVEL_QUESTION } from "@/lib/paroleTravel";
 import Link from "next/link";
 import { Fragment } from "react";
 import { ArrowRightIcon, ArrowSquareOutIcon } from "@phosphor-icons/react/ssr";
@@ -106,6 +107,7 @@ export default async function TpsPage() {
     },
     { q: "Which countries have TPS now?", a: `${answer} TPS has ended for ${ended.length} other countries designated at some time since January 2025.` },
     { q: "Is a TPS re-registration window open?", a: windowAnswer },
+    { q: PAROLE_TRAVEL_QUESTION, a: PAROLE_TRAVEL_ANSWER },
     ...(newestOrder
       ? [
           {

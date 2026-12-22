@@ -69,6 +69,7 @@ import {
   UscisFiguresInputSchema,
   ReceiptSampleInputSchema,
   ConsulatesInputSchema,
+  ImmigrationCourtsInputSchema,
   ReportedTimelinesInputSchema,
   UscisStepTimesInputSchema,
   UscisProcessingTimesInputSchema,
@@ -82,6 +83,10 @@ import {
   readAccuracy,
   readConsulate,
   readConsulates,
+  readCourt,
+  readCourts,
+  readJudge,
+  readJudges,
   readReceiptBlock,
   readReceiptBlocks,
   readReceiptMonths,
@@ -205,6 +210,10 @@ export const PUBLIC_RECORD_TOOLS = {
   get_wage_levels: 'lcaWages',
   list_consulates: 'consulates',
   get_consulate: 'consulates',
+  list_courts: 'immigrationCourts',
+  get_court: 'immigrationCourts',
+  list_judges: 'immigrationCourts',
+  get_judge: 'immigrationCourts',
   get_timelines: 'reportedTimelines',
   get_accuracy: 'estimateAccuracy',
 } as const;
@@ -776,6 +785,13 @@ AUTONOMOUS: No confirmation needed.`,
       description: "Each consulate's immigrant visa interview line and issuances. Send a slug for one consulate's history.",
       inputSchema: ConsulatesInputSchema,
       execute: async ({ slug }: { slug?: string }) => publicRecord(() => (slug ? readConsulate(slug) : readConsulates())),
+    },
+
+    immigrationCourts: {
+      description: "Immigration courts and judges, from EOIR's records. Send a court's slug, a judge's slug, or judgesAt with a court's slug for its judges.",
+      inputSchema: ImmigrationCourtsInputSchema,
+      execute: async ({ court, judge, judgesAt }: { court?: string; judge?: string; judgesAt?: string }) =>
+        publicRecord(() => (judge ? readJudge(judge) : court ? readCourt(court) : judgesAt ? readJudges(judgesAt) : readCourts())),
     },
 
     reportedTimelines: {

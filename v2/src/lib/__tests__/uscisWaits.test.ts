@@ -18,7 +18,7 @@ describe("what waits for what", () => {
 
   it("puts each answer where people ask it", () => {
     expect(waitAnswers("I-765").map((a) => a.id)).toEqual(["h4-ead-and-extension", "work-permit-and-i485", "spouse-work-permit-first"]);
-    expect(waitAnswers("I-131").map((a) => a.id)).toEqual(["travel-document-and-i485"]);
+    expect(waitAnswers("I-131").map((a) => a.id)).toEqual(["travel-document-and-i485", "travel-unlawful-presence"]);
     expect(waitAnswers("I-485").map((a) => a.id)).toEqual(["i485j-and-i485"]);
     expect(waitAnswers("I-129").map((a) => a.id)).toEqual(["h4-and-h1b-extension"]);
     expect(waitAnswers("I-539").map((a) => a.id)).toEqual(["h4-ead-and-extension"]);
