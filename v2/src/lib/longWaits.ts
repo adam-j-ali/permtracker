@@ -9,6 +9,10 @@ export const longWaitsShare = (w: LongWaitsFigure) => formatPercent(w.share, 0);
 /** A sampled month makes the total an estimate, and a count to the last case would say more than it knows. */
 const about = (n: number) => formatInt(n >= 10_000 ? Math.round(n / 1000) * 1000 : Math.round(n / 100) * 100);
 
-export const longWaitsQuestion = (form: string) => `How many ${form}s have waited over a year?`;
-export const longWaitsAnswer = (form: string, w: LongWaitsFigure) =>
-  `About ${about(w.overYear)} online ${form}s filed over a year ago are still open. That's ${longWaitsShare(w)} of the ones open now.`;
+/** The spans a reader can pick, in months; a year is the one the questions and other pages use. */
+export const LONG_WAIT_SPANS = [6, 12, 24] as const;
+export const longWaitsSpan = (months: number) => (months === 12 ? "a year" : months === 24 ? "2 years" : `${months} months`);
+
+export const longWaitsQuestion = (form: string, months = 12) => `How many ${form}s have waited over ${longWaitsSpan(months)}?`;
+export const longWaitsAnswer = (form: string, w: LongWaitsFigure, months = 12) =>
+  `About ${about(w.overYear)} online ${form}s filed over ${longWaitsSpan(months)} ago are still open. That's ${longWaitsShare(w)} of the ones open now.`;

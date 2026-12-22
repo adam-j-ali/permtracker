@@ -116,7 +116,8 @@ import { premiumDatasetSchema } from "@/lib/premiumDataset";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { SITE_URL } from "@/lib/constants/site";
 import { longWaits, monthProgress, monthReached, progressShare, type SampleMonthsDoc } from "@/lib/uscisSample";
-import { LongWaits, LONG_WAITS_ID, longWaitsAnswer, longWaitsQuestion } from "@/components/uscis/LongWaits";
+import { LONG_WAITS_ID, longWaitsAnswer, longWaitsQuestion } from "@/components/uscis/LongWaits";
+import { LongWaitsBySpan } from "@/components/uscis/LongWaitsBySpan";
 import { WEEK_AGAINST_LAST_ID, WeekAgainstLast, weekAnswer, weekQuestion } from "@/components/uscis/WeekAgainstLast";
 import { PostedMoves, postedMovesAnswer, postedMovesQuestion } from "@/components/uscis/PostedMoves";
 import { postedMoves } from "@/lib/postedMoves";
@@ -513,7 +514,14 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             </Link>
           </p>
         ) : null}{" "}
-        {waitedLong ? <LongWaits form={page.form} waits={waitedLong} /> : null}{" "}
+        {sample && waitedLong ? (
+          <SearchParamsBoundary>
+            <LongWaitsBySpan
+              form={page.form}
+              spans={{ 6: longWaits(sample, page.form, 6) ?? undefined, 12: waitedLong, 24: longWaits(sample, page.form, 24) ?? undefined }}
+            />
+          </SearchParamsBoundary>
+        ) : null}{" "}
         {followMonths.length > 0 ? (
           <MonthFollowForm
             forms={[{ form: page.form, name: page.form, months: followMonths }]}
