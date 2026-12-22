@@ -39,6 +39,12 @@ export const FEE_SCHEDULE = {
   i140Online: 665,
   asylumProgramFee: { regular: 600, small: 300, nonprofit: 0 } as const,
   i907I140: 2965,
+  // The I-907 with each other form that has premium, from its own entry (topic 97333) in the same edition, read Dec 22 2026.
+  i907I129: 2965,
+  i907I129H2bR: 1780,
+  i907I539: 2075,
+  i907I765: 1780,
+  i907ReadIso: "2026-12-22",
   i485Adult: 1440,
   i485AdultOnline: 1390,
   i485ChildWithParent: 950,

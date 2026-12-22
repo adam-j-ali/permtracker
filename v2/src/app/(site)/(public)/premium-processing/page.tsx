@@ -1,0 +1,156 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
+
+import { DataProvenance } from "@/components/data/DataProvenance";
+import { PageSection } from "@/components/data/PageSection";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { FaqList } from "@/components/tools/FaqList";
+import { PremiumClock } from "@/components/tools/PremiumClock";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import { formatAsOf } from "@/lib/dolFormat";
+import { formatDollars, formatInt, formatShareOf } from "@/lib/format";
+import { openGraphBase } from "@/lib/openGraphBase";
+import { PAGE_TITLE } from "@/lib/pageTitle";
+import { FEE_SCHEDULE } from "@/lib/perm";
+import { PREMIUM_GUIDE, PREMIUM_PAGE_FAQS, PREMIUM_ROWS } from "@/lib/premiumPage";
+import { DHS_PREMIUM_REFUNDS } from "@/lib/premiumSample";
+import { withSocialCard } from "@/lib/socialCard";
+import { getFAQPageSchema } from "@/lib/structuredData";
+
+/**
+ * "Premium processing": what every form that has it promises, side by side. Each filing's business days, the day they
+ * start from, the fee and how often DHS says USCIS missed them, from the one clock (convex/lib/perm premiumClock.ts),
+ * the one fee schedule (greenCardFees.ts) and DHS's own counts (premiumSample.ts), with a link to the form's page,
+ * where our sample's own figures are. The guide on the I-140 explains one form; this compares them all.
+ */
+
+const PATH = "/premium-processing";
+const NAME = "Premium processing";
+const TITLE = "Premium Processing Fee, Days and Refund";
+const DESCRIPTION =
+  "Which USCIS forms have premium processing, how many business days each gives, the I-907 fee, when the clock starts and when USCIS refunds it.";
+
+export const metadata: Metadata = withSocialCard(
+  {
+    title: TITLE,
+    description: DESCRIPTION,
+    alternates: { canonical: PATH },
+    openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: PATH },
+  },
+  "uscis-processing-times",
+);
+
+const outside = { target: "_blank", rel: "noopener noreferrer" } as const;
+
+const NEXT = [
+  { href: PREMIUM_GUIDE, label: "Premium processing on an I-140, step by step" },
+  { href: "/tools/i140-calculator", label: "The I-140 wait without premium processing" },
+  { href: "/tools/green-card-fees", label: "Every fee from PERM to the green card" },
+  { href: "/uscis-case-status", label: "Look up a receipt and see where its premium clock stands" },
+] as const;
+
+export default function PremiumProcessingPage() {
+  const total = DHS_PREMIUM_REFUNDS.total;
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
+      <div className="pt-10 sm:pt-12" />
+      <JsonLdScript schema={breadcrumbSchema(PATH, NAME)} />
+      <JsonLdScript schema={getFAQPageSchema([...PREMIUM_PAGE_FAQS])} />
+      <header>
+        <h1 className={PAGE_TITLE}>{NAME}</h1>{" "}
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
+          {keepWhole(
+            "You pay USCIS an extra fee with Form I-907, and it has to act on your case within 15, 30 or 45 business days. If it doesn't, you get the fee back.",
+          )}
+        </p>
+      </header>{" "}
+      <ul aria-label="Premium processing by form" className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {PREMIUM_ROWS.map((r) => (
+          <li key={r.key} className="object flex min-w-0 flex-col p-5">
+            <h2 className="font-heading text-lg font-bold">{keepWhole(r.name)}</h2>{" "}
+            <p className="mt-1 text-sm text-soft">{keepWhole(r.who)}</p>{" "}
+            <p className="mt-3 font-heading text-3xl font-bold tabular-nums">
+              {r.days} <span className="text-base font-semibold">business days</span>
+            </p>{" "}
+            <dl className="mt-3 space-y-2 text-base">
+              <div className="flex flex-wrap justify-between gap-x-3 border-t-2 border-border pt-2">
+                <dt>Fee</dt> <dd className="font-semibold tabular-nums">{formatDollars(r.fee)}</dd>
+              </div>{" "}
+              <div className="border-t-2 border-border pt-2">
+                <dt className="font-semibold">The clock starts</dt>{" "}
+                <dd>{keepWhole(r.fromPrerequisites ? "Once USCIS has everything it needs to decide, which can be after the I-907 arrives." : "The day USCIS receives the I-907 and its fee.")}</dd>
+              </div>
+            </dl>{" "}
+            <p className="mt-auto pt-3">
+              <Link href={r.href} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
+                {keepWhole(r.link)} <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
+              </Link>
+            </p>
+          </li>
+        ))}
+      </ul>{" "}
+      <p className="mt-4 max-w-3xl text-sm leading-relaxed text-soft">
+        {keepWhole("The days are from 8 CFR 106.4(e), on the ")}
+        <a href="https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-106/section-106.4" {...outside} className="link">
+          eCFR
+        </a>
+        {". The fees are on "}
+        <a href={FEE_SCHEDULE.source} {...outside} className="link">
+          USCIS&apos;s fee schedule
+        </a>
+        {`, edition ${FEE_SCHEDULE.edition}, read ${formatAsOf(FEE_SCHEDULE.i907ReadIso)}. The premium fee comes on top of the form's own fee, and USCIS can pause the service for a form, so check its page before you pay.`}
+      </p>{" "}
+      <PageSection id="refund" title="When you get the fee back" lede="USCIS refunds the premium fee when its last day passes and it hasn't acted. It still decides the case.">
+        <div className="max-w-3xl space-y-3 text-base leading-relaxed">
+          <p>
+            {keepWhole(
+              "Acting means an approval, a denial, a request for evidence or a notice of intent to deny. A request for evidence counts, so there's no refund for one. It stops the clock, and a whole new period starts the day USCIS receives your answer.",
+            )}
+          </p>{" "}
+          <p>{"There's one exception. If USCIS opens a fraud investigation, it can keep the fee without telling you."}</p>{" "}
+          <p>
+            {`Refunds are rare. DHS counted ${formatInt(total.refunds)} a year out of ${formatInt(total.requests)} requests, or ${formatShareOf(total.refunds, total.requests)}, over ${DHS_PREMIUM_REFUNDS.years}. The count is in its `}
+            <a href={DHS_PREMIUM_REFUNDS.source} {...outside} className="link">
+              proposed rule
+            </a>
+            {` of ${formatAsOf(DHS_PREMIUM_REFUNDS.asOf)}.`}
+          </p>
+        </div>{" "}
+        <dl className="mt-5 grid max-w-3xl grid-cols-1 gap-x-8 sm:grid-cols-2">
+          {Object.entries(DHS_PREMIUM_REFUNDS.forms).map(([form, f]) => (
+            <div key={form} className="flex flex-wrap items-baseline justify-between gap-x-3 border-b-2 border-border py-2">
+              <dt>{keepWhole(form)}</dt>{" "}
+              <dd className="tabular-nums">
+                <b>{formatShareOf(f.refunds, f.requests)}</b>{" "}
+                <span className="text-sm text-soft">{`${formatInt(f.refunds)} of ${formatInt(f.requests)} a year`}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </PageSection>{" "}
+      <PageSection id="clock" title="Count your own last day" lede="Enter the day the clock started. Weekends and federal holidays are left out.">
+        <PremiumClock everyForm />
+      </PageSection>{" "}
+      <PageSection id="next" title="Where to go next">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {NEXT.map((l) => (
+            <li key={l.href}>
+              <Link href={l.href} className="object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint">
+                <KeepWhole>{l.label}</KeepWhole>
+              </Link>{" "}
+            </li>
+          ))}
+        </ul>
+      </PageSection>{" "}
+      <section className="mt-12" aria-labelledby="faq-h" id="questions">
+        <h2 id="faq-h" className="font-heading text-2xl font-bold">
+          Questions
+        </h2>{" "}
+        <FaqList items={[...PREMIUM_PAGE_FAQS]} />
+      </section>{" "}
+      <DataProvenance datasets={["uscis-posted-times"]} />
+    </div>
+  );
+}

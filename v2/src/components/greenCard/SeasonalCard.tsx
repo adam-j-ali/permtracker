@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRightIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { seasonalSteps } from "@/lib/myCase/seasonalSteps";

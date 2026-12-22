@@ -134,7 +134,8 @@ export default async function I140CalculatorPage() {
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
           It buys a first decision within 15 business days (45 for multinational managers and national interest
           waivers). The priority date doesn&apos;t move, and a request for evidence stops the clock. It tends to
-          pay for itself in three situations:
+          pay for itself in three situations. <Link href="/premium-processing" className="link">Every form&apos;s premium days and fee</Link>{" "}
+          are on one page.
         </p>{" "}
         <ol className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3 [&>*]:min-w-0">
           <li className="bg-tint p-5 border-2 border-border">

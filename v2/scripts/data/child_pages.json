@@ -5,6 +5,7 @@
     "/perm-attorneys/browse": "/perm-attorneys",
     "/perm-employers/browse": "/perm-employers",
     "/perm-wages/browse": "/perm-wages",
+    "/premium-processing": "/uscis-processing-times",
     "/soc-codes/browse": "/soc-codes",
     "/visa-bulletin/categories": "/visa-bulletin",
     "/visa-bulletin/family": "/visa-bulletin"

@@ -8,13 +8,13 @@ import { RuleNotes } from "@/components/tools/RuleNotes";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
-import { I140_PREMIUM_BUSINESS_DAYS, premiumActionDeadline, type I140PremiumClass } from "@/lib/perm";
+import { I140_PREMIUM_BUSINESS_DAYS, PREMIUM_BUSINESS_DAYS, premiumDeadline, type I140PremiumClass } from "@/lib/perm";
 import { readerToday } from "@/lib/readerToday";
 import { longDate, weekdayName } from "@convex/lib/months";
 
 /**
- * The day USCIS must act on a premium I-140 by, from the day it received the I-907 (or the answer to its request for
- * evidence, which starts a new period). The rule is premiumActionDeadline in convex/lib/perm; this file only renders,
+ * The day USCIS must act on a premium I-140 (or, on the premium page, any form) by, from the day it received the I-907 (or the answer to its request for
+ * evidence, which starts a new period). The rule is premiumDeadline in convex/lib/perm; this file only renders,
  * with the parts the RFI deadline tool uses.
  */
 
@@ -28,22 +28,31 @@ const CLASSES = [
   },
 ] as const satisfies readonly { value: I140PremiumClass; label: string }[];
 
-export function PremiumClock() {
+/** On the premium processing page, every form's period is a choice; on the I-140's tools, only its two classes. */
+const EVERY_FORM = [
+  { value: "standard", label: `${I140_PREMIUM_BUSINESS_DAYS.standard} days: an I-129 or most I-140s` },
+  { value: "thirty", label: `${PREMIUM_BUSINESS_DAYS["I-765"]} days: an I-539 or a student's I-765` },
+  { value: "e13OrNiw", label: `${I140_PREMIUM_BUSINESS_DAYS.e13OrNiw} days: an EB-1C or NIW I-140` },
+] as const;
+type Period = I140PremiumClass | "thirty";
+const daysOf = (p: Period) => (p === "thirty" ? PREMIUM_BUSINESS_DAYS["I-765"] : I140_PREMIUM_BUSINESS_DAYS[p]);
+
+export function PremiumClock({ everyForm = false }: { everyForm?: boolean }) {
   const receivedId = useId();
   const hintId = useId();
   const [received, setReceived] = useState("");
-  const [cls, setCls] = useState<I140PremiumClass>("standard");
+  const [cls, setCls] = useState<Period>("standard");
   const today = useMemo(() => readerToday(), []);
 
   const due = useMemo(() => {
     if (!DATE_RE.test(received)) return null;
     try {
-      return premiumActionDeadline(received, cls);
+      return premiumDeadline(received, daysOf(cls));
     } catch {
       return null;
     }
   }, [received, cls]);
-  const days = I140_PREMIUM_BUSINESS_DAYS[cls];
+  const days = daysOf(cls);
 
   return (
     <div className="object mt-6 p-5 sm:p-6">
@@ -65,17 +74,17 @@ export function PremiumClock() {
               {cls === "standard"
                 ? "The I-907's receipt date, or the day USCIS received your answer to its request for evidence, " +
                   "which starts a new count."
-                : "The day USCIS had everything it needs to decide: the petition, its fees and the I-907, usually " +
+                : "The day USCIS had everything it needs to decide: the filing, its fees and the I-907, usually " +
                   "the I-907's receipt date (8 CFR 106.4(f)(2)), or the day it received your answer to a request " +
                   "for evidence, which starts a new count."}
             </KeepWhole>
           </p>
         </div>{" "}
         <ChoiceRow
-          label="Classification"
+          label={everyForm ? "Your form" : "Classification"}
           labelClassName="block text-sm font-semibold leading-none"
           className="sm:col-span-2"
-          options={CLASSES}
+          options={everyForm ? EVERY_FORM : CLASSES}
           value={cls}
           onChange={setCls}
         />
