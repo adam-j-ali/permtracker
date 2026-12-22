@@ -59,7 +59,8 @@ import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { easternDay } from "@convex/lib/time";
 import { longDate, shiftMonth, shortDate } from "@convex/lib/months";
-import { keepWhole } from "@/components/ui/keep-whole";
+import { IssuedByCategory } from "@/components/consular/IssuedByCategory";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PostStatusNote } from "@/components/consular/PostStatusNote";
 
 export const revalidate = 86400;
@@ -145,6 +146,11 @@ function behindColumns(post: PostDetail, cat: IvCategory): Column[] {
 const FAMILY = new Set(["Immediate relatives", "Family preferences"]);
 const EMPLOYMENT = new Set<string>(EMPLOYMENT_CATEGORIES);
 
+/** Each visa class's count in every month from the first held to State's newest, labelled with its category. */
+function issuedClasses(post: PostDetail, months: string[]): [string, number[]][] {
+  return post.classes.map((c) => [`${c.visaClass} (${c.category})`, months.map((m) => c.byMonth[m] ?? 0)]);
+}
+
 /** Each month's visas as employment, family and the rest, from the first month held to State's newest. */
 function issuedMonths(post: PostDetail, to: string | null): PostMonth[] {
   if (!to || !post.months.length) return [];
@@ -201,6 +207,8 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
   const asOf = index.asOf;
   const now = post.now;
   const issued = issuedMonths(post, index.issuedTo);
+  const classMonths = issued.map(([m]) => m);
+  const classCounts = issuedClasses(post, classMonths);
   const charted = post.history.length > 1;
   // The months a case here can be followed for, by kind: those after the month State's table shows.
   const thisMonth = easternDay().slice(0, 7);
@@ -356,6 +364,25 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
         <SearchParamsBoundary>
           <PostVisasByMonth post={post.name} months={issued} />
         </SearchParamsBoundary>
+      ) : null}
+
+      {classCounts.length ? (
+        <section className="mt-12" aria-labelledby="by-class-h">
+          <h2 id="by-class-h" className="scroll-mt-24 font-heading text-2xl font-bold">
+            Immigrant visas by class
+          </h2>{" "}
+          <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
+            <KeepWhole>{"State's visa class codes, each with the category State files it in. A K-1 isn't an immigrant visa, so it isn't here."}</KeepWhole>
+          </p>{" "}
+          <SearchParamsBoundary>
+            <IssuedByCategory
+              months={classMonths}
+              counts={classCounts}
+              employment={classCounts.filter((_, i) => EMPLOYMENT.has(post.classes[i]!.category)).map(([label]) => label)}
+              noun="Visa class"
+            />
+          </SearchParamsBoundary>
+        </section>
       ) : null}
 
       <WorkVisasAtPost postKey={post.key} name={post.name} className="mt-12" />
