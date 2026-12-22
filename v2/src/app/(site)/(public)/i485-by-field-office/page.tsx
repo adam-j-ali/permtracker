@@ -29,12 +29,16 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { PageBasics } from "@/components/data/PageBasics";
 import { RecordStrip } from "@/components/home/RecordStrip";
 import { BarRows, QuarterlyEmpty, type BarRow } from "@/components/data/BarRows";
+import { ListPages } from "@/components/ui/list-pages";
 import { buttonVariants } from "@/components/ui/button";
 import { OfficeTable } from "@/components/uscis/OfficeTable";
 import { countVs } from "@/lib/uscisTrends";
 import { slotNamed } from "@/lib/uscisForms";
 import type { RecordFigure } from "@/lib/recordCounts";
-import { getI485Offices } from "@/lib/db/uscisQuarterly";
+import { OfficeQuartersPick, type NationalQuarter, type OfficeQuarterCounts } from "@/components/uscis/OfficeQuartersPick";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
+import { officeHref } from "@/lib/uscisOffices";
+import { getI485OfficeQuarters, getI485Offices } from "@/lib/db/uscisQuarterly";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { formatAsOf } from "@/lib/dolFormat";
 import { softFail } from "@/lib/softRead";
@@ -112,8 +116,10 @@ const ALL_FIELD_OFFICES = "FOD";
 const EB_I485 = "131A";
 
 export default async function I485ByFieldOfficePage() {
-  const [data, posted] = await Promise.all([
+  const [data, quarters, posted] = await Promise.all([
     getI485Offices(),
+    // Only the quarter picker reads these; without them the page stands on its newest quarter.
+    getI485OfficeQuarters().catch(softFail("i485-by-field-office/getI485OfficeQuarters", [])),
     // The page's answer to "how long at a field office"; a failed read only drops that line.
     getUscisPosted().catch(softFail("i485-by-field-office/getUscisPosted", null)),
   ]);
@@ -246,14 +252,6 @@ export default async function I485ByFieldOfficePage() {
       ) : (
         <>
           <RecordStrip record={ledger} label="The quarter at USCIS's offices" />
-          {workNational !== null ? (
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
-              Nationally, that pending pile is{" "}
-              <b className="font-bold text-foreground">{workNational.toFixed(1)} quarters of work</b>{" "}
-              at the quarter&apos;s pace of {decidedNational!.toLocaleString("en-US")} decisions, every
-              office and service center together.
-            </p>
-          ) : null}
 
           {/* First things first: the search and the list, then the charts. */}
           <section id="every-office" className="mt-12 scroll-mt-24" data-embed="i485-by-field-office">
@@ -269,25 +267,21 @@ export default async function I485ByFieldOfficePage() {
             <div className="mt-4">
               <OfficeTable rows={[...fieldOffices, ...serviceCenters]} />
             </div>{" "}
-            <FinePrint summary="What the table holds, and the columns in USCIS's words" className="mt-4">
-              <p>
-                Search for yours, filter by state, or sort on
-                any column. An office&apos;s name opens its own page, with its last four quarters and the timelines
-                people shared from it.
-                Every count is USCIS&apos;s own, for the employment-based half, with the
-                family-based pending count beside it for scale.
-              </p>{" "}
-              <p>Each office also shows how many quarters of work it holds at last quarter&apos;s pace.</p>{" "}
-              <p>
-                Received is new applications entered in the quarter; approved and denied
-                are decisions issued in the quarter; pending is what awaited a decision
-                on its last day. USCIS notes that transfers between offices and
-                administrative closures are not in the report, so a pending count cannot
-                be computed from earlier periods. The office location is where the case
-                sits, not the whole area the office covers. Employment-based
-                applications are received at a service center and routed from there.
-              </p>
-            </FinePrint>
+            {quarters.length > 1 ? (
+              <SearchParamsBoundary>
+                <OfficeQuartersPick
+                  quarters={quarters.map((q): NationalQuarter => {
+                    const all = q.byCode.ALL;
+                    return [q.quarterEnd.slice(0, 7), all?.empReceived ?? null, all?.empApproved ?? null, all?.empDenied ?? null];
+                  })}
+                  offices={[...fieldOffices, ...serviceCenters].map((o): OfficeQuarterCounts => [
+                    o.office,
+                    officeHref(o.code),
+                    quarters.flatMap((q) => [q.byCode[o.code]?.empApproved ?? null, q.byCode[o.code]?.empDenied ?? null]),
+                  ])}
+                />
+              </SearchParamsBoundary>
+            ) : null}
           </section>
           <section id="busiest" className="mt-12 scroll-mt-24">
             <FigurePlate
@@ -302,12 +296,24 @@ export default async function I485ByFieldOfficePage() {
               }
               source={<>USCIS, {data.sourceFile}, employment-based, pending as of {longDate(data.quarterEnd) ?? data.quarterEnd}.</>}
             >
-              <BarRows label="Busiest field offices by pending employment I-485s" rows={busiestRows} />
+              <BarRows id="busiest-rows" label="Busiest field offices by pending employment I-485s" rows={busiestRows} />{" "}
+              <SearchParamsBoundary>
+                <ListPages listId="busiest-rows" total={busiestRows.length} perPage={10} phonePerPage={5} paramKey="busiest" noun="offices" />
+              </SearchParamsBoundary>
             </FigurePlate>
           </section>
 
+          {workNational !== null ? (
+            <p className="mt-12 max-w-2xl text-base leading-relaxed text-soft">
+              Nationally, the employment-based pending pile is{" "}
+              <b className="font-bold text-foreground">{workNational.toFixed(1)} quarters of work</b>{" "}
+              at the quarter&apos;s pace of {decidedNational!.toLocaleString("en-US")} decisions, every
+              office and service center together.
+            </p>
+          ) : null}
+
           {workRows.length > 0 ? (
-            <section id="quarters-of-work" className="mt-12 scroll-mt-24">
+            <section id="quarters-of-work" className="mt-4 scroll-mt-24">
               <FigurePlate
                 title="Quarters of work in the pile"
                 subject={`Offices with ${WORK_FLOOR.toLocaleString("en-US")} or more employment-based pending`}
@@ -321,7 +327,10 @@ export default async function I485ByFieldOfficePage() {
                 }
                 source={<>Arithmetic on USCIS&apos;s pending, approved and denied columns, {quarterLabel(data.fy, data.quarter)}.</>}
               >
-                <BarRows label="Quarters of work pending, by field office" rows={workRows} />
+                <BarRows id="work-rows" label="Quarters of work pending, by field office" rows={workRows} />{" "}
+                <SearchParamsBoundary>
+                  <ListPages listId="work-rows" total={workRows.length} perPage={10} phonePerPage={5} paramKey="work" noun="offices" />
+                </SearchParamsBoundary>
               </FigurePlate>
             </section>
           ) : null}
@@ -355,12 +364,16 @@ export default async function I485ByFieldOfficePage() {
                   <>
                     Green card applications filed through a relative, such as a husband, wife or parent, awaiting a
                     decision on the quarter&apos;s last day, with the quarter&apos;s decisions and how many quarters of
-                    work that pace leaves. It compares workload. It doesn&apos;t tell you how long any one case will take.
+                    work that pace leaves.
+                    {workRows.length > 0 ? null : " It compares workload. It doesn't tell you how long any one case will take."}
                   </>
                 }
                 source={<>USCIS, {data.sourceFile}, family-based, pending as of {longDate(data.quarterEnd) ?? data.quarterEnd}.</>}
               >
-                <BarRows label="Busiest field offices by pending family-based I-485s" rows={familyRows} />
+                <BarRows id="family-rows" label="Busiest field offices by pending family-based I-485s" rows={familyRows} />{" "}
+                <SearchParamsBoundary>
+                  <ListPages listId="family-rows" total={familyRows.length} perPage={10} phonePerPage={5} paramKey="family" noun="offices" />
+                </SearchParamsBoundary>
               </FigurePlate>
             </section>
           ) : null}
@@ -368,12 +381,23 @@ export default async function I485ByFieldOfficePage() {
         </>
       )}
 
+
+
+      <StepBothSources here="/i485-by-field-office" groups={["i485"]} />{" "}
       <section className="mt-12">
         <h2 className="font-heading text-2xl font-bold">FAQs</h2>
-        <FaqList items={FAQS} />
+        <FaqList items={FAQS} openFirst={false} />
       </section>
 
-      <section className="mt-12 border-2 shadow-hard p-6 sm:p-8 bg-card border-border">
+      <PageBasics title="More questions"
+        page="i485-by-field-office"
+        figures={{
+          empPending: total?.empPending != null ? total.empPending.toLocaleString("en-US") : undefined,
+          famPending: total?.famPending != null ? total.famPending.toLocaleString("en-US") : undefined,
+          quarter: data ? quarterLabel(data.fy, data.quarter).replace(/^FY\d+ Q\d \((.*)\)$/, "$1") : undefined,
+        }}
+      />{" "}
+      <section className="mt-14 border-2 shadow-hard p-6 sm:p-8 bg-card border-border">
         <h2 className="font-heading text-2xl font-bold">Read next</h2>{" "}
         <ul className="mt-4 space-y-2">
           <li>
@@ -407,15 +431,27 @@ export default async function I485ByFieldOfficePage() {
         </ul>
       </section>
 
-      <StepBothSources here="/i485-by-field-office" groups={["i485"]} />{" "}
-      <PageBasics title="More questions"
-        page="i485-by-field-office"
-        figures={{
-          empPending: total?.empPending != null ? total.empPending.toLocaleString("en-US") : undefined,
-          famPending: total?.famPending != null ? total.famPending.toLocaleString("en-US") : undefined,
-          quarter: data ? quarterLabel(data.fy, data.quarter).replace(/^FY\d+ Q\d \((.*)\)$/, "$1") : undefined,
-        }}
-      />{" "}
+      {data ? (
+        <FinePrint summary="What the table holds, and the columns in USCIS's words" className="mt-8">
+          <p>
+            Search for yours, filter by state, or sort on
+            any column. An office&apos;s name opens its own page, with its last four quarters and the timelines
+            people shared from it.
+            Every count is USCIS&apos;s own, for the employment-based half, with the
+            family-based pending count beside it for scale.
+          </p>{" "}
+          <p>Each office also shows how many quarters of work it holds at last quarter&apos;s pace.</p>{" "}
+          <p>
+            Received is new applications entered in the quarter; approved and denied
+            are decisions issued in the quarter; pending is what awaited a decision
+            on its last day. USCIS notes that transfers between offices and
+            administrative closures are not in the report, so a pending count cannot
+            be computed from earlier periods. The office location is where the case
+            sits, not the whole area the office covers. Employment-based
+            applications are received at a service center and routed from there.
+          </p>
+        </FinePrint>
+      ) : null}{" "}
       <DataProvenance datasets={DATASETS} />
     </div>
   );

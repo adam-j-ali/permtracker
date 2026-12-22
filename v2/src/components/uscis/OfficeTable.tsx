@@ -52,9 +52,7 @@ export const OFFICE_FACETS: Facet<OfficeRow>[] = [
 
 /**
  * Every office and service center in one table: search by name, city or
- * code, filter by state or kind, sort on any column. Every row is on the page
- * (a page size of all), so the whole list stays readable with no script and
- * in the markup a crawler reads.
+ * code, filter by state or kind, sort on any column, a short page at a time.
  */
 export function OfficeTable({ rows }: { rows: OfficeRow[] }) {
   return (
@@ -69,8 +67,8 @@ export function OfficeTable({ rows }: { rows: OfficeRow[] }) {
       caption="Every USCIS field office and service center, employment-based I-485 counts for the quarter"
       noun="offices"
       facets={OFFICE_FACETS}
-      // The table comes first on its page now, so it's paged like the other lists: the charts follow it.
-      pageSize={25}
+      // A short page, so the charts that follow are near.
+      pageSize={10}
       csv={{
         filename: "i485-by-field-office.csv",
         header: ["office", "state", "code", "eb_received", "eb_approved", "eb_denied", "eb_pending", "family_pending"],

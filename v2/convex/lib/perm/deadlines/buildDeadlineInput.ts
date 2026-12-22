@@ -20,6 +20,7 @@ import {
 } from "../dates/filingWindow";
 import { pwdFilingLimitFromCase } from "../dates/pwdValidity";
 import { workVisaFieldsOf } from "../workVisa";
+import { auditFieldsOf } from "./auditAnswer";
 import { pwdRfiFieldsOf } from "./pwdRfi";
 import { renewalFieldsOf } from "./renewalDeadlines";
 import { personalDocFieldsOf } from "./personalDocDeadlines";
@@ -44,6 +45,7 @@ export function buildDeadlineInput(c: LooseDeadlineCaseData): CaseDataForDeadlin
   const recruitment = {
     sundayAdFirstDate: date(c.sundayAdFirstDate),
     sundayAdSecondDate: date(c.sundayAdSecondDate),
+    ...(c.sundayAdSecondInJournal ? { sundayAdSecondInJournal: true } : {}),
     jobOrderStartDate: date(c.jobOrderStartDate),
     jobOrderEndDate: date(c.jobOrderEndDate),
     noticeOfFilingStartDate: date(c.noticeOfFilingStartDate),
@@ -89,6 +91,8 @@ export function buildDeadlineInput(c: LooseDeadlineCaseData): CaseDataForDeadlin
     // DOL's request for information on the wage request (pwdRfi.ts), each day only when the case has it.
     ...pwdRfiFieldsOf(c),
     eta9089FilingDate: date(c.eta9089FilingDate),
+    // DOL's audit letter and its answer (auditAnswer.ts), each day only when the case has it.
+    ...auditFieldsOf(c),
     eta9089CertificationDate: date(c.eta9089CertificationDate),
     eta9089ExpirationDate: date(c.eta9089ExpirationDate),
     eta9089DenialDate: date(c.eta9089DenialDate),

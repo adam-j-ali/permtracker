@@ -161,6 +161,8 @@ export interface CaseData {
    */
   pwd_recruitment_start_date?: string | null;
   is_professional_occupation: boolean;
+  /** The second ad ran in a professional journal (recruitment/journalAd.ts); optional so older builders keep compiling. */
+  sunday_ad_second_in_journal?: boolean;
 
   // ETA 9089 dates
   eta9089_filing_date: string | null;

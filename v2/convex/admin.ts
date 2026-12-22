@@ -25,7 +25,7 @@ import { recordError } from "./lib/errorRecording";
 import { buildDefaultProfile } from "./lib/userDefaults";
 import { render } from "react-email";
 import { AdminEmail } from "../src/emails/AdminEmail";
-import { POLICY_CONSENT_VERSION } from "./lib/policyConsent";
+import { POLICY_CONSENT_VERSION, signupPolicyVersion } from "./lib/policyConsent";
 
 /**
  * Copy all data from one user to another.
@@ -415,6 +415,7 @@ export const createTestUserInternal = internalMutation({
       name: args.name,
       policyAcceptedVersion: POLICY_CONSENT_VERSION,
       policyAcceptedAt: Date.now(),
+      signupPolicyVersion: signupPolicyVersion(),
     });
 
     // Create authAccount entry for password auth

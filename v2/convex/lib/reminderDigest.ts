@@ -65,6 +65,8 @@ export interface DigestReminderInput {
   deadlineType: string;
   /** The form a request for evidence is on, when it isn't the petition's (perm/rfeForms.ts). */
   requestForm?: string;
+  /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
+  journalAd?: boolean;
   deadlineDate: string;
   daysUntil: number;
 }
@@ -77,7 +79,7 @@ export function reminderToDigestItem(r: DigestReminderInput): DeadlineDigestItem
     employerName: r.employerName,
     beneficiaryIdentifier: r.beneficiaryIdentifier,
     ...givenNameOf(r),
-    deadlineType: formatDeadlineType(r.deadlineType, r.requestForm),
+    deadlineType: formatDeadlineType(r.deadlineType, r.requestForm, r.journalAd),
     deadlineDate: r.deadlineDate,
     daysUntil: r.daysUntil,
     urgency: getDeadlineUrgency(r.daysUntil),

@@ -52,6 +52,10 @@ export type QueryCasesOutput = z.infer<typeof QueryCasesOutputSchema>;
 /**
  * Schema for queryCases countOnly output
  */
+/** The choice of a professional journal ad (convex/lib/perm/recruitment/journalAd.ts), as the chat may record it. */
+const SECOND_AD_JOURNAL =
+  'true only when the person says the second ad runs in a professional journal in place of a Sunday ad. A professional occupation only, and only where the job needs experience and an advanced degree and a professional journal would normally advertise it. Ask; never work it out from a date';
+
 export const QueryCasesCountOutputSchema = z.object({
   count: z.number(),
 });
@@ -970,9 +974,11 @@ export const CreateCaseInputSchema = z.object({
     'First Sunday newspaper ad date (YYYY-MM-DD, must be a Sunday)'
   ),
   sundayAdSecondDate: ISODateString.optional().describe(
-    'Second Sunday newspaper ad date (YYYY-MM-DD, must be a Sunday, after first)'
+    'Second Sunday newspaper ad date (YYYY-MM-DD, must be a Sunday, after first), or the professional journal ad\'s date when sundayAdSecondInJournal is true'
   ),
+  sundayAdSecondInJournal: z.boolean().optional().describe(SECOND_AD_JOURNAL),
   sundayAdNewspaper: z.string().optional().describe('Newspaper name for Sunday ads'),
+  sundayAdJournalName: z.string().max(200).optional().describe('The professional journal\'s name, when the second ad ran in one'),
   noticeOfFilingStartDate: ISODateString.optional().describe(
     'Notice of Filing posting start date (YYYY-MM-DD)'
   ),
@@ -1074,12 +1080,15 @@ export const CLEARABLE_CASE_FIELDS = [
   'sundayAdFirstDate',
   'sundayAdSecondDate',
   'sundayAdNewspaper',
+  'sundayAdJournalName',
   'noticeOfFilingStartDate',
   'noticeOfFilingEndDate',
   'recruitmentNotes',
   'recruitmentSummaryCustom',
   'eta9089FilingDate',
   'eta9089AuditDate',
+  'eta9089AuditDueDate',
+  'eta9089AuditResponseDate',
   'eta9089CertificationDate',
   'eta9089ExpirationDate',
   'eta9089DenialDate',
@@ -1155,8 +1164,10 @@ export const UpdateCaseInputSchema = z.object({
   jobOrderEndDate: ISODateString.optional(),
   jobOrderState: z.string().max(2).optional().describe('Two-letter state code'),
   sundayAdFirstDate: ISODateString.optional().describe('Must be a Sunday'),
-  sundayAdSecondDate: ISODateString.optional().describe('Must be a later Sunday'),
+  sundayAdSecondDate: ISODateString.optional().describe('Must be a later Sunday, or any day when sundayAdSecondInJournal is true'),
+  sundayAdSecondInJournal: z.boolean().optional().describe(SECOND_AD_JOURNAL),
   sundayAdNewspaper: z.string().max(500).optional(),
+  sundayAdJournalName: z.string().max(200).optional(),
   noticeOfFilingStartDate: ISODateString.optional(),
   noticeOfFilingEndDate: ISODateString.optional(),
   addRecruitmentMethods: z
@@ -1175,7 +1186,9 @@ export const UpdateCaseInputSchema = z.object({
 
   // ETA 9089
   eta9089FilingDate: ISODateString.optional(),
-  eta9089AuditDate: ISODateString.optional(),
+  eta9089AuditDate: ISODateString.optional().describe("The date on DOL's audit letter"),
+  eta9089AuditDueDate: ISODateString.optional().describe('Only when the letter or an extension names a day other than the letter + 30 days'),
+  eta9089AuditResponseDate: ISODateString.optional().describe('When the employer answered the audit letter'),
   eta9089CertificationDate: ISODateString.optional().describe('Sets the ETA 9089 expiration too (certification + 179 days)'),
   eta9089ExpirationDate: ISODateString.optional(),
   eta9089DenialDate: ISODateString.optional().describe("The date on DOL's Final Determination letter denying certification"),
@@ -2216,6 +2229,7 @@ export const FindSocCodeInputSchema = z.object({
 export const UscisFiguresInputSchema = z.object({
   form: z.enum(['I-130', 'I-140', 'I-485', 'I-129']).optional().describe('I-140, I-485, I-130 for where the waiting petitions are held and each field office\'s pace, or I-129 for how often a work visa petition gets a request for evidence. Needed unless premium is true.'),
   thisMonth: z.boolean().optional().describe('True for the I-140 or I-485 this month so far: approvals and denials by day, the pace, this week against last, and which filing months are being approved.'),
+  time: z.string().max(22).optional().describe('How many of the form were approved and denied over a time: 1, 2, 3, 6 or 12 months back, a month (2026-11), two days (2026-12-01..2026-12-15) or all. It answers with our daily count and USCIS\'s own monthly report: say which is which, and never add them.'),
   premium: z.boolean().optional().describe('True for premium processing instead: the clock, the fee and how often USCIS met it, for every form that can have it.'),
   visa: z.string().max(20).optional().describe('For the I-129 alone: h1b, l1a, l1b, l1, l1_blanket, o, p, r1, tn, h2a or h2b, for its months too. Every visa when left out.'),
 });

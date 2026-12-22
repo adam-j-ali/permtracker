@@ -17,6 +17,7 @@ import { plainError } from "@/lib/caseWriteErrors";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { readerToday } from "@/lib/readerToday";
 import { cn } from "@/lib/utils";
+import { SavedFactAsk } from "./SavedFactAsk";
 
 /** The OPT clock's sentences (convex/lib/optRoad.ts optClockLines), the first one stronger. Nothing without them. */
 export function OptClockLines({ caseData, className }: { caseData: Record<string, unknown>; className?: string }): ReactNode {
@@ -173,7 +174,8 @@ export function OptPeriodNote({ caseData, className }: { caseData: Record<string
       <OptClockLines caseData={caseData} />{" "}
       <FirstOptDays caseData={caseData} cases={samePerson} />{" "}
       <StemReportsNote caseData={caseData} />{" "}
-      <OptCapGapNote caseData={caseData} visa={caseData.householdRole ? null : visaCaseOf(others)} />
+      <OptCapGapNote caseData={caseData} visa={caseData.householdRole ? null : visaCaseOf(others)} />{" "}
+      <SavedFactAsk uses={["opt"]} />
     </div>
   );
 }

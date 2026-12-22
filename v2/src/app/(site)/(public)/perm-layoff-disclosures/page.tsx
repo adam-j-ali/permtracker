@@ -12,7 +12,10 @@ import { PageSection } from "@/components/data/PageSection";
 import { LayoffAnswersTable } from "@/components/layoffs/LayoffAnswersTable";
 import { LayoffOutcomes } from "@/components/layoffs/LayoffOutcomes";
 import { LayoffShareGrid } from "@/components/layoffs/LayoffShareGrid";
+import { LayoffMonthsPick } from "@/components/layoffs/LayoffMonthsPick";
+import { LayoffYearEmployers } from "@/components/layoffs/LayoffYearEmployers";
 import { LayoffYears } from "@/components/layoffs/LayoffYears";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { CitedBy } from "@/components/press/CitedBy";
 import { coverageOf, coverageSchema } from "@/lib/press/coverage";
@@ -244,7 +247,12 @@ export default async function Page() {
                   tone: i === 0 ? "primary" : "blue",
                   tip: [r.name, `${formatInt(r.yes)} said yes`, `${formatShareOf(r.yes, r.answered)} of ${formatInt(r.answered)} applications`, `${formatInt(r.certified)} of the yeses certified`].join("\n"),
                 }))}
-              />
+              />{" "}
+              {Object.keys(doc.topByYear).length > 1 ? (
+                <SearchParamsBoundary>
+                  <LayoffYearEmployers byYear={doc.topByYear} newest={doc.newestFy!} />
+                </SearchParamsBoundary>
+              ) : null}
             </PageSection>
           ) : null}{" "}
           <PageSection
@@ -252,7 +260,12 @@ export default async function Page() {
             title="Year by year"
             lede={`Every fiscal year DOL's files carry the answer, from ${doc.years[0]!.fy} on, by the year DOL decided the case.${peakSentence(doc)}`}
           >
-            <LayoffYears years={doc.years} />
+            <LayoffYears years={doc.years} />{" "}
+            {doc.months?.length ? (
+              <SearchParamsBoundary>
+                <LayoffMonthsPick months={doc.months} />
+              </SearchParamsBoundary>
+            ) : null}
           </PageSection>{" "}
           {doc.jobs.length > 0 ? (
             <PageSection id="jobs" title="Which jobs" lede={`The occupations with the most yeses in ${fyLabel(doc)}.`}>

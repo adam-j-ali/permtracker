@@ -385,6 +385,7 @@ describe("getEventTypeLabel", () => {
   const expectedLabels: Record<CalendarEventType, string> = {
     pwd_expiration: "PWD expires",
     pwd_rfi_due: "Wage request RFI due",
+    audit_answer_due: "Audit answer due",
     eta9089_filing: "ETA 9089 filing date",
     filing_window_opens: "Ready to file ETA 9089",
     filing_window_closes: "ETA 9089 filing window closes",
@@ -747,6 +748,7 @@ describe("calendar event slots", () => {
     );
     expect(slotsForPreference("calendarSyncEta9089")).toEqual([
       "eta9089_filing",
+      "audit_answer_due",
       "denial_review_due",
       "balca_request_due",
       "eta9089_expiration",

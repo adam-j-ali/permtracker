@@ -126,6 +126,7 @@ const DEADLINE_TYPE_GROUPS: {
       { value: "eta9089Expires", label: "I-140 deadline" },
       { value: "filingWindowOpens", label: "Ready to file" },
       { value: "filingWindowCloses", label: "Filing window closes" },
+      { value: "auditAnswerDue", label: "Audit answer due" },
       { value: "denialReviewDue", label: "Denial review due" },
       { value: "balcaRequestDue", label: "BALCA request due" },
     ],

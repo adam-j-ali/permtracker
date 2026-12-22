@@ -10,7 +10,7 @@ import { differenceInCalendarDays } from "date-fns";
 import { getAllDateConstraints, type DateConstraint } from "@/lib/forms/date-constraints";
 import { isSunday, isISODateString } from "@/lib/forms/case-form-schema";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
-import { JOB_ORDER_MIN_DAYS } from "@/lib/perm";
+import { JOB_ORDER_MIN_DAYS, secondAdInJournal } from "@/lib/perm";
 
 export interface FieldValidation {
   error?: string;
@@ -37,6 +37,8 @@ const FIELD_DEPENDENCIES: Record<string, string[]> = {
   additionalRecruitmentStartDate: ['pwdDeterminationDate'],
   additionalRecruitmentEndDate: ['pwdDeterminationDate', 'additionalRecruitmentStartDate'],
   eta9089AuditDate: ['eta9089FilingDate'],
+  eta9089AuditDueDate: ['eta9089AuditDate'],
+  eta9089AuditResponseDate: ['eta9089AuditDate'],
   eta9089CertificationDate: ['eta9089FilingDate'],
   eta9089DenialDate: ['eta9089FilingDate'],
   eta9089ReconsiderationDate: ['eta9089DenialDate'],
@@ -55,6 +57,7 @@ const FIELD_NAME_MAP: Record<string, string> = {
   noticeOfFilingStartDate: 'notice of filing start date',
   additionalRecruitmentStartDate: 'additional recruitment start date',
   eta9089FilingDate: 'ETA 9089 filing date',
+  eta9089AuditDate: 'audit letter date',
   eta9089DenialDate: 'denial date',
   eta9089ReconsiderationDate: 'reconsideration request date',
   i140FilingDate: 'I-140 filing date',
@@ -67,7 +70,7 @@ const DATE_FIELDS = [
   'jobOrderStartDate', 'jobOrderEndDate',
   'noticeOfFilingStartDate', 'noticeOfFilingEndDate',
   'additionalRecruitmentStartDate', 'additionalRecruitmentEndDate',
-  'eta9089FilingDate', 'eta9089AuditDate', 'eta9089CertificationDate',
+  'eta9089FilingDate', 'eta9089AuditDate', 'eta9089AuditDueDate', 'eta9089AuditResponseDate', 'eta9089CertificationDate',
   'eta9089DenialDate', 'eta9089ReconsiderationDate',
   'eta9089ReconsiderationDeniedDate', 'eta9089BalcaRequestDate',
   'i140FilingDate', 'i140ReceiptDate', 'i140ApprovalDate', 'i140DenialDate',
@@ -90,8 +93,9 @@ function validateDateField(
 
   const date = new Date(value + "T00:00:00");
 
-  // Sunday ad fields must be on Sunday
-  if ((field === "sundayAdFirstDate" || field === "sundayAdSecondDate") && !isSunday(value)) {
+  // Sunday ad fields must be on Sunday, unless the second is a professional journal ad (perm/recruitment/journalAd.ts)
+  const journal = secondAdInJournal(formValues);
+  if ((field === "sundayAdFirstDate" || (field === "sundayAdSecondDate" && !journal)) && !isSunday(value)) {
     return { error: "This date must be a Sunday." };
   }
 
@@ -111,7 +115,7 @@ function validateDateField(
   }
 
   // Cross-field validation
-  if (field === "sundayAdSecondDate" && formValues.sundayAdFirstDate) {
+  if (field === "sundayAdSecondDate" && !journal && formValues.sundayAdFirstDate) {
     const first = new Date(formValues.sundayAdFirstDate + "T00:00:00");
     const calendarDays = differenceInCalendarDays(date, first);
     if (calendarDays < 7) {
@@ -142,6 +146,8 @@ function checkFieldDisabled(
   field: string,
   formValues: Partial<CaseFormData>
 ): { disabled: boolean; reason?: string } {
+  // A journal ad may run before the Sunday ad, so it waits for no date
+  if (field === "sundayAdSecondDate" && secondAdInJournal(formValues)) return { disabled: false };
   const deps = FIELD_DEPENDENCIES[field];
   if (!deps?.length) return { disabled: false };
 

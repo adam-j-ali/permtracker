@@ -9,7 +9,7 @@
 import { differenceInDays, parseISO, format } from "date-fns";
 import { daysBetween } from "@convex/lib/time";
 import { readerToday } from "../readerToday";
-import { getLastRecruitmentDate, calculateFilingWindowFromCase, countBusinessDays, additionalStepsTaken, isProfessionalRecruitmentComplete } from "../perm";
+import { getLastRecruitmentDate, calculateFilingWindowFromCase, countBusinessDays, additionalStepsTaken, isProfessionalRecruitmentComplete, secondAdInJournal } from "../perm";
 
 // ============================================================================
 // TYPES
@@ -104,6 +104,7 @@ export interface RecruitmentCaseData {
   // Sunday Ads
   sundayAdFirstDate?: string;
   sundayAdSecondDate?: string;
+  sundayAdSecondInJournal?: boolean;
 
   // Additional recruitment methods
   additionalRecruitmentMethods?: Array<{
@@ -261,7 +262,7 @@ export function calculateRecruitmentStatus(
       { condition: !mandatorySteps.noticeOfFiling.complete, label: "Notice of filing" },
       { condition: !mandatorySteps.jobOrder.complete, label: "Job order" },
       { condition: !mandatorySteps.sundayAdFirst.complete, label: "First Sunday ad" },
-      { condition: !mandatorySteps.sundayAdSecond.complete, label: "Second Sunday ad" },
+      { condition: !mandatorySteps.sundayAdSecond.complete, label: secondAdInJournal(data) ? "Professional journal ad" : "Second Sunday ad" },
     ];
 
     stepChecks.forEach(({ condition, label }) => {

@@ -24,6 +24,7 @@ import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
 import { WorkPostList } from "@/components/consular/WorkPostList";
 import { NivByPost } from "@/components/consular/NivByPost";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { ConsularPostsTable } from "@/components/consular/ConsularPostsTable";
 import { InterviewPostPicker } from "@/components/consular/InterviewPostPicker";
 import { InterviewsSincePause } from "@/components/consular/InterviewsSincePause";
@@ -38,7 +39,7 @@ import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { ListPages } from "@/components/ui/list-pages";
 import { PanelTabs } from "@/components/ui/panel-tabs";
 import { behindLabel, IV_CATEGORIES, IV_CATEGORY_LABEL, IV_TOOL_URL, monthsBehind, type IvCategory } from "@/lib/consular/scheduling";
-import { getCaughtUpHistory, getConsularIndex, getWorkPosts } from "@/lib/db/consularPosts";
+import { getCaughtUpHistory, getConsularIndex, getPostIssuedMonths, getWorkPosts } from "@/lib/db/consularPosts";
 import { monthName } from "@/lib/db/visaIssuances";
 import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -80,7 +81,7 @@ export const metadata: Metadata = withSocialCard(
 export default async function ConsularPostsPage() {
   // Visitors' own reports, as the hourly build counts them (scripts/lib_reported_summary.py): the page renders State's
   // figures without them.
-  const [index, reports, summary, caughtHistory, sincePause, workPosts] = await Promise.all([
+  const [index, reports, summary, caughtHistory, sincePause, workPosts, issuedByMonth] = await Promise.all([
     getConsularIndex(),
     getEveryPostReports().catch(softFail("consular-posts.reports", null)),
     // The consulate steps from every case people reported (community sheets and reports, merged hourly).
@@ -89,6 +90,8 @@ export default async function ConsularPostsPage() {
     // The consulates where people report interviews held since the pause (the same hourly build).
     getSincePause().catch(softFail("consular-posts.sincePause", null)),
     getWorkPosts(),
+    // The table's months, for its time frame. A failed read leaves the table on the newest 12, with no picker.
+    getPostIssuedMonths().catch(softFail("consular-posts.issuedByMonth", null)),
   ]);
   // The caught-up count at each State update, the newest twelve: the figure's own history, by the same rule.
   const caughtLine = caughtHistory.slice(-12);
@@ -247,7 +250,7 @@ export default async function ConsularPostsPage() {
       ) : null}
 
       <NivByPost pages={new Map([...posts, ...workPosts].map((p) => [p.key, p.slug]))} className="mt-10" />{" "}
-      {reports ? <ReportedPosts busiest={reports.busiest} posts={posts} className="mt-10" /> : null}{" "}
+      {reports ? <ReportedPosts busiest={reports.busiest} postMonths={reports.postMonths} today={reports.all.today} posts={posts} className="mt-10" /> : null}{" "}
       {consularSteps.some((st) => st.median !== null) ? (
         <section className="mt-10" aria-labelledby="reported-steps-h">
           <h2 id="reported-steps-h" className="font-heading text-2xl font-bold sm:text-3xl">
@@ -275,10 +278,12 @@ export default async function ConsularPostsPage() {
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base text-muted-foreground">
           The month NVC is scheduling in each category, and the immigrant visas each post issued in the newest 12 months
-          State has published. A post&apos;s page has its history.
+          State has published, or the months you pick. A post&apos;s page has its history.
         </p>
         <div className="mt-5">
-          <ConsularPostsTable posts={posts} asOf={asOf} />
+          <SearchParamsBoundary>
+            <ConsularPostsTable posts={posts} asOf={asOf} byMonth={issuedByMonth} />
+          </SearchParamsBoundary>
         </div>
       </section>
 

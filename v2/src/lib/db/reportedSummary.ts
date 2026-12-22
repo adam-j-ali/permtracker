@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 
-import { parseReportView, reportView, type BusiestPost, type ReportView } from "../consularReportView";
+import { parseReportView, reportView, type BusiestPost, type PostReportMonths, type ReportView } from "../consularReportView";
 import { parsePriorityDateView, type PriorityDateView } from "../priorityDateCohorts";
 import { parseSincePause, parseSummary, reportedSummaryKey, type PlaceSummary, type ReportedSummary, type SincePause } from "../reportedSummary";
 import { STEP_GROUP_NAMES } from "../stepSources";
@@ -60,9 +60,9 @@ export async function getPostReports(slug: string): Promise<ReportView | null> {
 export const getSincePause = async (): Promise<SincePause | null> => parseSincePause(await read("since-pause"));
 
 /** Every consulate's reports together, and the busiest consulates (the build's "reports:all"); null before it's made. */
-export async function getEveryPostReports(): Promise<{ all: ReportView; busiest: BusiestPost[] } | null> {
+export async function getEveryPostReports(): Promise<{ all: ReportView; busiest: BusiestPost[]; postMonths: PostReportMonths } | null> {
   const stored = parseReportView(await read("reports:all"));
-  return stored ? { all: reportView(stored), busiest: stored.busiest ?? [] } : null;
+  return stored ? { all: reportView(stored), busiest: stored.busiest ?? [], postMonths: stored.postMonths ?? {} } : null;
 }
 
 /** One form and code's row in the account updates' figures (scripts/lib_reported_summary.py account_code_view). */

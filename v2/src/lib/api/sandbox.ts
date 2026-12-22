@@ -448,6 +448,14 @@ const SAMPLE_MONTH_SO_FAR = {
   unreadable: [],
 };
 
+const SAMPLE_DECISIONS = {
+  form: "I-485",
+  time: "3",
+  dailyCount: { from: "2026-08-01", to: "2026-09-03", approved: 40_000, denied: 4_000, stillBeingCounted: true },
+  uscisReport: { from: "2026-07", to: "2026-07", approved: 30_000, denied: 3_000, monthsMissing: [] },
+  dailyCountStarts: "2026-08-01",
+};
+
 const SAMPLE_PREMIUM = {
   form: "I-140",
   filings: [
@@ -708,6 +716,7 @@ function sandboxFigures(head: string | undefined, second: string | undefined, pa
   }
   if (head === "uscis" && second === "receipt-months") return { ok: true, data: SAMPLE_RECEIPT_MONTHS, meta: meta("/uscis-receipt-blocks") };
   if (head === "uscis" && second === "month-so-far") return { ok: true, data: SAMPLE_MONTH_SO_FAR, meta: meta("/uscis-decisions/i-485", SAMPLE_MONTH_SO_FAR.countedTo) };
+  if (head === "uscis" && second === "decisions") return { ok: true, data: SAMPLE_DECISIONS, meta: meta("/uscis-decisions/i-485#any-time", SAMPLE_DECISIONS.dailyCount.to) };
   if (head === "uscis" && second === "step-times") return { ok: true, data: SAMPLE_STEP_TIMES, meta: meta("/green-card-timelines") };
   if (head === "uscis" && second === "processing-times") {
     return { ok: true, data: SAMPLE_PROCESSING_TIMES, meta: meta("/uscis-processing-times/i-485", SAMPLE_PROCESSING_TIMES.postedOn) };

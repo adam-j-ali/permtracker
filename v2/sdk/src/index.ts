@@ -607,6 +607,14 @@ export class PermTracker {
     return this.get("/uscis/month-so-far", { form });
   }
 
+  /**
+   * A form's approvals and denials over `time` ("3" months, "2026-11", "2026-12-01..2026-12-15" or "all"; the last three
+   * months if left out): our daily count and USCIS's own monthly report, never to be added together.
+   */
+  decisions(form?: string, time?: string): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/uscis/decisions", { form, time });
+  }
+
   /** USCIS's I-130 counts: where the waiting petitions are held, by quarter end, and each office's newest quarter. */
   i130Figures(): Promise<Answer<Record<string, unknown>>> {
     return this.get("/uscis/i130");

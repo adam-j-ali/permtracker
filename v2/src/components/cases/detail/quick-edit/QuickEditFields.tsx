@@ -15,7 +15,7 @@
  */
 
 import { useState, useCallback, useMemo } from "react";
-import { pickGreenCardFields } from "@/lib/perm";
+import { pickGreenCardFields, secondAdInJournal } from "@/lib/perm";
 import { useMutation } from "convex/react";
 import { ArrowSquareOutIcon, CheckIcon, CircleNotchIcon, ClockIcon, InfoIcon, WarningCircleIcon as AlertCircle } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
@@ -120,9 +120,13 @@ function convertToCaseFormData(caseData: NextUpCaseData): CaseFormData {
     jobOrderEndDate: caseData.jobOrderEndDate || undefined,
     sundayAdFirstDate: caseData.sundayAdFirstDate || undefined,
     sundayAdSecondDate: caseData.sundayAdSecondDate || undefined,
+    sundayAdSecondInJournal: caseData.sundayAdSecondInJournal || undefined,
     noticeOfFilingStartDate: caseData.noticeOfFilingStartDate || undefined,
     noticeOfFilingEndDate: caseData.noticeOfFilingEndDate || undefined,
     eta9089FilingDate: caseData.eta9089FilingDate || undefined,
+    eta9089AuditDate: caseData.eta9089AuditDate || undefined,
+    eta9089AuditDueDate: caseData.eta9089AuditDueDate || undefined,
+    eta9089AuditResponseDate: caseData.eta9089AuditResponseDate || undefined,
     eta9089CertificationDate: caseData.eta9089CertificationDate || undefined,
     eta9089ExpirationDate: caseData.eta9089ExpirationDate || undefined,
     eta9089DenialDate: caseData.eta9089DenialDate || undefined,
@@ -440,11 +444,13 @@ export function QuickEditFields({
           const isAutoCalculated = autoCalculatedFields.has(field.name as keyof CaseFormData);
 
           const fieldError = fieldErrors[field.name];
+          // The case form is where a professional journal ad is chosen; here its date is named for what it is
+          const journalAd = field.name === "sundayAdSecondDate" && secondAdInJournal(formData);
 
           return (
             <div key={field.name} className="space-y-1">
               <label className="text-sm font-medium text-muted-foreground">
-                {keepWhole(field.label)}
+                {journalAd ? "Professional journal ad" : keepWhole(field.label)}
               </label>
               <DateInput
                 value={value}
@@ -454,8 +460,8 @@ export function QuickEditFields({
                 error={!!fieldError}
                 minDate={constraint?.min}
                 maxDate={constraint?.max}
-                sundayOnly={field.sundayOnly}
-                placeholder={field.placeholder}
+                sundayOnly={field.sundayOnly && !journalAd}
+                placeholder={journalAd ? "Select the date" : field.placeholder}
                 className="w-full"
               />
               {fieldError ? (

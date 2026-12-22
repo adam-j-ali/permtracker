@@ -53,6 +53,8 @@ export function toImportCaseArgs(c: Record<string, unknown>): ImportCaseArgs {
     sundayAdFirstDate: pick("sundayAdFirstDate"),
     sundayAdSecondDate: pick("sundayAdSecondDate"),
     sundayAdNewspaper: pick("sundayAdNewspaper"),
+    sundayAdSecondInJournal: pick("sundayAdSecondInJournal"),
+    sundayAdJournalName: pick("sundayAdJournalName"),
     noticeOfFilingStartDate: pick("noticeOfFilingStartDate"),
     noticeOfFilingEndDate: pick("noticeOfFilingEndDate"),
     additionalRecruitmentStartDate: pick("additionalRecruitmentStartDate"),
@@ -64,6 +66,8 @@ export function toImportCaseArgs(c: Record<string, unknown>): ImportCaseArgs {
     // ETA 9089
     eta9089FilingDate: dates?.etaFiled || pick("eta9089FilingDate"),
     eta9089AuditDate: pick("eta9089AuditDate"),
+    eta9089AuditDueDate: pick("eta9089AuditDueDate"),
+    eta9089AuditResponseDate: pick("eta9089AuditResponseDate"),
     eta9089CertificationDate: dates?.etaCertified || pick("eta9089CertificationDate"),
     eta9089ExpirationDate: dates?.etaExpires || pick("eta9089ExpirationDate"),
     eta9089DenialDate: pick("eta9089DenialDate"),

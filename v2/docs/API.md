@@ -129,6 +129,8 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > the posting before (`getPostedBefore`). `/v1/uscis/i130` reads `uscis_i130_offices` (`getI130Where`,
 > `getI130Offices`, the pace by `officePace`). `/v1/uscis/month-so-far` answers `weekAgainstLast` from
 > `perm_docs['uscis_sample_two_weeks']` by the page's rule (`weekPair`).
+> `/v1/uscis/decisions` reads one `perm_docs['uscis_decision_days:<form>']` and USCIS's monthly report through the
+> page's own rule (`src/lib/decisionsOverTime.ts`): two counts, never added.
 > `/v1/consulates` answers `nationalVisaCenter` from the newest reading in `perm_docs['nvc_timeframes']`.
 
 ### Function Summary
@@ -924,6 +926,7 @@ update(args: {
   // jobOrderState, pwdFilingDate, pwdDeterminationDate, pwdExpirationDate,
   // pwdCaseNumber, pwdWageLevel, jobOrderStartDate, jobOrderEndDate,
   // sundayAdFirstDate, sundayAdSecondDate, sundayAdNewspaper,
+  // sundayAdJournalName,
   // additionalRecruitmentStartDate, additionalRecruitmentEndDate,
   // recruitmentNotes, recruitmentSummaryCustom, noticeOfFilingStartDate,
   // noticeOfFilingEndDate, eta9089FilingDate, eta9089AuditDate,

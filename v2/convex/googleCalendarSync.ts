@@ -17,6 +17,7 @@ import type {
   CaseDataForCalendar,
   UserCalendarPreferences,
 } from "./lib/calendarTypes";
+import { savedFactCalendars } from "./lib/switchedDeadlines";
 
 // ============================================================================
 // INTERNAL QUERIES
@@ -55,12 +56,9 @@ export const getUserCalendarPreferences = internalQuery({
       .withIndex("by_user_id", (q) => q.eq("userId", args.userId))
       .unique();
 
-    if (!profile) {
-      // Return defaults if no profile found
-      return getDefaultCalendarPreferences();
-    }
-
-    return calendarPreferencesOf(profile);
+    // Defaults if no profile found.
+    const prefs = profile ? calendarPreferencesOf(profile) : getDefaultCalendarPreferences();
+    return savedFactCalendars(prefs, await ctx.db.get(args.userId));
   },
 });
 
@@ -137,6 +135,7 @@ export const updateCaseCalendarEventIds = internalMutation({
       notice_of_filing_start_deadline: v.optional(v.string()),
       first_sunday_ad_deadline: v.optional(v.string()),
       second_sunday_ad_deadline: v.optional(v.string()),
+      audit_answer_due: v.optional(v.string()),
       denial_review_due: v.optional(v.string()),
       balca_request_due: v.optional(v.string()),
       premium_action_due: v.optional(v.string()),

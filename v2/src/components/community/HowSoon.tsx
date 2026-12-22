@@ -7,7 +7,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { RequestFailed } from "@/components/tools/RequestFailed";
 import { ChoiceBox, TimeFrameBoxes } from "@/components/ui/time-frame";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
-import { useUrlPatch, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
+import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { formatInt } from "@/lib/format";
 import { withinRows, type StepFigure } from "@/lib/reportedSummary";
 import { parseStepAsk, STEP_FLOOR, type CountedBy, type StepBasis, type StepChoice, type StepTimes } from "@/lib/stepTimes";
@@ -44,7 +44,6 @@ export function HowSoon({
 }) {
   const standing = { step: step.id, basis, by: "finished" as CountedBy, time: { kind: "last", months: (figure.windowDays ?? 0) > 200 ? 12 : 6 } as TimeFrame };
   const params = useUrlSearchParams();
-  const patch = useUrlPatch();
   const [own, setOwn] = useState(standing);
   const inAddress = parseStepAsk({
     step: params.get("step") ?? standing.step,
@@ -52,7 +51,10 @@ export function HowSoon({
     time: params.get("time") ?? timeFrameKey(standing.time),
     by: params.get("by") ?? standing.by,
   });
-  const asked = keepInAddress ? (inAddress ?? standing) : own;
+  const wanted = keepInAddress ? (inAddress ?? standing) : own;
+  // Only a step this section offers: a page that offers a few never answers under its heading for another, and with
+  // no list to pick from the page's own figure is all there is, whatever the address asks.
+  const asked = choices?.some((c) => c.id === wanted.step) ? wanted : standing;
   const choice = choices?.find((c) => c.id === asked.step);
   // A step with one kind of case shows that kind, whatever the address or the last step asked for.
   const pick = choice && !choice.bases.includes(asked.basis) ? { ...asked, basis: choice.bases[0]! } : asked;
@@ -60,7 +62,7 @@ export function HowSoon({
     const to = { ...pick, ...next };
     if (!keepInAddress) return setOwn(to);
     const unless = (v: string, usual: string) => (v === usual ? null : v);
-    patch({
+    patchAddress({
       step: unless(to.step, standing.step),
       cases: unless(to.basis, standing.basis),
       time: unless(timeFrameKey(to.time), timeFrameKey(standing.time)),

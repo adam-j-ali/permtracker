@@ -10,6 +10,7 @@
  * no PWD determination date or denial dates).
  */
 
+import { auditFieldsOf } from "./perm/deadlines/auditAnswer";
 import { pwdRfiFieldsOf } from "./perm/deadlines/pwdRfi";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { CaseDataForCalendar } from "./calendarTypes";
@@ -111,12 +112,15 @@ export type CaseDeadlineDates = Pick<
   | "jobOrderEndDate"
   | "sundayAdFirstDate"
   | "sundayAdSecondDate"
+  | "sundayAdSecondInJournal"
   | "additionalRecruitmentStartDate"
   | "additionalRecruitmentEndDate"
   | "noticeOfFilingStartDate"
   | "noticeOfFilingEndDate"
   | "eta9089FilingDate"
   | "eta9089AuditDate"
+  | "eta9089AuditDueDate"
+  | "eta9089AuditResponseDate"
   | "eta9089CertificationDate"
   | "eta9089ExpirationDate"
   | "eta9089DenialDate"
@@ -163,13 +167,15 @@ export function caseDeadlineDates(caseDoc: Doc<"cases">): CaseDeadlineDates {
     jobOrderEndDate: caseDoc.jobOrderEndDate,
     sundayAdFirstDate: caseDoc.sundayAdFirstDate,
     sundayAdSecondDate: caseDoc.sundayAdSecondDate,
+    sundayAdSecondInJournal: caseDoc.sundayAdSecondInJournal,
     additionalRecruitmentStartDate: caseDoc.additionalRecruitmentStartDate,
     additionalRecruitmentEndDate: caseDoc.additionalRecruitmentEndDate,
     noticeOfFilingStartDate: caseDoc.noticeOfFilingStartDate,
     noticeOfFilingEndDate: caseDoc.noticeOfFilingEndDate,
     // ETA 9089 dates
     eta9089FilingDate: caseDoc.eta9089FilingDate,
-    eta9089AuditDate: caseDoc.eta9089AuditDate,
+    // DOL's audit letter and its answer, each day only when the case has it (perm/deadlines/auditAnswer.ts)
+    ...auditFieldsOf(caseDoc),
     eta9089CertificationDate: caseDoc.eta9089CertificationDate,
     eta9089ExpirationDate: caseDoc.eta9089ExpirationDate,
     eta9089DenialDate: caseDoc.eta9089DenialDate,
@@ -227,7 +233,7 @@ export function calendarCaseRow(caseDoc: Doc<"cases">) {
 
 /** One case as Google Calendar sync reads it. */
 export function calendarSyncCase(caseDoc: Doc<"cases">): CaseDataForCalendar {
-  const { pwdFilingDate: _filed, eta9089AuditDate: _audit, i140ReceiptDate: _receipt, i140ApprovalDate: _approved, i140DenialDate: _denied, ...dates } =
+  const { pwdFilingDate: _filed, i140ReceiptDate: _receipt, i140ApprovalDate: _approved, i140DenialDate: _denied, ...dates } =
     caseDeadlineDates(caseDoc);
   return {
     _id: caseDoc._id as Id<"cases">,
@@ -278,7 +284,8 @@ export function calendarSyncCase(caseDoc: Doc<"cases">): CaseDataForCalendar {
     cardProducedDate: caseDoc.cardProducedDate,
     cardReceivedDate: caseDoc.cardReceivedDate,
     // An immigration court case's hearings (lib/courtHearings.ts): the calendar is one of their two uses.
-    courtHearings: caseDoc.courtHearings,
+    // Never what a hearing's adjournment did (lib/asylumCourt.ts): that's for the case's own page.
+    courtHearings: caseDoc.courtHearings?.map(({ id, date, kind }) => ({ id, date, kind })),
     rfiEntries: caseDoc.rfiEntries?.map((entry) => ({
       id: entry.id,
       receivedDate: entry.receivedDate,

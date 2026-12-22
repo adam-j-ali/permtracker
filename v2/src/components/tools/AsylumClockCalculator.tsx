@@ -4,18 +4,22 @@ import { useId, useMemo, useState } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
 
 import { DateInput } from "@/components/forms/DateInput";
+import { AsylumCourtClockNote } from "@/components/cases/detail/AsylumCourtClockNote";
+import { CourtHearingsInput, blankHearing, type CourtDays } from "@/components/tools/CourtHearingsInput";
 import { DateRuler } from "@/components/tools/DateRuler";
 import { RuleNotes } from "@/components/tools/RuleNotes";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
-import { ANNUAL_FEE, ASYLUM_RULES, annualFeeDue, asylumClock } from "@/lib/asylumClock";
+import { ANNUAL_FEE, ASYLUM_RULES, annualFeeDue, asylumClock, renewFrom } from "@/lib/asylumClock";
+import { asylumCourtClock } from "@/lib/asylumCourtClock";
 import { readerToday } from "@/lib/readerToday";
+import { asylumCourtProblems } from "@convex/lib/asylumCourt";
 import { longDate, weekdayName } from "@convex/lib/months";
 
 /**
  * The asylum work permit clock: when Form I-765 may be filed and a card issued. The rules and their sources are in
- * src/lib/asylumClock.ts; this file asks where the application was filed, when, and what the clock says, and draws it.
+ * src/lib/asylumClock.ts, and a court case's count from its hearings in asylumCourtClock.ts; this file asks where the application was filed, when, and what the clock says, and draws it.
  * Nothing typed here leaves the reader's browser.
  */
 
@@ -31,6 +35,8 @@ const WHERE = [
 
 const READING = [
   { value: "count", label: "Count from the filing date" },
+  // A case filed with USCIS has hearings too once it's referred to court.
+  { value: "hearings", label: "Count from my court hearings" },
   { value: "running", label: "Running, at a number of days" },
   { value: "stopped", label: "Stopped, at a number of days" },
 ] as const;
@@ -64,18 +70,43 @@ const WHERE_TO_READ: Record<Where, string> = {
 };
 
 export function AsylumClockCalculator() {
-  const ids = { filed: useId(), filedHint: useId(), days: useId() };
+  const ids = { filed: useId(), filedHint: useId(), days: useId(), ends: useId(), endsHint: useId() };
   const [where, setWhere] = useState<Where>("uscis");
   const [filed, setFiled] = useState("");
   const [reading, setReading] = useState<Reading>("count");
+  const [cardEnds, setCardEnds] = useState("");
   const [daysText, setDaysText] = useState("");
   const [recommended, setRecommended] = useState<"no" | "yes">("no");
+  const [court, setCourt] = useState<CourtDays>(() => ({ hearings: [blankHearing()], decidedOn: "", remandedOn: "" }));
   const today = useMemo(() => readerToday(), []);
+  const byHearings = reading === "hearings";
 
   const typed = daysText.trim() === "" ? null : Number(daysText);
+  // The count from the hearings, and what's wrong with the days typed for it.
+  const problem =
+    byHearings && DATE_RE.test(filed)
+      ? asylumCourtProblems({ i589FilingDate: filed, asylumJudgeDecisionDate: court.decidedOn, asylumRemandDate: court.remandedOn }, today)[0]?.message ?? null
+      : null;
+  // With no hearing and no decision there's nothing to count from: a full count would read as a clock nothing stopped.
+  const heard = court.hearings.some((h) => DATE_RE.test(h.date)) || DATE_RE.test(court.decidedOn);
+  const courtClock = useMemo(
+    () =>
+      byHearings && heard && !problem && DATE_RE.test(filed)
+        ? asylumCourtClock({
+            filedOn: filed,
+            today,
+            hearings: court.hearings.filter((h) => DATE_RE.test(h.date)),
+            decidedOn: court.decidedOn,
+            remandedOn: court.remandedOn,
+          })
+        : null,
+    [byHearings, heard, problem, filed, today, court],
+  );
   const r = useMemo(() => {
     if (!DATE_RE.test(filed)) return null;
-    if (reading !== "count" && typed === null) return null;
+    if (courtClock) return courtClock.state === "counted" ? courtClock.clock : null;
+    if (problem || byHearings) return null;
+    if ((reading === "running" || reading === "stopped") && typed === null) return null;
     return asylumClock({
       filedOn: filed,
       today,
@@ -83,9 +114,11 @@ export function AsylumClockCalculator() {
       stoppedAt: reading === "stopped" ? typed : null,
       recommendedApproval: where === "uscis" && recommended === "yes",
     });
-  }, [filed, reading, typed, today, where, recommended]);
+  }, [filed, reading, typed, today, where, recommended, courtClock, problem, byHearings]);
   const ok = r && !r.error ? r : null;
   const feeDue = ok ? annualFeeDue(filed, today) : null;
+  const renewal = DATE_RE.test(cardEnds) ? renewFrom(cardEnds) : null;
+  const error = problem ?? r?.error;
 
   return (
     <div className="object p-5 sm:p-8">
@@ -109,7 +142,7 @@ export function AsylumClockCalculator() {
             </KeepWhole>
           </p>
         </div>{" "}
-        {where === "uscis" ? (
+        {where === "uscis" && !byHearings ? (
           <ChoiceRow
             label="Did USCIS send a recommended approval?"
             labelClassName="block text-sm font-semibold leading-none"
@@ -126,7 +159,7 @@ export function AsylumClockCalculator() {
           value={reading}
           onChange={setReading}
         />{" "}
-        {reading !== "count" ? (
+        {reading === "running" || reading === "stopped" ? (
           <div>
             <Label htmlFor={ids.days}>Days on the clock</Label>{" "}
             <input
@@ -139,15 +172,20 @@ export function AsylumClockCalculator() {
               className={INPUT}
             />
           </div>
+        ) : null}{" "}
+        {byHearings ? (
+          <div className="sm:col-span-2">
+            <CourtHearingsInput value={court} onChange={setCourt} today={today} idBase={ids.days} />
+          </div>
         ) : null}
       </div>{" "}
       {/* data-card-hide: left off the social card, so its frame reaches the dates the tool draws. */}
       <p data-card-hide className="mt-4 text-sm leading-relaxed text-muted-foreground">
-        <KeepWhole>{WHERE_TO_READ[where]}</KeepWhole>
+        <KeepWhole>{WHERE_TO_READ[byHearings ? "court" : where]}</KeepWhole>
       </p>{" "}
-      {r?.error ? (
+      {error ? (
         <p className="mt-4 flex items-start gap-2 bg-tint p-3 text-sm border-2 border-border">
-          <WarningIcon size={18} weight="bold" className="mt-0.5 shrink-0" aria-hidden="true" /> {r.error}
+          <WarningIcon size={18} weight="bold" className="mt-0.5 shrink-0" aria-hidden="true" /> {error}
         </p>
       ) : null}{" "}
       <DateRuler
@@ -162,7 +200,8 @@ export function AsylumClockCalculator() {
         emptyHint="Enter the day your application was filed"
       />{" "}
       <div aria-live="polite">
-        {ok && ok.running ? (
+        {courtClock ? <AsylumCourtClockNote clock={courtClock} className="mt-4" onCalculator /> : null}{" "}
+        {!courtClock && ok?.running ? (
           <div className="mt-4 space-y-2 text-base leading-relaxed">
             <p>
               <KeepWhole>{`Your clock is at ${ok.days} days. `}</KeepWhole>
@@ -191,7 +230,7 @@ export function AsylumClockCalculator() {
             </p>
           </div>
         ) : null}{" "}
-        {ok && !ok.running ? (
+        {!courtClock && ok && !ok.running ? (
           <div className="mt-4 space-y-2 text-base leading-relaxed">
             <p>
               <KeepWhole>
@@ -220,6 +259,33 @@ export function AsylumClockCalculator() {
           </span>
         </p>
       ) : null}{" "}
+      <div className="mt-6 border-t-2 border-border pt-5">
+        <div className="max-w-sm">
+          <Label htmlFor={ids.ends}>Work permit&apos;s end date, if you have one</Label>{" "}
+          <DateInput id={ids.ends} value={cardEnds} onChange={(e) => setCardEnds(e.target.value)} aria-describedby={ids.endsHint} className="mt-1.5" />{" "}
+          <p id={ids.endsHint} data-card-hide className="mt-1 text-sm text-muted-foreground">
+            The date printed on the card
+          </p>
+        </div>{" "}
+        <div aria-live="polite">
+          {renewal ? (
+            <p className="mt-3 text-base leading-relaxed">
+              {cardEnds < today ? (
+                <KeepWhole>{`This card ended on ${dated(cardEnds)}. A renewal doesn't extend it, so working again waits for the new card, unless your status itself lets you work.`}</KeepWhole>
+              ) : (
+                <>
+                  <b className="font-bold">
+                    <KeepWhole>{renewal <= today ? "You can file the renewal now." : `USCIS suggests filing the renewal from ${dated(renewal)}.`}</KeepWhole>
+                  </b>{" "}
+                  <KeepWhole>
+                    {`${renewal <= today ? `USCIS suggests filing up to ${ASYLUM_RULES.renewWithinDays} days before the card ends.` : `That's ${ASYLUM_RULES.renewWithinDays} days before the card ends.`} A renewal doesn't extend the card, so it's good through ${dated(cardEnds)}.`}
+                  </KeepWhole>
+                </>
+              )}
+            </p>
+          ) : null}
+        </div>
+      </div>{" "}
       <div className="mt-4">
         <RuleNotes
           items={[

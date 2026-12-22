@@ -76,11 +76,18 @@ const DOT: Record<string, string> = {
 const shape = (id: string) => (id === "greenCardOn" ? "rotate-45" : id === "biometricsOn" ? "" : "rounded-full");
 
 /**
- * The figures beside the case: each RFE on either form, from every source that reports one, and a spouse's H-4
+ * The figures beside the case: each form's RFEs, from every source that reports one, and a spouse's H-4
  * papers, which only the timelines saved on PERM Tracker carry (the summary's `side`, D7). Drawn under the steps with
  * the steps' own cards. Nothing until one of them has a figure: five lines of "too few" would only repeat that.
  */
-export function BesideTheCase({ side }: { side: readonly SideFigure[] | undefined }) {
+export function BesideTheCase({
+  side,
+  title = "Beside the case: RFEs and a spouse's H-4",
+}: {
+  side: readonly SideFigure[] | undefined;
+  /** The heading, where only some of the figures are drawn. */
+  title?: string;
+}) {
   const all = side ?? [];
   const measured = all.filter((s) => s.median !== null);
   if (measured.length === 0) return null;
@@ -88,7 +95,7 @@ export function BesideTheCase({ side }: { side: readonly SideFigure[] | undefine
   return (
     <div className="mt-8">
       <h3 className="font-heading text-xl font-bold">
-        <KeepWhole>{"Beside the case: RFEs and a spouse's H-4"}</KeepWhole>
+        <KeepWhole>{title}</KeepWhole>
       </h3>{" "}
       <StepFigures steps={measured} className="mt-4" />{" "}
       {waiting.length ? (
@@ -107,8 +114,9 @@ export function BesideTheCase({ side }: { side: readonly SideFigure[] | undefine
       <FinePrint summary="How these are counted" className="mt-3">
         <p>
           <KeepWhole>
-            {"Each RFE counts once, on the I-140 or the I-485, from every source that reports one. The H-4 dates come " +
-              "only from the timelines people saved here. Each figure counts the last 6 months, or 12 when 6 hold too few."}
+            {"Each RFE counts on its own form, the I-140 or the I-485, from every source that reports one. " +
+              (all.some((s) => s.id.startsWith("h4-")) ? "The H-4 dates come only from the timelines people saved here. " : "") +
+              "Each figure counts the last 6 months, or 12 when 6 hold too few."}
           </KeepWhole>
         </p>
       </FinePrint>
@@ -146,10 +154,12 @@ const dayName = (iso: string) =>
 export function RecentApprovals({
   recent,
   month,
+  links,
 }: {
   recent: Pick<RecentApprovals, "from" | "through"> & { steps: readonly { id: string; label: string; count: number | null }[] };
   /** The last 30 days' decisions from every source, said under the week's (the summary's headline). */
   month?: ThirtyDays | null;
+  links?: ThirtyDayLinks;
 }) {
   const counted = recent.steps.filter((s) => s.count !== null);
   return (
@@ -170,7 +180,7 @@ export function RecentApprovals({
           </li>
         ))}
       </ul>{" "}
-      {month ? <ThirtyDayLine month={month} className="mt-3" /> : null}{" "}
+      {month ? <ThirtyDayLine month={month} links={links} className="mt-3" /> : null}{" "}
       {counted.length === 0 ? (
         <p className="mt-3 text-base text-soft">Got a work permit, a travel document or a green card this week? Adding the date is how a wave shows here.</p>
       ) : null}
@@ -185,16 +195,31 @@ export interface ThirtyDays {
   perm: number;
 }
 
+/** Where "how soon" opens on the step a word names, over the last month. */
+export interface ThirtyDayLinks {
+  greenCards?: string;
+  perm?: string;
+}
+
+const linked = (href: string | undefined, words: string) =>
+  href ? (
+    <Link href={href} className="link">
+      {words}
+    </Link>
+  ) : (
+    words
+  );
+
 /**
  * The last 30 days in one line under the week's approvals: a wave this week reads against the month around it. It was
  * a fifth figure in the page's top row (Nov 23 2026), where it crowded out the step durations.
  */
-export function ThirtyDayLine({ month, className }: { month: ThirtyDays; className?: string }) {
+export function ThirtyDayLine({ month, links, className }: { month: ThirtyDays; links?: ThirtyDayLinks; className?: string }) {
   const f = (n: number) => n.toLocaleString("en-US");
   return (
     <p className={cn("text-base leading-relaxed", className)}>
       In the last 30 days: <b className="font-heading text-xl font-bold tabular-nums">{f(month.greenCards)}</b>{" "}
-      {month.greenCards === 1 ? "green card" : "green cards"}, with {f(month.i140s)}<KeepWhole>{" I-140 and "}</KeepWhole>{f(month.perm)} PERM decisions,
+      {linked(links?.greenCards, month.greenCards === 1 ? "green card" : "green cards")}, with {f(month.i140s)}<KeepWhole>{" I-140 and "}</KeepWhole>{f(month.perm)} {linked(links?.perm, "PERM decisions")},
       reported by the people who got them.
     </p>
   );

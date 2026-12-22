@@ -28,11 +28,13 @@ import { InterviewEstimate } from "@/components/consular/InterviewEstimate";
 import { schedulingReadings } from "@/lib/consular/interviewEstimate";
 import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
 import { FinePrint } from "@/components/data/FinePrint";
-import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
+import type { Column } from "@/components/numbers/ColumnChart";
+import { BehindByUpdate } from "@/components/consular/BehindByUpdate";
+import { PostVisasByMonth, type PostMonth } from "@/components/consular/PostVisasByMonth";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import ShareButtons from "@/components/content/ShareButtons";
 import { ShareLine } from "@/components/updates/ShareLine";
-import { FigurePlate } from "@/components/tools/FigurePlate";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
 import { SITE_URL } from "@/lib/constants/site";
@@ -55,7 +57,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { easternDay } from "@convex/lib/time";
-import { longDate, monthTick, shiftMonth, shortDate } from "@convex/lib/months";
+import { longDate, shiftMonth, shortDate } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PostStatusNote } from "@/components/consular/PostStatusNote";
 
@@ -142,37 +144,20 @@ function behindColumns(post: PostDetail, cat: IvCategory): Column[] {
 const FAMILY = new Set(["Immediate relatives", "Family preferences"]);
 const EMPLOYMENT = new Set<string>(EMPLOYMENT_CATEGORIES);
 
-/** One stacked column a month: employment visas at the foot, family above, the rest on top. */
-function issuedColumns(post: PostDetail, to: string | null): Column[] {
+/** Each month's visas as employment, family and the rest, from the first month held to State's newest. */
+function issuedMonths(post: PostDetail, to: string | null): PostMonth[] {
   if (!to || !post.months.length) return [];
   const have = new Map(post.months.map((m) => [m.month, m.byCategory]));
-  const first = post.months[0]!.month;
-  const out: Column[] = [];
-  for (let m = first; m <= to; m = shiftMonth(m, 1)) {
+  const out: PostMonth[] = [];
+  for (let m = post.months[0]!.month; m <= to; m = shiftMonth(m, 1)) {
     const cats = have.get(m);
     if (!cats) {
-      out.push({ key: m, value: 0, gap: true, label: monthName(m), tip: `${monthName(m)}\nNo table for this month` });
+      out.push([m, null]);
       continue;
     }
-    let eb = 0;
-    let fam = 0;
-    let other = 0;
-    for (const [c, n] of Object.entries(cats)) {
-      if (EMPLOYMENT.has(c)) eb += n;
-      else if (FAMILY.has(c)) fam += n;
-      else other += n;
-    }
-    out.push({
-      key: m,
-      value: eb + fam + other,
-      label: monthName(m),
-      parts: [
-        { value: eb, fill: "bg-primary" },
-        { value: fam, fill: "bg-chart-blue" },
-        { value: other, fill: "bg-chart-yellow" },
-      ],
-      tip: `${monthName(m)}\n${formatInt(eb)} employment\n${formatInt(fam)} family\n${formatInt(other)} other`,
-    });
+    const sums: [number, number, number] = [0, 0, 0];
+    for (const [c, n] of Object.entries(cats)) sums[EMPLOYMENT.has(c) ? 0 : FAMILY.has(c) ? 1 : 2] += n;
+    out.push([m, sums]);
   }
   return out;
 }
@@ -214,7 +199,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
   const path = `/consular-posts/${post.slug}`;
   const asOf = index.asOf;
   const now = post.now;
-  const issued = issuedColumns(post, index.issuedTo);
+  const issued = issuedMonths(post, index.issuedTo);
   const charted = post.history.length > 1;
   // The months a case here can be followed for, by kind: those after the month State's table shows.
   const thisMonth = easternDay().slice(0, 7);
@@ -334,60 +319,18 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
       {embassy ? <EmbassyNoticeList data={embassy} /> : null}
 
       {charted ? (
-        <FigurePlate
-          title="How far back NVC was scheduling, update by update"
-          subject={`State's updates of ${shortDate(post.history[0]!.asOf)} to ${shortDate(post.history.at(-1)!.asOf)}`}
-          caption="Each column is one of State's monthly updates: how many months before it the cases NVC was scheduling were completed. No column means the post had no backlog on paper. The newest is lime. A dashed outline is an update with no month shown."
-          source="U.S. Department of State, IV Scheduling Status Tool"
-          className="mt-10"
-        >
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-3 [&>*]:min-w-0">
-            {IV_CATEGORIES.map((c) => (
-              <div key={c}>
-                <p className="font-heading text-lg font-bold">{IV_CATEGORY_LABEL[c]}</p>{" "}
-                <ColumnChart
-                  columns={behindColumns(post, c)}
-                  label={`${post.name}, ${IV_CATEGORY_LABEL[c]}: months back NVC was scheduling at each update`}
-                  first={shortDate(post.history[0]!.asOf) ?? ""}
-                  last={shortDate(post.history.at(-1)!.asOf) ?? ""}
-                  unit="months back"
-                  className="mt-3"
-                  gapKey="No month shown"
-                />
-              </div>
-            ))}
-          </div>
-        </FigurePlate>
+        <SearchParamsBoundary>
+          <BehindByUpdate
+            categories={IV_CATEGORIES.map((c) => ({ name: IV_CATEGORY_LABEL[c], columns: behindColumns(post, c) }))}
+            post={post.name}
+          />
+        </SearchParamsBoundary>
       ) : null}
 
       {issued.length ? (
-        <FigurePlate
-          title="Immigrant visas issued each month"
-          subject={`${monthName(issued[0]!.key)} to ${monthName(issued.at(-1)!.key)}`}
-          caption="Each column is one month at this consulate: employment visas in lime at the foot, family in blue, everything else in yellow. A dashed outline is a month State's tables don't cover. State posts each month months late."
-          source="U.S. Department of State, monthly immigrant visa issuances by post"
-          className="mt-10"
-        >
-          <ColumnChart
-            columns={issued}
-            label={`Immigrant visas issued in ${post.name} each month`}
-            first={monthTick(issued[0]!.key) ?? ""}
-            last={monthTick(issued.at(-1)!.key) ?? ""}
-            unit="visas"
-            gapKey="No table for this month"
-          />
-          <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Colour key">
-            <li className="flex items-center gap-2">
-              <span aria-hidden="true" className="inline-block size-3 bg-primary" /> Employment
-            </li>{" "}
-            <li className="flex items-center gap-2">
-              <span aria-hidden="true" className="inline-block size-3 bg-chart-blue" /> Family (immediate relatives and preferences)
-            </li>{" "}
-            <li className="flex items-center gap-2">
-              <span aria-hidden="true" className="inline-block size-3 bg-chart-yellow" /> Everything else
-            </li>
-          </ul>
-        </FigurePlate>
+        <SearchParamsBoundary>
+          <PostVisasByMonth post={post.name} months={issued} />
+        </SearchParamsBoundary>
       ) : null}
 
       <WorkVisasAtPost postKey={post.key} name={post.name} className="mt-12" />

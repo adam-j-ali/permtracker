@@ -26,19 +26,28 @@ today, days with nothing left out. About 40 s for all four programs (measured
 on production Nov 5 2026). Run after each case-status pass, so today's count
 follows the discovery walk.
 
+It also stores the month counts /perm-by-the-numbers adds up when a reader picks
+months: perm_docs['filings_month:YYYY-MM'], one per calendar month of filing for
+the newest MONTHS_KEPT, holding the PERM month's total (this script's own days),
+its most filed job titles and employers, and the employers new to PERM that
+month; perm_docs['filing_months'] names the months held. Rebuilt whole on the
+first run of each Eastern day, so a name withheld since yesterday leaves.
+
     python3 scripts/build_filings_by_day.py [--dry-run]
 """
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import pathlib
 import sys
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from lib_db import Database, et_today, query_rows, record_run, write_doc  # noqa: E402
+from lib_db import Database, dicts_of, et_today, query_rows, record_run, write_doc  # noqa: E402
 from lib_flag_serials import SEASONAL_WAGE_REQUEST_FROM  # noqa: E402
+from lib_withheld import Matcher, matcher_for  # noqa: E402
 
 SCRIPT = "build_filings_by_day.py"
 DOC = "filings_by_day"
@@ -118,6 +127,119 @@ def program_days(db: Database, cfg: dict, since: str, until: str) -> tuple[list[
     return rows, {"liveFrom": first_live}
 
 
+MONTHS_POINTER = "filing_months"
+MONTH_DOC = "filings_month:"
+MONTHS_KEPT = 12
+# Names kept per month. The page adds up only names in every picked month's list, so its counts are exact.
+NAMES_KEPT = 50
+
+# One month at a time, each bounded on the filing date: the published half by idx_pc_received, the live half (every
+# case the files don't hold) by perm_live_recent_filed. The two never hold one case twice.
+NAMES_SQL = (
+    "SELECT job_title, employer_slug, employer_name, COUNT(*) FROM perm_live_recent "
+    "WHERE filing_date >= ? AND filing_date < ? GROUP BY job_title, employer_slug, employer_name",
+    "SELECT job_title, employer_slug, employer_name, COUNT(*) FROM perm_cases "
+    "WHERE received_date >= ? AND received_date < ? GROUP BY job_title, employer_slug, employer_name",
+)
+# Employers whose first PERM case we hold was filed in the month.
+NEW_EMPLOYERS_SQL = """
+    SELECT m.slug, m.name FROM (
+        SELECT employer_slug AS slug, MAX(employer_name) AS name FROM perm_live_recent
+         WHERE filing_date >= ? AND filing_date < ? AND employer_slug <> '' GROUP BY employer_slug
+        UNION
+        SELECT employer_slug, MAX(employer_name) FROM perm_cases
+         WHERE received_date >= ? AND received_date < ? AND employer_slug <> '' GROUP BY employer_slug
+    ) m
+    WHERE NOT EXISTS (SELECT 1 FROM perm_cases c WHERE c.employer_slug = m.slug AND c.received_date < ?)
+      AND NOT EXISTS (SELECT 1 FROM perm_live_recent l WHERE l.employer_slug = m.slug AND l.filing_date < ?)
+      AND NOT EXISTS (SELECT 1 FROM perm_cases_history h WHERE h.employer_slug = m.slug)"""
+
+
+def months_back(today: str, count: int) -> list[str]:
+    """Pure: the `count` calendar months ending with today's, oldest first."""
+    y, m = int(today[:4]), int(today[5:7])
+    at = y * 12 + (m - 1)
+    return [f"{i // 12}-{i % 12 + 1:02d}" for i in range(at - count + 1, at + 1)]
+
+
+def next_month_start(month: str) -> str:
+    first = datetime.date(int(month[:4]), int(month[5:7]), 1)
+    return (first + datetime.timedelta(days=32)).replace(day=1).isoformat()
+
+
+def _clean(v) -> str:
+    return " ".join(str(v or "").split())
+
+
+def _top(groups: dict[str, list]) -> list[tuple[str, int, str]]:
+    """(key, count, most filed spelling), most cases first; a tie goes to the name that sorts first."""
+    out = []
+    for key, (total, spellings) in groups.items():
+        label = min(spellings, key=lambda n: (-spellings[n], n)) if spellings else key
+        out.append((key, total, label))
+    return sorted(out, key=lambda r: (-r[1], r[2]))
+
+
+def month_names(rows: list, withheld: Matcher | None = None) -> tuple[list, list]:
+    """Pure: a month's (job_title, employer_slug, employer_name, count) rows as the top job titles [label, n] and
+    employers [slug, name, n]. Titles fold by spacing and capitals, as src/lib/byTheNumbers.ts foldKey does; a
+    withheld employer is in no list."""
+    titles: dict[str, list] = {}
+    employers: dict[str, list] = {}
+    for title, slug, name, n in rows:
+        n = int(n or 0)
+        spelled = _clean(title)
+        if spelled:
+            g = titles.setdefault(spelled.upper(), [0, {}])
+            g[0] += n
+            g[1][spelled] = g[1].get(spelled, 0) + n
+        if slug and not (withheld and (withheld.entry_for(slug=str(slug)) or (name and withheld.entry_for(name=str(name))))):
+            g = employers.setdefault(str(slug), [0, {}])
+            g[0] += n
+            named = _clean(name)
+            if named:
+                g[1][named] = g[1].get(named, 0) + n
+    return ([[label, n] for _, n, label in _top(titles)[:NAMES_KEPT]],
+            [[slug, label, n] for slug, n, label in _top(employers)[:NAMES_KEPT]])
+
+
+def month_doc(db: Database, month: str, days: list[list], withheld: Matcher | None) -> dict:
+    lo, hi = f"{month}-01", next_month_start(month)
+    rows: list = []
+    for sql in NAMES_SQL:
+        rows += query_rows(db, sql, [lo, hi])
+    titles, employers = month_names(rows, withheld)
+    new = query_rows(db, NEW_EMPLOYERS_SQL, [lo, hi, lo, hi, lo, lo])
+    return {"month": month, "filed": sum(r[1] for r in days if r[0][:7] == month), "titles": titles,
+            "employers": employers, "newEmployers": len({str(r[0]) for r in new})}
+
+
+def months_built(db: Database, today: str) -> bool:
+    hit = query_rows(db, "SELECT json FROM perm_docs WHERE key = ?", [MONTHS_POINTER])
+    try:
+        return bool(hit) and json.loads(hit[0][0]).get("asOf") == today
+    except (TypeError, ValueError):
+        return False
+
+
+def write_month_docs(db: Database, days: list[list], today: str) -> str:
+    def ask(sql: str, args: list) -> list[dict]:
+        return dicts_of(db.execute(sql, args))
+    withheld = matcher_for(ask, "employer", log=print)
+    held: list[str] = []
+    for month in months_back(today, MONTHS_KEPT):
+        doc = month_doc(db, month, days, withheld)
+        if not doc["filed"]:
+            continue
+        write_doc(db, MONTH_DOC + month, doc)
+        held.append(month)
+    if not held:
+        raise RuntimeError("no month holds a filing")
+    # Written last: the page reads only the months this names.
+    write_doc(db, MONTHS_POINTER, {"asOf": today, "months": held, "key": MONTH_DOC + held[-1]})
+    return f"{len(held)} month docs to {held[-1]}"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--dry-run", action="store_true")
@@ -143,8 +265,17 @@ def main() -> int:
         print(json.dumps({k: v["days"][-3:] for k, v in doc["programs"].items()}))
         return 0
     write_doc(db, DOC, json.dumps(doc, separators=(",", ":")))
-    record_run(db, SCRIPT, status="ok", rows_written=1, note="; ".join(notes))
-    return 0
+    # The days are stored first: a failure in the month counts ends the run red and costs the days nothing.
+    status = "ok"
+    if not months_built(db, today):
+        try:
+            notes.append(write_month_docs(db, doc["programs"]["perm"]["days"], today))
+        except Exception as e:  # noqa: BLE001 - recorded, and the run exits 1
+            status = "partial"
+            notes.append(f"month counts failed: {e}")
+            print(notes[-1], file=sys.stderr)
+    record_run(db, SCRIPT, status=status, rows_written=1, note="; ".join(notes))
+    return 0 if status == "ok" else 1
 
 
 if __name__ == "__main__":

@@ -81,3 +81,16 @@ export function useUrlPatch(): (patch: Record<string, string | null>) => void {
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
 }
+
+/**
+ * The same patch through the browser's own history: Next syncs useSearchParams from it with no request, where a router
+ * navigation fetches the page's whole server payload again. For a pick the browser can answer from what it holds.
+ */
+export function patchAddress(patch: Record<string, string | null>): void {
+  const url = new URL(window.location.href);
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === null || v === "") url.searchParams.delete(k);
+    else url.searchParams.set(k, v);
+  }
+  window.history.replaceState(null, "", url);
+}

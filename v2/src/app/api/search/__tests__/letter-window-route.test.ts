@@ -30,6 +30,7 @@ vi.mock("@/lib/db/client", () => ({
 }));
 
 const { GET } = await import("../route");
+const { clearSearchAnswers } = await import("@/lib/search/answerCache");
 const { resetListPagingForTests } = await import("@/lib/net/deepPaging");
 
 afterAll(() => {
@@ -50,6 +51,7 @@ describe("a first letter alone, before the employer's sort index is built", () =
     vi.stubEnv("SEARCH_API", "on");
     vi.useFakeTimers({ now: new Date("2026-12-14T17:00:00Z"), toFake: ["Date"] });
     resetListPagingForTests();
+    clearSearchAnswers();
   });
 
   it("lists and counts the last 12 months of filings, and says so", async () => {

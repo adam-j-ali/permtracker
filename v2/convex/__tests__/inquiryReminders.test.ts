@@ -5,6 +5,7 @@ import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { BUDGETS, windowFor } from "../lib/alertBudgets";
 import { inquiryNews } from "../lib/inquiryReminder";
+import { LATER_DATES_VERSION, SAVED_FACTS_VERSION } from "../lib/policyConsent";
 import { checkAndRecordRateLimit } from "../lib/rateLimit";
 
 /**
@@ -33,10 +34,10 @@ type Ctx = ReturnType<typeof createTestContext>;
 
 const I140 = { caseStatus: "i140", progressStatus: "filed", ebCategory: "EB-2", i140FilingDate: "2026-05-19", i140ReceiptDate: "2026-05-20" };
 
-async function makeAccount(t: Ctx, name: string, cases: Record<string, unknown>[], profile: Record<string, unknown> = {}) {
+async function makeAccount(t: Ctx, name: string, cases: Record<string, unknown>[], profile: Record<string, unknown> = {}, accepted: string = SAVED_FACTS_VERSION) {
   const email = `${name.toLowerCase().replace(/\s/g, ".")}@example.com`;
   return await t.run(async (ctx) => {
-    const userId = await ctx.db.insert("users", { name, email });
+    const userId = await ctx.db.insert("users", { name, email, signupPolicyVersion: accepted });
     await ctx.db.insert("authAccounts", { userId, provider: "password", providerAccountId: email, emailVerified: email });
     const now = Date.now();
     await ctx.db.insert("userProfiles", {
@@ -126,6 +127,16 @@ describe("the inquiry reminder", () => {
     expect(await t.run(async (ctx) => (await ctx.db.get(ids[0]!))?.inquiryReminders)).toEqual({ i140: "2026-05-20 told" });
   });
 
+  it("neither writes to an account that hasn't accepted the policy naming it nor marks its case, then goes once it has", async () => {
+    const t = createTestContext();
+    const { userId, ids } = await makeAccount(t, "Jordan Lee", [I140], {}, LATER_DATES_VERSION);
+    expect(await runOn(t, "2026-12-19")).toMatchObject({ scheduled: 0, marked: 0, waiting: 1 });
+    expect(await t.run(async (ctx) => (await ctx.db.get(ids[0]!))?.inquiryReminders ?? null)).toBeNull();
+    await t.run((ctx) => ctx.db.patch(userId, { signupPolicyVersion: SAVED_FACTS_VERSION }));
+    expect(await runOn(t, "2026-12-19")).toMatchObject({ scheduled: 0, marked: 1 });
+    expect(await runOn(t, "2026-12-20")).toMatchObject({ scheduled: 1 });
+  });
+
   it("sends nothing for a step first seen past its day, and starts over when the receipt date is corrected", async () => {
     const t = createTestContext();
     const { ids } = await makeAccount(t, "Sam Park", [{ ...I140, i140ReceiptDate: "2026-01-05" }]);
@@ -174,7 +185,7 @@ describe("the inquiry reminder", () => {
     vi.stubEnv("INQUIRY_REMINDER_EMAIL", "");
     const t = createTestContext();
     const { ids } = await makeAccount(t, "Switch Off", [I140]);
-    expect(await runOn(t, "2026-12-20")).toEqual({ scheduled: 0, marked: 0, refused: 0 });
+    expect(await runOn(t, "2026-12-20")).toEqual({ scheduled: 0, marked: 0, refused: 0, waiting: 0 });
     expect(await t.run(async (ctx) => (await ctx.db.get(ids[0]!))?.inquiryReminders ?? null)).toBeNull();
   });
 });

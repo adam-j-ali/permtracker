@@ -46,6 +46,8 @@ const sharedConfig = {
 // module registry (the cause of historical CI-only flakiness under shuffle).
 // They run in the "unit-isolated" project; the "unit" project excludes them.
 const ISOLATED_UNIT_FILES = [
+  // The two counts Google Analytics gets, its switch and the off flag mocked (Dec 22 2026).
+  "src/lib/__tests__/ga4Counts.test.ts",
   // The name list kept while it reloads, read through a mocked client (Dec 22 2026).
   "src/lib/db/__tests__/nameSuggestReload.test.ts",
   // The other sources' marks on a step's bar, read through mocked readers (Dec 22 2026).
@@ -217,6 +219,7 @@ const ISOLATED_UNIT_FILES = [
   // Added 2026-11-21, the same way: a withheld employer's older spellings, through rows().
   "src/lib/db/__tests__/olderSpellingsWithheld.test.ts",
   "src/lib/db/__tests__/historyWithheld.test.ts",
+  "src/lib/db/__tests__/filingMonthsWithheld.test.ts",
   // Same again, and it stubs NODE_ENV before each import.
   "src/lib/db/__tests__/clientDevTag.test.ts",
   // Added 2026-09-27. Each mocks ./client (and caseLookupHistory also mocks

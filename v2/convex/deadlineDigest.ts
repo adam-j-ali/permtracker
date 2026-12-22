@@ -151,6 +151,7 @@ export const runDeadlineReminders = internalAction({
       roadName?: string;
       deadlineType: string;
       requestForm?: string;
+      journalAd?: boolean;
       deadlineDate: string;
       daysUntil: number;
     }> = [];
@@ -162,12 +163,14 @@ export const runDeadlineReminders = internalAction({
       const title = generateNotificationTitle(notificationType, {
         deadlineType: reminder.deadlineType,
         requestForm: reminder.requestForm,
+        journalAd: reminder.journalAd,
         daysUntilDeadline: reminder.daysUntilDeadline,
         caseLabel,
       });
       const message = generateNotificationMessage(notificationType, {
         deadlineType: reminder.deadlineType,
         requestForm: reminder.requestForm,
+        journalAd: reminder.journalAd,
         daysUntilDeadline: reminder.daysUntilDeadline,
         caseLabel,
         deadlineDate: reminder.deadlineDate,
@@ -202,6 +205,7 @@ export const runDeadlineReminders = internalAction({
           ...givenNameOf(reminder),
           deadlineType: reminder.deadlineType,
           requestForm: reminder.requestForm,
+          journalAd: reminder.journalAd,
           deadlineDate: reminder.deadlineDate,
           daysUntil: reminder.daysUntilDeadline,
         });
@@ -239,6 +243,7 @@ export const runDeadlineReminders = internalAction({
         ...givenNameOf(e),
         deadlineType: e.deadlineType,
         requestForm: e.requestForm,
+        journalAd: e.journalAd,
         deadlineDate: e.deadlineDate,
         daysUntil: e.daysUntil,
       }));
@@ -275,6 +280,7 @@ export const runDeadlineReminders = internalAction({
         caseId: r.caseId,
         deadlineType: r.deadlineType,
         requestForm: r.requestForm,
+        journalAd: r.journalAd,
         deadlineDate: r.deadlineDate,
         daysUntilDeadline: r.daysUntilDeadline,
         userPrefs: r.userPrefs,

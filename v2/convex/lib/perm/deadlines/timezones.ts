@@ -64,6 +64,7 @@ export const DEADLINE_TIMEZONE_RULES = {
   rfi_due: "dol", // Response submitted to DOL
   pwd_rfi_due: "dol", // So is the answer on a wage request
   rfe_due: "local", // Response submitted to USCIS
+  audit_answer_due: "dol", // Sent to DOL in FLAG
   denial_review_due: "dol", // Requested in DOL FLAG
   balca_request_due: "dol", // Requested in DOL FLAG ("Continue to BALCA")
   premium_action_due: "local", // USCIS's premium clock, counted in business days from the case's own days

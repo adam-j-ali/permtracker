@@ -145,6 +145,8 @@ export interface ExtractedDeadline {
   label: string;
   date: string;
   daysUntil: number;
+  /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
+  journalAd?: true;
 }
 
 /**
@@ -185,6 +187,7 @@ export function extractDeadlines(
     label: d.label,
     date: d.date,
     daysUntil: d.daysUntil,
+    ...(d.journalAd ? { journalAd: d.journalAd } : {}),
   }));
 }
 

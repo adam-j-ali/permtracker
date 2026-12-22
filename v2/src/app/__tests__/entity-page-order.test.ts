@@ -54,13 +54,13 @@ describe("the employer page", () => {
     const src = employerPage();
     const order = [
       '<Chapter id="now"',
-      'id="where"',
       '<Chapter id="wait"',
-      'id="work"',
-      '<Chapter id="programs"',
       'id="compare"',
-      'id="records"',
+      '<Chapter id="programs"',
+      'id="work"',
+      'id="where"',
       '<Chapter id="history"',
+      'id="records"',
       '<Chapter id="notes"',
     ];
     expect(increasing(positions(src, order))).toBe(true);
@@ -80,6 +80,8 @@ describe("the employer page", () => {
     expect(now).not.toContain("<WarnNoticeBand");
     const records = block(src, 'id="records"', "</Chapter>");
     expect(records).toContain("<WarnNoticeBand");
+    // Both answers to "has it laid people off" sit together.
+    expect(records).toContain("<LayoffAnswerLine");
   });
 
   it("draws the state map in Where, only when the facet holds every state and two or more are named", () => {

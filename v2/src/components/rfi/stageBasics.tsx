@@ -5,6 +5,7 @@ import { formatAsOf, formatMonth } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import type { MoveRow } from "@/lib/stageMoves";
 import { stageInSentence } from "@/components/rfi/stageMeta";
+import { formatShareOf } from "@convex/lib/format";
 
 /**
  * The questions on a review stage's page, answered from the page's own live figures. Phrased the way people search
@@ -38,7 +39,7 @@ const HOW_LONG: Record<string, string> = {
   "REQUEST FOR REVIEW": "How long does a PERM request for review take?",
 };
 
-const pct = (n: number, of: number) => `${Math.round((n / of) * 100)}%`;
+const pct = formatShareOf;
 /** A destination's label inside a sentence: "certified", "back to analyst review", but "NORD issued" as DOL prints it. */
 const phrase = (label: string) => (/^[A-Z]{2,}/.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1));
 

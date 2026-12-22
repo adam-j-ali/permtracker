@@ -4,10 +4,14 @@ import { softFail } from "@/lib/softRead";
 import Link from "next/link";
 
 import { getFreshness } from "@/lib/db/publicData";
-import { matchedWarn, warnIndustries, warnTotals } from "@/lib/db/warn";
+import { matchedWarn, warnIndustries, warnSponsorGroups, warnTotals } from "@/lib/db/warn";
+import { packGroups, packNotices } from "@/lib/warnPack";
 import { WarnByIndustry } from "@/components/warn/WarnByIndustry";
-import { WarnTable } from "@/components/warn/WarnTable";
+import { PackedWarnTable } from "@/components/warn/WarnTable";
+import { formatInt } from "@/lib/format";
 import { WarnOverview } from "@/components/warn/WarnOverview";
+import { easternDay } from "@convex/lib/time";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { formatAsOf } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
@@ -39,7 +43,7 @@ export const revalidate = 21600;
 
 
 export default async function LayoffsPage() {
-  const [matched, totals, industries, freshness] = await Promise.all([matchedWarn(), warnTotals(), warnIndustries(), getFreshness().catch(softFail("layoffs/page.getFreshness", {} as Record<string, { asOf: string | null } | undefined>))]);
+  const [matched, groups, totals, industries, freshness] = await Promise.all([matchedWarn(), warnSponsorGroups(), warnTotals(), warnIndustries(), getFreshness().catch(softFail("layoffs/page.getFreshness", {} as Record<string, { asOf: string | null } | undefined>))]);
   const asOf = freshness["warn-notices"]?.asOf ?? null;
 
   return (
@@ -79,13 +83,24 @@ export default async function LayoffsPage() {
         </div>
       </section>
 
-      {matched.length > 0 ? <WarnOverview rows={matched} /> : null}{" "}
+      {matched.length > 0 ? (
+        <SearchParamsBoundary>
+          <WarnOverview groups={packGroups(groups)} tableHoldsAll={matched.length >= totals.matched} thisMonth={easternDay().slice(0, 7)} />
+        </SearchParamsBoundary>
+      ) : null}{" "}
 
       <section className="mt-10">
         {matched.length === 0 ? (
           <p className="text-sm text-muted-foreground">No notice held matches a PERM sponsor by name.</p>
         ) : (
-          <WarnTable rows={matched} />
+          <>
+            {matched.length < totals.matched ? (
+              <p className="mb-4 text-base text-muted-foreground">
+                {`The table holds the newest ${formatInt(matched.length)} of ${formatInt(totals.matched)} sponsor notices. Its search and filters read those.`}
+              </p>
+            ) : null}{" "}
+            <PackedWarnTable notices={packNotices(matched)} />
+          </>
         )}{" "}
         <p className="mt-4 text-sm text-muted-foreground">
           {matched.length < totals.matched
@@ -96,7 +111,11 @@ export default async function LayoffsPage() {
         </p>
       </section>
 
-      {industries.sectors.length > 0 ? <WarnByIndustry totals={industries} notices={totals.notices} asOf={asOf} /> : null}{" "}
+      {industries.sectors.length > 0 ? (
+        <SearchParamsBoundary>
+          <WarnByIndustry totals={{ sectors: industries.sectors, unclassified: industries.unclassified, named: industries.named, states: industries.states }} byMonth={industries.byMonth} notices={totals.notices} asOf={asOf} />
+        </SearchParamsBoundary>
+      ) : null}{" "}
 
       <section className="mt-10 max-w-3xl">
         <h2 className="font-heading text-2xl font-bold">Laid off on a work visa: up to 60 days</h2>{" "}

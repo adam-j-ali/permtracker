@@ -126,6 +126,8 @@ export function RecruitmentResultsCard({
         sundayAdFirstDate: caseData.sundayAdFirstDate,
         sundayAdSecondDate: caseData.sundayAdSecondDate,
         sundayAdNewspaper: caseData.sundayAdNewspaper,
+        sundayAdSecondInJournal: caseData.sundayAdSecondInJournal,
+        sundayAdJournalName: caseData.sundayAdJournalName,
         additionalRecruitmentMethods: caseData.additionalRecruitmentMethods,
         additionalRecruitmentStartDate: caseData.additionalRecruitmentStartDate,
         additionalRecruitmentEndDate: caseData.additionalRecruitmentEndDate,

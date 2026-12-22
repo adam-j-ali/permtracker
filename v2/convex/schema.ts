@@ -41,6 +41,7 @@
  * @see /convex/lib/perm/statusTypes.ts for CaseStatus/ProgressStatus types
  */
 
+import { savedFactAnswersValidator } from "./lib/savedFactUses";
 import { dolQueueValidator } from "./lib/dolQueueValidator";
 import { alertChartValidator } from "./lib/bulletinChartWords";
 import { defineSchema, defineTable } from "convex/server";
@@ -104,6 +105,10 @@ export default defineSchema({
      */
     policyAcceptedVersion: v.optional(v.string()),
     policyAcceptedAt: v.optional(v.number()),
+    /** The policy text this account signed up under. Absent on accounts made before it was kept (lib/savedFactUses.ts). */
+    signupPolicyVersion: v.optional(v.string()),
+    /** This account's own yes or no to each new use of facts it already saved (lib/savedFactUses.ts). */
+    savedFactUses: v.optional(savedFactAnswersValidator),
   })
     .index("email", ["email"])
     .index("by_deleted_at", ["deletedAt"]),
@@ -452,6 +457,9 @@ export default defineSchema({
     sundayAdFirstDate: v.optional(v.string()),
     sundayAdSecondDate: v.optional(v.string()),
     sundayAdNewspaper: v.optional(v.string()),
+    // The second ad ran in a professional journal, the person's own choice (lib/perm/recruitment/journalAd.ts)
+    sundayAdSecondInJournal: v.optional(v.boolean()),
+    sundayAdJournalName: v.optional(v.string()),
 
     // Recruitment - Additional Methods
     // DEPRECATED: Legacy top-level date fields (Feature 006 moves dates to method level)
@@ -496,6 +504,8 @@ export default defineSchema({
     // ETA 9089
     eta9089FilingDate: v.optional(v.string()),
     eta9089AuditDate: v.optional(v.string()),
+    eta9089AuditDueDate: v.optional(v.string()),
+    eta9089AuditResponseDate: v.optional(v.string()),
     eta9089CertificationDate: v.optional(v.string()),
     // Where the certification day came from when nobody typed it: "dol" is DOL's quarterly disclosure file, written
     // only into an empty day (convex/certificationFromDol.ts). A save that changes the day clears it.
@@ -703,7 +713,7 @@ export default defineSchema({
     cardProducedDate: v.optional(v.string()),
     cardReceivedDate: v.optional(v.string()),
     // An immigration court case (convex/lib/courtHearings.ts): the court, as its /immigration-courts page's address
-    // segment, and each hearing's date and kind. Kept only while the Privacy Policy names them (HEARING_DATES_OPEN),
+    // segment, and each hearing's date and kind (and, on an asylum case, its adjournment code: lib/asylumCourt.ts). Kept only while the Privacy Policy names them (HEARING_DATES_OPEN),
     // and read only by the reminders and the person's calendar. No field holds an A-number.
     immigrationCourt: v.optional(v.string()),
     courtHearings: v.optional(v.array(courtHearingValidator)),
@@ -714,6 +724,10 @@ export default defineSchema({
     asylumOffice: v.optional(v.string()),
     asylumInterviewDate: v.optional(v.string()),
     asylumDecisionDate: v.optional(v.string()),
+    // The same case in immigration court (convex/lib/asylumCourt.ts): the day a judge decided it and the day a higher
+    // court sent it back. Kept only while ASYLUM_COURT_CLOCK_OPEN is on and the Privacy Policy names them.
+    asylumJudgeDecisionDate: v.optional(v.string()),
+    asylumRemandDate: v.optional(v.string()),
     // A Temporary Protected Status case (convex/lib/perm/greenCard.ts TPS_TEXT_FIELDS): the country (its two-letter
     // code), the I-821's receipt and filing day, its biometrics, its decision, and the day the person re-registered.
     // Kept only while TPS_ROAD is on and the Privacy Policy names them (convex/lib/tps.ts). No field holds an A-number.
@@ -919,6 +933,7 @@ export default defineSchema({
         notice_of_filing_start_deadline: v.optional(v.string()),
         first_sunday_ad_deadline: v.optional(v.string()),
         second_sunday_ad_deadline: v.optional(v.string()),
+        audit_answer_due: v.optional(v.string()),
         denial_review_due: v.optional(v.string()),
         balca_request_due: v.optional(v.string()),
         // USCIS's premium day on the I-140 (lib/perm/calculators/premiumClock.ts)

@@ -57,6 +57,7 @@ export type DeadlineType =
   | "first_sunday_ad_deadline"
   | "second_sunday_ad_deadline"
   | "recruitment_window_closes"
+  | "audit_answer_due"
   | "denial_review_due"
   | "balca_request_due"
   // A pending I-485's work permit renewal and the two cards' expiries (perm/deadlines/renewalDeadlines.ts)
@@ -126,6 +127,10 @@ export interface CaseDataForDeadlines
 
   // ETA 9089 dates, and a denial with the review that follows it
   eta9089FilingDate?: string;
+  // DOL's audit letter, the day its answer is due if one was typed, and the day it was answered (auditAnswer.ts)
+  eta9089AuditDate?: string;
+  eta9089AuditDueDate?: string;
+  eta9089AuditResponseDate?: string;
   eta9089CertificationDate?: string;
   eta9089ExpirationDate?: string;
   eta9089DenialDate?: string;
@@ -155,6 +160,7 @@ export interface CaseDataForDeadlines
   // Recruitment dates (for recruitment window deadline)
   // All dates needed to calculate complete recruitment end
   sundayAdSecondDate?: string;
+  sundayAdSecondInJournal?: boolean;
   jobOrderEndDate?: string;
   noticeOfFilingEndDate?: string;
   additionalRecruitmentStartDate?: string;

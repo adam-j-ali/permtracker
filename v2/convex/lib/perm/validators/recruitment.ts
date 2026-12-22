@@ -12,6 +12,7 @@ import {
   PWD_RECRUITMENT_BUFFER_DAYS,
   FILING_WINDOW_CLOSE_DAYS,
 } from '../constants';
+import { secondAdInJournal } from '../recruitment/journalAd';
 import { DATE_RANGE_METHODS, SUB_ENTRY_METHODS } from '../recruitment/methodCategories';
 
 /**
@@ -26,7 +27,9 @@ export type RecruitmentValidationInput = Pick<
   | 'job_order_end_date'
   | 'notice_of_filing_start_date'
   | 'notice_of_filing_end_date'
+  | 'sunday_ad_second_in_journal'
 > & {
+  is_professional_occupation?: boolean;
   previous_job_order_end_date?: string | null; // For V-REC-12 extend-only validation
   previous_notice_of_filing_end_date?: string | null; // For V-REC-11 extend-only validation
 };
@@ -36,8 +39,8 @@ export type RecruitmentValidationInput = Pick<
  *
  * Rules enforced:
  * - V-REC-01: First Sunday ad must be on a Sunday
- * - V-REC-02: Second Sunday ad must be on a Sunday
- * - V-REC-03: Second Sunday ad must be after first
+ * - V-REC-02: Second Sunday ad must be on a Sunday, unless it's a professional journal ad (journalAd.ts)
+ * - V-REC-03: Second Sunday ad must be after first, with the same exception
  * - V-REC-04: Job order end must be after start
  * - V-REC-05: Job order must be at least 30 days
  * - V-REC-06: Notice end must be after start
@@ -68,6 +71,11 @@ export function validateRecruitment(
     previous_notice_of_filing_end_date,
   } = input;
 
+  const journal = secondAdInJournal({
+    isProfessionalOccupation: input.is_professional_occupation,
+    sundayAdSecondInJournal: input.sunday_ad_second_in_journal,
+  });
+
   // V-REC-01: First Sunday ad must be on a Sunday
   if (sunday_ad_first_date) {
     const date = parseISO(sunday_ad_first_date);
@@ -90,7 +98,7 @@ export function validateRecruitment(
     }
   }
 
-  // V-REC-02: Second Sunday ad must be on a Sunday
+  // V-REC-02: Second Sunday ad must be on a Sunday; a professional journal comes out on any day
   if (sunday_ad_second_date) {
     const date = parseISO(sunday_ad_second_date);
     if (!isValid(date)) {
@@ -100,7 +108,7 @@ export function validateRecruitment(
         field: 'sunday_ad_second_date',
         message: `Invalid date format: ${sunday_ad_second_date}`,
       });
-    } else if (getDay(date) !== 0) {
+    } else if (!journal && getDay(date) !== 0) {
       errors.push({
         ruleId: 'V-REC-02',
         severity: 'error',
@@ -112,8 +120,8 @@ export function validateRecruitment(
     }
   }
 
-  // V-REC-03: Second Sunday ad must be after first
-  if (sunday_ad_first_date && sunday_ad_second_date) {
+  // V-REC-03: Second Sunday ad must be after first; the rule sets no order for a journal ad
+  if (!journal && sunday_ad_first_date && sunday_ad_second_date) {
     const first = parseISO(sunday_ad_first_date);
     const second = parseISO(sunday_ad_second_date);
 

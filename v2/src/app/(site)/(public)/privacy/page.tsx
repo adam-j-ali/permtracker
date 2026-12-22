@@ -147,6 +147,12 @@ export default function PrivacyPage() {
               <li>Important dates (PWD filing, recruitment dates, etc.)</li>{" "}
               <li>
                 <KeepWhole>
+                  {"The wage the employer offers, if you enter it, to show it beside the prevailing wage and tell you " +
+                    "when it’s lower"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"If premium processing was used, the day USCIS must act on your I-140 by, to remind you of it and " +
                     "to tell you when a refund is owed"}
                 </KeepWhole>
@@ -189,6 +195,26 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"For an H-1B or H-2 case, the last day at the job, if you enter it, to count the days that may be " +
+                    "left to stay, and the day of the Department of Labor’s notice of deficiency and the day it was " +
+                    "answered, to remind you of the answer day"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"For an H-2A or H-2B case, the day the Department of Labor denied the application or granted part " +
+                    "of it, and the day you appealed, if you enter them, to remind you of the last day to appeal"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"For a CW-1 case, the labor certification’s case number and dates, the I-129CW petition’s receipt " +
+                    "number and dates, and the day the job ended, if you enter them, to show the case’s steps and " +
+                    "remind you of its dates. They’re deleted when you delete the case or your account"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"USCIS receipt numbers you enter for the I-130, the I-485 and its Supplement J (the I-485J), the work permit and the travel " +
                     "document. We use a receipt number only to show it on your case and to link it to the public " +
                     "status page you ask for"}
@@ -198,7 +224,8 @@ export default function PrivacyPage() {
                 The country of birth and, when it differs, the country the case is charged to. We store each as a
                 two-letter country code. We use them to name the visa bulletin line your case is in and, on a case
                 through a consulate, to show a caution when a presidential proclamation restricts visas for people
-                from that country, and nowhere else. They&apos;re deleted with the case or your account
+                from that country, and, on a case you share, to say whether a visa number is available (see below), and
+                nowhere else. They&apos;re deleted with the case or your account
               </li>{" "}
               <li>
                 If you enter it, your country of citizenship, stored as a two-letter country code. We use it only to
@@ -228,6 +255,11 @@ export default function PrivacyPage() {
                     "your case's steps, to work out your work permit clock, and to remind you before your " +
                     "interview. We never ask for your A-number, and none of this shows on any public page"}
                 </KeepWhole>
+              </li>{" "}
+              <li>
+                For an asylum case in immigration court, the adjournment code of each hearing, the day a judge decided
+                the case and the day a higher court sent it back, if you enter them, to count the days toward your work
+                permit. They&apos;re never in our public figures, a firm&apos;s client page or the assistant
               </li>{" "}
               <li>
                 <KeepWhole>
@@ -290,6 +322,28 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"On your own OPT case, the day your OPT ends, the day you reach the limit on days without a job and " +
+                    "the days your STEM reports are due, worked out from the dates you entered, to remind you of them " +
+                    "by email and on any calendar you connect"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"On a STEM OPT case, the days you handed your school your training plan, each report and each " +
+                    "self-evaluation, if you enter them, to show which one is due next"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"For an H-4 work permit case: the I-765 receipt number, the days it was filed, decided and its card " +
+                    "came and ends, the day a renewal was filed, and what it rests on (your spouse’s approved I-140 or " +
+                    "their H-1B past six years), if you enter them. We use them only to show your case’s steps, to " +
+                    "check its status with USCIS and to remind you of the renewal. They’re never in our public figures, " +
+                    "a firm’s client page or the assistant"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"For an I-751 case (removing the conditions on a green card), if you enter them: its receipt " +
                     "number and the day it was filed, the dates of your biometrics, interview and decision, and the " +
                     "day your conditional green card ends. We use them only to show your case’s steps, to remind you " +
@@ -310,6 +364,13 @@ export default function PrivacyPage() {
                   {"The USCIS field office handling your I-485, if you choose it or our Chrome extension reads it from your own " +
                     "USCIS account. We use it only to show you the times USCIS posts for that office and the times people " +
                     "report there, to estimate your I-485's dates, and to link that office's page on our site"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"The receipt number of your own Form I-539, and the days it was filed, its biometrics, any request " +
+                    "for evidence and your answer, and its decision, if you enter them, to check its status with USCIS " +
+                    "and remind you when an answer is due"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -341,6 +402,28 @@ export default function PrivacyPage() {
                     " the dates it gave and what it was based on) until the step is decided, then compare it with " +
                     "what happened, to measure how accurate each kind of estimate is. We publish only the totals, " +
                     "never your case"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"We use the receipt dates on your saved cases to email you once, on the first day USCIS takes a " +
+                    "question about a step that’s still pending, and we keep a note that you were told. You can turn " +
+                    "deadline reminders off in Settings"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"If you manage cases for others, you can also keep a client’s asylum, TPS, DACA, naturalization, " +
+                    "O-1, OPT, I-751 or H-4 work permit case: the receipt numbers and dates you enter, to show the " +
+                    "case’s steps and remind you of its dates. They’re never in our public figures or the assistant, " +
+                    "and the case can’t be shared through a client link"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"If you haven’t saved a case you’re entering or changing, the form keeps what you typed in this " +
+                    "browser tab for up to a day, so an idle sign-out or a reload doesn’t lose it. We never receive it, " +
+                    "and it’s gone when you save, sign out yourself or close the tab"}
                 </KeepWhole>
               </li>
             </ul>{" "}
@@ -448,8 +531,17 @@ export default function PrivacyPage() {
                 If a law firm&apos;s account invites you to see a case it keeps for you, we store your email address
                 with the invitation. Once you accept, you see that case in your own account, read-only, and you can
                 turn on its alerts. You or the firm can end the link at any time, and ending it removes the case from
-                your account. The firm sees only that you accepted, never anything else in your account. The invited
-                address is deleted when an invitation ends, and the invitation&apos;s record 30 days after
+                your account. The firm sees only that you accepted, unless you choose to show it what your USCIS account says about
+                that case. You see exactly what it would see first: for each receipt you agree to, the status, the day
+                USCIS received it, and each update and its day, new ones included. It never sees any other receipt,
+                notice or case in your account. We keep only your choice, never a copy for the firm, and the firm stops
+                seeing it as soon as you turn it off or the link ends. The invited address is deleted when an invitation ends, and the invitation&apos;s record 30 days after
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"The shared page also says whether a visa number is available for the case this month. We work that " +
+                    "out from the country of birth on the case, and the page shows only the answer, never the country"}
+                </KeepWhole>
               </li>
             </ul>{" "}
             <h3 id="cases-you-share" className="font-heading text-lg font-bold mt-6 mb-3">
@@ -463,6 +555,12 @@ export default function PrivacyPage() {
                 else in your account, and they can turn on its alerts. You can end the link at any time, and ending it
                 removes the case from their account. The invited address is deleted when an invitation ends, and the
                 invitation&apos;s record 30 days after
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"The shared page also says whether a visa number is available for the case this month. We work that " +
+                    "out from the country of birth on the case, and the page shows only the answer, never the country"}
+                </KeepWhole>
               </li>
             </ul>{" "}
 
@@ -571,6 +669,12 @@ export default function PrivacyPage() {
                 email, or delete your account
               </li>{" "}
               <li>
+                <KeepWhole>
+                  {"A link in an email we send to your confirmed address can turn on a visa bulletin alert for that " +
+                    "address, with the priority date from your case filled in. The link works once, for 30 days"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
                 If you follow a prevailing wage request and DOL later publishes
                 a PERM filing that looks like the one it led to, we email you
                 once to say so (“A PERM that may be yours”). It’s matched from
@@ -579,6 +683,20 @@ export default function PrivacyPage() {
               <li>
                 If you follow policy changes, we keep your email address and the kinds of change you picked, and email
                 you when one is recorded, until you stop
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"If you follow a law firm, we keep your email address and the firm, to email you when the Labor " +
+                    "Department’s quarterly file adds cases that firm filed. You can stop it from any email or your " +
+                    "email settings"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"If you follow the month the National Visa Center is scheduling at a consulate, we keep your email " +
+                    "address, the consulate, the kind of case and the month your case was complete, to send you one " +
+                    "email when State’s table reaches that month. You can stop it from any email or your email settings"}
+                </KeepWhole>
               </li>{" "}
               <li>
                 Nothing else is sent until you click the link in our
@@ -745,6 +863,12 @@ export default function PrivacyPage() {
                 </KeepWhole>
               </li>{" "}
               <li>
+                <KeepWhole>
+                  {"For a shared timeline, whether your biometrics appointment was attended, waived, or reused from " +
+                    "earlier fingerprints and photo, if you say so. We show it only as a count"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
                 No account is needed. Your browser keeps a random key for your
                 timeline, and we keep only a one-way hash of it. Anyone using
                 that browser can change or remove the timeline, and removing it
@@ -846,7 +970,8 @@ export default function PrivacyPage() {
                     "slip colour and whether you were asked to email documents, a refusal and its ground, or who " +
                     "cancelled or moved the interview), and, if you add them, the day you saw an open appointment slot at " +
                     "that consulate, and whether you asked for an expedited appointment, the day you asked and the " +
-                    "answer you got. Each is a date or a choice from a fixed list. There’s no " +
+                    "answer you got and, for a K-1, the days your I-129F petition was filed and approved. Each is a " +
+                    "date or a choice from a fixed list. There’s no " +
                     "free-text box"}
                 </KeepWhole>
               </li>{" "}
@@ -866,10 +991,12 @@ export default function PrivacyPage() {
                 about a day later too. We treat both as personal data
               </li>{" "}
               <li>
-                Reports count toward the figures on that consulate’s page and on
-                the consulates page, which say they’re self-reported by
-                visitors and not the State Department’s data. They never show a
-                single report, and show no figure from fewer than 3 reports
+                <KeepWhole>
+                  {"Reports count toward the figures on that consulate’s page and on the consulates page and on " +
+                    "the I-129F processing time page, which say they’re self-reported by visitors and not the " +
+                    "State Department’s data. They never show a single report, and show no figure from fewer than " +
+                    "3 reports"}
+                </KeepWhole>
               </li>{" "}
               <li>
                 We keep a report until you remove it, or until we take it down.
@@ -986,6 +1113,10 @@ export default function PrivacyPage() {
               the firm, of which we keep only the domains, never the addresses.
               We may remove a profile at any time. Ask us to delete a claim and
               its profile at the address below.
+            </p>{" "}
+            <p className="text-soft leading-relaxed mt-4">
+              If you&apos;ve claimed a law firm&apos;s page here, we show that firm&apos;s name to the clients you share
+              a case with.
             </p>{" "}
 
             <h3 id="chrome-extension" className="font-heading text-lg font-bold mt-6 mb-3">
@@ -1132,7 +1263,7 @@ export default function PrivacyPage() {
                 only when displayed to the authenticated case owner
               </li>{" "}
               <li>
-                <strong>Backups:</strong><KeepWhole>{" each night we copy our databases to Cloudflare R2 storage. The copies that hold your account, your cases, our alert lists and the website's own database are sealed before they're stored, so that only a key kept off our servers and out of R2 can open them. The copy of the app's database (accounts, cases and alert lists) is made on a GitHub Actions runner, which holds it unsealed for the few minutes that takes, seals it and deletes the unsealed file. The one copy that isn't sealed holds only DOL's published H-1B LCA records. We keep the newest 8 nightly copies and the first copy of each of the last 2 months, so something you delete leaves our backups within about two months"}</KeepWhole>
+                <strong>Backups:</strong><KeepWhole>{" each night we copy our databases to Cloudflare R2 storage. The copies that hold your account, your cases, our alert lists and the website's own database are sealed before they're stored, so that only a key kept off our servers and out of R2 can open them. The copy of the app's database (accounts, cases and alert lists) is made on a GitHub Actions runner, which holds it unsealed for the few minutes that takes, seals it and deletes the unsealed file. The one copy that isn't sealed holds only DOL's published H-1B LCA records. We keep the newest 4 nightly copies and the first copy of the newest month, so something you delete leaves our backups within about a month"}</KeepWhole>
               </li>{" "}
               <li>
                 <strong>Signing out:</strong> when you&apos;re signed in, the app
@@ -1279,7 +1410,9 @@ export default function PrivacyPage() {
               cookies to tell visits apart. In the European Union, the United
               Kingdom and Switzerland it asks first and sets none until you
               agree. The analytics switch at the foot of every page turns it
-              off. Google acts as our processor.
+              off. Google acts as our processor. We also tell Google Analytics
+              when a visit ends in a new account or an alert, never whose or for
+              which case.
             </p>{" "}
 
             <h3 className="font-heading text-lg font-bold mt-6 mb-3">
@@ -1498,9 +1631,9 @@ export default function PrivacyPage() {
               <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
-              To protect our sign-up, password-reset and contact forms, and
-              the lists and searches that read our data, from automated abuse,
-              we use Cloudflare Turnstile, operated by Cloudflare, Inc. On
+              To protect our sign-up, password-reset, contact, review and consulate
+              report forms, and the lists and searches that read our data, from
+              automated abuse, we use Cloudflare Turnstile, operated by Cloudflare, Inc. On
               pages that read our data it runs in the background when the page
               opens, and most visitors never see it.
             </p>{" "}
@@ -1551,6 +1684,11 @@ export default function PrivacyPage() {
                 visitors. A message whose check fails is refused. If the check
                 couldn&apos;t run, the message isn&apos;t lost: it goes through
                 the spam check below with that taken into account
+              </li>{" "}
+              <li>
+                <strong>Review form and consulate report form:</strong> the check starts when you begin filling one in,
+                and shows itself only when Cloudflare wants a click. If it can&apos;t run, what you send is still kept
+                and marked for us as unchecked
               </li>{" "}
               <li>
                 <strong>Sign-in:</strong> there&apos;s no Turnstile check.
@@ -1890,8 +2028,9 @@ export default function PrivacyPage() {
               website. Every request passes through it, so it receives your
               browser&apos;s standard request data (IP address, user agent)
               to deliver the page and screen out abusive traffic. It also
-              provides DNS and encryption, Turnstile on authentication and
-              contact forms, email routing for @permtracker.app addresses,
+              provides DNS and encryption, Turnstile on our sign-up, password-reset,
+              contact, review and consulate report forms and on the lists and
+              searches that read our data, email routing for @permtracker.app addresses,
               Workers AI for the spam check on that email and contact form
               messages (see Section 9), and R2 storage for our nightly backups
               (see Section 5)
@@ -2030,7 +2169,7 @@ export default function PrivacyPage() {
                 it at once. Then your account, your cases and the rest of your
                 account&apos;s data are permanently deleted, and the email alerts
                 sent to its address stop. Copies in our backups leave them within
-                about two months (see Section 5)
+                about a month (see Section 5)
               </li>{" "}
               <li>
                 <strong>What deleting an account doesn&apos;t remove:</strong>{" "}
@@ -2050,15 +2189,9 @@ export default function PrivacyPage() {
                 with the address you used
               </li>{" "}
               <li>
-                <strong>Usage analytics:</strong> events already sent to PostHog
-                (Section 7) aren&apos;t deleted with your account. They stay under
-                your account&apos;s number and, if you signed in before November
-                11, 2026, the name on the account, until PostHog&apos;s own
-                retention period removes them. To have them deleted sooner,
-                write to{" "}
-                <a href="mailto:support@permtracker.app" className="link">
-                  support@permtracker.app
-                </a>
+                <strong>Usage analytics:</strong> when your account is deleted, we also ask PostHog to delete the
+                events and recordings kept under your account&apos;s number. PostHog removes them in the background, so
+                it can take a while after the account is gone.
               </li>{" "}
               <li>
                 <strong>Deleted cases:</strong> when you delete a case, or replace it by importing a file, we keep a
@@ -2338,7 +2471,11 @@ export default function PrivacyPage() {
                 {"We read people's posts about their own cases in public Reddit communities and in Telegram groups, " +
                   "WhatsApp groups and Discord servers about green cards, and keep only the dates, categories, offices " +
                   "and consulates they give, with a one-way code in place of the poster, never a name, a username, a " +
-                  "phone number or the words of a post."}
+                  "phone number or the words of a post. " +
+                  "We also read people’s posts about a visa held under section 221(g) in a Telegram group about them, " +
+                  "for work, student and visitor visas as well as immigrant ones. From those we keep only the kind of " +
+                  "visa, the consulate, the dates and the reason, chosen from a fixed list, and we publish only " +
+                  "counts of five people or more."}
               </KeepWhole>
             </p>{" "}
             <h3 id="uscis-sample" className="font-heading text-lg font-bold mt-6 mb-3">Our sample of USCIS cases</h3>{" "}
@@ -2389,13 +2526,13 @@ export default function PrivacyPage() {
             <ul className="list-disc list-inside text-soft space-y-2 ml-4 mt-4">
               <li>Posting the new Privacy Policy on this page</li>{" "}
               <li>Updating the &quot;Last Updated&quot; date at the top</li>{" "}
-              <li>For a change that affects how we use information you have already given us, telling you when you next sign in if you have an account, or by email if you receive our email alerts or digest without one</li>
+              <li>For a change that affects how we use information you have already given us, telling you when you next sign in, or inside the feature it affects, if you have an account, or by email if you receive our email alerts or digest without one</li>
             </ul>{" "}
             <p className="text-soft leading-relaxed mt-4">
               If a change affects how we use information you have already given
               us, it will not apply to that information until you actively agree
-              to it. An account holder will see the change at their next sign-in
-              and be asked to accept it. Someone who receives our email alerts or
+              to it. An account holder will be asked to accept it, either at their next
+              sign-in or inside the feature that would use the information. Someone who receives our email alerts or
               digest without an account will get an email with a link to accept it.
               Until you accept, we will keep handling your information under the
               version you last agreed to, and you may delete your account or stop

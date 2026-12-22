@@ -1,3 +1,4 @@
+import { ASYLUM_COURT_FIELDS } from '@convex/lib/asylumCourt';
 import { GREEN_CARD_TEXT_FIELDS } from '@convex/lib/perm/greenCard';
 import { WORK_VISA_TEXT_FIELDS } from '@convex/lib/perm/workVisa';
 
@@ -29,12 +30,12 @@ export const NULLABLE_FIELDS = new Set([
   'pwdCaseNumber', 'pwdWageLevel',
   // Recruitment stage
   'jobOrderStartDate', 'jobOrderEndDate',
-  'sundayAdFirstDate', 'sundayAdSecondDate', 'sundayAdNewspaper',
+  'sundayAdFirstDate', 'sundayAdSecondDate', 'sundayAdNewspaper', 'sundayAdJournalName',
   'additionalRecruitmentStartDate', 'additionalRecruitmentEndDate',
   'recruitmentNotes', 'recruitmentSummaryCustom',
   'noticeOfFilingStartDate', 'noticeOfFilingEndDate',
   // ETA-9089 stage
-  'eta9089FilingDate', 'eta9089AuditDate', 'eta9089CertificationDate',
+  'eta9089FilingDate', 'eta9089AuditDate', 'eta9089AuditDueDate', 'eta9089AuditResponseDate', 'eta9089CertificationDate',
   'eta9089ExpirationDate', 'eta9089CaseNumber',
   'eta9089DenialDate', 'eta9089ReconsiderationDate',
   'eta9089ReconsiderationDeniedDate', 'eta9089BalcaRequestDate',
@@ -60,6 +61,8 @@ export const NULLABLE_FIELDS = new Set([
   'offeredWageAmount',
   // An immigration court case's court (convex/lib/courtHearings.ts); its hearings are a list, cleared by an empty one.
   'immigrationCourt',
+  // An asylum case's judge's decision and a remand (convex/lib/asylumCourt.ts).
+  ...ASYLUM_COURT_FIELDS,
   // An H-1B or H-2 case's dates, numbers and days abroad (convex/lib/perm/workVisa.ts). Its kind is chosen once.
   ...WORK_VISA_TEXT_FIELDS, 'h1bRecapturedDays',
 ]);

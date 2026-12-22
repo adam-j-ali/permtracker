@@ -62,6 +62,7 @@ Extra tags:
 	⁃	response submitted must be after receive date, before response due
 	⁃	only add one until submitted date then can another (only one active one at a time)
 	⁃	red with active or gone if not (how it is now)
+	⁃	audit letter date is the date on DOL's audit letter; the answer is due 30 calendar days from it, or on the day the letter or an extension names (20 CFR 656.20)
 	⁃	ETA 9089 denied (added Oct 19 2026; 20 CFR 656.24(g), 656.26, DOL's PERM FAQ Round 14)
 	⁃	denial date is the date on DOL's Final Determination letter, on or after the filing date
 	⁃	within 30 calendar days of that date the employer asks for ONE of reconsideration by the Certifying Officer or review by BALCA, in FLAG (asking for both is treated as reconsideration). Not moved for a weekend

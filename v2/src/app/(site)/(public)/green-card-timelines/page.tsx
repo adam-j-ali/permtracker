@@ -3,6 +3,7 @@ import Link from "next/link";
 import { queryStatic } from "@/lib/convexStatic";
 
 import { api } from "@convex/_generated/api";
+import { I130ByFilingMonth } from "@/components/community/I130ByFilingMonth";
 import { PriorityDateCohorts } from "@/components/community/PriorityDateCohorts";
 import { ShareTimeline } from "@/components/community/ShareTimeline";
 import { FoldCaret } from "@/components/data/Fold";
@@ -129,12 +130,22 @@ const FAQS = [
   },
 ];
 
+/** The address that opens "how soon" (below) on a step over the last so many months. */
+const howSoonHref = (step: string, months: 1 | 6 | 12) => `?step=${step}&time=${months}&by=finished&cases=employment#how-soon`;
+
 /**
  * The headline: the three steps people ask about most, each against the 6 months before. The count of cases is the
  * lede's and the last 30 days' green cards sit with the week's approvals (Nov 23 2026: five cells here buried the
  * durations, and the lede already gave the count on the same screen).
  */
-function Headline({ summary }: { summary: ReportedSummary }) {
+function Headline({ summary, pickable }: { summary: ReportedSummary; pickable: ReadonlySet<string> }) {
+  // Each figure opens "how soon" on its own step, over its own window.
+  const pick = (s: { id: string; windowDays: number | null }, label: string) =>
+    pickable.has(s.id) ? (
+      <Link href={howSoonHref(s.id, (s.windowDays ?? 0) > 200 ? 12 : 6)} className="link inline-flex min-h-11 items-center text-sm font-semibold">
+        Pick a time frame<span className="sr-only">{`: ${label}`}</span>
+      </Link>
+    ) : undefined;
   const step = (id: string) => summary.steps.find((s) => s.id === id && s.median !== null);
   const gc = step("i485-gc");
   const perm = step("perm");
@@ -146,6 +157,7 @@ function Headline({ summary }: { summary: ReportedSummary }) {
         <Figure kind="community"
           label="I-485 filed to green card"
           value={`${formatInt(gc.median!)} days`}
+          more={pick(gc, "I-485 filed to green card")}
           trend={stepTrend(gc) ?? undefined}
           note={`median of ${formatInt(gc.n)} decided in ${windowText(gc.windowDays)}${gc.before ? ", against the 6 months before" : ""}`}
         />
@@ -154,6 +166,7 @@ function Headline({ summary }: { summary: ReportedSummary }) {
         <Figure kind="community"
           label="PERM filed to decided"
           value={`${formatInt(perm.median!)} days`}
+          more={pick(perm, "PERM filed to decided")}
           trend={stepTrend(perm) ?? undefined}
           note={`median of ${formatInt(perm.n)} decided in ${windowText(perm.windowDays)}${perm.before ? ", against the 6 months before" : ""}`}
         />
@@ -162,6 +175,7 @@ function Headline({ summary }: { summary: ReportedSummary }) {
         <Figure kind="community"
           label="PERM-based I-140 with premium"
           value={`${formatInt(i140.median!)} days`}
+          more={pick(i140, "PERM-based I-140 with premium")}
           trend={stepTrend(i140) ?? undefined}
           note={`median of ${formatInt(i140.n)} decided in ${windowText(i140.windowDays)}${i140.before ? ", against the 6 months before" : ""}`}
         />
@@ -191,6 +205,12 @@ export default async function GreenCardTimelinesPage() {
     getStepChoices().catch(softFail("green-card-timelines/page.getStepChoices", null)),
   ]);
   const soonStep = summary?.steps.find((s) => s.id === "i485-gc" && s.within);
+  // The steps "how soon" can be opened on: none until it's drawn.
+  const pickable = new Set(soonStep && stepChoices ? stepChoices.steps.map((c) => c.id) : []);
+  const monthLinks = {
+    greenCards: pickable.has("i485-gc") ? howSoonHref("i485-gc", 1) : undefined,
+    perm: pickable.has("perm") ? howSoonHref("perm", 1) : undefined,
+  };
   const familySteps = family ? family.steps.filter((s) => s.median !== null) : [];
   // The agencies' own line under a step nobody has reported yet (the H-1B and its LCA, Nov 25 2026).
   const agencyNotes = agencyStepNotes(posted ? { published: posted.published, newest: posted.newest } : null);
@@ -220,7 +240,7 @@ export default async function GreenCardTimelinesPage() {
         </p>
       </header>
 
-      {summary ? <Headline summary={summary} /> : null}
+      {summary ? <Headline summary={summary} pickable={pickable} /> : null}
 
       {/* The page's action right under the answer cards, still near the top of a phone's screen. */}
       {board || summary ? (
@@ -267,11 +287,11 @@ export default async function GreenCardTimelinesPage() {
 
           {/* No week when the page fell back to the plain board. The last 30 days sit under the week's. */}
           {summary?.week ? (
-            <RecentApprovals recent={summary.week} month={month} />
+            <RecentApprovals recent={summary.week} month={month} links={monthLinks} />
           ) : board?.recent ? (
-            <RecentApprovals recent={board.recent} month={month} />
+            <RecentApprovals recent={board.recent} month={month} links={monthLinks} />
           ) : month ? (
-            <ThirtyDayLine month={month} className="mt-8 max-w-3xl" />
+            <ThirtyDayLine month={month} links={monthLinks} className="mt-8 max-w-3xl" />
           ) : null}{" "}
 
           <section className="mt-10" aria-labelledby="stages-h" data-embed="reported-timelines">
@@ -365,7 +385,13 @@ export default async function GreenCardTimelinesPage() {
                 {/* Its stages named apart, so the page never holds two headings with the same words. */}
                 <ShareFirstGate>
                   <StepsByStage steps={familySteps} agency={agencyNotes} stages={FAMILY_STAGES} shareHref="#share" />
-                </ShareFirstGate>
+                </ShareFirstGate>{" "}
+                {/* The I-485's RFEs alone: a family case has no I-140, and its H-4 papers aren't part of it. */}
+                <BesideTheCase
+                  side={family?.side?.filter((s) => s.id.startsWith("i485-rfe-"))}
+                  title="I-485 RFEs, family-based"
+                />{" "}
+                {family?.i130Months ? <I130ByFilingMonth months={family.i130Months} asOf={family.today} /> : null}
               </div>
             </section>
           ) : null}

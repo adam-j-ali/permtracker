@@ -166,6 +166,7 @@ Form Sections:
 - Job Order: Start date and end date (auto-calculated +30 days)
 - First Sunday Ad: Must be a Sunday
 - Second Sunday Ad: Must be Sunday, at least 7 days after first
+- Professional journal ad: a professional occupation can tick a box to use a journal ad, on any day, in place of the second Sunday ad
 - Additional Methods (if professional): Select 3 different methods with dates
 
 4. ETA 9089 Section
@@ -814,7 +815,7 @@ Email Notification Toggles:
 
 3. RFI and RFE response reminders
 - An RFI's reminders follow the "RFI response" switch
-- An RFE answers the I-140, so its reminders follow the "I-140" switch
+- An RFE's reminders, on any form, follow the "I-140 and RFE responses" switch
 
 4. System Notifications
 - Account-related updates
@@ -1679,6 +1680,7 @@ Track: Enter dates as each method completes:
 - Job Order: Start date (end auto-calculates +30 days)
 - First Sunday Ad: Must be Sunday
 - Second Sunday Ad: Must be Sunday, 7+ days after first
+- Professional journal ad: a professional occupation can tick a box to use a journal ad, on any day, in place of the second Sunday ad
 - Additional Methods (if professional): 3 different methods with dates
 
 Wait: 30-day waiting period after last recruitment step

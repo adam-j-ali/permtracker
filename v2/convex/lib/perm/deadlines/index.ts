@@ -26,7 +26,7 @@ export type {
   SupersessionReason,
 } from "./types";
 
-export { ALL_DEADLINE_TYPES, DEADLINE_LABELS, SUPERSESSION_REASONS } from "./types";
+export { ALL_DEADLINE_TYPES, DEADLINE_LABELS, JOURNAL_AD_DEADLINE_LABEL, SUPERSESSION_REASONS } from "./types";
 
 // ============================================================================
 // SUPERSESSION LOGIC

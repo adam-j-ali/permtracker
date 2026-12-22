@@ -5,9 +5,10 @@ import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { canAskNow, inquirySegments, type Segment, type StepInquiry } from "@/lib/caseInquiry";
+import { canAskNow, inquirySegments, waitsToAsk, type Segment, type StepInquiry } from "@/lib/caseInquiry";
 import { stepNewsLines } from "@/lib/caseStepNews";
 import { cn } from "@/lib/utils";
+import { SavedFactAsk } from "./SavedFactAsk";
 
 /** The congressional inquiry guide: when an office can ask for you, its privacy release, and what comes after. */
 const CONGRESS_GUIDE = "/guides/uscis-congressional-inquiry";
@@ -23,11 +24,14 @@ export function StepInquiryLines({
   inquiries,
   whose = "your",
   markPrivate = false,
+  asks = false,
   className,
 }: {
   inquiries: readonly StepInquiry[];
   whose?: "your" | "this";
   markPrivate?: boolean;
+  /** Put the question about the inquiry email under these: on one place a page. */
+  asks?: boolean;
   className?: string;
 }) {
   if (inquiries.length === 0) return null;
@@ -35,14 +39,15 @@ export function StepInquiryLines({
     <div className={cn("space-y-3", className)}>
       {inquiries.map((s) => (
         <InquiryLine key={s.step} s={s} whose={whose} markPrivate={markPrivate} />
-      ))}
+      ))}{" "}
+      {asks ? <SavedFactAsk uses={["inquiry"]} /> : null}
     </div>
   );
 }
 
 function InquiryLine({ s, whose, markPrivate }: { s: StepInquiry; whose: "your" | "this"; markPrivate: boolean }) {
   const open = canAskNow(s);
-  const waits = !open && s.kind !== "unreadable";
+  const waits = waitsToAsk(s);
   return (
     <div
       className={cn("border-l-[6px] pl-3", open ? "border-l-data-good" : waits ? "border-l-data-warn" : "border-l-border")}

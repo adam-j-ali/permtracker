@@ -68,7 +68,7 @@ export function StageCohortsChart({
               <Fragment key={r.status}>{" "}
               <Strip
                 label={meta.label}
-                sub={`${r.total.toLocaleString()} cases`}
+                sub={`${r.total.toLocaleString("en-US")} cases`}
                 counts={r.counts}
                 months={months}
                 fill={GROUP_STYLE[meta.group].fill}
@@ -157,7 +157,7 @@ function Strip({
       }
     >
       <div className="min-w-0 pb-1">
-        <div className="truncate font-heading text-sm font-bold leading-tight">
+        <div className="font-heading text-sm font-bold leading-tight">
           {label}
         </div>{" "}
         <div className="font-mono text-sm tabular-nums text-muted-foreground">
@@ -184,7 +184,7 @@ function Strip({
                 one baseline. `aria-hidden` on the spacers, or a screen reader
                 hears a zero for every month.
               */}
-              {isPeak ? <span className="pk">{n.toLocaleString()}</span> : <span aria-hidden="true">0</span>}{" "}
+              {isPeak ? <span className="pk">{n.toLocaleString("en-US")}</span> : <span aria-hidden="true">0</span>}{" "}
               {/*
                 A FULL-STRENGTH BORDER, NOT A 40% ONE. Measured: --data-warn on
                 --card is 2.07:1 in light mode, under the 3:1 floor for a
@@ -198,7 +198,7 @@ function Strip({
               <div
                 className={n > 0 ? undefined : "z"}
                 style={n > 0 ? { height: `${Math.round(Math.max(3, (n / max) * 34) * 10) / 10}px` } : undefined}
-                title={`${months[i]}: ${n.toLocaleString()}`}
+                title={`${months[i]}: ${n.toLocaleString("en-US")}`}
               />
             </div>
             </Fragment>
@@ -248,7 +248,7 @@ export function StageCohortsTable({
         <tr key={c.month} className="border-b border-border/25">
           <td className="py-1.5 pr-3 font-mono tabular-nums">{c.month} {" "}</td>
           <td className="py-1.5 pr-3 text-right font-mono tabular-nums text-muted-foreground">
-            {c.filed.toLocaleString()}{" "}
+            {c.filed.toLocaleString("en-US")}{" "}
           </td>
           {rows.map((r) => (
             <td
@@ -256,7 +256,7 @@ export function StageCohortsTable({
               className="py-1.5 pr-3 text-right font-mono tabular-nums"
             >
               {(r.counts[i] ?? 0) > 0 ? (
-                (r.counts[i] ?? 0).toLocaleString()
+                (r.counts[i] ?? 0).toLocaleString("en-US")
               ) : (
                 <span className="text-muted-foreground">0</span>
               )}{" "}

@@ -36,6 +36,7 @@ import {
   readUscisI130,
   readUscisI140,
   readUscisI485,
+  readUscisDecisions,
   readUscisMonthSoFar,
   readUscisPremium,
   readUscisProcessingTimes,
@@ -178,10 +179,11 @@ const RUNNERS: Record<string, (a: ToolArgs) => Promise<ReadResult<unknown>>> = {
   getLcaWages: (a) => readLcaWages({ soc: str(a.soc), state: str(a.state), fiscalYear: str(a.fiscalYear) }),
   getWageLevels: (a) => readWageLevels({ soc: str(a.soc), state: str(a.state), area: str(a.area) }),
   getUscisMonthSoFar: (a) => readUscisMonthSoFar(str(a.form)),
+  getUscisDecisions: (a) => readUscisDecisions(str(a.form), str(a.time)),
   getUscisPremium: (a) => readUscisPremium(str(a.form)),
   getUscisRfeRates: (a) => readUscisRfeRates(str(a.visa)),
   getUscisProcessingTimes: (a) => readUscisProcessingTimes({ form: str(a.form), office: str(a.office) }),
-  getTimelines: (a) => readTimelines({ office: str(a.office), consulate: str(a.consulate), basis: str(a.basis) }),
+  getTimelines: (a) => readTimelines({ office: str(a.office), consulate: str(a.consulate), basis: str(a.basis), step: str(a.step), time: str(a.time), countedBy: str(a.countedBy) }),
   getAccuracy: () => readAccuracy(),
 };
 

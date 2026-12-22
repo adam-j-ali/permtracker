@@ -79,6 +79,9 @@ export function initializeFormData(
     // An immigration court case's court and hearings (convex/lib/courtHearings.ts)
     immigrationCourt: base.immigrationCourt,
     courtHearings: base.courtHearings || [],
+    // An asylum case's judge's decision and a remand (convex/lib/asylumCourt.ts), so a save never clears one it didn't show
+    asylumJudgeDecisionDate: base.asylumJudgeDecisionDate,
+    asylumRemandDate: base.asylumRemandDate,
 
     // All other optional fields
     caseNumber: base.caseNumber,
@@ -103,6 +106,8 @@ export function initializeFormData(
     sundayAdFirstDate: base.sundayAdFirstDate,
     sundayAdSecondDate: base.sundayAdSecondDate,
     sundayAdNewspaper: base.sundayAdNewspaper,
+    sundayAdSecondInJournal: base.sundayAdSecondInJournal,
+    sundayAdJournalName: base.sundayAdJournalName,
     additionalRecruitmentStartDate: base.additionalRecruitmentStartDate,
     additionalRecruitmentEndDate: base.additionalRecruitmentEndDate,
     recruitmentNotes: base.recruitmentNotes,
@@ -111,6 +116,8 @@ export function initializeFormData(
     noticeOfFilingEndDate: base.noticeOfFilingEndDate,
     eta9089FilingDate: base.eta9089FilingDate,
     eta9089AuditDate: base.eta9089AuditDate,
+    eta9089AuditDueDate: base.eta9089AuditDueDate,
+    eta9089AuditResponseDate: base.eta9089AuditResponseDate,
     eta9089CertificationDate: base.eta9089CertificationDate,
     eta9089ExpirationDate: base.eta9089ExpirationDate,
     eta9089DenialDate: base.eta9089DenialDate,

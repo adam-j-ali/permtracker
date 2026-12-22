@@ -74,6 +74,7 @@ export type DeadlineNotificationType =
   | "notice_of_filing_start_deadline"
   | "first_sunday_ad_deadline"
   | "second_sunday_ad_deadline"
+  | "audit_answer_due"
   | "denial_review_due"
   | "balca_request_due"
   // An immigration court hearing (lib/courtHearings.ts): a date the court set, reminded like a deadline
@@ -101,6 +102,8 @@ export interface NotificationContext {
   deadlineType?: DeadlineNotificationType;
   /** The form a request for evidence is on, when it isn't the petition's (perm/rfeForms.ts) */
   requestForm?: string;
+  /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
+  journalAd?: boolean;
   /** Days until deadline (negative = overdue) */
   daysUntilDeadline?: number;
   /** New case status (for status_change) */
@@ -197,6 +200,7 @@ export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, 
   filing_window_opens: "emailDeadlineReminderEta9089",
   filing_window_closes: "emailDeadlineReminderEta9089",
   eta9089_expiration: "emailDeadlineReminderEta9089",
+  audit_answer_due: "emailDeadlineReminderEta9089",
   denial_review_due: "emailDeadlineReminderEta9089",
   balca_request_due: "emailDeadlineReminderEta9089",
   i140_filing_deadline: "emailDeadlineReminderI140",
@@ -379,7 +383,7 @@ export function generateNotificationTitle(
       if (context.daysUntilDeadline === undefined) {
         return context.deadlineType ? `${formatDeadlineType(context.deadlineType)} reminder` : "Deadline reminder";
       }
-      return deadlineTitle(context.deadlineType, context.daysUntilDeadline);
+      return deadlineTitle(context.deadlineType, context.daysUntilDeadline, context.journalAd);
     }
 
     case "status_change": {
@@ -453,7 +457,7 @@ export function generateNotificationMessage(
   switch (type) {
     case "deadline_reminder": {
       const phrase = context.deadlineType ? DEADLINE_PHRASES[context.deadlineType] : undefined;
-      const noun = phrase?.noun ?? "The deadline";
+      const noun = context.journalAd ? JOURNAL_AD_NOUN : phrase?.noun ?? "The deadline";
       const verb = VERBS[phrase?.verb ?? "due"];
       const days = context.daysUntilDeadline;
       // The I-94's and the visa stamp's line, after the sentence (deadlineReminderNote).
@@ -646,6 +650,7 @@ const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: k
   rfi_due: { noun: "RFI response", verb: "due" },
   pwd_rfi_due: { noun: "Wage request RFI response", verb: "due" },
   rfe_due: { noun: "RFE response", verb: "due" },
+  audit_answer_due: { noun: "Audit answer", verb: "due" },
   denial_review_due: { noun: "Reconsideration or BALCA request", verb: "due" },
   balca_request_due: { noun: "BALCA request", verb: "due" },
   court_hearing: { noun: "Immigration court hearing", verb: "is" },
@@ -688,6 +693,9 @@ const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: k
   stem_evaluation_due: { noun: "STEM OPT self-evaluation", verb: "due" },
 };
 
+/** The second ad's deadline when that ad is a professional journal's (perm/recruitment/journalAd.ts). */
+const JOURNAL_AD_NOUN = "Professional journal ad";
+
 /**
  * The one plain line a reminder adds after its sentence, for the kinds whose day means more than its name says: the
  * I-94 (the stay itself), the visa stamp (not the stay), an I-751 case's two days (what to file by when),
@@ -722,10 +730,11 @@ const VERBS = {
  */
 export function deadlineTitle(
   deadlineType: DeadlineNotificationType | undefined,
-  daysUntil: number
+  daysUntil: number,
+  journalAd?: boolean
 ): string {
   const phrase = deadlineType ? DEADLINE_PHRASES[deadlineType] : undefined;
-  const noun = phrase?.noun ?? "Deadline";
+  const noun = journalAd ? JOURNAL_AD_NOUN : phrase?.noun ?? "Deadline";
   const verb = VERBS[phrase?.verb ?? "due"];
   if (daysUntil < 0) return `${noun} ${verb.missed}`;
   if (daysUntil === 0) return `${noun} ${verb.title} today`;

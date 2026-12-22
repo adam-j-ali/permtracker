@@ -309,6 +309,8 @@ const FIELD_NAME_MAP: Record<string, string> = {
   "rfe_response_submitted_date": "rfeResponseSubmittedDate",
   // Additional v1 fields (recruitment)
   "sunday_ad_newspaper": "sundayAdNewspaper",
+  "sunday_ad_second_in_journal": "sundayAdSecondInJournal",
+  "sunday_ad_journal_name": "sundayAdJournalName",
   "job_order_state": "jobOrderState",
   "recruitment_applicants_count": "recruitmentApplicantsCount",
   "recruitment_summary_custom": "recruitmentSummaryCustom",
@@ -427,6 +429,8 @@ const V2_DATE_FIELDS = [
   "noticeOfFilingEndDate",
   "eta9089FilingDate",
   "eta9089AuditDate",
+  "eta9089AuditDueDate",
+  "eta9089AuditResponseDate",
   "eta9089CertificationDate",
   "eta9089ExpirationDate",
   "eta9089DenialDate",

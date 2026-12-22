@@ -369,8 +369,10 @@ def main() -> int:
     real_http, real_key = dm.http_json, __import__("os").environ.get("POSTHOG_PERSONAL_API_KEY")
     try:
         __import__("os").environ["POSTHOG_PERSONAL_API_KEY"] = "test"
-        dm.http_json = lambda *a, **k: {"results": [[yday, 4000, 1000, 700]]}
+        dm.http_json = lambda *a, **k: {"results": [[yday, 4000, 1000, 700, 1]]}
         t = dm.traffic_section()
+        dm.http_json = lambda *a, **k: {"results": [[yday, 4000, 1000, 700, 3]]}
+        sampled = json.dumps(dm.traffic_section())
     finally:
         dm.http_json = real_http
         if real_key is None:
@@ -380,6 +382,8 @@ def main() -> int:
     blob = json.dumps(t)
     check("about 700 people" in blob and "1,000 visitors" in blob,
           "traffic reports likely people beside raw visitors")
+    check("1 page load in 3" in sampled and "1 page load in" not in blob,
+          "a sampled day says its people were counted from a sample, and a whole day doesn't")
     # Browser errors live in PostHog; one seen in 2+ sessions warns.
     real_http = dm.http_json
     try:

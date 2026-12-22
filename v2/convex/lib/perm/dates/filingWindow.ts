@@ -374,6 +374,8 @@ export function calculateRecruitmentWindowCloses(
  */
 export function calculateRecruitmentWindowFromCase(caseData: {
   sundayAdFirstDate?: string;
+  sundayAdSecondDate?: string;
+  sundayAdSecondInJournal?: boolean;
   jobOrderStartDate?: string;
   noticeOfFilingStartDate?: string;
   additionalRecruitmentStartDate?: string;
@@ -450,7 +452,7 @@ export function getMethodLatestDate(method: MethodDateFields): string | undefine
 
 /**
  * The date the filing window's 180 days run from: the earliest of the first
- * 20 CFR 656.17(e) step (job order, first Sunday ad and, for a professional
+ * 20 CFR 656.17(e) step (job order, the earlier of the two ads and, for a professional
  * occupation, its additional steps: "None of the steps may have taken place
  * more than 180 days prior to filing the application", 656.17(e)(1)(ii)) and
  * the Notice of Filing, which isn't a recruitment step but has its own rule,
@@ -462,6 +464,8 @@ export function getMethodLatestDate(method: MethodDateFields): string | undefine
  */
 export function getFirstRecruitmentDate(data: {
   sundayAdFirstDate?: string | null;
+  sundayAdSecondDate?: string | null;
+  sundayAdSecondInJournal?: boolean | null;
   jobOrderStartDate?: string | null;
   noticeOfFilingStartDate?: string | null;
   isProfessionalOccupation?: boolean | null;
@@ -487,7 +491,7 @@ export function getFirstRecruitmentDate(data: {
 /**
  * Extract last recruitment date for quiet period calculation.
  *
- * Last = latest of (second Sunday ad, job order end, notice of filing end)
+ * Last = latest of (the later of the two ads, job order end, notice of filing end)
  * For professional occupations: also includes additional recruitment end dates,
  * BUT excludes the latest-dated additional method per 20 CFR 656.17(e)(1)(ii)
  * which allows one additional method to complete within the quiet period.
@@ -502,6 +506,7 @@ export function getFirstRecruitmentDate(data: {
  */
 export function getLastRecruitmentDate(
   data: {
+    sundayAdFirstDate?: string;
     sundayAdSecondDate?: string;
     jobOrderEndDate?: string;
     noticeOfFilingEndDate?: string;
@@ -513,6 +518,8 @@ export function getLastRecruitmentDate(
   // Base recruitment dates (required for all cases)
   const dates = [
     data.sundayAdSecondDate,
+    // The Sunday ad may run after a professional journal ad (recruitment/journalAd.ts); alone it ends nothing.
+    data.sundayAdSecondDate ? data.sundayAdFirstDate : undefined,
     data.jobOrderEndDate,
     data.noticeOfFilingEndDate,
   ].filter((d): d is string => !!d);
@@ -562,6 +569,7 @@ export function getLastRecruitmentDate(
 export function calculateFilingWindowFromCase(caseData: {
   sundayAdFirstDate?: string;
   sundayAdSecondDate?: string;
+  sundayAdSecondInJournal?: boolean;
   jobOrderStartDate?: string;
   jobOrderEndDate?: string;
   noticeOfFilingStartDate?: string;
@@ -592,6 +600,7 @@ export function getFilingWindowStatusFromCase(
   caseData: {
     sundayAdFirstDate?: string;
     sundayAdSecondDate?: string;
+    sundayAdSecondInJournal?: boolean;
     jobOrderStartDate?: string;
     jobOrderEndDate?: string;
     noticeOfFilingStartDate?: string;

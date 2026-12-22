@@ -62,6 +62,7 @@ import { api } from "@convex/_generated/api";
 import { TrashIcon as Trash2, WarningIcon as AlertTriangle, XCircleIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "@/lib/toast";
 import type { Id } from "@convex/_generated/dataModel";
+import { ASYLUM_COURT_FIELDS } from "@convex/lib/asylumCourt";
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -92,6 +93,8 @@ import { holdsValue, LaterSections, laterSections } from "@/components/forms/Lat
 import { useFocusNext } from "@/components/ui/use-focus-next";
 import { useFirmRoads } from "@/hooks/useFirmRoads";
 import { useCw1CasesOpen } from "@/hooks/useCw1CasesOpen";
+import { useAsylumCourtClockOpen } from "@/hooks/useAsylumCourtClockOpen";
+import { AsylumCourtSection } from "./sections/AsylumCourtSection";
 import { CaseKindChoice } from "./sections/CaseKindChoice";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { WorkVisaSection } from "./sections/WorkVisaSection";
@@ -227,7 +230,7 @@ const FIRST_SECTION: Record<CaseRoad, SectionName> = {
 const I130_FORM_FIELDS: ReadonlySet<string> = new Set([...I130_DATE_FIELDS, "i130ReceiptNumber", "familyCategory"]);
 
 /** The green card section's fields, so an error on one opens it. */
-const GREEN_CARD_FORM_FIELDS: ReadonlySet<string> = new Set([...GREEN_CARD_TEXT_FIELDS, "greenCardPath", "citizenshipCountry"]);
+const GREEN_CARD_FORM_FIELDS: ReadonlySet<string> = new Set([...GREEN_CARD_TEXT_FIELDS, "greenCardPath", "citizenshipCountry", ...ASYLUM_COURT_FIELDS]);
 
 export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initialField, initialSection }: CaseFormProps) {
   const router = useRouter();
@@ -397,7 +400,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   const kind = caseTypeOf({ caseType: formData.caseType });
   const workVisa = kind !== "green-card";
   const baseStages: readonly SectionName[] = FORM_STAGES_BY_ROAD[road];
-  const formStages: readonly SectionName[] = sectionStates.greenCard.isEnabled ? [...baseStages, "greenCard"] : baseStages;
+  const formStages: readonly SectionName[] = sectionStates.greenCard.isEnabled && !baseStages.includes("greenCard") ? [...baseStages, "greenCard"] : baseStages;
   // Which stage the reader is in, from the last section they touched or tabbed into; the first until then.
   const [touchedSection, setTouchedSection] = useState<string | null>(null);
   const noteSection = (target: EventTarget) => {
@@ -646,6 +649,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   const h2AppealOpen = useH2AppealOpen();
   const offeredOpen = useOfferedWageOpen();
   const cw1Open = useCw1CasesOpen();
+  const asylumClockOpen = useAsylumCourtClockOpen();
   const firmRoads = useFirmRoads();
 
   const handleDeleteConfirm = useCallback(async () => {
@@ -808,9 +812,17 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
             <WorkVisaSection kind={kind} premiumOpen={premiumOpen} detailsOpen={workVisaDetailsOpen} appealOpen={h2AppealOpen} />
           </section>
         ) : ownSteps ? (
-          <p className="border-2 border-border bg-tint p-4 text-base">
-            {keepWhole(mode === "add" ? "Save the case, and its page opens with each step to fill in: its receipt number, its dates and its decision." : "This case's steps are filled in on its own page.")}
-          </p>
+          <>
+            <p className="border-2 border-border bg-tint p-4 text-base">
+              {keepWhole(mode === "add" ? "Save the case, and its page opens with each step to fill in: its receipt number, its dates and its decision." : "This case's steps are filled in on its own page.")}
+            </p>{" "}
+            {/* Its court and hearings are a list, edited here: the court card on the case's page links to this block. */}
+            {road === "asylum" && mode === "edit" && HEARING_DATES_OPEN ? (
+              <section data-section="greenCard" aria-label="Immigration court" className="border-2 border-border bg-card p-4 md:p-6">
+                <AsylumCourtSection clockOpen={asylumClockOpen} />
+              </section>
+            ) : null}
+          </>
         ) : family ? (
           /* A family case's petition: the relative's I-130 */
           <CollapsibleSection name="i130" title="I-130 (Petition for Alien Relative)" state={sectionStates.i130} onToggle={() => toggleSection("i130")} description="The family category, and the petition's filing, receipt, and decision">

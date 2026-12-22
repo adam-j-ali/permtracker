@@ -42,7 +42,7 @@ export const SUMMARY_BODIES: Readonly<Record<string, string>> = {
   all: JSON.stringify({
     today: "2026-12-13",
     steps: [reported("i485-gc", "i485", 37, 410, 360, 470), reported("i140-regular", "i140", 25, 200, 150, 260), reported("i140-premium", "i140", 30, 12, 8, 15)],
-    side: [reported("rfe-decision", "i485", 12, 60, 40, 90)],
+    side: [reported("rfe-decision", "i140", 12, 60, 40, 90), reported("i485-rfe-decision", "i485", 12, 60, 40, 90)],
   }),
   family: JSON.stringify({ today: "2026-12-13", steps: [reported("i485-gc", "i485", 21, 300, 250, 340)] }),
   "office:PHI": JSON.stringify({ today: "2026-12-13", cases: 40, steps: [reported("i485-gc", "i485", 13, 113, 90, 150)] }),

@@ -27,7 +27,12 @@ export const HEARING_KINDS = ["master", "individual", "other"] as const;
 export type HearingKind = (typeof HEARING_KINDS)[number];
 
 export const hearingKindValidator = v.union(v.literal("master"), v.literal("individual"), v.literal("other"));
-export const courtHearingValidator = v.object({ id: v.string(), date: v.string(), kind: hearingKindValidator });
+export const courtHearingValidator = v.object({
+  id: v.string(),
+  date: v.string(),
+  kind: hearingKindValidator,
+  adjournment: v.optional(v.string()),
+});
 
 export interface CourtHearing {
   /** newEntryId("hearing"): the calendar's event id is made from it. */
@@ -35,6 +40,8 @@ export interface CourtHearing {
   /** YYYY-MM-DD. */
   date: string;
   kind: HearingKind;
+  /** What the court recorded for a hearing that was held or moved (lib/asylumCourt.ts ADJOURNMENT_CODES). */
+  adjournment?: string;
 }
 
 /** What each kind is called in the form and on the case page. */

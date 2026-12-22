@@ -530,7 +530,7 @@ export async function predictWatched(today: string): Promise<NewPrediction[]> {
     const found = await inChunks<{ case_number: string; filing_date: string | null; employer_name: string | null; current_status: string }>(
       permNums,
       (ph) => `SELECT case_number, filing_date, employer_name, current_status FROM perm_case_status
-                WHERE case_number IN (${ph}) AND current_status IN ('ANALYST REVIEW', 'RFI ISSUED') AND is_final = 0`,
+                WHERE case_number IN (${ph}) AND +current_status IN ('ANALYST REVIEW', 'RFI ISSUED') AND +is_final = 0`,
     );
     for (const x of found) {
       if (!x.filing_date) continue;
@@ -551,7 +551,7 @@ export async function predictWatched(today: string): Promise<NewPrediction[]> {
       const found = await inChunks<{ case_number: string; filing_date: string | null }>(
         pwdNums,
         (ph) => `SELECT case_number, filing_date FROM pwd_case_status
-                  WHERE case_number IN (${ph}) AND current_status = 'IN PROCESS' AND is_final = 0 AND ${PWD_DATED}`,
+                  WHERE case_number IN (${ph}) AND +current_status = 'IN PROCESS' AND +is_final = 0 AND ${PWD_DATED}`,
       );
       for (const x of found) {
         if (!x.filing_date) continue;
@@ -626,7 +626,7 @@ export async function gradeOpenPredictions(): Promise<{ graded: number; open: nu
       const q = chunk.map(() => "?").join(",");
       const finals = await rows<{ case_number: string; current_status: string; fetched_at: string | number | null }>(
         `SELECT case_number, current_status, fetched_at FROM ${statusTable}
-          WHERE case_number IN (${q}) AND is_final = 1`,
+          WHERE case_number IN (${q}) AND +is_final = 1`,
         chunk,
       );
       if (finals.length === 0) continue;

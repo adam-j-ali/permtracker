@@ -40,6 +40,7 @@ import { SITE_URL } from "./lib/links";
 import { createLogger } from "./lib/logging";
 import { NOTIFICATION_SETTINGS_PATH } from "./lib/mailKinds";
 import { buildUserNotificationPrefs, shouldSendEmail } from "./lib/notificationHelpers";
+import { savedFactSwitches } from "./lib/switchedDeadlines";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { replyGreetingName } from "./lib/replyName";
 import { isUserSuspended } from "./lib/suspension";
@@ -149,6 +150,7 @@ export async function noteContentFor(
       // The Monday summary goes every week only while email isn't scarce (convex/lib/emailAllowance.ts).
       mondayEveryWeek: profile.emailWeeklyDigest !== false && !savingEmail(),
     },
+    switches: savedFactSwitches(user),
     today,
     timezone: profile.timezone,
   });

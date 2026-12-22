@@ -96,7 +96,8 @@ export async function certificationDaysInFile(caseNumbers: string[]): Promise<Ma
     const marks = placeholders(part.length);
     if (!marks) continue;
     statements.push({
-      sql: `SELECT case_number, decision_date FROM perm_cases WHERE case_number IN (${marks}) AND status = 'certified'`,
+      // The + keeps SQLite on the case numbers: without it, it read every certified case for a handful of them.
+      sql: `SELECT case_number, decision_date FROM perm_cases WHERE case_number IN (${marks}) AND +status = 'certified'`,
       args: part,
     });
   }

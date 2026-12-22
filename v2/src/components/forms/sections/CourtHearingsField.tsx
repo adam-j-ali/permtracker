@@ -3,12 +3,15 @@
 import * as React from "react";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 
+import { AdjournmentCodeSelect } from "@/components/forms/AdjournmentCodeSelect";
 import { FormField } from "@/components/forms/FormField";
 import { DateInput } from "@/components/forms/DateInput";
 import { Button } from "@/components/ui/button";
 import type { CourtHearingEntry } from "@/lib/forms/case-form-schema";
 import { useCourts } from "@/lib/courtList";
 import { cn } from "@/lib/utils";
+import { keepWhole } from "@/components/ui/keep-whole";
+import { ASYLUM_COURT_LABELS, type AsylumCourtField } from "@convex/lib/asylumCourt";
 import { HEARINGS_MAX, HEARING_KINDS, HEARING_KIND_LABELS } from "@convex/lib/courtHearings";
 import { newEntryId } from "@convex/lib/ids";
 
@@ -21,7 +24,23 @@ export interface CourtHearingsFieldProps {
   errors?: Record<string, string>;
   onCourtChange: (court: string | undefined) => void;
   onHearingsChange: (hearings: CourtHearingEntry[]) => void;
+  /**
+   * What the work permit clock counts from, on an asylum case once it may keep them (convex/lib/asylumCourt.ts): how
+   * each hearing already held ended, the judge's decision and a remand. Absent, the block asks for none of it.
+   */
+  clock?: {
+    today: string;
+    decided: string | undefined;
+    remanded: string | undefined;
+    onDayChange: (field: AsylumCourtField, day: string | undefined) => void;
+  };
 }
+
+/** What the judge's decision and the remand mean, under their boxes. */
+const CLOCK_HINTS: Record<AsylumCourtField, string> = {
+  asylumJudgeDecisionDate: "Granted or denied (optional). The work permit clock stops on this day",
+  asylumRemandDate: "The date on the order, if the case was appealed and sent back (optional)",
+};
 
 /**
  * An immigration court case's court and hearings (convex/lib/courtHearings.ts): the court picked from the courts the
@@ -31,9 +50,9 @@ export interface CourtHearingsFieldProps {
  * Most cases are never in court, so the block opens on the person's word (or on a case that already has a court or a
  * hearing), and only then reads the list of courts.
  */
-export function CourtHearingsField({ court, hearings, errors, onCourtChange, onHearingsChange }: CourtHearingsFieldProps) {
+export function CourtHearingsField({ court, hearings, errors, onCourtChange, onHearingsChange, clock }: CourtHearingsFieldProps) {
   const [asked, setAsked] = React.useState(false);
-  const open = asked || !!court || hearings.length > 0;
+  const open = asked || !!court || hearings.length > 0 || !!clock?.decided;
   const { list, failed, ready } = useCourts(open);
   const kept = court && !list.some((c) => c.slug === court) ? court : null;
   const courtHint = failed
@@ -119,6 +138,30 @@ export function CourtHearingsField({ court, hearings, errors, onCourtChange, onH
                   ))}
                 </select>
               </FormField>
+              {clock && (h.adjournment || (h.date !== "" && h.date <= clock.today)) ? (
+                <FormField
+                  label="Adjournment code"
+                  name={`courtHearings.${i}.adjournment`}
+                  error={errors?.[`courtHearings.${i}.adjournment`]}
+                  hint={
+                    <>
+                      Why the hearing ended or moved. Your codes are on{" "}
+                      <a href="https://www.justice.gov/eoir/respondentaccess" target="_blank" rel="noopener noreferrer" className="link">
+                        the court&apos;s portal for respondents
+                      </a>
+                      , or your attorney can look them up
+                    </>
+                  }
+                  className="md:col-span-2"
+                >
+                  <AdjournmentCodeSelect
+                    id={`courtHearings.${i}.adjournment`}
+                    value={h.adjournment}
+                    onChange={(adjournment) => change(i, { adjournment })}
+                    className={SELECT_CLASS}
+                  />
+                </FormField>
+              ) : null}
             </div>{" "}
             <Button type="button" variant="outline" size="sm" className="min-h-11 gap-1.5" onClick={() => remove(i)}>
               <TrashIcon aria-hidden="true" className="size-4" />
@@ -134,7 +177,29 @@ export function CourtHearingsField({ court, hearings, errors, onCourtChange, onH
           Add a hearing
         </Button>{" "}
         {full ? <span className="text-sm text-soft">{`A case keeps at most ${HEARINGS_MAX} hearings.`}</span> : null}
-      </div>
+      </div>{" "}
+
+      {clock ? (
+        <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2">
+          {(["asylumJudgeDecisionDate", "asylumRemandDate"] as const).map((field) => {
+            const value = field === "asylumRemandDate" ? clock.remanded : clock.decided;
+            // A remand follows a decision, so its box waits for one.
+            if (field === "asylumRemandDate" && !clock.decided && !value) return null;
+            return (
+              <FormField key={field} label={ASYLUM_COURT_LABELS[field]} name={field} error={errors?.[field]} hint={keepWhole(CLOCK_HINTS[field])}>
+                <DateInput
+                  id={field}
+                  name={field}
+                  value={value || ""}
+                  onChange={(e) => clock.onDayChange(field, e.target.value || undefined)}
+                  maxDate={clock.today}
+                  error={!!errors?.[field]}
+                />
+              </FormField>
+            );
+          })}
+        </div>
+      ) : null}
     </div>
   );
 }

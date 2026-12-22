@@ -361,6 +361,11 @@
    "rule": "rebuilt from other tables on each run",
    "by": "scripts/ingest_perm_history.py"
   },
+  "main:perm_employer_months": {
+   "kind": "derived",
+   "rule": "rebuilt from the case records nightly, one row an employer, only changed rows written",
+   "by": "scripts/lib_employer_months.py"
+  },
   "main:perm_live_only_index": {
    "kind": "derived",
    "rule": "rebuilt from other tables on each run",

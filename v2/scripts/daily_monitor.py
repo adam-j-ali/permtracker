@@ -1537,8 +1537,12 @@ def traffic_section() -> dict:
     # page: about half of all visitors are single-page desktop visits from
     # crawlers wearing browser user agents, so the raw count overstates the
     # audience. An estimate, and labelled as one in the report.
-    q = ("SELECT d, sum(v) AS views, count() AS visitors, countIf(v > 1 OR m > 0) AS people FROM ("
-         "SELECT toDate(toTimeZone(timestamp, 'America/New_York')) AS d, person_id, count() AS v, "
+    # Page views come from one page load in a few and are multiplied back by sampled_one_in; people can't be (one
+    # person's loads are drawn apart), so on a sampled day the people lines say what they were counted from.
+    q = ("SELECT d, sum(v) AS views, count() AS visitors, countIf(seen > 1 OR m > 0) AS people, "
+         "max(v / seen) AS one_in FROM ("
+         "SELECT toDate(toTimeZone(timestamp, 'America/New_York')) AS d, person_id, count() AS seen, "
+         "sum(coalesce(toInt(properties.sampled_one_in), 1)) AS v, "
          "countIf(properties.$device_type = 'Mobile') AS m FROM events WHERE event = '$pageview' "
          "AND timestamp > now() - INTERVAL 36 DAY GROUP BY d, person_id) GROUP BY d ORDER BY d")
     d = http_json(f"https://us.posthog.com/api/projects/{POSTHOG_PROJECT}/query/",
@@ -1546,14 +1550,17 @@ def traffic_section() -> dict:
                   json.dumps({"query": {"kind": "HogQLQuery", "query": q}}).encode())
     rows = d.get("results", [])
     yday = (dt.datetime.now(ET).date() - dt.timedelta(days=1)).isoformat()
-    by = {str(r[0])[:10]: (r[1], r[2], r[3]) for r in rows}
+    by = {str(r[0])[:10]: (r[1], r[2], r[3], r[4]) for r in rows}
     if yday not in by:
         return section("traffic", "Traffic", "unknown", "no pageviews recorded for yesterday")
-    views, visitors, people = by[yday]
+    views, visitors, people, one_in = by[yday]
     prior, usual = usual_prior({k: v[0] for k, v in by.items()}, yday)
     lines = [f"Yesterday: {views:,} pageviews by {visitors:,} visitors",
              f"About {people:,} of them likely people (on a phone, or read more than one page); "
              "most of the rest are single-page crawler visits"]
+    of = f", counted from 1 page load in {one_in:.0f}" if one_in > 1 else ""
+    if of:
+        lines.append(f"The visitor and people counts are low{of}; the pageviews are scaled back up to the whole")
     status = "ok"
     note, warn = traffic_unusual(views, prior, usual)
     if note:
@@ -1606,7 +1613,7 @@ def traffic_section() -> dict:
     except (Exception, SystemExit) as e:  # noqa: BLE001
         lines.append(f"Pages fetched by AI assistants could not be read ({type(e).__name__})")
     return section("traffic", "Traffic", status,
-                   f"{views:,} pageviews, about {people:,} people ({visitors:,} visitors) yesterday", lines)
+                   f"{views:,} pageviews, about {people:,} people ({visitors:,} visitors{of}) yesterday", lines)
 
 
 # ── Sentry ────────────────────────────────────────────────────────────────

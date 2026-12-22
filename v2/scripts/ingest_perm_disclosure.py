@@ -809,6 +809,7 @@ def parse_file(
             raw_state = (rec.get("state") or "").strip().upper()
             state = raw_state if raw_state in US_STATES else STATE_NAMES.get(raw_state, "")
             if outcome and state:
+                acc["stateMonths"][(state, decided[:7])][("certified", "denied", "withdrawn").index(outcome)] += 1
                 st = acc["byState"][state]
                 st[outcome] += 1
                 st["days"].append(days)
@@ -1217,6 +1218,32 @@ def build_payload(files: list[tuple[str, str]], acc: dict, unique: int) -> dict:
     return payload
 
 
+def state_months(acc: dict, since_fy: int) -> dict:
+    """Outcomes per state per decision month, `[certified, denied, withdrawn]`, from the first month this run's files
+    cover whole: October before `since_fy`. An earlier month in these files is only a stray row of it, never a count."""
+    first = f"{since_fy - 1}-10"
+    states: dict[str, dict[str, list[int]]] = {}
+    for (state, month), counts in sorted(acc["stateMonths"].items()):
+        if month >= first:
+            states.setdefault(state, {})[month] = counts
+    months = [m for by_month in states.values() for m in by_month]
+    return {"from": first, "to": max(months, default=first), "states": states}
+
+
+def merge_state_months(prior: dict | None, new: dict) -> dict:
+    """The stored counts after a run: every month the run read is replaced for every state, and every other month is
+    kept, so a run over fewer years, or one missing the newest file, never erases or shortens what it didn't read.
+    `usual` names the months this run's own figures cover."""
+    read = {month for by_month in new["states"].values() for month in by_month}
+    states: dict[str, dict] = {}
+    for state, by_month in ((prior or {}).get("states") or {}).items():
+        states[state] = {m: c for m, c in by_month.items() if m not in read}
+    for state, by_month in new["states"].items():
+        states.setdefault(state, {}).update(by_month)
+    return {"usual": {"from": new["from"], "to": new["to"]},
+            "states": {state: dict(sorted(by_month.items())) for state, by_month in sorted(states.items()) if by_month}}
+
+
 def self_test() -> int:
     """Assert the numeric conventions against hand-computed values.
 
@@ -1380,6 +1407,7 @@ def main() -> int:
         "clearance": Counter(),
         "frontier": defaultdict(Counter),
         "byState": defaultdict(lambda: {"certified": 0, "denied": 0, "withdrawn": 0, "days": [], "wages": []}),
+        "stateMonths": defaultdict(lambda: [0, 0, 0]),
         "bySoc": defaultdict(lambda: {"certified": 0, "denied": 0, "withdrawn": 0, "days": [], "wages": [], "titles": Counter()}),
         "byEmployer": defaultdict(lambda: {"certified": 0, "denied": 0, "withdrawn": 0, "days": [], "wages": [], "name": ""}),
         "byAttorney": defaultdict(lambda: {"certified": 0, "denied": 0, "withdrawn": 0, "days": [], "wages": [], "name": "", "state": ""}),
@@ -1426,6 +1454,9 @@ def main() -> int:
                 return 0
 
     payload = build_payload(files, acc, len(seen))
+    # Only a run that takes whole fiscal years knows which months it read whole.
+    if args.since_fy is not None:
+        payload["stateMonths"] = state_months(acc, args.since_fy)
 
     if args.wages_out:
         wages = build_wage_stats(acc, files)

@@ -32,6 +32,7 @@
  *
  * Pure: the road (convex/lib/road/caseRoadView.ts), the case page, the home and the Monday email read the same rules.
  */
+import { allowsUse, type SavedFactAccount } from "./savedFactUses";
 import { calculateCapGap, optUnemploymentFromJobs, STEM_OPT_UNEMPLOYMENT_DAYS, type OptJobDaysResult } from "./perm/calculators/f1Dates";
 import { isOptDeadlineType, isStemOpt, optDaysBefore, optJobsOf, type OptFacts } from "./perm/deadlines/optDeadlines";
 import { WEEK_NOTE_LEAD_DAYS } from "./digestHelpers";
@@ -57,6 +58,11 @@ const dayOf = (v: unknown): string | null => (typeof v === "string" && DAY.test(
  */
 export function optRemindersOpen(): boolean {
   return process.env.OPT_REMINDERS_OPEN === "on";
+}
+
+/** The same for one account: the switch on, and the account allowing it (savedFactUses.ts). */
+export function optRemindersFor(user: SavedFactAccount | null | undefined): boolean {
+  return optRemindersOpen() && allowsUse(user, "opt");
 }
 
 /** The deadlines a reminder or an outside calendar may name: an OPT case's only while its switch is on. */

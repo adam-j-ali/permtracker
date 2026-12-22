@@ -5,6 +5,7 @@
  * extracted for better maintainability and testing.
  */
 
+import { auditAnswerDue, auditAnswerLapsed } from "@convex/lib/perm/deadlines/auditAnswer";
 import { createElement, type ReactNode } from "react";
 import { BriefcaseIcon, CertificateIcon as Award, CheckCircleIcon as CheckCircle2, ClockIcon, FileArrowUpIcon as FileCheck, FileTextIcon, GraduationCapIcon, HourglassIcon as HourglassIcon, WarningIcon as AlertTriangle } from "@phosphor-icons/react/ssr";
 import {
@@ -17,6 +18,7 @@ import {
   type CaseStatus,
   type GreenCardFields,
   type ProgressStatus,
+  secondAdInJournal,
 } from "@/lib/perm";
 import {
   additionalStepsTaken,
@@ -55,10 +57,14 @@ export interface NextUpCaseData extends GreenCardFields {
   jobOrderEndDate?: string | null;
   sundayAdFirstDate?: string | null;
   sundayAdSecondDate?: string | null;
+  sundayAdSecondInJournal?: boolean | null;
   noticeOfFilingStartDate?: string | null;
   noticeOfFilingEndDate?: string | null;
   // ETA 9089
   eta9089FilingDate?: string | null;
+  eta9089AuditDate?: string | null;
+  eta9089AuditDueDate?: string | null;
+  eta9089AuditResponseDate?: string | null;
   eta9089CertificationDate?: string | null;
   eta9089ExpirationDate?: string | null;
   eta9089DenialDate?: string | null;
@@ -101,7 +107,7 @@ export type NextActionName =
   | "Choose the green card path" | "File I-485" | "Wait for I-485 decision" | "Plan the next step"
   | "Pay the NVC fees" | "Submit DS-260" | "Wait for documentarily complete" | "Wait for the interview" | "Wait for the card"
   | "Case complete" | "Respond to RFI" | "Respond to RFE"
-  | "Respond to denial" | "Wait for reconsideration" | "Request BALCA review"
+  | "Answer the audit" | "Respond to denial" | "Wait for reconsideration" | "Request BALCA review"
   | "Wait for BALCA decision";
 
 export interface NextAction {
@@ -129,6 +135,7 @@ function buildFilingWindowInput(caseData: NextUpCaseData) {
   return {
     sundayAdFirstDate: caseData.sundayAdFirstDate || undefined,
     sundayAdSecondDate: caseData.sundayAdSecondDate || undefined,
+    sundayAdSecondInJournal: !!caseData.sundayAdSecondInJournal,
     jobOrderStartDate: caseData.jobOrderStartDate || undefined,
     jobOrderEndDate: caseData.jobOrderEndDate || undefined,
     noticeOfFilingStartDate: caseData.noticeOfFilingStartDate || undefined,
@@ -456,7 +463,9 @@ export function calculateNextAction(caseData: NextUpCaseData): NextAction | null
   if (!hasSundayAds) {
     return {
       action: "Place Sunday ads",
-      description: "Publish two newspaper ads on consecutive Sundays",
+      description: secondAdInJournal(caseData)
+        ? "Publish one Sunday newspaper ad and the professional journal ad"
+        : "Publish two newspaper ads on consecutive Sundays",
       icon: createElement(FileTextIcon, { className: "h-5 w-5" }),
       urgency: "normal",
     };
@@ -539,6 +548,20 @@ export function calculateNextAction(caseData: NextUpCaseData): NextAction | null
           icon: createElement(HourglassIcon, { className: "h-5 w-5" }),
           urgency: "normal",
         };
+    }
+  }
+
+  // DOL's audit letter, until it's answered (convex/lib/perm/deadlines/auditAnswer.ts)
+  const auditDue = caseData.eta9089CertificationDate || caseData.eta9089AuditResponseDate ? undefined : auditAnswerDue(caseData);
+  if (auditDue) {
+    const daysUntil = calculateDaysUntil(auditDue);
+    if (!auditAnswerLapsed(caseData, daysUntil)) {
+      return {
+        action: "Answer the audit",
+        description: `Audit answer due ${formatDaysText(daysUntil)}`,
+        icon: createElement(AlertTriangle, { className: "h-5 w-5" }),
+        urgency: getUrgencyLevel(daysUntil),
+      };
     }
   }
 

@@ -30,6 +30,7 @@ import {
   namedRfeForm,
   rfeFormOf,
   type CaseDataForDeadlines,
+  secondAdInJournal,
 } from "../perm";
 
 /** The stages of a labor certification, DOL's RFI with them: a case whose category needs none shows nothing from them. */
@@ -105,7 +106,7 @@ export function extractMilestones(caseData: CaseWithDates): Milestone[] {
     if (typeof dateValue === "string" && dateValue) {
       milestones.push({
         field: config.field,
-        label: config.label,
+        label: config.field === "sundayAdSecondDate" && secondAdInJournal(caseData) ? "Journal ad" : config.label,
         date: dateValue,
         stage: config.stage,
         color: STAGE_COLORS[config.stage],
@@ -342,6 +343,7 @@ export function calculateReadyToFileDate(
   // Convert null to undefined for lib/perm compatibility
   const lastRecruitmentDate = getLastRecruitmentDate(
     {
+      sundayAdFirstDate: caseData.sundayAdFirstDate ?? undefined,
       sundayAdSecondDate: caseData.sundayAdSecondDate ?? undefined,
       jobOrderEndDate: caseData.jobOrderEndDate ?? undefined,
       noticeOfFilingEndDate: caseData.noticeOfFilingEndDate ?? undefined,
@@ -378,6 +380,8 @@ export function calculateRecruitmentExpiresDate(
   // Convert null to undefined for lib/perm compatibility
   const firstRecruitmentDate = getFirstRecruitmentDate({
     sundayAdFirstDate: caseData.sundayAdFirstDate ?? undefined,
+    sundayAdSecondDate: caseData.sundayAdSecondDate ?? undefined,
+    sundayAdSecondInJournal: caseData.sundayAdSecondInJournal,
     jobOrderStartDate: caseData.jobOrderStartDate ?? undefined,
     noticeOfFilingStartDate: caseData.noticeOfFilingStartDate ?? undefined,
     isProfessionalOccupation: caseData.isProfessionalOccupation,

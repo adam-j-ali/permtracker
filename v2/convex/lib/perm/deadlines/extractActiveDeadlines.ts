@@ -14,7 +14,9 @@ import type {
   DeadlineType,
   ExtractedDeadline,
 } from "./types";
-import { ALL_DEADLINE_TYPES, DEADLINE_LABELS } from "./types";
+import { ALL_DEADLINE_TYPES, DEADLINE_LABELS, JOURNAL_AD_DEADLINE_LABEL } from "./types";
+import { secondAdInJournal } from "../recruitment/journalAd";
+import { auditAnswerDue, auditAnswerLapsed } from "./auditAnswer";
 import { buildDeadlineInput, type LooseDeadlineCaseData } from "./buildDeadlineInput";
 import {
   isDeadlineActive,
@@ -45,7 +47,7 @@ import { OPT_DEADLINE_TYPES, optDeadlineDate } from "./optDeadlines";
 import { caseTypeOf } from "../workVisa";
 import { rfeEntriesOn, rfeFormsFor } from "../rfeForms";
 import { getFirstRecruitmentDate, pwdStepLimitFromCase, subtractBusinessDays } from "../dates";
-import { calculateStepDeadlineUnderPwd, STEP_DEADLINE_CONFIGS } from "../calculators/recruitment";
+import { calculateStepDeadlineUnderPwd, stepDeadlineConfigFor, STEP_DEADLINE_CONFIGS } from "../calculators/recruitment";
 import { NOTICE_MIN_BUSINESS_DAYS } from "../constants";
 import { calculateBalcaRequestDeadline, calculateDenialReviewDeadline } from "../calculators/denialReview";
 import { casePremium, premiumDeadlineLabel } from "../calculators/casePremium";
@@ -106,6 +108,7 @@ export function extractActiveDeadlines(
     { type: "filing_window_closes", date: caseData.filingWindowCloses },
     { type: "i140_filing_deadline", date: caseData.eta9089ExpirationDate },
     { type: "recruitment_window_closes", date: caseData.recruitmentWindowCloses },
+    { type: "audit_answer_due", date: auditAnswerDue(caseData) },
     // 30 calendar days to ask DOL to look again at a denial (constants.ts, DENIAL_REVIEW_DAYS)
     {
       type: "denial_review_due",
@@ -127,6 +130,7 @@ export function extractActiveDeadlines(
     // simply open (perm_flow.md: "ready to file ... only goes away when filed
     // or passes"). Kept, it read as an overdue deadline on every surface.
     if (deadline && type === "filing_window_opens" && deadline.daysUntil < 0) continue;
+    if (deadline && type === "audit_answer_due" && auditAnswerLapsed(caseData, deadline.daysUntil)) continue;
     // USCIS's premium day is USCIS's to meet, never the person's: once passed it isn't an overdue task. The case page
     // says the fee is owed back instead (PremiumNote).
     if (deadline && type === "premium_action_due" && deadline.daysUntil < 0) continue;
@@ -291,7 +295,7 @@ function extractPerStepDeadlines(
     if (!status.isActive) continue;
 
     try {
-      let date = calculateStepDeadlineUnderPwd(firstRecruit, pwdLimit, config).date;
+      let date = calculateStepDeadlineUnderPwd(firstRecruit, pwdLimit, stepDeadlineConfigFor(config, caseData)).date;
       if (!date) continue;
 
       // NOF start = subtract 10 business days from the notice deadline
@@ -304,12 +308,14 @@ function extractPerStepDeadlines(
         log.error('Failed to extract per-step deadline', { type, error: "not a real YYYY-MM-DD day" });
         continue;
       }
+      const journalAd = type === "second_sunday_ad_deadline" && secondAdInJournal(caseData);
       deadlines.push({
         type,
-        label: DEADLINE_LABELS[type],
+        label: journalAd ? JOURNAL_AD_DEADLINE_LABEL : DEADLINE_LABELS[type],
         date,
         daysUntil,
         timezoneRule: DEADLINE_TIMEZONE_RULES[type],
+        ...(journalAd ? { journalAd } : {}),
       });
     } catch (error) {
       log.error('Failed to extract per-step deadline', {
@@ -450,6 +456,8 @@ export function shouldRemindForDeadline(
       return !!getActiveRfiEntry(caseData.rfiEntries ?? [])?.responseDueDate;
     case "rfe_due":
       return !!getActiveRfeEntry(caseData.rfeEntries ?? [])?.responseDueDate;
+    case "audit_answer_due":
+      return !!auditAnswerDue(caseData);
     case "denial_review_due":
       return !!caseData.eta9089DenialDate;
     case "balca_request_due":

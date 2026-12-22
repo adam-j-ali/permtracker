@@ -257,6 +257,8 @@ export interface CopyInput {
   deadlineType: string;
   /** The form a request for evidence is on, when it isn't the petition's (perm/rfeForms.ts). */
   requestForm?: string;
+  /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
+  journalAd?: boolean;
   deadlineDate: string;
   daysUntilDeadline: number;
   /** The case owner's notification settings. */
@@ -298,7 +300,7 @@ export function copiesByCase(reminders: readonly CopyInput[]): Map<string, CopyI
     if (!emailsDeadlineReminder(r.deadlineType, r.userPrefs)) continue;
     const items = out.get(r.caseId) ?? [];
     items.push({
-      deadlineType: formatDeadlineType(r.deadlineType, r.requestForm),
+      deadlineType: formatDeadlineType(r.deadlineType, r.requestForm, r.journalAd),
       deadlineDate: r.deadlineDate,
       daysUntil: r.daysUntilDeadline,
       urgency: getDeadlineUrgency(r.daysUntilDeadline),

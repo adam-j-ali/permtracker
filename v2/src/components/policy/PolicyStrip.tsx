@@ -1,3 +1,5 @@
+"use client";
+
 import {
   assignBarLanes,
   assignLanes,
@@ -31,8 +33,8 @@ import { dayLabel } from "./format";
  * below is the navigation, and each mark names its document on hover, tap
  * or arrow key (`ChartTips`).
  *
- * Plain SVG in a server component: no client bundle, and it paints with the
- * HTML. The drawing keeps a minimum width so its labels never scale below
+ * Plain SVG, written into the server's HTML. A client component, so the page's
+ * data holds the marks rather than every square of both drawings. The drawing keeps a minimum width so its labels never scale below
  * the 14px floor; on a phone it scrolls inside its own box.
  */
 
@@ -91,12 +93,20 @@ export function PolicyStrip({ strip }: { strip: Strip }) {
   const todayAnchor = strip.todayX > STRIP_W - 90 ? "end" : "middle";
   const inner = STRIP_W - 2 * STRIP_PAD;
   const monthW = inner / Math.max(1, strip.months.length);
+  // "today" sits above the highest mark there is, and the drawing grows upward to hold both, so no stack reaches it.
+  const highest = Math.min(
+    ...register.map((m) => RAIL_REG - MARK / 2 - m.lane * LANE),
+    ...posts.map((m) => RAIL_POSTS - 7 - m.lane * 4),
+    H,
+  );
+  const todayY = Math.min(TOP - 9, highest - 8);
+  const boxTop = Math.min(0, todayY - 14);
 
   return (
     <ChartTips label="Twelve months of policy documents" className="mt-6" scroll="border border-border bg-card">
       <MonthColumns strip={strip} />{" "}
       <svg
-        viewBox={`0 0 ${STRIP_W} ${H}`}
+        viewBox={`0 ${boxTop} ${STRIP_W} ${H - boxTop}`}
         className="hidden h-auto w-full min-w-[880px] sm:block"
         role="img"
         aria-label={label}
@@ -171,13 +181,13 @@ export function PolicyStrip({ strip }: { strip: Strip }) {
         <line
           x1={strip.todayX}
           x2={strip.todayX}
-          y1={TOP}
+          y1={todayY + 9}
           y2={AXIS - 16}
           className="stroke-foreground"
           strokeWidth={2}
           strokeDasharray="5 5"
         />
-        <text x={strip.todayX} y={TOP - 9} textAnchor={todayAnchor} fontSize={16} className="fill-foreground font-mono font-bold">
+        <text x={strip.todayX} y={todayY} textAnchor={todayAnchor} fontSize={16} className="fill-foreground font-mono font-bold">
           today{" "}
         </text>
       </svg>

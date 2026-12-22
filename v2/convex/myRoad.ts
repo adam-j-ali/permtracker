@@ -15,7 +15,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { watchCaseForUser } from "./caseAlerts";
 import { accountEmail, startReceiptAlert } from "./caseReceipts";
 import { insertCaseByCreateRules, planCaseCreate } from "./cases";
-import { getCurrentUserId } from "./lib/auth";
+import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { rateLimiter } from "./rateLimitConfig";
 import { firmRoadsOffered, firmRoadsOpen } from "./lib/firmRoads";
 import { FORM_WORDS, OWN_ROAD_WORK_PERMIT, classifyRoadNumber, ownRoadOfForm } from "./lib/roadNumbers";
@@ -25,11 +25,12 @@ import { CASE_BASES, hasNoGreenCard, type CaseBasis } from "./lib/perm/greenCard
 import { firstStageOf } from "./lib/perm/statusCalculation";
 import { greenCardKindName, ownRoadShortName } from "./lib/road/caseRoadView";
 import { closedRoadMessage, openRoads as switchedRoadsOpen } from "./lib/roadSwitches";
-import { optRemindersOpen as optRemindersSwitch } from "./lib/optRoad";
+import { optRemindersFor } from "./lib/optRoad";
 import { i539Open as i539Switch } from "./lib/i539";
 import { stemReportsOpen as stemReportsSwitch } from "./lib/stemReports";
+import { asylumCourtClockOpen as asylumCourtClockSwitch } from "./lib/asylumCourt";
 import { h2AppealOpen as h2AppealSwitch, workVisaDetailsOpen as workVisaDetailsSwitch } from "./lib/workVisaDetails";
-import { greenCardDay, n400RemindersOpen as n400RemindersSwitch } from "./lib/naturalization";
+import { greenCardDay, n400RemindersFor } from "./lib/naturalization";
 import { CW1_CLOSED, cw1CasesOpen as cw1Switch } from "./lib/cw1Cases";
 import { caseTypeOf, CASE_TYPE_LABELS } from "./lib/perm/workVisa";
 import { caseDraftsOpen as caseDraftsSwitch } from "./lib/caseDrafts";
@@ -59,22 +60,28 @@ export const travelCautionOpen = query({
 
 /**
  * For Settings: whether a naturalization case's first day to file may be reminded and sent to an outside calendar yet
- * (N400_REMINDERS_OPEN, lib/naturalization.ts). False until the switch is on, so Settings shows no line for it.
+ * (N400_REMINDERS_OPEN, and the account allowing it: lib/savedFactUses.ts). False until then, so Settings shows no line for it.
  */
 export const n400RemindersOpen = query({
   args: {},
   returns: v.boolean(),
-  handler: async () => n400RemindersSwitch(),
+  handler: async (ctx) => {
+    const userId = await getCurrentUserIdOrNull(ctx);
+    return n400RemindersFor(userId ? await ctx.db.get("users", userId) : null);
+  },
 });
 
 /**
  * For Settings: whether an OPT case's days ahead may be reminded and sent to an outside calendar yet
- * (OPT_REMINDERS_OPEN, lib/optRoad.ts). False until the switch is on, so Settings shows no line for them.
+ * (OPT_REMINDERS_OPEN, and the account allowing it: lib/savedFactUses.ts). False until then, so Settings shows no line for them.
  */
 export const optRemindersOpen = query({
   args: {},
   returns: v.boolean(),
-  handler: async () => optRemindersSwitch(),
+  handler: async (ctx) => {
+    const userId = await getCurrentUserIdOrNull(ctx);
+    return optRemindersFor(userId ? await ctx.db.get("users", userId) : null);
+  },
 });
 
 /**
@@ -99,6 +106,16 @@ export const h2AppealOpen = query({
   args: {},
   returns: v.boolean(),
   handler: async () => h2AppealSwitch(),
+});
+
+/**
+ * For the pages: whether an asylum case may keep how each court hearing ended, the judge's decision and a remand yet
+ * (ASYLUM_COURT_CLOCK_OPEN, lib/asylumCourt.ts). False until the switch is on.
+ */
+export const asylumCourtClockOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => asylumCourtClockSwitch(),
 });
 
 /**

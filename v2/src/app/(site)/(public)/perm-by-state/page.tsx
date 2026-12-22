@@ -19,10 +19,13 @@ import Link from "next/link";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { StateExplorer, type StateStat } from "@/components/tools/USStateMap";
+import { StateExplorer, StatePeriodExplorer, UsualPeriodNote, type StateStat } from "@/components/tools/USStateMap";
 import { StateConcentration, StateLeaders } from "@/components/tools/StateProfiles";
 import { getDisclosureStats } from "@/lib/db/publicData";
-import { getStateProfiles } from "@/lib/db/states";
+import { getStateMonths, getStateProfiles } from "@/lib/db/states";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
+import { softFail } from "@/lib/softRead";
+import { packStateMonths } from "@/lib/stateMonths";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -31,6 +34,7 @@ import { stateName } from "@/lib/usStateNames";
 import { formatInt } from "@/lib/format";
 import { SITE_URL } from "@/lib/constants/site";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { formatShareOf } from "@convex/lib/format";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases"] as const;
@@ -65,10 +69,13 @@ export const metadata: Metadata = withSocialCard({
 export const revalidate = 604800;
 
 export default async function PermByStatePage() {
-  const [stats, profiles] = await Promise.all([
+  const [stats, profiles, monthsDoc] = await Promise.all([
     getDisclosureStats(),
     getStateProfiles(),
+    // Only the month picker reads these; without them the page stands on its usual view.
+    getStateMonths().catch(softFail("perm-by-state/getStateMonths", null)),
   ]);
+  const months = packStateMonths(monthsDoc);
   const byState: StateStat[] = stats?.byState ?? [];
   const uniqueCases = stats?.uniqueCases ?? 0;
 
@@ -117,7 +124,18 @@ export default async function PermByStatePage() {
 
       {byState.length > 0 ? (
         <>
-          <StateExplorer states={byState} />
+          {months ? (
+            <SearchParamsBoundary>
+              <StatePeriodExplorer states={byState} months={months} />
+            </SearchParamsBoundary>
+          ) : (
+            <StateExplorer states={byState} />
+          )}
+          {months ? (
+            <SearchParamsBoundary>
+              <UsualPeriodNote months={months} />
+            </SearchParamsBoundary>
+          ) : null}
 
           {/* The three facts the map cannot say at a glance. */}
           <section className="mt-12 grid [&>*]:min-w-0 grid-cols-1 gap-4 sm:grid-cols-3">
@@ -144,7 +162,7 @@ export default async function PermByStatePage() {
                   ? "Awaiting the next quarterly ingest."
                   : topBeatsSmallHalf
                     ? `${formatInt(top.total)} filings, more than the ${smallHalf.length} smallest states put together.`
-                    : `${formatInt(top.total)} filings, ${((top.total / (uniqueCases || 1)) * 100).toFixed(0)}% of the window.`}
+                    : `${formatInt(top.total)} filings, ${formatShareOf(top.total, uniqueCases || top.total)} of the window.`}
               </p>
             </div>
             <div className="bg-tint p-6 border-2 shadow-hard-sm border-border">

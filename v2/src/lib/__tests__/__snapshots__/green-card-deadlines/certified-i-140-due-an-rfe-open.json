@@ -89,6 +89,10 @@
   "rfe_due": {
    "isActive": true
   },
+  "audit_answer_due": {
+   "isActive": false,
+   "supersededReason": "No date set for this deadline"
+  },
   "denial_review_due": {
    "isActive": false,
    "supersededReason": "ETA 9089 has not been denied"
@@ -258,12 +262,12 @@
   "jobOrderEndDate": "<undefined>",
   "sundayAdFirstDate": "<undefined>",
   "sundayAdSecondDate": "<undefined>",
+  "sundayAdSecondInJournal": "<undefined>",
   "additionalRecruitmentStartDate": "<undefined>",
   "additionalRecruitmentEndDate": "<undefined>",
   "noticeOfFilingStartDate": "<undefined>",
   "noticeOfFilingEndDate": "<undefined>",
   "eta9089FilingDate": "2024-06-01",
-  "eta9089AuditDate": "<undefined>",
   "eta9089CertificationDate": "2024-11-01",
   "eta9089ExpirationDate": "2025-04-30",
   "eta9089DenialDate": "<undefined>",

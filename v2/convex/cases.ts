@@ -39,6 +39,7 @@ import {
 import { formatCaseStatus, formatProgressStatus } from "./lib/notificationHelpers";
 import { openRoads, SWITCHED, SWITCHED_ROADS, switchedDetailsRefused } from "./lib/roadSwitches";
 import { PERSONAL_DOC_DATE_FIELDS, personalDocDatesOf, personalDocDatesOpen, personalDocDatesRefused } from "./lib/personalDocDates";
+import { ASYLUM_COURT_FIELDS, asylumCourtClockOpen, asylumCourtOf, asylumCourtProblems, asylumCourtRefused } from "./lib/asylumCourt";
 import { CITIZENSHIP_FIELDS, citizenshipOf, citizenshipOpen, citizenshipRefused } from "./lib/citizenship";
 import { offeredWageOf, offeredWageOpen, offeredWageRefused } from "./lib/offeredWage";
 import { premiumFormsOpen, premiumStartOf, premiumStartRefused } from "./lib/premiumForms";
@@ -50,6 +51,7 @@ import { validateStemReports } from "./lib/perm/validators/stemReports";
 import { isStemOpt } from "./lib/optRoad";
 import { STEM_REPORT_FIELDS, stemReportsKept, stemReportsOpen, stemReportsRefused } from "./lib/stemReports";
 import { requestEntryProblems } from "./lib/perm/validators/requestEntries";
+import { AUDIT_ANSWER_FIELDS, auditAnswerProblems, type AuditFacts } from "./lib/perm/deadlines/auditAnswer";
 import { PWD_RFI_FIELDS, pwdRfiProblems, type PwdRfiFacts } from "./lib/perm/deadlines/pwdRfi";
 import { holdsI539, I539_FIELDS, i539Of, i539Open, i539Refused, type I539Facts } from "./lib/i539";
 import { validateI539 } from "./lib/perm/validators/i539";
@@ -421,6 +423,7 @@ const caseUpdateArgs = {
   sundayAdFirstDate: clearableText,
   sundayAdSecondDate: clearableText,
   sundayAdNewspaper: clearableText,
+  sundayAdJournalName: clearableText,
   additionalRecruitmentStartDate: clearableText,
   additionalRecruitmentEndDate: clearableText,
   recruitmentNotes: clearableText,
@@ -429,6 +432,8 @@ const caseUpdateArgs = {
   noticeOfFilingEndDate: clearableText,
   eta9089FilingDate: clearableText,
   eta9089AuditDate: clearableText,
+  eta9089AuditDueDate: clearableText,
+  eta9089AuditResponseDate: clearableText,
   eta9089CertificationDate: clearableText,
   eta9089DenialDate: clearableText,
   eta9089ReconsiderationDate: clearableText,
@@ -546,6 +551,7 @@ export function planCaseCreate(args: CaseCreateArgs) {
   const derivedDates = calculateDerivedDates({
     sundayAdFirstDate: args.sundayAdFirstDate,
     sundayAdSecondDate: args.sundayAdSecondDate,
+    sundayAdSecondInJournal: args.sundayAdSecondInJournal,
     jobOrderStartDate: args.jobOrderStartDate,
     jobOrderEndDate: args.jobOrderEndDate,
     noticeOfFilingStartDate: args.noticeOfFilingStartDate,
@@ -603,6 +609,11 @@ export function planCaseCreate(args: CaseCreateArgs) {
   // And the wage the employer offers (OFFERED_WAGE_OPEN: lib/offeredWage.ts).
   const wageRefusal = offeredWageRefused(args, offeredWageOpen());
   if (wageRefusal) validationErrors.push(`[V-OFW-01] offered_wage: ${wageRefusal}`);
+  // And how each court hearing of an asylum case ended, the judge's decision and a remand (ASYLUM_COURT_CLOCK_OPEN:
+  // lib/asylumCourt.ts).
+  const asylumCourtRefusal = asylumCourtRefused(args, asylumCourtClockOpen(), args.caseBasis === "asylum");
+  if (asylumCourtRefusal) validationErrors.push(`[V-CT-02] court_hearings: ${asylumCourtRefusal}`);
+  else for (const e of asylumCourtProblems(args, easternDay())) validationErrors.push(`[V-CT-03] ${e.field}: ${e.message}`);
   // And the days a STEM OPT student's reports went to the school (STEM_REPORTS_OPEN: lib/stemReports.ts).
   const stemRefusal = stemReportsRefused(args, stemReportsOpen(), args.caseBasis === "opt" && isStemOpt(args));
   if (stemRefusal) validationErrors.push(`[V-STEM-01] stem_reports: ${stemRefusal}`);
@@ -610,6 +621,8 @@ export function planCaseCreate(args: CaseCreateArgs) {
   // A wage request's RFI days, in an order that can be (lib/perm/deadlines/pwdRfi.ts).
   for (const e of requestEntryProblems(args)) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
   for (const e of pwdRfiProblems(args, easternDay())) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
+  // And the answer to an audit letter (lib/perm/deadlines/auditAnswer.ts).
+  for (const e of auditAnswerProblems(args, easternDay())) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
   // And the person's own I-539 (I539_OPEN: lib/i539.ts).
   const i539Refusal = i539Refused(args, i539Open(), holdsI539(args));
   if (i539Refusal) validationErrors.push(`[V-I539-01] i539: ${i539Refusal}`);
@@ -783,7 +796,9 @@ export async function insertCaseByCreateRules(
     jobOrderEndDate: args.jobOrderEndDate,
     sundayAdFirstDate: args.sundayAdFirstDate,
     sundayAdSecondDate: args.sundayAdSecondDate,
+    sundayAdSecondInJournal: args.sundayAdSecondInJournal,
     sundayAdNewspaper: args.sundayAdNewspaper,
+    sundayAdJournalName: args.sundayAdJournalName,
     additionalRecruitmentStartDate: args.additionalRecruitmentStartDate,
     additionalRecruitmentEndDate: args.additionalRecruitmentEndDate,
     recruitmentNotes: args.recruitmentNotes,
@@ -798,6 +813,8 @@ export async function insertCaseByCreateRules(
     recruitmentWindowCloses: derivedDates.recruitmentWindowCloses ?? undefined,
     eta9089FilingDate: args.eta9089FilingDate,
     eta9089AuditDate: args.eta9089AuditDate,
+    eta9089AuditDueDate: args.eta9089AuditDueDate,
+    eta9089AuditResponseDate: args.eta9089AuditResponseDate,
     eta9089CertificationDate: args.eta9089CertificationDate,
     eta9089ExpirationDate,
     eta9089DenialDate: args.eta9089DenialDate,
@@ -828,6 +845,8 @@ export async function insertCaseByCreateRules(
     // The day premium processing started on an H-1B or H-2B petition (planCaseCreate refused it while its switch is off).
     ...premiumStartOf(args),
     ...offeredWageOf(args),
+    // An asylum case's judge's decision and remand (planCaseCreate refused them while their switch is off).
+    ...asylumCourtOf(args),
     // The days a STEM OPT student's reports went to the school (planCaseCreate refused them while their switch is off).
     ...stemReportsKept(args),
     // The person's own I-539 (planCaseCreate refused it while its switch is off).
@@ -1019,6 +1038,7 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   const mergedData = {
     sundayAdFirstDate: resolve(args.sundayAdFirstDate, caseDoc.sundayAdFirstDate),
     sundayAdSecondDate: resolve(args.sundayAdSecondDate, caseDoc.sundayAdSecondDate),
+    sundayAdSecondInJournal: args.sundayAdSecondInJournal ?? caseDoc.sundayAdSecondInJournal,
     jobOrderStartDate: resolve(args.jobOrderStartDate, caseDoc.jobOrderStartDate),
     jobOrderEndDate: resolve(args.jobOrderEndDate, caseDoc.jobOrderEndDate),
     noticeOfFilingStartDate: resolve(args.noticeOfFilingStartDate, caseDoc.noticeOfFilingStartDate),
@@ -1085,6 +1105,7 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     // Recruitment dates
     sundayAdFirstDate: mergedData.sundayAdFirstDate,
     sundayAdSecondDate: mergedData.sundayAdSecondDate,
+    sundayAdSecondInJournal: mergedData.sundayAdSecondInJournal,
     jobOrderStartDate: mergedData.jobOrderStartDate,
     jobOrderEndDate: mergedData.jobOrderEndDate,
     noticeOfFilingStartDate: mergedData.noticeOfFilingStartDate,
@@ -1157,6 +1178,17 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   // And the wage the employer offers (lib/offeredWage.ts); a clear, or the wage the case already holds, is taken.
   const wageRefusal = offeredWageRefused(args, offeredWageOpen(), caseDoc);
   if (wageRefusal) validationErrors.push(`[V-OFW-01] offered_wage: ${wageRefusal}`);
+  // And how each court hearing of an asylum case ended, the judge's decision and a remand (ASYLUM_COURT_CLOCK_OPEN:
+  // lib/asylumCourt.ts); a clear, or what the case already holds, is taken.
+  const asylumCourtRefusal = asylumCourtRefused(args, asylumCourtClockOpen(), caseDoc.caseBasis === "asylum", caseDoc);
+  if (asylumCourtRefusal) validationErrors.push(`[V-CT-02] court_hearings: ${asylumCourtRefusal}`);
+  else if (!isMetadataOnlyUpdate) {
+    const facts = {
+      ...Object.fromEntries([...ASYLUM_COURT_FIELDS, "i589FilingDate" as const].map((f) => [f, resolve(args[f], caseDoc[f])])),
+      courtHearings: args.courtHearings ?? caseDoc.courtHearings,
+    };
+    for (const e of asylumCourtProblems(facts, easternDay())) validationErrors.push(`[V-CT-03] ${e.field}: ${e.message}`);
+  }
   // And the days a STEM OPT student's reports went to the school (lib/stemReports.ts), judged with the extension's first
   // day as this save leaves it.
   const stemFacts = Object.fromEntries([...STEM_REPORT_FIELDS, "optStartDate" as const, "optCategory" as const].map((f) => [f, resolve(args[f], caseDoc[f])]));
@@ -1171,6 +1203,9 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   if (!isMetadataOnlyUpdate) {
     const pwdRfi: PwdRfiFacts = Object.fromEntries(PWD_RFI_FIELDS.map((f) => [f, resolve(args[f], caseDoc[f])]));
     for (const e of pwdRfiProblems(pwdRfi, easternDay())) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
+    // And the answer to an audit letter (lib/perm/deadlines/auditAnswer.ts).
+    const audit: AuditFacts = Object.fromEntries((["eta9089AuditDate", ...AUDIT_ANSWER_FIELDS] as const).map((f) => [f, resolve(args[f], caseDoc[f])]));
+    for (const e of auditAnswerProblems(audit, easternDay())) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
   }
   // And the person's own I-539 (lib/i539.ts), its days judged together as this save leaves them.
   const i539Refusal = i539Refused(args, i539Open(), holdsI539(caseDoc), caseDoc);
@@ -2692,6 +2727,8 @@ export const importCases = mutation({
             "sundayAdFirstDate",
             "sundayAdSecondDate",
             "sundayAdNewspaper",
+            "sundayAdSecondInJournal",
+            "sundayAdJournalName",
             "additionalRecruitmentStartDate",
             "additionalRecruitmentEndDate",
             "eta9089FilingDate",
@@ -2715,6 +2752,8 @@ export const importCases = mutation({
             "recruitmentSummaryCustom",
             "recruitmentNotes",
             "eta9089AuditDate",
+            "eta9089AuditDueDate",
+            "eta9089AuditResponseDate",
             "eta9089DenialDate",
             "eta9089ReconsiderationDate",
             "eta9089ReconsiderationDeniedDate",
@@ -2979,6 +3018,7 @@ export const importCases = mutation({
       const derivedDates = calculateDerivedDates({
         sundayAdFirstDate: caseData.sundayAdFirstDate,
         sundayAdSecondDate: caseData.sundayAdSecondDate,
+        sundayAdSecondInJournal: caseData.sundayAdSecondInJournal,
         jobOrderStartDate: caseData.jobOrderStartDate,
         jobOrderEndDate: caseData.jobOrderEndDate,
         noticeOfFilingStartDate: caseData.noticeOfFilingStartDate,
@@ -3117,7 +3157,9 @@ export const importCases = mutation({
         jobOrderEndDate: caseData.jobOrderEndDate,
         sundayAdFirstDate: caseData.sundayAdFirstDate,
         sundayAdSecondDate: caseData.sundayAdSecondDate,
+        sundayAdSecondInJournal: caseData.sundayAdSecondInJournal,
         sundayAdNewspaper: caseData.sundayAdNewspaper,
+        sundayAdJournalName: caseData.sundayAdJournalName,
         noticeOfFilingStartDate: caseData.noticeOfFilingStartDate,
         noticeOfFilingEndDate: caseData.noticeOfFilingEndDate,
         additionalRecruitmentStartDate: caseData.additionalRecruitmentStartDate,
@@ -3136,6 +3178,8 @@ export const importCases = mutation({
         ),
         eta9089CaseNumber: caseData.eta9089CaseNumber,
         eta9089AuditDate: caseData.eta9089AuditDate,
+        eta9089AuditDueDate: caseData.eta9089AuditDueDate,
+        eta9089AuditResponseDate: caseData.eta9089AuditResponseDate,
         eta9089DenialDate: caseData.eta9089DenialDate,
         eta9089ReconsiderationDate: caseData.eta9089ReconsiderationDate,
         eta9089ReconsiderationDeniedDate: caseData.eta9089ReconsiderationDeniedDate,

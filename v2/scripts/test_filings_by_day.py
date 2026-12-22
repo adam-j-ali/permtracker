@@ -94,4 +94,33 @@ check("the H-2B and CW-1 wage requests count under seasonal, each once",
 check("the boundary is the site's", "SEASONAL_WAGE_REQUEST_FROM = \"P-400-\"" in (pathlib.Path(__file__).parent / "lib_flag_serials.py").read_text()
       and 'SEASONAL_WAGE_REQUEST_FROM = "P-400-"' in (pathlib.Path(__file__).parent.parent / "src" / "lib" / "wageRequestRanges.ts").read_text())
 
+# The month counts /perm-by-the-numbers adds up.
+check("twelve months end with this one", b.months_back("2026-02-03", 3) == ["2025-12", "2026-01", "2026-02"])
+check("a month ends where the next begins", b.next_month_start("2026-12") == "2027-01-01")
+titles, employers = b.month_names([("Software  Engineer", "acme", "Acme", 3), ("SOFTWARE ENGINEER", "acme", "ACME Inc", 1),
+                                   ("Cook", "bee", "Bee", 2), (None, "", "", 5)])
+check("titles fold by spacing and capitals, named by the spelling filed most",
+      titles == [["Software Engineer", 4], ["Cook", 2]], str(titles))
+check("one row per employer slug", employers == [["acme", "Acme", 4], ["bee", "Bee", 2]], str(employers))
+
+from lib_withheld import Entry, Matcher  # noqa: E402
+
+hidden = Matcher([Entry("employer", "bee", "Bee", "Employer 1")], "employer")
+check("a withheld employer is in no list", [e[0] for e in b.month_names([("Cook", "bee", "Bee", 2)], hidden)[1]] == [])
+
+m = Lite()
+m.c.executescript("""
+CREATE TABLE perm_live_recent (case_number TEXT, filing_date TEXT, employer_slug TEXT, employer_name TEXT, job_title TEXT);
+CREATE TABLE perm_cases (case_number TEXT, received_date TEXT, employer_slug TEXT, employer_name TEXT, job_title TEXT);
+CREATE TABLE perm_cases_history (case_number TEXT, employer_slug TEXT);
+INSERT INTO perm_live_recent VALUES ('1', '2026-02-01', 'new', 'New Co', 'Cook'), ('2', '2026-02-28', 'old', 'Old Co', 'Cook'),
+  ('3', '2026-03-01', 'late', 'Late Co', 'Cook'), ('4', '2026-02-10', 'ancient', 'Ancient Co', 'Cook');
+INSERT INTO perm_cases VALUES ('5', '2026-02-02', 'new', 'New Co', 'Cook'), ('6', '2025-11-02', 'old', 'Old Co', 'Cook');
+INSERT INTO perm_cases_history VALUES ('7', 'ancient');
+""")
+got = b.month_doc(m, "2026-02", [["2026-02-01", 3, 0, 0, 0], ["2026-02-28", 2, 0, 0, 0], ["2026-03-01", 9, 0, 0, 0]], None)
+check("a month's total is its own days", got["filed"] == 5, str(got))
+check("names count both halves inside the month only", got["titles"] == [["Cook", 4]], str(got["titles"]))
+check("new to PERM: no earlier case anywhere", got["newEmployers"] == 1, str(got))
+
 sys.exit(1 if failures else 0)

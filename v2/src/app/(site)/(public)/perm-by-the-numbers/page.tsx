@@ -25,6 +25,7 @@ import {
   NEW_EMPLOYER_DAYS,
   RECENT_DAYS,
   getDecidedByMonth,
+  getFilingMonths,
   getNewEmployers,
   getRecentFilings,
   getRfiWeeks,
@@ -35,8 +36,12 @@ import { getEmployerStages } from "@/lib/db/employerStages";
 import { getProcessingTimesArchive } from "@/lib/db/openData";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { DecisionPeriods } from "@/components/pulse/DecisionPeriods";
+import { DecidedWindow } from "@/components/pulse/DecidedWindow";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
+import { packDecided } from "@/lib/decidedDaysPack";
 import { getActivitySeries } from "@/lib/db/activity";
 import { decisionViews } from "@/lib/decisionPeriods";
+import { packViews } from "@/lib/decisionPeriodsPack";
 import { getObservedDays } from "@/lib/db/pulse";
 import { getPwdSummary, permScope } from "@/lib/db/pwdCases";
 import { getPermWaitTrend, getPwdLine } from "@/lib/db/pwdDayQueue";
@@ -59,6 +64,8 @@ import { checkedLabel } from "@/lib/time";
 import { analystReviewQueue } from "@convex/lib/dolProcessingTimes";
 import { longDate, monthDay, monthYear, weekdayName } from "@convex/lib/months";
 import { softFail } from "@/lib/softRead";
+import { FilingMonthsPick } from "@/components/numbers/FilingMonthsPick";
+import { packFilingMonths } from "@/lib/filingMonthsPack";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
@@ -134,7 +141,7 @@ function weekColumns(weeks: readonly WeekCount[], noun: string, unitOne: string)
 export default async function PermByTheNumbersPage() {
   // Every other program's figure, read beside the board's own reads.
   const glanceOf = getProgramGlance();
-  const [census, observed, coverage, stages, filings, newEmployers, rfiWeeks, rfiClock, pwdAll, snapshot, readings, bulletins, decidedByMonth, pwdLine, waitTrend, series, sizeWaits] =
+  const [census, observed, coverage, stages, filings, newEmployers, rfiWeeks, rfiClock, pwdAll, snapshot, readings, bulletins, decidedByMonth, pwdLine, waitTrend, series, sizeWaits, filingMonths] =
     await Promise.all([
       getBacklogCensus(),
       getObservedDays(),
@@ -153,6 +160,8 @@ export default async function PermByTheNumbersPage() {
       getPermWaitTrend(),
       getActivitySeries(),
       getWaitBySize(),
+      // Only the month picker reads these; without them the page stands on its 30 days.
+      getFilingMonths().catch(softFail("perm-by-the-numbers/page.getFilingMonths", [])),
     ]);
   // PERM wage requests alone, the same count /pwd-cases and the homepage show.
   const pwd = permScope(pwdAll);
@@ -168,6 +177,13 @@ export default async function PermByTheNumbersPage() {
   const views = decisionViews(
     series.find((s) => s.source === "dol-disclosure")?.days ?? [],
     series.find((s) => s.source === "sweep-observed")?.days ?? [],
+    easternDay(),
+  );
+  // Every day since the page's months begin, for a count over any time the reader picks.
+  const decidedDays = packDecided(
+    series.find((s) => s.source === "dol-disclosure")?.days ?? [],
+    series.find((s) => s.source === "sweep-observed")?.days ?? [],
+    `${FLOW_FROM}-01`,
     easternDay(),
   );
   const pulse = pulseHeadline(observed);
@@ -332,25 +348,11 @@ export default async function PermByTheNumbersPage() {
             more={{ href: "/perm-queue#decisions", label: "Day by day" }}
           >
             {summary ? (
-              <dl className="m-0 mb-5 grid grid-cols-3 gap-4 [&>*]:min-w-0">
-                {[
-                  { label: "Last 7 days", value: formatInt(summary.last7) },
-                  { label: "Last 30 days", value: formatInt(summary.last30) },
-                  { label: "Certified", value: summary.certifiedPct === null ? null : `${summary.certifiedPct}%` },
-                ]
-                  .filter((f): f is { label: string; value: string } => f.value !== null)
-                  .map((f) => (
-                    <Fragment key={f.label}>
-                      {" "}
-                      <div>
-                        <dt className="text-sm text-muted-foreground">{keepWhole(f.label)}</dt>{" "}
-                        <dd className="m-0 mt-1 font-heading text-2xl font-bold tabular-nums">{f.value}</dd>
-                      </div>
-                    </Fragment>
-                  ))}
-              </dl>
+              <SearchParamsBoundary>
+                <DecidedWindow standing={summary} days={decidedDays} />
+              </SearchParamsBoundary>
             ) : null}{" "}
-            <DecisionPeriods views={views} bare grow />
+            <DecisionPeriods views={packViews(views)} bare grow />
           </Tile>
         ) : null}{" "}
 
@@ -491,6 +493,14 @@ export default async function PermByTheNumbersPage() {
               ))}
             </ol>
           </Tile>
+        ) : null}{" "}
+
+        {filingMonths.length ? (
+          <div className="lg:col-span-12">
+            <SearchParamsBoundary>
+              <FilingMonthsPick data={packFilingMonths(filingMonths)} />
+            </SearchParamsBoundary>
+          </div>
         ) : null}{" "}
 
         <Tile

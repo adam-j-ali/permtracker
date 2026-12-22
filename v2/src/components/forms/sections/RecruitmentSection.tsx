@@ -17,7 +17,7 @@ import type { AdditionalRecruitmentMethod } from "@/lib/shared/types";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 
 // Import extracted constants and components
-import { additionalStepOf, additionalStepsNamed } from "@/lib/perm";
+import { additionalStepOf, additionalStepsNamed, JOURNAL_AD_RULE, secondAdInJournal } from "@/lib/perm";
 import { US_STATES, RECRUITMENT_METHODS, ETHNIC_NEWSPAPER_HINT, getMethodCategory } from "./recruitment-section.constants";
 import { RecruitmentDeadlineIndicator } from "./recruitment-section.components";
 import { SubEntriesManager } from "./SubEntriesManager";
@@ -73,7 +73,9 @@ export interface RecruitmentSectionProps {
   values?: {
     sundayAdFirstDate?: string;
     sundayAdSecondDate?: string;
+    sundayAdSecondInJournal?: boolean;
     sundayAdNewspaper?: string;
+    sundayAdJournalName?: string;
     jobOrderStartDate?: string;
     jobOrderEndDate?: string;
     jobOrderState?: string;
@@ -160,6 +162,7 @@ export interface RecruitmentSectionProps {
  * - Sunday ads MUST be on Sundays (day of week = 0)
  * - Second Sunday ad MUST be after first (strictly after, not same date)
  * - Second Sunday ad must be at least 1 week after first
+ * - A professional journal ad in its place needs none of the three (journalAd.ts)
  * - Job order duration >= 30 days
  * - Notice of filing >= 10 business days
  *
@@ -326,8 +329,12 @@ export function RecruitmentSection(props: RecruitmentSectionProps) {
     ? daysBetween(values.sundayAdFirstDate!, values.sundayAdSecondDate!)
     : null;
 
+  // A professional journal ad in place of the second Sunday ad (convex/lib/perm/recruitment/journalAd.ts)
+  const journalAd = secondAdInJournal(values);
+
   // Dynamic hint for second Sunday ad
   const secondSundayHint = (() => {
+    if (journalAd) return sundaySecondHint;
     if (sundaySecondDisabled?.disabled) return sundaySecondDisabled.reason;
     if (daysDiff !== null && daysDiff >= 7) {
       return `A Sunday, ${daysDiff} days after the first ad`;
@@ -356,6 +363,8 @@ export function RecruitmentSection(props: RecruitmentSectionProps) {
           pwdDeterminationDate={values.pwdDeterminationDate}
           pwdExpirationDate={values.pwdExpirationDate}
           sundayAdFirstDate={values.sundayAdFirstDate}
+          sundayAdSecondDate={values.sundayAdSecondDate}
+          sundayAdSecondInJournal={values.sundayAdSecondInJournal}
           jobOrderStartDate={values.jobOrderStartDate}
           noticeOfFilingStartDate={values.noticeOfFilingStartDate}
           isProfessionalOccupation={values.isProfessionalOccupation}
@@ -394,7 +403,7 @@ export function RecruitmentSection(props: RecruitmentSectionProps) {
             {/* Second Sunday Ad */}
             <div className="space-y-2">
               <FormField
-                label="Second Sunday ad"
+                label={journalAd ? "Professional journal ad" : "Second Sunday ad"}
                 name="sundayAdSecondDate"
                 error={errors?.sundayAdSecondDate}
                 hint={secondSundayHint}
@@ -410,13 +419,13 @@ export function RecruitmentSection(props: RecruitmentSectionProps) {
                   maxDate={sundaySecondConstraint?.max}
                   error={!!errors?.sundayAdSecondDate}
                   validationState={validationStates?.sundayAdSecondDate}
-                  sundayOnly
+                  sundayOnly={!journalAd}
                   disabled={sundaySecondDisabled?.disabled}
                 />
               </FormField>
 
               {/* Quick Select Buttons - only show when first Sunday is valid */}
-              {firstSundayIsValid && !sundaySecondDisabled?.disabled && (
+              {!journalAd && firstSundayIsValid && !sundaySecondDisabled?.disabled && (
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm text-muted-foreground">Quick select:</span>
                   {SECOND_AD_QUICK_PICKS.map((days) => (
@@ -454,6 +463,48 @@ export function RecruitmentSection(props: RecruitmentSectionProps) {
               </CharLimit>
             </FormField>
           </div>
+
+          {/* A journal ad in place of the second Sunday ad: asked of a professional occupation, never assumed */}
+          {values.isProfessionalOccupation && (
+            <div className="mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-3">
+              <div className="flex items-start gap-3 md:col-span-2">
+                <Checkbox
+                  id="sundayAdSecondInJournal"
+                  checked={values.sundayAdSecondInJournal || false}
+                  onCheckedChange={(checked) => onChange("sundayAdSecondInJournal", checked === true)}
+                  aria-describedby="sundayAdSecondInJournal-rule"
+                  className="mt-0.5"
+                />
+                <div className="space-y-1">
+                  <Label htmlFor="sundayAdSecondInJournal" className="cursor-pointer leading-snug font-semibold">
+                    Use a professional journal ad in place of the second Sunday ad
+                  </Label>
+                  <p id="sundayAdSecondInJournal-rule" className="text-sm text-muted-foreground">
+                    {JOURNAL_AD_RULE}
+                  </p>
+                </div>
+              </div>
+              {journalAd && (
+                <FormField
+                  label="Journal"
+                  name="sundayAdJournalName"
+                  error={errors?.sundayAdJournalName}
+                  hint="Journal name (optional)"
+                >
+                  <CharLimit max={200}>
+                    <Input
+                      id="sundayAdJournalName"
+                      name="sundayAdJournalName"
+                      type="text"
+                      value={values.sundayAdJournalName || ''}
+                      onChange={handleInputChange}
+                      aria-invalid={!!errors?.sundayAdJournalName}
+                    />
+                  </CharLimit>
+                </FormField>
+              )}
+            </div>
+          )}
         </div>
 
         {/* ========== JOB ORDER ========== */}
@@ -623,6 +674,9 @@ export function RecruitmentSection(props: RecruitmentSectionProps) {
           <p className="text-sm text-muted-foreground mb-4">
             Check if the position requires a Bachelor&apos;s degree or higher.
             Professional occupations require 3 additional recruitment methods.
+            {values.isProfessionalOccupation && !journalAd && (
+              <>{" "}A professional journal ad can sometimes take the place of the second Sunday ad: see the box under the Sunday ads.</>
+            )}
           </p>
 
           {/* Collapsible Content */}

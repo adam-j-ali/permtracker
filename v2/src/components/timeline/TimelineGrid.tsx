@@ -66,6 +66,7 @@ interface TimelineCaseData extends GreenCardDates {
   jobOrderEndDate?: string;
   sundayAdFirstDate?: string;
   sundayAdSecondDate?: string;
+  sundayAdSecondInJournal?: boolean;
   additionalRecruitmentStartDate?: string;
   additionalRecruitmentEndDate?: string;
   noticeOfFilingStartDate?: string;
