@@ -111,14 +111,16 @@ function titleOf(o: UscisOffice): string {
   // People search "<office> field office processing time", and a bare "Omaha field office" completes to the FBI, so
   // USCIS sits beside the name (Search Console and search suggestions, Nov 20 2026). The first that fits 45 wins.
   if (isCenter(o)) return `${o.name} I-485 Numbers`;
+  // Two offices share a city name (Portland, Charleston): each title carries its state, so no two read alike.
+  const name = USCIS_OFFICES.some((x) => x !== o && x.name === o.name) ? `${o.name}, ${o.state}` : o.name;
   const fits = [
-    `${o.name} USCIS Field Office I-485 Processing Times`,
-    `${o.name} USCIS Field Office Processing Times`,
-    `${o.name} USCIS I-485 Processing Times`,
-    `${o.name} USCIS Field Office I-485 Times`,
-    `${o.name} USCIS I-485 Times`,
+    `${name} USCIS Field Office I-485 Processing Times`,
+    `${name} USCIS Field Office Processing Times`,
+    `${name} USCIS I-485 Processing Times`,
+    `${name} USCIS Field Office I-485 Times`,
+    `${name} USCIS I-485 Times`,
   ].find((t) => t.length <= 45);
-  return fits ?? `${o.name} I-485 Times`;
+  return fits ?? `${name} I-485 Times`;
 }
 
 const descriptionOf = (o: UscisOffice) =>

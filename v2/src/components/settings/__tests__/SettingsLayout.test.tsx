@@ -27,11 +27,11 @@ describe("the Settings menu", () => {
 
   it("puts what someone waiting on their own case reaches for first, and names the developer tools as such", () => {
     renderMenu(WAITING_NAV_ITEMS);
-    expect(labels()).toEqual(["Profile", "Notifications", "USCIS account", "Calendar sync", "Quiet hours", "Auto-close", "For developers", "Support"]);
+    expect(labels()).toEqual(["Profile", "Notifications", "USCIS account", "Calendar sync", "Quiet hours", "For developers", "Support"]);
   });
 
-  it("keeps every section on both sides: only the order and one name change", () => {
-    expect(WAITING_NAV_ITEMS.map((i) => i.id).sort()).toEqual(NAV_ITEMS.map((i) => i.id).sort());
+  it("leaves only auto-close, which is about clients' cases, out of the waiting side's menu", () => {
+    expect(WAITING_NAV_ITEMS.map((i) => i.id).sort()).toEqual(NAV_ITEMS.map((i) => i.id).filter((id) => id !== "auto-close").sort());
   });
 
   it("moves along the menu it was given with the arrow keys", () => {
