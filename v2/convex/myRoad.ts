@@ -23,7 +23,7 @@ import { CASE_BASES, hasNoGreenCard, type CaseBasis } from "./lib/perm/greenCard
 import { firstStageOf } from "./lib/perm/statusCalculation";
 import { greenCardKindName, ownRoadShortName } from "./lib/road/caseRoadView";
 import { closedRoadMessage, openRoads as switchedRoadsOpen } from "./lib/roadSwitches";
-import { greenCardDay } from "./lib/naturalization";
+import { greenCardDay, n400RemindersOpen as n400RemindersSwitch } from "./lib/naturalization";
 import { I485J_FORM, I485J_RECEIPTS_CLOSED, i485jReceiptsOpen } from "./lib/i485jReceipts";
 import { isFinalDolStatus } from "./lib/dolFinal";
 import { internal } from "./_generated/api";
@@ -43,6 +43,16 @@ export const travelCautionOpen = query({
   args: {},
   returns: v.boolean(),
   handler: async () => process.env.TRAVEL_CAUTION_OPEN === "on",
+});
+
+/**
+ * For Settings: whether a naturalization case's first day to file may be reminded and sent to an outside calendar yet
+ * (N400_REMINDERS_OPEN, lib/naturalization.ts). False until the switch is on, so Settings shows no line for it.
+ */
+export const n400RemindersOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => n400RemindersSwitch(),
 });
 
 /**

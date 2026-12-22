@@ -11,6 +11,7 @@ import type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod } from "../shared/
 import type { GreenCardDates, WorkVisaDeadlineCase } from "@/lib/perm";
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
 import type { I751InputField } from "@convex/lib/perm/deadlines/i751Deadlines";
+import type { N400LooseDates } from "@convex/lib/perm/deadlines/n400Deadlines";
 
 // Re-export Stage and STAGE_COLORS for consistency
 export { STAGE_COLORS, STAGE_ON_FILL, type Stage } from "../timeline/types";
@@ -174,7 +175,9 @@ export type DeadlineType =
   | "visaStampExpires"
   // An I-751 case's 90 days to file and its conditional card's end (convex/lib/perm/deadlines/i751Deadlines.ts)
   | "i751WindowOpens"
-  | "conditionalCardEnds";
+  | "conditionalCardEnds"
+  // A naturalization case's first day to file the N-400 (convex/lib/perm/deadlines/n400Deadlines.ts)
+  | "n400FilingOpens";
 
 /**
  * Mapping from milestone field names to DeadlineType.
@@ -264,6 +267,7 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   visaStampExpires: "Visa stamp expires",
   i751WindowOpens: "I-751 filing window opens",
   conditionalCardEnds: "Conditional green card ends",
+  n400FilingOpens: "N-400 filing opens",
 } as const;
 
 /**
@@ -452,7 +456,9 @@ export interface CalendarCaseData
     // The days the person's own passport, I-94 and visa stamp end, sent only while their switch is on
     Partial<Record<PersonalDocDateField, string | null>>,
     // An I-751 case's receipt, filing day and conditional card's end (convex/lib/perm/deadlines/i751Deadlines.ts)
-    Partial<Record<I751InputField, string | null>> {
+    Partial<Record<I751InputField, string | null>>,
+    // What a naturalization case's first day to file is counted from (convex/lib/perm/deadlines/n400Deadlines.ts)
+    N400LooseDates {
   _id: Id<"cases">;
 
   // Case identification

@@ -18,7 +18,7 @@ import { getCurrentUserIdOrNull } from "./lib/auth";
 import { readUserCases } from "./lib/userCases";
 import { withoutCourtDetails } from "./lib/courtHearings";
 import { dayInZone } from "./lib/time";
-import { buildDeadlineInput, extractActiveDeadlines, type LooseDeadlineCaseData } from "./lib/perm/deadlines";
+import { buildDeadlineInput, extractActiveDeadlines, isI751DeadlineType, isN400DeadlineType, type LooseDeadlineCaseData } from "./lib/perm/deadlines";
 import { isCaseBasis, PERSONAL_ONLY_BASES, PERSONAL_ONLY_FIELDS, withoutPersonalOnlyDetails } from "./lib/perm/greenCard";
 import { withoutPersonalDocDates } from "./lib/personalDocDates";
 
@@ -26,6 +26,17 @@ import { withoutPersonalDocDates } from "./lib/personalDocDates";
  * Type for case document from database
  */
 type CaseDoc = Doc<"cases">;
+
+/**
+ * The deadlines the assistant's filters may count. It never reads the days a passport, an I-94 or a visa stamp end, an
+ * I-751 case's two days or a naturalization case's first day to file (perm/greenCard.ts PERSONAL_ONLY_FIELDS), so no
+ * filter counts them either: a count would say a day the assistant isn't given.
+ */
+function assistantDeadlines(caseData: CaseDoc, todayISO: string) {
+  return extractActiveDeadlines(buildDeadlineInput(withoutPersonalDocDates(caseData) as LooseDeadlineCaseData), todayISO).filter(
+    (d) => !isI751DeadlineType(d.type) && !isN400DeadlineType(d.type),
+  );
+}
 
 /**
  * Check if a case has any overdue deadlines.
@@ -38,8 +49,7 @@ type CaseDoc = Doc<"cases">;
  * @returns True if any active deadline is past due (daysUntil < 0)
  */
 function hasOverdueDeadline(caseData: CaseDoc, todayISO: string): boolean {
-  // The assistant never reads the days a passport, an I-94 or a visa stamp end, so no filter counts them either.
-  const deadlines = extractActiveDeadlines(buildDeadlineInput(withoutPersonalDocDates(caseData) as LooseDeadlineCaseData), todayISO);
+  const deadlines = assistantDeadlines(caseData, todayISO);
   return deadlines.some((d) => d.daysUntil < 0);
 }
 
@@ -59,8 +69,7 @@ function hasDeadlineWithinDays(
   days: number,
   todayISO: string
 ): boolean {
-  // The assistant never reads the days a passport, an I-94 or a visa stamp end, so no filter counts them either.
-  const deadlines = extractActiveDeadlines(buildDeadlineInput(withoutPersonalDocDates(caseData) as LooseDeadlineCaseData), todayISO);
+  const deadlines = assistantDeadlines(caseData, todayISO);
   return deadlines.some((d) => d.daysUntil >= 0 && d.daysUntil <= days);
 }
 

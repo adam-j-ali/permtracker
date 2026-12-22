@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { greenCardDay, n400EligibilityEvents, n400FirstDay, n400WeekLines, residentSinceOf } from "@convex/lib/naturalization";
-import { mapToValidatorFormat, validateCase } from "@convex/lib/perm";
+import { buildUserNotificationPrefs, emailsDeadlineReminder, generateNotificationMessage } from "@convex/lib/notificationHelpers";
+import { extractActiveDeadlines, extractReminderDeadlines, mapToValidatorFormat, validateCase } from "@convex/lib/perm";
 import { withoutPersonalOnlyDetails } from "@convex/lib/perm/greenCard";
 import { caseRoadView, n400StepStates, nowStepLabel } from "@convex/lib/road/caseRoadView";
 import { N400_ROAD } from "@convex/lib/road/steps";
@@ -57,6 +58,47 @@ describe("the first day to file", () => {
     expect(n400WeekLines(since, "2026-11-17", day)).toEqual(["You can file your N-400 from 2026-12-15."]);
     expect(n400WeekLines(since, "2026-12-16", day)).toEqual([]);
     expect(n400WeekLines({ ...since, n400FilingDate: "2026-12-15" }, "2026-12-01", day)).toEqual([]);
+  });
+
+  const listed = (c: Record<string, unknown>, today: string) => extractActiveDeadlines(c as never, today).map((d) => [d.type, d.date, d.daysUntil]);
+
+  it("is in the deadline list until it comes or the N-400 is filed, on a naturalization case alone", () => {
+    // Python: date(2027, 1, 15) - timedelta(90) == date(2026, 10, 17), a Saturday in the year before. 8 CFR 334.2(b)
+    // counts days back from the residence's end and moves none for a weekend.
+    const since = { residentSinceDate: "2022-01-15" };
+    expect(listed(n400(since), "2026-10-01")).toEqual([["n400_filing_opens", "2026-10-17", 16]]);
+    expect(listed(n400(since), "2026-10-17")).toEqual([["n400_filing_opens", "2026-10-17", 0]]);
+    // Open from then on: nothing a person can be late for.
+    expect(listed(n400(since), "2026-10-18")).toEqual([]);
+    expect(listed(n400({ ...since, n400ReceiptNumber: "IOE0000000002" }), "2026-10-01")).toEqual([]);
+    expect(listed(n400({ ...since, n400FilingDate: "2026-10-01" }), "2026-10-01")).toEqual([]);
+    expect(listed({ ...n400(since), caseStatus: "closed" }, "2026-10-01")).toEqual([]);
+    expect(listed({ ...n400(since), deletedAt: 1 }, "2026-10-01")).toEqual([]);
+    expect(listed({ caseStatus: "i485", caseBasis: "family", ...since }, "2026-10-01")).toEqual([]);
+    expect(listed({ caseStatus: "i485", caseBasis: "i751", ...since }, "2026-10-01")).toEqual([]);
+  });
+
+  it("follows a changed day in the list, and is out of it while the day can't be known", () => {
+    // Python: date(2027, 3, 15) - timedelta(90) == date(2026, 12, 15).
+    expect(listed(n400({ residentSinceDate: "2022-03-15" }), "2026-10-01")).toEqual([["n400_filing_opens", "2026-12-15", 75]]);
+    expect(listed(n400(), "2026-10-01")).toEqual([]);
+    expect(listed(n400({ residentSinceDate: "" }), "2026-10-01")).toEqual([]);
+    expect(listed(n400({ residentSinceDate: "2024-01-10", naturalizationPath: "three" }), "2026-10-01")).toEqual([]);
+    expect(
+      listed(n400({ residentSinceDate: "2024-01-10", naturalizationPath: "three", n400MarriageDate: "2023-06-01", n400SpouseCitizenDate: "2020-01-01" }), "2026-10-01"),
+    ).toEqual([["n400_filing_opens", "2026-10-12", 11]]);
+  });
+
+  it("is reminded before it comes, by its own switch, in words that never say it can be missed", () => {
+    // The reminders read the clock, so the day is one no run will reach.
+    expect(extractReminderDeadlines(n400({ residentSinceDate: "2095-03-15" })).map((d) => d.type)).toEqual(["n400_filing_opens"]);
+    const emails = (prefs: Record<string, unknown>) => emailsDeadlineReminder("n400_filing_opens", buildUserNotificationPrefs(prefs));
+    expect(emails({})).toBe(true);
+    expect(emails({ emailDeadlineReminderEadAp: false, emailDeadlineReminderI751: false })).toBe(true);
+    expect(emails({ emailDeadlineReminderN400: false })).toBe(false);
+    expect(
+      generateNotificationMessage("deadline_reminder", { deadlineType: "n400_filing_opens", daysUntilDeadline: 7, deadlineDate: "2026-12-15", caseLabel: "your case" }),
+    ).toBe("N-400 filing for your case opens on December 15, 2026. This is the first day you can file your N-400. You can file it any day from then on.");
   });
 });
 

@@ -155,6 +155,7 @@ function getDeadlineCardLabel(deadlineType: ExtractedDeadline["type"]): string {
     visa_stamp_expiration: "Visa stamp expires",
     i751_window_opens: "I-751 window opens",
     conditional_card_ends: "Conditional card ends",
+    n400_filing_opens: "N-400 filing opens",
   };
   return labelMap[deadlineType] || "Deadline";
 }

@@ -15,6 +15,7 @@
 import { differenceInDays, parseISO } from "date-fns";
 import {
   I751_DEADLINE_NOTES,
+  N400_DEADLINE_NOTES,
   PERSONAL_DOC_DEADLINE_NOTES,
   RENEWAL_DEADLINE_NOTES,
   buildDeadlineInput,
@@ -238,6 +239,8 @@ export const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: Dead
   // An I-751 case's 90 days to file and its conditional card's end: the green card's colour, the card it keeps.
   i751_window_opens: { type: "i751WindowOpens", stage: "i485" },
   conditional_card_ends: { type: "conditionalCardEnds", stage: "i485" },
+  // A naturalization case's first day to file: counted from the green card, so its colour too.
+  n400_filing_opens: { type: "n400FilingOpens", stage: "i485" },
 };
 
 /**
@@ -246,7 +249,7 @@ export const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: Dead
  * card on the grid shows it under the event.
  */
 export const DEADLINE_TYPE_NOTES: Partial<Record<DeadlineType, string>> = Object.fromEntries(
-  Object.entries({ ...RENEWAL_DEADLINE_NOTES, ...PERSONAL_DOC_DEADLINE_NOTES, ...I751_DEADLINE_NOTES }).map(([central, note]) => [
+  Object.entries({ ...RENEWAL_DEADLINE_NOTES, ...PERSONAL_DOC_DEADLINE_NOTES, ...I751_DEADLINE_NOTES, ...N400_DEADLINE_NOTES }).map(([central, note]) => [
     CENTRAL_TO_CALENDAR[central as ExtractedDeadline["type"]].type,
     note,
   ]),

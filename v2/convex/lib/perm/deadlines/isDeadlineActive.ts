@@ -35,6 +35,7 @@ import {
   type PersonalDocDeadlineType,
 } from "./personalDocDeadlines";
 import { I751_DEADLINE_TYPES, i751DeadlineDate, i751Filed, isI751DeadlineType, type I751DeadlineType } from "./i751Deadlines";
+import { N400_DEADLINE_TYPES, isN400DeadlineType, n400DeadlineDate, n400Filed, type N400DeadlineType } from "./n400Deadlines";
 
 // ============================================================================
 // MAIN SUPERSESSION CHECK
@@ -59,6 +60,8 @@ import { I751_DEADLINE_TYPES, i751DeadlineDate, i751Filed, isI751DeadlineType, t
  *   a permanent resident, on any basis or category (personalDocDeadlines.ts)
  * - An I-751 case's 90 days to file and its conditional card's end: Active on
  *   an I-751 case until the I-751 is filed (i751Deadlines.ts)
+ * - A naturalization case's first day to file: Active on that kind alone until
+ *   the N-400 is filed (n400Deadlines.ts)
  *
  * @param deadlineType - The type of deadline to check
  * @param caseData - Case data with relevant fields
@@ -113,6 +116,10 @@ export function isDeadlineActive(
   // An I-751 case's two days are its own: no other case has them (one needing no labor certification has no PERM date).
   if (isI751DeadlineType(deadlineType)) {
     return checkI751Active(deadlineType, caseData);
+  }
+  // And a naturalization case's first day to file.
+  if (isN400DeadlineType(deadlineType)) {
+    return checkN400Active(deadlineType, caseData);
   }
 
   // A family-based case's only deadline is an open RFE's: the rest belong to a labor certification or an I-140.
@@ -411,6 +418,17 @@ function checkI751Active(deadlineType: I751DeadlineType, caseData: CaseDataForDe
 }
 
 /**
+ * A naturalization case's first day to file holds until the N-400 is filed, once the day can be known
+ * (n400Deadlines.ts). A closed case was turned away above.
+ */
+function checkN400Active(deadlineType: N400DeadlineType, caseData: CaseDataForDeadlines): DeadlineActiveStatus {
+  if (caseData.caseBasis !== "n400") return { isActive: false, supersededReason: SUPERSESSION_REASONS.NOT_N400_CASE };
+  if (n400Filed(caseData)) return { isActive: false, supersededReason: SUPERSESSION_REASONS.N400_FILED };
+  if (!n400DeadlineDate(deadlineType, caseData)) return { isActive: false, supersededReason: SUPERSESSION_REASONS.NO_DATE };
+  return { isActive: true };
+}
+
+/**
  * The person's own passport, I-94 and visa stamp hold until they're a permanent resident: the I-485 approved, the card
  * arrived, or the day they entered on the immigrant visa. A closed case was turned away above. Each needs its day.
  */
@@ -477,7 +495,7 @@ export function hasAnyActiveDeadline(caseData: CaseDataForDeadlines): boolean {
     return false;
   }
 
-  return [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES, ...I751_DEADLINE_TYPES].some(
+  return [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES, ...I751_DEADLINE_TYPES, ...N400_DEADLINE_TYPES].some(
     (type) => isDeadlineActive(type, caseData).isActive
   );
 }

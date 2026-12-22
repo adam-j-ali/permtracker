@@ -40,6 +40,7 @@ import {
 } from "./renewalDeadlines";
 import { PERSONAL_DOC_DEADLINE_TYPES, personalDocDeadlineDate } from "./personalDocDeadlines";
 import { I751_DEADLINE_TYPES, I751_OPENINGS, i751DeadlineDate, isI751DeadlineType } from "./i751Deadlines";
+import { N400_DEADLINE_TYPES, N400_OPENINGS, isN400DeadlineType, n400DeadlineDate } from "./n400Deadlines";
 import { caseTypeOf } from "../workVisa";
 import { RFE_ENTRY_FORMS, rfeEntriesOn } from "../rfeForms";
 import { getFirstRecruitmentDate, pwdStepLimitFromCase, subtractBusinessDays } from "../dates";
@@ -148,6 +149,13 @@ export function extractActiveDeadlines(
   for (const type of I751_DEADLINE_TYPES) {
     const deadline = extractSingleDeadline(type, i751DeadlineDate(type, caseData), caseData, resolveToday(type));
     if (deadline && I751_OPENINGS.has(type) && deadline.daysUntil < 0) continue;
+    if (deadline) deadlines.push(deadline);
+  }
+
+  // A naturalization case's first day to file (n400Deadlines.ts), until it's filed; once passed, simply open.
+  for (const type of N400_DEADLINE_TYPES) {
+    const deadline = extractSingleDeadline(type, n400DeadlineDate(type, caseData), caseData, resolveToday(type));
+    if (deadline && N400_OPENINGS.has(type) && deadline.daysUntil < 0) continue;
     if (deadline) deadlines.push(deadline);
   }
 
@@ -318,33 +326,39 @@ export { isDeadlineActive } from "./isDeadlineActive";
 export function getActiveDeadlineTypes(
   caseData: CaseDataForDeadlines
 ): DeadlineType[] {
-  return [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES, ...I751_DEADLINE_TYPES].filter(
+  return [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES, ...I751_DEADLINE_TYPES, ...N400_DEADLINE_TYPES].filter(
     (type) => isDeadlineActive(type, caseData).isActive
   );
 }
 
 /**
- * A day a filing may first go in (the ETA 9089 window's opening, a work permit renewal's, an I-751's, an LCA's, a
- * petition's, an H-2 window's): a date to act from, never one a person can miss.
+ * A day a filing may first go in (the ETA 9089 window's opening, a work permit renewal's, an I-751's, an N-400's, an
+ * LCA's, a petition's, an H-2 window's): a date to act from, never one a person can miss.
  */
 export function isFilingOpening(type: DeadlineType): boolean {
   return (
     type === "filing_window_opens" ||
     (isRenewalDeadlineType(type) && RENEWAL_OPENINGS.has(type)) ||
     (isI751DeadlineType(type) && I751_OPENINGS.has(type)) ||
+    (isN400DeadlineType(type) && N400_OPENINGS.has(type)) ||
     (isWorkVisaDeadlineType(type) && WORK_VISA_OPENINGS.has(type))
   );
 }
 
-/** An opening the person files on themselves, which the reminders name before it comes: a work permit renewal's, an I-751's. */
+/** An opening the person files on themselves, which the reminders name before it comes: a work permit renewal's, an I-751's, an N-400's. */
 function isRemindedOpening(type: DeadlineType): boolean {
-  return (isRenewalDeadlineType(type) && REMINDED_OPENINGS.has(type)) || (isI751DeadlineType(type) && I751_OPENINGS.has(type));
+  return (
+    (isRenewalDeadlineType(type) && REMINDED_OPENINGS.has(type)) ||
+    (isI751DeadlineType(type) && I751_OPENINGS.has(type)) ||
+    (isN400DeadlineType(type) && N400_OPENINGS.has(type))
+  );
 }
 
 /**
  * The deadlines a reminder or digest may name: the central list, without a
  * filing's opening (a date to act from, not one a user can miss), except the
- * openings the person files on themselves (REMINDED_OPENINGS: the work permit renewal; I751_OPENINGS: the I-751).
+ * openings the person files on themselves (REMINDED_OPENINGS: the work permit renewal; I751_OPENINGS: the I-751;
+ * N400_OPENINGS: the N-400).
  * Both email paths read this, so an email never lists a deadline the
  * dashboard and calendar do not, or misses one they show. One exception:
  * USCIS's premium day (premium_action_due) is USCIS's to meet, never the
@@ -425,6 +439,8 @@ export function shouldRemindForDeadline(
     case "i751_window_opens":
     case "conditional_card_ends":
       return !!i751DeadlineDate(deadlineType, caseData);
+    case "n400_filing_opens":
+      return !!n400DeadlineDate(deadlineType, caseData);
     default:
       return false;
   }

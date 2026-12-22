@@ -81,6 +81,7 @@ import { MS_PER_DAY, daysBetween, easternDay, emailStamp } from "./lib/time";
 import { countLiveCases } from "./lib/liveCases";
 import { ASYLUM_INTERVIEW_REMINDER_TYPE, asylumInterviewReminderDue } from "./lib/asylumInterview";
 import { personalDocDatesOpen, withPersonalDocDatesWhileOpen } from "./lib/personalDocDates";
+import { whileN400RemindersOpen } from "./lib/naturalization";
 
 /** Read notifications deleted per cleanup run; the hourly run takes the rest next time. */
 const NOTIFICATION_CLEANUP_BATCH = 1000;
@@ -267,7 +268,7 @@ export const getCasesNeedingReminders = internalQuery({
 
       // What to remind about comes from the central deadline rules: the same
       // list the dashboard, case cards and calendar show.
-      for (const d of extractReminderDeadlines(withPersonalDocDatesWhileOpen(caseDoc, docsOpen), userTz)) {
+      for (const d of whileN400RemindersOpen(extractReminderDeadlines(withPersonalDocDatesWhileOpen(caseDoc, docsOpen), userTz))) {
         checkDeadline(d.date, d.type, d.type);
       }
 
@@ -859,7 +860,7 @@ export const getDeadlinesForDigest = internalQuery({
       };
 
       // The central deadline rules, as in the reminders above, the personal document days only while their switch is on.
-      for (const d of extractReminderDeadlines(withPersonalDocDatesWhileOpen(caseDoc), userTz)) {
+      for (const d of whileN400RemindersOpen(extractReminderDeadlines(withPersonalDocDatesWhileOpen(caseDoc), userTz))) {
         addDeadline(d.date, d.type, d.type);
       }
     }

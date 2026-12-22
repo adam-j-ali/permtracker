@@ -161,6 +161,8 @@ export default defineSchema({
     emailDeadlineReminderEadAp: v.optional(v.boolean()),
     // An I-751 case's 90 days to file and its conditional card's end, their own switch: absent means on.
     emailDeadlineReminderI751: v.optional(v.boolean()),
+    // A naturalization case's first day to file, its own switch: absent means on (lib/naturalization.ts n400RemindersOpen)
+    emailDeadlineReminderN400: v.optional(v.boolean()),
     emailStatusUpdates: v.boolean(),
     emailRfeAlerts: v.boolean(),
     emailWeeklyDigest: v.optional(v.boolean()), // Weekly case summary email (Mondays at 15:00 UTC: 10 AM EST, 11 AM EDT): absent means on
@@ -202,6 +204,8 @@ export default defineSchema({
     // A green card case's work permit renewal and the two permits' ends (lib/calendarTypes.ts), one switch for all of
     // them: unset is on, as the deadlines.
     calendarSyncEadAp: v.optional(v.boolean()),
+    // A naturalization case's first day to file, its own switch: absent means on (lib/naturalization.ts n400RemindersOpen)
+    calendarSyncN400: v.optional(v.boolean()),
 
     // Google OAuth
     googleEmail: v.optional(v.string()),
@@ -896,6 +900,8 @@ export default defineSchema({
         // An I-751 case's 90 days to file and its conditional card's end, one slot each (EVENT_TYPE_TO_SLOT)
         i751_window_opens: v.optional(v.string()),
         conditional_card_ends: v.optional(v.string()),
+        // A naturalization case's first day to file (EVENT_TYPE_TO_SLOT)
+        n400_filing_opens: v.optional(v.string()),
       })
     ),
     calendarSyncEnabled: v.boolean(),

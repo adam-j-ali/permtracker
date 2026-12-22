@@ -17,6 +17,7 @@ import { MS_PER_DAY } from "./time";
 import { ASYLUM_INTERVIEW_REMINDER_TYPE } from "./asylumInterview";
 import { isPersonalDocDeadlineType } from "./perm/deadlines/personalDocDeadlines";
 import { isI751DeadlineType } from "./perm/deadlines/i751Deadlines";
+import { isN400DeadlineType } from "./perm/deadlines/n400Deadlines";
 
 /** The longest address SMTP allows. */
 export const RECIPIENT_EMAIL_MAX = 254;
@@ -284,6 +285,8 @@ export function copiesByCase(reminders: readonly CopyInput[]): Map<string, CopyI
     if (isPersonalDocDeadlineType(r.deadlineType)) continue;
     // And an I-751 case's two days (perm/deadlines/i751Deadlines.ts): its Privacy Policy line names the person alone.
     if (isI751DeadlineType(r.deadlineType)) continue;
+    // And a naturalization case's first day to file (perm/deadlines/n400Deadlines.ts), for the same reason.
+    if (isN400DeadlineType(r.deadlineType)) continue;
     if (!emailsDeadlineReminder(r.deadlineType, r.userPrefs)) continue;
     const items = out.get(r.caseId) ?? [];
     items.push({

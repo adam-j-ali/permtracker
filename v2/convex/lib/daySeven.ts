@@ -30,6 +30,7 @@ import type { LooseDeadlineCaseData } from "./perm/deadlines/buildDeadlineInput"
 import { caseRoadView, stepAt } from "./road/caseRoadView";
 import { ROAD } from "./road/steps";
 import { dayFromNumber, dayNumber, formatWeekdayDay } from "./time";
+import { whileN400RemindersOpen } from "./naturalization";
 import { withPersonalDocDatesWhileOpen } from "./personalDocDates";
 
 /** Days from sign-up to the email. */
@@ -162,8 +163,8 @@ function nextDeadline(cases: readonly DaySevenCase[], today: string, timezone: s
     if (c.caseStatus === "closed") continue;
     // The case as stored: the central rules read its date fields by name. Its id is a plain string here and a typed
     // id there, and the rules never read it.
-    // The personal document days only while their switch is on (personalDocDates.ts).
-    for (const d of extractReminderDeadlines(withPersonalDocDatesWhileOpen(c) as unknown as LooseDeadlineCaseData, timezone)) {
+    // The personal document days and an N-400's first day only while their switches are on (personalDocDates.ts, naturalization.ts).
+    for (const d of whileN400RemindersOpen(extractReminderDeadlines(withPersonalDocDatesWhileOpen(c) as unknown as LooseDeadlineCaseData, timezone))) {
       if (d.date < today) continue;
       if (!best || d.date < best.date) best = { date: d.date, type: d.type, c };
     }

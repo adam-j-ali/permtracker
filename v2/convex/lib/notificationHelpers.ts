@@ -25,6 +25,7 @@ import type { WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
 import type { RenewalDeadlineType } from "./perm/deadlines/renewalDeadlines";
 import { PERSONAL_DOC_DEADLINE_NOTES, isPersonalDocDeadlineType, type PersonalDocDeadlineType } from "./perm/deadlines/personalDocDeadlines";
 import { I751_DEADLINE_NOTES, isI751DeadlineType, type I751DeadlineType } from "./perm/deadlines/i751Deadlines";
+import { N400_DEADLINE_NOTES, isN400DeadlineType, type N400DeadlineType } from "./perm/deadlines/n400Deadlines";
 import { ASYLUM_INTERVIEW_LABEL } from "./asylumInterview";
 
 /** The most unread notifications counted for one user; a badge past it shows the cap. */
@@ -82,6 +83,8 @@ export type DeadlineNotificationType =
   | PersonalDocDeadlineType
   // An I-751 case's 90 days to file and its conditional card's end (perm/deadlines/i751Deadlines.ts)
   | I751DeadlineType
+  // A naturalization case's first day to file the N-400 (perm/deadlines/n400Deadlines.ts)
+  | N400DeadlineType
   // An H-1B or H-2 case's dates (perm/deadlines/workVisaDeadlines.ts)
   | WorkVisaDeadlineType;
 
@@ -149,6 +152,8 @@ export interface UserNotificationPrefs {
   emailDeadlineReminderEadAp?: boolean;
   /** An I-751 case's 90 days to file and the day its conditional card ends: never the work permit's switch. */
   emailDeadlineReminderI751?: boolean;
+  /** A naturalization case's first day to file the N-400. */
+  emailDeadlineReminderN400?: boolean;
   /** Settings' "Urgent deadline threshold": days before a deadline it's urgent, 1 to 30, 7 when unset. */
   urgentDeadlineDays?: number;
 }
@@ -161,7 +166,8 @@ export type DeadlineReminderSwitch =
   | "emailDeadlineReminderRfi"
   | "emailDeadlineReminderWorkVisa"
   | "emailDeadlineReminderEadAp"
-  | "emailDeadlineReminderI751";
+  | "emailDeadlineReminderI751"
+  | "emailDeadlineReminderN400";
 
 /**
  * Which of Settings' deadline switches covers each reminder, by the name the reminder is shown under
@@ -213,6 +219,7 @@ export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, 
   // status (8 CFR 216.4(a)(6)) and nobody turning off the work permit's reminders means to turn these off.
   i751_window_opens: "emailDeadlineReminderI751",
   conditional_card_ends: "emailDeadlineReminderI751",
+  n400_filing_opens: "emailDeadlineReminderN400",
 };
 
 /** False only when the person switched off the deadline switch that covers this reminder. */
@@ -317,6 +324,7 @@ export function buildUserNotificationPrefs(
     emailDeadlineReminderWorkVisa: userProfile?.emailDeadlineReminderWorkVisa,
     emailDeadlineReminderEadAp: userProfile?.emailDeadlineReminderEadAp,
     emailDeadlineReminderI751: userProfile?.emailDeadlineReminderI751,
+    emailDeadlineReminderN400: userProfile?.emailDeadlineReminderN400,
     urgentDeadlineDays: userProfile?.urgentDeadlineDays,
   };
 }
@@ -641,16 +649,20 @@ const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: k
   // An I-751 case's 90 days to file and its conditional card's end (I751_DEADLINE_LABELS)
   i751_window_opens: { noun: "I-751 filing window", verb: "opens" },
   conditional_card_ends: { noun: "Conditional green card", verb: "ends" },
+  // A naturalization case's first day to file (N400_DEADLINE_LABELS)
+  n400_filing_opens: { noun: "N-400 filing", verb: "opens" },
 };
 
 /**
  * The one plain line a reminder adds after its sentence, for the kinds whose day means more than its name says: the
- * I-94 (the stay itself), the visa stamp (not the stay), and an I-751 case's two days (what to file by when).
- * perm/deadlines/personalDocDeadlines.ts and i751Deadlines.ts have the sources.
+ * I-94 (the stay itself), the visa stamp (not the stay), an I-751 case's two days (what to file by when) and
+ * the first day to file an N-400 (open from then on). perm/deadlines/personalDocDeadlines.ts, i751Deadlines.ts and
+ * n400Deadlines.ts have the sources.
  */
 export function deadlineReminderNote(deadlineType: string | undefined): string | undefined {
   if (!deadlineType) return undefined;
   if (isPersonalDocDeadlineType(deadlineType)) return PERSONAL_DOC_DEADLINE_NOTES[deadlineType];
+  if (isN400DeadlineType(deadlineType)) return N400_DEADLINE_NOTES[deadlineType];
   return isI751DeadlineType(deadlineType) ? I751_DEADLINE_NOTES[deadlineType] : undefined;
 }
 

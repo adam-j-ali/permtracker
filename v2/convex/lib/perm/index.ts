@@ -568,6 +568,16 @@ export {
   type I751DeadlineType,
 } from './deadlines/i751Deadlines';
 
+// A naturalization case's first day to file the N-400: the central list's kind, behind N400_ROAD
+export {
+  N400_DEADLINE_TYPES,
+  N400_DEADLINE_LABELS,
+  N400_DEADLINE_NOTES,
+  isN400DeadlineType,
+  n400DeadlineDate,
+  type N400DeadlineType,
+} from './deadlines/n400Deadlines';
+
 // ============================================================================
 // VALIDATORS
 // ============================================================================

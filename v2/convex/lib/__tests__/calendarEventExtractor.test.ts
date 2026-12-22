@@ -681,11 +681,12 @@ describe("getDefaultCalendarPreferences", () => {
     expect(prefs.calendarSyncRfe).toBe(true);
   });
 
-  it("returns all 13 preference fields, the two appointment types, the court hearings, the H-1B and H-2 dates and the work permit and travel document included", () => {
+  it("returns all 14 preference fields, the two appointment types, the court hearings, the H-1B and H-2 dates, the work permit and travel document and the N-400 included", () => {
     const prefs = getDefaultCalendarPreferences();
     const keys = Object.keys(prefs);
 
-    expect(keys).toHaveLength(13);
+    expect(keys).toHaveLength(14);
+    expect(prefs.calendarSyncN400).toBe(true);
     expect(prefs.calendarSyncWorkVisa).toBe(true);
     expect(prefs.calendarSyncEadAp).toBe(true);
     expect(keys).toContain("calendarSyncBiometrics");

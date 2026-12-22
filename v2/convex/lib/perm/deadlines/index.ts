@@ -118,6 +118,21 @@ export {
   type I751InputField,
 } from "./i751Deadlines";
 
+// A naturalization case's first day to file the N-400, which the central list carries for that kind
+export {
+  N400_DEADLINE_TYPES,
+  N400_DEADLINE_LABELS,
+  N400_DEADLINE_NOTES,
+  N400_INPUT_FIELDS,
+  isN400DeadlineType,
+  n400DeadlineDate,
+  n400FieldsOf,
+  type N400Dates,
+  type N400DeadlineType,
+  type N400InputField,
+  type N400LooseDates,
+} from "./n400Deadlines";
+
 // An H-1B or H-2 case's dates ahead (Phase 3), which the central list carries for those kinds
 export {
   WORK_VISA_DEADLINE_TYPES,

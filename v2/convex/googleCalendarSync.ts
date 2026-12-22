@@ -168,6 +168,7 @@ export const updateCaseCalendarEventIds = internalMutation({
       visa_stamp_expiration: v.optional(v.string()),
       i751_window_opens: v.optional(v.string()),
       conditional_card_ends: v.optional(v.string()),
+      n400_filing_opens: v.optional(v.string()),
     }),
   },
   handler: async (ctx, args): Promise<void> => {
