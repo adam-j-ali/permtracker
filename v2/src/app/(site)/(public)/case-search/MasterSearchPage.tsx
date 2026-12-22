@@ -4,6 +4,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { PageBasics } from "@/components/data/PageBasics";
 import { RecordShares, type RecordShare } from "@/components/data/RecordShares";
 import { MasterSearch } from "@/components/search/MasterSearch";
+import { OwnNumberLinks } from "@/components/search/OwnNumberLinks";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { getMeta } from "@/lib/db/cases";
 import { getPermHistory } from "@/lib/db/caseSearchReads";
@@ -94,15 +95,18 @@ export async function MasterSearchPage() {
         paused={!searchOn()}
         overview={<RecordShares rows={shares} className="mt-5 max-w-5xl" />}
         afterBox={
-        <p className="mt-3 max-w-xl text-sm text-soft">
-          {checks?.newest ? (
-            <>
-              Our newest check of DOL&apos;s live record ran at {checkedLabel(checks.newest)}, and the search takes in
-              what moved within 15 minutes.
+        <>
+          <OwnNumberLinks own="all" className="mt-5" />{" "}
+          <p className="mt-3 max-w-xl text-sm text-soft">
+            {checks?.newest ? (
+              <>
+                Our newest check of DOL&apos;s live record ran at {checkedLabel(checks.newest)}, and the search takes in
+                what moved within 15 minutes.
             </>
           ) : null}{" "}
           {fileThrough ? <>DOL&apos;s published PERM file, with wages and law firms, runs through {fileThrough}.</> : null}
         </p>
+        </>
         }
       />{" "}
       <section className="mt-16 max-w-3xl">
