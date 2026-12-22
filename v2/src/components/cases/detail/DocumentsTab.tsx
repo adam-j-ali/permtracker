@@ -540,7 +540,7 @@ export function DocumentsTab({
                           <div className="doc-meta">
                             {typeLabel}
                             {catLabel && <>, {catLabel}</>}
-                            {" "}, {formatFileSize(doc.size)},{" "}
+                            , {formatFileSize(doc.size)},{" "}
                             {fmtTimestamp(doc.uploadedAt)}
                           </div>
                         </div>
