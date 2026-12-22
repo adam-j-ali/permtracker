@@ -20,6 +20,7 @@ import { fetchEntitySeed } from "@/lib/entitySeed";
 import { BrowseTeaser } from "@/components/entities/BrowseBody";
 import { PendingLeaderboard } from "@/components/entities/PendingLeaderboard";
 import { WaitLeaders } from "@/components/entities/WaitLeaders";
+import { WaitLeadersByMonth } from "@/components/entities/WaitLeadersByMonth";
 import { getFieldWait } from "@/lib/db/employerWait";
 import { pendingLeaders } from "@/lib/db/entityDetail";
 import { getFreshness } from "@/lib/db/publicData";
@@ -35,6 +36,7 @@ import { formatInt } from "@/lib/format";
 import { SITE_URL } from "@/lib/constants/site";
 import { entityHref } from "@/lib/entityPayload";
 import { softFail } from "@/lib/softRead";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases", "entities", "perm-case-status"] as const;
@@ -225,7 +227,13 @@ export default async function PermEmployersPage() {
           </Chapter>
 
           <Chapter id="speed" title="Whose cases DOL decides fastest, and slowest">
-            <WaitLeaders field={fieldWait} />
+            {fieldWait?.waitMonths ? (
+              <SearchParamsBoundary>
+                <WaitLeadersByMonth field={fieldWait} months={fieldWait.waitMonths} />
+              </SearchParamsBoundary>
+            ) : (
+              <WaitLeaders field={fieldWait} />
+            )}
           </Chapter>
 
           <section id="all" className="mt-16 border-t-4 border-border pt-8">

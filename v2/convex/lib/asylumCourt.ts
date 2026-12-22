@@ -96,10 +96,25 @@ export interface AdjournmentCode {
 /** Every code, in the order of the code itself, as a person looks one up. */
 export const ADJOURNMENT_CODES: readonly AdjournmentCode[] = CODES.map(([value, name, effect]) => ({
   value,
-  code: value.replace("-venue", ""),
+  code: value.replace(/-venue$/, ""),
   name,
   effect,
 })).sort((a, b) => a.value.localeCompare(b.value, "en-US"));
+
+const VENUE = "-venue";
+
+/** EOIR's 60 codes once each, as its list prints them: 8A and 8B without their change of venue. */
+export const LISTED_CODES: readonly AdjournmentCode[] = ADJOURNMENT_CODES.filter((c) => c.value === c.code);
+
+/** Whether a code's effect turns on a change of venue the judge granted (8A and 8B). */
+export function venueAsked(code: string): boolean {
+  return BY_VALUE.has(`${code}${VENUE}`);
+}
+
+/** The value a case keeps for a code, with the answer to whether the judge moved the case to another court. */
+export function codeWithVenue(code: string, moved: boolean): string {
+  return moved && venueAsked(code) ? `${code}${VENUE}` : code;
+}
 
 const BY_VALUE = new Map(ADJOURNMENT_CODES.map((c) => [c.value, c]));
 

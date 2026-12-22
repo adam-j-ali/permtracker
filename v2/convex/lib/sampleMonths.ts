@@ -187,14 +187,14 @@ export interface LongWaits {
 }
 
 /**
- * How many of a form's online cases have waited over a year: an open case is one still waiting or on an evidence
- * request (`progressParts`). Only months that ended a full year before the sample's day count, so a case filed later in
- * that same calendar month is never called a year old early. A month counted in full gives its count; an older one gives
+ * How many of a form's online cases have waited over `months` months (a year unless a reader picks another span): an
+ * open case is one still waiting or on an evidence request (`progressParts`). Only months that ended that long before
+ * the sample's day count, so a case filed later in that same calendar month is never called that old early. A month counted in full gives its count; an older one gives
  * the sample's estimate, so the page says "about". Null for a form outside LONG_WAIT_FORMS or with no case a year old.
  */
-export function longWaits(doc: SampleMonthsDoc, form: string): LongWaits | null {
+export function longWaits(doc: SampleMonthsDoc, form: string, months = 12): LongWaits | null {
   if (!LONG_WAIT_FORMS.includes(form)) return null;
-  const through = monthsBefore(doc.as_of, 13);
+  const through = monthsBefore(doc.as_of, months + 1);
   let open = 0;
   let overYear = 0;
   for (const { month, figure } of monthFigures(doc, form)) {

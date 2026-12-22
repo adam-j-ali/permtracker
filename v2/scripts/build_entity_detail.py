@@ -48,6 +48,7 @@ from lib_db import (  # noqa: E402
 )
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 from lib_case_index import first_final_day  # noqa: E402
+import lib_employer_months  # noqa: E402
 
 # An entity gets facets from this many filings. Every entity has a page from one
 # (MIN_TOTAL_FOR_PAGE in src/lib/entityPayload.ts); a facet of one or two cases
@@ -323,7 +324,54 @@ def employer_waits(by_emp: dict[str, list], names: dict[str, str]) -> list[dict]
     return out
 
 
-def write_recent_wait(db: Database) -> bool:
+WAIT_MONTHS_KEPT = 12
+
+
+def wait_months(decided: list[tuple[str, int, str | None, str]], newest: str) -> dict | None:
+    """The comparison by decision month: every employer's days as counts a month (so any months add up to a median),
+    and the fastest and slowest sponsors for each month, the last 2, the last 3 and all of them. `decided` is
+    (filing day, stamp, employer slug, name) for each first decision; months start at the employer table's first whole
+    one and at most WAIT_MONTHS_KEPT are kept. A month with no decisions has no key."""
+    by_month: dict[str, list] = defaultdict(list)
+    for filed, stamp, slug, name in decided:
+        on = et_date(stamp)
+        d = lib_employer_months.days_from(filed, stamp)
+        if d is not None and on and lib_employer_months.FIRST_MONTH <= on[:7] <= newest:
+            by_month[on[:7]].append((filed, stamp, slug, name, d))
+    months = sorted(by_month)[-WAIT_MONTHS_KEPT:]
+    if not months:
+        return None
+    year, month = int(newest[:4]), int(newest[5:7])
+    back = lambda n: f"{year - (month - n < 1)}-{(month - n - 1) % 12 + 1:02d}"  # noqa: E731
+    spans = {m: [m] for m in months}
+    spans.update({str(n): [m for m in months if m >= back(n - 1)] for n in (2, 3)})
+    spans["all"] = months
+    lists = {}
+    for key, inside in spans.items():
+        by_emp: dict[str, list] = defaultdict(list)
+        names: dict[str, str] = {}
+        for m in inside:
+            for filed, stamp, slug, name, _ in by_month[m]:
+                if slug:
+                    by_emp[slug].append((filed, stamp))
+                    names[slug] = name
+        ranked = employer_waits(by_emp, names)
+        if ranked:
+            lists[key] = {"employersRanked": len(ranked), "fastest": ranked[:10],
+                          "slowest": list(reversed(ranked[-10:])) if len(ranked) > 10 else []}
+    days = {m: dict(sorted(Counter(str(r[4]) for r in by_month[m]).items(), key=lambda kv: int(kv[0]))) for m in months}
+    return {"newest": newest, "days": days, "spans": lists}
+
+
+def write_employer_months(db: Database) -> dict[str, str]:
+    """Fill perm_employer_months and return the months it holds."""
+    from ingest_case_status_direct import WATCHED_FROM_MS  # noqa: PLC0415 - the PERM sweep's own catch-up line
+    written, gone = lib_employer_months.write(db, DIRECT_SOURCE, WATCHED_FROM_MS, int(time.time() * 1000))
+    log(f"  perm_employer_months: {written:,} employers written, {gone:,} removed")
+    return {"from": lib_employer_months.FIRST_MONTH, "to": datetime.datetime.now(ET).date().isoformat()[:7]}
+
+
+def write_recent_wait(db: Database, employer_months: dict[str, str] | None = None) -> bool:
     """perm_docs['recent_decision_wait']: how long the cases DOL decided in
     the last 90 days took, filing to decision, for employer pages to compare
     one employer against.
@@ -336,7 +384,9 @@ def write_recent_wait(db: Database) -> bool:
     deciding a case.
     """
     since = int((time.time() - RECENT_WAIT_DAYS * 86_400) * 1000)
-    rows = raw_rows(db.execute(
+    # One read serves the 90-day figures and the months, so it starts at whichever is earlier.
+    first = datetime.datetime.fromisoformat(f"{lib_employer_months.FIRST_MONTH}-01").replace(tzinfo=ET)
+    every = raw_rows(db.execute(
         "SELECT s.filing_date, MIN(e.changed_at), r.employer_slug, r.employer_name, e.from_status "
         "FROM perm_case_events e "
         "JOIN perm_case_status s ON s.case_number = e.case_number "
@@ -344,8 +394,9 @@ def write_recent_wait(db: Database) -> bool:
         "WHERE e.changed_at >= ? AND e.source = ? AND e.to_final = 1 "
         "AND e.from_status NOT LIKE 'CERTIFIED%' AND e.from_status NOT LIKE 'DENIED%' "
         "AND e.from_status NOT LIKE 'WITHDRAWN%' AND e.to_status NOT LIKE 'WITHDRAWN%' "
-        "GROUP BY e.case_number", [since, DIRECT_SOURCE]))
+        "GROUP BY e.case_number", [min(since, int(first.timestamp() * 1000)), DIRECT_SOURCE]))
     val = lambda c: cell(c)  # noqa: E731
+    rows = [r for r in every if int(val(r[1])) >= since]
     pairs = [(val(r[0]), val(r[1])) for r in rows]
     summary = wait_summary(pairs)
     if summary is None:
@@ -361,8 +412,11 @@ def write_recent_wait(db: Database) -> bool:
     ranked = employer_waits(by_emp, names)
     # MIN() over a group makes from_status the first final move's own (SQLite's bare-column rule).
     late = late_bar([(val(r[0]), val(r[1]), val(r[4])) for r in rows])
-    doc = {**summary, "windowDays": RECENT_WAIT_DAYS, **({"late": late} if late else {}),
+    months = wait_months([(val(r[0]), int(val(r[1])), val(r[2]) or None, val(r[3]) or val(r[2])) for r in every],
+                         datetime.datetime.now(ET).date().isoformat()[:7])
+    doc = {**summary, **({"waitMonths": months} if months else {}), "windowDays": RECENT_WAIT_DAYS, **({"late": late} if late else {}),
            "computedOn": datetime.datetime.now(ET).date().isoformat(),
+           **({"employerMonths": employer_months} if employer_months else {}),
            "employersRanked": len(ranked), "minDecisions": EMPLOYER_RANK_MIN,
            "fastest": ranked[:10], "slowest": list(reversed(ranked[-10:])) if len(ranked) > 10 else []}
     write_doc(db, "recent_decision_wait", json.dumps(doc))
@@ -1095,9 +1149,17 @@ def main() -> int:
             except Exception as exc:  # noqa: BLE001 - a facet must not fail the rebuild
                 log(f"  recent_12m refresh FAILED: {exc}")
                 facets_failed.append("recent_12m")
+        # Each employer's cases by month (lib_employer_months). The comparison doc below says which months the table
+        # holds only when this run filled it, so a page never reads a table that isn't there.
+        held = None
+        try:
+            held = write_employer_months(db)
+        except Exception as exc:  # noqa: BLE001 - the months must not fail the rebuild
+            log(f"  perm_employer_months refresh FAILED: {exc}")
+            facets_failed.append("employer_months")
         # The all-employers comparison the employer pages' wait section reads.
         try:
-            write_recent_wait(db)
+            write_recent_wait(db, held)
         except Exception as exc:  # noqa: BLE001 - a comparison must not fail the rebuild
             log(f"  recent_decision_wait refresh FAILED: {exc}")
             facets_failed.append("recent_decision_wait")

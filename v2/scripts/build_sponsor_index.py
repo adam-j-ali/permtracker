@@ -70,6 +70,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from build_entity_detail import RECENT_WINDOW_DAYS  # noqa: E402
 from ingest_perm_disclosure import percentile as value_at  # noqa: E402
 from lca_history_rollups import WILLFUL as LCA_HISTORY_WILLFUL  # noqa: E402
+from lib_kept_reads import kept_rows  # noqa: E402
 from lib_db import Database, add_missing_columns, record_run, rows_of  # noqa: E402
 from lib_naics import sector_of  # noqa: E402
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
@@ -185,6 +186,11 @@ def num(v) -> float:
         return 0.0
 
 
+def filed_rows(db: Database, name: str, sql: str, args: list | None = None) -> list:
+    """One read of a table that changes only when a published file loads, kept until one does (lib_kept_reads.py)."""
+    return kept_rows(db, f"sponsor-index-{name}", json.dumps([sql, args or []]), lambda: rows_of(db.execute(sql, args or [])))
+
+
 def read(db: Database, today: dt.date) -> dict:
     """Every input, folded onto PERM sponsor pages."""
     d24 = (today - dt.timedelta(days=730)).isoformat()
@@ -221,9 +227,9 @@ def read(db: Database, today: dt.date) -> dict:
     # The state facet exists only for employers with three or more filings, so
     # the rest take the state most of their PERM cases name, from the cases.
     try:
-        for slug, state, n in rows_of(db.execute(
-                "SELECT employer_slug, state, COUNT(*) FROM perm_cases "
-                "WHERE employer_slug IS NOT NULL AND state IS NOT NULL GROUP BY employer_slug, state")):
+        for slug, state, n in filed_rows(
+                db, "states", "SELECT employer_slug, state, COUNT(*) FROM perm_cases "
+                "WHERE employer_slug IS NOT NULL AND state IS NOT NULL GROUP BY employer_slug, state"):
             s = sponsors.get(str(slug))
             if s is not None and s["state"] is None and int(num(n)) > s.get("state_case_n", 0):
                 s["state_case"], s["state_case_n"] = str(state), int(num(n))
@@ -241,8 +247,8 @@ def read(db: Database, today: dt.date) -> dict:
     detail_from = ((dt.date.fromisoformat(detail_to) - dt.timedelta(days=730)).isoformat() if detail_to else "9999-12-31")
     cert = "case_status = 'CERTIFIED' AND decision_date >= ?"
     in_detail = "case_status = 'CERTIFIED' AND decision_date >= ? AND decision_date <= ?"
-    for slug, n, workers, change, leveled, senior, dep_yes, dep_no, willful in rows_of(db.execute(
-            f"SELECT employer_slug, SUM(CASE WHEN {cert} THEN 1 ELSE 0 END), "
+    for slug, n, workers, change, leveled, senior, dep_yes, dep_no, willful in filed_rows(
+            db, "lca", f"SELECT employer_slug, SUM(CASE WHEN {cert} THEN 1 ELSE 0 END), "
             f"SUM(CASE WHEN {in_detail} THEN workers END), SUM(CASE WHEN {in_detail} THEN change_employer END), "
             f"SUM(CASE WHEN {in_detail} AND wage_level IS NOT NULL THEN 1 ELSE 0 END), "
             f"SUM(CASE WHEN {in_detail} AND wage_level IN ('III', 'IV') THEN 1 ELSE 0 END), "
@@ -250,7 +256,7 @@ def read(db: Database, today: dt.date) -> dict:
             "MAX(CASE WHEN h1b_dependent = 0 THEN decision_date END), "
             "SUM(CASE WHEN willful_violator = 1 THEN 1 ELSE 0 END) "
             "FROM lca_cases WHERE employer_slug IS NOT NULL GROUP BY employer_slug",
-            [d24] + [detail_from, detail_to or "0000"] * 4)):
+            [d24] + [detail_from, detail_to or "0000"] * 4):
         s = sponsors.get(page_of.get(str(slug), ""))
         if s is None:
             continue
@@ -369,8 +375,8 @@ def read_live(db: Database, sponsors: dict, today: dt.date) -> None:
     except Exception as e:  # noqa: BLE001
         if "no such table" not in str(e):
             raise
-    for slug, newest in rows_of(db.execute(
-            "SELECT employer_slug, MAX(received_date) FROM perm_cases WHERE employer_slug <> '' GROUP BY employer_slug")):
+    for slug, newest in filed_rows(
+            db, "newest", "SELECT employer_slug, MAX(received_date) FROM perm_cases WHERE employer_slug <> '' GROUP BY employer_slug"):
         s = sponsors.get(str(slug))
         if s is not None and newest:
             s["latest_filed"] = str(newest)[:10]

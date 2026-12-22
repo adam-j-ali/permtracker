@@ -32,6 +32,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from build_entity_detail import city_key, city_labels  # noqa: E402
 from lib_slugs import slugify  # noqa: E402
 from lib_soc import pages_by_group  # noqa: E402
+from lib_kept_reads import kept_build, remember_build  # noqa: E402
 from lib_db import SLUG_WINDOWS, Database, record_run, rows_of, slug_window  # noqa: E402
 
 TABLE = "lca_cities"
@@ -226,6 +227,9 @@ def main() -> int:
     args = ap.parse_args()
     started = time.time()
     db = Database()
+    if not args.dry_run and kept_build(db, "lca-cities"):
+        log("no H-1B file has loaded since the last build, so it stands")
+        return 0
     d = read(db)
     rows = plan(d)
     own = sum(1 for r in rows if not json.loads(r[7])["hasPermPage"])
@@ -240,6 +244,8 @@ def main() -> int:
     log(f"  {'ok ' if ok else 'MISMATCH'} {TABLE} {got:,} of {len(rows):,} ({changed:,} written, {gone:,} removed)")
     record_run(db, "build_lca_cities.py", status="ok" if ok else "failed", rows_written=changed,
                note=f"{len(rows):,} cities, {own:,} H-1B only", started_at=started)
+    if ok:
+        remember_build("lca-cities", started)
     return 0 if ok else 1
 
 

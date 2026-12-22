@@ -34,7 +34,7 @@ export function CourtHearingsInput({ value, onChange, today, idBase }: { value: 
         <a href="https://www.justice.gov/eoir/respondentaccess" target="_blank" rel="noopener noreferrer" className="link">
           the court&apos;s portal for respondents
         </a>
-        , or your attorney can look them up.
+        , your attorney can look them up, and without an attorney you can ask the court for a printout.
       </p>{" "}
       {hearings.map((h, i) => (
         <fieldset key={h.id} className="border-2 border-border p-3">

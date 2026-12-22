@@ -5,6 +5,7 @@ import { WarningIcon } from "@phosphor-icons/react";
 
 import { DateInput } from "@/components/forms/DateInput";
 import { AsylumCourtClockNote } from "@/components/cases/detail/AsylumCourtClockNote";
+import { CourtCountNote } from "@/components/tools/CourtCountNote";
 import { CourtHearingsInput, blankHearing, type CourtDays } from "@/components/tools/CourtHearingsInput";
 import { DateRuler } from "@/components/tools/DateRuler";
 import { RuleNotes } from "@/components/tools/RuleNotes";
@@ -61,13 +62,8 @@ const RESTARTS: Record<Where, string> = {
     "lawyer, stops it.",
 };
 
-const WHERE_TO_READ: Record<Where, string> = {
-  uscis:
-    "USCIS's Case Status Online, with your I-589 receipt number, says whether the clock is stopped, and the days on it when it stopped.",
-  court:
-    "The immigration court's automated line, 800-898-7180 (TDD 800-828-1120), gives the days on your clock. USCIS says you can rely on " +
-    "that count unless you lodged your application at the court or your case came back from the Board of Immigration Appeals.",
-};
+const USCIS_CLOCK =
+  "USCIS's Case Status Online, with your I-589 receipt number, says whether the clock is stopped, and the days on it when it stopped.";
 
 export function AsylumClockCalculator() {
   const ids = { filed: useId(), filedHint: useId(), days: useId(), ends: useId(), endsHint: useId() };
@@ -80,6 +76,7 @@ export function AsylumClockCalculator() {
   const [court, setCourt] = useState<CourtDays>(() => ({ hearings: [blankHearing()], decidedOn: "", remandedOn: "" }));
   const today = useMemo(() => readerToday(), []);
   const byHearings = reading === "hearings";
+  const inCourt = where === "court" || byHearings;
 
   const typed = daysText.trim() === "" ? null : Number(daysText);
   // The count from the hearings, and what's wrong with the days typed for it.
@@ -119,6 +116,15 @@ export function AsylumClockCalculator() {
   const feeDue = ok ? annualFeeDue(filed, today) : null;
   const renewal = DATE_RE.test(cardEnds) ? renewFrom(cardEnds) : null;
   const error = problem ?? r?.error;
+  const noDayYet = !DATE_RE.test(filed)
+    ? "Enter the day your application was filed"
+    : error
+      ? "Check the days above"
+      : courtClock?.state === "missing"
+        ? "Add each hearing's code"
+        : ok || courtClock
+          ? "No day while the clock is stopped"
+          : "Enter the days on the clock";
 
   return (
     <div className="object p-5 sm:p-8">
@@ -180,9 +186,11 @@ export function AsylumClockCalculator() {
         ) : null}
       </div>{" "}
       {/* data-card-hide: left off the social card, so its frame reaches the dates the tool draws. */}
-      <p data-card-hide className="mt-4 text-sm leading-relaxed text-muted-foreground">
-        <KeepWhole>{WHERE_TO_READ[byHearings ? "court" : where]}</KeepWhole>
-      </p>{" "}
+      {inCourt ? null : (
+        <p data-card-hide className="mt-4 text-sm leading-relaxed text-muted-foreground">
+          <KeepWhole>{USCIS_CLOCK}</KeepWhole>
+        </p>
+      )}{" "}
       {error ? (
         <p className="mt-4 flex items-start gap-2 bg-tint p-3 text-sm border-2 border-border">
           <WarningIcon size={18} weight="bold" className="mt-0.5 shrink-0" aria-hidden="true" /> {error}
@@ -197,7 +205,7 @@ export function AsylumClockCalculator() {
         today={today}
         leftWord="to go"
         marks={ok?.applyOn && ok.cardOn && ok.applyOn !== ok.cardOn ? [{ at: ok.applyOn, label: "File the I-765 from", tone: "good" as const }] : []}
-        emptyHint="Enter the day your application was filed"
+        emptyHint={noDayYet}
       />{" "}
       <div aria-live="polite">
         {courtClock ? <AsylumCourtClockNote clock={courtClock} className="mt-4" onCalculator /> : null}{" "}
@@ -246,6 +254,7 @@ export function AsylumClockCalculator() {
           </div>
         ) : null}
       </div>{" "}
+      {inCourt ? <CourtCountNote remanded={byHearings && court.remandedOn !== ""} className="mt-3 text-sm leading-relaxed text-muted-foreground" /> : null}{" "}
       {ok && feeDue ? (
         <p className="mt-4 flex items-start gap-2 bg-tint p-3 text-sm border-2 border-border">
           <WarningIcon size={18} weight="bold" className="mt-0.5 shrink-0" aria-hidden="true" />{" "}
