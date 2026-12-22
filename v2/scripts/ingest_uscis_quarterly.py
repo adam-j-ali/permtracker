@@ -44,6 +44,22 @@ Five more families from the same page (Nov 21 2026), each with its own table:
 * `i130_awaiting_a_visa_availability_fy<FY>_q<Q>` - approved I-130s whose
   relative waits for a visa number, by preference category and country.
 
+Ten more (Dec 22 2026), in one long table of their own, uscis_quarterly_figures (see FIGURE_FAMILIES
+for how a row says what it counts):
+
+* `active_daca_recipients_*` - people with DACA on the quarter's last day, by expiry month, birth country,
+  state, metro area, sex, age and marital status, rounded to the ten.
+* `daca_performance_data_*` - I-821D requests by year since 2012, by this year's quarters, and by country and state.
+* `i821_radp_*` (TPS by country), `i918u_visastatistics_*` (U), `i914t_visastatistics_*` (T),
+  `i360_vawa_performance_data_*`, `i360_sij_performance_data_*` and `waivers_*` - received, approved, denied, pending.
+* `i360_sij_congressional_*` - special immigrant juvenile petitions by how long they've waited, decisions by month
+  with the average days, days to a first look, and evidence requests and denial notices.
+* `i526_i526E_r_cob_pref_*` - I-526 and I-526E receipts by month, investment category and country of birth, with
+  one workbook of FY2022 to FY2024.
+
+The quarterly PDFs of these are not read, so FY2022 and FY2023 quarters are missing; the U, T, VAWA, SIJ and DACA
+request sheets still carry those years whole.
+
 WHY THESE FILES ARE READ THE WAY THEY ARE, each a lesson from a sibling ingest:
 
 * EVERY LISTED QUARTER IS LOADED, oldest first, and a file is identified by
@@ -188,6 +204,26 @@ KINDS: dict[str, tuple[re.Pattern[str], ...]] = {
         re.compile(r"^(?:form_)?i130_awaiting_a_visa_availability_fy(?P<fy>\d{4})_q(?P<q>[1-4])(?:_v[\d.]+)?\.(?:xlsx|csv)$", re.I),
         re.compile(r"^form_i130_awaiting_a_visa_availability_as_of_(?P<month>march|june|september|december)_(?P<year>\d{4})\.csv$", re.I),
     ),
+    "daca_active": (re.compile(
+        r"^active_daca_recipients_fy(?P<fy>\d{4})_q(?P<q>[1-4])(?:_v[\d.]+)?\.xlsx$", re.I),),
+    "daca_requests": (re.compile(
+        r"^daca_performance_?data_fy(?P<fy>\d{4})_q(?P<q>[1-4])(?:_v[\d.]+)?\.xlsx$", re.I),),
+    "tps": (re.compile(r"^i821_radp_fy(?P<fy>\d{4})_q(?P<q>[1-4])(?:_v[\d.]+)?\.xlsx$", re.I),),
+    "u_visa": (re.compile(r"^i918u_visastatistics_fy(?P<fy>\d{4})_q(?P<q>[1-4])(?:_v[\d.]+)?\.xlsx$", re.I),),
+    "t_visa": (re.compile(r"^i914t_visastatistics_fy(?P<fy>\d{4})_q(?P<q>[1-4])(?:_v[\d.]+)?\.xlsx$", re.I),),
+    "vawa": (re.compile(
+        r"^i360_vawa_performance_?data_fy(?P<fy>\d{4})_q(?P<q>[1-4])(?:_v[\d.]+)?\.xlsx$", re.I),),
+    "sij": (re.compile(
+        r"^i360_sij_performance_?data_fy(?P<fy>\d{4})_q(?P<q>[1-4])(?:_v[\d.]+)?\.xlsx$", re.I),),
+    "sij_timing": (re.compile(
+        r"^i360_sij_congressional_fy(?P<fy>\d{4})_q(?P<q>[1-4])(?:_v[\d.]+)?\.xlsx$", re.I),),
+    # `waivers_fy25_q1.xlsx`, then `waivers_fy2025_q3.xlsx`.
+    "waivers": (re.compile(r"^waivers_fy(?P<fy>\d{4}|\d{2})_q(?P<q>[1-4])(?:_v[\d.]+)?\.xlsx$", re.I),),
+    # The second is one workbook of three whole years, read as the report for the last of them.
+    "eb5_receipts": (
+        re.compile(r"^i526_i526e_r_cob_pref_fy(?P<fy>\d{4})_q(?P<q>[1-4])(?:_v[\d.]+)?\.xlsx$", re.I),
+        re.compile(r"^i526_i526e_cob_pref_r_fy22_fy23_fy(?P<fy>24)(?:_v[\d.]+)?\.xlsx$", re.I),
+    ),
 }
 
 # What each kind stamps in data_freshness. The as-of is the quarter's last
@@ -219,6 +255,18 @@ FRESHNESS: dict[str, dict[str, str]] = {
                          source="USCIS quarterly I-130 by field office (uscis.gov)"),
     "family_awaiting": dict(dataset="uscis-family-awaiting-visa",
                             source="USCIS approved family petitions awaiting a visa (uscis.gov)"),
+    "daca_active": dict(dataset="uscis-daca-active", source="USCIS active DACA recipients (uscis.gov)"),
+    "daca_requests": dict(dataset="uscis-daca-requests", source="USCIS quarterly DACA requests, Form I-821D (uscis.gov)"),
+    "tps": dict(dataset="uscis-tps", source="USCIS quarterly I-821 by country of designation (uscis.gov)"),
+    "u_visa": dict(dataset="uscis-u-visa", source="USCIS quarterly I-918, U nonimmigrant status (uscis.gov)"),
+    "t_visa": dict(dataset="uscis-t-visa", source="USCIS quarterly I-914, T nonimmigrant status (uscis.gov)"),
+    "vawa": dict(dataset="uscis-vawa", source="USCIS quarterly I-360 VAWA self-petitions (uscis.gov)"),
+    "sij": dict(dataset="uscis-sij", source="USCIS quarterly I-360 special immigrant juvenile petitions (uscis.gov)"),
+    "sij_timing": dict(dataset="uscis-sij-timing",
+                       source="USCIS I-360 special immigrant juvenile petitions, waits and decisions by month (uscis.gov)"),
+    "waivers": dict(dataset="uscis-waivers", source="USCIS quarterly waiver applications by form (uscis.gov)"),
+    "eb5_receipts": dict(dataset="uscis-eb5-receipts",
+                         source="USCIS I-526 and I-526E receipts by month, category and country (uscis.gov)"),
 }
 MAX_AGE_DAYS = 200
 
@@ -226,7 +274,8 @@ MAX_AGE_DAYS = 200
 # the list (see drift_findings). The others lose and gain keys as USCIS splits
 # and adds rows (I-130 into two, I-526 into three, I-765 codes that come and
 # go), so their changes are logged and loaded.
-DRIFT_REFUSES = frozenset({"all_forms", "i485_offices", "n400_offices", "i130_offices"})
+DRIFT_REFUSES = frozenset({"all_forms", "i485_offices", "n400_offices", "i130_offices",
+                            "tps", "u_visa", "t_visa", "vawa", "sij", "sij_timing", "waivers"})
 
 MONTHS = {m: i + 1 for i, m in enumerate(
     ["January", "February", "March", "April", "May", "June", "July",
@@ -548,7 +597,7 @@ def identify(name: str) -> tuple[str, int, int] | None:
                 return kind, year + (month == 12), {12: 1, 3: 2, 6: 3, 9: 4}[month]
             if m:
                 fy = int(m.group("fy"))
-                return kind, (2000 + fy if fy < 100 else fy), int(m.group("q"))
+                return kind, (2000 + fy if fy < 100 else fy), int(m.group("q")) if "q" in rx.groupindex else 4
     return None
 
 
@@ -560,6 +609,22 @@ def on_uscis(url: str) -> bool:
     a user name (`www.uscis.gov@elsewhere`), plain http or another port is not, and nothing is fetched from it."""
     parts = urllib.parse.urlsplit(url)
     return parts.scheme == "https" and parts.netloc.lower() == "www.uscis.gov"
+
+
+VERSION_RE = re.compile(r"(?:_v(\d+(?:\.\d+)*))?(\.\w+)$", re.I)
+
+
+def newer_version_held(name: str, held) -> str | None:
+    """The corrected issue of this same file already held (`_v2` for `_v1`), or None.
+
+    A correction replaces the quarter's rows. An older issue still unrecorded, because it was refused the month it
+    came out, would be tried again on a later run and put the figures USCIS corrected back over the right ones.
+    """
+    def split(n: str) -> tuple[str, tuple[int, ...]]:
+        m = VERSION_RE.search(n)
+        return (VERSION_RE.sub("", n).lower(), tuple(int(x) for x in (m.group(1) or "0").split("."))) if m else (n.lower(), (0,))
+    base, version = split(name)
+    return next((h for h in held if split(h)[0] == base and split(h)[1] > version), None)
 
 
 def discover(html: str, page: str = DATA_PAGE) -> list[Listed]:
@@ -642,6 +707,7 @@ class Listing:
     pages: int
     stopped: str = ""      # why the walk stopped before the last page, when it did
     failed: str = ""       # a page that couldn't be read, which the run must end red on
+    names: list[str] = field(default_factory=list)  # every spreadsheet linked, read by us or not
 
 
 def read_listing(get, first: str = DATA_PAGE, cap: int | None = None) -> Listing:
@@ -657,18 +723,24 @@ def read_listing(get, first: str = DATA_PAGE, cap: int | None = None) -> Listing
     """
     cap = LISTING_PAGE_CAP if cap is None else cap
     seen: dict[str, Listed] = {}
+    names: set[str] = set()
     url, pages, had_links = first, 0, False
+
+    def end(**why: str) -> Listing:
+        return Listing(sort_listed(seen.values()), pages, names=sorted(names), **why)
+
     while True:
         try:
             html = get(url).decode("utf8", "ignore")
         except READ_ERRORS as exc:
             if pages == 0:
                 raise
-            return Listing(sort_listed(seen.values()), pages, failed=f"listing page {page_number(url)} not read ({exc})")
-        links = bool(FILE_LINK_RE.search(html))
+            return end(failed=f"listing page {page_number(url)} not read ({exc})")
+        on_page = {href.rsplit("/", 1)[-1] for href in FILE_LINK_RE.findall(html)}
+        names |= on_page
+        links = bool(on_page)
         if pages and had_links and not links:
-            return Listing(sort_listed(seen.values()), pages,
-                           failed=f"listing page {page_number(url)} ({url}) holds no file links, "
+            return end(failed=f"listing page {page_number(url)} ({url}) holds no file links, "
                                   "though the page before it did")
         pages += 1
         had_links = links
@@ -676,17 +748,44 @@ def read_listing(get, first: str = DATA_PAGE, cap: int | None = None) -> Listing
             seen.setdefault(item.name, item)
         nxt = next_page_link(html, url)
         if nxt is None:
-            return Listing(sort_listed(seen.values()), pages)
+            return end()
         if pages >= cap:
-            return Listing(sort_listed(seen.values()), pages,
-                           stopped=f"stopped at the cap of {cap} listing pages; page {page_number(nxt)} on not read")
+            return end(stopped=f"stopped at the cap of {cap} listing pages; page {page_number(nxt)} on not read")
         if not on_uscis(nxt):
-            return Listing(sort_listed(seen.values()), pages,
-                           failed=f"page {page_number(url)}'s Next link leads off {HOST}, to {nxt}; not followed")
+            return end(failed=f"page {page_number(url)}'s Next link leads off {HOST}, to {nxt}; not followed")
         if page_number(nxt) != page_number(url) + 1:
-            return Listing(sort_listed(seen.values()), pages,
-                           failed=f"page {page_number(url)}'s Next link leads to {nxt}, not the following page")
+            return end(failed=f"page {page_number(url)}'s Next link leads to {nxt}, not the following page")
         url = nxt
+
+
+# What else reads this page's spreadsheets, and what nothing reads on purpose. A recent file that neither KINDS nor
+# this list knows is a report nobody loads: the run names it (unread_reports) and the morning check warns.
+OTHER_REPORTS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"^appropriation_requirement", re.I), "ingest_uscis_monthly_forms.py"),
+    (re.compile(r"^eb_inventory_", re.I), "ingest_i485_inventory.py"),
+    (re.compile(r"^i129_quarterly_request_for_evidence", re.I), "ingest_uscis_rfe.py"),
+    (re.compile(r"^i140_fy\d{4}_q\d", re.I), "ingest_uscis_i140.py"),
+    (re.compile(r"^i485_lrif_performance_?data", re.I), "not read: a closed program for Liberians, last posted for FY2025 Q4"),
+    (re.compile(r"benefit_state_save", re.I), "not read: benefit agencies' status checks, no immigration case in it"),
+    (re.compile(r"^asylumfiscalyear\d{4}todatestats", re.I), "not read: monthly asylum counts, last posted for December 2024"),
+)
+UNREAD_NOTE = "UNREAD REPORTS:"
+
+
+def unread_reports(names: list[str], newest_fy: int) -> list[str]:
+    """The listing's spreadsheets from this fiscal year or the last that nothing of ours reads.
+
+    A new report, or an old one USCIS renamed past its pattern, which would otherwise go quiet until its freshness
+    runs out. The year is the one in the name; the few names with none are from 2019 and before.
+    """
+    out = []
+    for name in names:
+        plain = urllib.parse.unquote(name)
+        years = [int(y) if len(y) == 4 else 2000 + int(y)
+                 for y in re.findall(r"(?<!\d)(20\d\d)(?!\d)|", plain) + re.findall(r"fy(\d\d)(?!\d)", plain, re.I) if y]
+        if years and max(years) >= newest_fy - 1 and not identify(plain) and not any(rx.search(plain) for rx, _ in OTHER_REPORTS):
+            out.append(plain)
+    return sorted(out)
 
 
 def sort_listed(items) -> list[Listed]:
@@ -1701,6 +1800,664 @@ def cross_check(p: Parsed, forms: list[dict] | None) -> str:
 
 
 # ---------------------------------------------------------------------------
+# The ten figure reports: DACA, TPS, U, T, VAWA, SIJ, the waivers and EB-5
+# ---------------------------------------------------------------------------
+
+# Each prints a small grid of its own shape, so all of them land in one long table (uscis_quarterly_figures), one
+# figure a row. A row says which report printed it (family, fy, quarter), which of its tables (breakdown), who or
+# what it counts (item, and item2 where the grid has a second side), the days it covers (span and period), and what
+# was counted (measure).
+#
+# THE SPAN IS PART OF THE FIGURE. One sheet prints whole years, this year's quarters and the year so far side by side,
+# so a reader who sums a column counts the same petition three times. A period is written as:
+#   month          2026-09        the calendar month
+#   quarter        2026Q3         the fiscal quarter, which is the report's own only when the two match
+#   fiscal_year    2025           a whole fiscal year
+#   year_to_date   2026           this fiscal year up to the report's quarter
+#   cumulative     2026-09-30     since the program's first day, up to this one
+#   snapshot       2026-09-30     how many there were on this day
+# `pending` counts what's waiting on the span's last day whatever the span, so it's never added across periods.
+#
+# EVERY REPORT'S OWN PRINTING IS KEPT. USCIS restates earlier periods: the VAWA receipts for October to December 2025
+# were 12,496 in that quarter's file and 18,518 one file later. A page reads each period from the newest report.
+FIGURE_FAMILIES = frozenset({"daca_active", "daca_requests", "tps", "u_visa", "t_visa", "vawa", "sij", "sij_timing",
+                             "waivers", "eb5_receipts"})
+# The families whose sheet carries a row for every year since the first.
+FIGURE_HISTORIES = frozenset({"u_visa", "t_visa", "vawa", "sij"})
+FIGURE_COLUMNS = ["quarter_end", "breakdown", "item", "item2", "span", "period", "measure", "value", "withheld"]
+FIGURES_TABLE = "uscis_quarterly_figures"
+# Why a cell holds no count, as USCIS's table keys put it: D "Disclosure standards not met", H "Replaces the value
+# from which one could deduce the value of D", NA "Not available" (a parent's VAWA petition before the form had the
+# box). Stored as the mark with an empty value, because a zero would be a claim USCIS didn't make.
+WITHHELD_MARKS = {"D": "D", "H": "H", "NA": "NA", "N/A": "NA", "n/a": "NA"}
+NOTES_START = re.compile(r"^(?:Table Key|References?|Notes?(?:\(s\))?|Sources?(?:\(s\))?)\b", re.I)
+FLOW_MEASURES = {"received": r"^(?:(?:Petitions|Applications|Forms) )?Received$", "approved": r"^Approved$",
+                 "denied": r"^Denied$", "pending": r"^Pending$"}
+BFD_MEASURES = {"bfd_granted": r"^BFD Granted$", "bfd_ineligible": r"^BFD Ineligible$"}
+DACA_MEASURES = {"accepted": r"^Requests Accepted$", "rejected": r"^Requests Rejected$",
+                 "received": r"^Total Requests Received$", "approved": r"^Approved$", "denied": r"^Denied$",
+                 "pending": r"^Pending$"}
+# The people each sheet counts, by the words over their columns. "all" is the sum of the others.
+FAMILY_GROUPS = {"principal": r"^Victims of ", "family": r"^Family Members", "all": r"^Fiscal Year Total"}
+VAWA_GROUPS = {"spouse": r"^Self-Petitioning Spouse", "child": r"^Self-Petitioning Child",
+               "parent": r"^Self-Petitioning Parent", "all": r"^Fiscal Year Total"}
+# Two metro-area tables add up to about 40,000 more people than the report's own total (every other quarter is
+# within rounding). There's no telling which rows are wrong, so those two tables are left out, by name.
+DACA_METRO_FAULT = frozenset({(2024, 2), (2024, 3)})
+# The FY2024 Q3 file's 2019 row has 39,409 requests pending, and its own first requests and renewals come to 39,613.
+# Nothing says which is wrong, so that row's pending is left out; every other file's 2019 row adds up.
+DACA_ROW_FAULTS = {(2024, 3): ("2019", "pending")}
+EB5_MONTHS = ("October", "November", "December", "January", "February", "March",
+              "April", "May", "June", "July", "August", "September")
+
+
+def marked_count(v: object, where: str) -> tuple[int | None, str]:
+    """A count and "", or None and USCIS's mark for a cell it held back. Anything else, a blank included, is refused."""
+    s = norm(v)
+    if s in WITHHELD_MARKS:
+        return None, WITHHELD_MARKS[s]
+    return strict_count("-" if s in ("\u2212", "\u2013", "\u2014") else s, where), ""
+
+
+def figure_row(breakdown: str, item: str, span: str, period: str, measure: str, got: tuple[int | float | None, str],
+               item2: str = "") -> dict:
+    return {"breakdown": breakdown, "item": item, "item2": item2, "span": span, "period": period,
+            "measure": measure, "value": got[0], "withheld": got[1]}
+
+
+def measure_columns(header: dict[int, str], measures: dict[str, str], name: str, first: int = 1) -> dict[int, str]:
+    """Which measure each column holds, by its heading. A heading that matches none of them is refused."""
+    out = {}
+    for c, v in header.items():
+        if c < first or not norm(v):
+            continue
+        hit = next((m for m, rx in measures.items() if re.search(rx, heading(v))), None)
+        if hit is None:
+            raise Refusal(f"{name}: unknown heading {norm(v)!r}")
+        out[c] = hit
+    return out
+
+
+def grouped_columns(over: dict[int, str], header: dict[int, str], groups: dict[str, str], measures: dict[str, str],
+                    name: str) -> dict[int, tuple[str, str]]:
+    """Column -> (item, measure) for a grid with a heading over each block of measures. Every block must be whole."""
+    cols = measure_columns(header, measures, name)
+    starts = []
+    for c, v in sorted(over.items()):
+        if c == 0 or not norm(v):
+            continue
+        hit = next((g for g, rx in groups.items() if re.search(rx, heading(v))), None)
+        if hit is None:
+            raise Refusal(f"{name}: unknown group heading {norm(v)[:80]!r}")
+        starts.append((c, hit))
+    out = {c: (next((g for at, g in reversed(starts) if at <= c), ""), m) for c, m in cols.items()}
+    want = {(g, m) for g in groups for m in measures}
+    if set(out.values()) != want or len(out) != len(want):
+        raise Refusal(f"{name}: the columns read as {sorted(set(out.values()))}, not one of each measure in each group")
+    return out
+
+
+def body_rows(rows: list[dict[int, str]], start: int):
+    """The grid's rows, up to the table key and notes under it, blank rows left out."""
+    for r in rows[start:]:
+        if NOTES_START.match(norm(r.get(0))):
+            return
+        if any(norm(v) for v in r.values()):
+            yield r
+
+
+def has_figures(r: dict[int, str]) -> bool:
+    return any(norm(v) for c, v in r.items() if c)
+
+
+def reconcile_sum(where: str, parts: list[dict], total: dict, *, slack: int = 0, notes: list[str] | None = None) -> None:
+    """The parts must add up to the total USCIS printed. With cells held back they may fall short of it, by at most
+    9 for each D (a count of 1 to 9); an H can hide any number.
+
+    `slack` is for a sheet that is itself a little off. Given `notes`, a difference inside it is written there.
+    """
+    if total["value"] is None:
+        return
+    got = sum(r["value"] or 0 for r in parts)
+    marks = [r["withheld"] for r in parts if r["withheld"]]
+    hidden = float("inf") if "H" in marks else 9 * marks.count("D")
+    if got > total["value"] + slack or got + hidden < total["value"] - slack:
+        raise Refusal(f"{where}: the parts add up to {got:,}, not the {total['value']:,} USCIS printed")
+    if notes is not None and (got > total["value"] or (not hidden and got < total["value"])):
+        notes.append(f"{where}: the parts add up to {got:,}, USCIS's total is {total['value']:,}")
+
+
+def check_figure_keys(p: Parsed) -> None:
+    seen = set()
+    for r in p.rows:
+        key = tuple(r[c] for c in ("breakdown", "item", "item2", "period", "measure"))
+        if not r["item"]:
+            raise Refusal(f"{p.name}: a {r['breakdown']} row has figures and no name")
+        if key in seen:
+            raise Refusal(f"{p.name}: {' / '.join(k for k in key if k)} is printed twice")
+        seen.add(key)
+
+
+def period_of(label: str, listed: Listed) -> tuple[str, str] | None:
+    """A period table's row label -> (span, period). The year's total is the year so far until its last quarter."""
+    if re.fullmatch(r"\d{4}", label):
+        year = int(label)
+        if year > listed.fy:
+            raise Refusal(f"{listed.name}: a row for {year}, after the report's own year")
+        return ("year_to_date" if year == listed.fy and listed.quarter < 4 else "fiscal_year"), label
+    m = re.match(r"^Q([1-4])\.? [A-Z][a-z]+ ?- ?[A-Z][a-z]+$", label)
+    if m:
+        return "quarter", f"{listed.fy}Q{m.group(1)}"
+    m = re.fullmatch(r"(?:TOTAL|Total|(?:Receipt )?Fiscal Year (\d{4}) ?- ?Total)", label)
+    if m:
+        if m.group(1) and int(m.group(1)) != listed.fy:
+            raise Refusal(f"{listed.name}: its total is for fiscal year {m.group(1)}")
+        return ("fiscal_year" if listed.quarter == 4 else "year_to_date"), str(listed.fy)
+    return None
+
+
+def parse_periods(rows: list[dict[int, str]], header_at: int, listed: Listed, breakdown: str,
+                  cols: dict[int, tuple[str, str]]) -> list[dict]:
+    """A grid with a row a year, a row for each quarter of this one and the year's total."""
+    name, out = listed.name, []
+    for r in rows[:header_at]:
+        m = re.search(r"\bFiscal Years? \d{4} ?- ?(\d{4})\b", norm(r.get(0)))
+        if m and int(m.group(1)) != listed.fy:
+            raise Refusal(f"{name}: the sheet runs to fiscal year {m.group(1)}, not {listed.fy} as its name says")
+    quarters = set()
+    for r in body_rows(rows, header_at + 1):
+        label = norm(r.get(0))
+        at = period_of(label, listed)
+        if not has_figures(r):
+            if at and at[0] == "quarter" and int(at[1][-1]) <= listed.quarter:
+                raise Refusal(f"{name}: {label} is blank, and the report covers it")
+            continue
+        if at is None:
+            raise Refusal(f"{name}: {label!r} is not a period")
+        if at[0] == "quarter":
+            quarters.add(int(at[1][-1]))
+        out += [figure_row(breakdown, item, *at, m, marked_count(r.get(c), f"{name} {label} {item} {m}"))
+                for c, (item, m) in cols.items()]
+    if quarters != set(range(1, listed.quarter + 1)):
+        raise Refusal(f"{name}: figures for quarters {sorted(quarters)}, not 1 to {listed.quarter} as its name says")
+    return out
+
+
+def reconcile_periods(name: str, rows: list[dict], fy: int, quarter: int) -> None:
+    """The groups add up to "all", and the quarters to the year's total. Pending is the last quarter's, never a sum."""
+    by = {(r["item"], r["period"], r["measure"]): r for r in rows}
+    items = {r["item"] for r in rows}
+    for (item, period, m), total in by.items():
+        if item == "all" and len(items) > 1:
+            reconcile_sum(f"{name} {period} {m}", [by[(i, period, m)] for i in sorted(items - {"all"})], total)
+        if period == str(fy):
+            parts = [by[(item, f"{fy}Q{q}", m)] for q in range(1, quarter + 1)]
+            reconcile_sum(f"{name} {item} {m} by quarter", parts[-1:] if m == "pending" else parts, total)
+
+
+def period_kind(sheets_wanted: tuple[tuple[str, dict[str, str], dict[str, str]], ...]):
+    """A parser for a report made of period grids: (breakdown, groups, measures) for each of its sheets."""
+    def parse(sheets: list[tuple[str, list[dict[int, str]]]], listed: Listed) -> Parsed:
+        p = Parsed(listed.kind, listed.fy, listed.quarter, listed.name)
+        for breakdown, groups, measures in sheets_wanted:
+            first = next(iter(measures.values()))
+            rows, at = find_sheet(sheets, listed.name, f"a {breakdown} table",
+                                  lambda r, rx=first: norm(r.get(0)) == "Period" and bool(re.search(rx, heading(r.get(1)))))
+            got = parse_periods(rows, at, listed, breakdown,
+                                grouped_columns(rows[at - 1], rows[at], groups, measures, listed.name))
+            reconcile_periods(f"{listed.name} {breakdown}", got, listed.fy, listed.quarter)
+            p.rows += got
+        check_figure_keys(p)
+        return p
+    return parse
+
+
+def parse_tps(sheets: list[tuple[str, list[dict[int, str]]]], listed: Listed) -> Parsed:
+    """The I-821 by country of designation: a block of four measures a quarter, then the year so far."""
+    p = Parsed(listed.kind, listed.fy, listed.quarter, listed.name)
+    name = listed.name
+    rows, at = find_sheet(sheets, name, "a 'Country of Designation' header",
+                          lambda r: norm(r.get(0)) == "Country of Designation")
+    printed = [c for c, v in rows[at - 1].items() if c and norm(v)]
+    groups = {f"{listed.fy}Q{n}": rf"^{o} Quarter$" for n, o in enumerate(("1st", "2nd", "3rd", "4th"), 1)}
+    groups = dict(list(groups.items())[:max(0, len(printed) - 1)]) | {str(listed.fy): r"^Fiscal Year Total$"}
+    cols = grouped_columns(rows[at - 1], rows[at], groups, FLOW_MEASURES, name)
+    if f"{listed.fy}Q{listed.quarter}" not in groups:
+        raise Refusal(f"{name}: no block for quarter {listed.quarter}, which its name says it covers")
+    for r in body_rows(rows, at + 1):
+        country = heading(r.get(0))
+        country = "Total" if country.lower() == "total" else country
+        for c, (period, m) in cols.items():
+            ahead = "Q" in period and int(period[-1]) > listed.quarter
+            got = (0, "") if ahead and not norm(r.get(c)) else marked_count(r.get(c), f"{name} {country} {period} {m}")
+            if ahead:
+                # Blank in most files; the FY2026 Q3 one prints a fourth quarter of zeros. It hadn't happened.
+                if got != (0, ""):
+                    raise Refusal(f"{name}: {country} has {m} for {period}, after the quarter its name says")
+                continue
+            span = "quarter" if "Q" in period else ("fiscal_year" if listed.quarter == 4 else "year_to_date")
+            p.rows.append(figure_row("country", country, span, period, m, got))
+    check_figure_keys(p)
+    by = {(r["item"], r["period"], r["measure"]): r for r in p.rows}
+    if not any(r["item"] == "Total" for r in p.rows):
+        raise Refusal(f"{name}: no TOTAL row")
+    countries = sorted({r["item"] for r in p.rows} - {"Total"})
+    for (item, period, m), total in by.items():
+        if item == "Total":
+            reconcile_sum(f"{name} {period} {m}", [by[(c, period, m)] for c in countries], total)
+        if period == str(listed.fy):
+            parts = [by[(item, f"{listed.fy}Q{n}", m)] for n in range(1, listed.quarter + 1)]
+            # The FY2026 Q2 file's own quarters come to 3 more denials than its year so far.
+            reconcile_sum(f"{name} {item} {m} by quarter", parts[-1:] if m == "pending" else parts, total,
+                          slack=0 if m == "pending" else 5, notes=p.notes)
+    return p
+
+
+def parse_waivers(sheets: list[tuple[str, list[dict[int, str]]]], listed: Listed) -> Parsed:
+    """Waiver applications by form, the quarter's own."""
+    p = Parsed(listed.kind, listed.fy, listed.quarter, listed.name)
+    name, period = listed.name, f"{listed.fy}Q{listed.quarter}"
+    rows, at = find_sheet(sheets, name, "a 'Form Number' header", lambda r: norm(r.get(0)) == "Form Number")
+    bounds = next((qb for r in rows[:at] if (qb := quarter_bounds(norm(r.get(0))))), None)
+    p.quarter_start, p.quarter_end = bounds or (None, None)
+    check_quarter_end(name, p.quarter_end, listed.fy, listed.quarter)
+    cols = measure_columns(rows[at], FLOW_MEASURES, name, first=2)
+    if sorted(cols.values()) != sorted(FLOW_MEASURES):
+        raise Refusal(f"{name}: the columns read as {sorted(cols.values())}")
+    for r in body_rows(rows, at + 1):
+        form = heading(r.get(0))
+        if form.lower() == "grand total":
+            form = "Total"
+        elif not FORM_RE.match(form):
+            raise Refusal(f"{name}: {form!r} is not a form")
+        p.rows += [figure_row("form", form, "quarter", period, m, marked_count(r.get(c), f"{name} {form} {m}"))
+                   for c, m in cols.items()]
+    check_figure_keys(p)
+    reconcile_total(p, "form")
+    return p
+
+
+DECISION_NAMES = {"approvals": "approved", "approved": "approved", "denials": "denied", "denied": "denied"}
+
+
+def average_of(v: object, where: str) -> tuple[float, str]:
+    """An average number of days or months, kept to a tenth (USCIS stores fourteen decimals)."""
+    try:
+        n = float(norm(v))
+    except ValueError:
+        raise Refusal(f"{where}: {norm(v)!r} is not an average") from None
+    if not 0 <= n <= 4000:
+        raise Refusal(f"{where}: an average of {n}")
+    return round(n, 1), ""
+
+
+def parse_sij_timing(sheets: list[tuple[str, list[dict[int, str]]]], listed: Listed) -> Parsed:
+    """The report Congress asks for on juvenile petitions: waits, decisions, first looks and notices, by month.
+
+    A file covers its quarter alone in FY2024 and the year so far since, by the dates each sheet prints. The FY2024 Q1
+    one is thinner: no months for decisions, and its first look is one average in months.
+    """
+    p = Parsed(listed.kind, listed.fy, listed.quarter, listed.name)
+    name, end = listed.name, quarter_end(listed.fy, listed.quarter)
+    seen = set()
+    for sheet, rows in sheets:
+        at = next((i for i, r in enumerate(rows) if norm(r.get(0)) in (
+            "Length of Time Pending", "Month", "Adjudications", "Average Processing Time Months")), None)
+        if at is None:
+            raise Refusal(f"{name}: {sheet} is a table this doesn't know")
+        head = [norm(rows[at].get(c)) for c in range(5)]
+        body = list(body_rows(rows, at + 1))
+        if head[0] == "Length of Time Pending":
+            printed = next((d for r in rows[:at] if (d := as_of_date(norm(r.get(0))))), None)
+            check_quarter_end(name, printed, listed.fy, listed.quarter, snapshot=True)
+            for r in body:
+                item = "Total" if norm(r.get(0)) == "TOTAL" else norm(r.get(0))
+                if item != "Total" and not re.search(r"\d+ .*days$", item):
+                    raise Refusal(f"{name}: {item!r} is not a length of time")
+                p.rows.append(figure_row("pending_by_wait", item, "snapshot", end, "pending",
+                                         marked_count(r.get(1), f"{name} {item}")))
+            reconcile_total(p, "pending_by_wait")
+            seen.add("pending_by_wait")
+            continue
+        start, stop = next((qb for r in rows[:at] if (qb := quarter_bounds(norm(r.get(0))))), (None, None))
+        check_quarter_end(name, stop, listed.fy, listed.quarter)
+        first = dt.date.fromisoformat(start)
+        count = (int(stop[:4]) - first.year) * 12 + int(stop[5:7]) - first.month + 1
+        if count == 3:
+            whole = ("quarter", f"{listed.fy}Q{listed.quarter}")
+        elif count == 3 * listed.quarter:
+            whole = ("fiscal_year" if count == 12 else "year_to_date", str(listed.fy))
+        else:
+            raise Refusal(f"{name}: {sheet} covers {count} months")
+        months = [f"{first.year + (first.month + i - 1) // 12}-{(first.month + i - 1) % 12 + 1:02d}" for i in range(count)]
+
+        def when(label: str) -> tuple[str, str]:
+            if label in ("TOTAL", "Overall"):
+                return whole
+            hit = [m for m in months if label in MONTHS and MONTHS[label] == int(m[5:])]
+            if len(hit) != 1:
+                raise Refusal(f"{name}: {sheet} has a row for {label!r}, outside {start} to {stop}")
+            return "month", hit[0]
+
+        by_month = True
+        if head[:2] == ["Average Processing Time Months", ""]:
+            breakdown, by_month = "first_touch", False
+            p.rows.append(figure_row(breakdown, "all", *whole, "average_months", average_of(body[0].get(0), name)))
+        elif head[:2] == ["Month", "Average Days from Receipt to First Touch"]:
+            breakdown = "first_touch"
+            p.rows += [figure_row(breakdown, "all", *when(norm(r.get(0))), "average_days", average_of(r.get(1), name)) for r in body]
+        elif head[:2] == ["Adjudications", "Petitions"]:
+            breakdown, by_month = "decisions", False
+            counts = {norm(r.get(0)).lower(): marked_count(r.get(1), name) for r in body}
+            if set(counts) != {"total", "approvals", "denials"} or counts["total"][0] != counts["approvals"][0] + counts["denials"][0]:
+                raise Refusal(f"{name}: {sheet} reads {counts}")
+            p.rows += [figure_row(breakdown, DECISION_NAMES[k], *whole, "decided", counts[k]) for k in ("approvals", "denials")]
+        elif head[:4] == ["Month", "Adjudications", "Petitions", "Average Processing Time in Days"]:
+            breakdown, label = "decisions", ""
+            for r in body:
+                label = norm(r.get(0)) or label
+                item = DECISION_NAMES.get(norm(r.get(1)).lower())
+                if item is None:
+                    raise Refusal(f"{name}: {sheet} has a decision {norm(r.get(1))!r}")
+                where = f"{name} {label} {item}"
+                p.rows += [figure_row(breakdown, item, *when(label), "decided", marked_count(r.get(2), where)),
+                           figure_row(breakdown, item, *when(label), "average_days", average_of(r.get(3), where))]
+        elif head in (["Month", "Requests for Evidence", "Notices of Intent to Deny", "", ""],
+                      ["Month", "Requests for Evidence", "Average Days from Receipt to RFE",
+                       "Notices of Intent to Deny", "Average Days from Receipt to NOID"]):
+            breakdown, wide = "notices", bool(head[4])
+            for r in body:
+                at_when = when(norm(r.get(0)))
+                for item, c in (("rfe", 1), ("noid", 3 if wide else 2)):
+                    where = f"{name} {norm(r.get(0))} {item}"
+                    p.rows.append(figure_row(breakdown, item, *at_when, "issued", marked_count(r.get(c), where)))
+                    if wide:
+                        p.rows.append(figure_row(breakdown, item, *at_when, "average_days", average_of(r.get(c + 1), where)))
+        else:
+            raise Refusal(f"{name}: {sheet} is headed {head}")
+        seen.add(breakdown)
+        got = [r for r in p.rows if r["breakdown"] == breakdown]
+        if by_month and {r["period"] for r in got} != {*months, whole[1]}:
+            raise Refusal(f"{name}: {sheet} lacks a month or its total")
+        for total in [r for r in got if by_month and r["span"] != "month" and r["measure"] in ("decided", "issued")]:
+            parts = [r for r in got if r["span"] == "month" and r["item"] == total["item"]]
+            counts = [r for r in parts if r["measure"] == total["measure"]]
+            # A petition sent a notice in two months counts once in each and once in the total, so the months of
+            # notices come to a little more than it. They're never added up on a page.
+            repeats = breakdown == "notices"
+            reconcile_sum(f"{name} {breakdown} {total['item']}", counts, total,
+                          slack=max(5, int((total["value"] or 0) * 0.05)) if repeats else 5, notes=p.notes)
+            days = {r["period"]: r["value"] for r in parts if r["measure"] == "average_days"}
+            said = next((r["value"] for r in got if r["measure"] == "average_days" and r["item"] == total["item"]
+                         and r["period"] == whole[1]), None)
+            if days and total["value"]:
+                worked = sum(r["value"] * days[r["period"]] for r in counts) / total["value"]
+                if abs(worked - said) > (6 if repeats else 2):
+                    raise Refusal(f"{name} {breakdown} {total['item']}: the months average {worked:.1f} days, not the {said} printed")
+    if seen != {"pending_by_wait", "decisions", "first_touch", "notices"}:
+        raise Refusal(f"{name}: holds only {sorted(seen)}")
+    check_figure_keys(p)
+    return p
+
+
+def reconcile_total(p: Parsed, breakdown: str, *, slack: int = 0, share: float = 0, notes: list[str] | None = None) -> None:
+    """One breakdown's rows against its "Total" row, for each period, second side and measure. The room for a
+    difference is `slack`, or `share` of the total when that's more."""
+    groups: dict[tuple, list[dict]] = {}
+    for r in p.rows:
+        if r["breakdown"] == breakdown:
+            groups.setdefault((r["item2"], r["period"], r["measure"]), []).append(r)
+    for key, got in groups.items():
+        total = [r for r in got if r["item"] == "Total"]
+        if len(total) != 1:
+            raise Refusal(f"{p.name}: {breakdown} has {len(total)} total rows")
+        reconcile_sum(f"{p.name} {breakdown} {' '.join(k for k in key if k)}",
+                      [r for r in got if r["item"] != "Total"], total[0],
+                      slack=max(slack, int((total[0]["value"] or 0) * share)), notes=notes)
+
+
+DACA_FILINGS = {"": "all", "Initial": "initial", "Renewal": "renewal"}
+
+
+def parse_daca_requests(sheets: list[tuple[str, list[dict[int, str]]]], listed: Listed) -> Parsed:
+    """I-821D requests: by year since 2012, by this year's quarters, and by country and state since the start."""
+    p = Parsed(listed.kind, listed.fy, listed.quarter, listed.name)
+    name, end = listed.name, quarter_end(listed.fy, listed.quarter)
+    for _, rows in sheets:
+        printed = next((qb for r in rows[:6] if (qb := quarter_bounds(norm(r.get(0))))), None)
+        if printed:
+            check_quarter_end(name, printed[1], listed.fy, listed.quarter)
+    grids = [(rows, i) for _, rows in sheets for i, r in enumerate(rows)
+             if norm(r.get(0)) == "Period" and heading(r.get(1)) == "Requests Accepted"]
+    if len(grids) != 2:
+        raise Refusal(f"{name}: {len(grids)} tables of requests by period, not two")
+    year_total: dict[str, dict] = {}
+    for rows, at in grids:
+        cols = measure_columns(rows[at], DACA_MEASURES, name)
+        if sorted(cols.values()) != sorted(DACA_MEASURES):
+            raise Refusal(f"{name}: the columns read as {sorted(cols.values())}")
+        for r in body_rows(rows, at + 1):
+            label = norm(r.get(0))
+            if not has_figures(r):
+                continue
+            m = re.fullmatch(r"(.*?)(?: (Initial|Renewal))?", label)
+            base, filing = m.group(1), DACA_FILINGS[m.group(2) or ""]
+            whole = base == "Total Cumulative"
+            where = ("cumulative", end) if whole else period_of(base, listed)
+            if where is None:
+                raise Refusal(f"{name}: {label!r} is not a period")
+            got = [figure_row("period", filing, *where, k, marked_count(r.get(c), f"{name} {label} {k}"))
+                   for c, k in cols.items()]
+            if base.lower() == "total":
+                year_total |= {g["measure"]: g for g in got}
+            else:
+                p.rows += got
+    check_figure_keys(p)
+    by = {(r["item"], r["period"], r["measure"]): r for r in p.rows}
+    fy = str(listed.fy)
+    quarters = {r["period"] for r in p.rows if r["span"] == "quarter"}
+    if quarters != {f"{fy}Q{n}" for n in range(1, listed.quarter + 1)}:
+        raise Refusal(f"{name}: figures for {sorted(quarters)}, not quarters 1 to {listed.quarter} as its name says")
+    if not year_total or ("all", fy, "received") not in by or ("all", end, "received") not in by:
+        raise Refusal(f"{name}: a total row is missing")
+    fault = DACA_ROW_FAULTS.get((listed.fy, listed.quarter))
+    if fault:
+        p.rows = [r for r in p.rows if (r["period"], r["measure"]) != fault]
+        by = {key: r for key, r in by.items() if key[1:] != fault}
+        p.notes.append(f"the {fault[0]} row's {fault[1]} doesn't match its own parts, so it's left out")
+    for (item, period, k), r in by.items():
+        if item == "all" and ("initial", period, k) in by and ("renewal", period, k) in by:
+            reconcile_sum(f"{name} {period} {k}", [by[("initial", period, k)], by[("renewal", period, k)]], r,
+                          slack=5, notes=p.notes)
+        if period == fy:
+            parts = [by[(item, f"{fy}Q{n}", k)] for n in range(1, listed.quarter + 1)]
+            reconcile_sum(f"{name} {item} {k} by quarter", parts[-1:] if k == "pending" else parts, r,
+                          slack=0 if k == "pending" else 5, notes=p.notes)
+        if period == end and k != "pending":
+            # 2012 and 2013 have first requests only, so their one row stands for the year.
+            years = {q["period"] for q in p.rows if q["span"] in ("fiscal_year", "year_to_date")}
+            parts = [by.get((item, y, k)) or (by[("initial", y, k)] if item == "all" else None) for y in years]
+            reconcile_sum(f"{name} {item} {k} since 2012", [q for q in parts if q], r, slack=5, notes=p.notes)
+    # The quarters' own Total row repeats the year's row above, so it's checked and not stored. Two files (FY2024 Q3
+    # and Q4) add the quarters' pending counts together there, 445,906 for the 139,653 really waiting.
+    for k, r in year_total.items():
+        if r["value"] != by[("all", fy, k)]["value"]:
+            if k != "pending":
+                raise Refusal(f"{name}: the quarters' total has {r['value']} {k}, the year's row {by[('all', fy, k)]['value']}")
+            p.notes.append(f"the quarters' Total row says {r['value']:,} pending; the year's own row says "
+                           f"{by[('all', fy, k)]['value']:,}, which is the last quarter's and the one kept")
+    for breakdown, first in (("country", "Top Countries of Birth"), ("state", "Residence")):
+        rows, at = find_sheet(sheets, name, f"a {first!r} header", lambda r, f=first: heading(r.get(0)) == f)
+        cols = grouped_columns(rows[at - 1], rows[at], {"accepted": r"^Accepted to Date$", "approved": r"^Approved to Date$"},
+                               {"initial": r"^Initials$", "renewal": r"^Renewals$", "all": r"^Total$"}, name)
+        start = len(p.rows)
+        for r in body_rows(rows, at + 1):
+            place = heading(r.get(0))
+            if not has_figures(r):
+                continue
+            place = "Total" if place.lower() in ("total", "grand total") else place
+            p.rows += [figure_row(breakdown, place, "cumulative", end, m, marked_count(r.get(c), f"{name} {place} {m}"), filing)
+                       for c, (m, filing) in cols.items()]
+        # From FY2025 Q1 the states often come to 4 to 8 fewer than the total, and FY2026 Q1's countries to 343 more of
+        # 4.6 million: loaded as printed, with the difference in the run's log.
+        reconcile_total(p, breakdown, slack=10, share=0.0001, notes=p.notes)
+        for r in p.rows[start:]:
+            if r["item"] == "Total" and abs(r["value"] - by[(r["item2"], end, r["measure"])]["value"]) > 10:
+                raise Refusal(f"{name}: {breakdown} totals {r['value']} {r['item2']} {r['measure']}, "
+                              f"the yearly table {by[(r['item2'], end, r['measure'])]['value']}")
+    check_figure_keys(p)
+    return p
+
+
+DACA_ACTIVE_TABLES = {"By Month of Current DACA Expiration": "expiration_month", "By Country of Birth": "country",
+                      "By State or Territory": "state", "By Core Based Statistical Area": "metro_area",
+                      "By Sex": "sex", "By Gender": "sex", "By Marital Status": "marital_status"}
+
+
+def expiry_month(serial: str, name: str) -> str:
+    """The month an expiry row is for, as `2026-09`.
+
+    USCIS types "Mar-24" for March 2024, and in seven of its first twelve files Excel took that for March 24 of the
+    year it was typed: the cell holds 2024-03-24, and "Feb-27" is held as 2025-02-27. So a day other than the 1st
+    is the year.
+    """
+    if not re.fullmatch(r"\d{5}", serial):
+        raise Refusal(f"{name}: {serial!r} is not a month")
+    d = dt.date(1899, 12, 30) + dt.timedelta(days=int(serial))
+    return f"{d.year if d.day == 1 else 2000 + d.day}-{d.month:02d}"
+
+
+def check_expiry_months(months: list[str], listed: Listed) -> None:
+    """The months run on without a gap, from the quarter's last month (its last day) or the one after it."""
+    at = [int(m[:4]) * 12 + int(m[5:]) for m in months]
+    end = quarter_end(listed.fy, listed.quarter)
+    first = int(end[:4]) * 12 + int(end[5:7])
+    if not at or at[0] not in (first, first + 1) or at != list(range(at[0], at[0] + len(at))):
+        raise Refusal(f"{listed.name}: the expiry months read {months[:3]} to {months[-1:]}, not a run from the quarter's end")
+
+
+def parse_daca_active(sheets: list[tuple[str, list[dict[int, str]]]], listed: Listed) -> Parsed:
+    """People with DACA on the quarter's last day, rounded to the ten, each way USCIS counts them."""
+    p = Parsed(listed.kind, listed.fy, listed.quarter, listed.name)
+    name, end = listed.name, quarter_end(listed.fy, listed.quarter)
+    totals: dict[str, int | None] = {}
+    for sheet, rows in sheets:
+        title = heading(rows[1].get(0)) if len(rows) > 1 else ""
+        breakdown = "age" if re.match(r"^By Age\b", norm(rows[1].get(0) if len(rows) > 1 else "")) else DACA_ACTIVE_TABLES.get(title)
+        if breakdown is None:
+            raise Refusal(f"{name}: {sheet} is headed {title!r}, a table this doesn't know")
+        printed = next((d for r in rows[:4] if norm(r.get(0)).startswith("As of") and (d := as_of_date(norm(r.get(0))))), None)
+        check_quarter_end(name, printed, listed.fy, listed.quarter, snapshot=True)
+        at = next((i for i, r in enumerate(rows) if re.search(r"\(Rounded\)$", heading(r.get(1)))), None)
+        if at is None:
+            raise Refusal(f"{name}: {sheet} has no rounded count column")
+        got: list[dict] = []
+        for r in body_rows(rows, at + 1):
+            label = heading(r.get(0))
+            if label.lower() in ("total", "total 1"):
+                # Its one figure sits in the last column, whichever that is on this sheet.
+                cells = [v for c, v in r.items() if c and norm(v)]
+                if len(cells) != 1:
+                    raise Refusal(f"{name}: {breakdown} total row holds {len(cells)} figures")
+                got.append(figure_row(breakdown, "Total", "snapshot", end, "active", marked_count(cells[0], f"{name} total")))
+                continue
+            if breakdown == "age" and label in ("Average Age", "Median Age", "Interquartile Range"):
+                ages = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", norm(r.get(1)))]
+                keys = {"Average Age": ["average_age"], "Median Age": ["median_age"],
+                        "Interquartile Range": ["age_25th_percentile", "age_75th_percentile"]}[label]
+                if len(ages) != len(keys) or not all(10 <= a <= 70 for a in ages):
+                    raise Refusal(f"{name}: {label} reads {norm(r.get(1))!r}")
+                p.rows += [figure_row("age_summary", "Total", "snapshot", end, k, (a, "")) for k, a in zip(keys, ages)]
+                continue
+            for c in (0, 2):
+                item = norm(r.get(c))
+                if not item:
+                    if norm(r.get(c + 1)):
+                        raise Refusal(f"{name}: {breakdown} has a count with no label")
+                    continue
+                if breakdown == "expiration_month":
+                    item = expiry_month(item, name)
+                got.append(figure_row(breakdown, item, "snapshot", end, "active",
+                                      marked_count(r.get(c + 1), f"{name} {breakdown} {item}")))
+        if breakdown == "metro_area" and (listed.fy, listed.quarter) in DACA_METRO_FAULT:
+            p.notes.append("the metro areas add up to about 40,000 more than the report's total, so that table is left out")
+            continue
+        if breakdown == "expiration_month":
+            check_expiry_months([r["item"] for r in got if r["item"] != "Total"], listed)
+        p.rows += got
+        totals[breakdown] = next((r["value"] for r in got if r["item"] == "Total"), None)
+        # Each row is rounded to the ten, so the sum may be off by five a row, plus the few people behind each D.
+        # The expiry table sets its total's footnote apart ("TOTAL 1"), so both spellings are the total.
+        reconcile_total(p, breakdown, slack=5 * len(got))
+    want = {"expiration_month", "age", *DACA_ACTIVE_TABLES.values()}
+    missing = want - set(totals) - ({"metro_area"} if (listed.fy, listed.quarter) in DACA_METRO_FAULT else set())
+    # FY2024 Q4's ages total 537,726 where every other table prints it rounded, 537,730.
+    if missing or None in totals.values() or max(totals.values()) - min(totals.values()) > 5:
+        raise Refusal(f"{name}: tables missing {sorted(missing)}, totals {totals}")
+    check_figure_keys(p)
+    return p
+
+
+def parse_eb5_receipts(sheets: list[tuple[str, list[dict[int, str]]]], listed: Listed) -> Parsed:
+    """I-526 and I-526E receipts by month, investment category and country of birth. One old file holds three years."""
+    p = Parsed(listed.kind, listed.fy, listed.quarter, listed.name)
+    name = listed.name
+    years: dict[str, set[int]] = {}
+    for sheet, rows in sheets:
+        at = next((i for i, r in enumerate(rows) if norm(r.get(1)) == "Country of Birth"), None)
+        form = re.match(r"^(I-526E?),", norm(rows[0].get(0)) if rows else "")
+        year = next((int(m.group(1)) for r in rows[:at or 0] if (m := re.search(r"\bFor Fiscal Year (\d{4})$", norm(r.get(0))))), None)
+        if at is None or not form or year is None or year > listed.fy:
+            raise Refusal(f"{name}: {sheet} is not a table of I-526 receipts up to fiscal year {listed.fy}")
+        form = form.group(1)
+        years.setdefault(form, set()).add(year)
+        want = [f"{m} - Quarter {i // 3 + 1}" for i, m in enumerate(EB5_MONTHS)] + ["Total"]
+        if [norm(rows[at].get(c)) for c in range(2, 15)] != want:
+            raise Refusal(f"{name}: {sheet} isn't headed October to September and Total")
+        done = 12 if year < listed.fy else 3 * listed.quarter
+        out: list[dict] = []
+        for r in body_rows(rows, at + 1):
+            first, country = norm(r.get(0)), norm(r.get(1))
+            if first == "TOTAL":
+                item, country = "Total", "Total"
+            elif not country and first.endswith(" Total"):
+                item, country = first.removesuffix(" Total"), "Total"
+            elif country:
+                item = first
+            else:
+                raise Refusal(f"{name}: {first!r} is neither a country's row nor a total")
+            for i in range(12):
+                got = marked_count(r.get(i + 2), f"{name} {sheet} {item} {country} {EB5_MONTHS[i]}")
+                if i >= done:
+                    # Months still ahead are printed as zeros.
+                    if got != (0, ""):
+                        raise Refusal(f"{name}: {sheet} has receipts for {EB5_MONTHS[i]}, after its quarter")
+                    continue
+                month = f"{year - (i < 3)}-{(i + 9) % 12 + 1:02d}"
+                out.append(figure_row(form, item, "month", month, "received", got, country))
+            out.append(figure_row(form, item, "fiscal_year" if done == 12 else "year_to_date", str(year), "received",
+                                  marked_count(r.get(14), f"{name} {sheet} {item} {country} total"), country))
+        by = {(r["item"], r["item2"], r["period"]): r for r in out}
+        items = {r["item"] for r in out} - {"Total"}
+        if len(by) != len(out) or ("Total", "Total", str(year)) not in by or any((i, "Total", str(year)) not in by for i in items):
+            raise Refusal(f"{name}: {sheet} repeats a row or lacks a total")
+        for (item, country, period), r in by.items():
+            where = f"{name} {sheet} {item} {country} {period}"
+            if country == "Total":
+                parts = ([by[(i, "Total", period)] for i in items] if item == "Total"
+                         else [x for x in out if x["item"] == item and x["item2"] != "Total" and x["period"] == period])
+                reconcile_sum(where, parts, r)
+            if period == str(year):
+                reconcile_sum(f"{where} by month", [x for x in out if x["span"] == "month" and x["item"] == item
+                                                    and x["item2"] == country], r)
+        p.rows += out
+    if set(years) != {"I-526", "I-526E"} or any(listed.fy not in y for y in years.values()):
+        raise Refusal(f"{name}: holds {years}, not both forms for fiscal year {listed.fy}")
+    check_figure_keys(p)
+    return p
+
+
+# ---------------------------------------------------------------------------
 # The historical factsheet (PDF)
 # ---------------------------------------------------------------------------
 
@@ -1832,6 +2589,19 @@ DDL = [
         """ + ", ".join(f"{c} INTEGER" for c in I130_COLUMNS) + """,
         suppressed INTEGER NOT NULL DEFAULT 0, source_file TEXT NOT NULL,
         PRIMARY KEY (fy, quarter, code))""",
+    # One figure a row for the ten reports in FIGURE_FAMILIES; the spans and marks are explained above parse_tps.
+    """CREATE TABLE IF NOT EXISTS uscis_quarterly_figures (
+        family TEXT NOT NULL, fy INTEGER NOT NULL, quarter INTEGER NOT NULL, quarter_end TEXT NOT NULL,
+        breakdown TEXT NOT NULL, item TEXT NOT NULL, item2 TEXT NOT NULL DEFAULT '',
+        span TEXT NOT NULL, period TEXT NOT NULL, measure TEXT NOT NULL,
+        value NUMERIC, withheld TEXT NOT NULL DEFAULT '', source_file TEXT NOT NULL,
+        PRIMARY KEY (family, fy, quarter, breakdown, period, item, item2, measure),
+        CHECK ((value IS NULL) = (withheld <> '')))""",
+    # Which report printed each period last, so a page reads that printing by key (see note_newest_printings).
+    """CREATE TABLE IF NOT EXISTS uscis_figure_periods (
+        family TEXT NOT NULL, breakdown TEXT NOT NULL, period TEXT NOT NULL,
+        fy INTEGER NOT NULL, quarter INTEGER NOT NULL,
+        PRIMARY KEY (family, breakdown, period))""",
     """CREATE TABLE IF NOT EXISTS perm_docs (
         key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER NOT NULL)""",
 ]
@@ -1848,6 +2618,7 @@ TABLES: dict[str, tuple[str, list[str]]] = {
     "n400_offices": ("uscis_n400_offices", ["quarter_end", "state", "office", "code", *N400_COLUMNS, "suppressed"]),
     "family_awaiting": ("uscis_family_awaiting_visa", ["as_of", "country", "category", "count"]),
     "i130_offices": ("uscis_i130_offices", ["quarter_end", "state", "office", "code", *I130_COLUMNS, "suppressed"]),
+    **{kind: (FIGURES_TABLE, FIGURE_COLUMNS) for kind in sorted(FIGURE_FAMILIES)},
 }
 
 
@@ -1931,15 +2702,38 @@ def store(db: Database, p: Parsed) -> int:
             measures = sorted({r["measure"] for r in p.rows})
             where += f" AND measure IN ({', '.join('?' for _ in measures)})"
             args += measures
+        named = ["fy", "quarter", *cols, "source_file"]
+        if p.kind in FIGURE_FAMILIES:
+            # One table for ten reports: each replaces only its own family's quarter.
+            where, args = where + " AND family = ?", [*args, p.kind]
+            named, filled = ["family", *named], [[p.kind, *row] for row in filled]
         db.execute(f"DELETE FROM {table} WHERE {where}", args)
-        insert_rows(db, table, ["fy", "quarter", *cols, "source_file"], filled)
+        insert_rows(db, table, named, filled)
         n = count_where(db, table, where, args)
     else:
         raise Refusal(f"unknown kind {p.kind}")
     if n != len(p.rows):
         raise Refusal(f"REFUSING {p.name}: parsed {len(p.rows):,} rows but stored {n:,} - "
                       f"{len(p.rows) - n:,} collided on the primary key")
+    if p.kind in FIGURE_FAMILIES:
+        note_newest_printings(db, p.kind)
     return n
+
+
+def note_newest_printings(db: Database, family: str) -> None:
+    """Record, for each period of each of a family's tables, the newest report that printed it.
+
+    USCIS restates earlier periods, so a page wants each period's newest printing, whole: mixing two reports'
+    rows would put one report's country beside another's total. Working that out in a page's query means reading
+    every report held; kept here it's one row a period, and the figures are read by their key.
+    """
+    db.execute("INSERT OR REPLACE INTO uscis_figure_periods (family, breakdown, period, fy, quarter) "
+               "SELECT family, breakdown, period, MAX(fy * 10 + quarter) / 10, MAX(fy * 10 + quarter) % 10 "
+               f"FROM {FIGURES_TABLE} WHERE family = ? GROUP BY family, breakdown, period", [family])
+    db.execute("DELETE FROM uscis_figure_periods WHERE family = ? AND NOT EXISTS (SELECT 1 "
+               f"FROM {FIGURES_TABLE} f WHERE f.family = uscis_figure_periods.family AND f.fy = uscis_figure_periods.fy "
+               "AND f.quarter = uscis_figure_periods.quarter AND f.breakdown = uscis_figure_periods.breakdown "
+               "AND f.period = uscis_figure_periods.period)", [family])
 
 
 def read_loads(db: Database) -> dict:
@@ -1955,6 +2749,11 @@ DRIFT_KEYS: dict[str, tuple[str, str]] = {
     "i765_categories": ("uscis_i765_categories", "code"),
     "i907_premium": ("uscis_i907_premium", "form"),
     "net_backlog": ("uscis_net_backlog", "measure || '|' || form || '|' || title"),
+    # A family's own rows. Where the sheet carries every year since the first, a year that drops out is a lost row too.
+    **{kind: ("(SELECT DISTINCT fy, quarter, breakdown || '|' || item"
+              + (" || CASE span WHEN 'fiscal_year' THEN '|' || period ELSE '' END" if kind in FIGURE_HISTORIES else "")
+              + f" AS key FROM {FIGURES_TABLE} WHERE family = '{kind}')", "key")
+       for kind in sorted(FIGURE_FAMILIES)},
 }
 
 
@@ -1965,6 +2764,9 @@ def row_key(p: Parsed, r: dict) -> str:
         return f"{r['measure']}|{r['form']}|{r['title']}"
     if p.kind == "i907_premium":
         return r["form"]
+    if p.kind in FIGURE_FAMILIES:
+        return f"{r['breakdown']}|{r['item']}" + (f"|{r['period']}" if p.kind in FIGURE_HISTORIES
+                                                    and r["span"] == "fiscal_year" else "")
     return r["code"]
 
 
@@ -2011,7 +2813,7 @@ def held_after(db: Database, p: Parsed) -> dict[tuple[int, int], set[str]]:
 
 
 # A file read ahead (see read_ahead): its parse, or whatever stopped it, raised at the file's own turn.
-Ahead = dict[str, "Parsed | Exception"]
+Ahead = dict[str, "Parsed | BaseException"]
 
 
 def drift_witnesses(db: Database | None, p: Parsed, ahead: Ahead | None) -> dict[tuple[int, int], set[str]]:
@@ -2044,6 +2846,18 @@ def quarters_named(quarters) -> str:
     return f"{len(got)} later quarter{'s' if len(got) > 1 else ''}, {span}"
 
 
+def tps_total_vouches(p: Parsed) -> bool:
+    """Whether the TPS file's own TOTAL rules out a misread country, so one that's gone was taken off USCIS's list.
+
+    Designations end, so a country leaving is ordinary and only logged. parse_tps has already added the countries up
+    to the TOTAL, but a cell marked H can hide any number and would hide a missing row too. The petitions pending
+    on the quarter's last day have never had one: with none there, a lost row can hold no more than the D cells allow.
+    """
+    pending = [r for r in p.rows if r["period"] == f"{p.fy}Q{p.quarter}" and r["measure"] == "pending"]
+    total = [r for r in pending if r["item"] == "Total"]
+    return bool(total) and total[0]["value"] is not None and not any(r["withheld"] == "H" for r in pending)
+
+
 def drift_findings(previous: set[str] | None, p: Parsed, later: set[str] | None = None) -> list[str]:
     """Keys the previous quarter carried and this one does not, for the kinds that refuse a loss.
 
@@ -2057,10 +2871,11 @@ def drift_findings(previous: set[str] | None, p: Parsed, later: set[str] | None 
     none of them carries was retired by then, as the I-924A was in FY2024 Q4
     and the single I-130 row in FY2025 Q1, and only a key that comes back in
     any later quarter is a finding. The newest quarter has no witness, so any
-    loss there waits for a person. The kinds outside DRIFT_REFUSES report their
+    loss there waits for a person, except a TPS country the file's own total
+    shows wasn't misread (tps_total_vouches). The kinds outside DRIFT_REFUSES report their
     changes through drift_notes.
     """
-    if previous is None or p.kind not in DRIFT_REFUSES:
+    if previous is None or p.kind not in DRIFT_REFUSES or (p.kind == "tps" and tps_total_vouches(p)):
         return []
     lost = previous - {row_key(p, r) for r in p.rows} - p.blank
     if later is not None:
@@ -2091,6 +2906,16 @@ SHEET_PARSERS = {
     "i765_pending_days": parse_i765_pending_days,
     "net_backlog": parse_net_backlog,
     "i907_premium": parse_i907_premium,
+    "daca_active": parse_daca_active,
+    "daca_requests": parse_daca_requests,
+    "tps": parse_tps,
+    "u_visa": period_kind((("petitions", FAMILY_GROUPS, FLOW_MEASURES), ("bona_fide", FAMILY_GROUPS, BFD_MEASURES))),
+    "t_visa": period_kind((("applications", FAMILY_GROUPS, FLOW_MEASURES),)),
+    "vawa": period_kind((("petitions", VAWA_GROUPS, FLOW_MEASURES),)),
+    "sij": period_kind((("petitions", {"all": r"^Special Immigrant Juvenile"}, FLOW_MEASURES),)),
+    "sij_timing": parse_sij_timing,
+    "waivers": parse_waivers,
+    "eb5_receipts": parse_eb5_receipts,
 }
 
 
@@ -2114,7 +2939,7 @@ def read_ahead(items: list[Listed], read) -> Ahead:
         log(f"  {item.name}: reading ahead")
         try:
             out[item.name] = parse_counted(item, read(item))
-        except Exception as exc:  # noqa: BLE001 - kept for the file's own turn, where main records it
+        except (Refusal, Exception) as exc:  # noqa: BLE001 - kept for the file's own turn, where main records it
             out[item.name] = exc
     return out
 
@@ -2222,6 +3047,10 @@ def describe(p: Parsed) -> str:
         total = next(r for r in p.rows if r["code"] == "ALL")
         return (f"{len(p.rows) - 1} offices; immediate relatives pending {figure(total['imm_pending'])}, "
                 f"all {figure(total['all_pending'])}; {sum(r['suppressed'] for r in p.rows)} suppressed cells")
+    if p.kind in FIGURE_FAMILIES:
+        marks = sum(1 for r in p.rows if r["withheld"])
+        return (f"{len(p.rows)} figures ({', '.join(sorted({r['breakdown'] for r in p.rows}))})"
+                + (f", {marks} held back by USCIS" if marks else ""))
     countries = sorted({r["country"] for r in p.rows})
     return f"{len(p.rows)} cells across {len(countries)} sheets ({', '.join(countries)})"
 
@@ -2253,7 +3082,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     started = time.time()
 
-    listing_note, listing_failed = "", ""
+    listing_note, listing_failed, unread = "", "", []
     if args.local:
         listed = local_listing(pathlib.Path(args.local))
         read = lambda item: pathlib.Path(item.url).read_bytes()  # noqa: E731
@@ -2266,6 +3095,9 @@ def main(argv: list[str] | None = None) -> int:
         for line in (listing_note, listing_failed):
             if line:
                 log(f"  {line}")
+        unread = unread_reports(listing.names, max((i.fy for i in listed), default=0))
+        for name in unread:
+            log(f"  WARNING: {name}: a report nothing of ours reads")
         read = lambda item: fetch_uscis(item.url, referer=DATA_PAGE)  # noqa: E731
     if not listed:
         raise SystemExit("no quarterly file found on the USCIS data page")
@@ -2289,6 +3121,12 @@ def main(argv: list[str] | None = None) -> int:
     remarks: list[str] = []
     newest_as_of: dict[str, str] = {}
     forms_cache: dict[tuple[int, int], list[dict]] = {}
+    if not args.force:
+        for item in [i for i in listed if i.name not in loads]:
+            newer = newer_version_held(item.name, loads)
+            if newer:
+                log(f"  {item.name}: {newer}, which corrects it, is already loaded; left alone")
+                listed.remove(item)
     due = [item for item in listed if args.force or item.name not in loads]
     # The kinds that refuse a lost row are parsed before anything is stored, so each quarter's next one
     # can witness a retirement even in a database that holds no later quarter (drift_witness).
@@ -2377,6 +3215,9 @@ def main(argv: list[str] | None = None) -> int:
                         max_age_days=MAX_AGE_DAYS)
     note = (f"loaded {', '.join(loaded_names)}" if loaded_names
             else f"nothing new among {len(listed)} listed file(s)") + factsheet_note
+    if unread:
+        # Read by check_ingest_health.check_unread_uscis_reports. The run itself stays green: nothing failed.
+        note += f"; {UNREAD_NOTE} {', '.join(unread)}"
     if listing_note:
         note += f"; {listing_note}"
     for remark in remarks:
@@ -2419,7 +3260,7 @@ def load_one(db: Database | None, item: Listed, read, forms_cache: dict[tuple[in
     and so does each row judged retired (drift_witnesses), with the quarter it went in.
     """
     got = (ahead or {}).get(item.name)
-    if isinstance(got, Exception):
+    if isinstance(got, BaseException):
         raise got
     p = got if got is not None else parse_counted(item, read(item))
     log(f"    parsed: {describe(p)}")
@@ -2444,7 +3285,8 @@ def load_one(db: Database | None, item: Listed, read, forms_cache: dict[tuple[in
         log(f"    changed against the previous quarter: {line}")
     witnesses = drift_witnesses(db, p, ahead)
     later = set().union(*witnesses.values()) if witnesses else None
-    lost = previous - {row_key(p, r) for r in p.rows} if witnesses and previous is not None else set()
+    lost_now = previous - {row_key(p, r) for r in p.rows} if previous is not None else set()
+    lost = lost_now if witnesses else set()
     retired = sorted(lost - later) if lost else []
     if lost:
         if retired:
@@ -2464,6 +3306,8 @@ def load_one(db: Database | None, item: Listed, read, forms_cache: dict[tuple[in
     for f in findings:
         log(f"    drift accepted: {f}")
     n = store(db, p)
+    if p.kind == "tps" and lost_now - set(retired):
+        remarks.append(f"tps FY{p.fy} Q{p.quarter} no longer lists: {sorted(lost_now - set(retired))}")
     if retired:
         # Named in the run's note too, each with the quarter it went in, once the quarter is stored.
         remarks.append(f"{p.kind} FY{p.fy} Q{p.quarter} retired (gone from every later quarter known): {retired}")

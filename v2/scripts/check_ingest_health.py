@@ -1318,6 +1318,27 @@ def check_data_gov_key(db) -> int:
     return 0
 
 
+def check_unread_uscis_reports(db) -> int:
+    """Warn when USCIS's data page carries a recent spreadsheet nothing of ours reads: a new report, or one renamed
+    past its reader. The quarterly run walks the whole page and names them in its note (`unread_reports`). Never a
+    failure: nothing broke, and reading it is work for a person."""
+    try:
+        got = query_rows(db, "SELECT note FROM ingest_runs WHERE script = 'ingest_uscis_quarterly.py' "
+                             "ORDER BY finished_at DESC LIMIT 1")
+    except RuntimeError as exc:
+        print(f"unread USCIS files: unreadable ({str(exc)[:100]})")
+        return 0
+    note = str(got[0][0] or "") if got else ""
+    if "UNREAD REPORTS:" in note:
+        names = note.split("UNREAD REPORTS:", 1)[1].split(";")[0].strip()
+        print(f"unread USCIS files: {names}  UNREAD")
+        print(f"::warning::USCIS posted a report nothing of ours reads: {names}. Add a reader, or list it in "
+              "OTHER_REPORTS (scripts/ingest_uscis_quarterly.py) with the reason it isn't read")
+    elif got:
+        print("unread USCIS files: every recent spreadsheet on the data page has a reader  ok")
+    return 0
+
+
 def check_posted_vs_typed(db) -> int:
     """Warn when the typed I-140 figures (the fallback in i140ProcessingTimes.ts) differ from USCIS's newest posting,
     as the posted-times loader compared them (`handCheck` in perm_docs['uscis_posted_times']). Never a failure: the
@@ -1649,6 +1670,7 @@ def main() -> int:
     check_warn_states(db)             # a warning only; see its docstring
     check_policy_sources(db)          # a warning only; see its docstring
     check_data_gov_key(db)            # a warning only; see its docstring
+    check_unread_uscis_reports(db)    # a warning only; see its docstring
     check_browser_timers(db)          # a warning only; see its docstring
     check_posted_vs_typed(db)         # a warning only; see its docstring
     check_consular_facts()            # a warning only; see its docstring

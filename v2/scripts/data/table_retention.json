@@ -636,6 +636,16 @@
    "rule": "kept: the record, one row per form, office and release; it grows with the source's own activity",
    "by": "scripts/check_ingest_health.py"
   },
+  "main:uscis_figure_periods": {
+   "kind": "derived",
+   "rule": "one row per period of each USCIS figure report, naming the newest report that printed it; rewritten with each load",
+   "by": "scripts/ingest_uscis_quarterly.py"
+  },
+  "main:uscis_quarterly_figures": {
+   "kind": "record",
+   "rule": "kept: the record, about 3,600 rows a USCIS quarter across ten reports (each report's quarter rewritten in place); it grows with the source's own activity",
+   "by": "scripts/ingest_uscis_quarterly.py"
+  },
   "main:uscis_sample_block_rows": {
    "kind": "derived",
    "rule": "rewritten by each morning load from the sample's figures, one row per block and kind; a block gone from the figures leaves",
