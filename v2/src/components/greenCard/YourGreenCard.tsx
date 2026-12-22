@@ -23,6 +23,7 @@ import { ROAD_VIEW_STEP, type StepInquiry } from "@/lib/caseInquiry";
 import { Badge } from "@/components/ui/badge";
 import { ReceiptStatusBadge } from "@/components/receipts/ReceiptParts";
 import { BlockMixBar } from "@/components/uscis/BlockMixBar";
+import { StepDaysTable } from "@/components/data/StepDaysTable";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { longDate, monthTick, monthYear, shortDate } from "@convex/lib/months";
@@ -856,35 +857,10 @@ function PeerSpreadChart({ s, step = null }: { s: PeerSpread; step?: string | nu
         </div>
       </div>{" "}
       {/* The same figures to read at a glance: the person's days so far against people's usual and slower days. */}
-      <table className="mt-4 w-full border-collapse text-left text-sm">
-        <caption className="pb-1 text-left text-sm text-muted-foreground">{`Days from filing${step ? `, ${step}` : ""}`}</caption>
-        <thead>
-          <tr className="border-b-2 border-foreground">
-            <th scope="col" className="py-1.5 pr-3 font-semibold">
-              Step{" "}
-            </th>
-            <th scope="col" className="py-1.5 pr-3 text-right font-semibold">
-              You{" "}
-            </th>
-            <th scope="col" className="py-1.5 pr-3 text-right font-semibold">
-              Typical{" "}
-            </th>
-            <th scope="col" className="py-1.5 text-right font-semibold">
-              Slower quarter{" "}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr className="border-b border-border">
-            <th scope="row" className="py-1.5 pr-3 font-normal">
-              <KeepWhole>{step ? step.replace(/^the /i, "").replace(/^./, (c) => c.toUpperCase()) : "This step"}</KeepWhole>{" "}
-            </th>
-            <td className="py-1.5 pr-3 text-right font-mono font-semibold">{`${s.days.toLocaleString("en-US")} so far`}{" "}</td>
-            <td className="py-1.5 pr-3 text-right font-mono">{s.median.toLocaleString("en-US")}{" "}</td>
-            <td className="py-1.5 text-right font-mono">{`${s.p75.toLocaleString("en-US")} or more`}{" "}</td>
-          </tr>
-        </tbody>
-      </table>
+      <StepDaysTable
+        caption={`Days from filing${step ? `, ${step}` : ""}`}
+        rows={[{ name: step ? step.replace(/^the /i, "").replace(/^./, (c) => c.toUpperCase()) : "This step", days: s.days, median: s.median, p75: s.p75 }]}
+      />
     </div>
   );
 }

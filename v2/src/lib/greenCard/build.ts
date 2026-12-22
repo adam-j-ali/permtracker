@@ -13,7 +13,7 @@ import type { CountryKey } from "@/lib/perm";
 import { formatInt } from "@/lib/format";
 import { windowText } from "@/lib/reportedSummary";
 import { progressShare } from "@/lib/uscisSample";
-import { i140LaneOf, OFFICE_MIN_PEOPLE, REPORTED_MIN_PEOPLE, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
+import { reportedGroupOf, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
 import type { EmployerMove } from "@/lib/employerStages";
 import { entityKey } from "@convex/lib/entityKey";
@@ -366,20 +366,9 @@ function pwdPeers(c: HomeCaseInput, corpus: AppCaseCorpus | null, today: string)
  */
 function reportedPeers(c: HomeCaseInput, step: RoadViewStep, days: number, figures: StepFiguresPayload | null): HomePeers | null {
   if (!figures || days < 0) return null;
-  const dates = c as unknown as EstimateCaseDates;
-  const office = figures.office?.i485 && figures.office.i485.n >= OFFICE_MIN_PEOPLE ? figures.office : null;
-  const pick =
-    step.id === "i140"
-      ? i140LaneOf(figures, dates)
-      : step.id === "i130"
-        ? { step: figures.steps.i130?.community ?? null, who: "I-130s" }
-      : step.id === "i485"
-        ? office
-          ? { step: office.i485!, who: `I-485s at ${office.name}` }
-          : { step: figures.steps.i485.community, who: c.caseBasis === "family" ? "family-based I-485s" : "employment-based I-485s" }
-        : null;
+  const pick = step.id === "i140" || step.id === "i130" || step.id === "i485" ? reportedGroupOf(step.id, figures, c as unknown as EstimateCaseDates) : null;
   const r = pick?.step;
-  if (!pick || !r || r.median === null || r.n < (office && step.id === "i485" ? OFFICE_MIN_PEOPLE : REPORTED_MIN_PEOPLE)) return null;
+  if (!pick || !r || r.median === null) return null;
   const quarter = r.p75 !== null ? ` and three in four by day ${formatInt(r.p75)}` : "";
   return {
     // "Counted from filing" names this group apart from the step's estimate, which an office can count from the
