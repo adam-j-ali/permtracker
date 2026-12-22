@@ -208,6 +208,13 @@ def main() -> int:
         code, calls, out = run(job, next_sweep_min=600)
         check(f"{job} follows its changes, reading back past its own length",
               code == 0 and f"follow_changes.py --overlap {least}" in scripts_run(calls), f"{code} {scripts_run(calls)}")
+    code, calls, out = run("pwd-full")
+    pairs = next((i for i, c in enumerate(calls) if "--h2a-pairs --cap 600" in c), -1)
+    check("the night's full pass asks for the H-2A applications filed under numbers it had passed, before the pages move",
+          code == 0 and 0 <= pairs < next(i for i, c in enumerate(calls) if "follow_changes.py --overlap 210" in c),
+          f"{code} {scripts_run(calls)}")
+    code, calls, _ = run("pwd-pending")
+    check("and no other pass does", not any("--h2a-pairs" in c for c in calls), str(scripts_run(calls)))
     code, calls, out = run("case-status-active", next_sweep_min=600, fail="check_in_step.py")
     check("a copy left behind ends the run red, read after the pages were refreshed",
           code != 0 and next(i for i, c in enumerate(calls) if "check_in_step.py" in c)

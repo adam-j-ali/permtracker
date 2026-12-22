@@ -49,6 +49,7 @@ from lib_db import (  # noqa: E402
 from ingest_case_status_direct import (  # noqa: E402
     BATCH, PACE_S, decode_filing_date, log, lookup_with_retry,
 )
+from lib_days import today_et  # noqa: E402
 from lib_flag_serials import SERIAL_MOD, case_number, day_code, prefix_of, serial_of  # noqa: E402
 from lib_holidays import decided_on  # noqa: E402
 from lib_slugs import slugify  # noqa: E402
@@ -503,6 +504,12 @@ def insert_hits(db: Database, hits: list[dict], source: str) -> int:
             (v.get("visaType") or "").strip() or None, v.get("submittedDate"),
             now_iso, now_iso, source, stamp]))
     return sum(1 for n in run_stmts(db, stmts) if n) if stmts else 0
+
+
+# An H-2A application is filed under its job order's number, up to 30 days after the order (99% within 20), once every
+# walk has passed that number: the newest 45 days' orders with no application are asked again each night (on Dec 21 2026
+# the 4,965 orders since Dec 1 held 93 applications).
+H2A_PAIR_DAYS = 45
 
 
 def h2a_pair_candidates(db: Database, code: str) -> list[str]:
@@ -1149,7 +1156,8 @@ def main() -> int:
     ap.add_argument("--backfill", action="store_true",
                     help="Probe every filing day in --from..--to (resumable), every program.")
     ap.add_argument("--h2a-pairs", action="store_true",
-                    help="Ask H-300 on each job order's serial in --from..--to that holds no H-2A application.")
+                    help="Ask H-300 on each job order's serial that holds no H-2A application: over the last "
+                         f"{H2A_PAIR_DAYS} days, or --from..--to.")
     ap.add_argument("--from", dest="from_", help="YYYY-MM-DD, backfill start")
     ap.add_argument("--to", dest="to", help="YYYY-MM-DD, backfill end (inclusive)")
     ap.add_argument("--cap", type=int, help="Override the run's request cap.")
@@ -1259,10 +1267,8 @@ def main() -> int:
         return _tail_exit(failed, recorded)
 
     if args.h2a_pairs:
-        if not (args.from_ and args.to):
-            raise SystemExit("--h2a-pairs needs --from and --to")
-        start = datetime.date.fromisoformat(args.from_)
-        end = datetime.date.fromisoformat(args.to)
+        end = datetime.date.fromisoformat(args.to) if args.to else today_et()
+        start = datetime.date.fromisoformat(args.from_) if args.from_ else end - datetime.timedelta(days=H2A_PAIR_DAYS)
         codes = []
         d = start
         while d <= end:

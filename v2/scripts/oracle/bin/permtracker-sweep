@@ -213,6 +213,12 @@ pwd_status(){  # pwd_status <pending|full|active>
   if ! timeout "$limit" nice -n 10 python3 scripts/ingest_pwd_status_direct.py --"$mode"; then
     fail "ingest_pwd_status_direct.py --$mode" "the pass failed or ran past $limit"; failed+=("sweep")
   fi
+  # The full pass, once a night: the H-2A applications filed since under a job order's number the walk had passed.
+  if [ "$mode" = full ]; then
+    timeout 30m nice -n 10 python3 scripts/ingest_pwd_status_direct.py --h2a-pairs --cap 600 || {
+      fail "ingest_pwd_status_direct.py --h2a-pairs" "the job orders' applications weren't all asked for"; failed+=("h2a-pairs"); }
+    limit=200m
+  fi
   follow_changes $(( ${limit%m} + 10 ))
   expire_sweep
   in_step
