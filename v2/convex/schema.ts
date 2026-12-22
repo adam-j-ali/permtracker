@@ -2596,6 +2596,12 @@ export default defineSchema({
         v.object({ form: v.string(), reason: v.optional(v.string()), issuedOn: v.optional(v.string()), respondedOn: v.optional(v.string()), outcome: v.optional(v.string()) }),
       ),
     ),
+    /** Papers beside the case (lib PAPER_KINDS), one of each. Every save refuses them while PAPERS_OPEN is off. */
+    papers: v.optional(
+      v.array(
+        v.object({ kind: v.string(), filedOn: v.optional(v.string()), decidedOn: v.optional(v.string()), cardOn: v.optional(v.string()), premium: v.optional(v.boolean()) }),
+      ),
+    ),
     /** DOL's filing date for the case. Written by the verifier only. */
     permFiledOn: v.optional(v.string()),
     /** DOL's certification date. Written by the verifier only. */
