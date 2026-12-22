@@ -41,6 +41,7 @@ import {
 } from "@/lib/board";
 import { cutoffLabel } from "@/lib/bulletinNext";
 import { decisionViews } from "@/lib/decisionPeriods";
+import { packViews } from "@/lib/decisionPeriodsPack";
 import { getActivitySeries } from "@/lib/db/activity";
 import { easternDay } from "@convex/lib/time";
 import { getPermBoard, getPwdBoard } from "@/lib/db/board";
@@ -507,7 +508,7 @@ export default async function TodayPage() {
         </div>{" "}
         <h3 className="mt-12 font-heading text-lg font-bold">Decisions over time</h3>{" "}
         <div className="mt-4">
-          <DecisionPeriods views={views} />
+          <DecisionPeriods views={packViews(views)} />
         </div>
       </section>{" "}
       <NewestDays days={newestDays} className="mt-16" />{" "}

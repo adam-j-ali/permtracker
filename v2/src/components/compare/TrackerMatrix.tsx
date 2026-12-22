@@ -79,7 +79,9 @@ export function TrackerMatrix({
       >
         {/* Wide enough for every site's column to hold its name on two lines; past
             the screen the grid scrolls in its own box, the question column held. */}
-        <table className="w-full border-collapse text-left" style={{ minWidth: `${10 + trackers.length * 4.5}rem` }}>
+        {/* A cell's own look is `.tm-grid` (globals.css): several hundred of them, and a class string on each part
+            of each was a fair share of the page. */}
+        <table className="tm-grid w-full border-collapse text-left" style={{ minWidth: `${10 + trackers.length * 4.5}rem` }}>
           <caption className="sr-only">
             What each PERM tracker offers, read on each site&apos;s own pages{" "}
           </caption>
@@ -131,8 +133,8 @@ export function TrackerMatrix({
                   const c = t.cells[r];
                   const mark = markOf(c);
                   return (
-                    <td key={t.slug} className={cn("p-2 text-center", i === 0 && "bg-tint", startsList(i) && "border-l-2 border-foreground")}>
-                      <span data-tip={live ? tipFor(t.name, label, c) : undefined} className="inline-flex">
+                    <td key={t.slug} className={cn(i === 0 && "bg-tint", startsList(i) && "border-l-2 border-foreground") || undefined}>
+                      <span data-tip={live ? tipFor(t.name, label, c) : undefined}>
                         <MarkIcon mark={mark} />
                         <span className="sr-only">{MARK_WORD[mark]}{" "}</span>
                       </span>
