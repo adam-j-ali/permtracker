@@ -5,6 +5,8 @@
  * in the table at the end.
  */
 
+import { IssuedByCategory } from "@/components/consular/IssuedByCategory";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { Fragment } from "react";
 
@@ -26,7 +28,6 @@ import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
-import { ScrollBox } from "@/components/ui/scroll-box";
 import {
   ALL_CATEGORIES,
   EMPLOYMENT_CATEGORIES,
@@ -322,27 +323,13 @@ export default async function VisaIssuancesPage() {
         <h2 id="iv-all" className="font-heading text-2xl font-bold">
           Every category
         </h2>{" "}
-        <ScrollBox cue label="Immigrant visas issued abroad, by category" className="mt-4 border-t-2 border-[var(--object-border)] bg-card">
-          <table className="w-full min-w-[32rem] text-left text-base">
-            <caption className="sr-only">Immigrant visas issued abroad by category{" "}</caption>
-            <thead className="border-b-2 border-border bg-sage">
-              <tr>
-                <th scope="col" className="px-4 py-3 font-bold">Category{" "}</th>
-                <th scope="col" className="px-4 py-3 text-right font-bold">{monthName(newest)}{" "}</th>
-                <th scope="col" className="px-4 py-3 text-right font-bold">Last 12 months{" "}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ALL_CATEGORIES.filter((c) => yearOf(c) > 0).map((c) => (
-                <tr key={c} className="border-b border-border last:border-b-0">
-                  <th scope="row" className="px-4 py-3 font-bold">{c}{" "}</th>
-                  <td className="px-4 py-3 text-right tabular-nums">{formatInt(latest[c] ?? 0)}{" "}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{formatInt(yearOf(c))}{" "}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollBox>
+        <SearchParamsBoundary>
+          <IssuedByCategory
+            months={summary.months}
+            counts={ALL_CATEGORIES.filter((c) => summary.months.some((m) => summary.byMonth[m]?.[c])).map((c) => [c, summary.months.map((m) => summary.byMonth[m]?.[c] ?? 0)])}
+            employment={EMPLOYMENT_CATEGORIES}
+          />
+        </SearchParamsBoundary>
         <FinePrint summary="How State's symbols map to these categories" className="mt-3">
           <p>
             Each row of State&apos;s tables carries a visa symbol. The categories follow State&apos;s own legend,{" "}
