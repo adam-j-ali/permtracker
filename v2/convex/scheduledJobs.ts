@@ -22,7 +22,7 @@
 
 import { DEFAULT_REMINDER_DAYS } from "./lib/userDefaults";
 import { internalAction, internalQuery, internalMutation } from "./_generated/server";
-import { v, type Infer } from "convex/values";
+import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id, Doc } from "./_generated/dataModel";
 import { loggers } from "./lib/logging";
@@ -57,10 +57,11 @@ import {
 } from "./lib/digestHelpers";
 import { digestRoadRowsOf, employerWeekLines, roadDecisionLine, withDecisionLine, type DigestRoadRow , type WeekNotice } from "./lib/digestRoads";
 import { one, placeholders, rows } from "./lib/publicMirror";
+import { inquiryPostingOf, inquiryPostingValidator, readUscisPosted } from "./lib/uscisPosting";
 import { finalActionValidator, parseFinalActionChart, readFinalActionJson } from "./lib/road/finalActionRead";
 import { withFinalAction } from "./lib/road/visaFinalAction";
 import { employerMoves, parseEmployerStagesDoc, type EmployerMove } from "../src/lib/employerStages";
-import { parseUscisPosted, type UscisPosted } from "../src/lib/uscisPosted";
+import type { UscisPosted } from "../src/lib/uscisPosted";
 import { buildStepFigures } from "../src/lib/caseStepFigures";
 import type { StepFiguresPayload } from "../src/lib/caseStepEstimates";
 import { stepFiguresRequestOf, type StepFiguresRequest } from "../src/lib/stepFiguresRequest";
@@ -506,41 +507,6 @@ async function readWeekNotices(): Promise<WeekNotice[]> {
       ? [{ title: r.title.slice(0, 300), type: typeof r.type === "string" ? r.type : "Notice", date: r.publication_date.slice(0, 10), url: r.html_url }]
       : [],
   );
-}
-
-/** The forms the inquiry rule asks about (src/lib/caseInquiry.ts inquiryAsks). */
-const INQUIRY_FORMS = new Set(["I-130", "I-131", "I-140", "I-360", "I-485", "I-526", "I-526E", "I-589", "I-765"]);
-
-const inquiryPostingValidator = v.object({
-  published: v.string(),
-  newest: v.array(
-    v.object({
-      form: v.string(),
-      subtype: v.string(),
-      office: v.string(),
-      requestDate: v.union(v.string(), v.null()),
-      officeLabel: v.union(v.string(), v.null()),
-    }),
-  ),
-});
-
-/** USCIS's newest posting, whole (perm_docs 'uscis_posted_times', the document the site's getUscisPosted reads). */
-async function readUscisPosted(): Promise<UscisPosted | null> {
-  const row = await one("SELECT json FROM perm_docs WHERE key = ?", ["uscis_posted_times"]);
-  return row && typeof row.json === "string" ? parseUscisPosted(row.json) : null;
-}
-
-/** USCIS's newest posting, only the rows and fields the inquiry rule reads, small enough to hand each query. */
-function inquiryPostingOf(doc: UscisPosted | null): Infer<typeof inquiryPostingValidator> | null {
-  if (!doc) return null;
-  const compact = {
-    published: doc.published,
-    newest: doc.newest
-      .filter((r) => INQUIRY_FORMS.has(r.form))
-      .map((r) => ({ form: r.form, subtype: r.subtype, office: r.office, requestDate: r.requestDate, officeLabel: r.officeLabel })),
-  };
-  // Handed to one query per person: past a megabyte it's not the posting we know, and the notes are left out.
-  return JSON.stringify(compact).length > 1_000_000 ? null : compact;
 }
 
 type StepFigureSource = StepFiguresPayload["unreadable"][number];

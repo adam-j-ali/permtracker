@@ -29,6 +29,7 @@ import {
   NOTIFICATION_SETTINGS_PATH,
   subscriptionRows,
   type SubscriptionRow,
+  type WaitingSignups,
   type SubscriptionState,
   PREFS_KINDS,
 } from "./mailKinds";
@@ -312,6 +313,32 @@ function section(title: string, rows: SubscriptionRow[], token: string, focused:
 }
 
 /**
+ * The sign-ups still waiting for a confirmation: a Remove on each, and one Confirm for each kind, since the kind's
+ * confirm link acts on every one of it. Product news has no Confirm of its own.
+ */
+function waitingSection(waiting: readonly WaitingSignups[], token: string): string {
+  if (waiting.length === 0) return "";
+  const several = waiting.reduce((n, k) => n + k.items.length, 0) > 1;
+  const kinds = waiting.map((k) => {
+    const one = MAIL_KINDS[k.kind].one;
+    const rows = k.items
+      .map(
+        (i) => `<div class="row">
+  <div><div class="what">${escapeHtml(one)}</div><div class="detail">${escapeHtml(i.detail)}</div>${k.confirm ? "" : '<div class="detail">Turns on when you confirm an alert above.</div>'}</div>
+  <form method="POST" action="/prefs/update?token=${encodeURIComponent(token)}"><input type="hidden" name="waiting" value="1"/><input type="hidden" name="kind" value="${k.kind}"/>${i.id ? `<input type="hidden" name="id" value="${escapeHtml(i.id)}"/>` : ""}<button type="submit" class="btn" aria-label="${escapeHtml(`Remove: ${i.detail}`)}">Remove</button></form>
+</div>`,
+      )
+      .join("");
+    const label = k.items.length === 1 ? "Confirm" : k.items.length === 2 ? "Confirm both" : `Confirm all ${k.items.length}`;
+    const confirm = k.confirm
+      ? `<form method="POST" action="${escapeHtml(k.confirm)}" class="actions"><button type="submit" class="btn go" aria-label="${escapeHtml(`${label}: ${k.items.map((i) => i.detail).join("; ")}`)}">${label}</button></form>`
+      : "";
+    return `${rows}${confirm}`;
+  });
+  return `<h2>Waiting for you to confirm</h2><p class="detail">${several ? "You asked for these and haven't confirmed them, so they aren't on yet." : "You asked for this and haven't confirmed it, so it isn't on yet."} One nobody confirms is deleted after 30 days.</p>${kinds.join("")}`;
+}
+
+/**
  * Browser notifications from the site's pages go to a browser, not an address, so this page can't list them. It
  * says where they stop instead.
  */
@@ -329,6 +356,7 @@ export function prefsPage(state: PrefsState, token: string, focus?: string | nul
       ? ""
       : `<p class="detail">${escapeHtml(MAIL_KINDS.reminders.name)} and ${escapeHtml(MAIL_KINDS.updates.name.toLowerCase())} are in your <a href="${SITE_URL}${NOTIFICATION_SETTINGS_PATH}">notification settings</a>.</p>`;
 
+  const waiting = waitingSection(state.waiting ?? [], token);
   const body = any
     ? section("Alerts", alerts, token, focused) +
       section("Digest and news", digests, token, focused) +
@@ -339,7 +367,7 @@ export function prefsPage(state: PrefsState, token: string, focus?: string | nul
 
   return htmlPage(
     "Email preferences",
-    `<h1>Your email</h1><p class="muted">Everything PERM Tracker sends to <strong>${escapeHtml(state.email)}</strong>.</p>${body}
+    `<h1>Your email</h1><p class="muted">Everything PERM Tracker sends to <strong>${escapeHtml(state.email)}</strong>.</p>${waiting}${any || !waiting ? body : accountNote}
 <p class="rules">${escapeHtml(MAIL_RULES[2].body)} Turning something on happens on the site, and asks you to confirm first. <a href="${PREFERENCES_URL}">See everything you can get</a></p>
 <p class="detail">${escapeHtml(BROWSER_ALERTS_LINE)}</p>${TELEGRAM_ON ? `\n<p class="detail">${escapeHtml(TELEGRAM_STOP_LINE)}</p>` : ""}`,
   );

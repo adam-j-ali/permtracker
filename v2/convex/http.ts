@@ -40,9 +40,10 @@ import { FILING_MONTH_ALERTS_CLOSED, filingMonthAlertsOpen, formMonthWords, isMo
 import { cleanGroups, groupWords, parsePolicyUpdate } from "./lib/policyAlerts";
 import { followTarget, parsePostedUpdate } from "./lib/postedAlerts";
 import { ISO_MONTH_RE } from "./lib/months";
-import { isDolQueue, MAIL_KINDS, PREFS_KINDS, type PrefsKind } from "./lib/mailKinds";
+import { isDolQueue, MAIL_KINDS, PREFS_KINDS, SUBSCRIBER_KINDS, type PrefsKind, type WaitingKind } from "./lib/mailKinds";
 import { REMINDER_CONFIRM_PATH, REMINDER_DECLINE_PATH, REMINDER_STOP_PATH } from "./lib/reminderRecipients";
 
+const isWaitingKind = (k: string): k is WaitingKind => (SUBSCRIBER_KINDS as readonly string[]).includes(k);
 const isPrefsKind = (k: string): k is PrefsKind => (PREFS_KINDS as readonly string[]).includes(k);
 import { SLUG_RE as EMPLOYER_SLUG_RE, employerNameFor } from "./employerAlerts";
 import { followPromise, followScope, type FollowScope } from "../src/lib/employerCaseMoves";
@@ -2943,9 +2944,12 @@ http.route({
     // served from this same host.
     let kind = "";
     let id: string | undefined;
+    // A Remove on a sign-up still waiting takes back that request alone, never an alert already on.
+    let waiting = false;
     try {
       const form = await req.formData();
       kind = String(form.get("kind") ?? "");
+      waiting = form.get("waiting") === "1";
       const rawId = form.get("id");
       id = typeof rawId === "string" && rawId.length > 0 ? rawId : undefined;
     } catch {
@@ -2953,7 +2957,10 @@ http.route({
     }
 
     let state: PrefsState | null = null;
-    if (kind === "all") {
+    if (waiting) {
+      if (!isWaitingKind(kind)) return badLinkPage("That request was incomplete.");
+      state = await ctx.runMutation(internal.emailPrefs.removeWaitingByToken, { token, kind, id: id?.slice(0, 64) });
+    } else if (kind === "all") {
       state = await ctx.runMutation(internal.emailPrefs.unsubscribeAllByToken, { token });
     } else if (isPrefsKind(kind)) {
       state = await ctx.runMutation(internal.emailPrefs.disableByToken, {

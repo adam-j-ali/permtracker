@@ -1,5 +1,7 @@
 import { shiftMonth } from "@convex/lib/months";
+import { easternDay } from "@convex/lib/time";
 import { CountryColumns } from "@/components/bulletin/CountryColumns";
+import { FamilyDateCheck } from "@/components/bulletin/FamilyDateCheck";
 import { FamilyAwaiting } from "@/components/bulletin/FamilyAwaiting";
 import { BulletinAlertForm } from "@/components/tools/BulletinAlertForm";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
@@ -147,6 +149,8 @@ export default async function FamilyBulletinPage() {
     getFamilyAwaitingVisa().catch(softFail("visa-bulletin/family.awaiting", null)),
   ]);
   const board = summariseBulletins(series);
+  // The date check reads the newest bulletin alone, so only that month travels to the browser.
+  const newest = board ? series.find((b) => b.bulletinMonth === board.lastMonth) : undefined;
   const dataset = {
     "@context": "https://schema.org",
     "@type": "Dataset" as const,
@@ -190,6 +194,16 @@ export default async function FamilyBulletinPage() {
 
       {board ? (
         <>
+          {newest ? (
+            <FamilyDateCheck
+              newest={newest}
+              categories={ORDER.map((code) => ({ code, label: CATEGORY[code]?.label ?? code, who: CATEGORY[code]?.who ?? "" }))}
+              today={easternDay()}
+              uscisMonth={uscisCharts?.month ?? null}
+              uscisChart={uscisCharts?.family ?? null}
+              className="mt-8"
+            />
+          ) : null}{" "}
           <Board
             cells={board.finalAction}
             lastMonth={board.lastMonth}
@@ -221,7 +235,7 @@ export default async function FamilyBulletinPage() {
           <KeepWhole>
             {"It gives no queue position and no forecast. USCIS publishes its I-485 inventory by priority date " +
               "only for employment categories, so a family “queue position” from any source is a guess. The " +
-              "history above is what can be measured."}
+              "cutoffs above are what can be measured, and the check reads your date against them."}
           </KeepWhole>
         </p>{" "}
         <p className="mt-3 text-base leading-relaxed text-soft">

@@ -115,6 +115,12 @@ export const BUDGETS = {
    */
   premiumReminder: { key: "premium_reminder_global", limit: 30, label: "Premium processing reminders" },
   /**
+   * The inquiry reminder (convex/inquiryReminders.ts): one email an account a day, naming each step USCIS takes a
+   * question about from that day. A new USCIS posting can bring many days at once, so a spent pool leaves the rest
+   * unmarked and the next day's run sends them.
+   */
+  inquiryReminder: { key: "inquiry_reminder_global", limit: 40, label: "Inquiry reminders" },
+  /**
    * Confirmations for following a USCIS form's filing month (convex/monthAlerts.ts), a form anyone can post to with
    * any address: the bound the address cooldown and the connection's hourly share can't give.
    */
@@ -176,6 +182,7 @@ export const LIST_MAIL_POOLS = [
   "daySeven",
   "checkIn",
   "premiumReminder",
+  "inquiryReminder",
   "monthConfirm",
   "monthAlert",
   "postedConfirm",

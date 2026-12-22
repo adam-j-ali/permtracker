@@ -20,6 +20,13 @@
  * exactly the resurrection path the staged-pending discipline exists to
  * block.
  *
+ * One thing the page does offer is a Confirm for a sign-up already asked for
+ * and still waiting (lib/waitingSignups.ts). That's the second half of the
+ * same double opt-in: the request came through the form, and the emailed link
+ * proves the inbox as the confirmation email would have. An address with
+ * nothing waiting gets nothing to press, a stop still takes a new request to
+ * undo, and a signed-in list never carries these links.
+ *
  * ## Product news for anonymous subscribers
  *
  * `newsSubscribers` rows are created UNCONFIRMED by a checkbox on an alert
@@ -107,6 +114,7 @@ async function renderOrTextOnly(
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
 import { stageNewsFor } from "./lib/newsConsent";
+import { removeWaiting, waitingSignups } from "./lib/waitingSignups";
 import { createLogger } from "./lib/logging";
 import { connectionThrottleReply } from "./lib/throttleReply";
 import {
@@ -360,6 +368,21 @@ export const sendLink = internalAction({
 // State for the page, and the switches (off only)
 // ============================================================================
 
+/** The kinds a sign-up can wait in (WaitingKind). */
+export const waitingKind = v.union(
+  v.literal("case"),
+  v.literal("uscis"),
+  v.literal("queue"),
+  v.literal("bulletin"),
+  v.literal("employer"),
+  v.literal("block"),
+  v.literal("month"),
+  v.literal("posted"),
+  v.literal("policy"),
+  v.literal("newsletter"),
+  v.literal("news"),
+);
+
 export const stateValidator = v.object({
   email: v.string(),
   queueAlerts: v.array(
@@ -450,6 +473,16 @@ export const stateValidator = v.object({
   newsletter: v.boolean(),
   /** Null when no account exists for the address. */
   weeklyDigest: v.union(v.boolean(), v.null()),
+  /** Sign-ups waiting for a confirmation (lib/waitingSignups.ts): only behind the emailed link, never for a signed-in list. */
+  waiting: v.optional(
+    v.array(
+      v.object({
+        kind: waitingKind,
+        confirm: v.union(v.string(), v.null()),
+        items: v.array(v.object({ id: v.optional(v.string()), detail: v.string() })),
+      }),
+    ),
+  ),
 });
 
 /** Does any alert, digest, news or account row exist for this address? */
@@ -588,10 +621,15 @@ export async function stateForEmail(ctx: QueryCtx, email: string) {
   };
 }
 
+/** What the emailed link's page shows: everything on, and every sign-up still waiting, with its confirm link. */
+async function linkStateFor(ctx: QueryCtx, email: string) {
+  return { ...(await stateForEmail(ctx, email)), waiting: await waitingSignups(ctx, email, unsubscribeSecret()) };
+}
+
 /**
  * Everything we hold for the address behind a prefs token.
  *
- * A mutation rather than a query ONLY because it shares `stateForEmail` with
+ * A mutation rather than a query ONLY because it shares `linkStateFor` with
  * the switches below; it writes nothing.
  */
 export const stateByToken = internalMutation({
@@ -600,7 +638,7 @@ export const stateByToken = internalMutation({
   handler: async (ctx, args) => {
     const email = await verifyUnsubscribeToken(args.token, unsubscribeSecret(), "prefs");
     if (!email) return null;
-    return await stateForEmail(ctx, email);
+    return await linkStateFor(ctx, email);
   },
 });
 
@@ -752,7 +790,19 @@ export const disableByToken = internalMutation({
     const email = await verifyUnsubscribeToken(args.token, unsubscribeSecret(), "prefs");
     if (!email) return null;
     await disableForEmail(ctx, email, args.kind, args.id);
-    return await stateForEmail(ctx, email);
+    return await linkStateFor(ctx, email);
+  },
+});
+
+/** Take back ONE waiting sign-up, for the address a prefs token proves. An alert already on stays on. */
+export const removeWaitingByToken = internalMutation({
+  args: { token: v.string(), kind: waitingKind, id: v.optional(v.string()) },
+  returns: v.union(stateValidator, v.null()),
+  handler: async (ctx, args) => {
+    const email = await verifyUnsubscribeToken(args.token, unsubscribeSecret(), "prefs");
+    if (!email) return null;
+    await removeWaiting(ctx, email, args.kind, args.id);
+    return await linkStateFor(ctx, email);
   },
 });
 
@@ -822,6 +872,6 @@ export const unsubscribeAllByToken = internalMutation({
       createIfMissing: account !== null && !account.deletedAt,
     });
 
-    return await stateForEmail(ctx, email);
+    return await linkStateFor(ctx, email);
   },
 });

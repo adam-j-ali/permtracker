@@ -115,6 +115,8 @@ const KEPT_FROM_CLIENT = [
   "receiptChecks",
   // Which premium reminder emails the account that keeps the case was sent: that account's own mail.
   "premiumRemindersSent",
+  // Which of its steps the inquiry reminder was sent for: the same.
+  "inquiryReminders",
   "countryOfBirth",
   "chargeabilityCountry",
   // The person's country of citizenship (convex/lib/citizenship.ts): its Privacy Policy line names their own case alone.

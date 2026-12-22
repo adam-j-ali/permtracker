@@ -39,6 +39,7 @@ describe("the daily email budget table", () => {
       ["day-7 emails", BUDGETS.daySeven.limit],
       ["check-in notes", BUDGETS.checkIn.limit],
       ["premium processing reminders", BUDGETS.premiumReminder.limit],
+      ["inquiry reminders", BUDGETS.inquiryReminder.limit],
       ["filing month confirmations", BUDGETS.monthConfirm.limit],
       ["filing month alerts", BUDGETS.monthAlert.limit],
       ["posted time confirmations", BUDGETS.postedConfirm.limit],
