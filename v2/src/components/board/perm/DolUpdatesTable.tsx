@@ -1,6 +1,5 @@
 "use client";
 
-
 import { PagedTable } from "@/components/ui/paged-table";
 import { FoldedFigures } from "@/components/ui/phone-table";
 import { formatMonth } from "@/lib/dolFormat";
@@ -26,6 +25,7 @@ export function DolUpdatesTable({ rows, className }: { rows: readonly DolUpdateR
       tableClassName="w-full border-collapse text-left tabular-nums sm:min-w-[40rem]"
       caption={<caption className="sr-only">Every update DOL made to its PERM processing times, newest first</caption>}
       sortParam="updates"
+      bodyClassName="dol-rows"
       headClassName="border-b-2 border-border text-sm text-muted-foreground"
       columns={[
         { key: "date", label: "DOL's date", className: "py-1.5 pr-3 font-bold", keys: rows.map((r) => r.asOf), descending: true },
@@ -43,8 +43,8 @@ export function DolUpdatesTable({ rows, className }: { rows: readonly DolUpdateR
           </a>
         );
         return (
-          <tr key={r.asOf} className="border-b border-border/60">
-            <th scope="row" className="py-2.5 pr-3 align-top text-base font-bold max-sm:w-full sm:whitespace-nowrap">
+          <tr key={r.asOf}>
+            <th scope="row">
               {longDate(r.asOf) ?? r.asOf}{" "}
               {/* A phone shows the date and analyst review; the other columns print under the date. */}
               <FoldedFigures
@@ -55,13 +55,13 @@ export function DolUpdatesTable({ rows, className }: { rows: readonly DolUpdateR
                 ]}
               />
             </th>
-            <td className="whitespace-nowrap py-2.5 pr-3 align-top">{month(r.analystMonth)}{" "}</td>
-            <td className="hidden py-2.5 pr-3 align-top sm:table-cell">{month(r.auditMonth)}{" "}</td>
-            <td className="hidden py-2.5 pr-3 align-top sm:table-cell">
+            <td>{month(r.analystMonth)}{" "}</td>
+            <td>{month(r.auditMonth)}{" "}</td>
+            <td>
               {average}{" "}
               {over ? <span className="block text-sm text-muted-foreground">{over}{" "}</span> : null}
             </td>
-            <td className="hidden py-2.5 align-top text-sm sm:table-cell">{source}{" "}</td>
+            <td>{source}{" "}</td>
           </tr>
         );
       })}
