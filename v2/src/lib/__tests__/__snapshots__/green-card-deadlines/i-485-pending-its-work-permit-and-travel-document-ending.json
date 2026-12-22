@@ -205,7 +205,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "i485",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "filed"
+   }
   },
   {
    "id": "case-1-eta9089Certified-2024-05-01",
@@ -221,7 +224,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "i485",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "filed"
+   }
   },
   {
    "id": "case-1-i140Filed-2024-06-01",
@@ -237,7 +243,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "i485",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "filed"
+   }
   },
   {
    "id": "case-1-i140Approved-2024-09-01",
@@ -253,7 +262,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "i485",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "filed"
+   }
   },
   {
    "id": "case-1-eadRenewalOpens-2025-02-02",
@@ -269,7 +281,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "i485",
-   "urgency": "soon"
+   "urgency": "soon",
+   "progress": {
+    "progressStatus": "filed"
+   }
   },
   {
    "id": "case-1-apExpires-2025-03-15",
@@ -285,7 +300,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "i485",
-   "urgency": "normal"
+   "urgency": "normal",
+   "progress": {
+    "progressStatus": "filed"
+   }
   },
   {
    "id": "case-1-eadExpires-2025-08-01",
@@ -301,7 +319,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "i485",
-   "urgency": "normal"
+   "urgency": "normal",
+   "progress": {
+    "progressStatus": "filed"
+   }
   }
  ],
  "calendarRow": {
@@ -366,7 +387,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "i485",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "filed"
+   }
   },
   {
    "id": "case-1-eta9089Certified-2024-05-01",
@@ -382,7 +406,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "i485",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "filed"
+   }
   },
   {
    "id": "case-1-i140Filed-2024-06-01",
@@ -398,7 +425,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "i485",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "filed"
+   }
   },
   {
    "id": "case-1-i140Approved-2024-09-01",
@@ -414,7 +444,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "i485",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "filed"
+   }
   },
   {
    "id": "case-1-eadRenewalOpens-2025-02-02",
@@ -430,7 +463,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "i485",
-   "urgency": "soon"
+   "urgency": "soon",
+   "progress": {
+    "progressStatus": "filed"
+   }
   },
   {
    "id": "case-1-apExpires-2025-03-15",
@@ -446,7 +482,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "i485",
-   "urgency": "normal"
+   "urgency": "normal",
+   "progress": {
+    "progressStatus": "filed"
+   }
   },
   {
    "id": "case-1-eadExpires-2025-08-01",
@@ -462,7 +501,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "i485",
-   "urgency": "normal"
+   "urgency": "normal",
+   "progress": {
+    "progressStatus": "filed"
+   }
   }
  ],
  "google": [

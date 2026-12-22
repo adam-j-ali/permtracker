@@ -17,7 +17,8 @@ jobs:
     name: Semgrep Scan
     runs-on: ubuntu-24.04
     container:
-      image: semgrep/semgrep
+      # Pinned by digest, so the scanner that runs is the one that was read (1.190.0, December 17 2026).
+      image: semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402
     if: github.actor != 'dependabot[bot]'
 
     steps:

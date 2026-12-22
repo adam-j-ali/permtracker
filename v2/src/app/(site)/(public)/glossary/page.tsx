@@ -27,6 +27,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
@@ -111,7 +112,7 @@ export default function GlossaryPage() {
       <TermMap names={names} />
 
       <h2 className="mt-14 font-heading text-2xl font-bold sm:text-3xl">A to Z</h2>{" "}
-      <nav aria-label="Jump to a letter" className="mt-5 flex flex-wrap gap-2">
+      <nav aria-label="Jump to a letter" data-answer="" className="mt-5 flex flex-wrap gap-2">
         {letters.map((l) => (
           // Mapped siblings arrive with nothing between them; the space is part
           // of each iteration or it does not exist, and a whitespace-only node
@@ -256,9 +257,13 @@ function TermMap({ names }: { names: Map<string, string> }) {
   const beside = GLOSSARY_STAGES.filter((s) => !s.onRoad);
   return (
     <section aria-labelledby="glossary-map" className="mt-10">
-      <h2 id="glossary-map" className="font-heading text-2xl font-bold sm:text-3xl">
-        Where each term comes up
-      </h2>{" "}
+      <PhoneFold
+        title={
+          <h2 id="glossary-map" className="font-heading text-2xl font-bold sm:text-3xl">
+            Where each term comes up
+          </h2>
+        }
+      >
       <ol className="mt-6">
         {road.map((stage, i) => (
           <li
@@ -289,6 +294,7 @@ function TermMap({ names }: { names: Map<string, string> }) {
           </div>
         ))}
       </div>
+      </PhoneFold>
     </section>
   );
 }

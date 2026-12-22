@@ -44,9 +44,9 @@ const JUNIPER_PARAMS = Object.assign(Promise.resolve({ id: JUNIPER! }), {
  * The signed-in layout's main column. The header is left out: it needs a live
  * sign-in session, and the pictures frame each page with its own address bar.
  */
-function AppShell({ children }: { children: ReactNode }) {
+function AppShell({ children, extra }: { children: ReactNode; extra?: Record<string, unknown> }) {
   return (
-    <TourConvex>
+    <TourConvex extra={extra}>
       <AuthProvider>
         <OnboardingProvider>
           <div id="tour-capture" className="bg-background text-foreground">
@@ -111,6 +111,58 @@ export const EditCase: Story = {
   render: () => (
     <AppShell>
       <EditCasePageClient />
+    </AppShell>
+  ),
+};
+
+/**
+ * A sample H-1B case's page. The recording holds green card cases only, so this one is written here: invented people,
+ * an invented company and made-up numbers, dated around the recording's day.
+ */
+const H1B_ID = "000000000000000000000010027cases";
+const H1B_PARAMS = Object.assign(Promise.resolve({ id: H1B_ID }), { status: "fulfilled" as const, value: { id: H1B_ID } });
+const H1B_EXTRA: Record<string, unknown> = {
+  [`cases:get ${JSON.stringify({ id: H1B_ID })}`]: {
+    _id: H1B_ID,
+    _creationTime: 1790859600000,
+    createdAt: 1790859600000,
+    updatedAt: 1790859600000,
+    caseType: "h1b",
+    employerName: "Larkspur Robotics",
+    positionTitle: "Machine Learning Engineer",
+    beneficiaryIdentifier: "R. Okafor",
+    caseStatus: "pwd",
+    progressStatus: "working",
+    lcaFilingDate: "2026-07-06",
+    lcaCertificationDate: "2026-07-13",
+    lcaStartDate: "2026-10-01",
+    lcaEndDate: "2029-09-30",
+    h1bFilingDate: "2026-07-20",
+    h1bApprovalDate: "2026-09-09",
+    h1bStartDate: "2026-10-01",
+    h1bEndDate: "2029-09-30",
+    h1bFirstStatusDate: "2023-10-01",
+    additionalRecruitmentMethods: [],
+    rfiEntries: [],
+    rfeEntries: [],
+    notes: [],
+    documents: [],
+    calendarSyncEnabled: true,
+    calendarEventIds: {},
+    showOnTimeline: true,
+    isFavorite: false,
+    isPinned: false,
+    isProfessionalOccupation: false,
+    priorityLevel: "normal",
+  },
+};
+
+export const WorkVisaCase: Story = {
+  name: "H-1B case",
+  parameters: { nextjs: { appDirectory: true, navigation: { pathname: `/cases/${H1B_ID}` } } },
+  render: () => (
+    <AppShell extra={H1B_EXTRA}>
+      <CaseDetailPageClient params={H1B_PARAMS} />
     </AppShell>
   ),
 };

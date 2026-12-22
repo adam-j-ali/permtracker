@@ -31,6 +31,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation } from "./_generated/server";
 import { DELETED_CASE_DAYS } from "./lib/deletedCases";
+import { loggers } from "./lib/logging";
 import { MS_PER_DAY } from "./lib/time";
 
 /** Days each table keeps. Read by the tests and the retention doc. */
@@ -229,6 +230,8 @@ export const pruneOperationalLogs = internalMutation({
       // Client invitations nobody accepted, 14 days on, and ended client links 30 days after (convex/clientCaseLinks.ts).
       await ctx.scheduler.runAfter(0, internal.clientCaseLinks.expireLinks, { now });
     }
+    // What each run deleted, so a table that stops being pruned can be seen in the logs.
+    loggers.audit.info("Old rows pruned", { ...out, more });
     return out;
   },
 });

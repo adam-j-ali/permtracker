@@ -49,7 +49,14 @@ export function AboutSection({
         <div className="mt-12">
           <ReviewsLine rating={rating} reviews={reviews} />
         </div>{" "}
-        <RecordStrip record={record} className="mt-12" />
+        <RecordStrip record={record} className="mt-12" />{" "}
+        <p className="mt-4 max-w-3xl text-base leading-relaxed text-soft">
+          You can also ask Claude or ChatGPT with our data, for example &ldquo;Which PERM filing month is DOL reviewing
+          now?&rdquo;{" "}
+          <Link href="/developers" className="link">
+            Connect an assistant to our data
+          </Link>
+        </p>
       </div>
     </section>
   );

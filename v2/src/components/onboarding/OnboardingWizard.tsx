@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { XIcon } from "@phosphor-icons/react";
 import {
   Dialog,
@@ -16,6 +16,7 @@ import { ValuePreviewStep } from "./steps/ValuePreviewStep";
 import { CompletionStep } from "./steps/CompletionStep";
 import { managingScreen, managingStage } from "@/lib/onboarding/managingSetup";
 import { MANAGING_STAGES } from "@/lib/onboarding/waitingSetup";
+import { analytics } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
 /**
@@ -33,6 +34,12 @@ export function OnboardingWizard() {
 
   const currentStep = useMemo(() => managingScreen(step), [step]);
   const isCompletionStep = currentStep === "completion";
+
+  // One event a setup screen reached, naming the screen alone: nothing a person typed or picked.
+  const screenName = !showWizard || side === null ? null : waiting && !isCompletionStep ? "waiting_setup" : currentStep;
+  useEffect(() => {
+    if (screenName) analytics.capture("setup_step_shown", { step: screenName });
+  }, [screenName]);
 
   const handleSkipWizard = async () => {
     setIsSkipping(true);

@@ -2,11 +2,12 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { ArrowSquareOutIcon, ProhibitIcon } from "@phosphor-icons/react/ssr";
 
+import { MonthFold } from "@/components/content/MonthFold";
 import { FinePrint } from "@/components/data/FinePrint";
 import { ROW_LINK } from "@/components/entities/caseRows";
 import { entityHref } from "@/lib/entityPayload";
 import { formatInt } from "@/lib/format";
-import { shortDate } from "@convex/lib/months";
+import { monthYear, shortDate } from "@convex/lib/months";
 import { barLine, type EnforcementAction, type EnforcementKind } from "@/lib/enforcement/actions";
 import type { SponsorRecord } from "@/lib/db/sponsorRecords";
 import { PROGRAM_LANES } from "./EnforcementTimeline";
@@ -30,14 +31,13 @@ export function ActionList({
   records: ReadonlyMap<string, SponsorRecord>;
 }) {
   const newestFirst = [...actions].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-  return (
-    <ol className="mt-6 space-y-4">
-      {newestFirst.map((a) => {
+  const months = new Map<string, EnforcementAction[]>();
+  for (const a of newestFirst) months.set(a.date.slice(0, 7), [...(months.get(a.date.slice(0, 7)) ?? []), a]);
+  const card = (a: EnforcementAction) => {
         const lane = PROGRAM_LANES.find((l) => l.program === a.program);
         return (
-          <Fragment key={a.id}>
-            {" "}
-            <li
+          <li
+              key={a.id}
               id={a.id}
               className="grid scroll-mt-28 grid-cols-1 gap-4 border-2 border-border bg-card p-5 [&>*]:min-w-0 lg:grid-cols-[9rem_1fr_17rem]"
             >
@@ -109,11 +109,31 @@ export function ActionList({
                 </ul>
               </div>{" "}
               <Record action={a} records={records} />
-            </li>
+          </li>
+        );
+  };
+  return (
+    <div className="mt-6">
+      {[...months].map(([month, inMonth], i) => {
+        const list = (
+          <ol className="mb-4 space-y-4">
+            {inMonth.map((a) => (
+              <Fragment key={a.id}>
+                {" "}
+                {card(a)}
+              </Fragment>
+            ))}
+          </ol>
+        );
+        // The newest month stays open on a phone; each earlier one folds under its name.
+        return (
+          <Fragment key={month}>
+            {" "}
+            {i === 0 ? list : <MonthFold month={`${monthYear(month)} (${inMonth.length})`}>{list}</MonthFold>}
           </Fragment>
         );
       })}
-    </ol>
+    </div>
   );
 }
 

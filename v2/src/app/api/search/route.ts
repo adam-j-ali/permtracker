@@ -8,7 +8,7 @@ import { caseOf } from "@/lib/search/caseOf";
 import { CHIP_COUNT_BUDGET_MS, chipCountsWithin, compareOf, searchCases, seriesOf, type Reader } from "@/lib/search/engine";
 import { statusSinceOf } from "@/lib/db/searchStatusSince";
 import { GRAINS, type Grain } from "@/lib/search/periods";
-import { FACET_FIELDS, idOf, letterLed, letterWindow, tablesFor, type FacetField, type Lens } from "@/lib/search/plan";
+import { FACET_FIELDS, idOf, letterLed, letterWindow, tablesFor, type FacetField, type IndexTable, type Lens } from "@/lib/search/plan";
 import { dayBound, dolAsked, parseSearch, searchToParams, type SearchQuery } from "@/lib/search/query";
 import { receiptsBuilt } from "@/lib/search/sortIndexes";
 import { builtFor } from "@/lib/search/builtIndexes";
@@ -68,9 +68,24 @@ export const revalidate = 0;
 const bad = (error: string) => NextResponse.json({ error }, { status: 400, headers: { "Cache-Control": "no-store" } });
 
 /** The site's database client: statements naming the case index go to its own database, names withheld are masked. */
-const read: Reader = (sql, args) => rows(sql, args);
+const read: Reader = (sql, args, table) => sourced(SOURCE_NAMES[table], rows(sql, args));
 /** The chip counts' reader: a shorter deadline, so a slow count frees its read slot early (chipCountsWithin). */
-const countRead: Reader = (sql, args) => rows(sql, args, { deadlineMs: CHIP_COUNT_BUDGET_MS });
+const countRead: Reader = (sql, args, table) => sourced(SOURCE_NAMES[table], rows(sql, args, { deadlineMs: CHIP_COUNT_BUDGET_MS }));
+
+/** What each index is called when it can't be read: a person's words, never a table's name. */
+const SOURCE_NAMES: Record<IndexTable, string> = {
+  case_search: "DOL's case records",
+  lca_search: "LCA records",
+  uscis_search: "USCIS receipt records",
+};
+
+/** A read that fails keeps its own error, marked with the source it was for. */
+function sourced<T>(source: string, promise: Promise<T>): Promise<T> {
+  return promise.catch((err: unknown) => {
+    if (err instanceof Error) (err as Error & { source?: string }).source ??= source;
+    throw err;
+  });
+}
 
 const CACHE = { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600" };
 const SHORT_CACHE = { "Cache-Control": "public, s-maxage=60" };
@@ -128,7 +143,7 @@ async function courtsView(request: Request, p: URLSearchParams, query: SearchQue
   // a file at the most rows it can hold.
   const taken = takeListPage("caseSearch", request, csv ? 0 : (page - 1) * per, per);
   if (!taken.ok) return listPagingRefusal(taken.retryAfter);
-  const answer = await readCourtDecisions(query.court, query.text, page, per);
+  const answer = await sourced("The immigration court figures", readCourtDecisions(query.court, query.text, page, per));
   if (csv) {
     const named = new Map(answer.names.map((n) => [`${n.dim}\u0000${n.code}`, n.name]));
     const spec = courtCsv(query.court.group, (dim, code) => courtValueLabel(dim, code, named.get(`${dim}\u0000${code}`) ?? null));
@@ -164,7 +179,7 @@ async function recordsView(request: Request, p: URLSearchParams, query: SearchQu
   // a file at the most rows it can hold.
   const taken = takeListPage("caseSearch", request, csv ? 0 : (page - 1) * per, per);
   if (!taken.ok) return listPagingRefusal(taken.retryAfter);
-  const answer = await readRecords(query.records, query.text, page, per);
+  const answer = await sourced(set.label, readRecords(query.records, query.text, page, per));
   if (csv) {
     const spec = recordCsv(set, answer.group, SITE_URL);
     const name = csvFilename(`${set.key}.csv`, answer.groups);
@@ -326,6 +341,10 @@ export async function GET(request: Request): Promise<NextResponse> {
     if (err instanceof Error && /no such table: uscis_search(?:_counts|_daily)?\b/.test(err.message)) return receiptsBeingAdded();
     // Named, so a failure here reads apart from a miss in the logs.
     console.error("[search] failed", err);
-    return NextResponse.json({ error: "search unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    const source = (err as { source?: string } | null)?.source;
+    return NextResponse.json(
+      { error: source ? `${source} couldn't be read just now, so this search has no answer. Try again in a minute.` : "search unavailable" },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
   }
 }

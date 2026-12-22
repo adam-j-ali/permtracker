@@ -16,6 +16,7 @@ export type TourSurface =
   | "job-code"
   | "job-suggestion"
   | "job-card"
+  | "work-visa"
 ;
 
 export const TOUR_SHOTS: Record<TourSurface, WindowShots> = {
@@ -96,5 +97,11 @@ export const TOUR_SHOTS: Record<TourSurface, WindowShots> = {
     dark: { src: "/images/for-attorneys/job-card-dark.webp", width: 1632, height: 722 },
     narrowLight: { src: "/images/for-attorneys/job-card-light-phone.webp", width: 564, height: 1308 },
     narrowDark: { src: "/images/for-attorneys/job-card-dark-phone.webp", width: 564, height: 1308 },
+  },
+  "work-visa": {
+    light: { src: "/images/for-attorneys/work-visa-light.webp", width: 1800, height: 1707 },
+    dark: { src: "/images/for-attorneys/work-visa-dark.webp", width: 1800, height: 1707 },
+    narrowLight: { src: "/images/for-attorneys/work-visa-light-phone.webp", width: 732, height: 2400 },
+    narrowDark: { src: "/images/for-attorneys/work-visa-dark-phone.webp", width: 732, height: 2400 },
   },
 };

@@ -283,6 +283,6 @@ describe("GET /api/search, a list of records", () => {
     resetRecordCachesForTests();
     const fault = await GET(get("view=records&programs=cap-exempt"));
     expect(fault.status).toBe(503);
-    expect(((await fault.json()) as { error: string }).error).toBe("search unavailable");
+    expect(((await fault.json()) as { error: string }).error).toMatch(/^Employers likely exempt from the H-1B cap couldn't be read just now/);
   });
 });

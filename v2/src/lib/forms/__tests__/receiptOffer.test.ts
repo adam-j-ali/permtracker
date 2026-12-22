@@ -22,16 +22,16 @@ describe("receiptOffer: what a typed receipt may fill, once the person says so",
   });
 
   it("says a receipt is another form's and offers no date from it", () => {
-    expect(receiptOffer("i485ReceiptNumber", "IOE0000000012", { form: "I-765", receivedOn: DAY }, {})).toEqual({ wrongForm: "I-765", fill: [] });
+    expect(receiptOffer("i485ReceiptNumber", "IOE0000000078", { form: "I-765", receivedOn: DAY }, {})).toEqual({ wrongForm: "I-765", fill: [] });
   });
 
   it("takes an EB-4's or EB-5's petition in the petition's box, and no center for an online receipt", () => {
-    expect(receiptOffer("i140ReceiptNumber", "IOE0000000012", { form: "I-360", receivedOn: DAY }, { i140ReceiptDate: DAY }).fill).toEqual([
+    expect(receiptOffer("i140ReceiptNumber", "IOE0000000078", { form: "I-360", receivedOn: DAY }, { i140ReceiptDate: DAY }).fill).toEqual([
       { field: "i140FilingDate", value: DAY },
     ]);
   });
 
   it("offers no date while the receipt's form isn't known", () => {
-    expect(receiptOffer("i485ReceiptNumber", "IOE0000000012", { form: null, receivedOn: DAY }, {}).fill).toEqual([]);
+    expect(receiptOffer("i485ReceiptNumber", "IOE0000000078", { form: null, receivedOn: DAY }, {}).fill).toEqual([]);
   });
 });

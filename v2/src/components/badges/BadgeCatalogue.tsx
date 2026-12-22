@@ -6,6 +6,7 @@ import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
 import { BADGE_THEMES, type BadgeStyle, type BadgeTheme } from "@/lib/badge";
 import { choiceVariants } from "@/components/ui/choice";
 import { buttonVariants } from "@/components/ui/button";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 /**
@@ -326,7 +327,7 @@ export function BadgeCatalogue({ rows, origin }: { rows: BadgeRow[]; origin: str
 
       {groups.map((group) => (
         <section key={group} className="mt-12">
-          <h2 className="font-heading text-2xl font-bold">{group}</h2>{" "}
+          <PhoneFold title={<h2 className="font-heading text-2xl font-bold">{group}</h2>}>
           {matrixOf(rows.filter((r) => r.group === group)) ? (
             <MatrixGroup
               rows={rows.filter((r) => r.group === group)}
@@ -399,6 +400,7 @@ export function BadgeCatalogue({ rows, origin }: { rows: BadgeRow[]; origin: str
             })}
           </ul>
           )}
+          </PhoneFold>
         </section>
       ))}
     </>

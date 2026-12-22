@@ -94,7 +94,7 @@ rollback() {
     chown -R permtracker:permtracker "$D"
   fi
   systemctl start permtracker-db permtracker-watchdog.timer
-  LOG "original restored and started"
+  LOG "original restored and started; restart the site's running copies one at a time (README, Restore a backup)"
   exit 1
 }
 trap rollback ERR

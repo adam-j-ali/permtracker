@@ -354,7 +354,7 @@ export default async function SponsorFinderPage({
           </label>{" "}
           <label className="flex min-h-[44px] items-center gap-2">
             <input type="checkbox" name="transfers" value="1" defaultChecked={f.transfers} className="size-5 shrink-0" />
-            <KeepWhole>{"Hires H-1B transfers ("}</KeepWhole>{Math.round(TRANSFER_SHARE * 100)}% or more of positions)
+            <span><KeepWhole>{"Hires H-1B transfers ("}</KeepWhole>{Math.round(TRANSFER_SHARE * 100)}% or more of positions)</span>
           </label>{" "}
           <label className="flex min-h-[44px] items-center gap-2">
             <input type="checkbox" name="senior" value="1" defaultChecked={f.senior} className="size-5 shrink-0" />

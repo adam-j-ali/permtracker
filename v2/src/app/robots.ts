@@ -67,6 +67,8 @@ export default function robots(): MetadataRoute.Robots {
     '/pwd-cases?',
     // Reads searchParams, so every ?job= and page variant renders per request; each names the bare page canonical.
     '/sponsor-finder?',
+    // The wage-level lookup's job and state variants: a render per request, the bare page canonical.
+    '/tools/wage-levels?',
     // The USCIS decisions search with any filter: noindex with the bare page canonical, a render per request (one took
     // 7.6 s), and in the week to Dec 21 2026 the page refused most when the app filled, about 36,600 crawler loads on
     // Dec 20 alone. The bare page stays open.

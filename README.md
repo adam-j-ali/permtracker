@@ -12,6 +12,13 @@ Free PERM case status and DOL data for people waiting on a green card, and case 
 
 - Case status for PERM, wage requests, H-1B LCAs, H-2A, H-2B and CW-1
 - Search by employer, law firm, state, job or city
+- A page for each employer and law firm, and a sponsor finder
+- H-1B and OPT employers, cap-exempt employers and H-1B lottery odds
+- Immigration courts and judges, TPS and DACA
+- Visa wait times by consulate and the National Visa Center's wait list
+- Policy changes and layoff notices
+- Open data files to download ([permtracker.app/open-data](https://permtracker.app/open-data))
+- Updates in Telegram
 - DOL's queue and processing times
 - Visa bulletin history
 - A USCIS receipt's last status from our daily sample of USCIS's case pages, with an email when it changes

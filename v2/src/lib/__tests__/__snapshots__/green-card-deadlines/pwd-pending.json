@@ -146,7 +146,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "pwd",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-pwdDetermined-2024-09-01",
@@ -162,7 +165,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "pwd",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-pwdExpires-2025-06-30",
@@ -178,7 +184,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "pwd",
-   "urgency": "normal"
+   "urgency": "normal",
+   "progress": {
+    "progressStatus": "working"
+   }
   }
  ],
  "calendarRow": {
@@ -236,7 +245,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "pwd",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-pwdDetermined-2024-09-01",
@@ -252,7 +264,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "pwd",
-   "urgency": "done"
+   "urgency": "done",
+   "progress": {
+    "progressStatus": "working"
+   }
   },
   {
    "id": "case-1-pwdExpires-2025-06-30",
@@ -268,7 +283,10 @@
    "employerName": "Acme",
    "positionTitle": "Engineer",
    "caseStatus": "pwd",
-   "urgency": "normal"
+   "urgency": "normal",
+   "progress": {
+    "progressStatus": "working"
+   }
   }
  ],
  "google": [

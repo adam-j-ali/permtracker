@@ -89,6 +89,25 @@ const SECTIONS: TourSection[] = [
     url: "permtracker.app/cases/juniper",
     alt: "A sample case's page: the RFI response due in 7 days, the timeline of completed steps, the prevailing wage and quick stats.",
   },
+  // The stop shows while a case can be an H-1B or H-2 one (the same switch as the form's kind choice).
+  ...(WORK_VISA_CASES_OPEN
+    ? [
+        {
+          id: "work-visa",
+          short: "H-1B and H-2",
+          title: "H-1B, H-2A and H-2B too",
+          lead: "An H-1B, H-2A or H-2B case has its own page: what's ahead on it, and every date it holds.",
+          facts: [
+            "H-1B: the LCA, the petition and the six years",
+            "H-2A and H-2B: the job order, DOL's certification and the petition",
+            "What's ahead goes on your calendar, with a reminder email before it",
+          ],
+          surface: "work-visa" as const,
+          url: "permtracker.app/cases/larkspur",
+          alt: "A sample H-1B case's page: the extension filing day, the end of the stay and of the six years, then the LCA and petition dates.",
+        },
+      ]
+    : []),
   {
     id: "dates",
     short: "Dates",

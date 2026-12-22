@@ -445,7 +445,7 @@ export function NotesJournal({
                 className={cn(choiceVariants({ on: filterBy === f.id }), "px-3")}
               >
                 {keepWhole(f.label)}
-                <span className="text-muted-foreground tabular-nums"> {counts[f.count]}</span>
+                <span className={cn("tabular-nums", filterBy !== f.id && "text-muted-foreground")}> {counts[f.count]}</span>
               </button>
             ))}
           </div>
