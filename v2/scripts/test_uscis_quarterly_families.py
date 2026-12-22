@@ -1303,11 +1303,21 @@ def probe_family_history() -> None:
                                                 q.I130_GROUP_HEADINGS, q.I130_COLUMNS, strict=True,
                                                 measures=q.I130_MEASURE_HEADINGS).rows]
     check("an office listed with every cell blank is left out", "CVC" not in whole and len(whole) == 99)
+    blank = q.parse_i130_offices(edited(name, lambda rows: empty(rows, range(2, 14)))[0][1], listed(name))
+    before = {r["code"] for r in parse(name).rows}
+    check("a quarter that lists an office with no figures hasn't lost it", q.drift_findings(before, blank, before) == [])
+    blank.rows = [r for r in blank.rows if r["code"] != "MGA"]
+    check("an office the sheet doesn't list at all still stops the load",
+          q.drift_findings(before, blank, before) == ["i130_offices: keys held last quarter and not now: ['MGA']"])
     refuses("a row blank in part is refused",
             lambda: q.parse_i130_offices(edited(name, lambda rows: empty(rows, range(2, 4)))[0][1], listed(name)),
             "a blank where")
     w = parse("form_i130_awaiting_a_visa_availability_as_of_june_2023.csv")
     check("a file named by its month is its quarter: June 2023 is FY2023 Q3", (w.fy, w.quarter, w.as_of) == (2023, 3, "2023-06-30"))
+    old = parse("Form_I130_Awaiting_a_Visa_Availability_As_of_September_2022.csv")
+    by = {(r["country"], r["category"]): r["count"] for r in old.rows}
+    check("the 2022 list, its country heading blank: 1,348,697 waiting, 34,555 from Mexico in F2A",
+          (old.as_of, by["TOTAL", "TOTAL"], by["Mexico", "F2A"]) == ("2022-09-30", 1348697, 34555))
 
 
 def probe_registry() -> None:
