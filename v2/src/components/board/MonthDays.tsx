@@ -21,6 +21,8 @@ export interface MonthDaysMonth {
   /** "Aug 2026". */
   label: string;
   days: readonly { date: string; filed: number; waiting: number; decided: number }[];
+  /** The month's requests by how they stand, where the record splits them further than decided and waiting. */
+  outcomes?: readonly { label: string; n: number }[];
 }
 
 export interface MonthDaysProps {
@@ -66,8 +68,20 @@ export function MonthDays({ months, initial, frontDay, nouns, casesHref }: Month
       />{" "}
       <p className="mt-4 text-base">
         <b className="font-semibold">{month.label}</b>
-        {`: ${formatInt(filed)} ${nouns} filed, ${formatInt(waiting)} still in process. Each column is one filing day.`}
+        {month.outcomes
+          ? `: ${formatInt(filed)} ${nouns} filed. Each column is one filing day.`
+          : `: ${formatInt(filed)} ${nouns} filed, ${formatInt(waiting)} still in process. Each column is one filing day.`}
       </p>{" "}
+      {month.outcomes ? (
+        <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 sm:flex sm:flex-wrap" aria-label={`How the ${nouns} filed in ${month.label} stand`}>
+          {month.outcomes.map((o) => (
+            <div key={o.label}>
+              <dt className="text-sm text-muted-foreground">{o.label}</dt>{" "}
+              <dd className="font-mono text-xl font-bold tabular-nums">{formatInt(o.n)}</dd>{" "}
+            </div>
+          ))}
+        </dl>
+      ) : null}{" "}
       <ColumnChart
         className="mt-4"
         label={`The ${nouns} filed in ${month.label} by the day they were filed, decided and still in process`}

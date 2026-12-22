@@ -80,7 +80,7 @@ export function LadderComb({
                   {link ? (
                     <Link
                       href={link}
-                      className="link"
+                      className="link py-[14px] sm:py-0"
                     >
                       {keepWhole(l.label)}
                     </Link>

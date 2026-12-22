@@ -982,10 +982,17 @@ def perm_wage_block(db: Database, table: str) -> dict:
         db, f"SELECT substr(filing_date, 1, 7) AS m, current_status, COUNT(*) FROM {table} "
             f"WHERE filing_date IS NOT NULL AND (is_final = 0 OR is_final = '0') AND {where} "
             f"GROUP BY m, current_status", [lo, hi])
-    open_by_month: dict[str, dict[str, int]] = {}
-    for m, status, n in open_rows:
-        if m:
-            open_by_month.setdefault(m, {})[status or "UNKNOWN"] = int(n)
+    closed_rows = query_rows(
+        db, f"SELECT substr(filing_date, 1, 7) AS m, current_status, COUNT(*) FROM {table} "
+            f"WHERE filing_date IS NOT NULL AND (is_final = 1 OR is_final = '1') AND {where} "
+            f"GROUP BY m, current_status", [lo, hi])
+
+    def by_month(found) -> dict[str, dict[str, int]]:
+        out: dict[str, dict[str, int]] = {}
+        for m, status, n in found:
+            if m:
+                out.setdefault(m, {})[status or "UNKNOWN"] = int(n)
+        return out
     total, final = int(total or 0), int(final or 0)
     return {
         "total": total,
@@ -993,7 +1000,8 @@ def perm_wage_block(db: Database, table: str) -> dict:
         "decided": final,
         "byMonth": [{"month": m, "total": int(n), "decided": int(f or 0), "pending": int(n) - int(f or 0)}
                     for m, n, f in months if m],
-        "openByMonth": open_by_month,
+        "openByMonth": by_month(open_rows),
+        "closedByMonth": by_month(closed_rows),
     }
 
 

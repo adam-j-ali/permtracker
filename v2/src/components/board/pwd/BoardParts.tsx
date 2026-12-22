@@ -3,7 +3,7 @@ import { CalendarCheckIcon, CheckCircleIcon, FileTextIcon, HourglassMediumIcon, 
 import type { ReactNode } from "react";
 
 import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
-import { SplitBar, type SplitPart } from "@/components/data/FigureVisual";
+import { Spark, SplitBar, type SplitPart } from "@/components/data/FigureVisual";
 import { lastFigure } from "@/components/board/perm/BoardParts";
 import { formatInt } from "@/lib/format";
 import { pwdTodayText, type PwdDayTally, type PwdTodaySoFar } from "@/lib/pwdToday";
@@ -34,11 +34,13 @@ export interface PwdNowStripProps {
    * when that day isn't on record; left out, the last whole day stays a line under today's figure.
    */
   weekBefore?: PwdDayTally | null;
+  /** The newest working days' decisions, oldest first, ending on the last whole day: its small line. */
+  recent?: readonly number[];
 }
 
 const ICON = "text-primary-text";
 
-export function PwdNowStrip({ working, reading, now, waiting, wait, file, weekBefore }: PwdNowStripProps) {
+export function PwdNowStrip({ working, reading, now, waiting, wait, file, weekBefore, recent }: PwdNowStripProps) {
   const ownLast = weekBefore !== undefined;
   const text = reading ? pwdTodayText(reading, now) : null;
   const today = text && ownLast ? { ...text, last: null } : text;
@@ -90,6 +92,7 @@ export function PwdNowStrip({ working, reading, now, waiting, wait, file, weekBe
           label={last.label}
           icon={<CalendarCheckIcon weight="bold" className={ICON} />}
           value={last.value}
+          visual={recent && recent.length > 1 ? <Spark values={recent} /> : undefined}
           trend={last.trend}
           note={last.note}
         />

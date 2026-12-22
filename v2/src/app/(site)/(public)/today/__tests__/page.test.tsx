@@ -44,6 +44,7 @@ vi.mock("@/lib/db/dolPosition", () => ({
 vi.mock("@/lib/db/activity", () => ({ getActivitySeries: async () => [] }));
 vi.mock("@/lib/db/board", () => ({ getPermBoard: async () => board.perm, getPwdBoard: async () => null }));
 vi.mock("@/lib/db/bulletin", () => ({ getBulletinBoard: async () => null }));
+vi.mock("@/lib/db/newestDays", () => ({ getNewestDays: async () => ({ pwd: null, lca: null, seasonal: null, uscis: null }) }));
 vi.mock("@/lib/db/liveCensus", () => ({ getLiveCensus: async () => null }));
 vi.mock("@/lib/db/publicData", () => ({ getVisaBulletins: async () => [], doc: async () => null }));
 vi.mock("@/lib/db/sweepCoverage", () => ({ getSweepCoverage: async () => null, getCheckTimes: async () => null }));

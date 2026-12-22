@@ -44,7 +44,7 @@ const FORM_STEPS: Readonly<Record<string, readonly string[]>> = {
 
 /** The forms whose reported steps are family-based people's own (the build's "family" summary). */
 const FAMILY_FORMS: ReadonlySet<string> = new Set(["I-130"]);
-import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
+import { getPostedHistory, getPostedReadings, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { decisionTrend, deniedShare, everyMonth, leadLine, recentMonths } from "@/lib/uscisMonthly";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -75,7 +75,7 @@ import {
   type Slot,
 } from "@/lib/uscisForms";
 import { changeWords, i140ReadIsNewer, isCurrent, paperOffice, postedByCategory, waitPapers, yearChange, type PaperTime, type PostedCategory, h4EadTimes, leadRowsWords } from "@/lib/uscisPosted";
-import { postedAtOffices, postedLead, postedSpan, type PostedAtOffice } from "@/lib/postedOffices";
+import { officeMove, officeTimes, postedAtOffices, postedLead, postedSpan, type PostedAtOffice } from "@/lib/postedOffices";
 import { postedChoices, postedLine, startRow } from "@/lib/postedHistory";
 import { PostedHistoryPicker } from "@/components/uscis/PostedHistoryPicker";
 import { PostedLineFigure } from "@/components/uscis/PostedLineFigure";
@@ -93,7 +93,7 @@ import { getSampleMonths, getSamplePremium } from "@/lib/db/uscisSample";
 import type { PremiumClocksDoc } from "@/lib/premiumSample";
 import { premiumDatasetSchema } from "@/lib/premiumDataset";
 import { SITE_URL } from "@/lib/constants/site";
-import { monthProgress, type SampleMonthsDoc } from "@/lib/uscisSample";
+import { monthProgress, monthReached, progressShare, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
@@ -372,6 +372,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const followMonths = monthAlertsOpen && sample ? followableMonths(sample, page.form) : [];
   // The sample's section shows where it holds this form's cases in a month that has ended.
   const sampleShown = sample !== null && monthProgress(sample, page.form).length > 0;
+  // The I-140's question by receipt month, answered under the lead as well as in the sample's section below.
+  const byMonth = page.form === "I-140" && sample ? monthReached(monthProgress(sample, page.form)) : null;
   const sampleSection =
     sample && sampleShown ? (
       <PageSection
@@ -442,6 +444,14 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const startLine = fresh && start && startPoints.length > 1 ? postedLine(fresh, choices, start.choice, start.office, startPoints) : null;
   const keyHistory = key && start?.choice.subtype === key.time.subtype && start.office === key.time.code ? startPoints : [];
   const keyYear = yearChange(keyHistory);
+  // The I-140's Nebraska and Texas centers stopped posting times of their own: said with the day, from the postings
+  // held for the EB-2 row (every employment category moved on the same days).
+  const movedOffices =
+    page.form === "I-140"
+      ? await getPostedReadings("I-140", "136A-E21")
+          .then((r) => officeMove(officeTimes(r.readings, r.newest)))
+          .catch(softFail("uscis-processing-times/[form]/page.movedOffices", null))
+      : null;
   const slots = quarterSlots(rows);
   const lines = page.lines
     .map((line) => ({ line, points: lineSeries(rows, line, slots) }))
@@ -566,6 +576,13 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         <div className="object p-4 sm:p-5">
           <BarRows inline rows={categories} label={`${page.form}: the months USCIS posts, by category`} />
         </div>{" "}
+        {movedOffices ? (
+          <p className="mt-3 max-w-3xl text-base leading-relaxed">
+            {keepWhole(
+              `${movedOffices.centers.replace(/^t/, "T")} stopped posting times of their own after the ${formatAsOf(movedOffices.until)} posting. Since ${formatAsOf(movedOffices.since)}, USCIS posts one time, under ${movedOffices.under}.`,
+            )}
+          </p>
+        ) : null}{" "}
         {officeLists.map((l) => (
           <FinePrint key={l.key} summary={officeLists.length > 1 ? `${l.label}: each office, quickest first` : "Each office's posted time, quickest first"} className="mt-2">
             <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
@@ -581,9 +598,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         {/* Beside the figures it watches: an email when USCIS posts a different one (convex/postedAlerts.ts). */}
         <PostedFollowForm form={page.form} source="uscis-form-page" className="mt-5 max-w-3xl border-2 border-border bg-card p-5" />{" "}
         <p className="mt-3 max-w-3xl text-base leading-relaxed">
-          <Link href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(page.form)}`} className="link font-bold">
-            Put your own {keepWhole(page.form)} on the calendar
-          </Link>
+          <Link href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(page.form)}`} className="link font-bold inline-flex min-h-11 items-center"><span>Put your own {keepWhole(page.form)} on the calendar</span></Link>
         </p>{" "}
         <FinePrint summary={rows.length > 0 ? "How these differ from the median, and their source" : "What these are, and their source"} className="mt-1">
           <p>
@@ -617,7 +632,23 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
 
   return (
     <StepPage
-      answer={answerStep ? <StepAnswer step={answerStep} h={heads[answerStep]} /> : undefined}
+      answer={
+        answerStep ? (
+          <>
+            <StepAnswer step={answerStep} h={heads[answerStep]} />{" "}
+            {byMonth && sample ? (
+              <div className="object p-4 sm:p-5">
+                <p className="text-base leading-relaxed">
+                  <KeepWhole>{`By filing month: USCIS has decided at least half the online ${page.form}s filed through ${monthWords(byMonth.reached.month)}, ${progressShare(byMonth.reached.decided, byMonth.reached.counted)} of that month's cases in our sample on ${formatAsOf(sample.as_of) ?? sample.as_of}. Premium cases are counted too.`}</KeepWhole>
+                </p>{" "}
+                <a href="#sample" className="link inline-flex min-h-11 items-center font-bold">
+                  Every filing month
+                </a>
+              </div>
+            ) : null}
+          </>
+        ) : undefined
+      }
       head={
         <>
           <JsonLdScript schema={breadcrumbSchema(path, `${page.form} processing time`)} />

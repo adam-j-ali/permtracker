@@ -376,7 +376,7 @@ export default async function PermCaseStatusesPage() {
                     .filter((a) => a.program === pr.program)
                     .map((a) => (
                       <li key={a.anchor}>
-                        <a href={`#${a.anchor}`} className="link">
+                        <a href={`#${a.anchor}`} className="link inline-flex min-h-11 items-center">
                           {keepWhole(a.label)}
                         </a>{" "}
                       </li>
@@ -434,7 +434,7 @@ export default async function PermCaseStatusesPage() {
                       <PermStatusMore status={m.status} queue={queue} />{" "}
                       {stagePage && permCount(m.status) ? (
                         <p className="mt-2 text-sm">
-                          <Link href={stagePage} className="link">
+                          <Link href={stagePage} className="link inline-flex min-h-11 items-center">
                             List the cases at this stage
                           </Link>
                         </p>

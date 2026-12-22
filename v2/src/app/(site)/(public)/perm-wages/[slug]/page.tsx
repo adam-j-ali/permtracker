@@ -603,12 +603,12 @@ export default async function OccupationPage({
       {socGroup(row.code) ? (
         <ul className="mt-6 space-y-2 text-base">
           <li>
-            <Link href={finderHref({ ...DEFAULT_FILTERS, job: row.slug })} className="link">
+            <Link href={finderHref({ ...DEFAULT_FILTERS, job: row.slug })} className="link inline-flex min-h-11 items-center">
               Every sponsor that files it, by state, approval rate, offered wage and time to a decision
             </Link>{" "}
           </li>{" "}
           <li>
-            <Link href={caseSearchHref({ occupation: row.slug })} className="link">
+            <Link href={caseSearchHref({ occupation: row.slug })} className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"Every filing for it, PERM, wage requests and H-1B, case by case"}</KeepWhole>
             </Link>{" "}
           </li>

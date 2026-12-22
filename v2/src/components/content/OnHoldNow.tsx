@@ -103,7 +103,7 @@ export async function OnHoldNow() {
         </>
       ) : null}{" "}
       <p className="mt-4 text-sm text-muted-foreground">
-        <Link href="/perm-employers/under-review" className="link">
+        <Link href="/perm-employers/under-review" className="link inline-flex min-h-11 items-center">
           Every employer&apos;s count, and the days DOL moved them
         </Link>
       </p>

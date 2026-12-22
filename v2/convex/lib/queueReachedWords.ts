@@ -5,7 +5,7 @@
  * and that it isn't a decision on their case.
  */
 import { SITE_URL } from "./links";
-import { type DolQueue, queueLabel } from "./mailKinds";
+import { type DolQueue, queueLabel, wageQueue } from "./mailKinds";
 import type { PushMessage } from "./uscisPushWords";
 import { formatAsOf, formatMonth, monthsMoved } from "../../src/lib/dolFormat";
 
@@ -29,7 +29,7 @@ const month = (m: string) => formatMonth(m) ?? m;
 export function queueReachedSubject(queue: DolQueue, frontierLabel: string): string {
   return queue === "perm"
     ? `DOL has reached ${frontierLabel} in the PERM queue`
-    : `DOL has reached ${frontierLabel} in the prevailing-wage queue`;
+    : `DOL has reached ${frontierLabel} in the ${wageQueue(queue)?.program === "H-1B" ? "H-1B " : ""}prevailing-wage queue`;
 }
 
 /**

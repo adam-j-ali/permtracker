@@ -10,6 +10,8 @@ import { estimatePwdDetermination, monthInDolTable } from "@/lib/perm";
 import { formatAsOf, formatMonth } from "@/lib/dolFormat";
 import { getPwdEstimatorData } from "@/lib/db/estimate";
 import { getPwdDayData, getPwdLine } from "@/lib/db/pwdDayQueue";
+import { getProcessingTimes } from "@/lib/db/processingTimes";
+import { dolPwdQueue } from "@/lib/dolNow";
 import { longDate } from "@convex/lib/months";
 import { easternDay } from "@/lib/time";
 import { isPermWageRequest } from "@/lib/flagCaseNumber";
@@ -38,7 +40,9 @@ import { CalendarBlankIcon, QueueIcon } from "@phosphor-icons/react/ssr";
 import { isLookupGap } from "@/lib/dolMiss";
 import { formatInt } from "@/lib/format";
 import { formatDay } from "@/lib/dolFormat";
-import { statusRecordRows, statusSourceLine } from "@/lib/statusDates";
+import { statusDates, statusRecordRows, statusSourceLine } from "@/lib/statusDates";
+import { ShareLine } from "@/components/updates/ShareLine";
+import { SITE_URL } from "@/lib/constants/site";
 import { prettyStatus } from "@/components/queue/stages";
 import { getPermsNamingPwd, type PermNamingPwd } from "@/lib/db/decidedTimeline";
 import { casesCitingPwd, type CaseCitingPwd } from "@/lib/db/caseLinks";
@@ -191,6 +195,12 @@ function Determination({ d, perms = [], citing = [], detail = null }: { d: PwdDi
   );
 }
 
+/** The result as one line to share: the status and its day, never the case number. */
+function shareWords(status: string, when: string, day: string) {
+  const line = `A DOL wage request: ${prettyStatus(status)}, ${when}. ${SITE_URL}/pwd-cases`;
+  return <ShareLine quiet className="mt-10" event="lookup_line_shared" line={line} day={day} />;
+}
+
 export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
   const [{ row, dolMiss }, disclosed, est, dayData, perms, line, detail, citing] = await Promise.all([
     // A failure to read our own table is also "could not settle it", never "no record".
@@ -290,6 +300,9 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
             ]}
           />
         </PageSection>
+        {disclosed.decisionDate
+          ? shareWords(disclosed.status, `decided ${formatDay(disclosed.decisionDate)}`, disclosed.decisionDate.slice(0, 10))
+          : null}{" "}
         {followBox()}
       </div>
     );
@@ -338,7 +351,10 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
   }
 
   const month = row.filingDate?.slice(0, 7) ?? null;
-  const notPerm = row.visaType !== null && row.visaType.toUpperCase() !== "PERM";
+  // A P-200 to P-203 number is an H-1B, H-1B1 or E-3 job's, whether or not DOL's record carries its visa word.
+  const h1bJob = /^P-20[0-3]-/.test(row.caseNumber);
+  const notPerm = h1bJob || (row.visaType !== null && row.visaType.toUpperCase() !== "PERM");
+  const h1bMonth = h1bJob && !row.isFinal ? dolPwdQueue(await getProcessingTimes().catch(softFail("PwdStatusResult.getProcessingTimes", null)), "H-1B") : null;
   // THE WAGE-REQUEST ESTIMATE (D6, estimatePwdDetermination): for a PERM request still in line, the day rule (the
   // requests in process filed before it over DOL's pace a working day, counted in the days DOL works); DOL's month
   // table's month when the count is missing or stale; the table's counts for the figures below.
@@ -377,6 +393,13 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
     today: easternDay(),
     permsNaming: perms.length,
   });
+
+  const held = statusDates(row);
+  const shared = held.since
+    ? { day: held.since, when: `since ${formatDay(held.since)}${held.sinceOrEarlier ? " or earlier" : ""}` }
+    : held.checked
+      ? { day: held.checked, when: `as DOL showed it on ${formatDay(held.checked)}` }
+      : null;
 
   return (
     <div>
@@ -448,8 +471,12 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
 
       {notPerm ? (
         <p className="mt-6 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          DOL tags this request as {row.visaType}. The queue figures on this site cover PERM wage requests only, so
-          none are shown for it.
+          {h1bJob
+            ? `This request is for ${/^(?:H-?1B|E-?3)/i.test(row.visaType ?? "") ? `an ${row.visaType}` : "an H-1B, H-1B1 or E-3"} job, which DOL works apart from PERM's.`
+            : `DOL tags this request as ${row.visaType}, which it works apart from PERM's.`}
+          {h1bMonth?.month
+            ? ` By DOL's own table${h1bMonth.asOf ? ` of ${formatAsOf(h1bMonth.asOf) ?? h1bMonth.asOf}` : ""}, it's on requests filed in ${formatMonth(h1bMonth.month)} where the wage comes from its OEWS survey.`
+            : ""}
         </p>
       ) : null}
 
@@ -562,9 +589,9 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
       {/* The broader signal: hear when DOL reaches this filing month. Same
           machinery as the calculator page's form, same PWD queues; the source
           tag says which page asked. */}
-      {pending && !notPerm ? (
+      {pending && (!notPerm || h1bJob) ? (
         <PageSection title="Or hear when DOL reaches this month" lede="One email when DOL's wage queue gets to your filing month.">
-          <QueueAlertForm source="pwd-status" newestMonth={currentMonthEastern()} queue="pwd-oews" allowPwdChoice bare />
+          <QueueAlertForm source="pwd-status" newestMonth={currentMonthEastern()} queue={h1bJob ? "h1b-oews" : "pwd-oews"} allowPwdChoice bare />
         </PageSection>
       ) : null}
 
@@ -588,6 +615,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
         </PageSection>
       ) : null}
 
+      {shared ? shareWords(row.status, shared.when, shared.day) : null}{" "}
       {followBox(!notPerm)}
     </div>
   );

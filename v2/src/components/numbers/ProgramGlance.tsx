@@ -2,6 +2,7 @@ import { Fragment } from "react";
 
 import { Tile } from "@/components/numbers/Tile";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import type { GlanceGroups } from "@/lib/db/programGlance";
 import { glanceScale, type GlanceTile } from "@/lib/programGlance";
 
@@ -51,12 +52,13 @@ export function ProgramGlance({ groups }: { groups: GlanceGroups }) {
           ))}
         </ul>
       </nav>{" "}
-      {parts.map((p) => (
-        <Fragment key={p.id}>
-          {" "}
-          <h3 id={p.id} className="mt-8 font-heading text-xl font-bold">
+      {parts.map((p) => {
+        const heading = (
+          <h3 id={p.id} className="font-heading text-xl font-bold">
             {p.title}
-          </h3>{" "}
+          </h3>
+        );
+        const tiles = (
           <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 [&>*]:min-w-0">
             {p.tiles.map((t) => (
               <Fragment key={t.id}>
@@ -65,8 +67,23 @@ export function ProgramGlance({ groups }: { groups: GlanceGroups }) {
               </Fragment>
             ))}
           </div>
-        </Fragment>
-      ))}
+        );
+        return (
+          <Fragment key={p.id}>
+            {" "}
+            {/* The green card's own steps stay open; the other roads fold on a phone, and a jump to one opens them. */}
+            {p.id === "glance-other" ? (
+              <PhoneFold title={heading} className="mt-8">
+                {tiles}
+              </PhoneFold>
+            ) : (
+              <div className="mt-8">
+                {heading} {tiles}
+              </div>
+            )}
+          </Fragment>
+        );
+      })}
     </section>
   );
 }

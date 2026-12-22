@@ -220,3 +220,57 @@ export function filingMonthDays(
     });
   return out.length ? out : null;
 }
+
+/** DOL's words for a finished wage request that isn't a determination, a redetermination or an appeal's outcome. */
+const NOT_ISSUED: Readonly<Record<string, "withdrawn" | "denied" | "returned">> = {
+  WITHDRAWN: "withdrawn",
+  DENIED: "denied",
+  "RETURNED UNPROCESSED": "returned",
+};
+
+/**
+ * How a filing month's requests stand by our check: issued, still open, denied, withdrawn and returned unprocessed.
+ * Null when the summary predates the finished split, or has nothing for the month.
+ */
+export function pwdMonthOutcomes(
+  perm: { openByMonth: Record<string, Record<string, number>>; closedByMonth?: Record<string, Record<string, number>> } | undefined,
+  month: string,
+): { label: string; n: number }[] | null {
+  const closed = perm?.closedByMonth?.[month];
+  const open = perm?.openByMonth[month];
+  if (!perm?.closedByMonth || (!closed && !open)) return null;
+  const counts = { issued: 0, withdrawn: 0, denied: 0, returned: 0 };
+  for (const [status, n] of Object.entries(closed ?? {})) counts[NOT_ISSUED[status] ?? "issued"] += n;
+  return [
+    { label: "Issued", n: counts.issued },
+    { label: "Still open", n: Object.values(open ?? {}).reduce((a, b) => a + b, 0) },
+    { label: "Denied", n: counts.denied },
+    { label: "Withdrawn", n: counts.withdrawn },
+    { label: "Returned unprocessed", n: counts.returned },
+  ];
+}
+
+/** The wage requests that aren't PERM's (H-1B, H-1B1 and E-3 jobs): how many wait, and each filing month's. */
+export interface OtherJobsRequests {
+  pending: number;
+  months: FiledMonth[];
+}
+
+/**
+ * The whole table less its PERM block, month by month. Null without the block, or where taking PERM's away leaves less
+ * than nothing: the two were counted in different runs, and a wrong split is worse than none.
+ */
+export function otherJobsRequests(
+  all: { pending: number; byMonth: readonly FiledMonth[]; perm?: { pending: number; byMonth: readonly FiledMonth[] } } | null | undefined,
+): OtherJobsRequests | null {
+  if (!all?.perm) return null;
+  const perm = new Map(all.perm.byMonth.map((m) => [m.month, m]));
+  const months = all.byMonth.map((m) => ({
+    month: m.month,
+    total: m.total - (perm.get(m.month)?.total ?? 0),
+    pending: m.pending - (perm.get(m.month)?.pending ?? 0),
+  }));
+  const pending = all.pending - all.perm.pending;
+  if (pending < 0 || months.some((m) => m.total < 0 || m.pending < 0 || m.pending > m.total)) return null;
+  return { pending, months: chartMonths(months) };
+}

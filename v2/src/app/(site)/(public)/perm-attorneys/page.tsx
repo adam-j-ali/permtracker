@@ -174,7 +174,7 @@ export default async function PermAttorneysPage() {
             </div>
             {/* The ranking by year, PERM and H-1B together, lives on its own page; the list links it. */}
             <p className="mt-4 text-base">
-              <Link href="/law-firm-rankings" className="link">
+              <Link href="/law-firm-rankings" className="link inline-flex min-h-11 items-center">
                 <KeepWhole>{"The 100 busiest firms each year, by PERM decisions and H-1B LCAs"}</KeepWhole>
               </Link>
             </p>

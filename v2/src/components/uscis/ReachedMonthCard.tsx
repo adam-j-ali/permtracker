@@ -45,7 +45,7 @@ export function ReachedMonthCard({
       ) : null}{" "}
       {blocks ? (
         <p className="mt-2 text-base">
-          <Link href={`/uscis-receipt-blocks/${blocks[0]}#form=${form}`} className="link font-bold">
+          <Link href={`/uscis-receipt-blocks/${blocks[0]}#form=${form}`} className="link font-bold inline-flex min-h-11 items-center">
             {blocks[0] === blocks[1] ? `Its block, ${blocks[0]}` : `Its blocks, ${blocks[0]} to ${blocks[1]}`}
           </Link>
         </p>

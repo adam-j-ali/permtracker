@@ -111,7 +111,7 @@ export function PwdLikelySection({ likely, jobTitle, state }: { likely: PwdLikel
         </div>
       ) : soc ? (
         <p className="mt-5 text-base">
-          <Link href={toolHref} className="link font-bold">
+          <Link href={toolHref} className="link font-bold inline-flex min-h-11 items-center">
             See DOL&apos;s four wages for the code in the job&apos;s area
           </Link>
         </p>

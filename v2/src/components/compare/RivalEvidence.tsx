@@ -36,7 +36,7 @@ export function RivalEvidence({ rows, rivals }: { rows: readonly string[]; rival
                         {/* A <q>: the browser draws the curly quotes, and checkers can tell the rival's own words
                             (dashes and all) from ours. */}
                         {quote ? <><q>{keepWhole(quote)}</q>{" "}</> : null}
-                        <a href={url} target="_blank" rel="noopener noreferrer nofollow" className="link">
+                        <a href={url} target="_blank" rel="noopener noreferrer nofollow" className="link py-[14px] sm:py-0">
                           {url.replace(/^https?:\/\//, "")}
                         </a>
                       </p>

@@ -1108,33 +1108,33 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           <h2 className="font-heading text-2xl font-bold">Read next</h2>{" "}
           <ul className="mt-4 space-y-2">
             <li>
-              <Link href={INDEX} className="link">
+              <Link href={INDEX} className="link inline-flex min-h-11 items-center">
                 <KeepWhole>{"The I-485 at every USCIS field office and service center"}</KeepWhole>
               </Link>
             </li>{" "}
             <li>
-              <Link href="/guides/fastest-field-office-eb-i485" className="link">
+              <Link href="/guides/fastest-field-office-eb-i485" className="link inline-flex min-h-11 items-center">
                 <KeepWhole>{"Which field office is fastest for an employment-based I-485"}</KeepWhole>
               </Link>
             </li>{" "}
             <li>
-              <Link href="/tools/i485-queue-position#i485-ahead" className="link">
+              <Link href="/tools/i485-queue-position#i485-ahead" className="link inline-flex min-h-11 items-center">
                 <KeepWhole>{"Your place in USCIS's I-485 inventory by priority date"}</KeepWhole>
               </Link>
             </li>{" "}
             {/* The office's cases come from every receipt block, so its block months are the I-485's (N27 B.3). */}
             <li>
-              <Link href="/uscis-receipt-blocks#reached-title" className="link">
+              <Link href="/uscis-receipt-blocks#reached-title" className="link inline-flex min-h-11 items-center">
                 <KeepWhole>{"Which receipt month USCIS has reached for the I-485"}</KeepWhole>
               </Link>
             </li>{" "}
             <li>
-              <Link href="/uscis-case-status" className="link">
+              <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center">
                 <KeepWhole>{"Check your own I-485 receipt, and get an email when it changes"}</KeepWhole>
               </Link>
             </li>{" "}
             <li>
-              <Link href="/visa-bulletin" className="link">
+              <Link href="/visa-bulletin" className="link inline-flex min-h-11 items-center">
                 Whether your priority date is current this month
               </Link>
             </li>

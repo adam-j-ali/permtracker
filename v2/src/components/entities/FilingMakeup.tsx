@@ -609,7 +609,7 @@ export function RecruitmentMix({
         </Shell>
       ) : null}{" "}
       <p className="col-span-full text-sm">
-        <IntentLink href="/perm-recruitment" className="link font-semibold">
+        <IntentLink href="/perm-recruitment" className="link font-semibold inline-flex min-h-11 items-center">
           Where every PERM employer recruits
         </IntentLink>
       </p>

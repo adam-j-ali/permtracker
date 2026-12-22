@@ -56,9 +56,11 @@ export const DATA_SHOTS: Record<DataShot, { shots: WindowShots; alt: string; cap
     shots: {
       light: { src: "/images/data/wages-light.webp", width: 1800, height: 1725 },
       dark: { src: "/images/data/wages-dark.webp", width: 1800, height: 1725 },
+      narrowLight: { src: "/images/data/wages-light-phone.webp", width: 780, height: 1280 },
+      narrowDark: { src: "/images/data/wages-dark-phone.webp", width: 780, height: 1280 },
     },
     alt: "The PERM wages page: a job filter, the median certified offer and the wage ladder from the 10th to the 90th percentile. Below it, a filter by occupation and state.",
-    captured: "2026-12-02",
+    captured: "2026-12-22",
   },
   "line": {
     shots: {
@@ -120,8 +122,10 @@ export const DATA_SHOTS: Record<DataShot, { shots: WindowShots; alt: string; cap
     shots: {
       light: { src: "/images/data/consular-light.webp", width: 1800, height: 1725 },
       dark: { src: "/images/data/consular-dark.webp", width: 1800, height: 1725 },
+      narrowLight: { src: "/images/data/consular-light-phone.webp", width: 780, height: 1280 },
+      narrowDark: { src: "/images/data/consular-dark-phone.webp", width: 780, height: 1280 },
     },
     alt: "The consulates page: where immigrant visa interviews stand at each post, with what the State Department has said about them.",
-    captured: "2026-12-02",
+    captured: "2026-12-22",
   },
 };

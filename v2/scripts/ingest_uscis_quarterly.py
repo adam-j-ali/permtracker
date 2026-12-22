@@ -356,6 +356,8 @@ class Parsed:
     as_of: str | None = None
     rows: list[dict] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    # Keys the file lists with every cell blank: named by USCIS, with no figures for the quarter. Not lost, so not drift.
+    blank: set[str] = field(default_factory=set)
     # Counts and medians this file stored with a fraction and was read as its sheet shows them (see ROUNDED).
     rounded: tuple[int, int] = (0, 0)
 
@@ -872,6 +874,7 @@ def parse_offices(rows: list[dict[int, str]], listed: Listed, groups: tuple[str,
         # Chula Vista is listed with every cell blank from FY2024 Q4 to FY2025 Q4 of the I-130 file: an office the
         # quarter has no figures for, never a row of zeros. A row blank only in part is still refused below.
         if code and not has_numbers and listed.kind == "i130_offices":
+            p.blank.add(code)
             continue
         row["suppressed"] = sum(1 for v in values if withheld(v))
         for col, v in zip(columns, values):
@@ -966,7 +969,8 @@ def parse_family_awaiting(rows: list[dict[int, str]], listed: Listed) -> Parsed:
         if m and m.group(1) in MONTHS:
             year, month = int(m.group(3)), MONTHS[m.group(1)]
             p.as_of = f"{year}-{month:02d}-{int(m.group(2) or calendar.monthrange(year, month)[1]):02d}"
-        if re.match(r"^Beneficiary.s Country of Birth$", first) and norm(r.get(1)).startswith("F1"):
+        # The two 2022 lists leave the country heading blank over the same columns.
+        if re.match(r"^(?:Beneficiary.s Country of Birth)?$", first) and norm(r.get(1)).startswith("F1"):
             header_at = i
             break
     if header_at is None or not p.as_of:
@@ -2058,7 +2062,7 @@ def drift_findings(previous: set[str] | None, p: Parsed, later: set[str] | None 
     """
     if previous is None or p.kind not in DRIFT_REFUSES:
         return []
-    lost = previous - {row_key(p, r) for r in p.rows}
+    lost = previous - {row_key(p, r) for r in p.rows} - p.blank
     if later is not None:
         lost &= later
     lost_list = sorted(lost)

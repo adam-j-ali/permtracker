@@ -419,17 +419,17 @@ export default async function UscisRfeRatesPage() {
         <h2 className="font-heading text-2xl font-bold">Read next</h2>{" "}
         <ul className="mt-4 space-y-2">
           <li>
-            <Link href="/uscis-processing-times" className="link">
+            <Link href="/uscis-processing-times" className="link inline-flex min-h-11 items-center">
               USCIS processing times, the median, by form
             </Link>
           </li>{" "}
           <li>
-            <Link href="/h1b-employers" className="link">
+            <Link href="/h1b-employers" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"The busiest H-1B employers each year"}</KeepWhole>
             </Link>
           </li>{" "}
           <li>
-            <Link href="/lca-cases" className="link">
+            <Link href="/lca-cases" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"H-1B LCAs, the step before the petition"}</KeepWhole>
             </Link>
           </li>

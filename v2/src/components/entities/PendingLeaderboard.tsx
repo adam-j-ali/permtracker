@@ -68,7 +68,7 @@ export function PendingLeaderboard({
                 <p className="text-sm font-bold leading-snug">
                   <Link
                     href={entityHref("employer", l.slug)}
-                    className="link"
+                    className="link inline-flex min-h-11 items-center"
                   >
                     {l.name}
                   </Link>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import { StackedBar } from "@/components/data/BarRows";
@@ -38,6 +39,8 @@ export interface PwdWaitProps {
   others: readonly OtherQueue[];
   /** Redeterminations and Center Director reviews, the month DOL is on for each program. */
   reviews?: readonly PwdReviewRow[];
+  /** The H-1B, H-1B1 and E-3 jobs' own requests, last. */
+  otherJobs?: ReactNode;
 }
 
 /** DOL's wage queues and their second looks: the month each is on, PERM first. */
@@ -107,7 +110,7 @@ export function PwdQueuesTile({ dol, others, reviews = [] }: Pick<PwdWaitProps, 
   );
 }
 
-export function PwdWaitSection({ line, dayData, queue, trend, dol, others, reviews = [] }: PwdWaitProps) {
+export function PwdWaitSection({ line, dayData, queue, trend, dol, others, reviews = [], otherJobs }: PwdWaitProps) {
   const mix = queue ? outcomeMix(queue) : null;
   const yoy = trend ? yearOnYear(trend) : null;
   const newest = trend ? [...trend.months].reverse().find((m) => !m.partial) : undefined;
@@ -182,7 +185,8 @@ export function PwdWaitSection({ line, dayData, queue, trend, dol, others, revie
           </Tile>
         ) : null}{" "}
 
-        <PwdQueuesTile dol={dol} others={others} reviews={reviews} />
+        <PwdQueuesTile dol={dol} others={others} reviews={reviews} />{" "}
+        {otherJobs}
       </div>
     </section>
   );
