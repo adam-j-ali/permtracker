@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 
 import { fromRow, type ReportedCase } from "../reportedCases";
+import { tableColumns } from "./tableColumns";
 import { rows } from "./client";
 
 type Row = Record<string, string | number | null>;
@@ -15,9 +16,12 @@ type Row = Record<string, string | number | null>;
 export const getOfficeReportedCases = cache(async (office: string): Promise<ReportedCase[]> => {
   let got: Row[];
   try {
+    // A column the hourly build adds on its first run after a release: absent until then, never a failed page.
+    const notice = (await tableColumns("reported_cases")).has("interview_scheduled") ? "interview_scheduled, " : "";
     got = await rows<Row>(
       "SELECT case_id, source_names, possible_dupes, category, chargeability, priority_date, priority_note, " +
         "i485_receipt, biometrics, transfer, i485_decision, i485_decided, card, visa_available, nonimmigrant_status, " +
+        notice +
         "as_of FROM reported_cases WHERE office = ? AND shows = 1 AND adds_nothing = 0 " +
         // The office pages are about employment-based I-485s: a family case people reported there stays in the list.
         "AND (category IS NULL OR category <> 'Family') " +

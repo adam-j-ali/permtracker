@@ -34,7 +34,7 @@ import type { ReportedSummary } from "@/lib/reportedSummary";
 /** The steps people report for each form, from the hourly build's summary (scripts/lib_reported_summary.py). */
 const FORM_STEPS: Readonly<Record<string, readonly string[]>> = {
   "I-140": ["cert-to-i140", "i140-premium", "i140-regular", "i140-premium-niw", "i140-regular-niw", "i140-rfe"],
-  "I-485": ["i485-bio", "i485-ead", "i485-ap", "i485-office", "i485-interview", "i485-gc", "office-gc", "interview-gc", "gc-card"],
+  "I-485": ["i485-bio", "i485-ead", "i485-ap", "i485-office", "i485-notice", "i485-interview", "notice-interview", "i485-gc", "office-gc", "interview-gc", "gc-card"],
   "I-765": ["i485-ead"],
   "I-131": ["i485-ap"],
   "I-129": ["lca-h1b", "h1b-premium", "h1b-regular"],

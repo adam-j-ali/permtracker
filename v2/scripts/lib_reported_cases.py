@@ -45,8 +45,9 @@ DATE_FIELDS = (
     # The I-140, and the day premium processing was asked for when it came after filing.
     "i140_receipt", "i140_premium_on", "i140_rfe_issued", "i140_rfe_answered", "i140_decided",
     # Adjustment at a USCIS office.
-    "i485_receipt", "biometrics", "ead", "ap", "i485_rfe_issued", "i485_rfe_answered", "transfer", "interview",
-    "i485_decided", "card",
+    "i485_receipt", "biometrics", "ead", "ap", "i485_rfe_issued", "i485_rfe_answered", "transfer",
+    # The day USCIS scheduled the interview or sent its notice (kept since Dec 22 2026), then the interview itself.
+    "interview_scheduled", "interview", "i485_decided", "card",
     # Or the consular path.
     "nvc_complete", "consular_scheduled", "consular_interview", "visa_issued",
     # A spouse's H-4 papers while the case runs: the extension (I-539) and the work permit, each filed and approved.
