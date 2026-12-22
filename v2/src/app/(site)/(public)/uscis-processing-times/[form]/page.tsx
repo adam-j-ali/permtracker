@@ -133,7 +133,9 @@ const titleOf = (p: FormPage) =>
       ? `${p.form} Processing Time`
       : `${p.form} Processing Time and Backlog`;
 const descriptionOf = (p: FormPage) =>
-  FORM_STEPS[p.form]
+  p.noTime
+    ? `USCIS posts no processing time for the ${p.form}. How many are waiting, and how many it received and completed each quarter, from USCIS's quarterly data.`
+    : FORM_STEPS[p.form]
     ? `How long the ${p.form} takes and how many are waiting: USCIS's median and backlog, and each step's days from thousands of reported cases, updated hourly.`
     : p.postedOnly
       ? `How long the ${p.form} takes: the time USCIS posts for it, office by office, within which it decided 8 cases in 10, and the day it posted it.`
@@ -546,7 +548,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const chapters = [
     ...(categories.length > 0 && posted ? [{ id: "posted", label: "Posted times" }] : []),
     ...(waitAnswers(page.form).length > 0 ? [{ id: "waits", label: "What waits for what" }] : []),
-    ...(rows.length > 0 ? [{ id: "median", label: "Each quarter" }] : []),
+    ...(rows.length > 0 ? [page.noTime ? { id: "workload", label: "Each quarter" } : { id: "median", label: "Each quarter" }] : []),
     ...(month && monthly && monthRows.length > 0 ? [{ id: "monthly", label: "Each month" }] : []),
     ...(i130Offices ? [{ id: "offices", label: "Each office" }] : []),
     { id: "next", label: "Where to go next" },
@@ -631,11 +633,16 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       </PageSection>
     ) : null;
 
+  // For a form with no posted time and no median, the newest quarter's pile is the answer.
+  const pileWords =
+    page.noTime && newest && newest.pending !== null && newest.completed !== null
+      ? `USCIS posts no processing time for the ${page.form}. At the end of ${quarterLabel(newest.slot.fy, newest.slot.quarter)}, ${formatInt(newest.pending)} were waiting, and in that quarter it completed ${formatInt(newest.completed)}.`
+      : null;
   // The page's answer as a line for a group chat; only a dated answer is shared.
   const shareWords =
     lead && leadNow?.row?.medianMonths != null
       ? medianSentence(lead.line, monthsPhrase(leadNow.row.medianMonths), quarterLabel(leadNow.slot.fy, leadNow.slot.quarter))
-      : postedFirst;
+      : (postedFirst ?? pileWords);
 
   return (
     <StepPage
@@ -669,7 +676,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           ? keepWhole(medianSentence(lead.line, monthsPhrase(leadNow.row.medianMonths), quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)))
           : postedFirst
             ? keepWhole(postedFirst)
-            : keepWhole(`How long USCIS takes to decide the ${page.form}, from its own figures.`)
+            : keepWhole(pileWords ?? (page.noTime ? `USCIS posts no processing time for the ${page.form}.` : `How long USCIS takes to decide the ${page.form}, from its own figures.`))
       }
       chapters={chapters}
       yourCase={
@@ -826,7 +833,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             <>
           {postedSection}{" "}
               <WaitAnswers form={page.form} />{" "}
-          <PageSection
+          {page.noTime ? null : <PageSection
             id="median"
             title="Median months, quarter by quarter"
             lede={`Half of each quarter's decided ${page.form}s took less time than this. ${first && last ? `${quarterLabel(first.fy, first.quarter)} to ${quarterLabel(last.fy, last.quarter)}.` : ""}`}
@@ -856,7 +863,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 Internet Archive holds no copy of {gaps.map((g) => slotShort(g)).join(" or ")}.
               </p>
             ) : null}
-          </PageSection>{" "}
+          </PageSection>}{" "}
           <PageSection
             id="workload"
             title="What USCIS took in, decided and had waiting"
@@ -1126,6 +1133,12 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         <FinePrint summary="Why there's no median here" className="mt-2">
           <p className="max-w-2xl text-base leading-relaxed">
             <KeepWhole>{`USCIS's quarterly workbook, which gives most forms a median and a count of cases waiting, has no row of its own for the ${page.form}. The time its processing-times page posts is its only figure for it.`}</KeepWhole>
+          </p>
+        </FinePrint>
+      ) : page.noTime ? (
+        <FinePrint summary="Why there's no processing time here" className="mt-2">
+          <p className="max-w-2xl text-base leading-relaxed">
+            <KeepWhole>{`USCIS posts no processing time for the ${page.form} on its processing-times page, and its quarterly workbook gives no median for it. The counts above are what it does publish.`}</KeepWhole>
           </p>
         </FinePrint>
       ) : (

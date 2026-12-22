@@ -1178,6 +1178,8 @@ function CaseManagerCases() {
                 selectionMode={selectionMode}
                 selectedCaseIds={selectedCaseIds}
                 onSelect={handleSelectCase}
+                onDeleteRequest={handleSingleCaseDeleteRequest}
+                onArchiveRequest={handleSingleCaseArchiveRequest}
               />
             )}
         </div>

@@ -25,12 +25,16 @@ import { CountdownChip } from "./DeadlineCountdown";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { caseTitle } from "@convex/lib/caseLabel";
+import { CaseMenu } from "./CaseMenu";
+import { useCardMutations } from "./useCardMutations";
 
 export interface CaseListRowProps {
   caseData: CaseCardData;
   isSelected?: boolean;
   onSelect?: (id: string) => void;
   selectionMode?: boolean;
+  onDeleteRequest?: (caseId: string, caseName: string) => void;
+  onArchiveRequest?: (caseId: string, caseName: string) => void;
 }
 
 export const CaseListRow = memo(function CaseListRow({
@@ -38,7 +42,10 @@ export const CaseListRow = memo(function CaseListRow({
   isSelected = false,
   onSelect,
   selectionMode = false,
+  onDeleteRequest,
+  onArchiveRequest,
 }: CaseListRowProps) {
+  const actions = useCardMutations(c._id);
   // An H-1B or H-2 case's row names its kind: it has no PERM stage.
   const stage = caseStageVisual(c);
   const isClosed = c.caseStatus === "closed";
@@ -46,6 +53,8 @@ export const CaseListRow = memo(function CaseListRow({
   // A person's own case may carry no employer or job title: the heading falls back (convex/lib/caseLabel.ts).
   const title = caseTitle(c);
   const subtitle = c.positionTitle;
+  const role = c.employerName.trim() ? c.positionTitle || c.beneficiaryIdentifier : c.positionTitle;
+  const caseName = role ? `${title} - ${role}` : title;
   // A closed case says when and why, as its card does: its progress chip is
   // the stage it stopped at ("Working on it"), which reads as still open.
   const why = isClosed ? formatClosureReasonLabel(c.closedReason) : "";
@@ -123,6 +132,11 @@ export const CaseListRow = memo(function CaseListRow({
           <ProgressStatusBadge status={c.progressStatus} waitingDaysLeft={c.waitingDaysLeft} className="border-transparent" />
         )}
       </div>
+      {selectionMode ? null : (
+        <div className="relative z-10 -mr-2 shrink-0">
+          <CaseMenu caseData={c} caseName={caseName} actions={actions} onDeleteRequest={onDeleteRequest} onArchiveRequest={onArchiveRequest} />
+        </div>
+      )}
     </div>
   );
 });
