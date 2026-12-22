@@ -9,6 +9,8 @@
  * it understates demand; and consulates cull cases that are unlikely to move.
  */
 
+import { toCsv } from "@/lib/lists/csv";
+
 export type NvcKey =
   | "F1" | "F2" | "F2A" | "F2B" | "F3" | "F4" | "F"
   | "E1" | "E2" | "E3" | "E3S" | "EW" | "E4" | "E5" | "E"
@@ -69,6 +71,38 @@ export function categorySeries(doc: NvcWaitingListDoc, rows: ReadonlyArray<{ key
       change: last && prev && prev.n > 0 ? (last.n - prev.n) / prev.n : null,
     };
   });
+}
+
+/** Every line of State's table, its totals included, one column a November. */
+const PRINTED_ROWS: ReadonlyArray<{ key: NvcKey; label: string }> = [
+  ...FAMILY_ROWS,
+  { key: "F", label: "Family-sponsored total" },
+  ...EMPLOYMENT_ROWS,
+  { key: "E", label: "Employment-based total" },
+  { key: "ALL", label: "Everyone on the list" },
+];
+
+export function nvcCsv(doc: NvcWaitingListDoc): string {
+  const rows = categorySeries(doc, PRINTED_ROWS);
+  return toCsv<CategorySeries>(
+    {
+      filename: "nvc-waiting-list.csv",
+      header: ["Category", ...(rows[0]?.points.map((p) => `Waiting on ${p.asOf}`) ?? [])],
+      row: (r) => [r.label, ...r.points.map((p) => p.n)],
+    },
+    rows,
+  );
+}
+
+export function nvcCountryCsv(doc: NvcWaitingListDoc): string {
+  return toCsv<NvcWaitingListDoc["employmentByCountry"][number]>(
+    {
+      filename: "nvc-waiting-list-by-country.csv",
+      header: ["Country", `Employment-based applicants on ${doc.newest}`],
+      row: (c) => [c.country, c.applicants],
+    },
+    doc.employmentByCountry,
+  );
 }
 
 /** "+55%", "-3.6%": whole percent from 10% up, one decimal below, as State prints it. */
