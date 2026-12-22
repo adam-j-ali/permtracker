@@ -112,6 +112,8 @@ def main() -> int:
           "the office a case ended at, however it's written")
     check(a["ead_date"] == "2026-06-12" and a["receipt_date"] == "2026-04-02" and a["category"] == "EB-2 NIW",
           "a date written inside words, and the category's own spelling")
+    check(b["category"] == "EB-1A" and cs.category_of("EB-1A: Extraordinary ability") == "EB-1A" and cs.category_of("EB1") == "EB-1",
+          "an EB-1 kind a sheet names is kept, and a bare EB-1 stays EB-1")
     check(a["priority_date"] == "2023-03", "a priority date given as a month is kept as that month")
     check(counts["empty"] == 1, "a row with only a priority date isn't a case yet")
     check("IOE0933" not in repr(rows), "the receipt block never comes in")

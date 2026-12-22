@@ -97,7 +97,7 @@ COLUMNS = ("source", "row_no", "office", "category", "visa_availability", "visa_
            "ead_date", "i140_approval_date", "i140_receipt_date", "post", "nvc_complete", "consular_scheduled",
            "visa_issued", "family_line", "fetched_at")
 
-CATEGORIES = {"eb1": "EB-1", "eb1a": "EB-1", "eb1b": "EB-1", "eb1c": "EB-1", "eb2": "EB-2", "eb2niw": "EB-2 NIW",
+CATEGORIES = {"eb1": "EB-1", "eb1a": "EB-1A", "eb1b": "EB-1B", "eb1c": "EB-1C", "eb2": "EB-2", "eb2niw": "EB-2 NIW",
               "niw": "EB-2 NIW", "eb2nationalinterestwaiver": "EB-2 NIW", "eb3": "EB-3", "eb3skilled": "EB-3",
               "eb3unskilled": "EB-3", "eb3professional": "EB-3", "eb3ew": "EB-3", "ew": "EB-3",
               "eb3otherworkers": "EB-3", "eb2perm": "EB-2", "eb3perm": "EB-3", "marriage": "Family",
@@ -276,7 +276,8 @@ def category_of(raw: str) -> str | None:
         return CATEGORIES[k]
     # EB-4 and EB-5 as a consulate sheet writes them ("EB-5: Investors"): employment cases, named as the consulate
     # reports name them (build_reported_cases.CONSULAR_LINES), never a row with no category.
-    for prefix, cat in (("eb2niw", "EB-2 NIW"), ("eb1", "EB-1"), ("eb2", "EB-2"), ("eb3", "EB-3"), ("eb4", "EB-4"),
+    for prefix, cat in (("eb2niw", "EB-2 NIW"), ("eb1a", "EB-1A"), ("eb1b", "EB-1B"),
+                        ("eb1c", "EB-1C"), ("eb1", "EB-1"), ("eb2", "EB-2"), ("eb3", "EB-3"), ("eb4", "EB-4"),
                         ("eb5", "EB-5")):
         if k.startswith(prefix):
             return cat
