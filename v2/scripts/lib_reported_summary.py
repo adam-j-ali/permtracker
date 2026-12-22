@@ -102,14 +102,14 @@ STEPS = (
     _s("consular-visa", "Consulate interview to visa issued", "consular_interview", "visa_issued", "consular"),
 )
 GROUPS = ("i130", "h1b", "pwd", "perm", "i140", "i485", "consular")
-# Beside the case, never a step of it: each RFE on either form, and a spouse's H-4 papers, which can come before PERM
-# or after the I-485. A step with `pairs` reads each pair as its own span: one value per RFE, so the count is RFEs.
+# Beside the case, never a step of it: each form's own RFEs (the two were one figure until Dec 22 2026, and every
+# employment RFE in it was an I-140's), and a spouse's H-4 papers, which can come before PERM or after the I-485.
 SIDE_STEPS = (
-    _s("rfe-answer", "RFE issued to answered", "i140_rfe_issued", "i140_rfe_answered", "side",
-       pairs=(("i140_rfe_issued", "i140_rfe_answered"), ("i485_rfe_issued", "i485_rfe_answered"))),
+    _s("rfe-answer", "I-140 RFE issued to answered", "i140_rfe_issued", "i140_rfe_answered", "side"),
     # The decision after an RFE is its own form's approval: a denial after the answer never counts.
-    _s("rfe-decision", "RFE answered to approved", "i140_rfe_answered", "i140_decided", "side",
-       pairs=(("i140_rfe_answered", "i140_decided"), ("i485_rfe_answered", "i485_decided"))),
+    _s("rfe-decision", "I-140 RFE answered to approved", "i140_rfe_answered", "i140_decided", "side"),
+    _s("i485-rfe-answer", "I-485 RFE issued to answered", "i485_rfe_issued", "i485_rfe_answered", "side"),
+    _s("i485-rfe-decision", "I-485 RFE answered to approved", "i485_rfe_answered", "i485_decided", "side"),
     _s("h4-i539", "H-4 extension, filed to approved", "h4_filed", "h4_approved", "side"),
     # USCIS posts the two ways in as separate times, so a work permit that doesn't say how it went in counts in neither.
     _s("h4-ead-together", "H-4 work permit filed with the I-539, filed to approved", "h4_ead_filed", "h4_ead_approved",
@@ -226,8 +226,7 @@ INFER_REGULAR = {True: _inferred_regular, "h1b": _inferred_regular_h1b}
 
 
 def spans(cases: list[dict], step: dict) -> list[tuple[dt.date, int]]:
-    """(the day the step finished, its days) for every case that holds both ends: one value a case, or one a pair for
-    a step with `pairs` (each RFE)."""
+    """(the day the step finished, its days) for every case that holds both ends: one value a case."""
     prem, first, route = step["premium"], step.get("from_first"), step.get("route")
     cats = step.get("categories")
     out = []
@@ -242,18 +241,18 @@ def spans(cases: list[dict], step: dict) -> list[tuple[dt.date, int]]:
             continue
         if route and c.get("h4_ead_route") != route:
             continue
-        for a, b in step.get("pairs") or ((step["from"], step["to"]),):
-            (start, rough_start), (end, rough_end) = _when(c.get(a)), _when(c.get(b))
-            if not start or not end or not _approved(c, b):
-                continue
-            later = _day(c.get(first)) if first else None
-            if later and later > start:
-                start = later
-            d = (end - start).days
-            if (rough_start or rough_end) and d < MONTH_SPAN_MIN:
-                continue
-            if 0 <= d <= step.get("max_days", MAX_DAYS):
-                out.append((end, d))
+        a, b = step["from"], step["to"]
+        (start, rough_start), (end, rough_end) = _when(c.get(a)), _when(c.get(b))
+        if not start or not end or not _approved(c, b):
+            continue
+        later = _day(c.get(first)) if first else None
+        if later and later > start:
+            start = later
+        d = (end - start).days
+        if (rough_start or rough_end) and d < MONTH_SPAN_MIN:
+            continue
+        if 0 <= d <= step.get("max_days", MAX_DAYS):
+            out.append((end, d))
     return out
 
 
@@ -538,6 +537,37 @@ def case_basis(c: dict) -> str | None:
     return "employment"
 
 
+I130_MONTHS = 12  # the filing months the I-130 split goes back
+
+
+def i130_months(cases: list[dict], today: dt.date) -> list[dict]:
+    """The reported I-130s by the month they were filed, which is the priority date's month: how many people, how many
+    approved so far, and the days by which half of all of them were approved. An open petition counts as longer than
+    any approved one, so a month where fewer than half are approved has no such day: a median over the approved alone
+    would describe only the quick ones. A month shows from MIN_CELL people, oldest first; a denied petition is out."""
+    held = set(months_back(today, I130_MONTHS))
+    by: dict[str, list[int | None]] = {}
+    for c in cases:
+        start, rough_start = _when(c.get("i130_receipt"))
+        if not start or start > today or _month_key(start) not in held or c.get("i130_decision") == "denied":
+            continue
+        end, rough_end = _when(c.get("i130_decided"))
+        days = (end - start).days if end and end <= today else None
+        # A length no figure could use: a typo, or a short wait with a month for a day (spans' rule).
+        if days is not None and (not 0 <= days <= MAX_DAYS or ((rough_start or rough_end) and days < MONTH_SPAN_MIN)):
+            continue
+        by.setdefault(_month_key(start), []).append(days)
+    out = []
+    for month, all_ in sorted(by.items()):
+        if len(all_) < MIN_CELL:
+            continue
+        done = sorted(d for d in all_ if d is not None)
+        half = -(-len(all_) // 2)
+        out.append({"month": month, "people": len(all_), "approved": len(done),
+                    "halfDays": done[half - 1] if len(done) >= max(half, FLOOR) else None})
+    return out
+
+
 def summarize(cases: list[dict], today: dt.date, basis: str = "employment") -> dict:
     """The figures over people's timelines. Employment-based figures never count a family-based case, nor family ones an
     employment case (the owner's rule, Nov 26 2026), except the consulate's steps in the employment summary: they cover
@@ -554,7 +584,8 @@ def summarize(cases: list[dict], today: dt.date, basis: str = "employment") -> d
     return {"today": today.isoformat(), "basis": basis, "headline": headline(own, today), "week": week(own, today),
             "steps": [figure(s) for s in STEPS if family or not s.get("family_only")],
             "side": [step_figure(own, s, today) for s in SIDE_STEPS],
-            "waiting": waiting(own, today), "i140": i140_figures(own, today)}
+            "waiting": waiting(own, today), "i140": i140_figures(own, today),
+            **({"i130Months": i130_months(own, today)} if family else {})}
 
 
 #: Where a step's finishing days are counted from in its stored list, so each is a short number.
@@ -636,7 +667,8 @@ def prepared(cases: list[dict]) -> list[dict]:
 # A report row (scripts/build_reported_cases.py report_row): post, category, mode, line, outcome, nvc_month,
 # scheduled, interview, approved, resolved, hold_reason, cancelled_by, saved (the Eastern day it was last saved), and,
 # only while Convex's CONSULAR_REPORT_EXTRAS_OPEN is on, slot_seen (the day an open appointment slot was seen there),
-# expedite_asked and expedite_answer (an expedited appointment asked for, and approved, refused or pending).
+# expedite_asked and expedite_answer (an expedited appointment asked for, and approved, refused or pending). A K-1's
+# petition_filed and petition_approved (its I-129F) come only while K1_PETITION_DATES_OPEN is on.
 REPORT_FLOOR = 3          # a figure, a breakdown, a week or a median shows from this many reports (MIN_REPORTS in TS)
 REPORT_WINDOWS = (30, 90)  # the windows the reports are counted in, by the day of each one's newest step
 REPORT_WEEKS = 12          # weeks of interviews held, the newest holding today
@@ -649,6 +681,7 @@ MOVED_OUTCOMES = ("cancelled", "rescheduled")
 SLOT_WINDOW = 30           # open slots seen are counted over this many days
 SLOT_NEWEST_DAYS = 365     # the newest open slot reported reads this far back: an older one says nothing about now
 EXPEDITE_WINDOW = 365      # expedite requests count by the day they were asked, over this many days
+K1_WINDOW = 365            # a K-1's petition steps count by the day each ended, over this many days
 BUSIEST = 20               # the most consulates the index page's panel lists
 NO_REPORTS = "_none"       # the key of the figures for a consulate nobody has reported yet (never a slug)
 
@@ -778,7 +811,28 @@ def report_view(reports: list[dict], today: dt.date) -> dict:
                  "median": _median(waits) if shown(len(waits)) else None},
         "slots": slot_view(reports, today),
         "expedites": expedite_view(reports, today),
+        "k1": k1_view(reports, today),
     }
+
+
+def k1_view(reports: list[dict], today: dt.date) -> dict:
+    """A K-1's two waits before the consulate's own steps, each over the reports whose step ended in the last K1_WINDOW
+    days: the I-129F from filed to approved, and its approval to an interview held. A step under REPORT_FLOOR reports
+    has no count and no median."""
+    start = _plus(today, -(K1_WINDOW - 1))
+
+    def step(first: str, last: str, rows: list[dict]) -> dict:
+        days = []
+        for r in rows:
+            a, b = _day(r.get(first)), _day(r.get(last))
+            if a and b and b >= a and r[last] >= start:
+                days.append((b - a).days)
+        open_ = len(days) >= REPORT_FLOOR
+        return {"n": len(days) if open_ else None, "median": _median(days) if open_ else None}
+
+    mine = [r for r in reports if r["category"] == "k1"]
+    return {"days": K1_WINDOW, "petition": step("petition_filed", "petition_approved", mine),
+            "interview": step("petition_approved", "interview", [r for r in mine if _held(r)])}
 
 
 def slot_view(reports: list[dict], today: dt.date) -> dict:

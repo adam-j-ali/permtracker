@@ -29,6 +29,7 @@ import {
   type FilingProgram,
 } from "@/lib/filingsByDay";
 import { formatInt } from "@/lib/format";
+import { followedPick } from "@/lib/step/pick";
 import { readTableView, tableViewPatch, type TableAddressShape, type TableView } from "@/lib/lists/tableAddress";
 import { longDate, shortDate, weekdayName } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -92,12 +93,18 @@ export function FilingsExplorer({
   const program: FilingProgram = (FILING_PROGRAMS as readonly string[]).includes(params.get("program") ?? "")
     ? (params.get("program") as FilingProgram)
     : "perm";
-  const periodKey = params.get("period") ?? "30";
+  // With no period of its own in the address, the explorer follows the one picked above on the page.
+  const followed = params.has("period") ? null : followedPick(params, { today: asOf, first: FILINGS_FROM, last: asOf });
+  const periodKey = followed ? "custom" : (params.get("period") ?? "30");
   const preset = PERIODS.find((p) => p.key === periodKey);
   const custom = periodKey === "custom";
   const day = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
-  const to = custom ? (day(params.get("to")) ?? asOf) : asOf;
-  const fromAsked = custom ? (day(params.get("from")) ?? shiftDay(to, -29)) : shiftDay(asOf, -((preset?.days ?? 30) - 1));
+  const to = followed ? (followed.end > asOf ? asOf : followed.end) : custom ? (day(params.get("to")) ?? asOf) : asOf;
+  const fromAsked = followed
+    ? followed.start
+    : custom
+      ? (day(params.get("from")) ?? shiftDay(to, -29))
+      : shiftDay(asOf, -((preset?.days ?? 30) - 1));
   // The route serves RANGE_MAX_DAYS at most, first day and last counted, so From goes back no further than that.
   const reach = shiftDay(to, -(RANGE_MAX_DAYS - 1));
   const earliest = reach < FILINGS_FROM ? FILINGS_FROM : reach;
@@ -162,7 +169,8 @@ export function FilingsExplorer({
             <button
               type="button"
               aria-pressed={!custom && (preset?.key ?? "30") === p.key}
-              onClick={() => setPeriod({ period: p.key === "30" ? null : p.key, from: null, to: null })}
+              // Under a page pick, the 30 days are named too, or the explorer would go back to following it.
+              onClick={() => setPeriod({ period: p.key === "30" && !params.has("pick") && !params.has("at") ? null : p.key, from: null, to: null })}
               className={choiceVariants({ on: !custom && (preset?.key ?? "30") === p.key })}
             >
               {keepWhole(p.label)}
@@ -188,7 +196,7 @@ export function FilingsExplorer({
               min={earliest}
               max={asOf}
               value={from}
-              onChange={(e) => e.target.value && setPeriod({ from: e.target.value })}
+              onChange={(e) => e.target.value && setPeriod({ period: "custom", from: e.target.value, to })}
               className="min-h-11 w-full min-w-0 border-2 border-input bg-background px-2 text-base font-normal"
             />
           </label>{" "}
@@ -200,7 +208,7 @@ export function FilingsExplorer({
               min={FILINGS_FROM}
               max={asOf}
               value={to}
-              onChange={(e) => e.target.value && setPeriod({ to: e.target.value })}
+              onChange={(e) => e.target.value && setPeriod({ period: "custom", from, to: e.target.value })}
               className="min-h-11 w-full min-w-0 border-2 border-input bg-background px-2 text-base font-normal"
             />
           </label>

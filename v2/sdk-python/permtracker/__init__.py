@@ -343,7 +343,9 @@ class PermTracker:
     def timelines(self, office: Optional[str] = None, consulate: Optional[str] = None, basis: Optional[str] = None,
                   step: Optional[str] = None, time: Optional[str] = None, countedBy: Optional[str] = None) -> Answer:
         """The timelines people reported, for everyone or for one USCIS office (three letters) or consulate (its slug).
-        An office's figures are employment-based; basis="family" gives its family-based cases instead. Self-reported."""
+        An office's figures are employment-based; basis="family" gives its family-based cases instead. Self-reported.
+        step with time ("3" months, "2026-10", "2026-07-01..2026-09-30" or "all") adds timeFrame, that step over that time,
+        by the day it finished (the default) or started."""
         return self.get("/timelines", {"office": office, "consulate": consulate, "basis": basis, "step": step, "time": time, "countedBy": countedBy})
 
     def accuracy(self) -> Answer:

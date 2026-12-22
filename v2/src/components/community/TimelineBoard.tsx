@@ -76,11 +76,18 @@ const DOT: Record<string, string> = {
 const shape = (id: string) => (id === "greenCardOn" ? "rotate-45" : id === "biometricsOn" ? "" : "rounded-full");
 
 /**
- * The figures beside the case: each RFE on either form, from every source that reports one, and a spouse's H-4
+ * The figures beside the case: each form's RFEs, from every source that reports one, and a spouse's H-4
  * papers, which only the timelines saved on PERM Tracker carry (the summary's `side`, D7). Drawn under the steps with
  * the steps' own cards. Nothing until one of them has a figure: five lines of "too few" would only repeat that.
  */
-export function BesideTheCase({ side }: { side: readonly SideFigure[] | undefined }) {
+export function BesideTheCase({
+  side,
+  title = "Beside the case: RFEs and a spouse's H-4",
+}: {
+  side: readonly SideFigure[] | undefined;
+  /** The heading, where only some of the figures are drawn. */
+  title?: string;
+}) {
   const all = side ?? [];
   const measured = all.filter((s) => s.median !== null);
   if (measured.length === 0) return null;
@@ -88,7 +95,7 @@ export function BesideTheCase({ side }: { side: readonly SideFigure[] | undefine
   return (
     <div className="mt-8">
       <h3 className="font-heading text-xl font-bold">
-        <KeepWhole>{"Beside the case: RFEs and a spouse's H-4"}</KeepWhole>
+        <KeepWhole>{title}</KeepWhole>
       </h3>{" "}
       <StepFigures steps={measured} className="mt-4" />{" "}
       {waiting.length ? (
@@ -107,8 +114,9 @@ export function BesideTheCase({ side }: { side: readonly SideFigure[] | undefine
       <FinePrint summary="How these are counted" className="mt-3">
         <p>
           <KeepWhole>
-            {"Each RFE counts once, on the I-140 or the I-485, from every source that reports one. The H-4 dates come " +
-              "only from the timelines people saved here. Each figure counts the last 6 months, or 12 when 6 hold too few."}
+            {"Each RFE counts on its own form, the I-140 or the I-485, from every source that reports one. " +
+              (all.some((s) => s.id.startsWith("h4-")) ? "The H-4 dates come only from the timelines people saved here. " : "") +
+              "Each figure counts the last 6 months, or 12 when 6 hold too few."}
           </KeepWhole>
         </p>
       </FinePrint>

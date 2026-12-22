@@ -97,7 +97,7 @@ describe("email voice", () => {
     // The words come from the backend (DEADLINE_LABELS, the reminder phrases), so the templates' own checks above
     // never read them: a green card case's deadlines (its work permit and travel document's too) and an H-1B or H-2
     // case's, in the reminder's title, its message, its row and the weekly summary's row.
-    const KEPT_CAPITAL = /^(DOL('s)?|PWD|ETA|RFI|RFE|BALCA|LCA|Sunday|[A-Z]+-\d+[A-Z]?)$/;
+    const KEPT_CAPITAL = /^(DOL('s)?|PWD|ETA|RFI|RFE|BALCA|LCA|CFR|Sunday|[A-Z]+-\d+[A-Z]?)$/;
     const hits: string[] = [];
     // A deadline no reminder emails (NOT_EMAILED: USCIS's premium day) is never printed in one.
     const emailed = [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...WORK_VISA_DEADLINE_TYPES].filter(
@@ -112,8 +112,9 @@ describe("email voice", () => {
         generateNotificationMessage("deadline_reminder", { deadlineType: type, daysUntilDeadline: 7, deadlineDate: "2027-01-16", caseLabel: "a case" }),
       ];
       for (const line of lines) {
-        const [first, ...rest] = line.replace(/[.,]/g, "").split(" ");
-        const shouts = rest.filter((w) => /^[A-Z]/.test(w) && !KEPT_CAPITAL.test(w) && !/^(January|February|March|April|May|June|July|August|September|October|November|December)$/.test(w));
+        const sentences = line.split(/(?<=[.:]) (?=[A-Z])/).map((s) => s.replace(/[.,()]/g, "").split(" "));
+        const first = sentences[0]?.[0];
+        const shouts = sentences.flatMap((s) => s.slice(1)).filter((w) => /^[A-Z]/.test(w) && !KEPT_CAPITAL.test(w) && !/^(January|February|March|April|May|June|July|August|September|October|November|December)$/.test(w));
         const loose = /\b[HI]\d|\bH-?1-B\b/.test(line);
         if (!/^[A-Z]/.test(first ?? "") || shouts.length > 0 || loose || /[!\u2014]/.test(line) || line.startsWith("Deadline") || line.startsWith("The deadline")) {
           hits.push(`${type}: ${line}`);

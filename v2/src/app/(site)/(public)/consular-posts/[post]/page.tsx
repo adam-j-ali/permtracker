@@ -172,7 +172,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
   }
   // Visitors' own reports, as the hourly build counts them (scripts/lib_reported_summary.py): a page that can't read
   // them still renders State's figures.
-  const [embassy, reports, everyPost, summary, merged, sincePause, extrasOpen, monthFollowsOpen, holds] = await Promise.all([
+  const [embassy, reports, everyPost, summary, merged, sincePause, extrasOpen, petitionOpen, monthFollowsOpen, holds] = await Promise.all([
     getEmbassyNotices(post.key),
     getPostReports(post.slug).catch(softFail("consular-posts/post.reports", null)),
     getEveryPostReports().catch(softFail("consular-posts/post.overview", null)),
@@ -185,6 +185,8 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
     // Whether the report form offers an open slot seen and an expedite request (CONSULAR_REPORT_EXTRAS_OPEN): closed
     // when it can't be read, since the save refuses them while the switch is off.
     queryStatic(api.consularReports.extrasOpen, {}, revalidate).catch(softFail("consular-posts/post.extrasOpen", false)),
+    // Whether it asks a K-1 for its I-129F's days (K1_PETITION_DATES_OPEN), closed the same way.
+    queryStatic(api.consularReports.petitionOpen, {}, revalidate).catch(softFail("consular-posts/post.petitionOpen", false)),
     // Whether a month can be followed here by email (CONSULATE_MONTH_ALERTS_OPEN): closed when it can't be read.
     queryStatic(api.monthAlerts.consulateOpen, {}, revalidate).catch(softFail("consular-posts/post.monthFollowsOpen", false)),
     getVisaHolds().catch(softFail("consular-posts/post.holds", null)),
@@ -430,6 +432,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
         view={reports}
         all={everyPost?.all ?? null}
         extrasOpen={extrasOpen}
+        petitionOpen={petitionOpen}
         className="mt-12 border-t-2 border-border pt-10"
       />
 

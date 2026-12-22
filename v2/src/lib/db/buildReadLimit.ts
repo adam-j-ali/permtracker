@@ -1,7 +1,7 @@
 /**
  * At most `limit` database reads at once in one process, the rest waiting their turn in order.
  *
- * Used only while `next build` prerenders: each build worker renders up to 8 pages at once and each page reads several
+ * Used while `next build` prerenders and by a development server, never by the live site. Each build worker renders up to 8 pages at once and each page reads several
  * times, so a build sent 100+ reads at a time through the tunnel to the live database, and the live site's own reads
  * waited behind them past their 20 s deadline on every deploy (Sentry: "local read never started, waited 20 s, 270 more
  * waiting"). The database has two cores, so more reads in flight than a handful add queueing, never speed.
@@ -30,4 +30,20 @@ export function readLimiter(limit: number): <T>(run: () => Promise<T>) => Promis
 export function buildReadLimit(env: Record<string, string | undefined> = process.env): number {
   const n = Number(env.BUILD_DB_READS);
   return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 4;
+}
+
+/** Reads a development server may have in flight at once: DEV_DB_READS, else 2. */
+export function devReadLimit(env: Record<string, string | undefined> = process.env): number {
+  const n = Number(env.DEV_DB_READS);
+  return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 2;
+}
+
+/**
+ * How many reads this process may have in flight, or null for no limit (the live site). A development server reads the
+ * live database through the tunnel: one rendering a heavy page over and over held 20 connections and took the server's
+ * load from 5 to 40 (Dec 22 2026).
+ */
+export function readsAtOnce(env: Record<string, string | undefined> = process.env): number | null {
+  if (env.NEXT_PHASE === "phase-production-build") return buildReadLimit(env);
+  return env.NODE_ENV === "development" ? devReadLimit(env) : null;
 }

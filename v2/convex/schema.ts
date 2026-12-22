@@ -2714,6 +2714,9 @@ export default defineSchema({
     slotSeenOn: v.optional(v.string()),
     expediteAskedOn: v.optional(v.string()),
     expediteAnswer: v.optional(v.union(v.literal("approved"), v.literal("refused"), v.literal("pending"))),
+    /** A K-1's I-129F, filed and approved. Kept only while K1_PETITION_DATES_OPEN is on (PETITION_FIELD_KEYS). */
+    petitionFiledOn: v.optional(v.string()),
+    petitionApprovedOn: v.optional(v.string()),
     editKeyHash: v.string(),
     /** Cleared about a day after the report is saved. */
     ipHash: v.optional(v.string()),

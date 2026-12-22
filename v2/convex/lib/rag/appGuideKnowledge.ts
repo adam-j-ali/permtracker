@@ -814,7 +814,7 @@ Email Notification Toggles:
 
 3. RFI and RFE response reminders
 - An RFI's reminders follow the "RFI response" switch
-- An RFE answers the I-140, so its reminders follow the "I-140" switch
+- An RFE's reminders, on any form, follow the "I-140 and RFE responses" switch
 
 4. System Notifications
 - Account-related updates

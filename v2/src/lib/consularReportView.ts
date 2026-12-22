@@ -76,6 +76,15 @@ export interface ReportView {
   slots: SlotView | null;
   /** Expedited appointments people asked for; null when the stored view predates them or there are too few. */
   expedites: ExpediteView | null;
+  /** A K-1's I-129F, filed to approved and approved to the interview; null until one of them has enough reports. */
+  k1: K1View | null;
+}
+
+/** Days over the K-1 reports whose step ended in the last `days` days; null under the floor. */
+export interface K1View {
+  days: number;
+  petition: { n: number | null; median: number | null };
+  interview: { n: number | null; median: number | null };
 }
 
 /**
@@ -137,6 +146,8 @@ export interface StoredReportView {
   /** Absent from a view stored before open slots and expedite requests were counted. */
   slots?: StoredSlots;
   expedites?: StoredExpedites;
+  /** Absent from a view stored before a K-1's petition was counted. */
+  k1?: K1View;
   busiest?: BusiestPost[];
 }
 
@@ -185,6 +196,7 @@ export function reportView(s: StoredReportView): ReportView {
             share: s.expedites.share,
           }
         : null,
+    k1: s.k1 && (s.k1.petition.median !== null || s.k1.interview.median !== null) ? s.k1 : null,
   };
 }
 

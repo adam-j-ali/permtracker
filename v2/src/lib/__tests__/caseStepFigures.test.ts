@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { buildStepFigures } from "../caseStepFigures";
-import { officialTimeFor, stepEstimates, type EstimateCaseDates } from "../caseStepEstimates";
+import { KIND_LABELS, biometricsEstimate, officialTimeFor, stepEstimates, type EstimateCaseDates } from "../caseStepEstimates";
 import type { UscisPosted } from "../uscisPosted";
 import type { SampleMonthsDoc } from "../uscisSample";
 import type { ReportedSummary, StepFigure } from "../reportedSummary";
@@ -140,5 +140,40 @@ describe("buildStepFigures", () => {
 
   it("holds no receipt number", () => {
     expect(JSON.stringify(built)).not.toMatch(/[A-Za-z]{3}\d{10}/);
+  });
+});
+
+// The biometrics appointment on a pending I-485: people's median, its count and its day, while the case has none yet.
+describe("biometricsEstimate", () => {
+  const summary = { today: "2026-12-22", steps: [{ ...step("i485-bio", 34, 966), p25: 25, p75: 47, windowDays: 183 }] } as unknown as ReportedSummary;
+  const figures = buildStepFigures({ posted: null, sample: null, summary, today: "2026-12-22" });
+
+  it("dates the appointment from the I-485's receipt, with how many cases and as of when", () => {
+    expect(biometricsEstimate(figures, { i485FilingDate: "2026-12-01", i485ReceiptDate: "2026-12-04" }, "2026-12-22")).toEqual({
+      kind: "community",
+      label: KIND_LABELS.community,
+      value: "34 days",
+      note: "How long the cases people reported took from the I-485's filing to the biometrics appointment: the middle half 25 to 47 days. From 966 cases finished in the last 6 months, as of Dec 22, 2026. At the median, yours would be around Jan 7, 2027.",
+    });
+  });
+
+  it("names no day once the median's has passed", () => {
+    const late = biometricsEstimate(figures, { i485FilingDate: "2026-11-01" }, "2026-12-22");
+    expect(late?.note).not.toContain("yours would be");
+    expect(late?.note).toContain("Yours was filed 51 days ago, with no appointment saved here.");
+  });
+
+  it("says nothing without an I-485 filed, or once biometrics, the interview or a decision is in", () => {
+    const filed = { i485FilingDate: "2026-12-01" };
+    expect(biometricsEstimate(figures, {}, "2026-12-22")).toBeNull();
+    for (const done of [{ i485BiometricsDate: "2026-12-20" }, { i485InterviewDate: "2026-12-20" }, { i485ApprovalDate: "2026-12-20" }, { i485DenialDate: "2026-12-20" }]) {
+      expect(biometricsEstimate(figures, { ...filed, ...done }, "2026-12-22")).toBeNull();
+    }
+  });
+
+  it("says nothing under the floor, or from an answer kept before the figure came", () => {
+    const few = buildStepFigures({ posted: null, sample: null, summary: { today: "2026-12-22", steps: [step("i485-bio", null, 3)] } as unknown as ReportedSummary, today: "2026-12-22" });
+    expect(biometricsEstimate(few, { i485FilingDate: "2026-12-01" }, "2026-12-22")).toBeNull();
+    expect(biometricsEstimate({ ...figures, biometrics: undefined }, { i485FilingDate: "2026-12-01" }, "2026-12-22")).toBeNull();
   });
 });
