@@ -4,6 +4,7 @@ import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { formatInt } from "@/lib/format";
+import { formatShareOf } from "@convex/lib/format";
 import { monthSpanWords } from "@/lib/timeFrame";
 import { monthTick, monthYear } from "@convex/lib/months";
 
@@ -51,7 +52,7 @@ export function PostVisasByMonth({ post, months }: { post: string; months: PostM
       <p className="mb-4 text-lg leading-relaxed" aria-live="polite">
         {tabled.length === 0
           ? `State's tables don't cover any month ${when}.`
-          : `${formatInt(total)} immigrant visas were issued in ${post} ${when}${total ? `, ${Math.round((eb / total) * 100)}% of them employment-based` : ""}.`}
+          : `${formatInt(total)} immigrant visas were issued in ${post} ${when}${total ? `, ${formatShareOf(eb, total)} of them employment-based` : ""}.`}
         {tabled.length && missing ? ` ${formatInt(missing)} of those months have no table.` : null}
       </p>{" "}
       <div className="mb-5">

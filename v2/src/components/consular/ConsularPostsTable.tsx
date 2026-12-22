@@ -7,6 +7,7 @@ import { FilterableStatTable, type CsvSpec, type StatColumn } from "@/components
 import { behindLabel, IV_CATEGORY_LABEL, monthsBehind, type IvCategory } from "@/lib/consular/scheduling";
 import type { PostIssuedMonths, PostSummary } from "@/lib/db/consularPosts";
 import { formatInt } from "@/lib/format";
+import { formatShareOf } from "@convex/lib/format";
 import { monthSpanWords } from "@/lib/timeFrame";
 
 /**
@@ -104,7 +105,7 @@ export function ConsularPostsTable({ posts, asOf, byMonth = null }: { posts: Pos
       {counted && all > 0 ? (
         <>
           <p className="mb-4 max-w-3xl text-lg leading-relaxed" aria-live="polite">
-            {`Consulates issued ${formatInt(all)} immigrant visas ${monthSpanWords(counted)}, ${formatInt(employment)} of them (${Math.round((employment / all) * 100)}%) employment-based.`}
+            {`Consulates issued ${formatInt(all)} immigrant visas ${monthSpanWords(counted)}, ${formatInt(employment)} of them (${formatShareOf(employment, all)}) employment-based.`}
           </p>{" "}
         </>
       ) : null}

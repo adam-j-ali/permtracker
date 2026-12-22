@@ -3,6 +3,7 @@
 import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { formatInt } from "@/lib/format";
+import { formatShareOf } from "@convex/lib/format";
 import { monthSpanWords, timeFrameMonths } from "@/lib/timeFrame";
 import { monthYear } from "@convex/lib/months";
 
@@ -30,7 +31,7 @@ export function IssuedByCategory({ months, counts, employment }: { months: strin
       <p className="mt-3 max-w-3xl text-lg leading-relaxed" aria-live="polite">
         {total === 0
           ? `State's tables count no immigrant visas ${monthSpanWords(counted)}.`
-          : `${formatInt(total)} immigrant visas were issued ${monthSpanWords(counted)}, ${formatInt(eb)} of them (${Math.round((eb / total) * 100)}%) employment-based.`}
+          : `${formatInt(total)} immigrant visas were issued ${monthSpanWords(counted)}, ${formatInt(eb)} of them (${formatShareOf(eb, total)}) employment-based.`}
       </p>{" "}
       <div className="mt-4">
         <MonthFrameBoxes
