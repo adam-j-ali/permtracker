@@ -68,28 +68,29 @@ export function CaseWall({
   const peak = Math.max(...wall.segments.map((s) => s.pending), 1);
   const ownCase = attribution === "case";
   const subjectMark = ownCase ? "Yours" : "This month";
+  const tipFor = (s: Wall["segments"][number]) =>
+    [
+      month(s.month),
+      `${n(s.pending)} undecided in DOL's normal queue`,
+      `${Math.round(s.share).toFixed(0)}% of the cases drawn`,
+      s.isSubject ? (ownCase ? "Your filing month" : "The month this number decodes to") : null,
+      s.isFront ? "The oldest month still open" : null,
+    ]
+      .filter(Boolean)
+      .join("\n");
 
   return (
     <div className={className}>
-      {/* The reader's own month is the last bar. A wall too long for a phone opens scrolled to it, and a short one
-          takes only the width its months need (56px a column, to a floor of ten columns' worth): at a fixed 560px,
-          two months took 277px each on a phone and the reader's bar sat off the right edge. */}
+      {/* The reader's own month is the last bar. A computer draws columns, a short wall only as wide as its months need
+          (56px a column, to a floor of ten columns' worth); a phone draws a row a month, so every month is in view. */}
       <ChartTips label="Undecided cases by filing month, up to this case's month" scroll="-mx-1 px-1" startAtEnd>
-        <ul className="flex items-end gap-1.5" style={{ minWidth: `${Math.min(wall.segments.length, WALL_FLOOR_COLUMNS) * WALL_COLUMN_PX}px` }}>
+        <ul className="hidden items-end gap-1.5 sm:flex" style={{ minWidth: `${Math.min(wall.segments.length, WALL_FLOOR_COLUMNS) * WALL_COLUMN_PX}px` }}>
           {wall.segments.map((s) => {
             const label = formatMonthShort(s.month) ?? s.month;
             return (
               <Fragment key={s.month}>{" "}
               <li
-                data-tip={[
-                  month(s.month),
-                  `${n(s.pending)} undecided in DOL's normal queue`,
-                  `${Math.round(s.share).toFixed(0)}% of the cases drawn`,
-                  s.isSubject ? (ownCase ? "Your filing month" : "The month this number decodes to") : null,
-                  s.isFront ? "The oldest month still open" : null,
-                ]
-                  .filter(Boolean)
-                  .join("\n")}
+                data-tip={tipFor(s)}
                 className="flex min-w-0 flex-1 flex-col items-center"
               >
                 <span
@@ -139,6 +140,27 @@ export function CaseWall({
               </Fragment>
             );
           })}
+        </ul>{" "}
+        <ul className="space-y-1.5 sm:hidden">
+          {wall.segments.map((s) => (
+            <Fragment key={s.month}>{" "}
+            <li data-tip={tipFor(s)} className="grid grid-cols-[5rem_1fr_3.75rem] items-center gap-2">
+              <span className={cn("text-sm leading-tight", s.isSubject ? "font-bold text-foreground" : "text-muted-foreground")}>
+                {formatMonthShort(s.month) ?? s.month}{" "}
+                {s.isSubject || s.isFront ? <span className="block font-bold text-primary">{s.isSubject ? subjectMark : "DOL here"}</span> : null}
+              </span>{" "}
+              <span aria-hidden="true" className="block">
+                <span
+                  className={cn("block h-5 border", s.isSubject ? "border-foreground bg-data-good-ink" : "border-foreground/40 bg-chart-yellow")}
+                  style={{ width: `${Math.max(3, (s.pending / peak) * 100)}%` }}
+                />
+              </span>{" "}
+              <span className={cn("text-right font-mono text-sm font-bold tabular-nums", s.isSubject ? "text-foreground" : "text-muted-foreground")}>
+                {n(s.pending)}
+              </span>
+            </li>
+            </Fragment>
+          ))}
         </ul>
       </ChartTips>
 

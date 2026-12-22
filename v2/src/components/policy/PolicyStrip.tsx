@@ -94,9 +94,10 @@ export function PolicyStrip({ strip }: { strip: Strip }) {
 
   return (
     <ChartTips label="Twelve months of policy documents" className="mt-6" scroll="border border-border bg-card">
+      <MonthColumns strip={strip} />{" "}
       <svg
         viewBox={`0 0 ${STRIP_W} ${H}`}
-        className="block h-auto min-w-[880px] w-full"
+        className="hidden h-auto w-full min-w-[880px] sm:block"
         role="img"
         aria-label={label}
       >
@@ -181,6 +182,76 @@ export function PolicyStrip({ strip }: { strip: Strip }) {
         </text>
       </svg>
     </ChartTips>
+  );
+}
+
+const PHONE_W = 300;
+const PHONE_H = 214;
+
+/**
+ * A phone's strip: the twelve months as columns, so all of them show at once. A month's column stacks its Federal
+ * Register documents in the strip's colours, and the row under it counts the agencies' announcements.
+ */
+function MonthColumns({ strip }: { strip: Strip }) {
+  const monthOf = (x: number) => Math.max(0, strip.months.filter((m) => m.x <= x + 0.001).length - 1);
+  const kinds = ["Rule", "Proposed Rule", "Notice", PRESIDENTIAL_TYPE];
+  const kindOf = (type: string) => (["Rule", "Proposed Rule", PRESIDENTIAL_TYPE].includes(type) ? type : "Notice");
+  const months = strip.months.map((m, i) => {
+    const docs = strip.register.filter((d) => monthOf(d.x) === i);
+    return {
+      label: m.label,
+      parts: kinds.map((kind) => ({ kind, n: docs.filter((d) => kindOf(d.type) === kind).length })).filter((p) => p.n > 0),
+      docs: docs.length,
+      posts: strip.announcements.filter((d) => monthOf(d.x) === i).length,
+    };
+  });
+  const slot = PHONE_W / Math.max(1, months.length);
+  const bar = Math.max(4, slot - 7);
+  const DOCS_BASE = 108;
+  const POSTS_BASE = 184;
+  const tallest = Math.max(1, ...months.map((m) => m.docs));
+  const busiest = Math.max(1, ...months.map((m) => m.posts));
+  return (
+    <svg
+      viewBox={`0 0 ${PHONE_W} ${PHONE_H}`}
+      className="block h-auto w-full sm:hidden"
+      role="img"
+      aria-label={`Documents and announcements by month, ${dayLabel(strip.start)} to ${dayLabel(strip.end)}.`}
+    >
+      {months.map((m, i) => {
+        const x = i * slot + (slot - bar) / 2;
+        let top = DOCS_BASE;
+        const tip = [
+          m.label,
+          ...m.parts.map((p) => `${p.n} ${typeWord(p.kind).toLowerCase()}${p.n === 1 ? "" : "s"}`),
+          `${m.posts} agency announcement${m.posts === 1 ? "" : "s"}`,
+        ].join("\n");
+        return (
+          <g key={`${m.label}-${i}`} data-tip={tip}>
+            <rect x={i * slot} y={0} width={slot} height={POSTS_BASE} fill="transparent" />
+            {m.parts.map((p) => {
+              const h = (p.n / tallest) * 76;
+              top -= h;
+              return <rect key={p.kind} x={x} y={top} width={bar} height={h} strokeWidth={1} className={markClass(p.kind)} />;
+            })}
+            <text x={x + bar / 2} y={top - 5} textAnchor="middle" fontSize={14} className="fill-foreground font-mono font-bold">
+              {`${m.docs} `}
+            </text>
+            <rect x={x} y={POSTS_BASE - (m.posts / busiest) * 40} width={bar} height={(m.posts / busiest) * 40} strokeWidth={1} className="fill-chart-green stroke-foreground" />
+            <text x={x + bar / 2} y={POSTS_BASE - (m.posts / busiest) * 40 - 5} textAnchor="middle" fontSize={14} className="fill-foreground font-mono">
+              {`${m.posts} `}
+            </text>
+            {i % 2 === (months.length - 1) % 2 ? (
+              <text x={x + bar / 2} y={PHONE_H - 8} textAnchor="middle" fontSize={14} className="fill-muted-foreground font-mono">
+                {`${m.label.slice(0, 3)} `}
+              </text>
+            ) : null}
+          </g>
+        );
+      })}
+      <line x1={0} x2={PHONE_W} y1={DOCS_BASE} y2={DOCS_BASE} className="stroke-foreground" strokeWidth={2} />
+      <line x1={0} x2={PHONE_W} y1={POSTS_BASE} y2={POSTS_BASE} className="stroke-foreground" strokeWidth={2} />
+    </svg>
   );
 }
 

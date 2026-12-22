@@ -52,10 +52,10 @@ export function EnforcementTimeline({ actions, today }: { actions: readonly Enfo
   return (
     <figure className="mt-6">
       <ChartTips label="Settlements by day and program, sized by money" scroll="overflow-x-auto pb-2" startAtEnd>
-        <div className="min-w-[680px]" role="group" aria-label={`${settled.length} settlements from ${shortDate(settled[0]!.date)} to ${shortDate(settled[settled.length - 1]!.date)}, by program`}>
+        <div className="sm:min-w-[680px]" role="group" aria-label={`${settled.length} settlements from ${shortDate(settled[0]!.date)} to ${shortDate(settled[settled.length - 1]!.date)}, by program`}>
           {lanes.map((lane) => (
-            <div key={lane.program} className="grid grid-cols-[9.5rem_1fr] items-center border-b border-border/60">
-              <p className="pr-3 text-sm font-bold leading-tight">
+            <div key={lane.program} className="grid grid-cols-1 items-center border-b border-border/60 sm:grid-cols-[9.5rem_1fr]">
+              <p className="pt-2 text-sm font-bold leading-tight sm:pr-3 sm:pt-0">
                 <span className={`mr-2 inline-block size-3 align-middle ${lane.fill}`} aria-hidden="true" />
                 {keepWhole(lane.label)}
               </p>{" "}
@@ -66,10 +66,16 @@ export function EnforcementTimeline({ actions, today }: { actions: readonly Enfo
                 x={x}
                 size={size}
               />
+              {/* A phone has no room beside the squares, so the named lane lists its companies under them. */}
+              {named(lane.program) ? (
+                <p className="pb-2 text-sm font-semibold sm:hidden">
+                  {`${settled.filter((a) => a.program === lane.program).map((a) => shortName(a.company)).join(", ")} `}
+                </p>
+              ) : null}
             </div>
           ))}
-          <div className="grid grid-cols-[9.5rem_1fr]" aria-hidden="true">
-            <span />
+          <div className="grid grid-cols-1 sm:grid-cols-[9.5rem_1fr]" aria-hidden="true">
+            <span className="hidden sm:block" />
             <div className="relative mx-6 h-12">
               {Array.from({ length: months }, (_, i) => {
                 const d = new Date(Date.UTC(Number(start.slice(0, 4)), Number(start.slice(5, 7)) - 1 + i, 1));
@@ -78,7 +84,7 @@ export function EnforcementTimeline({ actions, today }: { actions: readonly Enfo
                 return (
                   <Fragment key={iso}>
                     {i % 2 === 0 ? (
-                      <span className="absolute top-1 -translate-x-1/2 whitespace-nowrap text-sm tabular-nums text-muted-foreground" style={{ left: `${x(iso)}%` }}>
+                      <span className="absolute top-1 hidden -translate-x-1/2 sm:block whitespace-nowrap text-sm tabular-nums text-muted-foreground" style={{ left: `${x(iso)}%` }}>
                         {MONTH_ABBR[m]}{" "}
                       </span>
                     ) : null}
@@ -152,7 +158,7 @@ function LaneMarks({
               {named ? (
                 <span
                   aria-hidden="true"
-                  className="absolute -translate-x-1/2 whitespace-nowrap text-sm font-semibold"
+                  className="absolute hidden -translate-x-1/2 whitespace-nowrap text-sm font-semibold sm:block"
                   style={{
                     left: `${x(a.date)}%`,
                     ...(side === "above"

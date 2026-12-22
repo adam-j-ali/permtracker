@@ -33,10 +33,16 @@ afterEach(() => {
 });
 
 /**
- * The bars of undecided cases, from DOL's front to the reader's month. The reader's own month is the last bar, so on
- * a phone it must be the one in view.
+ * The bars of undecided cases, from DOL's front to the reader's month. The reader's own month is the last bar. A
+ * computer draws columns that open at that end; a phone draws one row a month, so none is off screen.
  */
-describe("the wall in front of a case, on a phone", () => {
+describe("the wall in front of a case", () => {
+  it("draws a row for every month on a phone", () => {
+    const phone = render(<CaseWall wall={wallOf(14)} />).container.querySelectorAll("ul")[1]!;
+    expect(phone.className).toContain("sm:hidden");
+    expect(phone.querySelectorAll("li[data-tip]")).toHaveLength(14);
+  });
+
   it("is only as wide as its months need, so a short wall fits the screen with the reader's month in it", () => {
     // Two months at a fixed 560px each took 277px on a 326px phone box: the reader's own bar sat off the right
     // edge, with a sliver showing (seen Nov 12 2026). A column needs 56px.
@@ -44,7 +50,7 @@ describe("the wall in front of a case, on a phone", () => {
     expect(list(render(<CaseWall wall={wallOf(5)} />).container).style.minWidth).toBe("280px");
   });
 
-  it("keeps the old floor for a long wall, which still scrolls", () => {
+  it("keeps the floor for a long wall of columns", () => {
     expect(list(render(<CaseWall wall={wallOf(10)} />).container).style.minWidth).toBe("560px");
     expect(list(render(<CaseWall wall={wallOf(14)} />).container).style.minWidth).toBe("560px");
   });

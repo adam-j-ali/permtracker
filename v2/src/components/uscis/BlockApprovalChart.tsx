@@ -6,8 +6,46 @@ import { ChartHit } from "@/components/data/ChartHit";
 import { ChartTips } from "@/components/data/ChartTips";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import type { ChartSeries } from "@/lib/uscisSample";
+import { wilsonInterval } from "@convex/lib/wilson";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+/** A phone draws at most this many dots; a longer series pools neighbouring blocks, so every block still shows. */
+const PHONE_DOTS = 30;
+const PHONE_W = 300;
+
+interface Dot {
+  block: string;
+  last: string;
+  counted: number;
+  count: number;
+  share: number;
+  low: number;
+  high: number;
+}
+
+/** Runs of neighbouring blocks, pooled: their cases added up, with the margin of the pooled share. */
+function pooled(pts: Dot[]): Dot[] {
+  const size = Math.ceil(pts.length / PHONE_DOTS);
+  if (size <= 1) return pts;
+  const out: Dot[] = [];
+  for (let i = 0; i < pts.length; i += size) {
+    const run = pts.slice(i, i + size);
+    const counted = run.reduce((n, p) => n + p.counted, 0);
+    const count = run.reduce((n, p) => n + p.count, 0);
+    const margin = wilsonInterval(count, counted);
+    out.push({
+      block: run[0]!.block,
+      last: run[run.length - 1]!.block,
+      counted,
+      count,
+      share: counted ? count / counted : 0,
+      low: margin ? margin.lo / 100 : 0,
+      high: margin ? margin.hi / 100 : 0,
+    });
+  }
+  return out;
+}
 
 /**
  * The approved share of each receipt block, one form at a time: a dot per block with its margin drawn as a line, and a
@@ -17,7 +55,7 @@ export function BlockApprovalChart({ series, highlight }: { series: ChartSeries[
   const [form, setForm] = useState(series[0]?.form ?? "");
   const s = series.find((x) => x.form === form) ?? series[0];
   if (!s) return null;
-  const pts = s.points.map(([block, counted, count, share, low, high]) => ({ block, counted, count, share, low, high }));
+  const pts: Dot[] = s.points.map(([block, counted, count, share, low, high]) => ({ block, last: block, counted, count, share, low, high }));
   const step = 10;
   const L = 48, R = 12, T = 12, B = 44, H = 300;
   const W = Math.max(640, L + R + pts.length * step);
@@ -26,6 +64,11 @@ export function BlockApprovalChart({ series, highlight }: { series: ChartSeries[
   const y = (v: number) => Math.round((T + (1 - v) * plotH) * 10) / 10;
   const x = (i: number) => L + i * step + step / 2;
   const stopAt = s.stopAfter ? pts.findIndex((p) => p.block === s.stopAfter) : -1;
+  const few = pooled(pts);
+  const size = Math.ceil(pts.length / Math.max(1, few.length));
+  const step2 = (PHONE_W - L - R) / Math.max(1, few.length);
+  const x2 = (i: number) => Math.round((L + i * step2 + step2 / 2) * 10) / 10;
+  const holds = (d: Dot, block: string | undefined) => !!block && block >= d.block && block <= d.last;
   const label = `${s.form}: share approved in each receipt block`;
   const every = Math.max(1, Math.ceil(pts.length / 8));
   return (
@@ -38,8 +81,52 @@ export function BlockApprovalChart({ series, highlight }: { series: ChartSeries[
           onChange={setForm}
         />
       ) : null}{" "}
+      {few.length < pts.length ? (
+        <p className="mt-3 text-sm text-muted-foreground sm:hidden">{`Each dot here pools ${size} neighbouring blocks.`}</p>
+      ) : null}{" "}
       <ChartTips label={label} scroll="" className="mt-4">
-        <svg viewBox={`0 0 ${W} ${H}`} style={{ minWidth: W }} className="w-full" role="group" aria-label={label}>
+        <svg viewBox={`0 0 ${PHONE_W} ${H}`} className="w-full sm:hidden" role="group" aria-label={label}>
+          {[0, 0.25, 0.5, 0.75, 1].map((t) => (
+            <g key={t}>
+              <line x1={L} x2={PHONE_W - R} y1={y(t)} y2={y(t)} className="stroke-chart-sage" strokeWidth={1} />
+              <text x={L - 8} y={y(t) + 5} textAnchor="end" className="fill-muted-foreground font-mono" fontSize={14}>
+                {pct(t)}
+              </text>
+            </g>
+          ))}
+          {stopAt >= 0 && stopAt < pts.length - 1 ? (
+            <g>
+              <line x1={L + (Math.floor(stopAt / size) + 1) * step2} x2={L + (Math.floor(stopAt / size) + 1) * step2} y1={T} y2={H - B} className="stroke-data-warn-ink" strokeWidth={2} strokeDasharray="4 4" />
+              <text x={L + (Math.floor(stopAt / size) + 1) * step2 - 6} y={T + 14} textAnchor="end" className="fill-data-warn-ink font-mono" fontSize={14}>
+                last approval
+              </text>
+            </g>
+          ) : null}
+          {[0, few.length - 1].map((i) => (
+            <text key={`p-${i}`} x={i === 0 ? L : PHONE_W - R} y={H - 16} textAnchor={i === 0 ? "start" : "end"} className="fill-muted-foreground font-mono" fontSize={14}>
+              {i === 0 ? few[0]!.block.slice(3) : few[i]!.last.slice(3)}
+            </text>
+          ))}
+          {few.map((d, i) => {
+            const name = d.block === d.last ? `Block ${d.block}` : `Blocks ${d.block} to ${d.last}`;
+            const mine = holds(d, highlight);
+            return (
+              <ChartHit
+                key={d.block}
+                tip={`${name}\n${d.count} of ${d.counted} sampled ${s.form} cases approved (${pct(d.share)})\n95% margin: ${pct(d.low)} to ${pct(d.high)}${s.stopAfter && holds(d, s.stopAfter) && stopAt < pts.length - 1 ? "\nNo approvals seen after this run" : ""}`}
+                x={L + i * step2}
+                width={step2}
+                y={T}
+                height={plotH}
+              >
+                <line x1={x2(i)} x2={x2(i)} y1={y(d.high)} y2={y(d.low)} className="stroke-foreground/40" strokeWidth={2} />
+                <circle cx={x2(i)} cy={y(d.share)} r={mine ? 5 : 3} className={d.count > 0 ? "fill-data-good-ink" : "fill-muted-foreground"} />
+                {mine ? <circle cx={x2(i)} cy={y(d.share)} r={8} className="fill-none stroke-foreground" strokeWidth={2} /> : null}
+              </ChartHit>
+            );
+          })}
+        </svg>{" "}
+        <svg viewBox={`0 0 ${W} ${H}`} style={{ minWidth: W }} className="hidden w-full sm:block" role="group" aria-label={label}>
           {[0, 0.25, 0.5, 0.75, 1].map((t) => (
             <g key={t}>
               <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className="stroke-chart-sage" strokeWidth={1} />

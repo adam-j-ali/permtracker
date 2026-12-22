@@ -71,7 +71,7 @@ export function StepBars({
     <div>
       <p className="text-sm tabular-nums text-muted-foreground">{formatInt(max)}</p>{" "}
       <ChartTips label={label} className="mt-1" scroll={wide ? "pb-2" : undefined} startAtEnd={wide}>
-        <div className={cn("flex h-48 items-end gap-[3px] border-b-2 border-input sm:h-56", wide && "min-w-max")}>
+        <div className={cn("flex h-48 items-end border-b-2 border-input sm:h-56", wide ? "gap-px sm:min-w-max sm:gap-[3px]" : "gap-[3px]")}>
           {bars.map((b) => {
             const h = b.values && b.total > 0 ? Math.max(2, (b.total / max) * 100) : 0;
             const mark =
@@ -87,7 +87,7 @@ export function StepBars({
               "data-href": hrefFor(b),
               "data-bar": b.key,
             };
-            const slot = cn("relative flex h-full items-end", wide ? "w-3 shrink-0" : "min-w-[3px] flex-1");
+            const slot = cn("relative flex h-full items-end", wide ? "min-w-0 flex-1 sm:w-3 sm:flex-none" : "min-w-[3px] flex-1");
             if (!b.values || (b.state === "off" && b.total === 0)) {
               const frame =
                 b.state === "off"
@@ -123,11 +123,11 @@ export function StepBars({
             );
           })}
         </div>
-        <div aria-hidden="true" className={cn("mt-1 flex gap-[3px] text-sm tabular-nums text-muted-foreground", wide && "min-w-max")}>
+        <div aria-hidden="true" className={cn("mt-1 flex text-sm tabular-nums text-muted-foreground", wide ? "gap-px sm:min-w-max sm:gap-[3px]" : "gap-[3px]")}>
           {bars.map((b, i) => (
-            <span key={b.key} className={cn("block overflow-visible whitespace-nowrap text-center", wide ? "w-3 shrink-0" : "min-w-[3px] flex-1")}>
+            <span key={b.key} className={cn("block overflow-visible whitespace-nowrap text-center", wide ? "min-w-0 flex-1 sm:w-3 sm:flex-none" : "min-w-[3px] flex-1")}>
               {/* Every `every`th name on a wide screen, half as many on a phone, so names never run together. */}
-              {i % every === 0 ? <span className={i % (every * 2) === 0 ? undefined : "hidden sm:inline"}>{b.tick}</span> : null}{" "}
+              {i % every === 0 ? <span className={(wide ? i === 0 : i % (every * 2) === 0) ? undefined : "hidden sm:inline"}>{b.tick}</span> : null}{" "}
             </span>
           ))}
         </div>

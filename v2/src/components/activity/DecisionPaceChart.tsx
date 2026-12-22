@@ -35,7 +35,9 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * end up sharing one caption.
  */
 
+/** The computer draws a point a week; a phone draws a point a quarter, the weekly average, so every year fits. */
 const W = 720;
+const NARROW = 300;
 const H = 260;
 const PAD_L = 60;
 const PAD_R = 14;
@@ -63,6 +65,16 @@ export interface PaceAnnotation {
   date: string;
   /** Short label, drawn at the top of the rule. */
   label: string;
+}
+
+const QUARTERS = ["Jan to Mar", "Apr to Jun", "Jul to Sep", "Oct to Dec"];
+/** "2025-3" for any day from October to December 2025. */
+function quarterKey(iso: string): string {
+  return `${iso.slice(0, 4)}-${Math.floor((Number(iso.slice(5, 7)) - 1) / 3)}`;
+}
+function quarterLabel(key: string): string {
+  const [year, q] = key.split("-");
+  return `${QUARTERS[Number(q)]} ${year}`;
 }
 
 function weekLabel(iso: string): string {
@@ -120,17 +132,34 @@ export function DecisionPaceChart({
   if (values.length === 0) return null;
   const max = Math.max(...values);
 
-  const plotW = W - PAD_L - PAD_R;
   const plotH = H - PAD_T - PAD_B;
-  const x = (i: number) => PAD_L + (i * plotW) / Math.max(1, spine.length - 1);
   const y = (v: number) => PAD_T + plotH - (v / max) * plotH;
-  const ticks = evenTickIndices(spine.length, 7);
   const yTicks = [0, max / 2, max];
   // One hover column per plotted week, whichever instrument holds it.
   const plotted = runs
     .flatMap((run) => run.points.map((p) => ({ ...p, label: run.label })))
     .sort((a, b) => a.i - b.i);
 
+  const x = (i: number) => PAD_L + (i * (W - PAD_L - PAD_R)) / Math.max(1, spine.length - 1);
+  const ticks = evenTickIndices(spine.length, 7);
+  // A phone's points: each series' weeks of one quarter, averaged, so a quarter only part covered draws no cliff.
+  const quarterly = runs.map((run) => {
+    const by = new Map<string, { i: number; sum: number; n: number }>();
+    for (const p of run.points) {
+      const k = quarterKey(p.week.weekStart);
+      const q = by.get(k) ?? { i: 0, sum: 0, n: 0 };
+      q.i += p.i;
+      q.sum += p.total;
+      q.n += 1;
+      by.set(k, q);
+    }
+    return {
+      ...run,
+      quarters: [...by].map(([k, q]) => ({ k, i: q.i / q.n, avg: q.sum / q.n })),
+    };
+  });
+  const narrowX = (i: number) => PAD_L + (i * (NARROW - PAD_L - PAD_R)) / Math.max(1, spine.length - 1);
+  const narrowTicks = evenTickIndices(spine.length, 3);
   return (
     <div className={className}>
       <ul className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
@@ -145,10 +174,73 @@ export function DecisionPaceChart({
           </li>
         ))}
       </ul>
+      <p className="mb-2 text-sm text-muted-foreground sm:hidden">The weekly average, a point a quarter.</p>{" "}
       <ChartTips label="Decisions per week" scroll="-mx-1 px-1">
         <svg
+          viewBox={`0 0 ${NARROW} ${H}`}
+          className="block h-auto w-full sm:hidden"
+          role="img"
+          aria-label={`Average decisions per week, by quarter, from ${(monthTick(weekNames[0] ?? "") ?? weekNames[0] ?? "")} to ${(monthTick(weekNames[weekNames.length - 1] ?? "") ?? weekNames[weekNames.length - 1] ?? "")}.`}
+        >
+          {yTicks.map((v) => (
+            <g key={v}>
+              <line x1={PAD_L} x2={NARROW - PAD_R} y1={y(v)} y2={y(v)} stroke="var(--border)" strokeWidth={v === 0 ? 2 : 1} opacity={v === 0 ? 1 : 0.35} />
+              <text x={PAD_L - 8} y={y(v) + 5} textAnchor="end" fontSize="14" fill="var(--muted-foreground)" className="font-mono">
+                {Math.round(v).toLocaleString("en-US")}
+              </text>
+            </g>
+          ))}
+          {annotations.map((a) => {
+            const i = weekIndex.get(weekStart(a.date));
+            if (i === undefined) return null;
+            const past = narrowX(i) > NARROW / 2;
+            return (
+              <g key={a.date}>
+                <line x1={narrowX(i)} x2={narrowX(i)} y1={PAD_T} y2={PAD_T + plotH} stroke="var(--data-none-ink)" strokeWidth="1.5" strokeDasharray="4 3" />
+                <text x={narrowX(i) + (past ? -6 : 6)} y={PAD_T + 12} textAnchor={past ? "end" : "start"} fontSize="14" fill="var(--data-none-ink)" className="font-mono">
+                  {a.label}
+                </text>
+              </g>
+            );
+          })}
+          {quarterly.map((run, n) =>
+            run.quarters.length === 1 ? (
+              <circle key={`${run.label}-${n}`} cx={narrowX(run.quarters[0]!.i)} cy={y(run.quarters[0]!.avg)} r="4" fill={run.color} />
+            ) : (
+              <polyline
+                key={`${run.label}-${n}`}
+                points={run.quarters.map((q) => `${narrowX(q.i).toFixed(1)},${y(q.avg).toFixed(1)}`).join(" ")}
+                fill="none"
+                stroke={run.color}
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+              />
+            ),
+          )}
+          {narrowTicks.map((i, n) => (
+            <text key={i} x={narrowX(i)} y={H - 12} textAnchor={tickAnchor(n, narrowTicks.length)} fontSize="14" fill="var(--muted-foreground)" className="font-mono">
+              {(monthTick(weekNames[i] ?? "") ?? weekNames[i] ?? "")}
+            </text>
+          ))}
+          <ChartHitRows
+            y={PAD_T}
+            height={plotH}
+            rows={quarterly
+              .flatMap((run) => run.quarters.map((q) => ({ ...q, label: run.label })))
+              .sort((a, b) => a.i - b.i)
+              .map((q, n, all) =>
+                hitRow(
+                  hitSpan(n, all.length, (at) => narrowX(all[at]!.i), PAD_L, NARROW - PAD_R),
+                  narrowX(q.i),
+                  y(q.avg),
+                  `${quarterLabel(q.k)}\n${formatInt(Math.round(q.avg))} decided a week on average\n${q.label}`,
+                ),
+              )}
+          />
+        </svg>{" "}
+        <svg
           viewBox={`0 0 ${W} ${H}`}
-          className="block h-auto w-full min-w-[44rem]"
+          className="hidden h-auto w-full sm:block sm:min-w-[44rem]"
           role="img"
           aria-label={`Decisions per week from ${(monthTick(weekNames[0] ?? "") ?? weekNames[0] ?? "")} to ${(monthTick(weekNames[weekNames.length - 1] ?? "") ?? weekNames[weekNames.length - 1] ?? "")}, peaking at ${max.toLocaleString("en-US")} in one week. A week DOL decided nothing is drawn at zero, and a break in the line separates two different sources rather than marking a stoppage.`}
         >

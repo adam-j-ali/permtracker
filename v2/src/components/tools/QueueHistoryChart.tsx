@@ -99,7 +99,9 @@ function pointLabel(kind: QueueSeriesKind, asOf: string, short: boolean): string
   return short ? formatAsOfShort(asOf) : (formatAsOf(asOf) ?? asOf);
 }
 
+/** The computer's drawing and the phone's: each to its own width, so the whole record shows without a sideways scroll. */
 const W = 720;
+const NARROW = 300;
 const H = 260;
 /**
  * `left` is sized to the WIDEST y label, measured rather than guessed.
@@ -157,13 +159,18 @@ function QueueHistorySvg({
   moved,
   gapDays,
   kind,
+  narrow = false,
 }: {
   sorted: QueueSnapshotPoint[];
   moved: Map<string, number | null>;
   gapDays: Map<string, number | null>;
   kind: QueueSeriesKind;
+  narrow?: boolean;
 }) {
   if (sorted.length < 2) return null;
+  const width = narrow ? NARROW : W;
+  const font = narrow ? 14 : Y_LABEL_FONT_PX;
+  const left = narrow ? 80 : PAD.left;
 
   const x0 = dayNumber(sorted[0]!.asOf);
   const x1 = dayNumber(sorted[sorted.length - 1]!.asOf);
@@ -173,7 +180,7 @@ function QueueHistorySvg({
   if (x1 === x0 || yMax === yMin) return null;
 
   const px = (iso: string) =>
-    PAD.left + ((dayNumber(iso) - x0) / (x1 - x0)) * (W - PAD.left - PAD.right);
+    left + ((dayNumber(iso) - x0) / (x1 - x0)) * (width - left - PAD.right);
   const py = (month: string) =>
     H - PAD.bottom -
     ((monthIndex(month) - yMin) / (yMax - yMin)) * (H - PAD.top - PAD.bottom);
@@ -227,15 +234,15 @@ function QueueHistorySvg({
    * tick, under-estimating overlaps two, and only one of those is visible to
    * a reader as a bug.
    */
-  const CHAR_W = 12 * 0.62; // 12px mono, conservative advance
+  const CHAR_W = font * 0.62; // mono, conservative advance
   const GAP = 12;
   const first = sorted[0]!;
   const last = sorted[sorted.length - 1]!;
   const mid = sorted[Math.floor(sorted.length / 2)]!;
 
   const tick = (p: QueueSnapshotPoint) => pointLabel(kind, p.asOf, true);
-  const leftEdge = PAD.left + tick(first).length * CHAR_W;
-  const rightEdge = W - PAD.right - tick(last).length * CHAR_W;
+  const leftEdge = left + tick(first).length * CHAR_W;
+  const rightEdge = width - PAD.right - tick(last).length * CHAR_W;
   const midHalf = (tick(mid).length * CHAR_W) / 2;
   const midX = px(mid.asOf);
   const midFits =
@@ -293,10 +300,10 @@ function QueueHistorySvg({
   });
 
   return (
-    <div className="-mx-1 overflow-x-auto px-1">
+    <div className={`-mx-1 overflow-x-auto px-1 ${narrow ? "sm:hidden" : "hidden sm:block"}`}>
       <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="block h-auto w-full min-w-[560px] border-border bg-card border"
+        viewBox={`0 0 ${width} ${H}`}
+        className={`block h-auto w-full border-border bg-card border ${narrow ? "" : "min-w-[560px]"}`}
         role="group"
         aria-label={KIND_COPY[kind].svg}
       >
@@ -304,18 +311,18 @@ function QueueHistorySvg({
         {levels.map((m) => (
           <g key={m}>
             <line
-              x1={PAD.left}
-              x2={W - PAD.right}
+              x1={left}
+              x2={width - PAD.right}
               y1={py(m)}
               y2={py(m)}
               stroke="var(--chart-sage)"
             />
             {labelled.has(m) ? (
               <text
-                x={PAD.left - Y_LABEL_GAP}
+                x={left - Y_LABEL_GAP}
                 y={py(m) + 4}
                 textAnchor="end"
-                fontSize="12"
+                fontSize={font}
                 fontFamily="var(--font-mono)"
                 fontWeight="700"
                 fill="var(--foreground)"
@@ -333,16 +340,16 @@ function QueueHistorySvg({
             key={p.asOf}
             x={
               i === 0
-                ? PAD.left
+                ? left
                 : i === xTicks.length - 1
-                  ? W - PAD.right
+                  ? width - PAD.right
                   : px(p.asOf)
             }
             y={H - PAD.bottom + 24}
             textAnchor={
               i === 0 ? "start" : i === xTicks.length - 1 ? "end" : "middle"
             }
-            fontSize="12"
+            fontSize={font}
             fontFamily="var(--font-mono)"
             fontWeight="700"
             fill="var(--foreground)"
@@ -383,12 +390,12 @@ function QueueHistorySvg({
         <ChartHoverLayer
           points={hover}
           plot={{
-            x: PAD.left,
+            x: left,
             y: PAD.top,
-            width: W - PAD.left - PAD.right,
+            width: width - left - PAD.right,
             height: H - PAD.top - PAD.bottom,
           }}
-          viewBox={{ width: W, height: H }}
+          viewBox={{ width, height: H }}
           label={KIND_COPY[kind].hover}
         />
       </svg>
@@ -545,7 +552,12 @@ export function QueueHistoryChart({ points, className, kind = "readings" }: Queu
       </Fragment>
     ) : undefined;
 
-  const chart = <QueueHistorySvg sorted={shown} moved={moved} gapDays={gapDays} kind={kind} />;
+  const chart = (
+    <>
+      <QueueHistorySvg sorted={shown} moved={moved} gapDays={gapDays} kind={kind} narrow />{" "}
+      <QueueHistorySvg sorted={shown} moved={moved} gapDays={gapDays} kind={kind} />
+    </>
+  );
 
   return (
     <figure className={cn("m-0", className)}>

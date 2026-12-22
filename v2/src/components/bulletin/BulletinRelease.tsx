@@ -49,11 +49,52 @@ export function BulletinRelease({ rows, summary, next, measured, today: todayPro
   const todayDay = waiting ? Number(today!.slice(8, 10)) : null;
   const byToday = todayDay ? rows[Math.min(todayDay, 31) - 1] : null;
 
-  const W = 720;
   const H = 180;
   const PAD = { l: 8, r: 8, t: 16, b: 34 };
-  const bw = (W - PAD.l - PAD.r) / 31;
   const plotH = H - PAD.t - PAD.b;
+
+  // Drawn twice, each to its own width, so all 31 days fit a phone without a sideways scroll.
+  const draw = (W: number, font: number, id: string, box: string) => {
+    const bw = (W - PAD.l - PAD.r) / 31;
+    return (
+        <svg viewBox={`0 0 ${W} ${H}`} className={`w-full text-foreground ${box}`} role="img" aria-labelledby={id}>
+          <title id={id}>{`Share of bulletins out by each day of the month before, ${summary.months} bulletins`}</title>
+          {rows.map((r, i) => {
+            const h = r.of ? (plotH * r.captured) / r.of : 0;
+            const isToday = todayDay === r.day;
+            return (
+              <ChartHit
+                key={r.day}
+                tip={`By the ${ordinal(r.day)} of the month before\n${r.captured} of ${r.of} bulletins out${isToday ? "\nToday" : ""}`}
+                x={PAD.l + i * bw}
+                width={bw}
+                y={PAD.t}
+                height={plotH}
+              >
+                <rect
+                  x={PAD.l + i * bw + 1}
+                  y={H - PAD.b - h}
+                  width={Math.max(bw - 2, 1)}
+                  height={h}
+                  className={isToday ? "fill-primary stroke-data-good-ink" : "fill-chart-blue"}
+                />
+              </ChartHit>
+            );
+          })}
+          <line x1={PAD.l} x2={W - PAD.r} y1={H - PAD.b} y2={H - PAD.b} className="stroke-foreground" strokeWidth={2} />
+          {[1, 10, 20, 31].map((d) => (
+            <text
+              key={d}
+              x={PAD.l + (d - 0.5) * bw}
+              y={H - 10}
+              fontSize={font}
+              textAnchor={d === 1 ? "start" : d === 31 ? "end" : "middle"}
+              className="fill-foreground"
+            >{`${ordinal(d)} `}</text>
+          ))}
+        </svg>
+    );
+  };
 
   return (
     <div className="mt-4 bg-sage p-6 sm:p-8 border-2 shadow-hard border-border">
@@ -96,42 +137,8 @@ export function BulletinRelease({ rows, summary, next, measured, today: todayPro
         </p>
       ) : null}{" "}
       <ChartTips label="Bulletins out by each day of the month before" className="mt-5" scroll="">
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[520px] text-foreground" role="img" aria-labelledby={titleId}>
-          <title id={titleId}>{`Share of bulletins out by each day of the month before, ${summary.months} bulletins`}</title>
-          {rows.map((r, i) => {
-            const h = r.of ? (plotH * r.captured) / r.of : 0;
-            const isToday = todayDay === r.day;
-            return (
-              <ChartHit
-                key={r.day}
-                tip={`By the ${ordinal(r.day)} of the month before\n${r.captured} of ${r.of} bulletins out${isToday ? "\nToday" : ""}`}
-                x={PAD.l + i * bw}
-                width={bw}
-                y={PAD.t}
-                height={plotH}
-              >
-                <rect
-                  x={PAD.l + i * bw + 1}
-                  y={H - PAD.b - h}
-                  width={Math.max(bw - 2, 1)}
-                  height={h}
-                  className={isToday ? "fill-primary stroke-data-good-ink" : "fill-chart-blue"}
-                />
-              </ChartHit>
-            );
-          })}
-          <line x1={PAD.l} x2={W - PAD.r} y1={H - PAD.b} y2={H - PAD.b} className="stroke-foreground" strokeWidth={2} />
-          {[1, 10, 20, 31].map((d) => (
-            <text
-              key={d}
-              x={PAD.l + (d - 0.5) * bw}
-              y={H - 10}
-              fontSize={16}
-              textAnchor={d === 1 ? "start" : d === 31 ? "end" : "middle"}
-              className="fill-foreground"
-            >{`${ordinal(d)} `}</text>
-          ))}
-        </svg>
+        {draw(300, 14, `${titleId}-phone`, "sm:hidden")}{" "}
+        {draw(720, 16, titleId, "hidden sm:block sm:min-w-[520px]")}
       </ChartTips>{" "}
       <MoreText gist={"When past bulletins were first seen online, by day of the month: a floor, from the Internet Archive."} className="mt-3">
         <p className="text-base text-soft">

@@ -29,7 +29,8 @@ const table = () => within(screen.getByRole("table"));
 describe("FrontierProgressChart", () => {
   it("draws the line and keeps the same series as rows in the document", () => {
     render(<FrontierProgressChart history={HISTORY} filingMonth="2025-08" />);
-    expect(screen.getByRole("group", { name: /advanced from/ })).toBeInTheDocument();
+    // The computer's drawing and the phone's; the page shows one at a time.
+    expect(screen.getAllByRole("group", { name: /advanced from/ })).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "Table" }));
     expect(table().getByText("19,787")).toBeInTheDocument();
   });
@@ -80,7 +81,7 @@ describe("FrontierProgressChart", () => {
    */
   it("names the month drawn, its median filing month and the decisions behind it", () => {
     render(<FrontierProgressChart history={HISTORY} filingMonth="2025-08" />);
-    const readout = screen.getByRole("slider", { name: /arrow keys/i });
+    const readout = screen.getAllByRole("slider", { name: /arrow keys/i })[0]!;
 
     fireEvent.keyDown(readout, { key: "Home" });
     expect(readout).toHaveAttribute(
@@ -95,7 +96,7 @@ describe("FrontierProgressChart", () => {
     );
     // The count behind the median, which the line cannot draw. Read off the
     // live region, so the announcement is checked and not just the paint.
-    expect(screen.getByRole("status")).toHaveTextContent("Across 8,890 decisions");
+    expect(screen.getAllByRole("status")[0]).toHaveTextContent("Across 8,890 decisions");
 
     fireEvent.keyDown(readout, { key: "End" });
     expect(readout).toHaveAttribute(
@@ -109,7 +110,7 @@ describe("FrontierProgressChart", () => {
     fireEvent.change(screen.getByRole("combobox", { name: /Window/ }), {
       target: { value: "6" },
     });
-    const readout = screen.getByRole("slider", { name: /arrow keys/i });
+    const readout = screen.getAllByRole("slider", { name: /arrow keys/i })[0]!;
     // Six points on screen, so five steps from end to end.
     expect(readout).toHaveAttribute("aria-valuemax", "5");
 

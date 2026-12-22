@@ -140,7 +140,7 @@ export function PeriodView({
               scroll={wide ? "overflow-x-auto pb-2" : undefined}
               startAtEnd={wide}
             >
-              <div className={cn("flex h-60 items-end gap-0.5 pt-8 sm:gap-1", wide && "min-w-max")}>
+              <div className={cn("flex h-60 items-end pt-8 sm:gap-1", wide ? "gap-px sm:min-w-max" : "gap-0.5")}>
                 {shown.map((p) => {
                   const h = (p.total / max) * 100;
                   const isBase = marked?.base === p.period.start;
@@ -152,7 +152,7 @@ export function PeriodView({
                     "Press to list them",
                   ].join("\n");
                   return (
-                    <div key={p.period.start} className={cn("relative flex h-full flex-col justify-end", wide ? "w-3.5" : "min-w-0 flex-1")}>
+                    <div key={p.period.start} className={cn("relative flex h-full flex-col justify-end", wide ? "min-w-0 flex-1 sm:w-3.5 sm:flex-none" : "min-w-0 flex-1")}>
                       {p.current ? (
                         <span className="absolute -top-7 right-0 whitespace-nowrap text-sm text-soft">so far</span>
                       ) : null}
@@ -181,10 +181,10 @@ export function PeriodView({
                   );
                 })}
               </div>{" "}
-              <div aria-hidden="true" className={cn("mt-1.5 flex gap-0.5 sm:gap-1", wide && "min-w-max")}>
+              <div aria-hidden="true" className={cn("mt-1.5 flex sm:gap-1", wide ? "gap-px sm:min-w-max" : "gap-0.5")}>
                 {shown.map((p, i) => (
-                  <span key={p.period.start} className={cn("text-center text-sm tabular-nums text-muted-foreground", wide ? "w-3.5" : "min-w-0 flex-1")}>
-                    {tickAt(i, shown.length, every) ? <span className="whitespace-nowrap">{tickOf(p.period, view.grain)}</span> : null}{" "}
+                  <span key={p.period.start} className={cn("text-center text-sm tabular-nums text-muted-foreground", wide ? "min-w-0 flex-1 sm:w-3.5 sm:flex-none" : "min-w-0 flex-1")}>
+                    {tickAt(i, shown.length, every) ? <span className={cn("whitespace-nowrap", wide && i !== 0 && i !== shown.length - 1 && "hidden sm:inline")}>{tickOf(p.period, view.grain)}</span> : null}{" "}
                   </span>
                 ))}
               </div>
