@@ -15,6 +15,7 @@ export const API_CHANGES: readonly ApiChange[] = [
     date: "2026-12-22",
     changes: [
       "A new endpoint, /uscis/decisions: how many of a form's cases USCIS approved and denied over any time frame, with our daily count and USCIS's own monthly report kept apart. Assistants get it from get_uscis_figures with about: decisions.",
+      "/employers/{slug} and /uscis/rfe-rates take time: the last 1, 2, 3, 6 or 12 months, one month, your own two days, or all of it, counted by whole months, in a new period part. Assistants have the same in get_perm_record and get_uscis_figures.",
     ],
   },
   {

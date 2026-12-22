@@ -12,6 +12,12 @@ import "server-only";
 import { SITE_URL } from "@/lib/constants/site";
 import { normaliseFlagCaseNumber, normaliseRecordCaseNumber, type FlagProgram } from "@/lib/flagCaseNumber";
 import { isEntityKind, type EntityKind } from "@/lib/entityPayload";
+import { getEmployerMonths } from "@/lib/db/employerWait";
+import { spanFigures } from "@/lib/employerMonths";
+import { withheldBySlug } from "@/lib/privacy/withheld";
+import { parseTimeFrame, type TimeFrame } from "@/lib/timeFrame";
+import { TIME_WORDS, monthsAsked } from "./timeAsked";
+import { summariseDays } from "@/lib/waitSummary";
 import { lookupCase } from "@/lib/db/caseLookup";
 import { one } from "@/lib/db/client";
 import { getEntityBySlug, getFreshness, getLiveBacklog } from "@/lib/db/publicData";
@@ -425,9 +431,39 @@ async function entityDates(): Promise<{ disclosedThrough: string | null; sweptOn
   return { disclosedThrough: day(f["perm-cases"]?.asOf), sweptOn: day(f["perm-case-status"]?.asOf) };
 }
 
-export async function readEntity(kind: EntityKind, slug: string): Promise<ReadResult<Record<string, unknown>>> {
+/** One employer's PERM cases in the months asked, from its stored months (perm_employer_months). */
+async function employerPeriod(slug: string, pick: TimeFrame): Promise<ReadResult<Record<string, unknown> | null>> {
+  const meta = { source: "", asOf: null, url: "" };
+  const held = await getEmployerMonths(slug);
+  if (!held) {
+    return { ok: false, status: 503, code: "unavailable", message: "The counts by month aren't loaded right now. Try again later.", retryAfter: 3600 };
+  }
+  const asked = monthsAsked(pick, held.from, held.to);
+  if (typeof asked === "string") return { ok: false, status: 400, code: "bad_request", message: asked };
+  const got = held.months ? spanFigures(held.months, asked.months) : {};
+  const wait = got.days ? summariseDays(got.days) : null;
+  return {
+    ok: true,
+    data: {
+      ...asked,
+      wholeMonths: true,
+      note: `Counted by whole months, from ${held.from}, the first one PERM Tracker watched. filed is by the month a case was filed; certified, denied and the median are changes seen in those months. Null means nothing is held for them.`,
+      filed: got.filed ?? null,
+      certified: got.certified ?? null,
+      denied: got.denied ?? null,
+      medianDays: wait?.p50 ?? null,
+      decidedForMedian: wait?.n ?? null,
+    },
+    meta,
+  };
+}
+
+export async function readEntity(kind: EntityKind, slug: string, timeInput?: string | null): Promise<ReadResult<Record<string, unknown>>> {
   if (!isEntityKind(kind)) return bad("Unknown kind.");
   if (!SLUG_RE.test(slug)) return bad("That isn't a valid name in a URL. Search by name first to find it.");
+  // Only employers are held by month.
+  const pick = kind === "employer" && timeInput ? parseTimeFrame(timeInput) : null;
+  if (kind === "employer" && timeInput && !pick) return bad(TIME_WORDS);
   const page = Object.values(ENTITY_PATHS).find((p) => p.kind === kind)!.page;
   const [e, dates, live] = await Promise.all([
     getEntityBySlug(kind, slug),
@@ -435,6 +471,8 @@ export async function readEntity(kind: EntityKind, slug: string): Promise<ReadRe
     entityPending(kind, slug).catch(softFail("api/reads.entityPending", null)),
   ]);
   if (!e) return { ok: false, status: 404, code: "not_found", message: "No page by that name. Search by name to find the right one." };
+  const period = pick && !withheldBySlug("employer", e.slug) ? await employerPeriod(e.slug, pick) : null;
+  if (period && !period.ok) return period;
   return {
     ok: true,
     data: {
@@ -450,6 +488,7 @@ export async function readEntity(kind: EntityKind, slug: string): Promise<ReadRe
             asOf: dates.sweptOn,
           }
         : null,
+      ...(period ? { period: period.data } : {}),
     },
     meta: {
       source: "U.S. Department of Labor, OFLC PERM disclosure files (decided cases) and FLAG case status (pending)",
