@@ -41,6 +41,7 @@ import type {
   LanguageModelV4,
   LanguageModelV4CallOptions,
   LanguageModelV4GenerateResult,
+  LanguageModelV4StreamPart,
   LanguageModelV4StreamResult,
 } from '@ai-sdk/provider';
 import { captureError, addBreadcrumb } from '@/lib/sentry';
@@ -225,6 +226,69 @@ export function resetReportedGone(): void {
 // Simple Fallback Model
 // =============================================================================
 
+/** How long a model gets to begin its reply. The slowest one that worked answered in under six seconds (Nov 9 2026). */
+export const MODEL_START_LIMIT_MS = 15_000;
+/** How long a model gets for a whole answer that isn't streamed. */
+const MODEL_WHOLE_LIMIT_MS = 45_000;
+
+class ModelTooSlowError extends Error {
+  override name = 'ModelTooSlowError';
+}
+
+/** `run` within `ms`: past it the call is aborted and this rejects, even if the provider ignores the abort. */
+async function withinLimit<T>(ms: number, outer: AbortSignal | undefined, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const own = new AbortController();
+  const signal = outer ? AbortSignal.any([outer, own.signal]) : own.signal;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      run(signal),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          const error = new ModelTooSlowError(`No answer in ${ms / 1000} seconds`);
+          reject(error);
+          own.abort(error);
+        }, ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Parts a provider sends before the model has said anything. */
+const PREAMBLE = new Set(['stream-start', 'response-metadata', 'raw']);
+
+/**
+ * The stream once its model has begun: read up to the first real part, then handed on whole. A connection that opens
+ * and stays silent isn't an answer, and an error in place of the first word is a failure the next model can cover.
+ */
+async function firstPartRead(result: LanguageModelV4StreamResult): Promise<LanguageModelV4StreamResult> {
+  const reader = result.stream.getReader();
+  const held: LanguageModelV4StreamPart[] = [];
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value.type === 'error') {
+      reader.cancel().catch(() => {}); // already failed: the next model is tried
+      throw value.error;
+    }
+    held.push(value);
+    if (!PREAMBLE.has(value.type)) break;
+  }
+  const stream = new ReadableStream<LanguageModelV4StreamPart>({
+    async pull(controller) {
+      const next = held.shift();
+      if (next) return controller.enqueue(next);
+      const { done, value } = await reader.read();
+      if (done) controller.close();
+      else controller.enqueue(value);
+    },
+    cancel: (reason) => reader.cancel(reason),
+  });
+  return { ...result, stream };
+}
+
 /**
  * Simple sequential fallback model. Tries each model in order for every request.
  *
@@ -234,15 +298,19 @@ export function resetReportedGone(): void {
  * - ALL errors are retried (no shouldRetryThisError issues)
  * - Models with declared maxInputTokens are skipped if payload exceeds budget
  *
- * Trade-off: no mid-stream recovery. Errors during stream consumption (after
- * doStream resolves) are outside the fallback loop. Acceptable because most
- * errors (rate limit, quota, auth, 404) happen at connection time.
+ * - Each model has a time limit to begin (MODEL_START_LIMIT_MS); past it the next is tried
+ *
+ * Trade-off: no mid-stream recovery. A stream counts as begun at its first
+ * word, thought or tool call; an error after that is outside the fallback
+ * loop, because the person may already be reading.
  */
 export class FallbackModel implements LanguageModelV4 {
   readonly specificationVersion = 'v4' as const;
 
   /** Last model that succeeded (per-instance — use forRequest() for isolation). */
   private _lastUsedModel = '';
+  /** Models that ran past their limit in this reply: its later steps don't wait on them again. */
+  private tooSlow = new Set<string>();
   /** Number of models tried in the last request (1 = primary succeeded). */
   private _lastAttemptCount = 0;
 
@@ -284,7 +352,7 @@ export class FallbackModel implements LanguageModelV4 {
 
   private async tryModels<T>(
     mode: 'generate' | 'stream',
-    invoke: (model: LanguageModelV4, options: LanguageModelV4CallOptions) => PromiseLike<T>,
+    invoke: (model: LanguageModelV4, options: LanguageModelV4CallOptions) => Promise<T>,
     options: LanguageModelV4CallOptions,
   ): Promise<T> {
     const errors: Array<{ name: string; error: string }> = [];
@@ -292,6 +360,11 @@ export class FallbackModel implements LanguageModelV4 {
 
     for (let i = 0; i < this.configs.length; i++) {
       const config = this.configs[i]!;
+
+      if (this.tooSlow.has(config.name)) {
+        errors.push({ name: config.name, error: 'Too slow earlier in this reply' });
+        continue;
+      }
 
       if (
         config.maxInputTokens !== undefined &&
@@ -308,7 +381,9 @@ export class FallbackModel implements LanguageModelV4 {
       try {
         console.log(`[Fallback] Trying ${config.name} (${i + 1}/${this.configs.length}) for ${mode}...`);
         addBreadcrumb({ category: 'ai.fallback', message: `Trying ${config.name} for ${mode}`, data: { modelIndex: i, totalModels: this.configs.length } });
-        const result = await invoke(config.model, optionsFor(config, options));
+        const result = await withinLimit(mode === 'stream' ? MODEL_START_LIMIT_MS : MODEL_WHOLE_LIMIT_MS, options.abortSignal, (abortSignal) =>
+          invoke(config.model, optionsFor(config, { ...options, abortSignal })),
+        );
         const successMsg = mode === 'stream'
           ? `${config.name} stream started successfully`
           : `${config.name} succeeded (${mode})`;
@@ -321,6 +396,7 @@ export class FallbackModel implements LanguageModelV4 {
         // The request was aborted (Stop, a closed tab): every other model would
         // fail the same way, and none of it is a provider failure.
         if (options.abortSignal?.aborted) throw error;
+        if (error instanceof ModelTooSlowError) this.tooSlow.add(config.name);
         const errorStr = formatError(error);
         errors.push({ name: config.name, error: errorStr });
         reportModelGone(config.name, error);
@@ -343,11 +419,11 @@ export class FallbackModel implements LanguageModelV4 {
   }
 
   async doGenerate(options: LanguageModelV4CallOptions): Promise<LanguageModelV4GenerateResult> {
-    return this.tryModels('generate', (model, opts) => model.doGenerate(opts), options);
+    return this.tryModels('generate', async (model, opts) => model.doGenerate(opts), options);
   }
 
   async doStream(options: LanguageModelV4CallOptions): Promise<LanguageModelV4StreamResult> {
-    return this.tryModels('stream', (model, opts) => model.doStream(opts), options);
+    return this.tryModels('stream', async (model, opts) => firstPartRead(await model.doStream(opts)), options);
   }
 }
 

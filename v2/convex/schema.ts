@@ -1365,7 +1365,7 @@ export default defineSchema({
         tokenCount: v.optional(v.number()),
         // Why a reply stopped early, so a saved reply still says so
         // (the output cap, or the tool-step cap). Sep 29 2026.
-        cutShort: v.optional(v.union(v.literal("length"), v.literal("steps"))),
+        cutShort: v.optional(v.union(v.literal("length"), v.literal("steps"), v.literal("time"))),
         // The reply was interrupted (stopped, a dropped connection, a failed
         // model) after some of its actions had run; saved so they're on record.
         incomplete: v.optional(v.boolean()),

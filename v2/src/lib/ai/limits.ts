@@ -27,7 +27,7 @@ export const CHAT_MAX_STEPS = 10;
 export const CHAT_MAX_OUTPUT_TOKENS = 8000;
 
 /** Why a reply ended early, as the panel shows it. */
-export type CutShort = 'length' | 'steps';
+export type CutShort = 'length' | 'steps' | 'time';
 
 /**
  * A reply's finish reason, read as a cut. "length" is the output cap. A final
@@ -41,6 +41,7 @@ export function cutShortFrom(finishReason: string | undefined): CutShort | undef
 }
 
 export function cutShortNotice(kind: CutShort, maxSteps: number = CHAT_MAX_STEPS): string {
+  if (kind === 'time') return 'This answer ran out of time and stopped partway. Continue picks up where it left off.';
   return kind === 'length'
     ? 'This answer hit the length limit and stopped partway. Continue picks up where it left off.'
     : `The assistant stopped after ${maxSteps} tool steps, its limit for one reply. Continue lets it carry on.`;
