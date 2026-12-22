@@ -57,16 +57,17 @@ describe("fmtTimestamp", () => {
 
 describe("fmtCurrency", () => {
   it.each([
-    [50000, "$50,000"],
-    [0, "$0"],
-    [1234567, "$1,234,567"],
-    ["75000", "$75,000"],
+    [50000, "$50,000.00"],
+    [0, "$0.00"],
+    [1234567, "$1,234,567.00"],
+    ["75000", "$75,000.00"],
+    [120000.5, "$120,000.50"],
   ])("formats %s as %s", (input, expected) => {
     expect(fmtCurrency(input)).toBe(expected);
   });
 
   it("handles negative values", () => {
-    expect(fmtCurrency(-1000)).toBe("-$1,000");
+    expect(fmtCurrency(-1000)).toBe("-$1,000.00");
   });
 });
 
