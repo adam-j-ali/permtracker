@@ -69,6 +69,7 @@ import { PendingCensus } from "@/components/queue/PendingCensus";
 import { StageBar, StageLegend } from "@/components/queue/StageBar";
 import { groupByStage, prettyStatus } from "@/components/queue/stages";
 import { daysPastBar, type LateBar } from "@/lib/lateCases";
+import { HOLD_STATUS } from "@/lib/employerStages";
 import { estimateProgress, type EstimateProgress } from "@/lib/estimateProgress";
 import { caseStatusTint } from "@/lib/statusTone";
 import type { StatusCount } from "@/lib/liveQueue";
@@ -160,6 +161,8 @@ export interface CaseStatusResultProps {
   estimateTrack?: EstimateTrack | null;
   /** The days 95 of every 100 recent first decisions took at most, for a case waiting past it. */
   lateBar?: LateBar | null;
+  /** What our checks say about how long a hold lasts (stageStatsShape `holdLine`), for a case on hold. */
+  holdNote?: string | null;
   /** Measured stage ages, so the estimate reads today's numbers not a table. */
   measuredStageAges?: ReadonlyMap<string, number>;
   /** What usually happens next at this case's stage, when measurable. */
@@ -213,6 +216,7 @@ export function CaseStatusResult({
   rangeCoverage = null,
   estimateTrack = null,
   lateBar = null,
+  holdNote = null,
   measuredStageAges,
   stageExit,
   stageDuration,
@@ -370,6 +374,12 @@ export function CaseStatusResult({
           {" "}The daily count of every pending case, which places this one in its filing month, couldn&apos;t be
           read or is more than eight days old. The status above is current. Everything else comes back when the count is
           rewritten, usually the next morning.
+        </Notice>
+      ) : null}
+
+      {holdNote && !isFinal && status?.trim().toUpperCase() === HOLD_STATUS ? (
+        <Notice title="How long holds have lasted." tone="info">
+          {" "}{holdNote}
         </Notice>
       ) : null}
 

@@ -16,6 +16,9 @@
  * @module
  */
 
+import { formatInt } from "../../convex/lib/format";
+import { longDate } from "../../convex/lib/months";
+
 export interface StageStat {
   status: string;
   pending: number;
@@ -58,6 +61,28 @@ export interface StageStats {
   durations?: StageDuration[];
   /** The RFIs the sweep watched DOL issue; read through `parseRfiPath` (`src/lib/stageMoves.ts`). */
   rfiPath?: unknown;
+  /** The holds the sweep watched begin, each case by its newest one; `p50` only once enough employers' came off. */
+  holds?: HoldStays;
+}
+
+export interface HoldStays {
+  since: string;
+  watched: number;
+  released: number;
+  employers: number;
+  p50?: number;
+}
+
+/** What our daily checks can say about how long a hold lasts, with the cases it rests on; null before any are watched. */
+export function holdLine(holds: HoldStays | null | undefined): string | null {
+  if (!holds || !(holds.watched > 0)) return null;
+  const since = longDate(holds.since);
+  const cases = `${formatInt(holds.watched)} ${holds.watched === 1 ? "case" : "cases"}`;
+  const off = `${holds.released === 0 ? "None" : formatInt(holds.released)} ${holds.released > 1 ? "have" : "has"} come off`;
+  const lead = `Since ${since}, our daily checks have watched DOL put ${cases} on hold.`;
+  return holds.p50
+    ? `${lead} ${off}, at ${formatInt(holds.employers)} employers, and the typical hold lasted about ${formatInt(holds.p50)} days.`
+    : `${lead} ${off}, too few to say how long a hold lasts.`;
 }
 
 /**
@@ -120,7 +145,13 @@ const MIN_ENTRANTS = 60;
  * Stages whose duration is measurable but whose NUMBER would mislead, because
  * the only entries the log can see are re-entries. See the loader's docstring.
  */
-const NOT_A_DIVERSION = new Set(["ANALYST REVIEW", "IN PROCESS"]);
+const NOT_A_DIVERSION = new Set([
+  "ANALYST REVIEW",
+  "IN PROCESS",
+  // DOL holds and releases one employer's cases together, and puts some back: a curve over cases read one employer's
+  // batch as the median hold. `holdLine` speaks for it.
+  "APPLICATION ON HOLD",
+]);
 
 /**
  * How long a stage takes, or null while that is not yet answerable. The switch
