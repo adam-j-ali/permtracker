@@ -110,6 +110,8 @@ import { getLcaProfile } from "@/lib/db/lcaProfile";
 import { hasLcaDetail } from "@/lib/lcaProfile";
 import { LcaProfile } from "@/components/entities/LcaProfile";
 import { getUscisH1bRecord } from "@/lib/db/uscisH1b";
+import { getUscisH2aRecord } from "@/lib/db/uscisH2a";
+import { UscisH2aRecord } from "@/components/entities/UscisH2aRecord";
 import { getAcwiaAnswer } from "@/lib/db/capExempt";
 import { UscisH1bRecord } from "@/components/entities/UscisH1bRecord";
 import { getEmployerLottery } from "@/lib/db/h1bLotteryFoia";
@@ -376,7 +378,7 @@ function fileYearPartial(asOf: string | null): boolean {
 async function OtherEmployerPage({ slug, record }: { slug: string; record: OtherEmployerRecord }) {
   const match = await employerMatch(slug);
   const empty = { cases: [], more: false };
-  const [programs, fresh, wageLive, lcaLive, wageDets, lcaDets, seasonal, lcaProfile, uscisH1b, lottery, debarments, warn, whd, starts, lcaYearRows] =
+  const [programs, fresh, wageLive, lcaLive, wageDets, lcaDets, seasonal, lcaProfile, uscisH1b, lottery, debarments, warn, whd, starts, lcaYearRows, uscisH2a] =
     await Promise.all([
       getEmployerPrograms(slug).catch(softFail("perm-employers/[slug]/page.getEmployerPrograms", null)),
       getFreshness(),
@@ -400,6 +402,7 @@ async function OtherEmployerPage({ slug, record }: { slug: string; record: Other
       // Its H-1B LCAs by fiscal year, FY2008 on: an employer whose LCAs are all in DOL's older files has only these
       // and its newest filings to show. A failure only drops the chart.
       record.lca ? lcaYears(slug).catch(softFail("perm-employers/[slug]/page.lcaYears", [])) : [],
+      getUscisH2aRecord(slug).catch(softFail("perm-employers/[slug]/page.getUscisH2aRecord", null)),
     ]);
   const lines = programs ? [programs.pwd, programs.lca, programs.seasonal] : [];
   const open = lines.filter((l) => l && l.pending !== null);
@@ -480,6 +483,7 @@ async function OtherEmployerPage({ slug, record }: { slug: string; record: Other
         seasonalAsOf={fresh["seasonal-status"]?.asOf ?? null}
         h1b={
           <>
+            <UscisH2aRecord record={uscisH2a} through={fresh["uscis-h2a-hub"]?.asOf ?? null} />{" "}
             <LcaProfile name={record.name} profile={lcaProfile} />{" "}
             <UscisH1bRecord record={uscisH1b} through={fresh["uscis-h1b-hub"]?.asOf ?? null} />{" "}
             <H1bLotteryHistory years={lottery} />
@@ -715,7 +719,7 @@ export default async function EmployerPage({
     // stays), not cache a month of an employer with no other programs.
     const liveMatch = await employerMatch(slug);
     const liveLate = await getEmployerLate(slug).catch(softFail("perm-employers/[slug]/page.getEmployerLate", null));
-    const [fresh, liveStages, liveWait, fieldWait, filedToday, liveSeasonal, wageLive, lcaLive, wageDets, lcaDets, lcaProfile, uscisH1b, lottery, liveDebarments, liveWarn, liveWhd, liveStarts, liveMakeup] =
+    const [fresh, liveStages, liveWait, fieldWait, filedToday, liveSeasonal, wageLive, lcaLive, wageDets, lcaDets, lcaProfile, uscisH1b, lottery, liveDebarments, liveWarn, liveWhd, liveStarts, liveMakeup, uscisH2a] =
       await Promise.all([
         getFreshness(),
         getEmployerStages().catch(softFail("perm-employers/[slug]/page.getEmployerStages", null)),
@@ -737,6 +741,7 @@ export default async function EmployerPage({
         getEmployerStarts(slug).catch(softFail("perm-employers/[slug]/page.getEmployerStarts", null)),
         // What its FY2008 to FY2023 decided cases were made of. No catch, as with the published page.
         historyMakeup("employer", slug),
+        getUscisH2aRecord(slug).catch(softFail("perm-employers/[slug]/page.getUscisH2aRecord", null)),
       ]);
     const liveWeek = await getEmployerWeek(slug).catch(softFail("perm-employers/[slug]/page.getEmployerWeek", null));
     const liveMonths = await getEmployerMonths(slug).catch(softFail("perm-employers/[slug]/page.getEmployerMonths", null));
@@ -771,6 +776,7 @@ export default async function EmployerPage({
               <UscisH1bRecord record={uscisH1b} through={fresh["uscis-h1b-hub"]?.asOf ?? null} />{" "}
               <H1bLotteryHistory years={lottery} />{" "}
               <SeasonalFilings name={live.record.name} rows={liveSeasonal} className="mt-8" />{" "}
+              <UscisH2aRecord record={uscisH2a} through={fresh["uscis-h2a-hub"]?.asOf ?? null} className="mt-8" />{" "}
               <HistoryMakeup makeup={liveMakeup} subject="employer" />
             </>
           }
@@ -841,7 +847,7 @@ export default async function EmployerPage({
   // the LCA panel and the lists below all read the same rows.
   // No catch, for the reason at the live-only branch's call.
   const match = await employerMatch(canonicalSlug);
-  const [stats, dist, near, pending, facets, variants, absorbed, freshness, recentLive, wageLive, lcaLive, wageDets, lcaDets, programs, stagesDoc, debarments, warn, empWait, fieldWait, filedToday, years, historyCases, workers, seasonalRows, lcaProfile, uscisH1b, lottery, sponsor, pwdLinks, size, acwia, whd, osha, samRows, taaRows, pppRows, layoffAnswer, lcaYearRows, starts, makeup, coverage] =
+  const [stats, dist, near, pending, facets, variants, absorbed, freshness, recentLive, wageLive, lcaLive, wageDets, lcaDets, programs, stagesDoc, debarments, warn, empWait, fieldWait, filedToday, years, historyCases, workers, seasonalRows, lcaProfile, uscisH1b, lottery, sponsor, pwdLinks, size, acwia, whd, osha, samRows, taaRows, pppRows, layoffAnswer, lcaYearRows, starts, makeup, coverage, uscisH2a] =
     await Promise.all([
       getDisclosureSummary(),
       fieldDistribution(KIND, MIN_DECIDED_FOR_RATE),
@@ -923,6 +929,7 @@ export default async function EmployerPage({
       // Whether the state facets hold every state yet (the builders' markers, one point read). A failure only drops
       // the map.
       stateFacetCoverage().catch(softFail("perm-employers/[slug]/page.stateFacetCoverage", NO_COVERAGE)),
+      getUscisH2aRecord(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getUscisH2aRecord", null)),
     ]);
   // Its PERM and wage request waits over the last 12 months, beside everyone's (built nightly, two key reads). A
   // failure only drops them: the figure row then shows the all-years median as before.
@@ -1380,6 +1387,11 @@ export default async function EmployerPage({
           <ChapterFold summary="Its newest filings in each program" hint="Wage requests, LCAs and seasonal filings, five of each">
             <WageAndLcaFilings name={row.name} wageReqs={wageReqs} lcas={lcas} heading="Its newest wage requests and LCAs" className="" level={3} />{" "}
             <SeasonalFilings name={row.name} rows={seasonalRows} />
+          </ChapterFold>
+        ) : null}{" "}
+        {uscisH2a ? (
+          <ChapterFold summary="USCIS's H-2A approvals and denials by year" hint="Workers approved and denied, FY2015 on">
+            <UscisH2aRecord record={uscisH2a} through={freshness["uscis-h2a-hub"]?.asOf ?? null} className="" />
           </ChapterFold>
         ) : null}
       </Chapter>

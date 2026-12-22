@@ -237,6 +237,16 @@ const SOURCES = [
     href: "https://www.uscis.gov/tools/reports-and-studies/immigration-and-citizenship-data",
   },
   {
+    name: "USCIS H-2A Employer Data Hub",
+    short: "H-2A workers approved and denied, by employer",
+    every: "Quarterly",
+    seal: "/agency/dhs-seal.png",
+    sealAlt: "Seal of the US Department of Homeland Security",
+    what: "The workers USCIS approved and denied for each employer's H-2A petitions, by fiscal year from FY2015. They're counts of workers, not petitions. The hub prints no total, so each year is checked against USCIS's archived files and against what was held before, and employers who asked to have their names withheld are left out.",
+    cadence: "Quarterly, when USCIS publishes.",
+    href: "https://www.uscis.gov/tools/reports-and-studies/h-2a-employer-data-hub",
+  },
+  {
     name: "USCIS Case Status API",
     short: "One receipt number's status",
     every: "Per lookup",

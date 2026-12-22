@@ -28,7 +28,7 @@ from lib_db import rows_of
 
 KEEP_HOURS = 20
 # Everything that writes a published table. The PERM corpus load records its last step, `ingest_perm_history.py --current`.
-LOADERS = ("ingest_flag_disclosure.py%", "ingest_perm_history.py%", "ingest_uscis_h1b_hub.py%", "ingest_h1b_lottery_foia.py%")
+LOADERS = ("ingest_flag_disclosure.py%", "ingest_perm_history.py%", "ingest_uscis_h1b_hub.py%", "ingest_uscis_h2a_hub.py%", "ingest_h1b_lottery_foia.py%")
 
 
 def folder() -> pathlib.Path | None:

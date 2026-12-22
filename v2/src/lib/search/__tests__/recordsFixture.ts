@@ -1,6 +1,7 @@
 /**
  * The record lists' test tables, in the shape their scripts write them (perm_entities: scripts/db_migrate_public.py;
  * h1b_employer_ranks: scripts/build_h1b_ranks.py; uscis_h1b_employers: scripts/ingest_uscis_h1b_hub.py;
+ * uscis_h2a_employers: scripts/ingest_uscis_h2a_hub.py;
  * employer_page_map and employer_other_index: scripts/build_employer_map.py; h1b_lottery_employers:
  * scripts/ingest_h1b_lottery_foia.py; cap_exempt_employers: scripts/build_cap_exempt.py; sevp_top_employers:
  * scripts/ingest_sevp_top_employers.py; visa_bulletins: scripts/ingest_visa_bulletin.py; ice_detention_months and
@@ -50,6 +51,16 @@ export function makeRecords(db: DatabaseSync): void {
       (2025, 'ACME CORP', 'acme-corp', '54', 'SEATTLE', 'WA', '98109', '1234', 8, 0, 15, 1, 0, 0, 0, 0, 4, 0, 0, 0),
       (2024, 'ACME CORP', 'acme-corp', '54', 'SEATTLE', 'WA', '98109', '1234', 6, 0, 10, 0, 0, 0, 0, 0, 2, 0, 0, 0),
       (2022, 'ZENITH HEALTH', 'zenith-health', '62', 'BOSTON', 'MA', '02110', '9999', 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+
+    CREATE TABLE uscis_h2a_employers (fy INTEGER NOT NULL, employer TEXT NOT NULL, employer_slug TEXT,
+      naics_sector TEXT NOT NULL, city TEXT NOT NULL, state TEXT NOT NULL,
+      new_appr INTEGER NOT NULL, new_den INTEGER NOT NULL, cont_appr INTEGER NOT NULL, cont_den INTEGER NOT NULL,
+      same_appr INTEGER NOT NULL, same_den INTEGER NOT NULL, conc_appr INTEGER NOT NULL, conc_den INTEGER NOT NULL,
+      chg_appr INTEGER NOT NULL, chg_den INTEGER NOT NULL, amend_appr INTEGER NOT NULL, amend_den INTEGER NOT NULL,
+      PRIMARY KEY (fy, employer, naics_sector, city, state));
+    CREATE INDEX uscis_h2a_employers_emp ON uscis_h2a_employers (employer_slug, fy);
+    INSERT INTO uscis_h2a_employers VALUES
+      (2026, 'ACME CORP', 'acme-corp', '11', 'YAKIMA', 'WA', 40, 2, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     CREATE TABLE firm_ranks (program TEXT NOT NULL, fy INTEGER NOT NULL, state TEXT NOT NULL, slug TEXT NOT NULL,
       linked INTEGER NOT NULL, name TEXT NOT NULL, rank INTEGER NOT NULL, prev_rank INTEGER, filings INTEGER NOT NULL,

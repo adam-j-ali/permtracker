@@ -340,6 +340,8 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   // --- USCIS H-1B Employer Data Hub -------------------------------------------
   "uscis-h1b-hub":
     official("H-1B workers USCIS approved and denied per petitioner from FY2009, by the fiscal year of its FIRST decision. Appeals, revocations and pending petitions are excluded. The address is the petitioner's mailing address, which doesn't show where the work is."),
+  "uscis-h2a-hub":
+    official("H-2A workers (not petitions) USCIS approved and denied per employer from FY2015, by the fiscal year of its FIRST decision. Appeals, revocations and pending petitions are excluded. The address is the employer's petition address, which doesn't show where the work is."),
   // --- Firm page claims ----------------------------------------------------------
   "firm-email-domains":
     measured("The email DOMAINS DOL's newest PERM, wage-request and LCA files print beside each law firm, used only to check a claim on the firm's page. Never an address. Personal mail and domains shared by many firms are left out."),
@@ -522,6 +524,7 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "ice-detention": "ICE detention statistics",
   "cbp-encounters": "CBP border encounters",
   "uscis-h1b-hub": "USCIS H-1B Employer Data Hub",
+  "uscis-h2a-hub": "USCIS H-2A Employer Data Hub",
   onet: "O*NET occupation data",
   "bls-oews": "BLS market pay",
   "bls-projections": "BLS employment projections",
