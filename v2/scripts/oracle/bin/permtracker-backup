@@ -17,12 +17,20 @@
 # upload, and the report says so rather than passing quietly.
 set -euo pipefail
 B=/srv/permtracker/backups; f="$B/db-$(date -u +%Y%m%d-%H%M).sql.zst"; tmp="$f.part"
-# Level 6, not 10 (Dec 21 2026): the dump runs inside the database server, so it stays open as long as the compressor
-# takes, and at level 10 under the job's quarter CPU weight that was 25 minutes of turned-away visitors (309 and 353
-# per ten minutes on Dec 20, against under 15 either side). Level 6 compresses several times faster for a file a few
-# percent larger.
-curl -sS --fail --max-time 3600 -H "Authorization: Bearer $(cat /srv/permtracker/secrets/db_ro.jwt)" \
-  http://127.0.0.1:8080/dump | zstd -q -T2 -6 -o "$tmp"
+# The dump is SQLite's own, read from outside the database server (Dec 22 2026). The server's /dump endpoint does the
+# work inside itself, at the priority page reads have: 26 minutes a night in which it turned about 1,000 requests away.
+# Out here it runs under this job's Nice, CPUWeight and idle disk class, so page reads come first. It's one read
+# transaction on the live file, so the copy is of one moment. The endpoint stays as the way out when that read fails,
+# and the COMMIT check below refuses a copy either way that stopped early (a failed .dump ends in ROLLBACK).
+# dump_db <data file> <port> <out>
+dump_db() {
+  if timeout 5400 sqlite3 -readonly "$1" .dump | zstd -q -T2 -6 -f -o "$3" \
+     && zstd -dc "$3" | tail -c 200 | grep -q "COMMIT;"; then return 0; fi
+  echo "outside dump of $1 failed; asking the database server for it"
+  curl -sS --fail --max-time 3600 -H "Authorization: Bearer $(cat /srv/permtracker/secrets/db_ro.jwt)" \
+    "http://127.0.0.1:$2/dump" | zstd -q -T2 -6 -f -o "$3"
+}
+dump_db /srv/permtracker/db/data.sqld/dbs/default/data 8080 "$tmp"
 zstd -dc "$tmp" | tail -c 200 | grep -q "COMMIT;" || { echo "dump incomplete; kept nothing"; rm -f "$tmp"; exit 1; }
 mv "$tmp" "$f"
 # The newest 4 days stay here (Dec 13 2026: 7 held 4.5 GB on a disk at 89%); R2 keeps its own copies.
@@ -84,8 +92,7 @@ if systemctl is-enabled --quiet permtracker-db-lca 2>/dev/null && [ -f "$L/data"
     fi
     lca_file="$B/lca-$(date -u +%Y%m%d-%H%M).sql.zst"
     trap 'rm -f "$lca_file.part"' EXIT
-    curl -sS --fail --max-time 3600 -H "Authorization: Bearer $(cat /srv/permtracker/secrets/db_ro.jwt)" \
-      http://127.0.0.1:8082/dump | zstd -q -T2 -6 -o "$lca_file.part"
+    dump_db "$L/data" 8082 "$lca_file.part"
     zstd -dc "$lca_file.part" | tail -c 200 | grep -q "COMMIT;" || { echo "lca dump incomplete; kept nothing"; exit 1; }
     mv "$lca_file.part" "$lca_file"
     ls -1t "$B"/lca-*.sql.zst | tail -n +3 | xargs -r rm -f
