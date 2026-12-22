@@ -1,5 +1,6 @@
 import { approvedShareOfDecisions } from "@convex/lib/approval";
 import { FiscalYearsPick } from "@/components/groups/FiscalYearsPick";
+import { GroupMonthsPick } from "@/components/groups/GroupMonthsPick";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -261,7 +262,11 @@ export function GroupView({
             }
           />{" "}
           <SearchParamsBoundary>
-            <FiscalYearsPick years={years.map((y) => ({ fy: y.fy, certified: y.certified, denied: y.denied, withdrawn: y.withdrawn }))} />
+            {d.months ? (
+              <GroupMonthsPick months={d.months} years={years.map((y) => ({ fy: y.fy, certified: y.certified, denied: y.denied, withdrawn: y.withdrawn }))} />
+            ) : (
+              <FiscalYearsPick years={years.map((y) => ({ fy: y.fy, certified: y.certified, denied: y.denied, withdrawn: y.withdrawn }))} />
+            )}
           </SearchParamsBoundary>
         </Chapter>
       ) : null}

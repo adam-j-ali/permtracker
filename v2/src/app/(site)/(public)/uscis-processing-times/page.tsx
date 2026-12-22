@@ -32,6 +32,13 @@ import { FaqList } from "@/components/tools/FaqList";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { FinePrint } from "@/components/data/FinePrint";
 import { DataProvenance } from "@/components/data/DataProvenance";
+import { NetBacklog } from "@/components/uscis/NetBacklog";
+import { getNetBacklog } from "@/lib/db/uscisQuarterly";
+import { packBacklog } from "@/lib/uscisLoads";
+import { softFail } from "@/lib/softRead";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
+import { formatInt } from "@/lib/format";
+import { longDate } from "@convex/lib/months";
 import { PageBasics } from "@/components/data/PageBasics";
 import { RecordStrip } from "@/components/home/RecordStrip";
 import { BarRows, QuarterlyEmpty, type BarRow } from "@/components/data/BarRows";
@@ -227,13 +234,16 @@ function MedianHistoryChart({ years, series }: { years: number[]; series: Array<
 }
 
 export default async function UscisProcessingTimesPage() {
-  const [quarter, historical, i140History, i485History, posted] = await Promise.all([
+  const [quarter, historical, i140History, i485History, posted, backlogRows] = await Promise.all([
     getUscisFormQuarter(),
     getHistoricalMedians(),
     getUscisFormHistory("I-140"),
     getUscisFormHistory("I-485"),
     getUscisPosted(),
+    getNetBacklog().catch(softFail("uscis-processing-times/page.getNetBacklog", [])),
   ]);
+  const backlog = packBacklog(backlogRows);
+  const owed = backlog.quarters.at(-1);
 
   const faqSchema = getFAQPageSchema(FAQS);
   // USCIS's own table, transcribed: its creator is USCIS and its licence usa.gov's (datasetSchemaFor).
@@ -517,6 +527,24 @@ export default async function UscisProcessingTimesPage() {
             </section>
           ) : null}
 
+          {owed && owed.total !== null ? (
+            <section id="backlog" className="mt-12 scroll-mt-24">
+              <h2 className="font-heading text-2xl font-bold">USCIS&apos;s net backlog</h2>{" "}
+              <p className="mt-2 max-w-3xl text-lg leading-relaxed">
+                {`USCIS's net backlog was ${formatInt(owed.total)} cases on ${longDate(owed.end)}, every form together.`}
+              </p>{" "}
+              <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
+                <KeepWhole>
+                  {"That's the cases pending longer than USCIS's own target time, less those waiting on the applicant or on a visa number, rounded to the hundred."}
+                </KeepWhole>
+              </p>{" "}
+              <div className="mt-4">
+                <SearchParamsBoundary>
+                  <NetBacklog series={backlog} pages={Object.fromEntries(FORM_PAGES.map((f) => [f.form, `/uscis-processing-times/${f.slug}`]))} />
+                </SearchParamsBoundary>
+              </div>
+            </section>
+          ) : null}{" "}
           <section id="every-form" className="mt-12 scroll-mt-24">
             <h2 className="font-heading text-2xl font-bold">Every form USCIS reports</h2>{" "}
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
@@ -659,7 +687,7 @@ export default async function UscisProcessingTimesPage() {
 
       <StepBothSources here="/uscis-processing-times" groups={["i140", "i485"]} />{" "}
       <PageBasics page="uscis-processing-times" title="More questions" />{" "}
-      <DataProvenance datasets={DATASETS} />
+      <DataProvenance datasets={[...DATASETS, ...(owed ? (["uscis-net-backlog"] as const) : [])]} />
     </div>
   );
 }

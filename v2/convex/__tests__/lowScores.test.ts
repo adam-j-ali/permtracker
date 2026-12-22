@@ -42,4 +42,22 @@ describe("a low score", () => {
     await t.run((ctx) => ctx.db.delete(gone));
     for (const id of [raised, declined, gone]) expect(await claim(t, id)).toBeNull();
   });
+
+  it("goes to the admin's own linked chat, and to nobody else's", async () => {
+    vi.stubEnv("ADMIN_EMAIL", "owner@example.test");
+    const t = createTestContext();
+    const chat = () => t.query(internal.lowScores.ownerChat, {});
+    const link = (email: string, chatId?: string) =>
+      t.run(async (ctx) => {
+        const userId = await ctx.db.insert("users", { email });
+        return ctx.db.insert("telegramAccounts", { userId, chatId, createdAt: Date.now() });
+      });
+    await link("someone@example.test", "111");
+    expect(await chat()).toBeNull();
+    const own = await link("owner@example.test");
+    expect(await chat()).toBeNull();
+    await t.run((ctx) => ctx.db.patch(own, { chatId: "222" }));
+    expect(await chat()).toBe("222");
+    vi.unstubAllEnvs();
+  });
 });

@@ -434,6 +434,8 @@ async function dayTransitions(
 export async function getChangeDay(
   date: string,
   limit = DAY_ROW_CAP,
+  /** The programs to read: a page showing two of them doesn't fetch a day's thousands of LCAs. */
+  programs: readonly ChangeProgram[] = CHANGE_PROGRAMS,
 ): Promise<ChangeDayFeed | null> {
   const bounds = dayBounds(date);
   if (!bounds) return null;
@@ -441,7 +443,7 @@ export async function getChangeDay(
   const cap = Math.min(Math.max(1, Math.floor(limit)), DAY_ROW_CAP);
 
   const rolls = await Promise.all(
-    CHANGE_PROGRAMS.map(async (p) => [p, await rollUp(p, lo, hi)] as const),
+    programs.map(async (p) => [p, await rollUp(p, lo, hi)] as const),
   );
 
   const byProgram = emptyByProgram();
@@ -464,10 +466,10 @@ export async function getChangeDay(
     }
   }
 
-  const total = CHANGE_PROGRAMS.reduce((sum, p) => sum + byProgram[p], 0);
+  const total = programs.reduce((sum, p) => sum + byProgram[p], 0);
 
   const parts = await Promise.all(
-    CHANGE_PROGRAMS.map(async (program) => {
+    programs.map(async (program) => {
       if (byProgram[program] === 0) {
         return { program, rows: [] as Record<string, unknown>[], transitions: [] };
       }

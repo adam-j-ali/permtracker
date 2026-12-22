@@ -462,6 +462,30 @@ function makeUscisFigures(db: DatabaseSync): void {
       (2026, 2, '2026-03-31', 'Alabama', 'Montgomery', 'MGA', 90, 70, 4, 380, 18, 12, 1, 85, NULL, NULL, NULL, 11, 10, 9, NULL, 28, 120, 95, 6, 504, 3, 'i.xlsx'),
       (2026, 3, '2026-06-30', 'Total', 'Total', 'ALL', 9000, 8000, 500, 90000, 2000, 1500, 100, 40000, 10, 10, 1, 500, 100, 90, 5, 900, 11110, 9600, 606, 131400, 0, 'i.xlsx');
 
+    CREATE TABLE uscis_net_backlog (fy INTEGER NOT NULL, quarter INTEGER NOT NULL, as_of TEXT NOT NULL, measure TEXT NOT NULL,
+      form TEXT NOT NULL, title TEXT NOT NULL, category TEXT NOT NULL, value INTEGER, source_file TEXT NOT NULL,
+      PRIMARY KEY (fy, quarter, measure, form, title));
+    INSERT INTO uscis_net_backlog VALUES
+      (2026, 3, '2026-06-30', 'net_backlog', 'I-485', 'Adjust Status', 'Employment Based', 90000, 'b.xlsx'),
+      (2026, 3, '2026-06-30', 'frontlog', 'ALL', 'All forms', '', 77291, 'b.xlsx'),
+      (2026, 2, '2026-03-31', 'net_backlog', 'N-400', 'Naturalization', 'Citizenship', NULL, 'a.xlsx');
+
+    CREATE TABLE uscis_i907_premium (fy INTEGER NOT NULL, quarter INTEGER NOT NULL, quarter_end TEXT NOT NULL, form TEXT NOT NULL,
+      title TEXT NOT NULL, concurrent INTEGER NOT NULL, upgrade INTEGER NOT NULL, total INTEGER NOT NULL, source_file TEXT NOT NULL,
+      PRIMARY KEY (fy, quarter, form));
+    INSERT INTO uscis_i907_premium VALUES
+      (2026, 3, '2026-06-30', 'I-129', 'Petition for a Nonimmigrant Worker', 70000, 9000, 79000, 'r.xlsx'),
+      (2026, 3, '2026-06-30', 'I-140', 'Immigrant Petition', 40000, 12000, 52000, 'r.xlsx'),
+      (2026, 3, '2026-06-30', 'ALL', 'Total', 110000, 21000, 131000, 'r.xlsx');
+
+    CREATE TABLE uscis_i765_pending_days (fy INTEGER NOT NULL, quarter INTEGER NOT NULL, as_of TEXT NOT NULL, filing TEXT NOT NULL,
+      scope TEXT NOT NULL, bucket TEXT NOT NULL, days_min INTEGER NOT NULL, days_max INTEGER, count INTEGER NOT NULL,
+      source_file TEXT NOT NULL, PRIMARY KEY (fy, quarter, filing, scope, days_min));
+    INSERT INTO uscis_i765_pending_days VALUES
+      (2026, 3, '2026-06-30', 'initial', 'all', '30 or fewer', 0, 30, 200000, 'd.xlsx'),
+      (2026, 3, '2026-06-30', 'initial', 'c8', '541 or more', 541, NULL, 900, 'd.xlsx'),
+      (2026, 3, '2026-06-30', 'renewal', 'all', '180 to 540', 180, 540, 40000, 'd.xlsx');
+
     CREATE TABLE uscis_n400_offices (fy INTEGER NOT NULL, quarter INTEGER NOT NULL, quarter_end TEXT NOT NULL, state TEXT NOT NULL,
       office TEXT NOT NULL, code TEXT NOT NULL, civ_received INTEGER, civ_approved INTEGER, civ_denied INTEGER, civ_pending INTEGER,
       mil_received INTEGER, mil_approved INTEGER, mil_denied INTEGER, mil_pending INTEGER, all_received INTEGER, all_approved INTEGER,

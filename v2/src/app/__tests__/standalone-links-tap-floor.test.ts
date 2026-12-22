@@ -50,12 +50,14 @@ describe("a link alone on its line has the phone tap floor", () => {
   // height.
   it("every name in a ranked list on a city, state, industry or country page", () => {
     const src = read("components/groups/GroupView.tsx");
-    const cls = /const RANKED_LINK = "([^"]+)"/.exec(src)?.[1] ?? "";
+    // The list and its link style are one part, shared with the lists for a fiscal year.
+    const list = read("components/groups/Ranked.tsx");
+    const cls = /const RANKED_LINK = "([^"]+)"/.exec(list)?.[1] ?? "";
     for (const c of ["link", "max-sm:py-3", "max-sm:-my-3"]) expect(cls.split(" "), cls).toContain(c);
     // No ranked link is left on the bare style, and the clip sits on the name itself, never around its tap box.
     expect(src).not.toContain('className="link"');
     expect(src.match(/className=\{RANKED_LINK\}/g)?.length).toBe(5);
-    expect(src).toContain("[&>*]:block [&>*]:truncate");
-    expect(src).toContain('typeof it.label === "string" ? <span>{keepWhole(it.label)}</span> : it.label');
+    expect(list).toContain("[&>*]:block [&>*]:truncate");
+    expect(list).toContain('typeof it.label === "string" ? <span>{keepWhole(it.label)}</span> : it.label');
   });
 });

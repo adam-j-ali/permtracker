@@ -73,7 +73,7 @@ import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { toCsv } from "@/lib/lists/csv";
 import { MONTH_NAMES } from "@convex/lib/months";
-import { getHistoricalMedians, getI130Offices, getI130Where, getOfficesByPending, getUscisFormRows, isOfficeRankedForm, type HistoricalMedians } from "@/lib/db/uscisQuarterly";
+import { getHistoricalMedians, getI130Offices, getNetBacklog, getPendingWorkPermitDays, getI130Where, getOfficesByPending, getUscisFormRows, isOfficeRankedForm, type HistoricalMedians } from "@/lib/db/uscisQuarterly";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatShare, formatShareOf } from "@/lib/format";
 import { REPORTED_PLACES } from "@/lib/reportedCases";
@@ -105,6 +105,8 @@ import { QuarterPickPanel } from "@/components/uscis/QuarterPickPanel";
 import { StepPage } from "@/components/board/step/StepPage";
 import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
 import { packQuarters } from "@/lib/quarterPick";
+import { PendingWorkPermits } from "@/components/uscis/PendingWorkPermits";
+import { LONG_WAIT_DAYS, packPendingDays, pendingTotals } from "@/lib/uscisLoads";
 import { waitAnswers, waitFaqs } from "@/lib/uscisWaits";
 import { monthsLabel, monthsPhrase, quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { approvalMoved, countMoved, medianMoved } from "@/lib/uscisTrends";
@@ -349,12 +351,19 @@ const ANSWER_STEP: Partial<Record<string, StepGroup>> = { "I-140": "i140", "I-48
 /** The forms whose receipt box starts below a phone's first screen, so a button above the figures jumps to it. */
 const RECEIPT_JUMP = new Set(["I-140", "I-485", "I-129"]);
 
+/** A form's backlog lines in one sentence: a form with several lines names each by what sets it apart (its title's own brackets). */
+function backlogWords(rows: readonly { title: string; value: number | null }[]): string {
+  if (rows.length === 1) return formatInt(rows[0]!.value!);
+  const part = (title: string) => (title.endsWith(")") && title.includes("(") ? title.slice(title.indexOf("(") + 1, -1) : title);
+  return rows.map((r) => `${formatInt(r.value!)} (${part(r.title)})`).join(", ");
+}
+
 export default async function UscisFormPage({ params }: { params: Promise<{ form: string; month?: string }> }) {
   const { form, month: marked } = await params;
   const page = formPage(form);
   if (!page) notFound();
   const path = `/uscis-processing-times/${page.slug}`;
-  const [rows, history, posted, monthly, summary, sample, heads, monthAlertsOpen, busiest, premium, i130Offices] = await Promise.all([
+  const [rows, history, posted, monthly, summary, sample, heads, monthAlertsOpen, busiest, premium, i130Offices, backlogRows, pendingRows] = await Promise.all([
     // A form USCIS gives no quarterly row reads neither quarterly table: there's nothing of it there.
     page.postedOnly ? Promise.resolve([] as Awaited<ReturnType<typeof getUscisFormRows>>) : getUscisFormRows(page.form),
     page.postedOnly
@@ -395,7 +404,15 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     page.form === "I-130"
       ? getI130Offices().catch(softFail("uscis-processing-times/[form]/page.i130Offices", null))
       : Promise.resolve(null),
+    // USCIS's own count of cases past its target time, and the I-765's pending files by days waited. A failed read loses only its line or section.
+    page.postedOnly ? Promise.resolve([]) : getNetBacklog().catch(softFail("uscis-processing-times/[form]/page.getNetBacklog", [])),
+    page.form === "I-765" ? getPendingWorkPermitDays().catch(softFail("uscis-processing-times/[form]/page.getPendingWorkPermitDays", [])) : Promise.resolve([]),
   ]);
+  const newestBacklog = backlogRows.at(-1)?.asOf;
+  const owed = backlogRows.filter((r) => r.asOf === newestBacklog && r.measure === "net_backlog" && r.form === page.form && r.value !== null);
+  const pending = packPendingDays(pendingRows);
+  const pendingNow = pending.at(-1);
+  const firstCards = pendingNow ? pendingTotals(pendingNow.series["initial-all"]!) : null;
   // This week's approvals against last week's, from the same sample. A failed read loses only that part.
   const weeks = sample ? await getTwoWeeks().catch(softFail("uscis-processing-times/[form]/page.weeks", null)) : null;
   const weekSaid = weekAnswer(weeks, page.form);
@@ -1003,6 +1020,17 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               </p>
             ) : null}
           </PageSection>}{" "}
+          {pendingNow && firstCards ? (
+            <PageSection
+              id="pending-days"
+              title="Pending work permits, by how long they've waited"
+              lede={`${formatInt(firstCards.all)} first work permit applications were pending on ${longDate(pendingNow.end)}, and ${formatInt(firstCards.long)} of them had waited ${LONG_WAIT_DAYS} days or more.`}
+            >
+              <SearchParamsBoundary>
+                <PendingWorkPermits quarters={pending} />
+              </SearchParamsBoundary>
+            </PageSection>
+          ) : null}{" "}
           <PageSection
             id="workload"
             title="What USCIS took in, decided and had waiting"
@@ -1032,6 +1060,16 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 </Fragment>
               ))}
             </ul>{" "}
+            {owed.length > 0 ? (
+              <p className="mt-4 max-w-3xl text-base leading-relaxed">
+                <KeepWhole>
+                  {`USCIS's net backlog of ${page.form}s on ${longDate(owed[0]!.asOf)}: ${backlogWords(owed)}, cases pending past its target time.`}
+                </KeepWhole>{" "}
+                <Link href="/uscis-processing-times#backlog" className="link font-semibold">
+                  Every form&apos;s backlog
+                </Link>
+              </p>
+            ) : null}{" "}
             <h3 className="mt-8 font-heading text-xl font-bold">Every quarter</h3>{" "}
             <PagedTable
               className="mt-3"
@@ -1323,7 +1361,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       sources={
         <>
   <DataProvenance
-    datasets={[...(page.postedOnly ? [] : ["uscis-form-quarters"]), "uscis-posted-times", ...(sampleSection || isPremiumForm(page.form) ? ["uscis-sample"] : [])]}
+    datasets={[...(page.postedOnly ? [] : ["uscis-form-quarters"]), "uscis-posted-times", ...(owed.length > 0 ? ["uscis-net-backlog"] : []), ...(pendingNow ? ["uscis-i765-pending-days"] : []), ...(sampleSection || isPremiumForm(page.form) ? ["uscis-sample"] : [])]}
   />
         </>
       }

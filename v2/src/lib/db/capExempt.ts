@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { one } from "./client";
+import { withheldBySlug } from "@/lib/privacy/withheld";
 import type { AcwiaAnswer, CapExemptDoc, CapExemptKind } from "@/lib/capExempt";
 
 /**
@@ -13,7 +14,10 @@ export const getCapExempt = cache(async (): Promise<CapExemptDoc | null> => {
   const r = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'cap_exempt'");
   if (!r) return null;
   const d = JSON.parse(String(r.json)) as CapExemptDoc;
-  return d && Array.isArray(d.top) ? d : null;
+  if (!d || !Array.isArray(d.top)) return null;
+  // The lists are stored at build time, so a name withheld since then is left out here.
+  const kept = (rows: CapExemptDoc["top"]) => rows.filter((r) => !withheldBySlug("employer", r.slug));
+  return { ...d, top: kept(d.top), ...(d.years ? { years: d.years.map((y) => ({ ...y, top: kept(y.top) })) } : {}) };
 });
 
 /**

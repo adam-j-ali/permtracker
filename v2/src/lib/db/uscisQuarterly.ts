@@ -621,3 +621,93 @@ export const getFamilyAwaitingVisa = cache(async (): Promise<FamilyAwaitingVisa 
       .map((r) => ({ asOf: String(r.as_of), category: String(r.category), count: Number(r.count) })),
   };
 });
+
+// ---------------------------------------------------------------------------
+// The net backlog, premium requests and pending work permits
+// ---------------------------------------------------------------------------
+
+export interface NetBacklogRow {
+  asOf: string;
+  fy: number;
+  quarter: number;
+  /** `net_backlog` (form TOTAL is every form) or `frontlog` (form ALL, not yet opened). */
+  measure: "net_backlog" | "frontlog";
+  form: string;
+  title: string;
+  /** Rounded to hundreds by USCIS (the frontlog isn't always); null where it prints N/A. */
+  value: number | null;
+}
+
+/** Every quarter's net backlog by form and frontlog, oldest first. A few hundred rows, read by its key. */
+export const getNetBacklog = cache(async (): Promise<NetBacklogRow[]> => {
+  const list = await rows<Record<string, unknown>>(
+    "SELECT fy, quarter, as_of, measure, form, title, value FROM uscis_net_backlog ORDER BY fy, quarter, measure, form, title",
+  ).catch(beforeFirstLoad<Record<string, unknown>[]>([]));
+  return list.map((r) => ({
+    asOf: String(r.as_of),
+    fy: Number(r.fy),
+    quarter: Number(r.quarter),
+    measure: r.measure === "frontlog" ? "frontlog" : "net_backlog",
+    form: String(r.form),
+    title: String(r.title),
+    value: num(r.value),
+  }));
+});
+
+export interface PremiumRequestRow {
+  quarterEnd: string;
+  fy: number;
+  quarter: number;
+  /** A form number, or ALL for USCIS's total. */
+  form: string;
+  concurrent: number;
+  upgrade: number;
+  total: number;
+}
+
+/** Every quarter's premium processing requests by form, oldest first: a handful of rows a quarter. */
+export const getPremiumRequests = cache(async (): Promise<PremiumRequestRow[]> => {
+  const list = await rows<Record<string, unknown>>(
+    "SELECT fy, quarter, quarter_end, form, concurrent, upgrade, total FROM uscis_i907_premium ORDER BY fy, quarter, form",
+  ).catch(beforeFirstLoad<Record<string, unknown>[]>([]));
+  return list.map((r) => ({
+    quarterEnd: String(r.quarter_end),
+    fy: Number(r.fy),
+    quarter: Number(r.quarter),
+    form: String(r.form),
+    concurrent: Number(r.concurrent),
+    upgrade: Number(r.upgrade),
+    total: Number(r.total),
+  }));
+});
+
+export interface PendingDaysRow {
+  asOf: string;
+  fy: number;
+  quarter: number;
+  filing: "initial" | "renewal";
+  scope: "all" | "c8";
+  /** The range of days as USCIS prints it, with its bounds. */
+  bucket: string;
+  daysMin: number;
+  daysMax: number | null;
+  count: number;
+}
+
+/** Every quarter's pending I-765s by days waited, oldest first and shortest wait first. */
+export const getPendingWorkPermitDays = cache(async (): Promise<PendingDaysRow[]> => {
+  const list = await rows<Record<string, unknown>>(
+    "SELECT fy, quarter, as_of, filing, scope, bucket, days_min, days_max, count FROM uscis_i765_pending_days ORDER BY fy, quarter, filing, scope, days_min",
+  ).catch(beforeFirstLoad<Record<string, unknown>[]>([]));
+  return list.map((r) => ({
+    asOf: String(r.as_of),
+    fy: Number(r.fy),
+    quarter: Number(r.quarter),
+    filing: r.filing === "renewal" ? "renewal" : "initial",
+    scope: r.scope === "c8" ? "c8" : "all",
+    bucket: String(r.bucket),
+    daysMin: Number(r.days_min),
+    daysMax: num(r.days_max),
+    count: Number(r.count),
+  }));
+});

@@ -102,7 +102,7 @@ import { easternDay } from "@convex/lib/time";
 // brand's own "Tracker" ends every title, so the title needn't say "track" twice.
 const TITLE = "PERM and DOL Case Status by ETA Case Number";
 const DESCRIPTION =
-  "Check a PERM case status by case number or employer name: DOL's record in plain English, its place in the queue and a free email the moment it changes.";
+  "Check your PERM application status by case number or employer name: DOL's record in plain English, its place in line and a free email when it changes.";
 
 export async function caseStatusMetadata(raw: string | undefined): Promise<Metadata> {
   const hasCase = typeof raw === "string" && raw.trim().length > 0;

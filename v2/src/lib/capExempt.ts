@@ -75,6 +75,15 @@ export interface CapExemptDoc {
   statesTotal: number;
   top: CapExemptRow[];
   asOf: { pwFrom: string | null; pwThrough: string | null; lcaFy: number | null; lcaThrough: string | null; uscisFy: number | null };
+  /** The other fiscal years' LCA figures, newest first. Absent from an older doc. */
+  years?: CapExemptYear[];
+}
+
+export interface CapExemptYear extends Pick<CapExemptDoc, "withLcas" | "lcas" | "allLcas" | "months" | "states" | "statesTotal" | "top"> {
+  fy: number;
+  finished: boolean;
+  /** The year's last decision day in DOL's files. */
+  through: string;
 }
 
 /** Each month's share of its group's year: the listed employers, and everyone else. */

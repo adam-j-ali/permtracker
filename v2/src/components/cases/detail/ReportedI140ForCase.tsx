@@ -11,6 +11,7 @@ import { easternDay } from "@/lib/time";
 import type { Premium } from "@/lib/reportedI140";
 import { WHY_MEDIAN, windowText, type I140Summary } from "@/lib/reportedSummary";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { I140OverTime } from "@/components/cases/detail/I140OverTime";
 import { dataFetch } from "@/lib/net/dataFetch";
 
 /**
@@ -122,6 +123,7 @@ export function ReportedI140ForCase({
         ) : (
           <Rows rows={pickI140Rows(got.rows, category, premium)} cat={cat} days={days} decided={!!decidedOn} posted={posted ?? null} />
         )}{" "}
+        {cat ? <I140OverTime category={cat} premium={premium} /> : null}{" "}
         <p className="text-sm text-muted-foreground">
           <KeepWhole>{`From the I-140s people reported in ${REPORTED_PLACES} and on PERM Tracker, updated each hour. USCIS posts its own processing times as well.`}</KeepWhole>{" "}
           <Link href="/uscis-processing-times/i-140" className="link">

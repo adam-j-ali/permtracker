@@ -12,13 +12,14 @@ import { v } from "convex/values";
 
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { internalAction, internalMutation, type MutationCtx } from "./_generated/server";
-import { getSecurityAlertEmail } from "./lib/admin";
+import { internalAction, internalMutation, internalQuery, type ActionCtx, type MutationCtx } from "./_generated/server";
+import { getAdminEmail, getSecurityAlertEmail } from "./lib/admin";
 import { getResend } from "./lib/email";
 import { recordError } from "./lib/errorRecording";
 import { SITE_URL } from "./lib/links";
 import { sendOwnerMail } from "./lib/ownerMail";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
+import { sendTelegram, telegramToken } from "./lib/telegramDelivery";
 import { MS_PER_DAY, MS_PER_MINUTE } from "./lib/time";
 
 /** A score of this many stars or fewer is told at once. */
@@ -59,6 +60,29 @@ export const claim = internalMutation({
   },
 });
 
+/** The Telegram chat the admin account linked in Settings, or null. */
+export const ownerChat = internalQuery({
+  args: {},
+  returns: v.union(v.null(), v.string()),
+  handler: async (ctx) => {
+    const email = getAdminEmail();
+    if (!email) return null;
+    const user = await ctx.db.query("users").withIndex("email", (q) => q.eq("email", email)).first();
+    if (!user) return null;
+    const link = await ctx.db.query("telegramAccounts").withIndex("by_user", (q) => q.eq("userId", user._id)).first();
+    return link?.chatId ?? null;
+  },
+});
+
+/** The same score as a line on the owner's own Telegram: the stars and where, never a person's words or note. */
+async function tellOnTelegram(ctx: ActionCtx, line: string): Promise<void> {
+  const token = telegramToken();
+  const chat = token ? await ctx.runQuery(internal.lowScores.ownerChat, {}) : null;
+  if (!token || !chat) return;
+  const sent = await sendTelegram(token, chat, line);
+  if (sent.outcome === "failed") await recordError(ctx, "action", "lowScores.telegram", sent.error);
+}
+
 export const notify = internalAction({
   args: { about: target },
   returns: v.union(v.literal("sent"), v.literal("nothing"), v.literal("failed")),
@@ -69,12 +93,14 @@ export const notify = internalAction({
       const told = await ctx.runMutation(internal.lowScores.claim, { about });
       if (!told) return "nothing";
       const stars = `${told.score} ${told.score === 1 ? "star" : "stars"}`;
+      const page = `${SITE_URL}/admin#reviews`;
+      await tellOnTelegram(ctx, `${stars}, from ${told.where}.${told.words || told.note ? " They left a few words, in the email." : ""}\n${page}`);
       const text = [
         `${stars}, from ${told.where}.`,
         ...(told.words ? ["", "Their review:", told.words] : []),
         ...(told.note ? ["", "Their private note:", told.note] : []),
         "",
-        `Every rating and note: ${SITE_URL}/admin#reviews`,
+        `Every rating and note: ${page}`,
       ].join("\n");
       const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
       const html = text.split("\n").map((l) => (l ? `<p>${esc(l)}</p>` : "")).join("");

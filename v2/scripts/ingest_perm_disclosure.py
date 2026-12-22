@@ -847,6 +847,11 @@ def parse_file(
                         acc["riskFlags"][flag][1] += is_denied
                 if outcome == "certified" and wage is not None:
                     acc["allWages"].append(wage)
+                count_year(acc, fy, decided, is_denied, state, soc, (
+                    ("layoff", yes(rec.get("layoff"))),
+                    ("ownership", yes(rec.get("ownership"))),
+                    ("partTime", no(rec.get("fulltime"))),
+                ))
 
             # The salary explorer's raw material. Certified cases only: a
             # denied case's offered wage is what an employer proposed and DOL
@@ -1218,6 +1223,56 @@ def build_payload(files: list[tuple[str, str]], acc: dict, unique: int) -> dict:
     return payload
 
 
+#: How many of the most-filed occupations keep their years: the head the site's ranking reads (STATS_ENTITY_HEAD).
+YEAR_JOBS = 250
+RISK_FLAGS = ["layoff", "ownership", "partTime"]
+#: A rate from fewer decisions than this is left out, pooled and by year alike.
+RISK_MIN = 100
+
+
+def year_counts() -> dict:
+    """One fiscal year's decided cases: the flags' [decided, denied], and [certified, denied] a state and a job."""
+    return {"flags": defaultdict(lambda: [0, 0]), "states": defaultdict(lambda: [0, 0]),
+            "jobs": defaultdict(lambda: [0, 0]), "decided": 0, "denied": 0, "last": ""}
+
+
+def count_year(acc: dict, fy: str, decided: str, is_denied: int, state: str, soc: str, flags) -> None:
+    """Add one certified or denied case to its fiscal year, in the pass that adds it to the pooled cuts."""
+    y = acc["riskByYear"][fy]
+    y["decided"] += 1
+    y["denied"] += is_denied
+    y["last"] = max(y["last"], decided[:10])
+    for flag, present in flags:
+        if present:
+            y["flags"][flag][0] += 1
+            y["flags"][flag][1] += is_denied
+    if state:
+        y["states"][state][is_denied] += 1
+    if soc:
+        y["jobs"][soc][is_denied] += 1
+
+
+def denial_years(acc: dict, jobs: list[str]) -> dict:
+    """perm_docs['denial_years']: the pooled cuts again for each fiscal year with enough decisions to carry a rate.
+    A year whose decisions stop before its last week of September is unfinished, and says so."""
+    out = {}
+    for fy, y in sorted(acc["riskByYear"].items()):
+        if y["decided"] < RISK_MIN:
+            continue
+        rated = [{"bucket": k, "decided": d, "denied": n, "denialRate": denial_rate_pct(n, d)}
+                 for k in RISK_FLAGS for d, n in [y["flags"].get(k, [0, 0])] if d >= RISK_MIN]
+        out[fy] = {
+            "baseline": {"decided": y["decided"], "denied": y["denied"],
+                         "denialRate": denial_rate_pct(y["denied"], y["decided"])},
+            "byFlag": rated,
+            "finished": y["last"] >= f"{fy}-09-24",
+            "through": y["last"],
+            "states": {s: v for s, v in sorted(y["states"].items())},
+            "jobs": {c: y["jobs"][c] for c in jobs if c in y["jobs"]},
+        }
+    return {"years": out}
+
+
 def state_months(acc: dict, since_fy: int) -> dict:
     """Outcomes per state per decision month, `[certified, denied, withdrawn]`, from the first month this run's files
     cover whole: October before `since_fy`. An earlier month in these files is only a stray row of it, never a count."""
@@ -1415,6 +1470,7 @@ def main() -> int:
         "riskWage": defaultdict(lambda: [0, 0]),
         "riskYear": defaultdict(lambda: [0, 0]),
         "riskFlags": defaultdict(lambda: [0, 0]),
+        "riskByYear": defaultdict(year_counts),
         # Every certified wage, for the national percentile ladder.
         "allWages": [],
         # Certified wages per (partition key, fiscal year), for the salary
@@ -1454,6 +1510,7 @@ def main() -> int:
                 return 0
 
     payload = build_payload(files, acc, len(seen))
+    payload["denialYears"] = denial_years(acc, [r["code"] for r in payload["topOccupations"][:YEAR_JOBS]])
     # Only a run that takes whole fiscal years knows which months it read whole.
     if args.since_fy is not None:
         payload["stateMonths"] = state_months(acc, args.since_fy)

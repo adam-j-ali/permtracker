@@ -1,6 +1,6 @@
 import { getFunctionName } from "convex/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { within, fireEvent, screen } from "@testing-library/react";
 
 import { renderWithProviders } from "../../../../test-utils/render-utils";
 import { resetCourtList } from "@/lib/courtList";
@@ -46,8 +46,14 @@ describe("an asylum case's immigration court in the form", { timeout: 15000 }, (
     const codes = screen.getAllByLabelText(/Adjournment code/);
     expect(codes).toHaveLength(1);
     expect(screen.getByRole("option", { name: /^01, stops the clock: / })).toBeInTheDocument();
-    fireEvent.change(codes[0]!, { target: { value: "8A-venue" } });
-    expect(codes[0]).toHaveValue("8A-venue");
+    // 8A stops the clock unless the judge moved the case, so picking it asks that, and the answer is kept.
+    fireEvent.change(codes[0]!, { target: { value: "8A" } });
+    expect(codes[0]).toHaveValue("8A");
+    const moved = screen.getByRole("group", { name: /move the case to another court/ });
+    expect(within(moved).getByRole("button", { name: "No" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(moved).getByRole("button", { name: "Yes" }));
+    expect(within(moved).getByRole("button", { name: "Yes" })).toHaveAttribute("aria-pressed", "true");
+    expect(codes[0]).toHaveValue("8A");
     expect(screen.queryByLabelText(/Sent back/)).toBeNull();
     fireEvent.change(screen.getByLabelText(/Judge decided/), { target: { value: "2025-09-01" } });
     expect(screen.getByLabelText(/Sent back/)).toBeInTheDocument();

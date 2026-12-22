@@ -71,6 +71,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from entity_identity import program_key, spacing_aliases, typo_aliases  # noqa: E402
 from lca_history_rollups import FIRMS as LCA_HISTORY_FIRMS  # noqa: E402
 from lib_db import SLUG_WINDOWS, Database, dicts_of, et_date, record_run, rows_of, slug_window  # noqa: E402
+from lib_kept_reads import kept_rows  # noqa: E402
 from lib_withheld import Matcher, matcher_for  # noqa: E402
 
 MAP = "employer_page_map"
@@ -152,6 +153,8 @@ CASE_SOURCES = [
     ("lca_case_status", "employer_name", "filing_date", "fetched_at", "lca", ("lca_case_numbers",)),
     ("seasonal_case_status", "employer_name", "filing_date", "fetched_at", "h2a", ("seasonal_cases", "pwd_cases")),
 ]
+# The tables that change only when a published file loads: their rows are kept between runs (lib_kept_reads.py).
+FILED_TABLES = ("perm_cases", "perm_cases_history", "pwd_cases", "lca_cases", "seasonal_cases")
 # DOL's FY2008 to FY2019 H-1B files (`lca_cases_history`) change only when one loads, so their spellings are counted
 # then, into this small table in the main database (lca_history_totals.py), and read here: never the older table
 # itself, every night. An employer with only older LCAs gets its page from them.
@@ -228,6 +231,16 @@ def fold(slugs: dict, slug, name, n, program, first, last) -> None:
         rec["last"] = last
 
 
+def in_windows(db: Database, ask: str, slug_col: str) -> list:
+    """One grouped read, a slice of the slugs at a time: a big table in one read outlived the tunnel's 100-second cut
+    (HTTP 524, Oct 26 2026). `ask` holds {where} for the slice."""
+    rows: list = []
+    for lo, hi in SLUG_WINDOWS:
+        where, args = slug_window(slug_col, lo, hi)
+        rows += rows_of(db.execute(ask.replace("{where}", where), args))
+    return rows
+
+
 def read_sources(db: Database) -> dict[str, dict]:
     """Every employer slug in every program table, with names and counts."""
     slugs: dict[str, dict] = {}
@@ -235,14 +248,12 @@ def read_sources(db: Database) -> dict[str, dict]:
         live = bool(published)
         not_published = "".join(
             f" AND NOT EXISTS (SELECT 1 FROM {p} WHERE {p}.case_number = s.case_number)" for p in published)
+        ask = (f"SELECT s.employer_slug, s.{name_col}, {PREFIX_SQL.replace('case_number', 's.case_number')}, "
+               f"COUNT(*), MIN(s.{first_col}), MAX(s.{last_col}) FROM {table} s "
+               "WHERE {where}" + not_published + f" GROUP BY s.employer_slug, s.{name_col}, 3")
         try:
-            rows = []
-            for lo, hi in SLUG_WINDOWS:
-                where, args = slug_window("s.employer_slug", lo, hi)
-                rows += rows_of(db.execute(
-                    f"SELECT s.employer_slug, s.{name_col}, {PREFIX_SQL.replace('case_number', 's.case_number')}, "
-                    f"COUNT(*), MIN(s.{first_col}), MAX(s.{last_col}) FROM {table} s "
-                    f"WHERE {where}{not_published} GROUP BY s.employer_slug, s.{name_col}, 3", args))
+            rows = (kept_rows(db, f"employer-map-{table}", ask, lambda: in_windows(db, ask, "s.employer_slug"))
+                    if table in FILED_TABLES else in_windows(db, ask, "s.employer_slug"))
         except Exception as e:  # noqa: BLE001 (the client raises RuntimeError, SQLite OperationalError)
             # A missing published table is never a reason to skip the live
             # one: every live row would drop out of the map with the run green.
@@ -257,13 +268,9 @@ def read_sources(db: Database) -> dict[str, dict]:
         log(f"  {table}: {len(rows):,} slug and name pairs")
     read_history_spellings(db, slugs)
     for table, name_col in NAME_SOURCES:
+        ask = f"SELECT employer_slug, {name_col}, COUNT(*) FROM {table} " + "WHERE {where}" + f" GROUP BY employer_slug, {name_col}"
         try:
-            rows = []
-            for lo, hi in SLUG_WINDOWS:
-                where, args = slug_window("employer_slug", lo, hi)
-                rows += rows_of(db.execute(
-                    f"SELECT employer_slug, {name_col}, COUNT(*) FROM {table} "
-                    f"WHERE {where} GROUP BY employer_slug, {name_col}", args))
+            rows = kept_rows(db, f"employer-map-{table}", ask, lambda: in_windows(db, ask, "employer_slug"))
         except Exception as e:  # noqa: BLE001 (the client raises RuntimeError, SQLite OperationalError)
             if missing_table(e):
                 continue
@@ -476,15 +483,9 @@ def read_firm_sources(db: Database) -> dict[str, Counter]:
     """Every firm spelling in the program files: slug -> {printed name: filings}."""
     spellings: dict[str, Counter] = defaultdict(Counter)
     for table in FIRM_SOURCES:
+        ask = f"SELECT attorney_slug, attorney_name, COUNT(*) FROM {table} " + "WHERE {where} GROUP BY attorney_slug, attorney_name"
         try:
-            # Sliced like the employer reads: the whole LCA table in one read
-            # outlived the tunnel's 100-second cut (HTTP 524, Oct 26 2026).
-            rows = []
-            for lo, hi in SLUG_WINDOWS:
-                where, args = slug_window("attorney_slug", lo, hi)
-                rows += rows_of(db.execute(
-                    f"SELECT attorney_slug, attorney_name, COUNT(*) FROM {table} "
-                    f"WHERE {where} GROUP BY attorney_slug, attorney_name", args))
+            rows = kept_rows(db, f"firm-map-{table}", ask, lambda: in_windows(db, ask, "attorney_slug"))
         except Exception as e:  # noqa: BLE001
             if missing_table(e) or "no such column" in str(e):
                 log(f"  {table}: no firm column, skipped")
