@@ -369,6 +369,8 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         .sort((a, b) => a.form.localeCompare(b.form) || a.subtype.localeCompare(b.subtype))
     : [];
   const postedMonths = postedRow && postedRow.posted !== null ? postedRow.posted : null;
+  // USCIS's one posted I-751 time, for every field office together: it posts none for one office.
+  const i751 = !center && posted ? posted.newest.find((r) => r.form === "I-751" && r.office === ALL_FIELD_OFFICES) : undefined;
   const papers = waitPapers(posted);
   // A field office's own family-based posting; a center's page claims no field-office time.
   const ownNow = !center && ownPosted.length > 0 ? ownPosted[ownPosted.length - 1]! : null;
@@ -941,6 +943,16 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
               </table>
             </ScrollBox>
           </section>
+        ) : null}{" "}
+
+        {i751 && i751.posted !== null && posted ? (
+          <p className="mt-6 max-w-3xl text-base leading-relaxed">
+            <KeepWhole>{`Removing conditions on a two-year green card (Form I-751): USCIS posts no time for one office. It posts one for every field office together, ${monthsPhrase(i751.posted)}, as of ${day(posted.published)}.`}</KeepWhole>{" "}
+            <Link href="/uscis-processing-times/i-751" className="link">
+              <KeepWhole>{"The I-751 processing times"}</KeepWhole>
+            </Link>
+            .
+          </p>
         ) : null}{" "}
 
         {sample && sampleShown ? (
