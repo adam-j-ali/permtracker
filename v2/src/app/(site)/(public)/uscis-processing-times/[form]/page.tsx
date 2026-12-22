@@ -111,6 +111,7 @@ import type { StepGroup } from "@/lib/reportedSummary";
 import { getOfficialHeadlines } from "@/lib/db/officialHeadlines";
 import { StepAnswer } from "@/components/board/step/StepAnswer";
 import { FormPicture } from "@/components/board/step/FormPicture";
+import { FamilyParoleEnded, FAMILY_PAROLE_ANSWER, FAMILY_PAROLE_ID, FAMILY_PAROLE_QUESTION } from "@/components/uscis/FamilyParoleEnded";
 import { I130Moved } from "@/components/uscis/I130Moved";
 import { I130Offices } from "@/components/uscis/I130Offices";
 import { I130_MOVED_ID, I130_MOVED_QUESTION, i130Move, i130MovedAnswer } from "@/lib/i130Moved";
@@ -553,6 +554,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const faqs = [
     ...waits,
     ...(moves ? [{ q: postedMovesQuestion(page.form), a: postedMovesAnswer(page.form, moves) }] : []),
+    ...(page.form === "I-130" ? [{ q: FAMILY_PAROLE_QUESTION, a: FAMILY_PAROLE_ANSWER }] : []),
     ...(i130Moved ? [{ q: I130_MOVED_QUESTION, a: i130MovedAnswer(i130Moved) }] : []),
     ...(waitedLong ? [{ q: longWaitsQuestion(page.form), a: longWaitsAnswer(page.form, waitedLong) }] : []),
   ];
@@ -564,6 +566,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ...(month && monthly && monthRows.length > 0 ? [{ id: "monthly", label: "Each month" }] : []),
     ...(i130Moved ? [{ id: I130_MOVED_ID, label: "Moved to a field office" }] : []),
     ...(i130Offices ? [{ id: "offices", label: "Each office" }] : []),
+    ...(page.form === "I-130" ? [{ id: FAMILY_PAROLE_ID, label: "Family reunification parole" }] : []),
     { id: "next", label: "Where to go next" },
   ];
 
@@ -1100,6 +1103,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       ) : null}{" "}
       {i130Moved ? <I130Moved move={i130Moved} /> : null}{" "}
       {i130Offices ? <I130Offices data={i130Offices} /> : null}{" "}
+      {page.form === "I-130" ? <FamilyParoleEnded /> : null}{" "}
       {factsheet.length > 0 && history ? (
         <PageSection
           id="history"

@@ -1525,24 +1525,33 @@ def check_typed_perm_quarters(db, path: pathlib.Path = GREEN_CARD_LINE) -> int:
 CONSULAR_FACTS = pathlib.Path(__file__).resolve().parent / "data" / "consular_facts.json"
 
 
+#: The hand-kept records in consular_facts.json that go stale only by nobody re-reading them.
+CONSULAR_RECORDS = {"pause": "consular pause", "familyParole": "family reunification parole"}
+
+
 def check_consular_facts(today: datetime.date | None = None, path: pathlib.Path = CONSULAR_FACTS) -> int:
-    """The consular interview pause is a hand-kept record (no agency publishes it as
-    data), so it can only go stale by nobody re-reading it. A warning, never a
-    failure: every page that prints it shows the day it was checked."""
+    """The interview pause and the end of family reunification parole are hand-kept records (no
+    agency publishes them as data), so they can only go stale by nobody re-reading them. A warning,
+    never a failure: every page that prints one shows the day it was checked."""
     try:
-        pause = json.loads(path.read_text(encoding="utf8"))["pause"]
-        recheck = datetime.date.fromisoformat(pause["recheckBy"])
-        checked = pause["checked"]
-        status = pause["status"]
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+        facts = json.loads(path.read_text(encoding="utf8"))
+    except (OSError, ValueError) as exc:
         print(f"::warning::The consular pause record ({path.name}) is unreadable: {exc}")
         return 0
     today = today or today_et()
-    if today > recheck:
-        print(f"::warning::The consular pause record ({status}, checked {checked}) was due a "
-              f"re-read by {recheck}: read the sources it cites, then move checked and recheckBy")
-        return 0
-    print(f"consular pause record: {status}, checked {checked}, re-read by {recheck}")
+    for key, name in CONSULAR_RECORDS.items():
+        try:
+            record = facts[key]
+            recheck = datetime.date.fromisoformat(record["recheckBy"])
+            checked, status = record["checked"], record["status"]
+        except (ValueError, KeyError, TypeError) as exc:
+            print(f"::warning::The {name} record ({path.name}) is unreadable: {exc!r}")
+            continue
+        if today > recheck:
+            print(f"::warning::The {name} record ({status}, checked {checked}) was due a "
+                  f"re-read by {recheck}: read the sources it cites, then move checked and recheckBy")
+        else:
+            print(f"{name} record: {status}, checked {checked}, re-read by {recheck}")
     return 0
 
 

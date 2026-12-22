@@ -11,6 +11,10 @@ describe("postedMoves", () => {
     expect(m.moved.map((x) => [x.subtype, moveWords(x)])).toEqual([["EW3", "7.5 months, down from 8.5"], ["E21", "4 months, up from 3.5"]]);
     expect(movesSentence("I-140", m, (d) => d)).toBe("In its 2026-12-15 posting, USCIS raised 1 and lowered 1 of its 3 I-140 categories from the 2026-12-09 posting.");
   });
+  it("puts the employment-based row before a bigger move on a rarer ground", () => {
+    const m = postedMoves(pair([row("T", "X", 40, 45), { ...row("EB", "X", 10, 10.5), label: "Employment-based adjustment applications" }]))!;
+    expect(m.moved.map((x) => x.subtype)).toEqual(["EB", "T"]);
+  });
   it("counts offices where several post a category", () => {
     const m = postedMoves(pair([row("A", "X", 5, 6), row("A", "Y", 5, 4), row("A", "Z", 3, 3), row("A", "W", 3, 3)]))!;
     expect(moveWords(m.moved[0]!)).toBe("up at 1, down at 1 of 4 offices");

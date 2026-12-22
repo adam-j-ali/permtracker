@@ -35,7 +35,7 @@ export interface PostedMove {
 export interface PostedMoves {
   on: string;
   was: string;
-  /** The categories that moved, the biggest first. */
+  /** The categories that moved: employment-based and family-based first, then the biggest. */
   moved: PostedMove[];
   /** How many categories were posted both times. */
   total: number;
@@ -66,7 +66,9 @@ export function postedMoves(pair: PostedPair | null): PostedMoves | null {
     };
   });
   const size = (m: PostedMove) => (m.one ? Math.abs(m.one.now - m.one.before) : 0);
-  const moved = all.filter((m) => m.up + m.down > 0).sort((a, b) => size(b) - size(a) || b.up + b.down - (a.up + a.down));
+  // The employment and family rows are most readers' own, so they come before a form's rarer grounds.
+  const usual = (m: PostedMove) => Number(/^(employment|family)-based/i.test(m.label));
+  const moved = all.filter((m) => m.up + m.down > 0).sort((a, b) => usual(b) - usual(a) || size(b) - size(a) || b.up + b.down - (a.up + a.down));
   return {
     on: pair.on,
     was: pair.was,
