@@ -25,11 +25,13 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 interface ArticleHeaderProps {
   meta: PostMeta;
   type: ContentType;
+  /** The article's answer and next step (ArticleAnswer), said before its summary. */
+  answer?: React.ReactNode;
 }
 
 const LONG_DATE: Intl.DateTimeFormatOptions = { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" };
 
-export default function ArticleHeader({ meta, type }: ArticleHeaderProps) {
+export default function ArticleHeader({ meta, type, answer }: ArticleHeaderProps) {
   const topic = topicFor(type, meta.category);
   const revised = Boolean(meta.updated && meta.updated !== meta.date);
 
@@ -50,6 +52,7 @@ export default function ArticleHeader({ meta, type }: ArticleHeaderProps) {
             <p className="inline-flex min-h-11 items-center text-base font-semibold text-primary-text">{meta.category}</p>
           ) : null}{" "}
           <h1 className={PAGE_TITLE}>{keepWhole(meta.title)}</h1>{" "}
+          {answer}{" "}
           <p className="article-description mt-4 max-w-2xl text-lg leading-relaxed text-soft">{keepWhole(meta.description)}</p>{" "}
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
             <span className="flex items-center gap-1.5">

@@ -23,9 +23,9 @@ import { PWD_CASES } from "@/lib/search/presets";
  * first, the board's figures and pictures between it and its pages of requests.
  */
 
-const TITLE = "PWD Case Search and Status Tracking";
+const TITLE = "PWD Status Tracker and Case Search";
 const DESCRIPTION =
-  "Where DOL is in the prevailing wage line, today's determinations, every filing month, and any wage request (ETA-9141) by employer, with the wage DOL set.";
+  "Find a prevailing wage request by employer or case number: DOL's status, and the wage once DOL publishes it. Get an email when DOL moves it.";
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,

@@ -19,9 +19,9 @@ import { LCA_CASES } from "@/lib/search/presets";
  * board's figures and pictures between it and its pages of LCAs.
  */
 
-const TITLE = "LCA Case Search and Status Tracking";
+const TITLE = "LCA Status Tracker and Case Search";
 const DESCRIPTION =
-  "Where DOL is in the H-1B LCA line, today's certifications, every filing month, and any LCA (ETA-9035) by employer, with its status and the wage offered.";
+  "Check an H-1B LCA by case number or employer: DOL's status, and the wage once DOL publishes it. The case's page can email you when it moves.";
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,

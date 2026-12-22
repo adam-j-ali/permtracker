@@ -29,6 +29,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { PageBasics } from "@/components/data/PageBasics";
 import { RecordStrip } from "@/components/home/RecordStrip";
 import { BarRows, QuarterlyEmpty, type BarRow } from "@/components/data/BarRows";
+import { buttonVariants } from "@/components/ui/button";
 import { OfficeTable } from "@/components/uscis/OfficeTable";
 import { countVs } from "@/lib/uscisTrends";
 import { slotNamed } from "@/lib/uscisForms";
@@ -53,7 +54,7 @@ import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
-const TITLE = "I-485 Processing by USCIS Field Office";
+const TITLE = "I-485 by Field Office: Processing Time";
 const DESCRIPTION =
   "Employment-based I-485s received, approved, denied and pending at every USCIS field office and service center last quarter, from USCIS's own data.";
 const PATH = "/i485-by-field-office";
@@ -221,18 +222,23 @@ export default async function I485ByFieldOfficePage() {
 
       <header>
         <h1 className={PAGE_TITLE}>
-          <KeepWhole>{"I-485 by field office"}</KeepWhole>
+          <KeepWhole>{"I-485 by field office: processing time"}</KeepWhole>
         </h1>{" "}
         {/* The answer first: USCIS's one posted time for every field office, with its posting's day. */}
         {postedMonths !== null && posted ? (
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
-            {keepWhole(`USCIS posts ${monthsPhrase(postedMonths)} for employment-based I-485s at every field office, as of ${formatAsOf(posted.published) ?? posted.published}.`)}
+            {keepWhole(`USCIS posts ${monthsPhrase(postedMonths)} for an employment-based I-485 at every field office, as of ${formatAsOf(posted.published) ?? posted.published}. Find your office below.`)}
           </p>
         ) : null}{" "}
         <p className={postedMonths !== null ? "mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground" : "mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground"}>
           What each USCIS office received, decided and still holds
           {data ? ` in ${quarterLabel(data.fy, data.quarter)}` : ""}, employment-based first.
-        </p>
+        </p>{" "}
+        {data && total ? (
+          <a href="#every-office" className={`${buttonVariants()} mt-4`}>
+            Find your office
+          </a>
+        ) : null}
       </header>
 
       {!data || !total ? (
