@@ -11,6 +11,7 @@ import type { Id } from "../_generated/dataModel";
 import { extractCalendarEvents } from "../lib/calendarEventExtractor";
 import { calendarPreferencesOf, slotsForEvents, slotsForPreference } from "../lib/calendarTypes";
 import { clientCaseView } from "../lib/clientCaseLinks";
+import { LATER_DATES_VERSION, SAVED_FACTS_VERSION } from "../lib/policyConsent";
 import { OPT_DEADLINE_TYPES } from "../lib/perm/deadlines/optDeadlines";
 import { copiesByCase } from "../lib/reminderRecipients";
 import { STEM_REPORT_FIELDS } from "../lib/stemReports";
@@ -26,7 +27,7 @@ const CARD = { optCategory: "c3b", optStartDate: "2026-01-09", optEndDate: "2027
 /** A STEM extension whose six-month report is due Dec 16 2026: June 2 plus six months is Dec 2, plus 10 business days. */
 const STEM = { optCategory: "c3c", optStartDate: "2026-06-02", optEndDate: "2028-06-01", optEmploymentStartDate: "2026-06-02" };
 
-async function owner(fields: Record<string, string>) {
+async function owner(fields: Record<string, string>, accepted: string = SAVED_FACTS_VERSION) {
   vi.setSystemTime(NOW);
   vi.stubEnv("OPT_ROAD", "on");
   vi.stubEnv("FIRM_ROADS_OPEN", "on");
@@ -34,7 +35,7 @@ async function owner(fields: Record<string, string>) {
   const me = await createAuthenticatedContext(t, "Owner");
   const email = "owner@example.com";
   await t.run(async (ctx) => {
-    await ctx.db.patch(me.userId, { email });
+    await ctx.db.patch(me.userId, { email, policyAcceptedVersion: accepted });
     await ctx.db.insert("authAccounts", { userId: me.userId, provider: "password", providerAccountId: email, emailVerified: email });
   });
   const id = await me.mutation(api.cases.create, { employerName: "", positionTitle: "", caseBasis: "opt" });
@@ -72,6 +73,19 @@ describe("an OPT case's days ahead", () => {
     expect(await synced(ctx, { calendarSyncOpt: false })).toEqual([]);
     expect([...slotsForPreference("calendarSyncOpt")].sort()).toEqual([...OPT_DEADLINE_TYPES].sort());
     await ctx.t.mutation(internal.googleCalendarSync.updateCaseCalendarEventIds, { caseId: ctx.id, calendarEventIds: { opt_ends: "evt-o" } });
+  });
+
+  it("stay in the app for an account that hasn't accepted the policy naming the reminders, switch on or not", async () => {
+    vi.stubEnv("OPT_REMINDERS_OPEN", "on");
+    const ctx = await owner(CARD, LATER_DATES_VERSION);
+    const forCalendar = async () => (await ctx.t.query(internal.googleCalendarSync.getUserCalendarPreferences, { userId: ctx.me.userId as Id<"users"> })).calendarSyncOpt;
+    expect(await onDashboard(ctx)).toEqual([["opt_ends", "2027-01-08"]]);
+    expect(await reminders(ctx)).toEqual([]);
+    expect(await digest(ctx)).toEqual([]);
+    expect(await forCalendar()).toBe(false);
+    await ctx.t.run((c) => c.db.patch(ctx.me.userId, { policyAcceptedVersion: SAVED_FACTS_VERSION }));
+    expect(await reminders(ctx)).toHaveLength(1);
+    expect(await forCalendar()).toBe(true);
   });
 
   it("remind before the unemployment limit, and stop once a job starts", async () => {
