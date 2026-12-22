@@ -442,6 +442,12 @@ const OTHER_PAGES: readonly SitePage[] = [
   // Two form pages the steps' links name (src/lib/stageLinks.ts): PERM leads to the I-140, the green card to citizenship.
   { href: "/uscis-processing-times/i-140", name: "I-140 processing time" },
   { href: "/uscis-processing-times/n-400", name: "N-400 processing time" },
+  // Form pages that hold USCIS's own reports of one kind of case, linked by /open-data.
+  { href: "/uscis-processing-times/i-360", name: "I-360 processing time" },
+  { href: "/uscis-processing-times/i-526e", name: "I-526E processing time" },
+  { href: "/uscis-processing-times/i-601", name: "I-601 processing time" },
+  { href: "/uscis-processing-times/i-914", name: "I-914 processing time" },
+  { href: "/uscis-processing-times/i-918", name: "I-918 processing time" },
   { href: "/visa-bulletin/categories", name: "By category" },
   { href: "/press", name: "Press" },
   { href: "/reviews", name: "Reviews" },

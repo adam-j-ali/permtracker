@@ -110,6 +110,15 @@ vi.mock("@/lib/db/predictions", () => ({
   getScorecardSummary: () => getScorecardSummary(),
 }));
 
+const U_PETITIONS = {
+  report: { fy: 2026, quarter: 3, quarterEnd: "2026-06-30", file: "u.csv" },
+  petitions: [
+    { kind: "withheld", mark: "D", reason: "small", breakdown: "petitions", item: "family", item2: "", span: "fiscal_year", period: "2025", measure: "denied", early: false, report: {} },
+  ],
+  bonaFide: [],
+};
+vi.mock("@/lib/db/uscisFigures", () => ({ getHumanitarianPetitions: () => Promise.resolve(U_PETITIONS) }));
+
 import { PREMIUM_ROWS } from "@/lib/premiumPage";
 import { ENDPOINTS } from "../openapi";
 import {
@@ -139,6 +148,7 @@ import {
   readWageLevels,
   readUscisRfeRates,
   readLcaWages,
+  readUscisQuarterlyFigures,
 } from "../figureReads";
 import type { ReadResult } from "../reads";
 
@@ -961,6 +971,17 @@ describe("how long each USCIS step takes", () => {
   });
 });
 
+/* ---------------------------------------------------------------- USCIS's quarterly figures */
+
+describe("USCIS's quarterly figures", () => {
+  it("answers a withheld count as null with its mark, never zero", async () => {
+    const r = await readUscisQuarterlyFigures("u-visa");
+    fits("getUscisQuarterlyFigures", r);
+    expect(r.ok && r.data.figures).toEqual([expect.objectContaining({ value: null, mark: "D", early: false })]);
+    expect(await readUscisQuarterlyFigures("h4")).toMatchObject({ ok: false, status: 400 });
+  });
+});
+
 /* ---------------------------------------------------------------- accuracy */
 
 describe("the estimates' own record", () => {
@@ -999,6 +1020,7 @@ describe("no answer holds a receipt number", () => {
     ["getUscisRfeRates", () => readUscisRfeRates("h1b")],
     ["getUscisProcessingTimes", () => readUscisProcessingTimes()],
     ["getUscisRelatives", () => readUscisI130()],
+    ["getUscisQuarterlyFigures", () => readUscisQuarterlyFigures("u_visa")],
   ];
 
   it("covers every figure operation in the registry", () => {

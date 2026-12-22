@@ -33,7 +33,7 @@ import { longDate } from "@convex/lib/months";
 const PATH = "/daca";
 const TITLE = "DACA Renewal: When to File and How Long It Takes";
 const DESCRIPTION =
-  "When to file a DACA renewal (USCIS recommends 120 to 150 days before your DACA ends), a date calculator, USCIS's renewal time and the court status.";
+  "When to file a DACA renewal, a date calculator, USCIS's renewal time, how many renewals it approves, how many people have DACA and the court status.";
 
 // The page's own card (opengraph-image.tsx beside this file) fills og:image and twitter:image; segment-level, so the
 // root layout's twitter image doesn't win.

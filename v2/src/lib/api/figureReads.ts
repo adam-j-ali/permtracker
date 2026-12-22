@@ -46,6 +46,18 @@ import { wageLevelsInState } from "@/lib/db/reference";
 import { lcaWageSpread } from "@/lib/db/lcaWageSpread";
 import { getPostedBefore, getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getRfeMonths, getRfeSummary } from "@/lib/db/uscisRfe";
+import {
+  getDacaActive,
+  getDacaRequestPlaces,
+  getDacaRequests,
+  getEb5Receipts,
+  getHumanitarianPetitions,
+  getSijTiming,
+  getTpsApplications,
+  getWaiverApplications,
+} from "@/lib/db/uscisFigures";
+import { WITHHELD_REASON, type UscisFigure } from "@/lib/uscisFigures";
+import { QUARTERLY_FAMILIES, type QuarterlyFamily } from "@/lib/api/quarterlyFamilies";
 import { RFE_VISAS, monthKey, monthsFor, totals, visaLabel, yearsFor, type RfeTotals } from "@/lib/uscisRfe";
 import { USCIS_CHARTS_URL } from "@/lib/uscisCharts";
 import { getUscisChartMonths } from "@/lib/uscisChartsFetch";
@@ -853,6 +865,107 @@ export async function readUscisRfeRates(visaInput?: string | null, timeInput?: s
         source: `${USCIS}: the quarterly I-129 request for evidence files. The shares are worked out from its counts.`,
         asOf: summary?.asOf ?? null,
         url: `${SITE_URL}/uscis-rfe-rates`,
+      },
+    };
+  });
+}
+
+type Tables = Record<string, readonly UscisFigure[]>;
+type Quarterly = { report: UscisFigure["report"]; through?: string; tables: Tables } | null;
+
+/** Each family's page part, and the readers that part draws, by the names the answer gives their rows. */
+const QUARTERLY: Record<QuarterlyFamily, { path: string; read: () => Promise<Quarterly> }> = {
+  daca_active: {
+    path: "/daca#holders",
+    read: async () => {
+      const [country, state] = await Promise.all([getDacaActive("country"), getDacaActive("state")]);
+      return country && state ? { report: country.report, through: country.asOf, tables: { history: country.history, countries: country.groups, states: state.groups } } : null;
+    },
+  },
+  daca_requests: {
+    path: "/daca#requests",
+    read: async () => {
+      const [all, country, state] = await Promise.all([getDacaRequests(), getDacaRequestPlaces("country"), getDacaRequestPlaces("state")]);
+      return all ? { report: all.report, tables: { periods: all.periods, countries: country?.places ?? [], states: state?.places ?? [] } } : null;
+    },
+  },
+  tps: {
+    path: "/tps#decisions",
+    read: async () => {
+      const r = await getTpsApplications();
+      return r ? { report: r.report, tables: { history: r.history, countries: r.countries } } : null;
+    },
+  },
+  u_visa: { path: "/uscis-processing-times/i-918#u-decisions", read: () => humanitarian("u_visa") },
+  t_visa: { path: "/uscis-processing-times/i-914#t-decisions", read: () => humanitarian("t_visa") },
+  vawa: { path: "/uscis-processing-times/i-360#vawa-decisions", read: () => humanitarian("vawa") },
+  sij: { path: "/uscis-processing-times/i-360#sij-decisions", read: () => humanitarian("sij") },
+  sij_timing: {
+    path: "/uscis-processing-times/i-360#sij-waits",
+    read: async () => {
+      const r = await getSijTiming();
+      return r ? { report: r.report, tables: { waiting: r.waiting, decisions: r.decisions, firstTouch: r.firstTouch, notices: r.notices } } : null;
+    },
+  },
+  waivers: {
+    path: "/uscis-processing-times/i-601#waivers",
+    read: async () => {
+      const r = await getWaiverApplications();
+      return r ? { report: r.report, tables: { history: r.history, forms: r.forms } } : null;
+    },
+  },
+  eb5_i526: { path: "/uscis-processing-times/i-526#eb5", read: () => eb5("I-526") },
+  eb5_i526e: { path: "/uscis-processing-times/i-526e#eb5", read: () => eb5("I-526E") },
+};
+
+async function humanitarian(family: "u_visa" | "t_visa" | "vawa" | "sij"): Promise<Quarterly> {
+  const r = await getHumanitarianPetitions(family);
+  return r ? { report: r.report, tables: { petitions: r.petitions, bonaFide: r.bonaFide } } : null;
+}
+
+/** By month and year for the totals and categories; by country only the years, which keeps the answer readable. */
+async function eb5(form: "I-526" | "I-526E"): Promise<Quarterly> {
+  const r = await getEb5Receipts(form);
+  return r ? { report: r.report, tables: { total: r.total, categories: r.categories, countries: r.countries.filter((f) => f.span === "fiscal_year") } } : null;
+}
+
+/**
+ * USCIS's quarterly DACA, TPS, U, T, VAWA, juvenile, waiver and EB-5 reports, one family a call, through the reads the
+ * pages draw. A count USCIS withheld has a null value and its mark, never a zero, and a count of petitions received
+ * that's been printed once says `early`.
+ */
+export async function readUscisQuarterlyFigures(familyInput?: string | null): Promise<ReadResult<Record<string, unknown>>> {
+  const family = (familyInput ?? "").slice(0, 30).trim().toLowerCase().replace(/[^a-z0-9]+/g, "_") as QuarterlyFamily;
+  if (!QUARTERLY_FAMILIES.includes(family)) return bad(`family must be one of ${QUARTERLY_FAMILIES.join(", ")}.`);
+  return keep(`quarterly:${family}`, async () => {
+    const found = await QUARTERLY[family].read();
+    if (!found) return notLoaded("USCIS's quarterly reports of these figures");
+    return {
+      ok: true,
+      data: {
+        family,
+        quarter: `FY${found.report.fy} Q${found.report.quarter}`,
+        ...(found.through ? { through: found.through } : {}),
+        marks: WITHHELD_REASON,
+        figures: Object.entries(found.tables).flatMap(([table, list]) =>
+          list.map((f) => ({
+            table,
+            breakdown: f.breakdown,
+            item: f.item,
+            item2: f.item2,
+            period: f.period,
+            span: f.span,
+            measure: f.measure,
+            value: f.kind === "counted" ? f.value : null,
+            mark: f.kind === "withheld" ? f.mark : null,
+            early: f.early,
+          })),
+        ),
+      },
+      meta: {
+        source: `${USCIS}: its quarterly reports, each period as the newest report that printed it has it.`,
+        asOf: found.report.quarterEnd,
+        url: `${SITE_URL}${QUARTERLY[family].path}`,
       },
     };
   });

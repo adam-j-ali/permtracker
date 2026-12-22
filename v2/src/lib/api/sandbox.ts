@@ -486,6 +486,16 @@ const SAMPLE_RFE_RATES = {
   months: [{ month: "2026-06", ...SAMPLE_RFE_COUNTS }],
 };
 
+const SAMPLE_QUARTERLY = {
+  family: "u_visa",
+  quarter: "FY2026 Q3",
+  marks: { D: "USCIS doesn't publish a count this small", H: "USCIS holds this count back, because it would give away a smaller one", NA: "USCIS has no figure for this period" },
+  figures: [
+    { table: "petitions", breakdown: "petitions", item: "all", item2: "", period: "2025", span: "fiscal_year", measure: "approved", value: 1_000, mark: null, early: false },
+    { table: "petitions", breakdown: "petitions", item: "family", item2: "", period: "2025", span: "fiscal_year", measure: "denied", value: null, mark: "D", early: false },
+  ],
+};
+
 const SAMPLE_FILING_CHARTS = {
   newest: "2026-11",
   months: [
@@ -727,6 +737,7 @@ function sandboxFigures(head: string | undefined, second: string | undefined, pa
   if (head === "wages" && second === "levels") return { ok: true, data: SAMPLE_WAGE_LEVELS, meta: meta("/tools/wage-levels", null) };
   if (head === "uscis" && second === "premium") return { ok: true, data: SAMPLE_PREMIUM, meta: meta("/premium-processing") };
   if (head === "uscis" && second === "rfe-rates") return { ok: true, data: SAMPLE_RFE_RATES, meta: meta("/uscis-rfe-rates", "2026-06-30") };
+  if (head === "uscis" && second === "figures") return { ok: true, data: SAMPLE_QUARTERLY, meta: meta("/uscis-processing-times/i-918#u-decisions", "2026-06-30") };
   if (head === "uscis" && second === "i130") return { ok: true, data: SAMPLE_I130, meta: meta("/uscis-processing-times/i-130", "2026-06-30") };
   if (head === "uscis" && second === "i140") return { ok: true, data: SAMPLE_I140, meta: meta("/tools/i140-trends", null) };
   if (head === "uscis" && second === "i485") return { ok: true, data: SAMPLE_I485, meta: meta("/i485-by-field-office", null) };

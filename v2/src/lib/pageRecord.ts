@@ -871,14 +871,14 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     sitemap: 124,
     llms: "data",
     about:
-      "Temporary Protected Status by country: every country with a TPS designation in force at any time since January 2025, whether its TPS is in force today, the day it ends or ended, and whether a re-registration window is open, each from the country's newest Federal Register notice or, where a court moved the day after the notice, USCIS's own country page; the court orders that moved or held the dates, each as the court's docket or USCIS's page words it (the Supreme Court's December 11, 2026 stay on Venezuela among them); and USCIS's processing time for Form I-821, its quarterly median and its posted time by country.",
+      "Temporary Protected Status by country: every country with a TPS designation in force at any time since January 2025, whether its TPS is in force today, the day it ends or ended, and whether a re-registration window is open, each from the country's newest Federal Register notice or, where a court moved the day after the notice, USCIS's own country page; the court orders that moved or held the dates, each as the court's docket or USCIS's page words it (the Supreme Court's December 11, 2026 stay on Venezuela among them); and USCIS's processing time for Form I-821, its quarterly median and its posted time by country. From USCIS's quarterly report, how many TPS applications it received, approved and denied each quarter, and approvals by country.",
   },
   {
     path: "/daca",
     sitemap: 125,
     llms: "data",
     about:
-      "When to file a DACA renewal (Form I-821D): USCIS recommends 120 to 150 days before the current DACA ends, worked out from the reader's own end date; USCIS's posted time for a renewal and its quarterly I-821D median; and where the courts leave DACA, in USCIS's own words: renewals accepted and processed, first requests accepted but not processed.",
+      "When to file a DACA renewal (Form I-821D): USCIS recommends 120 to 150 days before the current DACA ends, worked out from the reader's own end date; USCIS's posted time for a renewal and its quarterly I-821D median; and where the courts leave DACA, in USCIS's own words: renewals accepted and processed, first requests accepted but not processed. From USCIS's quarterly reports, how many people have DACA, by where they were born and where they live, and how many renewals and first requests were approved and denied each fiscal year.",
   },
   {
     path: "/visa-wait-times",
@@ -909,7 +909,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     llms: "data",
     family: "One page per USCIS form",
     about:
-      `A page for each of the ${FORM_PAGES.filter((f) => !f.postedOnly).map((f) => f.form).join(", ")} at /uscis-processing-times/<form>: USCIS's median months quarter by quarter for each kind of case, how many it received, decided and had waiting (its backlog), and its FY2016 to FY2024 medians where it published them. For the ${FORM_PAGES.filter((f) => f.postedOnly).map((f) => f.form).join(", ")}, which have no row of their own in USCIS's quarterly workbook, the time USCIS posts for each office, with the day it posted it. On the ${PREMIUM_FORMS.join(", ")} pages, premium processing in our USCIS case status sample: how many business days a premium case usually takes to be decided, how often USCIS met the premium clock (an approval counted apart from a request for evidence) and how often it missed, with DHS's own count of fees refunded for missing it.`,
+      `A page for each of the ${FORM_PAGES.filter((f) => !f.postedOnly).map((f) => f.form).join(", ")} at /uscis-processing-times/<form>: USCIS's median months quarter by quarter for each kind of case, how many it received, decided and had waiting (its backlog), and its FY2016 to FY2024 medians where it published them. For the ${FORM_PAGES.filter((f) => f.postedOnly).map((f) => f.form).join(", ")}, which have no row of their own in USCIS's quarterly workbook, the time USCIS posts for each office, with the day it posted it. On the ${PREMIUM_FORMS.join(", ")} pages, premium processing in our USCIS case status sample: how many business days a premium case usually takes to be decided, how often USCIS met the premium clock (an approval counted apart from a request for evidence) and how often it missed, with DHS's own count of fees refunded for missing it. From USCIS's own quarterly reports: the I-918, I-914 and I-360 pages give U visa, T visa, VAWA and juvenile (SIJ) petitions approved and denied each fiscal year, and how long juvenile ones have waited; the I-526 and I-526E pages give EB-5 petitions received by month, category and country of birth; the I-601, I-212 and I-612 pages give waiver applications approved and denied each quarter.`,
   },
   {
     path: "/i485-by-field-office",

@@ -51,6 +51,7 @@ const figures = vi.hoisted(() => ({
   readAccuracy: vi.fn(),
   readUscisProcessingTimes: vi.fn(),
   readUscisRfeRates: vi.fn(),
+  readUscisQuarterlyFigures: vi.fn(),
   readLcaWages: vi.fn(),
   readUscisFilingCharts: vi.fn(),
   readUscisMonthSoFar: vi.fn(),
@@ -398,6 +399,7 @@ describe("a call under a name a tool used to have is still answered", () => {
       "get_uscis_month_so_far",
       "get_uscis_decisions",
       "get_uscis_relatives",
+      "get_uscis_quarterly_figures",
     ];
     const current = new Set(MCP_TOOLS.map((t) => t.name));
     expect(Object.keys(RETIRED_TOOLS).sort()).toEqual(shipped.filter((n) => !current.has(n)).sort());
