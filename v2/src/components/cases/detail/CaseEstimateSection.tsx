@@ -39,6 +39,7 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 
 import { Switch } from "@/components/ui/switch";
+import { formatShareOf } from "@/lib/format";
 import { FinePrint } from "@/components/data/FinePrint";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -427,7 +428,7 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
           {est.nextStep ? (
             <p className="text-muted-foreground">
               Of the {int(est.nextStep.observed)} cases we&rsquo;ve watched leave this stage,{" "}
-              <b className="font-semibold text-foreground">{Math.round(est.nextStep.share * 100)}%</b>{" "}
+              <b className="font-semibold text-foreground">{formatShareOf(est.nextStep.share, 1)}</b>{" "}
               went to {est.nextStep.to.toLowerCase()}.
             </p>
           ) : null}

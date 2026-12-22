@@ -25,7 +25,7 @@ import type { FlagDisclosureSummary, FlagSummary } from "@/lib/db/flagCases";
 import { formatMonth } from "@/lib/dolFormat";
 import { filedLastMonth, waitingSplit } from "@/lib/figureVisuals";
 import { chartMonths } from "@/lib/filingMonths";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatShareOf } from "@/lib/format";
 import { lcaDays, lcaFlow, lcaReadAt, lcaToday, lcaWaits, wholeMonthDays, workdayRunning } from "@/lib/lcaBoard";
 import { filingMonthDays, pwdFiledBars } from "@/lib/pwdBoardMonths";
 import { lineFromDays, waitPhrase } from "@/lib/pwdLine";
@@ -117,7 +117,7 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
   const where =
     line && lineDay
       ? `By our check of ${longDate(line.asOf)}, DOL is deciding LCAs filed ${lineDay}${
-          line.before ? ` and has decided ${Math.round(line.before.decidedShare * 100)}% of those filed ${longDate(line.before.day)}` : ""
+          line.before ? ` and has decided ${formatShareOf(line.before.decidedShare, 1)} of those filed ${longDate(line.before.day)}` : ""
         }.`
       : null;
   const lede = line && lineDay ? `DOL is deciding H-1B LCAs filed ${lineDay}.` : "";
@@ -191,10 +191,10 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
                         { value: Math.round(line.filed * line.decidedShare), tone: "good" as const },
                         { value: line.filed - Math.round(line.filed * line.decidedShare), tone: "wait" as const },
                       ],
-                      label: `${Math.round(line.decidedShare * 100)}% of the ${formatInt(line.filed)} LCAs filed that day are decided.`,
+                      label: `${formatShareOf(line.decidedShare, 1)} of the ${formatInt(line.filed)} LCAs filed that day are decided.`,
                     },
                     // No link on the lime card: a link's colour on lime falls under the contrast floor.
-                    note: `${Math.round(line.decidedShare * 100)}% of that day's ${formatInt(line.filed)} decided, our check of ${longDate(line.asOf)}.`,
+                    note: `${formatShareOf(line.decidedShare, 1)} of that day's ${formatInt(line.filed)} decided, our check of ${longDate(line.asOf)}.`,
                   }
                 : null
             }

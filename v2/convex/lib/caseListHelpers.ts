@@ -18,6 +18,7 @@ import {
 import { createCaseCardData } from "./caseListTypes";
 import { calculateFilingWindowFromCase } from "./perm/dates/filingWindow";
 import { caseTypeOf } from "./perm/workVisa";
+import { easternDay } from "./time";
 import { givenNameOf } from "./caseLabel";
 import { workVisaDeadlines, type WorkVisaDeadlineCase } from "./perm/deadlines/workVisaDeadlines";
 import {
@@ -302,7 +303,7 @@ export function projectCaseForCard(caseData: CaseDataForProjection, todayISO: st
     i140ApprovalDate: caseData.i140ApprovalDate,
     // Closed case fields (map schema's closureReason → closedReason for output)
     closedReason: caseData.closureReason,
-    closedAt: caseData.closedAt ? new Date(caseData.closedAt).toISOString().split("T")[0] : undefined,
+    closedAt: caseData.closedAt ? easternDay(caseData.closedAt) : undefined,
     // Duplicate tracking
     duplicateOf: caseData.duplicateOf,
     // Sample case

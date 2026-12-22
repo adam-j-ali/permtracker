@@ -1,7 +1,7 @@
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { Tile } from "@/components/numbers/Tile";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatShareOf } from "@/lib/format";
 import type { SeasonalWait } from "@/lib/seasonalBoard";
 import { checkedLabel } from "@/lib/time";
 import { longDate, monthDay, monthYear } from "@convex/lib/months";
@@ -132,7 +132,7 @@ export function SeasonalWaitSection({ wage, certified, dol, timing, asOf, withhe
                   <dd>
                     {t.basis === "start"
                       ? `Decided ${days(t.p50)} before the first day of work, most ${t.p25} to ${t.p75}.${
-                          t.onTime ? ` ${Math.round(t.onTime.share * 100)}% were decided at least ${t.onTime.deadlineDays} days ahead.` : ""
+                          t.onTime ? ` ${formatShareOf(t.onTime.share, 1)} were decided at least ${t.onTime.deadlineDays} days ahead.` : ""
                         }`
                       : `Decided ${days(t.p50)} after filing, most ${t.p25} to ${t.p75}.`}
                   </dd>

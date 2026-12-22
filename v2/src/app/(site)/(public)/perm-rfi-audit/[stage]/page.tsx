@@ -50,7 +50,7 @@ import { getFreshness } from "@/lib/db/publicData";
 import { getReviewStages, getStageCohorts, getStageHistory, stageListing } from "@/lib/db/rfi";
 import { getStageStats } from "@/lib/db/stageStats";
 import { formatAsOf, formatMonth } from "@/lib/dolFormat";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatShareOf } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { furthestWatched, reconsiderationPosted } from "@/lib/reconsiderationPosted";
 import { softFail } from "@/lib/softRead";
@@ -425,7 +425,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
             {recon ? (
               <p className="max-w-3xl text-base leading-relaxed">
                 <b className="font-bold">
-                  {Math.round(recon.certifiedShare * 100)}% of decided requests ended in certification
+                  {formatShareOf(recon.certifiedShare, 1)} of decided requests ended in certification
                 </b>{" "}
                 ({formatInt(recon.certified)} of {formatInt(recon.decided)}). Another {formatInt(recon.reopened)} were sent
                 back for review or put on hold, and {formatInt(recon.refused)} were refused with a NORD or a denial.

@@ -31,7 +31,7 @@ import { getPwdTodaySoFar } from "@/lib/db/pwdToday";
 import { currentMonthEastern, formatMonth } from "@/lib/dolFormat";
 import { dolPwdNow, pwdLine } from "@/lib/dolNow";
 import { waitingSplit } from "@/lib/figureVisuals";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatShareOf } from "@/lib/format";
 import { backlogTrend } from "@/lib/homeTrends";
 import { filingMonthDays, otherJobsRequests, pwdDecidedBars, pwdFiledBars, pwdMonthOutcomes } from "@/lib/pwdBoardMonths";
 import { lineSentence, waitPhrase } from "@/lib/pwdLine";
@@ -130,7 +130,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
   const where =
     line && lineDay
       ? `By our check of ${longDate(line.asOf)}, DOL is deciding requests filed ${lineDay}${
-          line.before ? ` and has decided ${Math.round(line.before.decidedShare * 100)}% of those filed ${longDate(line.before.day)}` : ""
+          line.before ? ` and has decided ${formatShareOf(line.before.decidedShare, 1)} of those filed ${longDate(line.before.day)}` : ""
         }.`
       : dol.frontier
         ? `DOL is issuing determinations on ${dol.frontier}.`
@@ -205,11 +205,11 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
                         { value: Math.round(line.filed * line.decidedShare), tone: "good" as const },
                         { value: line.filed - Math.round(line.filed * line.decidedShare), tone: "wait" as const },
                       ],
-                      label: `${Math.round(line.decidedShare * 100)}% of the ${formatInt(line.filed)} requests filed that day are decided.`,
+                      label: `${formatShareOf(line.decidedShare, 1)} of the ${formatInt(line.filed)} requests filed that day are decided.`,
                     },
                     // No link on the lime card: a link's colour on lime falls under the contrast floor. The wait tool is a
                     // next step under the months.
-                    note: `${Math.round(line.decidedShare * 100)}% of that day's ${formatInt(line.filed)} decided, our check of ${longDate(line.asOf)}.${
+                    note: `${formatShareOf(line.decidedShare, 1)} of that day's ${formatInt(line.filed)} decided, our check of ${longDate(line.asOf)}.${
                       dol.frontier ? ` DOL's own figure${dol.asOf ? ` of ${longDate(dol.asOf) ?? dol.asOf}` : ""}: ${dol.frontier}.` : ""
                     }`,
                   }

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import type { LookupEmployer } from "@/lib/api/employerLookup";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatShareOf } from "@/lib/format";
 
 /**
  * The case's employer on PERM Tracker's public pages: its name links to its employer page, with one line on what DOL's
@@ -42,7 +42,7 @@ export function employerLineParts(e: LookupEmployer): string[] {
   const parts: string[] = [];
   if (p.published > 0) {
     parts.push(
-      `${formatInt(p.published)} PERM case${p.published === 1 ? "" : "s"} DOL decided${p.certifiedShare !== null ? `, ${Math.round(p.certifiedShare * 100)}% of them certified` : ""}`,
+      `${formatInt(p.published)} PERM case${p.published === 1 ? "" : "s"} DOL decided${p.certifiedShare !== null ? `, ${formatShareOf(p.certifiedShare, 1)} of them certified` : ""}`,
     );
   }
   if (p.pending) parts.push(`${formatInt(p.pending)} still waiting at DOL`);

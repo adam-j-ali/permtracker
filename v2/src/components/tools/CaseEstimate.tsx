@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 
 import { FinePrint } from "@/components/data/FinePrint";
+import { formatShareOf } from "@/lib/format";
 import { PageSection } from "@/components/data/PageSection";
 import {
   buildCaseEstimate,
@@ -122,7 +123,7 @@ export function CaseEstimatePanel({
           <p className="mt-4 border-l-4 border-primary bg-muted px-4 py-3 text-base leading-relaxed text-soft">
             What usually happens next:{" "}
             <b className="font-semibold text-foreground">
-              {Math.round(est.nextStep.share * 100)}%
+              {formatShareOf(est.nextStep.share, 1)}
             </b>{" "}
             of the {est.nextStep.observed.toLocaleString("en-US")} cases we&apos;ve
             watched leave this stage went to{" "}
@@ -179,7 +180,7 @@ export function CaseEstimatePanel({
       ) : null}{" "}
       {track ? (
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
-          {`How these dates have done: DOL decided ${Math.round(track.within7Share * 100)}% of ${track.decided.toLocaleString("en-US")} cases within a week of theirs, between ${fmtDate(track.from)} and ${fmtDate(track.to)}.`}{" "}
+          {`How these dates have done: DOL decided ${formatShareOf(track.within7Share, 1)} of ${track.decided.toLocaleString("en-US")} cases within a week of theirs, between ${fmtDate(track.from)} and ${fmtDate(track.to)}.`}{" "}
           <Link href="/estimate-scorecard" className="link">
             How we check
           </Link>

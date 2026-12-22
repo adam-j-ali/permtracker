@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { isFutureDate as calendarFuture } from "../calendarHelpers";
+import { projectCaseForCard } from "../caseListHelpers";
 import { getTodayISO as conversionToday, isFutureDate } from "../dateValidation";
 import { getTodayISO as permToday } from "../perm/utils/validation";
 import { validatePWD } from "../perm/validators/pwd";
@@ -24,6 +25,11 @@ describe("today is the Eastern day, in the evening too", () => {
     expect(isFutureDate("2026-12-22")).toBe(true);
     expect(calendarFuture("2026-12-22")).toBe(true);
     expect(calendarFuture("2026-12-21")).toBe(false);
+  });
+
+  it("says a case closed this evening closed today, never tomorrow", () => {
+    const card = projectCaseForCard({ _id: "c", _creationTime: 1, createdAt: 1, updatedAt: 1, employerName: "Acme", positionTitle: "Engineer", caseStatus: "closed", progressStatus: "working", closedAt: Date.now() } as never, "2026-12-22");
+    expect(card.closedAt).toBe("2026-12-22");
   });
 
   it("doesn't call a wage determination expired on its last day", () => {
