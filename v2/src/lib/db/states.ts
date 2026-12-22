@@ -16,6 +16,8 @@
  */
 import "server-only";
 
+import type { StateMonthsDoc } from "@/lib/stateMonths";
+
 import { one } from "./client";
 
 export interface StateLeader {
@@ -66,4 +68,10 @@ export async function getStateProfiles(): Promise<StateProfiles | null> {
   );
   if (!r) return null;
   return JSON.parse(r.json) as StateProfiles;
+}
+
+/** The map's counts by decision month, or null before a disclosure load has written them. */
+export async function getStateMonths(): Promise<StateMonthsDoc | null> {
+  const r = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'state_months'");
+  return r ? (JSON.parse(r.json) as StateMonthsDoc) : null;
 }
