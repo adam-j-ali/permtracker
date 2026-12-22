@@ -5,6 +5,7 @@ import { Fragment } from "react";
 import { caseHref, namedByLabel } from "@/lib/caseLinks";
 import { entityHref } from "@/lib/entityPayload";
 import type { DayCase } from "@/lib/filingDay";
+import { sinceLine } from "@/lib/statusDates";
 import { CASE_STATUS_FILL, caseStatusTint, prettyStatus } from "@/lib/statusTone";
 import { cn } from "@/lib/utils";
 import { longDate } from "@convex/lib/months";
@@ -67,14 +68,15 @@ export function DayCaseRow({
 
 /**
  * What a row says under the job: the day it was filed and the firm that filed it where a host asks for them,
- * then what DOL's file adds to a case: its decision day, the worksite, the wage, where the case is held,
+ * its decision day or how long it has held its status, then what DOL's file adds to a case: the worksite, the wage, where the case is held,
  * and the filings the file ties it to (a decided PERM case's wage request, the decided PERM cases a
  * wage request is named on), each a link to that filing's own page.
  */
 function CaseFacts({ c, filed, firm }: { c: DayCase; filed: boolean; firm: boolean }) {
   const facts: { key: string; node: React.ReactNode }[] = [
     filed && c.filedOn ? `Filed ${longDate(c.filedOn) ?? c.filedOn}` : null,
-    c.decided ? `Decided ${longDate(c.decided) ?? c.decided}` : null,
+    // A decided case's day is DOL's own; the day our check first saw it would be a second date for one event.
+    c.decided ? `Decided ${longDate(c.decided) ?? c.decided}` : sinceLine(c, longDate),
     firm && c.firm ? `Filed by ${c.firm}` : null,
     c.state,
     c.wage,

@@ -14,6 +14,7 @@ import { shiftMonth } from "@convex/lib/months";
 import { permsNaming } from "./caseLinks";
 import { rows } from "./client";
 import { keepLinkableSlugs } from "./entityLinks";
+import { sweepDayOf, withStatusSince } from "./searchStatusSince";
 
 /**
  * Every case DOL's record holds for one filing day, by program: the sweep's live table
@@ -32,6 +33,15 @@ export interface FiledOn {
   pwd: DayCase[];
   /** A list stopped at DAY_MAX_ROWS. */
   capped: boolean;
+  /** The day each list's sweep last asked DOL about its waiting cases. */
+  checked: { perm?: string; pwd?: string };
+}
+
+/** One program's day. `checked` is the day its last sweep asked DOL about the waiting ones. */
+export interface FiledProgram {
+  cases: DayCase[];
+  capped: boolean;
+  checked?: string;
 }
 
 type LiveRow = {
@@ -237,7 +247,7 @@ async function lcaDay(day: string): Promise<DayCase[]> {
 }
 
 /** One program's filings for one day, each slug pointed at its page or cleared. A failed read throws. */
-export const getFiledOnProgram = cache(async (day: string, program: FilingProgram): Promise<{ cases: DayCase[]; capped: boolean }> => {
+export const getFiledOnProgram = cache(async (day: string, program: FilingProgram): Promise<FiledProgram> => {
   const all =
     program === "perm" ? await permDay(day)
     : program === "pwd" ? await flagDay(day, "pwd_case_status", "pwd")
@@ -245,15 +255,18 @@ export const getFiledOnProgram = cache(async (day: string, program: FilingProgra
     : await lcaDay(day);
   // Each read stops at DAY_MAX_ROWS; a list that long is said to be cut, never shown as the whole day.
   const capped = all.length >= DAY_MAX_ROWS;
-  const cases = await keepLinkableSlugs(all.slice(0, DAY_MAX_ROWS));
-  cases.sort((a, b) => a.employer.localeCompare(b.employer) || a.caseNumber.localeCompare(b.caseNumber));
-  return { cases, capped };
+  const [listed, checked] = await Promise.all([
+    keepLinkableSlugs(all.slice(0, DAY_MAX_ROWS)).then((list) => withStatusSince(program, list)),
+    sweepDayOf(program),
+  ]);
+  const cases = [...listed].sort((a, b) => a.employer.localeCompare(b.employer) || a.caseNumber.localeCompare(b.caseNumber));
+  return { cases, capped, ...(checked ? { checked } : {}) };
 });
 
 /** PERM cases and wage requests for one day, which the day page renders on the server. */
 export const getFiledOn = cache(async (day: string): Promise<FiledOn> => {
   const [perm, pwd] = await Promise.all([getFiledOnProgram(day, "perm"), getFiledOnProgram(day, "pwd")]);
-  return { perm: perm.cases, pwd: pwd.cases, capped: perm.capped || pwd.capped };
+  return { perm: perm.cases, pwd: pwd.cases, capped: perm.capped || pwd.capped, checked: { perm: perm.checked, pwd: pwd.checked } };
 });
 
 /**

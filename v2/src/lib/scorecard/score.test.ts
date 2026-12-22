@@ -12,6 +12,7 @@ import {
   type PredictionRow,
   PACE_MODEL,
   storedModel,
+  withoutPace,
 } from "./score";
 
 const row = (over: Partial<PredictionRow>): PredictionRow => ({
@@ -338,12 +339,36 @@ describe("headToHead", () => {
   });
 });
 
+describe("dates made without the measured pace", () => {
+  const rows = [
+    row({ model: PACE_MODEL, predicted: "2026-09-20", decidedOn: "2026-09-21", outcome: "CERTIFIED" }),
+    row({ model: storedModel("queue-advance"), predicted: "2026-09-10", decidedOn: "2026-09-21", outcome: "CERTIFIED" }),
+    row({ model: storedModel("dol-average"), predicted: "2026-09-30" }),
+  ];
+
+  it("have a cell of their own and stay in the total", () => {
+    const ours = summarise(rows, "2026-10-01", "perm", () => true).bySource.ours!;
+    expect(ours.withoutPace).toMatchObject({ recorded: 2, graded: 1, typicalMissDays: 11 });
+    expect(ours.current!.recorded).toBe(3);
+  });
+
+  it("have no cell when every date used the pace", () => {
+    expect(summarise(rows.slice(0, 1), "2026-10-01").bySource.ours!.withoutPace).toBeUndefined();
+  });
+
+  it("are never the RFI clock's, the stragglers' or a retired method's", () => {
+    expect(["rfi-clock", "stragglers", "dol-average", "decision-pace", PACE_MODEL].filter(withoutPace)).toEqual([]);
+  });
+});
+
 describe("storedModel", () => {
   it("stores the main method's current dates under their own name, and every other method as it is", () => {
     expect(storedModel("decision-pace")).toBe(PACE_MODEL);
     // Each retired version keeps its own name, so the new rule's grades start clean.
     expect(PACE_MODEL).not.toBe("decision-pace");
     expect(PACE_MODEL).not.toBe("decision-pace-calendar");
+    // DOL's average is retired as a method; today it only stands in for a missing pace, so it can't share the old name.
+    expect(storedModel("dol-average")).toBe("dol-average-without-pace");
     expect(storedModel("rfi-clock")).toBe("rfi-clock");
     expect(storedModel("stragglers")).toBe("stragglers");
   });

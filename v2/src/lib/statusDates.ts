@@ -31,6 +31,28 @@ function sinceWords(d: StatusDates, fmt: (day: string) => string | null): string
   return d.since ? `${fmt(d.since) ?? d.since}${d.sinceOrEarlier ? " or earlier" : ""}` : null;
 }
 
+/**
+ * A list row's line, "In this status since Nov 16, 2026": the same words the case page uses. The day DOL was last asked
+ * goes once over the whole list (checkedLine), since one sweep asked about every waiting case in it.
+ */
+export function sinceLine(
+  row: { since?: string | null; sinceOrEarlier?: boolean },
+  fmt: (day: string) => string | null,
+): string | null {
+  const words = sinceWords({ since: row.since ?? null, sinceOrEarlier: row.sinceOrEarlier === true, checked: null }, fmt);
+  return words ? `In this status since ${words}` : null;
+}
+
+/** A list's one line for its waiting cases, or null when every case is decided or the sweep's day isn't known. */
+export function checkedLine(
+  cases: readonly { final: boolean }[],
+  checked: string | null | undefined,
+  fmt: (day: string) => string | null,
+): string | null {
+  if (!checked || cases.every((c) => c.final)) return null;
+  return `Waiting cases checked with DOL ${fmt(checked) ?? checked}`;
+}
+
 /** A case page's source line: when the status last changed and, for an open case, when DOL was last asked. */
 export function statusSourceLine(
   row: Parameters<typeof statusDates>[0],

@@ -32,6 +32,7 @@ import { formatInt } from "@/lib/format";
 import { trackFinder } from "@/lib/funnelEvents";
 import { cn } from "@/lib/utils";
 import { ISO_DATE_REGEX } from "@convex/lib/dateValidation";
+import { checkedLine } from "@/lib/statusDates";
 import { longDate } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
 
@@ -88,6 +89,8 @@ interface Answer {
   close: CloseName[];
   firm?: { name: string; slug: string; alternatives: { name: string; slug: string }[] };
   firmUnknown: boolean;
+  /** The day the program's last sweep asked DOL about its waiting cases. */
+  checked?: string;
   decidedOnly: boolean;
 }
 /** The name's filings by day, a week either side of the day it missed (`/api/find-case?view=nearby`). */
@@ -272,6 +275,7 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
     },
   });
   const shown = answer ? (expanded ? pager.shown : dayAlone ? [] : answer.cases.slice(0, FINDER_SHOWN)) : [];
+  const checkedWords = checkedLine(shown, answer?.checked, longDate);
   // Opening the list takes the pressed button away, so the focus moves to the list it opened.
   useEffect(() => {
     if (!expanded || !focusList.current) return;
@@ -497,6 +501,7 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
             ) : null}{" "}
             {shown.length > 0 ? (
               <div ref={listTop} className="scroll-mt-24">
+              {checkedWords ? <p className="mt-3 text-sm text-muted-foreground">{checkedWords}</p> : null}{" "}
               <ul ref={listRef} tabIndex={-1} aria-label={`The ${names.plural} found`} className="mt-2 divide-y-2 divide-border border-y-2 border-border">
                 {shown.map((c) => (
                   <DayCaseRow

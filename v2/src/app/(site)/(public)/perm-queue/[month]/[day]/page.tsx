@@ -53,7 +53,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 export default async function FiledOnDayPage({ params }: { params: Promise<Params> }) {
   const day = dayOf(await params);
   if (!day) notFound();
-  const [{ perm, pwd, capped }, doc] = await Promise.all([getFiledOn(day), getFilingsByDay().catch(softFail("filings_by_day", null))]);
+  const [{ perm, pwd, capped, checked }, doc] = await Promise.all([getFiledOn(day), getFilingsByDay().catch(softFail("filings_by_day", null))]);
   const dayLabel = longDate(day) ?? day;
   const waiting = perm.filter((c) => !c.final).length;
   // The day's counts from the filings document, for the tabs that load on demand.
@@ -91,7 +91,7 @@ export default async function FiledOnDayPage({ params }: { params: Promise<Param
       <section aria-label="The cases" className="mt-10">
         {/* The list reads its filters from the address, so it needs a boundary whose fallback is the list itself. */}
         <SearchParamsBoundary>
-          <FiledOnDay perm={perm} pwd={pwd} dayLabel={dayLabel} day={day} counts={counts} />
+          <FiledOnDay perm={perm} pwd={pwd} dayLabel={dayLabel} day={day} counts={counts} checked={checked} />
         </SearchParamsBoundary>
         {capped ? <p className="mt-4 text-sm text-soft">This day holds more cases than the list shows. The list has the first of them, by employer.</p> : null}
       </section>{" "}

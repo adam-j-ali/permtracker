@@ -17,7 +17,7 @@ import { addDays, format, parseISO } from "date-fns";
 import { printedRangeCheck, type BacktestRangeFields } from "@/lib/rangeCoverage";
 import { formatInt } from "@/lib/format";
 
-import { CASE_KINDS, HORIZONS, MIN_GRADED, SETTLE_DAYS, TOO_EARLY, tooEarly, type CaseKind, type Cell, type HeadToHead, type Horizon } from "./score";
+import { CASE_KINDS, HORIZONS, MIN_GRADED, SETTLE_DAYS, TOO_EARLY, tooEarly, withoutPace, type CaseKind, type Cell, type HeadToHead, type Horizon } from "./score";
 
 /** How a reading names each kind of case (score.ts caseKindOf). */
 export const KIND_WORDS: Record<CaseKind, string> = {
@@ -321,7 +321,6 @@ export const METHOD_NAME: Record<string, string> = {
   "dol-average": "DOL's published average, which the case page used for cases DOL's queue had just passed",
   "rfi-clock": "The RFI clock, for a case at a request for information, dated from its own RFI day",
   stragglers: "The behind-the-queue rate, for cases the queue passed earlier",
-  "queue-advance": "The queue's monthly advance",
 };
 
 /**
@@ -374,7 +373,7 @@ export function readMethods(
 ): string[] {
   if (!byModel) return [];
   return Object.entries(byModel)
-    .filter(([m, c]) => c.graded >= min && c.typicalMissDays !== null && (retired || countsAsCurrent(m)))
+    .filter(([m, c]) => c.graded >= min && c.typicalMissDays !== null && !withoutPace(m) && (retired || countsAsCurrent(m)))
     .sort((a, b) => b[1].graded - a[1].graded)
     .map(([m, c]) => {
       if (tooEarly(c.graded)) return `${METHOD_NAME[m] ?? m}: ${formatInt(c.graded)} graded, ${TOO_EARLY}.${retiredWords(m)}`;
@@ -384,6 +383,21 @@ export function readMethods(
         : "";
       return `${METHOD_NAME[m] ?? m}: ${formatInt(c.graded)} graded, typically ${dayWord(c.typicalMissDays!)} off${far ? `, ${formatInt(far)} more than two weeks off` : ""}${lean}.${retiredWords(m)}`;
     });
+}
+
+/**
+ * The dates given on days DOL's pace couldn't be read, in one line of their own: a rougher method made them, and
+ * averaged in they'd read as the main method's misses. Nothing when there have been none.
+ */
+export function readWithoutPace(cell: Cell | null | undefined): string[] {
+  if (!cell || cell.recorded === 0) return [];
+  const made = `${formatInt(cell.recorded)} ${cell.recorded === 1 ? "date was" : "dates were"} made without DOL's measured pace, on days it couldn't be read, from the queue's monthly figures instead`;
+  if (cell.graded === 0) return [`${made}. None graded yet.`];
+  return [
+    tooEarly(cell.graded)
+      ? `${made}: ${formatInt(cell.graded)} graded, ${TOO_EARLY}.`
+      : `${made}: ${formatInt(cell.graded)} graded, typically ${dayWord(cell.typicalMissDays!)} off.`,
+  ];
 }
 
 /**
