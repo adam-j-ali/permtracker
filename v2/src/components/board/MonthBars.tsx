@@ -6,6 +6,7 @@ import { Fragment, useState } from "react";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { ChoiceRow } from "@/components/ui/choice-row";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { changeText, type BoardBar, type BoardCompare, type BoardGrain, type BoardLens } from "@/lib/boardMonths";
 import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -170,6 +171,9 @@ export function MonthBars({ bars, scheme = PERM_SCHEME, initialCompare = "previo
   const newestWhole = [...shown].reverse().find((b) => !b.current) ?? null;
   const running = shown.at(-1)?.current ? shown.at(-1)! : null;
   const unit = scheme.units[lens];
+  const againstLabel = compare === "previous" ? "Against the one before" : "Against a year earlier";
+  // A phone shows the period, its count and what still waits; the other figures print under the period.
+  const folds = (key: BarPart) => key !== "waiting";
 
   return (
     <div>
@@ -221,25 +225,26 @@ export function MonthBars({ bars, scheme = PERM_SCHEME, initialCompare = "previo
               {`Every ${GRAIN_WORD[grain]} in a table`}
             </summary>{" "}
             <ScrollBox label={`${scheme.nouns} by ${GRAIN_WORD[grain]}`} className="mt-3">
-              <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
+              <table className="w-full border-collapse text-left text-sm sm:min-w-[36rem]">
                 <thead>
                   <tr className="border-b-2 border-foreground">
                     <th scope="col" className="py-2 pr-3">{GRAIN_WORD[grain].replace(/^./, (c) => c.toUpperCase())}{" "}</th>
                     <th scope="col" className="py-2 pr-3 text-right">{unit}{" "}</th>
                     {parts.map((k) => (
-                      <th key={k.key} scope="col" className="py-2 pr-3 text-right">
+                      <th key={k.key} scope="col" className={cn("py-2 pr-3 text-right", folds(k.key) && "hidden sm:table-cell")}>
                         {k.text}{" "}
                       </th>
                     ))}
-                    <th scope="col" className="py-2 text-right">{compare === "previous" ? "Against the one before" : "Against a year earlier"}{" "}</th>
+                    <th scope="col" className="hidden py-2 text-right sm:table-cell">{againstLabel}{" "}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {[...shown].reverse().map((b) => {
                     const other = againstOf(b, compare);
+                    const against = other ? `${changeText(b.total, other.total)} on ${other.label}` : (uncountedText(b) ?? "Not on record");
                     return (
-                      <tr key={b.key} className="border-b border-border">
-                        <th scope="row" className="py-2 pr-3 font-semibold">
+                      <tr key={b.key} className="border-b border-border max-sm:align-top">
+                        <th scope="row" className="py-2 pr-3 font-semibold max-sm:w-full">
                           {b.href ? (
                             <Link href={b.href} className="link inline-flex min-h-11 items-center">
                               {b.label}
@@ -248,15 +253,21 @@ export function MonthBars({ bars, scheme = PERM_SCHEME, initialCompare = "previo
                             b.label
                           )}
                           {b.current ? <span className="font-normal text-soft">{lens === "filed" ? " (still taking filings)" : " (so far)"}</span> : null}{" "}
+                          <FoldedFigures
+                            items={[
+                              ...parts.filter((k) => folds(k.key)).map((k) => ({ key: k.key, label: k.text, value: b.gap ? "" : formatInt(b[k.key]) })),
+                              { key: "against", label: againstLabel, value: against },
+                            ]}
+                          />
                         </th>
                         <td className="py-2 pr-3 text-right font-mono tabular-nums">{b.gap ? "Not counted" : formatInt(b.total)}{" "}</td>
                         {parts.map((k) => (
-                          <td key={k.key} className="py-2 pr-3 text-right font-mono tabular-nums">
+                          <td key={k.key} className={cn("py-2 pr-3 text-right font-mono tabular-nums", folds(k.key) && "hidden sm:table-cell")}>
                             {b.gap ? "" : formatInt(b[k.key])}{" "}
                           </td>
                         ))}
-                        <td className="py-2 text-right">
-                          {other ? `${changeText(b.total, other.total)} on ${other.label}` : (uncountedText(b) ?? "Not on record")}{" "}
+                        <td className="hidden py-2 text-right sm:table-cell">
+                          {against}{" "}
                         </td>
                       </tr>
                     );

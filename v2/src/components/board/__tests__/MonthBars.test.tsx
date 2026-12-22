@@ -67,9 +67,19 @@ describe("MonthBars", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Decided in" }));
     expect(headers()).toEqual(["Month", "Determinations", "Determinations", "Against the one before"]);
-    const rows = periodTable().getAllByRole("row").slice(1).map((r) => [...r.children].map((c) => c.textContent!.trim()));
+    // Each cell's words, without the phone's folded lines under the period.
+    const words = (c: Element) => {
+      const copy = c.cloneNode(true) as Element;
+      copy.querySelector("[data-folded]")?.remove();
+      return copy.textContent!.trim();
+    };
+    const rows = periodTable().getAllByRole("row").slice(1).map((r) => [...r.children].map(words));
     expect(rows).toContainEqual(["Oct 2025", "Not counted", "", "Not counted: Oct 2025"]);
     expect(rows).toContainEqual(["Jul to Sep 2025", "2,000", "2,000", "Not counted: Aug 2025"]);
+    // A phone reads the columns it can't show under the period.
+    expect(document.querySelectorAll("table")[1]!.querySelector("tbody [data-folded]")!.textContent).toContain(
+      "Against the one before: Not counted: Aug 2025",
+    );
     expect(screen.getByText("Too few in DOL's files to count")).toBeTruthy();
   });
 
