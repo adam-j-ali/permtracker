@@ -16,6 +16,7 @@ import {
   type SpellingRow,
   type WeekCount,
 } from "@/lib/byTheNumbers";
+import { SIZE_BANDS, SIZE_BAND_MIN, type SizeWait } from "@/lib/employerSize";
 import { dolDayOf } from "@/lib/dolDay";
 import { easternDay } from "@convex/lib/time";
 
@@ -218,4 +219,28 @@ export const getDecidedByMonth = cache(async (): Promise<{ rows: DecidedMonthRow
     })),
     spans: spans.map((s) => ({ source: String(s.source), first: String(s.first), last: String(s.last) })),
   };
+});
+
+/**
+ * The wait by employer size, over the newest month of decisions in DOL's files: the headcount each application gave
+ * (Form 9089) and DOL's own days from filing to decision. One decision month, because the wait falls or grows from
+ * month to month and a longer window would mix that in. Withdrawals and filings with no headcount are left out.
+ */
+export const getWaitBySize = cache(async (): Promise<{ month: string; bands: SizeWait[] } | null> => {
+  const [last] = await rows<{ d: string | null }>("SELECT MAX(decision_date) AS d FROM perm_cases");
+  const month = last?.d?.slice(0, 7);
+  if (!month) return null;
+  const arms = SIZE_BANDS.slice(0, -1).map((b, i) => `WHEN emp_payroll <= ${b.upTo} THEN ${i}`).join(" ");
+  const got = await rows<{ b: number; n: number; p50: number }>(
+    `WITH f AS (SELECT days AS d, CASE ${arms} ELSE ${SIZE_BANDS.length - 1} END AS b FROM perm_cases
+                 WHERE decision_date >= ? AND decision_date <= ? AND emp_payroll > 0 AND days IS NOT NULL
+                   AND status NOT LIKE 'withdrawn%'),
+          o AS (SELECT b, d, ROW_NUMBER() OVER (PARTITION BY b ORDER BY d) AS r, COUNT(*) OVER (PARTITION BY b) AS n FROM f)
+     SELECT b, MAX(n) AS n, MAX(CASE WHEN r = (n + 1) / 2 THEN d END) AS p50 FROM o GROUP BY b ORDER BY b`,
+    [`${month}-01`, `${month}-31`],
+  );
+  const bands = got
+    .filter((g) => Number(g.n) >= SIZE_BAND_MIN)
+    .map((g) => ({ label: SIZE_BANDS[Number(g.b)]!.label, n: Number(g.n), p50: Number(g.p50) }));
+  return bands.length > 1 ? { month, bands } : null;
 });
