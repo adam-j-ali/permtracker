@@ -24,6 +24,7 @@ import { formatInt, formatShare } from "@/lib/format";
 import { ICE_DETENTION_PATH } from "@/lib/iceDetention";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { recordsPeriodHref } from "@/lib/search/periodLinks";
 import { searchOn } from "@/lib/search/switch";
 import { withSocialCard } from "@/lib/socialCard";
 import { monthTick, monthYear } from "@convex/lib/months";
@@ -85,6 +86,7 @@ export default async function BorderEncountersPage() {
     tip: [monthName(m.month), `${formatInt(m.total)} encounters`, ...REGION_FILLS.map(([r]) => `${regionName(r)}: ${formatInt(m.regions[r] ?? 0)}`)].join("\n"),
     now: i === shown.length - 1,
     parts: REGION_FILLS.map(([r, fill]) => ({ value: m.regions[r] ?? 0, fill, label: regionName(r) })),
+    href: recordsPeriodHref("cbp-encounters", "month", m.month),
   }));
   const countryRows: BarRow[] = doc.citizenship.map((c) => ({
     key: c.name,

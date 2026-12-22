@@ -44,6 +44,8 @@ export interface BarRow {
    * figure and sub-line, so every page using the rows gets a tooltip.
    */
   tip?: string;
+  /** Where a click on the row goes (ChartTips opens it). */
+  href?: string;
 }
 
 /** What a bar row says on hover: its label, its figure, then its sub-line. */
@@ -105,6 +107,7 @@ export function BarRows({
           {inline ? (
             <li
               data-tip={barRowTip(r)}
+              data-href={r.href}
               className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 sm:grid-cols-[minmax(10rem,22rem)_minmax(0,1fr)_auto] sm:gap-x-6"
             >
               <div className="col-span-2 min-w-0 sm:col-span-1">
@@ -124,7 +127,7 @@ export function BarRows({
               </span>
             </li>
           ) : (
-          <li data-tip={barRowTip(r)}>
+          <li data-tip={barRowTip(r)} data-href={r.href}>
             {/* The figure sits on its label's line, flush right, and the bar runs the full width under both:
                 every track is the same length, so the bars compare, and no figure floats away from its row. */}
             <div className="flex items-baseline justify-between gap-x-4">

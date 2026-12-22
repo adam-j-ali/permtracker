@@ -24,6 +24,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
+import { courtYearHref } from "@/lib/search/periodLinks";
 import { longDate } from "@convex/lib/months";
 
 export const revalidate = 86400;
@@ -93,6 +94,7 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
     value: j.decisions_by_fy[y] ?? 0,
     text: formatInt(j.decisions_by_fy[y] ?? 0),
     tone: "green",
+    href: courtYearHref(y, { judge: j.code }),
   }));
   // Each year's shares, read by the same rule as the newest year's (judgeYears); empty until the load keeps the years.
   const yearShares = judgeYears(j);

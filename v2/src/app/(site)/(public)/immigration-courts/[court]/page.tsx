@@ -31,6 +31,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
+import { courtYearHref } from "@/lib/search/periodLinks";
 import { longDate } from "@convex/lib/months";
 
 export const revalidate = 86400;
@@ -111,8 +112,9 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
   const decisions = outcomes.reduce((a, o) => a + o.n, 0);
   const years = fiscalYears(c);
   const most = Math.max(1, ...years.map((y) => Math.max(c.received_by_fy[y] ?? 0, c.completed_by_fy[y] ?? 0)));
-  const yearRows = (series: Record<string, number>, tone: BarRow["tone"]): BarRow[] =>
-    years.map((y) => ({ key: y, label: `FY${y}`, value: series[y] ?? 0, text: formatInt(series[y] ?? 0), tone }));
+  // A decided year opens in the search; the search counts decisions, so received years open nothing.
+  const yearRows = (series: Record<string, number>, tone: BarRow["tone"], href?: (y: string) => string | undefined): BarRow[] =>
+    years.map((y) => ({ key: y, label: `FY${y}`, value: series[y] ?? 0, text: formatInt(series[y] ?? 0), tone, href: href?.(y) }));
   const sameState = courts.filter((x) => x.state && x.state === c.state && x.slug !== c.slug).slice(0, 6);
   const name = heading(c);
   const atCourt = judgesDoc ? judgesAt(shownJudges(judgesDoc), c.code) : [];
@@ -221,7 +223,7 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
           </div>{" "}
           <div>
             <h2 className="font-heading text-lg font-bold">Decided</h2>{" "}
-            <BarRows rows={yearRows(c.completed_by_fy, "green")} max={most} label="Cases decided each fiscal year" className="mt-3" />
+            <BarRows rows={yearRows(c.completed_by_fy, "green", (y) => courtYearHref(y, { court: c.code }))} max={most} label="Cases decided each fiscal year" className="mt-3" />
           </div>
         </div>
       </FigurePlate>{" "}

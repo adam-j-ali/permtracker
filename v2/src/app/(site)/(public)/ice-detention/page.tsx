@@ -24,6 +24,7 @@ import { formatInt, formatShare } from "@/lib/format";
 import { facilityName, facilityType, ICE_DETENTION_PATH, newestWholeMonth, peakMonth, yearEarlier, type IceDetentionDoc } from "@/lib/iceDetention";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { recordsPeriodHref } from "@/lib/search/periodLinks";
 import { searchOn } from "@/lib/search/switch";
 import { stateName } from "@/lib/usStateNames";
 import { withSocialCard } from "@/lib/socialCard";
@@ -66,6 +67,7 @@ function yearRows(doc: IceDetentionDoc): BarRow[] {
         value: avg,
         text: formatInt(Math.round(avg)),
         tone: "blue" as const,
+        href: recordsPeriodHref("ice-detention-months", "fy", String(fy)),
       };
     });
 }
@@ -97,6 +99,7 @@ export default async function IceDetentionPage() {
     tip: `${monthName(m.month)}\n${formatInt(m.adp)} held on an average day${m.partial ? " (first days only)" : ""}`,
     now: i === shown.length - 1,
     partial: m.partial,
+    href: recordsPeriodHref("ice-detention-months", "month", m.month),
   }));
   const parts = [
     { key: "convicted", label: "Convicted of a crime", value: last.adpConvicted ?? 0 },
