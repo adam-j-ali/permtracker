@@ -136,7 +136,8 @@ def index_ddl(table: str) -> list[str]:
         ("prog_soc_grp", "program, soc_group, status_group", "soc_group IS NOT NULL"),
         ("prog_visa_grp", "program, visa_class, status_group", "visa_class IS NOT NULL"),
         # One DOL status's counts by program and group (Dec 8 2026, live: a search filtered to one status counted by
-        # reading every row, 20 s each, and queued the searches behind it).
+        # reading every row, 20 s each, and queued the searches behind it). Timed again on the live file Dec 22 2026:
+        # 0.008 s for RFI ISSUED (1,251 cases), 0.07 s for ANALYST REVIEW (68,307), 1.3 s for CERTIFIED (1.4 million).
         ("status_prog_grp", "status, program, status_group", "status IS NOT NULL"),
     ]
     # Then a sort on every column (Dec 9 2026): each walks its own index past a few thousand matches.
