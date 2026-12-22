@@ -51,9 +51,10 @@ export interface FrontierProgressChartProps {
 }
 
 // Plot geometry. Gutters exist so no label ever sits on the artwork.
-const W = 720;
+// The computer's drawing and the phone's: each to its own width, so the whole record shows without a sideways scroll.
+const WIDE = { W: 720, PAD_L: 96, font: 13, ticks: 5 } as const;
+const NARROW = { W: 300, PAD_L: 72, font: 14, ticks: 3 } as const;
 const H = 320;
-const PAD_L = 96; // y labels
 const PAD_R = 16;
 const PAD_T = 20;
 const PAD_B = 44; // x labels
@@ -61,11 +62,14 @@ const PAD_B = 44; // x labels
 function FrontierSvg({
   points,
   filingMonth,
+  size,
 }: {
   points: FrontierPoint[];
   filingMonth: string;
+  size: typeof WIDE | typeof NARROW;
 }) {
   const gradientId = useId();
+  const { W, PAD_L, font } = size;
 
   const xs = points.map((p) => monthIndex(p.decisionMonth));
   const ys = points.map((p) => monthIndex(p.medianFilingMonth));
@@ -92,7 +96,7 @@ function FrontierSvg({
 
   // Evenly spaced x labels including both ends. Shared with the priority-date
   // chart, because writing it out twice is how the collision came back.
-  const xTickIndices = evenTickIndices(points.length);
+  const xTickIndices = evenTickIndices(points.length, size.ticks);
 
   // Three y labels: the ends of the observed range plus the midpoint.
   const yTicks = [yMin, Math.round((yMin + yMax) / 2), yMax].filter(
@@ -120,10 +124,10 @@ function FrontierSvg({
        Fitting it to a 390px phone scales the 13px axis labels to about
        5.5px, which is unreadable; shrinking the viewBox instead would make
        the same labels oversized on a desktop. */
-    <div className="-mx-1 overflow-x-auto px-1">
+    <div className={`-mx-1 overflow-x-auto px-1 ${size.W === NARROW.W ? "sm:hidden" : "hidden sm:block"}`}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="block h-auto w-full min-w-[36rem]"
+        className={`block h-auto w-full ${size.W === NARROW.W ? "" : "min-w-[36rem]"}`}
         role="group"
         aria-label={`DOL's analyst review queue advanced from ${formatMonth(points[0]!.medianFilingMonth)} to ${formatMonth(points[points.length - 1]!.medianFilingMonth)} between ${formatMonth(points[0]!.decisionMonth)} and ${formatMonth(points[points.length - 1]!.decisionMonth)}.`}
       >
@@ -212,7 +216,7 @@ function FrontierSvg({
             x={PAD_L - 10}
             y={py(v) + 4}
             textAnchor="end"
-            fontSize="13"
+            fontSize={font}
             fill="currentColor"
             fillOpacity="0.7"
           >
@@ -226,7 +230,7 @@ function FrontierSvg({
             x={px(monthIndex(points[idx]!.decisionMonth))}
             y={H - PAD_B + 22}
             textAnchor={tickAnchor(i, xTickIndices.length)}
-            fontSize="13"
+            fontSize={font}
             fill="currentColor"
             fillOpacity="0.7"
           >
@@ -410,7 +414,12 @@ export function FrontierProgressChart({
       <DataView
         label="Queue advance"
         controls={controls}
-        chart={<FrontierSvg points={shown} filingMonth={filingMonth} />}
+        chart={
+          <>
+            <FrontierSvg points={shown} filingMonth={filingMonth} size={WIDE} />{" "}
+            <FrontierSvg points={shown} filingMonth={filingMonth} size={NARROW} />
+          </>
+        }
         table={
           <FrontierTable rows={shown} advance={advance} filingMonth={filingMonth} />
         }

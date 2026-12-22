@@ -157,6 +157,11 @@ const HIDDEN_FIELDS = new Set<string>([
   ...PERSONAL_ONLY_FIELDS,
 ]);
 
+/** A case's files as the assistant reads them: what each is, never where it opens or how storage names it. */
+function filesInWords(documents: CaseDoc["documents"] | undefined) {
+  return (documents ?? []).map(({ name, category, step, uploadedAt }) => ({ name, category, step, uploadedAt }));
+}
+
 function projectFields(
   caseData: CaseDoc,
   fields: string[] | undefined,
@@ -172,13 +177,13 @@ function projectFields(
     // (it's stored encrypted, and the assistant has no use for a tax id), and
     // the immigration court and its hearings.
     const { userId: _userId, employerFein: _fein, ...rest } = caseData;
-    return { ...result, ...withoutPersonalOnlyDetails(withoutCourtDetails(rest)) };
+    return { ...result, ...withoutPersonalOnlyDetails(withoutCourtDetails(rest)), documents: filesInWords(caseData.documents) };
   }
 
   // Return only requested fields
   for (const field of fields) {
     if (field in caseData && !HIDDEN_FIELDS.has(field)) {
-      result[field] = (caseData as Record<string, unknown>)[field];
+      result[field] = field === "documents" ? filesInWords(caseData.documents) : (caseData as Record<string, unknown>)[field];
     }
     if (field === "caseBasis" && isCaseBasis(result.caseBasis) && PERSONAL_ONLY_BASES.has(result.caseBasis)) delete result.caseBasis;
   }

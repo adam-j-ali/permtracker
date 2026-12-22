@@ -171,9 +171,10 @@ const CHARTS: { code: ChartKind; label: string; note: string }[] = [
 // gutters carry an axis TITLE as well as tick labels: the chart puts two
 // different date scales on one drawing, bulletin month along the bottom and
 // cutoff date up the side, and unlabelled they are indistinguishable.
-const W = 720;
+// The computer's drawing and the phone's: each to its own width, so every bulletin shows without a sideways scroll.
+const WIDE = { W: 720, PAD_L: 104, font: 15, ticks: 7 } as const;
+const NARROW = { W: 300, PAD_L: 76, font: 14, ticks: 3 } as const;
 const H = 320;
-const PAD_L = 104;
 const PAD_R = 16;
 const PAD_T = 34;
 const PAD_B = 58;
@@ -519,64 +520,343 @@ export function PriorityDateEstimator({
             MS_PER_DAY,
         );
 
-  const px = (i: number) =>
-    PAD_L + (series.length <= 1 ? 0 : (i / (series.length - 1)) * (W - PAD_L - PAD_R));
-  const py = (t: number) =>
-    yDomain === null
-      ? H - PAD_B
-      : H - PAD_B - ((t - yDomain.lo) / yDomain.span) * (H - PAD_T - PAD_B);
-
-  // One column per bulletin, tiling with no gaps, so a run of closed months
-  // reads as a closed PERIOD rather than as a row of unexplained ticks. Wide
-  // enough to be a tap target's worth of hover surface at 36 points.
-  const stepW =
-    series.length <= 1 ? 24 : (W - PAD_L - PAD_R) / (series.length - 1);
-
-  const PLOT_BOTTOM = H - PAD_B;
-
-  // Segments, not one polyline. A month with no cutoff is a BREAK: joining
-  // across it draws a smooth rise through a period when the category was
-  // shut and nothing moved, inventing movement that never happened.
-  const lineSegments: string[] = [];
-  {
-    let run: string[] = [];
-    series.forEach((s, i) => {
-      if (s.state === "date" && s.iso) {
-        run.push(`${px(i)},${py(Date.parse(s.iso))}`);
-      } else {
-        if (run.length > 1) lineSegments.push(run.join(" "));
-        run = [];
-      }
-    });
-    if (run.length > 1) lineSegments.push(run.join(" "));
-  }
-
-  /**
-   * Seven evenly spaced ticks, minus any whose LABEL would collide.
-   *
-   * Even spacing is not enough on its own. `tickAnchor` turns the two end
-   * labels inward so they stay inside the canvas, which moves each of them
-   * half a label width toward the middle - and that closed the gap to its
-   * neighbour. Measured on this very chart: "May 2025" ended at x 638.5 and
-   * "Sep 2026", anchored end, began at 635.2. Three units of overlap, on
-   * ticks that were perfectly evenly spaced.
-   */
-  const xTickIndices = dropCollidingTicks(
-    evenTickIndices(series.length, 7),
-    {
-      length: series.length,
-      x0: PAD_L,
-      x1: W - PAD_R,
-      labels: evenTickIndices(series.length, 7).map(
-        (i) => formatMonthShort(series[i]!.month) ?? "",
-      ),
-      fontPx: 15,
-    },
-  );
   const yTicks = yDomain
     ? [yDomain.lo, (yDomain.lo + yDomain.hi) / 2, yDomain.hi]
     : [];
   const isoOf = (t: number) => new Date(t).toISOString().slice(0, 7);
+
+  const draw = ({ W, PAD_L, font, ticks }: typeof WIDE | typeof NARROW, hatch: string, clip: string, box: string) => {
+    const px = (i: number) =>
+      PAD_L + (series.length <= 1 ? 0 : (i / (series.length - 1)) * (W - PAD_L - PAD_R));
+    const py = (t: number) =>
+      yDomain === null
+        ? H - PAD_B
+        : H - PAD_B - ((t - yDomain.lo) / yDomain.span) * (H - PAD_T - PAD_B);
+
+    // One column per bulletin, tiling with no gaps, so a run of closed months
+    // reads as a closed PERIOD rather than as a row of unexplained ticks. Wide
+    // enough to be a tap target's worth of hover surface at 36 points.
+    const stepW =
+      series.length <= 1 ? 24 : (W - PAD_L - PAD_R) / (series.length - 1);
+
+    const PLOT_BOTTOM = H - PAD_B;
+
+    // Segments, not one polyline. A month with no cutoff is a BREAK: joining
+    // across it draws a smooth rise through a period when the category was
+    // shut and nothing moved, inventing movement that never happened.
+    const lineSegments: string[] = [];
+    {
+      let run: string[] = [];
+      series.forEach((s, i) => {
+        if (s.state === "date" && s.iso) {
+          run.push(`${px(i)},${py(Date.parse(s.iso))}`);
+        } else {
+          if (run.length > 1) lineSegments.push(run.join(" "));
+          run = [];
+        }
+      });
+      if (run.length > 1) lineSegments.push(run.join(" "));
+    }
+
+    /**
+     * Seven evenly spaced ticks, minus any whose LABEL would collide.
+     *
+     * Even spacing is not enough on its own. `tickAnchor` turns the two end
+     * labels inward so they stay inside the canvas, which moves each of them
+     * half a label width toward the middle - and that closed the gap to its
+     * neighbour. Measured on this very chart: "May 2025" ended at x 638.5 and
+     * "Sep 2026", anchored end, began at 635.2. Three units of overlap, on
+     * ticks that were perfectly evenly spaced.
+     */
+    const xTickIndices = dropCollidingTicks(
+      evenTickIndices(series.length, ticks),
+      {
+        length: series.length,
+        x0: PAD_L,
+        x1: W - PAD_R,
+        labels: evenTickIndices(series.length, ticks).map(
+          (i) => formatMonthShort(series[i]!.month) ?? "",
+        ),
+        fontPx: font,
+      },
+    );
+
+    return (
+              <svg
+                viewBox={`0 0 ${W} ${H}`}
+                className={`h-auto w-full ${box}`}
+                role="img"
+                aria-label={
+                  yDomain === null
+                    ? `${category} ${country} published no cutoff date in any bulletin from ${formatMonth(series[0]!.month)} to ${formatMonth(series[series.length - 1]!.month)}. Each month was either current or closed.`
+                    : `Cutoff dates for ${category} ${country} from ${formatMonth(series[0]!.month)} to ${formatMonth(series[series.length - 1]!.month)}. ${series.filter((s) => s.state === "unavailable").length} of the ${series.length} bulletins closed the category outright.`
+                }
+              >
+                <defs>
+                  {/* Hatching, not a second opacity. Two states that differ
+                      only in how faint they are get read as one state at two
+                      strengths, which is how a closed month and an open one
+                      once shared a caption. Shut is a different TEXTURE as
+                      well as a different colour. */}
+                  <pattern
+                    id={hatch}
+                    width="7"
+                    height="7"
+                    patternUnits="userSpaceOnUse"
+                    patternTransform="rotate(45)"
+                  >
+                    <rect width="7" height="7" fill="var(--data-bad)" fillOpacity="0.13" />
+                    <line
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="7"
+                      stroke="var(--data-bad-ink)"
+                      strokeWidth="2.5"
+                      strokeOpacity="1"
+                    />
+                  </pattern>
+                  <clipPath id={clip}>
+                    <rect
+                      x={PAD_L}
+                      y={PAD_T}
+                      width={W - PAD_L - PAD_R}
+                      height={PLOT_BOTTOM - PAD_T}
+                    />
+                  </clipPath>
+                </defs>
+
+                {yTicks.map((t) => (
+                  <line
+                    key={`g${t}`}
+                    x1={PAD_L}
+                    x2={W - PAD_R}
+                    y1={py(t)}
+                    y2={py(t)}
+                    stroke="currentColor"
+                    strokeOpacity="0.14"
+                  />
+                ))}
+
+                {/* Everything that belongs to the plot is clipped to it, so a
+                    column half a step wide at either end cannot spill into a
+                    gutter and print over an axis label. */}
+                <g clipPath={`url(#${clip})`}>
+                  {series.map((s, i) => {
+                    const x = px(i) - stepW / 2;
+                    if (s.state === "unavailable") {
+                      return (
+                        <rect
+                          key={`c${s.month}`}
+                          x={x}
+                          y={PAD_T}
+                          width={stepW}
+                          height={PLOT_BOTTOM - PAD_T}
+                          fill={`url(#${hatch})`}
+                        />
+                      );
+                    }
+                    // A current month qualifies every priority date, so its
+                    // column is the full height and its cutoff rule sits at
+                    // the ceiling. That is not a flourish: for a C month the
+                    // cutoff genuinely is "everything".
+                    const top = s.state === "current" ? PAD_T : py(Date.parse(s.iso!));
+                    return (
+                      <g key={`c${s.month}`}>
+                        <rect
+                          x={x}
+                          y={top}
+                          width={stepW}
+                          height={Math.max(PLOT_BOTTOM - top, 0)}
+                          fill="var(--data-good-ink)"
+                          fillOpacity="0.16"
+                        />
+                        {s.state === "current" ? (
+                          <rect
+                            x={x}
+                            y={PAD_T}
+                            width={stepW}
+                            height="3"
+                            fill="var(--data-good-ink)"
+                          />
+                        ) : null}
+                      </g>
+                    );
+                  })}
+
+                  {/* Segments, never one polyline. A month with no cutoff is a
+                      BREAK: joining across it draws a smooth rise through a
+                      period when the category was shut and nothing moved. */}
+                  {lineSegments.map((pts) => (
+                    <polyline
+                      key={pts.slice(0, 24)}
+                      points={pts}
+                      fill="none"
+                      stroke="var(--primary-text)"
+                      strokeWidth="3"
+                      strokeLinejoin="round"
+                      strokeLinecap="round"
+                    />
+                  ))}
+
+                  {series.map((s, i) =>
+                    s.state === "date" && s.iso ? (
+                      <circle
+                        key={`d${s.month}`}
+                        cx={px(i)}
+                        cy={py(Date.parse(s.iso))}
+                        r="3.5"
+                        fill="var(--primary-text)"
+                      />
+                    ) : null,
+                  )}
+
+                  {pdPlacement === "inside" && pdTime !== null ? (
+                    // The reader's own date in blue, apart from the green
+                    // cutoff line (round 3, Oct 15 2026: no black marks).
+                    <line
+                      x1={PAD_L}
+                      x2={W - PAD_R}
+                      y1={py(pdTime)}
+                      y2={py(pdTime)}
+                      stroke="var(--data-info-ink)"
+                      strokeWidth="2"
+                      strokeDasharray="7 5"
+                    />
+                  ) : null}
+
+                  {/* One hover surface per bulletin, over everything, so any
+                      month reports its own cutoff rather than only the two
+                      states that used to carry a title. */}
+                  {series.map((s, i) => {
+                    const yours =
+                      !pdUsable || s.state === "unavailable"
+                        ? null
+                        : s.state === "current" || priorityDate < s.iso!
+                          ? "Your date was current"
+                          : "Your date wasn't current yet";
+                    return (
+                      <ChartHit
+                        key={`h${s.month}`}
+                        tip={[
+                          `${formatMonth(s.month)} bulletin`,
+                          s.state === "unavailable"
+                            ? "Closed, no visa numbers"
+                            : s.state === "current"
+                              ? "Current, open to every priority date"
+                              : `Cutoff ${formatAsOf(s.iso!)}`,
+                          yours,
+                        ]
+                          .filter(Boolean)
+                          .join("\n")}
+                        x={px(i) - stepW / 2}
+                        width={stepW}
+                        y={PAD_T}
+                        height={PLOT_BOTTOM - PAD_T}
+                        cx={s.state === "date" && s.iso ? px(i) : undefined}
+                        cy={s.state === "date" && s.iso ? py(Date.parse(s.iso)) : undefined}
+                      />
+                    );
+                  })}
+                </g>
+
+                {pdPlacement === "inside" && pdTime !== null ? (
+                  // The label shares the line's coordinate. A label parked at
+                  // a fixed offset sits under whatever date happens to be
+                  // there instead, which is how a rail on another chart on
+                  // this site ended up naming a date 204 units away from it.
+                  <text
+                    x={W - PAD_R - 6}
+                    y={Math.min(Math.max(py(pdTime) - 8, PAD_T + 13), PLOT_BOTTOM - 6)}
+                    textAnchor="end"
+                    fontSize={14}
+                    fontWeight="700"
+                    fill="currentColor"
+                    stroke="var(--card)"
+                    strokeWidth="4"
+                    paintOrder="stroke"
+                  >
+                    Your date, {formatAsOf(priorityDate)}
+                  </text>
+                ) : null}
+
+                <line
+                  x1={PAD_L}
+                  x2={W - PAD_R}
+                  y1={PLOT_BOTTOM}
+                  y2={PLOT_BOTTOM}
+                  stroke="currentColor"
+                  strokeOpacity="0.4"
+                  strokeWidth="1.5"
+                />
+                <line
+                  x1={PAD_L}
+                  x2={PAD_L}
+                  y1={PAD_T}
+                  y2={PLOT_BOTTOM}
+                  stroke="currentColor"
+                  strokeOpacity="0.4"
+                  strokeWidth="1.5"
+                />
+
+                <text
+                  x={4}
+                  y={18}
+                  textAnchor="start"
+                  fontSize={W < WIDE.W ? 14 : 13}
+                  fontWeight="700"
+                  fill="currentColor"
+                  fillOpacity="0.75"
+                >
+                  Cutoff date
+                </text>
+
+                {yTicks.map((t) => (
+                  <Fragment key={`y${t}`}>
+                    {" "}
+                    <text
+                    x={PAD_L - 10}
+                    y={py(t) + 4}
+                    textAnchor="end"
+                    fontSize={font}
+                    fill="currentColor"
+                    fillOpacity="0.7"
+                  >
+                    {formatMonthShort(isoOf(t))}
+                    </text>
+                  </Fragment>
+                ))}
+
+                {xTickIndices.map((idx, i) => (
+                  <Fragment key={`x${series[idx]!.month}`}>
+                    {" "}
+                    <text
+                    x={px(idx)}
+                    y={PLOT_BOTTOM + 22}
+                    textAnchor={tickAnchor(i, xTickIndices.length)}
+                    fontSize={font}
+                    fill="currentColor"
+                    fillOpacity="0.7"
+                  >
+                    {formatMonthShort(series[idx]!.month)}
+                    </text>
+                  </Fragment>
+                ))}
+
+                <text
+                  x={PAD_L + (W - PAD_L - PAD_R) / 2}
+                  y={H - 10}
+                  textAnchor="middle"
+                  fontSize={W < WIDE.W ? 14 : 13}
+                  fontWeight="700"
+                  fill="currentColor"
+                  fillOpacity="0.75"
+                >
+                  Bulletin month
+                </text>
+              </svg>
+    );
+  };
 
   return (
     <div className={cn("object", className)}>
@@ -992,285 +1272,14 @@ export function PriorityDateEstimator({
             </p>
           ) : null}{" "}
           <figure className="m-0">
-            {/* The drawing is wider than a phone, so it scrolls. ChartTips is
+            {/* Drawn twice, so a phone sees every bulletin. ChartTips is
                 the named, focusable region around it (one tab stop, the arrow
                 keys read every bulletin month), and it sits outside the
                 scroller, which would clip the tooltip. A second tab stop on
                 the scroller would also have its arrow keys taken by ChartTips. */}
             <ChartTips label={`Cutoff history for ${category} ${country}`} className="mt-6" scroll="-mx-1 px-1">
-              <svg
-                viewBox={`0 0 ${W} ${H}`}
-                className="block h-auto w-full min-w-[44rem]"
-                role="img"
-                aria-label={
-                  yDomain === null
-                    ? `${category} ${country} published no cutoff date in any bulletin from ${formatMonth(series[0]!.month)} to ${formatMonth(series[series.length - 1]!.month)}. Each month was either current or closed.`
-                    : `Cutoff dates for ${category} ${country} from ${formatMonth(series[0]!.month)} to ${formatMonth(series[series.length - 1]!.month)}. ${series.filter((s) => s.state === "unavailable").length} of the ${series.length} bulletins closed the category outright.`
-                }
-              >
-                <defs>
-                  {/* Hatching, not a second opacity. Two states that differ
-                      only in how faint they are get read as one state at two
-                      strengths, which is how a closed month and an open one
-                      once shared a caption. Shut is a different TEXTURE as
-                      well as a different colour. */}
-                  <pattern
-                    id={hatchId}
-                    width="7"
-                    height="7"
-                    patternUnits="userSpaceOnUse"
-                    patternTransform="rotate(45)"
-                  >
-                    <rect width="7" height="7" fill="var(--data-bad)" fillOpacity="0.13" />
-                    <line
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="7"
-                      stroke="var(--data-bad-ink)"
-                      strokeWidth="2.5"
-                      strokeOpacity="1"
-                    />
-                  </pattern>
-                  <clipPath id={clipId}>
-                    <rect
-                      x={PAD_L}
-                      y={PAD_T}
-                      width={W - PAD_L - PAD_R}
-                      height={PLOT_BOTTOM - PAD_T}
-                    />
-                  </clipPath>
-                </defs>
-
-                {yTicks.map((t) => (
-                  <line
-                    key={`g${t}`}
-                    x1={PAD_L}
-                    x2={W - PAD_R}
-                    y1={py(t)}
-                    y2={py(t)}
-                    stroke="currentColor"
-                    strokeOpacity="0.14"
-                  />
-                ))}
-
-                {/* Everything that belongs to the plot is clipped to it, so a
-                    column half a step wide at either end cannot spill into a
-                    gutter and print over an axis label. */}
-                <g clipPath={`url(#${clipId})`}>
-                  {series.map((s, i) => {
-                    const x = px(i) - stepW / 2;
-                    if (s.state === "unavailable") {
-                      return (
-                        <rect
-                          key={`c${s.month}`}
-                          x={x}
-                          y={PAD_T}
-                          width={stepW}
-                          height={PLOT_BOTTOM - PAD_T}
-                          fill={`url(#${hatchId})`}
-                        />
-                      );
-                    }
-                    // A current month qualifies every priority date, so its
-                    // column is the full height and its cutoff rule sits at
-                    // the ceiling. That is not a flourish: for a C month the
-                    // cutoff genuinely is "everything".
-                    const top = s.state === "current" ? PAD_T : py(Date.parse(s.iso!));
-                    return (
-                      <g key={`c${s.month}`}>
-                        <rect
-                          x={x}
-                          y={top}
-                          width={stepW}
-                          height={Math.max(PLOT_BOTTOM - top, 0)}
-                          fill="var(--data-good-ink)"
-                          fillOpacity="0.16"
-                        />
-                        {s.state === "current" ? (
-                          <rect
-                            x={x}
-                            y={PAD_T}
-                            width={stepW}
-                            height="3"
-                            fill="var(--data-good-ink)"
-                          />
-                        ) : null}
-                      </g>
-                    );
-                  })}
-
-                  {/* Segments, never one polyline. A month with no cutoff is a
-                      BREAK: joining across it draws a smooth rise through a
-                      period when the category was shut and nothing moved. */}
-                  {lineSegments.map((pts) => (
-                    <polyline
-                      key={pts.slice(0, 24)}
-                      points={pts}
-                      fill="none"
-                      stroke="var(--primary-text)"
-                      strokeWidth="3"
-                      strokeLinejoin="round"
-                      strokeLinecap="round"
-                    />
-                  ))}
-
-                  {series.map((s, i) =>
-                    s.state === "date" && s.iso ? (
-                      <circle
-                        key={`d${s.month}`}
-                        cx={px(i)}
-                        cy={py(Date.parse(s.iso))}
-                        r="3.5"
-                        fill="var(--primary-text)"
-                      />
-                    ) : null,
-                  )}
-
-                  {pdPlacement === "inside" && pdTime !== null ? (
-                    // The reader's own date in blue, apart from the green
-                    // cutoff line (round 3, Oct 15 2026: no black marks).
-                    <line
-                      x1={PAD_L}
-                      x2={W - PAD_R}
-                      y1={py(pdTime)}
-                      y2={py(pdTime)}
-                      stroke="var(--data-info-ink)"
-                      strokeWidth="2"
-                      strokeDasharray="7 5"
-                    />
-                  ) : null}
-
-                  {/* One hover surface per bulletin, over everything, so any
-                      month reports its own cutoff rather than only the two
-                      states that used to carry a title. */}
-                  {series.map((s, i) => {
-                    const yours =
-                      !pdUsable || s.state === "unavailable"
-                        ? null
-                        : s.state === "current" || priorityDate < s.iso!
-                          ? "Your date was current"
-                          : "Your date wasn't current yet";
-                    return (
-                      <ChartHit
-                        key={`h${s.month}`}
-                        tip={[
-                          `${formatMonth(s.month)} bulletin`,
-                          s.state === "unavailable"
-                            ? "Closed, no visa numbers"
-                            : s.state === "current"
-                              ? "Current, open to every priority date"
-                              : `Cutoff ${formatAsOf(s.iso!)}`,
-                          yours,
-                        ]
-                          .filter(Boolean)
-                          .join("\n")}
-                        x={px(i) - stepW / 2}
-                        width={stepW}
-                        y={PAD_T}
-                        height={PLOT_BOTTOM - PAD_T}
-                        cx={s.state === "date" && s.iso ? px(i) : undefined}
-                        cy={s.state === "date" && s.iso ? py(Date.parse(s.iso)) : undefined}
-                      />
-                    );
-                  })}
-                </g>
-
-                {pdPlacement === "inside" && pdTime !== null ? (
-                  // The label shares the line's coordinate. A label parked at
-                  // a fixed offset sits under whatever date happens to be
-                  // there instead, which is how a rail on another chart on
-                  // this site ended up naming a date 204 units away from it.
-                  <text
-                    x={W - PAD_R - 6}
-                    y={Math.min(Math.max(py(pdTime) - 8, PAD_T + 13), PLOT_BOTTOM - 6)}
-                    textAnchor="end"
-                    fontSize="14"
-                    fontWeight="700"
-                    fill="currentColor"
-                    stroke="var(--card)"
-                    strokeWidth="4"
-                    paintOrder="stroke"
-                  >
-                    Your date, {formatAsOf(priorityDate)}
-                  </text>
-                ) : null}
-
-                <line
-                  x1={PAD_L}
-                  x2={W - PAD_R}
-                  y1={PLOT_BOTTOM}
-                  y2={PLOT_BOTTOM}
-                  stroke="currentColor"
-                  strokeOpacity="0.4"
-                  strokeWidth="1.5"
-                />
-                <line
-                  x1={PAD_L}
-                  x2={PAD_L}
-                  y1={PAD_T}
-                  y2={PLOT_BOTTOM}
-                  stroke="currentColor"
-                  strokeOpacity="0.4"
-                  strokeWidth="1.5"
-                />
-
-                <text
-                  x={4}
-                  y={18}
-                  textAnchor="start"
-                  fontSize="13"
-                  fontWeight="700"
-                  fill="currentColor"
-                  fillOpacity="0.75"
-                >
-                  Cutoff date
-                </text>
-
-                {yTicks.map((t) => (
-                  <Fragment key={`y${t}`}>
-                    {" "}
-                    <text
-                    x={PAD_L - 10}
-                    y={py(t) + 4}
-                    textAnchor="end"
-                    fontSize="15"
-                    fill="currentColor"
-                    fillOpacity="0.7"
-                  >
-                    {formatMonthShort(isoOf(t))}
-                    </text>
-                  </Fragment>
-                ))}
-
-                {xTickIndices.map((idx, i) => (
-                  <Fragment key={`x${series[idx]!.month}`}>
-                    {" "}
-                    <text
-                    x={px(idx)}
-                    y={PLOT_BOTTOM + 22}
-                    textAnchor={tickAnchor(i, xTickIndices.length)}
-                    fontSize="15"
-                    fill="currentColor"
-                    fillOpacity="0.7"
-                  >
-                    {formatMonthShort(series[idx]!.month)}
-                    </text>
-                  </Fragment>
-                ))}
-
-                <text
-                  x={PAD_L + (W - PAD_L - PAD_R) / 2}
-                  y={H - 10}
-                  textAnchor="middle"
-                  fontSize="13"
-                  fontWeight="700"
-                  fill="currentColor"
-                  fillOpacity="0.75"
-                >
-                  Bulletin month
-                </text>
-              </svg>
+              {draw(WIDE, hatchId, clipId, "hidden sm:block sm:min-w-[44rem]")}{" "}
+              {draw(NARROW, `${hatchId}-phone`, `${clipId}-phone`, "block sm:hidden")}
             </ChartTips>
             <figcaption className="mt-5 text-sm leading-relaxed text-muted-foreground">
               {/* The legend sits with the marks, drawn in the same fills the

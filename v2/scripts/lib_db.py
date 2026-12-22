@@ -657,6 +657,21 @@ class Database:
             self._search_conn = open_search_file(self.search_path)
         return run_pipeline(self._search_conn, requests)
 
+    def _search_file_retried(self, requests: list[dict], retries: int) -> dict | None:
+        """The index file's answer, asked again on the server's own schedule when another writer holds the file."""
+        if not self.search_path or self.search_url:
+            return None
+        from lib_local_db import SearchFileLocked  # noqa: PLC0415 - lib_local_db imports this module
+        for attempt in range(retries):
+            try:
+                return self._search_file_answer(requests)
+            except SearchFileLocked as e:
+                if attempt == retries - 1:
+                    raise
+                print(f"  [db] {e} on attempt {attempt + 1}/{retries}; retrying", flush=True)
+                time.sleep(RETRY_BACKOFF_S[min(attempt, len(RETRY_BACKOFF_S) - 1)])
+        return None  # pragma: no cover - the loop returns or raises
+
     def checkpoint_search(self) -> str | None:
         """Fold the case index file's write-ahead log back into the file and cut it to nothing, once a build is done
         (it reached 1.9 GB beside a 29 GB index, Dec 20 2026). Readers in flight make it wait or come back busy, which
@@ -692,7 +707,7 @@ class Database:
         end briefly out of memory, say) is retried like a transport error, because
         the same statement usually succeeds a few seconds later.
         """
-        local = self._search_file_answer(requests)
+        local = self._search_file_retried(requests, retries if retry_transient else 1)
         if local is not None:
             return local
         body = json.dumps({"requests": requests}).encode()

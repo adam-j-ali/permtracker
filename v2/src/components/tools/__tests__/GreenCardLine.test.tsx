@@ -129,8 +129,9 @@ describe("GreenCardLine", () => {
       fireEvent.change(input, { target: { value: "2024-06-01" } });
     }
     const ids = [...container.querySelectorAll("svg title[id]")].map((t) => t.id);
-    expect(ids.length).toBe(2);
-    expect(new Set(ids).size).toBe(2);
+    // Two charts, each drawn twice (a phone's and a wider one), every title id its own.
+    expect(ids.length).toBe(4);
+    expect(new Set(ids).size).toBe(4);
   });
 });
 

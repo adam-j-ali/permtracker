@@ -35,9 +35,10 @@ const LIVE = run("2026-08-17", 7, 800);
 
 /**
  * The drawn series: lines and single-week dots sit directly in the <svg>. The
- * hover rings (ChartHit) sit inside a `g[data-tip]` and are not data marks.
+ * hover rings (ChartHit) sit inside a `g[data-tip]` and are not data marks. These
+ * read the week-by-week drawing; a phone gets its own, a point a quarter.
  */
-const DATA_MARKS = "svg > polyline, svg > circle";
+const DATA_MARKS = "svg[class*='sm:block'] > polyline, svg[class*='sm:block'] > circle";
 
 describe("DecisionPaceChart", () => {
   it("breaks at a hole instead of drawing a line through it", () => {
@@ -56,11 +57,11 @@ describe("DecisionPaceChart", () => {
     expect(marks.length).toBe(2);
     // And the two runs really do sit apart on the shared axis rather than
     // being renumbered side by side.
-    const poly = container.querySelector("polyline")!;
+    const poly = container.querySelector("svg[class*='sm:block'] > polyline")!;
     const xs = (poly.getAttribute("points") ?? "")
       .split(" ")
       .map((p) => Number(p.split(",")[0]));
-    const dotX = Number(container.querySelector("svg > circle")!.getAttribute("cx"));
+    const dotX = Number(container.querySelector("svg[class*='sm:block'] > circle")!.getAttribute("cx"));
     expect(dotX).toBeGreaterThan(Math.max(...xs) + 100);
   });
 
@@ -87,7 +88,7 @@ describe("DecisionPaceChart", () => {
         ]}
       />,
     );
-    expect(container.querySelectorAll("svg > circle")).toHaveLength(1);
+    expect(container.querySelectorAll("svg[class*='sm:block'] > circle")).toHaveLength(1);
   });
 
   it("gives each instrument its own colour and names both", () => {
@@ -119,7 +120,7 @@ describe("DecisionPaceChart", () => {
         series={[{ label: "Disclosure", color: "var(--data-good-ink)", days: DISCLOSURE }]}
       />,
     );
-    const label = screen.getByRole("img").getAttribute("aria-label") ?? "";
+    const label = screen.getAllByRole("img").at(-1)!.getAttribute("aria-label") ?? "";
     expect(label).toMatch(/decided nothing is drawn at zero/i);
     expect(label).toMatch(/two different sources rather than marking a stoppage/i);
   });
@@ -131,7 +132,7 @@ describe("DecisionPaceChart", () => {
         series={[{ label: "Disclosure", color: "var(--data-good-ink)", days: DISCLOSURE }]}
       />,
     );
-    expect(screen.getByText("Oct 2025")).toBeTruthy();
+    expect(screen.getAllByText("Oct 2025")).toHaveLength(2);
     expect(container.querySelector("line[stroke-dasharray]")).not.toBeNull();
   });
 
@@ -220,7 +221,7 @@ describe("DecisionPaceChart hover detail", () => {
         ]}
       />,
     );
-    const tips = [...container.querySelectorAll("[data-tip]")].map((el) => el.getAttribute("data-tip") ?? "");
+    const tips = [...container.querySelectorAll("svg[class*='sm:block'] [data-tip]")].map((el) => el.getAttribute("data-tip") ?? "");
     // Three complete disclosure weeks and one live week, nothing for the hole.
     expect(tips).toHaveLength(4);
     expect(tips[0]).toMatch(/^Week of Jun 22, 2026\n4,200 decided\n/);
@@ -262,7 +263,7 @@ describe("DecisionPaceChart hover columns", () => {
       hydrateRoot(host, chart, { onRecoverableError: (e) => recoverable.push(e) });
     });
     // Assert
-    const tips = [...host.querySelectorAll("[data-tip]")].map((el) => el.getAttribute("data-tip") ?? "");
+    const tips = [...host.querySelectorAll("svg[class*='sm:block'] [data-tip]")].map((el) => el.getAttribute("data-tip") ?? "");
     expect(tips).toHaveLength(3);
     expect(tips[0]).toMatch(/^Week of Jun 22, 2026\n4,200 decided\n3,906 certified\n168 denied\n126 withdrawn\nDisclosure$/);
     expect(recoverable).toEqual([]);

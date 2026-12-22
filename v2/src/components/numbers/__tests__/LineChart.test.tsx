@@ -13,8 +13,11 @@ const points = [
 describe("LineChart", () => {
   it("names its ends, marks the live point and lists every day for a screen reader", () => {
     const { container } = render(<LineChart points={points} label="Cases in analyst review" noun="cases" nowLabel="Now" />);
-    expect(screen.getByRole("group").getAttribute("aria-label")).toBe("Cases in analyst review: 81,727 on Oct 25, 2026, 80,776 now.");
-    expect(container.querySelectorAll("circle")).toHaveLength(1);
+    // Two drawings, a phone's and a wider one; the page shows one at a time.
+    const drawn = screen.getAllByRole("group");
+    expect(drawn).toHaveLength(2);
+    for (const g of drawn) expect(g.getAttribute("aria-label")).toBe("Cases in analyst review: 81,727 on Oct 25, 2026, 80,776 now.");
+    expect(container.querySelectorAll("circle")).toHaveLength(2);
     const rows = [...container.querySelectorAll("tbody tr")].map((r) => r.textContent?.trim());
     expect(rows).toEqual(["Oct 25, 2026 81,727", "Oct 26, 2026 81,257", "Oct 27, 2026 80,793", "Now 80,776"]);
   });

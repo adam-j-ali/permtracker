@@ -148,6 +148,16 @@ describe("opening a saved document", () => {
     expect(calculateChanges(null, { documents: [{ id, url: STORAGE_ADDRESS }] })[0]?.newValue).not.toContain("storage");
   });
 
+  it("the assistant reads a file's name and never an address or storage's id for it", async () => {
+    const { owner, storageId } = await saved();
+    for (const args of [{ returnAllFields: true }, { fields: ["employerName", "documents"] }]) {
+      const said = JSON.stringify(await owner.query(api.chatCaseData.queryCases, args));
+      expect(said).toContain("letter.pdf");
+      expect(said).not.toContain("/api/storage/");
+      expect(said).not.toContain(storageId);
+    }
+  });
+
   it("moving a file to a new copy deletes the one an old address opens, and the owner still opens it", async () => {
     const { t, owner, caseId, id, storageId } = await saved();
     expect(await t.action(internal.documents.renewCaseFiles, { dryRun: true })).toEqual({ found: 1, moved: 0, unreadable: 0 });

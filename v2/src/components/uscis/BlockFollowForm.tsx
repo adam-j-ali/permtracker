@@ -187,7 +187,7 @@ export function BlockFollowForm({
           {message}
         </p>
       ) : (
-        <AlertNote id={noteId} className="mt-2" />
+        <AlertNote inAccount={!!defaultEmail} id={noteId} className="mt-2" />
       )}{" "}
       {check?.offered ? (
         <p className="mt-1">

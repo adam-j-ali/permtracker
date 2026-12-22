@@ -77,26 +77,26 @@ const int = (n: number) => n.toLocaleString("en-US");
  * 960px minimum and scrolls in its own box, so its 14px labels stay 14px.
  */
 function MonthChart({ points, label }: { points: RfeMonthPoint[]; label: string }) {
-  const W = 960, H = 300, L = 48, R = 8, T = 12, B = 40;
+  const H = 300, L = 48, R = 8, T = 12, B = 40;
   const top = Math.max(10, Math.ceil(Math.max(0, ...points.map((p) => (p.rfeShare ?? 0) * 100)) / 10) * 10);
   const plotH = H - T - B;
-  const bw = (W - L - R) / Math.max(points.length, 1);
   const y = (share: number) => T + (1 - (share * 100) / top) * plotH;
   const ticks = Array.from({ length: top / 10 + 1 }, (_, i) => i * 10);
   const octobers = points.map((p, i) => ({ p, i })).filter(({ p }) => p.month === 10);
-  return (
-    <ChartTips label={label} scroll="" startAtEnd>
-      <svg viewBox={`0 0 ${W} ${H}`} className="min-w-[960px] w-full" role="group" aria-label={label}>
+  const draw = (W: number, labelEvery: number, box: string) => {
+    const bw = (W - L - R) / Math.max(points.length, 1);
+    return (
+      <svg viewBox={`0 0 ${W} ${H}`} className={`w-full ${box}`} role="group" aria-label={label}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={L} x2={W - R} y1={y(t / 100)} y2={y(t / 100)} className="stroke-chart-sage" strokeWidth={1} />
             <text x={L - 8} y={y(t / 100) + 5} textAnchor="end" className="fill-muted-foreground font-mono" fontSize={14}>{`${t}%`}{" "}</text>
           </g>
         ))}
-        {octobers.map(({ p, i }) => (
+        {octobers.map(({ p, i }, n) => (
           <g key={`fy-${p.fy}`}>
             <line x1={L + i * bw} x2={L + i * bw} y1={T} y2={H - B} className="stroke-chart-sage" strokeWidth={1} />
-            <text x={L + i * bw + 3} y={H - 14} className="fill-muted-foreground font-mono" fontSize={14}>{`FY${String(p.fy).slice(2)}`}{" "}</text>
+            {n % labelEvery === 0 ? <text x={L + i * bw + 3} y={H - 14} className="fill-muted-foreground font-mono" fontSize={14}>{`FY${String(p.fy).slice(2)}`}{" "}</text> : null}
           </g>
         ))}
         {points.map((p, i) => {
@@ -122,6 +122,13 @@ function MonthChart({ points, label }: { points: RfeMonthPoint[]; label: string 
           );
         })}
       </svg>
+    );
+  };
+  // Drawn twice, each to its own width: every month shows on a phone, with fewer years named.
+  return (
+    <ChartTips label={label} scroll="" startAtEnd>
+      {draw(300, Math.max(1, Math.ceil(octobers.length / 5)), "sm:hidden")}{" "}
+      {draw(960, 1, "hidden sm:block sm:min-w-[960px]")}
     </ChartTips>
   );
 }

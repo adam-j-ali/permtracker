@@ -11,10 +11,10 @@ import { dayNumber } from "@/lib/time";
  * wage validity that caps everything. Reading four dates as four rows of text
  * hides the one thing that matters: how the spans sit against each other.
  *
- * Doctrine notes: labels live in a fixed left column, never inside the
- * data-driven bars (a short window would swallow its label); the drawing has
- * a min-width and scrolls in its own container so axis text stays legible on
- * phones; geometry derives from the real dates through one scale.
+ * Doctrine notes: labels live in a fixed left column (over their span on a
+ * phone), never inside the data-driven bars (a short window would swallow its
+ * label); it's drawn once for each width so a phone needs no sideways scroll;
+ * geometry derives from the real dates through one scale.
  */
 
 export interface DeadlineWindowDiagramProps {
@@ -29,9 +29,10 @@ export interface DeadlineWindowDiagramProps {
   className?: string;
 }
 
-const W = 720;
-const ROW_H = 44;
-const PAD = { top: 26, right: 16, bottom: 34, left: 148 };
+// The computer's drawing, row names in a left column, and the phone's, each name over its own span.
+const WIDE = { W: 720, ROW_H: 44, left: 148, over: false, font: 13 } as const;
+const NARROW = { W: 320, ROW_H: 56, left: 12, over: true, font: 14 } as const;
+const PAD = { top: 26, right: 16, bottom: 34 };
 
 
 export function DeadlineWindowDiagram({
@@ -88,24 +89,23 @@ export function DeadlineWindowDiagram({
   const d0 = Math.min(...rows.map((r) => dayNumber(r.from)));
   const d1 = Math.max(...rows.map((r) => dayNumber(r.to)));
   if (d1 <= d0) return null;
-  const H = PAD.top + rows.length * ROW_H + PAD.bottom;
-  const px = (iso: string) =>
-    PAD.left + ((dayNumber(iso) - d0) / (d1 - d0)) * (W - PAD.left - PAD.right);
+  const draw = ({ W, ROW_H, left, over, font }: typeof WIDE | typeof NARROW, box: string) => {
+    const H = PAD.top + rows.length * ROW_H + PAD.bottom;
+    const px = (iso: string) =>
+      left + ((dayNumber(iso) - d0) / (d1 - d0)) * (W - left - PAD.right);
 
-  const FILL = {
-    muted: "var(--muted-foreground)",
-    primary: "var(--primary)",
-    ink: "var(--foreground)",
-  } as const;
+    const FILL = {
+      muted: "var(--muted-foreground)",
+      primary: "var(--primary)",
+      ink: "var(--foreground)",
+    } as const;
 
-  return (
-    <figure className={cn("m-0", className)}>
-      <ChartTips label="The case's regulatory windows" scroll="-mx-1 px-1">
+    return (
         <svg
           viewBox={`0 0 ${W} ${H}`}
           role="img"
           aria-label="The case's regulatory windows drawn on one date axis"
-          className="block h-auto w-full min-w-[560px] border-border bg-card border"
+          className={`h-auto w-full border-border bg-card border ${box}`}
         >
           {/* Date rails at the domain's ends. */}
           {/* The rails mark the domain's two ends, so the label must sit at
@@ -130,7 +130,7 @@ export function DeadlineWindowDiagram({
                 x={px(t.iso)}
                 y={H - PAD.bottom + 24}
                 textAnchor={t.anchor}
-                fontSize="12"
+                fontSize={over ? 14 : 12}
                 fontFamily="var(--font-mono)"
                 fontWeight="700"
                 fill="var(--foreground)"
@@ -148,10 +148,10 @@ export function DeadlineWindowDiagram({
             return (
               <g key={r.label}>
                 <text
-                  x={PAD.left - 12}
-                  y={y + 20}
-                  textAnchor="end"
-                  fontSize="13"
+                  x={over ? left : left - 12}
+                  y={over ? y + 12 : y + 20}
+                  textAnchor={over ? "start" : "end"}
+                  fontSize={font}
                   fontFamily="var(--font-body)"
                   fontWeight="700"
                   fill="var(--foreground)"
@@ -168,7 +168,7 @@ export function DeadlineWindowDiagram({
                     keyboard and from every phone. */}
                 <rect
                   x={x0}
-                  y={y + 6}
+                  y={over ? y + 20 : y + 6}
                   width={x1 - x0}
                   height={22}
                   fill={FILL[r.tone]}
@@ -183,10 +183,10 @@ export function DeadlineWindowDiagram({
                 />
                 {r.label === "Filing window" && isPwdLimited ? (
                   <text
-                    x={x1}
-                    y={y - 2}
+                    x={over ? W - PAD.right : x1}
+                    y={over ? y + ROW_H + 2 : y - 2}
                     textAnchor="end"
-                    fontSize="11"
+                    fontSize={over ? 14 : 11}
                     fontFamily="var(--font-body)"
                     fontWeight="700"
                     fill="var(--foreground)"
@@ -199,6 +199,14 @@ export function DeadlineWindowDiagram({
             );
           })}
         </svg>
+    );
+  };
+
+  return (
+    <figure className={cn("m-0", className)}>
+      <ChartTips label="The case's regulatory windows" scroll="-mx-1 px-1">
+        {draw(WIDE, "hidden sm:block sm:min-w-[560px]")}{" "}
+        {draw(NARROW, "block sm:hidden")}
       </ChartTips>
       <figcaption className="mt-3 text-sm text-muted-foreground">
         Every span from the dates entered, drawn to one scale.

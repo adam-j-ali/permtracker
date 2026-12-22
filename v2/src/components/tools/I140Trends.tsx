@@ -362,75 +362,67 @@ function DenialRateLine({
   const rates = points.map((p) => p.denialRate).filter((r): r is number => r !== null);
   if (rates.length < 2) return null;
 
-  const W = 720;
   const H = 220;
   const PAD = { l: 52, r: 16, t: 16, b: 34 };
   const max = Math.max(...rates) * 1.15;
-  const px = (i: number) =>
-    PAD.l + (i / Math.max(1, points.length - 1)) * (W - PAD.l - PAD.r);
-  const py = (v: number) => H - PAD.b - (v / max) * (H - PAD.t - PAD.b);
+  // Drawn twice, each to its own width, so every quarter fits a phone without a sideways scroll.
+  const draw = (W: number, font: number, labelled: ReadonlySet<number>, box: string) => {
+    const px = (i: number) =>
+      PAD.l + (i / Math.max(1, points.length - 1)) * (W - PAD.l - PAD.r);
+    const py = (v: number) => H - PAD.b - (v / max) * (H - PAD.t - PAD.b);
 
-  // Segments, never one polyline. Filtering the unrated quarters out and
-  // joining what is left draws a straight run from the quarter before a gap
-  // to the quarter after it, through a period with no measured rate at all,
-  // while the axis below still prints a label for the missing quarter. Same
-  // defect the priority-date chart had across closed months.
-  const segments: string[] = [];
-  {
-    let run: string[] = [];
-    points.forEach((p, i) => {
-      if (p.denialRate === null) {
-        if (run.length > 1) segments.push(run.join(" "));
-        run = [];
-      } else {
-        run.push(`${px(i)},${py(p.denialRate)}`);
-      }
-    });
-    if (run.length > 1) segments.push(run.join(" "));
-  }
+    // Segments, never one polyline. Filtering the unrated quarters out and
+    // joining what is left draws a straight run from the quarter before a gap
+    // to the quarter after it, through a period with no measured rate at all,
+    // while the axis below still prints a label for the missing quarter. Same
+    // defect the priority-date chart had across closed months.
+    const segments: string[] = [];
+    {
+      let run: string[] = [];
+      points.forEach((p, i) => {
+        if (p.denialRate === null) {
+          if (run.length > 1) segments.push(run.join(" "));
+          run = [];
+        } else {
+          run.push(`${px(i)},${py(p.denialRate)}`);
+        }
+      });
+      if (run.length > 1) segments.push(run.join(" "));
+    }
 
-  // The points a reader can interrogate. ONE POINT IS ONE FISCAL QUARTER of
-  // the selected category, which is the unit drawn: a quarter is what USCIS
-  // publishes and there is nothing finer to report. A quarter with nothing
-  // decided has no rate and no mark, so it is not offered either - the
-  // readout can only name what is on the page.
-  //
-  // The value is `pct`, the same formatter as the Denial rate card above, so
-  // one quarter cannot read 2.53% in one place and 2.5% in another. The
-  // second line is the rate's own denominator: 47% over 12 decisions and 47%
-  // over 47,291 are not the same fact, and the axis cannot show which it is.
-  const hover: HoverPoint[] = points.flatMap((p, i) =>
-    p.denialRate === null
-      ? []
-      : [
-          {
-            x: px(i),
-            y: py(p.denialRate),
-            label: p.label,
-            value: pct(p.denialRate),
-            detail: `${formatInt(p.denied)} denied of ${formatInt(p.approved + p.denied)} decided`,
-          },
-        ],
-  );
+    // The points a reader can interrogate. ONE POINT IS ONE FISCAL QUARTER of
+    // the selected category, which is the unit drawn: a quarter is what USCIS
+    // publishes and there is nothing finer to report. A quarter with nothing
+    // decided has no rate and no mark, so it is not offered either - the
+    // readout can only name what is on the page.
+    //
+    // The value is `pct`, the same formatter as the Denial rate card above, so
+    // one quarter cannot read 2.53% in one place and 2.5% in another. The
+    // second line is the rate's own denominator: 47% over 12 decisions and 47%
+    // over 47,291 are not the same fact, and the axis cannot show which it is.
+    const hover: HoverPoint[] = points.flatMap((p, i) =>
+      p.denialRate === null
+        ? []
+        : [
+            {
+              x: px(i),
+              y: py(p.denialRate),
+              label: p.label,
+              value: pct(p.denialRate),
+              detail: `${formatInt(p.denied)} denied of ${formatInt(p.approved + p.denied)} decided`,
+            },
+          ],
+    );
 
-  // A tick labelled to the nearest whole percent is wrong by half its own
-  // value on a low-rate series: E-21 tops out near 2.53%, so the midpoint
-  // gridline sits at 1.45 and printed "1%". Decimals follow the magnitude.
-  const tickDecimals = max < 1 ? 2 : max < 10 ? 1 : 0;
+    // A tick labelled to the nearest whole percent is wrong by half its own
+    // value on a low-rate series: E-21 tops out near 2.53%, so the midpoint
+    // gridline sits at 1.45 and printed "1%". Decimals follow the magnitude.
+    const tickDecimals = max < 1 ? 2 : max < 10 ? 1 : 0;
 
-  return (
-    <section className="mt-10">
-      <h3 className="font-heading text-xl font-bold">Denial rate over time</h3>{" "}
-      <p className="mt-2 text-base text-muted-foreground">
-        Denials as a share of the petitions decided in that quarter.
-      </p>
-      {/* min-width plus its own scroller: SVG text scales with the viewBox, so
-          a 720-unit drawing squeezed into a 306px phone column renders its
-          labels at about 5px. */}
-      <div className="mt-4 overflow-x-auto">
+    return (
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className="h-auto w-full min-w-[34rem]"
+          className={`h-auto w-full ${box}`}
           role="group"
           aria-label={`Denial rate by quarter, from ${rates[0]!.toFixed(2)}% to ${rates[rates.length - 1]!.toFixed(2)}%`}
         >
@@ -448,7 +440,7 @@ function DenialRateLine({
                 x={PAD.l - 8}
                 y={py(v) + 4}
                 textAnchor="end"
-                fontSize="12"
+                fontSize={font}
                 className="fill-muted-foreground"
               >
                 {v.toFixed(tickDecimals)}%
@@ -472,13 +464,13 @@ function DenialRateLine({
               <circle key={p.label} cx={px(i)} cy={py(p.denialRate)} r="4" fill="var(--primary-text)" />
             ),
           )}
-          {points.map((p, i) => (
+          {points.map((p, i) => !labelled.has(i) ? null : (
             <text
               key={p.label}
               x={px(i)}
               y={H - 10}
               textAnchor={i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"}
-              fontSize="12"
+              fontSize={font}
               className="fill-muted-foreground"
             >
               {p.label}
@@ -499,6 +491,18 @@ function DenialRateLine({
             label="Denial rate by quarter. Use the arrow keys to step through the quarters."
           />
         </svg>
+    );
+  };
+
+  return (
+    <section className="mt-10">
+      <h3 className="font-heading text-xl font-bold">Denial rate over time</h3>{" "}
+      <p className="mt-2 text-base text-muted-foreground">
+        Denials as a share of the petitions decided in that quarter.
+      </p>
+      <div className="mt-4">
+        {draw(300, 14, new Set([0, points.length - 1]), "sm:hidden")}{" "}
+        <div className="hidden overflow-x-auto sm:block">{draw(720, 12, new Set(points.map((_, i) => i)), "min-w-[34rem]")}</div>
       </div>
     </section>
   );

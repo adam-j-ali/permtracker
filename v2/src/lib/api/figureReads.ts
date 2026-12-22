@@ -798,7 +798,7 @@ export async function readUscisPremium(rawForm: string | null): Promise<ReadResu
         unreadable,
       },
       meta: {
-        source: `8 CFR 106.4 for the periods, ${USCIS}'s fee schedule for the fees, and PERM Tracker's sample of USCIS's Case Status page for how often the clock was met.`,
+        source: `8 CFR 106.4 for the periods, the fee schedule from ${USCIS} for the fees, and PERM Tracker's sample of USCIS's Case Status page for how often the clock was met.`,
         asOf: doc?.as_of ?? null,
         url: `${SITE_URL}/premium-processing`,
       },

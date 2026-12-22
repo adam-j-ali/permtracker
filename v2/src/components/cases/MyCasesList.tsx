@@ -162,7 +162,7 @@ function RoadCard({ c, today, compact, kind, name }: { c: MyCaseCard; today: str
         </span>
       ) : (
         <span className="block font-mono font-bold">
-          {roadWindowWords(window, (d) => shortDate(d) ?? d)}
+          {roadWindowWords(window, (d) => shortDate(d) ?? d, today)}
         </span>
       ),
     });
