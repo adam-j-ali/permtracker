@@ -645,6 +645,20 @@ const interviewPause = z
   })
   .describe("The worldwide pause on immigrant visa interviews, from the record the site's consulate pages show.");
 
+const holdTimes = z
+  .looseObject({
+    basis: z.literal("self-reported").describe("What people reported about their own visas, never State's figure."),
+    asOf: day("The day the reports were read"),
+    since: day("The first interview day counted"),
+    people: count("People who reported a 221(g)."),
+    approved: maybeCount("Of them, how many were approved. Null under 5."),
+    medianDaysOfApproved: z.number().nullable().describe("The middle wait from the interview to the approval, of the people approved. It leaves out everyone still waiting, so it reads short."),
+    medianDaysWaitingCounted: z.number().nullable().describe("The day half of everyone had been approved by, the people still waiting counted. Null when half haven't been."),
+    approvedByDay: z.array(z.looseObject({ day: z.number().describe("Days after the interview."), share: share("Share approved by then, the waiting counted") }).describe("One day.")).describe("The share approved by each day."),
+    url: z.string().describe("The page on permtracker.app."),
+  })
+  .describe("How long a 221(g) (administrative processing) lasted, as people reported it.");
+
 export const ConsulatesSchema = z
   .looseObject({
     interviewPause: interviewPause.nullable().describe("Null once interviews have resumed."),
@@ -654,12 +668,36 @@ export const ConsulatesSchema = z
     issuedFrom: month("The first of the 12 issuance months counted").nullable(),
     issuedTo: month("The last of them").nullable(),
     posts: z.array(z.looseObject(postFields).describe("One consulate.")).describe("Every post that schedules or issues immigrant visas, by name."),
+    workVisaPosts: z
+      .array(z.looseObject({ slug: z.string().describe("The slug the consulate endpoint takes."), name: z.string().describe("The consulate's city."), url: z.string().describe("Its page.") }).describe("One consulate."))
+      .nullable()
+      .describe("The posts that issue work, student and visitor visas and no immigrant ones, such as Hyderabad. Null when the list couldn't be read."),
+    administrativeProcessing: holdTimes.nullable().describe("Every consulate together. Null when not enough people have reported one."),
   })
   .describe("Every consulate's immigrant visa interview line, from State's IV Scheduling Status Tool, and the visas each issued in the newest 12 months.");
 
 export const ConsulateSchema = z
   .looseObject({
     ...postFields,
+    issuesImmigrantVisas: z.boolean().describe("False at a post with work, student and visitor visas alone: its immigrant visa parts are null or empty."),
+    nextInterviews: z
+      .looseObject({
+        asOf: day("The day of State's wait table").nullable(),
+        classes: z
+          .array(
+            z
+              .looseObject({
+                kind: z.enum(["work", "student", "visitor"]).describe("The kind of visa."),
+                visaClasses: z.string().describe("The visa classes, as State groups them."),
+                printed: z.string().describe("The wait as State printed it."),
+                days: z.number().nullable().describe("The same in days, a month being 30 as State counts it. Null for no figure."),
+              })
+              .describe("One kind of visa."),
+          )
+          .describe("Empty when State's table doesn't list the post."),
+      })
+      .describe("The wait for the next work, student and visitor visa interview, from State's Global Visa Wait Times."),
+    administrativeProcessing: holdTimes.nullable().describe("At this consulate. Null when not enough people have reported one."),
     interviewPause: interviewPause.nullable().describe("The worldwide pause, not this consulate's alone. Null once interviews have resumed."),
     history: z
       .array(

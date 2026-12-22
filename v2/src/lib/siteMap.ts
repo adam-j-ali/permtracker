@@ -88,6 +88,7 @@ export type DataSection =
   | "consulate-interview"
   | "visa-wait-times"
   | "visa-refusals"
+  | "admin-processing"
   | "risk"
   | "rfi-audit"
   | "uscis-rfe"
@@ -262,6 +263,7 @@ export const SECTIONS: DataNavSection[] = [
   // At the consulate since Dec 9 2026, where a refusal's ground (public charge, 221(g)) is met, and the step its links
   // already read it as (stageLinks.ts): Other visas reached ten pages again with the O-1 processing time.
   s("visa-refusals", "Consulate", "Why visas are refused", "/visa-refusals"),
+  s("admin-processing", "Consulate", "221(g) administrative processing", "/221g-administrative-processing"),
   // The interview at a consulate, the step its links already read it as and the consulate step's tool (Dec 14 2026,
   // when TPS and DACA joined Other visas).
   s("visa-wait-times", "Consulate", "Visa interview waits", "/visa-wait-times"),

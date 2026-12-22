@@ -21,11 +21,15 @@ import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
 import { courtHref, shownCourts, type EoirCourt, type EoirDoc, type EoirFigures, type ShownCourt } from "@/lib/eoirCourts";
 import { MIN_SHARE_DECISIONS, judgeHref, judgeShares, judgeYears, judgesAt, shownJudges, type ShownJudge } from "@/lib/eoirJudges";
-import { getConsularIndex, getPostDetail, type PostSummary } from "@/lib/db/consularPosts";
+import { getConsularIndex, getPostDetail, getWorkPosts, type PostSummary } from "@/lib/db/consularPosts";
 import { refusalSummary, refusalsYear } from "@/lib/db/visaRefusals";
+import { getVisaHolds } from "@/lib/db/visaHolds";
+import { getVisaWaits } from "@/lib/db/visaWaits";
 import { postNiv } from "@/lib/db/nivIssuances";
 import { CONSULAR_PAUSE, pauseActive, type ConsularPause } from "@/lib/consular/facts";
 import { k1Months } from "@/lib/consular/niv";
+import { holdsAt, type HoldFigures, type VisaHolds } from "@/lib/visaHolds";
+import { nextInterviewsAt } from "@/lib/visaWaits";
 import { getReportedOverview } from "@/lib/db/communityReports";
 import { getEstimateChecks } from "@/lib/db/estimateChecks";
 import { getEstimatorBacktest, getScorecardSummary } from "@/lib/db/predictions";
@@ -868,6 +872,18 @@ const postOut = (p: PostSummary, asOf: string | null) => ({
   url: `${SITE_URL}/consular-posts/${p.slug}`,
 });
 
+const holdFigures = (f: HoldFigures) => ({
+  people: f.people,
+  approved: f.approved,
+  medianDaysOfApproved: f.approvedMedian,
+  medianDaysWaitingCounted: f.median,
+  approvedByDay: f.byDay,
+});
+
+/** How long a 221(g) lasted, as people report it: everyone, or one consulate. Null until it's loaded or under the floor. */
+const holdsOut = (h: VisaHolds | null, f: HoldFigures | null) =>
+  h && f ? { basis: "self-reported" as const, asOf: h.asOf, since: h.since, ...holdFigures(f), url: `${SITE_URL}/221g-administrative-processing` } : null;
+
 /** Refusals by ground, worldwide, for the newest year State's table holds; null before the first load. */
 async function worldwideRefusals() {
   const summary = await refusalSummary();
@@ -910,10 +926,16 @@ export async function readConsulates(): Promise<ReadResult<Record<string, unknow
     const index = await getConsularIndex();
     if (!index.posts.length) return notLoaded("State's consulate figures");
     const { unreadable, soft } = partsReader("readConsulates");
-    const refusalsWorldwide = await soft("refusalsWorldwide", worldwideRefusals());
+    const [refusalsWorldwide, work, holds] = await Promise.all([
+      soft("refusalsWorldwide", worldwideRefusals()),
+      soft("workVisaPosts", getWorkPosts()),
+      soft("administrativeProcessing", getVisaHolds()),
+    ]);
     return {
       ok: true,
-      data: { interviewPause: pauseOut(), refusalsWorldwide, unreadable, asOf: index.asOf, issuedFrom: index.issuedFrom, issuedTo: index.issuedTo, posts: index.posts.map((p) => postOut(p, index.asOf)) },
+      data: { interviewPause: pauseOut(), refusalsWorldwide, unreadable, asOf: index.asOf, issuedFrom: index.issuedFrom, issuedTo: index.issuedTo, posts: index.posts.map((p) => postOut(p, index.asOf)),
+        workVisaPosts: work?.map((p) => ({ slug: p.slug, name: p.name, url: `${SITE_URL}/consular-posts/${p.slug}` })) ?? null,
+        administrativeProcessing: holdsOut(holds, holds) },
       meta: { source: STATE_SOURCE, asOf: index.asOf, url: `${SITE_URL}/consular-posts` },
     };
   });
@@ -924,20 +946,46 @@ export async function readConsulate(slugInput: string): Promise<ReadResult<Recor
   if (!SLUG_RE.test(slug)) return bad("That isn't a consulate's slug. The consulates list gives each one's.");
   return keep(`consulate:${slug}`, async () => {
     const post = await getPostDetail(slug);
-    if (!post) {
+    const work = post ? null : ((await getWorkPosts()).find((p) => p.slug === slug) ?? null);
+    if (!post && !work) {
       return { ok: false, status: 404, code: "not_found", message: "No consulate by that slug. The consulates list gives each one's.", url: `${SITE_URL}/consular-posts` };
     }
-    const asOf = post.history.length ? post.history[post.history.length - 1]!.asOf : null;
     const { unreadable, soft } = partsReader("readConsulate");
-    const k1 = k1Months(await soft("k1Visas", postNiv(post.key)));
+    const [niv, waits, holds] = await Promise.all([
+      soft("k1Visas", postNiv((post ?? work)!.key)),
+      soft("nextInterviews", getVisaWaits()),
+      soft("administrativeProcessing", getVisaHolds()),
+    ]);
+    const k1 = k1Months(niv);
+    const own = {
+      nextInterviews: {
+        asOf: waits?.readings.at(-1) ?? null,
+        classes: nextInterviewsAt(waits?.newest ?? [], slug).map((k) => ({ kind: k.id, visaClasses: k.visaClass, printed: k.cell.waitText, days: k.cell.days })),
+      },
+      administrativeProcessing: holdsOut(holds, holdsAt(holds, slug)),
+    };
+    if (!post) {
+      // A consulate with work, student and visitor visas alone: the same shape, its immigrant visa parts empty.
+      return {
+        ok: true,
+        data: {
+          slug, name: work!.name, scheduling: null, issuedLast12Months: null, employmentLast12Months: null, url: `${SITE_URL}/consular-posts/${slug}`,
+          issuesImmigrantVisas: false, interviewPause: pauseOut(), history: [], monthlyIssuances: [], k1Visas: k1, ...own, unreadable,
+        },
+        meta: { source: STATE_SOURCE, asOf: own.nextInterviews.asOf, url: `${SITE_URL}/consular-posts/${slug}` },
+      };
+    }
+    const asOf = post.history.length ? post.history[post.history.length - 1]!.asOf : null;
     return {
       ok: true,
       data: {
         ...postOut(post, asOf),
+        issuesImmigrantVisas: true,
         interviewPause: pauseOut(),
         history: post.history.map((h) => ({ asOf: h.asOf, ...cellsOut(h.cells, h.asOf) })),
         monthlyIssuances: post.months,
         k1Visas: k1,
+        ...own,
         unreadable,
       },
       meta: { source: STATE_SOURCE, asOf, url: `${SITE_URL}/consular-posts/${post.slug}` },

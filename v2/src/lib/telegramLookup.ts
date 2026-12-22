@@ -24,7 +24,9 @@ import { longDate, monthYear } from "@convex/lib/months";
 import type { LookupAnswer, LookupChoices, LookupFound } from "@convex/lib/telegramLookup";
 import { CONSULAR_PAUSE, pauseActive, type ConsularPause } from "@/lib/consular/facts";
 import { k1Months } from "@/lib/consular/niv";
+import { workPostHeading } from "@/lib/consular/describe";
 import { POST_COUNTRY } from "@/lib/consular/postCountries";
+import { WORK_POST_COUNTRY } from "@/lib/consular/waitPosts";
 import { postStatusOf } from "@/lib/consular/postStatus";
 import { behindLabel, IV_CATEGORY_LABEL, type IvCategory, type IvCell } from "@/lib/consular/scheduling";
 import { officeFormHere, type OfficeFormRows } from "@/lib/officeFormCounts";
@@ -152,10 +154,12 @@ export interface ConsulateRow {
   now: Record<IvCategory, IvCell> | null;
   issued: number | null;
   employment: number | null;
+  /** Set on a consulate with work, student and visitor visas alone, which State's scheduling table never lists. */
+  work?: boolean;
 }
 
 /** A post's country names (src/lib/consular/postCountries.ts), the first the one shown. */
-const countriesOf = (slug: string): string[] => (POST_COUNTRY[slug] ?? "").split(",").map((c) => c.trim()).filter(Boolean);
+const countriesOf = (slug: string): string[] => (POST_COUNTRY[slug] ?? WORK_POST_COUNTRY[slug] ?? "").split(",").map((c) => c.trim()).filter(Boolean);
 
 /** Every consulate, as the words may name it: its city, its key in State's tables, its country. */
 export function consulatePlaces(posts: readonly ConsulateRow[]): Place<ConsulateRow>[] {
@@ -364,6 +368,10 @@ export const CONSULATE_INDEX = { label: "Consulates", path: "/consular-posts" } 
 /** What a consulate's answer adds beside its scheduling: each left out when it couldn't be read. */
 export interface ConsulateExtras {
   niv?: Parameters<typeof k1Months>[0];
+  /** How long a 221(g) lasted here, as people report it. */
+  hold?: string | null;
+  /** The next work, student and visitor visa interviews, from State's wait table. */
+  waits?: string | null;
   refusals?: { fy: number; immigrantFindings: number; top: { code: string; found: number } | null } | null;
 }
 
@@ -387,6 +395,12 @@ export function consulateAnswer(
 ): LookupFound {
   const lines: string[] = [];
   const asOf = index.asOf;
+  if (p.work) {
+    lines.push(`The consulate in ${p.name} issues work, student and visitor visas. Green card interviews are held at another consulate.`);
+    if (extras.waits) lines.push(extras.waits);
+    if (extras.hold) lines.push(`${extras.hold} People's own reports.`);
+    return { found: true, title: consulateChoice(p), lines, link: { label: workPostHeading(p.name), path: `${CONSULATE_INDEX.path}/${p.slug}` } };
+  }
   if (p.now && asOf) {
     const when = `State's update of ${longDate(asOf) ?? asOf}`;
     const eb = p.now.employment;
@@ -416,6 +430,7 @@ export function consulateAnswer(
   }
   const k1 = k1Months(extras.niv ?? null)?.at(-1);
   if (k1) lines.push(`K-1 fiancé(e) visas issued here in ${monthYear(k1.month)}: ${formatInt(k1.issued)}, from State's monthly table.`);
+  if (extras.hold) lines.push(`${extras.hold} People's own reports.`);
   const r = extras.refusals;
   if (r) {
     const top = r.top ? `, most often under ${r.top.code} (${formatInt(r.top.found)})` : "";

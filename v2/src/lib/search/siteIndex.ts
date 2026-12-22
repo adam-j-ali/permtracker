@@ -106,6 +106,7 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/uscis-receipt-blocks": "receipt block blocks ioe paper eac wac lin src msc nbc ysc lockbox service center uscis processing which block approvals i-485 i485 i-765 ead i-131 sample case status",
   "/uscis-rfe-rates": "rfe request for evidence rate rates h-1b h1b l-1 l1 o-1 tn h-2a h-2b i-129 uscis denial",
   "/visa-wait-times": "visa appointment interview wait time times consulate embassy stamping h-1b h1b l-1 f-1 b1 b2 visitor student india hyderabad chennai mumbai new delhi kolkata",
+  "/221g-administrative-processing": "221g 221(g) administrative processing refused ceac status visa on hold social media screening online presence review h-1b h1b h-4 h4 passport returned back stamping dropbox",
   "/visa-refusals": "visa refusal refusals refused denied denial ineligible ineligibility grounds public charge 212(a)(4) 221(g) 214(b) administrative processing statistics overcome waiver consulate",
   "/consular-posts": "consulate consulates embassy embassies post nvc scheduling interview immigrant visa issued h-1b h1b l-1 l1 k-1 k1 fiance fiancee work visas",
   "/uscis-processing-times": "uscis processing time times median wait form i-140 i-485 i-765 i-131 ead advance parole daca deferred action i-821d",

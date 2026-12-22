@@ -560,6 +560,18 @@ const SAMPLE_POST = {
   url: `${SITE}/consular-posts`,
 };
 
+const SAMPLE_HOLDS = {
+  basis: "self-reported",
+  asOf: AS_OF,
+  since: "2024-09-01",
+  people: 40,
+  approved: 20,
+  medianDaysOfApproved: 30,
+  medianDaysWaitingCounted: 90,
+  approvedByDay: [{ day: 30, share: 0.25 }, { day: 90, share: 0.5 }],
+  url: `${SITE}/221g-administrative-processing`,
+};
+
 const SAMPLE_TIMELINES = {
   scope: "all",
   place: null,
@@ -661,7 +673,7 @@ function sandboxFigures(head: string | undefined, second: string | undefined, pa
   if (head === "uscis" && second === "i485") return { ok: true, data: SAMPLE_I485, meta: meta("/i485-by-field-office", null) };
   if (head === "courts" || head === "judges") return sandboxCourts(head, params);
   if (head === "consulates" && !params.slug) {
-    return { ok: true, data: { interviewPause: { status: "paused", scope: "worldwide", since: "2026-08-25", sinceAsSaid: "about August 25, 2026", summary: "Sample: the sandbox's pause never changes.", checkedOn: "2026-09-01", sources: [{ label: "Sample source", url: `${SITE}/consular-posts`, date: "2026-09-01" }] }, refusalsWorldwide: { fiscalYear: 2025, scope: "worldwide", immigrantVisaFindings: 120_000, nonimmigrantVisaFindings: 900_000, grounds: [{ code: "221(g)", ground: "Sample ground", immigrantFound: 60_000, immigrantOvercome: 30_000, nonimmigrantFound: 100_000, nonimmigrantOvercome: 50_000 }], url: `${SITE}/visa-refusals` }, unreadable: [], asOf: AS_OF, issuedFrom: "2025-09", issuedTo: "2026-08", posts: [SAMPLE_POST] }, meta: meta("/consular-posts") };
+    return { ok: true, data: { interviewPause: { status: "paused", scope: "worldwide", since: "2026-08-25", sinceAsSaid: "about August 25, 2026", summary: "Sample: the sandbox's pause never changes.", checkedOn: "2026-09-01", sources: [{ label: "Sample source", url: `${SITE}/consular-posts`, date: "2026-09-01" }] }, refusalsWorldwide: { fiscalYear: 2025, scope: "worldwide", immigrantVisaFindings: 120_000, nonimmigrantVisaFindings: 900_000, grounds: [{ code: "221(g)", ground: "Sample ground", immigrantFound: 60_000, immigrantOvercome: 30_000, nonimmigrantFound: 100_000, nonimmigrantOvercome: 50_000 }], url: `${SITE}/visa-refusals` }, unreadable: [], asOf: AS_OF, issuedFrom: "2025-09", issuedTo: "2026-08", posts: [SAMPLE_POST], workVisaPosts: [{ slug: "sample-work-city", name: "Sample Work City", url: `${SITE}/consular-posts` }], administrativeProcessing: SAMPLE_HOLDS }, meta: meta("/consular-posts") };
   }
   if (head === "consulates") {
     return params.slug === SAMPLE_POST.slug
@@ -673,6 +685,9 @@ function sandboxFigures(head: string | undefined, second: string | undefined, pa
             history: [{ asOf: AS_OF, ...SAMPLE_POST.scheduling }],
             monthlyIssuances: [{ month: "2026-08", byCategory: { "EB-2": 30, "EB-3": 10 } }],
             k1Visas: [{ month: "2026-08", issued: 12 }],
+            issuesImmigrantVisas: true,
+            nextInterviews: { asOf: AS_OF, classes: [{ kind: "work", visaClasses: "H,L,O,P,Q", printed: "2 Months", days: 60 }] },
+            administrativeProcessing: SAMPLE_HOLDS,
             unreadable: [],
           },
           meta: meta(`/consular-posts/${SAMPLE_POST.slug}`),

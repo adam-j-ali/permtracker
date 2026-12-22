@@ -9,7 +9,15 @@ const reads = vi.hoisted(() => ({
   getPostedHistory: vi.fn(),
   getUscisPosted: vi.fn(),
 }));
-vi.mock("@/lib/db/consularPosts", () => ({ getConsularIndex: reads.getConsularIndex }));
+vi.mock("@/lib/db/consularPosts", () => ({ getConsularIndex: reads.getConsularIndex, getWorkPosts: vi.fn(async () => [{ key: "hyderabad", slug: "hyderabad", name: "Hyderabad" }]) }));
+vi.mock("@/lib/db/visaHolds", () => ({ getVisaHolds: async () => null }));
+vi.mock("@/lib/db/visaWaits", () => ({
+  getVisaWaits: async () => ({
+    readings: ["2026-12-05"],
+    newest: [{ post: "Hyderabad", visaClass: "H,L,O,P,Q", measure: "next", waitText: "2.5 Months", kind: "value", amount: 2.5, unit: "month", bound: null, days: 75 }],
+    history: [],
+  }),
+}));
 vi.mock("@/lib/db/publicData", () => ({ doc: reads.doc }));
 vi.mock("@/lib/db/nivIssuances", () => ({ postNiv: async () => null }));
 vi.mock("@/lib/db/visaRefusals", () => ({ refusalSummary: async () => null, refusalsYear: async () => [] }));
@@ -102,6 +110,9 @@ describe("POST /api/telegram-lookup", () => {
 
   it("answers a consulate and NVC", async () => {
     expect((await answer({ kind: "consulate", q: "mumbay" })).body.answer).toMatchObject({ found: true, title: "Mumbai, India", link: { path: "/consular-posts/mumbai" } });
+    const hyderabad = (await answer({ kind: "consulate", q: "Hyderabad" })).body.answer;
+    expect(hyderabad).toMatchObject({ found: true, title: "Hyderabad, India", link: { path: "/consular-posts/hyderabad" } });
+    expect(JSON.stringify(hyderabad)).toContain("work visa 2.5 months");
     expect((await answer({ kind: "nvc" })).body.answer).toMatchObject({ found: true, lines: [expect.stringMatching(/^Creating cases USCIS sent on December 5, 2026/), expect.any(String), expect.any(String)] });
   });
 

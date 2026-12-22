@@ -2329,7 +2329,7 @@ Use for: "can I file my I-485 this month?" beside visaBulletin's dates.`,
   inputSchema: UscisFilingChartsInputSchema,
 });
 export const consulatesTool = tool({
-  description: `Each consulate's immigrant visa interview line (the month of documentarily complete cases it's scheduling, from State's tool) and the visas it issued. One consulate's history with its slug.`,
+  description: `Each consulate's immigrant visa interview line (the month of documentarily complete cases it's scheduling, from State's tool) and the visas it issued. One consulate's history with its slug, with its next work, student and visitor visa interviews and how long a 221(g) lasted there as people report it (consulates like Hyderabad and Chennai are under workVisaPosts).`,
   inputSchema: ConsulatesInputSchema,
 });
 export const immigrationCourtsTool = tool({

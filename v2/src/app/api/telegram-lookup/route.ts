@@ -12,7 +12,7 @@
 import { NextResponse } from "next/server";
 
 import { LOOKUP_KINDS, lookupWordsMax, type LookupKind } from "@convex/lib/telegramLookup";
-import { getConsularIndex } from "@/lib/db/consularPosts";
+import { getConsularIndex, getWorkPosts } from "@/lib/db/consularPosts";
 import { postNiv, type PostNiv } from "@/lib/db/nivIssuances";
 import { doc } from "@/lib/db/publicData";
 import { storedWageLevels, wageAreas } from "@/lib/db/reference";
@@ -21,6 +21,8 @@ import { findSoc } from "@/lib/db/socTitles";
 import { getI485OfficeQuarters, getN400OfficeQuarters } from "@/lib/db/uscisQuarterly";
 import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getSamplePremium } from "@/lib/db/uscisSample";
+import { getVisaHolds } from "@/lib/db/visaHolds";
+import { getVisaWaits, type VisaWaits } from "@/lib/db/visaWaits";
 import { refusalSummary, refusalsYear } from "@/lib/db/visaRefusals";
 import type { PremiumClocksDoc } from "@/lib/premiumSample";
 import { secretMatches } from "@/lib/secretMatch";
@@ -32,7 +34,9 @@ import type { PlaceSummary } from "@/lib/reportedSummary";
 import type { OfficeFormRows } from "@/lib/officeFormCounts";
 import { isCenter, type UscisOffice } from "@/lib/uscisOffices";
 import { seriesYearFor } from "@/lib/wageLevels";
+import { holdsAt, postHoldWords, type VisaHolds } from "@/lib/visaHolds";
 import { topGrounds } from "@/lib/visaRefusals";
+import { nextInterviews } from "@/lib/visaWaits";
 
 /** A body is a kind and a few words: anything longer isn't one. */
 const BODY_MAX = 1024;
@@ -69,11 +73,20 @@ async function officeReadings(o: UscisOffice): Promise<OfficeReadings> {
 
 /** The lines beside a consulate's scheduling: one that can't be read is left out. */
 async function consulateExtras(p: ConsulateRow): Promise<ConsulateExtras> {
-  const [niv, refusals] = await Promise.all([
+  const [niv, refusals, holds, waits] = await Promise.all([
     postNiv(p.key).catch(softFail<PostNiv | null>("telegram-lookup.niv", null)),
     worldwideRefusals().catch(softFail<ConsulateExtras["refusals"]>("telegram-lookup.refusals", null)),
+    getVisaHolds().catch(softFail<VisaHolds | null>("telegram-lookup.holds", null)),
+    p.work ? getVisaWaits().catch(softFail<VisaWaits | null>("telegram-lookup.waits", null)) : null,
   ]);
-  return { niv, refusals };
+  const here = holdsAt(holds, p.slug);
+  return { niv, refusals, hold: here ? postHoldWords(here) : null, waits: waits ? nextInterviews(waits, p.slug) : null };
+}
+
+/** Every consulate the bot can name: State's immigrant visa list, then the ones with work and visitor visas alone. */
+async function consulates() {
+  const [index, work] = await Promise.all([getConsularIndex(), getWorkPosts()]);
+  return { ...index, posts: [...index.posts, ...work.map((p) => ({ ...p, now: null, issued: null, employment: null, work: true }))] };
 }
 
 /** State's newest year of refusals, worldwide: the total and the ground with the most immigrant visa findings. */
@@ -124,7 +137,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       : ask.kind === "office"
         ? await lookUpOffice(ask.q, officeReadings)
         : ask.kind === "consulate"
-          ? await lookUpConsulate(ask.q, await getConsularIndex(), consulateExtras)
+          ? await lookUpConsulate(ask.q, await consulates(), consulateExtras)
           : ask.kind === "wages"
             ? await lookUpWages(ask.q, wageReads())
             : ask.kind === "premium"
