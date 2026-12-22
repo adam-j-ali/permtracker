@@ -13,6 +13,7 @@ import {
   ArrowRightIcon,
   ArrowsClockwiseIcon,
   BriefcaseIcon,
+  CaretRightIcon,
   FlagIcon,
   CalendarCheckIcon,
   GraduationCapIcon,
@@ -88,9 +89,13 @@ export interface CaseBasisChoiceProps {
   mode: "add" | "edit";
   basis: CaseBasis | undefined;
   onPick: (basis: CaseBasis) => void;
+  /** The other kinds a client's case can be (asylum, TPS and the rest), none until they're open (convex/lib/firmRoads.ts). */
+  others?: readonly CaseBasis[];
 }
 
-export function CaseBasisChoice({ mode, basis, onPick }: CaseBasisChoiceProps) {
+const NO_OTHERS: readonly CaseBasis[] = [];
+
+export function CaseBasisChoice({ mode, basis, onPick, others = NO_OTHERS }: CaseBasisChoiceProps) {
   const headingId = React.useId();
   const chosen = caseBasisOf({ caseBasis: basis });
 
@@ -110,7 +115,7 @@ export function CaseBasisChoice({ mode, basis, onPick }: CaseBasisChoiceProps) {
   return (
     <fieldset className="space-y-2">
       <legend id={headingId} className="text-sm font-semibold">
-        What the green card rests on
+        {others.length > 0 ? "What kind of case it is" : "What the green card rests on"}
       </legend>{" "}
       <div className="grid grid-cols-1 gap-3 [&>*]:min-w-0 md:grid-cols-2">
         {(["employment", "family"] as const).map((b) => {
@@ -161,6 +166,33 @@ export function CaseBasisChoice({ mode, basis, onPick }: CaseBasisChoiceProps) {
           );
         })}
       </div>{" "}
+      {others.length > 0 ? (
+        <details open={others.includes(chosen) || undefined} className="group border-2 border-border">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 font-semibold [&::-webkit-details-marker]:hidden">
+            <CaretRightIcon className="size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none" weight="bold" aria-hidden="true" />{" "}
+            {keepWhole("Another kind: asylum, naturalization, a work permit and more")}
+          </summary>
+          <div className="grid grid-cols-1 gap-1 p-2 [&>*]:min-w-0 md:grid-cols-2">
+            {others.map((b) => {
+              const Icon = BASIS_ICON[b];
+              const titleId = `${headingId}-${b}-title`;
+              const noteId = `${headingId}-${b}-note`;
+              return (
+                <label key={b} className={cn("flex min-h-11 cursor-pointer items-start gap-3 border-2 p-2 focus-within:ring-2 focus-within:ring-ring", chosen === b ? "border-foreground bg-tint" : "border-transparent hover:bg-accent")}>
+                  <input type="radio" name="caseBasis" value={b} checked={chosen === b} onChange={() => onPick(b)} aria-labelledby={titleId} aria-describedby={noteId} className="mt-1 size-5 shrink-0 accent-[var(--primary)]" />
+                  <span className="min-w-0">
+                    <span id={titleId} className="flex items-center gap-2 font-semibold">
+                      <Icon aria-hidden="true" className="size-5 shrink-0" weight="bold" />
+                      {keepWhole(BASIS_CHOSEN[b].replace(/\.$/, ""))}
+                    </span>{" "}
+                    <span id={noteId} className="block text-sm text-soft">{keepWhole(BASIS_NOTE[b])}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </details>
+      ) : null}{" "}
       <p className="text-sm text-soft">Chosen once: a saved case keeps its basis.</p>
     </fieldset>
   );

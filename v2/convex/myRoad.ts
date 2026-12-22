@@ -17,6 +17,7 @@ import { accountEmail, startReceiptAlert } from "./caseReceipts";
 import { insertCaseByCreateRules, planCaseCreate } from "./cases";
 import { getCurrentUserId } from "./lib/auth";
 import { rateLimiter } from "./rateLimitConfig";
+import { firmRoadsOffered, firmRoadsOpen } from "./lib/firmRoads";
 import { FORM_WORDS, OWN_ROAD_WORK_PERMIT, classifyRoadNumber, ownRoadOfForm } from "./lib/roadNumbers";
 import { ownRoadCandidates, pickOwnRoad, roadUnderWay, UNDER_WAY } from "./lib/ownRoad";
 import { HOUSEHOLD_MAX, HOUSEHOLD_OPEN, membersOf, type HouseholdRole } from "./households";
@@ -132,6 +133,16 @@ export const openRoads = query({
   args: {},
   returns: v.object({ tps: v.boolean(), daca: v.boolean(), n400: v.boolean(), o1: v.boolean(), opt: v.boolean(), i751: v.boolean(), h4: v.boolean() }),
   handler: async () => switchedRoadsOpen(),
+});
+
+/**
+ * For the case form on the managing side: the other kinds of case it offers for a client (asylum, TPS, DACA and the
+ * rest, lib/firmRoads.ts), none while FIRM_ROADS_OPEN is off.
+ */
+export const firmRoads = query({
+  args: {},
+  returns: v.array(caseBasisArg),
+  handler: async () => firmRoadsOffered(firmRoadsOpen(), switchedRoadsOpen()),
 });
 
 /**

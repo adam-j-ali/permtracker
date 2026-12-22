@@ -26,6 +26,7 @@ const PENDING = { i539ReceiptNumber: "IOE0000000078", i539FilingDate: "2026-09-0
 async function owner(fields: Record<string, string> = {}, basis: "employment" | "opt" | "n400" = "employment") {
   vi.setSystemTime(NOW);
   vi.stubEnv("OPT_ROAD", "on");
+  vi.stubEnv("FIRM_ROADS_OPEN", "on");
   vi.stubEnv("N400_ROAD", "on");
   const t = createTestContext();
   const me = await createAuthenticatedContext(t, "Owner");

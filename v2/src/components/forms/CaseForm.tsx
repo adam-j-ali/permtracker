@@ -50,7 +50,9 @@ import {
   type CaseBasis,
   type CaseRoad,
   rfeFormOf,
+  caseBasisOf,
 } from "@/lib/perm";
+import { PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
 import { useCallback, useEffect, useRef, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation } from "convex/react";
@@ -85,6 +87,7 @@ import { usePremiumFormsOpen } from "@/hooks/usePremiumFormsOpen";
 import { useH2AppealOpen, useWorkVisaDetailsOpen } from "@/hooks/useWorkVisaDetailsOpen";
 import { I130Section } from "./sections/I130Section";
 import { CaseBasisChoice } from "./sections/CaseBasisChoice";
+import { useFirmRoads } from "@/hooks/useFirmRoads";
 import { useCw1CasesOpen } from "@/hooks/useCw1CasesOpen";
 import { CaseKindChoice } from "./sections/CaseKindChoice";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -366,6 +369,8 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   // A case that changes road keeps what it holds; the sections of the old road are only hidden.
   const road = caseRoadOf(formData);
   const family = road === "family";
+  // An asylum, TPS, DACA, naturalization, O-1, OPT, I-751 or H-4 case: its steps are filled in on the case's page.
+  const ownSteps = PERSONAL_ONLY_BASES.has(caseBasisOf(formData));
   // An H-1B or H-2 case (convex/lib/perm/workVisa.ts) has none of the green card's sections, only its own.
   const kind = caseTypeOf({ caseType: formData.caseType });
   const workVisa = kind !== "green-card";
@@ -384,7 +389,11 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
       }
       rhfClearErrors();
       clearAllErrors();
-      if (basis === "family") {
+      if (PERSONAL_ONLY_BASES.has(basis)) {
+        // Its steps are filled in on the case's own page (ClientRoad), so the form opens no section of another road.
+        closeSection("pwd");
+        closeSection("i130");
+      } else if (basis === "family") {
         closeSection("pwd");
         openSection("i130");
       } else {
@@ -602,6 +611,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   const workVisaDetailsOpen = useWorkVisaDetailsOpen();
   const h2AppealOpen = useH2AppealOpen();
   const cw1Open = useCw1CasesOpen();
+  const firmRoads = useFirmRoads();
 
   const handleDeleteConfirm = useCallback(async () => {
     if (!caseId) return;
@@ -753,7 +763,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
 
         {/* Employment or family: chosen once, when the case is made. Offered once family cases open (FAMILY_CASES_OPEN). */}
         {workVisa ? null : FAMILY_CASES_OPEN || family ? (
-          <CaseBasisChoice mode={mode} basis={formData.caseBasis} onPick={handleBasisPick} />
+          <CaseBasisChoice mode={mode} basis={formData.caseBasis} onPick={handleBasisPick} others={firmRoads} />
         ) : null}
 
         {/* Basic Info Section - uses context, no props needed */}
@@ -767,6 +777,10 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
             </h2>{" "}
             <WorkVisaSection kind={kind} premiumOpen={premiumOpen} detailsOpen={workVisaDetailsOpen} appealOpen={h2AppealOpen} />
           </section>
+        ) : ownSteps ? (
+          <p className="border-2 border-border bg-tint p-4 text-base">
+            {keepWhole(mode === "add" ? "Save the case, and its page opens with each step to fill in: its receipt number, its dates and its decision." : "This case's steps are filled in on its own page.")}
+          </p>
         ) : family ? (
           /* A family case's petition: the relative's I-130 */
           <CollapsibleSection name="i130" title="I-130 (Petition for Alien Relative)" state={sectionStates.i130} onToggle={() => toggleSection("i130")} description="The family category, and the petition's filing, receipt, and decision">
@@ -802,7 +816,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         )}
 
         {/* Green card Section: the I-485 or the consulate, and the card */}
-        {workVisa ? null : (
+        {workVisa || ownSteps ? null : (
         <CollapsibleSection name="greenCard" title="Green card (I-485 or consulate)" state={sectionStates.greenCard} onToggle={() => toggleSection("greenCard")} description={HEARING_DATES_OPEN ? "The path to the card, its dates and receipts, the visa bulletin line, and any immigration court hearings" : "The path to the card, its dates and receipts, and the visa bulletin line"}>
           <GreenCardSection i485jOpen={i485jOpen} citizenshipOpen={citizenshipOpen} />
         </CollapsibleSection>

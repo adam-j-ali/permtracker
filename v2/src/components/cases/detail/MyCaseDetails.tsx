@@ -360,7 +360,7 @@ function refocus(field: string) {
   requestAnimationFrame(() => document.getElementById(tileId(field))?.focus());
 }
 
-function FieldEditor({ caseId, f, onDone: close }: { caseId: Id<"cases">; f: MyCaseField; onDone: () => void }) {
+export function FieldEditor({ caseId, f, onDone: close }: { caseId: Id<"cases">; f: MyCaseField; onDone: () => void }) {
   const onDone = () => {
     close();
     refocus(f.field);
@@ -1584,7 +1584,7 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
 }
 
 /** A saved fact as a tile (its label small, its value large), or, missing, a dashed tile that adds it. */
-function Tile({ f, onOpen, mono = false, short = false, waiting = false }: { f: MyCaseField; onOpen: () => void; mono?: boolean; short?: boolean; waiting?: boolean }) {
+export function Tile({ f, onOpen, mono = false, short = false, waiting = false }: { f: MyCaseField; onOpen: () => void; mono?: boolean; short?: boolean; waiting?: boolean }) {
   const value = f.value ? (short && f.kind === "date" ? shortDate(f.value) ?? f.value : shown(f)) : null;
   return (
     <button

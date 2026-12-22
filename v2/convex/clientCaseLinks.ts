@@ -75,6 +75,8 @@ import { inviterFor } from "./reminderRecipients";
 import { CLIENT_INVITES_PER_ACCOUNT, noteRefusal } from "./lib/alertBudgets";
 import { accountBesideFirm } from "./lib/accountBesideFirm";
 import { sideOf } from "./lib/audience";
+import { FIRM_ROAD_NOT_SHARED } from "./lib/firmRoads";
+import { isCaseBasis, PERSONAL_ONLY_BASES } from "./lib/perm/greenCard";
 import { extractUserIdFromAction, getCurrentUserId, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
 import { canonicalAddress } from "./lib/canonicalAddress";
 import { caseTitle } from "./lib/caseLabel";
@@ -371,6 +373,9 @@ export const admitInvite = internalMutation({
       if (!ownCaseSharingOpen()) return { ok: false, message: OWN_SHARING_CLOSED };
       const refusal = ownShareRefusal(caseDoc);
       if (refusal) return { ok: false, message: refusal };
+    } else if (isCaseBasis(caseDoc.caseBasis) && PERSONAL_ONLY_BASES.has(caseDoc.caseBasis)) {
+      // The client's page never shows these kinds' details, so it would hold nothing.
+      return { ok: false, message: FIRM_ROAD_NOT_SHARED };
     }
 
     const user = await ctx.db.get("users", args.userId);

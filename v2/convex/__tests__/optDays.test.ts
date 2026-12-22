@@ -29,6 +29,7 @@ const STEM = { optCategory: "c3c", optStartDate: "2026-06-02", optEndDate: "2028
 async function owner(fields: Record<string, string>) {
   vi.setSystemTime(NOW);
   vi.stubEnv("OPT_ROAD", "on");
+  vi.stubEnv("FIRM_ROADS_OPEN", "on");
   const t = createTestContext();
   const me = await createAuthenticatedContext(t, "Owner");
   const email = "owner@example.com";
