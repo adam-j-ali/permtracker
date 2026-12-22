@@ -1514,7 +1514,7 @@ export const update = mutation({
           ...notice,
           type: "status_change",
           title: "Case status updated",
-          message: `${caseLabel} moved from ${formatCaseStatus(oldDoc!.caseStatus)} to ${formatCaseStatus(actualNewCaseStatus)}.`,
+          message: `${sentenceStart(caseLabel)} moved from ${formatCaseStatus(oldDoc!.caseStatus)} to ${formatCaseStatus(actualNewCaseStatus)}.`,
           priority: "normal",
         });
       } else if (progressStatusChanged) {
@@ -1522,7 +1522,7 @@ export const update = mutation({
           ...notice,
           type: "status_change",
           title: "Case progress updated",
-          message: `${caseLabel}: progress moved from ${formatProgressStatus(oldDoc!.progressStatus)} to ${formatProgressStatus(actualNewProgressStatus)}.`,
+          message: `${sentenceStart(caseLabel)}: progress moved from ${formatProgressStatus(oldDoc!.progressStatus)} to ${formatProgressStatus(actualNewProgressStatus)}.`,
           priority: "low",
         });
       } else if (jobDescriptionChanged) {
