@@ -84,7 +84,7 @@ export function MyCalendar({
               <li className={due.length === 0 ? "object object-mine p-5" : "bg-tint p-5"} data-likely-window>
                 <p className="font-mono text-sm font-bold text-muted-foreground">{likely.source === "posted" ? "USCIS's posted time" : "Our estimate"}</p>{" "}
                 <p className="mt-1 font-heading text-2xl font-bold leading-tight">
-                  <KeepWhole>{roadWindowWords(likely, (d) => shortDate(d) ?? d)}</KeepWhole>
+                  <KeepWhole>{roadWindowWords(likely, (d) => shortDate(d) ?? d, today)}</KeepWhole>
                 </p>{" "}
                 <p className="mt-1 text-base font-semibold">
                   <KeepWhole>{`${likely.stepName}: likely decided`}</KeepWhole>

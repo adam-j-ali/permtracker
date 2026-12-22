@@ -234,9 +234,13 @@ export function roadEstimateWindow(e: RoadEstimate, figures: StepFiguresPayload 
   return null;
 }
 
-/** A window in words: "Feb 1, 2027 to Apr 3, 2027", or "Around Mar 2, 2027" for one likely day. */
-export function roadWindowWords(w: RoadWindow, day: (iso: string) => string): string {
-  return w.from === w.to ? `Around ${day(w.from)}` : `${day(w.from)} to ${day(w.to)}`;
+/**
+ * A window in words: "Feb 1, 2027 to Apr 3, 2027", or "Around Mar 2, 2027" for one likely day. Once it has begun its
+ * first day says nothing about what's ahead: "Any day now, likely by Apr 3, 2027".
+ */
+export function roadWindowWords(w: RoadWindow, day: (iso: string) => string, today: string): string {
+  if (w.from === w.to) return `Around ${day(w.from)}`;
+  return w.from <= today && today <= w.to ? `Any day now, likely by ${day(w.to)}` : `${day(w.from)} to ${day(w.to)}`;
 }
 
 /**

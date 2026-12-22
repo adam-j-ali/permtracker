@@ -56,12 +56,12 @@ export function EmailField({
  * that depends on the address: a reply that varied would tell a stranger
  * whether an address is signed up. The rest of the rules (one email a day for
  * filing-month and bulletin alerts, one confirmation every 10 minutes) are said once the form
- * has been sent, which is when they apply.
+ * has been sent, which is when they apply. `inAccount`: the form sits on the reader's own signed-in page.
  */
-export function AlertNote({ limit, id, className }: { limit?: string; id?: string; className?: string }) {
+export function AlertNote({ limit, id, className, inAccount = false }: { limit?: string; id?: string; className?: string; inAccount?: boolean }) {
   return (
     <p id={id} className={cn("text-sm leading-relaxed text-muted-foreground", className)}>
-      No account needed. You confirm by email first, and every email has a link that turns it off.{limit ? ` ${limit}` : ""}
+      {inAccount ? "" : "No account needed. "}You confirm by email first, and every email has a link that turns it off.{limit ? ` ${limit}` : ""}
     </p>
   );
 }

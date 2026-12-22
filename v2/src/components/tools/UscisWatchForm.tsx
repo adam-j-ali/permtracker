@@ -168,7 +168,7 @@ export function UscisWatchForm({
           {state.message}
         </p>
       ) : (
-        <AlertNote id={noteId} className="mt-2" />
+        <AlertNote inAccount={!!defaultEmail} id={noteId} className="mt-2" />
       )}{" "}
       <details className="group mt-1">
         <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-soft hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
