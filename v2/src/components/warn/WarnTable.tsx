@@ -9,8 +9,27 @@ import { entityHref } from "@/lib/entityPayload";
 import { warnDate, warnKind, warnStateName } from "@/lib/warnStates";
 
 
+/** The notice's date, linked to the page or file on the state's own site it was read from; bare without one. */
+function NoticeDate({ notice }: { notice: WarnNotice }) {
+  const day = warnDate(notice.noticeDate);
+  if (!/^https?:\/\//i.test(notice.sourceUrl)) return day;
+  const name = warnStateName(notice.state);
+  return (
+    <a
+      href={notice.sourceUrl}
+      target="_blank"
+      rel="noopener"
+      className="link inline-flex min-h-11 items-center"
+      // The name starts with the date the link shows (WCAG 2.5.3).
+      aria-label={`${day}, the notice on ${notice.state === "DC" ? "the " : ""}${name}'s own site (opens in a new tab)`}
+    >
+      {day}
+    </a>
+  );
+}
+
 export const WARN_COLUMNS: StatColumn<WarnNotice>[] = [
-  { key: "notice", label: "Notice", sortValue: (r) => r.noticeDate, render: (r) => warnDate(r.noticeDate), date: true },
+  { key: "notice", label: "Notice", sortValue: (r) => r.noticeDate, render: (r) => <NoticeDate notice={r} />, date: true },
   {
     key: "company",
     label: "Employer, as filed",
@@ -100,8 +119,8 @@ export function WarnTable({ rows }: { rows: WarnNotice[] }) {
       facets={WARN_FACETS}
       csv={{
         filename: "warn-notices-perm-sponsors.csv",
-        header: ["notice_date", "company", "site", "state", "kind", "employees", "county", "effective_date", "perm_employer"],
-        row: (r) => [r.noticeDate, r.company, r.site, r.state, r.kind, r.employees, r.county, r.effectiveDate, r.employerSlug],
+        header: ["notice_date", "company", "site", "state", "kind", "employees", "county", "effective_date", "perm_employer", "source_url"],
+        row: (r) => [r.noticeDate, r.company, r.site, r.state, r.kind, r.employees, r.county, r.effectiveDate, r.employerSlug, r.sourceUrl],
       }}
     />
   );
