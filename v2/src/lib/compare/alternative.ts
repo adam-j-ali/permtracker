@@ -34,7 +34,11 @@ export function pairRows(t: Tracker): PairRow[] {
 export const oursAlone = (rows: readonly PairRow[]): PairRow[] => rows.filter((r) => r.ours.mark === "yes" && r.theirs.mark === "no");
 
 export function alternativeTitle(t: Tracker): string {
-  if (phoneKind(t.slug) === "iphoneOnly") return `${t.name} for Android? A Free Alternative`;
+  if (phoneKind(t.slug) === "iphoneOnly") {
+    // A long app name drops the article, so the title still fits a search result's 60 characters.
+    const full = `${t.name} for Android? A Free Alternative`;
+    return full.length <= 60 ? full : `${t.name} for Android? Free Alternative`;
+  }
   return `${t.name} Alternative: Free, on Any Phone`;
 }
 
@@ -42,6 +46,7 @@ export function alternativeTitle(t: Tracker): string {
 export function alternativeAnswer(t: Tracker): string {
   const kind = phoneKind(t.slug);
   if (kind === "iphoneOnly") return `${t.name} is on iPhone only. ${OUR_PHONE_LINE}.`;
+  if (kind === "androidNamed") return `${t.name} has an iPhone app. Its privacy policy names an Android app too, which we didn't find on Google Play. ${OUR_PHONE_LINE}.`;
   if (kind === "both") return `${t.name} has iPhone and Android apps. ${OUR_PHONE_LINE}.`;
   // A site that installs from the browser, or has something short of an app, says so in its own mark's words.
   const app = t.cells.app;
