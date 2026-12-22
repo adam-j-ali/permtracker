@@ -5,7 +5,6 @@ import { AdjournmentCodeFinder } from "@/components/tools/AdjournmentCodeFinder"
 import { AsylumClockCalculator } from "@/components/tools/AsylumClockCalculator";
 import { FaqList } from "@/components/tools/FaqList";
 import { AsylumFeesTable } from "@/components/tools/AsylumFeesTable";
-import { UscisClockEvents } from "@/components/tools/UscisClockEvents";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -114,9 +113,6 @@ export default function AsylumClockPage() {
       </section>{" "}
       {/* The rules' sources are for whoever checks them: a fold at the foot, every link inside. */}
       <FoldList className="mt-12 max-w-3xl sm:mt-12">
-        <Fold title="What stops the clock at USCIS" hint="Each event while USCIS has the case, and what starts the clock again">
-          <UscisClockEvents />
-        </Fold>{" "}
         <Fold id="codes" title="Every hearing code" hint="The 60 codes a court records when a hearing ends or moves, and what each does to the clock">
           <p className="mb-4 text-base leading-relaxed">
             A code takes effect on the day of the hearing. In the court&apos;s words, the respondent is the person in court, IJ is the
