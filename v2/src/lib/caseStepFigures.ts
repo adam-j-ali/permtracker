@@ -306,6 +306,12 @@ function mainStep(summary: ReportedSummary | null, id: string): ReportedStep | n
   return s && s.median !== null ? reportedStep(s) : null;
 }
 
+/** The I-485's biometrics step with the day the reports were counted, null with too few people. */
+function biometricsStep(summary: ReportedSummary | null): StepFiguresPayload["biometrics"] {
+  const s = mainStep(summary, "i485-bio");
+  return s && summary ? { ...s, asOf: summary.today } : null;
+}
+
 function sideStep(summary: ReportedSummary | null, id: string): ReportedStep | null {
   const s = summary?.side?.find((x) => x.id === id);
   return s ? reportedStep(s) : null;
@@ -377,6 +383,7 @@ export function buildStepFigures(input: {
     i140: i140Lanes(input.summary),
     rfeDecision: sideStep(input.summary, "rfe-decision"),
     cardMail: mainStep(input.summary, "gc-card"),
+    biometrics: biometricsStep(input.summary),
     h1b: input.summary ? { premium: mainStep(input.summary, "h1b-premium"), regular: mainStep(input.summary, "h1b-regular") } : null,
     tps: tpsPostedTimes(input.posted, input.today),
     daca: dacaPostedTimes(input.posted, input.today),

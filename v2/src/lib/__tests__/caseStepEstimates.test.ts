@@ -52,7 +52,7 @@ describe("stepEstimates", () => {
     expect(measured!.note).toMatch(/received in July 2026, the month yours was/);
     expect(measured!.note).toMatch(/Margin 35% to 45%, from 110 cases checked/);
     expect(community!.value).toBe("410 days");
-    expect(community!.note).toMatch(/middle half 360 to 470 days, 37 cases finished in the last 12 months/);
+    expect(community!.note).toMatch(/middle half 360 to 470 days\. From 37 cases finished in the last 12 months/);
     expect(community!.note).toMatch(/At the median, yours would be approved around Aug 29, 2027/);
   });
 
