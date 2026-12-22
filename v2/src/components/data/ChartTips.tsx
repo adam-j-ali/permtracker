@@ -183,6 +183,8 @@ export function ChartTips({
         else if (!open(el, e.target)) hide();
       }}
       onKeyDown={(e) => {
+        // A box or a picker inside the chart (a table's rows-per-page) keeps its own arrow keys.
+        if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return;
         const keys: Record<string, number | "first" | "last"> = {
           ArrowRight: 1,
           ArrowDown: 1,

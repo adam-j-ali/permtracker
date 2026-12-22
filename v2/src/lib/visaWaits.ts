@@ -10,6 +10,9 @@
  * State never defines "NA": it's shown as "No figure", never as zero.
  */
 
+import { postSlug } from "@convex/lib/consularReport";
+import { postCountry } from "@/lib/consular/postCountries";
+
 export type WaitKind = "value" | "na" | "same_day" | "blank" | "unread";
 
 export interface WaitCell {
@@ -106,4 +109,117 @@ export function monthSlots(readings: readonly string[]): Array<{ month: string; 
     }
   }
   return out;
+}
+
+/**
+ * The country of each post State's wait table names that the immigrant visa list (postCountries.ts) doesn't, by the
+ * name State prints. Kept by hand: State's table names a city alone.
+ */
+const WAIT_ONLY_COUNTRY: Readonly<Record<string, string>> = {
+  "Abuja": "Nigeria",
+  "Adana": "Turkey",
+  "Apia": "Samoa",
+  "Astana": "Kazakhstan",
+  "Baku": "Azerbaijan",
+  "Bamako": "Mali",
+  "Bandar Seri Begawan": "Brunei",
+  "Bangui": "Central African Republic",
+  "Banjul": "Gambia",
+  "Barcelona": "Spain",
+  "Beijing": "China",
+  "Belfast": "United Kingdom",
+  "Berlin": "Germany",
+  "Brasilia": "Brazil",
+  "Calgary": "Canada",
+  "Canberra": "Australia",
+  "Cape Town": "South Africa",
+  "Caracas": "Venezuela",
+  "Chengdu": "China",
+  "Chennai (Madras)": "India",
+  "Chiang Mai": "Thailand",
+  "Conakry": "Guinea",
+  "Copenhagen": "Denmark",
+  "Curacao": "Curaçao",
+  "Damascus": "Syria",
+  "Dhahran": "Saudi Arabia",
+  "Dili": "Timor-Leste",
+  "Dubai": "United Arab Emirates",
+  "Durban": "South Africa",
+  "Edinburgh": "United Kingdom",
+  "Erbil": "Iraq",
+  "Florence": "Italy",
+  "Fukuoka": "Japan",
+  "Gaborone": "Botswana",
+  "Guadalajara": "Mexico",
+  "Halifax": "Canada",
+  "Hermosillo": "Mexico",
+  "Hyderabad": "India",
+  "Istanbul": "Turkey",
+  "Jeddah": "Saudi Arabia",
+  "Juba": "South Sudan",
+  "Kaohsiung": "Taiwan",
+  "Karachi": "Pakistan",
+  "Kolkata": "India",
+  "Kolonia": "Micronesia",
+  "Koror": "Palau",
+  "Krakow": "Poland",
+  "Lahore": "Pakistan",
+  "Lisbon": "Portugal",
+  "Luxembourg": "Luxembourg",
+  "Majuro": "Marshall Islands",
+  "Malabo": "Equatorial Guinea",
+  "Maputo": "Mozambique",
+  "Marseille": "France",
+  "Maseru": "Lesotho",
+  "Matamoros": "Mexico",
+  "Mbabane": "Eswatini",
+  "Melbourne": "Australia",
+  "Merida": "Mexico",
+  "Mexicali Tpf": "Mexico",
+  "Mexico City": "Mexico",
+  "Milan": "Italy",
+  "Minsk": "Belarus",
+  "Monterrey": "Mexico",
+  "Munich": "Germany",
+  "N`Djamena": "Chad",
+  "Nogales": "Mexico",
+  "Nouakchott": "Mauritania",
+  "Nuevo Laredo": "Mexico",
+  "Osaka/Kobe": "Japan",
+  "Oslo": "Norway",
+  "Ottawa": "Canada",
+  "Paramaribo": "Suriname",
+  "Perth": "Australia",
+  "Podgorica": "Montenegro",
+  "Ponta Delgada": "Portugal",
+  "Port Louis": "Mauritius",
+  "Porto Alegre": "Brazil",
+  "Pretoria": "South Africa",
+  "Quebec": "Canada",
+  "Quito": "Ecuador",
+  "Recife": "Brazil",
+  "Rome": "Italy",
+  "Sanaa": "Yemen",
+  "Sao Paulo": "Brazil",
+  "Sapporo": "Japan",
+  "Shanghai": "China",
+  "Shenyang": "China",
+  "St Georges": "Grenada",
+  "St Petersburg": "Russia",
+  "Surabaya": "Indonesia",
+  "Tel Aviv": "Israel",
+  "Tijuana": "Mexico",
+  "Toronto": "Canada",
+  "Tripoli": "Libya",
+  "Ulaanbaatar": "Mongolia",
+  "Valletta": "Malta",
+  "Vladivostok": "Russia",
+  "Windhoek": "Namibia",
+  "Wuhan": "China",
+  "Yekaterinburg": "Russia",
+};
+
+/** The country a post in the wait table sits in, or null for one State added since. */
+export function waitPostCountry(post: string): string | null {
+  return WAIT_ONLY_COUNTRY[post] ?? postCountry(postSlug(post));
 }
