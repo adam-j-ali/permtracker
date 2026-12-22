@@ -177,33 +177,52 @@ async function restoreInput(
 }
 
 /**
- * Restores one of the account's deleted cases, inside the window and once: stores its copy again as a new case by
- * create's rules (its dates, deadlines, DOL number, timeline switch and calendar), marks the copy restored, and
- * returns the new case's id.
+ * Puts one deleted copy back for its owner, inside the window and once: stores it again as a new case by create's rules
+ * (its dates, deadlines, DOL number, timeline switch and calendar), marks the copy restored, and returns the new id.
  */
+async function restoreRow(ctx: MutationCtx, userId: Id<"users">, row: Doc<"auditLogs"> | null | undefined): Promise<Id<"cases">> {
+  if (!row || row.tableName !== "cases" || row.action !== "delete" || row.userId !== userId) {
+    throw new ConvexError(NOT_YOURS);
+  }
+  if (row.restoredAt !== undefined) throw new ConvexError(RESTORED_ALREADY);
+  const now = Date.now();
+  if (row.erasedAt !== undefined || now > restoreBy(row.timestamp)) throw new ConvexError(TOO_LATE);
+  const copy = readDeletedCopy(row);
+  if (copy.userId !== userId) throw new ConvexError(NOT_YOURS);
+
+  const { args: caseArgs, keep } = await restoreInput(ctx, userId, copy);
+  // Never refused on validation: the case was saved as it is, and a rule that changed since is for its next edit.
+  const plan = planCaseCreate(caseArgs);
+  const caseId = await insertCaseByCreateRules(ctx, userId, caseArgs, plan, "caseRestore.restoreDeleted", keep);
+  await ctx.db.patch(row._id, { restoredAt: now, restoredCaseId: caseId });
+  return caseId;
+}
+
+/** Restores one of the account's deleted cases from Settings' "Recently deleted". */
 export const restoreDeleted = mutation({
   args: { auditLogId: v.id("auditLogs") },
   returns: v.id("cases"),
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx);
     await rateLimiter.limit(ctx, "caseCreate", { key: userId, throws: true });
+    return await restoreRow(ctx, userId, await ctx.db.get(args.auditLogId));
+  },
+});
 
-    const row = await ctx.db.get(args.auditLogId);
-    if (!row || row.tableName !== "cases" || row.action !== "delete" || row.userId !== userId) {
-      throw new ConvexError(NOT_YOURS);
-    }
-    if (row.restoredAt !== undefined) throw new ConvexError(RESTORED_ALREADY);
-    const now = Date.now();
-    if (row.erasedAt !== undefined || now > restoreBy(row.timestamp)) throw new ConvexError(TOO_LATE);
-    const copy = readDeletedCopy(row);
-    if (copy.userId !== userId) throw new ConvexError(NOT_YOURS);
-
-    const { args: caseArgs, keep } = await restoreInput(ctx, userId, copy);
-    // Never refused on validation: the case was saved as it is, and a rule that changed since is for its next edit.
-    const plan = planCaseCreate(caseArgs);
-    const caseId = await insertCaseByCreateRules(ctx, userId, caseArgs, plan, "caseRestore.restoreDeleted", keep);
-    await ctx.db.patch(row._id, { restoredAt: now, restoredCaseId: caseId });
-    return caseId;
+/** The Undo beside "Case deleted": the same restore, asked for by the deleted case's own id. */
+export const undoDelete = mutation({
+  args: { caseId: v.id("cases") },
+  returns: v.id("cases"),
+  handler: async (ctx, args) => {
+    const userId = await getCurrentUserId(ctx);
+    await rateLimiter.limit(ctx, "caseCreate", { key: userId, throws: true });
+    // A case's deletion is the last thing logged for it.
+    const newest = await ctx.db
+      .query("auditLogs")
+      .withIndex("by_document_id", (q) => q.eq("documentId", args.caseId))
+      .order("desc")
+      .take(5);
+    return await restoreRow(ctx, userId, newest.find((r) => r.action === "delete"));
   },
 });
 

@@ -95,6 +95,7 @@ import {
   caseListQueryArgs,
 } from "./cases-storage";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { useCaseDeletedToast } from "@/hooks/useCaseDeletedToast";
 import { ALL_CASES_PARAM, rememberCasesView, useListParams } from "@/lib/cases/casesView";
 import { plainError } from "@/lib/caseWriteErrors";
 
@@ -257,6 +258,7 @@ function CaseManagerCases() {
   const bulkUpdateStatusMutation = useMutation(api.cases.bulkUpdateStatus);
   const bulkUpdateCalendarSyncMutation = useMutation(api.cases.bulkUpdateCalendarSync);
   const removeMutation = useMutation(api.cases.remove);
+  const sayDeleted = useCaseDeletedToast();
   const updateMutation = useMutation(api.cases.update);
   const isCalendarConnected = !!useQuery(api.googleAuth.isGoogleCalendarConnected);
   const convex = useConvex();
@@ -758,7 +760,7 @@ function CaseManagerCases() {
         const result = await bulkRemoveMutation({ ids });
         if (result.successCount > 0) {
           analytics.capture("case_deleted", { count: result.successCount, bulk: true });
-          toast.success(`Deleted ${result.successCount} case${result.successCount !== 1 ? "s" : ""}`);
+          sayDeleted(result.deletedIds);
         }
         if (result.failedCount > 0) {
           toast.error(`Couldn’t delete ${result.failedCount} case${result.failedCount !== 1 ? "s" : ""}. Try again.`);
@@ -797,7 +799,7 @@ function CaseManagerCases() {
     } finally {
       setBulkOperationLoading(false);
     }
-  }, [confirmDialog.type, selectedCaseIds, bulkRemoveMutation, bulkUpdateStatusMutation]);
+  }, [confirmDialog.type, selectedCaseIds, bulkRemoveMutation, bulkUpdateStatusMutation, sayDeleted]);
 
   const handleCancelConfirmDialog = useCallback(() => {
     setConfirmDialog({ open: false, type: null, count: 0 });
@@ -835,7 +837,7 @@ function CaseManagerCases() {
       if (singleCaseConfirm.type === "delete") {
         await removeMutation({ id: caseId });
         analytics.capture("case_deleted", { case_id: caseId, bulk: false });
-        toast.success("Case deleted");
+        sayDeleted([caseId]);
       } else if (singleCaseConfirm.type === "archive") {
         await updateMutation({ id: caseId, caseStatus: "closed" });
         analytics.capture("case_archived", { case_id: caseId, bulk: false });
@@ -855,7 +857,7 @@ function CaseManagerCases() {
     } finally {
       setSingleCaseLoading(false);
     }
-  }, [singleCaseConfirm, removeMutation, updateMutation]);
+  }, [singleCaseConfirm, removeMutation, updateMutation, sayDeleted]);
 
   const handleCancelSingleCaseConfirm = useCallback(() => {
     setSingleCaseConfirm({ open: false, type: null, caseId: null, caseName: "" });

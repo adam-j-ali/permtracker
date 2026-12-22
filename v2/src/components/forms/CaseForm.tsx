@@ -91,6 +91,7 @@ import { CollapsibleSection } from "./CollapsibleSection";
 import { FormSectionProvider } from "./useCaseFormSection";
 import { RequestArraysProvider } from "./CaseFormContext";
 import { useFormCalculations } from "@/hooks/useFormCalculations";
+import { useCaseDeletedToast } from "@/hooks/useCaseDeletedToast";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { useDateFieldValidation } from "@/hooks/useDateFieldValidation";
 import { useFormErrors } from "@/hooks/useFormErrors";
@@ -580,6 +581,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
   const removeMutation = useMutation(api.cases.remove);
+  const sayDeleted = useCaseDeletedToast();
   // The I-485's Supplement J receipt, offered only while a case may keep one (convex/lib/i485jReceipts.ts).
   const i485jOpen = useI485jReceiptsOpen();
   // The person's country of citizenship, offered only while a case may keep it (convex/lib/citizenship.ts).
@@ -590,7 +592,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
     setIsDeleting(true);
     try {
       await removeMutation({ id: caseId });
-      toast.success("Case deleted");
+      sayDeleted([caseId]);
       setDeleteDialogOpen(false);
       pushWithProgress(router, "/cases");
     } catch (error) {
@@ -599,7 +601,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
       });
       setIsDeleting(false);
     }
-  }, [caseId, removeMutation, router]);
+  }, [caseId, removeMutation, router, sayDeleted]);
 
   // ============================================================================
   // SCROLL TO FIELD

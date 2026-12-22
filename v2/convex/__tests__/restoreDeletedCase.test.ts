@@ -236,6 +236,28 @@ describe("recently deleted cases", () => {
     await expect(owner.mutation(api.caseRestore.restoreDeleted, { auditLogId: row._id })).rejects.toThrow(/restored already/);
   });
 
+  it("undoes a delete by the case's own id, one or several, once each and only for its owner", async () => {
+    const t = createTestContext();
+    const owner = await createAuthenticatedContext(t, "Owner");
+    const stranger = await createAuthenticatedContext(t, "Stranger");
+    const one = await makeCase(t, owner, { employerName: "One Co" });
+    const two = await makeCase(t, owner, { employerName: "Two Co" });
+    const kept = await makeCase(t, owner, { employerName: "Kept Co" });
+
+    const gone = await owner.mutation(api.cases.bulkRemove, { ids: [one, two] });
+    await finishScheduledFunctions(t);
+    expect(gone.deletedIds).toEqual([one, two]);
+
+    await expect(stranger.mutation(api.caseRestore.undoDelete, { caseId: one })).rejects.toThrow(/isn't in your account/);
+    for (const [id, name] of [[one, "One Co"], [two, "Two Co"]] as const) {
+      const back = await owner.mutation(api.caseRestore.undoDelete, { caseId: id });
+      expect((await t.run((ctx) => ctx.db.get(back)))?.employerName).toBe(name);
+    }
+    await expect(owner.mutation(api.caseRestore.undoDelete, { caseId: one })).rejects.toThrow(/restored already/);
+    // A case that was never deleted has nothing to undo.
+    await expect(owner.mutation(api.caseRestore.undoDelete, { caseId: kept })).rejects.toThrow(/isn't in your account/);
+  });
+
   it("refuses another account's copy, a row that isn't a case's deletion, and a copy past 30 days", async () => {
     const t = createTestContext();
     const owner = await createAuthenticatedContext(t, "Owner");

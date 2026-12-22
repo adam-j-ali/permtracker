@@ -23,6 +23,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useCaseDeletedToast } from "@/hooks/useCaseDeletedToast";
 import { toast } from "@/lib/toast";
 
 type Picking = { on: boolean; picked: ReadonlySet<string>; toggle: (id: string) => void };
@@ -82,6 +83,7 @@ export function DeleteBar({ picked, done }: { picked: ReadonlySet<string>; done:
 
 function PickedBar({ picked, done }: { picked: ReadonlySet<string>; done: () => void }) {
   const bulkRemove = useMutation(api.cases.bulkRemove);
+  const sayDeleted = useCaseDeletedToast();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const n = picked.size;
@@ -90,8 +92,8 @@ function PickedBar({ picked, done }: { picked: ReadonlySet<string>; done: () => 
     setBusy(true);
     try {
       const r = await bulkRemove({ ids: [...picked] as Id<"cases">[] });
-      const gone = (r as { successCount?: number } | null)?.successCount ?? n;
-      toast.success(`${gone} ${gone === 1 ? "case" : "cases"} deleted. You can restore ${gone === 1 ? "it" : "them"} from Settings for 30 days.`);
+      sayDeleted(r.deletedIds);
+      if (r.failedCount > 0) toast.error(`${r.failedCount} ${r.failedCount === 1 ? "case" : "cases"} didn't delete. Try again.`);
       done();
     } catch {
       toast.error("They didn't delete. Try again.");

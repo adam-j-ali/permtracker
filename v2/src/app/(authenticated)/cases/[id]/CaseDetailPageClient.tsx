@@ -77,6 +77,7 @@ import {
 } from "@/lib/documents";
 import { caseSubtitle, caseTitle } from "@convex/lib/caseLabel";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { useCaseDeletedToast } from "@/hooks/useCaseDeletedToast";
 
 // ============================================================================
 // TYPES
@@ -237,6 +238,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
 
   // Mutations
   const removeMutation = useMutation(api.cases.remove);
+  const sayDeleted = useCaseDeletedToast();
   const updateMutation = useMutation(api.cases.update);
   const reopenCaseMutation = useMutation(api.cases.reopenCase);
   const toggleFavoriteMutation = useMutation(api.cases.toggleFavorite);
@@ -380,6 +382,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
     setIsDeleting(true);
     try {
       await removeMutation({ id: caseId });
+      sayDeleted([caseId]);
       pushWithProgress(router, "/cases");
     } catch (error) {
       handleOperationError(error, {

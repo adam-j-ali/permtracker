@@ -116,6 +116,10 @@ vi.mock("convex/react", async () => {
   };
 });
 
+// The delete message has its own useMutation call
+const sayDeleted = vi.fn();
+vi.mock("@/hooks/useCaseDeletedToast", () => ({ useCaseDeletedToast: () => sayDeleted }));
+
 // Mock job description templates hook (has its own useQuery/useMutation calls)
 vi.mock("@/hooks/useJobDescriptionTemplates", () => ({
   useJobDescriptionTemplates: () => ({

@@ -1890,6 +1890,8 @@ export const bulkRemove = mutation({
     }
 
     return {
+      // The ones that went, for the Undo beside the message.
+      deletedIds: deletedCaseIds,
       successCount,
       failedCount,
       errors: errors.length > 0 ? errors : undefined,

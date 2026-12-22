@@ -143,7 +143,6 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/lca-wages": "dol",
   "/policy-changes": "dol",
   "/debarments": "dol",
-  "/perm-case-statuses": "dol",
   "/estimate-scorecard": "sweep",
   "/open-data": "dol",
   "/layoffs": "dol",
@@ -155,7 +154,6 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/perm-employers/browse/[letter]": "corpus",
   "/perm-attorneys/browse/[letter]": "corpus",
   "/perm-wages/browse/[letter]": "corpus",
-  "/perm-cases": "dol",
   "/perm-denial-risk": "dol",
 
   "/perm-queue": "sweep",
@@ -169,6 +167,8 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   // Pages that print the sweep's live record (a case lookup, the case lists, the boards): dated by the day the
   // record was last read, never by their code's last change (a lookup read "Updated November 4" on Nov 6).
   "/perm-case-status": "sweep",
+  "/perm-cases": "sweep",
+  "/perm-case-statuses": "sweep",
   "/pwd-cases": "sweep",
   "/lca-cases": "sweep",
   "/seasonal-cases": "sweep",
