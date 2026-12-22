@@ -78,6 +78,8 @@ export default async function ImmigrationCourtsPage() {
   // A decided year opens in the search; the search counts decisions, so received years open nothing.
   const yearRows = (series: Record<string, number>, tone: BarRow["tone"], href?: (y: string) => string | undefined): BarRow[] =>
     years.map((y) => ({ key: y, label: `FY${y}`, value: series[y] ?? 0, text: formatInt(series[y] ?? 0), tone, href: href?.(y) }));
+  // A name EOIR files under two codes: its list counts hearing locations.
+  const doubled = courts.find((c) => c.codeNote);
   const courtRows: BarRow[] = courts.map((c) => {
     const done = c.completed_by_fy[fy] ?? 0;
     const removed = outcomeRows(c.outcomes)[0]?.share ?? null;
@@ -192,7 +194,8 @@ export default async function ImmigrationCourtsPage() {
           Cases waiting at each court
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-          {`${courts.length} courts, most cases waiting first. Each court's page has its decisions, its wait and how its cases ended.`}
+          {`${courts.length} courts, most cases waiting first. Each court's page has its decisions, its wait and how its cases ended.`}{" "}
+          {doubled ? `EOIR's list counts hearing locations, so one court can appear under two codes, as ${doubled.place} does.` : null}
         </p>{" "}
         <BarRows inline rows={courtRows} id="courts" label="Cases waiting at each immigration court" className="mt-5" />{" "}
         <ListPages listId="courts" total={courtRows.length} perPage={25} phonePerPage={10} noun="courts" />
@@ -256,7 +259,11 @@ export default async function ImmigrationCourtsPage() {
           <Link href={JUDGES_PATH} className="link">
             the immigration judges page
           </Link>
-          . No person or case is named. How many people ICE holds in detention, month by month and facility by
+          . No person or case is named. To check your own case with EOIR, read{" "}
+          <Link href="/guides/check-an-immigration-court-case" className="link">
+            how to check an immigration court case
+          </Link>
+          . How many people ICE holds in detention, month by month and facility by
           facility, is on{" "}
           <Link href={ICE_DETENTION_PATH} className="link">
             the ICE detention page
