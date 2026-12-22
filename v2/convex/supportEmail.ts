@@ -13,7 +13,7 @@
 
 import { quoteAsText, replyQuoteOf } from "./lib/replyQuote";
 import { v } from "convex/values";
-import { internalMutation, internalAction, internalQuery, query } from "./_generated/server";
+import { internalMutation, internalAction, internalQuery, query, type MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { getResend, FROM_EMAIL, sendOrQueue } from "./lib/email";
 import { requireAdmin } from "./lib/admin";
@@ -25,6 +25,7 @@ import { replyGreetingName } from "./lib/replyName";
 import { BUDGETS, noteRefusal, windowFor } from "./lib/alertBudgets";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
+import { MS_PER_DAY } from "./lib/time";
 
 const log = loggers.email;
 
@@ -44,6 +45,20 @@ const forwardTo = (): string =>
 // ============================================================================
 // INTERNAL MUTATIONS
 // ============================================================================
+
+/** Messages kept whole a day, from one address and from everyone. A stranger decides how much mail arrives. */
+export const KEPT_WHOLE = { perSender: 30, everyone: 500, textPastIt: 4_000 };
+
+/**
+ * What to store of a message's body. Past the day's bound a message is still stored, with its sender, its subject and
+ * the start of its text, so nothing a person wrote goes unseen; only the bulk (the HTML, a very long text) is left out.
+ */
+async function bodyToKeep(ctx: MutationCtx, fromEmail: string, body: { bodyHtml?: string; bodyText?: string }) {
+  const day = (limit: number) => ({ windowMs: MS_PER_DAY, limit });
+  const sender = await checkAndRecordRateLimit(ctx, fromEmail.toLowerCase(), "inbound_kept_sender", day(KEPT_WHOLE.perSender));
+  if (sender.allowed && (await checkAndRecordRateLimit(ctx, "all", "inbound_kept_all", day(KEPT_WHOLE.everyone))).allowed) return body;
+  return { bodyHtml: undefined, bodyText: (body.bodyText ?? "(Text left out: too much mail that day.)").slice(0, KEPT_WHOLE.textPastIt) };
+}
 
 /**
  * Store an inbound support email in the database.
@@ -68,6 +83,7 @@ export const storeSupportEmail = internalMutation({
   handler: async (ctx, args) => {
     return await ctx.db.insert("supportEmails", {
       ...args,
+      ...(await bodyToKeep(ctx, args.fromEmail, { bodyHtml: args.bodyHtml, bodyText: args.bodyText })),
       createdAt: Date.now(),
     });
   },
@@ -112,6 +128,7 @@ export const storeCloudflareInbound = internalMutation({
     const now = Date.now();
     await ctx.db.insert("supportEmails", {
       ...fields,
+      ...(await bodyToKeep(ctx, fields.fromEmail, { bodyHtml: fields.bodyHtml, bodyText: fields.bodyText })),
       ...(notice ? { notice: true } : {}),
       ...(forwardFailed ? { forwardFailed: true } : {}),
       ...(aiFailed ? { aiFailed: true } : {}),

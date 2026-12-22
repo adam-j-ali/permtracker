@@ -6,6 +6,8 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTestContext } from "../../test-utils/convex";
+import { internal } from "../_generated/api";
+import { KEPT_WHOLE } from "../supportEmail";
 
 const KEY = "test-inbound-key-0123456789";
 const message = {
@@ -55,6 +57,20 @@ describe("/inbound-email", () => {
       bodyText: "Hello",
       status: "forwarded",
     });
+  }, 60_000);
+
+  it("keeps every message, but only the start of the text past one address's daily share", async () => {
+    const t = createTestContext();
+    const store = (n: number) =>
+      t.mutation(internal.supportEmail.storeCloudflareInbound, {
+        fromEmail: "Flood@example.com", toEmail: "support@permtracker.app", subject: `n${n}`, messageId: `<${n}@x>`,
+        bodyHtml: "<p>hi</p>", bodyText: "x".repeat(KEPT_WHOLE.textPastIt + 50), forwarded: true,
+      });
+    for (let n = 0; n <= KEPT_WHOLE.perSender; n++) expect(await store(n)).toBe(true);
+    const rows = await t.run(async (ctx) => ctx.db.query("supportEmails").take(100));
+    expect(rows).toHaveLength(KEPT_WHOLE.perSender + 1);
+    expect(rows.filter((r) => r.bodyHtml === undefined)).toHaveLength(1);
+    expect(rows[rows.length - 1]).toMatchObject({ subject: `n${KEPT_WHOLE.perSender}`, bodyText: "x".repeat(KEPT_WHOLE.textPastIt) });
   }, 60_000);
 
   it("refuses a body that isn't JSON", async () => {
