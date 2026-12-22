@@ -289,3 +289,43 @@ export function flowTotals(months: readonly FlowMonth[]): { filed: number; decid
   }
   return { filed, decided, certified, noRecord };
 }
+
+/** One calendar month of PERM filings, as scripts/build_filings_by_day.py stores it (perm_docs['filings_month:…']). */
+export interface FilingMonth {
+  month: string;
+  filed: number;
+  newEmployers: number;
+  /** The most filed job titles of the month, [title, cases], most first. */
+  titles: [string, number][];
+  /** The employers that filed most, [slug, name, cases], most first. */
+  employers: [string, string, number][];
+}
+
+/** The names in every month's list, each with its cases added up, most first. A name left out of one month's list is left out. */
+function inEveryMonth<T>(lists: T[][], key: (row: T) => string, count: (row: T) => number, take: number): { row: T; cases: number }[] {
+  const by = new Map<string, { row: T; cases: number; months: number }>();
+  for (const list of lists) {
+    for (const row of list) {
+      const g = by.get(key(row)) ?? { row, cases: 0, months: 0 };
+      // The newest month's spelling names it.
+      g.row = row;
+      g.cases += count(row);
+      g.months += 1;
+      by.set(key(row), g);
+    }
+  }
+  return [...by.values()]
+    .filter((g) => g.months === lists.length)
+    .sort((a, b) => b.cases - a.cases || (key(a.row) < key(b.row) ? -1 : 1))
+    .slice(0, take);
+}
+
+/** Months added up, oldest first. Totals are exact; so is each listed name's count, since it's in every month's list. */
+export function addFilingMonths(months: readonly FilingMonth[]) {
+  return {
+    filed: months.reduce((a, m) => a + m.filed, 0),
+    newEmployers: months.reduce((a, m) => a + m.newEmployers, 0),
+    titles: inEveryMonth(months.map((m) => m.titles), (r) => foldKey(r[0]), (r) => r[1], 10).map((g) => [g.row[0], g.cases] as const),
+    employers: inEveryMonth(months.map((m) => m.employers), (r) => r[0], (r) => r[2], 8).map((g) => [g.row[0], g.row[1], g.cases] as const),
+  };
+}

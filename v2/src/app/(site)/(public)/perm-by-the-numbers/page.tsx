@@ -25,6 +25,7 @@ import {
   NEW_EMPLOYER_DAYS,
   RECENT_DAYS,
   getDecidedByMonth,
+  getFilingMonths,
   getNewEmployers,
   getRecentFilings,
   getRfiWeeks,
@@ -63,6 +64,8 @@ import { checkedLabel } from "@/lib/time";
 import { analystReviewQueue } from "@convex/lib/dolProcessingTimes";
 import { longDate, monthDay, monthYear, weekdayName } from "@convex/lib/months";
 import { softFail } from "@/lib/softRead";
+import { FilingMonthsPick } from "@/components/numbers/FilingMonthsPick";
+import { packFilingMonths } from "@/lib/filingMonthsPack";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
@@ -138,7 +141,7 @@ function weekColumns(weeks: readonly WeekCount[], noun: string, unitOne: string)
 export default async function PermByTheNumbersPage() {
   // Every other program's figure, read beside the board's own reads.
   const glanceOf = getProgramGlance();
-  const [census, observed, coverage, stages, filings, newEmployers, rfiWeeks, rfiClock, pwdAll, snapshot, readings, bulletins, decidedByMonth, pwdLine, waitTrend, series, sizeWaits] =
+  const [census, observed, coverage, stages, filings, newEmployers, rfiWeeks, rfiClock, pwdAll, snapshot, readings, bulletins, decidedByMonth, pwdLine, waitTrend, series, sizeWaits, filingMonths] =
     await Promise.all([
       getBacklogCensus(),
       getObservedDays(),
@@ -157,6 +160,8 @@ export default async function PermByTheNumbersPage() {
       getPermWaitTrend(),
       getActivitySeries(),
       getWaitBySize(),
+      // Only the month picker reads these; without them the page stands on its 30 days.
+      getFilingMonths().catch(softFail("perm-by-the-numbers/page.getFilingMonths", [])),
     ]);
   // PERM wage requests alone, the same count /pwd-cases and the homepage show.
   const pwd = permScope(pwdAll);
@@ -488,6 +493,14 @@ export default async function PermByTheNumbersPage() {
               ))}
             </ol>
           </Tile>
+        ) : null}{" "}
+
+        {filingMonths.length ? (
+          <div className="lg:col-span-12">
+            <SearchParamsBoundary>
+              <FilingMonthsPick data={packFilingMonths(filingMonths)} />
+            </SearchParamsBoundary>
+          </div>
         ) : null}{" "}
 
         <Tile
