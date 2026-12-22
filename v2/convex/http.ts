@@ -25,6 +25,7 @@ import {
   type PrefsState,
 } from "./lib/mailPages";
 import { RATING_PATH, parseScore, ratedThing } from "./alertRatings";
+import { checkForm, FORM_CHECK_ACTIONS, FORM_CHECK_FAILED, formCheckOpen } from "./lib/formCheck";
 import { checkNote, checkReview, isHoneypot, isQuick, REVIEW_BODY_MAX } from "./lib/siteReview";
 import { openEmail } from "./lib/sealedEmail";
 import { newNoteToken, noteKeyOf } from "./lib/reviewNoteKey";
@@ -1258,6 +1259,18 @@ http.route({
   }),
 });
 
+/** Whether the review and consulate report forms should run Cloudflare's check (convex/lib/formCheck.ts). */
+http.route({
+  path: "/form-check",
+  method: "GET",
+  handler: httpAction(async (_ctx, req) => {
+    return new Response(JSON.stringify({ on: formCheckOpen() }), {
+      status: 200,
+      headers: { ...corsHeaders(req.headers.get("Origin")), "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
+  }),
+});
+
 /** A request body of at most REVIEW_BODY_MAX characters as JSON, or why not. */
 async function smallJson(req: Request): Promise<{ ok: true; body: Record<string, unknown> } | { ok: false; status: number; message: string }> {
   const declared = Number(req.headers.get("content-length") ?? "0");
@@ -1296,15 +1309,21 @@ http.route({
       reviewLog.info("review refused", { field: checked.field });
       return json({ ok: false, field: checked.field, message: checked.message }, 400);
     }
+    const ip = callerIp(req);
+    const human = await checkForm(fields.turnstile, FORM_CHECK_ACTIONS.review, ip);
+    if (human === "refused") {
+      reviewLog.info("review refused: the check that it's a person failed", {});
+      return json({ ok: false, field: "form", message: FORM_CHECK_FAILED }, 400);
+    }
     const secret = process.env.UNSUBSCRIBE_SECRET;
     const linkEmail = secret && typeof fields.t === "string" ? await openEmail(fields.t, secret, Date.now()) : null;
-    const ip = callerIp(req);
     // The private note's token, for this browser alone; only its key is stored (convex/lib/reviewNoteKey.ts).
     const noteToken = newNoteToken();
     const result = await ctx.runMutation(internal.siteReviews.submit, {
       ...checked.review,
       ip,
       quick: isQuick(fields),
+      ...(human === "unchecked" ? { unchecked: true } : {}),
       ...(linkEmail ? { linkEmail } : {}),
       ...(reviewViaOf(fields.via) ? { via: reviewViaOf(fields.via) } : {}),
       noteKey: await noteKeyOf(noteToken),
@@ -3212,7 +3231,8 @@ http.route({
  * The body's length is capped before it's parsed, every field is narrowed to a short string or nothing, and
  * the address is hashed here. Every limit lives in the internal mutation.
  */
-const REPORT_BODY_MAX = 2_000;
+// Room for the answers and for Cloudflare's token (up to 2,048 characters).
+const REPORT_BODY_MAX = 4_500;
 
 async function reportBody(
   req: Request,
@@ -3275,6 +3295,8 @@ http.route({
       }
       if (listed === false) return json({ ok: false, message: "That isn't a consulate this site lists." }, 400);
     }
+    const human = await checkForm(b.turnstile, FORM_CHECK_ACTIONS.consularReport, callerIp(req));
+    if (human === "refused") return json({ ok: false, message: FORM_CHECK_FAILED }, 400);
     const [ipHash, editKeyHash] = await Promise.all([
       hashIp("consular", callerIp(req)),
       sha256Hex(`consular-key:${b.key as string}`),
@@ -3284,6 +3306,7 @@ http.route({
       editKeyHash,
       ipHash,
       input: input as ReportWire,
+      ...(human === "unchecked" ? { unchecked: true } : {}),
     });
     return json(result, result.ok ? 200 : result.throttled ? 429 : 400);
   }),

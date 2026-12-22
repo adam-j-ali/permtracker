@@ -368,6 +368,25 @@ describe("the HTTP routes", () => {
     expect(await rows(t)).toHaveLength(0);
   });
 
+  it("with the form's check on, takes a report beside a full-length token and refuses one whose check fails", async () => {
+    vi.stubEnv("FORM_CHECK_OPEN", "on");
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "secret");
+    const lists = global.fetch;
+    let good = true;
+    global.fetch = (async (url: unknown, init?: RequestInit) =>
+      String(url).includes("siteverify")
+        ? new Response(JSON.stringify(good ? { success: true, action: "consular-report" } : { success: false }))
+        : lists(url as string, init)) as unknown as typeof fetch;
+    const t = createTestContext();
+    const report = (key: string, turnstile?: string) => post(t, "/consular-report/save", { post: POST, key: key.repeat(64), category: "h1b", outcome: "waiting", scheduledOn: daysAgo(3), turnstile });
+    expect((await report("c", "x".repeat(2_048))).status).toBe(200);
+    expect((await report("d")).status).toBe(200);
+    good = false;
+    expect((await report("e", "bad")).status).toBe(400);
+    expect((await rows(t)).map((r) => r.unchecked)).toEqual([undefined, true]);
+    vi.unstubAllEnvs();
+  });
+
   it("refuses an oversized or malformed body before anything else runs", async () => {
     const t = createTestContext();
     const big = await post(t, "/consular-report/save", { post: POST, key: "c".repeat(64), outcome: "x".repeat(5_000) });

@@ -101,6 +101,8 @@ export const submit = internalMutation({
     email: v.optional(v.string()),
     ip: v.string(),
     quick: v.boolean(),
+    /** Sent with no answer from Cloudflare's check (lib/formCheck.ts). */
+    unchecked: v.optional(v.boolean()),
     /** The address a valid sealed link opened to; the HTTP route checked it. */
     linkEmail: v.optional(v.string()),
     /** The key of the note token the route made for this browser (convex/lib/reviewNoteKey.ts); never the token. */
@@ -174,6 +176,7 @@ export const submit = internalMutation({
       ...(args.via ? { via: args.via } : {}),
       createdAt: now,
       ...(args.quick ? { quick: true } : {}),
+      ...(args.unchecked ? { unchecked: true } : {}),
       ...(viaLink ? { viaLink: true } : {}),
       ...(takesNote ? { noteKeys: [args.noteKey!] } : {}),
     });
@@ -600,6 +603,7 @@ const adminReview = v.object({
   /** The address watches a case on the site: a sign the reviewer is a real user, never shown publicly. */
   watchesCase: v.boolean(),
   quick: v.boolean(),
+  unchecked: v.boolean(),
   viaLink: v.boolean(),
   declineReason: v.optional(declineReason),
   declineNote: v.optional(v.string()),
@@ -646,6 +650,7 @@ export const listForAdmin = query({
         // A rating from an alert email can only come from an address that watched a case.
         watchesCase: r.source === "alert" || (watcher !== null && watcher.confirmedAt !== undefined),
         quick: r.quick === true,
+        unchecked: r.unchecked === true,
         viaLink: r.viaLink === true,
         ...(r.declineReason ? { declineReason: r.declineReason } : {}),
         ...(r.declineNote ? { declineNote: r.declineNote } : {}),

@@ -127,6 +127,7 @@ function ReportItem({ r }: { r: Row }) {
       </div>{" "}
       {details(r) ? <p className="mt-2 text-sm">{details(r)}</p> : null}{" "}
       <div className="mt-3 flex flex-wrap items-center gap-3">
+        {r.unchecked ? <span className="text-sm">Sent without the check that it&apos;s a person</span> : null}{" "}
         {r.hidden ? <span className="text-sm font-bold">Hidden from every figure</span> : null}{" "}
         <Button type="button" variant="outline" size="sm" loading={busy} onClick={() => toggle(r.id, !r.hidden)}>
           {r.hidden ? "Show again" : "Hide"}

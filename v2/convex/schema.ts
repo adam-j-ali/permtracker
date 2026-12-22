@@ -2701,6 +2701,8 @@ export default defineSchema({
     updatedAt: v.number(),
     /** Set by an admin to take a report off every figure without deleting it. */
     hidden: v.optional(v.boolean()),
+    /** First sent with no answer from Cloudflare's check that it's a person (lib/formCheck.ts): for the moderator. */
+    unchecked: v.optional(v.boolean()),
   })
     .index("by_post", ["post"])
     .index("by_post_key", ["post", "editKeyHash"])
@@ -3016,6 +3018,8 @@ export default defineSchema({
     reviewedAt: v.optional(v.number()),
     /** Sent faster than a person likely could, or with no timing: kept for the owner to judge, never dropped. */
     quick: v.optional(v.boolean()),
+    /** Sent with no answer from Cloudflare's check that it's a person (lib/formCheck.ts). */
+    unchecked: v.optional(v.boolean()),
     /** The email came from a sealed link we sent that address, so the address is confirmed. */
     viaLink: v.optional(v.boolean()),
     /** Why the owner declined it, from the reasons 16 CFR 465.7(b) allows. */
