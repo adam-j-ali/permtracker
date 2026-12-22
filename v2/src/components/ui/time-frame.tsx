@@ -1,0 +1,97 @@
+"use client";
+
+import { useId } from "react";
+
+import { LAST_MONTHS, parseTimeFrame, timeFrameDays, timeFrameKey, type TimeFrame } from "@/lib/timeFrame";
+import { monthFromIndex, monthIndex, monthYear } from "@convex/lib/months";
+
+const BOX = "min-h-11 w-full min-w-0 border-2 border-input bg-card px-2 text-base font-normal";
+const LABEL = "flex min-w-0 flex-[1_1_9.5rem] flex-col gap-1 text-sm font-semibold sm:max-w-64 sm:flex-[1_1_11rem]";
+
+/** One labelled choice in a row of them, the same size and look as the time frame's own. */
+export function ChoiceBox({ label, value, onChange, children }: { label: string; value: string; onChange: (value: string) => void; children: React.ReactNode }) {
+  return (
+    <label className={LABEL}>
+      {label}{" "}
+      <select value={value} onChange={(e) => onChange(e.target.value)} className={BOX}>
+        {children}
+      </select>
+    </label>
+  );
+}
+
+/**
+ * The one control for a figure's time frame (src/lib/timeFrame.ts), for every section that has one: the last 1, 2, 3, 6
+ * or 12 months, any time, one month, or the reader's own first and last day. A month and the two days open their own
+ * boxes when picked. The parent holds the pick and says what it changes.
+ */
+export function TimeFrameBoxes({
+  value,
+  onChange,
+  today,
+  earliest,
+  label = "Time frame",
+}: {
+  value: TimeFrame;
+  onChange: (next: TimeFrame) => void;
+  /** The last day the data covers. */
+  today: string;
+  /** The first day the data covers. */
+  earliest: string;
+  label?: string;
+}) {
+  const id = useId();
+  const span = timeFrameDays(value, today, earliest);
+  const thisMonth = monthIndex(today);
+  const months = Array.from({ length: Math.max(1, thisMonth - monthIndex(earliest) + 1) }, (_, i) => monthFromIndex(thisMonth - i));
+  const setDay = (edge: "from" | "to", day: string) => {
+    if (!day) return;
+    const next = { ...span, [edge]: day };
+    // The two days stay in order: moving one past the other takes it along.
+    onChange({ kind: "range", from: next.from > next.to ? day : next.from, to: next.from > next.to ? day : next.to });
+  };
+  return (
+    <>
+      <ChoiceBox
+        label={label}
+        value={value.kind === "last" ? String(value.months) : value.kind}
+        onChange={(v) =>
+          onChange(v === "month" ? { kind: "month", month: span.to.slice(0, 7) } : v === "range" ? { kind: "range", ...span } : (parseTimeFrame(v) ?? value))
+        }
+      >
+        {LAST_MONTHS.map((m) => (
+          <option key={m} value={String(m)}>{`${m === 1 ? "Last month" : `Last ${m} months`} `}</option>
+        ))}
+        <option value="all">{"Any time "}</option>
+        <option value="month">{"One month "}</option>
+        <option value="range">{"My own dates "}</option>
+      </ChoiceBox>{" "}
+      {value.kind === "month" ? (
+        <ChoiceBox label="Month" value={value.month} onChange={(month) => onChange({ kind: "month", month })}>
+          {months.map((m) => (
+            <option key={m} value={m}>{`${monthYear(m) ?? m} `}</option>
+          ))}
+        </ChoiceBox>
+      ) : null}{" "}
+      {value.kind === "range"
+        ? (["from", "to"] as const).map((edge) => (
+            <label key={edge} className={LABEL} htmlFor={`${id}-${edge}`}>
+              {edge === "from" ? "From" : "To"}{" "}
+              <input
+                id={`${id}-${edge}`}
+                type="date"
+                min={earliest}
+                max={today}
+                value={span[edge]}
+                onChange={(e) => setDay(edge, e.target.value)}
+                className="min-h-11 w-full min-w-0 border-2 border-input bg-card px-2 text-base font-normal"
+              />
+            </label>
+          ))
+        : null}
+    </>
+  );
+}
+
+/** Whether two picks are the same one. */
+export const sameFrame = (a: TimeFrame, b: TimeFrame): boolean => timeFrameKey(a) === timeFrameKey(b);

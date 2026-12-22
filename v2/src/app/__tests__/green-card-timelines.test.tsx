@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => null }));
 vi.mock("@/lib/convexStatic", () => ({ queryStatic: vi.fn() }));
 vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted: vi.fn(async () => null) }));
-vi.mock("@/lib/db/reportedSummary", () => ({ getReportedSummary: vi.fn(async () => null), getFamilySummary: vi.fn(async () => null) }));
+vi.mock("@/lib/db/reportedSummary", () => ({ getStepChoices: vi.fn(async () => null), getReportedSummary: vi.fn(async () => null), getFamilySummary: vi.fn(async () => null) }));
 vi.mock("@/lib/db/communityReports", () => ({ getReportedOverview: vi.fn(async () => null) }));
 vi.mock("@/lib/db/uscisSample", () => ({ getSampleSteps: vi.fn(async () => null) }));
 

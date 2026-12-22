@@ -24,6 +24,8 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { ListPages } from "@/components/ui/list-pages";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { ChapterFold } from "@/components/entities/ChapterFold";
+import { OpenOnHash } from "@/components/legal/OpenOnHash";
 import { SpotPicture } from "@/components/ui/spot-picture";
 import { CodeWindow } from "@/components/marketing/CodeWindow";
 import { StageBand } from "@/components/scroll/StageBand";
@@ -107,6 +109,24 @@ export function verify(secret, headers, rawBody) {
   });
 }`;
 
+/** The newest versions stand open; the earlier ones wait behind one line. */
+const NEWEST_SHOWN = 3;
+
+function Change({ change }: { change: (typeof API_CHANGES)[number] }) {
+  return (
+    <li className="border-2 border-border bg-card p-4">
+      <p className="font-heading text-lg font-bold">
+        Version {change.version}, {longDate(change.date) ?? change.date}
+      </p>{" "}
+      <ul className="mt-2 list-disc space-y-1 pl-5 text-base leading-relaxed">
+        {change.changes.map((line) => (
+          <li key={line}>{keepWhole(line)}{" "}</li>
+        ))}
+      </ul>
+    </li>
+  );
+}
+
 export default function DevelopersPage() {
   const free = API_PLANS.free;
   const plus = API_PLANS.plus;
@@ -187,6 +207,7 @@ export default function DevelopersPage() {
         ))}
       </ol>
 
+      <OpenOnHash />
       <section className="mt-12" aria-labelledby="limits">
         <h2 id="limits" className="font-heading text-2xl font-bold">
           Plans
@@ -257,6 +278,7 @@ export default function DevelopersPage() {
             <div key={tag.name} className="mt-8">
               <h3 className="font-heading text-xl font-bold">{tag.name}</h3>{" "}
               <p className="mt-1 max-w-3xl text-base leading-relaxed text-soft">{keepWhole(tag.description)}</p>{" "}
+              <ChapterFold summary={`${rows.length} ${rows.length === 1 ? "endpoint" : "endpoints"}: ${tag.name}`} className="mt-3">
               <ScrollBox cue label={`${tag.name} endpoints`} className="mt-3 border-t-2 border-[var(--object-border)]">
                 <table className="w-full text-left text-sm max-sm:block sm:min-w-[640px]">
                   <thead className="bg-muted max-sm:hidden">
@@ -290,6 +312,7 @@ export default function DevelopersPage() {
                   </tbody>
                 </table>
               </ScrollBox>
+              </ChapterFold>
             </div>
           );
         })}{" "}
@@ -549,19 +572,17 @@ export default function DevelopersPage() {
           field or an error code that shipped keeps its name and its meaning.
         </p>{" "}
         <ol className="mt-4 space-y-4">
-          {API_CHANGES.map((c) => (
-            <li key={c.version} className="border-2 border-border bg-card p-4">
-              <p className="font-heading text-lg font-bold">
-                Version {c.version}, {longDate(c.date) ?? c.date}
-              </p>{" "}
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-base leading-relaxed">
-                {c.changes.map((line) => (
-                  <li key={line}>{keepWhole(line)}{" "}</li>
-                ))}
-              </ul>
-            </li>
+          {API_CHANGES.slice(0, NEWEST_SHOWN).map((c) => (
+            <Change key={c.version} change={c} />
           ))}
-        </ol>
+        </ol>{" "}
+        <ChapterFold summary="Earlier versions" hint={`${API_CHANGES.length - NEWEST_SHOWN} of them`} className="mt-4">
+          <ol className="space-y-4">
+            {API_CHANGES.slice(NEWEST_SHOWN).map((c) => (
+              <Change key={c.version} change={c} />
+            ))}
+          </ol>
+        </ChapterFold>
       </section>
 
       <section className="mt-12 border-3 shadow-hard p-5 sm:p-6 bg-card border-border">

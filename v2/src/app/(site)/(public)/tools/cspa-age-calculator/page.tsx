@@ -22,7 +22,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
  * (`/api/bulletin-line`), so the page doesn't carry every bulletin.
  */
 
-const TITLE = "CSPA Age Calculator";
+const TITLE = "CSPA Age Calculator: Will My Child Age Out?";
 const DESCRIPTION =
   "Will a child age out of a parent's green card? See the CSPA age, the day the visa counted as available and the last day to file, by USCIS's rules.";
 
@@ -71,7 +71,7 @@ export default async function CspaAgeCalculatorPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
       <header>
-        <h1 className={PAGE_TITLE}>Will my child age out?</h1>{" "}
+        <h1 className={PAGE_TITLE}>CSPA age calculator: will my child age out?</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           The Child Status Protection Act age for a child on a parent&apos;s green card, from the dates on your notices and
           every visa bulletin since 2005.

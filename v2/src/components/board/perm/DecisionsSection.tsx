@@ -34,9 +34,10 @@ import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { DecisionPaceChart } from "@/components/activity/DecisionPaceChart";
 import { PermPulse } from "@/components/pulse/PermPulse";
-import { DolDaysBoard } from "@/components/pulse/DolDaysBoard";
+import { PickedDecisions } from "./PickedDecisions";
 import { dolDays } from "@/lib/dolDays";
 import { decisionViews } from "@/lib/decisionPeriods";
+import { dayFromFor } from "@/lib/db/stepPerm";
 import { getPwdNowDocs } from "@/lib/db/pwdDayQueue";
 import { daysBetween, easternDay } from "@convex/lib/time";
 import { getCheckTimes } from "@/lib/db/sweepCoverage";
@@ -122,6 +123,10 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
   // Two weeks of complete days, PERM beside wage determinations.
   const today = easternDay();
   const sideBySide = dolDays(live?.days ?? [], wageDocs.queue?.days ?? [], today, 14);
+  // The wage days a picked period can show: the daily record kept past the check's own four weeks, as far back as the
+  // pick's own day by day record. The check's days win where both hold one.
+  const wageFrom = dayFromFor(today);
+  const wageDays = [...(wageDocs.history ?? []), ...(wageDocs.queue?.days ?? [])];
   // The decisions chart's every view (day, week, month, year, each against a year earlier), from both records.
   const views = decisionViews(disclosure?.days ?? [], live?.days ?? [], today);
   // The live scan is the current instrument, so it sets the headline pace. The
@@ -492,67 +497,18 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
         </div>
       ) : null}
 
-      {currentPace ? (
-        // ONE BAND, NOT TWO: a ledger row under the day-by-day charts, the
-        // same four figures with no second heading, never a second slab
-        // restating their pace.
-        <section className="mt-6" aria-label={`The last ${currentPace.weekdays + currentPace.weekendDays} days`}>
-          <dl className="grid [&>*]:min-w-0 grid-cols-2 gap-x-6 gap-y-4 border-y-2 border-border py-4 sm:grid-cols-4">
-            {[
-              {
-                k: "Per weekday",
-                v: formatInt(currentPace.perWeekday),
-                sub: `${currentPace.weekdays} weekdays counted`,
-              },
-              {
-                k: "Per weekend day",
-                v:
-                  currentPace.perWeekendDay === null
-                    ? "none"
-                    : formatInt(currentPace.perWeekendDay),
-                sub:
-                  currentPace.perWeekendDay === null
-                    ? "no weekend in the window"
-                    : `${currentPace.weekendDays} weekend days counted`,
-              },
-              {
-                k: "Cases in the scan",
-                v: formatInt(mirrorSize),
-                // A row count, not a status claim: a pending row carries the
-                // status of its last check, so "tracked live" would claim more
-                // about the statuses than the exact total can.
-                sub: "per-case scan of flag.dol.gov",
-              },
-              {
-                k: "Decisions on record",
-                v: formatInt(recordTotal),
-                sub: `over ${formatInt(record.length)} days`,
-              },
-            ].map((d) => (
-              // Keyed Fragment with a trailing space: array items render with
-              // NOTHING between them, so "852" glues to "10 weekdays counted".
-              <Fragment key={d.k}>
-              <div>
-                <dt className="text-sm font-bold text-muted-foreground">
-                  {d.k}
-                </dt>{" "}
-                <dd className="mt-1 font-heading text-3xl font-bold tabular-nums">
-                  {d.v}
-                </dd>{" "}
-                <dd className="mt-1 text-sm text-muted-foreground">{d.sub}</dd>
-              </div>{" "}
-              </Fragment>
-            ))}
-          </dl>
-          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-            {longDate(currentPace.from)} to {longDate(currentPace.to)}. Weekdays
-            and weekends counted apart: one rate over both understates the
-            weekday pace by about a fifth.
-          </p>
-        </section>
-      ) : null}
-
-      <DolDaysBoard days={sideBySide} className="mt-10" />
+      {/* The pace and the day table follow the period picked above on the page, when one is. */}
+      <SearchParamsBoundary>
+        <PickedDecisions
+          pace={currentPace}
+          mirrorSize={mirrorSize}
+          recordTotal={recordTotal}
+          recordDays={record.length}
+          days={sideBySide}
+          wage={wageDays.flatMap((d) => (d.issued === undefined || d.date < wageFrom ? [] : [[d.date, d.issued] as const]))}
+          today={today}
+        />
+      </SearchParamsBoundary>
 
       {/* The record's own page: every case DOL moved on any day, and the record since FY2008. */}
       <p className="mt-6 flex flex-wrap gap-x-6 gap-y-1">

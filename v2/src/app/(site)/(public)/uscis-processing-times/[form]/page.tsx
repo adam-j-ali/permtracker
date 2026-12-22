@@ -28,7 +28,9 @@ import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
-import { getReportedSummary, getFamilySummary } from "@/lib/db/reportedSummary";
+import { HowSoon } from "@/components/community/HowSoon";
+import { getFamilySummary, getReportedSummary, getStepChoices } from "@/lib/db/reportedSummary";
+import { howSoonFigure, withinRows } from "@/lib/reportedSummary";
 import { getStepMarks } from "@/lib/db/stepMarks";
 import { StepFigures } from "@/components/community/StepFigures";
 import type { ReportedSummary } from "@/lib/reportedSummary";
@@ -42,6 +44,16 @@ const FORM_STEPS: Readonly<Record<string, readonly string[]>> = {
   "I-129": ["lca-h1b", "h1b-premium", "h1b-regular"],
   // Family steps: read from the family summary, never set against employment-based people's reports.
   "I-130": ["i130", "i130-nvc"],
+};
+
+/** The step that answers "how soon do people get it?" on each form's page, and what it brings, as a reader calls it. */
+const SOON_STEP: Partial<Record<string, { step: string; title: string }>> = {
+  "I-131": { step: "i485-ap", title: "How soon do people get advance parole?" },
+  "I-765": { step: "i485-ead", title: "How soon do people get the work permit?" },
+  "I-485": { step: "i485-gc", title: "How soon do people get the green card?" },
+  "I-140": { step: "i140-regular", title: "How soon is an I-140 decided without premium?" },
+  "I-129": { step: "h1b-regular", title: "How soon is an H-1B approved without premium?" },
+  "I-130": { step: "i130", title: "How soon do people get the I-130 approved?" },
 };
 
 /** The reported step for a form filed without premium processing, and how its filers are named. */
@@ -543,8 +555,24 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" className="mt-2" />
     </div>
   );
+  const soon = SOON_STEP[page.form];
+  const soonFigure = soon ? reportedSteps.find((st) => st.id === soon.step) : undefined;
+  const stepChoices = soonFigure ? await getStepChoices().catch(softFail("uscis-processing-times/step-choices", null)) : null;
   const reported = (
     <>
+      {soon && soonFigure && withinRows(soonFigure).length > 1 ? (
+        <PageSection id="how-soon" title={soon.title}>
+          <SearchParamsBoundary>
+            <HowSoon
+              step={soonFigure}
+              basis={FAMILY_FORMS.has(page.form) ? "family" : "employment"}
+              figure={howSoonFigure(soonFigure)}
+              choices={stepChoices?.steps ?? null}
+              today={stepChoices?.today ?? easternDay()}
+            />
+          </SearchParamsBoundary>
+        </PageSection>
+      ) : null}{" "}
       {page.form === "I-140" && summary ? (
         <ReportedI140 figures={summary.i140} steps={reportedSteps} marks={marks} share={false} />
       ) : reportedSteps.some((st) => st.median !== null) ? (

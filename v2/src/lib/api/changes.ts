@@ -17,6 +17,8 @@ export const API_CHANGES: readonly ApiChange[] = [
       "A new endpoint, /uscis/i130: where USCIS held the waiting I-130s at each of the last four quarter ends, service centers against field offices, and each office's newest quarter with how many it decided for every 100 waiting. Assistants get it from get_uscis_figures with about: i130.",
       "/uscis/processing-times gives each time's figure in USCIS's posting before (previousMonths, from previousPostedOn), so you can say whether it went up or down.",
       "/uscis/month-so-far gains weekAgainstLast: the approvals and denials of the newest seven days beside the seven before.",
+      "/timelines gains averageDays, nineInTenDays and withinMonths on every step: the average, the days nine in ten took or less, and how many of the same cases finished within 1, 2, 3, 6 and 12 months.",
+      "/timelines takes step and time, for one step's figure over any time frame: the last 1, 2, 3, 6 or 12 months, one month, your own two days, or all of it. countedBy picks the day a case finished the step or started it. Assistants have the same in get_timelines.",
       "/consulates gains nationalVisaCenter: the day the National Visa Center is working through for new cases and for documents, and how many days behind each is.",
     ],
   },

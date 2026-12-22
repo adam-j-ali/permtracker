@@ -7,7 +7,7 @@
  * past years never outvote this one. Self-reported and unchecked, apart from the timelines the owner reviewed.
  */
 
-import { formatInt } from "../../convex/lib/format";
+import { formatInt, formatShareOf } from "../../convex/lib/format";
 
 export type StepGroup = "i130" | "h1b" | "pwd" | "perm" | "i140" | "i485" | "consular";
 
@@ -50,6 +50,9 @@ export interface StepFigure {
   /** The window's days in round buckets for a bar chart (scripts/lib_reported_summary.py histogram); null under the
    *  floor, absent before Dec 21 2026. */
   bins?: ReportedBins | null;
+  /** How many of the window's cases took each number of months or less: [months, cases]; null under the floor, absent
+   *  before Dec 22 2026. */
+  within?: readonly (readonly [number, number])[] | null;
 }
 
 /** People's days in buckets `width` days wide from day 0; the last bucket holds everyone from `top` days on. */
@@ -132,6 +135,49 @@ export interface PlaceSummary {
 export function averageWords(s: { mean?: number | null; p90?: number | null }): string | null {
   if (typeof s.mean !== "number" || typeof s.p90 !== "number") return null;
   return `average ${formatInt(s.mean)} ${s.mean === 1 ? "day" : "days"}, 9 in 10 within ${formatInt(s.p90)}`;
+}
+
+export interface WithinRow {
+  months: number;
+  /** "2 months". */
+  label: string;
+  count: number;
+  /** "4.9%", never rounded to a clean 0% or 100% the counts don't hold; "none" for no case. */
+  share: string;
+  ratio: number;
+}
+
+/**
+ * "Did anyone get it within 2 months?", for one step: each number of months with how many of the same cases took that
+ * long or less. It stops at the first mark that holds every case. Empty without counts.
+ */
+export function withinRows(s: { n: number; within?: readonly (readonly [number, number])[] | null }): WithinRow[] {
+  if (!s.within || s.n <= 0) return [];
+  const full = s.within.findIndex(([, count]) => count >= s.n);
+  const kept = full < 0 ? s.within : s.within.slice(0, full + 1);
+  return kept.map(([months, count]) => ({
+    months,
+    label: `${months} ${months === 1 ? "month" : "months"}`,
+    count,
+    share: count === 0 ? "none" : formatShareOf(count, s.n),
+    ratio: count / s.n,
+  }));
+}
+
+/** The part of a step's figure "how soon" draws, so a page sends the browser no more than that. */
+export const howSoonFigure = (s: StepFigure): Pick<StepFigure, "n" | "median" | "p25" | "p75" | "within" | "windowDays"> => ({
+  n: s.n,
+  median: s.median,
+  p25: s.p25,
+  p75: s.p75,
+  within: s.within,
+  windowDays: s.windowDays,
+});
+
+/** The marks in one line: "Within 1 month 1.6%, 2 months 4.9%, 3 months 13%". Null without counts. */
+export function withinWords(s: { n: number; within?: readonly (readonly [number, number])[] | null }): string | null {
+  const rows = withinRows(s);
+  return rows.length ? `Within ${rows.map((r) => `${r.label} ${r.share}`).join(", ")}.` : null;
 }
 
 /** Why the median comes first, in the words every page that shows both uses. */

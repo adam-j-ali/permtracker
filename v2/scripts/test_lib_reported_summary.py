@@ -64,7 +64,25 @@ def main() -> int:
     check(rs.step_figure(old + few[:3], step("i485-gc"), TODAY)["bins"] is None, "under the floor: no buckets")
     # The average beside the median, and the days nine in ten took or less: true of the very cases counted.
     check(rs._average([10, 20, 30, 40, 50, 60, 70, 80, 90, 1000]) == {"mean": 145, "p90": 90}, "nine of ten within 90, one long wait lifts the average")
+    check(rs.within([10, 31, 32, 62, 63, 184, 366, 900]) == [[1, 2], [2, 4], [3, 5], [6, 6], [12, 7]],
+          "each mark counts everyone at or under it, and the long wait past a year in none")
+    check(rs.step_figure(spread, step("i485-gc"), TODAY)["within"][-1][1] <= rs.step_figure(spread, step("i485-gc"), TODAY)["n"]
+          and rs.step_figure(old + few[:3], step("i485-gc"), TODAY)["within"] is None, "the marks count the figure's own cases, none under the floor")
     check(rs._average([5]) == {"mean": 5, "p90": 5} and rs._average(list(range(1, 12)))["p90"] == 10, "one case, and eleven (ten of them within 10)")
+    # A reader's own time frame counts from the same cases as the figure: the same window, the same count, and the
+    # figures src/lib/stepTimes.ts works out are these (one fixture, read by its test too).
+    kept = rs.step_days(spread, TODAY)["days:employment:i485-gc"]
+    since = (TODAY - rs.DAYS_FROM).days - rs.RECENT_DAYS
+    check(sum(1 for e, _ in kept["rows"] if e > since) == rs.step_figure(spread, step("i485-gc"), TODAY)["n"],
+          "the stored days hold the figure's own cases")
+    check([(s["id"], s["bases"]) for s in rs.step_days(spread, TODAY)["days:index"]["steps"]].count(("i485-gc", ["employment"])) == 1,
+          "the index names the step and whose cases it holds")
+    check("days:family:i485-gc" not in rs.step_days(spread, TODAY), "a family list never holds an employment case")
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "step_times_parity.json"), encoding="utf-8") as fh:
+        for c in json.load(fh)["cases"]:
+            p25, median, p75 = rs._quartiles(c["days"])
+            got = {"p25": p25, "median": median, "p75": p75, **rs._average(c["days"]), "within": rs.within(c["days"])}
+            check(got == c["figure"], f"the shared fixture of {len(c['days'])} cases: {got}")
     f = rs.step_figure(spread, step("i485-gc"), TODAY)
     check(f["mean"] >= 1 and f["median"] <= f["p90"], "a drawn step carries both")
     check("mean" not in rs.step_figure(old + few[:3], step("i485-gc"), TODAY), "under the floor: no average either")

@@ -26,6 +26,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
  */
 export function DolDaysBoard({
   days,
+  tableDays = days,
   rows = true,
   headingId = "dol-days",
   level = 2,
@@ -34,6 +35,8 @@ export function DolDaysBoard({
 }: {
   /** From `dolDays`: complete days, newest first. */
   days: readonly DolDay[];
+  /** The table's own days, newest first, where the reader picked a period; the figures stay the newest weeks. */
+  tableDays?: readonly DolDay[];
   /** The day table under the figures. */
   rows?: boolean;
   headingId?: string;
@@ -48,7 +51,7 @@ export function DolDaysBoard({
   const perm = weekTotals(days, "perm");
   const wage = weekTotals(days, "wage");
   const holidays = [...new Set(days.slice(0, 7).flatMap((d) => federalHolidayName(d.date) ?? []))];
-  const max = Math.max(1, ...days.flatMap((d) => [d.perm ?? 0, d.wage ?? 0]));
+  const max = Math.max(1, ...tableDays.flatMap((d) => [d.perm ?? 0, d.wage ?? 0]));
   const Heading = level === 3 ? "h3" : "h2";
 
   return (
@@ -84,11 +87,11 @@ export function DolDaysBoard({
             sortParam="dol-days"
             headClassName="border-b-2 border-border text-sm text-muted-foreground"
             columns={[
-              { key: "day", label: "Day", className: "py-1.5 pr-3 font-bold max-sm:pr-2 sm:w-[11rem]", keys: days.map((d) => d.date), descending: true },
-              { key: "perm", label: "PERM decisions", className: "py-1.5 pr-3 font-bold max-sm:pr-2", keys: days.map((d) => d.perm ?? null), descending: true },
-              { key: "wage", label: "Wage determinations", className: "py-1.5 font-bold", keys: days.map((d) => d.wage ?? null), descending: true },
+              { key: "day", label: "Day", className: "py-1.5 pr-3 font-bold max-sm:pr-2 sm:w-[11rem]", keys: tableDays.map((d) => d.date), descending: true },
+              { key: "perm", label: "PERM decisions", className: "py-1.5 pr-3 font-bold max-sm:pr-2", keys: tableDays.map((d) => d.perm ?? null), descending: true },
+              { key: "wage", label: "Wage determinations", className: "py-1.5 font-bold", keys: tableDays.map((d) => d.wage ?? null), descending: true },
             ]}
-            rows={days.map((d) => {
+            rows={tableDays.map((d) => {
               const holiday = federalHolidayName(d.date);
               const dayName = weekdayName(d.date) ?? "";
               const weekend = dayName === "Saturday" || dayName === "Sunday";

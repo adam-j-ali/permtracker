@@ -67,6 +67,10 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > address in the body. The OpenAPI document describes every event's body under `webhooks`. The one-click start the app holds behind `RECEIPT_ALERT_ONE_CLICK` doesn't apply to
 > the API. The block endpoint reads paper blocks by `convex/lib/receiptBlocks.ts`, `/v1/uscis/step-times` reads
 > perm_docs `uscis_sample_steps`, and `/v1/timelines?basis=family` reads the build's `family` (with `office=`, its `office-family:<code>`); without it, the figures are employment-based cases but for the consulate steps.
+> `/v1/timelines?step=i485-ap&time=2026-10&countedBy=finished` answers one step over the time asked for, as `timeFrame`:
+> `time` is a number of months (`1`, `2`, `3`, `6`, `12`), a month (`2026-10`), two days (`2026-07-01..2026-09-30`) or
+> `all`, and `countedBy` counts people by the day the step `finished` (the default) or `started`. It reads the build's
+> `days:<basis>:<step>`, which holds publicly listed timelines only.
 >
 > **USCIS's posted times and filing charts (1.4.0).** `/v1/uscis/processing-times` reads perm_docs
 > `uscis_posted_times` (the newest posting) and, with `office=`, each row's postings since March 2022 from the

@@ -941,10 +941,23 @@ const step = z
     stage: z.string().describe("Its stage: h1b, pwd, perm, i140, i485 or consular."),
     verified: z.boolean().describe("True when the figure counts only timelines PERM Tracker checked."),
     cases: count("Cases behind the figure, in its window."),
-    windowDays: z.number().int().nullable().describe("The window this figure covers: 183 or 365 days. Null when even a year holds too few cases."),
+    windowDays: z.number().int().nullable().describe("The days this figure covers: 183 or 365, or the time frame asked for. Null when even a year holds too few cases."),
     medianDays: z.number().nullable().describe("The median days the step took."),
     p25Days: z.number().nullable().describe("A quarter of cases took this many days or fewer."),
     p75Days: z.number().nullable().describe("Three quarters took this many days or fewer."),
+    averageDays: z.number().nullable().describe("The same cases' average days. A few very long waits pull it above the median."),
+    nineInTenDays: z.number().nullable().describe("Nine in ten of the cases took this many days or fewer."),
+    withinMonths: z
+      .array(
+        z
+          .looseObject({
+            months: z.number().int().describe("The number of months: 1, 2, 3, 6 or 12."),
+            cases: count("How many of the figure's cases took that long or less."),
+          })
+          .describe("One mark."),
+      )
+      .nullable()
+      .describe("How soon the step finished, over the same cases: people still waiting aren't in it. Null when even a year holds too few cases."),
     before: z
       .looseObject({ medianDays: z.number().describe("The median days."), cases: count("The cases behind it.") })
       .nullable()
@@ -975,6 +988,14 @@ export const TimelinesSchema = z
     asOf: day("The day the figures were worked out"),
     cases: count("Reported cases behind the figures, each person once."),
     steps: z.array(step).describe("Each step with enough cases for a figure."),
+    timeFrame: z
+      .looseObject({
+        from: day("The first day counted"),
+        to: day("The last day counted"),
+        countedBy: z.enum(["finished", "started"]).describe("Which day puts a case in the time frame."),
+      })
+      .optional()
+      .describe("With step only: the time frame its one figure covers."),
     lastWeek: z
       .looseObject({
         from: day("The first day of the week"),

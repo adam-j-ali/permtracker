@@ -113,6 +113,7 @@ import { getUscisH1bRecord } from "@/lib/db/uscisH1b";
 import { getAcwiaAnswer } from "@/lib/db/capExempt";
 import { UscisH1bRecord } from "@/components/entities/UscisH1bRecord";
 import { getEmployerLottery } from "@/lib/db/h1bLotteryFoia";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { H1bLotteryHistory } from "@/components/entities/H1bLotteryHistory";
 import { CapExemptNote } from "@/components/entities/CapExemptNote";
 import { unifiedRows } from "@/lib/flagMerge";
@@ -198,6 +199,20 @@ const RECENT_LIVE_SHOWN = 8;
 const CARD = "border-2 border-border bg-card p-5 shadow-hard-sm sm:p-6";
 
 /** "Oct 8", or "Nov 1, 2027" when the year isn't this one. */
+/** A long part of the profile, folded on a phone under one line that says what's inside; open on a wider screen. */
+function PhonePart({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <PhoneFold
+      phoneOnly
+      anchored
+      className="max-sm:border-y-2 max-sm:border-border"
+      title={<span className="py-2 font-heading text-lg font-bold">{title}</span>}
+    >
+      {children}
+    </PhoneFold>
+  );
+}
+
 function recentDay(iso: string): string {
   const sameYear = iso.slice(0, 4) === easternDay().slice(0, 4);
   return (sameYear ? monthDay(iso) : shortDate(iso)) ?? iso;
@@ -1278,6 +1293,7 @@ export default async function EmployerPage({
               a year is the median wage offered on its PERM filings {CURRENT_PERIOD}.
             </p>
           ) : null}{" "}
+          <PhonePart title="Its jobs, industries and law firms">
           {/* Two even columns: every box in a row is stretched to the row's height and keeps its note on one line,
               and a box left alone on the last row takes the row whole. */}
           <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
@@ -1303,6 +1319,7 @@ export default async function EmployerPage({
               />
             ) : null}
           </div>{" "}
+          </PhonePart>{" "}
           {facets.newspaper || facets.recruit_step || facets.recruit_lead ? (
             <ChapterFold summary="How they recruited" hint="The newspapers and the extra steps named on its applications">
               <RecruitmentMix papers={facets.newspaper} steps={facets.recruit_step} lead={facets.recruit_lead} />
@@ -1387,6 +1404,7 @@ export default async function EmployerPage({
           </>
         }
       >
+          <PhonePart title="Where it ranks">
         {/* Where it ranks, and its wait against the sponsors either side, side by side at one height. */}
         <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
           <SponsorProfile
@@ -1414,6 +1432,7 @@ export default async function EmployerPage({
           }
           outOfCohortNote={`This sponsor has ${formatInt(reliability.decided)} decided cases, so its median days is marked but left unranked, and no approval rate is drawn at all.`}
         />{" "}
+          </PhonePart>{" "}
         {/* The peers either side carry the rank's neighbours, so no separate ladder. */}
         {hasPeers ? (
           <ChapterFold summary="Sponsors like this one" hint="Those filing at the same rate, and those filing for the same work">
@@ -1453,12 +1472,14 @@ export default async function EmployerPage({
           title="Records"
           dek="Layoff notices filed with a state, and other agencies' records, matched by name and by city where a name alone could be another company."
         >
+          <PhonePart title="The records that match it">
           <WarnNoticeBand rows={warn} pageName={row.name} level={3} className="mt-0" />{" "}
           <WageHourCases summary={whd} pageName={row.name} level={3} />{" "}
           <SafetyInspections summary={osha} pageName={row.name} level={3} />{" "}
           <FederalExclusions rows={samRows} pageName={row.name} />{" "}
           <TradeAdjustment rows={taaRows} pageName={row.name} />{" "}
           <PaycheckProtection rows={pppRows} pageName={row.name} />
+          </PhonePart>
         </Chapter>
       ) : null}
 
@@ -1486,6 +1507,7 @@ export default async function EmployerPage({
       ) : null}
 
       <Chapter id="notes" title="Notes on these numbers">
+          <PhonePart title="How to read these numbers">
         {neutral ? null : (
           <NameSpellings variants={variants} absorbed={absorbed} subject="sponsor" hrefBase={BASE} rank={row.rank} className="mb-6" />
         )}{" "}
@@ -1560,6 +1582,7 @@ export default async function EmployerPage({
         {/* A story names the employer, so a page shown under its label draws no line. */}
         {neutral ? null : <CitedBy path={`${BASE}/${canonicalSlug}`} />}{" "}
         <DataProvenance datasets={pending ? ["perm-cases", "entities", "perm-case-status"] : ["perm-cases", "entities"]} />
+          </PhonePart>
       </Chapter>
 
       {/* The page ends where it began, with the reader's own case: the notes are the last thing read, and the one

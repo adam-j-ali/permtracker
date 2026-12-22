@@ -36,7 +36,7 @@ export function OptClockLines({ caseData, className }: { caseData: Record<string
 const dayWords = (d: string) => longDate(d) ?? d;
 
 /**
- * The cap-gap (8 CFR 214.2(f)(5)(vii)(A), as convex/lib/optRoad.ts quotes it), and where to go next: the day it carries
+ * The cap-gap (8 CFR 214.2(f)(5)(vi)(A), as convex/lib/optRoad.ts quotes it), and where to go next: the day it carries
  * this OPT to when the person keeps their own H-1B beside it, else the rule in one sentence; then the cap-gap and OPT
  * days calculator, the H-1B lottery's odds, and that H-1B.
  */

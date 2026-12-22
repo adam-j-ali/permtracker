@@ -21,12 +21,15 @@ export function PhoneFold({
   children,
   className,
   phoneOnly = false,
+  anchored = false,
 }: {
   title: ReactNode;
   children: ReactNode;
   className?: string;
   /** For a title that's only a phone's handle (no heading to show): from 640px up the summary is gone altogether. */
   phoneOnly?: boolean;
+  /** A link to the part this fold sits in opens it too. */
+  anchored?: boolean;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -36,7 +39,7 @@ export function PhoneFold({
       if (!fold) return;
       // A link straight to something inside keeps its group open.
       const target = document.getElementById(window.location.hash.slice(1));
-      fold.open = wide.matches || (target !== null && fold.contains(target));
+      fold.open = wide.matches || (target !== null && (fold.contains(target) || (anchored && target.contains(fold))));
       const summary = fold.querySelector("summary");
       if (wide.matches) summary?.setAttribute("tabindex", "-1");
       else summary?.removeAttribute("tabindex");
@@ -45,7 +48,7 @@ export function PhoneFold({
     const show = (id: string) => {
       const fold = ref.current;
       const target = id ? document.getElementById(id) : null;
-      if (!fold || !target || fold.open || !fold.contains(target)) return;
+      if (!fold || !target || fold.open || !(fold.contains(target) || (anchored && target.contains(fold)))) return;
       fold.open = true;
       target.scrollIntoView?.();
     };
@@ -64,7 +67,7 @@ export function PhoneFold({
       window.removeEventListener("hashchange", reveal);
       document.removeEventListener("click", clicked);
     };
-  }, []);
+  }, [anchored]);
 
   return (
     <details ref={ref} open className={cn("group/phonefold", className)}>

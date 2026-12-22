@@ -164,32 +164,27 @@ function Strip({
           {sub}
         </div>
       </div>{" "}
+      {/* Each cell is styled by `.coh` (globals.css): there are several hundred, and a class string on each part of
+          each was a tenth of the page. */}
       <div
-        className="grid items-end gap-px"
+        className="coh grid items-end gap-px"
         style={{
           gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))`,
+          ["--coh" as string]: fill,
         }}
       >
         {counts.map((n, i) => {
           const isPeak = i === peakAt && n > 0;
           return (
             <Fragment key={months[i]}>{" "}
-            <div className="flex flex-col items-center">
+            <div>
               {/*
                 The peak figure is rendered for real; every other cell renders
                 the same box transparently so all the bars in a row still share
                 one baseline. `aria-hidden` on the spacers, or a screen reader
                 hears a zero for every month.
               */}
-              <span
-                className={
-                  "whitespace-nowrap font-mono text-sm font-bold leading-none tabular-nums " +
-                  (isPeak ? "text-foreground" : "select-none text-transparent")
-                }
-                aria-hidden={isPeak ? undefined : "true"}
-              >
-                {isPeak ? n.toLocaleString() : "0"}
-              </span>{" "}
+              {isPeak ? <span className="pk">{n.toLocaleString()}</span> : <span aria-hidden="true">0</span>}{" "}
               {/*
                 A FULL-STRENGTH BORDER, NOT A 40% ONE. Measured: --data-warn on
                 --card is 2.07:1 in light mode, under the 3:1 floor for a
@@ -201,12 +196,8 @@ function Strip({
                 than "one".
               */}
               <div
-                className={n > 0 ? "w-full border border-border" : "w-full"}
-                style={{
-                  height: n > 0 ? `${Math.max(3, (n / max) * 34)}px` : "1px",
-                  backgroundColor: n > 0 ? fill : "var(--border)",
-                  opacity: n > 0 ? 1 : 0.15,
-                }}
+                className={n > 0 ? undefined : "z"}
+                style={n > 0 ? { height: `${Math.round(Math.max(3, (n / max) * 34) * 10) / 10}px` } : undefined}
                 title={`${months[i]}: ${n.toLocaleString()}`}
               />
             </div>

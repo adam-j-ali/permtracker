@@ -56,6 +56,27 @@ export function dolDays(perm: readonly ActivityDay[], wage: readonly PwdQueueDay
   return out;
 }
 
+/**
+ * The complete days of one picked period, newest first, from days each record holds. A day a record doesn't hold is
+ * "not counted", never zero, except a wage day inside the wage record's own range.
+ */
+export function dolDaysBetween(
+  perm: ReadonlyMap<string, number>,
+  wage: ReadonlyMap<string, number>,
+  today: string,
+  from: string,
+  to: string,
+): DolDay[] {
+  const wageOn = reader(wage);
+  const out: DolDay[] = [];
+  for (let t = at(to); t >= at(from); t -= MS_PER_DAY) {
+    const date = iso(t);
+    if (date >= today) continue;
+    out.push({ date, perm: perm.get(date) ?? null, wage: wageOn(date) });
+  }
+  return out;
+}
+
 export interface WeekTotals {
   /** The record's newest seven days. */
   last7: number;

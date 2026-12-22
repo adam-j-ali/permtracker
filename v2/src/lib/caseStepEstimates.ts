@@ -21,7 +21,7 @@ import { i485PostedKey, i485PostedRow, petitionPostedKey, petitionPostedRow, typ
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import { readerToday } from "@/lib/readerToday";
-import { averageWords, windowText, type ReportedBins } from "@/lib/reportedSummary";
+import { averageWords, windowText, withinWords, type ReportedBins } from "@/lib/reportedSummary";
 import { SOURCE_VIEWS } from "@/lib/sourceView";
 import type { SourceKind } from "@/lib/sourceKind";
 
@@ -64,6 +64,8 @@ export interface ReportedStep {
   p90?: number | null;
   /** The same people's days in buckets, for a bar chart; absent before Dec 21 2026. */
   bins?: ReportedBins | null;
+  /** How many of them had it within each number of months: [months, people]; absent before Dec 22 2026. */
+  within?: readonly (readonly [number, number])[] | null;
 }
 
 export interface StepFigureSet {
@@ -872,7 +874,7 @@ export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c
       kind: "community",
       label: KIND_LABELS.community,
       value: `${formatInt(r.median)} days`,
-      note: `How long the cases people reported took ${words.reported}: the middle half ${formatInt(r.p25)} to ${formatInt(r.p75)} days${averageWords(r) ? `, ${averageWords(r)}` : ""}. From ${formatInt(r.n)} cases finished in ${windowText(r.windowDays)}.${yours}`,
+      note: `How long the cases people reported took ${words.reported}: the middle half ${formatInt(r.p25)} to ${formatInt(r.p75)} days${averageWords(r) ? `, ${averageWords(r)}` : ""}. From ${formatInt(r.n)} cases finished in ${windowText(r.windowDays)}.${withinWords(r) ? ` ${withinWords(r)}` : ""}${yours}`,
     });
   }
 

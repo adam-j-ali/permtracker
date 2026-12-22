@@ -15,6 +15,8 @@ import { PendingCensus } from "@/components/queue/PendingCensus";
 import { AlphabetEffect } from "@/components/queue/AlphabetEffect";
 import { StageBar, StageLegend } from "@/components/queue/StageBar";
 import { PhoneFold } from "@/components/ui/phone-fold";
+import { ChapterFold } from "@/components/entities/ChapterFold";
+import { OpenOnHash } from "@/components/legal/OpenOnHash";
 import { ChartTips } from "@/components/data/ChartTips";
 import { groupByStage } from "@/components/queue/stages";
 import { currentMonthEastern, formatAsOf, formatMonth } from "@/lib/dolFormat";
@@ -62,6 +64,7 @@ import { dolAverageLine, dolNow, waitLead } from "@/lib/dolNow";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { startedOn, startedSentence } from "@/lib/todaySoFar";
 import { getPermStep } from "@/lib/db/stepPerm";
+import { PermRecordProvider } from "./PickedDecisions";
 import { PERM_STEP } from "@/lib/step/schemes";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { StepPage } from "@/components/board/step/StepPage";
@@ -299,9 +302,24 @@ export async function PermBoard({
       children
     );
 
+  // The long parts wait behind one line at every width, not only on a phone.
+  const longFold = (title: string, figure: string | null, children: ReactNode) =>
+    folded ? (
+      <ChapterFold summary={title} hint={figure} className="mt-3 sm:mt-6">
+        {children}
+      </ChapterFold>
+    ) : (
+      children
+    );
+
   return (
     <StepPage
-      head={<JsonLdScript schema={datasetSchema} />}
+      head={
+        <>
+          <JsonLdScript schema={datasetSchema} />
+          {folded ? <OpenOnHash /> : null}
+        </>
+      }
       title="Where the PERM backlog stands"
       answer={
         <>
@@ -497,7 +515,7 @@ export async function PermBoard({
             : null}{" "}
 
           {alphabet ? (
-            fold(
+            longFold(
               "Your employer\u2019s first letter",
               `About ${Math.round(alphabet.spreadDays)} days from A to Z`,
             <section className="mt-6 border-2 shadow-hard p-4 sm:p-8 bg-card border-border">
@@ -552,13 +570,13 @@ export async function PermBoard({
             : null}{" "}
 
           {/* Every decision, day by day and over the years: the page's slot (an embed leaves it out). */}
-          {decisions ? fold("PERM decisions over time", yearSaid, decisions) : null}{" "}
+          {decisions ? fold("PERM decisions over time", yearSaid, <PermRecordProvider record={records[0]}>{decisions}</PermRecordProvider>) : null}{" "}
 
           {/* How many were filed each day: the page's slot (an embed leaves it out). */}
           {filings ? fold("Cases filed each day", newestCensus ? `${formatInt(newestCensus.total)} filed in ${formatMonth(newestCensus.month) ?? newestCensus.month} so far` : null, filings) : null}{" "}
 
           {/* How long PERM takes: our measured wait first, then DOL's own figures (once /perm-processing-times). */}
-          {fold("PERM processing times", lead.headline ? lead.headline.replace(/^about /, "About ") : null, <WaitSection />)}{" "}
+          {longFold("PERM processing times", lead.headline ? lead.headline.replace(/^about /, "About ") : null, <WaitSection />)}{" "}
           <SectionNext
             label="Next steps after PERM"
             steps={[

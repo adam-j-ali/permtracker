@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useSyncExternalStore } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -19,8 +19,11 @@ import { MARK_WORD, MarkIcon } from "./marks";
  * A client part drawn from the packed trackers (src/lib/compare/packEvidence.ts) the evidence list reads too: drawn on
  * the server, its 675 cells went into the page twice, as HTML and again as the element tree, and /compare passed its
  * 1.5 MB budget (Dec 14 2026). The HTML it draws is the server's, cell for cell, so the grid is whole without
- * JavaScript. The marks point to the page's one sprite (MarkSprite).
+ * JavaScript. The marks point to the page's one sprite (MarkSprite). The tooltips' words are added in the
+ * browser: they only show with JavaScript, and written into the HTML they were the evidence list a second time.
  */
+
+const noSubscribe = () => () => {};
 
 const markOf = (c: PackedCell | undefined) => MARK_CODES[c?.[0] ?? 3] ?? "unknown";
 
@@ -61,6 +64,8 @@ export function TrackerMatrix({
   /** The lists' names (GROUPS). */
   groups: readonly { key: string; label: string }[];
 }) {
+  // False in the server's HTML and the first client render, true after: the tooltips join then.
+  const live = useSyncExternalStore(noSubscribe, () => true, () => false);
   // The key names only the marks the grid uses.
   const used = new Set(trackers.flatMap((t) => rows.map((_, i) => markOf(t.cells[i]))));
   const spans = groupSpans(trackers, groups);
@@ -127,7 +132,7 @@ export function TrackerMatrix({
                   const mark = markOf(c);
                   return (
                     <td key={t.slug} className={cn("p-2 text-center", i === 0 && "bg-tint", startsList(i) && "border-l-2 border-foreground")}>
-                      <span data-tip={tipFor(t.name, label, c)} className="inline-flex">
+                      <span data-tip={live ? tipFor(t.name, label, c) : undefined} className="inline-flex">
                         <MarkIcon mark={mark} />
                         <span className="sr-only">{MARK_WORD[mark]}{" "}</span>
                       </span>
