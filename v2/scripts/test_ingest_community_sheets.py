@@ -112,6 +112,8 @@ def main() -> int:
           "the office a case ended at, however it's written")
     check(a["ead_date"] == "2026-06-12" and a["receipt_date"] == "2026-04-02" and a["category"] == "EB-2 NIW",
           "a date written inside words, and the category's own spelling")
+    check(b["category"] == "EB-1A" and cs.category_of("EB-1A: Extraordinary ability") == "EB-1A" and cs.category_of("EB1") == "EB-1",
+          "an EB-1 kind a sheet names is kept, and a bare EB-1 stays EB-1")
     check(a["priority_date"] == "2023-03", "a priority date given as a month is kept as that month")
     check(counts["empty"] == 1, "a row with only a priority date isn't a case yet")
     check("IOE0933" not in repr(rows), "the receipt block never comes in")
@@ -141,7 +143,7 @@ def main() -> int:
     conf = {"key": "d", "name": "d", "min_rows": 1,
             "headers": {"category": ["column 1"], "row": ["category"], "ignore": ["rfe"]}}
     r = cs.parse_tabs([("TimeLine", discord)], conf, "2026-11-19")[0][0]
-    check(r["category"] == "EB-1" and r["chargeability"] == "row" and r["office"] == "SBD" and r["rfe"] is None,
+    check(r["category"] == "EB-1A" and r["chargeability"] == "row" and r["office"] == "SBD" and r["rfe"] is None,
           "a sheet's own column names win: its category, its ROW column, its status column ignored")
     moved = tab("Username,Category,Receive Date,FO if moved from SAC,Case Still at Santa Ana",
                 "u,EB2,2/2/2026,Cincinnati,", "v,EB2,2/3/2026,,No", "w,EB2,2/4/2026,,Yes")

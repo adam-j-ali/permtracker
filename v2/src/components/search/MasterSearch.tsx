@@ -22,6 +22,7 @@ import { ResultsList } from "./ResultsList";
 import { StatusMix } from "./StatusMix";
 import { useFacets } from "./useFacets";
 import { useSearchAddress } from "./useSearchAddress";
+import { useSearchMisses } from "./useSearchMisses";
 import type { CompareWire, CourtWire, ListAnswer, RecordWire, SeedAnswer, SeriesAnswer } from "./searchParts";
 import { DidYouMean, useNameSuggestions } from "@/components/search/DidYouMean";
 import { EmployerFollowForm } from "@/components/employers/EmployerFollowForm";
@@ -204,6 +205,11 @@ export function MasterSearch({
       ? apiUrl("compare", query, { preset: view.compare, grain: view.grain, lens: view.lens, ...(view.focus ? { focus: view.focus } : {}) }, carried)
       : "skip",
   );
+
+  // A search that failed or matched nothing is counted once, by its shape alone.
+  useSearchMisses(query, "cases", listAsked, list, list.data?.total);
+  useSearchMisses(query, "courts", live && courts, courtAnswer, courtAnswer.data?.groups);
+  useSearchMisses(query, "records", live && recordList !== null, recordAnswer, recordAnswer.data?.groups);
 
   const answer = list.data || (list.failed ? undefined : list.previous || seeded);
   // An occupation an old link named by its page comes back as its job code: the address takes the code.

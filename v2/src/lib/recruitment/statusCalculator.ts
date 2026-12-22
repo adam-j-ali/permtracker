@@ -9,7 +9,7 @@
 import { differenceInDays, parseISO, format } from "date-fns";
 import { daysBetween } from "@convex/lib/time";
 import { readerToday } from "../readerToday";
-import { getLastRecruitmentDate, calculateFilingWindowFromCase, countBusinessDays } from "../perm";
+import { getLastRecruitmentDate, calculateFilingWindowFromCase, countBusinessDays, isProfessionalRecruitmentComplete } from "../perm";
 
 // ============================================================================
 // TYPES
@@ -239,15 +239,14 @@ export function calculateRecruitmentStatus(
 
   const professionalMethods: ProfessionalMethodsStatus = {
     required: data.isProfessionalOccupation,
-    completedCount: data.additionalRecruitmentMethods?.length ?? 0,
+    // A method counts once it has a date, as in the engine's own rule below: one only picked hasn't been run.
+    completedCount: (data.additionalRecruitmentMethods ?? []).filter((m) => m.date || m.startDate || m.subEntries?.length).length,
     requiredCount: data.isProfessionalOccupation ? 3 : 0,
     methods: data.additionalRecruitmentMethods ?? [],
     allComplete: false,
   };
 
-  professionalMethods.allComplete = data.isProfessionalOccupation
-    ? professionalMethods.completedCount >= 3
-    : true;
+  professionalMethods.allComplete = isProfessionalRecruitmentComplete(data);
 
   // -------------------------------------------------------------------------
   // Step 3: Check overall completeness
@@ -270,7 +269,7 @@ export function calculateRecruitmentStatus(
     });
 
     if (!professionalMethods.allComplete && data.isProfessionalOccupation) {
-      const remaining = 3 - professionalMethods.completedCount;
+      const remaining = Math.max(1, 3 - professionalMethods.completedCount);
       missingSteps.push(
         `${remaining} additional recruitment method${remaining > 1 ? "s" : ""}`
       );

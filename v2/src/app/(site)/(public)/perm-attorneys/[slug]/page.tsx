@@ -100,6 +100,8 @@ import { PwdToPerm } from "@/components/entities/PwdToPerm";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { easternDay } from "@convex/lib/time";
+import { FIRM_FOLLOW_PROMISE } from "@convex/lib/firmFollow";
+import { EmployerFollowForm } from "@/components/employers/EmployerFollowForm";
 
 /**
  * THIRTY DAYS, AND THE REASON IS THE SOURCE'S CADENCE.
@@ -329,6 +331,10 @@ export default async function AttorneyPage({
     getEntityTimes(KIND, canonicalSlug).catch(softFail("perm-attorneys/[slug]/page.getEntityTimes", null)),
     getTimesDoc().catch(softFail("perm-attorneys/[slug]/page.getTimesDoc", null)),
   ]);
+  // Whether a firm can be followed by email yet. A failed read hides the form, never the page.
+  const followOpen = neutral
+    ? false
+    : await queryStatic(api.employerAlerts.firmOpen, {}, revalidate).catch(softFail("perm-attorneys/[slug]/page.firmOpen", false));
   const waits = waitLines(KIND, ownTimes, timesDoc);
   const waitsNote = waitNote(waits);
   const band = await sizeBand(KIND, row.rank);
@@ -669,6 +675,15 @@ export default async function AttorneyPage({
           className="mt-12"
         />
       </Chapter>
+
+      {followOpen ? (
+        <Chapter id="follow" title="Follow this firm">
+          <div className="max-w-2xl">
+            <p className="mb-4 text-base leading-relaxed">{FIRM_FOLLOW_PROMISE}</p>{" "}
+            <EmployerFollowForm slug={canonicalSlug} source="law-firm-page" kind="firm" />
+          </div>
+        </Chapter>
+      ) : null}
 
       {neutral ? null : (
         <Chapter id="firm" title={firmProfile ? "From the firm" : "For the firm"}>

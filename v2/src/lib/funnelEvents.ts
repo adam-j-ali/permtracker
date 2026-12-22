@@ -138,6 +138,14 @@ export function trackSearchMiss(raw: string, on: boolean = SEARCH_MISS_ON): void
   if (query !== null) analytics.capture("search_miss", { kind: "words" satisfies SearchKind, query });
 }
 
+/**
+ * A case search failed or matched nothing: which list it asked and which filters it used, by name, and for a failure
+ * its kind. The words, numbers and values never leave the browser through this (src/lib/search/searchMiss.ts).
+ */
+export function trackCaseSearchMiss(why: "failed" | "empty", shape: { programs: string; filters: string }, failure: string | null): void {
+  analytics.capture("case_search_missed", { why, ...shape, ...(failure ? { failure } : {}) });
+}
+
 /** The search palette opened; `trigger` is "shortcut" or "button". */
 export function trackPaletteOpened(trigger: "shortcut" | "button"): void {
   analytics.capture("palette_opened", { trigger });

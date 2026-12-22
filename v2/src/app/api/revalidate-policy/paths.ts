@@ -21,6 +21,8 @@ export const POLICY_PAGES = [
   "/policy-changes/atom.xml",
   // Lists the newest TPS notices.
   "/tps",
+  // The H-2B cap, from USCIS's own notices.
+  "/seasonal-cases",
 ] as const;
 
 /**
