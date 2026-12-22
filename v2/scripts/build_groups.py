@@ -15,6 +15,11 @@ exist only on DOL's old form, so a country's page covers FY2016 to
 FY2024, plus its FY2008 onward yearly counts from `perm_country_years`
 (read by the page, not copied here).
 
+For a reader who picks a fiscal year, each row's detail also holds that year's
+top employers, jobs and states (`byYear`), and perm_docs['group_years'] each
+kind's busiest groups of every year. Both are counted in the same pass: no
+read is added.
+
 Groups under FLOOR decided cases get no row: a page of three cases is noise
 and a crawler's dead weight. Rebuilt whole after each load (a few thousand
 rows); the quarterly workflow runs it after the entity rebuild.
@@ -45,8 +50,10 @@ from lib_soc import pages_by_group  # noqa: E402
 FLOOR = 20                # decided cases a group needs for a row (and a page)
 TOP = 10                  # entries in each of a group's top lists
 PAGE = 25000              # case rows read per request
-ROWS_PER_STMT = 200       # perm_groups rows per INSERT
-STMTS_PER_REQUEST = 4
+ROWS_PER_STMT = 100       # perm_groups rows per INSERT
+YEAR_INDEX_SHOWN = 12     # a year's busiest groups, as many as a list page draws
+YEAR_INDEX_DOC = "group_years"
+STMTS_PER_REQUEST = 2     # a row's detail holds every year's lists, about 2.5 MB a statement at most
 
 READ_COLS = ["status", "fiscal_year", "employer_slug", "employer_name", "state", "soc_code",
              "soc_title", "wage", "naics", "worksite_city", "citizenship", "education", "visa_class",
@@ -139,7 +146,7 @@ def country_label(key: str) -> str:
 
 class Group:
     __slots__ = ("counts", "wages", "years", "employers", "occupations", "states",
-                 "cities", "countries", "education", "visa", "industries", "emp_names")
+                 "cities", "countries", "education", "visa", "industries", "emp_names", "by_year")
 
     def __init__(self) -> None:
         self.counts = Counter()
@@ -154,6 +161,8 @@ class Group:
         self.education = Counter()
         self.visa = Counter()
         self.industries = Counter()
+        # One fiscal year's (employers, occupations, states).
+        self.by_year: dict[int, tuple[Counter, Counter, Counter]] = defaultdict(lambda: (Counter(), Counter(), Counter()))
 
     def add(self, r: dict, ck: str | None, naics: str | None) -> None:
         st = r["status"]
@@ -176,6 +185,14 @@ class Group:
             self.occupations[soc] += 1
         if r.get("state"):
             self.states[r["state"]] += 1
+        if fy:
+            employers, occupations, states = self.by_year[int(fy)]
+            if slug:
+                employers[slug] += 1
+            if soc:
+                occupations[soc] += 1
+            if r.get("state"):
+                states[r["state"]] += 1
         if ck:
             self.cities[ck] += 1
         if r.get("citizenship"):
@@ -259,6 +276,15 @@ def build_rows(groups, city_votes, soc_titles, occ_slugs: dict[str, str],
                            for s, n in g.industries.most_common(TOP)] if kind != "industry" else [],
             "education": [{"key": s, "n": n} for s, n in g.education.most_common(TOP)],
             "visa": [{"key": s, "n": n} for s, n in g.visa.most_common(TOP)],
+            # One fiscal year's lists. Sponsors keep slug and name keys, so a withheld name is masked as above.
+            "byYear": {str(fy): {
+                "employers": [{"slug": s if employer_pages is None or s in employer_pages else None,
+                               "name": g.emp_names.get(s, s), "n": n}
+                              for s, n in employers.most_common(TOP)],
+                "occupations": [{"code": s, "title": soc_title.get(s, s), "slug": occ_slugs.get(s), "n": n}
+                                for s, n in occupations.most_common(TOP)],
+                "states": [[s, n] for s, n in states.most_common(TOP)],
+            } for fy, (employers, occupations, states) in sorted(g.by_year.items())},
         }
         med = statistics.median(g.wages) if g.wages else None
         out.append((kind, slug, key, label, total, c, d, w, med,
@@ -271,6 +297,19 @@ def build_rows(groups, city_votes, soc_titles, occ_slugs: dict[str, str],
         if k not in seen or row[4] > seen[k][4]:
             seen[k] = row
     return list(seen.values())
+
+
+def year_index(rows: list[tuple]) -> dict:
+    """Pure: from build_rows' rows, each kind's busiest groups of every fiscal year:
+    {kind: {fy: [[slug, label, certified, denied, withdrawn]]}}, most decisions first."""
+    found: dict[str, dict[int, list[list]]] = defaultdict(lambda: defaultdict(list))
+    for row in rows:
+        kind, slug, label, detail = row[0], row[1], row[3], json.loads(row[11])
+        for y in detail["years"]:
+            found[kind][y["fy"]].append([slug, label, y["certified"], y["denied"], y["withdrawn"]])
+    return {kind: {str(fy): sorted(groups, key=lambda g: (-(g[2] + g[3] + g[4]), g[1]))[:YEAR_INDEX_SHOWN]
+                   for fy, groups in sorted(years.items())}
+            for kind, years in found.items()}
 
 
 def field_options_doc(fields: dict[str, Counter]) -> dict:
@@ -327,6 +366,8 @@ def main() -> int:
         return 0
     db.script(SCHEMA)
     write_groups(db, rows)
+    db.execute("CREATE TABLE IF NOT EXISTS perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
+    write_doc(db, YEAR_INDEX_DOC, year_index(rows))
     # An empty field list (the worker columns not loaded yet) is not written
     # over a good doc; the search falls back to perm_country_years meanwhile.
     if options["citizenship"]:

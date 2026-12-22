@@ -344,6 +344,26 @@ def main() -> int:
         check(iw2.load_state("ny", None)[1] == "failed", "a 404 while downloads are allowed is still a failure", f)
     finally:
         iw2.fetch = real_fetch
+    # The month, industry and state counts the layoffs page reads, on a made-up table.
+    import json
+    import sqlite3
+    import ingest_warn as iw3
+    mem = sqlite3.connect(":memory:")
+    mem.execute("CREATE TABLE warn_notices (notice_date TEXT, industry TEXT, state TEXT, employees INTEGER)")
+    mem.executemany("INSERT INTO warn_notices VALUES (?,?,?,?)", [
+        ("2026-01-05", "Retail Trade", "CA", 10), ("2026-01", "Retail Trade", "CA", None),
+        ("2026-02-02", "", "CA", 5), ("2026-02-03", None, "TX", 7), ("2026-02-04", "Utilities", "TX", 3)])
+    kept: dict = {}
+    real_query, real_write = iw3.query_rows, iw3.write_doc
+    try:
+        iw3.query_rows = lambda _db, sql, *a: mem.execute(sql).fetchall()
+        iw3.write_doc = lambda _db, key, doc: kept.__setitem__(key, json.loads(json.dumps(doc)))
+        n = iw3.write_industry_months(None)
+    finally:
+        iw3.query_rows, iw3.write_doc = real_query, real_write
+    got = sorted(kept["warn_industry_months"]["rows"])
+    want = [["2026-01", "Retail Trade", "CA", 2, 10], ["2026-02", "Utilities", "TX", 1, 3]]
+    check(n == 2 and got == want, f"notices counted by month, industry and state, unnamed ones left out (got {got})", f)
     print("\nALL PASS" if not f else f"\n{len(f)} FAILURE(S)")
     return 1 if f else 0
 

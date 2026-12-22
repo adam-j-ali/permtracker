@@ -27,6 +27,11 @@ describe("counting a court case from its hearings", () => {
     expect(screen.queryByText("Did USCIS send a recommended approval?")).toBeNull();
   });
 
+  it("counts nothing until a hearing or a decision is typed", () => {
+    // A filing date alone would read as a clock nothing has stopped.
+    expect(inCourt()()).not.toMatch(/clock is at \d/i);
+  });
+
   it("asks for a held hearing's code before it counts, then counts by it", () => {
     const text = inCourt();
     set("Day of the hearing", "2026-03-01");

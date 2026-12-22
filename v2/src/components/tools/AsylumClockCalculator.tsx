@@ -84,9 +84,11 @@ export function AsylumClockCalculator() {
     byHearings && DATE_RE.test(filed)
       ? asylumCourtProblems({ i589FilingDate: filed, asylumJudgeDecisionDate: court.decidedOn, asylumRemandDate: court.remandedOn }, today)[0]?.message ?? null
       : null;
+  // With no hearing and no decision there's nothing to count from: a full count would read as a clock nothing stopped.
+  const heard = court.hearings.some((h) => DATE_RE.test(h.date)) || DATE_RE.test(court.decidedOn);
   const courtClock = useMemo(
     () =>
-      byHearings && !problem && DATE_RE.test(filed)
+      byHearings && heard && !problem && DATE_RE.test(filed)
         ? asylumCourtClock({
             filedOn: filed,
             today,
@@ -95,12 +97,12 @@ export function AsylumClockCalculator() {
             remandedOn: court.remandedOn,
           })
         : null,
-    [byHearings, problem, filed, today, court],
+    [byHearings, heard, problem, filed, today, court],
   );
   const r = useMemo(() => {
     if (!DATE_RE.test(filed)) return null;
     if (courtClock) return courtClock.state === "counted" ? courtClock.clock : null;
-    if (problem) return null;
+    if (problem || byHearings) return null;
     if ((reading === "running" || reading === "stopped") && typed === null) return null;
     return asylumClock({
       filedOn: filed,
@@ -109,7 +111,7 @@ export function AsylumClockCalculator() {
       stoppedAt: reading === "stopped" ? typed : null,
       recommendedApproval: where === "uscis" && recommended === "yes",
     });
-  }, [filed, reading, typed, today, where, recommended, courtClock, problem]);
+  }, [filed, reading, typed, today, where, recommended, courtClock, problem, byHearings]);
   const ok = r && !r.error ? r : null;
   const feeDue = ok ? annualFeeDue(filed, today) : null;
   const renewal = DATE_RE.test(cardEnds) ? renewFrom(cardEnds) : null;
