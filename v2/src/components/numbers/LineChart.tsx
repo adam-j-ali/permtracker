@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { cn } from "@/lib/utils";
 import { shortDate, monthDay } from "@convex/lib/months";
 import {
@@ -21,6 +22,9 @@ import { formatInt } from "@/lib/format";
  * THE LABELS ARE PAGE TEXT, NOT SVG TEXT. SVG text shrinks with the drawing, so on a phone the axis read at 9 to 12px;
  * these are 14px wherever the chart is. The value labels sit in a column pinned to the left edge, so they stay in view
  * while a wide chart scrolls sideways; the date labels run under the plot.
+ *
+ * THE LINE IS WRITTEN ONCE for the phone's drawing and the wide one: its x is the point's place in the list, and each
+ * drawing stretches it to its own width. The stroke is kept from stretching and sized from the drawing's width.
  */
 
 const WIDE = 720;
@@ -83,6 +87,7 @@ export function LineChart({
   /** What's behind the chart, so the pinned value labels cover the line with the same colour as it scrolls. */
   surface?: "page" | "card";
 }) {
+  const lineId = useId();
   if (points.length < 2) return null;
   const values = points.map((p) => p.value);
   const lo = Math.min(...values);
@@ -105,17 +110,17 @@ export function LineChart({
         : (shortDate(p.date) ?? p.date);
   const said = (v: number) => (noun ? `${format(v)} ${noun}` : format(v));
 
-  // One drawing at width `W`, naming at most `named` dates.
-  const plot = (W: number, named: number, box: string) => {
+  const line = points.map((p, i) => `${i},${y(p.value).toFixed(1)}`).join(" ");
+  const tenth = (n: number) => Math.round(n * 10) / 10;
+
+  // One drawing at width `W`, naming at most `named` dates. The first one drawn holds the line's points.
+  const plot = (W: number, named: number, box: string, holdsLine: boolean) => {
     const plotW = W - PAD_L - PAD_R;
     const x = (i: number) => PAD_L + (i * plotW) / (points.length - 1);
-    const line = points
-      .map((p, i) => `${x(i).toFixed(1)},${y(p.value).toFixed(1)}`)
-      .join(" ");
     const ticks = evenTickIndices(points.length, named);
     const hover: HoverPoint[] = points.map((p, i) => ({
-      x: x(i),
-      y: y(p.value),
+      x: tenth(x(i)),
+      y: tenth(y(p.value)),
       label: dayName(p, i),
       value: said(p.value),
     }));
@@ -140,9 +145,10 @@ export function LineChart({
                 </span>
               ))}
             </div>
+            <div className="min-w-0 flex-1 [container-type:inline-size]">
             <svg
               viewBox={`0 0 ${W} ${H}`}
-              className="block h-auto min-w-0 flex-1"
+              className="block h-auto w-full"
               role="group"
               aria-label={`${label}: ${format(points[0]!.value)} on ${dayName(points[0]!, 0)}, ${format(points[last]!.value)} ${nowLabel ? nowLabel.toLowerCase() : `on ${dayName(points[last]!, last)}`}.`}
             >
@@ -166,12 +172,18 @@ export function LineChart({
                 stroke="var(--input)"
                 strokeWidth={2}
               />
-              <polyline
-                points={line}
+              {holdsLine ? (
+                <defs>
+                  <polyline id={lineId} points={line} vectorEffect="non-scaling-stroke" />
+                </defs>
+              ) : null}
+              <use
+                href={`#${lineId}`}
+                transform={`translate(${PAD_L} 0) scale(${plotW / last} 1)`}
                 fill="none"
                 stroke="var(--data-warn-ink)"
-                strokeWidth="2.5"
                 strokeLinejoin="round"
+                style={{ strokeWidth: `${(250 / W).toFixed(4)}cqw` }}
               />
               {nowLabel ? (
                 <circle
@@ -190,6 +202,7 @@ export function LineChart({
                 label={`${label}. Use the arrow keys to step through the days.`}
               />
             </svg>
+            </div>
           </div>
           <div aria-hidden="true" className="flex">
             {/* The same pinned column under the plot, so no date shows below a part of the line the labels cover. */}
@@ -222,11 +235,11 @@ export function LineChart({
   return (
     <div className={className}>
       {minWidth ? (
-        plot(WIDE, xTicks, "")
+        plot(WIDE, xTicks, "", true)
       ) : (
         <>
-          {plot(NARROW, Math.min(xTicks, 2), "sm:hidden")}{" "}
-          {plot(WIDE, xTicks, "hidden sm:block")}
+          {plot(NARROW, Math.min(xTicks, 2), "sm:hidden", true)}{" "}
+          {plot(WIDE, xTicks, "hidden sm:block", false)}
         </>
       )}
       {/* sr-only on a <table> can't shrink it below its content; a div can. */}

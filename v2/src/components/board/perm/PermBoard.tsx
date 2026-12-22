@@ -569,10 +569,10 @@ export async function PermBoard({
             : null}{" "}
 
           {/* Every decision, day by day and over the years: the page's slot (an embed leaves it out). */}
-          {decisions ? longFold("PERM decisions over time", yearSaid, decisions) : null}{" "}
+          {decisions ? fold("PERM decisions over time", yearSaid, decisions) : null}{" "}
 
           {/* How many were filed each day: the page's slot (an embed leaves it out). */}
-          {filings ? longFold("Cases filed each day", newestCensus ? `${formatInt(newestCensus.total)} filed in ${formatMonth(newestCensus.month) ?? newestCensus.month} so far` : null, filings) : null}{" "}
+          {filings ? fold("Cases filed each day", newestCensus ? `${formatInt(newestCensus.total)} filed in ${formatMonth(newestCensus.month) ?? newestCensus.month} so far` : null, filings) : null}{" "}
 
           {/* How long PERM takes: our measured wait first, then DOL's own figures (once /perm-processing-times). */}
           {longFold("PERM processing times", lead.headline ? lead.headline.replace(/^about /, "About ") : null, <WaitSection />)}{" "}
