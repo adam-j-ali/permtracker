@@ -19,6 +19,8 @@ const employerMatch = vi.fn();
 vi.mock("@/lib/db/employerSlugs", () => ({ employerMatch: (s: string) => employerMatch(s) }));
 const seasonalLine = vi.fn();
 vi.mock("@/lib/db/employerPrograms", () => ({ seasonalLine: (m: unknown) => seasonalLine(m) }));
+const jobOrderMatch = vi.fn();
+vi.mock("@/lib/db/seasonalCases", () => ({ jobOrderMatch: (n: string) => jobOrderMatch(n) }));
 
 const { GET } = await import("../route");
 
@@ -53,6 +55,16 @@ describe("GET /api/case-employer", () => {
     // 45 certified, 1 denied: 45 / 46 decided, so 0.978; 46 decisions clears the floor of 30.
     expect(body).toMatchObject({ ok: true, employer: { name: "ACME ROBOTICS INC", slug: "acme-robotics", lca: { certified: 45, denied: 1, withdrawn: 1, certifiedShare: 0.978 } } });
     expect(body.employer.seasonal).toBeUndefined();
+  });
+
+  it("gives an H-2A case its matched job order even with no employer page, and leaves the line out when the read fails", async () => {
+    fetchQuery.mockResolvedValue({ ...H1B, caseType: "h2a", h2CaseNumber: "H-300-26290-300100" });
+    lookupEmployer.mockResolvedValue({ ok: true, data: { query: "Acme Robotics", shareFloor: 30, match: "none", employer: null } });
+    const match = { jobOrder: "JO-A-300-26271-264525", application: "H-300-26290-300100" };
+    jobOrderMatch.mockResolvedValueOnce(match).mockRejectedValueOnce(new Error("timeout"));
+    expect(await (await GET(req())).json()).toEqual({ ok: true, employer: null, match });
+    expect(jobOrderMatch).toHaveBeenCalledWith("H-300-26290-300100");
+    expect(await (await GET(req())).json()).toEqual({ ok: true, employer: null });
   });
 
   it("answers an H-2 case with the employer's seasonal line", async () => {

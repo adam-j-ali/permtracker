@@ -361,6 +361,7 @@ export {
   H2B_APPLICATION_OPENS_DAYS,
   h2aApplicationDue,
   h2aJobOrderWindow,
+  h2DeficiencyResponseDue,
   h2bApplicationWindow,
   h2ThreeYearEnd,
   type H2FilingWindow,

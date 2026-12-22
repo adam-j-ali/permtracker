@@ -17,7 +17,7 @@ import { daysBetween } from "../../time";
 import { calendarDay, extensionFilingOpens, gracePeriodEnd, h1bPetitionFilingOpens, lcaFilingOpens, sixYearEnd, timelyExtensionWorkThrough } from "../calculators/h1b";
 import { casePremium, premiumDeadlineLabel } from "../calculators/casePremium";
 import type { PremiumForm } from "../calculators/premiumClock";
-import { h2aApplicationDue, h2aJobOrderWindow, h2bApplicationWindow, h2ThreeYearEnd } from "../calculators/h2";
+import { h2aApplicationDue, h2aJobOrderWindow, h2bApplicationWindow, h2DeficiencyResponseDue, h2ThreeYearEnd } from "../calculators/h2";
 import { rfeEntriesOn, WORK_VISA_RFE_FORMS, type RfeEntryForm } from "../rfeForms";
 import { caseTypeOf, h1bDeniedOn, type CaseType, type WorkVisaTextField } from "../workVisa";
 
@@ -34,6 +34,7 @@ export const WORK_VISA_DEADLINE_TYPES = [
   "h2_application_closes",
   "h2a_application_due",
   "h2_recruitment_report_due",
+  "h2_deficiency_response_due",
   "h2_three_years_end",
   "work_visa_grace_ends",
 ] as const;
@@ -53,6 +54,7 @@ export const WORK_VISA_DEADLINE_LABELS: Record<WorkVisaDeadlineType, string> = {
   h2_application_closes: "H-2B application window closes",
   h2a_application_due: "H-2A application due",
   h2_recruitment_report_due: "Recruitment report due",
+  h2_deficiency_response_due: "Answer to the notice of deficiency due",
   h2_three_years_end: "Three years in H-2 end",
   work_visa_grace_ends: "Grace period after the job ends",
 };
@@ -175,6 +177,13 @@ export function workVisaDeadlines(c: WorkVisaDeadlineCase, today: string): WorkV
       put("h2_application_opens", window?.opens ?? null, !c.h2ApplicationDate);
       put("h2_application_closes", window?.closes ?? null, !c.h2ApplicationDate);
     }
+    // Late, it stays: DOL denies an application whose notice goes unanswered (20 CFR 655.32(a)), so a miss is a real one.
+    const notice = c.h2DeficiencyDate;
+    put(
+      "h2_deficiency_response_due",
+      notice ? ruled(() => h2DeficiencyResponseDue(kind, notice)) : null,
+      !c.h2DeficiencyResponseDate && !c.h2CertificationDate && !c.h2PetitionFilingDate,
+    );
     const report = held(c.h2RecruitmentReportDue, "h2RecruitmentReportDue");
     put("h2_recruitment_report_due", report, notPast(report));
     grace(c.h2JobEndedDate, "h2JobEndedDate", held(c.h2EndDate, "h2EndDate"));

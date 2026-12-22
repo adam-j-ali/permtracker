@@ -209,6 +209,7 @@ describe("timezone rule integration", () => {
     expect(dol).toEqual([
       "h2_application_closes",
       "h2_application_opens",
+      "h2_deficiency_response_due",
       "h2_job_order_closes",
       "h2_job_order_opens",
       "h2a_application_due",

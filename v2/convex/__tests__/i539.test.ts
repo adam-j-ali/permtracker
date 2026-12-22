@@ -21,7 +21,7 @@ afterEach(() => vi.unstubAllEnvs());
 const NOW = new Date("2026-12-09T17:00:00Z");
 const TODAY = "2026-12-09";
 /** Answer due 7 days out (Python: date(2026, 12, 9) + 7). */
-const PENDING = { i539ReceiptNumber: "IOE0912345678", i539FilingDate: "2026-09-01", i539BiometricsDate: "2026-12-20", i539RfeDate: "2026-11-16", i539RfeDueDate: "2026-12-16" };
+const PENDING = { i539ReceiptNumber: "IOE0000000078", i539FilingDate: "2026-09-01", i539BiometricsDate: "2026-12-20", i539RfeDate: "2026-11-16", i539RfeDueDate: "2026-12-16" };
 
 async function owner(fields: Record<string, string> = {}, basis: "employment" | "opt" | "n400" = "employment") {
   vi.setSystemTime(NOW);
@@ -60,7 +60,7 @@ describe("an I-539 on a case", () => {
       vi.stubEnv("I539_OPEN", value);
       expect(await ctx.me.query(api.myRoad.i539Open, {})).toBe(false);
       for (const f of I539_FIELDS) {
-        await expect(ctx.me.mutation(api.cases.update, { id: ctx.id, [f]: f === "i539ReceiptNumber" ? "IOE0912345678" : "2026-09-01" })).rejects.toThrow(/V-I539-01/);
+        await expect(ctx.me.mutation(api.cases.update, { id: ctx.id, [f]: f === "i539ReceiptNumber" ? "IOE0000000078" : "2026-09-01" })).rejects.toThrow(/V-I539-01/);
       }
       await expect(ctx.me.mutation(api.cases.create, { employerName: "", positionTitle: "", i539FilingDate: "2026-09-01" })).rejects.toThrow(/V-I539-01/);
     }
@@ -137,13 +137,13 @@ describe("an I-539 on a case", () => {
   });
 
   it("is never moved to or from another form's step by USCIS's record", () => {
-    const fact = (form: string) => ({ receipt: "IOE0912345678", form, status: null, receivedOn: "2026-09-01", checkedAt: 1 });
-    const onWorkPermit = reconcileCase({ eadReceiptNumber: "IOE0912345678" } as never, fact("I-539"), { correct: true });
+    const fact = (form: string) => ({ receipt: "IOE0000000078", form, status: null, receivedOn: "2026-09-01", checkedAt: 1 });
+    const onWorkPermit = reconcileCase({ eadReceiptNumber: "IOE0000000078" } as never, fact("I-539"), { correct: true });
     expect(onWorkPermit.patch).not.toHaveProperty("i539ReceiptNumber");
     expect(onWorkPermit.notices.map((n) => n.title)).toEqual(["Check this receipt number"]);
-    const onI539 = reconcileCase({ i539ReceiptNumber: "IOE0912345678" } as never, fact("I-765"), { correct: true });
+    const onI539 = reconcileCase({ i539ReceiptNumber: "IOE0000000078" } as never, fact("I-765"), { correct: true });
     expect(onI539.patch).not.toHaveProperty("eadReceiptNumber");
-    const right = reconcileCase({ i539ReceiptNumber: "IOE0912345678" } as never, fact("I-539"), { correct: true });
+    const right = reconcileCase({ i539ReceiptNumber: "IOE0000000078" } as never, fact("I-539"), { correct: true });
     expect(right.patch).toMatchObject({ i539FilingDate: "2026-09-01" });
   });
 });

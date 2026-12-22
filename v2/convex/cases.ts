@@ -74,7 +74,7 @@ import { timelineSwitchForEdit, timelineSwitchForNewCase } from "./lib/timelineS
 import { caseGonePhrase, caseGoneWords, caseInSentence, duplicateKey, personKey } from "./lib/caseLabel";
 import { pickAc21Source } from "./lib/perm/ac21";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN, consularDetailsHeld, consularDetailsRefused } from "./lib/perm/greenCard";
-import { CASE_TYPES, WORK_VISA_CASES_OPEN, WORK_VISA_TEXT_FIELDS, caseTypeOf, pickWorkVisaFields, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
+import { CASE_TYPES, WORK_VISA_CASES_OPEN, WORK_VISA_DATE_FIELDS, WORK_VISA_TEXT_FIELDS, caseTypeOf, pickWorkVisaFields, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
 import { HEARING_DATES_OPEN, courtDetailsRefused, courtHearingsProblem } from "./lib/courtHearings";
 import { sideOf } from "./lib/audience";
 import { readWithMainFacts } from "./lib/derivativeRead";
@@ -1015,6 +1015,11 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   }
   // The days a passport, an I-94 and a visa stamp end, so each is checked as a real day on every save (V-DT-01).
   for (const f of PERSONAL_DOC_DATE_FIELDS) {
+    const value = resolve(args[f], caseDoc[f]);
+    if (value) (greenCardText as Record<string, string>)[f] = value;
+  }
+  // An H-1B or H-2 case's dates, so each is a real day and in order on every save (V-WV-02 to V-WV-04).
+  for (const f of WORK_VISA_DATE_FIELDS) {
     const value = resolve(args[f], caseDoc[f]);
     if (value) (greenCardText as Record<string, string>)[f] = value;
   }

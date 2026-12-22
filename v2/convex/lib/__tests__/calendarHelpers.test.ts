@@ -414,6 +414,7 @@ describe("getEventTypeLabel", () => {
     h2_application_closes: "H-2B application window closes",
     h2a_application_due: "H-2A application due",
     h2_recruitment_report_due: "Recruitment report due",
+    h2_deficiency_response_due: "Answer to the notice of deficiency due",
     h2_three_years_end: "Three years in H-2 end",
     work_visa_grace_ends: "Grace period after the job ends",
     ead_renewal_opens: "Work permit renewal opens",

@@ -58,3 +58,16 @@ describe("the last day at an H-1B or H-2 job", () => {
     expect(await synced()).not.toContain("work_visa_grace_ends");
   });
 });
+
+describe("DOL's notice of deficiency on an H-2 application", () => {
+  it("reminds before the answer is due, and stops once it's in", async () => {
+    vi.stubEnv("WORK_VISA_DETAILS_OPEN", "on");
+    // Ten business days after Wednesday Dec 2 2026: Dec 3, 4, 7, 8, 9, 10, 11, 14, 15, 16 (no federal holiday), 7 days out.
+    const { me, id, reminders, synced } = await visaCase({ h2ApplicationDate: "2026-11-20", h2DeficiencyDate: "2026-12-02" }, "h2b");
+    expect((await reminders()).map((r) => [r.deadlineType, r.deadlineDate, r.daysUntilDeadline])).toEqual([["h2_deficiency_response_due", "2026-12-16", 7]]);
+    expect(await synced()).toContain("h2_deficiency_response_due");
+    await expect(me.mutation(api.cases.update, { id, h2DeficiencyResponseDate: "2026-12-01" })).rejects.toThrow(/V-WV-04/);
+    await me.mutation(api.cases.update, { id, h2DeficiencyResponseDate: "2026-12-09" });
+    expect(await reminders()).toEqual([]);
+  });
+});

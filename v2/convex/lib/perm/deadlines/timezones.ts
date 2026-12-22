@@ -80,6 +80,7 @@ export const DEADLINE_TIMEZONE_RULES = {
   h2_application_closes: "dol",
   h2a_application_due: "dol", // The H-2A application (ETA-9142A) is filed in DOL FLAG
   h2_recruitment_report_due: "local",
+  h2_deficiency_response_due: "dol", // The answer goes to DOL
   h2_three_years_end: "local",
   work_visa_grace_ends: "local",
   // A pending I-485's work permit and travel document (renewalDeadlines.ts): a USCIS filing and a card's own day

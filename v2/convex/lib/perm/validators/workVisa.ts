@@ -11,7 +11,8 @@ import { isCalendarDay } from './dates';
  * - V-WV-04: each step not before the one it follows, a blank step between them no excuse: the LCA's filing, its
  *   certification, the H-1B petition (filed with a certified LCA, 8 CFR 214.2(h)(4)(i)(B)(1)) and its approval or denial; an H-2
  *   job order, the application, the labor certification, the petition (filed with it, 8 CFR 214.2(h)(5)(i)(A) and
- *   (h)(6)(iii)(C)) and its approval; and each period's end not before its start. The same day is allowed throughout.
+ *   (h)(6)(iii)(C)) and its approval; DOL's notice of deficiency not before the application, nor its answer before the
+ *   notice; and each period's end not before its start. The same day is allowed throughout.
  * (V-WV-01 is the save's own refusal while the kinds were closed, convex/cases.ts.)
  */
 export type WorkVisaDates = Readonly<Record<string, string | null | undefined>>;
@@ -37,10 +38,12 @@ const H2_CHAIN: readonly (readonly [string, string])[] = [
 const PERIODS: readonly (readonly [string, string, string])[] = [
   ['lcaStartDate', 'lcaEndDate', "The LCA's end can't be before its start"],
   ['h1bStartDate', 'h1bEndDate', "The H-1B's end can't be before its start"],
+  ['h2ApplicationDate', 'h2DeficiencyDate', "DOL's notice of deficiency can't come before the application was filed"],
+  ['h2DeficiencyDate', 'h2DeficiencyResponseDate', "The answer can't be before DOL's notice of deficiency"],
   ['h2DateOfNeed', 'h2EndDate', "The season's end can't be before the date of need"],
 ];
 
-const DECIDED = new Set(['lcaCertificationDate', 'h1bApprovalDate', 'h1bDenialDate', 'h2CertificationDate', 'h2PetitionApprovalDate']);
+const DECIDED = new Set(['lcaCertificationDate', 'h1bApprovalDate', 'h1bDenialDate', 'h2CertificationDate', 'h2PetitionApprovalDate', 'h2DeficiencyDate', 'h2DeficiencyResponseDate']);
 
 export function validateWorkVisa(dates: WorkVisaDates | null | undefined, today?: string): ValidationResult {
   const errors: ValidationIssue[] = [];

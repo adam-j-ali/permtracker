@@ -925,6 +925,7 @@ export default defineSchema({
         h2_application_closes: v.optional(v.string()),
         h2a_application_due: v.optional(v.string()),
         h2_recruitment_report_due: v.optional(v.string()),
+        h2_deficiency_response_due: v.optional(v.string()),
         h2_three_years_end: v.optional(v.string()),
         work_visa_grace_ends: v.optional(v.string()),
         // A green card case's work permit renewal and the two permits' ends, one slot each (EVENT_TYPE_TO_SLOT)

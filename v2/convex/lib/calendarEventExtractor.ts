@@ -60,6 +60,7 @@ export const CENTRAL_TO_EVENT: Record<DeadlineType, CalendarEventType> = {
   h2_application_closes: "h2_application_closes",
   h2a_application_due: "h2a_application_due",
   h2_recruitment_report_due: "h2_recruitment_report_due",
+  h2_deficiency_response_due: "h2_deficiency_response_due",
   h2_three_years_end: "h2_three_years_end",
   work_visa_grace_ends: "work_visa_grace_ends",
   // A pending I-485's work permit renewal and the two cards' expiries: each event type carries the central name

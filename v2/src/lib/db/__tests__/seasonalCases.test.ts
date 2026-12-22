@@ -56,7 +56,7 @@ describe("H-2A and H-2B numbers", () => {
 });
 
 const { one } = (await import("../client")) as unknown as { one: ReturnType<typeof vi.fn> };
-const { lookupSeasonalRecord, lookupSeasonalPosting, getSeasonalPublishedSummary } = await import("../seasonalCases");
+const { jobOrderMatch, lookupSeasonalRecord, lookupSeasonalPosting, getSeasonalPublishedSummary } = await import("../seasonalCases");
 
 describe("the published record and the accepted job", () => {
   it("reads an application's row from seasonal_cases, workers and period included", async () => {
@@ -100,6 +100,23 @@ describe("the published record and the accepted job", () => {
     expect(one).not.toHaveBeenCalled();
     one.mockRejectedValueOnce(new Error("no such table: seasonal_cases"));
     expect(await lookupSeasonalRecord("H-400-26050-650195")).toBeNull();
+  });
+
+  it("matches a job order and its application either way, says none only from an answer, and throws on a failed read", async () => {
+    one.mockReset();
+    one.mockResolvedValueOnce({ employer_slug: "mcrp-farms", job_order_number: "JO-A-300-26271-264525" });
+    const pair = { jobOrder: "JO-A-300-26271-264525", application: "H-300-26290-300100" };
+    expect(await jobOrderMatch("H-300-26290-300100")).toEqual(pair);
+    one.mockResolvedValueOnce({ employer_slug: "mcrp-farms", job_order_number: null }).mockResolvedValueOnce({ case_number: "H-300-26290-300100" });
+    expect(await jobOrderMatch("jo-a-300-26271-264525")).toEqual(pair);
+    expect(one.mock.calls[2]?.[1]).toEqual(["mcrp-farms", "JO-A-300-26271-264525"]);
+    one.mockResolvedValueOnce({ employer_slug: "mcrp-farms", job_order_number: null }).mockResolvedValueOnce(null);
+    expect(await jobOrderMatch("JO-A-300-26271-264525")).toBeNull();
+    one.mockReset();
+    expect(await jobOrderMatch("H-400-26050-650195")).toBeNull();
+    expect(one).not.toHaveBeenCalled();
+    one.mockRejectedValueOnce(new Error("timeout"));
+    await expect(jobOrderMatch("H-300-26290-300100")).rejects.toThrow("timeout");
   });
 
   it("reads the accepted job for applications and job orders, never for a wage request", async () => {
