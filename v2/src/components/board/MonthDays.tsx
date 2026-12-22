@@ -76,8 +76,8 @@ export function MonthDays({ months, initial, frontDay, nouns, casesHref }: Month
         <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 sm:flex sm:flex-wrap" aria-label={`How the ${nouns} filed in ${month.label} stand`}>
           {month.outcomes.map((o) => (
             <div key={o.label}>
-              <dt className="text-sm text-muted-foreground">{o.label}{" "}</dt>
-              <dd className="font-mono text-xl font-bold tabular-nums">{formatInt(o.n)}{" "}</dd>
+              <dt className="text-sm text-muted-foreground">{o.label}</dt>{" "}
+              <dd className="font-mono text-xl font-bold tabular-nums">{formatInt(o.n)}</dd>{" "}
             </div>
           ))}
         </dl>

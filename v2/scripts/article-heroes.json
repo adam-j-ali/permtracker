@@ -464,19 +464,13 @@
     "alt": "Graduates throw their square caps into the air under a white tent at a business school commencement in Hyderabad, India"
   },
   "guides/eb3-other-workers": {
-    "pdf": {
-      "file": "visabulletin_September2026.pdf",
-      "page": 0,
-      "top": 0.0
-    },
-    "credit": "The September 2026 Visa Bulletin, page 1. U.S. Department of State",
-    "source": "https://adoption.state.gov/content/dam/visas/Bulletins/visabulletin_September2026.pdf",
-    "alt": "The first page of the State Department's Visa Bulletin for September 2026",
     "capture": {
       "url": "/visa-bulletin/categories",
       "clip": "sel:#cutoffs",
       "maxHeight": 900
-    }
+    },
+    "credit": "Screenshot of permtracker.app, December 22, 2026",
+    "alt": "The employment cutoffs on permtracker.app on December 22, 2026, category by category and country by country, with Other Workers on its own row"
   },
   "guides/perm-vs-niw": {
     "photo": {
