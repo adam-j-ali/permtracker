@@ -7,12 +7,11 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox, TimeFrameBoxes } from "@/components/ui/time-frame";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
-import { decisionsOver, decisionsReach, EVERY_FORM, monthlyWords, type FormDecisions } from "@/lib/decisionsOverTime";
+import { daySpan, decisionsOver, decisionsReach, EVERY_FORM, monthlyWords, startsLaterSentence, type FormDecisions } from "@/lib/decisionsOverTime";
 import { formatInt } from "@/lib/format";
 import { CASE_STATUS_MARK } from "@/lib/statusTone";
 import { parseTimeFrame, timeFrameKey, timeFrameWords, type TimeFrame } from "@/lib/timeFrame";
 import { formatShareOf } from "@convex/lib/format";
-import { longDate } from "@convex/lib/months";
 
 const STANDING: TimeFrame = { kind: "last", months: 3 };
 
@@ -95,17 +94,12 @@ function Answer({ held, pick, name }: { held: FormDecisions; pick: TimeFrame; na
       {got?.startsLater && held.days ? (
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           <KeepWhole>
-            {`Our daily count starts ${longDate(held.days.from)}, and USCIS's monthly report ${held.form === EVERY_FORM ? "covers only some forms, so pick one to see earlier months" : `doesn't cover the ${held.form}`}.`}
+            {startsLaterSentence(held.form, held.days.from)}
           </KeepWhole>
         </p>
       ) : null}
     </>
   );
-}
-
-/** The days counted, first and last. */
-function daySpan({ from, to }: { from: string; to: string }): string {
-  return from === to ? `on ${longDate(from)}` : `from ${longDate(from)} to ${longDate(to)}`;
 }
 
 function Count({ title, when, approved, denied, children }: { title: string; when: string; approved: number; denied: number; children: React.ReactNode }) {

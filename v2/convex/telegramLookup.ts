@@ -10,7 +10,7 @@ import { chargeLookup, mayReply } from "./lib/telegramStore";
 import { TELEGRAM_ON } from "../src/lib/alertChannels";
 
 /**
- * /office, /nvc, /consulate, /wages and /premium in a chat (convex/lib/telegramLookup.ts): a place's figures at once, as the site's
+ * /office, /nvc, /consulate, /wages, /premium and /approvals in a chat (convex/lib/telegramLookup.ts): a place's figures at once, as the site's
  * page for it prints them. Nothing is saved: no follow, and not the words asked.
  *
  * The cheap checks first (the switch, the chat, the words' shape, answered with how to ask and no lookup spent),
@@ -20,7 +20,7 @@ import { TELEGRAM_ON } from "../src/lib/alertChannels";
  */
 
 /** The lookups (LOOKUP_KINDS), as a validator. */
-export const lookupKind = v.union(v.literal("office"), v.literal("nvc"), v.literal("consulate"), v.literal("wages"), v.literal("premium"));
+export const lookupKind = v.union(v.literal("office"), v.literal("nvc"), v.literal("consulate"), v.literal("wages"), v.literal("premium"), v.literal("approvals"));
 
 export const lookupChat = internalMutation({
   args: { chatId: v.string(), chatHash: v.string(), kind: lookupKind, text: v.string() },

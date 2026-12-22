@@ -1,0 +1,78 @@
+import { describe, expect, it } from "vitest";
+
+import { readApprovalsAsk } from "@convex/lib/telegramApprovals";
+import { readLookupAnswer } from "@convex/lib/telegramLookup";
+import type { FormDecisions } from "@/lib/decisionsOverTime";
+import { approvalsAnswer } from "@/lib/telegramApprovals";
+import type { MonthSoFarDoc } from "@/lib/uscisMonthPace";
+
+const DOC: MonthSoFarDoc = {
+  month: "2026-12",
+  to: "2026-12-21",
+  forms: { "I-485": { days: Array.from({ length: 21 }, () => [50, 5] as [number, number]), filed: { "2025-11": 500, "2026-01": 300, "2026-06": 200, "2024-02": 50 }, undated: 0 } },
+  before: null,
+};
+const held = (form: string, official: boolean): FormDecisions => ({
+  form,
+  days: { from: "2026-12-01", to: "2026-12-21", days: Array.from({ length: 21 }, () => [50, 5] as const) },
+  official: official ? { months: [{ month: "2026-09", decided: [900, 90] }, { month: "2026-10", decided: [1000, 100] }] } : null,
+});
+const answer = async (words: string, over: { doc?: MonthSoFarDoc | null; official?: boolean } = {}) => {
+  const got = await approvalsAnswer(readApprovalsAsk(words, "2026-12-22")!, {
+    month: async () => (over.doc === undefined ? DOC : over.doc),
+    decisions: async (form) => held(form, over.official ?? true),
+  });
+  // Every answer passes the check Convex makes before it sends.
+  expect(readLookupAnswer({ answer: got })).toEqual(got);
+  return got;
+};
+
+describe("what the bot says USCIS is approving", () => {
+  it("gives this month's count and the filing months it came from, with the page's section", async () => {
+    const got = await answer("which I-485s are being approved this month?");
+    expect(got.title).toBe("I-485 approvals in December 2026");
+    expect(got.lines.slice(0, 3)).toEqual([
+      "USCIS approved at least 1,050 I-485s in December 2026, counted through December 21, 2026.",
+      expect.stringMatching(/^The most were filed in November 2025 \(4\d(\.\d)?%\), January 2026 \(2\d(\.\d)?%\) and June 2026 \(19(\.\d)?%\)\.$/),
+      expect.stringMatching(/^Half of them were filed in November 2025 or later\. /),
+    ]);
+    expect(got.link.path).toBe("/uscis-decisions/i-485#whose-turn");
+  });
+
+  it("counts the filing month asked about, and says when none were", async () => {
+    expect((await answer("I-485 filed in November 2025")).lines[1]).toMatch(/^At least 500 of them \(4\d(\.\d)?%\) were filed in November 2025\.$/);
+    expect((await answer("I-485 filed in March 2026")).lines[1]).toBe("None of the ones we counted were filed in March 2026.");
+  });
+
+  it("answers another month from USCIS's report and says the split by filing month is this month's", async () => {
+    const got = await answer("which I-485s were approved in October?");
+    expect(got.title).toBe("I-485 approvals in October 2026");
+    expect(got.lines).toEqual([
+      "USCIS's own report has 1,000 approved and 100 denied in October 2026, paper cases included.",
+      "We split approvals by filing month for December 2026 only. Half of that month's were filed in November 2025 or later.",
+    ]);
+    expect(got.link.path).toBe("/uscis-decisions/i-485#any-time");
+  });
+
+  it("answers a form with no page of its own by our daily count, and says where that starts", async () => {
+    const got = await answer("N-400", { official: false });
+    expect(got.title).toBe("N-400 approvals in December 2026");
+    expect(got.lines[0]).toMatch(/^We counted 1,050 approved and 105 denied from December 1, 2026 to December 21, 2026/);
+    expect((await answer("N-400 October", { official: false })).lines).toEqual([
+      "No count covers N-400 decisions in October 2026.",
+      "Our daily count starts December 1, 2026, and USCIS's monthly report doesn't cover the N-400.",
+    ]);
+  });
+
+  it("says a form has no count yet, with the page itself", async () => {
+    const got = await approvalsAnswer(readApprovalsAsk("I-140 October", "2026-12-22")!, { month: async () => DOC, decisions: async (form) => ({ form, days: null, official: null }) });
+    expect(got.lines).toEqual(["We don't have a count of I-140 decisions for that time yet."]);
+    expect(got.link.path).toBe("/uscis-decisions/i-140");
+  });
+
+  it("says a new month has too few to count, and fails when the month can't be read", async () => {
+    const early = { ...DOC, month: "2027-01", to: "2027-01-02", forms: {} };
+    expect((await answer("I-485", { doc: early })).lines[0]).toBe("The month has just begun, so there are too few approvals to count yet.");
+    await expect(answer("I-485", { doc: null })).rejects.toThrow();
+  });
+});

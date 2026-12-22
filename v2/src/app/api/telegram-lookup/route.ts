@@ -1,5 +1,5 @@
 /**
- * The Telegram bot's lookups (/office, /nvc, /consulate, /wages, /premium): which place the chat's words name, and its figures worded
+ * The Telegram bot's lookups (/office, /nvc, /consulate, /wages, /premium, /approvals): which place the chat's words name, and its figures worded
  * from the same readings its page prints (src/lib/telegramLookup.ts). Convex asks with the site's shared secret, as it
  * asks /api/telegram-daily, after charging the chat and the lookups' own day's pool (convex/telegramLookup.ts), and
  * sends the answer. It reads, never writes.
@@ -11,6 +11,7 @@
 
 import { NextResponse } from "next/server";
 
+import { readApprovalsAsk } from "@convex/lib/telegramApprovals";
 import { LOOKUP_KINDS, lookupWordsMax, type LookupKind } from "@convex/lib/telegramLookup";
 import { getConsularIndex, getWorkPosts } from "@/lib/db/consularPosts";
 import { postNiv, type PostNiv } from "@/lib/db/nivIssuances";
@@ -19,7 +20,7 @@ import { storedWageLevels, wageAreas } from "@/lib/db/reference";
 import { getOfficeSummary } from "@/lib/db/reportedSummary";
 import { findSoc } from "@/lib/db/socTitles";
 import { getI130OfficeQuarters, getI485OfficeQuarters, getN400OfficeQuarters } from "@/lib/db/uscisQuarterly";
-import { getTwoWeeks } from "@/lib/db/uscisDecisions";
+import { getFormDecisions, getMonthSoFar, getTwoWeeks } from "@/lib/db/uscisDecisions";
 import { getPostedHistory, getPostedPair, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getSampleMonths, getSamplePremium } from "@/lib/db/uscisSample";
 import { getVisaHolds } from "@/lib/db/visaHolds";
@@ -29,6 +30,7 @@ import type { PremiumClocksDoc } from "@/lib/premiumSample";
 import { secretMatches } from "@/lib/secretMatch";
 import { easternDay } from "@/lib/time";
 import { softFail } from "@/lib/softRead";
+import { approvalsAnswer } from "@/lib/telegramApprovals";
 import { lookUpWages, premiumAnswer } from "@/lib/telegramFigures";
 import { formAsked, formLately, formTimeAnswer, lookUpConsulate, lookUpOffice, nvcAnswer, type ConsulateExtras, type ConsulateRow, type NvcReadingLike, type OfficeReadings } from "@/lib/telegramLookup";
 import type { PlaceSummary } from "@/lib/reportedSummary";
@@ -141,19 +143,23 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
   const ask = await readAsk(request);
   if (!ask) return NextResponse.json({ error: "A lookup is a kind and the words naming the place." }, { status: 400 });
+  const approvals = ask.kind === "approvals" ? readApprovalsAsk(ask.q, easternDay()) : null;
+  if (ask.kind === "approvals" && !approvals) return NextResponse.json({ error: "Approvals are counted one form at a time." }, { status: 400 });
   try {
     const form = ask.kind === "office" ? formAsked(ask.q) : null;
-    const answer = form
-      ? await formTime(form)
-      : ask.kind === "office"
-        ? await lookUpOffice(ask.q, officeReadings)
-        : ask.kind === "consulate"
-          ? await lookUpConsulate(ask.q, await consulates(), consulateExtras)
-          : ask.kind === "wages"
-            ? await lookUpWages(ask.q, wageReads())
-            : ask.kind === "premium"
-              ? premiumAnswer(ask.q, await getSamplePremium().catch(softFail<PremiumClocksDoc | null>("telegram-lookup.premium", null)))
-              : nvcAnswer((await doc<{ readings?: NvcReadingLike[] }>("nvc_timeframes"))?.readings?.[0] ?? null);
+    const answer = approvals
+      ? await approvalsAnswer(approvals, { month: getMonthSoFar, decisions: getFormDecisions })
+      : form
+        ? await formTime(form)
+        : ask.kind === "office"
+          ? await lookUpOffice(ask.q, officeReadings)
+          : ask.kind === "consulate"
+            ? await lookUpConsulate(ask.q, await consulates(), consulateExtras)
+            : ask.kind === "wages"
+              ? await lookUpWages(ask.q, wageReads())
+              : ask.kind === "premium"
+                ? premiumAnswer(ask.q, await getSamplePremium().catch(softFail<PremiumClocksDoc | null>("telegram-lookup.premium", null)))
+                : nvcAnswer((await doc<{ readings?: NvcReadingLike[] }>("nvc_timeframes"))?.readings?.[0] ?? null);
     return NextResponse.json({ answer }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     softFail(`telegram-lookup.${ask.kind}`, null)(error);
