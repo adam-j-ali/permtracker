@@ -11,7 +11,8 @@
  *   description, an office the office list holds (src/lib/uscisOffices.ts `officeCode`); and, inside a case's list of
  *   notices or documents only, a notice's type in plain words (no "@", no comma, no run of four digits) when it names a
  *   kind of notice ("Appointment Scheduled"), and a document's source as one of USCIS's two values ("USCIS Generated").
- *   No other prose passes, an event's description included;
+ *   Inside a case's `processingTimes` only (USCIS's own estimate), a step's name that names a step of a case
+ *   ("Interview scheduled"). No other prose passes, an event's description included;
  * - true and false; a number only under a label that names a time (an epoch timestamp), or when it's small (a count).
  * Never kept: anything under a label naming a person or their details (`isPersonKey`), whatever its value.
  *
@@ -19,6 +20,7 @@
  * again before reading what arrived (src/app/api/extension/uscis/route.ts), so a page that slipped one past the first
  * still never reaches a save. Pure, so both are tested without a browser.
  */
+import { estimateStep } from "../../../convex/lib/uscisAccountReads";
 import { officeCode } from "../uscisOffices";
 import { isPersonKey } from "./accountReader";
 import { uscisStatusTitle } from "./statusGroups";
@@ -82,6 +84,11 @@ const NOTICE_WORDS_LABELS = new Set(["type", "actiontype", "sourcetype"]);
  */
 const NOTICE_TYPE_WORD =
   /\b(?:notices?|appointments?|(?:re)?scheduled|approv(?:al|ed)|requests?|evidence|receipts?|acceptance|denial|denied|intent|interviews?|biometrics?|transfer(?:red)?|welcome|cards?|decisions?|reject(?:ion|ed)|termination|revocation|withdrawal|reopen(?:ed)?|refund|fees?|letters?|actions?)\b/i;
+/** The answer that holds USCIS's own estimate, and the labels inside it whose words are a step's name. */
+const ESTIMATE_ANSWER = "processingtimes";
+const STEP_LABELS = new Set(["display_text", "ordered_display_text"]);
+/** A step names what happens in a case, so it holds one of these whole words: a name under the label never passes. */
+const STEP_WORD = /\b(?:biometrics?|appointments?|interviews?|scheduled|decisions?|oath|ceremony|cards?|evidence|review(?:ed)?|approv(?:al|ed)|naturalization|fingerprints?)\b/i;
 /** A document's source, as USCIS writes it: one of its two values, nothing else. */
 const SOURCE_TYPES = new Set(["uscis generated", "applicant provided"]);
 /** A label that reads as a label: never a value used as a key (a name, a receipt, a number). */
@@ -89,7 +96,10 @@ const SAFE_LABEL = /^[A-Za-z_][A-Za-z0-9_]{0,39}$/;
 const TIME_LABEL = /time|date|stamp|updated|created|modified|(^|[a-z])at$|_at$|when/i;
 const UNSAFE_WORDS = /[@,]|\d{4,}/;
 
-function keepString(key: string, v: string, inNotices: boolean): string | undefined {
+/** Which answer a value sits in, for the few labels whose words are kept only there. */
+type Inside = "notices" | "estimate" | null;
+
+function keepString(key: string, v: string, inside: Inside): string | undefined {
   const s = v.trim();
   if (s.length === 0 || s.length > 300) return undefined;
   if (RECEIPT.test(s) || FORM.test(s) || DAY.test(s) || isoTime(s) || US_DAY.test(s) || US_DASH_DAY.test(s) || US_DASH_TIME.test(s) || HTTP_DATE.test(s)) return s;
@@ -97,7 +107,8 @@ function keepString(key: string, v: string, inNotices: boolean): string | undefi
   if (CODE.test(s) && CODE_LABELS.has(label)) return s;
   if (STATUS_LABELS.has(label)) return uscisStatusTitle(s) !== null ? s : undefined;
   if (OFFICE_LABELS.has(label)) return officeCode(s) !== null ? s : undefined;
-  if (!inNotices || !NOTICE_WORDS_LABELS.has(label)) return undefined;
+  if (inside === "estimate") return STEP_LABELS.has(label) && STEP_WORD.test(s) ? (estimateStep(s) ?? undefined) : undefined;
+  if (inside !== "notices" || !NOTICE_WORDS_LABELS.has(label)) return undefined;
   if (label === "sourcetype") return SOURCE_TYPES.has(s.toLowerCase()) ? s : undefined;
   return !UNSAFE_WORDS.test(s) && s.length <= 120 && NOTICE_TYPE_WORD.test(s) ? s : undefined;
 }
@@ -108,13 +119,13 @@ function keepNumber(key: string, v: number): number | undefined {
   return Math.abs(v) < 100_000 ? v : undefined;
 }
 
-function walk(key: string, v: unknown, depth: number, inNotices = false): unknown {
+function walk(key: string, v: unknown, depth: number, inside: Inside = null): unknown {
   if (v === null || typeof v === "boolean") return v;
-  if (typeof v === "string") return keepString(key, v, inNotices);
+  if (typeof v === "string") return keepString(key, v, inside);
   if (typeof v === "number") return keepNumber(key, v);
   if (depth >= SCRUB_MAX_DEPTH) return undefined;
   if (Array.isArray(v)) {
-    const out = v.slice(0, SCRUB_MAX_ARRAY).map((x) => walk(key, x, depth + 1, inNotices)).filter((x) => x !== undefined);
+    const out = v.slice(0, SCRUB_MAX_ARRAY).map((x) => walk(key, x, depth + 1, inside)).filter((x) => x !== undefined);
     return out.length ? out : undefined;
   }
   if (typeof v === "object") {
@@ -122,7 +133,8 @@ function walk(key: string, v: unknown, depth: number, inNotices = false): unknow
     let any = false;
     for (const [k, x] of Object.entries(v as Record<string, unknown>).slice(0, SCRUB_MAX_KEYS)) {
       if (!SAFE_LABEL.test(k) || /\d{4,}/.test(k) || isPersonKey(k)) continue;
-      const kept = walk(k, x, depth + 1, inNotices || NOTICE_LISTS.has(k.toLowerCase()));
+      const label = k.toLowerCase();
+      const kept = walk(k, x, depth + 1, NOTICE_LISTS.has(label) ? "notices" : label === ESTIMATE_ANSWER ? "estimate" : inside);
       if (kept !== undefined) {
         out[k] = kept;
         any = true;

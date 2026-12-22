@@ -8,7 +8,7 @@ import type { AccountNotice } from "@/lib/uscis/accountNotices";
 import { easternDay, readAccountValue } from "@/lib/uscis/accountReader";
 import { caseBody } from "@/lib/uscis/scrub";
 import { officeCode } from "@/lib/uscisOffices";
-import { MAX_READS, USCIS_FORM, isNoticeTitle } from "@convex/lib/uscisAccountReads";
+import { MAX_READS, USCIS_FORM, estimateDays, estimateStep, isNoticeTitle, type AccountEstimate } from "@convex/lib/uscisAccountReads";
 
 export { officeCode };
 
@@ -32,6 +32,8 @@ export interface ReadBody {
   notices?: AccountNotice[];
   /** The USCIS office holding it, as a code from the office list. */
   office?: string | null;
+  /** USCIS's own estimate for it, counted from the day it was read. */
+  estimate?: AccountEstimate;
 }
 
 /**
@@ -255,6 +257,25 @@ export function officesIn(body: unknown): { receipt: string; office: string; fro
   return out;
 }
 
+/** The part of an answer that holds USCIS's own estimate, or null. */
+export function estimateIn(value: unknown, depth = 0): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value) || depth > 4) return null;
+  const o = value as Record<string, unknown>;
+  if (typeof o.overall_days_remaining === "number" || typeof o.milestone_days_remaining === "number") return o;
+  for (const v of Object.values(o)) {
+    const found = estimateIn(v, depth + 1);
+    if (found) return found;
+  }
+  return null;
+}
+
+/** The estimate in an answer the extension wrapped with its receipt (accountAddresses.ts `withReceipt`), or null. */
+function wrappedEstimate(body: unknown): { receipt: string; estimate: Omit<AccountEstimate, "on"> } | null {
+  const o = body as { receiptNumber?: unknown; processingTimes?: unknown };
+  const e = typeof o.receiptNumber === "string" ? estimateIn(o.processingTimes) : null;
+  return e ? { receipt: o.receiptNumber as string, estimate: { days: estimateDays(e.overall_days_remaining), stepDays: estimateDays(e.milestone_days_remaining), step: estimateStep(e.display_text) } } : null;
+}
+
 /**
  * The cases in a capture, read here on the site: each answer is scrubbed again (src/lib/uscis/scrub.ts), so one that
  * slipped a detail past the browser still never reaches a save, then read with the paste reader's one parser. Reading
@@ -262,13 +283,14 @@ export function officesIn(body: unknown): { receipt: string; office: string; fro
  *
  * One receipt read in several answers (a list row and its detail) is one read, merged by USCIS's own timestamp
  * (`mergeRead`). Then each case's notices and the office holding it (`noticesIn`, `officesIn`) join its receipt's
- * read, whichever answer carried them: the office a receipt detail names before the one a case status names.
+ * read, whichever answer carried them: the office a receipt detail names before the one a case status names. USCIS's
+ * estimate, asked with the receipt in its address, joins the same way, counted from the day it was read.
  */
-export function readsFromCapture(items: readonly CaptureItem[]): ReadBody[] {
+export function readsFromCapture(items: readonly CaptureItem[], today: string = easternDay(new Date().toISOString())!): ReadBody[] {
   const byReceipt = new Map<string, ReadBody>();
   const bodies = items.map((i) => caseBody(i.body));
   for (const body of bodies) {
-    if (body === null) continue;
+    if (body === null || wrappedEstimate(body)) continue;
     for (const c of readAccountValue(body, { fullReceipts: true }).cases) {
       if (!c.receiptNumber) continue;
       const read: ReadBody = {
@@ -299,6 +321,11 @@ export function readsFromCapture(items: readonly CaptureItem[]): ReadBody[] {
       read.office = office;
       officeFrom.set(receipt, from);
     }
+    const its = wrappedEstimate(body);
+    if (!its) continue;
+    // A refresh can send the estimate in a later turn than its case: it still saves, on its receipt alone.
+    const read = byReceipt.get(its.receipt) ?? { receipt: its.receipt, form: null, status: null, receivedOn: null, updates: [] };
+    byReceipt.set(its.receipt, { ...read, estimate: { on: today, ...its.estimate } });
   }
   return [...byReceipt.values()];
 }

@@ -15,17 +15,18 @@
  *   it waits longer each time (BACKOFF_MIN doubling to BACKOFF_MAX) and never retries past it. The person's own next
  *   visit starts it fresh.
  * - With notice reading built in (flags.ts USCIS_NOTICE_READING), each read of the page's addresses also reads, for each
- *   case the account's own case service named, that case's documents and receipt details (`readCaseAddresses`), with
- *   the same request and in the same read, never on its own and never for a number from anywhere else.
+ *   case the account's own case service named, that case's documents and receipt details, and with USCIS_ESTIMATE_READING
+ *   USCIS's own estimate for it (`readCaseAddresses`), with the same request and in the same read, never on its own and
+ *   never for a number from anywhere else.
  *
  * THE NUDGE. When the saved details are older than STALE_AFTER, the toolbar's badge says so once a week, and the popup
  * offers one click to open their account; the read then happens on its own. It can be turned off, and it's never a
  * system notification.
  */
-import { addressKind, caseAddresses, listedReceipts } from "../../../src/lib/uscis/accountAddresses";
+import { addressKind, caseAddresses, listedCases, type ListedCase, type PastPage } from "../../../src/lib/uscis/accountAddresses";
 import { sendJsonData, type Fetch } from "../client";
-import { MAX_ITEMS, caseBody, captureBody, cleanItems, type CaptureItem } from "./capture";
-import { USCIS_ACCOUNT_ORIGIN, USCIS_NOTICE_READING } from "./flags";
+import { BUILT, MAX_ITEMS, caseBody, captureBody, cleanItems, type CaptureItem } from "./capture";
+import { USCIS_ACCOUNT_ORIGIN } from "./flags";
 
 export const HOUR = 60 * 60 * 1000;
 export const DAY = 24 * HOUR;
@@ -188,15 +189,15 @@ export async function save(deps: Deps, items: readonly CaptureItem[]): Promise<{
 }
 
 /**
- * Read each listed case's documents and receipt details (src/lib/uscis/accountAddresses.ts) with the person's own
+ * Read each listed case's documents, receipt details and estimate (src/lib/uscis/accountAddresses.ts) with the person's own
  * session, exactly as the page's own reads: a GET with their cookies, no redirect followed, nothing cached. These
  * addresses never decide whether the person is signed in, since USCIS can refuse one of them alone: a redirect, a 401,
  * 403 or 429, or a page where JSON should be ends this round of them and changes nothing else; an address with nothing
  * for that case (a 204, a 404, an error) is skipped. What answers is scrubbed like every other answer (`captureBody`).
  */
-export async function readCaseAddresses(deps: Deps, receipts: readonly string[]): Promise<{ items: CaptureItem[]; stopped: boolean }> {
+export async function readCaseAddresses(deps: Deps, cases: readonly ListedCase[], read: PastPage = BUILT): Promise<{ items: CaptureItem[]; stopped: boolean }> {
   const items: CaptureItem[] = [];
-  for (const path of caseAddresses(receipts)) {
+  for (const path of caseAddresses(cases, read)) {
     let res: Response;
     try {
       res = await deps.fetch(`${USCIS_ACCOUNT_ORIGIN}${path}`, { method: "GET", credentials: "include", redirect: "manual", cache: "no-store" });
@@ -207,7 +208,7 @@ export async function readCaseAddresses(deps: Deps, receipts: readonly string[])
     if (res.status !== 200) continue;
     if (!/json/i.test(res.headers.get("content-type") ?? "")) return { items, stopped: true };
     try {
-      const body = captureBody(path, await res.json(), true);
+      const body = captureBody(path, await res.json(), read);
       if (body !== null) items.push({ url: path, body });
     } catch {
       continue;
@@ -269,7 +270,7 @@ export function answerKind(res: { type: string; status: number; headers: { get(n
  * JSON stops the rest and starts the wait; nothing is retried. Then, with notice reading built in, each case those
  * answers listed has its documents and receipt details read once (`readCaseAddresses`).
  */
-export async function refresh(deps: Deps, trigger: Trigger, notices: boolean = USCIS_NOTICE_READING): Promise<ReadingState> {
+export async function refresh(deps: Deps, trigger: Trigger, read: PastPage = BUILT): Promise<ReadingState> {
   const s = await loadState(deps.store);
   const now = deps.now();
   if (!mayRefresh(s, now, trigger).ok) return s;
@@ -302,7 +303,7 @@ export async function refresh(deps: Deps, trigger: Trigger, notices: boolean = U
     await saveState(deps.store, next);
     return next;
   }
-  if (notices) items.push(...(await readCaseAddresses(deps, listedReceipts(items))).items);
+  items.push(...(await readCaseAddresses(deps, listedCases(items), read)).items);
   const r = await save(deps, items);
   const next = {
     ...s,

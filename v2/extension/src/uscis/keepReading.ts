@@ -21,10 +21,11 @@
  * same sign-out), and the site is told so it can show it too. A network error, a 404, a 429 or a 5xx isn't a sign-out:
  * the next check tries again. The person's next signed-in visit to their account starts the checks again on its own.
  */
-import { addressKind, caseAddresses, listedReceipts } from "../../../src/lib/uscis/accountAddresses";
+import { addressKind, caseAddresses, listedCases, type PastPage } from "../../../src/lib/uscis/accountAddresses";
+import { BUILT } from "./capture";
 import { sendJson } from "../client";
 import { cleanItems, type CaptureItem } from "./capture";
-import { USCIS_ACCOUNT_ORIGIN, USCIS_BACKGROUND_READING, USCIS_NOTICE_READING } from "./flags";
+import { USCIS_ACCOUNT_ORIGIN, USCIS_BACKGROUND_READING } from "./flags";
 import { DEFAULT_POLICY, HOUR, loadState, readCaseAddresses, save, saveState, type Deps, type Policy, type ReadingState, type Store } from "./reading";
 
 export const KEEP_ALARM = "pt-uscis-keep";
@@ -158,7 +159,7 @@ export async function report(deps: Deps, s: ReadingState): Promise<void> {
 }
 
 /** One check, when the alarm fires. */
-export async function tick(deps: Deps, ops: KeepOps, built: boolean = USCIS_BACKGROUND_READING, notices: boolean = USCIS_NOTICE_READING): Promise<ReadingState> {
+export async function tick(deps: Deps, ops: KeepOps, built: boolean = USCIS_BACKGROUND_READING, read: PastPage = BUILT): Promise<ReadingState> {
   const s = await loadState(deps.store);
   if (!shouldSchedule(s, built)) {
     await ops.unschedule();
@@ -173,10 +174,10 @@ export async function tick(deps: Deps, ops: KeepOps, built: boolean = USCIS_BACK
   if (got.session === "signed-out") return signOut(deps, ops);
   if (got.session === "unknown") return update(deps.store, (cur) => ({ ...cur, lastMessage: NO_ANSWER_LINE }));
 
-  // Each listed case's documents and receipt details, on a check that asks every address only.
-  const listed = full && notices ? listedReceipts(got.items) : [];
-  const more = listed.length > 0 ? (await readCaseAddresses(deps, listed)).items : [];
-  const asked = new Set(caseAddresses(listed));
+  // Each listed case's documents, receipt details and estimate, on a check that asks every address only.
+  const listed = full ? listedCases(got.items) : [];
+  const asked = new Set(caseAddresses(listed, read));
+  const more = asked.size > 0 ? (await readCaseAddresses(deps, listed, read)).items : [];
   const items = [...got.items, ...more];
   const due = s.lastSentAt === null || now - s.lastSentAt >= SEND_UNCHANGED_EVERY;
   const fresh = items.filter((i) => due || s.sent[i.url] !== fingerprint(i.body));
@@ -191,7 +192,7 @@ export async function tick(deps: Deps, ops: KeepOps, built: boolean = USCIS_BACK
       ...(full ? { lastFullReadAt: now } : {}),
       // Only the addresses still remembered keep a fingerprint, and a case's documents and receipt details only while
       // their case is listed (a check that asked them sets which; one that didn't leaves them be).
-      sent: Object.fromEntries(Object.entries(sent).filter(([url]) => cur.urls.includes(url) || (addressKind(url) !== null && (full && notices ? asked.has(url) : true)))),
+      sent: Object.fromEntries(Object.entries(sent).filter(([url]) => cur.urls.includes(url) || (addressKind(url) !== null && (full ? asked.has(url) : true)))),
       ...(saved?.ok ? { lastSentAt: now } : {}),
       ...(saved?.policy ? { policy: saved.policy } : {}),
       // Refused for good (turned off in Settings, or reading closed): it stops here too.

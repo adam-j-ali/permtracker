@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 // These checks cover the background read itself; the notices and office reads it adds are covered in caseAddresses.test.ts.
-vi.mock("../src/uscis/flags", async (orig) => ({ ...(await orig<typeof import("../src/uscis/flags")>()), USCIS_NOTICE_READING: false }));
+vi.mock("../src/uscis/flags", async (orig) => ({ ...(await orig<typeof import("../src/uscis/flags")>()), USCIS_ESTIMATE_READING: false, USCIS_NOTICE_READING: false }));
 
 import { USCIS_BACKGROUND_READING } from "../src/uscis/flags";
 import {

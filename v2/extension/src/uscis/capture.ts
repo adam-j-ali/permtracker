@@ -7,23 +7,27 @@
  * Runs in the page (uscis-main.ts); the service worker checks the shape again (`cleanItems`), and the site scrubs and
  * checks once more before it reads anything.
  */
-import { addressKind, withReceipt } from "../../../src/lib/uscis/accountAddresses";
+import { addressKind, withReceipt, type PastPage } from "../../../src/lib/uscis/accountAddresses";
 import { caseBody, SCRUB_MAX_BYTES } from "../../../src/lib/uscis/scrub";
-import { USCIS_NOTICE_READING } from "./flags";
+import { USCIS_ESTIMATE_READING, USCIS_NOTICE_READING } from "./flags";
 
 export { caseBody };
 
+/** What this build reads past the page's own requests. */
+export const BUILT: PastPage = { notices: USCIS_NOTICE_READING, estimates: USCIS_ESTIMATE_READING };
+
 /**
- * What may leave the browser of one answer from the account's site: scrubbed (`caseBody`), a documents answer wrapped
- * in the receipt its address names first (src/lib/uscis/accountAddresses.ts). Null when nothing of a case is left: a
- * documents answer with no document worth keeping holds its receipt alone, and a receipt detail can answer null. With
- * notice reading not built in (flags.ts), a documents answer is never wrapped, so it holds no receipt and is dropped.
+ * What may leave the browser of one answer from the account's site: scrubbed (`caseBody`), a documents answer or an
+ * estimate wrapped in the receipt its address names first (src/lib/uscis/accountAddresses.ts). Null when nothing of a
+ * case is left: a wrapped answer with nothing worth keeping holds its receipt alone, and a receipt detail can answer
+ * null. With notice or estimate reading not built in (flags.ts), that answer is dropped here.
  */
-export function captureBody(url: string, answer: unknown, notices: boolean = USCIS_NOTICE_READING): unknown | null {
-  const documents = addressKind(url)?.kind === "documents";
-  if (documents && !notices) return null;
-  const body = caseBody(documents ? withReceipt(url, answer) : answer);
-  if (body === null || (documents && !(typeof body === "object" && "documents" in body))) return null;
+export function captureBody(url: string, answer: unknown, read: PastPage = BUILT): unknown | null {
+  const kind = addressKind(url)?.kind;
+  if ((kind === "documents" && !read.notices) || (kind === "estimate" && !read.estimates)) return null;
+  const body = caseBody(withReceipt(url, answer));
+  const held = kind === "documents" ? "documents" : kind === "estimate" ? "processingTimes" : null;
+  if (body === null || (held && !(typeof body === "object" && held in body))) return null;
   return body;
 }
 

@@ -13,7 +13,7 @@
 import { addDaysToISO } from "@convex/lib/dateValidation";
 import { estimateDays as days, estimateStep as stepName } from "@convex/lib/uscisAccountReads";
 
-import { appointmentsIn, caseStamp, evidenceIn, noticesIn, noticesInDocuments } from "@/lib/extension/uscisRequest";
+import { appointmentsIn, caseStamp, estimateIn, evidenceIn, noticesIn, noticesInDocuments } from "@/lib/extension/uscisRequest";
 
 import { easternDay, readSplit, type PastedRead, type ReadCase } from "./accountReader";
 import { MAX_SOURCE, problemOf, splitAnswers, type FoundAnswer, type PasteProblem, type PasteSource, type SplitSource } from "./pastedAnswers";
@@ -96,16 +96,6 @@ function documentsOf(value: unknown): unknown[] | null {
 function withItsReceipt(a: FoundAnswer): unknown {
   const files = documentsOf(a.value);
   return files ? { ...(a.receipt ? { receiptNumber: a.receipt } : {}), documents: files } : a.value;
-}
-
-function estimateIn(value: unknown, depth = 0): Record<string, unknown> | null {
-  if (!isObject(value) || depth > 4) return null;
-  if (typeof value.overall_days_remaining === "number" || typeof value.milestone_days_remaining === "number") return value;
-  for (const v of Object.values(value)) {
-    const found = estimateIn(v, depth + 1);
-    if (found) return found;
-  }
-  return null;
 }
 
 function estimateOf(a: FoundAnswer, copiedOn: string): PastedEstimate | null {

@@ -24,6 +24,13 @@ export const USCIS_BACKGROUND_READING = true;
  * extension/__tests__/caseAddresses.test.ts fails a build that has it on while the policy line doesn't describe it.
  */
 export const USCIS_NOTICE_READING = true;
+/**
+ * `USCIS_ESTIMATE_READING` builds in reading, for each case the case service lists with its form, USCIS's own estimate:
+ * the days it gives and the step it says comes next. Off, that address is never asked, and an estimate the page itself
+ * receives is dropped in the browser. On only with its Privacy Policy line, in the same release (the same test), and
+ * Convex keeps it only while its USCIS_ACCOUNT_ESTIMATE is "on".
+ */
+export const USCIS_ESTIMATE_READING = true;
 
 /** The person's USCIS online account. The extension asks for access here only when they turn reading on. */
 export const USCIS_ACCOUNT_ORIGIN = "https://my.uscis.gov";
