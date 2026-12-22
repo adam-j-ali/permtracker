@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useId, useMemo, useState, type ReactNode } from "react";
 
 import { fetchOnce } from "@/lib/fetchOnce";
 import { rankFuzzy } from "@/lib/fuzzy";
-import type { PolicyFacets, PolicyItem } from "@/lib/policySearch";
+import { patchAddress } from "@/hooks/useUrlSearchParams";
+import { AUDIENCES, type PolicyFacets, type PolicyItem } from "@/lib/policySearch";
 import { shortDate } from "@convex/lib/months";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -19,6 +20,8 @@ export interface PolicyQuery {
   kind: string;
   year: string;
   openOnly: boolean;
+  /** An `AUDIENCES` key, or "" for everyone. */
+  who: string;
 }
 
 export function filterPolicy(items: readonly PolicyItem[], q: PolicyQuery): PolicyItem[] {
@@ -28,6 +31,7 @@ export function filterPolicy(items: readonly PolicyItem[], q: PolicyQuery): Poli
       (!q.kind || i.kind === q.kind) &&
       (!q.year || i.date.startsWith(q.year)) &&
       (!q.openOnly || i.commentsOpen) &&
+      (!q.who || i.who.some((w) => w === q.who)) &&
       words.every((w) => i.text.includes(w)),
   );
 }
@@ -59,11 +63,11 @@ export function PolicySearch({
   children: ReactNode;
 }) {
   const id = useId();
-  const [q, setQ] = useState<PolicyQuery>({ text: "", kind: "", year: "", openOnly: false });
+  const [q, setQ] = useState<PolicyQuery>({ text: "", kind: "", year: "", openOnly: false, who: "" });
   const [wanted, setWanted] = useState(false);
   const [loaded, setLoaded] = useState<{ items: PolicyItem[] | null; failed: boolean }>({ items: null, failed: false });
   const { kinds, years, anyOpen } = facets;
-  const active = q.text.trim() !== "" || q.kind !== "" || q.year !== "" || q.openOnly;
+  const active = q.text.trim() !== "" || q.kind !== "" || q.year !== "" || q.openOnly || q.who !== "";
   // Asked for at the first sign of use (a pointer over the box, a focus, a change), so the
   // documents are usually here by the time a word is typed.
   const want = useCallback(() => setWanted(true), []);
@@ -78,6 +82,14 @@ export function PolicySearch({
       live = false;
     };
   }, [wanted, loaded.items, loaded.failed, load]);
+  // The group picked is kept in the address (`who`), so the view can be shared and linked to.
+  const restoreWho = useEffectEvent(() => {
+    const who = new URLSearchParams(window.location.search).get("who") ?? "";
+    if (!AUDIENCES.some((a) => a.key === who)) return;
+    want();
+    setQ((cur) => ({ ...cur, who }));
+  });
+  useEffect(() => restoreWho(), []);
   const items = useMemo(() => loaded.items ?? [], [loaded.items]);
   const ready = loaded.items !== null;
   const hits = useMemo(() => (active && ready ? filterPolicy(items, q) : []), [items, q, active, ready]);
@@ -98,7 +110,7 @@ export function PolicySearch({
         onPointerEnter={want}
         onFocusCapture={want}
       >
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 [&>*]:min-w-0">
           {/* Around the label, so the list under the box is never read as part of the box's name. */}
           <RecentSearchesField
             record="filter"
@@ -148,8 +160,29 @@ export function PolicySearch({
                 </option>
               ))}
             </select>
+          </label>{" "}
+          <label className="block" htmlFor={`${id}-who`}>
+            <span className={LABEL}>Who it affects</span>{" "}
+            <select
+              id={`${id}-who`}
+              value={q.who}
+              onChange={(e) => {
+                want();
+                setQ({ ...q, who: e.target.value });
+                patchAddress({ who: e.target.value || null });
+              }}
+              className={CONTROL}
+            >
+              <option value="">{"Anyone "}</option>
+              {AUDIENCES.map((a) => (
+                <option key={a.key} value={a.key}>
+                  {`${a.label} `}
+                </option>
+              ))}
+            </select>
           </label>
         </div>{" "}
+        {q.who ? <p className="mt-2 text-sm text-muted-foreground">Grouped by the words each document uses, so some may be missed.</p> : null}{" "}
         {anyOpen ? (
           <label className="mt-3 flex min-h-[44px] items-center gap-3 text-base">
             <input
