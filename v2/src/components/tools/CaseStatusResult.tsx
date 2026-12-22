@@ -2,6 +2,8 @@ import Link from "next/link";
 import { SocCodeLink } from "@/components/soc/SocCodeLink";
 import { DecidedTimeline } from "@/components/tools/DecidedTimeline";
 import { StatusHistory } from "@/components/tools/StatusHistory";
+import { ShareLine } from "@/components/updates/ShareLine";
+import { SITE_URL } from "@/lib/constants/site";
 import { seenInStatusSince, seenStatusMove, type StatusEvent } from "@/lib/statusHistory";
 import { daysBetween } from "@/lib/time";
 import type { DecidedTimelineRead } from "@/lib/db/decidedTimeline";
@@ -284,6 +286,15 @@ export function CaseStatusResult({
   // other status is explained in a fold.
   const actionStage = meaning?.kind === "action";
 
+  // The result as one line to share: the status and its day, never the case number. The decision's own day where DOL's
+  // file dates the status shown, else the day DOL last showed it.
+  const decidedDay = decided && !reopened && !sourcesDisagree ? decided.decisionDate?.slice(0, 10) : null;
+  const shareDay = decidedDay ?? check?.date ?? null;
+  const shareLine =
+    status && shareDay
+      ? `A PERM case at DOL: ${prettyStatus(status)}, ${decidedDay ? "decided" : "as DOL showed it on"} ${formatAsOf(shareDay)}. ${SITE_URL}/perm-case-status`
+      : null;
+
   return (
     <div>
       <Answer
@@ -436,6 +447,7 @@ export function CaseStatusResult({
         </Fold>
       </FoldList>
 
+      {shareLine && shareDay ? <ShareLine quiet className="mt-10" event="lookup_line_shared" line={shareLine} day={shareDay} /> : null}{" "}
       {/* One optional question, then the result's one box. */}
       <LookupQuestion source="perm-case" className="mt-10" />{" "}
       {/* The result ends with one box: an email when it moves, or the case on the person's road. A decided case has
