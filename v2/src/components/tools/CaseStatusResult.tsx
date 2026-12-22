@@ -68,6 +68,8 @@ import { formatAsOf, formatDay, formatMonth } from "@/lib/dolFormat";
 import { PendingCensus } from "@/components/queue/PendingCensus";
 import { StageBar, StageLegend } from "@/components/queue/StageBar";
 import { groupByStage, prettyStatus } from "@/components/queue/stages";
+import { daysPastBar, type LateBar } from "@/lib/lateCases";
+import { HOLD_STATUS } from "@/lib/employerStages";
 import { estimateProgress, type EstimateProgress } from "@/lib/estimateProgress";
 import { caseStatusTint } from "@/lib/statusTone";
 import type { StatusCount } from "@/lib/liveQueue";
@@ -157,6 +159,10 @@ export interface CaseStatusResultProps {
   rangeCoverage?: RangeCoverage | null;
   /** The scorecard's backtest of the queue estimate, for the line under a dated estimate. */
   estimateTrack?: EstimateTrack | null;
+  /** The days 95 of every 100 recent first decisions took at most, for a case waiting past it. */
+  lateBar?: LateBar | null;
+  /** What our checks say about how long a hold lasts (stageStatsShape `holdLine`), for a case on hold. */
+  holdNote?: string | null;
   /** Measured stage ages, so the estimate reads today's numbers not a table. */
   measuredStageAges?: ReadonlyMap<string, number>;
   /** What usually happens next at this case's stage, when measurable. */
@@ -209,6 +215,8 @@ export function CaseStatusResult({
   stragglers = null,
   rangeCoverage = null,
   estimateTrack = null,
+  lateBar = null,
+  holdNote = null,
   measuredStageAges,
   stageExit,
   stageDuration,
@@ -256,6 +264,8 @@ export function CaseStatusResult({
   // The days left and the share of the wait behind the case, read off that same estimate on the page's one clock,
   // so they can't disagree with the date beside them.
   const progress = estimate?.kind === "date" ? estimateProgress({ filingDate, estimatedDate: estimate.estimatedDate, today }) : null;
+
+  const pastBar = daysPastBar({ status, filed: filingDate, isFinal }, lateBar, today);
 
   // 54 cases in 277,016 carry a live status that contradicts DOL's decided
   // record. It is 0.02% of the overlap and it is the whole ballgame when it
@@ -364,6 +374,19 @@ export function CaseStatusResult({
           {" "}The daily count of every pending case, which places this one in its filing month, couldn&apos;t be
           read or is more than eight days old. The status above is current. Everything else comes back when the count is
           rewritten, usually the next morning.
+        </Notice>
+      ) : null}
+
+      {holdNote && !isFinal && status?.trim().toUpperCase() === HOLD_STATUS ? (
+        <Notice title="How long holds have lasted." tone="info">
+          {" "}{holdNote}
+        </Notice>
+      ) : null}
+
+      {pastBar !== null && lateBar ? (
+        <Notice title={`This case has waited ${formatInt(pastBar)} days, longer than most.`} tone="info">
+          {" "}Of the {formatInt(lateBar.n)} PERM cases DOL decided in the last {lateBar.windowDays} days, 95 in 100 took{" "}
+          {formatInt(lateBar.days)} days or less, by our daily checks. DOL doesn&apos;t say why a case waits.
         </Notice>
       ) : null}
 

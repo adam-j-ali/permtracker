@@ -1,11 +1,12 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { shortDate } from "@convex/lib/months";
 import type { AccountUpdateLine } from "@/lib/uscis/accountUpdates";
+import { deviceStore, keepSeen, lineKey, newLines, readSeen, UPDATES_SEEN_ON } from "@/lib/uscis/updatesSeen";
 import { cn } from "@/lib/utils";
 
 /** How many updates show before the rest fold away. */
@@ -21,6 +22,7 @@ export function AccountUpdateList({
   lines,
   headingAs: H = "h5",
   whose = "your",
+  place,
   className,
 }: {
   /** What the receipt is for, as its step names it: "I-485", "Work permit". */
@@ -29,18 +31,30 @@ export function AccountUpdateList({
   headingAs?: "h3" | "h4" | "h5";
   /** Whose account it is, to the reader: their own, or a client's. */
   whose?: "your" | "the";
+  /** The case and step the list sits on, so the updates new since the last look here are marked (updatesSeen.ts). */
+  place?: string;
   className?: string;
 }) {
   const [all, setAll] = useState(false);
   const id = useId();
+  const marked = UPDATES_SEEN_ON ? place : undefined;
+  // What was shown last time, read once: the marks stay while the page is open.
+  const [seen] = useState(() => (marked ? readSeen(marked, deviceStore()) : null));
+  useEffect(() => {
+    if (marked && lines.length > 0) keepSeen(marked, lines, deviceStore());
+  }, [marked, lines]);
   if (lines.length === 0) return null;
   const shown = all ? lines : lines.slice(0, SHOWN);
+  const fresh = newLines(lines, seen);
   const title = `${thing} updates from ${whose} USCIS account`;
   return (
     <section aria-labelledby={`${id}-h`} className={cn("mt-3", className)}>
       <H id={`${id}-h`} className="text-base font-semibold">
         <KeepWhole>{title}</KeepWhole>
       </H>{" "}
+      {fresh.size > 0 ? (
+        <p className="mt-1 text-base font-semibold">{`${fresh.size} new since you last looked`}</p>
+      ) : null}{" "}
       <ol id={`${id}-list`} aria-label={`${title}, newest first`} className="mt-1 border-t-2 border-border">
         {/* Two silent updates can fall on one day: the place in the list keeps each row its own. */}
         {shown.map((l, i) => (
@@ -50,6 +64,8 @@ export function AccountUpdateList({
               {l.code ? <span className="font-mono font-bold">{l.code}</span> : null}
               {l.code ? " " : null}
               <span className={l.silent ? "text-muted-foreground" : undefined}>{keepWhole(l.meaning)}</span>
+              {fresh.has(lineKey(l)) ? <b className="font-bold">{" "}(new)</b> : null}
+              {l.todo ? <span className="mt-1 block font-semibold">{keepWhole(l.todo)}</span> : null}
             </span>
           </li>
         ))}

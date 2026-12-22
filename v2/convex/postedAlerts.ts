@@ -1,7 +1,7 @@
 /**
  * Following USCIS's posted processing time by email (Dec 21 2026): a form's, from its page
- * (/uscis-processing-times/<form>), or a field office's family-based I-485 time, from the office's page
- * (/i485-by-field-office/<office>). An email when USCIS posts a figure for it that differs from the one it posted
+ * (/uscis-processing-times/<form>), or a field office's own family-based I-485 or N-400 time, from the office's
+ * page (/i485-by-field-office/<office>). An email when USCIS posts a figure for it that differs from the one it posted
  * before, until the follow is stopped. The rules both sides read are in convex/lib/postedAlerts.ts.
  *
  * Copied from the filing month follow (convex/monthAlerts.ts), never a system of its own: the sign-up is double
@@ -34,12 +34,12 @@ import { MS_PER_HOUR, easternDay } from "./lib/time";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import {
-  OFFICE_ROW,
   followTarget,
   followUrl,
   followWords,
   formsCovered,
   isChange,
+  officeRow,
   postedNews,
   targetsOf,
   type PostedChange,
@@ -437,9 +437,11 @@ export const owedFor = internalQuery({
       const readings: Doc<"postedReadings">[] = [];
       if (f.office !== undefined) {
         const office = f.office;
+        const subtype = officeRow(f.form)?.subtype;
+        if (subtype === undefined) continue;
         const row = await ctx.db
           .query("postedReadings")
-          .withIndex("by_form_office", (q) => q.eq("form", f.form).eq("office", office).eq("subtype", OFFICE_ROW.subtype))
+          .withIndex("by_form_office", (q) => q.eq("form", f.form).eq("office", office).eq("subtype", subtype))
           .first();
         if (row) readings.push(row);
       } else {

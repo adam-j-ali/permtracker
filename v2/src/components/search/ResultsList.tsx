@@ -229,9 +229,9 @@ function ReceiptMoved({ c }: { c: SearchCase }) {
   return c.movedOn ? <>{day(c.movedOn)}</> : <span className="text-soft">No move seen</span>;
 }
 
-/** When USCIS received it: the month alone, all the sample knows. */
+/** When USCIS received it: the day where its own page gave one, else the month. */
 function Received({ c }: { c: SearchCase }) {
-  return c.received ? <>{`Received ${monthWords(c.received)}`}</> : <span className="text-soft">Month not known</span>;
+  return c.receivedOn ? <>{`Received ${day(c.receivedOn)}`}</> : c.received ? <>{`Received ${monthWords(c.received)}`}</> : <span className="text-soft">Month not known</span>;
 }
 
 function Employer({ c }: { c: SearchCase }) {
@@ -343,7 +343,7 @@ export function ResultsList({
                   {keepWhole(
                     [
                       [programOf(c), c.form].filter(Boolean).join(", "),
-                      c.received ? `received ${monthWords(c.received)}` : null,
+                      c.receivedOn ? `received ${day(c.receivedOn)}` : c.received ? `received ${monthWords(c.received)}` : null,
                       c.movedOn ? `status last moved ${day(c.movedOn)}` : null,
                       c.decidedOn ? `decided ${decidedWords(c)}` : null,
                     ]

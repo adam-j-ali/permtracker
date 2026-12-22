@@ -161,7 +161,7 @@ def main() -> int:
     rec, rep = fs.person_record(fam, 7, source="example-sheet", office="TAM", as_of=AS_OF)
     want = {"source": "example-sheet", "key": "7", "as_of": AS_OF, "office": "TAM", "category": "Family",
             "priority_date": "2024-02-11", "i485_receipt": "2024-02-11", "biometrics": "2024-03-20",
-            "interview": "2026-07-07", "ap": "2024-07-15", "ead": "2024-04-01"}
+            "interview_scheduled": "2026-06-02", "interview": "2026-07-07", "ap": "2024-07-15", "ead": "2024-04-01"}
     check(rec == want, f"a family case's record: {rec}")
     rc.check_record(rec)
     check(True, "the record passes the merge's own check")

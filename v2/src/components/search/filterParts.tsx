@@ -95,6 +95,7 @@ export function Tick({
   checked,
   onChange,
   swatch,
+  off,
 }: {
   id: string;
   label: string;
@@ -102,13 +103,19 @@ export function Tick({
   checked: boolean;
   onChange: () => void;
   swatch?: string;
+  /** Why it can't be picked now, said in place of its count; one already picked can still be taken off. */
+  off?: string;
 }) {
   return (
-    <label htmlFor={id} className="flex min-h-11 cursor-pointer items-center gap-3 text-base">
-      <input id={id} type="checkbox" checked={checked} onChange={onChange} className="size-5 shrink-0 accent-primary-text" />{" "}
+    <label htmlFor={id} className={cn("flex min-h-11 items-center gap-3 text-base", off && !checked ? "cursor-not-allowed text-soft" : "cursor-pointer")}>
+      <input id={id} type="checkbox" checked={checked} disabled={!!off && !checked} onChange={onChange} className="size-5 shrink-0 accent-primary-text" />{" "}
       {swatch ? <span aria-hidden="true" className={cn("size-3.5 shrink-0 border border-foreground", swatch)} /> : null}{" "}
       <span className="min-w-0 flex-1">{keepWhole(label)}</span>{" "}
-      {count !== undefined ? <span className="font-mono text-sm tabular-nums text-soft">{formatInt(count)}</span> : null}
+      {off ? (
+        <span className="text-sm text-soft">{off}</span>
+      ) : count !== undefined ? (
+        <span className="font-mono text-sm tabular-nums text-soft">{formatInt(count)}</span>
+      ) : null}
     </label>
   );
 }

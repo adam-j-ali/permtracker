@@ -671,7 +671,7 @@ def _one_filing(old: tuple[str, bool], new: tuple[str, bool]) -> tuple[str, bool
 
 DATE_KEYS = ("pwd_filed", "pwd_issued", "perm_filed", "perm_audit", "perm_decided", "priority_date", "i140_receipt",
              "i140_rfe_issued", "i140_rfe_answered", "i140_decided", "i485_receipt", "biometrics", "ead", "ap", "transfer",
-             "interview", "i485_decided", "card",
+             "interview_scheduled", "interview", "i485_decided", "card",
              # Since Dec 14 2026: the H-1B petition, the family petition and the consulate.
              "h1b_filed", "h1b_rfe_issued", "h1b_rfe_answered", "h1b_decided", "i130_receipt", "i130_decided",
              "nvc_case", "nvc_complete", "consular_scheduled", "consular_interview", "visa_issued")
@@ -906,8 +906,19 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
     notice = out.pop("interview_notice", None)
     if notice and "interview" not in out and len(notice) == 10 and dt.date.fromisoformat(notice) > posted:
         out["interview"], at["interview"] = notice, at["interview_notice"]
+    elif notice and len(notice) == 10 and dt.date.fromisoformat(notice) <= posted:
+        # A past notice day is a step of its own (Dec 22 2026). One out of the case's order was misread, so it alone is
+        # dropped: the post's other dates were counted before this step was, and still are.
+        if (_earlier(out["i485_receipt"], notice) if "i485_receipt" in out else True) and \
+                (_earlier(notice, out["interview"]) if "interview" in out else True) and \
+                (_earlier(notice, out["i485_decided"]) if "i485_decided" in out else True):
+            out["interview_scheduled"], at["interview_scheduled"] = notice, at["interview_notice"]
     # An interview beside the NVC or a visa, with no I-485 step, is the consulate's ("DQ ..., Interview ..., Visa issued").
-    if "interview" in out and any(f in out for f in CONSULAR_STEPS) and not any(f in out for f in ADJUSTMENT_ONLY):
+    abroad = any(f in out for f in CONSULAR_STEPS) and not any(f in out for f in ADJUSTMENT_ONLY)
+    if abroad and "interview_scheduled" in out:
+        out.setdefault("consular_scheduled", out.pop("interview_scheduled"))
+        at.setdefault("consular_scheduled", at.pop("interview_scheduled", 0))
+    if "interview" in out and abroad:
         day = out.pop("interview")
         if out.setdefault("consular_interview", day) != day:
             return None  # two interview days: something was misread

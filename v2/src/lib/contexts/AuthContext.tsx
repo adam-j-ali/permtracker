@@ -23,6 +23,7 @@ import { createContext, useContext, useState, useCallback, useEffect, ReactNode 
 import { updateToastAuthState } from "@/lib/toast";
 import { analytics } from "@/lib/analytics";
 import { clearRecentSearches } from "@/lib/search/recentSearches";
+import { clearSeen, deviceStore } from "@/lib/uscis/updatesSeen";
 import { forgetSignedIn } from "@/lib/search/ownNumbers";
 import { dropPasted } from "@/lib/uscis/pastedCarry";
 
@@ -85,6 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // case numbers and the employers on the account's cases. The public boxes stop offering the account's own numbers.
     dropPasted();
     clearRecentSearches();
+    clearSeen(deviceStore());
     forgetSignedIn();
     setAuthState((current) => {
       // Only transition from idle to signingOut

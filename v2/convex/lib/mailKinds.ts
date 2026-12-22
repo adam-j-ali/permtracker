@@ -246,7 +246,7 @@ export interface SubscriptionState {
   /** USCIS filing months followed (a form and the month filed); absent from callers built before them. */
   monthAlerts?: { id: string; form: string; month: string; active: boolean }[];
   /**
-   * USCIS posted times followed (a form's, or a field office's I-485 time), each with what it's about in words
+   * USCIS posted times followed (a form's, or a field office's I-485 or N-400 time), each with what it's about in words
    * ("the I-485"); absent from callers built before them.
    */
   postedAlerts?: { id: string; what: string; active: boolean }[];

@@ -19,5 +19,8 @@
     {"name": "filed", "columns": "filed_on, case_number, form, status_group", "where": "filed_on IS NOT NULL"},
     {"name": "decided", "columns": "decided_on, case_number, form, status_group", "where": "decided_on IS NOT NULL"},
     {"name": "moved", "columns": "moved_on, case_number, form, status_group", "where": "moved_on IS NOT NULL"}
+  ],
+  "receipt_days": [
+    {"name": "received", "columns": "received_on, case_number, form, status_group", "where": "received_on IS NOT NULL"}
   ]
 }

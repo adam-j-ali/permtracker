@@ -23,6 +23,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import type { CaseBasis, EbCategory, FamilyCategory, GreenCardPath } from "@convex/lib/perm/greenCard";
 import type { RfeEntryForm } from "@convex/lib/perm/rfeForms";
 import { captureError } from "@/lib/sentry";
+import { officeByCode, officePlace } from "@/lib/uscisOffices";
 
 // ============================================================================
 // EXPORT FORMAT VERSION
@@ -211,6 +212,8 @@ export interface ExportedCase {
   i485ReceiptDate?: string;
   i485ReceiptNumber?: string;
   i485jReceiptNumber?: string;
+  /** The USCIS field office handling the I-485, its code on the case and its name in the file. */
+  i485FieldOffice?: string;
   i485BiometricsDate?: string;
   i485InterviewDate?: string;
   i485TransferDate?: string;
@@ -387,6 +390,8 @@ export interface FullCaseData {
   i485ReceiptDate?: string;
   i485ReceiptNumber?: string;
   i485jReceiptNumber?: string;
+  /** The USCIS field office handling the I-485, its code on the case and its name in the file. */
+  i485FieldOffice?: string;
   i485BiometricsDate?: string;
   i485InterviewDate?: string;
   i485TransferDate?: string;
@@ -450,6 +455,12 @@ export interface FullCaseData {
 // ============================================================================
 // TRANSFORM FUNCTIONS
 // ============================================================================
+
+/** "Houston, TX" for HOU; a code the list doesn't hold stays as it is. */
+function officeName(code: string | undefined): string | undefined {
+  const office = code ? officeByCode(code) : undefined;
+  return office ? officePlace(office) : code;
+}
 
 /**
  * Transform full case data to export format.
@@ -568,6 +579,7 @@ function transformFullCaseForExport(caseData: FullCaseData): ExportedCase {
     i485ReceiptDate: caseData.i485ReceiptDate,
     i485ReceiptNumber: caseData.i485ReceiptNumber,
     i485jReceiptNumber: caseData.i485jReceiptNumber,
+    i485FieldOffice: officeName(caseData.i485FieldOffice),
     i485BiometricsDate: caseData.i485BiometricsDate,
     i485InterviewDate: caseData.i485InterviewDate,
     i485TransferDate: caseData.i485TransferDate,
@@ -772,6 +784,8 @@ const FULL_CSV_COLUMNS = [
   "pwdRfiReceivedDate",
   "pwdRfiDueDate",
   "pwdRfiSubmittedDate",
+  // The field office handling the I-485, by name, after every older column
+  "i485FieldOffice",
 ] as const satisfies readonly (keyof ExportedCase)[];
 
 /** The CSV header row for the full export. */

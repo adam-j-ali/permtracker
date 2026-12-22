@@ -73,6 +73,7 @@ export interface SearchRow {
    * checked it, and its block. Its filed_on is the first day of the month USCIS received it.
    */
   moved_on?: string | null;
+  received_on?: string | null;
   since_on?: string | null;
   checked_on?: string | null;
   block?: string | null;
@@ -137,6 +138,8 @@ export function compareRows(sort: Sort, a: SearchRow, b: SearchRow): number {
         return textOf(r.visa_class);
       case "form":
         return textOf(r.form);
+      case "received":
+        return textOf(r.received_on);
       case "moved":
         return textOf(r.moved_on);
     }

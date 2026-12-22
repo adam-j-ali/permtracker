@@ -30,7 +30,7 @@ export type {
   StageDuration,
   StageStats,
 } from "@/lib/stageStatsShape";
-export { ageByStatusFrom, exitMixFor, stageDurationFor } from "@/lib/stageStatsShape";
+export { ageByStatusFrom, exitMixFor, holdLine, stageDurationFor } from "@/lib/stageStatsShape";
 
 /**
  * Older than this and the doc is treated as absent.

@@ -82,7 +82,8 @@ const foundCase = z
     employer: z.string().nullable().describe("The employer's name as DOL holds it."),
     jobTitle: z.string().nullable().describe("The job title on the case."),
     filedOn: day("The day the case was filed").nullable().optional(),
-    decisionDate: day("The day DOL decided the case").nullable(),
+    decisionDate: day("The day DOL decided the case, from its own files. Null until a file dates it").nullable(),
+    firstSeenDecided: day("The day our daily check first saw DOL's decision, for a case no file dates yet: DOL decided it by then, on that day or before").nullable().optional(),
     worksiteState: z.string().nullable().describe("The worksite's state, two letters, when DOL's record carries it."),
     wageRequest: z.string().nullable().describe("The case number of the prevailing wage request the case used, when DOL's record names one."),
     lawFirm: z.string().nullable().optional().describe("The law firm on the case. DOL names it only once the case is decided."),
@@ -129,22 +130,23 @@ export const CaseSearchSchema = z
 export const EstimateSchema = z
   .looseObject({
     kind: z
-      .enum(["date", "no-date", "none", "decided"])
-      .describe("date: an estimated day with a range. no-date: the case is past every model's reach, with a note. none: no model can give a defensible date. decided: the case already has a decision."),
+      .enum(["date", "month", "no-date", "none", "decided"])
+      .describe("date: an estimated day with a range. month: a wage request only a month can be given for. no-date: the case is past every model's reach, with a note. none: no model can give a defensible date. decided: the case already has a decision."),
     filingDate: day("The filing date the estimate is for").nullable().optional(),
     status: z.string().nullable().optional().describe("The status the estimate assumed, e.g. ANALYST REVIEW."),
     estimatedDate: day("The likeliest decision day").optional(),
+    estimatedMonth: z.string().optional().describe("The likeliest month (YYYY-MM), for the month kind."),
     earliest: day("The early end of the range").optional(),
     latest: day("The late end of the range").optional(),
     model: z.string().optional().describe("The model that produced the estimate, by name."),
     basis: z.string().optional().describe("How the estimate was worked out, in a sentence."),
-    pendingCasesAhead: z.number().int().nullable().optional().describe("Pending PERM cases filed before this one."),
+    pendingCasesAhead: z.number().int().nullable().optional().describe("Pending PERM cases filed before this one, or for a wage request the PERM wage requests filed before it and still in process."),
     caveats: z.array(z.string()).optional().describe("What the estimate can't know. Show them with the date."),
     note: z.string().optional().describe("Why there is no date, for the no-date and none kinds."),
     waitedDays: z.number().int().optional().describe("Days the case has waited, for the no-date kind."),
     decisionDate: day("The day DOL decided the case, for the decided kind").nullable().optional(),
   })
-  .describe("When a pending PERM case is likely to be decided. An estimate from DOL's own pace: it makes no promise.");
+  .describe("When a pending PERM case or PERM wage request is likely to be decided. An estimate from DOL's own pace: it makes no promise.");
 
 const printedQueue = z
   .looseObject({

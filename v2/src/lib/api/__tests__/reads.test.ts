@@ -21,7 +21,13 @@ vi.mock("@/lib/db/caseLookup", () => ({ lookupCase: (...a: unknown[]) => lookupC
 vi.mock("@/lib/db/client", () => ({ one: vi.fn() }));
 vi.mock("@/lib/db/processingTimes", () => ({ getProcessingTimes: vi.fn() }));
 vi.mock("@/lib/db/permLine", () => ({ getPermLine: vi.fn() }));
-vi.mock("@/lib/db/pwdCases", () => ({ pwd: {} }));
+const pwdLookup = vi.fn();
+const pwdDisclosed = vi.fn();
+vi.mock("@/lib/db/pwdCases", () => ({ pwd: { lookup: (...a: unknown[]) => pwdLookup(...a), lookupDisclosed: (...a: unknown[]) => pwdDisclosed(...a) } }));
+const pwdEst = vi.fn();
+const pwdDay = vi.fn();
+vi.mock("@/lib/db/estimate", () => ({ getPwdEstimatorData: () => pwdEst() }));
+vi.mock("@/lib/db/pwdDayQueue", () => ({ getPwdDayData: () => pwdDay() }));
 vi.mock("@/lib/db/lcaCases", () => ({ lca: {} }));
 const seasonalLookup = vi.fn();
 const seasonalDisclosed = vi.fn();
@@ -237,6 +243,40 @@ describe("readEstimate", () => {
     expect(estimatePermCase).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ status: "RECONSIDERATION APPEALS" }), expect.any(String));
   });
 
+  describe("for a wage request", () => {
+    const request = { caseNumber: "P-100-26045-123456", status: "IN PROCESS", isFinal: false, filingDate: "2026-02-14", visaType: "PERM", lastCheckedAt: "2026-12-21T08:00:00Z" };
+    const table = {
+      frontier: { oewsMonth: "2026-01", nonOewsMonth: null },
+      backlog: [{ month: "2026-01", remaining: 1000 }, { month: "2026-02", remaining: 4000 }],
+      asOf: "2026-11-30",
+      clearancePerMonth: 2000,
+    };
+    beforeEach(() => {
+      pwdLookup.mockReset().mockResolvedValue(request);
+      pwdDisclosed.mockReset().mockResolvedValue(null);
+      pwdEst.mockReset().mockResolvedValue(table);
+      pwdDay.mockReset().mockResolvedValue(null);
+    });
+
+    it("gives the month DOL's own table supports when our daily count is missing", async () => {
+      const out = await readEstimate({ caseNumber: request.caseNumber });
+      expect(out.ok && out.data).toMatchObject({ kind: "month", filingDate: "2026-02-14", estimatedMonth: expect.stringMatching(/^\d{4}-\d{2}$/) });
+    });
+
+    it("says 'decided' once DOL has answered, and refuses another visa's request", async () => {
+      pwdLookup.mockResolvedValue({ ...request, status: "DETERMINATION ISSUED", isFinal: true });
+      pwdDisclosed.mockResolvedValue({ status: "Determination Issued", decisionDate: "2026-09-01" });
+      expect(await readEstimate({ caseNumber: request.caseNumber })).toMatchObject({ ok: true, data: { kind: "decided", decisionDate: "2026-09-01" } });
+      pwdLookup.mockResolvedValue({ ...request, caseNumber: "P-200-26045-123456", visaType: "H-1B" });
+      expect(await readEstimate({ caseNumber: "P-200-26045-123456" })).toMatchObject({ ok: false, status: 400 });
+    });
+
+    it("throws when what it needs can't be read, never 'no date'", async () => {
+      pwdEst.mockRejectedValue(new Error("deadline"));
+      await expect(readEstimate({ caseNumber: request.caseNumber })).rejects.toThrow("deadline");
+    });
+  });
+
   it("answers 'decided' for a case DOL has decided", async () => {
     lookupCase.mockResolvedValue({
       live: { isFinal: true, status: "CERTIFIED", filingDate: "2025-01-10", lastCheckedAt: "2026-10-10T08:00:00Z" },
@@ -396,6 +436,7 @@ describe("findCases", () => {
       jobTitle: "Software Engineer",
       filedOn: "2026-01-30",
       decisionDate: "2026-10-01",
+      firstSeenDecided: null,
       worksiteState: "WA",
       wageRequest: "P-100-25171-129387",
       lawFirm: "Smith Immigration PC",

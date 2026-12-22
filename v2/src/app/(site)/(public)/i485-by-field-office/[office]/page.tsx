@@ -957,6 +957,17 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           </OfficeGroupPanel>
         ) : null}{" "}
 
+        {n400Now ? (
+          <OfficeGroupPanel groups={["citizenship"]}>
+            <PostedFollowForm
+              form="N-400"
+              office={{ code: office.code, name: office.name }}
+              source="n400-field-office-page"
+              className="mt-5 max-w-3xl border-2 border-border bg-card p-5"
+            />
+          </OfficeGroupPanel>
+        ) : null}{" "}
+
         {officeForms.length > 0 && posted ? (
           <section id="every-form" className="mt-12 scroll-mt-24" aria-labelledby="every-form-h">
             <h2 id="every-form-h" className="font-heading text-2xl font-bold">

@@ -321,18 +321,20 @@ SELF_PETITIONS = ("EB-1A", "EB-2 NIW")
 _ORIGIN = {"priority_date": (None, "filed"), "i140_receipt": ("I-140", "filed"), "i140_decided": ("I-140", "decided"),
            "i485_receipt": ("I-485", "filed"), "biometrics": ("I-485", "biometrics"),
            "i485_rfe_issued": ("I-485", "rfe_issued"), "i485_rfe_answered": ("I-485", "rfe_answered"),
+           "interview_scheduled": ("I-485", "interview_notice"),
            "interview": ("I-485", "interview"), "i485_decided": ("I-485", "decided"), "card": ("I-485", "card"),
            "ead": ("I-765", "decided"), "ap": ("I-131", "decided")}
 # Each pair's first date comes no later than its second (biometrics come before the interview: one after it isn't the
 # case's first). A pair that doesn't keeps the date another of the person's rows also gives, or loses both.
 _ORDER = (("i140_receipt", "i140_decided"), ("i140_receipt", "i485_receipt"), ("i485_receipt", "biometrics"),
           ("i485_receipt", "i485_rfe_issued"), ("i485_receipt", "interview"), ("i485_receipt", "i485_decided"),
+          ("i485_receipt", "interview_scheduled"), ("interview_scheduled", "interview"),
           ("biometrics", "interview"), ("interview", "i485_decided"), ("i485_decided", "card"))
 _DECISION = {"i140_decided": "i140_decision", "i485_decided": "i485_decision"}
 # The step a date is, so another row giving the same step can back it: a concurrent filing's forms share a filing day,
 # and the I-130's row repeats the joint interview.
 _STEP = {"priority_date": "filed", "i140_receipt": "filed", "i485_receipt": "filed", "biometrics": "biometrics",
-         "interview": "interview"}
+         "interview_scheduled": "interview_notice", "interview": "interview"}
 
 
 def _same(a: str, b: str) -> bool:
@@ -383,7 +385,7 @@ def person_record(rows: list[dict], n: int, *, source: str, office: str, as_of: 
     if i485:
         rec.update(i485_receipt=i485.get("filed"), biometrics=i485.get("biometrics"),
                    i485_rfe_issued=i485.get("rfe_issued"), i485_rfe_answered=i485.get("rfe_answered"),
-                   interview=i485.get("interview"), card=i485.get("card"))
+                   interview_scheduled=i485.get("interview_notice"), interview=i485.get("interview"), card=i485.get("card"))
         if i485.get("decision") == "approved" and i485.get("decided"):
             rec.update(i485_decided=i485["decided"], i485_decision="approved")
     for permit, field in ((i765, "ead"), (i131, "ap")):
@@ -395,7 +397,8 @@ def person_record(rows: list[dict], n: int, *, source: str, office: str, as_of: 
                 del rec[field]
     rec = {k: v for k, v in rec.items() if v is not None}
     # The row each date came from, so only another row can back it.
-    src = {"priority_date": pd_from, "i140_receipt": i140, "i485_receipt": i485, "biometrics": i485, "interview": i485}
+    src = {"priority_date": pd_from, "i140_receipt": i140, "i485_receipt": i485, "biometrics": i485,
+           "interview_scheduled": i485, "interview": i485}
 
     def drop(field: str, why: str) -> None:
         if field not in rec:

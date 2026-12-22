@@ -23,6 +23,8 @@ export interface AccountUpdateLine {
   meaning: string;
   /** Only USCIS's timestamp moved. */
   silent: boolean;
+  /** What to do, on the newest coded line only (an older code's step has usually passed), when the table names something. */
+  todo?: string;
 }
 
 /** A saved read's updates and silent timestamps as lines, newest first. */
@@ -40,5 +42,10 @@ export function updateLines(read: {
   });
   // Newest day first; on one day, a coded update before a bare date, and both before a silent one.
   const rank = (l: AccountUpdateLine) => (l.silent ? 2 : l.code ? 0 : 1);
-  return [...coded, ...silent].sort((a, b) => b.on.localeCompare(a.on) || rank(a) - rank(b) || (a.code ?? "").localeCompare(b.code ?? ""));
+  const lines = [...coded, ...silent].sort((a, b) => b.on.localeCompare(a.on) || rank(a) - rank(b) || (a.code ?? "").localeCompare(b.code ?? ""));
+  // Two codes on the newest day: either can carry the step, so the first that does speaks.
+  const newestDay = lines.find((l) => l.code)?.on;
+  const at = lines.findIndex((l) => l.on === newestDay && accountCode(l.code)?.todo);
+  const todo = at < 0 ? undefined : accountCode(lines[at]!.code)?.todo;
+  return todo ? lines.map((l, i) => (i === at ? { ...l, todo } : l)) : lines;
 }

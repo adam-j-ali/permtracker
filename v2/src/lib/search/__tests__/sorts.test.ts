@@ -51,7 +51,7 @@ describe("the index each sort walks", () => {
   it("is one the builder makes, its first column the sort's own expression", () => {
     // DOL's filing and decision dates walk their own indexes (walk_filed, walk_decided), made before these.
     for (const sort of SORTS) {
-      for (const [table, shapes] of [["case_search", doc.dol], ["uscis_search", doc.receipts]] as const) {
+      for (const [table, shapes] of [["case_search", doc.dol], ["uscis_search", [...doc.receipts, ...doc.receipt_days]]] as const) {
         if (!sortedHere(sort, table) || !walked(table, sort) || sortKeyOf(sort) === "case") continue;
         const first = (cols: string) => cols.replace(/^\((.*)\), case_number.*$/, "$1").replace(/, case_number.*$/, "");
         const has = shapes.some((s) => first(s.columns) === sortExpression(sort) || (table === "uscis_search" && first(s.columns) === sortExpression(sort).replace(" COLLATE NOCASE", "")));
@@ -133,7 +133,7 @@ describe("the plan a walk reads", () => {
     const names: Partial<Record<string, string>> = {
       status: "sort_status", employer: "sort_employer", job: "sort_job", occupation: "sort_soc", state: "sort_state",
       firm: "sort_firm", visa: "sort_visa", wage: "sort_wage", days: "sort_days", case: "sort_case",
-      form: "sort_case", moved: "sort_case",
+      form: "sort_case", moved: "sort_case", received: "sort_case",
     };
     for (const sort of SORTS) {
       if (!walked("case_search", sort)) continue;

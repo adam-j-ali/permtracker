@@ -73,7 +73,7 @@ import {
 } from "./schemas";
 
 /** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
-export const API_VERSION = "1.7.0";
+export const API_VERSION = "1.9.0";
 
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
 
@@ -466,10 +466,10 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/estimate",
     summary: "Estimate a PERM decision date",
     description:
-      "When a pending PERM case is likely to be decided, with the range, the model and its caveats. Send a case number, or a filing date for a case in analyst review. It's an estimate from DOL's measured pace and makes no promise: show the caveats with the date.",
+      "When a pending PERM case or PERM wage request is likely to be decided, with the range, how it was worked out and its caveats. Send a case number, or a filing date for a PERM case in analyst review. It's an estimate from DOL's measured pace and makes no promise: show the caveats with the date.",
     example: "/estimate?filed=2026-02-15",
     params: [
-      { name: "case", in: "query", required: false, description: "A PERM case number. Its own status and filing date are used.", example: "G-100-26045-123456", maxLength: 40 },
+      { name: "case", in: "query", required: false, description: "A PERM case number, or a PERM wage request's (P-100-...). Its own status and filing date are used.", example: "G-100-26045-123456", maxLength: 40 },
       { name: "filed", in: "query", required: false, description: "A filing date, for a case in analyst review, when there's no case number.", example: "2026-02-15", format: "date" },
     ],
     counted: true,

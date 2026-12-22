@@ -289,7 +289,20 @@ def wait_summary(pairs: list[tuple[str, object]]) -> dict | None:
     days.sort()
     pick = lambda q: days[min(len(days) - 1, int(q * len(days)))]  # noqa: E731
     return {"n": len(days), "p10": pick(0.10), "p25": pick(0.25), "p50": pick(0.50),
-            "p75": pick(0.75), "p90": pick(0.90)}
+            "p75": pick(0.75), "p90": pick(0.90), "p95": pick(0.95)}
+
+
+# A case decided out of an appeal waited on another step: APPEAL_PREFIXES in src/lib/lateCases.ts, the same list.
+LATE_LEAVES_OUT = ("RECONSIDERATION", "BALCA", "REQUEST FOR REVIEW", "NORD")
+# A 95th percentile needs decisions beyond it to stand on.
+LATE_MIN = 1000
+
+
+def late_bar(rows: list[tuple[str, object, str]]) -> dict | None:
+    """The days 95 of every 100 first decisions took at most, over (filing_date, changed_at, from_status) rows."""
+    pairs = [(filed, stamp) for filed, stamp, was in rows if not str(was or "").upper().startswith(LATE_LEAVES_OUT)]
+    s = wait_summary(pairs)
+    return {"days": s["p95"], "n": s["n"]} if s and s["n"] >= LATE_MIN else None
 
 
 EMPLOYER_RANK_MIN = 20
@@ -323,7 +336,7 @@ def write_recent_wait(db: Database) -> bool:
     """
     since = int((time.time() - RECENT_WAIT_DAYS * 86_400) * 1000)
     rows = raw_rows(db.execute(
-        "SELECT s.filing_date, MIN(e.changed_at), r.employer_slug, r.employer_name "
+        "SELECT s.filing_date, MIN(e.changed_at), r.employer_slug, r.employer_name, e.from_status "
         "FROM perm_case_events e "
         "JOIN perm_case_status s ON s.case_number = e.case_number "
         "LEFT JOIN perm_live_recent r ON r.case_number = e.case_number "
@@ -345,7 +358,9 @@ def write_recent_wait(db: Database) -> bool:
             by_emp[slug].append((val(r[0]), val(r[1])))
             names[slug] = val(r[3]) or slug
     ranked = employer_waits(by_emp, names)
-    doc = {**summary, "windowDays": RECENT_WAIT_DAYS,
+    # MIN() over a group makes from_status the first final move's own (SQLite's bare-column rule).
+    late = late_bar([(val(r[0]), val(r[1]), val(r[4])) for r in rows])
+    doc = {**summary, "windowDays": RECENT_WAIT_DAYS, **({"late": late} if late else {}),
            "computedOn": datetime.datetime.now(ET).date().isoformat(),
            "employersRanked": len(ranked), "minDecisions": EMPLOYER_RANK_MIN,
            "fastest": ranked[:10], "slowest": list(reversed(ranked[-10:])) if len(ranked) > 10 else []}

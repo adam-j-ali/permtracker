@@ -455,7 +455,7 @@ export const stateValidator = v.object({
       active: v.boolean(),
     }),
   ),
-  /** USCIS posted times followed (convex/postedAlerts.ts): a form's, or a field office's I-485 time. */
+  /** USCIS posted times followed (convex/postedAlerts.ts): a form's, or a field office's I-485 or N-400 time. */
   postedAlerts: v.array(
     v.object({
       id: v.id("postedAlerts"),

@@ -8,6 +8,7 @@ import { caseRecruitmentSteps } from "@convex/lib/perm/recruitment/steps";
 import { ApplicantLog } from "./recruitment/ApplicantLog";
 import { RecruitmentProof } from "./recruitment/RecruitmentProof";
 import { RecruitmentReportCard } from "./recruitment/RecruitmentReportCard";
+import { SameMonthLine } from "./recruitment/SameMonthLine";
 import { ShareWithClient } from "./recruitment/ShareWithClient";
 import { format, parseISO, differenceInDays, addDays } from "date-fns";
 import { ChartBarIcon, CheckIcon, ClockIcon, FileTextIcon, FlagIcon, NewspaperIcon, UsersIcon } from "@phosphor-icons/react";
@@ -194,6 +195,8 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
           }
         />
       )}
+
+      {caseData.isSample ? null : <SameMonthLine began={recruitStartDate} />}
 
       {/* Recruitment Steps — 2x2 grid */}
       <div>

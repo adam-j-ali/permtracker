@@ -23,6 +23,7 @@ const reported = (n: number): ReportedCase => ({
   receiptDate: "2024-04-01",
   biometricsDate: "2024-05-02",
   transferDate: `2025-${String((n % 12) + 1).padStart(2, "0")}-15`,
+  noticeDate: null,
   approvalDate: n % 4 ? "2025-12-20" : null,
   cardDate: null,
   visaAvailable: true,
@@ -63,8 +64,8 @@ describe("the cases people reported at an office", () => {
 
   it("hands the browser each case as a short row of text, not a drawn row", () => {
     const cells = MANY.map(caseCells);
-    expect(cells[0]).toEqual(["EB-2", "India", "Mar 4, 2023", "Apr 1, 2024", "May 2, 2024", "Feb 15, 2025", "Dec 20, 2025", "Not yet", "VisaStats"]);
-    expect(caseCells(MANY[149]!)[8]).toBe("Reddit, Telegram (may repeat another case)");
+    expect(cells[0]).toEqual(["EB-2", "India", "Mar 4, 2023", "Apr 1, 2024", "May 2, 2024", "Feb 15, 2025", "Not given", "Dec 20, 2025", "Not yet", "VisaStats"]);
+    expect(caseCells(MANY[149]!)[9]).toBe("Reddit, Telegram (may repeat another case)");
     // Every case of the biggest office in a few hundred kilobytes, so the page stays far under Googlebot's 2 MB.
     expect(JSON.stringify(cells).length).toBeLessThan(250_000);
   });
@@ -72,7 +73,7 @@ describe("the cases people reported at an office", () => {
   it("names a missing date and an undecided case in words", () => {
     const c = { ...reported(4), priorityDate: null, priorityNote: "Current", category: null, chargeability: null, biometricsDate: null };
     expect(caseCells(c).slice(0, 5)).toEqual(["Not given", "Not given", "Current", "Apr 1, 2024", "Not given"]);
-    expect(caseCells(c)[6]).toBe("Not yet");
+    expect(caseCells(c)[7]).toBe("Not yet");
   });
 });
 
@@ -93,7 +94,7 @@ describe("sorting and filtering every reported case", () => {
       { ...reported(5), approvalDate: "2025-10-01" },
     ];
     render(<OfficeReportedCases cases={few} builtAt={null} officeName="the field office" />);
-    const approved = () => caseRows(document).map((r) => r.querySelectorAll("td")[6]?.textContent?.trim());
+    const approved = () => caseRows(document).map((r) => r.querySelectorAll("td")[7]?.textContent?.trim());
     // The every-case table's own header, beside the transfer table's column of the same name.
     const every = [...document.querySelectorAll('[data-table="every-case"] button')].find((b) => b.textContent?.startsWith("Approved"))!;
     fireEvent.click(every);

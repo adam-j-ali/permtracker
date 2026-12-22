@@ -29,6 +29,8 @@ export interface DayCase {
   fileDate?: string | null;
   /** DOL's decision day, from the file. */
   decided?: string | null;
+  /** The day our daily check first saw DOL's decision, for a case no file dates yet: by then at the latest, never the decision day. */
+  seenDecided?: string | null;
   /** The worksite state, from the file. */
   state?: string | null;
   /** The offered wage as DOL printed it, with its unit ("$145,000 a year"). */

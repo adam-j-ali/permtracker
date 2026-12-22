@@ -29,6 +29,7 @@ import {
   getRecentFilings,
   getRfiWeeks,
   getVisaBulletinsHeld,
+  getWaitBySize,
 } from "@/lib/db/byTheNumbers";
 import { getEmployerStages } from "@/lib/db/employerStages";
 import { getProcessingTimesArchive } from "@/lib/db/openData";
@@ -47,6 +48,7 @@ import { getProgramGlance } from "@/lib/db/programGlance";
 import { getRfiClock } from "@/lib/db/rfiClock";
 import { getSweepCoverage } from "@/lib/db/sweepCoverage";
 import { HOLD_STATUS, heldRanking, holdSinceShort } from "@/lib/employerStages";
+import { sizeWaitVerdict } from "@/lib/employerSize";
 import { entityHref } from "@/lib/entityPayload";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -132,7 +134,7 @@ function weekColumns(weeks: readonly WeekCount[], noun: string, unitOne: string)
 export default async function PermByTheNumbersPage() {
   // Every other program's figure, read beside the board's own reads.
   const glanceOf = getProgramGlance();
-  const [census, observed, coverage, stages, filings, newEmployers, rfiWeeks, rfiClock, pwdAll, snapshot, readings, bulletins, decidedByMonth, pwdLine, waitTrend, series] =
+  const [census, observed, coverage, stages, filings, newEmployers, rfiWeeks, rfiClock, pwdAll, snapshot, readings, bulletins, decidedByMonth, pwdLine, waitTrend, series, sizeWaits] =
     await Promise.all([
       getBacklogCensus(),
       getObservedDays(),
@@ -150,6 +152,7 @@ export default async function PermByTheNumbersPage() {
       getPwdLine(),
       getPermWaitTrend(),
       getActivitySeries(),
+      getWaitBySize(),
     ]);
   // PERM wage requests alone, the same count /pwd-cases and the homepage show.
   const pwd = permScope(pwdAll);
@@ -360,6 +363,28 @@ export default async function PermByTheNumbersPage() {
             more={{ href: "/perm-queue#wait", label: "Is PERM getting faster?" }}
           >
             <WaitTrendChart trend={waitTrend} noun="cases" label="Median days from filing to decision, by the month DOL decided" />
+          </Tile>
+        ) : null}{" "}
+
+        {sizeWaits ? (
+          <Tile
+            id="by-size"
+            className="lg:col-span-12"
+            figure={`${formatInt(Math.min(...sizeWaits.bands.map((b) => b.p50)))} to ${formatInt(Math.max(...sizeWaits.bands.map((b) => b.p50)))} days`}
+            claim={`by employer size, for the cases DOL decided in ${monthYear(sizeWaits.month)}`}
+            sub={`${sizeWaitVerdict(sizeWaits.bands) ?? ""} Size is the number of employees each application gave.`}
+          >
+            <BarRows
+              label={`Median days from filing to decision by employer size, ${monthYear(sizeWaits.month)}`}
+              rows={sizeWaits.bands.map((b) => ({
+                key: b.label,
+                label: b.label,
+                sub: `${formatInt(b.n)} cases`,
+                value: b.p50,
+                text: `${formatInt(b.p50)} days`,
+                tone: "blue" as const,
+              }))}
+            />
           </Tile>
         ) : null}{" "}
 

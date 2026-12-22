@@ -2,8 +2,9 @@
 Description=PERM Tracker nightly database backup
 After=permtracker-db.service
 [Service]
-# A hung run stops here instead of holding its slot forever (a dump takes about 2 minutes).
-TimeoutStartSec=2h
+# A hung run stops here instead of holding its slot forever. Room for a slow night: the dump yields to page reads (up to 90 minutes),
+# then the fallback, the seal and the upload.
+TimeoutStartSec=4h
 Type=oneshot
 User=permtracker
 Nice=10

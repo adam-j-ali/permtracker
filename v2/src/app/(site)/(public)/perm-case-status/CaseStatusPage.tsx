@@ -39,6 +39,7 @@ import { getEmployerWageRequests } from "@/lib/db/employerWageRequests";
 import { normalisePwdCaseNumber } from "@/lib/db/pwdCases";
 import { normaliseLcaCaseNumber } from "@/lib/db/lcaCases";
 import { normaliseSeasonalCaseNumber } from "@/lib/db/seasonalCases";
+import { getLateBar } from "@/lib/db/employerWait";
 import { getEstimatorData } from "@/lib/db/estimate";
 import { caseEstimateInputs } from "@/lib/caseEstimateInputs";
 import { getPermDayQueue } from "@/lib/db/permDayQueue";
@@ -53,6 +54,7 @@ import {
   getStageStats,
   ageByStatusFrom,
   exitMixFor,
+  holdLine,
   stageDurationFor,
 } from "@/lib/db/stageStats";
 import { getLiveBacklog, getLiveMirrorSize } from "@/lib/db/publicData";
@@ -345,7 +347,7 @@ async function Lookup({ caseNumber }: { caseNumber: string }) {
   // The Eastern day, DOL's own: the server's UTC day is already tomorrow from 7 or 8 PM, one day too many waited.
   const today = easternDay();
 
-  const [result, backlog, estimator, mirrorSize, decisionPace, sweep, stragglers, rangeCoverage, rfiClock, byDay, permLine, backtest] =
+  const [result, backlog, estimator, mirrorSize, decisionPace, sweep, stragglers, rangeCoverage, rfiClock, byDay, permLine, backtest, lateBar] =
     await Promise.all([
       lookupCase(caseNumber).catch(softFail("perm-case-status/lookupCase", null)),
       getLiveBacklog().catch(softFail("perm-case-status/getLiveBacklog", [] as CohortMonth[])),
@@ -368,6 +370,7 @@ async function Lookup({ caseNumber }: { caseNumber: string }) {
       getPermLine().catch(softFail("perm-case-status/lookup.getPermLine", null)),
       // The scorecard's backtest of the queue estimate, quoted under a dated estimate. A failure only drops that line.
       getEstimatorBacktest().catch(softFail("perm-case-status/getEstimatorBacktest", null)),
+      getLateBar().catch(softFail("perm-case-status/getLateBar", null)),
     ]);
   const cur = backtest?.current ?? null;
   const estimateTrack =
@@ -481,6 +484,8 @@ async function Lookup({ caseNumber }: { caseNumber: string }) {
       stragglers={stragglers}
       rangeCoverage={rangeCoverage}
       estimateTrack={estimateTrack}
+      lateBar={lateBar}
+      holdNote={holdLine(stageStats?.holds)}
       rfi={{ enteredOn: rfiEntered, clock: rfiClock }}
       sweepAgeDays={sweepAgeDays}
       measuredStageAges={ageByStatusFrom(stageStats)}

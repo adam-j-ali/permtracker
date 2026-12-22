@@ -1,5 +1,9 @@
 "use client";
 
+import { keepWhole } from "@/components/ui/keep-whole";
+import { RECEIVED_DAYS_ON } from "@/lib/search/receivedDays";
+import { usePublicQuery } from "@/hooks/usePublicQuery";
+import { coverNote, daysAsked, uncovered, type Cover } from "@/lib/search/covers";
 import { Fragment, useEffect, useState } from "react";
 
 import { CourtFilters, COURT_SECTIONS, courtSectionActive, type CourtSection } from "./CourtFilters";
@@ -143,6 +147,10 @@ export function FilterPanel({
   const countOf = (field: FacetField, value: string) => facets[field]?.find((f) => f.value === value)?.n;
   const toggle = <T extends string>(list: readonly T[], v: T): T[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const dol = dolAsked(query);
+  // Which programs' records reach the days asked, read only once a day is picked.
+  const covers = usePublicQuery<{ covers: Cover[] }>(daysAsked(query) ? "/api/search?view=covers" : "skip").data?.covers;
+  const before = covers ? uncovered(covers, query) : new Set<Program>();
+  const coverage = covers ? coverNote(covers, query, query.programs) : null;
   const programs = (
     <Group legend="Program" id={sec("program")}>
       {PICKABLE_PROGRAMS.map((p) => (
@@ -152,6 +160,7 @@ export function FilterPanel({
           label={PROGRAM_LABEL[p]}
           count={countOf("program", p)}
           checked={query.programs.includes(p)}
+          off={before.has(p) ? "starts later" : undefined}
           onChange={() => set({ programs: toggle<Program>(query.programs, p) })}
         />
       ))}{" "}
@@ -279,7 +288,10 @@ export function FilterPanel({
         from={query.decidedFrom}
         to={query.decidedTo}
         onChange={(decidedFrom, decidedTo) => set({ decidedFrom, decidedTo })}
-      />
+      />{" "}
+      <p role="status" className={cn("text-sm text-soft", coverage && "mt-3")}>
+        {coverage ? keepWhole(coverage) : null}
+      </p>
       </div>{" "}
       <Fold id={sec("employer")} title="Employer" active={query.employers.length > 0} open={openSection === "employer"} onOpen={() => {}}>
         <PickNames
@@ -447,6 +459,18 @@ export function FilterPanel({
             onChange={(receivedFrom, receivedTo) => set({ receivedFrom, receivedTo })}
           />
         </div>{" "}
+        {RECEIVED_DAYS_ON ? (
+          <div className="mt-4">
+            <DateRange
+              legend="The exact day USCIS received it"
+              id={`${idPrefix}-received-day`}
+              from={query.receivedDayFrom}
+              to={query.receivedDayTo}
+              onChange={(receivedDayFrom, receivedDayTo) => set({ receivedDayFrom, receivedDayTo })}
+            />{" "}
+            <p className="mt-2 text-sm text-soft">Known only for a case whose page still said it was received when we checked it.</p>
+          </div>
+        ) : null}{" "}
         <div className="mt-4">
           <DateRange
             legend="Status last moved"

@@ -314,10 +314,14 @@ def main() -> int:
     # is the day the post says it happened, or a scheduled day still ahead of the post.
     r = read("I-485 filed 12/30/25\nInterview scheduled 11/02/26\nDallas interview 12/07/26\nI-485 approved 12/12/26", "mixed",
              dt.date(2026, 12, 12))
-    check(r == {"i485_receipt": "2025-12-30", "interview": "2026-12-07", "i485_decided": "2026-12-12",
+    check(r == {"i485_receipt": "2025-12-30", "interview_scheduled": "2026-11-02", "interview": "2026-12-07", "i485_decided": "2026-12-12",
                 "i485_decision": "approved"}, f"the notice day and the interview are two days: {r}")
     r = read("I-485 filed 12/30/25, interview scheduled 11/02/26, approved 12/12/26", "i485", dt.date(2026, 12, 12))
-    check(r is not None and "interview" not in r, f"a notice day alone is no interview day: {r}")
+    check(r is not None and "interview" not in r and r.get("interview_scheduled") == "2026-11-02",
+          f"a notice day alone is its own step, never the interview's day: {r}")
+    r = read("I-485 filed 12/30/25, interview scheduled 11/02/25, approved 12/12/26", "i485", dt.date(2026, 12, 12))
+    check(r is not None and "interview_scheduled" not in r and r["i485_decided"] == "2026-12-12",
+          f"a notice before the filing is dropped alone, and the post still counts: {r}")
     r = read("I-485 RD 12/30/25. Interviewed 12/07/26, approved 12/12/26", "i485", dt.date(2026, 12, 12))
     check(r is not None and r.get("interview") == "2026-12-07", f"'Interviewed' is the interview: {r}")
 
@@ -354,6 +358,7 @@ def main() -> int:
               "Interview scheduled: 08/05/26\nInterview appointment: 09/14/26\nI-485 approved: 09/15/26")
     r = read(packet, "mixed", dec10)
     check(r == {"i485_receipt": "2026-07-13", "biometrics": "2026-07-28", "interview": "2026-09-14",
+                "interview_scheduled": "2026-08-05",
                 "i485_decided": "2026-09-15", "i485_decision": "approved"}, f"a day moved is the day it was moved to: {r}")
     r = read("I-485 and I-765 packets filed (AOS & EAD): 01/04/2026\nNOA1: 01/08/2026\nBiometrics: 02/02/2026", "mixed", dec10)
     check(r is not None and "ead" not in r, f"a permit's filing is never its approval: {r}")
@@ -382,7 +387,7 @@ def main() -> int:
            "Silent updates 12/08/26 and 12/10/26\nTwo H008 12/11/26\nI-485 approved 12/12/26")
     r = read(eb3, "mixed", dt.date(2026, 12, 12))
     check(r == {"category": "EB-3", "priority_date": "2012-08-08", "i485_receipt": "2025-12-30", "biometrics": "2026-01-13",
-                "transfer": "2026-03-03", "ead": "2026-04-10", "interview": "2026-12-07", "i485_decided": "2026-12-12",
+                "transfer": "2026-03-03", "ead": "2026-04-10", "interview_scheduled": "2026-11-02", "interview": "2026-12-07", "i485_decided": "2026-12-12",
                 "i485_decision": "approved"}, f"the EB-3 India timeline: {r}")
 
     # Which kind of case a post is about, from its own words: another petition never counts.
@@ -460,7 +465,7 @@ def main() -> int:
                "December 16, 2026 — Case approved. Green Card being processed.")
     r = read(cleaned, "i485", dec17)
     # The background checks line names biometrics among the checks, never an appointment day.
-    check(r == {"i485_receipt": "2026-03-20", "interview": "2026-12-15", "i485_decided": "2026-12-16",
+    check(r == {"i485_receipt": "2026-03-20", "interview_scheduled": "2026-11-06", "interview": "2026-12-15", "i485_decided": "2026-12-16",
                 "i485_decision": "approved"}, f"a filing and its receipt two days apart are one filing: {r}")
     check(read(cleaned.replace("March 20, 2026", "April 27, 2026"), "i485", dec17) is None,
           "a filing and a receipt 40 days apart still contradict")

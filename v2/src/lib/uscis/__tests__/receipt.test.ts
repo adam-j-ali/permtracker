@@ -8,6 +8,8 @@ import {
   looksLikeReceipt,
   normaliseReceipt,
   readPartialReceipt,
+  STATE_NUMBER_MESSAGE,
+  stateCaseNumber,
 } from "../receipt";
 
 /**
@@ -268,5 +270,16 @@ describe("a paper receipt typed with a fiscal year that hasn't started", () => {
       text: "Check the two digits after EAC: fiscal year 2035 hasn't started, so no receipt carries it yet.",
     });
     expect(describeTypedReceipt("EAC269")?.tone).toBe("info");
+  });
+});
+
+describe("a State Department case number", () => {
+  it("is told from a receipt by its post, year and day", () => {
+    for (const n of ["MTL2024626035", "gzo 2023 123 045", "NVC case number: BMB2025712001", "Case #: LND2019501999"]) {
+      expect(stateCaseNumber(n), n).toMatch(/^[A-Z]{3}\d{10}$/);
+    }
+    expect(describeTypedReceipt("MTL2024626035")).toEqual({ tone: "warn", text: STATE_NUMBER_MESSAGE });
+    // A USCIS prefix, a day no year has, or a year no case carries is a receipt or nothing.
+    for (const n of ["LIN2024626035", "IOE2024100001", "MTL2024400001", "MTL2024900001", "MTL3512345678", ""]) expect(stateCaseNumber(n), n).toBeNull();
   });
 });

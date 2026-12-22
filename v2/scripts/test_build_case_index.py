@@ -77,6 +77,8 @@ def seeded() -> SplitSqlite:
             status TEXT, checked_on TEXT, since_on TEXT, month TEXT, kind TEXT);
         CREATE TABLE uscis_sample_events (receipt TEXT NOT NULL, on_day TEXT NOT NULL, from_grp TEXT, to_grp TEXT,
             from_status TEXT, to_status TEXT NOT NULL, PRIMARY KEY (receipt, on_day, to_status));
+        CREATE TABLE uscis_sample_history (receipt TEXT NOT NULL, first_seen TEXT NOT NULL, status TEXT NOT NULL,
+            form TEXT, grp TEXT, usc_on TEXT, last_seen TEXT, office TEXT, PRIMARY KEY (receipt, first_seen, status));
         CREATE TABLE reported_cases (case_id TEXT PRIMARY KEY, shows INTEGER, category TEXT, chargeability TEXT,
             perm_filed TEXT, perm_decided TEXT, perm_decision TEXT, i140_receipt TEXT, i140_decided TEXT,
             i140_decision TEXT, i485_receipt TEXT, i485_decided TEXT, i485_decision TEXT, nvc_complete TEXT,
@@ -251,6 +253,33 @@ def check_second_build_writes_nothing(db) -> None:
     code, out = run(db, "--family", "uscis")
     check("nor does the receipts' second run", (code, last_run(db), rows(db.search.conn, "uscis_search")),
           (0, ("ok", 0), receipts))
+
+
+def check_receipt_days() -> None:
+    """The day USCIS received a case joins the receipts' table only once its column is there, and only from USCIS's own
+    "Case Was Received"."""
+    db = seeded()
+    m, ix = db.main.conn, db.search.conn
+    m.executemany("INSERT INTO uscis_sample_history (receipt, first_seen, status, usc_on) VALUES (?, ?, ?, ?)", [
+        ("TST0000000001", "2026-11-01", "Case Was Received and A Receipt Notice Was Sent", "2026-04-09"),
+        ("TST0000000001", "2026-11-20", "Case Was Approved", "2026-11-19"),
+        ("TST0000000002", "2026-11-01", "Case Was Received At My Local Office", "2026-10-02"),
+        ("TST0000000002", "2026-11-02", "Response To USCIS' Request For Evidence Was Received", "2026-10-20")])
+    m.commit()
+    run(db, "--family", "uscis")
+    check("no column, no received day: the build is as it was", "received_on" in next(iter(rows(ix, "uscis_search").values())), False)
+    run(db, "--receipt-days")
+    names = lambda: {r[1] for r in ix.execute("PRAGMA index_list(uscis_search)")}  # noqa: E731
+    run(db, "--receipt-days")
+    check("the index waits for the days", "uscis_search_received" in names(), False)
+    run(db, "--family", "uscis")
+    got = {k[1]: r["received_on"] for k, r in rows(ix, "uscis_search").items()}
+    check("only the filing's own words give the day, never a move to an office or an answer received",
+          (got["TST0000000001"], got["TST0000000002"]), ("2026-04-09", None))
+    run(db, "--receipt-days")
+    check("then the index is built", "uscis_search_received" in names(), True)
+    run(db, "--family", "uscis")
+    check("and a second run writes nothing", last_run(db), ("ok", 0))
 
 
 def check_slices_change_nothing() -> None:
@@ -699,6 +728,7 @@ def main() -> int:
     check_second_build_writes_nothing(db)
     check_cases_mode(db)
     check_changed_since()
+    check_receipt_days()
     check_slices_change_nothing()
     check_dry_run()
     check_shrink_guard()

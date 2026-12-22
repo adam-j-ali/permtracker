@@ -78,6 +78,22 @@ export const RECEIPT_PREFIXES: Readonly<Record<string, ReceiptPrefix>> = {
   YSC: { name: "Potomac Service Center", source: "notices" },
 };
 
+/** The post's three letters, a four-digit year, a day of that year (501 to 866 on an immigrant visa case) and a count. */
+const STATE_SHAPE = /^([A-Z]{3})(?:19[89]\d|20[0-4]\d)(\d{3})\d{3}$/;
+
+/**
+ * A State Department case number (Dec 22 2026: the National Visa Center's and a consulate's), told from a receipt of the
+ * same length by its parts: a post's letters in place of a USCIS prefix, then a whole year and a day. Null for anything
+ * else. USCIS has nothing under it, so it's never sent there.
+ */
+export function stateCaseNumber(input: string): string | null {
+  const raw = input.replace(/^\s*(?:NVC|CEAC|STATE)?\s*CASE\b\s*(?:NUMBER|NO\.|NO|#)?\s*[:#.]?\s*/i, "").toUpperCase().replace(TYPED_NOISE, "");
+  const m = STATE_SHAPE.exec(raw);
+  if (!m || RECEIPT_PREFIXES[m[1]!]) return null;
+  const day = Number(m[2]) > 500 ? Number(m[2]) - 500 : Number(m[2]);
+  return day >= 1 && day <= DAYS_IN_YEAR_MAX ? raw : null;
+}
+
 /** Whether this text is a USCIS receipt by shape, ignoring case, spaces and dashes. */
 export function normaliseReceipt(input: string): string | null {
   // The same noise the box strips (TYPED_NOISE): a number pasted from a PDF with an en dash or dots read as whole in
@@ -171,7 +187,7 @@ export interface PartialReceipt {
   /** The number with one usual typo fixed (O for 0, I or L for 1 among the digits; 0 for O, 1 for I among the letters). */
   suggestion: string | null;
   /** Another kind of number this is instead. */
-  otherKind: "a-number" | null;
+  otherKind: "a-number" | "state" | null;
   /** The full decode, once thirteen characters are right. */
   full: DecodedReceipt | null;
 }
@@ -233,7 +249,7 @@ export function readPartialReceipt(input: string): PartialReceipt {
     remaining: Math.max(0, RECEIPT_LENGTH - typed.length),
     problem,
     suggestion: typoFix(typed),
-    otherKind: A_NUMBER.test(typed) ? "a-number" : null,
+    otherKind: A_NUMBER.test(typed) ? "a-number" : stateCaseNumber(input) ? "state" : null,
     full: !problem && (masked || typed.length === RECEIPT_LENGTH) ? decodeReceipt(typed) : null,
   };
 }
@@ -278,6 +294,11 @@ export function receiptProblemLine(r: PartialReceipt): string | null {
 export const A_NUMBER_MESSAGE =
   "That's an A-number, the number USCIS gives a person. A receipt number names one case: three letters and ten digits, at the top of the I-797 notice.";
 
+export const STATE_NUMBER_MESSAGE =
+  "That's a State Department case number: three letters for the embassy or consulate, then the year, the day and a count. The National Visa Center gives it once USCIS sends a petition on, and State's own status page reads it. USCIS has nothing under it.";
+/** State's visa status page, where a case number of its own is checked. */
+export const STATE_STATUS_URL = "https://ceac.state.gov/CEACStatTracker/Status.aspx";
+
 /**
  * One reading for every box a receipt is typed in (the lookup box, the app's case form): null for an empty box, a
  * warning for an A-number or the first wrong character, otherwise what the characters so far say.
@@ -286,6 +307,7 @@ export function describeTypedReceipt(input: string): { tone: "info" | "warn"; te
   if (input.trim() === "") return null;
   const r = readPartialReceipt(input);
   if (r.otherKind === "a-number") return { tone: "warn", text: A_NUMBER_MESSAGE };
+  if (r.otherKind === "state") return { tone: "warn", text: STATE_NUMBER_MESSAGE };
   const problem = receiptProblemLine(r);
   if (problem) return { tone: "warn", text: problem };
   const ahead = r.series === "lockbox" || r.series === "day" ? yearNotStarted(r.typed) : null;

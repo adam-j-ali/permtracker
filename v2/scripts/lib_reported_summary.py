@@ -88,7 +88,9 @@ STEPS = (
     _s("i485-ead", "I-485 filed to work permit", "i485_receipt", "ead", "i485"),
     _s("i485-ap", "I-485 filed to travel document", "i485_receipt", "ap", "i485"),
     _s("i485-office", "I-485 filed to the move to a field office", "i485_receipt", "transfer", "i485"),
+    _s("i485-notice", "I-485 filed to the interview notice", "i485_receipt", "interview_scheduled", "i485"),
     _s("i485-interview", "I-485 filed to interview", "i485_receipt", "interview", "i485"),
+    _s("notice-interview", "Interview notice to the interview", "interview_scheduled", "interview", "i485"),
     _s("i485-gc", "I-485 filed to green card", "i485_receipt", "i485_decided", "i485"),
     _s("office-gc", "Move to a field office to green card", "transfer", "i485_decided", "i485"),
     _s("interview-gc", "Interview to green card", "interview", "i485_decided", "i485"),
@@ -358,7 +360,7 @@ def stage(c: dict) -> str:
         return "done"
     if c.get("nvc_case") or c.get("nvc_complete") or c.get("consular_scheduled") or c.get("consular_interview") or c.get("post"):
         return "consular"
-    if any(c.get(f) for f in ("i485_receipt", "biometrics", "ead", "ap", "transfer", "interview")):
+    if any(c.get(f) for f in ("i485_receipt", "biometrics", "ead", "ap", "transfer", "interview_scheduled", "interview")):
         return "i485"
     if c.get("i140_decided") and c.get("i140_decision") in (None, "approved"):
         return "approved"

@@ -5,6 +5,7 @@ import { cache } from "react";
 import { one, rows } from "@/lib/db/client";
 import { estimatePermCase, loadPermEstimateContext } from "@/lib/db/permEstimate";
 import { summariseWaits, type WaitSummary } from "@/lib/waitSummary";
+import { daysPastBar, type LateBar } from "@/lib/lateCases";
 import { MS_PER_DAY } from "@/lib/time";
 import { easternDay } from "@convex/lib/time";
 
@@ -34,6 +35,8 @@ export interface RankedEmployerWait {
 export interface FieldWait extends WaitSummary {
   windowDays: number;
   computedOn: string;
+  /** The days 95 of every 100 first decisions took at most (src/lib/lateCases.ts). Absent from an older doc. */
+  late?: { days: number; n: number };
   /** Employers with at least `minDecisions` observed decisions in the window. */
   employersRanked?: number;
   minDecisions?: number;
@@ -49,6 +52,24 @@ export const getFieldWait = cache(async (): Promise<FieldWait | null> => {
   } catch {
     return null;
   }
+});
+
+/** The bar a waiting case is held to, or null before the doc carries it. */
+export const getLateBar = cache(async (): Promise<LateBar | null> => {
+  const f = await getFieldWait();
+  return f?.late && f.late.days > 0 ? { ...f.late, windowDays: f.windowDays } : null;
+});
+
+/** How many of one employer's open cases on DOL's first review have waited past the bar. One read on its slug. */
+export const getEmployerLate = cache(async (slug: string): Promise<{ n: number; bar: LateBar } | null> => {
+  const bar = await getLateBar();
+  if (!bar) return null;
+  const today = easternDay();
+  const got = await rows<{ filing_date: string | null; status: string | null }>(
+    "SELECT filing_date, status FROM perm_live_recent WHERE employer_slug = ? AND is_final = 0",
+    [slug],
+  );
+  return { n: got.filter((r) => daysPastBar({ status: r.status, filed: r.filing_date, isFinal: false }, bar, today) !== null).length, bar };
 });
 
 export const getEmployerWait = cache(async (slug: string): Promise<WaitSummary> => {
