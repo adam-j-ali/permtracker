@@ -10,6 +10,8 @@ import { SITE_URL } from "@/lib/constants/site";
 import { getSampleNext } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
+import { CASE_STATUS_FILL } from "@/lib/statusTone";
+import { SAMPLE_GROUP_TINT } from "@/lib/uscisSample";
 import { mainPath } from "@/lib/uscisNext";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
@@ -43,6 +45,12 @@ export const metadata: Metadata = withSocialCard(
   "uscis-case-statuses",
 );
 
+
+/** A kind's heading band, by the status colour code; a kind with no colour of its own takes ink. */
+function headingBand(kind: string): string {
+  const tint = SAMPLE_GROUP_TINT[kind] ?? "flat";
+  return tint === "flat" ? "bg-foreground text-background" : CASE_STATUS_FILL[tint];
+}
 
 export default async function UscisCaseStatusesPage() {
   const nextDoc = await getSampleNext().catch(softFail("uscis-case-statuses.getSampleNext", null));
@@ -126,7 +134,9 @@ export default async function UscisCaseStatusesPage() {
           const rest = g.titles.filter((t) => !ownNext(t));
           return (
           <section key={g.key} id={g.key} aria-labelledby={`${g.key}-title`} className="scroll-mt-24 border-t-2 border-border pt-6">
-            <h2 id={`${g.key}-title`} className="font-heading text-2xl font-bold">
+            {/* The kind's colour is the one a status wears everywhere (approved green, denied red, waiting yellow,
+                withdrawn purple), an ink band for the rest; the words name it, so colour never says it alone. */}
+            <h2 id={`${g.key}-title`} className={`border-2 border-foreground px-3 py-2 font-heading text-2xl font-bold ${headingBand(g.key)}`}>
               {keepWhole(g.name)}
             </h2>{" "}
             <p className="mt-2 max-w-2xl text-base">{keepWhole(g.means)}</p>{" "}
