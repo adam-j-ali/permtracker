@@ -22,6 +22,7 @@
 import { createContext, useContext, useState, useCallback, useEffect, ReactNode } from "react";
 import { updateToastAuthState } from "@/lib/toast";
 import { analytics } from "@/lib/analytics";
+import { dropAllDrafts } from "@/lib/forms/caseDraft";
 import { clearRecentSearches } from "@/lib/search/recentSearches";
 import { clearSeen, deviceStore } from "@/lib/uscis/updatesSeen";
 import { forgetSignedIn } from "@/lib/search/ownNumbers";
@@ -43,9 +44,10 @@ interface AuthContextValue {
   /**
    * Begin sign-out process.
    * Transitions: idle → signingOut
-   * No-op if already signing out.
+   * No-op if already signing out. "idle" is the inactivity sign-out: it keeps a half-entered case for the same person
+   * coming back to this tab (lib/forms/caseDraft.ts); any other takes it away.
    */
-  beginSignOut: () => void;
+  beginSignOut: (why?: "idle") => void;
 
   /**
    * Mark sign-out as complete.
@@ -81,10 +83,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     updateToastAuthState(authState === "signingOut");
   }, [authState]);
 
-  const beginSignOut = useCallback(() => {
+  const beginSignOut = useCallback((why?: "idle") => {
     // Every sign-out passes here. The next person at this browser starts with no recent searches: they can hold
     // case numbers and the employers on the account's cases. The public boxes stop offering the account's own numbers.
     dropPasted();
+    if (why !== "idle") dropAllDrafts();
     clearRecentSearches();
     clearSeen(deviceStore());
     forgetSignedIn();

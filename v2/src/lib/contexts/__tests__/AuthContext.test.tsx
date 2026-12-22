@@ -1,3 +1,4 @@
+import { draftKey } from "@/lib/forms/caseDraft";
 import { describe, it, expect } from "vitest";
 import { render, screen, act } from "@testing-library/react";
 import { renderHook } from "@testing-library/react";
@@ -125,6 +126,17 @@ describe("useAuthContext", () => {
       const { result } = renderHook(() => useAuthContext(), { wrapper });
       act(() => result.current.beginSignOut());
       expect(window.sessionStorage.getItem(PASTED_KEY)).toBeNull();
+    });
+
+    it("beginSignOut takes a half-entered case away, and only the inactivity sign-out leaves it in the tab", () => {
+      const key = draftKey(undefined);
+      window.sessionStorage.setItem(key, "{}");
+      const idle = renderHook(() => useAuthContext(), { wrapper });
+      act(() => idle.result.current.beginSignOut("idle"));
+      expect(window.sessionStorage.getItem(key)).toBe("{}");
+      const byHand = renderHook(() => useAuthContext(), { wrapper });
+      act(() => byHand.result.current.beginSignOut());
+      expect(window.sessionStorage.getItem(key)).toBeNull();
     });
 
     it("beginSignOut clears the recent searches, so the next person at this browser starts with none", () => {

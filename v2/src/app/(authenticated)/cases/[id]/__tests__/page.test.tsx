@@ -964,14 +964,14 @@ describe("CaseDetailPage - Timeline Toggle", () => {
     mockRemoveFromTimeline.mockResolvedValue(undefined);
   });
 
-  it("offers the timeline toggle beside the menu, which keeps only closing and deleting", async () => {
+  it("offers the timeline toggle beside the menu, which keeps printing, closing and deleting", async () => {
     mockCaseData.mockReturnValue(createMockCaseData());
 
     const { user } = await renderPageAndWait("test-id");
 
     expect(screen.getByRole("button", { name: "Remove from timeline" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /actions/i }));
-    expect((await screen.findAllByRole("menuitem")).map((i) => i.textContent)).toEqual(["Close case", "Delete case"]);
+    expect((await screen.findAllByRole("menuitem")).map((i) => i.textContent)).toEqual(["Print on one page", "Close case", "Delete case"]);
   });
 
   it("reads the case's own switch: switched off in the form, the page offers to show it and does", async () => {

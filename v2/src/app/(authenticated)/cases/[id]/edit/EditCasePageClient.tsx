@@ -3,6 +3,7 @@
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useQuery, useMutation, useConvex } from "convex/react";
+import { dropDraft, draftKey } from "@/lib/forms/caseDraft";
 import { toast } from "@/lib/toast";
 import { captureError } from "@/lib/sentry";
 import Link from "next/link";
@@ -155,6 +156,7 @@ export function EditCasePageClient() {
             : {}),
         });
 
+        dropDraft(draftKey(caseId));
         toast.success("Case updated");
         await pushWithProgress(router, `/cases/${caseId}`);
       } catch (error) {
@@ -186,6 +188,7 @@ export function EditCasePageClient() {
       // Navigation happens here - duplicate checking already happened in mutation.
       if (typeof formDataOrId === "string") {
         // Edit mode: mutation already done by useFormSubmission, just navigate
+        dropDraft(draftKey(formDataOrId));
         await pushWithProgress(router, `/cases/${formDataOrId}`);
         return;
       }

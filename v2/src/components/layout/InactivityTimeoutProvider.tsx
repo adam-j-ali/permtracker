@@ -45,7 +45,7 @@ export default function InactivityTimeoutProvider({
   const performSignOut = useCallback(async (): Promise<void> => {
     if (isSigningOut) return;
 
-    beginSignOut();
+    beginSignOut("idle");
 
     // Best-effort sign-out: try to clear the server session and tokens,
     // but ALWAYS redirect to /login regardless of success or failure.

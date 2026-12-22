@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState, useCallback, useMemo } from "react";
 import { useMutation, useConvex } from "convex/react";
 import { analytics } from "@/lib/analytics";
+import { dropDraft, draftKey } from "@/lib/forms/caseDraft";
 import { toast } from "@/lib/toast";
 import { captureError } from "@/lib/sentry";
 import { api } from "@convex/_generated/api";
@@ -123,6 +124,7 @@ function ManagingAddCase() {
           from_public_case: Boolean(dolRecord),
         });
         if (carried) forgetCarried();
+        dropDraft(draftKey(undefined));
         toast.success("Case created");
         await pushWithProgress(router, `/cases/${caseId}`);
       } catch (error) {

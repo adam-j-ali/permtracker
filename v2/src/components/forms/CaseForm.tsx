@@ -107,6 +107,8 @@ import { useFormErrors } from "@/hooks/useFormErrors";
 import { useFormSubmission } from "@/hooks/useFormSubmission";
 import { useSectionState, type SectionName } from "@/hooks/useSectionState";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
+import { DraftOffer } from "./DraftOffer";
+import { useCaseDraft } from "./useCaseDraft";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import {
   caseFormSchema,
@@ -229,7 +231,7 @@ const GREEN_CARD_FORM_FIELDS: ReadonlySet<string> = new Set([...GREEN_CARD_TEXT_
 export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initialField, initialSection }: CaseFormProps) {
   const router = useRouter();
   const { isSigningOut } = useAuthContext();
-  const initialDataRef = useRef<string | null>(null);
+  const [startJson, setStartJson] = useState<string | null>(null);
   const [trackDirty, setTrackDirty] = useState(false);
 
   // ============================================================================
@@ -356,12 +358,21 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   useEffect(() => {
     if (!trackDirty) return;
     const currentJson = JSON.stringify(formData);
-    if (initialDataRef.current === null) {
-      initialDataRef.current = currentJson;
+    if (startJson === null) {
+      setStartJson(currentJson);
       return;
     }
-    setDirty(currentJson !== initialDataRef.current);
-  }, [formData, setDirty, trackDirty]);
+    setDirty(currentJson !== startJson);
+  }, [formData, setDirty, trackDirty, startJson]);
+
+  // The unsaved values kept in this tab, for the idle sign-out or a reload (convex/lib/caseDrafts.ts).
+  const draft = useCaseDraft({ caseId, base: startJson, json: JSON.stringify(formData), isDirty, paused: rhfIsSubmitting || formSubmitting || isSigningOut });
+  const takeDraft = () => {
+    if (!draft.offer) return;
+    draft.touch();
+    setFormData({ ...getValues(), ...(JSON.parse(draft.offer.form) as CaseFormData) });
+    draft.settle();
+  };
 
   // Track cancel navigation loading state
   const [isCancelNavigating, setIsCancelNavigating] = useState(false);
@@ -756,7 +767,9 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         suggestedCaseStatus={suggestedCaseStatus}
         suggestedProgressStatus={suggestedProgressStatus}
       >
-      <form onSubmit={handleSubmit} onFocusCapture={(e) => noteSection(e.target)} onClickCapture={(e) => noteSection(e.target)} className="space-y-8 pb-24" data-scroll-target="form-section">
+      <form onSubmit={handleSubmit} onFocusCapture={(e) => noteSection(e.target)} onClickCapture={(e) => { draft.touch(); noteSection(e.target); }} onKeyDownCapture={draft.touch} className="space-y-8 pb-24" data-scroll-target="form-section">
+        {draft.offer ? <DraftOffer at={draft.offer.at} onTake={takeDraft} onDiscard={draft.drop} /> : null}
+
         {/* Error Summary */}
         {showErrorSummary && mergedErrorCount > 0 && (
           <ErrorSummary errors={mergedErrors} errorCount={mergedErrorCount} rfeEntries={formData.rfeEntries} onDismiss={() => setShowErrorSummary(false)} onFieldClick={scrollToField} />
@@ -880,7 +893,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         <StickyFooter where={where} mode={mode} caseId={caseId} isDirty={isDirty} isSubmitting={isSubmitting || rhfIsSubmitting} isDeleting={isDeleting} isCancelNavigating={isCancelNavigating} onCancel={() => requestNavigation(handleCancelWithLoading)} onDeleteClick={() => setDeleteDialogOpen(true)} />
 
         {/* Dialogs */}
-        <UnsavedChangesDialog open={shouldShowDialog} onStay={cancelNavigation} onLeave={confirmNavigation} />
+        <UnsavedChangesDialog open={shouldShowDialog} onStay={cancelNavigation} onLeave={() => { draft.drop(); confirmNavigation(); }} />
 
         {mode === "edit" && caseId && (
           <DeleteDialog open={deleteDialogOpen} isDeleting={isDeleting} caseName={formData.positionTitle ? `${caseTitle(formData)} - ${formData.positionTitle}` : caseTitle(formData)} onCancel={() => setDeleteDialogOpen(false)} onConfirm={handleDeleteConfirm} />
