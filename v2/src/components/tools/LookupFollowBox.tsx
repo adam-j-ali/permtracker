@@ -78,6 +78,8 @@ export function LookupFollowBox({
   className?: string;
 }) {
   if (!email && !road) return null;
+  // An I-130's next number is the person's own to add: nothing here matches one case to another.
+  const next = carried?.form === "I-130" ? "When your own I-485 receipt or NVC case number comes, add it there and it goes on the same road." : null;
   const words = ROAD[kind];
   return (
     <section
@@ -112,7 +114,7 @@ export function LookupFollowBox({
               <span>{words.title}</span>
             </h3>{" "}
             <p className="mt-1 text-base leading-relaxed">
-              {[words.lead, email ? words.alert : null, carried ? "The number comes with you." : null].filter(Boolean).join(" ")}
+              {[words.lead, email ? words.alert : null, carried ? "The number comes with you." : null, next].filter(Boolean).join(" ")}
             </p>{" "}
             <SaveToRoadLinks carried={carried} kind={kind} primary={!email} />
           </div>
