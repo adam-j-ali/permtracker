@@ -184,6 +184,9 @@ warm(){ # $1 port, $2 the release folder (for its warm-first.txt)
   [ -f "$first" ] && changed=$(grep -c '^page \|^prefix ' "$first" || true)
   printf '%s\n' "$paths" | timeout 240 xargs -P 2 -I{} \
     curl -s -o /dev/null --max-time 30 -H "Host: permtracker.app" "http://127.0.0.1:$port{}" || true
+  # The search box's name list (298,000 employers) is built by the first search that needs it: on Dec 22 2026 that was
+  # a third of the live copy's work in the minutes after a release. One misspelt name builds it here instead.
+  curl -s -o /dev/null --max-time 60 -H "Host: permtracker.app" "http://127.0.0.1:$port/api/suggest?q=microsfot" || true
   log "warmed up to $(printf '%s\n' "$paths" | wc -l) pages on the new copy, the push's $changed changed pages and families first (4-minute budget)"
 }
 healthy(){ # $1 port

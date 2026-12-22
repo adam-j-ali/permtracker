@@ -235,7 +235,7 @@ describe("/green-card-timelines", () => {
       expect(heads.filter((h, i) => heads.indexOf(h) !== i)).toEqual([]);
     });
 
-    it("puts the way to add your dates right under the lede, before the figures", async () => {
+    it("puts the way to add your dates right under the answer figures", async () => {
       const out = await html();
       const lede = out.indexOf("How long each step took");
       // The form's own fold, drawn by the server so it doesn't push the figures down when the scripts start.
@@ -245,9 +245,11 @@ describe("/green-card-timelines", () => {
       // The step's name as drawn: its program name in its own span (KeepWhole).
       const figures = out.search(/I-485(?:<\/span>)? filed to green card/);
       expect(lede).toBeGreaterThan(-1);
-      expect(form).toBeGreaterThan(lede);
+      expect(figures).toBeGreaterThan(lede);
+      expect(form).toBeGreaterThan(figures);
       expect(add).toBeGreaterThan(form);
-      expect(add).toBeLessThan(figures);
+      // Still above everything else the page holds.
+      expect(add).toBeLessThan(out.indexOf("How long each step took", lede + 1));
     });
 
     it("draws the RFE and H-4 figures beside the case from the summary, and nothing while none has a figure", async () => {

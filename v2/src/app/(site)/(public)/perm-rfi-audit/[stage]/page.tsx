@@ -74,6 +74,9 @@ const MAX_ROWS = 250;
 /** The answered list seeds less: it opens on the second tab, and its rows arrive with the first search or page. */
 const ANSWERED_SEED = 100;
 
+/** The appeal stages a case is still waiting at: an email when DOL moves it is the next step. */
+const OPEN_APPEALS = new Set(["RECONSIDERATION APPEALS", "REQUEST FOR REVIEW", "BALCA APPEALS"]);
+
 /** The guide that explains each stage, for the one next step at the foot of the page. */
 const GUIDE: Record<string, { href: string; label: string }> = {
   "RECONSIDERATION APPEALS": { href: "/guides/perm-appeal-reconsideration-balca", label: "Appealing a PERM denial" },
@@ -270,7 +273,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
                   <b className="font-bold">Deadline.</b> {entry.deadline}
                 </p>
               ) : null}{" "}
-              {isRecon ? (
+              {OPEN_APPEALS.has(status) ? (
                 <Link href="/perm-case-status" className={`${buttonVariants()} mt-3`}>
                   Email me when DOL moves my case
                 </Link>

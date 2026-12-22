@@ -216,9 +216,11 @@ export default async function GreenCardTimelinesPage() {
         </p>
       </header>
 
-      {/* The page's action right under the lede, before the figures: on a phone it sat 1,700px down (Nov 23 2026). */}
+      {summary ? <Headline summary={summary} /> : null}
+
+      {/* The page's action right under the answer cards, still near the top of a phone's screen. */}
       {board || summary ? (
-        <section className="mt-5 max-w-3xl" aria-labelledby="add-h">
+        <section className="mt-6 max-w-3xl" aria-labelledby="add-h">
           <h2 id="add-h" className="sr-only">
             Add yours
           </h2>{" "}
@@ -237,7 +239,6 @@ export default async function GreenCardTimelinesPage() {
         </section>
       ) : null}
 
-      {summary ? <Headline summary={summary} /> : null}
 
       {board || summary ? (
         <>

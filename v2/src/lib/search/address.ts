@@ -28,6 +28,7 @@ import {
   PROGRAMS,
   searchToParams,
   SLUG_RE,
+  sortFor,
   type Program,
   type SearchQuery,
   type Sort,
@@ -507,7 +508,7 @@ export interface Example {
 
 const example = (label: string, over: Partial<SearchQuery>, view: Partial<SearchView> = {}): Example => ({
   label,
-  href: `${SEARCH_PATH}${addressOf({ ...EMPTY_QUERY, ...over }, { ...DEFAULT_VIEW, ...view }) || "?"}`,
+  href: `${SEARCH_PATH}${addressOf({ ...EMPTY_QUERY, sort: sortFor({ ...EMPTY_QUERY, ...over }), ...over }, { ...DEFAULT_VIEW, ...view }) || "?"}`,
 });
 
 /** One tap each, certified PERM filed from April 2026 first. Fixed dates, so a link means the same on any day. */

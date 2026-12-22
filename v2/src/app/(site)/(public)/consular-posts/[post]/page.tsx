@@ -51,6 +51,7 @@ import { SincePauseLine } from "@/components/consular/InterviewsSincePause";
 import type { PlaceSummary } from "@/lib/reportedSummary";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { consularDescription, workPostDescription } from "@/lib/consular/describe";
+import { buttonVariants } from "@/components/ui/button";
 import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { easternDay } from "@convex/lib/time";
@@ -220,12 +221,15 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
     : [];
   // The page's figure as one line for a group chat, its dates and the page's address typed out: the visas the post
   // issued, else the month NVC is scheduling.
-  const shareFact =
+  const issuedFact =
     post.issued !== null && post.issued > 0 && post.employment !== null && index.issuedFrom && index.issuedTo
       ? `The consulate in ${post.name} issued ${formatInt(post.issued)} immigrant visas from ${monthName(index.issuedFrom)} to ${monthName(index.issuedTo)}, ${formatInt(post.employment)} of them employment-based.`
-      : now?.employment.printed && asOf
+      : null;
+  const shareFact =
+    issuedFact ??
+    (now?.employment.printed && asOf
         ? `NVC was scheduling employment-based cases complete in ${now.employment.printed} for ${post.name}, by State's update of ${longDate(asOf)}.`
-        : null;
+      : null);
   const shareText = shareFact ? `${shareFact} ${SITE_URL}${path}` : null;
 
   return (
@@ -233,24 +237,19 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
       <JsonLdScript schema={breadcrumbSchema(path, post.name)} />
       <div className="pt-10 sm:pt-12" />
       <header>
-        <h1 className={PAGE_TITLE}>{post.name}: immigrant visas</h1>{" "}
-        <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground">
-          {post.issued === null ? (
-            <>
-              State&apos;s monthly tables of the visas each consulate issued couldn&apos;t be read just now, so this page
-              doesn&apos;t say how many {post.name} issued. The count comes back with the next refresh.
-            </>
-          ) : post.issued > 0 && post.employment !== null && index.issuedFrom && index.issuedTo ? (
-            <>
-              The consulate in {post.name} issued{" "}
-              <span className="font-heading font-bold tabular-nums text-foreground">{formatInt(post.issued)}</span> immigrant
-              visas from {monthName(index.issuedFrom)} to {monthName(index.issuedTo)}, {formatInt(post.employment)} of them
-              employment-based.
-            </>
-          ) : (
-            <>State&apos;s monthly tables show no immigrant visas issued in {post.name} in the newest 12 months they cover.</>
-          )}
-        </p>{" "}
+        <h1 className={PAGE_TITLE}>{post.name} immigrant visa interview wait</h1>{" "}
+        {now?.employment.month && asOf ? (
+          <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground" data-answer="">
+            {keepWhole(
+              `NVC is scheduling employment cases complete in ${monthName(now.employment.month)} at ${post.name}.${pauseActive(CONSULAR_PAUSE) ? " Most consulate interviews are paused, with no end date." : ""}`,
+            )}
+          </p>
+        ) : null}{" "}
+        {now && asOf && post.history.length > 0 ? (
+          <a href="#interview" className={`${buttonVariants()} mt-4`}>
+            When will my interview be scheduled?
+          </a>
+        ) : null}
         <div className="mt-4">
           <ShareButtons title={`${post.name}: immigrant visas`} url={path} />
         </div>
@@ -289,6 +288,20 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
           State&apos;s scheduling table doesn&apos;t list {post.name}, so there&apos;s no month to show for it yet.
         </EmptyState>
       )}
+
+      {/* With visas issued, the line to share below says this same sentence. */}
+      {issuedFact ? null : (
+        <p className="mt-4 max-w-3xl text-base leading-relaxed text-muted-foreground">
+          {post.issued === null ? (
+            <>
+              State&apos;s monthly tables of the visas each consulate issued couldn&apos;t be read just now, so this page
+              doesn&apos;t say how many {post.name} issued. The count comes back with the next refresh.
+            </>
+          ) : (
+            <>State&apos;s monthly tables show no immigrant visas issued in {post.name} in the newest 12 months they cover.</>
+          )}
+        </p>
+      )}{" "}
 
       {shareText ? <ShareLine quiet className="mt-6" event="consulate_line_shared" line={shareText} day={asOf ?? index.issuedTo ?? ""} /> : null}
 

@@ -11,6 +11,8 @@ export const I485_PAGES = [
   "/tools/i485-queue-position",
   "/tools/eb2-vs-eb3",
   "/visa-bulletin",
+  // The guide whose release table and first line are read from the inventory.
+  "/guides/i485-inventory-month-by-month",
   // The embeds other sites carry that frame the place-in-line page (every one of them renders the whole page).
   "/embed/i485-position",
   "/embed/priority-date",
