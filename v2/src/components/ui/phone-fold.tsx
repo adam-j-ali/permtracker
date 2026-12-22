@@ -41,9 +41,21 @@ export function PhoneFold({
       if (wide.matches) summary?.setAttribute("tabindex", "-1");
       else summary?.removeAttribute("tabindex");
     };
+    // A link to something inside a shut group opens it and lands on it.
+    const reveal = () => {
+      const fold = ref.current;
+      const target = document.getElementById(window.location.hash.slice(1));
+      if (!fold || !target || fold.open || !fold.contains(target)) return;
+      fold.open = true;
+      target.scrollIntoView?.();
+    };
     follow();
     wide.addEventListener("change", follow);
-    return () => wide.removeEventListener("change", follow);
+    window.addEventListener("hashchange", reveal);
+    return () => {
+      wide.removeEventListener("change", follow);
+      window.removeEventListener("hashchange", reveal);
+    };
   }, []);
 
   return (
