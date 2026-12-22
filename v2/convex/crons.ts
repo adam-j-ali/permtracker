@@ -707,6 +707,17 @@ crons.interval(
   {},
 );
 
+/**
+ * Every hour: new accounts still arrive, by email and through Google (convex/signupWatch.ts). It judges the last full
+ * hour, so :35 leaves an account made at its very end the time to type its code.
+ */
+crons.hourly(
+  "signup-watch",
+  { minuteUTC: 35 },
+  internal.signupWatch.check,
+  {},
+);
+
 // ============================================================================
 // REVIEWS LEFT ON SENJA
 // ============================================================================
