@@ -36,6 +36,11 @@ const SUBPART: Record<string, string> = {
   "214.1": "A",
   "214.2": "A",
   "274a.13": "B",
+  // 8 CFR 1003, the immigration courts and the appeals board: read from the ancestry API on Dec 22 2026.
+  "1003.15": "C",
+  "1003.18": "C",
+  "1003.26": "C",
+  "1003.38": "C",
 };
 
 const ROOTS = ["content", "src", "convex", "scripts"];
