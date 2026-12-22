@@ -13,6 +13,8 @@ vi.mock("next/navigation", () => ({
     throw new Error("NOT_FOUND");
   },
   useRouter: () => ({ push: vi.fn() }),
+  // The quarter picker reads the address.
+  useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("@/lib/time", async (orig) => ({ ...(await orig<typeof import("@/lib/time")>()), easternDay: () => "2026-11-18" }));
 const getUscisFormRows = vi.fn(async () => []);
