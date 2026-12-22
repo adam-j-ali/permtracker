@@ -50,7 +50,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "How do I get my case data from my USCIS account?",
-    a: "Sign in at my.uscis.gov, then type your receipt number under \"Get it from your USCIS account\" on this page and open the links it makes. Each opens one of USCIS's own pages about your case, in your browser: its updates, its office, USCIS's estimate and its letters. Copy what the page shows and paste it here. If your phone downloads a file instead, choose that file.",
+    a: "Sign in at my.uscis.gov, then type your receipt number under \"Get it from your USCIS account\" on this page and press the pages you want. Each opens one of USCIS's own pages about your case, in your browser: its updates, its office, USCIS's estimate and its letters. Copy what the page shows and paste it here. If your phone downloads a file instead, choose that file.",
   },
   {
     q: "What is the estimate in my USCIS account, and why did it jump?",
@@ -139,7 +139,7 @@ export default function UscisAccountReaderPage() {
               <a href="https://my.uscis.gov" className="link" target="_blank" rel="noopener noreferrer">
                 my.uscis.gov
               </a>{" "}
-              in the same browser, then open the link again.
+              in the same browser, then press it again.
             </li>{" "}
             <li>
               <span className="font-semibold">Your phone downloads a file.</span>{" "}
