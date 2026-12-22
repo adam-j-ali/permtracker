@@ -739,6 +739,8 @@ describe("exportFullCasesCSV", () => {
       "eta9089AuditResponseDate",
       "i485FieldOffice",
       "offeredWageAmount",
+      "sundayAdSecondInJournal",
+      "sundayAdJournalName",
     ]);
     expect(cells[columns.indexOf("eadExpirationDate")]).toBe("2027-09-30");
     expect(cells[columns.indexOf("apExpirationDate")]).toBe("2026-09-30");

@@ -52,6 +52,10 @@ export type QueryCasesOutput = z.infer<typeof QueryCasesOutputSchema>;
 /**
  * Schema for queryCases countOnly output
  */
+/** The choice of a professional journal ad (convex/lib/perm/recruitment/journalAd.ts), as the chat may record it. */
+const SECOND_AD_JOURNAL =
+  'true only when the person says the second ad runs in a professional journal in place of a Sunday ad. A professional occupation only, and only where the job needs experience and an advanced degree and a professional journal would normally advertise it. Ask; never work it out from a date';
+
 export const QueryCasesCountOutputSchema = z.object({
   count: z.number(),
 });
@@ -970,9 +974,11 @@ export const CreateCaseInputSchema = z.object({
     'First Sunday newspaper ad date (YYYY-MM-DD, must be a Sunday)'
   ),
   sundayAdSecondDate: ISODateString.optional().describe(
-    'Second Sunday newspaper ad date (YYYY-MM-DD, must be a Sunday, after first)'
+    'Second Sunday newspaper ad date (YYYY-MM-DD, must be a Sunday, after first), or the professional journal ad\'s date when sundayAdSecondInJournal is true'
   ),
+  sundayAdSecondInJournal: z.boolean().optional().describe(SECOND_AD_JOURNAL),
   sundayAdNewspaper: z.string().optional().describe('Newspaper name for Sunday ads'),
+  sundayAdJournalName: z.string().max(200).optional().describe('The professional journal\'s name, when the second ad ran in one'),
   noticeOfFilingStartDate: ISODateString.optional().describe(
     'Notice of Filing posting start date (YYYY-MM-DD)'
   ),
@@ -1074,6 +1080,7 @@ export const CLEARABLE_CASE_FIELDS = [
   'sundayAdFirstDate',
   'sundayAdSecondDate',
   'sundayAdNewspaper',
+  'sundayAdJournalName',
   'noticeOfFilingStartDate',
   'noticeOfFilingEndDate',
   'recruitmentNotes',
@@ -1157,8 +1164,10 @@ export const UpdateCaseInputSchema = z.object({
   jobOrderEndDate: ISODateString.optional(),
   jobOrderState: z.string().max(2).optional().describe('Two-letter state code'),
   sundayAdFirstDate: ISODateString.optional().describe('Must be a Sunday'),
-  sundayAdSecondDate: ISODateString.optional().describe('Must be a later Sunday'),
+  sundayAdSecondDate: ISODateString.optional().describe('Must be a later Sunday, or any day when sundayAdSecondInJournal is true'),
+  sundayAdSecondInJournal: z.boolean().optional().describe(SECOND_AD_JOURNAL),
   sundayAdNewspaper: z.string().max(500).optional(),
+  sundayAdJournalName: z.string().max(200).optional(),
   noticeOfFilingStartDate: ISODateString.optional(),
   noticeOfFilingEndDate: ISODateString.optional(),
   addRecruitmentMethods: z

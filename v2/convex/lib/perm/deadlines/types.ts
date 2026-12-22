@@ -111,6 +111,9 @@ export const DEADLINE_LABELS: Record<DeadlineType, string> = {
   ...WORK_VISA_DEADLINE_LABELS,
 };
 
+/** The second ad's deadline when that ad is a professional journal's. */
+export const JOURNAL_AD_DEADLINE_LABEL = "Professional journal ad by";
+
 // ============================================================================
 // RFI/RFE ENTRY TYPES (re-exported from shared types)
 // ============================================================================
@@ -218,6 +221,8 @@ export interface CaseDataForDeadlines
   // Recruitment dates (for filing window calculation fallback)
   sundayAdFirstDate?: string;
   sundayAdSecondDate?: string;
+  /** The second ad is a professional journal's (recruitment/journalAd.ts). */
+  sundayAdSecondInJournal?: boolean;
   jobOrderStartDate?: string;
   jobOrderEndDate?: string;
   noticeOfFilingStartDate?: string;
@@ -275,6 +280,9 @@ export interface ExtractedDeadline {
 
   /** The form USCIS's premium day is on, when it isn't the I-140's (calculators/casePremium.ts). */
   premiumForm?: PremiumForm;
+
+  /** The second ad due is a professional journal's (recruitment/journalAd.ts): every name for the deadline says so. */
+  journalAd?: true;
 }
 
 // ============================================================================

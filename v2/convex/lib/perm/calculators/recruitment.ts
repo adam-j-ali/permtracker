@@ -1,3 +1,4 @@
+import { secondAdInJournal, type SecondAdChoice } from '../recruitment/journalAd';
 import { parseISO, format, addDays, subDays } from 'date-fns';
 import { addBusinessDays, subtractBusinessDays, lastSundayOnOrBefore } from '../dates';
 import type { PwdStepLimit } from '../dates/pwdValidity';
@@ -75,6 +76,22 @@ export const STEP_DEADLINE_CONFIGS = [
   { key: "first_sunday_ad_deadline" as const, daysFromRecruitment: FIRST_SUNDAY_AD_DEADLINE_DAYS, daysBeforePwd: FIRST_SUNDAY_AD_PWD_BUFFER_DAYS, isSunday: true },
   { key: "second_sunday_ad_deadline" as const, daysFromRecruitment: RECRUITMENT_WINDOW_DAYS, daysBeforePwd: PWD_RECRUITMENT_BUFFER_DAYS, isSunday: true },
 ] as const;
+
+/**
+ * A step's deadline rule on this case. With a professional journal ad in place of one Sunday ad
+ * (recruitment/journalAd.ts) neither ad waits for the other, so each may run to the end of recruitment, and the
+ * journal ad needn't be on a Sunday.
+ */
+export function stepDeadlineConfigFor(
+  config: (typeof STEP_DEADLINE_CONFIGS)[number],
+  c: SecondAdChoice,
+): { key: (typeof STEP_DEADLINE_CONFIGS)[number]["key"]; daysFromRecruitment: number; daysBeforePwd: number; isSunday: boolean } {
+  if (!secondAdInJournal(c)) return config;
+  if (config.key === "first_sunday_ad_deadline") {
+    return { ...config, daysFromRecruitment: RECRUITMENT_WINDOW_DAYS, daysBeforePwd: PWD_RECRUITMENT_BUFFER_DAYS };
+  }
+  return config.key === "second_sunday_ad_deadline" ? { ...config, isSunday: false } : config;
+}
 
 /**
  * Calculate a single recruitment step's deadline from optional inputs.

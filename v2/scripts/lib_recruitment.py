@@ -170,10 +170,12 @@ def _method_latest(m: dict) -> str | None:
 
 
 def last_recruitment_date(d: dict, professional: bool = False) -> str | None:
-    """The last recruitment step before the quiet period: the latest of the second Sunday ad,
+    """The last recruitment step before the quiet period: the later of the two ads once both ran,
     the job order's end and the notice's end, and for a professional job the additional steps,
     the latest-dated one excepted (one may finish inside the quiet period, 656.17(e)(1)(ii))."""
     dates = [_iso(d.get(k)) for k in ("sundayAdSecondDate", "jobOrderEndDate", "noticeOfFilingEndDate")]
+    if d.get("sundayAdSecondDate"):
+        dates.append(_iso(d.get("sundayAdFirstDate")))
     if professional:
         dates.append(_iso(d.get("additionalRecruitmentEndDate")))
         methods = sorted((x for x in (_method_latest(m) for m in d.get("additionalRecruitmentMethods") or []) if x), reverse=True)
@@ -183,13 +185,14 @@ def last_recruitment_date(d: dict, professional: bool = False) -> str | None:
 
 
 def case_recruitment_dates(row: dict) -> tuple[dict, bool]:
-    """A decided case's recruitment as the rule above reads it, from DOL's columns: the second
-    ad (or the only one), the job order's end, and each additional step. DOL publishes no
+    """A decided case's recruitment as the rule above reads it, from DOL's columns: both
+    ads (or the only one), the job order's end, and each additional step. DOL publishes no
     notice dates. A case with additional steps is a professional one."""
     steps = steps_of(row.get("recr_steps"))
     methods = [{"startDate": span[0], "endDate": span[1] if len(span) > 1 else None} for span in steps.values() if span]
     return (
         {
+            "sundayAdFirstDate": row.get("ad1"),
             "sundayAdSecondDate": row.get("ad2") or row.get("ad1"),
             "jobOrderEndDate": row.get("job_order_end"),
             "additionalRecruitmentMethods": methods,

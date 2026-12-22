@@ -30,6 +30,9 @@ import {
   getMethodLatestDate,
   isRecruitmentComplete,
   calculateStepDeadlineUnderPwd,
+  stepDeadlineConfigFor,
+  secondAdInJournal,
+  type SecondAdChoice,
   pwdStepLimitFromCase,
   pwdFilingLimitFromCase,
   type PwdStepLimit,
@@ -111,14 +114,15 @@ const BEGIN_BY_PWD = 'recruitment has to begin by the PWD expiration';
 export function getRecruitmentFieldDeadline(
   field: string,
   firstRecruitmentDate: string | undefined,
-  pwdLimit: PwdStepLimit
+  pwdLimit: PwdStepLimit,
+  ads: SecondAdChoice = {}
 ): { maxDate: string | undefined; limitingFactor: LimitedBy; hint: string } {
   // Map form field names to step config from central STEP_DEADLINE_CONFIGS
   // [0]=job_order, [1]=notice_of_filing, [2]=first_sunday_ad, [3]=second_sunday_ad
   const fieldToConfig: Record<string, { daysFromRecruitment: number; daysBeforePwd: number; isSunday: boolean }> = {
     jobOrderStartDate: STEP_DEADLINE_CONFIGS[0]!,
-    sundayAdFirstDate: STEP_DEADLINE_CONFIGS[2]!,
-    sundayAdSecondDate: STEP_DEADLINE_CONFIGS[3]!,
+    sundayAdFirstDate: stepDeadlineConfigFor(STEP_DEADLINE_CONFIGS[2]!, ads),
+    sundayAdSecondDate: stepDeadlineConfigFor(STEP_DEADLINE_CONFIGS[3]!, ads),
     // Additional recruitment uses same window as NOF (first+150 / pwd-30)
     additionalRecruitmentStartDate: STEP_DEADLINE_CONFIGS[1]!,
     additionalRecruitmentEndDate: STEP_DEADLINE_CONFIGS[1]!,
@@ -162,7 +166,8 @@ export function getRecruitmentFieldDeadline(
   let hint = '';
   if (maxDate) {
     const sundayNote = config.isSunday ? ' (Sunday)' : '';
-    const reasons = fieldReasons[field];
+    // With a journal ad, the Sunday ad has no second ad to leave a week for: the same reason as any last step's.
+    const reasons = fieldReasons[field === 'sundayAdFirstDate' && secondAdInJournal(ads) ? 'sundayAdSecondDate' : field];
     if (limitingFactor === 'recruitment' && reasons) {
       hint = `By ${formatDateForDisplay(maxDate)}${sundayNote}, ${reasons.recruitment}`;
     } else if (limitingFactor === 'pwd' && reasons) {
@@ -293,8 +298,8 @@ export function getRecruitmentDateConstraints(values: Partial<CaseFormData>) {
 
   // Get deadlines for each field
   const deadlines = {
-    sundayFirst: getRecruitmentFieldDeadline('sundayAdFirstDate', firstRecruitmentDate, pwdLimit),
-    sundaySecond: getRecruitmentFieldDeadline('sundayAdSecondDate', firstRecruitmentDate, pwdLimit),
+    sundayFirst: getRecruitmentFieldDeadline('sundayAdFirstDate', firstRecruitmentDate, pwdLimit, values),
+    sundaySecond: getRecruitmentFieldDeadline('sundayAdSecondDate', firstRecruitmentDate, pwdLimit, values),
     jobOrder: getRecruitmentFieldDeadline('jobOrderStartDate', firstRecruitmentDate, pwdLimit),
     notice: getNofStartDeadline(firstRecruitmentDate, pwdLimit),
   };
@@ -311,7 +316,13 @@ export function getRecruitmentDateConstraints(values: Partial<CaseFormData>) {
         ? buildConstraintHint(`After ${pwdDisplay} (Sunday)`, deadlines.sundayFirst, `Must be a Sunday after ${pwdDisplay}`)
         : "Must be a Sunday. Enter PWD determination date first.",
     },
-    sundayAdSecondDate: {
+    sundayAdSecondDate: secondAdInJournal(values) ? {
+      min: minAfterPwd,
+      max: deadlines.sundaySecond.maxDate,
+      hint: pwdDet
+        ? buildConstraintHint(`Any day after ${pwdDisplay}`, deadlines.sundaySecond, `Any day after ${pwdDisplay}`)
+        : "The day the journal came out. Any day of the week.",
+    } : {
       min: sundayAdFirstDate ? addDaysToDateStr(sundayAdFirstDate, 7) : minAfterPwd,
       max: deadlines.sundaySecond.maxDate,
       hint: sundayAdFirstDate

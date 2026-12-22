@@ -50,6 +50,8 @@ const FULL: FullCaseData = {
   sundayAdFirstDate: "2026-01-18",
   sundayAdSecondDate: "2026-01-25",
   sundayAdNewspaper: "The Daily",
+  sundayAdSecondInJournal: true,
+  sundayAdJournalName: "Physics Letters",
   additionalRecruitmentStartDate: "2026-01-15",
   additionalRecruitmentEndDate: "2026-02-10",
   additionalRecruitmentMethods: [{ method: "job_fair", date: "2026-02-01", description: "Campus fair" }],

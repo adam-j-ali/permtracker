@@ -112,6 +112,7 @@ export type CaseDeadlineDates = Pick<
   | "jobOrderEndDate"
   | "sundayAdFirstDate"
   | "sundayAdSecondDate"
+  | "sundayAdSecondInJournal"
   | "additionalRecruitmentStartDate"
   | "additionalRecruitmentEndDate"
   | "noticeOfFilingStartDate"
@@ -166,6 +167,7 @@ export function caseDeadlineDates(caseDoc: Doc<"cases">): CaseDeadlineDates {
     jobOrderEndDate: caseDoc.jobOrderEndDate,
     sundayAdFirstDate: caseDoc.sundayAdFirstDate,
     sundayAdSecondDate: caseDoc.sundayAdSecondDate,
+    sundayAdSecondInJournal: caseDoc.sundayAdSecondInJournal,
     additionalRecruitmentStartDate: caseDoc.additionalRecruitmentStartDate,
     additionalRecruitmentEndDate: caseDoc.additionalRecruitmentEndDate,
     noticeOfFilingStartDate: caseDoc.noticeOfFilingStartDate,

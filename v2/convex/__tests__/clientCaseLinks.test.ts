@@ -109,6 +109,7 @@ const caseRow = (userId: Id<"users">, over: Record<string, unknown> = {}) => ({
   pwdDeterminationDate: "2026-03-02",
   pwdWageAmount: 123457,
   sundayAdNewspaper: "NEWSPAPER-PRIVATE",
+  sundayAdJournalName: "NEWSPAPER-PRIVATE",
   eta9089FilingDate: "2026-07-01",
   rfiEntries: [
     { id: "r1", title: "RFI-TITLE-PRIVATE", notes: "RFI-NOTE-PRIVATE", receivedDate: "2026-08-01", responseDueDate: "2026-08-31", createdAt: 1 },

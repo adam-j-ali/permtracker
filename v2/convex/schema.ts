@@ -457,6 +457,9 @@ export default defineSchema({
     sundayAdFirstDate: v.optional(v.string()),
     sundayAdSecondDate: v.optional(v.string()),
     sundayAdNewspaper: v.optional(v.string()),
+    // The second ad ran in a professional journal, the person's own choice (lib/perm/recruitment/journalAd.ts)
+    sundayAdSecondInJournal: v.optional(v.boolean()),
+    sundayAdJournalName: v.optional(v.string()),
 
     // Recruitment - Additional Methods
     // DEPRECATED: Legacy top-level date fields (Feature 006 moves dates to method level)

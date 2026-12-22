@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { AdjournmentCodeTable } from "@/components/tools/AdjournmentCodeTable";
 import { AsylumClockCalculator } from "@/components/tools/AsylumClockCalculator";
 import { FaqList } from "@/components/tools/FaqList";
+import { AsylumFeesTable } from "@/components/tools/AsylumFeesTable";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -88,6 +90,36 @@ export default function AsylumClockPage() {
       </header>{" "}
       <section className="mt-10">
         <AsylumClockCalculator />
+      </section>{" "}
+      <section className="mt-12">
+        <h2 className="font-heading text-2xl font-bold">Hearing codes that stop the clock</h2>{" "}
+        <p className="mt-3 max-w-3xl text-base leading-relaxed">
+          When an immigration court hearing ends or moves, the court records a code for why. These seven stop the clock on
+          the day of the hearing. The exception is 8A or 8B recorded for a change of venue the judge granted, which runs it. In the court&apos;s
+          words, the respondent is the person in court, IJ is the immigration judge and DHS is the Department of Homeland Security.
+        </p>{" "}
+        <div className="mt-4">
+          <AdjournmentCodeTable effect="stops" caption="Codes that stop the work permit clock" />
+        </div>{" "}
+        <FoldList className="mt-6 max-w-3xl sm:mt-6">
+          <Fold title="Codes that run the clock" hint="They start a stopped clock again on the day of the hearing">
+            <AdjournmentCodeTable effect="runs" caption="Codes that run the work permit clock" />
+          </Fold>
+          <Fold title="Codes that change nothing" hint="A running clock keeps running, and a stopped one stays stopped">
+            <AdjournmentCodeTable effect="neutral" caption="Codes that leave the work permit clock as it was" />
+          </Fold>
+        </FoldList>{" "}
+        <p className="mt-4 max-w-3xl text-sm leading-relaxed text-soft">
+          From the immigration courts&apos;{" "}
+          <a href="https://www.justice.gov/eoir/policy-manual-eoir/part-VII/appendices/m" target="_blank" rel="noopener noreferrer" className="link">
+            list of adjournment codes
+          </a>
+          , read on Dec 22, 2026.
+        </p>
+      </section>{" "}
+      <section className="mt-12">
+        <h2 className="font-heading text-2xl font-bold">Asylum and work permit fees</h2>{" "}
+        <AsylumFeesTable />
       </section>{" "}
       <section className="mt-12">
         <h2 className="font-heading text-2xl font-bold">Questions</h2>{" "}

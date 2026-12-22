@@ -100,7 +100,7 @@ Status fields are derived from dates. When you need to verify a case's true stat
 - **RFI response**: 30 calendar days from receipt
 - **ETA 9089 audited** (20 CFR 656.20): the answer is due 30 calendar days from the audit letter's date, or on the day the letter or an extension names (the Certifying Officer may give one, of up to 30 days). With no answer in time the application is denied and BALCA review isn't available. Record the letter in \`eta9089AuditDate\`, a different due day in \`eta9089AuditDueDate\` and the answer in \`eta9089AuditResponseDate\`
 - **ETA 9089 denied** (20 CFR 656.24(g), 656.26; DOL's PERM FAQ Round 14): within 30 calendar days of the date on the Final Determination letter, request ONE of reconsideration by the Certifying Officer or review by BALCA, in FLAG (a request asking for both is treated as reconsideration). If reconsideration upholds the denial, BALCA review must be requested within 30 calendar days of that notice; nothing is forwarded on its own. With no request in time the denial is final and a new application may be filed. Record the dates in \`eta9089DenialDate\`, \`eta9089ReconsiderationDate\`, \`eta9089ReconsiderationDeniedDate\` and \`eta9089BalcaRequestDate\`
-- **Sunday ads**: on Sundays, at least a week apart
+- **Sunday ads**: on Sundays, at least a week apart. For a professional occupation, one professional journal ad may stand in for one Sunday ad, on any day, only where the job needs experience and an advanced degree and a professional journal would normally advertise it (20 CFR 656.17(e)(1)(i)(B)(4)); it's the person's choice on the case (\`sundayAdSecondInJournal\`), so ask, and never set it from a date
 - **Notice of filing**: at least 10 business days
 - **Job order**: at least 30 days
 

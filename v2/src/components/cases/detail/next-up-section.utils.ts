@@ -18,6 +18,7 @@ import {
   type CaseStatus,
   type GreenCardFields,
   type ProgressStatus,
+  secondAdInJournal,
 } from "@/lib/perm";
 import {
   additionalStepsTaken,
@@ -56,6 +57,7 @@ export interface NextUpCaseData extends GreenCardFields {
   jobOrderEndDate?: string | null;
   sundayAdFirstDate?: string | null;
   sundayAdSecondDate?: string | null;
+  sundayAdSecondInJournal?: boolean | null;
   noticeOfFilingStartDate?: string | null;
   noticeOfFilingEndDate?: string | null;
   // ETA 9089
@@ -133,6 +135,7 @@ function buildFilingWindowInput(caseData: NextUpCaseData) {
   return {
     sundayAdFirstDate: caseData.sundayAdFirstDate || undefined,
     sundayAdSecondDate: caseData.sundayAdSecondDate || undefined,
+    sundayAdSecondInJournal: !!caseData.sundayAdSecondInJournal,
     jobOrderStartDate: caseData.jobOrderStartDate || undefined,
     jobOrderEndDate: caseData.jobOrderEndDate || undefined,
     noticeOfFilingStartDate: caseData.noticeOfFilingStartDate || undefined,
@@ -460,7 +463,9 @@ export function calculateNextAction(caseData: NextUpCaseData): NextAction | null
   if (!hasSundayAds) {
     return {
       action: "Place Sunday ads",
-      description: "Publish two newspaper ads on consecutive Sundays",
+      description: secondAdInJournal(caseData)
+        ? "Publish one Sunday newspaper ad and the professional journal ad"
+        : "Publish two newspaper ads on consecutive Sundays",
       icon: createElement(FileTextIcon, { className: "h-5 w-5" }),
       urgency: "normal",
     };

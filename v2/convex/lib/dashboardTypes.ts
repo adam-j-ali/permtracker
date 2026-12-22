@@ -160,6 +160,7 @@ export interface CaseDataForDeadlines
   // Recruitment dates (for recruitment window deadline)
   // All dates needed to calculate complete recruitment end
   sundayAdSecondDate?: string;
+  sundayAdSecondInJournal?: boolean;
   jobOrderEndDate?: string;
   noticeOfFilingEndDate?: string;
   additionalRecruitmentStartDate?: string;

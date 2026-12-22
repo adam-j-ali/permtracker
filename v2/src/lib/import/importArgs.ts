@@ -53,6 +53,8 @@ export function toImportCaseArgs(c: Record<string, unknown>): ImportCaseArgs {
     sundayAdFirstDate: pick("sundayAdFirstDate"),
     sundayAdSecondDate: pick("sundayAdSecondDate"),
     sundayAdNewspaper: pick("sundayAdNewspaper"),
+    sundayAdSecondInJournal: pick("sundayAdSecondInJournal"),
+    sundayAdJournalName: pick("sundayAdJournalName"),
     noticeOfFilingStartDate: pick("noticeOfFilingStartDate"),
     noticeOfFilingEndDate: pick("noticeOfFilingEndDate"),
     additionalRecruitmentStartDate: pick("additionalRecruitmentStartDate"),

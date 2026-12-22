@@ -10,7 +10,7 @@
 
 import type { Id } from "../_generated/dataModel";
 import { givenNameOf } from "./caseLabel";
-import { DEADLINE_LABELS, type DeadlineType } from "./perm/deadlines/types";
+import { DEADLINE_LABELS, JOURNAL_AD_DEADLINE_LABEL, type DeadlineType } from "./perm/deadlines/types";
 import { digestItemWords } from "./deadlineDigestWords";
 import { HEARING_REMINDER_LABEL, HEARING_REMINDER_TYPE } from "./courtHearings";
 import { ASYLUM_INTERVIEW_LABEL, ASYLUM_INTERVIEW_REMINDER_TYPE } from "./asylumInterview";
@@ -133,6 +133,8 @@ export interface RawDeadlineData {
   deadlineType: string;
   /** The form a request for evidence is on, when it isn't the petition's (perm/rfeForms.ts). */
   requestForm?: string;
+  /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
+  journalAd?: boolean;
   deadlineDate: string;
   daysUntil: number;
 }
@@ -195,7 +197,8 @@ export function getDeadlineUrgency(
  * Format deadline type for human-readable display (a central type key). A request for evidence on another form than the
  * petition's carries that form ("I-485 RFE response due"), as the dashboard's label does.
  */
-export function formatDeadlineType(deadlineType: string, requestForm?: string): string {
+export function formatDeadlineType(deadlineType: string, requestForm?: string, journalAd?: boolean): string {
+  if (journalAd) return JOURNAL_AD_DEADLINE_LABEL;
   // A court hearing isn't a PERM deadline: it has its own name (lib/courtHearings.ts).
   if (deadlineType === HEARING_REMINDER_TYPE) return HEARING_REMINDER_LABEL;
   if (deadlineType === ASYLUM_INTERVIEW_REMINDER_TYPE) return ASYLUM_INTERVIEW_LABEL;
@@ -293,7 +296,7 @@ export function transformDeadline(raw: RawDeadlineData): DigestDeadline {
     employerName: raw.employerName,
     beneficiaryIdentifier: raw.beneficiaryIdentifier,
     ...givenNameOf(raw),
-    deadlineType: formatDeadlineType(raw.deadlineType, raw.requestForm),
+    deadlineType: formatDeadlineType(raw.deadlineType, raw.requestForm, raw.journalAd),
     deadlineDate: raw.deadlineDate,
     daysUntil: raw.daysUntil,
     urgency: getDeadlineUrgency(raw.daysUntil),

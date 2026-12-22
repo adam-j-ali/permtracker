@@ -14,7 +14,7 @@ import { format, parseISO, differenceInDays } from "date-fns";
 import { ChartBarIcon, CheckIcon, ClockIcon, FileTextIcon, FlagIcon, NewspaperIcon, UsersIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { getMethodLabel } from "@/lib/recruitment";
-import { isBusinessDay, getFederalHolidays, getFirstRecruitmentDate, getLastRecruitmentDate, isBasicRecruitmentComplete, isProfessionalRecruitmentComplete, calculateFilingWindowFromCase, calculateRecruitmentWindowFromCase, pwdBearingFromCase } from "@/lib/perm";
+import { isBusinessDay, getFederalHolidays, getFirstRecruitmentDate, getLastRecruitmentDate, isBasicRecruitmentComplete, isProfessionalRecruitmentComplete, calculateFilingWindowFromCase, calculateRecruitmentWindowFromCase, pwdBearingFromCase, secondAdInJournal } from "@/lib/perm";
 import { buildEditUrl, buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import { BEGAN_INSIDE_RULE, PWD_LIMITED_RULE, QUIET_PERIOD_RULE, recruitmentBeginRule, recruitmentCompleteRule } from "@/lib/cases/dateRules";
 import { RuleHint } from "./RuleHint";
@@ -141,6 +141,8 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
   const methods = caseData.additionalRecruitmentMethods || [];
 
   // Use canonical recruitment date functions from @/lib/perm
+  const journalAd = secondAdInJournal(caseData);
+  const secondPublication = journalAd ? caseData.sundayAdJournalName || "Professional journal" : caseData.sundayAdNewspaper;
   const recruitStartDate = getFirstRecruitmentDate(caseData);
   const recruitEndDate = getLastRecruitmentDate(caseData, caseData.isProfessionalOccupation ?? false);
   const recruitmentComplete = isBasicRecruitmentComplete(caseData) && (!caseData.isProfessionalOccupation || isProfessionalRecruitmentComplete(caseData));
@@ -254,7 +256,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
               <div className="detail-card-head ch-rec">
                 <h2 className="flex items-center gap-1.5">
                   <NewspaperIcon className="h-3.5 w-3.5" />
-                  Sunday ads
+                  {journalAd ? "Sunday ad and journal ad" : "Sunday ads"}
                 </h2>
                 {hasSundayAds && caseData.sundayAdSecondDate && (
                   <span className="head-badge">
@@ -263,9 +265,9 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                 )}
               </div>
               <div className="detail-card-body">
-                {hasSundayAds ? (
+                {hasSundayAds || (journalAd && caseData.sundayAdSecondDate) ? (
                   <div>
-                    <div className="recruit-ad-entry">
+                    {hasSundayAds && <div className="recruit-ad-entry">
                       <div className="recruit-ad-num">1</div>
                       <div className="min-w-0">
                         <div className="recruit-ad-date">{fmtISODate(caseData.sundayAdFirstDate)}</div>
@@ -273,14 +275,14 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                           <div className="recruit-ad-pub" title={caseData.sundayAdNewspaper}>{caseData.sundayAdNewspaper}</div>
                         )}
                       </div>
-                    </div>
+                    </div>}
                     {caseData.sundayAdSecondDate && (
                       <div className="recruit-ad-entry">
-                        <div className="recruit-ad-num">2</div>
+                        <div className="recruit-ad-num">{hasSundayAds ? 2 : 1}</div>
                         <div className="min-w-0">
                           <div className="recruit-ad-date">{fmtISODate(caseData.sundayAdSecondDate)}</div>
-                          {caseData.sundayAdNewspaper && (
-                            <div className="recruit-ad-pub" title={caseData.sundayAdNewspaper}>{caseData.sundayAdNewspaper}</div>
+                          {secondPublication && (
+                            <div className="recruit-ad-pub" title={secondPublication}>{secondPublication}</div>
                           )}
                         </div>
                       </div>

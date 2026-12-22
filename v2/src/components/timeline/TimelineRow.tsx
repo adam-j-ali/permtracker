@@ -66,6 +66,7 @@ interface TimelineCaseData extends GreenCardDates {
   jobOrderEndDate?: string;
   sundayAdFirstDate?: string;
   sundayAdSecondDate?: string;
+  sundayAdSecondInJournal?: boolean;
   additionalRecruitmentStartDate?: string;
   additionalRecruitmentEndDate?: string;
   noticeOfFilingStartDate?: string;
@@ -140,6 +141,7 @@ export function TimelineRow({
     pwdExpirationDate: caseData.pwdExpirationDate,
     sundayAdFirstDate: caseData.sundayAdFirstDate,
     sundayAdSecondDate: caseData.sundayAdSecondDate,
+    sundayAdSecondInJournal: caseData.sundayAdSecondInJournal,
     jobOrderStartDate: caseData.jobOrderStartDate,
     jobOrderEndDate: caseData.jobOrderEndDate,
     eta9089FilingDate: caseData.eta9089FilingDate,

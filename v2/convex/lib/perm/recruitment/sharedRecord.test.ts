@@ -16,6 +16,7 @@ const CASE = {
   sundayAdFirstDate: "2026-01-11",
   sundayAdSecondDate: "2026-01-18",
   sundayAdNewspaper: "PRIVATE-NEWSPAPER",
+  sundayAdJournalName: "PRIVATE-NEWSPAPER",
   noticeOfFilingStartDate: "2026-01-06",
   noticeOfFilingEndDate: "2026-01-20",
   additionalRecruitmentMethods: [

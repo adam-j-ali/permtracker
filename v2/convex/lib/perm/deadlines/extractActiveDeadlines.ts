@@ -14,7 +14,8 @@ import type {
   DeadlineType,
   ExtractedDeadline,
 } from "./types";
-import { ALL_DEADLINE_TYPES, DEADLINE_LABELS } from "./types";
+import { ALL_DEADLINE_TYPES, DEADLINE_LABELS, JOURNAL_AD_DEADLINE_LABEL } from "./types";
+import { secondAdInJournal } from "../recruitment/journalAd";
 import { auditAnswerDue, auditAnswerLapsed } from "./auditAnswer";
 import { buildDeadlineInput, type LooseDeadlineCaseData } from "./buildDeadlineInput";
 import {
@@ -46,7 +47,7 @@ import { OPT_DEADLINE_TYPES, optDeadlineDate } from "./optDeadlines";
 import { caseTypeOf } from "../workVisa";
 import { rfeEntriesOn, rfeFormsFor } from "../rfeForms";
 import { getFirstRecruitmentDate, pwdStepLimitFromCase, subtractBusinessDays } from "../dates";
-import { calculateStepDeadlineUnderPwd, STEP_DEADLINE_CONFIGS } from "../calculators/recruitment";
+import { calculateStepDeadlineUnderPwd, stepDeadlineConfigFor, STEP_DEADLINE_CONFIGS } from "../calculators/recruitment";
 import { NOTICE_MIN_BUSINESS_DAYS } from "../constants";
 import { calculateBalcaRequestDeadline, calculateDenialReviewDeadline } from "../calculators/denialReview";
 import { casePremium, premiumDeadlineLabel } from "../calculators/casePremium";
@@ -294,7 +295,7 @@ function extractPerStepDeadlines(
     if (!status.isActive) continue;
 
     try {
-      let date = calculateStepDeadlineUnderPwd(firstRecruit, pwdLimit, config).date;
+      let date = calculateStepDeadlineUnderPwd(firstRecruit, pwdLimit, stepDeadlineConfigFor(config, caseData)).date;
       if (!date) continue;
 
       // NOF start = subtract 10 business days from the notice deadline
@@ -307,12 +308,14 @@ function extractPerStepDeadlines(
         log.error('Failed to extract per-step deadline', { type, error: "not a real YYYY-MM-DD day" });
         continue;
       }
+      const journalAd = type === "second_sunday_ad_deadline" && secondAdInJournal(caseData);
       deadlines.push({
         type,
-        label: DEADLINE_LABELS[type],
+        label: journalAd ? JOURNAL_AD_DEADLINE_LABEL : DEADLINE_LABELS[type],
         date,
         daysUntil,
         timezoneRule: DEADLINE_TIMEZONE_RULES[type],
+        ...(journalAd ? { journalAd } : {}),
       });
     } catch (error) {
       log.error('Failed to extract per-step deadline', {

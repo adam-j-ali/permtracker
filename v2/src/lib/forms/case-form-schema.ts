@@ -43,6 +43,7 @@ import {
   calculateStepDeadlineUnderPwd,
   getLastRecruitmentDate,
   getMethodLatestDate,
+  secondAdInJournal,
   isISODateString,
   RECRUITMENT_WINDOW_DAYS,
   PWD_RECRUITMENT_BUFFER_DAYS,
@@ -87,7 +88,8 @@ function createOptionalDateSchema(
 
 const isoDateSchema = z.string().refine(isISODateString, { message: ISO_DATE_MESSAGE });
 const optionalIsoDateSchema = createOptionalDateSchema();
-const sundayDateSchema = createOptionalDateSchema(isSunday, 'Date must be a Sunday');
+const SUNDAY_MESSAGE = 'Date must be a Sunday';
+const sundayDateSchema = createOptionalDateSchema(isSunday, SUNDAY_MESSAGE);
 
 // ============================================================================
 // Schema Definitions
@@ -266,7 +268,10 @@ export const caseFormSchema = z
 
     // Recruitment - Sunday Ads (with Sunday validation)
     sundayAdFirstDate: sundayDateSchema,
-    sundayAdSecondDate: sundayDateSchema,
+    // A Sunday too, unless it's a professional journal ad: validateSecondAd, below, knows which
+    sundayAdSecondDate: optionalIsoDateSchema,
+    sundayAdSecondInJournal: z.boolean().optional(),
+    sundayAdJournalName: z.string().max(200, 'Journal name must be 200 characters or less').optional(),
     sundayAdNewspaper: z.string().max(200, 'Newspaper name must be 200 characters or less').optional(),
 
     // Recruitment - Additional Methods
@@ -404,7 +409,7 @@ export const caseFormSchema = z
     jobDescriptionTemplateId: z.custom<Id<"jobDescriptionTemplates">>().optional(), // Template ID reference
   })
   .superRefine((data, ctx) => {
-    validateSundayAdSequence(data, ctx);
+    validateSecondAd(data, ctx);
     if (data.isProfessionalOccupation) {
       validateRecruitmentMethodRequiredDates(data, ctx);
       validateProfessionalRecruitment(data, ctx);
@@ -419,6 +424,7 @@ export const caseFormSchema = z
 interface CrossValidationData {
   sundayAdFirstDate?: string;
   sundayAdSecondDate?: string;
+  sundayAdSecondInJournal?: boolean;
   additionalRecruitmentStartDate?: string;
   additionalRecruitmentEndDate?: string;
   additionalRecruitmentMethods?: Array<{
@@ -436,8 +442,15 @@ interface CrossValidationData {
 }
 type ValidationContext = z.RefinementCtx;
 
-/** Validate second Sunday ad is after first */
-function validateSundayAdSequence(data: CrossValidationData, ctx: ValidationContext): void {
+/**
+ * The second ad: a Sunday, and after the first. A professional journal ad in its place needs neither
+ * (convex/lib/perm/recruitment/journalAd.ts).
+ */
+function validateSecondAd(data: CrossValidationData, ctx: ValidationContext): void {
+  if (secondAdInJournal(data)) return;
+  if (data.sundayAdSecondDate && !isSunday(data.sundayAdSecondDate)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: SUNDAY_MESSAGE, path: ['sundayAdSecondDate'] });
+  }
   if (!data.sundayAdFirstDate || !data.sundayAdSecondDate) return;
   if (new Date(data.sundayAdSecondDate) <= new Date(data.sundayAdFirstDate)) {
     ctx.addIssue({
@@ -997,6 +1010,7 @@ function formDataToValidationData(data: CaseFormData) {
     // Each form's one active request, judged against its own form's filing (rfeForms.ts)
     ...rfeValidatorDates(data.rfeEntries, getActiveEntry),
     is_professional_occupation: data.isProfessionalOccupation,
+    sunday_ad_second_in_journal: data.sundayAdSecondInJournal ?? false,
     // The basis and a family case's I-130
     case_basis: data.caseBasis || null,
     family_category: data.familyCategory || null,

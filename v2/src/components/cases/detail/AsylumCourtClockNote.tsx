@@ -57,7 +57,18 @@ function wordsFor(c: CourtClock): { answer: string; detail: string } {
  * The work permit clock of an asylum case in immigration court, from the codes, the decision and the remand the person
  * entered (src/lib/asylumCourtClock.ts). It says what the count leaves out: USCIS makes the decision, by its own count.
  */
-export function AsylumCourtClockNote({ clock, caseId, className }: { clock: CourtClock; caseId?: string; className?: string }) {
+export function AsylumCourtClockNote({
+  clock,
+  caseId,
+  className,
+  onCalculator = false,
+}: {
+  clock: CourtClock;
+  caseId?: string;
+  className?: string;
+  /** Drawn on /tools/asylum-clock itself, which the link would only reload. */
+  onCalculator?: boolean;
+}) {
   const { answer, detail } = wordsFor(clock);
   return (
     <div className={className}>
@@ -85,9 +96,11 @@ export function AsylumCourtClockNote({ clock, caseId, className }: { clock: Cour
           )}
         </p>
       ) : null}{" "}
-      <Link href="/tools/asylum-clock" className="link inline-flex min-h-11 items-center gap-1 font-semibold">
-        How the clock counts <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
-      </Link>
+      {onCalculator ? null : (
+        <Link href="/tools/asylum-clock" className="link inline-flex min-h-11 items-center gap-1 font-semibold">
+          How the clock counts <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+        </Link>
+      )}
     </div>
   );
 }

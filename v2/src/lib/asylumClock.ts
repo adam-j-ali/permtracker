@@ -30,6 +30,8 @@ export const ASYLUM_RULES = {
   decideWithinDays: 30,
   /** 8 CFR 208.3(c)(6): pay within this many days of the fee notice, or the application is rejected. */
   feeNoticeDays: 30,
+  /** USCIS's work permit page (read Dec 22 2026): "file ... up to 180 days before your current EAD expires". */
+  renewWithinDays: 180,
 } as const;
 
 /**
@@ -104,6 +106,11 @@ export function asylumClock(input: AsylumClockInput): AsylumClockResult {
     daysToCard,
     canApplyNow: daysToApply === 0,
   };
+}
+
+/** The first day USCIS suggests filing a renewal of a card that ends on `endsOn`, or null when that isn't a day. */
+export function renewFrom(endsOn: string): string | null {
+  return Number.isNaN(dayNumber(endsOn)) ? null : addDays(endsOn, -ASYLUM_RULES.renewWithinDays);
 }
 
 /** The next day the annual asylum fee falls due on or after `today`, for an application still pending. */

@@ -16,6 +16,7 @@ import type {
   GoogleCalendarDate,
 } from "./calendarTypes";
 import { CALENDAR_EVENT_LABELS } from "./calendarTypes";
+import { JOURNAL_AD_DEADLINE_LABEL } from "./perm/deadlines/types";
 import { WORK_VISA_DEADLINE_TYPES } from "./perm/deadlines/workVisaDeadlines";
 import { RENEWAL_DEADLINE_NOTES, RENEWAL_DEADLINE_TYPES, isRenewalDeadlineType } from "./perm/deadlines/renewalDeadlines";
 import { PERSONAL_DOC_DEADLINE_NOTES, PERSONAL_DOC_DEADLINE_TYPES, isPersonalDocDeadlineType } from "./perm/deadlines/personalDocDeadlines";
@@ -100,6 +101,7 @@ export function toGoogleCalendarDate(dateStr: string): GoogleCalendarDate {
 
 /** What an event is called: its type's label, or for a court hearing the hearing's kind (lib/courtHearings.ts). */
 function eventLabel(input: CalendarEventInput): string {
+  if (input.journalAd) return JOURNAL_AD_DEADLINE_LABEL;
   return input.eventType === "court_hearing" ? hearingTitle(input.hearingKind) : CALENDAR_EVENT_LABELS[input.eventType];
 }
 

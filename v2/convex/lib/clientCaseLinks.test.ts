@@ -107,6 +107,7 @@ const KEPT_FROM_CLIENT = [
   "eta9089AuditDueDate",
   "eta9089AuditResponseDate",
   "sundayAdNewspaper",
+  "sundayAdJournalName",
   "recruitmentNotes",
   "recruitmentApplicantsCount",
   "recruitmentSummaryCustom",

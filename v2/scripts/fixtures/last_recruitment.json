@@ -20,6 +20,10 @@
       "input": { "jobOrderEndDate": "2025-06-01", "additionalRecruitmentMethods": [ { "date": "2025-06-05", "subEntries": [ { "date": "2025-06-09" } ] }, { "date": "2025-06-30" } ] }, "expect": "2025-06-09" },
     { "why": "the older form's one end date counts for a professional job", "professional": true,
       "input": { "jobOrderEndDate": "2025-06-01", "additionalRecruitmentEndDate": "2025-06-12" }, "expect": "2025-06-12" },
+    { "why": "a Sunday ad that ran after the professional journal ad is the later of the two (656.17(e)(1)(i)(B)(4))", "professional": true,
+      "input": { "sundayAdFirstDate": "2025-06-29", "sundayAdSecondDate": "2025-06-18", "jobOrderEndDate": "2025-06-23" }, "expect": "2025-06-29" },
+    { "why": "a first ad with no second yet ends nothing", "professional": false,
+      "input": { "sundayAdFirstDate": "2025-06-29", "jobOrderEndDate": "2025-06-23" }, "expect": "2025-06-23" },
     { "why": "nothing recorded", "professional": true, "input": {}, "expect": null }
   ]
 }

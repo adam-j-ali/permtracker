@@ -525,6 +525,7 @@ export interface CalendarCaseData
   // Recruitment phase
   sundayAdFirstDate?: string | null;
   sundayAdSecondDate?: string | null;
+  sundayAdSecondInJournal?: boolean | null;
   jobOrderStartDate?: string | null;
   jobOrderEndDate?: string | null;
 

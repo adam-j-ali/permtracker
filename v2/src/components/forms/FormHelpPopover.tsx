@@ -110,7 +110,7 @@ export function FormHelpPanel() {
             <h5 className="font-bold text-sm mt-3 mb-1">Basic requirements</h5>
             <FieldList items={[
               { field: "Job order", desc: "Start date triggers auto-calculated end (30 calendar days inclusive per 20 CFR § 656.17(e)(1)(i)(A))" },
-              { field: "Sunday ads", desc: "Two newspaper ads on different Sundays, at least 7 days apart" },
+              { field: "Sunday ads", desc: "Two newspaper ads on different Sundays, at least 7 days apart. A professional occupation that needs experience and an advanced degree may use one professional journal ad in place of one of them, when a journal would normally advertise such a job" },
               { field: "Notice of Filing", desc: "Start date triggers auto-calculated end (10 business days, skipping federal holidays)" },
             ]} />
             <h5 className="font-bold text-sm mt-3 mb-1">Professional occupations</h5>{" "}

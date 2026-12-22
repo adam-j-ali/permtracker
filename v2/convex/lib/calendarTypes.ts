@@ -403,6 +403,9 @@ export interface CalendarEventInput {
 
   /** A court_hearing's kind, which names its event */
   hearingKind?: HearingKind;
+
+  /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts), which names its event */
+  journalAd?: boolean;
 }
 
 /**
@@ -526,6 +529,7 @@ export interface CaseDataForCalendar
   // Recruitment dates (the central deadline rules read all of them)
   sundayAdFirstDate?: string;
   sundayAdSecondDate?: string;
+  sundayAdSecondInJournal?: boolean;
   jobOrderStartDate?: string;
   jobOrderEndDate?: string;
   noticeOfFilingStartDate?: string;

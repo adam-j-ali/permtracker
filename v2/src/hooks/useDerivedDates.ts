@@ -25,6 +25,7 @@ export interface DerivedDatesInput {
   recruitmentWindowCloses?: string | null;
   sundayAdFirstDate?: string | null;
   sundayAdSecondDate?: string | null;
+  sundayAdSecondInJournal?: boolean | null;
   jobOrderStartDate?: string | null;
   jobOrderEndDate?: string | null;
   noticeOfFilingStartDate?: string | null;
@@ -70,6 +71,8 @@ function calculateRecruitmentStartDate(data: DerivedDatesInput): string | null {
 function calculateRecruitmentEndDate(data: DerivedDatesInput): string | null {
   const baseDates = collectValidDates([
     data.sundayAdSecondDate,
+    // After a professional journal ad, the Sunday ad may be the later of the two
+    data.sundayAdSecondDate ? data.sundayAdFirstDate : undefined,
     data.jobOrderEndDate,
     data.noticeOfFilingEndDate,
   ]);

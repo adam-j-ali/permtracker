@@ -124,7 +124,8 @@ function createEventInput(
   eventType: CalendarEventType,
   date: string,
   entryId?: string,
-  hearingKind?: HearingKind
+  hearingKind?: HearingKind,
+  journalAd?: boolean
 ): CalendarEventInput {
   return {
     eventType,
@@ -137,6 +138,7 @@ function createEventInput(
     internalCaseNumber: caseData.internalCaseNumber,
     entryId,
     ...(hearingKind ? { hearingKind } : {}),
+    ...(journalAd ? { journalAd } : {}),
   };
 }
 
@@ -208,7 +210,8 @@ export function extractCalendarEvents(
     eventType: CalendarEventType,
     date: string | undefined,
     entryId?: string,
-    hearingKind?: HearingKind
+    hearingKind?: HearingKind,
+    journalAd?: boolean
   ): boolean => {
     // Check preference
     if (!isEventTypeEnabled(eventType, preferences)) {
@@ -225,7 +228,7 @@ export function extractCalendarEvents(
     }
 
     // Add the event
-    events.push(createEventInput(caseData, eventType, date, entryId, hearingKind));
+    events.push(createEventInput(caseData, eventType, date, entryId, hearingKind, journalAd));
     return true;
   };
 
@@ -253,7 +256,7 @@ export function extractCalendarEvents(
     if (added.has(d.type)) continue;
     added.add(d.type);
     const entryId = d.type === "rfi_due" ? getActiveRfiEntry(input.rfiEntries ?? [])?.id : d.type === "rfe_due" ? d.entryId : undefined;
-    tryAddEvent(CENTRAL_TO_EVENT[d.type], d.date, entryId);
+    tryAddEvent(CENTRAL_TO_EVENT[d.type], d.date, entryId, undefined, d.journalAd);
   }
 
   // The green card's appointments, while the step they belong to is open.

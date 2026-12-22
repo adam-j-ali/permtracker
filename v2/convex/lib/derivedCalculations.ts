@@ -59,6 +59,8 @@ export interface DerivedCalculationInput {
   // Basic recruitment dates (required for all cases)
   sundayAdFirstDate?: string | null;
   sundayAdSecondDate?: string | null;
+  /** The second ad ran in a professional journal (perm/recruitment/journalAd.ts). */
+  sundayAdSecondInJournal?: boolean | null;
   jobOrderStartDate?: string | null;
   jobOrderEndDate?: string | null;
   noticeOfFilingStartDate?: string | null;
@@ -109,7 +111,7 @@ export interface DerivedDates {
 /**
  * Calculate recruitment start date (MIN of all start dates).
  * First recruitment step = earliest of:
- * - First Sunday ad
+ * - The earlier of the two ads
  * - Job order start
  * - Notice of filing start
  *
@@ -119,11 +121,11 @@ export interface DerivedDates {
  * @returns ISO date string or null if no dates available
  */
 export function calculateRecruitmentStartDate(
-  input: Pick<DerivedCalculationInput, "sundayAdFirstDate" | "jobOrderStartDate" | "noticeOfFilingStartDate"> &
+  input: Pick<DerivedCalculationInput, "sundayAdFirstDate" | "sundayAdSecondDate" | "jobOrderStartDate" | "noticeOfFilingStartDate"> &
     Partial<
       Pick<
         DerivedCalculationInput,
-        "isProfessionalOccupation" | "additionalRecruitmentStartDate" | "additionalRecruitmentMethods"
+        "isProfessionalOccupation" | "sundayAdSecondInJournal" | "additionalRecruitmentStartDate" | "additionalRecruitmentMethods"
       >
     >
 ): string | null {
@@ -144,6 +146,7 @@ export function calculateRecruitmentStartDate(
 export function calculateRecruitmentEndDate(
   input: Pick<
     DerivedCalculationInput,
+    | "sundayAdFirstDate"
     | "sundayAdSecondDate"
     | "jobOrderEndDate"
     | "noticeOfFilingEndDate"
@@ -154,6 +157,7 @@ export function calculateRecruitmentEndDate(
 ): string | null {
   return getLastRecruitmentDate(
     {
+      sundayAdFirstDate: input.sundayAdFirstDate || undefined,
       sundayAdSecondDate: input.sundayAdSecondDate || undefined,
       jobOrderEndDate: input.jobOrderEndDate || undefined,
       noticeOfFilingEndDate: input.noticeOfFilingEndDate || undefined,

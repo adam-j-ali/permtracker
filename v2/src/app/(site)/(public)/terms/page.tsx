@@ -63,7 +63,7 @@ export default function TermsPage() {
       <div>
         <h1 className={PAGE_TITLE}>Terms of service</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
-          Effective Date: February 17, 2026 | Last Updated: December 14, 2026
+          Effective Date: February 17, 2026 | Last Updated: December 22, 2026
         </p>{" "}
 
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
@@ -784,8 +784,8 @@ export default function TermsPage() {
             <p className="text-soft leading-relaxed mt-4">
               Changes to these Terms that affect how we use information you have
               already given us will not apply to you until you actively agree to
-              them, by accepting them when you next sign in or through the link we
-              email you.
+              them, by accepting them when you next sign in, inside the feature they
+              affect, or through the link we email you.
             </p>
           </details>{" "}
 
