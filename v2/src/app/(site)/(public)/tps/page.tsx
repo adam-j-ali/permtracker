@@ -41,7 +41,7 @@ import { workPermitLine } from "@convex/lib/tps";
 const PATH = "/tps";
 const TITLE = "Temporary Protected Status (TPS) Countries and Dates";
 const DESCRIPTION =
-  "Every country with Temporary Protected Status, the day its TPS ends, whether re-registration is open, and the court orders that moved the dates.";
+  "Every TPS country, the day its TPS ends, re-registration, the court orders, and how many TPS applications USCIS approves each quarter.";
 
 // The page's own card (opengraph-image.tsx beside this file) fills og:image and twitter:image; segment-level, so the
 // root layout's twitter image doesn't win.
