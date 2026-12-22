@@ -4,6 +4,7 @@
  * same rule; this file adds the step times, worked out once a night by scripts/lib_step_times.py and read from
  * perm_docs 'uscis_sample_steps' (src/lib/db/uscisSample.ts).
  */
+import { formatDay } from "@/lib/dolFormat";
 import { STEP_LABEL, type RoadVisit, type StepKey } from "@convex/lib/uscisRoad";
 
 export {
@@ -63,6 +64,23 @@ export function nextSteps(doc: StepTimesDoc | null, form: string | null, at: Ste
   return doc.figures
     .filter((f) => f.form === form && f.office === null && f.from === at && f.median !== null)
     .sort((a, b) => (a.median ?? 0) - (b.median ?? 0));
+}
+
+/** What the sample measures for a reported step, drawn on that step's bar: every office together, medians only. */
+export function sampleMarks(doc: StepTimesDoc | null): { kind: "measured"; steps: string[]; days: number; name: string; value: string; note: string }[] {
+  return (doc?.figures ?? []).flatMap((f) => {
+    if (!f.reported || f.office !== null || f.median === null) return [];
+    return [{
+      kind: "measured" as const,
+      steps: [f.reported],
+      days: f.median,
+      name: "Our receipt sample",
+      value: `${f.median} ${f.median === 1 ? "day" : "days"}`,
+      note:
+        `It's the median from ${f.reached.toLocaleString("en-US")} ${f.form} receipts of every kind, by the day USCIS's status changed, ` +
+        `through ${formatDay(doc!.as_of)}.`,
+    }];
+  });
 }
 
 /** True while the watching is too young for a long step to show (under a year): the pages say how long it's been. */

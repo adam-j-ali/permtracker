@@ -48,6 +48,7 @@ import { StepBothSources } from "@/components/community/StepBothSources";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { SampleStepTimes } from "@/components/uscis/SampleStepTimes";
+import { getStepMarks } from "@/lib/db/stepMarks";
 import { getSampleSteps } from "@/lib/db/uscisSample";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
@@ -171,7 +172,7 @@ function Headline({ summary }: { summary: ReportedSummary }) {
 const FAMILY_STAGES = STAGE_GROUPS.map((s) => ({ ...s, title: `${s.title}, family-based` }));
 
 export default async function GreenCardTimelinesPage() {
-  const [board, posted, reported, summary, stepTimes, family] = await Promise.all([
+  const [board, posted, reported, summary, stepTimes, family, marks] = await Promise.all([
     fetchBoard().catch(softFail<Board | null>("green-card-timelines/page.fetchBoard", null)),
     // USCIS's own posted times for the work permit and advance parole, beside people's reports. A failed read loses only that line.
     getUscisPosted().catch(softFail("green-card-timelines/page.getUscisPosted", null)),
@@ -183,6 +184,8 @@ export default async function GreenCardTimelinesPage() {
     getSampleSteps().catch(softFail("green-card-timelines/page.getSampleSteps", null)),
     // Family-based cases, kept apart from every employment-based figure (Nov 29 2026). A failed read loses only them.
     getFamilySummary().catch(softFail<ReportedSummary | null>("green-card-timelines/page.getFamilySummary", null)),
+    // The agencies' own figures and ours for the same spans, drawn on the employment-based steps' bars.
+    getStepMarks(["pwd", "perm", "i140", "i485", "h1b"]),
   ]);
   const familySteps = family ? family.steps.filter((s) => s.median !== null) : [];
   // The agencies' own line under a step nobody has reported yet (the H-1B and its LCA, Nov 25 2026).
@@ -280,7 +283,7 @@ export default async function GreenCardTimelinesPage() {
                 </p>
                 <div className="mt-5">
                   <ShareFirstGate>
-                    <StepsByStage steps={summary.steps} agency={agencyNotes} shareHref="#share" />
+                    <StepsByStage steps={summary.steps} marks={marks} agency={agencyNotes} shareHref="#share" />
                   </ShareFirstGate>
                 </div>{" "}
                 <FinePrint summary="How to read the bars" className="mt-3">

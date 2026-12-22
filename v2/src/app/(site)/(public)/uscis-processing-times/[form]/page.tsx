@@ -28,6 +28,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
 import { getReportedSummary, getFamilySummary } from "@/lib/db/reportedSummary";
+import { getStepMarks } from "@/lib/db/stepMarks";
 import { StepFigures } from "@/components/community/StepFigures";
 import type { ReportedSummary } from "@/lib/reportedSummary";
 
@@ -404,6 +405,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       </PageSection>
     ) : null;
   const reportedSteps = (FORM_STEPS[page.form] ?? []).flatMap((id) => summary?.steps.find((st) => st.id === id) ?? []);
+  const marks = reportedSteps.length ? await getStepMarks([...new Set(reportedSteps.map((s) => s.group))]) : [];
   const month = leadLine(monthly, page.form);
   const monthRows = month && monthly ? recentMonths(monthly, month, 12) : [];
   const monthNow = monthRows[0]?.point ?? null;
@@ -495,13 +497,13 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const reported = (
     <>
       {page.form === "I-140" && summary ? (
-        <ReportedI140 figures={summary.i140} steps={reportedSteps} share={false} />
+        <ReportedI140 figures={summary.i140} steps={reportedSteps} marks={marks} share={false} />
       ) : reportedSteps.some((st) => st.median !== null) ? (
         <PageSection
           id="reported"
           title={`What people reported about their own ${page.form}s`}
         >
-          <StepFigures steps={reportedSteps} allHref="/green-card-timelines" />{" "}
+          <StepFigures steps={reportedSteps} marks={marks} allHref="/green-card-timelines" />{" "}
           <FinePrint summary="How these are counted" className="mt-3">
             <p>
               {`From ${formatInt(summary!.headline.cases)} cases people reported in ${REPORTED_PLACES} and on this site, each person once, over the cases that finished each step in the last 6 months (12 when 6 hold too few). Self-reported, beside USCIS's own figures, never in place of them.`}

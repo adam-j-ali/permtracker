@@ -6,6 +6,7 @@ import { TrendChip } from "@/components/data/FigureRow";
 import { postNameFromSlug } from "@/lib/consular/postName";
 import { formatInt } from "@/lib/format";
 import { averageWords, stepTrend, stepsIn, WHY_MEDIAN, windowText, type SideFigure, type StepFigure, type StepGroup, type StepMonth } from "@/lib/reportedSummary";
+import type { SourceKind } from "@/lib/sourceKind";
 import { cn } from "@/lib/utils";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { daysScaleTop } from "@/lib/greenCard/pictures";
@@ -34,12 +35,17 @@ function keepNote(note: string): ReactNode {
  */
 
 /**
- * The agency's own figure for a span people's steps also measure (USCIS's median for the I-140, DOL's wage request
- * wait), drawn as a dashed mark on those steps' bars so the two sources sit on one scale (StepBothSources).
+ * Another source's figure for a span people's steps also measure, drawn on those steps' bars so every source sits on
+ * one scale (src/lib/db/stepMarks.ts): the agency's own as a dashed line (USCIS's median for the I-140), and what we
+ * measured ourselves as a ring (our count of DOL's decisions, the receipt sample). The row says each in words.
  */
 export interface AgencyMark {
   days: number;
-  /** The mark's short name in the key: "USCIS's median". */
+  /** Whose figure it is, which picks how it's drawn; the agency's when left out. */
+  kind?: SourceKind;
+  /** What it covers, as a sentence for the row's fold. */
+  note?: string;
+  /** The mark's short name: "USCIS's median". */
   name: string;
   /** The figure as the agency's card prints it: "3.9 months". */
   value: string;
@@ -157,6 +163,13 @@ function StepRow({
             <MiddleHalfBar s={s} pct={pct} marks={own} />{" "}
             <MonthBars months={s.months} />
           </span>{" "}
+          {own.map((m) => (
+            <Fragment key={m.name}>
+              <span className="mt-1.5 block pl-5 text-sm tabular-nums text-soft">
+                {keepWhole(`${m.name}: ${m.value === days(m.days) ? "" : "about "}${days(m.days)}`)}
+              </span>{" "}
+            </Fragment>
+          ))}
           {average ? <span className="mt-1.5 block pl-5 text-sm tabular-nums text-soft sm:text-right">{average}</span> : null}{" "}
           {most ? (
             <span className="mt-1.5 block pl-5 text-sm text-muted-foreground">
@@ -181,7 +194,7 @@ function StepRow({
           {trend ? <p>{`${trend.text} ${trend.dir === "level" ? "from" : "than"} the 6 months before (${days(s.before!.median)}, ${cases(s.before!.n)}).`}</p> : null}{" "}
           {own.map((m) => (
             <Fragment key={m.name}>
-              <p>{keepWhole(`The dashed line is ${m.name}: ${m.value}.`)}</p>{" "}
+              <p>{keepWhole(`The ${m.kind === "measured" ? "ring" : "dashed line"} is ${m.name.replace(/^Our/, "our")}: ${m.value}.${m.note ? ` ${m.note}` : ""}`)}</p>{" "}
             </Fragment>
           ))}{" "}
           {s.months.length ? (
@@ -256,13 +269,16 @@ function Key({ span, marks, months, legend }: { span: number; marks: readonly Ag
               </span>{" "}
             </>
           ) : null}
-          {marks.map((m) => (
-            <Fragment key={m.name}>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-4 w-0 border-l-2 border-dashed border-foreground" /> {keepWhole(`${m.name}, ${m.value}`)}
-              </span>{" "}
-            </Fragment>
-          ))}
+          {marks.some((m) => m.kind !== "measured") ? (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-4 w-0 border-l-2 border-dashed border-foreground" /> the agency&apos;s own figure
+            </span>
+          ) : null}{" "}
+          {marks.some((m) => m.kind === "measured") ? (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block size-3 rounded-full border-2 border-foreground bg-card" /> our own count
+            </span>
+          ) : null}
         </span>
       ) : null}{" "}
       <span className={BAR_LINE}>
@@ -414,6 +430,7 @@ export function StepsByStage({
   steps,
   stages = STAGE_GROUPS,
   headingLevel = 3,
+  marks,
   agency = {},
   shareHref,
 }: {
@@ -422,6 +439,8 @@ export function StepsByStage({
   shareHref?: string;
   stages?: readonly { groups: readonly StepGroup[]; title: string }[];
   headingLevel?: 3 | 4;
+  /** The other sources' figures for the same spans, drawn on the steps they measure. */
+  marks?: readonly AgencyMark[];
   /** The agency's own line for a step with too few reports, by step id (agencyStepNotes): shown beneath it. */
   agency?: Readonly<Record<string, string>>;
 }) {
@@ -440,7 +459,7 @@ export function StepsByStage({
         return (
           <section key={st.title} aria-label={st.title}>
             <H className="font-heading text-xl font-bold"><KeepWhole>{st.title}</KeepWhole></H>{" "}
-            {shown.length ? <StepFigures steps={shown} scaleFrom={measured} legend={st.title === keyed} className="mt-3" /> : null}{" "}
+            {shown.length ? <StepFigures steps={shown} scaleFrom={measured} marks={marks} legend={st.title === keyed} className="mt-3" /> : null}{" "}
             {waiting.length ? (
               <div className="mt-3">
                 <WaitingSteps steps={waiting} agency={agency} shareHref={shareHref} summary={waitingLine(waiting.length, shown.length > 0)} />

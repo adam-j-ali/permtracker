@@ -7,7 +7,7 @@ import { formatInt, formatShare } from "@/lib/format";
 import { REPORTED_COMMUNITY_PLACES } from "@/lib/reportedCases";
 import { PREMIUM_LABELS } from "@/lib/reportedI140";
 import type { I140Summary, StepFigure } from "@/lib/reportedSummary";
-import { StepFigures } from "./StepFigures";
+import { StepFigures, type AgencyMark } from "./StepFigures";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
 
@@ -28,10 +28,13 @@ const pct = (v: number | null) => (v === null ? "Too few" : formatShare(v));
 export function ReportedI140({
   figures,
   steps,
+  marks,
   share = true,
 }: {
   figures: readonly I140Summary[];
   steps: readonly StepFigure[];
+  /** The other sources' figures for the same spans (src/lib/db/stepMarks.ts). */
+  marks?: readonly AgencyMark[];
   /** A link to add one's own dates; false where the page carries the form itself (the form pages, the timelines page). */
   share?: boolean;
 }) {
@@ -56,7 +59,7 @@ export function ReportedI140({
       title="What people reported about their own I-140s"
       lede={`${formatInt(reported)} I-140s people reported themselves, ${formatInt(decided)} of them decided in the last ${wide ? "6 to 12" : "6"} months. Older decisions are left out of every figure, so past years don't outvote this one.`}
     >
-      {steps.length ? <StepFigures steps={steps} className="mb-6" /> : null}{" "}
+      {steps.length ? <StepFigures steps={steps} marks={marks} className="mb-6" /> : null}{" "}
       {/* That nothing is checked changes how every figure reads, so it stays open; the sources and thresholds fold below. */}
       <p className="max-w-3xl text-base leading-relaxed text-muted-foreground">
         Nothing here is checked, and people with a fast approval or a denial are likelier to report one.

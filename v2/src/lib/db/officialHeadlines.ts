@@ -81,7 +81,7 @@ async function pwd(): Promise<OfficialHeadline | null> {
     when: `Checked ${checked}`,
     href: "/pwd-cases",
     kind: "measured",
-    ...(line ? { span: { days: line.waitDays, steps: ["pwd"], name: "DOL's wait now", value: `${fmt(line.waitDays)} days` } } : {}),
+    ...(line ? { span: { days: line.waitDays, steps: ["pwd"], name: "DOL's wait now, by our count", value: `${fmt(line.waitDays)} days` } } : {}),
     // The history is of the wait, so it rides with the wait, never under the count of requests waiting.
     ...(line
       ? {
@@ -131,7 +131,7 @@ async function perm(): Promise<OfficialHeadline | null> {
 /** The reported steps each USCIS median measures: filing to decision, premium or not, since USCIS's median counts both. */
 const MEDIAN_STEPS: Record<"I-140" | "I-129", readonly string[]> = {
   "I-140": ["i140-premium", "i140-regular", "i140-premium-niw", "i140-regular-niw"],
-  "I-129": ["h1b"],
+  "I-129": ["h1b-premium", "h1b-regular"],
 };
 
 async function uscisMedian(form: "I-140" | "I-129", href: string): Promise<OfficialHeadline | null> {
