@@ -48,6 +48,10 @@ import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { decisionTrend, deniedShare, everyMonth, leadLine, recentMonths } from "@/lib/uscisMonthly";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { CsvLink } from "@/components/ui/csv-link";
+import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
+import { toCsv } from "@/lib/lists/csv";
 import { MONTH_NAMES } from "@convex/lib/months";
 import { getHistoricalMedians, getOfficesByPending, getUscisFormRows, isOfficeRankedForm, type HistoricalMedians } from "@/lib/db/uscisQuarterly";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -239,7 +243,19 @@ function readI140Rows(): BarRow[] {
     }));
 }
 
-function medianColumns(points: readonly LinePoint[]): Column[] {
+/** A column's own view: that quarter in "Pick a quarter", or nothing where the picker doesn't hold it. */
+type QuarterHref = (slot: Slot) => string | undefined;
+
+/** The master search, filtered to one of its lists: the rows a table here is drawn from, to sort, group and download. */
+function searchRows(set: string, filters: Readonly<Record<string, string>>): string {
+  const params = new URLSearchParams({ programs: set });
+  for (const [k, v] of Object.entries(filters)) params.set(`${set}.${k}`, v);
+  return `/case-search?${params}`;
+}
+
+const FIGURE_TH = "px-3 py-3 text-right text-sm font-bold";
+
+function medianColumns(points: readonly LinePoint[], hrefFor: QuarterHref): Column[] {
   const last = points.length - 1;
   return points.map((p, i) => {
     const m = p.row?.medianMonths ?? null;
@@ -250,6 +266,7 @@ function medianColumns(points: readonly LinePoint[]): Column[] {
       key: slotShort(p.slot),
       value: m,
       label: when,
+      href: hrefFor(p.slot),
       now: i === last,
       top: monthsLabel(m),
       tip: [when, `Median ${monthsPhrase(m)}`, p.row?.completed != null ? `${formatInt(p.row.completed)} decided` : null]
@@ -259,14 +276,14 @@ function medianColumns(points: readonly LinePoint[]): Column[] {
   });
 }
 
-function countColumns(slots: readonly { slot: Slot; value: number | null }[], noun: string): Column[] {
+function countColumns(slots: readonly { slot: Slot; value: number | null }[], noun: string, hrefFor: QuarterHref): Column[] {
   const last = slots.length - 1;
   return slots.map(({ slot, value }, i) => {
     const when = quarterLabel(slot.fy, slot.quarter);
     if (slot.gap || value === null) {
       return { key: slotShort(slot), value: 0, gap: true, label: when, tip: `${when}\n${slot.gap ? "No copy of USCIS's workbook for this quarter is held" : "USCIS withheld a count"}` };
     }
-    return { key: slotShort(slot), value, label: when, now: i === last, tip: `${when}\n${formatInt(value)} ${noun}` };
+    return { key: slotShort(slot), value, label: when, href: hrefFor(slot), now: i === last, tip: `${when}\n${formatInt(value)} ${noun}` };
   });
 }
 
@@ -503,6 +520,12 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   );
   const quarters = packQuarters(totals, medians, 8);
   const pickNewest = quarters[quarters.length - 1] ?? null;
+  const picker = new Set(quarters.map((q) => q.key));
+  const quarterHref: QuarterHref = (slot) =>
+    picker.has(`${slot.fy}-${slot.quarter}`) ? `${path}?quarter=${slot.fy}-${slot.quarter}#pick` : undefined;
+  // Every quarter held, newest first: the table under the quarter charts.
+  const heldQuarters = totals.filter((t) => !t.slot.gap).reverse();
+  const monthHeld = monthRows.map((r) => r.point);
   const waits = waitFaqs(page.form);
   const chapters = [
     ...(categories.length > 0 && posted ? [{ id: "posted", label: "Posted times" }] : []),
@@ -737,12 +760,14 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 {keepWhole(`USCIS reports the ${page.form} by fiscal quarter. Each quarter is set beside the quarter before and the same quarter a year before.`)}
               </p>{" "}
               <div className="mt-5">
+                <SearchParamsBoundary>
                 <QuarterPickPanel
                   label="Quarter"
                   options={quarters.map((q) => ({ value: q.key, label: q.label }))}
                   initial={pickNewest.key}
                   panels={Object.fromEntries(quarters.map((q) => [q.key, <QuarterFigures key={q.key} quarters={quarters} at={q.key} form={page.form} medianLabel={lead?.line.label ?? null} />]))}
                 />
+                </SearchParamsBoundary>
               </div>
             </section>
           ) : null}
@@ -765,7 +790,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                   <li className="object min-w-0 p-4 sm:p-5">
                     <p className="font-heading text-lg font-bold">{keepWhole(line.label)}{" "}</p>{" "}
                     <ColumnChart
-                      columns={medianColumns(points)}
+                      columns={medianColumns(points, quarterHref)}
                       label={`${page.form}, ${line.label}: median months to a decision, each quarter`}
                       first={slotShort(points[0]!.slot)}
                       last={slotShort(points[points.length - 1]!.slot)}
@@ -802,7 +827,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                   <li className="object min-w-0 p-4 sm:p-5">
                     <p className="font-heading text-lg font-bold">{title}{" "}</p>{" "}
                     <ColumnChart
-                      columns={countColumns(totals.map((t) => ({ slot: t.slot, value: t[key] })), noun)}
+                      columns={countColumns(totals.map((t) => ({ slot: t.slot, value: t[key] })), noun, quarterHref)}
                       tone={tone}
                       label={`${page.form}: ${title.toLowerCase()}, each quarter`}
                       first={first ? slotShort(first) : ""}
@@ -813,7 +838,72 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                   </li>
                 </Fragment>
               ))}
-            </ul>
+            </ul>{" "}
+            <h3 className="mt-8 font-heading text-xl font-bold">Every quarter</h3>{" "}
+            <PagedTable
+              className="mt-3"
+              label={`${page.form}, quarter by quarter`}
+              noun="quarters"
+              caption={<caption className="sr-only">{`${page.form}: received, approved, denied, decided and waiting each quarter, from USCIS's quarterly workbook`}</caption>}
+              tableClassName="w-full min-w-[640px] border-collapse text-left text-base"
+              headClassName="dark border-b border-black bg-[#141414] text-foreground"
+              bodyClassName="bg-card"
+              boxClassName="border-t-2 border-[var(--object-border)]"
+              columns={[
+                { key: "quarter", label: "Quarter", className: "px-3 py-3 text-sm font-bold", keys: heldQuarters.map((t) => `${t.slot.fy}-${t.slot.quarter}`), descending: true },
+                { key: "received", label: "Received", className: FIGURE_TH, keys: heldQuarters.map((t) => t.received), descending: true },
+                { key: "approved", label: "Approved", className: FIGURE_TH, keys: heldQuarters.map((t) => t.approved), descending: true },
+                { key: "denied", label: "Denied", className: FIGURE_TH, keys: heldQuarters.map((t) => t.denied), descending: true },
+                { key: "decided", label: "Decided", className: FIGURE_TH, keys: heldQuarters.map((t) => t.completed), descending: true },
+                { key: "waiting", label: "Waiting", className: FIGURE_TH, keys: heldQuarters.map((t) => t.pending), descending: true },
+                ...(medians.size > 0
+                  ? [{ key: "median", label: "Median months", className: FIGURE_TH, keys: heldQuarters.map((t) => medians.get(`${t.slot.fy}-${t.slot.quarter}`) ?? null) } satisfies PagedColumn]
+                  : []),
+              ]}
+              rows={heldQuarters.map((t) => {
+                const midMonths = medians.get(`${t.slot.fy}-${t.slot.quarter}`);
+                return (
+                  <tr key={slotShort(t.slot)} className="border-t-2 border-border/30">
+                    <th scope="row" className="px-3 py-3 font-semibold whitespace-nowrap">{slotShort(t.slot)}{" "}</th>
+                    <td className="px-3 py-3 text-right tabular-nums">{monthCount(t.received)}{" "}</td>
+                    <td className="px-3 py-3 text-right tabular-nums">{monthCount(t.approved)}{" "}</td>
+                    <td className="px-3 py-3 text-right tabular-nums">{monthCount(t.denied)}{" "}</td>
+                    <td className="px-3 py-3 text-right tabular-nums">{monthCount(t.completed)}{" "}</td>
+                    <td className="px-3 py-3 text-right font-bold tabular-nums">{monthCount(t.pending)}{" "}</td>
+                    {medians.size > 0 ? (
+                      <td className="px-3 py-3 text-right tabular-nums">{midMonths === undefined ? "Not given" : monthsLabel(midMonths)}{" "}</td>
+                    ) : null}
+                  </tr>
+                );
+              })}
+            />{" "}
+            {medians.size > 0 && lines.length > 1 ? (
+              <p className="mt-2 text-sm text-soft">{keepWhole(`Median months are for ${lead!.line.label}.`)}</p>
+            ) : null}{" "}
+            <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
+              <CsvLink
+                filename={`uscis-${page.slug}-by-quarter.csv`}
+                csv={toCsv(
+                  {
+                    filename: "",
+                    header: ["Fiscal quarter", "Received", "Approved", "Denied", "Completed", "Pending at the quarter's end", ...(medians.size > 0 ? ["Median months"] : [])],
+                    row: (t: (typeof heldQuarters)[number]) => [
+                      `FY${t.slot.fy} Q${t.slot.quarter}`,
+                      t.received,
+                      t.approved,
+                      t.denied,
+                      t.completed,
+                      t.pending,
+                      ...(medians.size > 0 ? [medians.get(`${t.slot.fy}-${t.slot.quarter}`) ?? null] : []),
+                    ],
+                  },
+                  heldQuarters,
+                )}
+              />{" "}
+              <Link href={searchRows("uscis-form-quarters", { form: page.form })} className="link inline-flex min-h-11 items-center font-semibold">
+                {keepWhole(`Every ${page.form} quarter in the search`)}
+              </Link>
+            </div>
           </PageSection>
             </>
           ) : (
@@ -832,52 +922,69 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             nouns={monthWhat}
             label={`${monthWhat} USCIS decided each month, approved and denied, from its monthly report to Congress`}
             className="mb-8"
+            hrefFor={(m) => searchRows("uscis-monthly-forms", { form: page.form, ...(page.form === "I-485" ? { basis: "Employment" } : {}), month: m })}
           />{" "}
-          <ScrollBox label={`${monthWhat}, month by month`} className="border-t-2 border-[var(--object-border)]">
-            <table className="w-full min-w-[720px] border-collapse text-left text-base">
-              <caption className="sr-only">{`${monthWhat} received, approved, denied and pending each month, from USCIS's monthly report to Congress`}</caption>
-              <thead className="dark border-b border-black bg-[#141414] text-foreground">
-                <tr>
-                  <th scope="col" className="px-3 py-3 text-sm font-bold">Month{" "}</th>
-                  <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Received{" "}</th>
-                  <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Approved{" "}</th>
-                  <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Denied{" "}</th>
-                  <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Denied of decided{" "}</th>
-                  <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Pending{" "}</th>
-                  <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Over six months{" "}</th>
-                  <th scope="col" className="px-3 py-3 text-right text-sm font-bold">Average months{" "}</th>
+          <PagedTable
+            label={`${monthWhat}, month by month`}
+            noun="months"
+            caption={<caption className="sr-only">{`${monthWhat} received, approved, denied and pending each month, from USCIS's monthly report to Congress`}</caption>}
+            tableClassName="w-full min-w-[720px] border-collapse text-left text-base"
+            headClassName="dark border-b border-black bg-[#141414] text-foreground"
+            bodyClassName="bg-card"
+            boxClassName="border-t-2 border-[var(--object-border)]"
+            columns={[
+              { key: "month", label: "Month", className: "px-3 py-3 text-sm font-bold", keys: monthRows.map((r) => r.month), descending: true, date: true },
+              { key: "received", label: "Received", className: FIGURE_TH, keys: monthHeld.map((p) => p?.received ?? null), descending: true },
+              { key: "approved", label: "Approved", className: FIGURE_TH, keys: monthHeld.map((p) => p?.approved ?? null), descending: true },
+              { key: "denied", label: "Denied", className: FIGURE_TH, keys: monthHeld.map((p) => p?.denied ?? null), descending: true },
+              { key: "share", label: "Denied of decided", className: FIGURE_TH, keys: monthHeld.map((p) => (p ? deniedShare(p) : null)), descending: true },
+              { key: "pending", label: "Pending", className: FIGURE_TH, keys: monthHeld.map((p) => p?.pending ?? null), descending: true },
+              { key: "over6", label: "Over six months", className: FIGURE_TH, keys: monthHeld.map((p) => p?.pending_6mo ?? null), descending: true },
+              { key: "avg", label: "Average months", className: FIGURE_TH, keys: monthHeld.map((p) => p?.avg_months ?? null), descending: true },
+            ]}
+            rows={monthRows.map(({ month: m, point: p }) =>
+              p ? (
+                <tr key={m} className="border-t-2 border-border/30">
+                  <th scope="row" className="px-3 py-3 font-semibold">{monthWords(m)}{" "}</th>
+                  <td className="px-3 py-3 text-right tabular-nums">{monthCount(p.received)}{" "}</td>
+                  <td className="px-3 py-3 text-right tabular-nums">{monthCount(p.approved)}{" "}</td>
+                  <td className="px-3 py-3 text-right tabular-nums">{monthCount(p.denied)}{" "}</td>
+                  <td className="px-3 py-3 text-right tabular-nums">
+                    {(() => {
+                      const sh = deniedShare(p);
+                      return sh === null || p.denied === null || p.approved === null ? "Not given" : formatShareOf(p.denied, p.approved + p.denied);
+                    })()}{" "}
+                  </td>
+                  <td className="px-3 py-3 text-right font-bold tabular-nums">{monthCount(p.pending)}{" "}</td>
+                  <td className="px-3 py-3 text-right tabular-nums">{monthCount(p.pending_6mo)}{" "}</td>
+                  <td className="px-3 py-3 text-right tabular-nums">{p.avg_months === null ? "Not given" : p.avg_months.toFixed(1)}{" "}</td>
                 </tr>
-              </thead>
-              <tbody className="bg-card">
-                {monthRows.map(({ month: m, point: p }) =>
-                  p ? (
-                    <tr key={m} className="border-t-2 border-border/30">
-                      <th scope="row" className="px-3 py-3 font-semibold">{monthWords(m)}{" "}</th>
-                      <td className="px-3 py-3 text-right tabular-nums">{monthCount(p.received)}{" "}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">{monthCount(p.approved)}{" "}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">{monthCount(p.denied)}{" "}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">
-                        {(() => {
-                          const sh = deniedShare(p);
-                          return sh === null || p.denied === null || p.approved === null ? "Not given" : formatShareOf(p.denied, p.approved + p.denied);
-                        })()}{" "}
-                      </td>
-                      <td className="px-3 py-3 text-right font-bold tabular-nums">{monthCount(p.pending)}{" "}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">{monthCount(p.pending_6mo)}{" "}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">{p.avg_months === null ? "Not given" : p.avg_months.toFixed(1)}{" "}</td>
-                    </tr>
-                  ) : (
-                    <tr key={m} className="border-t-2 border-border/30">
-                      <th scope="row" className="px-3 py-3 font-semibold">{monthWords(m)}{" "}</th>
-                      <td colSpan={7} className="px-3 py-3 text-soft">
-                        USCIS&apos;s data page doesn&apos;t list this month&apos;s report.{" "}
-                      </td>
-                    </tr>
-                  ),
-                )}
-              </tbody>
-            </table>
-          </ScrollBox>{" "}
+              ) : (
+                <tr key={m} className="border-t-2 border-border/30">
+                  <th scope="row" className="px-3 py-3 font-semibold">{monthWords(m)}{" "}</th>
+                  <td colSpan={7} className="px-3 py-3 text-soft">
+                    USCIS&apos;s data page doesn&apos;t list this month&apos;s report.{" "}
+                  </td>
+                </tr>
+              ),
+            )}
+          />{" "}
+          <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
+            <CsvLink
+              filename={`uscis-${page.slug}-by-month.csv`}
+              csv={toCsv(
+                {
+                  filename: "",
+                  header: ["Month", "Received", "Approved", "Denied", "Pending", "Pending over six months", "Average months to complete"],
+                  row: (r: (typeof monthRows)[number]) => [r.month, r.point?.received ?? null, r.point?.approved ?? null, r.point?.denied ?? null, r.point?.pending ?? null, r.point?.pending_6mo ?? null, r.point?.avg_months ?? null],
+                },
+                monthRows,
+              )}
+            />{" "}
+            <Link href={searchRows("uscis-monthly-forms", { form: page.form })} className="link inline-flex min-h-11 items-center font-semibold">
+              {keepWhole(`Every ${page.form} month in the search`)}
+            </Link>
+          </div>{" "}
           {page.form === "I-485" && monthly.newest ? (
             <ScrollBox label={`Every I-485 basis in ${monthWords(monthly.newest)}`} className="mt-6 border-t-2 border-[var(--object-border)]">
               <table className="w-full min-w-[560px] border-collapse text-left text-base">

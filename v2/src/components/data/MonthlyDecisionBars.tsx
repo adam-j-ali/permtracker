@@ -20,6 +20,7 @@ export function MonthlyDecisionBars({
   nouns,
   label,
   className,
+  hrefFor,
 }: {
   /** Oldest first, from `everyMonth`. */
   months: { month: string; point: MonthlyPoint | null }[];
@@ -28,6 +29,8 @@ export function MonthlyDecisionBars({
   /** What the chart shows, for the keyboard and the screen-reader table. */
   label: string;
   className?: string;
+  /** A column's own view, where one exists: its month's rows elsewhere. */
+  hrefFor?: (month: string) => string | undefined;
 }) {
   const decided = (p: MonthlyPoint | null) => (p && p.approved !== null && p.denied !== null ? p.approved + p.denied : null);
   const max = Math.max(1, ...months.map((m) => decided(m.point) ?? 0));
@@ -64,9 +67,12 @@ export function MonthlyDecisionBars({
               );
             }
             const deniedShare = d > 0 ? (point.denied! / d) * 100 : 0;
+            const href = hrefFor?.(month);
             return (
               <div key={month} className="flex h-full min-w-0 flex-1 flex-col justify-end">
                 <div
+                  data-href={href}
+                  data-open={href ? MONTH_LONG(month) : undefined}
                   data-tip={`${MONTH_LONG(month)}\n${formatInt(d)} ${nouns} decided\n${formatInt(point.approved!)} approved\n${formatInt(point.denied!)} denied`}
                   className="flex flex-col border border-border"
                   style={{ height: `${Math.max(1, (d / max) * 100)}%` }}
