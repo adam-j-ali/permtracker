@@ -690,25 +690,6 @@ export async function searchLiveCases(
 }
 
 /**
- * One case from the live corpus, by exact number. A point read on the
- * primary key; used when the disclosure lookup misses so the case search
- * can hand the visitor to the live status page instead of shrugging.
- */
-export async function lookupLiveByCaseNumber(
-  caseNumber: string,
-): Promise<LiveCaseRow | null> {
-  const cn = normalizeCaseNumber(caseNumber);
-  if (!cn) return null;
-  const r = await one<LiveDbRow>(
-    `SELECT case_number, filing_date, current_status AS status, is_final,
-            employer_name, job_title
-       FROM perm_case_status WHERE case_number = ?`,
-    [cn],
-  );
-  return r ? toLiveRow(r) : null;
-}
-
-/**
  * The newest live filings for one employer page, by its canonical slug.
  *
  * The ceiling is 100 rather than the 25 this shipped with. A published

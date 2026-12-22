@@ -48,11 +48,6 @@ export const CALENDAR_STAGE_COLORS: Record<CalendarStage, string> = {
   workVisa: "var(--foreground)",
 };
 
-/** A faint wash of a stage's colour: a hex colour takes an alpha pair, the ink is mixed with transparency. */
-export function calendarStageWash(color: string): string {
-  return color.startsWith("#") ? `${color}15` : `color-mix(in srgb, ${color} 8%, transparent)`;
-}
-
 // Re-export shared types for convenience
 export type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod } from "../shared/types";
 

@@ -17,10 +17,3 @@ export { CaseSelectionModal } from "./CaseSelectionModal";
 export type { CaseForSelection, CaseSelectionModalProps } from "./CaseSelectionModal";
 export { CaseSelectionItem } from "./CaseSelectionItem";
 export type { CaseSelectionItemProps } from "./CaseSelectionItem";
-export { default as useCaseSelection } from "./useCaseSelection";
-export type {
-  SortOption,
-  FilterOption,
-  UseCaseSelectionOptions,
-  UseCaseSelectionReturn,
-} from "./useCaseSelection";

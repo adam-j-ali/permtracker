@@ -47,14 +47,6 @@ export const WAGE_RULE_FINAL = {
   releaseUrl: "https://www.dol.gov/newsroom/releases/eta/eta20261210-1",
 } as const;
 
-/** Where the proposal and its status are read from, for the page's own source line. */
-export const WAGE_PROPOSAL = {
-  rin: "1205-AC30",
-  citation: "91 FR 15454",
-  proposedOn: "2026-03-27",
-  url: "https://www.federalregister.gov/documents/2026/03/27/2026-06017/improving-wage-protections-for-the-temporary-and-permanent-employment-of-certain-foreign-nationals",
-} as const;
-
 export interface ProposedFloor {
   level: LevelName;
   today: LevelWage;

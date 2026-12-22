@@ -345,9 +345,6 @@ export function readAccountValue(value: unknown, opts: ReadOptions = {}): ReadRe
   }
 }
 
-/** Whether a code is one a copied line of text is read for. */
-export const isListed = (code: string): boolean => LISTED.has(code);
-
 const STEP_GROUP: Partial<Record<StepKey, string>> = { approved: "approved", card: "approved", evidence: "rfe" };
 
 /** One line on a case's own timeline: the day USCIS received it, an update, or a touch with no code to show for it. */

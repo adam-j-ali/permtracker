@@ -216,11 +216,6 @@ export function writeCourtAsk(ask: CourtAsk, out: URLSearchParams): void {
   }
 }
 
-/** Anything set on the courts' part besides picking them. */
-export function courtFiltered(ask: CourtAsk): boolean {
-  return COURT_DIMS.some((d) => ask.filters[d].length > 0);
-}
-
 // ── Names ───────────────────────────────────────────────────────────────────
 
 /** A coded value's name, as the loader stores it (eoir_decision_names): EOIR's own words, or null. */
@@ -288,15 +283,6 @@ export function courtFilterLabel(dim: CourtDim, value: string, names: Partial<Re
   return dim === "outcome" || dim === "absentia" || dim === "represented" || dim === "fy"
     ? words
     : `${COURT_DIM_LABEL[dim]}: ${words.startsWith("Code ") ? value : words}`;
-}
-
-/** The names a search's chips show, by dimension and code, from the names the page read. */
-export function chipNamesOf(names: readonly CourtName[]): Partial<Record<NameDim, Record<string, string>>> {
-  const out: Partial<Record<NameDim, Record<string, string>>> = {};
-  for (const n of names) {
-    (out[n.dim] ??= {})[n.code] = courtValueLabel(n.dim, n.code, n.name);
-  }
-  return out;
 }
 
 /** The codes of `dim` whose names hold `words` (the site's one plain match, hasEveryWord), or whose code is them. */
