@@ -70,7 +70,7 @@ import { claimHolds, deliverAlert, deliveredSince } from "./lib/alertDelivery";
 import { dropQueued } from "./lib/alertOutboxStore";
 import { SITE_URL, actionUrl } from "./lib/links";
 import { prefsLink } from "./lib/prefsLink";
-import { type DolQueue, queueLabel } from "./lib/mailKinds";
+import { type DolQueue, queueLabel, wageQueue } from "./lib/mailKinds";
 import { formatAsOf, formatMonth, monthsMoved } from "../src/lib/dolFormat";
 import { measureQueuePace, paceSentence } from "../src/lib/queuePace";
 import {
@@ -130,16 +130,18 @@ const roleValidator = v.union(
 /**
  * Which DOL queue a subscription measures its month against.
  *
- * "perm" is the analyst-review frontier this module was built for. The two
- * PWD variants compare the same "YYYY-MM" month against the prevailing-wage
+ * "perm" is the analyst-review frontier this module was built for. The wage
+ * variants compare the same "YYYY-MM" month against the prevailing-wage
  * receipt-date frontiers (OEWS / non-OEWS) published in the same DOL
- * snapshot. Absent on a row means "perm": every subscription that predates
+ * snapshot, PERM's row or H-1B's. Absent on a row means "perm": every subscription that predates
  * the field has no value and rewriting them would churn rows for nothing.
  */
 const queueValidator = v.union(
   v.literal("perm"),
   v.literal("pwd-oews"),
   v.literal("pwd-nonoews"),
+  v.literal("h1b-oews"),
+  v.literal("h1b-nonoews"),
 );
 
 /** The frontier month for one queue, from a stored DOL snapshot. */
@@ -154,17 +156,18 @@ export function frontierFor(
     }[];
   },
 ): string | null {
-  if (queue === "perm") {
+  const wage = wageQueue(queue);
+  if (!wage) {
     return (
       snapshot.permQueues.find((q) => ANALYST_REVIEW.test(q.queue))
         ?.priorityDate ?? null
     );
   }
   const pwd = snapshot.pwdQueues.find(
-    (q) => q.program.toUpperCase() === "PERM",
+    (q) => q.program.toUpperCase() === wage.program,
   );
   if (!pwd) return null;
-  return queue === "pwd-oews" ? pwd.oewsReceiptDate : pwd.nonOewsReceiptDate;
+  return wage.survey === "oews" ? pwd.oewsReceiptDate : pwd.nonOewsReceiptDate;
 }
 
 /** Accepts "YYYY-MM" within a sane window around the PERM programme's life. */

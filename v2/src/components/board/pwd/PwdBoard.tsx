@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { SectionNext } from "@/components/board/perm/BoardParts";
 import { PwdNowStrip } from "@/components/board/pwd/BoardParts";
 import { BOARD_DATASETS, LIST_DATASETS } from "./datasets";
+import { OtherJobsTile } from "@/components/board/pwd/OtherJobsTile";
 import { PwdMonthsSection } from "@/components/board/pwd/MonthsSection";
 import { PwdTodaySection } from "@/components/board/pwd/TodaySection";
 import { PwdWaitSection } from "@/components/board/pwd/WaitSection";
@@ -32,7 +33,7 @@ import { dolPwdNow, pwdLine } from "@/lib/dolNow";
 import { waitingSplit } from "@/lib/figureVisuals";
 import { formatInt } from "@/lib/format";
 import { backlogTrend } from "@/lib/homeTrends";
-import { filingMonthDays, pwdDecidedBars, pwdFiledBars, pwdMonthOutcomes } from "@/lib/pwdBoardMonths";
+import { filingMonthDays, otherJobsRequests, pwdDecidedBars, pwdFiledBars, pwdMonthOutcomes } from "@/lib/pwdBoardMonths";
 import { lineSentence, waitPhrase } from "@/lib/pwdLine";
 import { softFail } from "@/lib/softRead";
 import { easternDay } from "@/lib/time";
@@ -92,6 +93,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
   // DOL's own position in the PERM wage-request line: the month it is issuing determinations on.
   const dol = dolPwdNow(times);
   const dolMonth = (times?.pwdQueues ?? []).find((q) => q.program.toUpperCase() === "PERM")?.oewsReceiptDate ?? null;
+  const h1bRow = (times?.pwdQueues ?? []).find((q) => q.program.toUpperCase() === "H-1B");
   // DOL's other wage queues, the month each is on (its own table).
   const others = (times?.pwdQueues ?? [])
     .filter((q) => q.program.toUpperCase() !== "PERM")
@@ -279,6 +281,13 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
             dol={{ frontier: dol.frontier, asOf: dol.asOf }}
             others={others}
             reviews={times?.pwdReviews ?? []}
+            otherJobs={
+              <OtherJobsTile
+                jobs={otherJobsRequests(allForms)}
+                dol={h1bRow ? { oews: h1bRow.oewsReceiptDate, own: h1bRow.nonOewsReceiptDate } : null}
+                asOf={nowDocs.queue?.asOf ?? null}
+              />
+            }
           />{" "}
 
           <section className="mt-12 max-w-3xl" aria-labelledby="your-wage-h">

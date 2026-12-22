@@ -23,7 +23,7 @@ import { CASE_LIFETIME, decisionEnds } from "./caseWatchRules";
 import { isPermWageRequest, nextStepsFor, receiptNextSteps, type NextSteps } from "./alertNextSteps";
 import { congratsLine, isReceiptApproval, noteProgram, receiptGoodNews } from "./congratsNote";
 import { MATCH_CAVEAT, MATCH_TITLE, matchCaseUrl, matchFacts, type MatchTold } from "./matchWords";
-import { type DolQueue, queueLabel } from "./mailKinds";
+import { type DolQueue, isDolQueue, queueLabel } from "./mailKinds";
 import { QUEUE_PAGE_URL, queueReachedLines, type QueueReached, type QueueSource } from "./queueReachedWords";
 import { formatMonth } from "../../src/lib/dolFormat";
 
@@ -139,7 +139,7 @@ export const FOLLOW_HOW: Record<TelegramTarget["kind"], string> = {
   receipt: "Send /uscis and the USCIS receipt number: three letters and ten digits. Add its form if you like: /uscis EAC3512345678 I-485.",
   block: "Send /block and the receipt block, such as /block IOE09366. To hear about one form's cases only, add the form: /block IOE09366 I-485.",
   bulletin: "Send /bulletin and the visa bulletin line, such as /bulletin EB-2 India or /bulletin F2A Mexico.",
-  queue: "Send /queue, DOL's queue and the month you filed, such as /queue PERM 2025-11. The wage queues are OEWS and non-OEWS: /queue OEWS 2025-11.",
+  queue: "Send /queue, DOL's queue and the month you filed, such as /queue PERM 2025-11. The wage queues are OEWS and non-OEWS: /queue OEWS 2025-11, or /queue H-1B OEWS 2025-11 for an H-1B job's request.",
   employer: `To follow an employer's PERM cases, find it at ${SITE_URL}/perm-employers and use Get it on Telegram on its page.`,
 };
 
@@ -208,7 +208,7 @@ export function followLine(t: TelegramTarget): string {
 
 /** A follow's queue, read back: anything else stored is the PERM queue, as an email row without one is. */
 function asQueue(q: string | undefined): DolQueue {
-  return q === "pwd-oews" || q === "pwd-nonoews" ? q : "perm";
+  return isDolQueue(q) ? q : "perm";
 }
 
 /** /list's last lines: how to narrow it, and how to stop one alert (convex/lib/telegramList.ts). */

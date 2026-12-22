@@ -18,6 +18,7 @@ import { useId, useState } from "react";
 import { CaretRightIcon } from "@phosphor-icons/react";
 
 import { MONTH_NAMES } from "@convex/lib/months";
+import type { DolQueue } from "@convex/lib/mailKinds";
 import { Button } from "@/components/ui/button";
 import { SelectInput } from "@/components/forms/SelectInput";
 import { Label } from "@/components/ui/label";
@@ -103,11 +104,11 @@ export function QueueAlertForm({
    * variant and sets `allowPwdChoice`; everywhere else is the PERM analyst
    * queue.
    */
-  queue?: "perm" | "pwd-oews" | "pwd-nonoews";
+  queue?: DolQueue;
   /**
-   * Render an OEWS / non-OEWS selector. Only the PWD page wants it - the two
-   * prevailing-wage queues move independently and a subscriber knows which
-   * wage source their request used.
+   * Render the wage queue selector. Only the wage request pages want it: DOL
+   * works PERM's requests and H-1B's apart, and each survey apart, and a
+   * subscriber knows which their request used.
    */
   allowPwdChoice?: boolean;
 }) {
@@ -217,10 +218,12 @@ export function QueueAlertForm({
           <SelectInput
             id={queueId}
             value={selectedQueue}
-            onChange={(e) => setSelectedQueue(e.target.value as "pwd-oews" | "pwd-nonoews")}
+            onChange={(e) => setSelectedQueue(e.target.value as DolQueue)}
             options={[
-              { value: "pwd-oews", label: "OEWS, the standard survey" },
-              { value: "pwd-nonoews", label: "Employer-provided survey" },
+              { value: "pwd-oews", label: "PERM job, OEWS (the standard survey)" },
+              { value: "pwd-nonoews", label: "PERM job, employer-provided survey" },
+              { value: "h1b-oews", label: "H-1B, H-1B1 or E-3 job, OEWS" },
+              { value: "h1b-nonoews", label: "H-1B, H-1B1 or E-3 job, employer-provided survey" },
             ]}
             className="mt-2"
           />

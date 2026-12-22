@@ -2,6 +2,7 @@
 
 import { EMPLOYER_CHANNELS_ON, QUEUE_CHANNELS_ON } from "@/lib/alertChannels";
 import { BrowserPushAlert } from "./BrowserPushAlert";
+import type { DolQueue } from "@convex/lib/mailKinds";
 
 /**
  * A browser notification when DOL's queue reaches the month someone filed (convex/queuePushAlerts.ts), or when DOL
@@ -17,7 +18,7 @@ export function QueuePushAlert({
   filingMonth,
   className,
 }: {
-  queue: "perm" | "pwd-oews" | "pwd-nonoews";
+  queue: DolQueue;
   /** "YYYY-MM", or "" before a month is picked: the server then asks for one. */
   filingMonth: string;
   className?: string;

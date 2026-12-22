@@ -1771,6 +1771,8 @@ export default defineSchema({
         v.literal("perm"),
         v.literal("pwd-oews"),
         v.literal("pwd-nonoews"),
+        v.literal("h1b-oews"),
+        v.literal("h1b-nonoews"),
       ),
     ),
     /** Optional, and the only segmentation we collect. */
@@ -2781,7 +2783,13 @@ export default defineSchema({
    * browser: a new month replaces the old one.
    */
   queuePushAlerts: defineTable({
-    queue: v.union(v.literal("perm"), v.literal("pwd-oews"), v.literal("pwd-nonoews")),
+    queue: v.union(
+      v.literal("perm"),
+      v.literal("pwd-oews"),
+      v.literal("pwd-nonoews"),
+      v.literal("h1b-oews"),
+      v.literal("h1b-nonoews"),
+    ),
     /** The month the case or wage request was filed, "YYYY-MM". */
     filingMonth: v.string(),
     subscription: v.string(),
