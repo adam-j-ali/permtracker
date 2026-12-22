@@ -50,6 +50,14 @@ export function clientFirmNameOpen(): boolean {
   return process.env.CLIENT_FIRM_NAME_OPEN === "on";
 }
 
+/**
+ * Whether the page of a shared case says a visa number is available this month, worked out on the server from facts the
+ * page never shows (the country of birth). Closed until the Privacy Policy describes it; anything but "on" is off.
+ */
+export function sharedVisaStepOpen(): boolean {
+  return process.env.SHARED_VISA_STEP_OPEN === "on";
+}
+
 /** What an invitation says the account that sent it sees of the reader's. `mayShow` while the reader can choose to show more. */
 export function whatInviterSees(who: string, mayShow: boolean): string {
   return mayShow
