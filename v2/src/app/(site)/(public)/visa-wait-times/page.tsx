@@ -20,7 +20,8 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { PageSection } from "@/components/data/PageSection";
 import { VisaWaitTable } from "@/components/consular/VisaWaitTable";
-import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
+import { IndiaWaitMonths, type IndiaPost } from "@/components/consular/IndiaWaitMonths";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { longDate, monthYear } from "@convex/lib/months";
 import { getVisaWaits } from "@/lib/db/visaWaits";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -104,6 +105,18 @@ export default async function VisaWaitTimesPage() {
   const quick = work.filter(isQuickWork).length;
   const noFigure = work.filter((c) => waitBarDays(c) === null).length;
   const slots = monthSlots(data.readings);
+  const indiaMonths: IndiaPost[] = india.map((c) => ({
+    post: c.post,
+    now: waitWords(c),
+    months: slots.map((s) => {
+      const cell = s.reading ? data.history.find((h) => h.reading === s.reading && h.post === c.post) : undefined;
+      const days = cell ? waitBarDays(cell) : null;
+      if (!cell || days === null) {
+        return { month: s.month, days: null, words: s.reading ? "State printed no figure" : "No copy of State's table from this month is held" };
+      }
+      return { month: s.month, days, words: waitWords(cell) };
+    }),
+  }));
   const posts = [...byPost.keys()].sort((a, b) => a.localeCompare(b));
   const readingDate = longDate(reading) ?? reading;
 
@@ -190,37 +203,9 @@ export default async function VisaWaitTimesPage() {
           title="How India's consulates moved"
           lede={`The next work-visa interview at each, month by month from ${monthYear(slots[0]!.month) ?? slots[0]!.month}.`}
         >
-          <ul className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {india.map((c) => {
-              const cols: Column[] = slots.map((s, i) => {
-                const label = monthYear(s.month) ?? s.month;
-                const cell = s.reading ? data.history.find((h) => h.reading === s.reading && h.post === c.post) : undefined;
-                const d = cell ? waitBarDays(cell) : null;
-                if (!s.reading || !cell || d === null) {
-                  return { key: s.month, value: 0, gap: true, label, tip: `${label}\n${s.reading ? "State printed no figure" : "No copy of State's table from this month is held"}` };
-                }
-                return { key: s.month, value: d, label, now: i === slots.length - 1, tip: `${label}\n${waitWords(cell)}` };
-              });
-              return (
-                <Fragment key={c.post}>
-                  <li className="object min-w-0 p-4 sm:p-5">
-                    <p className="font-heading text-lg font-bold">{c.post}{" "}</p>{" "}
-                    <p className="text-sm text-soft">Now: {waitWords(c)}{" "}</p>{" "}
-                    <ColumnChart
-                      columns={cols}
-                      label={`${c.post}: the next work-visa interview, each month`}
-                      first={cols[0]!.label}
-                      last={cols[cols.length - 1]!.label}
-                      unit="days"
-                      tone="yellow"
-                      showMax={false}
-                      className="mt-3"
-                    />
-                  </li>
-                </Fragment>
-              );
-            })}
-          </ul>{" "}
+          <SearchParamsBoundary>
+            <IndiaWaitMonths posts={indiaMonths} />
+          </SearchParamsBoundary>{" "}
           {slots.some((s) => !s.reading) ? (
             <p className="mt-3 text-sm text-soft">
               A dashed frame is a month with no figure: State printed NA for that consulate, or no copy of its table
