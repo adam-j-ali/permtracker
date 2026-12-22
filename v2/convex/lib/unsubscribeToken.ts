@@ -102,6 +102,8 @@ export type TokenPurpose =
   | "digest-confirm"
   /** The rating row in a case's last alert: rate the alerts, nothing else. */
   | "alert-rating"
+  /** The rating row in a USCIS receipt's last alert: rate those alerts, nothing else. */
+  | "receipt-rating"
   /**
    * Accept one version of the policy (convex/policyConsent.ts). The version is part of the purpose, so a link
    * mailed for one version never accepts another (`policyAcceptPurpose` in convex/lib/policyConsent.ts).

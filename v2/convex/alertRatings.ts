@@ -22,6 +22,11 @@
  * CLICKS_PER_HOUR opens a row an hour are written, so a link opened in a loop
  * can't grow the row or run up writes.
  *
+ * A USCIS receipt's last alert asks too (convex/uscisAlerts.ts). Its link is
+ * signed for `receipt-rating` and names no receipt: the one row a person has
+ * for those alerts keeps their address and `kind: "receipt"`, so no receipt
+ * number reaches a link, the row, the admin page or the owner's mail.
+ *
  * The row in the email ships only while `ALERT_RATING_ENABLED` is "1" on the
  * deployment (`ratingsOn`): the pages answer either way, the email asks only
  * once the owner has seen them. The same switch puts five rating buttons under
@@ -84,6 +89,22 @@ export async function ratingLink(email: string, caseNumber: string, secret: stri
   return `${SITE_URL}${RATING_PATH}?token=${encodeURIComponent(token)}&c=${encodeURIComponent(caseNumber)}`;
 }
 
+/** What a receipt alert's rating link carries where a case's carries its number. */
+export const RECEIPTS = "receipts";
+
+/** The receipt alerts' rating link for one address: no receipt number in it. */
+export async function receiptRatingLink(email: string, secret: string): Promise<string> {
+  const token = await makeUnsubscribeToken(email, secret, "receipt-rating");
+  return `${SITE_URL}${RATING_PATH}?token=${encodeURIComponent(token)}&c=${RECEIPTS}`;
+}
+
+/** What a rating link is about (a case number, or RECEIPTS) and the purpose its token is signed for; null when it's neither. */
+export function ratedThing(raw: string | null | undefined): { about: string; purpose: "alert-rating" | "receipt-rating" } | null {
+  if (raw === RECEIPTS) return { about: RECEIPTS, purpose: "receipt-rating" };
+  const parsed = normaliseFlagCaseNumber((raw ?? "").slice(0, 64));
+  return parsed ? { about: parsed.caseNumber, purpose: "alert-rating" } : null;
+}
+
 /** A score from a form or a URL, or null when it isn't a whole number from 1 to 5. */
 export function parseScore(raw: string | null | undefined): number | null {
   if (!raw || !/^[1-5]$/.test(raw.trim())) return null;
@@ -133,7 +154,8 @@ export function scoreFrom(clicks: Click[]): number | undefined {
 /** What a saved open or tap answers with, for the page that follows. */
 export interface SavedRating {
   email: string;
-  caseNumber: string;
+  /** Null for the receipt alerts, whose rating names no receipt. */
+  caseNumber: string | null;
   /** The score picked this time, whoever picked it. */
   score: number;
   /** False when this open looked like a scanner's or wasn't written, so it isn't the rating. */
@@ -149,6 +171,7 @@ async function saveRating(
   ctx: MutationCtx,
   args: {
     token: string;
+    /** The case's number, or RECEIPTS. */
     caseNumber: string;
     score: number;
     via: "email" | "page";
@@ -162,23 +185,28 @@ async function saveRating(
   const secret = process.env.UNSUBSCRIBE_SECRET;
   if (!secret) throw new Error("UNSUBSCRIBE_SECRET is not configured");
   if (!Number.isInteger(args.score) || args.score < 1 || args.score > 5) return null;
-  const email = await verifyUnsubscribeToken(args.token.slice(0, 512), secret, "alert-rating");
+  const thing = ratedThing(args.caseNumber);
+  if (!thing) return null;
+  const email = await verifyUnsubscribeToken(args.token.slice(0, 512), secret, thing.purpose);
   if (!email) return null;
-  const parsed = normaliseFlagCaseNumber(args.caseNumber.slice(0, 64));
-  if (!parsed) return null;
-  const caseNumber = parsed.caseNumber;
+  const caseNumber = thing.about === RECEIPTS ? null : thing.about;
 
-  // Only a case this address actually watched can be rated through its link.
-  const watched = await ctx.db
-    .query("caseStatusAlerts")
-    .withIndex("by_email_case", (q) => q.eq("email", email).eq("caseNumber", caseNumber))
-    .first();
-  if (!watched) return null;
+  // Only a case this address actually watched can be rated through its link. A receipt link's own signature says as
+  // much (only a receipt alert carries one), and the watch may have been stopped since, which deletes it.
+  let status: string | null = null;
+  if (caseNumber) {
+    const watched = await ctx.db
+      .query("caseStatusAlerts")
+      .withIndex("by_email_case", (q) => q.eq("email", email).eq("caseNumber", caseNumber))
+      .first();
+    if (!watched) return null;
+    status = watched.lastSeenStatus ?? null;
+  }
 
   const now = Date.now();
   const note = cleanNote(args.note);
   const browser = cleanBrowser(args.browser);
-  const key = await ratingKey(email, caseNumber);
+  const key = await ratingKey(email, thing.about);
   const existing = await ctx.db
     .query("alertRatings")
     .withIndex("by_key", (q) => q.eq("key", key))
@@ -187,7 +215,6 @@ async function saveRating(
   // address back on a note they asked to keep apart from it.
   const anonymous = args.anonymous === true || existing?.anonymous === true;
   const previous = existing?.clicks ?? [];
-  const status = watched.lastSeenStatus ?? null;
   const answer = (counted: boolean, noted: boolean): SavedRating => ({
     email,
     caseNumber,
@@ -207,7 +234,7 @@ async function saveRating(
   const clicks = addClick(previous, { score: args.score, at: now, via: args.via, ...(browser ? { browser } : {}), ...(scannerBrowser ? { scanner: true } : {}) });
   const score = scoreFrom(clicks);
   const counted = !clicks[clicks.length - 1]!.scanner;
-  const who = anonymous ? { email: undefined, caseNumber: undefined, anonymous: true } : { email, caseNumber };
+  const who = anonymous ? { email: undefined, caseNumber: undefined, anonymous: true } : { email, ...(caseNumber ? { caseNumber } : {}) };
 
   let ratingId = existing?._id;
   if (existing) {
@@ -222,7 +249,8 @@ async function saveRating(
   } else {
     ratingId = await ctx.db.insert("alertRatings", {
       key,
-      ...(anonymous ? { anonymous: true } : { email, caseNumber }),
+      ...(anonymous ? { anonymous: true } : { email, ...(caseNumber ? { caseNumber } : {}) }),
+      ...(caseNumber ? {} : { kind: "receipt" as const }),
       ...(score !== undefined ? { score } : {}),
       clicks,
       ...(note !== undefined ? { note } : {}),
@@ -284,7 +312,7 @@ export async function saveTelegramRating(ctx: MutationCtx, a: { key: string; kin
 const savedShape = v.union(
   v.object({
     email: v.string(),
-    caseNumber: v.string(),
+    caseNumber: v.union(v.string(), v.null()),
     score: v.number(),
     counted: v.boolean(),
     noted: v.boolean(),
@@ -391,7 +419,7 @@ export const forAdmin = query({
       id: v.id("alertRatings"),
       /** "telegram" for a rating from a Telegram decision's buttons; null for the email's. */
       channel: v.union(v.literal("telegram"), v.null()),
-      /** A Telegram rating's kind of alert: "case" or "receipt". */
+      /** The kind of alert: "case" or "receipt" from Telegram, "receipt" for a receipt alert email, null for a case's. */
       kind: v.union(v.string(), v.null()),
       email: v.union(v.string(), v.null()),
       caseNumber: v.union(v.string(), v.null()),
@@ -524,7 +552,7 @@ export const noteRow = internalQuery({
   handler: async (ctx, args) => {
     const r = await ctx.db.get(args.ratingId);
     if (!r) return null;
-    return { score: r.score ?? null, note: r.note ?? null, email: r.anonymous ? null : r.email ?? null, caseNumber: r.anonymous ? null : r.caseNumber ?? null };
+    return { score: r.score ?? null, note: r.note ?? null, email: r.anonymous ? null : r.email ?? null, caseNumber: r.anonymous ? null : r.caseNumber ?? null, kind: r.kind ?? "case" };
   },
 });
 
@@ -551,7 +579,7 @@ export const noticeNote = internalAction({
       if (!(await ctx.runMutation(internal.alertRatings.chargeNoteNotice, {}))) return "skipped";
       const who = row.email ? `From ${row.email}${row.caseNumber ? `, about case ${row.caseNumber}` : ""}.` : "They asked to keep their email off this note.";
       const text = [
-        `A note left with ${row.score ? `a ${row.score}-star rating` : "a rating"} of a case alert email:`,
+        `A note left with ${row.score ? `a ${row.score}-star rating` : "a rating"} of a ${row.kind === "receipt" ? "receipt" : "case"} alert email:`,
         "",
         args.note,
         "",

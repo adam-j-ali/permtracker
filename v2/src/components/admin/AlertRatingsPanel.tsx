@@ -63,6 +63,7 @@ function RatingItem({ r }: { r: Row }) {
               ? "Asked to leave their email off"
               : [r.name, r.email].filter(Boolean).join(", ") || "Unknown"}
           {r.channel !== "telegram" && r.name === null && r.email ? " (no account)" : ""}
+          {r.channel !== "telegram" && r.kind === "receipt" ? ", on a USCIS receipt alert" : ""}
         </dd>{" "}
         {r.caseNumber ? (
           <>

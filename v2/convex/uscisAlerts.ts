@@ -53,6 +53,7 @@
  * @module convex/uscisAlerts
  */
 
+import { ratingsOn, receiptRatingLink } from "./alertRatings";
 import { RECEIVED_STATUS } from "./lib/receiptReconcileStore";
 import { v } from "convex/values";
 
@@ -934,10 +935,12 @@ export const sendForAddress = internalAction({
       const one = items.length === 1 ? items[0]! : null;
       // What comes next, from each receipt's form and status group (convex/lib/alertNextSteps.ts).
       const next = receiptNextSteps(items);
+      // A receipt's last alert asks how useful they were, once for the email (convex/alertRatings.ts).
+      const ratingUrl = ratingsOn() && items.some((i) => i.isFinal) ? await receiptRatingLink(args.email, secret) : null;
 
       const html = await renderOrTextOnly(ctx, "uscisAlerts.sendForAddress.render", async () => {
         const { UscisStatusChanged } = await import("../src/emails/UscisStatusChanged");
-        return UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next });
+        return UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next, ratingUrl });
       });
 
       const result = await deliverAlert(ctx, {
@@ -970,6 +973,7 @@ export const sendForAddress = internalAction({
           ]),
           ...nextStepsText(next),
           "USCIS is the authority on every case. Its own page has today's status: https://egov.uscis.gov/casestatus/landing.do",
+          ...(ratingUrl ? ["", `How useful were these alerts? Rate them from 1 to 5: ${ratingUrl}`] : []),
           "",
           `Email preferences: ${prefsUrl}`,
           `Stop these alerts: ${unsubscribeUrl}`,

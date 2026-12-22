@@ -1842,11 +1842,12 @@ export default defineSchema({
    * and only for an address that really watched that case. A rating from a
    * Telegram decision message's buttons (`saveTelegramRating`) has its own row
    * per message, with its channel, kind and day, and no person: no address, no
-   * case or receipt, no chat id.
+   * case or receipt, no chat id. A receipt alert email's rating keeps the
+   * address and its kind, one row per person, and never the receipt.
    */
   alertRatings: defineTable({
     /**
-     * SHA-256 of "<address>|<case number>": what keeps one row per person and
+     * SHA-256 of "<address>|<case number>" ("<address>|receipts" for the receipt alerts): what keeps one row per person and
      * case, and the only trace of who rated once they ask to be anonymous.
      */
     key: v.string(),
@@ -1857,7 +1858,7 @@ export default defineSchema({
     anonymous: v.optional(v.boolean()),
     /** "telegram" for a rating from a Telegram decision's buttons; absent for the email's. */
     channel: v.optional(v.literal("telegram")),
-    /** A Telegram rating's kind of alert. */
+    /** The kind of alert a Telegram rating is about; "receipt" on a receipt alert email's, absent on a case's. */
     kind: v.optional(v.union(v.literal("case"), v.literal("receipt"))),
     /** A Telegram rating's Eastern day, YYYY-MM-DD. */
     day: v.optional(v.string()),
