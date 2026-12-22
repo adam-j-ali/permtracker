@@ -143,7 +143,7 @@ def main() -> int:
     check("one that only ties its biggest isn't a record", r == [], str(r))
     r = said(batches(("2026-10-27", "BIG FILER, LLC", "big-filer", "CERTIFIED", 103), ("2026-10-26", *big, 76), ("2026-10-01", *big, 63)))
     check("its biggest batch is news, and says which one it passed", r == [
-        "DOL certified 103 PERM cases at BIG FILER, LLC in one day, Oct 27, 2026. "
+        "DOL certified 103 PERM cases at Big Filer, LLC in one day, Oct 27, 2026. "
         "That's its biggest batch in the last 60 days: the most before was 76, on Oct 26, 2026."], str(r))
     r = said(batches(("2026-10-27", *big, 60), ("2026-10-20", *big, 44)))
     check("an earlier batch under the email's own bar still counts as the one passed",
