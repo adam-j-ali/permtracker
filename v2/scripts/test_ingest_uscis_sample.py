@@ -1186,7 +1186,8 @@ def test_a_decision_takes_the_day_uscis_dates_it():
             f.write(",".join(m.HISTORY_FIELDS) + "\n")
             for r, d, st, usc in ev:
                 f.write(f"{r},I-765,{st},approved,{usc},{d},{d},\n")
-        note = m.redate(db, path, "2026-12-01")
+        note, done = m.redate(db, path, "2026-12-01")
+        check(done, "every move the file can date was dated")
         got = {r: db.scalar("SELECT decided_on FROM uscis_sample_events WHERE receipt = ?", [r]) for r, *_ in ev}
         check(got["IOE0000000001"] == "2026-12-03", f"a notice's own date is its day: {got} {note}")
         check(got["IOE0000000002"] == "2026-12-05", "a move with no dated notice keeps the day it was seen")
@@ -1194,9 +1195,17 @@ def test_a_decision_takes_the_day_uscis_dates_it():
         check(got["IOE0000000004"] == "2026-12-05", "a date months before the sighting isn't taken")
         check(got["IOE0000000005"] == "2026-12-05", "a notice dated the day it was seen stays there")
         check(got["IOE0000000006"] == "2026-11-01", "a move before the first day asked is left alone")
-        stmts = list(m.redate_statements(m.iter_history(path), "2026-12-01"))
+        undated = m.undated_moves(db, "2026-12-01")
+        check("IOE0000000001" not in undated and "IOE0000000002" in undated and "IOE0000000006" not in undated,
+              f"a dated move is never read again, nor one before the first day: {sorted(undated)}")
+        check(not list(m.redate_statements(m.rows_of_receipts(path, undated), undated)), "a second run writes nothing")
+        db.execute("UPDATE uscis_sample_events SET decided_on = on_day WHERE receipt = 'IOE0000000001'")
+        undated = m.undated_moves(db, "2026-12-01")
+        stmts = list(m.redate_statements(m.rows_of_receipts(path, undated), undated))
         check(len(stmts) == 1 and "WHERE receipt = ? AND on_day = ? AND to_status = ?" in stmts[0]["stmt"]["sql"],
               "only the move that moves is written, by its key")
+        note, done = m.redate(db, path, "2026-12-01", budget_s=-1)
+        check(not done and "NOT ALL DATED" in note, f"a run out of time says so: {note}")
     db.execute("UPDATE uscis_sample_events SET decided_on = NULL WHERE receipt = 'IOE0000000002'")
     m.fill_decided(db, "2026-12-01")
     check(db.scalar("SELECT decided_on FROM uscis_sample_events WHERE receipt = 'IOE0000000002'") == "2026-12-05",
