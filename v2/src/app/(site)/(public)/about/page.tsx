@@ -321,7 +321,7 @@ export default async function AboutPage() {
           Who runs it
         </h2>{" "}
         <p className="mt-4 max-w-4xl border-l-8 border-primary pl-6 font-heading text-2xl font-bold leading-snug sm:pl-8 sm:text-3xl">
-          {SABRINA.name} is an immigration attorney. She started PERM Tracker because her clients had no way to see
+          {SABRINA.name} is an immigration attorney with experience filing PERM labor certifications. She started PERM Tracker because her clients had no way to see
           where a case stood between the filing and the decision.
         </p>
       </section>

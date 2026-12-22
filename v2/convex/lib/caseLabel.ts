@@ -11,6 +11,7 @@
  * and never `roadName`.
  */
 
+import { CASE_TYPE_LABELS, isCaseType } from "./perm/workVisa";
 import { greenCardKindName, roadNameOf } from "./road/caseRoadView";
 
 /** The parts of a case its names are built from. Any may be missing, empty or null. */
@@ -19,6 +20,8 @@ export interface CaseNameParts {
   positionTitle?: string | null;
   beneficiaryIdentifier?: string | null;
   caseNumber?: string | null;
+  /** The kind of case: with nothing else to go by, an H-1B is "Your H-1B", as its own page names it. */
+  caseType?: string | null;
   /** The name its owner gave it ("Mom's green card"). Only for the owner's own screens and mail. */
   roadName?: unknown;
 }
@@ -34,8 +37,9 @@ export function givenNameOf(c: object): { roadName?: string } {
 
 const part = (s: string | null | undefined): string => (s ?? "").trim();
 
-/** The case's heading: its given name, else the employer, else the person, else DOL's case number, else `fallback`. */
-export function caseTitle(c: CaseNameParts, fallback = "Your case"): string {
+/** The case's heading: its given name, else the employer, the person, DOL's case number, its kind when that isn't a green
+ *  card, and last `fallback`. */
+export function caseTitle(c: CaseNameParts, fallback = isCaseType(c.caseType) && c.caseType !== "green-card" ? `Your ${CASE_TYPE_LABELS[c.caseType]}` : "Your case"): string {
   return given(c) || part(c.employerName) || part(c.beneficiaryIdentifier) || part(c.caseNumber) || fallback;
 }
 

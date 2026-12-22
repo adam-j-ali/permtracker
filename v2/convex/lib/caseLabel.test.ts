@@ -13,6 +13,8 @@ describe("caseTitle", () => {
     expect(caseTitle({ employerName: " ", caseNumber: "G-100-26001-123456" })).toBe("G-100-26001-123456");
     expect(caseTitle({ employerName: "" })).toBe("Your case");
     expect(caseTitle({}, "")).toBe("");
+    expect(caseTitle({ employerName: "", caseType: "h1b" })).toBe("Your H-1B");
+    expect(caseTitle({ employerName: "", caseType: "green-card" })).toBe("Your case");
   });
 
   it("reads null and missing parts as absent", () => {

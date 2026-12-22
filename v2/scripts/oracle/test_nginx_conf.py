@@ -679,6 +679,10 @@ def run(conf_text: str) -> None:
           "root /srv/permtracker/app/live/.next/server/app;" in robots and "try_files /robots.txt.body @app;" in robots)
     check("robots.txt: no limit can refuse it",
           robots != "" and not zones_in(robots, "limit_req") and not zones_in(robots, "limit_conn"))
+    for path, body in (("/manifest.webmanifest", "manifest.webmanifest.body"), ("/icon.png", "icon.png.body")):
+        loc = locs.get(f"= {path}", "")
+        check(f"{path}: from the built file, and no limit can refuse it",
+              f"try_files /{body} @app;" in loc and not zones_in(loc, "limit_req") and not zones_in(loc, "limit_conn"))
 
     # The automatic defense's log (bin/permtracker-defend reads it every
     # minute). Declared at server level, beside the main log: an access_log
