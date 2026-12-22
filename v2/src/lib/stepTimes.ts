@@ -1,0 +1,108 @@
+import type { StepFigure } from "@/lib/reportedSummary";
+import { parseTimeFrame } from "@/lib/timeFrame";
+import { dayFromNumber, dayNumber } from "@convex/lib/time";
+
+/**
+ * One reported step's figure over any time frame a reader picks. The hourly build works out the standing figures
+ * (scripts/lib_reported_summary.py); a picked frame can't be worked out ahead, so this does the same arithmetic over
+ * the step's own stored cases ("days:<basis>:<step>"). Both sides are held to one fixture,
+ * scripts/data/step_times_parity.json, so the last 6 months reads the same whichever worked it out.
+ */
+export const STEP_BASES = ["employment", "family"] as const;
+export type StepBasis = (typeof STEP_BASES)[number];
+
+/** Which day places a case in the frame: the day the step finished, or the day it started. */
+export const COUNTED_BY = ["finished", "started"] as const;
+export type CountedBy = (typeof COUNTED_BY)[number];
+
+/** No figure from fewer cases (FLOOR in lib_reported_summary.py). */
+export const STEP_FLOOR = 5;
+
+/** A step a reader can pick, and whose cases it holds. */
+export interface StepChoice {
+  id: string;
+  label: string;
+  /** The part of the journey it belongs to, in words. */
+  group: string;
+  bases: readonly StepBasis[];
+}
+
+/** What a request asks for: a step, whose cases, the time frame and which day counts. Null when any part isn't one. */
+export function parseStepAsk(q: { step?: string | null; basis?: string | null; time?: string | null; by?: string | null }) {
+  const step = q.step ?? "";
+  const basis = STEP_BASES.find((b) => b === (q.basis || "employment"));
+  const by = COUNTED_BY.find((b) => b === (q.by || "finished"));
+  const time = parseTimeFrame(q.time || "6");
+  return /^[a-z0-9-]{2,30}$/.test(step) && basis && by && time ? { step, basis, by, time } : null;
+}
+
+/** The step's cases as stored: [the day it finished, counted from `from`, and the days it took], oldest first. */
+export interface StepDays {
+  today: string;
+  from: string;
+  rows: readonly (readonly [number, number])[];
+}
+
+export interface StepTimes extends Pick<StepFigure, "n" | "median" | "p25" | "p75" | "mean" | "p90" | "within"> {
+  /** The day the cases were last counted. */
+  asOf: string;
+  /** The first and last day the frame covers. */
+  from: string;
+  to: string;
+  /** The first day any case of this step finished (or started). */
+  earliest: string | null;
+}
+
+export function parseStepDays(body: string | null): StepDays | null {
+  if (!body) return null;
+  const d = JSON.parse(body) as Partial<StepDays>;
+  return typeof d.today === "string" && typeof d.from === "string" && Array.isArray(d.rows) ? (d as StepDays) : null;
+}
+
+/** Each mark's most days, the build's WITHIN: a calendar month runs 28 to 31 days, so a case at the line is inside. */
+const WITHIN = [[1, 31], [2, 62], [3, 92], [6, 184], [12, 366]] as const;
+
+/** A half goes to the even whole number, as the build's rounding does. */
+function roundEven(x: number): number {
+  const low = Math.floor(x);
+  return x - low === 0.5 ? low + (low % 2) : Math.round(x);
+}
+
+/** The value a share of the way along sorted days, between the two nearest cases (the build's inclusive method). */
+function along(sorted: readonly number[], share: number): number {
+  const at = (sorted.length - 1) * share;
+  const low = Math.floor(at);
+  const a = sorted[low]!;
+  return a + ((sorted[low + 1] ?? a) - a) * (at - low);
+}
+
+/** The figures over a list of cases' days; each null under the floor, with the count still said. */
+export function figureOver(days: readonly number[]): Pick<StepTimes, "n" | "median" | "p25" | "p75" | "mean" | "p90" | "within"> {
+  const s = [...days].sort((a, b) => a - b);
+  const n = s.length;
+  if (n < STEP_FLOOR) return { n, median: null, p25: null, p75: null, within: null };
+  return {
+    n,
+    median: roundEven(along(s, 0.5)),
+    p25: roundEven(along(s, 0.25)),
+    p75: roundEven(along(s, 0.75)),
+    mean: roundEven(s.reduce((t, d) => t + d, 0) / n),
+    p90: s[Math.ceil((9 * n) / 10) - 1]!,
+    within: WITHIN.map(([months, most]) => [months, s.filter((d) => d <= most).length] as const),
+  };
+}
+
+/** The step's figure over the cases whose finishing (or starting) day falls in the frame, both ends included. */
+export function stepTimes(stored: StepDays, frame: { from: string; to: string }, by: CountedBy = "finished"): StepTimes {
+  const zero = dayNumber(stored.from);
+  const [lo, hi] = [dayNumber(frame.from) - zero, dayNumber(frame.to) - zero];
+  const at = ([end, took]: readonly [number, number]) => (by === "finished" ? end : end - took);
+  const first = stored.rows.reduce<number | null>((m, r) => (m === null || at(r) < m ? at(r) : m), null);
+  return {
+    ...figureOver(stored.rows.filter((r) => at(r) >= lo && at(r) <= hi).map(([, took]) => took)),
+    asOf: stored.today,
+    from: frame.from,
+    to: frame.to,
+    earliest: first === null ? null : dayFromNumber(first + zero),
+  };
+}

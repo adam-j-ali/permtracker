@@ -153,6 +153,16 @@ export function withinRows(s: { n: number; within?: readonly (readonly [number, 
   }));
 }
 
+/** The part of a step's figure "how soon" draws, so a page sends the browser no more than that. */
+export const howSoonFigure = (s: StepFigure): Pick<StepFigure, "n" | "median" | "p25" | "p75" | "within" | "windowDays"> => ({
+  n: s.n,
+  median: s.median,
+  p25: s.p25,
+  p75: s.p75,
+  within: s.within,
+  windowDays: s.windowDays,
+});
+
 /** The marks in one line: "Within 1 month 1.6%, 2 months 4.9%, 3 months 13%". Null without counts. */
 export function withinWords(s: { n: number; within?: readonly (readonly [number, number])[] | null }): string | null {
   const rows = withinRows(s);

@@ -1,28 +1,20 @@
 import { HowSoon } from "@/components/community/HowSoon";
-import { getReportedSummary } from "@/lib/db/reportedSummary";
+import { getReportedSummary, getStepChoices } from "@/lib/db/reportedSummary";
+import { howSoonFigure } from "@/lib/reportedSummary";
 import { softFail } from "@/lib/softRead";
+import { easternDay } from "@convex/lib/time";
 
-/** What each step brings, in the words the sentence uses. */
-const THINGS: Readonly<Record<string, string>> = {
-  "i485-ap": "advance parole, the travel document, on a pending I-485",
-  "i485-ead": "a work permit on a pending I-485",
-  "i485-gc": "their green card approved",
-};
-
-/** An article's "did anyone get it within 2 months?", for the steps it names, from the hourly build. */
-export async function HowSoonNow({ steps }: { steps: string }) {
-  const summary = await getReportedSummary().catch(softFail("HowSoonNow", null));
-  const shown = steps.split(",").flatMap((id) => {
-    const step = summary?.steps.find((s) => s.id === id.trim());
-    const thing = THINGS[id.trim()];
-    return step && thing ? [{ step, thing }] : [];
-  });
-  if (shown.length === 0) return null;
+/** An article's "did anyone get it within 2 months?", opened on the step it names, from the hourly build. */
+export async function HowSoonNow({ step: id }: { step: string }) {
+  const [summary, choices] = await Promise.all([
+    getReportedSummary().catch(softFail("HowSoonNow", null)),
+    getStepChoices().catch(softFail("HowSoonNow/choices", null)),
+  ]);
+  const step = summary?.steps.find((s) => s.id === id);
+  if (!step?.within) return null;
   return (
-    <div className="not-prose my-6 space-y-8">
-      {shown.map((s) => (
-        <HowSoon key={s.step.id} step={s.step} thing={s.thing} />
-      ))}
+    <div className="not-prose my-6">
+      <HowSoon step={step} figure={howSoonFigure(step)} choices={choices?.steps ?? null} today={choices?.today ?? easternDay()} keepInAddress={false} />
     </div>
   );
 }

@@ -69,6 +69,20 @@ def main() -> int:
     check(rs.step_figure(spread, step("i485-gc"), TODAY)["within"][-1][1] <= rs.step_figure(spread, step("i485-gc"), TODAY)["n"]
           and rs.step_figure(old + few[:3], step("i485-gc"), TODAY)["within"] is None, "the marks count the figure's own cases, none under the floor")
     check(rs._average([5]) == {"mean": 5, "p90": 5} and rs._average(list(range(1, 12)))["p90"] == 10, "one case, and eleven (ten of them within 10)")
+    # A reader's own time frame counts from the same cases as the figure: the same window, the same count, and the
+    # figures src/lib/stepTimes.ts works out are these (one fixture, read by its test too).
+    kept = rs.step_days(spread, TODAY)["days:employment:i485-gc"]
+    since = (TODAY - rs.DAYS_FROM).days - rs.RECENT_DAYS
+    check(sum(1 for e, _ in kept["rows"] if e > since) == rs.step_figure(spread, step("i485-gc"), TODAY)["n"],
+          "the stored days hold the figure's own cases")
+    check([(s["id"], s["bases"]) for s in rs.step_days(spread, TODAY)["days:index"]["steps"]].count(("i485-gc", ["employment"])) == 1,
+          "the index names the step and whose cases it holds")
+    check("days:family:i485-gc" not in rs.step_days(spread, TODAY), "a family list never holds an employment case")
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "step_times_parity.json"), encoding="utf-8") as fh:
+        for c in json.load(fh)["cases"]:
+            p25, median, p75 = rs._quartiles(c["days"])
+            got = {"p25": p25, "median": median, "p75": p75, **rs._average(c["days"]), "within": rs.within(c["days"])}
+            check(got == c["figure"], f"the shared fixture of {len(c['days'])} cases: {got}")
     f = rs.step_figure(spread, step("i485-gc"), TODAY)
     check(f["mean"] >= 1 and f["median"] <= f["p90"], "a drawn step carries both")
     check("mean" not in rs.step_figure(old + few[:3], step("i485-gc"), TODAY), "under the floor: no average either")
@@ -279,7 +293,7 @@ def main() -> int:
           "and every side figure, with ids of its own")
     posts = [dict(nvc_complete=ago(100 + k), consular_interview=ago(40 + k), post="mumbai") for k in range(25)]
     keys = set(rs.all_summaries(posts + office, TODAY))
-    check(keys == {"all", "family", "priority-dates", "office:SFV", "post:mumbai"},
+    check({k for k in keys if not k.startswith("days:")} == {"all", "family", "priority-dates", "office:SFV", "post:mumbai"},
           "one summary for all (employment-based), one for family cases, the priority date lines, each busy office and each busy consulate")
 
     # A self-petition's priority date is its I-140's filing day; an employer's petition's isn't.

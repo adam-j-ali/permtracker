@@ -557,6 +557,33 @@ def summarize(cases: list[dict], today: dt.date, basis: str = "employment") -> d
             "waiting": waiting(own, today), "i140": i140_figures(own, today)}
 
 
+#: Where a step's finishing days are counted from in its stored list, so each is a short number.
+DAYS_FROM = dt.date(2015, 1, 1)
+
+
+def step_days(cases: list[dict], today: dt.date) -> dict[str, dict]:
+    """Every step's own finished cases, for a reader's own time frame (src/lib/stepTimes.ts): "days:<basis>:<step>",
+    each case as [the day it finished, counted from DAYS_FROM, and the days it took], oldest first. The cases are the
+    ones the step's figure counts (step_figure), so the same window gives the same answer. The pages never read these
+    lists: the route answers with counts and shares alone. "days:index" names every step that has one, in the
+    journey's order, for the picker."""
+    out, index = {}, {}
+    for basis in ("employment", "family"):
+        own = [c for c in cases if case_basis(c) == basis]
+        for s in STEPS + (SIDE_STEPS if basis == "employment" else ()):
+            if basis == "employment" and s.get("family_only"):
+                continue
+            pool = cases if s["group"] == "consular" and basis == "employment" else own
+            rows = sorted([(e - DAYS_FROM).days, d] for e, d in spans(pool, s) if DAYS_FROM <= e <= today)
+            if rows:
+                out[f"days:{basis}:{s['id']}"] = {"today": today.isoformat(), "from": DAYS_FROM.isoformat(), "rows": rows}
+                index.setdefault(s["id"], {"id": s["id"], "label": s["label"], "group": s["group"], "bases": []})["bases"].append(basis)
+    if index:
+        order = [s["id"] for s in STEPS + SIDE_STEPS]
+        out["days:index"] = {"today": today.isoformat(), "steps": sorted(index.values(), key=lambda s: order.index(s["id"]))}
+    return out
+
+
 def office_summaries(cases: list[dict], today: dt.date, family: bool = False) -> dict[str, dict]:
     """Each office with OFFICE_FLOOR cases or more: its I-485 steps and who's waiting there. Employment-based cases by
     default; `family` gives the family-based cases their own ("office-family:<code>", Nov 26 2026), never mixed in."""
@@ -1107,6 +1134,7 @@ def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None 
     out.update({f"office:{k}": v for k, v in office_summaries(cases, today).items()})
     out.update({f"office-family:{k}": v for k, v in office_summaries(cases, today, family=True).items()})
     out.update({f"post:{k}": v for k, v in post_summaries(cases, today).items()})
+    out.update(step_days(cases, today))
     if reports is not None:
         out.update(report_summaries(reports, today))
         # It reads the reports too, so it's made with them, and kept as it was when they weren't sent.
