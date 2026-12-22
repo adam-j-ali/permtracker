@@ -87,6 +87,9 @@ import { usePremiumFormsOpen } from "@/hooks/usePremiumFormsOpen";
 import { useH2AppealOpen, useWorkVisaDetailsOpen } from "@/hooks/useWorkVisaDetailsOpen";
 import { I130Section } from "./sections/I130Section";
 import { CaseBasisChoice } from "./sections/CaseBasisChoice";
+import { FormRoad } from "@/components/forms/FormRoad";
+import { holdsValue, LaterSections, laterSections } from "@/components/forms/LaterSections";
+import { useFocusNext } from "@/components/ui/use-focus-next";
 import { useFirmRoads } from "@/hooks/useFirmRoads";
 import { useCw1CasesOpen } from "@/hooks/useCw1CasesOpen";
 import { CaseKindChoice } from "./sections/CaseKindChoice";
@@ -116,7 +119,6 @@ import { getAllDateConstraints } from "@/lib/forms/date-constraints";
 import { initializeFormData, mapFieldToInputName } from "./case-form.helpers";
 import { JobDescriptionField } from "@/components/job-description";
 import { usePublishBottomBar } from "@/hooks/usePublishBottomBar";
-import { cn } from "@/lib/utils";
 import { handleOperationError } from "@/lib/errors";
 import { CASE_DELETE_WARNING } from "@/lib/cases/deleteWarning";
 import { FormHelpPanel } from "./FormHelpPopover";
@@ -193,6 +195,14 @@ const FORM_STAGES_BY_ROAD: Record<CaseRoad, readonly SectionName[]> = {
   opt: ["greenCard"],
   i751: ["greenCard"],
   h4: ["greenCard"],
+};
+
+/** How the "What comes later" line names each section. */
+const LATER_TITLE: Partial<Record<SectionName, string>> = {
+  recruitment: "Recruitment",
+  eta9089: "ETA 9089",
+  i140: "I-140",
+  greenCard: "Green card",
 };
 
 /** The section each road opens at. */
@@ -652,6 +662,16 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
     return null;
   }, [getValues]);
 
+  // The sections waiting their turn fold into one line, unless they hold a value or an error already.
+  const held = new Set<SectionName>();
+  for (const [field, value] of [...Object.entries(formData), ...Object.keys(mergedErrors).map((f) => [f, true] as const)]) {
+    // The category is picked in the basic information, whatever section an error on it opens.
+    const section = holdsValue(value) && field !== "ebCategory" ? getFieldSection(field) : null;
+    if (section) held.add(section);
+  }
+  const later = workVisa || ownSteps ? [] : laterSections([...baseStages, "greenCard"], sectionStates, held);
+  const focusNext = useFocusNext();
+
   const scrollToField = useCallback(
     (fieldName: string) => {
       const inputName = mapFieldToInputName(fieldName);
@@ -735,25 +755,8 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
           <WarningSummary warnings={warnings} warningCount={warningCount} />
         )}
 
-        {/* How far the case's four stages are filled in (a green card case's stages; an H-1B or H-2 case has its own) */}
-        <div className={cn("space-y-2", workVisa && "hidden")}>
-          <div className="flex items-center gap-3">
-            <span className="text-sm font-semibold text-foreground">
-              {formStages.filter((s) => sectionStates[s].isComplete).length} of {formStages.length} sections complete
-            </span>
-            <div className="flex gap-1" aria-hidden="true">
-              {formStages.map((s) => (
-                <div
-                  key={s}
-                  className={cn("h-1.5 w-8", sectionStates[s].isComplete ? "bg-primary-text" : "bg-muted")}
-                />
-              ))}
-            </div>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Fill in what you have. Save any time and come back later.
-          </p>
-        </div>
+        {/* The case's own road, filled as the form is (an H-1B or H-2 case has its own steps below) */}
+        {workVisa ? null : <FormRoad values={formData} complete={formStages.filter((s) => sectionStates[s].isComplete).length} total={formStages.length} />}
 
         {/* Help panel (fixed position, right side) */}
         <FormHelpPanel />
@@ -799,28 +802,42 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
             </CollapsibleSection>
 
             {/* Recruitment Section */}
+            {later.includes("recruitment") ? null : (
             <CollapsibleSection name="recruitment" title="Recruitment" state={sectionStates.recruitment} onToggle={() => toggleSection("recruitment")} description="Sunday ads, job order, and notice of filing">
               <RecruitmentSection />
             </CollapsibleSection>
+            )}
 
             {/* ETA 9089 Section */}
+            {later.includes("eta9089") ? null : (
             <CollapsibleSection name="eta9089" title="ETA 9089 (PERM Application)" state={sectionStates.eta9089} onToggle={() => toggleSection("eta9089")} description="PERM application filing, audit, and certification">
               <ETA9089Section />
             </CollapsibleSection>
+            )}
 
             {/* I-140 Section */}
+            {later.includes("i140") ? null : (
             <CollapsibleSection name="i140" title="I-140 (Immigrant Petition)" state={sectionStates.i140} onToggle={() => toggleSection("i140")} description="I-140 petition filing, receipt, and approval">
               <I140Section />
             </CollapsibleSection>
+            )}
           </>
         )}
 
         {/* Green card Section: the I-485 or the consulate, and the card */}
-        {workVisa || ownSteps ? null : (
+        {workVisa || ownSteps || later.includes("greenCard") ? null : (
         <CollapsibleSection name="greenCard" title="Green card (I-485 or consulate)" state={sectionStates.greenCard} onToggle={() => toggleSection("greenCard")} description={HEARING_DATES_OPEN ? "The path to the card, its dates and receipts, the visa bulletin line, and any immigration court hearings" : "The path to the card, its dates and receipts, and the visa bulletin line"}>
           <GreenCardSection i485jOpen={i485jOpen} citizenshipOpen={citizenshipOpen} />
         </CollapsibleSection>
         )}
+
+        <LaterSections
+          sections={later.map((name) => ({ name, title: LATER_TITLE[name] ?? name }))}
+          onOpen={(name) => {
+            focusNext(() => document.querySelector<HTMLElement>(`[data-section="${name}"] h2 button`));
+            openSection(name);
+          }}
+        />
 
         {/* Job Description Section: a PERM posting's, so only a PERM case has one */}
         {road !== "perm" || workVisa ? null : (

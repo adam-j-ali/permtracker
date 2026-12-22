@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderWithProviders } from '../../../../test-utils/render-utils';
 import { CaseForm } from '../CaseForm';
 import type { CaseFormData } from '@/lib/forms/case-form-schema';
@@ -81,9 +81,12 @@ describe('CaseForm', () => {
 
       expect(headingTexts).toContain('Basic information');
       expect(headingTexts).toContain('PWD (Prevailing Wage Determination)');
-      expect(headingTexts).toContain('Recruitment');
-      expect(headingTexts).toContain('ETA 9089 (PERM Application)');
-      expect(headingTexts).toContain('I-140 (Immigrant Petition)');
+      // The steps still to come wait in one line, each one press from its section.
+      expect(headingTexts).not.toContain('Recruitment');
+      const later = within(screen.getByRole('group', { name: 'What comes later' }));
+      expect(later.getAllByRole('button').map((b) => b.textContent?.trim())).toEqual(['Recruitment', 'ETA 9089', 'I-140', 'Green card']);
+      fireEvent.click(later.getByRole('button', { name: 'I-140' }));
+      expect(screen.getByRole('button', { name: 'I-140 (Immigrant Petition)' })).toHaveAttribute('aria-expanded', 'true');
       // Note: RFI/RFE are now embedded within ETA 9089 and I-140 sections respectively
 
       // Check for action buttons
