@@ -46,4 +46,13 @@ check("a rerun writes nothing", m.changes(want, dict(want)) == ([], []))
 check("an empty build touches nothing", m.changes({}, want) == ([], []))
 check("a slug with nothing left goes", m.changes(want, {**want, "gone": want["acme"]}) == ([], ["gone"]))
 
+import build_entity_detail as b  # noqa: E402
+
+decided = [("2025-09-01", SEP, "acme", "Acme")] * 20 + [("2025-08-01", OCT, None, "")]
+got = b.wait_months(decided, "2026-11")
+check("days by decision month", got["days"] == {"2026-09": {"365": 20}, "2026-10": {"426": 1}})
+check("a month with no decision has no key", "2026-11" not in got["days"] and "2026-11" not in got["spans"])
+check("lists for a month, the last 3 and all", sorted(got["spans"]) == ["2026-09", "3", "all"])
+check("nothing decided, nothing stored", b.wait_months([], "2026-11") is None)
+
 sys.exit(1 if fails else 0)

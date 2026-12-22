@@ -4,6 +4,8 @@ import { cache } from "react";
 
 import { one, rows } from "@/lib/db/client";
 import { estimatePermCase, loadPermEstimateContext } from "@/lib/db/permEstimate";
+import { withheldBySlug } from "@/lib/privacy/withheld";
+import type { RankedWait, WaitMonths } from "@/lib/waitMonths";
 import { parseEmployerMonths, type EmployerMonthsStored } from "@/lib/employerMonths";
 import { summariseDays, summariseWaits, type WaitSummary } from "@/lib/waitSummary";
 import { daysPastBar, type LateBar } from "@/lib/lateCases";
@@ -27,12 +29,7 @@ import { easternDay } from "@convex/lib/time";
 export const RECENT_WAIT_DAYS = 90;
 const DIRECT_SOURCE = "flag.dol.gov/recaptcha/caseStatus (DOL, direct)";
 
-export interface RankedEmployerWait {
-  slug: string;
-  name: string;
-  n: number;
-  p50: number;
-}
+export type RankedEmployerWait = RankedWait;
 
 export interface FieldWait extends WaitSummary {
   windowDays: number;
@@ -46,13 +43,36 @@ export interface FieldWait extends WaitSummary {
   slowest?: RankedEmployerWait[];
   /** The months perm_employer_months holds. Absent until the job has filled it. */
   employerMonths?: { from: string; to: string };
+  /** The same comparison by decision month. */
+  waitMonths?: WaitMonths;
+}
+
+/** The lists are stored once a day, so a name withheld since then is left out on the way out. */
+function withoutWithheld(doc: FieldWait): FieldWait {
+  const kept = (list: RankedWait[] | undefined) => list?.filter((r) => !withheldBySlug("employer", r.slug));
+  const spans = doc.waitMonths?.spans;
+  return {
+    ...doc,
+    fastest: kept(doc.fastest),
+    slowest: kept(doc.slowest),
+    ...(doc.waitMonths && spans
+      ? {
+          waitMonths: {
+            ...doc.waitMonths,
+            spans: Object.fromEntries(
+              Object.entries(spans).map(([key, l]) => [key, { ...l, fastest: kept(l.fastest)!, slowest: kept(l.slowest)! }]),
+            ),
+          },
+        }
+      : {}),
+  };
 }
 
 export const getFieldWait = cache(async (): Promise<FieldWait | null> => {
   const r = await one<{ json: string }>(`SELECT json FROM perm_docs WHERE key = 'recent_decision_wait'`);
   if (!r) return null;
   try {
-    return JSON.parse(r.json) as FieldWait;
+    return withoutWithheld(JSON.parse(r.json) as FieldWait);
   } catch {
     return null;
   }

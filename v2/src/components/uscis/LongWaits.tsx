@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { longWaitsAnswer, longWaitsQuestion } from "@/lib/longWaits";
@@ -16,14 +17,27 @@ export const LONG_WAITS_ID = "over-a-year";
  * "How many people have been waiting over a year, and is there something I can do?" One form's online cases still open,
  * the ones filed over a year ago as the bar's filled part, and the two steps someone that late can take.
  */
-export function LongWaits({ form, waits }: { form: string; waits: LongWaitsFigure }) {
+export function LongWaits({
+  form,
+  waits,
+  months = 12,
+  picker,
+}: {
+  form: string;
+  waits: LongWaitsFigure;
+  /** The span `waits` was counted over. */
+  months?: number;
+  /** The control that changes the span (LongWaitsBySpan). */
+  picker?: ReactNode;
+}) {
   return (
     <section id={LONG_WAITS_ID} aria-labelledby={`${LONG_WAITS_ID}-title`} className="mt-10 max-w-3xl scroll-mt-24" data-source-kind="measured">
       <h3 id={`${LONG_WAITS_ID}-title`} className="font-heading text-xl font-bold">
-        {keepWhole(longWaitsQuestion(form))}
+        {keepWhole(longWaitsQuestion(form, months))}
       </h3>{" "}
+      {picker}{" "}
       <p className="mt-3 text-lg leading-relaxed">
-        {keepWhole(longWaitsAnswer(form, waits))}
+        {keepWhole(longWaitsAnswer(form, waits, months))}
       </p>{" "}
       <div className="mt-4 h-6 w-full border-2 border-foreground bg-background" aria-hidden="true">
         <div className="h-full bg-data-warn" style={{ width: `${waits.share * 100}%` }} />
