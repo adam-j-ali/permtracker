@@ -97,7 +97,7 @@ export type RefusalGroundId = (typeof REFUSAL_GROUNDS)[number]["id"];
 
 export const REPORT_MODES = [
   { id: "interview", label: "Interview" },
-  { id: "dropbox", label: "Drop box, no interview" },
+  { id: "dropbox", label: "Drop box (interview waived)" },
 ] as const;
 export type ReportModeId = (typeof REPORT_MODES)[number]["id"];
 
