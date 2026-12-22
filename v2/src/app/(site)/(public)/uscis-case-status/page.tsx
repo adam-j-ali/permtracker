@@ -38,6 +38,9 @@ import {
   RECEIPT_PREFIXES,
   RECEIPT_SHAPE_MESSAGE,
   decodeReceipt,
+  STATE_NUMBER_MESSAGE,
+  STATE_STATUS_URL,
+  stateCaseNumber,
   normaliseReceipt,
   type ReceiptDigits,
 } from "@/lib/uscis/receipt";
@@ -182,11 +185,13 @@ export default async function UscisCaseStatusPage({
     trimmed.length > 0 && /^[A-Z]-\d/i.test(trimmed)
       ? (normaliseCaseNumber(trimmed) ?? trimmed.toUpperCase())
       : null;
-  const receipt = !dolNumber && trimmed.length > 0 ? normaliseReceipt(trimmed) : null;
+  // A State Department case number has a receipt's length and nothing at USCIS: said so, and never sent there.
+  const stateNumber = dolNumber ? null : stateCaseNumber(trimmed);
+  const receipt = !dolNumber && !stateNumber && trimmed.length > 0 ? normaliseReceipt(trimmed) : null;
   // A masked receipt reads as one, but only a whole number can be watched.
   const watchable = receipt ? watchableReceipt(receipt) : null;
   const decoded = receipt ? decodeReceipt(receipt) : null;
-  const malformed = trimmed.length > 0 && !dolNumber && receipt === null;
+  const malformed = trimmed.length > 0 && !dolNumber && !stateNumber && receipt === null;
   // The answer first (Nov 29 2026): our sample's last status for this exact number, or the card that says it's queued.
   const showSample = !enabled && watchable !== null && RECEIPT_LAST_STATUS_SHOWN;
   const seen = showSample && watchable ? await getReceiptLastStatus(watchable).catch(softFail("getReceiptLastStatus", null)) : null;
@@ -235,6 +240,17 @@ export default async function UscisCaseStatusPage({
             so nothing was looked up. {RECEIPT_SHAPE_MESSAGE}
           </span>
         </p>
+      ) : null}
+
+      {stateNumber ? (
+        <div className="mt-6 bg-tint p-5 border-2 border-border">
+          <p className="text-base leading-relaxed">{keepWhole(STATE_NUMBER_MESSAGE)}</p>{" "}
+          <p className="mt-3">
+            <a href={STATE_STATUS_URL} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline" })}>
+              Check {stateNumber} at State
+            </a>
+          </p>
+        </div>
       ) : null}
 
       {dolNumber ? (
