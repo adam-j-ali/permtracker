@@ -356,7 +356,7 @@ def record_quiet_run(db: Database, script: str, *, written: int, note: str = "",
             newest = db.scalar("SELECT MAX(finished_at) FROM ingest_runs WHERE script = ? AND status = 'ok'", [script])
             if newest is not None and now - int(newest) < QUIET_RUN_HOURS * 3600 * 1000:
                 return True
-        except Exception:  # noqa: BLE001 - no table yet, or unreadable: record the run
+        except Exception:  # noqa: BLE001 - its last run unread: record this one
             pass
     return record_run(db, script, status="ok", rows_written=written, note=note, started_at=started_at)
 

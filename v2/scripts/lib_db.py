@@ -468,6 +468,13 @@ def dicts_of(res: dict, *, typed: bool = False) -> list[dict]:
     return [dict(zip(cols, (decode(c) for c in r))) for r in result["rows"]]
 
 
+def missing_table(exc: BaseException) -> bool:
+    """Whether a read failed because its table isn't there yet: a script's first run on a new database, the one failed
+    read that means "nothing stored". Any other error (a busy database, a dropped connection, a column that isn't there)
+    must stop the script: read as nothing, it would send every row again, or take every page's address for a free one."""
+    return "no such table" in str(exc).lower()
+
+
 def query_rows(db: "Database", sql: str, args: list | None = None) -> list[list]:
     """Run one statement and return its rows as plain lists."""
     return rows_of(db.execute(sql, args or []))
