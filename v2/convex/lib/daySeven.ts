@@ -157,14 +157,14 @@ function roadBody(cases: readonly DaySevenCase[], prefs: DaySevenPrefs, today: s
 }
 
 /** The soonest deadline on or after today across the live cases, by the central rules. */
-function nextDeadline(cases: readonly DaySevenCase[], today: string, timezone: string | undefined): DaySevenDeadline | null {
+function nextDeadline(cases: readonly DaySevenCase[], today: string, timezone: string | undefined, opt: boolean): DaySevenDeadline | null {
   let best: { date: string; type: string; form?: string; c: DaySevenCase } | null = null;
   for (const c of cases) {
     if (c.caseStatus === "closed") continue;
     // The case as stored: the central rules read its date fields by name. Its id is a plain string here and a typed
     // id there, and the rules never read it.
     // The personal document days and an N-400's first day only while their switches are on (personalDocDates.ts, naturalization.ts).
-    for (const d of whileSwitchesOpen(extractReminderDeadlines(withPersonalDocDatesWhileOpen(c) as unknown as LooseDeadlineCaseData, timezone))) {
+    for (const d of whileSwitchesOpen(extractReminderDeadlines(withPersonalDocDatesWhileOpen(c) as unknown as LooseDeadlineCaseData, timezone), { opt })) {
       if (d.date < today) continue;
       if (!best || d.date < best.date) best = { date: d.date, type: d.type, form: d.requestForm, c };
     }
@@ -179,7 +179,7 @@ function nextDeadline(cases: readonly DaySevenCase[], today: string, timezone: s
 }
 
 /** The cases version: how many, the next deadline, and what we watch. */
-function casesBody(cases: readonly DaySevenCase[], prefs: DaySevenPrefs, today: string, timezone: string | undefined): DaySevenBody {
+function casesBody(cases: readonly DaySevenCase[], prefs: DaySevenPrefs, today: string, timezone: string | undefined, opt: boolean): DaySevenBody {
   const watch: string[] = [];
   const checked = cases.filter((c) => c.caseStatus !== "closed" && dolChecked(c, prefs)).length;
   if (checked > 0) {
@@ -192,7 +192,7 @@ function casesBody(cases: readonly DaySevenCase[], prefs: DaySevenPrefs, today: 
   }
   if (prefs.deadlineReminders) watch.push("We email you before each deadline, worked out from the dates you enter.");
   watch.push(...mondayLine(prefs, "Each Monday, your summary email lists what's due and what changed."));
-  return { kind: "cases", count: cases.length, next: nextDeadline(cases, today, timezone), watch };
+  return { kind: "cases", count: cases.length, next: nextDeadline(cases, today, timezone, opt), watch };
 }
 
 /**
@@ -206,6 +206,8 @@ export function daySevenContent(args: {
   prefs: DaySevenPrefs;
   today: string;
   timezone?: string;
+  /** Whether an OPT case's days may be named to this account (optRoad.ts optRemindersFor). */
+  optReminders?: boolean;
 }): DaySevenContent | null {
   const kept = args.cases.filter((c) => c.deletedAt === undefined);
   const real = kept.filter((c) => c.isSample !== true);
@@ -215,7 +217,7 @@ export function daySevenContent(args: {
   return {
     side: args.side,
     name: args.name,
-    body: road ?? casesBody(real, args.prefs, args.today, args.timezone),
+    body: road ?? casesBody(real, args.prefs, args.today, args.timezone, args.optReminders ?? false),
   };
 }
 
