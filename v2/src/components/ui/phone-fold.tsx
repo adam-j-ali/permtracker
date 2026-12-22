@@ -16,14 +16,27 @@ import { cn } from "@/lib/utils";
 /** The width from which every group stands open (Tailwind's `sm`). */
 const WIDE = "(min-width: 640px)";
 
-export function PhoneFold({ title, children, className }: { title: ReactNode; children: ReactNode; className?: string }) {
+export function PhoneFold({
+  title,
+  children,
+  className,
+  phoneOnly = false,
+}: {
+  title: ReactNode;
+  children: ReactNode;
+  className?: string;
+  /** For a title that's only a phone's handle (no heading to show): from 640px up the summary is gone altogether. */
+  phoneOnly?: boolean;
+}) {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const wide = window.matchMedia(WIDE);
     const follow = () => {
       const fold = ref.current;
       if (!fold) return;
-      fold.open = wide.matches;
+      // A link straight to something inside keeps its group open.
+      const target = document.getElementById(window.location.hash.slice(1));
+      fold.open = wide.matches || (target !== null && fold.contains(target));
       const summary = fold.querySelector("summary");
       if (wide.matches) summary?.setAttribute("tabindex", "-1");
       else summary?.removeAttribute("tabindex");
@@ -35,7 +48,12 @@ export function PhoneFold({ title, children, className }: { title: ReactNode; ch
 
   return (
     <details ref={ref} open className={cn("group/phonefold", className)}>
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:pointer-events-none sm:min-h-0 sm:cursor-default [&::-webkit-details-marker]:hidden">
+      <summary
+        className={cn(
+          "flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:pointer-events-none sm:min-h-0 sm:cursor-default [&::-webkit-details-marker]:hidden",
+          phoneOnly && "sm:hidden",
+        )}
+      >
         {title}{" "}
         <CaretDownIcon
           weight="bold"

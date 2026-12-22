@@ -66,6 +66,8 @@ State's decision by December 18 and the plaintiffs' reply by December 30.
 separate motion, each from the court's own filings. Dates in that case are read from the docket's entries before
 they go on the page.
 
+<MonthFold month="November 2026">
+
 ## Nov 30, 2026: Case alerts and how far the searches reach
 
 **It said:** The guide to looking up a PERM case by its number said alerts "stop on their own once the case is decided" and that "one address can watch 25 cases". The guide to finding a case number by employer said the PERM search reached back to 2017, that the LCA search held live rows only, and that a filing from today wouldn't show because everything refreshed once a day. The guide to finding an LCA said DOL's published LCA files started in fiscal year 2020. Several pages said undecided cases were read "at least twice a day".
@@ -282,6 +284,10 @@ they go on the page.
 
 **What changed:** The planner reads DOL's last full working day, and a saved reading with no length is read again live. The pre-release page checks run the planner on every build. [See the planner](/tools/green-card-timeline).
 
+</MonthFold>
+
+<MonthFold month="October 2026">
+
 ## Oct 30, 2026: The employer, law firm and job lists
 
 **It said:** "Load all 5,571", and then "All 2,882" once the list had loaded.
@@ -337,6 +343,14 @@ they go on the page.
 **What was true:** Those cases could still file (see the October 16 entry), and a filed case has nothing left to expire.
 
 **What changed:** Every surface passes the whole case to the one deadline rule, and a test checks the dashboard, calendar, reminders and calendar sync against it. The filed tabs say what was filed and when.
+
+## Oct 16, 2026: The deadline calculator, the case tracker and the deadline guides
+
+**It said:** The ETA 9089 filing window always closes when the prevailing wage determination expires, if that comes before 180 days after the first recruitment step. The tracker wouldn't save a filing dated after the expiry, and closed a case automatically when the determination expired before the filing.
+
+**What was true:** [20 CFR 656.40(c)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-D/section-656.40) asks employers to "file their applications or begin the recruitment period" while the determination is valid, and either is enough. Recruitment that begins on or after the determination date and on or before its expiry can be filed after the determination expires, inside the 180-day window. In *Karl Storz Endoscopy-America* (2011-PER-00040, December 1, 2011), the Board of Alien Labor Certification Appeals read the rule this way en banc. The expiry still closes the window early when recruitment began before the determination was issued. The August 29 correction below fixed a calculator that ignored the expiry, and went too far the other way.
+
+**What changed:** One rule in the code decides when the determination still limits a case, and the calculator, the case form, the deadline reminders, the automatic closing and the guides all read it. The calculator asks for the determination date, so it can tell which case you're in. [See the corrected calculator](/tools/perm-deadline-calculator).
 
 ## Oct 11, 2026: The About page
 
@@ -410,6 +424,10 @@ they go on the page.
 
 **What changed:** It reads the site's own record of DOL's decisions, and the break in the series is dated from the series itself. [See the page](/perm-decision-activity).
 
+</MonthFold>
+
+<MonthFold month="September 2026">
+
 ## Sep 25, 2026: Employers under review
 
 **It said:** That one employer had 100% of its pending cases under review (31 of 31), and split seven employers across two rows each.
@@ -417,14 +435,6 @@ they go on the page.
 **What was true:** Appealed cases had been counted on a row of their own. Across all its pending cases, that employer had 44 of 143 under review, 31%.
 
 **What changed:** Every case is counted under its employer once, whatever table holds it. Each figure names who acted: a hold is DOL's, an appeal the employer's. [See the page](/perm-employers/under-review).
-
-## Oct 16, 2026: The deadline calculator, the case tracker and the deadline guides
-
-**It said:** The ETA 9089 filing window always closes when the prevailing wage determination expires, if that comes before 180 days after the first recruitment step. The tracker wouldn't save a filing dated after the expiry, and closed a case automatically when the determination expired before the filing.
-
-**What was true:** [20 CFR 656.40(c)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-D/section-656.40) asks employers to "file their applications or begin the recruitment period" while the determination is valid, and either is enough. Recruitment that begins on or after the determination date and on or before its expiry can be filed after the determination expires, inside the 180-day window. In *Karl Storz Endoscopy-America* (2011-PER-00040, December 1, 2011), the Board of Alien Labor Certification Appeals read the rule this way en banc. The expiry still closes the window early when recruitment began before the determination was issued. The August 29 correction below fixed a calculator that ignored the expiry, and went too far the other way.
-
-**What changed:** One rule in the code decides when the determination still limits a case, and the calculator, the case form, the deadline reminders, the automatic closing and the guides all read it. The calculator asks for the determination date, so it can tell which case you're in. [See the corrected calculator](/tools/perm-deadline-calculator).
 
 ## Sep 7, 2026: The case status page
 
@@ -482,6 +492,10 @@ they go on the page.
 
 **What changed:** The badges say what's true: federal data only, checked daily. Badges are audited whenever a source or cadence changes. [See the corrected page](/).
 
+</MonthFold>
+
+<MonthFold month="August 2026">
+
 ## Aug 30, 2026: 24 employer pages
 
 **It said:** That the employer "also filed as" a name identical to the page's own heading.
@@ -537,3 +551,5 @@ they go on the page.
 **What was true:** USCIS was publishing 29 to 32 months, and no longer reports I-140 by service center at all. The table hadn't been touched in 16 months.
 
 **What changed:** The table is keyed on USCIS's real subtypes and carries its as-of date. A test fails when that date is more than eight months old. [See the corrected page](/tools/i140-calculator).
+
+</MonthFold>

@@ -28,6 +28,7 @@ import { UscisMonthNow } from "@/components/content/UscisMonthNow";
 import { OnHoldNow } from "@/components/content/OnHoldNow";
 import { AppealStepsNow } from "@/components/content/AppealStepsNow";
 import { ReportedMedianNow, ReportedStepsNow } from "@/components/content/ReportedStepsNow";
+import { MonthFold } from "@/components/content/MonthFold";
 import { ReconsiderationNow } from "@/components/content/ReconsiderationNow";
 import { RfiJourneyNow } from "@/components/content/RfiJourneyNow";
 import { DolNow } from "@/components/content/DolNow";
@@ -227,6 +228,7 @@ export const mdxComponents: MDXComponents = {
   AppealStepsNow,
   // Each step's days from every case people reported, and one step's median in a sentence (async server components;
   // the hourly reported-cases build refreshes the pages that draw them).
+  MonthFold,
   ReportedStepsNow,
   ReportedMedianNow,
   ReconsiderationNow,

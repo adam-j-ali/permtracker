@@ -2,6 +2,7 @@ import { Fragment } from "react";
 
 import { CopyButton } from "@/components/badges/BadgeCatalogue";
 import { FoldCaret } from "@/components/data/Fold";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { EMBED_GROUP_LABEL, EMBED_SITE_DAILY_LIVE, EMBEDS, embedSnippet, type EmbedGroup } from "@/lib/embeds";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -52,7 +53,10 @@ export function EmbedGallery({ origin }: { origin: string }) {
       {GROUPS.filter((g) => g !== "lookup").map((g) => (
         <Fragment key={g}>
           {" "}
-          <h3 className="mt-10 font-heading text-xl font-bold">{EMBED_GROUP_LABEL[g]}</h3>{" "}
+          <PhoneFold
+            className="mt-6 sm:mt-10"
+            title={<h3 className="font-heading text-xl font-bold">{EMBED_GROUP_LABEL[g]}</h3>}
+          >
           <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
             {EMBEDS.filter((e) => e.group === g).map((e) => (
               <Fragment key={e.slug}>
@@ -71,6 +75,7 @@ export function EmbedGallery({ origin }: { origin: string }) {
               </Fragment>
             ))}
           </ul>
+          </PhoneFold>
         </Fragment>
       ))}
 
