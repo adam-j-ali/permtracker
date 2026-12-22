@@ -2052,5 +2052,20 @@
     "credit": "Photo: Ethan Long / Wikimedia Commons, CC BY 4.0",
     "source": "https://commons.wikimedia.org/wiki/File:Independence_Day_Citizen_Naturalization_Ceremony_(54918121293).jpg",
     "alt": "Seen from behind, a woman at a wooden podium raises her right hand to lead an oath, and a crowd of new citizens facing her raise theirs, outdoors at Old Sturbridge Village in Massachusetts"
+  },
+  "guides/uscis-request-for-evidence": {
+    "capture": {
+      "url": "/tools/rfe-response-deadline",
+      "steps": [
+        {
+          "fill": "Notice date",
+          "text": "2026-11-02"
+        }
+      ],
+      "clip": "sel:main section",
+      "maxHeight": 900
+    },
+    "credit": "Screenshot of permtracker.app, December 22, 2026",
+    "alt": "PERM Tracker's USCIS response deadline calculator, with a notice date filled in and the day the answer must arrive"
   }
 }
