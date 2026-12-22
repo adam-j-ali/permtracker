@@ -27,7 +27,7 @@ import time
 import zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from lib_gov_data import POLITE_PAUSE_S, fetch, iter_rows, log, read_shared_strings  # noqa: E402
+from lib_gov_data import USCIS_CRAWL_DELAY_S, fetch, iter_rows, log, read_shared_strings  # noqa: E402
 from lib_db import Database, note_pages_changed, query_rows, stamp_freshness  # noqa: E402
 
 DATA_PAGE = ("https://www.uscis.gov/tools/reports-and-studies/"
@@ -150,7 +150,7 @@ def main() -> int:
         qs = sorted({r["q"] for r in recs})
         log(f"    FY{fy}: {len(recs):,} rows across quarters {qs}")
         total += len(recs)
-        time.sleep(POLITE_PAUSE_S)
+        time.sleep(USCIS_CRAWL_DELAY_S)
 
     if total == 0:
         raise SystemExit("stored nothing - refusing to report success")

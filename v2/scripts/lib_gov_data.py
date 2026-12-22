@@ -81,6 +81,8 @@ BACKOFF_FACTOR = 3
 RETRYABLE_STATUS = (403, 429, 503)
 # Between consecutive files from the same agency in one run.
 POLITE_PAUSE_S = 1.5
+# www.uscis.gov's robots.txt asks for `Crawl-delay: 10` (read Nov 21 2026): every script that reads it waits this long.
+USCIS_CRAWL_DELAY_S = 10.0
 
 
 def log(message: str) -> None:

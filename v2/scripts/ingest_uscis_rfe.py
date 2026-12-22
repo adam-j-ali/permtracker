@@ -76,7 +76,7 @@ from dataclasses import dataclass, field
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib_gov_data import (  # noqa: E402
-    POLITE_PAUSE_S, fetch, iter_rows, log, quarter_end, read_shared_strings,
+    USCIS_CRAWL_DELAY_S, fetch, iter_rows, log, quarter_end, read_shared_strings,
 )
 from lib_db import (  # noqa: E402
     Database, add_missing_columns, insert_rows, note_pages_changed, query_rows, record_run, stamp_freshness, write_doc,
@@ -743,7 +743,7 @@ def main(argv: list[str] | None = None) -> int:
             links = re.findall(r'href="[^"]+\.(?:xlsx|csv|pdf)"', html, re.I)
             if not links or (listed and not history):
                 break
-            time.sleep(POLITE_PAUSE_S)
+            time.sleep(USCIS_CRAWL_DELAY_S)
         read = lambda item: fetch(item.url, referer=DATA_PAGE)  # noqa: E731
     if not listed:
         raise SystemExit("no I-129 RFE file found on the USCIS data page")
@@ -763,7 +763,7 @@ def main(argv: list[str] | None = None) -> int:
         log(f"  {item.name}: reading")
         blob = read(item)
         if not args.file:
-            time.sleep(POLITE_PAUSE_S)
+            time.sleep(USCIS_CRAWL_DELAY_S)
         # Its name reached a year no newer file gave; the date range under its
         # title says whether its rows do. A file nothing is taken from isn't
         # parsed or reconciled: the CSV edition ending FY2022 has an H-2B FY2021
