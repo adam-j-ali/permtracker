@@ -48,6 +48,7 @@ from lib_db import (  # noqa: E402
 )
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 from lib_case_index import first_final_day  # noqa: E402
+import lib_employer_months  # noqa: E402
 
 # An entity gets facets from this many filings. Every entity has a page from one
 # (MIN_TOTAL_FOR_PAGE in src/lib/entityPayload.ts); a facet of one or two cases
@@ -323,7 +324,15 @@ def employer_waits(by_emp: dict[str, list], names: dict[str, str]) -> list[dict]
     return out
 
 
-def write_recent_wait(db: Database) -> bool:
+def write_employer_months(db: Database) -> dict[str, str]:
+    """Fill perm_employer_months and return the months it holds."""
+    from ingest_case_status_direct import WATCHED_FROM_MS  # noqa: PLC0415 - the PERM sweep's own catch-up line
+    written, gone = lib_employer_months.write(db, DIRECT_SOURCE, WATCHED_FROM_MS, int(time.time() * 1000))
+    log(f"  perm_employer_months: {written:,} employers written, {gone:,} removed")
+    return {"from": lib_employer_months.FIRST_MONTH, "to": datetime.datetime.now(ET).date().isoformat()[:7]}
+
+
+def write_recent_wait(db: Database, employer_months: dict[str, str] | None = None) -> bool:
     """perm_docs['recent_decision_wait']: how long the cases DOL decided in
     the last 90 days took, filing to decision, for employer pages to compare
     one employer against.
@@ -363,6 +372,7 @@ def write_recent_wait(db: Database) -> bool:
     late = late_bar([(val(r[0]), val(r[1]), val(r[4])) for r in rows])
     doc = {**summary, "windowDays": RECENT_WAIT_DAYS, **({"late": late} if late else {}),
            "computedOn": datetime.datetime.now(ET).date().isoformat(),
+           **({"employerMonths": employer_months} if employer_months else {}),
            "employersRanked": len(ranked), "minDecisions": EMPLOYER_RANK_MIN,
            "fastest": ranked[:10], "slowest": list(reversed(ranked[-10:])) if len(ranked) > 10 else []}
     write_doc(db, "recent_decision_wait", json.dumps(doc))
@@ -1095,9 +1105,17 @@ def main() -> int:
             except Exception as exc:  # noqa: BLE001 - a facet must not fail the rebuild
                 log(f"  recent_12m refresh FAILED: {exc}")
                 facets_failed.append("recent_12m")
+        # Each employer's cases by month (lib_employer_months). The comparison doc below says which months the table
+        # holds only when this run filled it, so a page never reads a table that isn't there.
+        held = None
+        try:
+            held = write_employer_months(db)
+        except Exception as exc:  # noqa: BLE001 - the months must not fail the rebuild
+            log(f"  perm_employer_months refresh FAILED: {exc}")
+            facets_failed.append("employer_months")
         # The all-employers comparison the employer pages' wait section reads.
         try:
-            write_recent_wait(db)
+            write_recent_wait(db, held)
         except Exception as exc:  # noqa: BLE001 - a comparison must not fail the rebuild
             log(f"  recent_decision_wait refresh FAILED: {exc}")
             facets_failed.append("recent_decision_wait")
