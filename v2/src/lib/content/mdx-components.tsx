@@ -25,6 +25,7 @@ import { EbSplitNow } from "@/components/content/EbSplitNow";
 import { JourneyNow } from "@/components/content/JourneyNow";
 import { QuarterName, QuarterNow } from "@/components/content/QuarterNow";
 import { UscisMonthNow } from "@/components/content/UscisMonthNow";
+import { UscisSampleNow } from "@/components/content/UscisSampleNow";
 import { OnHoldNow } from "@/components/content/OnHoldNow";
 import { AppealStepsNow } from "@/components/content/AppealStepsNow";
 import { ReportedMedianNow, ReportedStepsNow } from "@/components/content/ReportedStepsNow";
@@ -253,6 +254,7 @@ export const mdxComponents: MDXComponents = {
   QuarterName,
   // A month of USCIS's report to Congress, every figure from the report (async server component).
   UscisMonthNow,
+  UscisSampleNow,
 
   // Headings
   //

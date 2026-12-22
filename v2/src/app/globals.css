@@ -1,6 +1,10 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* Tests and docs ship nothing, so a class named only there isn't built into the site's stylesheet. */
+@source not "../**/__tests__";
+@source not "../../docs";
+
 @custom-variant dark (&:is(.dark *));
 
 /* Values the scroll stages write every frame (src/components/scroll/useScrollStage.ts and its callers). Registered
@@ -790,17 +794,6 @@ html:has(.chapter-ground) {
     font-size: 0.875rem;
     color: #c9c9c9;
   }
-  .flap-board-link {
-    display: inline-flex;
-    min-height: 44px;
-    align-items: center;
-    font-weight: 600;
-    color: #f2f2f2;
-    text-decoration: underline;
-    text-decoration-color: var(--primary);
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
-  }
   @media (min-width: 1024px) {
     .flap-cells { font-size: clamp(1.4rem, 2.1vw, 2rem); gap: 4px; }
   }
@@ -1023,28 +1016,6 @@ html:has(.chapter-ground) {
 .stat-val { font-family: var(--font-heading); font-size: 1.75rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .stat-label { font-size: 0.875rem; color: var(--muted-foreground); margin-top: 6px; }
 .stat-sub { font-size: 0.875rem; color: var(--muted-foreground); }
-
-/* Vertical timeline: done steps carry a green-ink tick, the next one is
-   outlined, the rest are muted. */
-.vtl-step { display: flex; gap: 14px; }
-.vtl-icon-col { display: flex; flex-direction: column; align-items: center; }
-.vtl-icon { width: 28px; height: 28px; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--card); }
-.vtl-icon.done { color: var(--primary-text); border-color: var(--primary-text); }
-.vtl-icon.current { color: var(--foreground); border-color: var(--foreground); }
-.vtl-icon.pending { background: var(--muted); color: var(--muted-foreground); }
-.vtl-line { width: 2px; flex: 1; min-height: 14px; background: var(--border); }
-.vtl-line.done { background: var(--primary-text); }
-.vtl-content { padding: 3px 0 18px; }
-.vtl-title { font-weight: 600; font-size: 1rem; word-break: break-word; }
-.vtl-title.pending { color: var(--muted-foreground); }
-.vtl-date { font-size: 0.875rem; color: var(--muted-foreground); margin-top: 2px; font-variant-numeric: tabular-nums; }
-
-.vtl-step-link { display: block; text-decoration: none; color: inherit; }
-.vtl-step-link .vtl-step { margin: -2px; padding: 2px; transition: background 150ms; }
-.vtl-step-link:hover .vtl-step { background: var(--accent); }
-.vtl-step-link:hover .vtl-title { color: var(--primary-text); }
-.vtl-step-link:focus-visible { outline: none; }
-.vtl-step-link:focus-visible .vtl-step { outline: 2px solid var(--ring); outline-offset: 2px; }
 
 /* A card that opens the form: its edge darkens on hover. */
 .detail-card-link { display: block; text-decoration: none; color: inherit; }
@@ -1293,16 +1264,6 @@ html:has(.chapter-ground) {
 .doc-fullscreen-body { flex: 1; display: flex; align-items: center; justify-content: center; overflow: auto; min-height: 0; }
 .doc-fullscreen-body iframe { width: 100%; height: 100%; border: none; background: #fff; }
 .doc-fullscreen-body img { max-width: 100%; max-height: 100%; object-fit: contain; }
-/* Pending upload bar */
-.pending-upload-bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px;
-  border-bottom: 1px solid var(--border); background: var(--muted);
-}
-.pending-upload-name {
-  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-family: var(--font-mono); font-feature-settings: "zero"; font-size: 0.875rem; font-weight: 700;
-}
-
 /* NOF mini-calendar */
 .nof-months { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; align-items: flex-start; width: 100%; }
 .nof-months > div { flex: 1 1 0; min-width: 200px; max-width: 320px; }

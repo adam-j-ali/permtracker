@@ -87,12 +87,12 @@ describe("the About surfaces", () => {
   });
 
   it("makes no beneficiary claim for the person named", () => {
-    // She's named as an immigration attorney, nothing more (owner, Oct 15
-    // 2026: "who files these cases" is gone everywhere). A first-person
-    // waiting claim would be false, and no other person is named anywhere.
+    // She's named as an immigration attorney with experience filing PERM
+    // labor certifications, never as one who files these cases now. A
+    // first-person waiting claim would be false, and no other person is named.
     const page = read("src/app/(site)/(public)/about/page.tsx");
     expect(page).not.toMatch(/waited on (her|his|my) own/i);
-    expect(page).toMatch(/is an immigration attorney\./);
+    expect(page).toMatch(/is an immigration attorney with experience filing PERM labor certifications\./);
     for (const rel of ["src/app/(site)/(public)/about/page.tsx", "src/app/llms.txt/route.ts", "src/lib/pageRecord.ts", "src/lib/pageCards.ts", "src/components/home/AboutSection.tsx"]) {
       expect(read(rel), rel).not.toMatch(/files these cases/i);
     }
