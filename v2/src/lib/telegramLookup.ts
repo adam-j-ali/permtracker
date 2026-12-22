@@ -25,6 +25,7 @@ import { CONSULAR_PAUSE, pauseActive, type ConsularPause } from "@/lib/consular/
 import { POST_COUNTRY } from "@/lib/consular/postCountries";
 import { postStatusOf } from "@/lib/consular/postStatus";
 import { behindLabel, IV_CATEGORY_LABEL, type IvCategory, type IvCell } from "@/lib/consular/scheduling";
+import { officeFormHere, type OfficeFormRows } from "@/lib/officeFormCounts";
 import type { PlaceSummary } from "@/lib/reportedSummary";
 import { windowText } from "@/lib/reportedSummary";
 import type { UscisPosted } from "@/lib/uscisPosted";
@@ -200,6 +201,22 @@ export interface OfficeReadings {
   summary: PlaceSummary | null;
   /** USCIS's quarterly I-485 file, oldest quarter first (getI485OfficeQuarters). */
   quarters: readonly OfficeQuarter[];
+  /** USCIS's quarterly citizenship (N-400) file for this office (getN400OfficeQuarters); null when it has none. */
+  n400: OfficeFormRows | null;
+}
+
+/** Citizenship here, in one line: USCIS's posted time at this office and the applications pending, what it prints. */
+function n400Line(o: UscisOffice, r: OfficeReadings): string | null {
+  if (isCenter(o)) return null;
+  const rows = r.posted?.newest.filter((x) => x.form === "N-400" && x.office === o.code && x.posted !== null) ?? [];
+  const posted = (rows.find((x) => x.label === "Application for Naturalization") ?? rows[0])?.posted ?? null;
+  const here = r.n400 ? officeFormHere(r.n400) : null;
+  const pending = here?.now.pending ?? null;
+  const parts = [
+    posted !== null ? `USCIS posts ${monthsPhrase(posted)}` : null,
+    pending !== null ? `${formatInt(pending)} applications were pending on ${longDate(here!.now.quarterEnd) ?? here!.now.quarterEnd}` : null,
+  ].filter((x): x is string => x !== null);
+  return parts.length ? `Citizenship (N-400) here: ${parts.join(", and ")}.` : null;
 }
 
 const daysWord = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
@@ -235,10 +252,12 @@ export function officeAnswer(o: UscisOffice, r: OfficeReadings): LookupFound {
       `The ${center ? o.name : `field office in ${officePlace(o)}`} held ${formatInt(current.row.empPending)} employment-based I-485s on ${longDate(current.quarterEnd) ?? current.quarterEnd}, by USCIS's own count.${approved}`,
     );
   }
+  const answer = lines.length ? lines.slice(0, 2) : [`USCIS's newest files have no I-485 figure for ${theOffice(o)} yet.`];
+  const citizenship = n400Line(o, r);
   return {
     found: true,
     title: officePlace(o),
-    lines: lines.length ? lines.slice(0, 2) : [`USCIS's newest files have no I-485 figure for ${theOffice(o)} yet.`],
+    lines: citizenship ? [...answer, citizenship] : answer,
     link: { label: `I-485s at ${theOffice(o)}`, path: `${OFFICE_INDEX.path}/${o.slug}` },
   };
 }
