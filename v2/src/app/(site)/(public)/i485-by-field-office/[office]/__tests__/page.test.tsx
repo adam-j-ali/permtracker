@@ -445,8 +445,10 @@ describe("a USCIS office's page", () => {
     const link = [...container.querySelectorAll("a")].find((a) => a.textContent === "Open the San Fernando Filers sheet");
     expect(link?.getAttribute("href")).toMatch(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\/htmlview$/);
     expect(link?.getAttribute("target")).toBe("_blank");
+    // Cases, approved, median days, still waiting; the last two print under the day on a phone.
     const june = [...container.querySelectorAll("tr")].find((r) => r.textContent?.startsWith("Jun 6, 2026"));
-    expect(june?.textContent?.replace(/\s+/g, " ").trim()).toBe("Jun 6, 2026 3 3 50 0");
+    expect([...(june?.querySelectorAll("td") ?? [])].map((td) => td.textContent?.trim())).toEqual(["3", "3", "50", "0"]);
+    expect(june?.querySelector("[data-folded]")?.textContent).toContain("Median days to approval: 50");
   });
 
   it("shows no reported-cases section for an office nobody reported", async () => {

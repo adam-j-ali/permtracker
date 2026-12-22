@@ -36,6 +36,8 @@ import { ENTITY_KINDS } from "@/lib/entityPayload";
 import { SOCIAL_CARD_MAX_BYTES } from "@/lib/socialCard";
 import { buildFormMonthShare, formMonthCard, formMonthTitle } from "@/lib/uscisMonthShare";
 import { formMonthCardElement, formMonthPictureElement, generateFormMonthCard, renderFormMonthPicture } from "@/lib/uscisMonthShareImage";
+import { formCardElement, generateFormCard } from "@/lib/uscisFormCard";
+import { FORM_PAGES, formPage } from "@/lib/uscisForms";
 import type { MonthProgress } from "@/lib/uscisSample";
 
 const ROOT = process.cwd();
@@ -239,6 +241,20 @@ describe("an article card", () => {
   );
 });
 
+describe("a USCIS form's page", () => {
+  it("has a card that names the form and holds no figure, for every form", () => {
+    for (const page of FORM_PAGES) {
+      const words = textsOf(formCardElement(page, [0.4, null, 1])).join(" ");
+      expect(words).toContain(`${page.form} processing time`);
+      expect(digitsIn([words.replace(page.form, "").replace(page.name, "")]), page.form).toEqual([]);
+    }
+  });
+
+  it("renders without quarterly rows, words alone", async () => {
+    await expectCard(await generateFormCard(formPage("i-212")!, []));
+  }, RENDER_MS);
+});
+
 describe("a shared USCIS receipt month", () => {
   // April 2026's I-765s as the sample held them on Nov 30 2026, every number checked.
   const APRIL: MonthProgress = {
@@ -367,11 +383,11 @@ describe("the card routes", () => {
   const routes = readdirSync(app, { recursive: true })
     .map(String)
     .filter((f) =>
-      /((blog|guides|changelog|perm-employers|perm-attorneys|perm-wages)\/\[slug\]|uscis-processing-times\/\[form\]\/\[month\])\/opengraph-image\.tsx$/.test(f),
+      /((blog|guides|changelog|perm-employers|perm-attorneys|perm-wages)\/\[slug\]|uscis-processing-times\/\[form\](\/\[month\])?)\/opengraph-image\.tsx$/.test(f),
     );
 
-  it("finds all seven (a control)", () => {
-    expect(routes.length).toBe(7);
+  it("finds all eight (a control)", () => {
+    expect(routes.length).toBe(8);
   });
 
   it.each(routes)("%s says it serves a JPEG", (route) => {

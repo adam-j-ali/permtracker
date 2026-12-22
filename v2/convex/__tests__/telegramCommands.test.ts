@@ -293,13 +293,13 @@ describe("a USCIS account's answer sent to the chat", () => {
   const document = (file_name: string) => readUpdate({ message: { chat: { id: CHAT, type: "private" }, document: { file_name } } });
 
   it("is answered with the reader's page, and none of its words are carried on", () => {
-    const pasted = `{"data":{"receiptNumber":"IOE0900000101","formType":"I-485","applicantName":"A PERSON"${" ".repeat(900)}`;
+    const pasted = `{"data":{"receiptNumber":"IOE0000000012","formType":"I-485","applicantName":"A PERSON"${" ".repeat(900)}`;
     expect(ask(pasted)).toEqual({ chatId: String(CHAT), act: "accountAnswer" });
-    expect(document("IOE0900000101.json")).toEqual({ chatId: String(CHAT), act: "accountAnswer" });
+    expect(document("IOE0000000012.json")).toEqual({ chatId: String(CHAT), act: "accountAnswer" });
   });
 
   it("leaves a receipt number, a long note and any other file as they were", () => {
-    expect(ask("IOE0900000101")).toMatchObject({ act: "follow" });
+    expect(ask("IOE0000000012")).toMatchObject({ act: "follow" });
     expect(ask("x".repeat(300))).toBeNull();
     expect(document("photo.png")).toBeNull();
   });

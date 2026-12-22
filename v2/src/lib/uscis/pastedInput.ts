@@ -179,7 +179,7 @@ export function readPaste(sources: readonly PasteSource[], copiedOn: string): Pa
   for (const c of full) {
     if (!c.receiptNumber) continue;
     const stamps = bodies.flatMap((b) => caseStamp(b, c.receiptNumber!) ?? []);
-    const on = easternDay(stamps.sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1));
+    const on = easternDay(stamps.reduce<string | undefined>((last, s) => (last && Date.parse(last) >= Date.parse(s) ? last : s), undefined));
     const newest = c.updates.at(-1)?.on ?? null;
     if (on) touched.set(mask(c.receiptNumber), { on, silent: newest !== null && on > newest });
   }

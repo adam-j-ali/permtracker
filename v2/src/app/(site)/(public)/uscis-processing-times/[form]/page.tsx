@@ -54,9 +54,8 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatShare, formatShareOf } from "@/lib/format";
 import { REPORTED_PLACES } from "@/lib/reportedCases";
 import { ShareTimeline } from "@/components/community/ShareTimeline";
-import { openGraphBase } from "@/lib/openGraphBase";
+import { openGraphBaseNoImage } from "@/lib/openGraphBase";
 import { getI140ProcessingTime, PROCESSING_TIMES_AS_OF, PROCESSING_TIMES_SOURCE_URL } from "@/lib/processing-times/i140ProcessingTimes";
-import { withSocialCard } from "@/lib/socialCard";
 import { easternDay } from "@/lib/time";
 import {
   FORM_PAGES,
@@ -138,15 +137,13 @@ export async function generateMetadata({ params }: { params: Promise<{ form: str
   const page = formPage((await params).form);
   if (!page) notFound();
   const path = `/uscis-processing-times/${page.slug}`;
-  return withSocialCard(
-    {
-      title: titleOf(page),
-      description: descriptionOf(page),
-      alternates: { canonical: path },
-      openGraph: { ...openGraphBase, title: `${titleOf(page)} | PERM Tracker`, description: descriptionOf(page), url: path },
-    },
-    "uscis-processing-times",
-  );
+  // Its own picture is the opengraph-image beside this page.
+  return {
+    title: titleOf(page),
+    description: descriptionOf(page),
+    alternates: { canonical: path },
+    openGraph: { ...openGraphBaseNoImage, title: `${titleOf(page)} | PERM Tracker`, description: descriptionOf(page), url: path },
+  };
 }
 
 /**

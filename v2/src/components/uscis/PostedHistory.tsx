@@ -22,6 +22,15 @@ const PAD = 4;
 
 const months = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
+/** How the newest posting compares with the first. "Unchanged" only when no posting between them differed either. */
+export function changeSince(points: [string, number][]): string {
+  const first = points[0]!;
+  const change = points[points.length - 1]![1] - first[1];
+  const day = shortDate(first[0]) ?? first[0];
+  if (change !== 0) return `${change > 0 ? "up" : "down"} ${months(Math.abs(change))} since ${day}`;
+  return points.every((p) => p[1] === first[1]) ? `unchanged since ${day}` : `the same as on ${day}`;
+}
+
 function Spark({ points, name }: { points: [string, number][]; name: string }) {
   const vals = points.map((p) => p[1]);
   const lo = Math.min(...vals);
@@ -66,10 +75,8 @@ export function PostedHistory({
       <ChartTips label={label}>
         <ul className="divide-y divide-border border-y-2 border-border">
           {series.map((s) => {
-            const first = s.points[0];
             const last = s.points[s.points.length - 1];
-            if (!first || !last) return null;
-            const change = last[1] - first[1];
+            if (!last) return null;
             return (
               <Fragment key={`${s.form}|${s.subtype}|${s.office}`}>
                 {" "}
@@ -86,9 +93,7 @@ export function PostedHistory({
                   <Spark points={s.points} name={s.code ? `${s.name} (${s.code})` : s.name} />{" "}
                   <span className="text-sm tabular-nums sm:text-right">
                     <span className="font-mono font-bold">{months(last[1])} mo</span>{" "}
-                    <span className="text-muted-foreground">
-                      {change === 0 ? "unchanged" : `${change > 0 ? "up" : "down"} ${months(Math.abs(change))}`} since {shortDate(first[0]) ?? first[0]}
-                    </span>
+                    <span className="text-muted-foreground">{changeSince(s.points)}</span>
                   </span>
                 </li>
               </Fragment>
