@@ -231,7 +231,7 @@ export default async function GreenCardTimelinesPage() {
           <ShareTimeline
             sharePath="/green-card-timelines"
             shareLabel="the green card timelines"
-            progress={board ? shareProgress(board.shared, board.opensAt, "the board's list") : undefined}
+            progress={board && board.shared > 0 ? shareProgress(board.shared, board.opensAt, "the board's list") : undefined}
             className="mt-3"
           />
         </section>
