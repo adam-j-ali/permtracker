@@ -13,6 +13,7 @@ import {
   Track,
   WaitBar,
 } from "@/components/board/BoardParts";
+import { NewestDays } from "@/components/board/NewestDays";
 import { BulletinStation, type BulletinLine } from "@/components/board/BulletinStation";
 import { StagePicker, type StageCard } from "@/components/board/StagePicker";
 import { DecisionPeriods } from "@/components/pulse/DecisionPeriods";
@@ -45,6 +46,7 @@ import { easternDay } from "@convex/lib/time";
 import { getPermBoard, getPwdBoard } from "@/lib/db/board";
 import { getBulletinBoard } from "@/lib/db/bulletin";
 import { getDolPosition } from "@/lib/db/dolPosition";
+import { getNewestDays } from "@/lib/db/newestDays";
 import { getLiveCensus } from "@/lib/db/liveCensus";
 import { doc, getVisaBulletins } from "@/lib/db/publicData";
 import type { NvcReading } from "@/lib/db/planFigures";
@@ -126,9 +128,10 @@ export default async function TodayPage() {
   ]);
   // The consulate route's newest NVC reading (State's NVC Timeframes page, read weekly), for its step card, and the
   // filing month DOL is deciding (lib/db/dolPosition.ts, each of its reads soft), for the queue tape.
-  const [nvcDoc, where] = await Promise.all([
+  const [nvcDoc, where, newestDays] = await Promise.all([
     doc<{ readings?: NvcReading[] }>("nvc_timeframes").catch(softFail("today/page.doc.nvc_timeframes", null)),
     getDolPosition(),
+    getNewestDays(),
   ]);
   const nvcNewest = nvcDoc?.readings?.[0] ?? null;
 
@@ -507,6 +510,7 @@ export default async function TodayPage() {
           <DecisionPeriods views={views} />
         </div>
       </section>{" "}
+      <NewestDays days={newestDays} className="mt-16" />{" "}
       {moves.length && bulletinLabel ? (
         <section aria-labelledby="bulletin" className="mt-16">
           <h2 id="bulletin" className="font-heading text-2xl font-bold">
