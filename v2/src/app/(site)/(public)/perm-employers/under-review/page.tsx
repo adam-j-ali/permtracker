@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { CitedBy } from "@/components/press/CitedBy";
+import { BehindMonths } from "@/components/employers/BehindMonths";
 import { EmployerStagesTable } from "@/components/employers/EmployerStagesTable";
 import { HoldCheck } from "@/components/employers/HoldCheck";
 import { ShareLine } from "@/components/updates/ShareLine";
@@ -365,6 +366,8 @@ export default async function EmployersUnderReviewPage() {
               </p>
             </section>
           ) : null}{" "}
+
+          {doc.behind ? <BehindMonths behind={doc.behind} /> : null}{" "}
 
           <OctoberSuspensions />{" "}
 

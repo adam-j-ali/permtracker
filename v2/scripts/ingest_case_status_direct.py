@@ -799,6 +799,80 @@ def employer_stage_rows(rows, floor: int = EMPLOYER_STAGES_MIN_PENDING,
     return out if cap is None else out[:cap]
 
 
+BEHIND_MONTHS = 12          # filing months read back from the one DOL is on
+BEHIND_MIN_WAITING = 5      # fewer cases say nothing about an employer
+BEHIND_TIMES = 2.0          # waiting at least twice what its months left for everyone
+BEHIND_CAP = 25
+
+
+def behind_month_rows(rows) -> dict:
+    """Employers with more cases still in line, from filing months DOL has passed, than those months left for everyone.
+
+    `rows` are (filing month, employer name, slug or None, filed, waiting), `waiting` the cases still in analyst
+    review: a held case, an RFI or an appeal is DOL's or the employer's own step and isn't slowness. `expected` is
+    the employer's filings times each month's own share still waiting, so an employer that filed in a month DOL
+    finished late isn't called slow for the month. Pure, so it's tested.
+    """
+    months: dict[str, list[int]] = {}
+    by_key: dict[str, dict] = {}
+    for month, name, slug, filed, waiting in rows:
+        name = (name or "").strip()
+        filed, waiting = int(filed or 0), int(waiting or 0)
+        tally = months.setdefault(str(month), [0, 0])
+        tally[0] += filed
+        tally[1] += waiting
+        if not name:
+            continue
+        row = by_key.setdefault(slug or f"name:{_norm_name(name)}",
+                                {"name": name, "slug": slug or None, "_names": set(), "_months": {}})
+        row["_names"].add(_norm_name(name))
+        cell = row["_months"].setdefault(str(month), [0, 0])
+        cell[0] += filed
+        cell[1] += waiting
+    by_name = {nm: r for r in by_key.values() if r["slug"] for nm in r["_names"]}
+    for key in [k for k in by_key if k.startswith("name:")]:
+        target = by_name.get(key[len("name:"):])
+        if target is None:
+            continue
+        for month, (f, w) in by_key.pop(key)["_months"].items():
+            cell = target["_months"].setdefault(month, [0, 0])
+            cell[0] += f
+            cell[1] += w
+    out = []
+    for r in by_key.values():
+        filed = sum(f for f, _ in r["_months"].values())
+        waiting = sum(w for _, w in r["_months"].values())
+        expected = sum(f * months[m][1] / months[m][0] for m, (f, _) in r["_months"].items() if months[m][0])
+        if waiting >= BEHIND_MIN_WAITING and waiting >= BEHIND_TIMES * expected:
+            out.append({"name": r["name"], "slug": r["slug"], "filed": filed, "waiting": waiting,
+                        "expected": round(expected, 1)})
+    out.sort(key=lambda r: (-r["waiting"], r["name"].lower()))
+    return {"filed": sum(t[0] for t in months.values()), "waiting": sum(t[1] for t in months.values()),
+            "employers": out[:BEHIND_CAP]}
+
+
+def behind_month(db) -> dict | None:
+    """`behind_month_rows` over the BEHIND_MONTHS filing months before the one DOL is on, or None when that month isn't
+    known. One short grouped read a month, through `case_status_final`, so none of them holds up a page's read."""
+    from build_straggler_rates import frontier_month  # noqa: PLC0415 - the one rule for DOL's month
+    front = frontier_month(db)
+    if not front:
+        return None
+    at = int(front[:4]) * 12 + int(front[5:7]) - 1
+    months = [f"{i // 12:04d}-{i % 12 + 1:02d}" for i in range(at - BEHIND_MONTHS, at + 1)]
+    rows = []
+    for month, after in zip(months, months[1:]):
+        rows += query_rows(db, f"""
+        SELECT ? AS month, c.employer_name,
+               COALESCE(l.employer_slug, p.employer_slug) AS slug, COUNT(*),
+               SUM(CASE WHEN c.current_status = ? THEN 1 ELSE 0 END)
+          FROM perm_case_status c {_slug_join()}
+         WHERE c.is_final IN (0, 1) AND c.filing_date >= ? AND c.filing_date < ? AND c.employer_name IS NOT ?
+         GROUP BY c.employer_name, slug""",
+        [month, QUEUE_STATUS, f"{month}-01", f"{after}-01", TEST_FIXTURE_EMPLOYER])
+    return {"front": front, "from": months[0], **behind_month_rows(rows)}
+
+
 def held_beyond_census(everyone: list[dict], employers: list[dict]) -> list[dict]:
     """Every employer with a case on hold that the census leaves out, most held first.
 
@@ -1096,6 +1170,14 @@ def write_employer_stages(db) -> None:
         log(f"employer_stages: hold history FAILED ({type(e).__name__}: {e}); "
             "writing the counts without dates")
         history = {}
+    # Its own part of the page: a failure leaves the list off, never the counts.
+    try:
+        behind = behind_month(db)
+    except Exception as e:  # noqa: BLE001 - logged and named, never silent
+        log(f"employer_stages: the slower employers FAILED ({type(e).__name__}: {e}); writing the counts without them")
+        behind = None
+    if behind:
+        history = {**history, "behind": behind}
     doc = {"asOf": today.isoformat(), "source": SOURCE,
            "pendingTotal": pending_total, "nationwide": nationwide,
            "minPending": EMPLOYER_STAGES_MIN_PENDING,

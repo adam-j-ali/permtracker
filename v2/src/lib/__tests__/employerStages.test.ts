@@ -346,3 +346,15 @@ describe("holdAnswer: one employer, in one line", () => {
     }
   });
 });
+
+describe("employers slower than their filing months", () => {
+  const behind = { front: "2026-05", from: "2025-05", filed: 200, waiting: 30, employers: [{ name: "Slow Co", slug: "slow-co", filed: 20, waiting: 10, expected: 3 }] };
+  it("reads the part, and leaves the counts standing when it's missing or malformed", () => {
+    expect(parseEmployerStagesDoc(doc({ behind }), 0, 1)?.behind).toEqual(behind);
+    expect(parseEmployerStagesDoc(doc(), 0, 1)?.behind).toBeNull();
+    const more = { ...behind, employers: [{ ...behind.employers[0], waiting: 21 }] };
+    const bad = parseEmployerStagesDoc(doc({ behind: more }), 0, 1);
+    expect(bad?.behind).toBeNull();
+    expect(bad?.pendingTotal).toBeGreaterThan(0);
+  });
+});
