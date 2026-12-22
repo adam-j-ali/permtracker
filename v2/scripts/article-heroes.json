@@ -2053,5 +2053,29 @@
     "credit": "Photo: Ethan Long / Wikimedia Commons, CC BY 4.0",
     "source": "https://commons.wikimedia.org/wiki/File:Independence_Day_Citizen_Naturalization_Ceremony_(54918121293).jpg",
     "alt": "Seen from behind, a woman at a wooden podium raises her right hand to lead an oath, and a crowd of new citizens facing her raise theirs, outdoors at Old Sturbridge Village in Massachusetts"
+  },
+  "guides/eb1c-vs-l1a": {
+    "photo": {
+      "file": "eb1c-vs-l1a.jpg",
+      "focus": [
+        0.6,
+        0.35
+      ]
+    },
+    "credit": "Photo: hildgrim / Wikimedia Commons, CC BY-SA 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Logan_Airport_International_Arrivals_Hall.jpg",
+    "alt": "Travelers with suitcases in the international arrivals hall at Boston's Logan Airport, under a US Customs and Border Protection sign"
+  },
+  "guides/check-an-immigration-court-case": {
+    "photo": {
+      "file": "check-an-immigration-court-case.jpg",
+      "focus": [
+        0.5,
+        0.6
+      ]
+    },
+    "credit": "Photo: Ken Lund / Wikimedia Commons, CC BY-SA 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Jacob_K._Javits_Federal_Office_Building,_Manhattan,_New_York_(7237337480).jpg",
+    "alt": "The Jacob K. Javits Federal Building at 26 Federal Plaza in Manhattan, home of the Federal Plaza Immigration Court"
   }
 }
