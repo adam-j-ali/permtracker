@@ -14,6 +14,7 @@ import { analyticsOffHere } from "@/lib/analytics";
 import { isPrivatePath } from "@/lib/analyticsRedact";
 import { edgeCountryOnce } from "@/lib/edgeCountry";
 import { isLocalDevHost } from "@/lib/localHost";
+import { dropWaitingCounts, sendWaitingCounts } from "@/lib/ga4Counts";
 import { asksFirst, GA4_CONSENT_KEY, GA4_ID, gaAddress } from "@/lib/ga4";
 
 type Gtag = (...args: unknown[]) => void;
@@ -53,7 +54,10 @@ export function GoogleAnalytics() {
     // A local server counts nothing, as PostHog (instrumentation-client.ts), unless asked to for a check.
     if (isLocalDevHost(window.location.hostname) && process.env.NEXT_PUBLIC_GA4_LOCAL !== "1") return;
     const answer = readConsent();
-    if (answer === "no") return;
+    if (answer === "no") {
+      dropWaitingCounts();
+      return;
+    }
     if (answer === "yes") {
       setState("on");
       return;
@@ -82,6 +86,7 @@ export function GoogleAnalytics() {
     // Every later event (a scroll, an outbound click) carries this cleaned address too.
     w.gtag?.("set", { page_location: address, page_referrer: referrer });
     w.gtag?.("event", "page_view", { page_location: address, page_referrer: referrer, page_title: document.title });
+    sendWaitingCounts();
   }, [state, pathname]);
 
   if (state !== "ask") return null;
@@ -91,6 +96,7 @@ export function GoogleAnalytics() {
     } catch {
       // Storage refused: the answer holds for this page load only.
     }
+    if (answer === "no") dropWaitingCounts();
     setState(answer === "yes" ? "on" : "off");
   };
   return (

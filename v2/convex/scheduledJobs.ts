@@ -83,6 +83,7 @@ import { countLiveCases } from "./lib/liveCases";
 import { givenNameOf } from "./lib/caseLabel";
 import { ASYLUM_INTERVIEW_REMINDER_TYPE, asylumInterviewReminderDue } from "./lib/asylumInterview";
 import { personalDocDatesOpen, withPersonalDocDatesWhileOpen } from "./lib/personalDocDates";
+import { optRemindersFor } from "./lib/optRoad";
 import { whileSwitchesOpen } from "./lib/switchedDeadlines";
 
 /** Read notifications deleted per cleanup run; the hourly run takes the rest next time. */
@@ -176,7 +177,7 @@ export const getCasesNeedingReminders = internalQuery({
 
     // An account's address (only when it's live and verified) and its newest
     // live profile, read once per account.
-    const accounts = new Map<Id<"users">, { email: string | undefined; profile: Doc<"userProfiles"> | undefined }>();
+    const accounts = new Map<Id<"users">, { email: string | undefined; profile: Doc<"userProfiles"> | undefined; opt: boolean }>();
     const accountOf = async (userId: Id<"users">) => {
       const held = accounts.get(userId);
       if (held) return held;
@@ -195,7 +196,7 @@ export const getCasesNeedingReminders = internalQuery({
           break;
         }
       }
-      const account = { email, profile };
+      const account = { email, profile, opt: optRemindersFor(user) };
       accounts.set(userId, account);
       return account;
     };
@@ -207,7 +208,7 @@ export const getCasesNeedingReminders = internalQuery({
       .withIndex("by_deleted_at", (q) => q.eq("deletedAt", undefined))) {
       if (caseDoc.caseStatus === "closed" || caseDoc.isSample === true) continue;
 
-      const { email: userEmail, profile } = await accountOf(caseDoc.userId);
+      const { email: userEmail, profile, opt } = await accountOf(caseDoc.userId);
       // Skip if no email address
       if (!userEmail) continue;
 
@@ -277,7 +278,7 @@ export const getCasesNeedingReminders = internalQuery({
 
       // What to remind about comes from the central deadline rules: the same
       // list the dashboard, case cards and calendar show.
-      for (const d of whileSwitchesOpen(extractReminderDeadlines(withPersonalDocDatesWhileOpen(caseDoc, docsOpen), userTz))) {
+      for (const d of whileSwitchesOpen(extractReminderDeadlines(withPersonalDocDatesWhileOpen(caseDoc, docsOpen), userTz), { opt })) {
         checkDeadline(d.date, d.type, d.type, d.requestForm);
       }
 
@@ -821,6 +822,7 @@ export const getDeadlinesForDigest = internalQuery({
       .collect();
 
     const deadlines: RawDeadlineData[] = [];
+    const opt = optRemindersFor(await ctx.db.get(userId));
 
     for (const caseDoc of cases) {
       const addDeadline = (date: string | undefined, type: string, tzType: DeadlineType, requestForm?: string) => {
@@ -841,7 +843,7 @@ export const getDeadlinesForDigest = internalQuery({
       };
 
       // The central deadline rules, as in the reminders above, the personal document days only while their switch is on.
-      for (const d of whileSwitchesOpen(extractReminderDeadlines(withPersonalDocDatesWhileOpen(caseDoc), userTz))) {
+      for (const d of whileSwitchesOpen(extractReminderDeadlines(withPersonalDocDatesWhileOpen(caseDoc), userTz), { opt })) {
         addDeadline(d.date, d.type, d.type, d.requestForm);
       }
     }

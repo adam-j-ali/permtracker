@@ -7,7 +7,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { RequestFailed } from "@/components/tools/RequestFailed";
 import { ChoiceBox, TimeFrameBoxes } from "@/components/ui/time-frame";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
-import { useUrlPatch, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
+import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { formatInt } from "@/lib/format";
 import { withinRows, type StepFigure } from "@/lib/reportedSummary";
 import { parseStepAsk, STEP_FLOOR, type CountedBy, type StepBasis, type StepChoice, type StepTimes } from "@/lib/stepTimes";
@@ -44,7 +44,6 @@ export function HowSoon({
 }) {
   const standing = { step: step.id, basis, by: "finished" as CountedBy, time: { kind: "last", months: (figure.windowDays ?? 0) > 200 ? 12 : 6 } as TimeFrame };
   const params = useUrlSearchParams();
-  const patch = useUrlPatch();
   const [own, setOwn] = useState(standing);
   const inAddress = parseStepAsk({
     step: params.get("step") ?? standing.step,
@@ -63,7 +62,7 @@ export function HowSoon({
     const to = { ...pick, ...next };
     if (!keepInAddress) return setOwn(to);
     const unless = (v: string, usual: string) => (v === usual ? null : v);
-    patch({
+    patchAddress({
       step: unless(to.step, standing.step),
       cases: unless(to.basis, standing.basis),
       time: unless(timeFrameKey(to.time), timeFrameKey(standing.time)),

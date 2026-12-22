@@ -80,6 +80,17 @@ describe("the server's own sign-up event", () => {
     expect(await signUpEvents(t)).toHaveLength(1);
   });
 
+  it("answers the browser that it's a new account at the first sign-in only", async () => {
+    const t = createTestContext();
+    const authT = await createAuthenticatedContext(t, "Test User");
+    await authT.mutation(api.users.ensureUserProfile, {});
+    await finishScheduledFunctions(t);
+    expect(await authT.mutation(api.users.recordMyLogin, {})).toEqual({ newAccount: true });
+    expect(await authT.mutation(api.users.recordMyLogin, {})).toEqual({ newAccount: false });
+    expect(await t.mutation(api.users.recordMyLogin, {})).toBeNull();
+    await finishScheduledFunctions(t);
+  });
+
   it("isn't sent for an account that switched analytics off", async () => {
     const t = createTestContext();
     const authT = await createAuthenticatedContext(t, "Test User");

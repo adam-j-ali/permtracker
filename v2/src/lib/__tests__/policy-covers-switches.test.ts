@@ -20,6 +20,7 @@ import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { SESSION_DAYS } from "@convex/lib/extensionLink";
 import { LATER_DATES_COUNTED, LATER_DATES_VERSION } from "@convex/lib/countedCaseDates";
 import { POLICY_CHANGE_SUMMARIES, POLICY_CONSENT_VERSION } from "@convex/lib/policyConsent";
+import { GA4_COUNTS_OPEN } from "@/lib/ga4";
 import { USCIS_READING_ENABLED } from "../../../extension/src/uscis/flags";
 import { EXTENSION_TOKEN_PRIVACY_LINE, USCIS_READING_PRIVACY_LINE } from "../../../extension/src/uscis/policy";
 
@@ -149,7 +150,7 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
         phrase("If a law firm's account invites you to see a case it keeps for you, we store your email address with the invitation."),
         phrase("Once you accept, you see that case in your own account, read-only, and you can turn on its alerts."),
         phrase("You or the firm can end the link at any time, and ending it removes the case from your account."),
-        phrase("The firm sees only that you accepted, never anything else in your account"),
+        phrase("The firm sees only that you accepted, unless you choose to show it what your USCIS account says about that case."),
       ]
         .map((r) => r.source)
         .join("[\\s\"+]+"),
@@ -284,6 +285,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: TELEGRAM_ON,
     heading: "Third-Party Services",
     says: /<strong>Telegram:<\/strong>\s+delivers\s+the\s+alerts\s+you\s+ask\s+for\s+in\s+Telegram/,
+  },
+  {
+    name: "GA4_COUNTS_OPEN (a new account and an alert, counted in Google Analytics)",
+    on: GA4_COUNTS_OPEN,
+    heading: "Product Analytics",
+    says: phrase("We also tell Google Analytics when a visit ends in a new account or an alert, never whose or for which case."),
   },
   {
     name: "LATER_DATES_COUNTED (a saved case's steps after the I-140 in the public figures)",

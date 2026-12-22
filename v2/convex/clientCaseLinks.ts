@@ -114,6 +114,7 @@ import { isEmailBlocked } from "./lib/emailBlocklist";
 import { recordError } from "./lib/errorRecording";
 import { createLogger } from "./lib/logging";
 import { longDate } from "./lib/months";
+import { acceptsSavedFacts } from "./lib/policyConsent";
 import { readWithMainFacts } from "./lib/derivativeRead";
 import { finalActionValidator, parseFinalActionChart, readFinalActionJson } from "./lib/road/finalActionRead";
 import { finalActionCurrent } from "./lib/road/visaFinalAction";
@@ -283,7 +284,7 @@ async function myLink(
 async function sharingFirm(ctx: QueryCtx, row: Doc<"clientCaseLinks">): Promise<{ name: string; slug: string } | null> {
   if (!clientFirmNameOpen() || row.ownShare) return null;
   const owner = await ctx.db.get("users", row.ownerId);
-  if (!owner?.email || !(await isEmailVerified(ctx, row.ownerId))) return null;
+  if (!owner?.email || !acceptsSavedFacts(owner) || !(await isEmailVerified(ctx, row.ownerId))) return null;
   const email = owner.email.trim().toLowerCase();
   const claims = await ctx.db
     .query("firmClaims")
@@ -882,7 +883,8 @@ export const visaForLink = internalQuery({
     if (!CLIENT_LINK_OPEN || !sharedVisaStepOpen()) return null;
     const userId = await getCurrentUserIdOrNull(ctx);
     const found = userId ? await myLink(ctx, userId, linkId) : null;
-    if (!found) return null;
+    // The country of birth is the owner's to share this way: only once they've accepted the policy that says so.
+    if (!found || !acceptsSavedFacts(await ctx.db.get("users", found.row.ownerId))) return null;
     const [c] = await readWithMainFacts(ctx, [found.caseDoc]);
     if (!c || (isCaseBasis(c.caseBasis) && PERSONAL_ONLY_BASES.has(c.caseBasis))) return null;
     if (finalAction === undefined) return "unread" as const;
