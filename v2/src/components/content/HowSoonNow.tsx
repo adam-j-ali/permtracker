@@ -1,4 +1,5 @@
 import { HowSoon } from "@/components/community/HowSoon";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { getReportedSummary, getStepChoices } from "@/lib/db/reportedSummary";
 import { howSoonFigure } from "@/lib/reportedSummary";
 import { softFail } from "@/lib/softRead";
@@ -14,7 +15,10 @@ export async function HowSoonNow({ step: id }: { step: string }) {
   if (!step?.within) return null;
   return (
     <div className="not-prose my-6">
-      <HowSoon step={step} figure={howSoonFigure(step)} choices={choices?.steps ?? null} today={choices?.today ?? easternDay()} keepInAddress={false} />
+      {/* The picker reads the address even where it never writes it: without this a prerendered article fails its build. */}
+      <SearchParamsBoundary>
+        <HowSoon step={step} figure={howSoonFigure(step)} choices={choices?.steps ?? null} today={choices?.today ?? easternDay()} keepInAddress={false} />
+      </SearchParamsBoundary>
     </div>
   );
 }
