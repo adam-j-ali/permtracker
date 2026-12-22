@@ -23,6 +23,8 @@ import { handleOperationError } from "@/lib/errors";
 import { fmtISODate, fmtISOShort } from "./case-detail-utils";
 import type { CaseDetailData } from "./case-detail-types";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { CharLimit } from "@/components/ui/char-limit";
+import { INPUT_LIMITS } from "@convex/lib/validation";
 
 // ============================================================================
 // TYPES
@@ -354,14 +356,16 @@ export function RecruitmentResultsCard({
           )}
         >
           {isEditing ? (
-            <textarea
-              ref={textareaRef}
-              data-private
-              value={editValue}
-              onChange={(e) => setEditValue(e.target.value)}
-              className="w-full min-w-0 min-h-[200px] bg-transparent text-sm leading-relaxed resize-none outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-              placeholder="Enter custom recruitment results text..."
-            />
+            <CharLimit max={INPUT_LIMITS.MEDIUM}>
+              <textarea
+                ref={textareaRef}
+                data-private
+                value={editValue}
+                onChange={(e) => setEditValue(e.target.value)}
+                className="w-full min-w-0 min-h-[200px] bg-transparent text-sm leading-relaxed resize-none outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                placeholder="Enter custom recruitment results text..."
+              />
+            </CharLimit>
           ) : (
             // The summary names the employer: the privacy mask blurs it.
             <pre className="whitespace-pre-wrap text-sm leading-relaxed font-body" data-private>

@@ -40,6 +40,8 @@ import { toast } from "@/lib/toast";
 import { captureError } from "@/lib/sentry";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { plainError } from "@/lib/caseWriteErrors";
+import { CharLimit } from "@/components/ui/char-limit";
+import { INPUT_LIMITS } from "@convex/lib/validation";
 
 // ============================================================================
 // TYPES
@@ -907,15 +909,17 @@ export function ImportModal({
                           <Label htmlFor="edit-employer" className="text-sm font-medium">
                             Employer name
                           </Label>
-                          <Input
-                            id="edit-employer"
-                            data-private
-                    placeholder="The employer's name…"
-                            value={editingCase.employerName || ""}
-                            onChange={(e) => handleEditFieldChange("employerName", e.target.value)}
-                            disabled={isSavingEdit}
-                            className="h-9"
-                          />
+                          <CharLimit max={INPUT_LIMITS.SHORT}>
+                            <Input
+                              id="edit-employer"
+                              data-private
+                              placeholder="The employer's name…"
+                              value={editingCase.employerName || ""}
+                              onChange={(e) => handleEditFieldChange("employerName", e.target.value)}
+                              disabled={isSavingEdit}
+                              className="h-9"
+                            />
+                          </CharLimit>
                         </div>
 
                         {/* Foreign Worker ID */}
@@ -923,19 +927,21 @@ export function ImportModal({
                           <Label htmlFor="edit-beneficiary" className="text-sm font-medium">
                             Foreign worker ID
                           </Label>
-                          <Input
-                            id="edit-beneficiary"
-                            data-private
-                    placeholder="A name or reference…"
-                            value={editingCase.beneficiaryIdentifier || ""}
-                            onChange={(e) => handleEditFieldChange("beneficiaryIdentifier", e.target.value)}
-                            disabled={isSavingEdit}
-                            className={cn(
-                              "h-9",
-                              editingCase.beneficiaryIdentifier === BENEFICIARY_PLACEHOLDER &&
- "border-data-warn bg-data-warn/8"
-                            )}
-                          />
+                          <CharLimit max={INPUT_LIMITS.SHORT}>
+                            <Input
+                              id="edit-beneficiary"
+                              data-private
+                              placeholder="A name or reference…"
+                              value={editingCase.beneficiaryIdentifier || ""}
+                              onChange={(e) => handleEditFieldChange("beneficiaryIdentifier", e.target.value)}
+                              disabled={isSavingEdit}
+                              className={cn(
+                                "h-9",
+                                editingCase.beneficiaryIdentifier === BENEFICIARY_PLACEHOLDER &&
+                                  "border-data-warn bg-data-warn/8"
+                              )}
+                            />
+                          </CharLimit>
                         </div>
 
                         {/* Case Status */}

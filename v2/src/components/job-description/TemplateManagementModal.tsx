@@ -32,6 +32,8 @@ import { ConvexError } from "convex/values";
 import { formatTemplateDate, copyToClipboard, isTemplateNameTaken, templateErrorMessage } from "./shared";
 import { captureError } from "@/lib/sentry";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { CharLimit } from "@/components/ui/char-limit";
+import { INPUT_LIMITS } from "@convex/lib/validation";
 
 // ============================================================================
 // TYPES
@@ -333,12 +335,17 @@ export function TemplateManagementModal({
                       isMobile && "hidden sm:flex"
                     )}>
                       {editMode ? (
-                        <Input
-                          value={editName}
-                          onChange={(e) => setEditName(e.target.value)}
-                          className="font-heading text-base sm:text-lg font-semibold flex-1 min-w-0 max-w-sm min-h-[44px] border"
-                          placeholder="Template name"
-                        />
+                        <div className="flex-1 min-w-0 max-w-sm">
+                          <CharLimit max={INPUT_LIMITS.SHORT}>
+                            <Input
+                              value={editName}
+                              onChange={(e) => setEditName(e.target.value)}
+                              className="font-heading text-base sm:text-lg font-semibold w-full min-h-[44px] border"
+                              placeholder="Template name"
+                              aria-label="Template name"
+                            />
+                          </CharLimit>
+                        </div>
                       ) : (
                         <h3 className="font-heading text-base sm:text-lg font-semibold truncate">
                           {selectedTemplate.name}
@@ -453,12 +460,15 @@ export function TemplateManagementModal({
                     {/* Mobile edit header when editing */}
                     {isMobile && editMode && (
                       <div className="p-3 border-b border-border space-y-3">
-                        <Input
-                          value={editName}
-                          onChange={(e) => setEditName(e.target.value)}
-                          className="font-heading text-base font-semibold min-h-[44px] border"
-                          placeholder="Template name"
-                        />
+                        <CharLimit max={INPUT_LIMITS.SHORT}>
+                          <Input
+                            value={editName}
+                            onChange={(e) => setEditName(e.target.value)}
+                            className="font-heading text-base font-semibold min-h-[44px] border"
+                            placeholder="Template name"
+                            aria-label="Template name"
+                          />
+                        </CharLimit>
                         <div className="flex items-center justify-end gap-2">
                           <Button
                             variant="outline"
@@ -490,14 +500,17 @@ export function TemplateManagementModal({
                       {editMode ? (
                         <div className="space-y-4">
                           <div className="space-y-2">
-                            <Label>Description</Label>
-                            <Textarea
-                              value={editDescription}
-                              onChange={(e) => setEditDescription(e.target.value)}
-                              rows={isMobile ? 8 : 12}
-                              className="resize-y min-h-[120px] border"
-                              placeholder="Job description..."
-                            />
+                            <Label htmlFor="template-description">Description</Label>
+                            <CharLimit max={INPUT_LIMITS.LONG}>
+                              <Textarea
+                                id="template-description"
+                                value={editDescription}
+                                onChange={(e) => setEditDescription(e.target.value)}
+                                rows={isMobile ? 8 : 12}
+                                className="resize-y min-h-[120px] border"
+                                placeholder="Job description..."
+                              />
+                            </CharLimit>
                           </div>
                         </div>
                       ) : (

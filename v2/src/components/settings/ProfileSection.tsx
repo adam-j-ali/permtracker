@@ -39,6 +39,9 @@ import { Button } from "@/components/ui/button";
 import { UserIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "@/lib/toast";
 import { handleOperationError } from "@/lib/errors";
+import { plainError } from "@/lib/caseWriteErrors";
+import { CharLimit } from "@/components/ui/char-limit";
+import { INPUT_LIMITS } from "@convex/lib/validation";
 import { useSettingsSectionDirtyState } from "./SettingsUnsavedChangesContext";
 import { ONBOARDING_ROLES } from "@/lib/onboarding/constants";
 import type { UserRole } from "@/lib/onboarding/types";
@@ -180,7 +183,7 @@ export default function ProfileSection({
       setJustSaved(true);
     } catch (error) {
       handleOperationError(error, {
-        userMessage: "Couldn’t save your profile. Try again.",
+        userMessage: plainError(error, "Couldn’t save your profile. Try again."),
         context: { operation: "updateProfile" },
       });
     } finally {
@@ -232,14 +235,16 @@ export default function ProfileSection({
 
       <div className="space-y-6">
         <FormField label="Full name" name="fullName">
-          <Input
-            id="fullName"
-            type="text"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            placeholder="Enter your full name"
-            data-private
-          />
+          <CharLimit max={INPUT_LIMITS.SHORT}>
+            <Input
+              id="fullName"
+              type="text"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="Enter your full name"
+              data-private
+            />
+          </CharLimit>
         </FormField>
 
         <FormField label="Email" name="email" hint="Email can’t be changed">
