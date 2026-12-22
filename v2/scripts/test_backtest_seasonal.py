@@ -95,6 +95,9 @@ def main() -> int:
     check("the page method for H-2A is the mixed clock", page["pageMethod"], "pooled/page")
     check("its totals are carried at the top", page["page"] is not None and page["page"]["cases"] > 0, True)
 
+    months = bt.h2a_by_month(h2a, lambda lo, hi: 0)
+    check("the monthly split scores each month on what was decided before it", [m["month"] for m in months], ["2024-07", "2025-01"])
+
     print(f"\n{len(FAILED)} failed")
     return 1 if FAILED else 0
 
