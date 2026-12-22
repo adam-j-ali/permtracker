@@ -343,7 +343,8 @@ function DatasetPanel<T extends object>({
       <div className="border-b-3 border-border p-5 sm:p-6">
         <h2 className="font-heading text-2xl font-bold">{title}</h2>{" "}
         <p className="mt-2 text-base leading-relaxed text-soft">{summary}</p>{" "}
-        <dl className="mt-5 grid grid-cols-3 gap-3">
+        {/* The first stat is a span of two dates, so on a phone it takes its own row. */}
+        <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 max-sm:[&>:first-child]:col-span-2">
           {stats.map(([label, value]) => (
             <div key={label} className="min-w-0 bg-tint px-3 py-2 border-2 border-border">
               <dt className="text-sm font-semibold text-muted-foreground">{label}</dt>{" "}
