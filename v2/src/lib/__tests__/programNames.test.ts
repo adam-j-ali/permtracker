@@ -20,6 +20,8 @@ describe("the program and form names that never split", () => {
     expect(names("Form ETA 9089")).toEqual([]);
     expect(names("DS-260, DS-160, DS-2019, N-400, G-28 and AR-11")).toEqual(["DS-260", "DS-160", "DS-2019", "N-400", "G-28", "AR-11"]);
     expect(names("F-1, J-1, L-1A, L-1, O-1, E-3 and TN")).toEqual(["F-1", "J-1", "L-1A", "L-1", "O-1", "E-3"]);
+    // The TPS work permit's two categories, and the diplomat and transit visas.
+    expect(names("category A-12 or C-19, A-1, C-1/D and A-123-456-789")).toEqual(["A-12", "C-19", "A-1", "C-1"]);
   });
 
   it("takes a plural with the name, and stops at a possessive or a following word", () => {

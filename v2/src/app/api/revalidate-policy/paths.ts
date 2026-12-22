@@ -19,6 +19,8 @@ export const POLICY_PAGES = [
   "/policy-changes/archive.json",
   "/policy-changes/feed.xml",
   "/policy-changes/atom.xml",
+  // Lists the newest TPS notices.
+  "/tps",
 ] as const;
 
 /**
