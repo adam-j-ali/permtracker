@@ -28,6 +28,7 @@ import { closedRoadMessage, openRoads as switchedRoadsOpen } from "./lib/roadSwi
 import { optRemindersOpen as optRemindersSwitch } from "./lib/optRoad";
 import { i539Open as i539Switch } from "./lib/i539";
 import { stemReportsOpen as stemReportsSwitch } from "./lib/stemReports";
+import { asylumCourtClockOpen as asylumCourtClockSwitch } from "./lib/asylumCourt";
 import { h2AppealOpen as h2AppealSwitch, workVisaDetailsOpen as workVisaDetailsSwitch } from "./lib/workVisaDetails";
 import { greenCardDay, n400RemindersOpen as n400RemindersSwitch } from "./lib/naturalization";
 import { CW1_CLOSED, cw1CasesOpen as cw1Switch } from "./lib/cw1Cases";
@@ -99,6 +100,16 @@ export const h2AppealOpen = query({
   args: {},
   returns: v.boolean(),
   handler: async () => h2AppealSwitch(),
+});
+
+/**
+ * For the pages: whether an asylum case may keep how each court hearing ended, the judge's decision and a remand yet
+ * (ASYLUM_COURT_CLOCK_OPEN, lib/asylumCourt.ts). False until the switch is on.
+ */
+export const asylumCourtClockOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => asylumCourtClockSwitch(),
 });
 
 /**

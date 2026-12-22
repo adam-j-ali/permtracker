@@ -841,7 +841,7 @@ describe("a person sharing their own case, behind OWN_CASE_SHARING_OPEN", () => 
   const sharing = (on: boolean) => vi.stubEnv("OWN_CASE_SHARING_OPEN", on ? "on" : "");
 
   /** What a person's own road keeps for their own use alone: none of it may reach the person they invite. */
-  const THEIRS = ["ROADNAME-PRIVATE", "OFFICE-PRIVATE", "NVC-PRIVATE", "POST-PRIVATE", "2029-06-30", "COUNTRY-PRIVATE", "CITIZEN-PRIVATE", "2031-01-13", "987654"];
+  const THEIRS = ["ROADNAME-PRIVATE", "OFFICE-PRIVATE", "NVC-PRIVATE", "POST-PRIVATE", "2029-06-30", "COUNTRY-PRIVATE", "CITIZEN-PRIVATE", "2031-01-13", "987654", "2031-01-14", "2031-01-15", "2031-01-16", "8A-venue"];
 
   /** The setup's owner on the waiting side, sharing their own road, which holds what stays theirs. */
   async function waiting() {
@@ -857,6 +857,9 @@ describe("a person sharing their own case, behind OWN_CASE_SHARING_OPEN", () => 
         passportExpirationDate: "2029-06-30",
         countryOfBirth: "COUNTRY-PRIVATE",
         citizenshipCountry: "CITIZEN-PRIVATE",
+        asylumJudgeDecisionDate: "2031-01-14",
+        asylumRemandDate: "2031-01-15",
+        courtHearings: [{ id: "hearing-1-a", date: "2031-01-16", kind: "master", adjournment: "8A-venue" }],
         premiumStartDate: "2031-01-13",
         offeredWageAmount: 987654,
       });

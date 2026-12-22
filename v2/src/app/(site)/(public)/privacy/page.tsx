@@ -257,6 +257,11 @@ export default function PrivacyPage() {
                 </KeepWhole>
               </li>{" "}
               <li>
+                For an asylum case in immigration court, the adjournment code of each hearing, the day a judge decided
+                the case and the day a higher court sent it back, if you enter them, to count the days toward your work
+                permit. They&apos;re never in our public figures, a firm&apos;s client page or the assistant
+              </li>{" "}
+              <li>
                 <KeepWhole>
                   {"For a Temporary Protected Status case, if you enter them: the country it’s for, your I-821’s " +
                     "receipt number, the days it was filed, its biometrics appointment and its decision, and the day " +

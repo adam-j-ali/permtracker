@@ -138,6 +138,9 @@ const KEPT_FROM_CLIENT = [
   "asylumOffice",
   "asylumInterviewDate",
   "asylumDecisionDate",
+  // The same case in court (convex/lib/asylumCourt.ts): its line names the person's own use alone.
+  "asylumJudgeDecisionDate",
+  "asylumRemandDate",
   // A TPS case (convex/lib/tps.ts): its Privacy Policy line names the person's own use alone.
   "tpsCountry",
   "i821ReceiptNumber",
