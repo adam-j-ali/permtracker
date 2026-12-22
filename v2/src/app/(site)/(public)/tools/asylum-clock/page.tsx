@@ -108,6 +108,10 @@ export default function AsylumClockPage() {
               USCIS&apos;s asylum clock notice
             </a>{" "}
             (revised 8/2026),{" "}
+            <a href="https://www.uscis.gov/humanitarian/refugees-and-asylum/asylum" target="_blank" rel="noopener noreferrer" className="link">
+              USCIS&apos;s asylum page
+            </a>
+            ,{" "}
             <a href="https://www.uscis.gov/i-765" target="_blank" rel="noopener noreferrer" className="link">
               USCIS&apos;s work permit page
             </a>
