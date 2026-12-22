@@ -159,7 +159,7 @@ export default async function NvcWaitingListPage() {
       <header>
         <h1 className={PAGE_TITLE}>The NVC waiting list for immigrant visas</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          <KeepWhole>{"The State Department's yearly count of people with approved petitions waiting for an immigrant visa at the National Visa Center. It isn't a wait time: for your interview's scheduling month, pick your consulate."}</KeepWhole>
+          <KeepWhole>{"The State Department's yearly count of people waiting at the National Visa Center. It isn't a wait time: for interview scheduling months, pick your consulate."}</KeepWhole>
         </p>{" "}
         <Link href="/consular-posts" className={`${buttonVariants()} mt-4`}>
           Pick your consulate
