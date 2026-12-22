@@ -54,6 +54,7 @@ const METHODS: Record<string, { js: string; py: string }> = {
   getUscisMonthSoFar: { js: "monthSoFar", py: "month_so_far" },
   getUscisPremium: { js: "premium", py: "premium" },
   getUscisRfeRates: { js: "rfeRates", py: "rfe_rates" },
+  getUscisQuarterlyFigures: { js: "quarterlyFigures", py: "quarterly_figures" },
   getAccuracy: { js: "accuracy", py: "accuracy" },
   exportRecords: { js: "export", py: "export" },
   listWebhooks: { js: "webhooks", py: "webhooks" },

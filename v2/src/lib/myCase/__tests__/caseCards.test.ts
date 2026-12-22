@@ -15,13 +15,13 @@ const CASE = {
   eta9089FilingDate: "2025-01-10",
   eta9089CertificationDate: "2026-02-10",
   i485FilingDate: "2026-08-12",
-  i485ReceiptNumber: "IOE0900000101",
+  i485ReceiptNumber: "IOE0000000011",
   eadFilingDate: "2026-08-12",
-  eadReceiptNumber: "IOE0900000102",
+  eadReceiptNumber: "IOE0000000012",
   eadApprovalDate: "2026-11-23",
 };
 const read = (group: string, status: string) =>
-  new Map([["IOE0900000101", { status, group, checkedAt: Date.parse("2026-12-21T18:00:00Z"), changedAt: Date.parse("2026-12-10T18:00:00Z"), notFound: false }]]);
+  new Map([["IOE0000000011", { status, group, checkedAt: Date.parse("2026-12-21T18:00:00Z"), changedAt: Date.parse("2026-12-10T18:00:00Z"), notFound: false }]]);
 
 describe("a person's cases, a line per form", () => {
   it("puts what's waiting first and counts to today or to the decision", () => {
@@ -53,8 +53,8 @@ describe("a person's cases, a line per form", () => {
 });
 
 describe("a form with only its receipt number, and the account's own code", () => {
-  const bare = { _id: "c4", i485ReceiptNumber: "IOE0900000101" };
-  const updates = new Map([["IOE0900000101", { code: "FTA1", on: "2026-12-03" }]]);
+  const bare = { _id: "c4", i485ReceiptNumber: "IOE0000000011" };
+  const updates = new Map([["IOE0000000011", { code: "FTA1", on: "2026-12-03" }]]);
 
   it("lists it without days, and says the code with its day or how long ago", () => {
     const [card] = caseCards([bare], TODAY, new Map(), updates);

@@ -57,7 +57,9 @@
     { "question": "Which USCIS cases were approved today?", "page": "/uscis-decisions" },
     { "question": "How backed up is my immigration court?", "page": "/immigration-courts" },
     { "question": "How did immigration court cases end, by court, judge, year or nationality?", "page": "/immigration-courts/explore" },
-    { "question": "How does my immigration judge decide cases?", "page": "/immigration-judges" }
+    { "question": "How does my immigration judge decide cases?", "page": "/immigration-judges" },
+    { "question": "How many people have DACA?", "page": "/daca#holders" },
+    { "question": "How many TPS applications are approved?", "page": "/tps#decisions" }
   ],
   "_typed": "Questions as people type them, each with the one place that answers it (a page's section or a guide). `asks` are the ways it's worded: `+` means both, `|` means either, a word counts at a word's start (`refund` takes refunded) and one ending in `$` counts whole. src/lib/search/questions.ts reads them for the search boxes; the weekly count of what people ask reads the same list. The first list that fits with the most parts wins.",
   "typed": [
@@ -160,6 +162,15 @@
     { "id": "court-judge", "step": "court", "question": "How does my immigration judge decide cases?", "page": "/immigration-judges", "asks": ["judge + immigration|asylum|grant|denial|approve|rate|court"] },
     { "id": "court-wait", "step": "court", "question": "How long is the wait at my immigration court?", "page": "/immigration-courts", "asks": ["immigration court|eoir$ + how long|wait|backlog|hearing|when", "court date|court hearing + immigration|asylum|when|check|find"] },
     { "id": "tps", "step": "asylum", "question": "Does my country have TPS, and until when?", "page": "/tps", "asks": ["tps$|temporary protected"] },
-    { "id": "daca", "step": "asylum", "question": "When should I file my DACA renewal?", "page": "/daca", "asks": ["daca$|dreamer + renew|when|how long|file|new|work"] }
+    { "id": "daca", "step": "asylum", "question": "When should I file my DACA renewal?", "page": "/daca", "asks": ["daca$|dreamer + renew|when|how long|file|new|work"] },
+    {"id": "daca-count", "step": "asylum", "question": "How many people have DACA?", "page": "/daca#holders", "asks": ["daca$|dreamer + how many|number of"]},
+    {"id": "daca-approved", "step": "asylum", "question": "Are DACA renewals being approved?", "page": "/daca#requests", "asks": ["daca$|dreamer + renew|request + approv|denied|denial"]},
+    {"id": "tps-approved", "step": "asylum", "question": "How many TPS applications are approved?", "page": "/tps#decisions", "asks": ["tps$|temporary protected + how many|approv|denied|pending"]},
+    {"id": "u-visa-approved", "step": "asylum", "question": "How many U visa petitions are approved?", "page": "/uscis-processing-times/i-918#u-decisions", "asks": ["u visa|i918 + how many|approv|denied|denial"]},
+    {"id": "t-visa-approved", "step": "asylum", "question": "How many T visa applications are approved?", "page": "/uscis-processing-times/i-914#t-decisions", "asks": ["t visa|i914 + how many|approv|denied|denial"]},
+    {"id": "vawa-approved", "step": "family", "question": "How many VAWA petitions are approved?", "page": "/uscis-processing-times/i-360#vawa-decisions", "asks": ["vawa + how many|approv|denied|denial"]},
+    {"id": "sij-waits", "step": "family", "question": "How long are juvenile (SIJ) petitions waiting?", "page": "/uscis-processing-times/i-360#sij-waits", "asks": ["sij$|special immigrant juvenile + how long|wait|pending|backlog"]},
+    {"id": "waivers-approved", "step": "any", "question": "How many waivers get approved?", "page": "/uscis-processing-times/i-601#waivers", "asks": ["waiver + how many|approval rate|get approved|approved rate"]},
+    {"id": "eb5-filing", "step": "i-140", "question": "How many EB-5 investors are filing?", "page": "/uscis-processing-times/i-526e#eb5", "asks": ["eb5|i526|investor visa + how many|filing|filed|investors|countries"]}
   ]
 }

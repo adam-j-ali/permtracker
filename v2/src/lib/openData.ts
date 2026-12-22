@@ -96,6 +96,56 @@ export const CITABLE_FIGURES: ReadonlyArray<{ dataset: string; href: string; wha
     what: "How often USCIS asked for more evidence on the I-129 petitions it decided each month since FY2015, by visa classification.",
   },
   {
+    dataset: "uscis-daca-active",
+    href: "/daca#holders",
+    what: "People with DACA on each quarter's last day, by where they were born and where they live, rounded to the ten.",
+  },
+  {
+    dataset: "uscis-daca-requests",
+    href: "/daca#requests",
+    what: "DACA requests approved and denied each fiscal year since 2012, first requests and renewals apart.",
+  },
+  {
+    dataset: "uscis-tps",
+    href: "/tps#decisions",
+    what: "TPS applications received, approved and denied each quarter, and by country.",
+  },
+  {
+    dataset: "uscis-u-visa",
+    href: "/uscis-processing-times/i-918#u-decisions",
+    what: "U visa petitions received, approved, denied and waiting each fiscal year.",
+  },
+  {
+    dataset: "uscis-t-visa",
+    href: "/uscis-processing-times/i-914#t-decisions",
+    what: "T visa applications received, approved, denied and waiting each fiscal year.",
+  },
+  {
+    dataset: "uscis-vawa",
+    href: "/uscis-processing-times/i-360#vawa-decisions",
+    what: "VAWA self-petitions received, approved, denied and waiting each fiscal year.",
+  },
+  {
+    dataset: "uscis-sij",
+    href: "/uscis-processing-times/i-360#sij-decisions",
+    what: "Special immigrant juvenile petitions received, approved, denied and waiting each fiscal year.",
+  },
+  {
+    dataset: "uscis-sij-timing",
+    href: "/uscis-processing-times/i-360#sij-waits",
+    what: "How long the juvenile petitions still waiting have waited, and the average days to a decision each month.",
+  },
+  {
+    dataset: "uscis-waivers",
+    href: "/uscis-processing-times/i-601#waivers",
+    what: "Waiver applications received, approved, denied and waiting each quarter, by form.",
+  },
+  {
+    dataset: "uscis-eb5-receipts",
+    href: "/uscis-processing-times/i-526e#eb5",
+    what: "EB-5 petitions received each month, and by investment category and country of birth.",
+  },
+  {
     dataset: "i485-inventory",
     href: "/tools/i485-queue-position",
     what: "Pending employment-based I-485s by priority date and country, as USCIS counts them.",

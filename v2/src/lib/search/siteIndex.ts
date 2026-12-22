@@ -114,6 +114,7 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/tools/h1b-lottery-odds-calculator": "h-1b h1b lottery registration cap selection odds chance wage level weighted",
   "/perm-employers/under-review": "perm on hold held rfi audit appeals census suspended suspension suspensions employers list company check 180 days 656.31",
   "/perm-employers/compare": "compare sponsors side by side",
+  "/compare": "alternative alternatives free android iphone ios app apps case tracker trackers comparison vs versus best uscis app",
   "/layoffs": "warn layoff notices",
   "/debarments": "debarred barred banned sponsors",
   "/debarments/settlements": "settlement settlements suspended suspension suspensions justice department fine penalty sponsors",
