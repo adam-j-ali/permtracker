@@ -599,3 +599,51 @@ export function windowOf(page: PublicPage): number | null {
   const m = /export const revalidate\s*=\s*([\d_]+)/.exec(read(page.file));
   return m ? Number(m[1]!.replace(/_/g, "")) : null;
 }
+
+/**
+ * The pages that show people's reports beside official figures (StepBothSources), by the steps each asks for. One reader
+ * serves every step (src/lib/db/stepMarks.ts), so the walk above sees each page reach every figure; a page is excused
+ * from a list whose figure belongs to a step it doesn't show. A page that starts asking for a step leaves its excuse here.
+ */
+const STEPS_SHOWN: Record<string, readonly string[]> = {
+  "/embed/i140-queue": ["i140"],
+  "/embed/i140-trends": ["i140"],
+  "/embed/i485-by-field-office": ["i485"],
+  "/embed/i485-position": ["i485"],
+  "/embed/perm-timeline": ["perm"],
+  "/embed/priority-date": ["i485"],
+  "/embed/pwd-queue": ["pwd"],
+  "/embed/visa-bulletin": ["i485"],
+  "/h1b-lottery-odds": ["h1b"],
+  "/i140-awaiting-visa": ["i140"],
+  "/i485-by-field-office": ["i485"],
+  "/lca-cases": ["h1b"],
+  "/nvc-waiting-list": ["consular"],
+  "/perm-cases": ["perm"],
+  "/perm-decision-activity": ["perm"],
+  "/perm-recruitment": ["pwd", "perm"],
+  "/perm-rfi-audit": ["perm"],
+  "/pwd-cases": ["pwd"],
+  "/tools/eb2-vs-eb3": ["i485"],
+  "/tools/i140-calculator": ["i140"],
+  "/tools/i140-trends": ["i140"],
+  "/tools/i485-queue-position": ["i485"],
+  "/tools/perm-timeline-calculator": ["perm"],
+  "/tools/pwd-calculator": ["pwd"],
+  "/tools/uscis-case-inquiry": ["i140", "i485"],
+  "/uscis-processing-times": ["i140", "i485"],
+  "/uscis-processing-times/[form]": ["i140", "i485", "consular", "h1b"],
+  "/uscis-processing-times/[form]/[month]": ["i140", "i485", "consular", "h1b"],
+  "/uscis-rfe-rates": ["i140"],
+  "/visa-bulletin": ["i485", "consular"],
+  "/visa-issuances": ["consular"],
+};
+
+/** Every page above that shows none of `steps`, with the reason. */
+export function excusedFromSteps(...steps: string[]): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(STEPS_SHOWN)
+      .filter(([, shown]) => !shown.some((s) => steps.includes(s)))
+      .map(([route, shown]) => [route, `its step figures are for ${shown.join(" and ")} only`]),
+  );
+}

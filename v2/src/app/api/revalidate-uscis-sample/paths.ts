@@ -18,6 +18,25 @@ export function blockPagePath(path: unknown): path is string {
 
 /** The pages that print the USCIS sample's figures, expired after each load (`permtracker-uscis uscis-sample`). */
 export const USCIS_SAMPLE_PAGES = [
+  // The step's official figures and the sample's count, on the bar beside people's reports (src/lib/db/stepMarks.ts).
+  "/embed/green-card-timeline",
+  "/embed/i140-trends",
+  "/embed/i485-by-field-office",
+  "/embed/i485-position",
+  "/embed/perm-processing-times",
+  "/embed/perm-queue",
+  "/embed/priority-date",
+  "/embed/visa-bulletin",
+  "/i140-awaiting-visa",
+  "/i485-by-field-office",
+  "/perm-queue",
+  "/tools/eb2-vs-eb3",
+  "/tools/green-card-timeline",
+  "/tools/i140-trends",
+  "/tools/i485-queue-position",
+  "/tools/uscis-case-inquiry",
+  "/uscis-processing-times",
+  "/visa-bulletin",
   // What usually comes next after each status (the history load's uscis_sample_next).
   "/uscis-case-statuses",
   // How often the I-140, I-485, I-765 and I-130 showed a request for evidence (the history load's uscis_sample_rfe).

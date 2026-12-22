@@ -15,6 +15,8 @@
 import { BADGE_KINDS } from "@/lib/badge";
 
 export const USCIS_QUARTERLY_PAGES = [
+  // The step's official figures and the sample's count, on the bar beside people's reports (src/lib/db/stepMarks.ts).
+  "/visa-bulletin",
   // TPS and DACA print their form's quarter (the I-821 and I-821D medians).
   "/tps",
   "/daca",
