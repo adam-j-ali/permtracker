@@ -6,7 +6,8 @@ import { LookupQuestion } from "@/components/tools/LookupQuestion";
 import { getPwdDetail, type PwdDetail } from "@/lib/db/pwdDetail";
 import { getPwdLikely } from "@/lib/db/pwdLikely";
 import { naicsTitle } from "@/lib/naicsTitles";
-import { estimatePwdDetermination, monthInDolTable } from "@/lib/perm";
+import { monthInDolTable } from "@/lib/perm";
+import { isH1bWageRequest, isOtherVisaRequest, pwdCaseDetermination } from "@/lib/pwdCaseEstimate";
 import { formatAsOf, formatMonth } from "@/lib/dolFormat";
 import { getPwdEstimatorData } from "@/lib/db/estimate";
 import { getPwdDayData, getPwdLine } from "@/lib/db/pwdDayQueue";
@@ -351,27 +352,13 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
   }
 
   const month = row.filingDate?.slice(0, 7) ?? null;
-  // A P-200 to P-203 number is an H-1B, H-1B1 or E-3 job's, whether or not DOL's record carries its visa word.
-  const h1bJob = /^P-20[0-3]-/.test(row.caseNumber);
-  const notPerm = h1bJob || (row.visaType !== null && row.visaType.toUpperCase() !== "PERM");
+  const h1bJob = isH1bWageRequest(row.caseNumber);
+  const notPerm = isOtherVisaRequest(row);
   const h1bMonth = h1bJob && !row.isFinal ? dolPwdQueue(await getProcessingTimes().catch(softFail("PwdStatusResult.getProcessingTimes", null)), "H-1B") : null;
   // THE WAGE-REQUEST ESTIMATE (D6, estimatePwdDetermination): for a PERM request still in line, the day rule (the
   // requests in process filed before it over DOL's pace a working day, counted in the days DOL works); DOL's month
   // table's month when the count is missing or stale; the table's counts for the figures below.
-  const determination = row.filingDate
-    ? estimatePwdDetermination({
-        filingDate: row.filingDate.slice(0, 10),
-        today: easternDay(),
-        day:
-          !notPerm && dayData && row.status.trim().toUpperCase() === "IN PROCESS"
-            ? { queue: dayData.queue, measuredRange: dayData.measuredRange }
-            : null,
-        table:
-          est && est.asOf
-            ? { frontierMonth: est.frontier?.oewsMonth ?? null, backlog: est.backlog, asOf: est.asOf, clearancePerMonth: est.clearancePerMonth }
-            : null,
-      })
-    : null;
+  const determination = pwdCaseDetermination(row, { est, dayData, today: easternDay() });
   const estimate = determination?.table || null;
   const dated = determination?.day || null;
   const fallbackMonth = determination?.fallbackMonth || null;
@@ -380,6 +367,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
   const upper = row.status.toUpperCase();
   const issuedNow = ISSUED.test(upper);
   const filed = formatDay(row.submittedDate) ?? formatDay(row.filingDate);
+  const filedDay = (row.filingDate ?? row.submittedDate)?.slice(0, 10) ?? null;
   const oews = est?.frontier?.oewsMonth ?? null;
   // Decided in DOL's live record, its own determination day not out yet.
   const undated = row.isFinal && !detail?.determinedOn && !disclosed?.decisionDate;
@@ -580,7 +568,21 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
             },
             { label: "Job title", value: row.jobTitle ?? "Not given", raw: !!row.jobTitle },
             { label: "Case number", value: row.caseNumber, raw: true, mono: true },
-            { label: "Filed with DOL", value: filed ?? "Unknown" },
+            {
+              label: "Filed with DOL",
+              raw: true,
+              value:
+                filed && filedDay && !notPerm ? (
+                  <>
+                    {filed}{" "}
+                    <Link href={`/pwd-cases?filed=${filedDay}`} className="link inline-flex min-h-11 items-center">
+                      Requests filed the same day
+                    </Link>
+                  </>
+                ) : (
+                  (filed ?? "Unknown")
+                ),
+            },
             ...statusRecordRows(row, formatDay),
           ]}
         />
