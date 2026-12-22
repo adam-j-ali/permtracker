@@ -414,6 +414,24 @@ export interface DisclosureStats {
   computedAt: number;
 }
 
+/** One fiscal year's denial cuts (perm_docs 'denial_years', ingest_perm_disclosure.py denial_years). */
+export interface DenialYear {
+  baseline: Risk["baseline"];
+  byFlag: RiskRow[];
+  finished: boolean;
+  /** The year's last decision day in DOL's files. */
+  through: string;
+  /** [certified, denied] by state code. */
+  states: Record<string, [number, number]>;
+  /** [certified, denied] by job code, for the most-filed jobs. */
+  jobs: Record<string, [number, number]>;
+}
+
+/** The denial cuts by fiscal year, or null before a load has stored them. */
+export function getDenialYears(): Promise<{ years: Record<string, DenialYear> } | null> {
+  return doc<{ years: Record<string, DenialYear> }>("denial_years");
+}
+
 /**
  * How many entity rows the aggregate document carries per kind.
  *
