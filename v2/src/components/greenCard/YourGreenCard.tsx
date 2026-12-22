@@ -26,6 +26,7 @@ import { BlockMixBar } from "@/components/uscis/BlockMixBar";
 import { StepDaysTable } from "@/components/data/StepDaysTable";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { ChoiceBox } from "@/components/ui/time-frame";
 import { longDate, monthTick, monthYear, shortDate } from "@convex/lib/months";
 import { MiddleHalfBar } from "@/components/community/MiddleHalfBar";
 import { WindowBar } from "@/components/data/WindowBar";
@@ -948,15 +949,41 @@ function LineBar({ r }: { r: FinalActionReading }) {
   );
 }
 
+/** The bulletins the gap's chart shows until the reader picks another span. */
+const GAP_SPAN = 24;
+
 /**
  * The gap between the priority date and the cutoff over the line's last bulletins (gapHistory): a column a bulletin,
  * its height the months still behind, so a closing gap reads as falling columns. Unavailable and missing months are
  * outlines, never zero. Said first in one sentence; the chart's own table reads every month.
  */
 function GapColumns({ r }: { r: FinalActionReading }) {
-  const points = gapHistory(r);
+  const [span, setSpan] = useState(String(GAP_SPAN));
+  const all = r.history ?? [];
+  // Six dated bulletins in the usual two years, or nothing to show and nothing to pick.
+  if (gapHistory({ ...r, history: all.slice(-GAP_SPAN) }).filter((p) => p.behind !== null).length < 6) return null;
+  const shown = span === "all" ? r : { ...r, history: all.slice(-Number(span)) };
+  const points = gapHistory(shown);
   const read = points.filter((p) => p.behind !== null);
-  if (read.length < 6) return null;
+  const picker =
+    all.length > 12 ? (
+      <div className="flex">
+        <ChoiceBox label="Time shown" value={span} onChange={setSpan}>
+          <option value="12">{"Last 12 months "}</option>
+          <option value={String(GAP_SPAN)}>{"Last 2 years "}</option>
+          {all.length > 60 ? <option value="60">{"Last 5 years "}</option> : null}
+          {all.length > GAP_SPAN ? <option value="all">{"Every bulletin we hold "}</option> : null}
+        </ChoiceBox>
+      </div>
+    ) : null;
+  if (read.length === 0) {
+    return (
+      <div className="mt-5 space-y-3 border-t border-border pt-4">
+        {picker}{" "}
+        <p className="text-base">No bulletin in that time prints a cutoff to compare.</p>
+      </div>
+    );
+  }
   const first = read[0]!;
   const last = read[read.length - 1]!;
   const months = (n: number) => `${formatInt(Math.round(n))} ${Math.round(n) === 1 ? "month" : "months"}`;
@@ -979,11 +1006,12 @@ function GapColumns({ r }: { r: FinalActionReading }) {
   }));
   // The cutoff date month by month, a line that climbs as the line moves: a large gap moving a little reads flat as
   // columns from zero, but a cutoff moving 14 months in two years reads as a rise. Columns when no month prints a date.
-  const line = cutoffLine(r);
+  const line = cutoffLine(shown);
   if (line) {
     return (
       <div className="mt-5 border-t border-border pt-4">
-        <p className="text-base font-semibold">{said}</p>{" "}
+        {picker}{" "}
+        <p className={cn("text-base font-semibold", picker && "mt-3")}>{said}</p>{" "}
         <LineChart
           points={line.points}
           label="The Final Action cutoff for your line, each bulletin"
@@ -1003,7 +1031,8 @@ function GapColumns({ r }: { r: FinalActionReading }) {
   }
   return (
     <div className="mt-5 border-t border-border pt-4">
-      <p className="text-base font-semibold">{said}</p>{" "}
+      {picker}{" "}
+      <p className={cn("text-base font-semibold", picker && "mt-3")}>{said}</p>{" "}
       <ColumnChart
         columns={columns}
         label="Months your priority date sat behind the Final Action cutoff, each bulletin"
