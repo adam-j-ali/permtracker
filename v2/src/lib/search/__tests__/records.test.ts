@@ -12,6 +12,7 @@ import {
   readRecordAsk,
   readRecordPage,
   readRecordValue,
+  recordCsv,
   recordSet,
   sourceOf,
   valueWords,
@@ -21,6 +22,7 @@ import {
 } from "@/lib/search/records";
 import { PREMIUM_ROWS } from "@/lib/premiumPage";
 import { RECORD_SETS } from "@/lib/search/recordSets";
+import { isEarly } from "@/lib/uscisFigures";
 import { parseSearch, searchToParams } from "@/lib/search/query";
 import { makeRecords } from "./recordsFixture";
 
@@ -459,6 +461,53 @@ describe("USCIS's own figures", () => {
   });
 });
 
+describe("USCIS's DACA, TPS, humanitarian, waiver and EB-5 figures", () => {
+  const vals = (got: Awaited<ReturnType<typeof page>>, ...keys: string[]) => got.rows.map((r) => keys.map((k) => r.values[k]));
+
+  it("reads each period as last printed, with petitions received that were printed once marked", async () => {
+    const got = await page(ask("uscis-humanitarian", { filters: { petition: ["vawa"] } }));
+    expect(vals(got, "quarter_end", "covers", "received", "early")).toEqual([
+      ["2026-09-30", "quarter", 3000, 1],
+      ["2026-03-31", "quarter", 18330, 0],
+      ["2025-09-30", "fiscal_year", 58592, 1],
+      ["2023-09-30", "fiscal_year", 50000, 0],
+    ]);
+    // The search's mark is the readers' own rule.
+    const printed = db.prepare("SELECT f.* FROM uscis_quarterly_figures f JOIN uscis_figure_periods p USING (family, breakdown, period, fy, quarter) WHERE measure = 'received' AND family IN ('vawa', 'sij')").all() as never[];
+    const all = await page(ask("uscis-humanitarian", { filters: { received: ["0.."] } }));
+    expect(all.rows.filter((r) => r.values.early === 1).length).toBe(printed.filter((f: Parameters<typeof isEarly>[1] & { family: "vawa" }) => isEarly(f.family, f)).length);
+    expect(vals(await page(ask("uscis-humanitarian", { filters: { petition: ["u_visa"] } })), "who", "approved", "bfd_granted")).toEqual([["principal", 700, 4000]]);
+    expect(vals(await page(ask("uscis-sij-timing")), "which", "quarter_end", "fy", "petitions", "average_days")).toEqual([["Approved", "2025-11-30", 2026, 5000, 164.2]]);
+  });
+
+  it("says a withheld count isn't published, and never adds it up as zero", async () => {
+    const tps = recordSet("uscis-tps")!;
+    const got = await page(ask("uscis-tps", { sort: { key: "country", dir: "asc" } }));
+    expect(got.rows.map((r) => [r.values.country, valueWords(fieldOf(tps, "received")!, r.values.received)])).toEqual([
+      ["Burma", "Not published"],
+      ["Every country", "100"],
+      ["Haiti", "95"],
+    ]);
+    expect(recordCsv(tps, [], "").row(got.rows[0]!)).toContain("Not published");
+    const byQuarter = await page(ask("uscis-waivers", { group: ["quarter"], sort: { key: "quarter", dir: "asc" } }));
+    expect(vals(byQuarter, "quarter", "n", "sum_received")).toEqual([[3, 1, 40], [4, 2, null]]);
+    expect(recordCsv(recordSet("uscis-waivers")!, ["quarter"], "").row(byQuarter.rows[1]!)).toContain("Not published");
+    // No total is given when a part of it is missing, on the list or its groups.
+    expect(byQuarter.total.sums).not.toHaveProperty("received");
+    expect((await page(ask("uscis-waivers"))).total.sums).not.toHaveProperty("received");
+    expect((await page(ask("uscis-waivers", { filters: { form: ["601"] } }))).total.sums.received).toBe(90);
+    expect((await page(ask("uscis-eb5-receipts"))).total.sums.received).toBe(100);
+  });
+
+  it("opens on the newest DACA quarter, and tells places from request types", async () => {
+    expect(vals(await page(ask("uscis-daca-active"), null, "2026-09-30"), "who", "active")).toEqual([["Mexico", 356920]]);
+    expect(vals(await page(ask("uscis-daca-requests", { sort: { key: "accepted", dir: "asc" } })), "place", "request", "accepted")).toEqual([
+      ["Everywhere", "renewal", 288764],
+      ["Mexico", "renewal", 3000000],
+    ]);
+  });
+});
+
 describe("State's consular figures", () => {
   const vals = (got: Awaited<ReturnType<typeof page>>, ...keys: string[]) => got.rows.map((r) => keys.map((k) => r.values[k]));
 
@@ -733,6 +782,8 @@ describe("every list", () => {
     const cols = columnsOf(set).map((f) => f.key);
     expect(cols).toContain(set.title);
     expect(cols).toContain(set.sort.key);
+    // The address keeps a list's grouping and order under these.
+    for (const k of ["by", "sort"]) expect(fieldOf(set, k), `${key}.${k}`).toBeNull();
     for (const k of set.lead) expect(fieldOf(set, k), `${key} lead ${k}`).not.toBeNull();
     if (set.bound) expect(fieldOf(set, set.bound.field)).not.toBeNull();
     if (set.pin) expect(fieldOf(set, set.pin.field)).not.toBeNull();
