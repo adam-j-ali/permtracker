@@ -1095,7 +1095,7 @@ export function ChangeFeedBrowser({
                       }}
                       className={cn(choiceVariants({ on }), "max-w-full flex-wrap justify-start py-1.5 text-left")}
                     >
-                      <span className="text-muted-foreground">
+                      <span className={on ? undefined : "text-muted-foreground"}>
                         {t.fromStatus}
                       </span>{" "}
                       <ArrowRightIcon aria-hidden="true" weight="bold" className="inline size-4 align-[-0.125em]" />{" "}
