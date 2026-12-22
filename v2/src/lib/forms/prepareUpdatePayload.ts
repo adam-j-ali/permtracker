@@ -54,6 +54,8 @@ export const NULLABLE_FIELDS = new Set([
   'citizenshipCountry',
   // The day premium processing started on an H-1B or H-2B petition (convex/lib/premiumForms.ts), the same way.
   'premiumStartDate',
+  // The prevailing wage DOL set: an emptied box kept the old figure until Dec 22 2026.
+  'pwdWageAmount',
   // The wage the employer offers (convex/lib/offeredWage.ts), the same way.
   'offeredWageAmount',
   // An immigration court case's court (convex/lib/courtHearings.ts); its hearings are a list, cleared by an empty one.
@@ -72,6 +74,8 @@ export function prepareUpdatePayload(
       if (NULLABLE_FIELDS.has(key)) {
         payload[key] = null;
       }
+      // An emptied applicants box is none: the case always holds a count, and the box draws 0 as empty.
+      if (key === 'recruitmentApplicantsCount') payload[key] = 0;
       // Non-nullable fields: omit entirely (Convex treats absent as "no change")
     } else {
       payload[key] = value;
