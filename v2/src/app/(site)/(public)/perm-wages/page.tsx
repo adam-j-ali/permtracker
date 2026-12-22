@@ -193,11 +193,11 @@ export default async function PermWagesPage() {
         <>
           <ChapterNav items={chapters} className="mt-10" />
           {ladder ? (
-            <section id="ladder" className="dark mt-10 border-2 shadow-hard border-black bg-[#141414] text-foreground p-6 sm:p-8">
+            <section id="ladder" className="dark @container mt-10 border-2 shadow-hard border-black bg-[#141414] text-foreground p-6 sm:p-8">
               <h2 className="font-heading text-2xl font-bold">
                 The whole wage ladder
               </h2>{" "}
-              <dl className="mt-6 grid [&>*]:min-w-0 grid-cols-2 gap-4 sm:grid-cols-5">
+              <dl className="mt-6 grid [&>*]:min-w-0 grid-cols-2 gap-4 @md:grid-cols-3 @2xl:grid-cols-5">
                 {[
                   { k: "10th", v: ladder.p10 },
                   { k: "25th", v: ladder.p25 },
