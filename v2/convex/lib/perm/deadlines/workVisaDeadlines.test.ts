@@ -29,6 +29,16 @@ describe("an H-1B case's dates", () => {
     expect(list).toEqual([]);
   });
 
+  it("lists none of the petition's days once USCIS denies it: not the stay it asked for, an extension or a request; the six years stay", () => {
+    const denied = {
+      caseType: "h1b", h1bFilingDate: "2027-04-10", h1bStartDate: "2027-10-01", h1bEndDate: "2030-09-30", h1bFirstStatusDate: "2025-10-01",
+      premiumStartDate: "2027-05-20", h1bDenialDate: "2027-06-01",
+      rfeEntries: [{ id: "rfe_1", form: "I-129", receivedDate: "2027-05-03", responseDueDate: "2027-07-24" }],
+    } as const;
+    expect(workVisaDeadlines(denied, "2027-06-02").map((d) => [d.type, d.date])).toEqual([["h1b_six_years_end", "2031-09-30"]]);
+    expect(types(workVisaDeadlines({ ...denied, h1bApprovalDate: "2027-06-20", rfeEntries: [] }, "2027-06-21"))).toContain("h1b_stay_ends");
+  });
+
   it("keeps an opening that has passed while nothing is filed: the window is open now", () => {
     const list = workVisaDeadlines({ caseType: "h1b", h1bStartDate: "2027-10-01" }, "2027-05-01");
     expect(list).toEqual([{ type: "h1b_petition_filing_opens", label: "H-1B petition filing opens", date: "2027-04-01", daysUntil: -30 }]);

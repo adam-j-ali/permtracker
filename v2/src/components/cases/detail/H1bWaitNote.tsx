@@ -18,7 +18,7 @@ const median = (r: ReportedStep | null | undefined, words: string): string | nul
 
 export function H1bWaitNote({ caseData }: { caseData: Record<string, unknown> }): ReactNode {
   const lcaWaiting = Boolean(caseData.lcaFilingDate) && !caseData.lcaCertificationDate;
-  const petitionWaiting = Boolean(caseData.h1bFilingDate) && !caseData.h1bApprovalDate;
+  const petitionWaiting = Boolean(caseData.h1bFilingDate) && !caseData.h1bApprovalDate && !caseData.h1bDenialDate;
   const { figures } = useStepFigures(petitionWaiting, null, null);
   if (!lcaWaiting && !petitionWaiting) return null;
   const parts = petitionWaiting ? [median(figures?.h1b?.premium, "with premium processing"), median(figures?.h1b?.regular, "without")].flatMap((x) => x ?? []) : [];

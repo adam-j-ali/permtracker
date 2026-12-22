@@ -119,6 +119,7 @@ export function WorkVisaSection({ kind, premiumOpen = false, ...props }: WorkVis
           {dateField("h1bFilingDate", "When USCIS received the petition")}
           {premiumDay}
           {dateField("h1bApprovalDate", "The date on the approval notice")}
+          {dateField("h1bDenialDate", "Only if USCIS denied it: the date on the denial")}
         </Group>{" "}
         <FormRfes form="I-129" filed={v.h1bFilingDate} />{" "}
         <Group title="The six years">

@@ -6,6 +6,7 @@
  * A filing's opening stays listed until the filing is made, even once it has passed (the window is open then). A day
  * with nothing that marks it done (the stay's end, the recruitment report, the limit) stays listed until it passes. A
  * request for evidence on the petition is due the day its notice prints and stays listed, late too, until it's answered.
+ * A denied H-1B petition lists none of its own days (the stay it asked for, an extension, a request): only the six years.
  * USCIS's last day on a premium petition (calculators/casePremium.ts) is USCIS's to meet, so it's listed until it passes.
  *
  * The central deadline list (extractActiveDeadlines) reads this for an H-1B or H-2 case, so the dashboard, both
@@ -18,7 +19,7 @@ import { casePremium, premiumDeadlineLabel } from "../calculators/casePremium";
 import type { PremiumForm } from "../calculators/premiumClock";
 import { h2aApplicationDue, h2aJobOrderWindow, h2bApplicationWindow, h2ThreeYearEnd } from "../calculators/h2";
 import { rfeEntriesOn, WORK_VISA_RFE_FORMS, type RfeEntryForm } from "../rfeForms";
-import { caseTypeOf, type CaseType, type WorkVisaTextField } from "../workVisa";
+import { caseTypeOf, h1bDeniedOn, type CaseType, type WorkVisaTextField } from "../workVisa";
 
 export const WORK_VISA_DEADLINE_TYPES = [
   "lca_filing_opens",
@@ -116,6 +117,7 @@ function ruled<T>(rule: () => T): T | null {
 export function workVisaDeadlines(c: WorkVisaDeadlineCase, today: string): WorkVisaDeadline[] {
   const kind = caseTypeOf({ caseType: c.caseType ?? undefined });
   const out: WorkVisaDeadline[] = [];
+  const denied = kind === "h1b" && h1bDeniedOn(c) !== null;
   const put = (type: WorkVisaDeadlineType, date: string | null, keep: boolean) => {
     if (date && keep) out.push({ type, label: WORK_VISA_DEADLINE_LABELS[type], date, daysUntil: daysBetween(today, date) });
   };
@@ -129,10 +131,10 @@ export function workVisaDeadlines(c: WorkVisaDeadlineCase, today: string): WorkV
     const end = c.h1bEndDate;
     const first = c.h1bFirstStatusDate;
     put("lca_filing_opens", lcaStart ? ruled(() => lcaFilingOpens(lcaStart)) : null, !c.lcaFilingDate);
-    put("h1b_petition_filing_opens", start ? ruled(() => h1bPetitionFilingOpens(start)) : null, !c.h1bFilingDate);
+    put("h1b_petition_filing_opens", start ? ruled(() => h1bPetitionFilingOpens(start)) : null, !c.h1bFilingDate && !denied);
     const endDay = held(end, "h1bEndDate");
-    put("h1b_extension_filing_opens", end ? ruled(() => extensionFilingOpens(end)) : null, notPast(endDay));
-    put("h1b_stay_ends", endDay, notPast(endDay));
+    put("h1b_extension_filing_opens", end ? ruled(() => extensionFilingOpens(end)) : null, notPast(endDay) && !denied);
+    put("h1b_stay_ends", endDay, notPast(endDay) && !denied);
     const sixYears = first ? ruled(() => sixYearEnd({ firstStatusDay: first, recapturedDays: c.h1bRecapturedDays ?? 0 })) : null;
     put("h1b_six_years_end", sixYears, notPast(sixYears));
   } else if (kind === "h2a" || kind === "h2b") {
@@ -163,7 +165,7 @@ export function workVisaDeadlines(c: WorkVisaDeadlineCase, today: string): WorkV
     for (const form of WORK_VISA_RFE_FORMS) {
       const open = rfeEntriesOn(c.rfeEntries, form).find((e) => e.receivedDate && !e.responseSubmittedDate);
       const due = held(open?.responseDueDate, "responseDueDate");
-      if (open && due) {
+      if (open && due && !denied) {
         out.push({ type: "rfe_due", label: `${form} RFE response due`, date: due, daysUntil: daysBetween(today, due), ...(open.id ? { entryId: open.id } : {}), requestForm: form });
       }
     }

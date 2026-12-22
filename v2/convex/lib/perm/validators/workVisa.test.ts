@@ -18,6 +18,9 @@ describe('validateWorkVisa', () => {
     // The petition is filed with a certified LCA (8 CFR 214.2(h)(4)(i)(B)(1)).
     expect(ids({ lcaCertificationDate: '2026-03-20', h1bFilingDate: '2026-03-15' })).toEqual(['V-WV-04:h1bFilingDate']);
     expect(ids({ h1bFilingDate: '2026-04-01', h1bApprovalDate: '2026-03-31' })).toEqual(['V-WV-04:h1bApprovalDate']);
+    expect(ids({ h1bFilingDate: '2026-04-01', h1bDenialDate: '2026-03-31' })).toEqual(['V-WV-04:h1bDenialDate']);
+    expect(ids({ h1bFilingDate: '2026-04-01', h1bDenialDate: '2026-04-01' })).toEqual([]);
+    expect(ids({ h1bDenialDate: '2099-04-01' })).toEqual(['V-WV-03:h1bDenialDate']);
     expect(ids({ h1bStartDate: '2026-10-01', h1bEndDate: '2026-09-01' })).toEqual(['V-WV-04:h1bEndDate']);
     // The same day is allowed throughout.
     expect(

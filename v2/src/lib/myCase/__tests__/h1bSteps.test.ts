@@ -22,6 +22,13 @@ describe("the person's H-1B, step by step", () => {
     // A request on another form (left from before the kind was picked) isn't the petition's.
     expect(note({ rfeEntries: [{ ...rfe, form: undefined }] })).toBe("Filed October 1, 2026");
   });
+  it("stays at the petition once USCIS denies it, saying so, and is never in status on its dates", () => {
+    const denied = { lcaCertificationDate: "2026-01-09", h1bFilingDate: "2026-03-01", h1bStartDate: "2026-10-01", h1bEndDate: "2029-09-30", h1bDenialDate: "2026-11-05" };
+    expect(states(denied)).toEqual(["done", "now", "ahead"]);
+    expect(h1bSteps(denied, "2026-12-10")[1]).toMatchObject({ note: "Denied November 5, 2026", started: null });
+    // An approval that came after it stands.
+    expect(states({ ...denied, h1bApprovalDate: "2026-12-01" })).toEqual(["done", "done", "now"]);
+  });
   it("starts at the LCA with nothing saved", () => {
     expect(states({})).toEqual(["now", "ahead", "ahead"]);
   });

@@ -35,7 +35,7 @@ const LABELS: Record<Field, string> = { ...WORK_VISA_FIELD_LABELS, premiumStartD
 const GROUPS: Record<Exclude<CaseType, "green-card">, { title: string; fields: Field[] }[]> = {
   h1b: [
     { title: "The LCA", fields: ["lcaCaseNumber", "lcaFilingDate", "lcaCertificationDate", "lcaStartDate", "lcaEndDate"] },
-    { title: "The H-1B petition", fields: ["h1bReceiptNumber", "h1bFilingDate", "premiumStartDate", "h1bApprovalDate", "h1bStartDate", "h1bEndDate"] },
+    { title: "The H-1B petition", fields: ["h1bReceiptNumber", "h1bFilingDate", "premiumStartDate", "h1bApprovalDate", "h1bDenialDate", "h1bStartDate", "h1bEndDate"] },
     { title: "The six years", fields: ["h1bFirstStatusDate", "h1bRecapturedDays"] },
   ],
   h2a: [
