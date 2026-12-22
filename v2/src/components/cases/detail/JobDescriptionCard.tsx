@@ -8,6 +8,7 @@ import { JobDescriptionEditor } from "@/components/job-description/JobDescriptio
 import { copyToClipboard } from "@/components/job-description/shared";
 import Link from "next/link";
 import { SocCodeCard } from "@/components/soc/SocCodeSummary";
+import { RequirementsCheckBox } from "./RequirementsCheckBox";
 import { Button } from "@/components/ui/button";
 import { handleOperationError } from "@/lib/errors";
 import { descriptionBlocks } from "@/lib/jobDescriptionText";
@@ -145,7 +146,8 @@ export function JobDescriptionCard({ caseData, jobDescProps }: { caseData: CaseD
             >
               {caseData.pwdWageLevel ? "Compare this wage with DOL's four levels" : "Estimate the wage level and see DOL's four wages"}
             </Link>
-          </p>
+          </p>{" "}
+          <RequirementsCheckBox soc={caseData.socCode} />
         </div>
       ) : null}
 

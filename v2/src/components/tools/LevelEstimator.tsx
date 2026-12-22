@@ -15,7 +15,7 @@ import {
 import { formatShare } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { dataFetch } from "@/lib/net/dataFetch";
+import { useOccupationBasis } from "@/hooks/useOccupationBasis";
 
 /**
  * "Which level will DOL likely give this job?", under the four levels on /tools/wage-levels. The job's requirements
@@ -26,17 +26,6 @@ import { dataFetch } from "@/lib/net/dataFetch";
  * An estimate, said so beside the answer with how often the method matched DOL's own decisions. Nothing is sent
  * anywhere: the answer is worked out in the browser, and the job's details never leave the page.
  */
-
-interface BasisRow {
-  onetCode: string;
-  title: string;
-  jobZone: 1 | 2 | 3 | 4 | 5 | null;
-  education: Degree | null;
-  appendixA: boolean;
-  usable: boolean;
-}
-
-type Basis = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; soc: string; wageYear: number; rows: BasisRow[] };
 
 const LEVELS = ["I", "II", "III", "IV"] as const;
 const DEGREES = Object.keys(DEGREE_LABELS) as Degree[];
@@ -55,32 +44,15 @@ export function LevelEstimator({
   onLevel?: (level: (typeof LEVELS)[number] | null) => void;
 }) {
   const id = useId();
-  const [basis, setBasis] = useState<Basis>({ kind: "loading" });
+  const basis = useOccupationBasis(soc);
   const [onet, setOnet] = useState<string>("");
   const [degree, setDegree] = useState<Degree>(initialDegree);
   const [experience, setExperience] = useState<string>(String(initialMonths));
   const [flags, setFlags] = useState({ foreignLanguage: false, license: false, otherSkills: false, supervises: false, travel: false });
 
   useEffect(() => {
-    let live = true;
-    setBasis({ kind: "loading" });
-    dataFetch(`/api/occupation-basis?soc=${encodeURIComponent(soc)}`)
-      .then(async (r) => {
-        const j = (await r.json().catch(() => null)) as { ok?: boolean; message?: string; soc?: string; wageYear?: number; occupations?: BasisRow[] } | null;
-        if (!live) return;
-        if (!r.ok || !j?.ok || !Array.isArray(j.occupations)) {
-          setBasis({ kind: "error", message: j?.message ?? "DOL's occupation table couldn't be read just now." });
-          return;
-        }
-        setBasis({ kind: "ready", soc: j.soc ?? soc, wageYear: j.wageYear ?? 0, rows: j.occupations });
-        const first = j.occupations.find((o) => o.usable);
-        setOnet(first?.onetCode ?? "");
-      })
-      .catch(() => live && setBasis({ kind: "error", message: "That didn't go through, which usually means the connection dropped." }));
-    return () => {
-      live = false;
-    };
-  }, [soc]);
+    if (basis.kind === "ready") setOnet(basis.rows.find((o) => o.usable)?.onetCode ?? "");
+  }, [basis]);
 
   const months = Number(experience);
   const occupation: Occupation | null = useMemo(() => {
