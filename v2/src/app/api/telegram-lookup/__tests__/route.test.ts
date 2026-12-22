@@ -5,13 +5,14 @@ const reads = vi.hoisted(() => ({
   doc: vi.fn(),
   getOfficeSummary: vi.fn(),
   getI485OfficeQuarters: vi.fn(),
+  getN400OfficeQuarters: vi.fn(),
   getPostedHistory: vi.fn(),
   getUscisPosted: vi.fn(),
 }));
 vi.mock("@/lib/db/consularPosts", () => ({ getConsularIndex: reads.getConsularIndex }));
 vi.mock("@/lib/db/publicData", () => ({ doc: reads.doc }));
 vi.mock("@/lib/db/reportedSummary", () => ({ getOfficeSummary: reads.getOfficeSummary }));
-vi.mock("@/lib/db/uscisQuarterly", () => ({ getI485OfficeQuarters: reads.getI485OfficeQuarters }));
+vi.mock("@/lib/db/uscisQuarterly", () => ({ getI485OfficeQuarters: reads.getI485OfficeQuarters, getN400OfficeQuarters: reads.getN400OfficeQuarters }));
 vi.mock("@/lib/db/uscisPosted", () => ({ getPostedHistory: reads.getPostedHistory, getUscisPosted: reads.getUscisPosted }));
 
 const { POST } = await import("../route");
@@ -43,6 +44,7 @@ beforeEach(() => {
   reads.getPostedHistory.mockResolvedValue([]);
   reads.getOfficeSummary.mockResolvedValue(null);
   reads.getI485OfficeQuarters.mockResolvedValue([]);
+  reads.getN400OfficeQuarters.mockResolvedValue({ newest: null, rows: [] });
   reads.getConsularIndex.mockResolvedValue({
     asOf: "2026-12-01",
     readings: ["2026-12-01"],

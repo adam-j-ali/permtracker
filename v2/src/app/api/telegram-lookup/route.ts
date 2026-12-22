@@ -15,13 +15,14 @@ import { LOOKUP_KINDS, LOOKUP_WORDS_MAX, type LookupKind } from "@convex/lib/tel
 import { getConsularIndex } from "@/lib/db/consularPosts";
 import { doc } from "@/lib/db/publicData";
 import { getOfficeSummary } from "@/lib/db/reportedSummary";
-import { getI485OfficeQuarters } from "@/lib/db/uscisQuarterly";
+import { getI485OfficeQuarters, getN400OfficeQuarters } from "@/lib/db/uscisQuarterly";
 import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { secretMatches } from "@/lib/secretMatch";
 import { softFail } from "@/lib/softRead";
 import { lookUpConsulate, lookUpOffice, nvcAnswer, type NvcReadingLike, type OfficeReadings } from "@/lib/telegramLookup";
 import type { PlaceSummary } from "@/lib/reportedSummary";
-import type { UscisOffice } from "@/lib/uscisOffices";
+import type { OfficeFormRows } from "@/lib/officeFormCounts";
+import { isCenter, type UscisOffice } from "@/lib/uscisOffices";
 
 /** A body is a kind and a few words: anything longer isn't one. */
 const BODY_MAX = 1024;
@@ -51,7 +52,9 @@ async function officeReadings(o: UscisOffice): Promise<OfficeReadings> {
     getOfficeSummary(o.code).catch(softFail<PlaceSummary | null>("telegram-lookup.summary", null)),
     getI485OfficeQuarters(),
   ]);
-  return { posted, ownPosted, summary, quarters };
+  // Citizenship is one extra line: a failed read leaves it out.
+  const n400 = isCenter(o) ? null : await getN400OfficeQuarters(o.code).catch(softFail<OfficeFormRows | null>("telegram-lookup.n400", null));
+  return { posted, ownPosted, summary, quarters, n400 };
 }
 
 export async function POST(request: Request): Promise<NextResponse> {

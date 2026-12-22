@@ -7,6 +7,7 @@ import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { useAccountNotices } from "@/components/cases/useAccountNotices";
+import { PageUseful } from "@/components/greenCard/PageUseful";
 import { YourGreenCard } from "@/components/greenCard/YourGreenCard";
 import { useHomeFigures } from "@/components/greenCard/HomeFiguresProvider";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
@@ -189,7 +190,8 @@ function Tracked({
   }
   return (
     <section aria-label="Your case" onClickCapture={trackClick}>
-      <YourGreenCard data={home} steps={steps} headingAs={headingAs} onTour={onTour} mapAbove={mapAbove} roadKey={roadKey} />
+      <YourGreenCard data={home} steps={steps} headingAs={headingAs} onTour={onTour} mapAbove={mapAbove} roadKey={roadKey} />{" "}
+      {home.sample === true ? null : <PageUseful />}
     </section>
   );
 }

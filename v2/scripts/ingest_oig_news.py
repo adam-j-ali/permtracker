@@ -42,7 +42,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ingest_dol_news import WORK, describe, trouble  # noqa: E402
 from ingest_oflc_news import BROWSER_HEADERS  # noqa: E402
 from ingest_uscis_news import LostStructure, check_rows, cut_at_word, drop_implausible, listing_text  # noqa: E402
-from lib_db import Database, et_today, query_dicts, record_run, stamp_freshness  # noqa: E402
+from lib_db import Database, et_today, missing_table, query_dicts, record_run, stamp_freshness  # noqa: E402
 from lib_gov_data import RobotsDisallowed, robots_allowed  # noqa: E402
 from lib_policy_feed import expire_policy_page, record_quiet_run, topics_of, write_notices  # noqa: E402
 
@@ -170,7 +170,9 @@ def held_ids(db) -> set[str]:
     try:
         rows = query_dicts(db, "SELECT document_number FROM policy_notices WHERE source = ? AND abstract IS NOT NULL "
                                "AND abstract != ''", [SOURCE])
-    except Exception:  # noqa: BLE001 - no table yet: a first run
+    except Exception as exc:  # noqa: BLE001 - no table yet: a first run
+        if not missing_table(exc):
+            raise
         return set()
     return {str(r["document_number"]).removeprefix("oig-") for r in rows}
 

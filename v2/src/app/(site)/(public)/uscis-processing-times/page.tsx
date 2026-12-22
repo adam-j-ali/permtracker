@@ -529,7 +529,7 @@ export default async function UscisProcessingTimesPage() {
                       <span>{cat}</span>{" "}
                       <span className="font-mono text-sm font-bold text-muted-foreground">{rowsIn.length} lines</span>
                     </summary>{" "}
-                    <ScrollBox label="Every form USCIS reports" className="@container border-t border-border">
+                    <ScrollBox cue label="Every form USCIS reports" className="@container border-t border-border">
                       <table className="min-w-[760px] w-full text-sm">
                         <thead>
                           <tr className="border-b border-border text-left">

@@ -136,7 +136,11 @@ export default async function PolicyChangesPage() {
         <a href={POLICY_ATOM} className={LINK}>
           Atom
         </a>
-        .
+        . Or{" "}
+        <a href="/policy-changes/changes.csv" download className={LINK}>
+          download them as a CSV file
+        </a>
+        , newest first.
       </p>{" "}
 
       {empty ? (

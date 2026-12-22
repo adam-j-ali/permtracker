@@ -39,7 +39,7 @@ export function LadderTable({
   const rows = ladders.filter(isComplete);
   if (rows.length === 0) return null;
   return (
-    <ScrollBox label={`Offered wage percentiles by ${subjectLabel.toLowerCase()}`} className="-mx-1 px-1">
+    <ScrollBox cue label={`Offered wage percentiles by ${subjectLabel.toLowerCase()}`} className="-mx-1 px-1">
       <table className="w-full border-t-2 border-[var(--object-border)] text-left text-sm sm:min-w-[640px]">
         <caption className="sr-only">
           {`Offered wage percentiles by ${subjectLabel.toLowerCase()}, with the number of ${unit} behind each row.`}

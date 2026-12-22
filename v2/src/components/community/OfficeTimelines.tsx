@@ -55,7 +55,7 @@ const place = (o: UscisOffice) => (isCenter(o) ? `the ${o.name}` : `the ${o.name
 /** One group's shared timelines: the month each I-485 was filed, then the days to each step. */
 function TimelineRows({ office, name, rows }: { office: UscisOffice; name: string; rows: readonly OfficeTimelineRow[] }) {
   return (
-    <ScrollBox label={`${name} timelines shared from ${place(office)}`} className="mt-6 border-t-2 border-[var(--object-border)]">
+    <ScrollBox cue label={`${name} timelines shared from ${place(office)}`} className="mt-6 border-t-2 border-[var(--object-border)]">
       <table className="w-full min-w-[880px] border-collapse text-left text-base">
         <caption className="sr-only">
           {`${name} timelines people shared from ${place(office)}`}

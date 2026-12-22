@@ -38,6 +38,10 @@ declare namespace chrome {
     function query(q: { active: boolean; currentWindow: boolean }): Promise<Tab[]>;
     function create(props: { url: string }): Promise<Tab>;
   }
+  namespace contextMenus {
+    function create(props: { id: string; title: string; contexts: string[] }): void;
+    const onClicked: { addListener(listener: (info: { menuItemId: string | number; selectionText?: string }) => void): void };
+  }
   namespace scripting {
     interface RegisteredContentScript {
       id: string;

@@ -250,7 +250,7 @@ export default async function VisaBulletinPage() {
         </Link>
         .{" "}
         <span className="text-soft">
-          Then what it moved, and what each earlier {monthName(targetMonth)} bulletin did, from {series.length} bulletins since{" "}
+          Then what it moved, and what each {monthName(targetMonth)} bulletin has done since{" "}
           {monthLabel(series[0]!.bulletinMonth)}.
         </span>
       </p>{" "}
@@ -275,7 +275,7 @@ export default async function VisaBulletinPage() {
             </li>
           </ul>
           <CountryColumns countries={BOARD_COUNTRIES.map((key) => ({ key, label: COUNTRY_LABEL[key] }))}>
-          <ScrollBox label={`What the ${monthLabel(last.bulletinMonth)} bulletin did`} className="mt-3 overscroll-x-none">
+          <ScrollBox cue label={`What the ${monthLabel(last.bulletinMonth)} bulletin did`} className="mt-3 overscroll-x-none">
             <table className="w-full border-t-2 border-[var(--object-border)] text-sm sm:min-w-[640px]">
               <thead className="dark border-b border-black bg-[#141414] text-foreground">
                 <tr>
@@ -421,7 +421,7 @@ export default async function VisaBulletinPage() {
             {spill.estimated ? " The Department marks that sheet estimated, pending its official determination." : ""}
             {spill.perCountry !== null ? ` No single country can take more than ${formatInt(spill.perCountry)} of the employment total.` : ""}
           </p>{" "}
-          <ScrollBox label="The spillover by category" className="mt-4 max-w-3xl">
+          <ScrollBox cue label="The spillover by category" className="mt-4 max-w-3xl">
             <table className="w-full min-w-[28rem] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b-2 border-border">

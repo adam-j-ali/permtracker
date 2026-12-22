@@ -590,8 +590,6 @@ export function StepPictures(props: StepPickProps) {
         const soFar = s.soFar && s.soFar.day === bounds.today ? soFarWords(s.soFar.asOf) : null;
         const grain: PickGrain = b.unit === "day" ? "day" : b.unit === "week" ? "week" : b.unit === "month" ? "month" : "year";
         const shareText = `${props.scheme.name}, ${title.toLowerCase()}, ${name}. As of ${shortDate(s.last ?? bounds.today)}.`;
-        const reach = s.last ?? bounds.today;
-        const span = { start: b.window.start, end: b.window.end < reach ? b.window.end : reach };
         return (
           <figure key={scheme.key} className="m-0 border-2 border-border bg-card p-4 shadow-hard-sm sm:p-6" data-picture={scheme.key}>
             <figcaption>
@@ -640,7 +638,7 @@ export function StepPictures(props: StepPickProps) {
             ) : null}{" "}
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <ShareButton title={`${title}, ${name}`} text={shareText} url={shareUrl} />{" "}
-              <Link href={casesHref(scheme, span)} className={cn(choiceVariants({ on: false }), "gap-2 font-semibold")}>
+              <Link href={casesHref(scheme, b.window)} className={cn(choiceVariants({ on: false }), "gap-2 font-semibold")}>
                 See these cases in the full search
                 <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
               </Link>

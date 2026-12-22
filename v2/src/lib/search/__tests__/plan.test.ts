@@ -278,8 +278,34 @@ describe("how a list reads in date order (Dec 2 2026)", () => {
     const fast = (db.prepare(plan.countSql).get(...plan.countArgs) as { n: number }).n;
     const slow = (db.prepare("SELECT COUNT(*) AS n FROM case_search WHERE rowid IN (SELECT rowid FROM case_search_text WHERE case_search_text MATCH ?)").get(plan.countArgs[0]) as { n: number }).n;
     expect(fast).toBe(slow);
-    // Words with any other filter count the rows themselves.
-    expect(planList(q({ text: "acme", programs: ["perm"] }), "case_search").countSql).toMatch(/^SELECT COUNT\(\*\) AS n FROM case_search WHERE/);
+    // Words with a filter other than programs and statuses count the rows themselves.
+    expect(planList(q({ text: "acme", programs: ["perm"], states: ["CA"] }), "case_search").countSql).toMatch(/^SELECT COUNT\(\*\) AS n FROM case_search WHERE/);
+  });
+
+  it("counts words within programs and statuses without opening a case, the same as counting the rows", () => {
+    // Dec 22 2026, live: "software engineer" in PERM took 2.7 s through the cases, and past the 20 s limit beside a build.
+    const rows = (sql: string, args: unknown[]) => db.prepare(sql).all(...(args as string[])) as { value: string; n: number }[];
+    const held = { employer: { slugs: ["acme-corp"], names: [] }, attorney: { slugs: [], names: [] } };
+    for (const asked of [
+      q({ text: "acme", programs: ["perm"] }),
+      q({ text: "acme", groups: ["waiting", "approved"] }),
+      q({ text: "engineer", programs: ["perm", "pwd"], groups: ["approved"] }),
+      q({ text: "engineer", programs: ["perm"], withheld: held as never }),
+    ]) {
+      const list = planList({ ...asked, per: 100 }, "case_search");
+      expect(list.countSql).toMatch(/case_search_groups/);
+      const listed = rows(list.sql, list.args) as unknown as { program: string; status_group: string }[];
+      expect(rows(list.countSql, list.countArgs)[0]!.n).toBe(listed.length);
+      for (const field of ["program", "status_group"] as const) {
+        const own = field === "program" ? { ...asked, programs: [] } : { ...asked, groups: [] };
+        const wide = planList({ ...own, per: 100 }, "case_search");
+        const truth: Record<string, number> = {};
+        for (const c of rows(wide.sql, wide.args) as unknown as Record<string, string>[]) truth[c[field]!] = (truth[c[field]!] ?? 0) + 1;
+        const chips = planFacets(asked, field, "case_search");
+        expect(chips.sql).toMatch(/case_search_groups/);
+        expect(Object.fromEntries(rows(chips.sql, chips.args).map((r) => [r.value, r.n]))).toEqual(truth);
+      }
+    }
   });
 
   it("walks the date index for broad words only, and answers the same cases", () => {

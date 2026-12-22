@@ -11,7 +11,11 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { getCurrentUserId } from "./lib/auth";
-import { givenNameOf, whoseCaseTitle } from "./lib/caseLabel";
+import { caseOneLine, givenNameOf, whoseCaseTitle } from "./lib/caseLabel";
+import { CASE_TYPE_LABELS, isCaseType } from "./lib/perm/workVisa";
+import { canMatch, possibleMatch } from "./lib/possibleMatches";
+import { greenCardKindName } from "./lib/road/caseRoadView";
+import { readUserCases } from "./lib/userCases";
 
 /** On while the Privacy Policy's Case Data list names the household view (since Dec 7 2026). */
 export const HOUSEHOLD_OPEN = true;
@@ -112,6 +116,39 @@ export const forCase = query({
       members: members.map((m) => householdSummary(m, (m.householdRole as HouseholdRole | undefined) ?? null)),
       candidates,
     };
+  },
+});
+
+/** The most cases one look for a person's others reads, newest first; `more` says when the account holds more. */
+const MATCH_READ_MAX = 1_000;
+
+/**
+ * The firm's other cases that are possibly the same person's (lib/possibleMatches.ts holds the rule): for the firm to
+ * open and judge. It reads only the account's own cases and changes nothing.
+ */
+export const possibleOthers = query({
+  args: { caseId: v.id("cases") },
+  returns: v.object({
+    matches: v.array(v.object({ caseId: v.id("cases"), name: v.string(), kind: v.string(), caseStatus: v.string(), number: v.union(v.string(), v.null()) })),
+    more: v.boolean(),
+  }),
+  handler: async (ctx, args) => {
+    const userId = await getCurrentUserId(ctx);
+    const c = await owned(ctx, userId, args.caseId);
+    if (!c || !canMatch(c)) return { matches: [], more: false };
+    const read = await readUserCases(ctx, userId, MATCH_READ_MAX);
+    const matches = read.cases.flatMap((o) => {
+      const why = possibleMatch(c, o);
+      if (!why) return [];
+      return [{
+        caseId: o._id,
+        name: caseOneLine(o, "A case"),
+        kind: isCaseType(o.caseType) && o.caseType !== "green-card" ? CASE_TYPE_LABELS[o.caseType] : greenCardKindName(o.caseBasis),
+        caseStatus: String(o.caseStatus),
+        number: why.by === "number" ? why.number : null,
+      }];
+    });
+    return { matches: matches.slice(0, 20), more: read.truncated };
   },
 });
 

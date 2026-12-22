@@ -111,7 +111,7 @@ const SHOWN_CASES = 8;
 
 function CaseTable({ cases, span, head = true }: { cases: HistoryCase[]; span: string; head?: boolean }) {
   return (
-    <ScrollBox label={head ? `Cases decided in ${span}` : `The other cases decided in ${span}`} className="mt-4">
+    <ScrollBox cue label={head ? `Cases decided in ${span}` : `The other cases decided in ${span}`} className="mt-4">
       {/* Fixed columns, so the folded rows line up under the shown ones. */}
       <table className="w-full min-w-[44rem] table-fixed border-collapse text-left text-sm tabular-nums">
         <colgroup>

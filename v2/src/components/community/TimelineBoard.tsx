@@ -403,6 +403,17 @@ export function ContactOutcomes({ outcomes }: { outcomes: readonly Outcome[] }) 
   );
 }
 
+/** Of the I-485s that say how biometrics went, how many had none taken, once METRIC_MIN_N say. */
+export function BiometricsLine({ r }: { r: { answered: number; reused: number; waived: number } }) {
+  if (r.answered < METRIC_MIN_N) return null;
+  const n = (x: number) => x.toLocaleString("en-US");
+  return (
+    <p className="mt-3 max-w-3xl text-base leading-relaxed">
+      <KeepWhole>{`Of the ${n(r.answered)} I-485 timelines that say how biometrics went, USCIS reused earlier biometrics for ${n(r.reused)} and waived them for ${n(r.waived)}.`}</KeepWhole>
+    </p>
+  );
+}
+
 /** Of the green cards that say how the interview went, how many came without one, once METRIC_MIN_N say. */
 export function InterviewLine({ r }: { r: { answered: number; waived: number } | null }) {
   if (!r || r.answered < METRIC_MIN_N) return null;
@@ -542,7 +553,7 @@ export function WhoIsWaiting({
         </ul>
       </ChartTips>{" "}
       {waiting.lines.length ? (
-        <ScrollBox label={`${many[0]!.toUpperCase()}${many.slice(1)} by category, country and step`} className="border-t-2 border-[var(--object-border)]">
+        <ScrollBox cue label={`${many[0]!.toUpperCase()}${many.slice(1)} by category, country and step`} className="border-t-2 border-[var(--object-border)]">
           <table className="w-full min-w-[720px] border-collapse text-sm">
             <caption className="sr-only">{`${many[0]!.toUpperCase()}${many.slice(1)} by category, country and step`}</caption>
             <thead>

@@ -86,11 +86,11 @@ LCA_TABLE_RE = re.compile(r"\blca_cases(?:_history|_years|_profile)?\b")
 # instead. Left unset, each half goes where it went before: the LCAs' to the LCA database, the rest to the main one
 # (`search_fallback`). The USCIS receipts our sample checked have a table of their own in the same file (Dec 9 2026,
 # `uscis_search`, scripts/build_case_index.py RECEIPT_TABLE), which falls back to the main database.
-SEARCH_TABLES = ("case_search", "case_search_text", "case_search_counts", "case_search_moves", "case_search_daily",
-                 "lca_search", "lca_search_text", "lca_search_counts", "lca_search_moves", "lca_search_daily",
+SEARCH_TABLES = ("case_search", "case_search_text", "case_search_counts", "case_search_moves", "case_search_daily", "case_search_groups",
+                 "lca_search", "lca_search_text", "lca_search_counts", "lca_search_moves", "lca_search_daily", "lca_search_groups",
                  "uscis_search", "uscis_search_counts", "uscis_search_daily")
-SEARCH_TABLE_RE = re.compile(r"\b(?:case|lca|uscis)_search(?:_text|_counts|_moves|_daily)?\b")
-_LCA_SEARCH_RE = re.compile(r"\blca_search(?:_text|_counts|_moves|_daily)?\b")
+SEARCH_TABLE_RE = re.compile(r"\b(?:case|lca|uscis)_search(?:_text|_counts|_moves|_daily|_groups)?\b")
+_LCA_SEARCH_RE = re.compile(r"\blca_search(?:_text|_counts|_moves|_daily|_groups)?\b")
 _OWN_TABLES = {"lca": LCA_TABLES, "search": SEARCH_TABLES}
 # A DROP of an index or trigger names no table: one named for the case index goes to its database (Dec 2 2026: four
 # retired indexes were dropped on the main database, where they weren't, and stayed in the index's file).
@@ -466,6 +466,13 @@ def dicts_of(res: dict, *, typed: bool = False) -> list[dict]:
     decode = typed_cell if typed else cell
     cols = [c["name"] for c in result["cols"]]
     return [dict(zip(cols, (decode(c) for c in r))) for r in result["rows"]]
+
+
+def missing_table(exc: BaseException) -> bool:
+    """Whether a read failed because its table isn't there yet: a script's first run on a new database, the one failed
+    read that means "nothing stored". Any other error (a busy database, a dropped connection, a column that isn't there)
+    must stop the script: read as nothing, it would send every row again, or take every page's address for a free one."""
+    return "no such table" in str(exc).lower()
 
 
 def query_rows(db: "Database", sql: str, args: list | None = None) -> list[list]:

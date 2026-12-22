@@ -82,7 +82,9 @@ export async function browseLetterMetadata(
   const description =
     bucketTotal === 0
       ? `No ${cfg.plural} in DOL's PERM disclosure files begin with ${phrase} often enough to have a page. Every other letter is indexed here.`
-      : `${formatInt(bucketTotal)} ${cfg.plural} whose name begins with ${phrase}, each linked to its own PERM record with filing counts, from DOL's disclosure files.`;
+      : bucketTotal === 1
+        ? `One ${cfg.singular} name begins with ${phrase}. It links to its own PERM record with filing counts, from DOL's disclosure files.`
+        : `${formatInt(bucketTotal)} ${cfg.plural} whose name begins with ${phrase}, each linked to its own PERM record with filing counts, from DOL's disclosure files.`;
 
   return {
     title,
@@ -324,7 +326,16 @@ export async function BrowseLetterBody({
           {cfg.plural.charAt(0).toUpperCase() + cfg.plural.slice(1)} beginning
           with {phrase}
         </h1>{" "}
-        {entries.length > 0 && busiest ? (
+        {bucketTotal === 1 && busiest ? (
+          <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
+            The one {cfg.singular} here is{" "}
+            <Link href={`${cfg.base}/${busiest.slug}`} className="link">
+              {busiest.name}
+            </Link>{" "}
+            with {formatInt(busiest.total)} {busiest.total === 1 ? cfg.unit.replace(/s$/, "") : cfg.unit}. The name is DOL&apos;s own
+            spelling from the disclosure files.
+          </p>
+        ) : entries.length > 0 && busiest ? (
           <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
             {formatInt(bucketTotal)} of the {formatInt(total)} {cfg.plural} with a page
             here, {pct(bucketTotal, total)}% of them. The busiest is{" "}
@@ -359,7 +370,9 @@ export async function BrowseLetterBody({
           <h2 className="font-heading text-2xl font-bold">
             {capped
               ? `The first ${formatInt(shown)}, alphabetically`
-              : `All ${formatInt(shown)}, alphabetically`}
+              : shown === 1
+                ? `The one ${cfg.singular}`
+                : `All ${formatInt(shown)}, alphabetically`}
           </h2>{" "}
           <p className="mt-2 max-w-3xl text-base text-muted-foreground">
             Each number is the PERM cases DOL&apos;s current files record for that {cfg.singular}.

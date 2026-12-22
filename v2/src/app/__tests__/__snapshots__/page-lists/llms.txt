@@ -98,7 +98,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 ### The consulate
 
 - [When will my immigrant visa interview be scheduled?](https://permtracker.app/consular-posts#interview)
-- [Is my country in the immigrant visa pause?](https://permtracker.app/immigrant-visa-pause)
+- [Is my country in the immigrant visa pause?](https://permtracker.app/guides/immigrant-visa-interview-pause)
 - [What does administrative processing (221(g)) mean, and how long does it take?](https://permtracker.app/consular-posts#interview-questions)
 
 ### Family

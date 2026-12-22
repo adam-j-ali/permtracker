@@ -363,7 +363,7 @@ export default async function EstimateScorecardPage() {
               />
             ) : null}
             {sample && sample.recent.length > 0 ? (
-              <ScrollBox label="Newest graded estimates" className="mt-6">
+              <ScrollBox cue label="Newest graded estimates" className="mt-6">
                 <table className="w-full min-w-[40rem] border-collapse text-left text-base">
                   <caption className="mb-2 text-left text-sm font-bold text-muted-foreground">Newest graded</caption>
                   <thead>
@@ -419,7 +419,7 @@ export default async function EstimateScorecardPage() {
           </KeepWhole>
         </p>{" "}
         {others.length > 0 ? (
-          <ScrollBox label="The other estimates" className="mt-4">
+          <ScrollBox cue label="The other estimates" className="mt-4">
             <table className="w-full min-w-[44rem] border-collapse text-left text-base">
               <thead>
                 <tr className="border-b-2 border-border">

@@ -2259,6 +2259,16 @@ html.privacy-mask [data-private] ::placeholder {
   .blk-row { @apply flex min-h-11 items-baseline justify-between gap-3 border-2 border-border bg-card px-4 py-2 hover:bg-tint; }
   .blk-card { @apply block border-2 border-border bg-card p-4 hover:bg-tint focus-visible:outline-offset-2; }
   .blk-id { @apply font-mono font-bold; }
+  /* The columns a phone prints under a row's name (FoldedFigures), and the table of every DOL update: one short class a
+     row, so /perm-queue stays under the size guard (Dec 22 2026). */
+  .folded { @apply mt-1 flex gap-y-0.5 text-sm font-normal sm:hidden; }
+  .folded a { @apply inline-block py-[13px]; }
+  .dol-rows > tr { @apply border-b border-border/60; }
+  .dol-rows > tr > * { @apply py-2.5 pr-3 align-top; }
+  .dol-rows > tr > th { @apply text-base font-bold max-sm:w-full sm:whitespace-nowrap; }
+  .dol-rows > tr > td:nth-child(2) { @apply whitespace-nowrap; }
+  .dol-rows > tr > td:nth-child(n + 3) { @apply hidden sm:table-cell; }
+  .dol-rows > tr > td:last-child { @apply pr-0 text-sm; }
   .blk-id-lg { @apply font-mono text-lg font-bold; }
   .blk-n { @apply font-mono text-sm tabular-nums text-muted-foreground; }
   .blk-meta { @apply text-sm text-muted-foreground; }

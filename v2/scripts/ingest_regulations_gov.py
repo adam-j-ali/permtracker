@@ -124,10 +124,7 @@ def docket_urls(docket_id: str | None, document_id: str | None) -> tuple[str | N
 # ---------------------------------------------------------------------------
 
 def _table_columns(db, table: str) -> set[str]:
-    try:
-        return {r["name"] for r in query_dicts(db, f"PRAGMA table_info({table})")}
-    except Exception:  # noqa: BLE001 - a missing table is no columns
-        return set()
+    return {r["name"] for r in query_dicts(db, f"PRAGMA table_info({table})")}  # a missing table is no rows
 
 
 def targets(db, today: str) -> list[dict]:

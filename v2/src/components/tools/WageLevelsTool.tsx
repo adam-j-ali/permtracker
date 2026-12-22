@@ -121,7 +121,7 @@ const yearLabel = (y: number) => `${y}-${String((y + 1) % 100).padStart(2, "0")}
 
 function YearTable({ years, caption }: { years: StoredYear[]; caption: string }) {
   return (
-    <ScrollBox label={caption}>
+    <ScrollBox cue label={caption}>
       <table className="w-full min-w-[32rem] text-left text-base">
         <caption className="sr-only">{caption}{" "}</caption>
         <thead>

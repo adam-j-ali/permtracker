@@ -34,17 +34,19 @@ const SEARCH_TABLES = new Set([
   "case_search_counts",
   "case_search_moves",
   "case_search_daily",
+  "case_search_groups",
   "lca_search",
   "lca_search_text",
   "lca_search_counts",
   "lca_search_moves",
   "lca_search_daily",
+  "lca_search_groups",
   "uscis_search",
   "uscis_search_counts",
   "uscis_search_daily",
 ]);
-const SEARCH_TABLE_RE = /\b(?:case|lca|uscis)_search(?:_text|_counts|_moves|_daily)?\b/;
-const LCA_SEARCH_RE = /\blca_search(?:_text|_counts|_moves|_daily)?\b/;
+const SEARCH_TABLE_RE = /\b(?:case|lca|uscis)_search(?:_text|_counts|_moves|_daily|_groups)?\b/;
+const LCA_SEARCH_RE = /\blca_search(?:_text|_counts|_moves|_daily|_groups)?\b/;
 const TXN_CONTROL = /^\s*(BEGIN|COMMIT|END|ROLLBACK|SAVEPOINT|RELEASE)\b/i;
 // A DROP of an index or trigger names no table: one named for the case index goes to its database (Dec 2 2026).
 // eslint-disable-next-line security/detect-unsafe-regex -- each optional part starts with a fixed word, so no two runs can claim the same text

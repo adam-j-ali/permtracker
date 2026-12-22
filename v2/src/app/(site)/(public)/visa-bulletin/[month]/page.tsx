@@ -266,7 +266,7 @@ function ChartTable({
         {since ? `Each cell shows the cutoff and its move since the ${since} bulletin.` : first}
       </p>{" "}
       <CountryColumns countries={BOARD_COUNTRIES.map((key) => ({ key, label: COUNTRY_LABEL[key] }))}>
-      <ScrollBox label={title} className="mt-4 overscroll-x-none border-t-2 border-[var(--object-border)] bg-card">
+      <ScrollBox cue label={title} className="mt-4 overscroll-x-none border-t-2 border-[var(--object-border)] bg-card">
         <table className="w-full sm:min-w-[760px] border-collapse text-sm">
           <thead className="dark border-b border-black bg-[#141414] text-foreground">
             <tr>

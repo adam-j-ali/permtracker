@@ -35,6 +35,16 @@ for raw, want in cases:
 check(B.nice_case("SR. SOFTWARE ENGINEER") == "Sr. Software Engineer", "capitals read as a title")
 check(B.nice_case("IT PROJECT MANAGER") == "IT Project Manager", "an acronym stays in capitals")
 check(B.nice_case("DIRECTOR OF ENGINEERING") == "Director of Engineering", "a small word after the first is lower case")
+for raw, want in (
+    ("ABAP DEVELOPER", "ABAP Developer"),
+    ("BACKEND/API ENGINEER", "Backend/API Engineer"),
+    ("A&P TECHNICIANS", "A&P Technicians"),
+    ("UI/UX DESIGNER", "UI/UX Designer"),
+    ("FULL-STACK DEVELOPER", "Full-Stack Developer"),
+    ("REGISTERED NURSE", "Registered Nurse"),
+    ("ANALYST/PROGRAMMER (SENIOR)", "Analyst/Programmer (Senior)"),
+):
+    check(B.nice_case(raw) == want, f"{raw} reads as {want}: {B.nice_case(raw)}")
 check(B.nice_case("FULL-STACK DEVELOPER") == "Full-Stack Developer", "each part of a compound is capitalised")
 check(B.nice_case(".NET DEVELOPER") == ".NET Developer", "a dotted name stays as written")
 check(B.nice_case("Data Scientist (NLP)") == "Data Scientist (NLP)", "mixed case is kept as typed")

@@ -140,7 +140,7 @@ export async function OccupationReference({
           className="mt-10"
         >
           <PayBands bands={bands} label={`${name}: market pay and DOL wage levels`} />
-          <ScrollBox label="Market pay and DOL wage levels, by area" className="mt-6">
+          <ScrollBox cue label="Market pay and DOL wage levels, by area" className="mt-6">
             <table className="w-full min-w-[40rem] text-left text-base">
               <caption className="sr-only">Market pay and DOL wage levels, by area{" "}</caption>
               <thead>
@@ -196,7 +196,7 @@ export async function OccupationReference({
             // The newest four years show; the rest fold under one line, in a table with the same columns.
             const SHOWN = 4;
             const table = (rows: typeof years, head: boolean, label: string) => (
-              <ScrollBox label={label} className="mt-3">
+              <ScrollBox cue label={label} className="mt-3">
                 <table className="w-full min-w-[34rem] table-fixed text-left text-base">
                   <caption className="sr-only">{label}, {busiest.name}{" "}</caption>
                   <colgroup>

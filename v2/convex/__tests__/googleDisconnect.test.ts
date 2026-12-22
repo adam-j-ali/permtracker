@@ -4,17 +4,21 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createAuthenticatedContext, createTestContext } from "../../test-utils/convex";
+import { createAuthenticatedContext } from "../../test-utils/convex";
+import { settleScheduled, trackedTestContext } from "../../test-utils/convexSettle";
 import { api } from "../_generated/api";
 import { buildDefaultProfile } from "../lib/userDefaults";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(async () => {
+  await settleScheduled();
+  vi.unstubAllGlobals();
+});
 
 describe("disconnectWithRevocation", () => {
   it("clears the tokens when the stored token won't decrypt, and skips the revoke", async () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
-    const t = createTestContext();
+    const t = trackedTestContext();
     const user = await createAuthenticatedContext(t);
     await t.run((ctx) =>
       ctx.db.insert("userProfiles", {

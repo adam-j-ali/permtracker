@@ -7,6 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestContext } from "../../test-utils/convex";
+import { settleScheduled, trackedTestContext } from "../../test-utils/convexSettle";
 import { api, internal } from "../_generated/api";
 import { ALERT_READER_NAME, GLOBAL_PER_DAY, UNNAMED_REVIEWER, raterKeyFor } from "../siteReviews";
 import { makeUnsubscribeToken } from "../lib/unsubscribeToken";
@@ -26,7 +27,8 @@ beforeEach(() => {
   vi.stubEnv("REVALIDATE_SECRET", "test-secret");
   global.fetch = vi.fn(async () => new Response("{}", { status: 200 })) as unknown as typeof fetch;
 });
-afterEach(() => {
+afterEach(async () => {
+  await settleScheduled();
   global.fetch = originalFetch;
   vi.unstubAllEnvs();
 });
@@ -53,7 +55,7 @@ async function adminAuth(t: T) {
 describe("a rating from an alert email", () => {
   it("waits for the owner as a review with no words, no name and no address", async () => {
     // Arrange
-    const t = createTestContext();
+    const t = trackedTestContext();
     await watching(t);
     // Act
     await rate(t, 5);
@@ -72,14 +74,14 @@ describe("a rating from an alert email", () => {
   });
 
   it("counts every score the same, a 1 included", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await watching(t);
     await rate(t, 1);
     expect((await reviews(t))[0]).toMatchObject({ rating: 1, status: "pending" });
   });
 
   it("is one review per person: a second case updates it with the newest score", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await watching(t);
     await watching(t, OTHER_CASE);
     await rate(t, 4);
@@ -91,7 +93,7 @@ describe("a rating from an alert email", () => {
 
   it("moves the count when a posted rating's score changes", async () => {
     // Arrange: the rating posted, the tally counting its 5.
-    const t = createTestContext();
+    const t = trackedTestContext();
     await watching(t);
     await rate(t, 5);
     await t.run(async (ctx) => {
@@ -108,7 +110,7 @@ describe("a rating from an alert email", () => {
 
   it("counts a changed score once when the tally has to be made first", async () => {
     // Arrange: the rating posted, and no tally row yet (a fresh deployment, or one removed by hand).
-    const t = createTestContext();
+    const t = trackedTestContext();
     await watching(t);
     await rate(t, 5);
     await t.run(async (ctx) => {
@@ -122,7 +124,7 @@ describe("a rating from an alert email", () => {
   });
 
   it("isn't queued for someone who already wrote a review", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await watching(t);
     await t.run(async (ctx) => {
       await ctx.db.insert("siteReviews", {
@@ -136,7 +138,7 @@ describe("a rating from an alert email", () => {
 
   it("gives way to the same person's written review once that is approved", async () => {
     // Arrange: the rating posted, then the same person writes a review.
-    const t = createTestContext();
+    const t = trackedTestContext();
     await watching(t);
     await rate(t, 5);
     await t.run(async (ctx) => {
@@ -163,7 +165,7 @@ describe("a rating from an alert email", () => {
   it("labels a review sent without a name by where the reviewer came from (Nov 2 2026)", async () => {
     // Arrange: one reviewer came through an alert email's link, one watches a case at the address they typed, one
     // is a stranger.
-    const t = createTestContext();
+    const t = trackedTestContext();
     await watching(t);
     const base = { rating: 5, text: "", name: "", quick: false };
     // Act
@@ -177,7 +179,7 @@ describe("a rating from an alert email", () => {
   });
 
   it("stores a blank-name double send once", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const sent = { rating: 3, text: "Fine.", name: "", ip: "203.0.113.9", quick: false };
     await t.mutation(internal.siteReviews.submit, sent);
     await t.mutation(internal.siteReviews.submit, sent);
@@ -186,7 +188,7 @@ describe("a rating from an alert email", () => {
 
   it("doesn't use up the review form's daily budget", async () => {
     // Arrange: a day's worth of alert ratings, more than the form's budget.
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.run(async (ctx) => {
       for (let i = 0; i < GLOBAL_PER_DAY + 5; i += 1) {
         await ctx.db.insert("siteReviews", {
@@ -201,7 +203,7 @@ describe("a rating from an alert email", () => {
   });
 
   it("shows on the site as a rating from an alert email, never with an address", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await watching(t);
     await rate(t, 5);
     await t.run(async (ctx) => {
@@ -216,7 +218,7 @@ describe("a rating from an alert email", () => {
 
   it("tells the owner who rated and for which case, and no one else", async () => {
     // Arrange
-    const t = createTestContext();
+    const t = trackedTestContext();
     await watching(t);
     await rate(t, 5);
     // Act
@@ -234,7 +236,7 @@ describe("a rating from an alert email", () => {
 
   it("queues chosen older ratings once, and says why it skips the rest", async () => {
     // Arrange: one rating with an address, one that went anonymous.
-    const t = createTestContext();
+    const t = trackedTestContext();
     const [named, anonymous] = await t.run(async (ctx) => [
       await ctx.db.insert("alertRatings", { key: "a", email: EMAIL, caseNumber: CASE, score: 5, clicks: [], createdAt: 10, updatedAt: 10 }),
       await ctx.db.insert("alertRatings", { key: "b", anonymous: true, score: 4, clicks: [], createdAt: 11, updatedAt: 11 }),
@@ -260,7 +262,7 @@ describe("a rating and a written review from the same person", () => {
 
   it("takes the waiting rating out of the queue as soon as the written review arrives", async () => {
     // Arrange
-    const t = createTestContext();
+    const t = trackedTestContext();
     await watching(t);
     await rate(t, 5);
     // Act
@@ -274,7 +276,7 @@ describe("a rating and a written review from the same person", () => {
   });
 
   it("ties them by the sealed link even when another address is typed", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await watching(t);
     await rate(t, 5);
     await t.mutation(internal.siteReviews.submit, { ...words, email: "someone.else@example.com", linkEmail: EMAIL });
@@ -285,7 +287,7 @@ describe("a rating and a written review from the same person", () => {
   });
 
   it("puts the rating back in the queue when the written review is declined", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await watching(t);
     await rate(t, 5);
     await t.mutation(internal.siteReviews.submit, { ...words, linkEmail: EMAIL });
@@ -298,7 +300,7 @@ describe("a rating and a written review from the same person", () => {
 
   it("offers a merge when a review with no address follows a rating with the same stars, and merging counts one", async () => {
     // Arrange: the rating, then a review sent with no address (a reload lost the link).
-    const t = createTestContext();
+    const t = trackedTestContext();
     await watching(t);
     await rate(t, 5);
     await t.mutation(internal.siteReviews.submit, words);
@@ -316,7 +318,7 @@ describe("a rating and a written review from the same person", () => {
   });
 
   it("offers no merge for a different score or a rating hours away", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await watching(t);
     await rate(t, 4);
     await t.mutation(internal.siteReviews.submit, words);

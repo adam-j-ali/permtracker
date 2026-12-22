@@ -24,6 +24,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { lineIssuance, monthName } from "@/lib/db/visaIssuances";
 import { BulletinAlertForm } from "@/components/tools/BulletinAlertForm";
+import { bulletinSearchHref } from "@/lib/bulletinSearch";
 import { BulletinPushAlert } from "@/components/tools/BulletinPushAlert";
 import { BulletinTelegramAlert } from "@/components/tools/TelegramAlert";
 import { PriorityDateEstimator } from "@/components/tools/PriorityDateEstimator";
@@ -233,6 +234,11 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
             How the visa bulletin works
           </Link>
           .
+        </p>{" "}
+        <p className="mt-1">
+          <Link href={bulletinSearchHref(category, country, "employment")} className="link inline-flex min-h-11 items-center font-bold">
+            Every month of this line, in the case search
+          </Link>
         </p>
       </section>{" "}
       {/* The step after the line (N27 B.3): once a date is current, the I-485 inside the U.S. or the consulate abroad. */}
@@ -286,7 +292,7 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
           The final action cutoff in each year&apos;s first bulletin (October) against its last (September), the year the
           State Department plans visa numbers for. Newest first.
         </p>{" "}
-        <ScrollBox label="Cutoffs a fiscal year at a time" className="mt-4 border-t-2 border-[var(--object-border)]">
+        <ScrollBox cue label="Cutoffs a fiscal year at a time" className="mt-4 border-t-2 border-[var(--object-border)]">
           <table className="w-full min-w-[560px] text-left text-base">
             <thead className="border-b-2 border-border bg-sage">
               <tr>

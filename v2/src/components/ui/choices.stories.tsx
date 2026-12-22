@@ -5,7 +5,6 @@ import { CharLimit } from "./char-limit";
 import { ChoiceRadios } from "./choice-radios";
 import { ChoiceRow } from "./choice-row";
 import { CopyButton } from "./copy-button";
-import { Input } from "./input";
 import { Label } from "./label";
 import { PasswordInput } from "./password-input";
 import { Switch } from "./switch";

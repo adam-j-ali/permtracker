@@ -243,7 +243,7 @@ export default function H1bLotteryOddsPage() {
         <h2 id="table" className="font-heading text-2xl font-bold">
           USCIS&apos;s table
         </h2>{" "}
-        <ScrollBox label="USCIS's lottery figures, by fiscal year" className="mt-4 border-t-2 border-[var(--object-border)]">
+        <ScrollBox cue label="USCIS's lottery figures, by fiscal year" className="mt-4 border-t-2 border-[var(--object-border)]">
           <table className="w-full min-w-[720px] text-left text-base">
             <thead className="border-b-2 border-border bg-sage">
               <tr>

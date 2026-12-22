@@ -125,7 +125,8 @@ const PERMISSIONS: Array<[string, string]> = [
   ["Read the six job sites", "To read the employer's name on a posting, and what the posting says about sponsorship. On LinkedIn the whole site is matched, since it opens a posting from the feed without a new page. Anywhere that isn't a posting, nothing is read."],
   ["Active tab, and scripting", "Only when you choose Check the employer on this page in the popup: it reads that one page's posting, once."],
   ["Identity", "Opens Chrome's own sign-in window for permtracker.app when you choose Sign in. It reads nothing from your Google account or your browser's profile."],
-  ["Storage", "The six-hour session cache, and a signed-in browser's token."],
+  ["Storage", "The six-hour session cache, a signed-in browser's token, and any numbers you save, with their nicknames."],
+  ["Context menus", "Adds one right-click item on selected text, which opens that case or receipt number's page. Other selected text isn't sent."],
   ...(USCIS_READING_ENABLED
     ? ([
         ["Your USCIS account's site", "Asked for only when you turn on USCIS account reading, never at install: to read the case information your own account page receives, and, with Keep reading while the tab is closed on, to ask your account for your cases every 10 minutes. Turning reading off gives it back."],

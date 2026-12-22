@@ -261,6 +261,12 @@ export function planWordCount(
 export const FACET_WORDS_MAX = 10_000;
 
 /**
+ * The same line for the status chips of a search of words alone, whose matches are counted without opening a case
+ * (wordsByGroup; Dec 22 2026, live: 475,947 matches by program and status in 1.3 s). Past it, no numbers.
+ */
+export const GROUP_WORDS_MAX = 1_000_000;
+
+/**
  * A filing or decision window this short, with words, is read through its date index: the window's cases are walked
  * and each is tested against the words' list (Dec 2 2026: "amazon" over two weeks took 19.9 s fetching its 67,297
  * matches to test each one's date, and 0.05 s walked). Longer windows fetch the matches, as before.
@@ -894,7 +900,32 @@ function countOf(
     const ids = withheldRowids(withheld, table);
     return { countSql: `${sql} AND rowid NOT IN (${ids.sql})`, countArgs: [wordsAlone, ...ids.args] };
   }
+  const grouped = wordsByGroup(q, table, undefined, withheld);
+  if (grouped) return { countSql: `SELECT COUNT(*) AS n ${grouped.sql}`, countArgs: grouped.args };
   return { countSql: `SELECT COUNT(*) AS n FROM ${table} ${counting.clause}`, countArgs: [...counting.args] };
+}
+
+/**
+ * Whether a search is words with nothing but programs and status groups beside them, so its matches are counted
+ * without opening a case (wordsByGroup).
+ */
+export const wordsInGroups = (q: SearchQuery, table: IndexTable): boolean =>
+  table !== "uscis_search" && !!q.text && !idOf(q.text) && wordQuery(q.text) !== null && countsOnly({ ...q, text: null });
+
+/**
+ * The matches of such a search, each with its program and status group from `<table>_groups`, which the index's triggers
+ * keep in step (scripts/build_case_index.py build_groups): the part of a statement after its SELECT list. Null for any
+ * other search. Dec 22 2026, live: "software engineer" in PERM counted in 0.6 s here, 2.7 s and past the 20 s limit on
+ * a busy server through the cases.
+ */
+function wordsByGroup(q: SearchQuery, table: IndexTable, omit: FacetField | undefined, withheld: readonly Test[]): Test | null {
+  if (!wordsInGroups(q, table)) return null;
+  const kept = countsWhere(q, omit);
+  const hidden = withheld.length ? withheldRowids(withheld, table) : null;
+  return {
+    sql: `FROM ${table}_text AS t CROSS JOIN ${table}_groups AS g ON g.id = t.rowid ${andWhere(kept.clause, `t.${table}_text MATCH ?`)}${hidden ? ` AND g.id NOT IN (${hidden.sql})` : ""}`,
+    args: [...kept.args, wordQuery(q.text!)!, ...(hidden?.args ?? [])],
+  };
 }
 
 /**
@@ -1035,6 +1066,12 @@ export function planFacets(q: SearchQuery, field: FacetField, table: IndexTable)
       sql: `SELECT ${field} AS value, SUM(n) AS n FROM ${table}_counts ${counted.clause} GROUP BY ${field} HAVING SUM(n) > 0 ORDER BY n DESC, value LIMIT 60`,
       args: counted.args,
     };
+  }
+  // Words with nothing but programs and statuses beside them: counted without opening a case (wordsByGroup).
+  const grouped =
+    field === "program" || field === "status_group" ? wordsByGroup(q, table, field, withheldTests(q, withheldKinds(q, null))) : null;
+  if (grouped) {
+    return { sql: `SELECT ${field} AS value, COUNT(*) AS n ${grouped.sql} GROUP BY ${field} ORDER BY n DESC, value LIMIT 60`, args: grouped.args };
   }
   // A state, occupation or visa left once this count leaves out its own field is the way in (Dec 2 2026: PERM's
   // status counts in California or Texas, 6.2 s through the program index, 3.1 s through the state's).

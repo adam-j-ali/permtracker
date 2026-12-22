@@ -90,6 +90,9 @@ export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_
   for (const t of ["case_search", "lca_search", "uscis_search"]) {
     db.exec(`CREATE TABLE ${t}_counts (program TEXT NOT NULL, status_group TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (program, status_group))`);
     db.exec(`INSERT INTO ${t}_counts SELECT program, status_group, COUNT(*) FROM ${t} GROUP BY program, status_group`);
+    // And each case's own two by its row id (build_groups), which a search of words is counted from.
+    db.exec(`CREATE TABLE ${t}_groups (id INTEGER PRIMARY KEY, program TEXT NOT NULL, status_group TEXT NOT NULL)`);
+    db.exec(`INSERT INTO ${t}_groups SELECT rowid, program, status_group FROM ${t}`);
     // The daily counts as build_daily fills them: by program, filing or decision day, and status group.
     db.exec(`CREATE TABLE ${t}_daily (program TEXT NOT NULL, lens TEXT NOT NULL, day TEXT NOT NULL, status_group TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (program, lens, day, status_group)) WITHOUT ROWID`);
     for (const [lens, col] of [["filed", "filed_on"], ["decided", "decided_on"]] as const) {

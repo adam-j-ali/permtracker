@@ -69,7 +69,7 @@ from dataclasses import dataclass, field
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib_case_captions as cc  # noqa: E402
 from ingest_uscis_news import LostStructure, check_rows, plausible_day  # noqa: E402
-from lib_db import Database, et_today, query_dicts, record_run, stamp_freshness  # noqa: E402
+from lib_db import Database, et_today, missing_table, query_dicts, record_run, stamp_freshness  # noqa: E402
 from lib_policy_feed import expire_policy_page, record_quiet_run, topics_of, write_notices  # noqa: E402
 from lib_warn import is_unreachable  # noqa: E402
 
@@ -404,7 +404,9 @@ def stored_ids(db) -> set[str]:
     try:
         got = {r["document_number"] for r in query_dicts(
             db, "SELECT document_number FROM policy_notices WHERE source = ?", [SOURCE])}
-    except Exception:  # noqa: BLE001 - no table yet: a first run
+    except Exception as exc:  # noqa: BLE001 - no table yet: a first run
+        if not missing_table(exc):
+            raise
         got = set()
     return got | set(cc.held_rows(db, SOURCE))
 
@@ -413,7 +415,9 @@ def ran_recently(db, now: float | None = None) -> bool:
     """True when a run finished within MIN_GAP_HOURS."""
     try:
         newest = db.scalar("SELECT MAX(finished_at) FROM ingest_runs WHERE script = ?", [SCRIPT])
-    except Exception:  # noqa: BLE001 - no table yet
+    except Exception as exc:  # noqa: BLE001 - no table yet
+        if not missing_table(exc):
+            raise
         return False
     now_ms = (now if now is not None else time.time()) * 1000
     return newest is not None and now_ms - int(newest) < MIN_GAP_HOURS * 3600 * 1000

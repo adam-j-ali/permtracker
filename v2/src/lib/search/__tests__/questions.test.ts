@@ -4,6 +4,8 @@ import { join } from "node:path";
 import GithubSlugger from "github-slugger";
 import { describe, expect, it } from "vitest";
 
+import { FORM_PAGES } from "@/lib/uscisForms";
+
 import { questionFor, questionsByStep, readsAsQuestion, TYPED_QUESTIONS } from "../questions";
 
 /**
@@ -67,5 +69,22 @@ describe("questionFor", () => {
       if (hash && !ids.includes(hash)) missing.push(page);
     }
     expect(missing).toEqual([]);
+  });
+});
+
+describe("the pages the questions name", () => {
+  const map = JSON.parse(readFileSync(join(process.cwd(), "scripts/data/question_map.json"), "utf8")) as Record<"questions" | "typed", { id: string; page: string }[]>;
+  const known = new Set(JSON.parse(readFileSync(join(process.cwd(), "scripts/known-routes.json"), "utf8")) as string[]);
+  for (const form of FORM_PAGES) known.add(`/uscis-processing-times/${form.slug}`);
+
+  // The FAQ, llms.txt and the search box all link these addresses.
+  it("all exist, as a page or an article", () => {
+    const asked = [...map.questions, ...map.typed];
+    expect(asked.length).toBeGreaterThan(90);
+    const missing = asked.filter(({ page }) => {
+      const path = page.split(/[?#]/)[0]!;
+      return !known.has(path) && !existsSync(join(process.cwd(), `content${path}.mdx`));
+    });
+    expect(missing.map((q) => `${q.id}: ${q.page}`)).toEqual([]);
   });
 });

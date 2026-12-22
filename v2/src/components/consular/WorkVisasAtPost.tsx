@@ -138,7 +138,7 @@ export function WorkVisasView({ data, name, className }: { data: PostNiv; name: 
           {"Work visas first, then everything else, visitors, students and K-1 fiancé(e) visas among them."}
         </KeepWhole>
       </p>
-      <ScrollBox label={`Nonimmigrant visas issued in ${name}, by class`} className="mt-3 border-t-2 border-[var(--object-border)] bg-card">
+      <ScrollBox cue label={`Nonimmigrant visas issued in ${name}, by class`} className="mt-3 border-t-2 border-[var(--object-border)] bg-card">
         <table className="w-full min-w-[36rem] text-left text-base">
           <caption className="sr-only">Nonimmigrant visas issued in {name} by class, {monthName(newest)} and {span} to it{" "}</caption>
           <thead className="border-b-2 border-border bg-sage">
