@@ -41,7 +41,6 @@ import { RecruitmentNow } from "@/components/content/RecruitmentNow";
 import { BulletinReleaseNow } from "@/components/content/BulletinReleaseNow";
 import { BulletinRowsNow } from "@/components/content/BulletinRowsNow";
 import { ComparisonTable } from "@/components/content/ComparisonTable";
-import { Fee, FeeAsOf } from "@/components/content/GreenCardFee";
 import { I485LineNow } from "@/components/content/I485LineNow";
 import { I485ReleasesNow } from "@/components/content/I485ReleasesNow";
 import { RuleCompare } from "@/components/policy/RuleCompare";
@@ -208,8 +207,6 @@ export const mdxComponents: MDXComponents = {
   ComparisonTable,
   I485ReleasesNow,
   I485LineNow,
-  Fee,
-  FeeAsOf,
   VideoPlayer,
   ScreenshotFigure,
   VideoFigure,

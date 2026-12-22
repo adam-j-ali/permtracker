@@ -2100,14 +2100,5 @@
     },
     "credit": "Screenshot of permtracker.app, December 22, 2026",
     "alt": "PERM Tracker's USCIS response deadline calculator, with a notice date filled in and the day the answer must arrive"
-  },
-  "guides/employment-green-card-cost": {
-    "photo": {
-      "file": "employment-green-card-cost.png",
-      "fit": "contain"
-    },
-    "credit": "Image: Board of Governors of the Federal Reserve System, public domain",
-    "source": "https://commons.wikimedia.org/wiki/File:USDnotesNew.png",
-    "alt": "Current United States banknotes from one to one hundred dollars, fronts laid out in rows on black"
   }
 }

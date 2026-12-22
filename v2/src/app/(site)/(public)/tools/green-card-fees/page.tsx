@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -7,7 +8,7 @@ import { GreenCardFeesCalculator } from "@/components/tools/GreenCardFeesCalcula
 import { AffidavitIncomeCheck } from "@/components/tools/AffidavitIncomeCheck";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { FEE_SCHEDULE, STATE_FEES } from "@/lib/perm";
+import { calculateGreenCardFees, FEE_SCHEDULE, STATE_FEES } from "@/lib/perm";
 import { withSocialCard } from "@/lib/socialCard";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -21,8 +22,8 @@ import { KeepWhole } from "@/components/ui/keep-whole";
  * figure with a fence around it.
  */
 
-const TITLE = "Green Card Government Fees Calculator";
-const DESCRIPTION = `Government fees for an employment-based green card, from USCIS's Form G-1055 (${FEE_SCHEDULE.edition}): the I-140, its asylum fee, the I-485 or a consulate's.`;
+const TITLE = "Green Card Fees: Cost Calculator, Who Pays";
+const DESCRIPTION = `What an employment green card costs in government fees, from USCIS's Form G-1055 (${FEE_SCHEDULE.edition}), and which part your employer must pay.`;
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,
@@ -35,7 +36,14 @@ export const dynamic = "force-static";
 
 const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
+/** One adult, a regular employer, on paper: the I-140, its asylum program fee and the I-485, nothing optional. */
+const ONE_ADULT = calculateGreenCardFees({ petitioner: "regular", adults: 1 }).total;
+
 const FAQS = [
+  {
+    q: "Who pays for a green card through a job?",
+    a: "Your employer must pay the PERM costs, its own attorney included (20 CFR 656.12(b)). That rule covers the labor certification only: it doesn't say who pays the fees for the I-140, the I-485 or a consulate's visa, so ask your employer in writing.",
+  },
   {
     q: "What is the asylum program fee, and why is it on an I-140?",
     a: `USCIS's 2024 fee rule attached a fee to every I-129 and I-140 to fund asylum processing. On the ${FEE_SCHEDULE.edition} schedule it's ${usd(FEE_SCHEDULE.asylumProgramFee.regular)} for a regular petitioner, ${usd(FEE_SCHEDULE.asylumProgramFee.small)} for a small employer with 25 or fewer full-time employees or a self-petitioner, and ${usd(FEE_SCHEDULE.asylumProgramFee.nonprofit)} for a nonprofit. It's paid on top of the I-140 fee.`,
@@ -75,8 +83,12 @@ export default function GreenCardFeesPage() {
         {/* The most asked single figure first, from the same schedule the calculator adds up. */}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed">
           <strong>
-            The <KeepWhole>I-485</KeepWhole> fee is {usd(FEE_SCHEDULE.i485Adult)}
-          </strong>{" "}
+            For one adult, the main USCIS fees on paper come to {usd(ONE_ADULT)}, and your employer must pay the{" "}
+            <KeepWhole>PERM</KeepWhole> costs.
+          </strong>
+        </p>{" "}
+        <p className="mt-3 max-w-2xl text-base leading-relaxed">
+          The <KeepWhole>I-485</KeepWhole> fee is {usd(FEE_SCHEDULE.i485Adult)}{" "}
           for an adult filing on paper and {usd(FEE_SCHEDULE.i485AdultOnline)} online. For a child under 14 filing with a parent
           it&apos;s {usd(FEE_SCHEDULE.i485ChildWithParent)} on paper and {usd(FEE_SCHEDULE.i485ChildWithParentOnline)} online.
         </p>{" "}
@@ -91,6 +103,48 @@ export default function GreenCardFeesPage() {
       {/* The calculator is the answer; it opens with a choice, which the first-screen check counts by this mark. */}
       <section data-embed="green-card-fees" className="mt-10" data-answer="">
         <GreenCardFeesCalculator />
+      </section>
+      <section id="who-pays" className="mt-12" aria-labelledby="who-pays-h">
+        <h2 id="who-pays-h" className="font-heading text-2xl font-bold">
+          Who pays: you or your employer?
+        </h2>{" "}
+        <ul className="mt-3 max-w-2xl list-disc space-y-2 pl-5 text-base leading-relaxed">
+          <li>
+            <strong>
+              <KeepWhole>PERM</KeepWhole>:
+            </strong>{" "}
+            your employer. It can&apos;t take the money back from you, through your paycheck or unpaid work included (
+            <a className="link" href="https://www.ecfr.gov/current/title-20/section-656.12" target="_blank" rel="noopener noreferrer">
+              20 CFR 656.12(b)
+            </a>
+            ). You may pay a lawyer of your own, but if one lawyer represents you both, the employer pays.
+          </li>{" "}
+          <li>
+            <strong>
+              <KeepWhole>I-140</KeepWhole>:
+            </strong>{" "}
+            your employer files it (
+            <a className="link" href="https://www.ecfr.gov/current/title-8/section-204.5" target="_blank" rel="noopener noreferrer">
+              8 CFR 204.5(c)
+            </a>
+            ). The <KeepWhole>PERM</KeepWhole> payment rule doesn&apos;t reach it, so ask who pays.
+          </li>{" "}
+          <li>
+            <strong>
+              <KeepWhole>I-485</KeepWhole> or a consulate&apos;s visa:
+            </strong>{" "}
+            that rule doesn&apos;t reach these either. The medical exam has no set price: each civil surgeon sets the fee (
+            <a className="link" href="https://www.uscis.gov/i-693" target="_blank" rel="noopener noreferrer">
+              <KeepWhole>Form I-693</KeepWhole>
+            </a>
+            ).
+          </li>
+        </ul>{" "}
+        <p className="mt-3 text-base">
+          <Link href="/blog/perm-attorney-fees-employer-must-pay" className="link inline-flex min-h-11 items-center">
+            Why the employer has to pay the <KeepWhole>PERM</KeepWhole> attorney
+          </Link>
+        </p>
       </section>
       <section className="mt-12" aria-labelledby="affidavit-h">
         <h2 id="affidavit-h" className="font-heading text-2xl font-bold">
@@ -108,7 +162,6 @@ export default function GreenCardFeesPage() {
       <ToolPageFooter
         currentHref="/tools/green-card-fees"
         reading={[
-          { href: "/guides/employment-green-card-cost", label: "Who pays each green card fee", note: "the employer's part and yours, step by step" },
           { href: "/tools/green-card-timeline", label: "Green card timeline", note: "how long each of these stages takes" },
           { href: "/tools/i140-calculator", label: "I-140 queue", note: "what premium processing skips" },
           { href: "/tools/i485-queue-position", label: "Your place in the green card line", note: "the wait no fee shortens" },
