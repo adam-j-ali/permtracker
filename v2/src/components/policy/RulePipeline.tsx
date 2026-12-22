@@ -2,6 +2,7 @@ import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { ListPages } from "@/components/ui/list-pages";
 import {
   ACTIVE_DAYS,
   agendaDateKey,
@@ -289,7 +290,8 @@ export function RulePipeline({
           or DHS. None is open for comment.
         </p>
       ) : (
-        <ol className="mt-6 grid gap-6">
+        <>
+        <ol id="pipeline-list" className="mt-6 grid gap-6">
           {ordered.map((r) => (
             <RuleCard
               key={r.rin}
@@ -299,7 +301,9 @@ export function RulePipeline({
               explainer={explainers?.get(r.rin)}
             />
           ))}
-        </ol>
+        </ol>{" "}
+        <ListPages listId="pipeline-list" total={ordered.length} perPage={Math.max(1, ordered.length)} phonePerPage={5} paramKey="rules" noun="rules" />
+        </>
       )}{" "}
       {quiet.length > 0 ? (
         <Fold
