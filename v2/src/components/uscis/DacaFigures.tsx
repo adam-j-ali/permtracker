@@ -1,8 +1,8 @@
 import { BarRows } from "@/components/data/BarRows";
+import { countWords } from "@/components/uscis/figurePoints";
 import { UscisFigurePart } from "@/components/uscis/UscisFigurePart";
 import type { FigurePoint } from "@/components/uscis/UscisFigureChart";
 import type { DacaActive, DacaRequests } from "@/lib/db/uscisFigures";
-import { formatInt } from "@/lib/format";
 import { figureText, type UscisFigure } from "@/lib/uscisFigures";
 import { longDate, monthYear } from "@convex/lib/months";
 
@@ -96,12 +96,11 @@ export function DacaRequestsByYear({ requests }: { requests: DacaRequests | null
   const approved = lead?.cells["renewal.approved"];
   const denied = lead?.cells["renewal.denied"];
   if (!lead || !approved || !denied) return null;
-  const count = (f: Pick<UscisFigure, "value" | "withheld">) => (f.value === null ? "a count it withheld" : formatInt(f.value));
   return (
     <UscisFigurePart
       id="requests"
       title="Are DACA renewals being approved?"
-      answer={`In ${lead.label}, USCIS approved ${count(approved)} DACA renewals and denied ${count(denied)}. A fiscal year runs from October to September.`}
+      answer={`In ${lead.label}, USCIS approved ${countWords(approved)} DACA renewals and denied ${countWords(denied)}. A fiscal year runs from October to September.`}
       chart={{ kind: "bars", label: "DACA requests decided each fiscal year", periodName: "Fiscal year", noun: "requests", series: SERIES, points }}
       source={{ label: "USCIS's DACA requests report (Form I-821D)", href: DATA_PAGE, quarterEnd: requests.report.quarterEnd }}
     />
