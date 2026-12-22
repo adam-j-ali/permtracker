@@ -85,6 +85,11 @@ def pages_behind(read, moves: list[tuple[str, str, str]]) -> list[str]:
     return out
 
 
+def page_html(up: Upstream, path: str) -> str:
+    """A page's HTML as the site's own front door serves it, or "" when it couldn't be read."""
+    return fetch_page(up, path).get("html") or ""
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--base", default=BASE, help="the front door to read through (nginx on the server)")
@@ -101,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
         behind["the case search"] = search_behind(index, moves)
     if not a.no_pages:
         upstream = Upstream(a.base)
-        behind["the filing-day pages"] = pages_behind(lambda path: (fetch_page(upstream, path).get("body") or b"").decode("utf-8", "replace"), moves)
+        behind["the filing-day pages"] = pages_behind(lambda path: page_html(upstream, path), moves)
     bad = {k: v for k, v in behind.items() if v}
     note = "; ".join(f"{k}: {len(v):,} behind, e.g. {v[0]}" for k, v in bad.items()) or f"{len(moves):,} moves in a day, every copy in step"
     print(note)

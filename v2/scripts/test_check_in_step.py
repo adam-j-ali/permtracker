@@ -46,5 +46,18 @@ got = cs.pages_behind(lambda p: asked.append(p) or PAGE, moves)
 check("a filing-day page showing the older status is named, each day read once",
       got == ["G-100-25226-000001 on 2025-08-14: ANALYST REVIEW, not CERTIFIED"] and asked == ["/perm-queue/2025-08/14"], (got, asked))
 check("a page that couldn't be read is said once, never taken as in step", cs.pages_behind(lambda p: "", moves) == ["the page for 2025-08-14 couldn't be read"])
+
+
+class Door:
+    """The front door's answer, in the shape site_audit's Upstream gives it."""
+    def __init__(self, status: int) -> None:
+        self.status = status
+
+    def get(self, _path: str) -> dict:
+        return {"status": self.status, "ms": 1, "error": None, "headers": {"content-type": "text/html; charset=utf-8"}, "body": b"<p>held</p>"}
+
+
+check("a page is read from the answer the audit's fetch gives, and a refusal reads as nothing",
+      (cs.page_html(Door(200), "/x"), cs.page_html(Door(404), "/x")) == ("<p>held</p>", ""))
 print(f"{len(failures)} failure(s)")
 sys.exit(1 if failures else 0)
