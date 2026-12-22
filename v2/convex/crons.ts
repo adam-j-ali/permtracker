@@ -274,6 +274,12 @@ crons.cron("check-in-email", "45 17 * * 2-4", internal.checkInEmail.runCheckIns,
  */
 crons.daily("premium-reminders", { hourUTC: 13, minuteUTC: 0 }, internal.premiumReminders.runPremiumReminders);
 
+/**
+ * Daily: the inquiry reminder (convex/inquiryReminders.ts), the first day USCIS takes a question about a pending step.
+ * 13:20 UTC is 8:20 AM EST (9:20 AM EDT), after the premium reminders.
+ */
+crons.daily("inquiry-reminders", { hourUTC: 13, minuteUTC: 20 }, internal.inquiryReminders.runInquiryReminders);
+
 // ============================================================================
 // DOL PROCESSING TIMES
 // ============================================================================

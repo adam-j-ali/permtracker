@@ -13,6 +13,7 @@ import { ReengagementNudge } from "../ReengagementNudge";
 import { TestEmail } from "../TestEmail";
 import { WeeklyDigest } from "../WeeklyDigest";
 import { DaySevenCheckIn } from "../DaySevenCheckIn";
+import { InquiryReminder } from "../InquiryReminder";
 import { PremiumReminder } from "../PremiumReminder";
 
 import { BulletinMoved } from "../BulletinMoved";
@@ -227,6 +228,7 @@ describe("every email has a way out", () => {
       daySeven: await render(DaySevenCheckIn(DaySevenCheckIn.PreviewProps)),
       daySevenNoCase: await render(DaySevenCheckIn({ content: { side: "managing", name: "Sam", body: { kind: "none" } } })),
       checkIn: await render(DaySevenCheckIn({ ...DaySevenCheckIn.PreviewProps, occasion: "checkIn" })),
+      inquiryReminder: await render(InquiryReminder(InquiryReminder.PreviewProps)),
       premiumReminder: await render(PremiumReminder(PremiumReminder.PreviewProps)),
       test: await render(TestEmail(TestEmail.PreviewProps as Parameters<typeof TestEmail>[0])),
       testAsSent: await render(TestEmail({})),

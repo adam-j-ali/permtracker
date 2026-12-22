@@ -559,6 +559,9 @@ export default defineSchema({
     // it was about, so neither goes twice for one period and a new period after an answer is reminded again. Set by
     // the server in the transaction that schedules the send; never a caller's.
     premiumRemindersSent: v.optional(v.object({ due: v.optional(v.string()), owed: v.optional(v.string()) })),
+    // The inquiry reminder (convex/inquiryReminders.ts): for each USCIS step, the receipt date it was judged on and
+    // whether it's still waiting or told, so a step is told once. Set by the server alone.
+    inquiryReminders: v.optional(v.record(v.string(), v.string())),
     // A priority date kept from an earlier approved EB-1, EB-2 or EB-3 I-140 (8 CFR 204.5(e)(1)): the case's own when
     // it's earlier (convex/lib/perm/calculators/priorityDate.ts casePriorityDate). YYYY-MM-DD.
     retainedPriorityDate: v.optional(v.string()),

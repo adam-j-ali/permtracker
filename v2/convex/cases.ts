@@ -339,6 +339,7 @@ const caseInput = caseTable.omit(
   "ownRoad",
   "receiptChecks",
   "premiumRemindersSent",
+  "inquiryReminders",
 );
 
 /** The calendar event slots callers may set; calendar sync writes every slot. */
