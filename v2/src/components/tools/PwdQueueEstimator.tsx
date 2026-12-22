@@ -188,7 +188,7 @@ export function PwdQueueEstimator({
             {frontier.nonOewsMonth
               ? `, and ${formatMonth(frontier.nonOewsMonth)} where it doesn't`
               : ""}
-            {asOf ? `, as of ${asOf}` : ""}.
+            {asOf ? `, as of ${longDate(asOf)}` : ""}.
           </p>
         ) : null}
       </div>
