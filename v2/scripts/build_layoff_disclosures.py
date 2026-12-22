@@ -15,7 +15,9 @@ WHAT IT CARRIES (perm_docs['layoff_disclosures']):
 * the newest fiscal year's employers that answered yes at least once, each with its
   yeses, its answered cases and its certified yeses, busiest first;
 * that year's jobs (SOC groups) by yeses;
-* each year's ten employers with the most yeses.
+* each year's ten employers with the most yeses;
+* every decision month of the years shown, for a reader's own months: [month, decided, answered, yes, then the yes
+  cases and the no cases that ended certified, denied and withdrawn].
 
 Every count is DOL's own answer on a decided case; a blank or unreadable answer is
 counted as unanswered, never as no. An employer reaches its page through
@@ -78,25 +80,44 @@ def fold_year(year: dict, status: str, layoff, n: int) -> None:
         bucket[status] += n
 
 
-def read_years(db: Database) -> dict[int, dict]:
+def read_years(db: Database) -> tuple[dict[int, dict], dict[str, dict]]:
+    """Each fiscal year's counts, and each decision month's: one read per table, folded both ways."""
     years: dict[int, dict] = defaultdict(blank_year)
+    months: dict[str, dict] = defaultdict(blank_year)
     for table in TABLES:
         # TABLES is this module's constant, never input.
         # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
-        for fy, status, layoff, n, lo, hi in rows_of(db.execute(
-                f"SELECT fiscal_year, status, layoff, COUNT(*), MIN(decision_date), MAX(decision_date) "
-                f"FROM {table} GROUP BY fiscal_year, status, layoff")):
+        for fy, status, layoff, month, n, lo, hi in rows_of(db.execute(
+                f"SELECT fiscal_year, status, layoff, substr(decision_date, 1, 7), COUNT(*), "
+                f"MIN(decision_date), MAX(decision_date) "
+                f"FROM {table} GROUP BY fiscal_year, status, layoff, substr(decision_date, 1, 7)")):
             y = num(fy)
             if not y:
                 continue
             year = years[y]
             fold_year(year, str(status or ""), layoff, num(n))
+            if month and len(str(month)) == 7:
+                fold_year(months[str(month)], str(status or ""), layoff, num(n))
             lo, hi = str(lo or "")[:10] or None, str(hi or "")[:10] or None
             if lo and (year["from"] is None or lo < year["from"]):
                 year["from"] = lo
             if hi and (year["through"] is None or hi > year["through"]):
                 year["through"] = hi
-    return years
+    return years, months
+
+
+def month_rows(months: dict[str, dict], years: dict[int, dict], fys: list[int]) -> list[list]:
+    """The months inside the years shown, oldest first, as the arrays the page adds up."""
+    held = set(fys)
+    out = []
+    for m in sorted(months):
+        year, month = int(m[:4]), int(m[5:7])
+        if (year + 1 if month >= 10 else year) not in held:
+            continue
+        v = months[m]
+        out.append([m, v["cases"], v["answered"], v["yes"],
+                    *(v["yesOutcomes"][o] for o in OUTCOMES), *(v["noOutcomes"][o] for o in OUTCOMES)])
+    return out
 
 
 def shown_years(years: dict[int, dict]) -> list[int]:
@@ -187,7 +208,7 @@ def read_top_by_year(db: Database, fys: list[int], page_of: dict[str, str], name
 
 
 def plan(years: dict[int, dict], fys: list[int], employers: list[dict], answering: int, jobs: list[dict],
-         top: dict) -> dict:
+         top: dict, months: list[list] | None = None) -> dict:
     newest = fys[-1] if fys else None
     return {
         "years": [{"fy": fy, **years[fy]} for fy in fys],
@@ -198,6 +219,7 @@ def plan(years: dict[int, dict], fys: list[int], employers: list[dict], answerin
         "employers": employers,
         "jobs": jobs,
         "topByYear": top,
+        "months": months or [],
     }
 
 
@@ -209,7 +231,7 @@ def main() -> int:
     db = Database()
     from build_h1b_ranks import read_pages
     page_of, names = read_pages(db)
-    years = read_years(db)
+    years, months = read_years(db)
     fys = shown_years(years)
     for fy in sorted(years):
         v = years[fy]
@@ -224,7 +246,7 @@ def main() -> int:
     newest = fys[-1]
     employers, answering = read_employers(db, newest, page_of, names)
     doc = plan(years, fys, employers, answering, read_jobs(db, newest),
-               read_top_by_year(db, fys, page_of, names))
+               read_top_by_year(db, fys, page_of, names), month_rows(months, years, fys))
     doc["builtOn"] = today_et().isoformat()
     log(f"FY{newest} through {doc['newestThrough']}: {doc['employersYes']:,} of {doc['employersAnswering']:,} "
         f"answering employers said yes at least once")
