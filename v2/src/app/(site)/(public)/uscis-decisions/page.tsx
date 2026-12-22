@@ -19,9 +19,11 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ServerPager } from "@/components/ui/server-pager";
 import { DecisionTable } from "@/components/uscis/DecisionTable";
+import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
 import { WEEK_AGAINST_LAST_ID, WeekAgainstLast, weekAnswer } from "@/components/uscis/WeekAgainstLast";
 import { WeekdayDecisions } from "@/components/uscis/WeekdayDecisions";
-import { getDayDecisions, getDecisionDays, getDecisionSpans, getTwoWeeks, getWeekdays } from "@/lib/db/uscisDecisions";
+import { EVERY_FORM, decisionsReach } from "@/lib/decisionsOverTime";
+import { getDayDecisions, getDecisionDays, getDecisionForms, getDecisionSpans, getFormDecisions, getTwoWeeks, getWeekdays } from "@/lib/db/uscisDecisions";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -108,11 +110,13 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
   const days = await getDecisionDays();
   const ask = readDecisionsAsk(q, days);
   const gone = goneDay(q, days);
-  const [rows, spans, weekdays, weeks] = await Promise.all([
+  const [rows, spans, weekdays, weeks, overTime, countedForms] = await Promise.all([
     ask.day ? getDayDecisions(ask.day) : Promise.resolve([]),
     getDecisionSpans().catch(softFail("uscisDecisions.spans", {})),
     getWeekdays().catch(softFail("uscisDecisions.weekdays", null)),
     getTwoWeeks().catch(softFail("uscisDecisions.weeks", null)),
+    getFormDecisions(EVERY_FORM).catch(softFail("uscisDecisions.overTime", null)),
+    getDecisionForms().catch(softFail("uscisDecisions.countedForms", [])),
   ]);
   const got = pickDecisions(rows, ask, spans);
   const href = (change: Partial<DecisionsAsk>) => decisionsHref(ask, change, days);
@@ -371,6 +375,17 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
               </>
             )}
           </section>{" "}
+          {overTime && decisionsReach(overTime) ? (
+            <section id="any-time" aria-labelledby="any-time-title" className="mt-12 scroll-mt-24">
+              <h2 id="any-time-title" className="font-heading text-2xl font-bold">
+                How many over any time
+              </h2>{" "}
+              <p className="mt-2 max-w-2xl text-base leading-relaxed">Pick a form and a time frame.</p>{" "}
+              <div className="mt-4">
+                <DecisionsOverTime standing={overTime} forms={countedForms} />
+              </div>
+            </section>
+          ) : null}{" "}
           <section aria-labelledby="month-title" className="mt-12">
             <h2 id="month-title" className="font-heading text-2xl font-bold">
               This month so far, form by form

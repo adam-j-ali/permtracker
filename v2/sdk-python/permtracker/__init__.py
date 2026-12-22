@@ -290,6 +290,11 @@ class PermTracker:
         I-485 unless form says."""
         return self.get("/uscis/month-so-far", {"form": form})
 
+    def decisions(self, form: Optional[str] = None, time: Optional[str] = None) -> Answer:
+        """A form's approvals and denials over a time ("3" months, "2026-11", "2026-12-01..2026-12-15" or "all"; the
+        last three months unless time says): our daily count and USCIS's own monthly report, never to be added."""
+        return self.get("/uscis/decisions", {"form": form, "time": time})
+
     def i130_figures(self) -> Answer:
         """USCIS's I-130 counts: where the waiting petitions are held, by quarter end, and each office's newest quarter."""
         return self.get("/uscis/i130")

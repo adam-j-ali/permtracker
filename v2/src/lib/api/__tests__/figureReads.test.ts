@@ -30,8 +30,9 @@ vi.mock("@/lib/db/uscisSample", () => ({
 }));
 const getI140Snapshot = vi.fn();
 const getMonthSoFar = vi.fn(async () => null as unknown);
+const getFormDecisions = vi.fn(async (_form: string) => ({}) as unknown);
 const getTwoWeeks = vi.fn(async () => null as unknown);
-vi.mock("@/lib/db/uscisDecisions", () => ({ getMonthSoFar: () => getMonthSoFar(), getTwoWeeks: () => getTwoWeeks() }));
+vi.mock("@/lib/db/uscisDecisions", () => ({ getMonthSoFar: () => getMonthSoFar(), getFormDecisions: (f: string) => getFormDecisions(f), getTwoWeeks: () => getTwoWeeks() }));
 const getUscisMonthly = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly: () => getUscisMonthly() }));
 vi.mock("@/lib/db/uscisI140", () => ({ getI140Snapshot: (...a: unknown[]) => getI140Snapshot(...a) }));
@@ -132,6 +133,7 @@ import {
   readUscisI140,
   readUscisI130,
   readUscisI485, readUscisProcessingTimes,
+  readUscisDecisions,
   readUscisMonthSoFar,
   readUscisPremium,
   readWageLevels,
@@ -311,6 +313,11 @@ const RFE_MONTHS = [
   rfeRow("o", 2026, 10, 50, 0, 0),
 ];
 
+const DECISIONS = {
+  form: "I-485",
+  days: { from: "2026-12-01", to: "2026-12-03", days: [[10, 1], [10, 1], [10, 1]] },
+  official: { months: [{ month: "2026-11", decided: [500, 20] }] },
+};
 const MONTH_DOC = {
   month: "2026-12",
   to: "2026-12-10",
@@ -667,6 +674,28 @@ describe("the receipt-number sample", () => {
     expect(r.data.filedIn).toMatchObject({ halfFiledSince: "2026-09", waitedOverAYear: 300, filingMonthKnown: 900 });
   });
 
+  it("counts a form over the time asked for, our days and USCIS's months kept apart", async () => {
+    getFormDecisions.mockResolvedValue(DECISIONS);
+    const r = await readUscisDecisions("i485", null);
+    fits("getUscisDecisions", r);
+    expect(getFormDecisions).toHaveBeenLastCalledWith("I-485");
+    expect(r).toMatchObject({
+      ok: true,
+      data: {
+        time: "3",
+        dailyCount: { from: "2026-12-01", to: "2026-12-03", approved: 30, denied: 3, stillBeingCounted: true },
+        uscisReport: { from: "2026-11", to: "2026-11", approved: 500, denied: 20, monthsMissing: [] },
+        dailyCountStarts: "2026-12-01",
+      },
+      meta: { asOf: "2026-12-03" },
+    });
+    expect(await readUscisDecisions("I-485", "2026-11")).toMatchObject({ ok: true, data: { dailyCount: null, uscisReport: { approved: 500 } } });
+    expect(await readUscisDecisions("I-485", "last week")).toMatchObject({ ok: false, status: 400 });
+    expect(await readUscisDecisions("nonsense", "3")).toMatchObject({ ok: false, status: 400 });
+    getFormDecisions.mockResolvedValue({ form: "I-600", days: null, official: null });
+    expect(await readUscisDecisions("I-600", "3")).toMatchObject({ ok: false, status: 404 });
+  });
+
   it("sets the newest seven days' approvals beside the seven before", async () => {
     getMonthSoFar.mockResolvedValue(MONTH_DOC);
     const days = (n: number) => Array.from({ length: 7 }, () => [n, 1]);
@@ -951,6 +980,7 @@ describe("no answer holds a receipt number", () => {
     ["getUscisStepTimes", () => readStepTimes()],
     ["getAccuracy", () => readAccuracy()],
     ["getUscisMonthSoFar", () => { getMonthSoFar.mockResolvedValue(MONTH_DOC); return readUscisMonthSoFar(); }],
+    ["getUscisDecisions", () => { getFormDecisions.mockResolvedValue(DECISIONS); return readUscisDecisions(); }],
     ["getUscisPremium", () => readUscisPremium(null)],
     ["getUscisRfeRates", () => readUscisRfeRates("h1b")],
     ["getUscisProcessingTimes", () => readUscisProcessingTimes()],

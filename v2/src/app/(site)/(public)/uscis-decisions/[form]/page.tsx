@@ -17,16 +17,19 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
+import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
 import { MonthAnswer, MonthDays, WhoseTurnNow } from "@/components/uscis/MonthSoFar";
 import { WeekAgainstLast } from "@/components/uscis/WeekAgainstLast";
 import { SITE_URL } from "@/lib/constants/site";
 import { queryStatic } from "@/lib/convexStatic";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
-import { getMonthSoFar, getTwoWeeks } from "@/lib/db/uscisDecisions";
+import { decisionsReach } from "@/lib/decisionsOverTime";
+import { getFormDecisions, getMonthSoFar, getTwoWeeks } from "@/lib/db/uscisDecisions";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { getSampleMonths } from "@/lib/db/uscisSample";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { softFail } from "@/lib/softRead";
 import { formPage } from "@/lib/uscisForms";
 import { monthPace, officialMonth, paceSentence, turnSentence, whoseTurn } from "@/lib/uscisMonthPace";
@@ -63,13 +66,14 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
   const page = formPage((await params).form);
   if (!page || !isMonthForm(page.form)) notFound();
   const { form, slug } = page;
-  const [doc, monthly, weeks, sample, followOpen] = await Promise.all([
+  const [doc, monthly, weeks, sample, followOpen, overTime] = await Promise.all([
     // Throws on a failed read, so the page keeps its last good render.
     getMonthSoFar(),
     getUscisMonthly().catch(softFail("uscis-decisions/[form].monthly", null)),
     getTwoWeeks().catch(softFail("uscis-decisions/[form].weeks", null)),
     getSampleMonths().catch(softFail("uscis-decisions/[form].sample", null)),
     queryStatic(api.monthAlerts.isOpen, {}, revalidate).catch(softFail("uscis-decisions/[form].followOpen", false)),
+    getFormDecisions(form).catch(softFail("uscis-decisions/[form].overTime", null)),
   ]);
   const pace = monthPace(doc, form);
   const turn = whoseTurn(doc, form);
@@ -111,6 +115,18 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
         </p>
       )}{" "}
       {turn && doc ? <WhoseTurnNow form={form} slug={slug} month={doc.month} turn={turn} linked={linked} /> : null}{" "}
+      {overTime && decisionsReach(overTime) ? (
+        <section id="any-time" aria-labelledby="any-time-title" className="mt-12 scroll-mt-24">
+          <h2 id="any-time-title" className="font-heading text-2xl font-bold sm:text-3xl">
+            <KeepWhole>{`${form} approvals over any time`}</KeepWhole>
+          </h2>{" "}
+          <div className="mt-4">
+            <SearchParamsBoundary>
+              <DecisionsOverTime standing={overTime} />
+            </SearchParamsBoundary>
+          </div>
+        </section>
+      ) : null}{" "}
       <section aria-labelledby="yours-title" className="mt-12 max-w-3xl">
         <h2 id="yours-title" className="font-heading text-2xl font-bold sm:text-3xl">
           Waiting on yours?

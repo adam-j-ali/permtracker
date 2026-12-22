@@ -51,6 +51,7 @@ import {
   UscisI130Schema,
   UscisI140Schema,
   UscisI485Schema,
+  UscisDecisionsSchema,
   UscisMonthSoFarSchema,
   UscisPremiumSchema,
   UscisProcessingTimesSchema,
@@ -734,6 +735,29 @@ export const ENDPOINTS: EndpointDoc[] = [
     counted: true,
     response: { schema: UscisMonthSoFarSchema, schemaName: "UscisMonthSoFar", ...sample("/uscis/month-so-far") },
     tool: { title: "Get a form's approvals this month" },
+  },
+  {
+    id: "getUscisDecisions",
+    tag: "USCIS",
+    path: "/uscis/decisions",
+    summary: "Get a form's approvals over any time frame",
+    description:
+      "How many of a form's cases USCIS approved and denied over any time frame, from two counts that are never added together. dailyCount is ours, by the date on USCIS's own notice, online cases only, from December 1, 2026. uscisReport is USCIS's own monthly report, paper cases included, for six forms (I-130, I-360, I-485, I-751, I-765, N-400) and the months before ours starts. A range counts each month it touches whole in uscisReport. Say which count a figure comes from when quoting it.",
+    example: "/uscis/decisions?form=I-485&time=3",
+    params: [
+      { ...FORM, description: "A USCIS form, like I-485, I-765 or I-130, or all for every form together. I-485 when left out.", minLength: 3 },
+      {
+        name: "time",
+        in: "query",
+        required: false,
+        description: "The time frame: 1, 2, 3, 6 or 12 for the last so many months, a month (2026-11), a first and last day (2026-12-01..2026-12-15), or all. The last 3 months when left out.",
+        example: "3",
+        maxLength: 22,
+      },
+    ],
+    counted: true,
+    response: { schema: UscisDecisionsSchema, schemaName: "UscisDecisions", ...sample("/uscis/decisions") },
+    tool: { title: "Get a form's approvals over any time frame" },
   },
   {
     id: "getUscisRelatives",
