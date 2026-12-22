@@ -53,7 +53,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { ScrollBox } from "@/components/ui/scroll-box";
-import { FORM_PAGES, slotShort } from "@/lib/uscisForms";
+import { FORM_PAGES, slotNamed } from "@/lib/uscisForms";
 import { monthsVs, pointBefore } from "@/lib/uscisTrends";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -249,7 +249,7 @@ export default async function UscisProcessingTimesPage() {
   const medianBefore = (history: readonly UscisFormHistoryPoint[], row: UscisFormRow) => {
     if (!quarter) return undefined;
     const prev = pointBefore(history, quarter.fy, quarter.quarter, (p) => p.title === row.title && p.medianMonths !== null);
-    return prev ? monthsVs(row.medianMonths, prev.medianMonths, slotShort(prev)) : undefined;
+    return prev ? monthsVs(row.medianMonths, prev.medianMonths, slotNamed(prev)) : undefined;
   };
   const ledgerCandidates: Array<RecordFigure | null> = quarter
     ? [

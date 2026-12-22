@@ -247,7 +247,7 @@ describe("a USCIS office's page", () => {
 
   it("lists its quarters newest first, and says where its pile stands among field offices", async () => {
     const { container, text } = await page("hartford-connecticut");
-    const firstCells = [...container.querySelectorAll("#quarters tbody tr")].map((tr) => tr.querySelector("th")?.textContent?.trim());
+    const firstCells = [...container.querySelectorAll("#quarters tbody tr")].map((tr) => tr.querySelector("th")?.firstChild?.textContent?.trim());
     expect(firstCells).toEqual(["Apr to Jun 2026", "Jan to Mar 2026"]);
     // 2,699 pending against 266 + 18 decisions; Boston holds more, so Hartford is 2nd of the 2 field offices.
     expect(text).toContain("This office decided 284 cases in its latest quarter. At that pace, it would need about 9.5 quarters, or about 2.4 years, to get through every case it has waiting. That's the 2nd largest pile of 2 field offices.");
@@ -275,7 +275,14 @@ describe("a USCIS office's page", () => {
     expect(text).toContain(
       "This office decided 300 family-based cases in its latest quarter. At that pace, it would need about 4.0 quarters, or about 1 year, to get through every family-based case it has waiting. That's the largest family-based pile of 2 field offices.",
     );
-    const cells = [...container.querySelectorAll("#family-quarters tbody tr")].map((tr) => tr.textContent?.replace(/\s+/g, " ").trim());
+    // The counts a phone has no columns for sit under the quarter; the row's own cells hold them on a wide screen.
+    const rows = [...container.querySelectorAll("#family-quarters tbody tr")];
+    expect(rows[0]!.querySelector("th span.sm\\:hidden")?.textContent?.replace(/\s+/g, " ").trim()).toBe("Received: 400 Approved: 280 Denied: 20");
+    const cells = rows.map((tr) => {
+      const row = tr.cloneNode(true) as HTMLElement;
+      row.querySelectorAll("th span").forEach((n) => n.remove());
+      return row.textContent?.replace(/\s+/g, " ").trim();
+    });
     expect(cells[0]).toBe("Apr to Jun 2026 400 280 20 1,200");
   });
 

@@ -1477,15 +1477,16 @@
   "slug": "perm-employers",
   "path": "/perm-employers",
   "title": "Employers",
-  "label": "Who sponsors the most PERM cases, ranked, with each one's record.",
+  "label": "Each employer's PERM filings, approval rate and cases waiting today.",
   "shot": "perm-employers.png",
   "crop": [
    0,
    0,
    2016,
-   1356
+   1380
   ],
-  "viewport": 1280
+  "viewport": 1280,
+  "mask": "figures"
  },
  {
   "slug": "perm-queue",

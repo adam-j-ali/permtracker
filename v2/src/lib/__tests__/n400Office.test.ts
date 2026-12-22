@@ -46,10 +46,10 @@ describe("n400Figures", () => {
     });
     const by = Object.fromEntries(figs.map((f) => [f.key, f]));
     expect(figs.map((f) => f.key)).toEqual(["received", "approved", "denied", "pending"]);
-    expect(by.received!.trend).toEqual({ text: "10% more than FY26 Q2", dir: "up", tone: "info" });
-    expect(by.approved!.trend).toEqual({ text: "13% fewer than FY26 Q2", dir: "down", tone: "bad" });
-    expect(by.denied!.trend).toEqual({ text: "25% more than FY26 Q2", dir: "up", tone: "info" });
-    expect(by.pending!.trend).toEqual({ text: "10% fewer than FY26 Q2", dir: "down", tone: "good" });
+    expect(by.received!.trend).toEqual({ text: "10% more than FY26 Q2, Jan to Mar 2026", dir: "up", tone: "info" });
+    expect(by.approved!.trend).toEqual({ text: "13% fewer than FY26 Q2, Jan to Mar 2026", dir: "down", tone: "bad" });
+    expect(by.denied!.trend).toEqual({ text: "25% more than FY26 Q2, Jan to Mar 2026", dir: "up", tone: "info" });
+    expect(by.pending!.trend).toEqual({ text: "10% fewer than FY26 Q2, Jan to Mar 2026", dir: "down", tone: "good" });
   });
 
   it("keeps a withheld cell null and compares it with nothing, on either side", () => {

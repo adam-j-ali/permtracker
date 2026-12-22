@@ -143,9 +143,9 @@ export function IndexSearch({
   return (
     <form method="get" action={action} role="search" className="object p-5 sm:p-6">
       <label htmlFor="index-search" className="font-heading text-xl font-bold leading-tight">
-        {title}
+        {keepWhole(title)}
       </label>{" "}
-      {note ? <p className="mt-1 text-sm leading-relaxed text-soft">{note}</p> : null}{" "}
+      {note ? <p className="mt-1 text-sm leading-relaxed text-soft">{keepWhole(note)}</p> : null}{" "}
       <div className="mt-3 flex gap-2">
         <RecentSearchesField record="submit" className="min-w-0 flex-1">
           <input
@@ -193,7 +193,7 @@ export function IndexLookup({
 }) {
   return (
     <div className="object p-5 sm:p-6">
-      <p className="text-base font-semibold">{title}</p>{" "}
+      <p className="text-base font-semibold">{keepWhole(title)}</p>{" "}
       <UniversalCaseBox
         className="mt-1"
         source={source}

@@ -105,7 +105,7 @@ export const PAGE_CARD_ALT = {
   "perm-case-status": "Check a PERM case. The status DOL holds, its place in the queue, and an email when it changes.",
   "perm-decision-activity": "How fast the queue is moving. Decisions counted by the day DOL issued them, and the cases it moved.",
   "perm-denial-risk": "What gets denied. Denial rates by job, worksite and what the form asks, from DOL's own files.",
-  "perm-employers": "Who sponsors the most. Every employer in DOL's files, ranked by filings, with its approval rate.",
+  "perm-employers": "PERM employer search. Each employer's filings, approval rate and cases waiting today.",
   "perm-queue": "Where the PERM backlog stands. Undecided cases by filing month, from a per-case scan of DOL's index.",
   "perm-rfi-audit": "RFIs, audits and appeals. How many cases sit at each review stage, and how long they've waited.",
   "perm-wages": "What PERM cases pay. Wage percentiles by occupation, employer and state, from DOL's disclosure files.",

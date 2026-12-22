@@ -13,9 +13,9 @@ const total = (fy: number, q: number, t: Partial<FormTotal>, gap = false): FormT
 describe("medianMoved", () => {
   it("compares with the quarter before that has a median, and says which", () => {
     expect(medianMoved([point(2026, 1, 7.2), point(2026, 2, null), point(2026, 3, 6.5)])).toEqual({
-      text: "0.7 months quicker than FY26 Q1", dir: "down", tone: "good",
+      text: "0.7 months quicker than FY26 Q1, Oct to Dec 2025", dir: "down", tone: "good",
     });
-    expect(medianMoved([point(2026, 2, 6), point(2026, 3, 7)])).toMatchObject({ text: "1 month slower than FY26 Q2", tone: "bad" });
+    expect(medianMoved([point(2026, 2, 6), point(2026, 3, 7)])).toMatchObject({ text: "1 month slower than FY26 Q2, Jan to Mar 2026", tone: "bad" });
     expect(medianMoved([point(2026, 2, 6.0), point(2026, 3, 6.1)])?.dir).toBe("level");
     expect(medianMoved([point(2026, 3, 6)])).toBeUndefined();
   });
@@ -24,8 +24,8 @@ describe("medianMoved", () => {
 describe("countMoved", () => {
   const totals = [total(2026, 1, { pending: 1000, received: 400 }), total(2026, 2, {}, true), total(2026, 3, { pending: 900, received: 500 })];
   it("calls fewer waiting good and more received information, past a quarter not held", () => {
-    expect(countMoved(totals, totals[2]!, "pending")).toEqual({ text: "10% fewer than FY26 Q1", dir: "down", tone: "good" });
-    expect(countMoved(totals, totals[2]!, "received")).toEqual({ text: "25% more than FY26 Q1", dir: "up", tone: "info" });
+    expect(countMoved(totals, totals[2]!, "pending")).toEqual({ text: "10% fewer than FY26 Q1, Oct to Dec 2025", dir: "down", tone: "good" });
+    expect(countMoved(totals, totals[2]!, "received")).toEqual({ text: "25% more than FY26 Q1, Oct to Dec 2025", dir: "up", tone: "info" });
     expect(countMoved([total(2026, 2, { pending: 1000 }), total(2026, 3, { pending: 1010 })], total(2026, 3, { pending: 1010 }), "pending")).toBeUndefined();
   });
   it("says level within 2%", () => {
@@ -37,9 +37,9 @@ describe("countMoved", () => {
 describe("approvalMoved", () => {
   it("compares shares in points", () => {
     const t = [total(2026, 2, { approved: 90, denied: 10 }), total(2026, 3, { approved: 93, denied: 7 })];
-    expect(approvalMoved(t, t[1]!)).toEqual({ text: "3 points above FY26 Q2", dir: "up", tone: "good" });
+    expect(approvalMoved(t, t[1]!)).toEqual({ text: "3 points above FY26 Q2, Jan to Mar 2026", dir: "up", tone: "good" });
     const u = [total(2026, 2, { approved: 93, denied: 7 }), total(2026, 3, { approved: 92, denied: 8 })];
-    expect(approvalMoved(u, u[1]!)).toEqual({ text: "1 point below FY26 Q2", dir: "down", tone: "bad" });
+    expect(approvalMoved(u, u[1]!)).toEqual({ text: "1 point below FY26 Q2, Jan to Mar 2026", dir: "down", tone: "bad" });
   });
 });
 
