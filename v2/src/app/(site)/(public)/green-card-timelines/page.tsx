@@ -140,10 +140,10 @@ const howSoonHref = (step: string, months: 1 | 6 | 12) => `?step=${step}&time=${
  */
 function Headline({ summary, pickable }: { summary: ReportedSummary; pickable: ReadonlySet<string> }) {
   // Each figure opens "how soon" on its own step, over its own window.
-  const pick = (s: { id: string; windowDays: number | null }) =>
+  const pick = (s: { id: string; windowDays: number | null }, label: string) =>
     pickable.has(s.id) ? (
       <Link href={howSoonHref(s.id, (s.windowDays ?? 0) > 200 ? 12 : 6)} className="link inline-flex min-h-11 items-center text-sm font-semibold">
-        Pick a time frame
+        Pick a time frame<span className="sr-only">{`: ${label}`}</span>
       </Link>
     ) : undefined;
   const step = (id: string) => summary.steps.find((s) => s.id === id && s.median !== null);
@@ -157,7 +157,7 @@ function Headline({ summary, pickable }: { summary: ReportedSummary; pickable: R
         <Figure kind="community"
           label="I-485 filed to green card"
           value={`${formatInt(gc.median!)} days`}
-          more={pick(gc)}
+          more={pick(gc, "I-485 filed to green card")}
           trend={stepTrend(gc) ?? undefined}
           note={`median of ${formatInt(gc.n)} decided in ${windowText(gc.windowDays)}${gc.before ? ", against the 6 months before" : ""}`}
         />
@@ -166,7 +166,7 @@ function Headline({ summary, pickable }: { summary: ReportedSummary; pickable: R
         <Figure kind="community"
           label="PERM filed to decided"
           value={`${formatInt(perm.median!)} days`}
-          more={pick(perm)}
+          more={pick(perm, "PERM filed to decided")}
           trend={stepTrend(perm) ?? undefined}
           note={`median of ${formatInt(perm.n)} decided in ${windowText(perm.windowDays)}${perm.before ? ", against the 6 months before" : ""}`}
         />
@@ -175,7 +175,7 @@ function Headline({ summary, pickable }: { summary: ReportedSummary; pickable: R
         <Figure kind="community"
           label="PERM-based I-140 with premium"
           value={`${formatInt(i140.median!)} days`}
-          more={pick(i140)}
+          more={pick(i140, "PERM-based I-140 with premium")}
           trend={stepTrend(i140) ?? undefined}
           note={`median of ${formatInt(i140.n)} decided in ${windowText(i140.windowDays)}${i140.before ? ", against the 6 months before" : ""}`}
         />
