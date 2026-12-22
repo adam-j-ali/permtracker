@@ -305,7 +305,7 @@ export default async function I485ByFieldOfficePage() {
 
           {workNational !== null ? (
             <p className="mt-12 max-w-2xl text-base leading-relaxed text-soft">
-              Nationally, that pending pile is{" "}
+              Nationally, the employment-based pending pile is{" "}
               <b className="font-bold text-foreground">{workNational.toFixed(1)} quarters of work</b>{" "}
               at the quarter&apos;s pace of {decidedNational!.toLocaleString("en-US")} decisions, every
               office and service center together.
