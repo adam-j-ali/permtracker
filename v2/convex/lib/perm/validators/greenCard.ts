@@ -18,10 +18,14 @@ export interface GreenCardValidationInput {
   i485_approval_date?: string | null;
   i485_denial_date?: string | null;
   ead_filing_date?: string | null;
+  ead_biometrics_date?: string | null;
   ead_approval_date?: string | null;
+  ead_received_date?: string | null;
   ead_expiration_date?: string | null;
   ap_filing_date?: string | null;
+  ap_biometrics_date?: string | null;
   ap_approval_date?: string | null;
+  ap_received_date?: string | null;
   ap_expiration_date?: string | null;
   nvc_received_date?: string | null;
   nvc_welcome_letter_date?: string | null;
@@ -149,6 +153,8 @@ function latest(a: string | null | undefined, b: string | null | undefined): str
  * The two cards' ends, as printed on them (V-GC-19 is the save's own refusal of the consulate's details, cases.ts):
  * - V-GC-20: The work permit card can't expire before the day it was approved
  * - V-GC-21: The travel document can't expire before the day it was approved
+ * - V-GC-33: The work permit's or the travel document's own biometrics appointment can't be before it was filed
+ * - V-GC-34: The work permit card or the travel document can't arrive before it was filed or approved
  * - V-GC-32: NVC can't make the case before USCIS approved the petition it rides on (the earliest approval on the case)
  *
  * A TPS case's steps, in TPS_ROAD's order (convex/lib/road/steps.ts):
@@ -355,6 +361,10 @@ export function validateGreenCard(input: GreenCardValidationInput): ValidationRe
   if (input.case_basis === 'family') {
     notBefore('V-GC-27', 'i485_filing_date', input.i485_filing_date, input.i130_filing_date, 'A family-based I-485 cannot be filed before its I-130');
   }
+  notBefore('V-GC-33', 'ead_biometrics_date', input.ead_biometrics_date, input.ead_filing_date, 'The work permit fingerprints date cannot be before the work permit was filed');
+  notBefore('V-GC-33', 'ap_biometrics_date', input.ap_biometrics_date, input.ap_filing_date, 'The travel document fingerprints date cannot be before the travel document was filed');
+  notBefore('V-GC-34', 'ead_received_date', input.ead_received_date, latest(input.ead_filing_date, input.ead_approval_date), 'The work permit card cannot arrive before it was filed or approved');
+  notBefore('V-GC-34', 'ap_received_date', input.ap_received_date, latest(input.ap_filing_date, input.ap_approval_date), 'The travel document cannot arrive before it was filed or approved');
   notBefore('V-GC-20', 'ead_expiration_date', input.ead_expiration_date, input.ead_approval_date, "The work permit card can't expire before the day it was approved");
   notBefore('V-GC-21', 'ap_expiration_date', input.ap_expiration_date, input.ap_approval_date, "The travel document can't expire before the day it was approved");
   if (input.consular_post && !POST_SLUG.test(input.consular_post)) {

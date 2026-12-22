@@ -1150,7 +1150,7 @@ function normalizeAndValidateCase(
       warnings.push({
         row: rowIndex,
         field: "rfeEntries",
-        message: `${dropped === 1 ? "An RFE named a form" : `${dropped} RFEs named a form`} other than the I-140 or the I-485, so ${dropped === 1 ? "it's" : "they're"} kept as the I-140's`,
+        message: `${dropped === 1 ? "An RFE named a form" : `${dropped} RFEs named a form`} other than the I-140, the I-485, the I-765 or the I-131, so ${dropped === 1 ? "it's" : "they're"} kept as the I-140's`,
         employerName: typeof employerName === "string" ? employerName : undefined,
       });
     }

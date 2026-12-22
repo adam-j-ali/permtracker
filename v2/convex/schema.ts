@@ -651,11 +651,17 @@ export default defineSchema({
     eadApprovalDate: v.optional(v.string()),
     /** The day the work permit card ends, as printed on it: a date to renew by, never a step or a counted figure. */
     eadExpirationDate: v.optional(v.string()),
+    /** The work permit's own biometrics appointment and the day its card came: the person's own page alone. */
+    eadBiometricsDate: v.optional(v.string()),
+    eadReceivedDate: v.optional(v.string()),
     apFilingDate: v.optional(v.string()),
     apReceiptNumber: v.optional(v.string()),
     apApprovalDate: v.optional(v.string()),
     /** The day the travel document ends, as printed on it: never a step or a counted figure. */
     apExpirationDate: v.optional(v.string()),
+    /** The travel document's own biometrics appointment and the day it came: the person's own page alone. */
+    apBiometricsDate: v.optional(v.string()),
+    apReceivedDate: v.optional(v.string()),
     // Consular processing, in State's order: the National Visa Center's case, welcome letter and fees, the DS-260,
     // documentarily complete (DQ), the interview letter and the interview, any 221(g) administrative processing after it
     // (convex/lib/perm/greenCard.ts). The person types each one.

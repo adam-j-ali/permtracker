@@ -217,10 +217,14 @@ export interface ExportedCase {
   eadReceiptNumber?: string;
   eadApprovalDate?: string;
   eadExpirationDate?: string;
+  eadBiometricsDate?: string;
+  eadReceivedDate?: string;
   apFilingDate?: string;
   apReceiptNumber?: string;
   apApprovalDate?: string;
   apExpirationDate?: string;
+  apBiometricsDate?: string;
+  apReceivedDate?: string;
   nvcReceivedDate?: string;
   nvcWelcomeLetterDate?: string;
   nvcFeesPaidDate?: string;
@@ -386,10 +390,14 @@ export interface FullCaseData {
   eadReceiptNumber?: string;
   eadApprovalDate?: string;
   eadExpirationDate?: string;
+  eadBiometricsDate?: string;
+  eadReceivedDate?: string;
   apFilingDate?: string;
   apReceiptNumber?: string;
   apApprovalDate?: string;
   apExpirationDate?: string;
+  apBiometricsDate?: string;
+  apReceivedDate?: string;
   nvcReceivedDate?: string;
   nvcWelcomeLetterDate?: string;
   nvcFeesPaidDate?: string;
@@ -560,10 +568,14 @@ function transformFullCaseForExport(caseData: FullCaseData): ExportedCase {
     eadReceiptNumber: caseData.eadReceiptNumber,
     eadApprovalDate: caseData.eadApprovalDate,
     eadExpirationDate: caseData.eadExpirationDate,
+    eadBiometricsDate: caseData.eadBiometricsDate,
+    eadReceivedDate: caseData.eadReceivedDate,
     apFilingDate: caseData.apFilingDate,
     apReceiptNumber: caseData.apReceiptNumber,
     apApprovalDate: caseData.apApprovalDate,
     apExpirationDate: caseData.apExpirationDate,
+    apBiometricsDate: caseData.apBiometricsDate,
+    apReceivedDate: caseData.apReceivedDate,
     nvcReceivedDate: caseData.nvcReceivedDate,
     nvcWelcomeLetterDate: caseData.nvcWelcomeLetterDate,
     nvcFeesPaidDate: caseData.nvcFeesPaidDate,
@@ -742,6 +754,11 @@ const FULL_CSV_COLUMNS = [
   "i485jReceiptNumber",
   // Premium asked for after filing: the day USCIS received the I-907 (Dec 14 2026), after every older column
   "i140I907ReceivedDate",
+  // The work permit's and the travel document's own biometrics days and the days they came, after every older column
+  "eadBiometricsDate",
+  "eadReceivedDate",
+  "apBiometricsDate",
+  "apReceivedDate",
 ] as const satisfies readonly (keyof ExportedCase)[];
 
 /** The CSV header row for the full export. */

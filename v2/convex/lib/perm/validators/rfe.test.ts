@@ -400,6 +400,22 @@ describe('RFE Validator', () => {
       ]);
     });
 
+    it("judges a work permit's or a travel document's request against its own filing day, and names its own fields", () => {
+      const filed = { i140_filing_date: '2026-01-01', i485_filing_date: '2026-01-01', i765_filing_date: '2026-06-01', i131_filing_date: '2026-03-01' };
+      const came = { rfe_received_date: '2026-05-01', rfe_due_date: '2026-07-26', rfe_submitted_date: null };
+      // May 1 comes before the I-765's June 1 and after the I-131's March 1.
+      expect(validateRFE({ form: 'I-765', ...filed, ...came }).errors.map((e) => [e.ruleId, e.field, e.message])).toEqual([
+        ['V-RFE-01', 'i765_rfe_received_date', 'RFE received date must be after I-765 filing date'],
+      ]);
+      expect(validateRFE({ form: 'I-131', ...filed, ...came }).errors).toEqual([]);
+      // The filing day itself is refused, and a form whose filing isn't on the case judges nothing by another's.
+      expect(validateRFE({ form: 'I-131', ...filed, ...came, rfe_received_date: '2026-03-01' }).errors.map((e) => e.field)).toEqual(['i131_rfe_received_date']);
+      expect(validateRFE({ form: 'I-765', ...filed, i765_filing_date: null, ...came }).errors).toEqual([]);
+      expect(validateRFE({ form: 'I-131', ...filed, ...came, rfe_due_date: '2026-04-01' }).errors.map((e) => [e.ruleId, e.field])).toEqual([
+        ['V-RFE-02', 'i131_rfe_due_date'],
+      ]);
+    });
+
     it("judges a request naming no form, or the I-140, against the I-140's filing day as before", () => {
       for (const form of [undefined, null, 'I-140'] as const) {
         const result = validateRFE({

@@ -612,9 +612,10 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
     if (fieldName.startsWith("pwd")) return "pwd";
     if (fieldName.startsWith("sundayAd") || fieldName.startsWith("jobOrder") || fieldName.startsWith("noticeOfFiling") || fieldName.startsWith("additional") || fieldName.startsWith("recruitment")) return "recruitment";
     if (fieldName.startsWith("eta9089") || fieldName.startsWith("rfi")) return "eta9089";
-    // An RFE sits with its own form: the I-485's in the green card section, the I-140's in the I-140's (rfeForms.ts).
+    // An RFE sits with its own form: the I-140's in the I-140 section, every other form's in the green card section
+    // (rfeForms.ts).
     const rfeAt = fieldName.match(/^rfeEntries\.(\d+)\./);
-    if (rfeAt && rfeFormOf(getValues().rfeEntries?.[Number(rfeAt[1])]) === "I-485") return "greenCard";
+    if (rfeAt && rfeFormOf(getValues().rfeEntries?.[Number(rfeAt[1])]) !== "I-140") return "greenCard";
     if (fieldName.startsWith("i140") || fieldName.startsWith("rfe") || fieldName === "ebCategory") return "i140";
     if (GREEN_CARD_FORM_FIELDS.has(fieldName)) return "greenCard";
     // An immigration court case's court and hearings sit in the green card section (CourtHearingsField).

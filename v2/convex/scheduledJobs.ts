@@ -100,6 +100,8 @@ interface DeadlineReminder {
   userId: Id<"users">;
   caseId: Id<"cases">;
   deadlineType: DeadlineNotificationType;
+  /** The form a request for evidence is on, when it isn't the petition's (lib/perm/rfeForms.ts). */
+  requestForm?: string;
   deadlineDate: string; // ISO date string
   daysUntilDeadline: number;
   employerName: string;
@@ -231,7 +233,8 @@ export const getCasesNeedingReminders = internalQuery({
       const checkDeadline = (
         deadlineDate: string | undefined,
         deadlineType: DeadlineNotificationType,
-        tzDeadlineType: DeadlineType
+        tzDeadlineType: DeadlineType,
+        requestForm?: string
       ) => {
         if (!deadlineDate) return;
 
@@ -255,6 +258,7 @@ export const getCasesNeedingReminders = internalQuery({
               userId: caseDoc.userId,
               caseId: caseDoc._id,
               deadlineType,
+              ...(requestForm ? { requestForm } : {}),
               deadlineDate,
               daysUntilDeadline: daysUntil,
               employerName: caseDoc.employerName,
@@ -273,7 +277,7 @@ export const getCasesNeedingReminders = internalQuery({
       // What to remind about comes from the central deadline rules: the same
       // list the dashboard, case cards and calendar show.
       for (const d of whileN400RemindersOpen(extractReminderDeadlines(withPersonalDocDatesWhileOpen(caseDoc, docsOpen), userTz))) {
-        checkDeadline(d.date, d.type, d.type);
+        checkDeadline(d.date, d.type, d.type, d.requestForm);
       }
 
       // An immigration court case's hearings (lib/courtHearings.ts): each one a reminder day away, or on its day, in
@@ -850,7 +854,7 @@ export const getDeadlinesForDigest = internalQuery({
     const deadlines: RawDeadlineData[] = [];
 
     for (const caseDoc of cases) {
-      const addDeadline = (date: string | undefined, type: string, tzType: DeadlineType) => {
+      const addDeadline = (date: string | undefined, type: string, tzType: DeadlineType, requestForm?: string) => {
         if (!date) return;
         if (date >= pastDateStr && date <= futureDateStr) {
           const daysUntil = daysUntilDeadline(date, tzType, userTz);
@@ -860,6 +864,7 @@ export const getDeadlinesForDigest = internalQuery({
             beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
             ...givenNameOf(caseDoc),
             deadlineType: type,
+            ...(requestForm ? { requestForm } : {}),
             deadlineDate: date,
             daysUntil,
           });
@@ -868,7 +873,7 @@ export const getDeadlinesForDigest = internalQuery({
 
       // The central deadline rules, as in the reminders above, the personal document days only while their switch is on.
       for (const d of whileN400RemindersOpen(extractReminderDeadlines(withPersonalDocDatesWhileOpen(caseDoc), userTz))) {
-        addDeadline(d.date, d.type, d.type);
+        addDeadline(d.date, d.type, d.type, d.requestForm);
       }
     }
 

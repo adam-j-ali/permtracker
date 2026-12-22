@@ -133,6 +133,8 @@ export type DeadlineType =
   | "i130Approved"
   // Past the I-140: the appointments USCIS and the consulate set
   | "i485Biometrics"
+  | "eadBiometrics"
+  | "apBiometrics"
   | "i485Interview"
   | "consularInterview"
   // Filing window (calculated)
@@ -203,6 +205,8 @@ export const FIELD_TO_DEADLINE_TYPE = {
   i130FilingDate: "i130Filed",
   i130ApprovalDate: "i130Approved",
   i485BiometricsDate: "i485Biometrics",
+  eadBiometricsDate: "eadBiometrics",
+  apBiometricsDate: "apBiometrics",
   i485InterviewDate: "i485Interview",
   consularInterviewDate: "consularInterview",
   readyToFile: "filingWindowOpens",
@@ -233,6 +237,8 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   i130Filed: "I-130 filed",
   i130Approved: "I-130 approved",
   i485Biometrics: "Biometrics",
+  eadBiometrics: "Work permit biometrics",
+  apBiometrics: "Travel document biometrics",
   i485Interview: "I-485 interview",
   consularInterview: "Consular interview",
   filingWindowOpens: "ETA window opens",
@@ -296,6 +302,8 @@ export const RECORDED_EVENT_TYPES: ReadonlySet<DeadlineType> = new Set<DeadlineT
   "i130Filed",
   "i130Approved",
   "i485Biometrics",
+  "eadBiometrics",
+  "apBiometrics",
   "i485Interview",
   "consularInterview",
 ]);

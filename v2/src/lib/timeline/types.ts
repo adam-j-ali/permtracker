@@ -182,9 +182,13 @@ export const MILESTONE_CONFIG: readonly MilestoneConfig[] = [
   { field: "i485ApprovalDate", label: "I-485 approved", stage: "i485" },
   { field: "i485DenialDate", label: "I-485 denied", stage: "i485" },
   { field: "eadFilingDate", label: "Work permit filed", stage: "i485" },
+  { field: "eadBiometricsDate", label: "Work permit fingerprints", stage: "i485" },
   { field: "eadApprovalDate", label: "Work permit approved", stage: "i485" },
+  { field: "eadReceivedDate", label: "Work permit card received", stage: "i485" },
   { field: "apFilingDate", label: "Travel document filed", stage: "i485" },
+  { field: "apBiometricsDate", label: "Travel document fingerprints", stage: "i485" },
   { field: "apApprovalDate", label: "Travel document approved", stage: "i485" },
+  { field: "apReceivedDate", label: "Travel document received", stage: "i485" },
 
   // Or a visa at a consulate
   { field: "nvcReceivedDate", label: "Visa Center case", stage: "consular" },
@@ -275,9 +279,13 @@ export interface CaseWithDates {
   i485ApprovalDate?: string | null;
   i485DenialDate?: string | null;
   eadFilingDate?: string | null;
+  eadBiometricsDate?: string | null;
   eadApprovalDate?: string | null;
+  eadReceivedDate?: string | null;
   apFilingDate?: string | null;
+  apBiometricsDate?: string | null;
   apApprovalDate?: string | null;
+  apReceivedDate?: string | null;
   nvcReceivedDate?: string | null;
   nvcWelcomeLetterDate?: string | null;
   nvcFeesPaidDate?: string | null;

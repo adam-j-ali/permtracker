@@ -45,6 +45,11 @@ export interface RequestEntryListProps {
     disabled: boolean;
     reason?: string;
   };
+
+  /**
+   * With nothing recorded, only the "Add" button shows: for a list most cases never use.
+   */
+  quietWhenEmpty?: boolean;
 }
 
 // ============================================================================
@@ -126,6 +131,7 @@ export function RequestEntryList({
   minReceivedDate,
   maxReceivedDate,
   receivedDisabled,
+  quietWhenEmpty = false,
 }: RequestEntryListProps) {
   const { label, name, agency } = requestCopy(kind, form);
   const { entries, total, addEntry, removeEntry } = useRequestEntryArray(kind, form);
@@ -230,7 +236,7 @@ export function RequestEntryList({
       </>
 
       {/* Empty State */}
-      {entries.length === 0 && (
+      {entries.length === 0 && !quietWhenEmpty && (
         <div className="border-2 border-dashed border-border p-6 text-center">
           <p className="text-sm text-muted-foreground">
             {keepWhole(`No ${label}s recorded. Click "Add ${label}" to track a ${name} from ${agency}.`)}

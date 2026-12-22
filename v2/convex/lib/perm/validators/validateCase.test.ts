@@ -308,7 +308,7 @@ describe('validateCase - Master Validator', () => {
 });
 
 describe("validateCase: each request for evidence judged against its own form's filing", () => {
-  const rfe = (receivedDate: string, form?: 'I-485') => ({ id: receivedDate, receivedDate, responseDueDate: '2026-12-01', createdAt: 1, ...(form ? { form } : {}) });
+  const rfe = (receivedDate: string, form?: 'I-485' | 'I-765' | 'I-131') => ({ id: receivedDate, receivedDate, responseDueDate: '2026-12-01', createdAt: 1, ...(form ? { form } : {}) });
   const rfeErrors = (r: ValidationResult) => r.errors.filter((e) => e.ruleId.startsWith('V-RFE')).map((e) => [e.ruleId, e.field]);
 
   it("refuses an I-485 request from before the I-485's filing, beside a sound I-140 one, on a PERM case and a self-petition", () => {
@@ -321,6 +321,20 @@ describe("validateCase: each request for evidence judged against its own form's 
       });
       expect(rfeErrors(validateCase(c))).toEqual([['V-RFE-01', 'i485_rfe_received_date']]);
     }
+  });
+
+  it("judges a work permit's, an OPT case's and a travel document's request the same way, each by its own filing", () => {
+    const adjusting = mapToValidatorFormat({
+      ebCategory: 'EB-1A',
+      i140FilingDate: '2026-01-10',
+      i485FilingDate: '2026-02-01',
+      eadFilingDate: '2026-06-01',
+      apFilingDate: '2026-02-01',
+      rfeEntries: [rfe('2026-05-01', 'I-765'), rfe('2026-05-01', 'I-131'), rfe('2026-05-01', 'I-485')],
+    });
+    expect(rfeErrors(validateCase(adjusting))).toEqual([['V-RFE-01', 'i765_rfe_received_date']]);
+    const opt = mapToValidatorFormat({ caseBasis: 'opt', optFilingDate: '2026-06-01', rfeEntries: [rfe('2026-05-01', 'I-765')] });
+    expect(rfeErrors(validateCase(opt))).toEqual([['V-RFE-01', 'i765_rfe_received_date']]);
   });
 
   it("takes an I-485 request after the I-485's filing even when the I-140 was filed after it", () => {

@@ -720,12 +720,17 @@ describe("exportFullCasesCSV", () => {
     const [header, row] = (await blob.text()).split("\n");
     const columns = header!.split(",");
     const cells = row!.split(",");
-    // The I-485's Supplement J receipt and the I-907's day (Dec 14 2026) came after them, at the very end.
+    // The I-485's Supplement J receipt and the I-907's day (Dec 14 2026) came after them, then the work permit's and
+    // the travel document's own fingerprints and arrival days, at the very end.
     expect(columns.slice(columns.indexOf("usEntryDate") + 1)).toEqual([
       "eadExpirationDate",
       "apExpirationDate",
       "i485jReceiptNumber",
       "i140I907ReceivedDate",
+      "eadBiometricsDate",
+      "eadReceivedDate",
+      "apBiometricsDate",
+      "apReceivedDate",
     ]);
     expect(cells[columns.indexOf("eadExpirationDate")]).toBe("2027-09-30");
     expect(cells[columns.indexOf("apExpirationDate")]).toBe("2026-09-30");

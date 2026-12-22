@@ -37,6 +37,7 @@ import {
   greenCardPathOf,
   isFamilyBased,
   needsLaborCertification,
+  PERMIT_RFE_FORMS,
   rfeEntriesOn,
   type ChartKind,
   type GreenCardDateField,
@@ -61,7 +62,11 @@ interface GreenCardTabProps {
   caseData: CaseDetailData;
 }
 
-type Row = { field: GreenCardDateField } | { receipt: GreenCardReceiptField };
+/**
+ * A row for one saved fact. `onlyWhenHeld`: a day most cases never have (a permit's own biometrics, the day it came),
+ * shown once it's in. A client reading a firm's case never gets it, so an empty row would say the firm has none.
+ */
+type Row = { field: GreenCardDateField; onlyWhenHeld?: true } | { receipt: GreenCardReceiptField };
 
 const ADJUSTMENT_ROWS: readonly Row[] = [
   { field: "i485FilingDate" },
@@ -76,14 +81,18 @@ const ADJUSTMENT_ROWS: readonly Row[] = [
 const WORK_PERMIT_ROWS: readonly Row[] = [
   { field: "eadFilingDate" },
   { receipt: "eadReceiptNumber" },
+  { field: "eadBiometricsDate", onlyWhenHeld: true },
   { field: "eadApprovalDate" },
+  { field: "eadReceivedDate", onlyWhenHeld: true },
   { field: "eadExpirationDate" },
 ];
 
 const TRAVEL_DOCUMENT_ROWS: readonly Row[] = [
   { field: "apFilingDate" },
   { receipt: "apReceiptNumber" },
+  { field: "apBiometricsDate", onlyWhenHeld: true },
   { field: "apApprovalDate" },
+  { field: "apReceivedDate", onlyWhenHeld: true },
   { field: "apExpirationDate" },
 ];
 
@@ -156,6 +165,7 @@ function Cells({ rows, caseData, office }: { rows: readonly Row[]; caseData: Cas
           );
         }
         const value = caseData[row.field];
+        if (row.onlyWhenHeld && !value) return null;
         return (
           <div key={row.field} className="field-cell">
             <div className="fc-label">{keepWhole(SHORT_LABELS[row.field] ?? GREEN_CARD_FIELD_LABELS[row.field])}</div>
@@ -331,7 +341,6 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
   const Icon = path === "consular" ? AirplaneTiltIcon : IdentificationCardIcon;
   const chargeability = chargeabilityOf(caseData);
   const family = isFamilyBased(caseData);
-  const i485Rfes = rfeEntriesOn(caseData.rfeEntries, "I-485");
   const officeCode = caseData.i485FieldOffice;
   const found = officeCode ? officeByCode(officeCode) : undefined;
   const fieldOffice = found ? officePlace(found) : (officeCode ?? null);
@@ -417,20 +426,23 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
           )}
       </div>
 
-      {/* The I-485's requests for evidence (rfeForms.ts), once one is recorded (the green card section of the case form
-          adds them); the petition's are on the I-140 tab. */}
-      {i485Rfes.length > 0 ? (
-        <Link href={buildEditSectionUrl(caseData._id, "greenCard")} className="detail-card-link" title="Edit in case form">
-          <ResponseEntryGrid
-            type="RFE"
-            form="I-485"
-            subtitle="USCIS"
-            entries={i485Rfes}
-            emptyIcon={<ShieldIcon className="h-8 w-8" />}
-            emptyDescription="Entries will appear here if USCIS issues a request during I-485 review."
-          />
-        </Link>
-      ) : null}
+      {/* The requests for evidence on the I-485, the work permit and the travel document (rfeForms.ts), each once one is
+          recorded (the green card section of the case form adds them); the petition's are on the I-140 tab. */}
+      {(["I-485", ...PERMIT_RFE_FORMS] as const).map((form) => {
+        const entries = rfeEntriesOn(caseData.rfeEntries, form);
+        return entries.length > 0 ? (
+          <Link key={form} href={buildEditSectionUrl(caseData._id, "greenCard")} className="detail-card-link" title="Edit in case form">
+            <ResponseEntryGrid
+              type="RFE"
+              form={form}
+              subtitle="USCIS"
+              entries={entries}
+              emptyIcon={<ShieldIcon className="h-8 w-8" />}
+              emptyDescription={`Entries will appear here if USCIS issues a request during ${form} review.`}
+            />
+          </Link>
+        ) : null;
+      })}
 
       {/* An immigration court case's court and hearings, on either path, once the case has one (HEARING_DATES_OPEN). */}
       <CourtHearingsCard caseData={caseData} />

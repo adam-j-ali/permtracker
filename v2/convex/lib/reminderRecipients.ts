@@ -253,6 +253,8 @@ export function reminderInviteSubject(inviter: string): string {
 export interface CopyInput {
   caseId: string;
   deadlineType: string;
+  /** The form a request for evidence is on, when it isn't the petition's (perm/rfeForms.ts). */
+  requestForm?: string;
   deadlineDate: string;
   daysUntilDeadline: number;
   /** The case owner's notification settings. */
@@ -290,7 +292,7 @@ export function copiesByCase(reminders: readonly CopyInput[]): Map<string, CopyI
     if (!emailsDeadlineReminder(r.deadlineType, r.userPrefs)) continue;
     const items = out.get(r.caseId) ?? [];
     items.push({
-      deadlineType: formatDeadlineType(r.deadlineType),
+      deadlineType: formatDeadlineType(r.deadlineType, r.requestForm),
       deadlineDate: r.deadlineDate,
       daysUntil: r.daysUntilDeadline,
       urgency: getDeadlineUrgency(r.daysUntilDeadline),

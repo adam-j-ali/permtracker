@@ -2655,6 +2655,11 @@ export const importCases = mutation({
             // The two cards' ends (added after export v5)
             "eadExpirationDate",
             "apExpirationDate",
+            // Their own biometrics days and the days they came (added after export v5)
+            "eadBiometricsDate",
+            "eadReceivedDate",
+            "apBiometricsDate",
+            "apReceivedDate",
           )
           .partial().fields,
         // A second job title the case once carried beside the position title. No case held one on

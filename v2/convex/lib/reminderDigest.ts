@@ -63,6 +63,8 @@ export interface DigestReminderInput {
   roadName?: string;
   /** Raw deadline type (formatted on the way into the item). */
   deadlineType: string;
+  /** The form a request for evidence is on, when it isn't the petition's (perm/rfeForms.ts). */
+  requestForm?: string;
   deadlineDate: string;
   daysUntil: number;
 }
@@ -75,7 +77,7 @@ export function reminderToDigestItem(r: DigestReminderInput): DeadlineDigestItem
     employerName: r.employerName,
     beneficiaryIdentifier: r.beneficiaryIdentifier,
     ...givenNameOf(r),
-    deadlineType: formatDeadlineType(r.deadlineType),
+    deadlineType: formatDeadlineType(r.deadlineType, r.requestForm),
     deadlineDate: r.deadlineDate,
     daysUntil: r.daysUntil,
     urgency: getDeadlineUrgency(r.daysUntil),

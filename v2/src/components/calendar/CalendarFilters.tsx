@@ -152,6 +152,8 @@ const DEADLINE_TYPE_GROUPS: {
     color: STAGE_COLORS.i485,
     types: [
       { value: "i485Biometrics", label: "Biometrics" },
+      { value: "eadBiometrics", label: "Work permit biometrics" },
+      { value: "apBiometrics", label: "Travel document biometrics" },
       { value: "i485Interview", label: "I-485 interview" },
       { value: "consularInterview", label: "Consular interview" },
       // A pending I-485's work permit and travel document, each named as the central list names it

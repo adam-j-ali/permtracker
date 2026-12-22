@@ -94,6 +94,8 @@ export type DeadlineNotificationType =
 export interface NotificationContext {
   /** Type of deadline (for deadline_reminder and related types) */
   deadlineType?: DeadlineNotificationType;
+  /** The form a request for evidence is on, when it isn't the petition's (perm/rfeForms.ts) */
+  requestForm?: string;
   /** Days until deadline (negative = overdue) */
   daysUntilDeadline?: number;
   /** New case status (for status_change) */
@@ -371,10 +373,10 @@ export function generateNotificationTitle(
         ? "RFI response due soon"
         : deadlineTitle("rfi_due", context.daysUntilDeadline);
 
-    case "rfe_alert":
-      return context.daysUntilDeadline === undefined
-        ? "RFE response due soon"
-        : deadlineTitle("rfe_due", context.daysUntilDeadline);
+    case "rfe_alert": {
+      const title = context.daysUntilDeadline === undefined ? "RFE response due soon" : deadlineTitle("rfe_due", context.daysUntilDeadline);
+      return context.requestForm ? `${context.requestForm} ${title}` : title;
+    }
 
     case "auto_closure": {
       if (context.violation) {
@@ -475,21 +477,22 @@ export function generateNotificationMessage(
     }
 
     case "rfe_alert": {
+      const rfe = context.requestForm ? `${context.requestForm} RFE` : "RFE";
       if (context.daysUntilDeadline !== undefined) {
         if (context.daysUntilDeadline < 0) {
-          return `RFE response for ${caseLabel} is overdue. USCIS's response deadline has passed. Submit your response immediately.`;
+          return `${rfe} response for ${caseLabel} is overdue. USCIS's response deadline has passed. Submit your response immediately.`;
         }
         if (context.daysUntilDeadline === 0) {
-          return `RFE response for ${caseLabel} is due today. Submit your response to USCIS immediately.`;
+          return `${rfe} response for ${caseLabel} is due today. Submit your response to USCIS immediately.`;
         }
         if (context.daysUntilDeadline === 1) {
-          return `RFE response for ${caseLabel} is due tomorrow. Prepare and submit your response soon.`;
+          return `${rfe} response for ${caseLabel} is due tomorrow. Prepare and submit your response soon.`;
         }
       }
       if (formattedDate) {
-        return `RFE response for ${caseLabel} is due on ${formattedDate}. Prepare your response to USCIS.`;
+        return `${rfe} response for ${caseLabel} is due on ${formattedDate}. Prepare your response to USCIS.`;
       }
-      return `RFE response for ${caseLabel} is due soon. Review the case for the response deadline.`;
+      return `${rfe} response for ${caseLabel} is due soon. Review the case for the response deadline.`;
     }
 
     case "auto_closure": {

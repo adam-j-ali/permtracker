@@ -97,6 +97,7 @@ export const runDeadlineReminders = internalAction({
       beneficiaryIdentifier: string;
       roadName?: string;
       deadlineType: string;
+      requestForm?: string;
       deadlineDate: string;
       daysUntil: number;
     }> = [];
@@ -107,11 +108,13 @@ export const runDeadlineReminders = internalAction({
       const caseLabel = caseInSentence(reminder, "your case");
       const title = generateNotificationTitle(notificationType, {
         deadlineType: reminder.deadlineType,
+        requestForm: reminder.requestForm,
         daysUntilDeadline: reminder.daysUntilDeadline,
         caseLabel,
       });
       const message = generateNotificationMessage(notificationType, {
         deadlineType: reminder.deadlineType,
+        requestForm: reminder.requestForm,
         daysUntilDeadline: reminder.daysUntilDeadline,
         caseLabel,
         deadlineDate: reminder.deadlineDate,
@@ -145,6 +148,7 @@ export const runDeadlineReminders = internalAction({
           beneficiaryIdentifier: reminder.beneficiaryIdentifier,
           ...givenNameOf(reminder),
           deadlineType: reminder.deadlineType,
+          requestForm: reminder.requestForm,
           deadlineDate: reminder.deadlineDate,
           daysUntil: reminder.daysUntilDeadline,
         });
@@ -158,7 +162,7 @@ export const runDeadlineReminders = internalAction({
           title,
           body: message,
           url: `/cases/${reminder.caseId}`,
-          tag: `deadline-${reminder.caseId}-${reminder.deadlineType}`,
+          tag: ["deadline", reminder.caseId, reminder.deadlineType, reminder.requestForm].filter(Boolean).join("-"),
         });
       }
     }
@@ -181,6 +185,7 @@ export const runDeadlineReminders = internalAction({
         beneficiaryIdentifier: e.beneficiaryIdentifier,
         ...givenNameOf(e),
         deadlineType: e.deadlineType,
+        requestForm: e.requestForm,
         deadlineDate: e.deadlineDate,
         daysUntil: e.daysUntil,
       }));
@@ -206,6 +211,7 @@ export const runDeadlineReminders = internalAction({
       reminders.map((r) => ({
         caseId: r.caseId,
         deadlineType: r.deadlineType,
+        requestForm: r.requestForm,
         deadlineDate: r.deadlineDate,
         daysUntilDeadline: r.daysUntilDeadline,
         userPrefs: r.userPrefs,

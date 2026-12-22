@@ -191,6 +191,12 @@ const KEPT_FROM_CLIENT = [
   "i751ApprovalDate",
   "i751DenialDate",
   "conditionalCardEndDate",
+  // The work permit's and the travel document's own fingerprints and arrival days (convex/lib/perm/greenCard.ts
+  // PERMIT_DETAIL_DATE_FIELDS): kept for the person's own case page.
+  "eadBiometricsDate",
+  "eadReceivedDate",
+  "apBiometricsDate",
+  "apReceivedDate",
   "i485FieldOffice",
   "nvcCaseNumber",
   // The name the person gave their own case (Dec 13 2026): it can hold a family member's name, so it stays theirs.

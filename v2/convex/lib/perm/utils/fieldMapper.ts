@@ -14,7 +14,7 @@ import type { GreenCardFields } from '../greenCard';
 import type { CaseStatus, ProgressStatus } from '../statusTypes';
 import { getFirstRecruitmentStepForPwd } from '../dates/pwdValidity';
 import { WORK_VISA_DATE_FIELDS } from '../workVisa';
-import { rfeEntriesOn } from '../rfeForms';
+import { rfeValidatorDates } from '../rfeForms';
 
 /**
  * RFI/RFE entry structure from the database
@@ -211,10 +211,7 @@ export function workVisaDatesOf(fields: object): Record<string, string | null | 
 }
 
 export function mapToValidatorFormat(fields: CamelCaseFields): CaseData & { work_visa: Record<string, string | null | undefined> } {
-  // Extract active RFI/RFE entries: the I-140's RFE (an entry naming no form or the I-140) and the I-485's, each its own
   const activeRfi = getActiveEntry(fields.rfiEntries);
-  const activeRfe = getActiveEntry(rfeEntriesOn(fields.rfeEntries, 'I-140'));
-  const activeI485Rfe = getActiveEntry(rfeEntriesOn(fields.rfeEntries, 'I-485'));
 
   return {
     // PWD dates (|| null so empty strings are treated as "no value")
@@ -258,15 +255,8 @@ export function mapToValidatorFormat(fields: CamelCaseFields): CaseData & { work
     rfi_due_date: activeRfi?.responseDueDate || null,
     rfi_submitted_date: activeRfi?.responseSubmittedDate || null,
 
-    // RFE dates (from first active entry)
-    rfe_received_date: activeRfe?.receivedDate || null,
-    rfe_due_date: activeRfe?.responseDueDate || null,
-    rfe_submitted_date: activeRfe?.responseSubmittedDate || null,
-
-    // The I-485's RFE dates (from its first active entry), judged against the I-485's filing
-    i485_rfe_received_date: activeI485Rfe?.receivedDate || null,
-    i485_rfe_due_date: activeI485Rfe?.responseDueDate || null,
-    i485_rfe_submitted_date: activeI485Rfe?.responseSubmittedDate || null,
+    // Each form's RFE (from its own first active entry), judged against that form's filing (rfeForms.ts)
+    ...rfeValidatorDates(fields.rfeEntries, getActiveEntry),
 
     // The basis and a family case's I-130
     case_basis: fields.caseBasis || null,
@@ -286,10 +276,14 @@ export function mapToValidatorFormat(fields: CamelCaseFields): CaseData & { work
     i485_approval_date: fields.i485ApprovalDate || null,
     i485_denial_date: fields.i485DenialDate || null,
     ead_filing_date: fields.eadFilingDate || null,
+    ead_biometrics_date: fields.eadBiometricsDate || null,
     ead_approval_date: fields.eadApprovalDate || null,
+    ead_received_date: fields.eadReceivedDate || null,
     ead_expiration_date: fields.eadExpirationDate || null,
     ap_filing_date: fields.apFilingDate || null,
+    ap_biometrics_date: fields.apBiometricsDate || null,
     ap_approval_date: fields.apApprovalDate || null,
+    ap_received_date: fields.apReceivedDate || null,
     ap_expiration_date: fields.apExpirationDate || null,
     nvc_received_date: fields.nvcReceivedDate || null,
     nvc_welcome_letter_date: fields.nvcWelcomeLetterDate || null,

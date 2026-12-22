@@ -38,6 +38,20 @@ describe("To do now: the one thing to do on the person's own road", () => {
     expect(doNowOf(c, TODAY, [], false)?.label).toBe("Answer USCIS's request for evidence on your I-485 by December 20, 2026, in 6 days");
   });
 
+  it("names the work permit or the travel document in plain words, each on its own day", () => {
+    const c = {
+      _id: "c1",
+      rfeEntries: [
+        { form: "I-765", responseDueDate: "2026-12-20" },
+        { form: "I-131", responseDueDate: "2026-12-20" },
+      ],
+    };
+    expect(roadDeadlines(c, TODAY).map((d) => d.what)).toEqual([
+      "Answer USCIS's request for evidence on your work permit (I-765)",
+      "Answer USCIS's request for evidence on your travel document (I-131)",
+    ]);
+  });
+
   it("asks for the I-140 before the certification runs out", () => {
     expect(doNowOf({ _id: "c1", eta9089CertificationDate: "2026-09-01" }, TODAY, [], false)?.label).toMatch(/^File your I-140 by February 2[67], 2027, in \d+ days$/);
     expect(doNowOf({ _id: "c1", eta9089CertificationDate: "2026-09-01", i140FilingDate: "2026-10-01" }, TODAY, [], false)).toBeNull();

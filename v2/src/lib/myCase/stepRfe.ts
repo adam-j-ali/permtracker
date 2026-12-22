@@ -1,12 +1,12 @@
 /**
- * A request for evidence on the person's own I-485, as their road records it: one entry in the case's rfeEntries that
- * names the I-485 (convex/lib/perm/rfeForms.ts), saved through the case's own update, so the status, the road, the
+ * A request for evidence on the person's own I-485, work permit (I-765) or travel document (I-131), as their road
+ * records it: one entry in the case's rfeEntries that names the form (convex/lib/perm/rfeForms.ts), saved through the case's own update, so the status, the road, the
  * home's "To do now", the calendar and the estimates all read it. The due day is the one printed on the notice, typed
  * by the person and never worked out. Every other entry on the case is kept exactly as it was.
  */
 import { newEntryId } from "@convex/lib/ids";
 import { longDate } from "@convex/lib/months";
-import { RFE_ENTRY_FORMS, rfeEntriesOn, validateRFE, type RfeEntryForm } from "@/lib/perm";
+import { RFE_ENTRY_FORMS, rfeEntriesOn, rfeFormFiledOn, validateRFE, type RfeEntryForm } from "@/lib/perm";
 
 /** An RFE entry as the case stores it and its update takes it. */
 export interface StoredRfeEntry {
@@ -22,7 +22,7 @@ export interface StoredRfeEntry {
 }
 
 /** What the person types: the day it came, the due day on the notice, and the day they answered (optional). */
-export interface I485RfeDraft {
+export interface StepRfeDraft {
   receivedDate: string;
   responseDueDate: string;
   responseSubmittedDate: string | null;
@@ -53,28 +53,60 @@ export function storedRfeEntries(entries: unknown): StoredRfeEntry[] {
   return out;
 }
 
-/** The I-485's newest request, the one the road shows and edits; null when there's none. */
-export function i485RfeOf(entries: unknown): StoredRfeEntry | null {
-  const own = rfeEntriesOn(storedRfeEntries(entries), "I-485");
+/** The forms whose requests the road's steps record: the petition's is entered in the case editor's I-140 section. */
+export type StepRfeForm = Exclude<RfeEntryForm, "I-140">;
+
+/** The fields that say each form is filed and not decided yet: a request can be added only then. */
+const STANDING: Record<StepRfeForm, { filed: readonly string[]; decided: readonly string[] }> = {
+  "I-485": { filed: ["i485FilingDate", "i485ReceiptNumber"], decided: ["i485ApprovalDate", "i485DenialDate"] },
+  // An OPT case's own I-765 is the same form under its own fields (convex/lib/perm/rfeForms.ts).
+  "I-765": {
+    filed: ["eadFilingDate", "eadReceiptNumber", "optFilingDate", "optReceiptNumber"],
+    decided: ["eadApprovalDate", "eadReceivedDate", "optApprovalDate", "optDenialDate", "optCardReceivedDate"],
+  },
+  "I-131": { filed: ["apFilingDate", "apReceiptNumber"], decided: ["apApprovalDate", "apReceivedDate"] },
+};
+
+/** Whether the form is with USCIS: filed, and not decided. */
+export function stepRfePending(form: StepRfeForm, c: Record<string, unknown>): boolean {
+  const { filed, decided } = STANDING[form];
+  return filed.some((f) => !!c[f]) && !decided.some((f) => !!c[f]);
+}
+
+/** The form's own filing day, which a request on it comes after; null when the case doesn't hold it. */
+export function stepRfeFiledOn(form: StepRfeForm, c: Record<string, unknown>): string | null {
+  return rfeFormFiledOn(form, c);
+}
+
+/** What the person calls each filing, for the line that says when it was filed. */
+const FILING_WORDS: Record<StepRfeForm, string> = {
+  "I-485": "I-485",
+  "I-765": "work permit application (I-765)",
+  "I-131": "travel document application (I-131)",
+};
+
+/** The form's newest request, the one the road shows and edits; null when there's none. */
+export function stepRfeOf(entries: unknown, form: StepRfeForm): StoredRfeEntry | null {
+  const own = rfeEntriesOn(storedRfeEntries(entries), form);
   return own.reduce<StoredRfeEntry | null>((newest, e) => (newest === null || e.receivedDate > newest.receivedDate ? e : newest), null);
 }
 
 /** The three questions, in the order they're asked: the day it came, the due date on the notice, the day answered. */
-export type I485RfeQuestion = keyof I485RfeDraft;
-export const I485_RFE_QUESTIONS: readonly I485RfeQuestion[] = ["receivedDate", "responseDueDate", "responseSubmittedDate"];
+export type StepRfeQuestion = keyof StepRfeDraft;
+export const STEP_RFE_QUESTIONS: readonly StepRfeQuestion[] = ["receivedDate", "responseDueDate", "responseSubmittedDate"];
 
-export interface I485RfeProblem {
-  question: I485RfeQuestion;
+export interface StepRfeProblem {
+  question: StepRfeQuestion;
   message: string;
 }
 
 /**
  * What's wrong with a draft, in plain words, each on the question it belongs to, in the order they're asked; none when
- * it can be saved. The central RFE rules (V-RFE-01 against the I-485's filing, V-RFE-02, V-RFE-03), both required days,
- * and no day after today for the request or the answer.
+ * it can be saved. The central RFE rules (V-RFE-01 against the form's own filing, V-RFE-02, V-RFE-03), both required
+ * days, and no day after today for the request or the answer.
  */
-export function i485RfeProblems(draft: I485RfeDraft, i485FilingDate: string | null, today: string): I485RfeProblem[] {
-  const out: I485RfeProblem[] = [];
+export function stepRfeProblems(form: StepRfeForm, draft: StepRfeDraft, filedOn: string | null, today: string): StepRfeProblem[] {
+  const out: StepRfeProblem[] = [];
   if (!draft.receivedDate) out.push({ question: "receivedDate", message: "Add the day the request came." });
   else if (draft.receivedDate > today) out.push({ question: "receivedDate", message: "The day the request came can't be after today." });
   if (!draft.responseDueDate) out.push({ question: "responseDueDate", message: "Add the due date printed on the notice." });
@@ -82,32 +114,35 @@ export function i485RfeProblems(draft: I485RfeDraft, i485FilingDate: string | nu
     out.push({ question: "responseSubmittedDate", message: "The day you answered can't be after today." });
   }
   const result = validateRFE({
-    form: "I-485",
+    form,
     i140_filing_date: null,
-    i485_filing_date: i485FilingDate,
+    i485_filing_date: form === "I-485" ? filedOn : null,
+    i765_filing_date: form === "I-765" ? filedOn : null,
+    i131_filing_date: form === "I-131" ? filedOn : null,
     rfe_received_date: draft.receivedDate || null,
     rfe_due_date: draft.responseDueDate || null,
     rfe_submitted_date: draft.responseSubmittedDate,
   });
   for (const { ruleId } of result.errors) {
     if (ruleId === "V-RFE-01") {
-      const filed = longDate(i485FilingDate) ?? i485FilingDate;
-      out.push({ question: "receivedDate", message: `Your I-485 was filed on ${filed}. A request for evidence comes after that day, so check the date on the notice.` });
+      const filed = longDate(filedOn) ?? filedOn;
+      out.push({ question: "receivedDate", message: `Your ${FILING_WORDS[form]} was filed on ${filed}. A request for evidence comes after that day, so check the date on the notice.` });
     }
     if (ruleId === "V-RFE-02") out.push({ question: "responseDueDate", message: "The due date has to come after the day the request came." });
     if (ruleId === "V-RFE-03") out.push({ question: "responseSubmittedDate", message: "The day you answered can't be before the day the request came." });
   }
-  return out.sort((a, b) => I485_RFE_QUESTIONS.indexOf(a.question) - I485_RFE_QUESTIONS.indexOf(b.question));
+  return out.sort((a, b) => STEP_RFE_QUESTIONS.indexOf(a.question) - STEP_RFE_QUESTIONS.indexOf(b.question));
 }
 
 /**
- * The case's whole list with one I-485 request saved: the I-485 entry `id` changed in place, or, with no such entry, a
- * new one added naming the I-485, with a new id and the time now unless given. Every other entry is kept as it was.
+ * The case's whole list with one of the form's requests saved: its entry `id` changed in place, or, with no such entry,
+ * a new one added naming the form, with a new id and the time now unless given. Every other entry is kept as it was.
  */
-export function savingI485Rfe(
+export function savingStepRfe(
   entries: unknown,
+  form: StepRfeForm,
   id: string | null,
-  draft: I485RfeDraft,
+  draft: StepRfeDraft,
   made: { newId: string; now: number } = { newId: newEntryId("rfe"), now: Date.now() },
 ): StoredRfeEntry[] {
   const list = storedRfeEntries(entries);
@@ -118,15 +153,15 @@ export function savingI485Rfe(
       receivedDate: draft.receivedDate,
       responseDueDate: draft.responseDueDate,
       ...(draft.responseSubmittedDate ? { responseSubmittedDate: draft.responseSubmittedDate } : {}),
-      form: "I-485",
+      form,
     };
   };
-  const mine = (e: StoredRfeEntry) => e.id === id && e.form === "I-485";
+  const mine = (e: StoredRfeEntry) => e.id === id && e.form === form;
   if (list.some(mine)) return list.map((e) => (mine(e) ? dates(e) : e));
   return [...list, dates({ id: made.newId, receivedDate: "", responseDueDate: "", createdAt: made.now })];
 }
 
-/** The case's whole list without the I-485 request `id`; a request on any other form is never removed here. */
-export function removingI485Rfe(entries: unknown, id: string): StoredRfeEntry[] {
-  return storedRfeEntries(entries).filter((e) => !(e.id === id && e.form === "I-485"));
+/** The case's whole list without the form's request `id`; a request on any other form is never removed here. */
+export function removingStepRfe(entries: unknown, form: StepRfeForm, id: string): StoredRfeEntry[] {
+  return storedRfeEntries(entries).filter((e) => !(e.id === id && e.form === form));
 }

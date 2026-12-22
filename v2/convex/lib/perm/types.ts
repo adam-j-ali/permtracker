@@ -194,6 +194,14 @@ export interface CaseData {
   i485_rfe_due_date?: string | null;
   i485_rfe_submitted_date?: string | null;
 
+  // The work permit's (I-765) and the travel document's (I-131), each judged against its own filing
+  i765_rfe_received_date?: string | null;
+  i765_rfe_due_date?: string | null;
+  i765_rfe_submitted_date?: string | null;
+  i131_rfe_received_date?: string | null;
+  i131_rfe_due_date?: string | null;
+  i131_rfe_submitted_date?: string | null;
+
   // The basis and a family case's I-130 (greenCard.ts); optional so older builders keep compiling. A case with no
   // basis is employment-based.
   case_basis?: CaseBasis | null;
@@ -213,10 +221,14 @@ export interface CaseData {
   i485_approval_date?: string | null;
   i485_denial_date?: string | null;
   ead_filing_date?: string | null;
+  ead_biometrics_date?: string | null;
   ead_approval_date?: string | null;
+  ead_received_date?: string | null;
   ead_expiration_date?: string | null;
   ap_filing_date?: string | null;
+  ap_biometrics_date?: string | null;
   ap_approval_date?: string | null;
+  ap_received_date?: string | null;
   ap_expiration_date?: string | null;
   nvc_received_date?: string | null;
   nvc_welcome_letter_date?: string | null;

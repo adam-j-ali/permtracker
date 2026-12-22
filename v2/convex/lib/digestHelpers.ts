@@ -130,6 +130,8 @@ export interface RawDeadlineData {
   /** The name its owner gave the case (lib/caseLabel.ts). */
   roadName?: string;
   deadlineType: string;
+  /** The form a request for evidence is on, when it isn't the petition's (perm/rfeForms.ts). */
+  requestForm?: string;
   deadlineDate: string;
   daysUntil: number;
 }
@@ -189,14 +191,16 @@ export function getDeadlineUrgency(
 }
 
 /**
- * Format deadline type for human-readable display (a central type key).
+ * Format deadline type for human-readable display (a central type key). A request for evidence on another form than the
+ * petition's carries that form ("I-485 RFE response due"), as the dashboard's label does.
  */
-export function formatDeadlineType(deadlineType: string): string {
+export function formatDeadlineType(deadlineType: string, requestForm?: string): string {
   // A court hearing isn't a PERM deadline: it has its own name (lib/courtHearings.ts).
   if (deadlineType === HEARING_REMINDER_TYPE) return HEARING_REMINDER_LABEL;
   if (deadlineType === ASYLUM_INTERVIEW_REMINDER_TYPE) return ASYLUM_INTERVIEW_LABEL;
   // The central labels, so a digest row reads exactly like the dashboard.
-  return DEADLINE_LABELS[deadlineType as DeadlineType] ?? deadlineType;
+  const label = DEADLINE_LABELS[deadlineType as DeadlineType] ?? deadlineType;
+  return requestForm ? `${requestForm} ${label}` : label;
 }
 
 /**
@@ -288,7 +292,7 @@ export function transformDeadline(raw: RawDeadlineData): DigestDeadline {
     employerName: raw.employerName,
     beneficiaryIdentifier: raw.beneficiaryIdentifier,
     ...givenNameOf(raw),
-    deadlineType: formatDeadlineType(raw.deadlineType),
+    deadlineType: formatDeadlineType(raw.deadlineType, raw.requestForm),
     deadlineDate: raw.deadlineDate,
     daysUntil: raw.daysUntil,
     urgency: getDeadlineUrgency(raw.daysUntil),

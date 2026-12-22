@@ -148,7 +148,7 @@ export function stepStarted(s: Pick<MyRoadStep, "numbers" | "dates">): boolean {
 /** What an I-485 case holds: any of it puts the adjustment step on the road. */
 const ADJUSTMENT_FIELDS = [
   "i485ReceiptNumber", "i485jReceiptNumber", "i485FilingDate", "i485BiometricsDate", "i485TransferDate", "i485InterviewDate", "i485ApprovalDate", "i485FieldOffice",
-  "eadReceiptNumber", "eadFilingDate", "eadApprovalDate", "apReceiptNumber", "apFilingDate", "apApprovalDate",
+  "eadReceiptNumber", "eadFilingDate", "eadBiometricsDate", "eadApprovalDate", "eadReceivedDate", "apReceiptNumber", "apFilingDate", "apBiometricsDate", "apApprovalDate", "apReceivedDate",
 ] as const;
 
 /** What a case at the consulate holds: any of it puts the consular step on the road. */
@@ -299,17 +299,21 @@ export function myCaseRoad(
         // The work permit (I-765) and travel document (I-131) each have a filing day of their own, filled from their
         // receipts too, so the road and the timeline show them even when no other I-485 date is in.
         one("eadFilingDate", "date", "Work permit filed"),
+        one("eadBiometricsDate", "date", "Work permit fingerprints"),
         one("eadApprovalDate", "date", "Work permit approved"),
+        one("eadReceivedDate", "date", "Work permit card received"),
         one("apFilingDate", "date", "Travel document filed"),
+        one("apBiometricsDate", "date", "Travel document fingerprints"),
         one("apApprovalDate", "date", "Travel document approved"),
+        one("apReceivedDate", "date", "Travel document received"),
         one("i485ApprovalDate", "date", "Approved"),
         ...denial("i485DenialDate"),
       ],
       // The I-485's own filing, receipt, fingerprints and interview first; the rest each under its own heading (the Dec
       // 15 2026 review: "Only show filed date, receipt number, biometrics date, and interview date").
       folds: [
-        { key: "ead", title: I485_FOLD_TITLES.ead, fields: ["eadReceiptNumber", "eadFilingDate", "eadApprovalDate"] },
-        { key: "ap", title: I485_FOLD_TITLES.ap, fields: ["apReceiptNumber", "apFilingDate", "apApprovalDate"] },
+        { key: "ead", title: I485_FOLD_TITLES.ead, fields: ["eadReceiptNumber", "eadFilingDate", "eadBiometricsDate", "eadApprovalDate", "eadReceivedDate"] },
+        { key: "ap", title: I485_FOLD_TITLES.ap, fields: ["apReceiptNumber", "apFilingDate", "apBiometricsDate", "apApprovalDate", "apReceivedDate"] },
         { key: "more", title: I485_FOLD_TITLES.more, fields: ["i485FieldOffice", "i485jReceiptNumber", "i485TransferDate"] },
       ],
     });
@@ -407,7 +411,7 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
       tpsBiometrics: { numbers: [], dates: [["i821BiometricsDate", "Appointment"]] },
       tpsWorkPermit: {
         numbers: [["eadReceiptNumber", "number", "Work permit receipt number"]],
-        dates: [["eadFilingDate", "Filed"], ["eadApprovalDate", "Approved"], ["eadExpirationDate", "Card expires"]],
+        dates: [["eadFilingDate", "Filed"], ["eadApprovalDate", "Approved"], ["eadReceivedDate", "Card received"], ["eadExpirationDate", "Card expires"]],
       },
       tpsDecision: { numbers: [], dates: [["i821ApprovalDate", "Approved"], ["i821DenialDate", "Denied"]] },
       tpsReregistration: { numbers: [], dates: [["tpsReregistrationDate", "Filed"]] },
@@ -432,7 +436,7 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
       dacaBiometrics: { numbers: [], dates: [["i821dBiometricsDate", "Appointment"]] },
       dacaWorkPermit: {
         numbers: [["eadReceiptNumber", "number", "Work permit receipt number"]],
-        dates: [["eadFilingDate", "Filed"], ["eadApprovalDate", "Approved"], ["eadExpirationDate", "Card expires"]],
+        dates: [["eadFilingDate", "Filed"], ["eadApprovalDate", "Approved"], ["eadReceivedDate", "Card received"], ["eadExpirationDate", "Card expires"]],
       },
       dacaDecision: { numbers: [], dates: [["i821dApprovalDate", "Approved"], ["i821dDenialDate", "Denied"]] },
       // The end date comes on the approval notice; the window USCIS recommends is counted back from it.

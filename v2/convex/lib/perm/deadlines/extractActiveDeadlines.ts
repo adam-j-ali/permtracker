@@ -164,11 +164,11 @@ export function extractActiveDeadlines(
   const rfiDeadline = extractSingleDeadline("rfi_due", activeRfi?.responseDueDate, caseData, resolveToday("rfi_due"), activeRfi?.id);
   if (rfiDeadline) deadlines.push(rfiDeadline);
 
-  // One open evidence request per form, each its own deadline: the I-140's and the I-485's run at once (rfeForms.ts).
+  // One open evidence request per form, each its own deadline: a filing's run at once (rfeForms.ts).
   for (const form of RFE_ENTRY_FORMS) {
     const open = getActiveRfeEntry(rfeEntriesOn(caseData.rfeEntries ?? [], form));
     const rfeDeadline = extractSingleDeadline("rfe_due", open?.responseDueDate, caseData, resolveToday("rfe_due"), open?.id);
-    if (rfeDeadline) deadlines.push(form === "I-140" ? rfeDeadline : { ...rfeDeadline, label: `${form} ${rfeDeadline.label}` });
+    if (rfeDeadline) deadlines.push(form === "I-140" ? rfeDeadline : { ...rfeDeadline, label: `${form} ${rfeDeadline.label}`, requestForm: form });
   }
 
   // Per-step recruitment deadlines (computed from first recruitment + PWD)

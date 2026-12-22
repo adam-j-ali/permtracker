@@ -7,7 +7,7 @@
  * The deadlines alone (`roadDeadlines`) are what the case page and the calendar show too. Pure, so the tests read it
  * directly.
  */
-import { calculateI140FilingDeadline, daysBetween, denialReviewDeadline, greenCardPathOf, rfeFormOf } from "@convex/lib/perm";
+import { calculateI140FilingDeadline, daysBetween, denialReviewDeadline, greenCardPathOf, RFE_FORM_WORDS, rfeFormOf } from "@convex/lib/perm";
 import { longDate } from "@convex/lib/months";
 
 import type { StepInquiry } from "@/lib/caseInquiry";
@@ -17,8 +17,8 @@ export interface DoNow {
   href: string;
 }
 
-// An RFE names its form (rfeForms.ts): the line names the I-485 for one on it; the petition's stays plain, its form being
-// the I-140, an I-360 or an I-526 (petitionFormOf).
+// An RFE names its form (rfeForms.ts): the line names the I-485, the work permit or the travel document for one on it;
+// the petition's stays plain, its form being the I-140, an I-360 or an I-526 (petitionFormOf).
 type Entry = { form?: string | null; responseDueDate?: string | null; responseSubmittedDate?: string | null };
 
 /** The parts of the person's own case the action reads. */
@@ -61,7 +61,10 @@ export function roadDeadlines(c: Omit<DoNowCase, "_id">, today: string): RoadDea
     }
   };
   open(c.rfiEntries, () => "Answer DOL's request for information");
-  open(c.rfeEntries, (e) => (rfeFormOf(e) === "I-485" ? "Answer USCIS's request for evidence on your I-485" : "Answer USCIS's request for evidence"));
+  open(c.rfeEntries, (e) => {
+    const form = rfeFormOf(e);
+    return form === "I-140" ? "Answer USCIS's request for evidence" : `Answer USCIS's request for evidence on your ${RFE_FORM_WORDS[form]}`;
+  });
   const certified = iso(c.eta9089CertificationDate);
   if (certified && !iso(c.i140FilingDate)) {
     const due = calculateI140FilingDeadline(certified);

@@ -13,6 +13,7 @@ import {
   isFamilyBased,
   needsLaborCertification,
   namedRfeForm,
+  type RfeEntryForm,
   type CaseStatus,
   type GreenCardFields,
   type ProgressStatus,
@@ -79,7 +80,7 @@ export interface NextUpCaseData extends GreenCardFields {
     responseSubmittedDate?: string;
     createdAt?: number;
     // The I-140's or the I-485's (convex/lib/perm/rfeForms.ts); none is the I-140's
-    form?: "I-140" | "I-485";
+    form?: RfeEntryForm;
   }> | null;
   // Professional occupation
   isProfessionalOccupation?: boolean;
@@ -331,7 +332,7 @@ export function calculateNextAction(caseData: NextUpCaseData): NextAction | null
     };
   }
 
-  // The open request names its form, the I-140's or the I-485's (rfeForms.ts)
+  // The open request names its form when the entry does (rfeForms.ts)
   const activeRfe = findActiveEntry(caseData.rfeEntries);
   if (activeRfe) {
     const daysUntil = calculateDaysUntil(activeRfe.responseDueDate);

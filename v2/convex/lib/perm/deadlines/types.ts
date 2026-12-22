@@ -12,6 +12,7 @@ import type { TimezoneRule } from "./timezones";
 import type { CaseStatus, ProgressStatus } from "../statusTypes";
 import type { CaseBasis, EbCategory } from "../greenCard";
 import type { CaseType, WorkVisaTextField } from "../workVisa";
+import type { RfeEntryForm } from "../rfeForms";
 import { WORK_VISA_DEADLINE_LABELS, type WorkVisaDeadlineType } from "./workVisaDeadlines";
 import { RENEWAL_DEADLINE_LABELS, type RenewalDeadlineType, type RenewalInputField } from "./renewalDeadlines";
 import { PERSONAL_DOC_DEADLINE_LABELS, type PersonalDocDeadlineType, type PersonalDocInputField } from "./personalDocDeadlines";
@@ -243,6 +244,12 @@ export interface ExtractedDeadline {
 
   /** Optional: ID of the RFI/RFE entry this deadline is for */
   entryId?: string;
+
+  /**
+   * The form an open request for evidence is on, when it isn't the petition's (rfeForms.ts): every name for the
+   * deadline carries it, so requests on two forms due the same day read as two.
+   */
+  requestForm?: RfeEntryForm;
 }
 
 // ============================================================================

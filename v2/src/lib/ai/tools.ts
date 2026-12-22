@@ -19,10 +19,11 @@ import {
   EB_CATEGORIES,
   FAMILY_CATEGORIES,
   GREEN_CARD_PATHS,
-  GREEN_CARD_TEXT_FIELDS,
+  ASSISTANT_GREEN_CARD_TEXT_FIELDS,
   I140_CATEGORIES,
   isCountryCode,
 } from '@convex/lib/perm/greenCard';
+import { RFE_ENTRY_FORMS } from '@convex/lib/perm/rfeForms';
 import { isSocCode } from '@convex/lib/socCode';
 import { FINDER_PROGRAMS } from '@/lib/caseFinder';
 import { FINDER_SORTS } from '@/lib/finderQuery';
@@ -1092,7 +1093,7 @@ export const CLEARABLE_CASE_FIELDS = [
   'socCode',
   'socTitle',
   // A family case's I-130 and past the I-140
-  ...GREEN_CARD_TEXT_FIELDS,
+  ...ASSISTANT_GREEN_CARD_TEXT_FIELDS,
   'greenCardPath',
   'ebCategory',
   'familyCategory',
@@ -1255,9 +1256,9 @@ export const UpdateCaseInputSchema = z.object({
     .describe('A new RFE from USCIS. Only one open RFE per form at a time.'),
   rfeResponseSubmittedDate: ISODateString.optional().describe('Marks the open RFE as answered on this date'),
   rfeForm: z
-    .enum(['I-140', 'I-485'])
+    .enum(RFE_ENTRY_FORMS)
     .optional()
-    .describe('The form an RFE is about (addRfe, rfeResponseSubmittedDate): the I-140 petition or the I-485. Ask when the case has both pending; without it, the I-140'),
+    .describe('The form an RFE is about (addRfe, rfeResponseSubmittedDate): the I-140 petition, the I-485, the work permit (I-765) or the travel document (I-131). Ask when the case has more than one pending; without it, the I-140'),
 
   // Notes and tags
   addNote: z

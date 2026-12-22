@@ -503,6 +503,17 @@ function reportedSpan(s: ReportedStep | null | undefined, start: string | null, 
   return { from: plusDays(start, s.p25 ?? s.median), to: plusDays(start, s.p75 ?? s.median) };
 }
 
+/** The form each step's own request for evidence is on (convex/lib/perm/rfeForms.ts). */
+const RFE_STEP_FORM: Partial<Record<EstimateStep, RfeEntryForm>> = {
+  i140: "I-140",
+  i485: "I-485",
+  ead: "I-765",
+  ap: "I-131",
+  tpsEad: "I-765",
+  dacaEad: "I-765",
+  opt: "I-765",
+};
+
 /**
  * When a pending step is likely decided, from the best figure that holds enough people, in this order: the case's own
  * field office after its interview, the office from the filing, everyone's reports from the filing, and USCIS's posted
@@ -520,11 +531,11 @@ export function bestWindow(
   if (decided || !filed) return null;
   // A request for evidence after the filing takes the step out of the normal group: dated from the answer by the
   // people whose case met one, or not at all until it's answered (the home says when the answer is due).
+  // The people counted are the I-140's and the I-485's: a work permit or travel document that met one isn't dated.
   // A premium I-140 keeps premium's own clock through a request: stopped while it waits, a new period from the answer.
-  if ((step === "i140" && !c.i140PremiumProcessing) || step === "i485") {
-    const rfe = rfeSince(c, step === "i140" ? "I-140" : "I-485", filed, today);
-    if (rfe) return rfe.answered ? rfeWindow(figures, rfe.answered) : null;
-  }
+  const rfeForm = step === "i140" && c.i140PremiumProcessing ? undefined : RFE_STEP_FORM[step];
+  const rfe = rfeForm ? rfeSince(c, rfeForm, filed, today) : null;
+  if (rfe) return rfe.answered && (step === "i140" || step === "i485") ? rfeWindow(figures, rfe.answered) : null;
   if (step === "i140") return i140Window(figures, c, filed, today);
   if (step === "o1") return o1Window(figures, c, filed, today);
   const office = step === "i485" ? figures.office ?? null : null;

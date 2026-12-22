@@ -267,7 +267,7 @@ function deadlineToCalendarEvent(
   const { type, stage } = CENTRAL_TO_CALENDAR[deadline.type];
 
   // A named RFI/RFE keeps its own title, as the milestone did, and an RFE names its form when the entry names one
-  // (the I-485's; a petition's RFE is an I-140's or an I-130's, rfeForms.ts). No colon: the hover card reads the title up to its first one.
+  // (the I-485's, the work permit's, the travel document's; a petition's RFE is an I-140's or an I-130's, rfeForms.ts). No colon: the hover card reads the title up to its first one.
   const entries = type === "rfiDue" ? caseData.rfiEntries : type === "rfeDue" ? caseData.rfeEntries : undefined;
   const entry = deadline.entryId ? entries?.find((e) => e.id === deadline.entryId) : undefined;
   const entryTitle = entry?.title;

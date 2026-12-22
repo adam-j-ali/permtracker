@@ -232,8 +232,8 @@ export function extractCalendarEvents(
     rfiEntries: caseData.rfiEntries?.map((e) => ({ ...e, createdAt: 0 })),
     rfeEntries: caseData.rfeEntries?.map((e) => ({ ...e, createdAt: 0 })),
   });
-  // The synced calendar keeps one event per kind (calendarEventIds), so with an open RFE on both the I-140 and the
-  // I-485 it carries the one due first; the rules list them most urgent first.
+  // The synced calendar keeps one event per kind (calendarEventIds), so with an open RFE on two or more forms it
+  // carries the one due first; the rules list them most urgent first.
   const added = new Set<string>();
   // A naturalization case's first day to file goes only while its switch is on (lib/naturalization.ts n400RemindersOpen).
   for (const d of whileN400RemindersOpen(extractActiveDeadlines(input, todayISO), options.n400)) {
