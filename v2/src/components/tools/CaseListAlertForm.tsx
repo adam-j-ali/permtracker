@@ -266,7 +266,18 @@ function ReadSoFar({
             ))}
           </ul>{" "}
           {unread.length > UNREAD_SHOWN ? (
-            <p className="mt-1 pl-6 text-muted-foreground">and {formatInt(unread.length - UNREAD_SHOWN)} more</p>
+            <details className="pl-6">
+              <summary className="flex min-h-11 cursor-pointer items-center text-muted-foreground">
+                {`and ${formatInt(unread.length - UNREAD_SHOWN)} more`}
+              </summary>{" "}
+              <ul className="font-mono text-foreground">
+                {unread.slice(UNREAD_SHOWN).map((line, i) => (
+                  <li key={`${i}-${line}`} className="break-all">
+                    {line}{" "}
+                  </li>
+                ))}
+              </ul>
+            </details>
           ) : null}
         </div>
       ) : null}{" "}
