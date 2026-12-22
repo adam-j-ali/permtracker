@@ -17,7 +17,7 @@ import { addDays, format, parseISO } from "date-fns";
 import { printedRangeCheck, type BacktestRangeFields } from "@/lib/rangeCoverage";
 import { formatInt } from "@/lib/format";
 
-import { CASE_KINDS, HORIZONS, SETTLE_DAYS, type CaseKind, type Cell, type HeadToHead, type Horizon } from "./score";
+import { CASE_KINDS, HORIZONS, MIN_GRADED, SETTLE_DAYS, TOO_EARLY, tooEarly, withoutPace, type CaseKind, type Cell, type HeadToHead, type Horizon } from "./score";
 
 /** How a reading names each kind of case (score.ts caseKindOf). */
 export const KIND_WORDS: Record<CaseKind, string> = {
@@ -103,11 +103,18 @@ export function readRival(source: string, h: HeadToHead): RivalReading {
       points: [`We've both dated ${formatInt(h.shared)} of the same cases, and DOL hasn't decided any of them.`],
     };
   }
-  const p = chanceOfSplit(won, lost);
-  const clear = p !== null && p < CLEAR_P;
+  // Each morning counts once: decisions that arrive together miss together, so they're one piece of evidence.
+  const wonMornings = h.oursMornings ?? 0;
+  const lostMornings = h.rivalMornings ?? 0;
+  const p = chanceOfSplit(wonMornings, lostMornings);
+  const early = tooEarly(compared);
+  const agrees = won > lost ? wonMornings > lostMornings : lostMornings > wonMornings;
+  const clear = !early && agrees && p !== null && p < CLEAR_P;
   const leader: RivalReading["leader"] = won > lost ? "ours" : lost > won ? "rival" : "even";
   const headline =
-    leader === "even"
+    early
+      ? `Against ${name}: ${TOO_EARLY}`
+      : leader === "even"
       ? `Even with ${name} so far`
       : leader === "ours"
         ? clear
@@ -124,7 +131,8 @@ export function readRival(source: string, h: HeadToHead): RivalReading {
   points.push(
     `Of ${formatInt(compared)} cases we both dated that can be judged${waitingNote}: we were closer on ${formatInt(won)}, ${name} on ${formatInt(lost)}${h.ties ? `, ${formatInt(h.ties)} tied` : ""}.`,
   );
-  if (h.oursTypicalDays !== null && h.rivalTypicalDays !== null) {
+  if (early) points.push(`A lead isn't called on fewer than ${MIN_GRADED} cases.`);
+  if (!tooEarly(h.decided) && h.oursTypicalDays !== null && h.rivalTypicalDays !== null) {
     points.push(
       `Typical miss on the ${formatInt(h.decided)} decided: us ${dayWord(h.oursTypicalDays)}, ${name} ${dayWord(h.rivalTypicalDays)}.`,
     );
@@ -144,16 +152,15 @@ export function readRival(source: string, h: HeadToHead): RivalReading {
     const n = k.oursCloser + k.rivalCloser + k.ties;
     if (n === 0) continue;
     points.push(
-      `${KIND_WORDS[kind]}: we were closer on ${formatInt(k.oursCloser)}, ${name} on ${formatInt(k.rivalCloser)}${k.ties ? `, ${formatInt(k.ties)} tied` : ""}${k.oursTypicalDays !== null && k.rivalTypicalDays !== null ? ` (typical miss on the decided: us ${dayWord(k.oursTypicalDays)}, ${name} ${dayWord(k.rivalTypicalDays)})` : ""}.`,
+      `${KIND_WORDS[kind]}: we were closer on ${formatInt(k.oursCloser)}, ${name} on ${formatInt(k.rivalCloser)}${k.ties ? `, ${formatInt(k.ties)} tied` : ""}${!tooEarly(k.decided) && k.oursTypicalDays !== null && k.rivalTypicalDays !== null ? ` (typical miss on the decided: us ${dayWord(k.oursTypicalDays)}, ${name} ${dayWord(k.rivalTypicalDays)})` : ""}.`,
     );
   }
-  if (p !== null && leader !== "even") {
-    const hi = Math.max(won, lost);
-    const lo = Math.min(won, lost);
+  if (!early && p !== null && leader !== "even") {
+    const split = `Counting each morning's decisions once, since they arrive together, we were closer on ${formatInt(wonMornings)} ${wonMornings === 1 ? "morning" : "mornings"} and ${name} on ${formatInt(lostMornings)}.`;
     points.push(
       clear
-        ? `${formatInt(hi)} to ${formatInt(lo)} is unlikely to be luck: fair coin flips split that unevenly ${chanceWords(p)}.`
-        : `${formatInt(hi)} to ${formatInt(lo)} could still be luck: fair coin flips split at least that unevenly ${chanceWords(p)}.`,
+        ? `${split} That's unlikely to be luck: fair coin flips split that unevenly ${chanceWords(p)}.`
+        : `${split} That could still be luck: fair coin flips split at least that unevenly ${chanceWords(p)}.`,
     );
   }
   const theirs = h.rivalLateWaiting;
@@ -235,7 +242,7 @@ export function readOurs(
 ): string[] {
   const out: string[] = [];
   const bt = backtest?.current ?? null;
-  const sampleLean = ours.graded >= 10 ? leanWords(ours.biasDays) : null;
+  const sampleLean = !tooEarly(ours.graded) ? leanWords(ours.biasDays) : null;
   const btLean = bt && bt.decided >= 100 ? leanWords(bt.biasDays ?? null) : null;
   if (bt && bt.typicalMissDays !== null) {
     out.push(
@@ -275,7 +282,7 @@ export function readOurs(
   }
   const inside = check && check.kind === "pace-rule" && check.judged >= 100
     ? { share: check.share, n: check.judged }
-    : !check && ours.inBandShare !== null && ours.graded >= 10
+    : !check && ours.inBandShare !== null && !tooEarly(ours.graded)
       ? { share: ours.inBandShare, n: ours.graded }
       : null;
   if (inside && inside.share < 0.5) {
@@ -314,7 +321,6 @@ export const METHOD_NAME: Record<string, string> = {
   "dol-average": "DOL's published average, which the case page used for cases DOL's queue had just passed",
   "rfi-clock": "The RFI clock, for a case at a request for information, dated from its own RFI day",
   stragglers: "The behind-the-queue rate, for cases the queue passed earlier",
-  "queue-advance": "The queue's monthly advance",
 };
 
 /**
@@ -348,6 +354,13 @@ export const EARLIER_VERSION_OF: Record<string, string> = {
 /** Whether a method's grades count as today's: in use, or an earlier version of one that is. */
 export const countsAsCurrent = (model: string) => isCurrentMethod(model) || model in EARLIER_VERSION_OF;
 
+const retiredWords = (m: string): string =>
+  !RETIRED_METHODS[m]
+    ? ""
+    : EARLIER_VERSION_OF[m]
+      ? ` Replaced ${RETIRED_METHODS[m]} by the refined version of the same method.`
+      : ` Retired ${RETIRED_METHODS[m]}: the case page no longer dates cases this way.`;
+
 /**
  * One sentence per method with at least `min` grades, busiest first. The
  * public page leaves the retired ones out (`retired: false`); the admin page
@@ -360,20 +373,31 @@ export function readMethods(
 ): string[] {
   if (!byModel) return [];
   return Object.entries(byModel)
-    .filter(([m, c]) => c.graded >= min && c.typicalMissDays !== null && (retired || countsAsCurrent(m)))
+    .filter(([m, c]) => c.graded >= min && c.typicalMissDays !== null && !withoutPace(m) && (retired || countsAsCurrent(m)))
     .sort((a, b) => b[1].graded - a[1].graded)
     .map(([m, c]) => {
+      if (tooEarly(c.graded)) return `${METHOD_NAME[m] ?? m}: ${formatInt(c.graded)} graded, ${TOO_EARLY}.${retiredWords(m)}`;
       const far = c.within14Share === null ? 0 : c.graded - Math.round(c.within14Share * c.graded);
       const lean = c.biasDays !== null && Math.abs(c.biasDays) >= 2
         ? `, and its dates run ${c.biasDays < 0 ? "late" : "early"}`
         : "";
-      const retired = !RETIRED_METHODS[m]
-        ? ""
-        : EARLIER_VERSION_OF[m]
-          ? ` Replaced ${RETIRED_METHODS[m]} by the refined version of the same method.`
-          : ` Retired ${RETIRED_METHODS[m]}: the case page no longer dates cases this way.`;
-      return `${METHOD_NAME[m] ?? m}: ${formatInt(c.graded)} graded, typically ${dayWord(c.typicalMissDays!)} off${far ? `, ${formatInt(far)} more than two weeks off` : ""}${lean}.${retired}`;
+      return `${METHOD_NAME[m] ?? m}: ${formatInt(c.graded)} graded, typically ${dayWord(c.typicalMissDays!)} off${far ? `, ${formatInt(far)} more than two weeks off` : ""}${lean}.${retiredWords(m)}`;
     });
+}
+
+/**
+ * The dates given on days DOL's pace couldn't be read, in one line of their own: a rougher method made them, and
+ * averaged in they'd read as the main method's misses. Nothing when there have been none.
+ */
+export function readWithoutPace(cell: Cell | null | undefined): string[] {
+  if (!cell || cell.recorded === 0) return [];
+  const made = `${formatInt(cell.recorded)} ${cell.recorded === 1 ? "date was" : "dates were"} made without DOL's measured pace, on days it couldn't be read, from the queue's monthly figures instead`;
+  if (cell.graded === 0) return [`${made}. None graded yet.`];
+  return [
+    tooEarly(cell.graded)
+      ? `${made}: ${formatInt(cell.graded)} graded, ${TOO_EARLY}.`
+      : `${made}: ${formatInt(cell.graded)} graded, typically ${dayWord(cell.typicalMissDays!)} off.`,
+  ];
 }
 
 /**

@@ -15,6 +15,8 @@ import { forgetLink, keepLink, keptLink } from "@/lib/reviews/keptLink";
 import { useFormDomSync } from "@/hooks/useFormDomSync";
 import { cn } from "@/lib/utils";
 import { NOTE_MAX, REVIEW_NAME_MAX, REVIEW_TEXT_MAX, type ReviewField } from "@convex/lib/siteReview";
+import { FormCheck, type FormCheckHandle } from "@/components/security/FormCheck";
+import { FORM_CHECK_ACTIONS } from "@convex/lib/formCheck";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /**
@@ -125,6 +127,9 @@ export function ReviewForm() {
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const starsRef = useRef<HTMLFieldSetElement>(null);
+  // Cloudflare's check starts with the first touch of the form.
+  const [armed, setArmed] = useState(false);
+  const check = useRef<FormCheckHandle>(null);
 
   useEffect(() => {
     shownAt.current = Date.now();
@@ -249,6 +254,7 @@ export function ReviewForm() {
           elapsed: shownAt.current ? Date.now() - shownAt.current : 0,
           ...(askedFrom ? { via: askedFrom } : {}),
           ...(linkToken.current ? { t: linkToken.current } : {}),
+          turnstile: check.current?.take(),
         }),
       });
       const body = (await res.json().catch(() => null)) as {
@@ -344,7 +350,7 @@ export function ReviewForm() {
   };
 
   return (
-    <form ref={formRef} method="post" noValidate onSubmit={onSubmit} aria-label="Leave a review" className="relative mx-auto max-w-lg">
+    <form ref={formRef} method="post" noValidate onSubmit={onSubmit} onFocus={() => setArmed(true)} aria-label="Leave a review" className="relative mx-auto max-w-lg">
       <fieldset disabled={sending} className="min-w-0">
         {/* Read out once, politely, whatever went wrong; the page itself stays calm. */}
         <p role="status" className="sr-only">
@@ -457,6 +463,7 @@ export function ReviewForm() {
             <input type="text" name="website" tabIndex={-1} autoComplete="off" />
           </label>
         </div>{" "}
+        <FormCheck ref={check} action={FORM_CHECK_ACTIONS.review} armed={armed} />{" "}
         <p className="mt-8 text-base leading-relaxed text-muted-foreground">
           Your review and your name, if you give one, show on PERM Tracker once we&apos;ve read it. We don&apos;t show spam, abuse, other
           people&apos;s personal details or reviews of something else, and never hold one back for its stars. No links,

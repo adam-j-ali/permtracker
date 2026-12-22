@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useId, useMemo, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { CaretRightIcon, CheckIcon, WarningIcon } from "@phosphor-icons/react";
 
 import { DateInput } from "@/components/forms/DateInput";
@@ -30,7 +30,9 @@ import {
   validateReport,
   type ReportInput,
 } from "@/lib/consularReport";
+import { FormCheck, type FormCheckHandle } from "@/components/security/FormCheck";
 import { convexSiteUrl } from "@/lib/convexSite";
+import { FORM_CHECK_ACTIONS } from "@convex/lib/formCheck";
 import { MONTH_NAMES } from "@convex/lib/months";
 import { cn } from "@/lib/utils";
 
@@ -126,6 +128,9 @@ export function ConsularReportForm({
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
+  // Cloudflare's check starts with the first touch of the form.
+  const [armed, setArmed] = useState(false);
+  const personCheck = useRef<FormCheckHandle>(null);
   const [state, setState] = useState<
     | { kind: "idle" }
     | { kind: "sending" }
@@ -240,7 +245,7 @@ export function ConsularReportForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         // Only the answers given: a blank field isn't sent, and the server clears what isn't sent.
-        body: JSON.stringify({ post, key: k, ...answers(form, extrasOpen) }),
+        body: JSON.stringify({ post, key: k, ...answers(form, extrasOpen), turnstile: personCheck.current?.take() }),
       });
       const body = (await res.json().catch(() => null)) as {
         ok?: boolean;
@@ -342,7 +347,7 @@ export function ConsularReportForm({
               : "Add your report"}
         </summary>
 
-        <form onSubmit={save} className="mt-4 space-y-6" noValidate>
+        <form onSubmit={save} onFocus={() => setArmed(true)} className="mt-4 space-y-6" noValidate>
           <FormSteps
             reachedAll={saved}
             finishAlways={saved}
@@ -643,6 +648,7 @@ export function ConsularReportForm({
             ]}
             finish={
               <Fragment>
+                <FormCheck ref={personCheck} action={FORM_CHECK_ACTIONS.consularReport} armed={armed} />{" "}
                 <Button
                   type="submit"
                   loading={state.kind === "sending"}

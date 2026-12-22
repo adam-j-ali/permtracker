@@ -384,6 +384,7 @@ describe("formatCalendarEvent", () => {
 describe("getEventTypeLabel", () => {
   const expectedLabels: Record<CalendarEventType, string> = {
     pwd_expiration: "PWD expires",
+    pwd_rfi_due: "Wage request RFI due",
     eta9089_filing: "ETA 9089 filing date",
     filing_window_opens: "Ready to file ETA 9089",
     filing_window_closes: "ETA 9089 filing window closes",
@@ -414,6 +415,7 @@ describe("getEventTypeLabel", () => {
     h2_application_closes: "H-2B application window closes",
     h2a_application_due: "H-2A application due",
     h2_recruitment_report_due: "Recruitment report due",
+    h2_deficiency_response_due: "Answer to the notice of deficiency due",
     h2_three_years_end: "Three years in H-2 end",
     work_visa_grace_ends: "Grace period after the job ends",
     ead_renewal_opens: "Work permit renewal opens",
@@ -421,6 +423,7 @@ describe("getEventTypeLabel", () => {
     ap_expiration: "Travel document expires",
     passport_expiration: "Passport expires",
     i94_expiration: "I-94 expires",
+    i539_rfe_due: "I-539 request for evidence due",
     visa_stamp_expiration: "Visa stamp expires",
     i751_window_opens: "I-751 filing window opens",
     conditional_card_ends: "Conditional green card ends",

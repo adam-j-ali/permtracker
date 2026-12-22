@@ -25,6 +25,7 @@ import {
   h1bPetitionValidityEnd,
   h2aApplicationDue,
   h2aJobOrderWindow,
+  h2DeficiencyResponseDue,
   h2bApplicationWindow,
   h2ThreeYearEnd,
   lcaFilingOpens,
@@ -178,6 +179,18 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
     : jobOrder && applicationDue
       ? `The job order goes to the state from ${longDate(jobOrder.opens)} to ${longDate(jobOrder.closes)}, and the application to DOL by ${applicationDue}.`
       : null;
+  const noticeDue = v.h2DeficiencyDate ? dayFrom(() => h2DeficiencyResponseDue(kind, v.h2DeficiencyDate!)) : null;
+  // DOL's notice asks for changes; an unanswered one is denied, and an H-2A's can be deemed abandoned (calculators/h2.ts).
+  const deficiency =
+    detailsOpen || v.h2DeficiencyDate || v.h2DeficiencyResponseDate ? (
+      <>
+        {dateField(
+          "h2DeficiencyDate",
+          hintOf([noticeDue && `Your answer is due by ${noticeDue}.`], kind === "h2a" ? "Only if DOL sent one: the day you received it" : "Only if DOL sent one: the date on the notice"),
+        )}
+        {v.h2DeficiencyDate ? dateField("h2DeficiencyResponseDate", "When your answer went to DOL") : null}
+      </>
+    ) : null;
   const threeYears = v.h2FirstStatusDate ? dayFrom(() => h2ThreeYearEnd(v.h2FirstStatusDate!)) : null;
 
   return (
@@ -188,6 +201,7 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
         {dateField("h2EndDate", "The last day of the season on the application")}
         {dateField("h2JobOrderDate", "When the job order went to the state workforce agency")}
         {dateField("h2ApplicationDate", "When the application went to DOL")}
+        {deficiency}
         {dateField("h2RecruitmentReportDue", "The day DOL set in its notice of acceptance")}
         {dateField("h2CertificationDate", "The date DOL certified it")}
       </Group>{" "}

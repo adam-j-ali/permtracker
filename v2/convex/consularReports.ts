@@ -141,6 +141,7 @@ export const save = internalMutation({
     editKeyHash: v.string(),
     ipHash: v.string(),
     input: reportInput,
+    unchecked: v.optional(v.boolean()),
   },
   returns: saveResult,
   handler: async (ctx, a) => {
@@ -208,6 +209,7 @@ export const save = internalMutation({
       ipHashUntil: now + IP_HASH_KEEP_MS,
       createdAt: now,
       updatedAt: now,
+      ...(a.unchecked ? { unchecked: true } : {}),
     });
     return { ok: true, message: "Your report is saved. Thanks for adding it." };
   },
@@ -408,6 +410,7 @@ export const listForAdmin = query({
       createdAt: v.number(),
       updatedAt: v.number(),
       hidden: v.boolean(),
+      unchecked: v.boolean(),
     }),
   ),
   handler: async (ctx) => {
@@ -436,6 +439,7 @@ export const listForAdmin = query({
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,
       hidden: r.hidden === true,
+      unchecked: r.unchecked === true,
     }));
   },
 });

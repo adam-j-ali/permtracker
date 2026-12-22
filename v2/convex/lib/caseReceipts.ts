@@ -39,6 +39,8 @@ export const CASE_RECEIPT_FIELDS = [
   { field: "optReceiptNumber", form: "I-765" },
   // An I-751 case's petition to remove the conditions (convex/lib/i751Road.ts), watched like the others once it's saved.
   { field: "i751ReceiptNumber", form: "I-751" },
+  // The person's own I-539 (convex/lib/i539.ts), beside whatever the case is: watched once it's saved.
+  { field: "i539ReceiptNumber", form: "I-539" },
   // An H-1B or H-2 case's petition (convex/lib/perm/workVisa.ts), filed on Form I-129 as well; last, so a road's own
   // I-129 is always found first by its form.
   { field: "h1bReceiptNumber", form: "I-129" },

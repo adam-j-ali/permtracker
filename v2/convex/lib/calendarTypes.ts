@@ -69,6 +69,7 @@ export type CalendarEventType =
   | "second_sunday_ad_deadline"
   | "i140_deadline"
   | "rfi_due"
+  | "pwd_rfi_due"
   | "rfe_due"
   | "denial_review_due"
   | "balca_request_due"
@@ -111,6 +112,7 @@ export const CALENDAR_EVENT_LABELS: Record<CalendarEventType, string> = {
   second_sunday_ad_deadline: "Second Sunday ad by",
   i140_deadline: "I-140 filing deadline",
   rfi_due: "RFI response due",
+  pwd_rfi_due: "Wage request RFI due",
   rfe_due: "RFE response due",
   denial_review_due: "Reconsideration or BALCA request due",
   balca_request_due: "BALCA request due",
@@ -202,6 +204,7 @@ export const EVENT_TYPE_TO_PREF: Record<CalendarEventType, CalendarSyncPreferenc
   second_sunday_ad_deadline: "calendarSyncRecruitment",
   i140_deadline: "calendarSyncI140",
   rfi_due: "calendarSyncRfi",
+  pwd_rfi_due: "calendarSyncRfi",
   rfe_due: "calendarSyncRfe",
   denial_review_due: "calendarSyncEta9089",
   balca_request_due: "calendarSyncEta9089",
@@ -213,6 +216,8 @@ export const EVENT_TYPE_TO_PREF: Record<CalendarEventType, CalendarSyncPreferenc
   ...workVisaRecord(() => "calendarSyncWorkVisa" as const),
   ...renewalRecord(() => "calendarSyncEadAp" as const),
   ...personalDocRecord(() => "calendarSyncEadAp" as const),
+  // An answer USCIS asked for on an I-539 goes with every other one.
+  i539_rfe_due: "calendarSyncRfe",
   // An I-751 case's two days: a card's end too, so the same switch.
   ...i751Record(() => "calendarSyncEadAp" as const),
   n400_filing_opens: "calendarSyncN400",
@@ -236,6 +241,7 @@ export const EVENT_TYPE_TO_SLOT: Record<CalendarEventType, CalendarEventSlot> = 
   second_sunday_ad_deadline: "second_sunday_ad_deadline",
   i140_deadline: "i140_filing_deadline",
   rfi_due: "rfi_due",
+  pwd_rfi_due: "pwd_rfi_due",
   rfe_due: "rfe_due",
   denial_review_due: "denial_review_due",
   balca_request_due: "balca_request_due",
@@ -279,6 +285,7 @@ export const CALENDAR_EVENT_SLOTS = [
   "eta9089_expiration",
   "i140_filing_deadline",
   "rfi_due",
+  "pwd_rfi_due",
   "rfe_due",
   "recruitment_end",
   "recruitment_window_closes",
@@ -486,6 +493,9 @@ export interface CaseDataForCalendar
 
   // PWD dates
   pwdExpirationDate?: string;
+  pwdRfiReceivedDate?: string;
+  pwdRfiDueDate?: string;
+  pwdRfiSubmittedDate?: string;
   /** Tells whether recruitment began inside the PWD's validity (pwdBearing). */
   pwdDeterminationDate?: string;
 

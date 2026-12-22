@@ -232,9 +232,9 @@ export async function GET(request: Request): Promise<NextResponse> {
       const taken = takeListPage("caseSearch", request, (query.page - 1) * query.per, query.per);
       if (!taken.ok) return listPagingRefusal(taken.retryAfter);
       const [answer, updatedAt] = await Promise.all([searchCases(query, read, built), indexUpdatedAt()]);
-      // How long each wage request, LCA or seasonal case has held its status, from DOL's live record.
+      // How long each case has held its status, from DOL's live record. A decided PERM row already prints its day.
       const cases = answer.rows.map(caseOf);
-      const since = await statusSinceOf(cases);
+      const since = await statusSinceOf(cases.filter((c) => c.program !== "perm" || !c.decidedOn));
       return NextResponse.json(
         {
           rows: cases.map((c) => ({ ...c, ...since.get(c.caseNumber) })),

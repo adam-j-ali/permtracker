@@ -46,6 +46,8 @@ const sharedConfig = {
 // module registry (the cause of historical CI-only flakiness under shuffle).
 // They run in the "unit-isolated" project; the "unit" project excludes them.
 const ISOLATED_UNIT_FILES = [
+  // How long a listed case has held its status, read through a mocked client (Dec 22 2026).
+  "src/lib/db/__tests__/statusSince.test.ts",
   // The newest day of each program, read through mocked boards (Dec 22 2026).
   "src/lib/db/__tests__/newestDays.test.ts",
   // The extension's background read with the notices switch pinned off (Dec 14 2026; caseAddresses covers the notices).

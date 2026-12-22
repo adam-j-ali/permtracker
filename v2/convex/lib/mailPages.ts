@@ -29,6 +29,7 @@ import {
   NOTIFICATION_SETTINGS_PATH,
   subscriptionRows,
   type SubscriptionRow,
+  type WaitingSignups,
   type SubscriptionState,
   PREFS_KINDS,
 } from "./mailKinds";
@@ -146,6 +147,44 @@ export function offersHtml(offers: readonly ConfirmOffer[]): string {
     )
     .join("");
   return `<h2>What to watch next</h2>${rows}<p class="detail">Each one asks you to confirm by email first, like this one did.</p>`;
+}
+
+/**
+ * The one-tap bulletin alert from a certified PERM's email (convex/bulletinStart.ts): the category, the country and the
+ * priority date the case's filing gives, with one button. `picked` keeps what was chosen when the date needs fixing.
+ */
+export function bulletinStartPage(opts: {
+  email: string;
+  token: string;
+  categories: readonly { value: string; label: string }[];
+  countries: readonly { value: string; label: string }[];
+  /** Shown while a bulletin alert may hold the reader's own date. */
+  priorityDate: string | null;
+  picked?: { category: string; country: string };
+  problem?: string;
+}): Response {
+  const options = (list: readonly { value: string; label: string }[], chosen: string | undefined) =>
+    `<option value="">Choose one</option>${list
+      .map((o) => `<option value="${escapeHtml(o.value)}"${o.value === chosen ? " selected" : ""}>${escapeHtml(o.label)}</option>`)
+      .join("")}`;
+  const date =
+    opts.priorityDate === null
+      ? ""
+      : `<label for="pd">Your priority date <span class="hint" id="pd-why">Optional. Each email then says whether your date is current.</span></label>
+<input class="field" type="date" id="pd" name="pd" value="${escapeHtml(opts.priorityDate)}" aria-describedby="pd-why${opts.problem ? " pd-problem" : ""}"${opts.problem ? ' aria-invalid="true"' : ""}/>${opts.problem ? `<p class="err" id="pd-problem" role="alert">${escapeHtml(opts.problem)}</p>` : ""}`;
+  return htmlPage(
+    "Turn on your visa bulletin alert",
+    `<style>.field{display:block;width:100%;min-height:44px;margin-top:6px;padding:10px 12px;font:inherit;border:2px solid #000;border-radius:0;background:#fff;color:#18181b}</style>
+<h1>An email when the bulletin moves</h1><p class="muted">We&rsquo;ll write to ${escapeHtml(opts.email)} when a new visa bulletin moves the cutoff for your line. Every email has a link to stop it.</p>
+<form method="POST" action="/bulletin-alert/start?token=${encodeURIComponent(opts.token)}">
+<label for="category">Green card category <span class="hint">It&rsquo;s on the employer&rsquo;s I-140. Ask the employer or the attorney if you aren&rsquo;t sure.</span></label>
+<select class="field" id="category" name="category" required>${options(opts.categories, opts.picked?.category)}</select>
+<label for="country">Country of birth</label>
+<select class="field" id="country" name="country" required>${options(opts.countries, opts.picked?.country)}</select>
+${date}
+<p class="actions"><button type="submit" class="btn go">Email me when it moves</button></p>
+</form>`,
+  );
 }
 
 /**
@@ -312,6 +351,32 @@ function section(title: string, rows: SubscriptionRow[], token: string, focused:
 }
 
 /**
+ * The sign-ups still waiting for a confirmation: a Remove on each, and one Confirm for each kind, since the kind's
+ * confirm link acts on every one of it. Product news has no Confirm of its own.
+ */
+function waitingSection(waiting: readonly WaitingSignups[], token: string): string {
+  if (waiting.length === 0) return "";
+  const several = waiting.reduce((n, k) => n + k.items.length, 0) > 1;
+  const kinds = waiting.map((k) => {
+    const one = MAIL_KINDS[k.kind].one;
+    const rows = k.items
+      .map(
+        (i) => `<div class="row">
+  <div><div class="what">${escapeHtml(one)}</div><div class="detail">${escapeHtml(i.detail)}</div>${k.confirm ? "" : '<div class="detail">Turns on when you confirm an alert above.</div>'}</div>
+  <form method="POST" action="/prefs/update?token=${encodeURIComponent(token)}"><input type="hidden" name="waiting" value="1"/><input type="hidden" name="kind" value="${k.kind}"/>${i.id ? `<input type="hidden" name="id" value="${escapeHtml(i.id)}"/>` : ""}<button type="submit" class="btn" aria-label="${escapeHtml(`Remove: ${i.detail}`)}">Remove</button></form>
+</div>`,
+      )
+      .join("");
+    const label = k.items.length === 1 ? "Confirm" : k.items.length === 2 ? "Confirm both" : `Confirm all ${k.items.length}`;
+    const confirm = k.confirm
+      ? `<form method="POST" action="${escapeHtml(k.confirm)}" class="actions"><button type="submit" class="btn go" aria-label="${escapeHtml(`${label}: ${k.items.map((i) => i.detail).join("; ")}`)}">${label}</button></form>`
+      : "";
+    return `${rows}${confirm}`;
+  });
+  return `<h2>Waiting for you to confirm</h2><p class="detail">${several ? "You asked for these and haven't confirmed them, so they aren't on yet." : "You asked for this and haven't confirmed it, so it isn't on yet."} One nobody confirms is deleted after 30 days.</p>${kinds.join("")}`;
+}
+
+/**
  * Browser notifications from the site's pages go to a browser, not an address, so this page can't list them. It
  * says where they stop instead.
  */
@@ -329,6 +394,7 @@ export function prefsPage(state: PrefsState, token: string, focus?: string | nul
       ? ""
       : `<p class="detail">${escapeHtml(MAIL_KINDS.reminders.name)} and ${escapeHtml(MAIL_KINDS.updates.name.toLowerCase())} are in your <a href="${SITE_URL}${NOTIFICATION_SETTINGS_PATH}">notification settings</a>.</p>`;
 
+  const waiting = waitingSection(state.waiting ?? [], token);
   const body = any
     ? section("Alerts", alerts, token, focused) +
       section("Digest and news", digests, token, focused) +
@@ -339,7 +405,7 @@ export function prefsPage(state: PrefsState, token: string, focus?: string | nul
 
   return htmlPage(
     "Email preferences",
-    `<h1>Your email</h1><p class="muted">Everything PERM Tracker sends to <strong>${escapeHtml(state.email)}</strong>.</p>${body}
+    `<h1>Your email</h1><p class="muted">Everything PERM Tracker sends to <strong>${escapeHtml(state.email)}</strong>.</p>${waiting}${any || !waiting ? body : accountNote}
 <p class="rules">${escapeHtml(MAIL_RULES[2].body)} Turning something on happens on the site, and asks you to confirm first. <a href="${PREFERENCES_URL}">See everything you can get</a></p>
 <p class="detail">${escapeHtml(BROWSER_ALERTS_LINE)}</p>${TELEGRAM_ON ? `\n<p class="detail">${escapeHtml(TELEGRAM_STOP_LINE)}</p>` : ""}`,
   );

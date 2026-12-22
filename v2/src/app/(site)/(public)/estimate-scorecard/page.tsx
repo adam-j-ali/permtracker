@@ -21,8 +21,8 @@ import { formatAsOf, formatDay } from "@/lib/dolFormat";
 import { daysBetween, easternDay } from "@convex/lib/time";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { daysToAnchor } from "@/lib/predictionLedger";
-import { HORIZONS, PWD_BEFORE_FIX, type Cell } from "@/lib/scorecard/score";
-import { EARLIER_VERSION_OF, RETIRED_METHODS, readMethods, readOurs } from "@/lib/scorecard/verdict";
+import { HORIZONS, PWD_BEFORE_FIX, TOO_EARLY, tooEarly, withoutPace, type Cell } from "@/lib/scorecard/score";
+import { EARLIER_VERSION_OF, RETIRED_METHODS, readMethods, readOurs, readWithoutPace } from "@/lib/scorecard/verdict";
 import { printedRangeCheck } from "@/lib/rangeCoverage";
 import { otherEstimateRows } from "@/lib/scorecard/otherEstimates";
 import { EstimateChecksList } from "@/components/scorecard/EstimateChecksList";
@@ -85,6 +85,8 @@ const longNoYear = (iso: string) =>
 const long = (iso: string) => formatDay(iso) ?? iso;
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 const pct = (x: number | null) => (x === null ? "none yet" : `${Math.round(x * 100)}%`);
+/** A figure over graded predictions, or that there are too few of them to read it from. */
+const earlyOr = (graded: number, text: string) => (graded > 0 && tooEarly(graded) ? "Too early to read" : text);
 /** A share that came out right, as a bar: green for the part that did. No share yet draws nothing. */
 function shareBar(x: number | null | undefined, what: string) {
   if (x == null) return undefined;
@@ -117,20 +119,20 @@ function SampleCells({ cell, since }: { cell: Cell; since: string | null }) {
         note={since ? `predictions since ${long(since)}` : "predictions"}
       />
       <Figure kind="measured" label="Graded" icon={<ChecksIcon weight="bold" className="text-primary-text" />} value={formatInt(cell.graded)} note="DOL has decided these (withdrawals left out)" />
-      <Figure kind="measured" label="Typical miss" icon={<TargetIcon weight="bold" className="text-primary-text" />} value={days(cell.typicalMissDays)} note="median distance, decided cases" />
+      <Figure kind="measured" label="Typical miss" icon={<TargetIcon weight="bold" className="text-primary-text" />} value={earlyOr(cell.graded, days(cell.typicalMissDays))} note="median distance, decided cases" />
       {/* A case still waiting past its date is already that late, and only
           gets later, so this figure is a floor. Older summaries lack it. */}
       <Figure kind="measured"
         label="Counting the late ones"
         icon={<HourglassHighIcon weight="bold" className="text-primary-text" />}
-        value={cell.missAtLeastDays == null ? "-" : `at least ${days(cell.missAtLeastDays)}`}
+        value={cell.missAtLeastDays == null ? "-" : earlyOr(cell.graded + (cell.overdue ?? 0), `at least ${days(cell.missAtLeastDays)}`)}
         note={`${formatInt(cell.overdue ?? 0)} still waiting past their date, counted at the days they're already late`}
       />
       <Figure kind="measured"
         label="Inside the range"
         icon={<ArrowsInLineHorizontalIcon weight="bold" className="text-primary-text" />}
-        value={pct(cell.inBandShare)}
-        visual={shareBar(cell.inBandShare, "of graded predictions were decided inside the range")}
+        value={earlyOr(cell.graded, pct(cell.inBandShare))}
+        visual={shareBar(tooEarly(cell.graded) ? null : cell.inBandShare, "of graded predictions were decided inside the range")}
         note="decided between the range's two ends"
       />
     </div>
@@ -192,7 +194,7 @@ export default async function EstimateScorecardPage() {
   const watchedLine =
     wRecorded > 0
       ? `People watching their own case: the date each one's page showed is recorded once, ${formatInt(wRecorded)} so far.` +
-        (w?.perm && w.perm.graded > 0 && w.perm.typicalMissDays !== null
+        (w?.perm && !tooEarly(w.perm.graded) && w.perm.typicalMissDays !== null
           ? ` Of the ${formatInt(w.perm.graded)} PERM cases DOL has since decided, the date was typically ${days(w.perm.typicalMissDays)} off.`
           : wGraded > 0
             ? ` ${formatInt(wGraded)} have been decided.`
@@ -206,6 +208,7 @@ export default async function EstimateScorecardPage() {
   const shortAnswer = [
     ...(perm && permNow ? readOurs(permNow, permNowByHorizon, sample?.perm.since ?? null, backtest, today) : []),
     ...(perm ? readMethods(perm.byModel, 3, { retired: false }) : []),
+    ...readWithoutPace(perm?.withoutPace),
   ];
   const retiredReadings = perm
     ? RETIRED_ONLY.flatMap((m) => (perm.byModel[m] ? readMethods({ [m]: perm.byModel[m] }, 1) : []))
@@ -352,7 +355,8 @@ export default async function EstimateScorecardPage() {
                   key: h,
                   label: HORIZON_LABEL[h],
                   sub: `${formatInt(permNowByHorizon[h].graded)} graded of ${formatInt(permNowByHorizon[h].recorded)} recorded`,
-                  value: permNowByHorizon[h].typicalMissDays,
+                  value: tooEarly(permNowByHorizon[h].graded) ? null : permNowByHorizon[h].typicalMissDays,
+                  nullText: TOO_EARLY,
                   text: days(permNowByHorizon[h].typicalMissDays),
                 }))}
               />
@@ -379,7 +383,7 @@ export default async function EstimateScorecardPage() {
                           </Link>{" "}
                         </td>
                         <td className="py-2 pr-3 tabular-nums">{`${long(r.recordedOn)} `}</td>
-                        <td className="py-2 pr-3 tabular-nums">{`${long(r.predicted)} `}</td>
+                        <td className="py-2 pr-3 tabular-nums">{`${long(r.predicted)} `}{withoutPace(r.model) ? <span className="block text-sm text-muted-foreground">{"made without DOL\u2019s pace "}</span> : null}</td>
                         <td className="py-2 pr-3 tabular-nums">{`${long(r.decidedOn)} `}</td>
                         <td className="py-2 text-right tabular-nums">
                           {`${signed(daysBetween(r.predicted, r.decidedOn))} days `}
@@ -432,9 +436,9 @@ export default async function EstimateScorecardPage() {
                     <td className="py-2 pr-3">{keepWhole(r.label)}{" "}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{formatInt(r.recorded)}{" "}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{formatInt(r.graded)}{" "}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{r.graded > 0 ? days(r.typicalMissDays) : "none yet"}{" "}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{r.graded > 0 ? earlyOr(r.graded, days(r.typicalMissDays)) : "none yet"}{" "}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">
-                      {r.graded > 0 ? `${pct(r.inRangeShare)} in ${r.range}` : "none yet"}{" "}
+                      {r.graded > 0 ? earlyOr(r.graded, `${pct(r.inRangeShare)} in ${r.range}`) : "none yet"}{" "}
                     </td>
                     <td className="py-2">
                       {r.tested

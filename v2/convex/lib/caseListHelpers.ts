@@ -133,6 +133,7 @@ function getDeadlineCardLabel(deadlineType: ExtractedDeadline["type"]): string {
   const labelMap: Partial<Record<DeadlineType, string>> = {
     pwd_expiration: "PWD expires",
     rfi_due: "RFI due",
+    pwd_rfi_due: "Wage request RFI due",
     rfe_due: "RFE due",
     i140_filing_deadline: "I-140 deadline",
     filing_window_opens: "Filing opens",
@@ -154,6 +155,7 @@ function getDeadlineCardLabel(deadlineType: ExtractedDeadline["type"]): string {
     passport_expiration: "Passport expires",
     i94_expiration: "I-94 expires",
     visa_stamp_expiration: "Visa stamp expires",
+    i539_rfe_due: "I-539 answer due",
     i751_window_opens: "I-751 window opens",
     conditional_card_ends: "Conditional card ends",
     n400_filing_opens: "N-400 filing opens",

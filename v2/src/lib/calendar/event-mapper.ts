@@ -216,6 +216,7 @@ export const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: Dead
   second_sunday_ad_deadline: { type: "secondSundayAdDeadline", stage: "recruitment" },
   i140_filing_deadline: { type: "eta9089Expires", stage: "i140" },
   rfi_due: { type: "rfiDue", stage: "rfi" },
+  pwd_rfi_due: { type: "pwdRfiDue", stage: "pwd" },
   rfe_due: { type: "rfeDue", stage: "rfe" },
   denial_review_due: { type: "denialReviewDue", stage: "eta9089" },
   balca_request_due: { type: "balcaRequestDue", stage: "eta9089" },
@@ -232,6 +233,7 @@ export const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: Dead
   h2_application_closes: { type: "h2ApplicationCloses", stage: "workVisa" },
   h2a_application_due: { type: "h2aApplicationDue", stage: "workVisa" },
   h2_recruitment_report_due: { type: "h2RecruitmentReportDue", stage: "workVisa" },
+  h2_deficiency_response_due: { type: "h2DeficiencyResponseDue", stage: "workVisa" },
   h2_three_years_end: { type: "h2ThreeYearsEnd", stage: "workVisa" },
   work_visa_grace_ends: { type: "workVisaGraceEnds", stage: "workVisa" },
   ead_renewal_opens: { type: "eadRenewalOpens", stage: "i485" },
@@ -241,6 +243,7 @@ export const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: Dead
   passport_expiration: { type: "passportExpires", stage: "i485" },
   i94_expiration: { type: "i94Expires", stage: "i485" },
   visa_stamp_expiration: { type: "visaStampExpires", stage: "i485" },
+  i539_rfe_due: { type: "i539RfeDue", stage: "i485" },
   // An I-751 case's 90 days to file and its conditional card's end: the green card's colour, the card it keeps.
   i751_window_opens: { type: "i751WindowOpens", stage: "i485" },
   conditional_card_ends: { type: "conditionalCardEnds", stage: "i485" },

@@ -209,6 +209,7 @@ describe("timezone rule integration", () => {
     expect(dol).toEqual([
       "h2_application_closes",
       "h2_application_opens",
+      "h2_deficiency_response_due",
       "h2_job_order_closes",
       "h2_job_order_opens",
       "h2a_application_due",
@@ -217,13 +218,13 @@ describe("timezone rule integration", () => {
     for (const type of WORK_VISA_DEADLINE_TYPES) expect(["local", "dol"]).toContain(DEADLINE_TIMEZONE_RULES[type]);
   });
 
-  it("a green card case's DOL deadlines are the filing window, the RFI and the denial requests, all made in FLAG", () => {
+  it("a green card case's DOL deadlines are the filing window, the two RFIs and the denial requests, all made in FLAG", () => {
     const dolDeadlines = Object.entries(DEADLINE_TIMEZONE_RULES)
       .filter(([type, rule]) => rule === "dol" && !isWorkVisaDeadlineType(type))
       .map(([type]) => type);
 
     expect(dolDeadlines.sort()).toEqual(
-      ["balca_request_due", "denial_review_due", "filing_window_closes", "rfi_due"],
+      ["balca_request_due", "denial_review_due", "filing_window_closes", "pwd_rfi_due", "rfi_due"],
     );
   });
 

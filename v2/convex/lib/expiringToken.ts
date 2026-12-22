@@ -1,6 +1,7 @@
 /**
  * Signed links that stop working after a set time, for actions that GRANT
- * something: confirming a firm-page claim, and editing a claimed firm's page.
+ * something: confirming a firm-page claim, editing a claimed firm's page, and turning on a visa bulletin alert from a
+ * certified PERM's email (convex/bulletinStart.ts, which also keeps each link to one use).
  *
  * The alert links (convex/lib/unsubscribeToken.ts) never expire, which is fine
  * for "stop sending me mail" and wrong for "publish words on a public page":
@@ -16,7 +17,7 @@
  * denies cryptographic RANDOMNESS there, not hashing).
  */
 
-export type ExpiringPurpose = "firm-confirm" | "firm-edit";
+export type ExpiringPurpose = "firm-confirm" | "firm-edit" | "bulletin-start";
 
 const encoder = new TextEncoder();
 
@@ -79,6 +80,16 @@ export async function verifyExpiringToken(
   purpose: ExpiringPurpose,
   now: number,
 ): Promise<string | null> {
+  return (await readExpiringToken(token, secret, purpose, now))?.email ?? null;
+}
+
+/** The same check, with the expiry the link carries: what tells one single-use link from another. */
+export async function readExpiringToken(
+  token: string,
+  secret: string,
+  purpose: ExpiringPurpose,
+  now: number,
+): Promise<{ email: string; expiresAt: number } | null> {
   if (typeof token !== "string" || token.length > 1024) return null;
   const parts = token.split(".");
   if (parts.length !== 3) return null;
@@ -89,5 +100,5 @@ export async function verifyExpiringToken(
   const email = fromBase64Url(emailPart);
   if (!email || email.length > 320 || !email.includes("@")) return null;
   const expected = await sign(message(email, purpose, at), secret);
-  return safeEqual(expected, sigPart) ? email : null;
+  return safeEqual(expected, sigPart) ? { email, expiresAt: at } : null;
 }

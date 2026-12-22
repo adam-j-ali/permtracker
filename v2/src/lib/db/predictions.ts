@@ -19,7 +19,7 @@ import {
 import { scorecardAlarms } from "@/lib/scorecard/alarms";
 import type { BacktestRangeFields } from "@/lib/rangeCoverage";
 import type { PassedScore } from "@/lib/scorecard/verdict";
-import { countsAsCurrent, parseNextCutoff, parseSupplyDivision, readMethods, readNextCutoff, readOurs, readRival, readSupplyDivision } from "@/lib/scorecard/verdict";
+import { countsAsCurrent, parseNextCutoff, parseSupplyDivision, readMethods, readNextCutoff, readOurs, readRival, readWithoutPace, readSupplyDivision } from "@/lib/scorecard/verdict";
 import { SETTLED_BY_FILE_STATUSES } from "@/lib/seasonalDetails";
 import { timingView, viewEstimate } from "@/lib/seasonalTiming";
 import { BULLETIN_FIRST_CAPTURES } from "@/lib/bulletinCaptures";
@@ -830,7 +830,7 @@ export async function writeScorecardDocs(today: string): Promise<{ rows: number 
     // morning report, which is Python, quotes them instead of re-deriving them.
     readings: {
       ours: mine
-        ? [...readOurs(mine.current ?? mine.all, mine.currentByHorizon ?? mine.byHorizon, perm.since, backtest, today), ...readMethods(mine.byModel)]
+        ? [...readOurs(mine.current ?? mine.all, mine.currentByHorizon ?? mine.byHorizon, perm.since, backtest, today), ...readMethods(mine.byModel), ...readWithoutPace(mine.withoutPace)]
         : [],
       rivals: Object.entries(h2h).map(([src, h]) => readRival(src, h)),
       // Priority dates: our pace against dividing by yearly visas, on the same

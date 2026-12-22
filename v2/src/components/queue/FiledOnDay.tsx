@@ -14,7 +14,9 @@ import { PROGRAM_NAMES, type FilingProgram } from "@/lib/filingsByDay";
 import { formatInt } from "@/lib/format";
 import { CASE_STATUS_FILL, caseStatusTint, prettyStatus } from "@/lib/statusTone";
 import { choiceVariants } from "@/components/ui/choice";
+import { checkedLine } from "@/lib/statusDates";
 import { cn } from "@/lib/utils";
+import { longDate } from "@convex/lib/months";
 
 /**
  * One filing day's cases, every program (owner, Oct 27 2026: a month opened down to the
@@ -38,7 +40,7 @@ const LABEL: Record<FilingProgram, string> = {
 const CHIP = "inline-flex min-h-11 items-center gap-2 border-2 px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 const fill = (status: string) => CASE_STATUS_FILL[caseStatusTint(status)];
 
-type Remote = { cases: DayCase[]; capped: boolean };
+type Remote = { cases: DayCase[]; capped: boolean; checked?: string };
 
 export function FiledOnDay({
   perm,
@@ -48,6 +50,7 @@ export function FiledOnDay({
   counts,
   moved = false,
   tabs = true,
+  checked,
 }: {
   perm: DayCase[];
   pwd: DayCase[];
@@ -63,6 +66,8 @@ export function FiledOnDay({
   moved?: boolean;
   /** False for a list of one kind: the "which filings" buttons are left out. */
   tabs?: boolean;
+  /** The day each program's last sweep asked DOL about its waiting cases. */
+  checked?: Partial<Record<FilingProgram, string>>;
 }) {
   const params = useUrlSearchParams();
   const patch = useUrlPatch();
@@ -111,6 +116,7 @@ export function FiledOnDay({
   }, [typed, q, patch]);
 
   const noun = PROGRAM_NAMES[kind].plural;
+  const checkedWords = checkedLine(view.rows, lazy ? loaded?.checked : checked?.[kind], longDate);
 
   return (
     <div ref={top} className="scroll-mt-24">
@@ -217,6 +223,7 @@ export function FiledOnDay({
             {status ? `, ${prettyStatus(status)}` : ""}
             {letter ? `, employers under ${letter}` : ""}
             {q.trim() ? `, matching “${q.trim()}”` : ""}
+            {checkedWords ? `. ${checkedWords}` : ""}
           </p>{" "}
           <ul className="mt-2 divide-y-2 divide-border border-y-2 border-border">
             {view.rows.map((r, i) => (

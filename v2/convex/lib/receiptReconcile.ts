@@ -11,6 +11,7 @@
  */
 import { CASE_RECEIPT_FIELDS, WORK_VISA_RECEIPT_FIELDS, type CaseReceiptField } from "./caseReceipts";
 import { I485J_RECEIPT_FIELD, i485jReceiptsOpen } from "./i485jReceipts";
+import { I539_FORM, I539_RECEIPT_FIELD } from "./i539";
 import { ownRoadOfReceiptField, ownRoadOfUscisForm } from "./roadNumbers";
 
 /** The petitions a job road can rest on, each kept in the I-140's slot. */
@@ -34,6 +35,7 @@ export const RECEIPT_DATE_FIELDS: Record<CaseReceiptField, { receipt?: string; f
   o1ReceiptNumber: { filed: "o1FilingDate" },
   optReceiptNumber: { filed: "optFilingDate" },
   i751ReceiptNumber: { filed: "i751FilingDate" },
+  i539ReceiptNumber: { filed: "i539FilingDate" },
   h1bReceiptNumber: { filed: "h1bFilingDate" },
   h2ReceiptNumber: { filed: "h2PetitionFilingDate" },
 };
@@ -133,7 +135,10 @@ export function reconcileCase(c: CaseLike, fact: ReceiptFact, opts: { correct: b
       // road's I-129, an OPT road's I-765 and a green card road's forms (OWN_ROAD_FORM): it's flagged where it is. The field it sits in names
       // its road, and USCIS's form name the road that alone files it.
       // An H-1B or H-2 case's petition stays put the same way: that case has no green card step to move it to.
+      // Nor does an I-539's, which is no step of any road and is kept only while its switch is on (./i539.ts).
       const crossRoad =
+        field === I539_RECEIPT_FIELD ||
+        fact.form === I539_FORM ||
         WORK_VISA_RECEIPT_FIELDS.has(field) || ownRoadOfReceiptField(field) !== ownRoadOfUscisForm(fact.form);
       const target = crossRoad
         ? undefined

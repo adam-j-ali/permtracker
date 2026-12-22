@@ -12,6 +12,7 @@ import {
   type PredictionRow,
   PACE_MODEL,
   storedModel,
+  withoutPace,
 } from "./score";
 
 const row = (over: Partial<PredictionRow>): PredictionRow => ({
@@ -200,6 +201,22 @@ describe("headToHead", () => {
     expect(h.oursCloser).toBe(1);
   });
 
+  it("counts one morning's decisions once, for the side closer on more of them", () => {
+    const pair = (n: string, ours: string, rival: string, decidedOn: string) => [
+      r({ caseNumber: n, predicted: ours, decidedOn, outcome: "CERTIFIED" }),
+      r({ caseNumber: n, source: "rival-b", model: "rival", predicted: rival, decidedOn, outcome: "CERTIFIED" }),
+    ];
+    const rows = [
+      ...pair("G-1", "2026-09-20", "2026-09-10", "2026-09-21"),
+      ...pair("G-2", "2026-09-20", "2026-09-10", "2026-09-21"),
+      ...pair("G-3", "2026-09-10", "2026-09-20", "2026-09-21"),
+      ...pair("G-4", "2026-09-10", "2026-09-20", "2026-09-22"),
+    ];
+    const h = headToHead(rows, "2026-10-01")["rival-b"]!;
+    expect([h.oursCloser, h.rivalCloser]).toEqual([2, 2]);
+    expect([h.oursMornings, h.rivalMornings]).toEqual([1, 1]);
+  });
+
   it("settles a case still waiting past both dates in favour of the later one", () => {
     const rows = [
       r({ caseNumber: "G-3", predicted: "2026-09-20" }),
@@ -322,12 +339,36 @@ describe("headToHead", () => {
   });
 });
 
+describe("dates made without the measured pace", () => {
+  const rows = [
+    row({ model: PACE_MODEL, predicted: "2026-09-20", decidedOn: "2026-09-21", outcome: "CERTIFIED" }),
+    row({ model: storedModel("queue-advance"), predicted: "2026-09-10", decidedOn: "2026-09-21", outcome: "CERTIFIED" }),
+    row({ model: storedModel("dol-average"), predicted: "2026-09-30" }),
+  ];
+
+  it("have a cell of their own and stay in the total", () => {
+    const ours = summarise(rows, "2026-10-01", "perm", () => true).bySource.ours!;
+    expect(ours.withoutPace).toMatchObject({ recorded: 2, graded: 1, typicalMissDays: 11 });
+    expect(ours.current!.recorded).toBe(3);
+  });
+
+  it("have no cell when every date used the pace", () => {
+    expect(summarise(rows.slice(0, 1), "2026-10-01").bySource.ours!.withoutPace).toBeUndefined();
+  });
+
+  it("are never the RFI clock's, the stragglers' or a retired method's", () => {
+    expect(["rfi-clock", "stragglers", "dol-average", "decision-pace", PACE_MODEL].filter(withoutPace)).toEqual([]);
+  });
+});
+
 describe("storedModel", () => {
   it("stores the main method's current dates under their own name, and every other method as it is", () => {
     expect(storedModel("decision-pace")).toBe(PACE_MODEL);
     // Each retired version keeps its own name, so the new rule's grades start clean.
     expect(PACE_MODEL).not.toBe("decision-pace");
     expect(PACE_MODEL).not.toBe("decision-pace-calendar");
+    // DOL's average is retired as a method; today it only stands in for a missing pace, so it can't share the old name.
+    expect(storedModel("dol-average")).toBe("dol-average-without-pace");
     expect(storedModel("rfi-clock")).toBe("rfi-clock");
     expect(storedModel("stragglers")).toBe("stragglers");
   });

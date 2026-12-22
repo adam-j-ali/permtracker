@@ -133,7 +133,7 @@ STAGES = (
     ("consular", "At the NVC or the consulate"),
     ("done", "Green card received"),
 )
-CATEGORY_LABELS = {"EB-1": "EB-1", "EB-1A": "EB-1", "EB-1B": "EB-1", "EB-2": "EB-2", "EB-2 NIW": "EB-2 with a national interest waiver",
+CATEGORY_LABELS = {"EB-1": "EB-1", "EB-1A": "EB-1", "EB-1B": "EB-1", "EB-1C": "EB-1", "EB-2": "EB-2", "EB-2 NIW": "EB-2 with a national interest waiver",
                    "EB-3": "EB-3", "EB-3 EW": "EB-3 other workers", "Family": "Family"}
 COUNTRY_LABELS = {"row": "Rest of world", "rest of world": "Rest of world", "india": "India", "china": "China (mainland born)",
                   "mexico": "Mexico", "philippines": "Philippines",
@@ -145,7 +145,10 @@ COUNTRY_LABELS = {"row": "Rest of world", "rest of world": "Rest of world", "ind
                   "mx": "Mexico", "mexican": "Mexico", "ph": "Philippines", "phl": "Philippines", "filipino": "Philippines"}
 MIN_CELL = 5         # a category and country line shows from this many people (the board's WAITING_MIN_CELL)
 
-I140_CATEGORIES = ("EB-2 NIW", "EB-1A", "EB-1B", "EB-1", "EB-2", "EB-3")
+I140_CATEGORIES = ("EB-2 NIW", "EB-1A", "EB-1B", "EB-1C", "EB-1", "EB-2", "EB-3")
+# EB-1's three kinds of petition, told apart because their waits differ (the EB-1C's premium clock is 45 business days,
+# the other two's 15).
+EB1_KINDS = ("EB-1A", "EB-1B", "EB-1C")
 # A petition people file for themselves: its priority date is the day its I-140 was filed.
 SELF_PETITIONS = ("EB-2 NIW", "EB-1A")
 I140_PREMIUMS = ("with filing", "after filing", "yes", "none", "not given")
@@ -435,10 +438,19 @@ def i140_figures(cases: list[dict], today: dt.date) -> list[dict]:
     """The I-140s by category and kind of premium: decided in the window, the share approved, the median days and the
     share with an RFE. The window is the steps' rule, by the day of the decision."""
     out = []
+    groups: dict[tuple[str, str], list[dict]] = {}
+    for c in cases:
+        if c.get("i140_receipt") or c.get("i140_decided") or c.get("i140_decision"):
+            groups.setdefault((c.get("category") or "", c.get("premium") or "not given"), []).append(c)
+    # A kind of EB-1 with fewer cases than a figure needs never has a row of its own, which could be one person's case:
+    # they count with the EB-1s that name no kind.
+    for premium in I140_PREMIUMS:
+        for kind in EB1_KINDS:
+            if 0 < len(groups.get((kind, premium), [])) < FLOOR:
+                groups.setdefault(("EB-1", premium), []).extend(groups.pop((kind, premium)))
     for category in I140_CATEGORIES:
         for premium in I140_PREMIUMS:
-            group = [c for c in cases if c.get("category") == category and (c.get("premium") or "not given") == premium
-                     and (c.get("i140_receipt") or c.get("i140_decided") or c.get("i140_decision"))]
+            group = groups.get((category, premium), [])
             if not group:
                 continue
             decided = [c for c in group if c.get("i140_decision") in ("approved", "denied") and _day(c.get("i140_decided"))]

@@ -87,6 +87,7 @@ echo "== 6/6 vitest: the whole suite, shuffled"
 # 77 s), and it can't miss a test that reads a file as text. Shuffled, as GitHub's run is (vitest.config.ts shuffles
 # only when CI is set): Nov 10 2026, a test that passed in its written order here failed there. A failure prints its
 # seed: rerun that file with --sequence.shuffle --sequence.seed=<seed> to see the same order.
-pnpm exec vitest run --sequence.shuffle
+# --bail=0: every failure in one run (the config stops a local run at the first).
+pnpm exec vitest run --bail=0 --sequence.shuffle
 took
 echo "== passed in $(( $(date +%s) - t0 ))s"

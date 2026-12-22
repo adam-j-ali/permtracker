@@ -1,7 +1,7 @@
 import { differenceInCalendarMonths } from 'date-fns';
 import { addDaysUTC, formatUTC, validateISODate } from '../dates/dateUtils';
 import { monthStart, monthsBetween } from '../dates/monthUtils';
-import { estimateByPace, type MeasuredPace, type MeasuredRangeRow } from './decisionPace';
+import { boundISO, estimateByPace, type MeasuredPace, type MeasuredRangeRow } from './decisionPace';
 import { DAYS_PER_MONTH_2DP, MS_PER_DAY } from "../../time";
 
 /**
@@ -929,7 +929,13 @@ export function estimateQueueDecision(input: QueueEstimateInput): QueueEstimate 
   // frontier DOL decides most of each letter's cases in the same fortnight,
   // U and Z included. The historical table shows on /perm-queue as a
   // measurement; it moves nobody's date.
-  const liveModels = models.filter((m) => m.estimatedDate >= input.today);
+  // Every model's range takes the one width limit (boundISO), the month-level fallbacks as much as the measured pace.
+  const liveModels = models
+    .filter((m) => m.estimatedDate >= input.today)
+    .map((m) => {
+      const [earliestDate, latestDate] = boundISO(m.estimatedDate, m.earliestDate, m.latestDate, input.today);
+      return { ...m, earliestDate, latestDate };
+    });
 
   return {
     filingDate: input.filingDate,

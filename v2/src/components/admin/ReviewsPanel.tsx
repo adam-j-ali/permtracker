@@ -134,9 +134,9 @@ function ReviewCard({ r }: { r: Row }) {
           <p className="mt-1 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{r.privateNote}</p>
         </div>
       ) : null}{" "}
-      {r.quick || r.viaLink ? (
+      {r.quick || r.unchecked || r.viaLink ? (
         <p className="mt-2 text-sm font-bold">
-          {[r.quick ? "Sent unusually fast (could be a script)" : null, r.viaLink ? "Email confirmed by a link we sent" : null]
+          {[r.quick ? "Sent unusually fast (could be a script)" : null, r.unchecked ? "Sent without the check that it's a person" : null, r.viaLink ? "Email confirmed by a link we sent" : null]
             .filter(Boolean)
             .join(". ")}
         </p>

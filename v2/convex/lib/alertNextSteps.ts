@@ -84,6 +84,8 @@ export interface NextStepInput {
   deniedOn?: string | null;
   employerName?: string | null;
   jobTitle?: string | null;
+  /** A certified PERM's one-tap bulletin alert link for this address (lib/bulletinStartLink.ts); the public form without it. */
+  bulletinUrl?: string | null;
   /**
    * Where the steps are read: the email (the default), or a Telegram chat, whose follow of a case ends with DOL's
    * decision and whose news comes as a message, so only the words about how we keep watching differ.
@@ -263,11 +265,11 @@ const LCA_VISA: Record<string, string> = {
 };
 
 /** The priority date and the bulletin alert for it: a certified PERM's, and an approved I-140's. */
-function priorityDateStep(body: string, priorityDate: string | null): NextStep {
+function priorityDateStep(body: string, priorityDate: string | null, alertUrl?: string | null): NextStep {
   return {
     title: "Your priority date",
     body,
-    link: { href: bulletinAlertUrl(priorityDate), text: "Email me when the bulletin moves" },
+    link: { href: alertUrl || bulletinAlertUrl(priorityDate), text: "Email me when the bulletin moves" },
     button: true,
   };
 }
@@ -301,6 +303,7 @@ function permCertified(input: NextStepInput): NextSteps {
           ? `It's ${longDate(pd)}, this case's PERM filing date on DOL's record, and the visa bulletin decides when it can be used.`
           : "It's this case's PERM filing date, and the visa bulletin decides when it can be used.",
         pd,
+        input.bulletinUrl,
       ),
       REST_OF_THE_WAY,
     ],
@@ -523,6 +526,7 @@ export const USCIS_FORMS_WITH_PAGES: readonly string[] = [
   "I-290B",
   "I-751",
   "I-90",
+  "I-589",
   "I-129F",
   "N-400",
   "I-821",
@@ -620,6 +624,14 @@ function receiptSteps(r: ReceiptMove): NextStep[] {
 function waitStep(form: string | null): NextStep {
   if (form === "I-140") {
     return { title: "How long the I-140 takes", body: "USCIS publishes its own figures, and premium processing runs on a clock of its own.", link: NEXT_LINKS.i140Wait };
+  }
+  // USCIS posts no processing time for the asylum application: its page has what's waiting and completed instead.
+  if (form === "I-589") {
+    return {
+      title: "How many I-589s are waiting",
+      body: "USCIS posts no processing time for this form. It does publish how many are waiting and how many it completes.",
+      link: { href: at(`${NEXT_PATHS.uscisTimes}/i-589`), text: "The I-589, in USCIS's own figures" },
+    };
   }
   if (form && USCIS_FORMS_WITH_PAGES.includes(form)) {
     return {

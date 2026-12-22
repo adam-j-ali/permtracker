@@ -9,6 +9,7 @@ const rows = vi.fn();
 vi.mock("server-only", () => ({}));
 vi.mock("react", async () => ({ ...(await vi.importActual<typeof import("react")>("react")), cache: <T,>(f: T) => f }));
 vi.mock("../client", () => ({ rows: (...a: unknown[]) => rows(...a) }));
+vi.mock("../searchStatusSince", () => ({ withStatusSince: async <T,>(_p: string, list: T[]) => list, sweepDayOf: async () => null }));
 vi.mock("../entityLinks", () => ({ keepLinkableSlugs: async <T,>(list: T[]) => list }));
 
 const { getFiledOnProgram } = await import("../filingDay");

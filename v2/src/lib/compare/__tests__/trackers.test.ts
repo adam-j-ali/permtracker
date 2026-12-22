@@ -29,7 +29,8 @@ describe("the PERM tracker comparison", () => {
       expect(t.checkedOn, t.slug).toMatch(/^2\d{3}-\d{2}-\d{2}$/);
       expect(Number.isNaN(Date.parse(`${t.checkedOn}T12:00:00Z`)), t.slug).toBe(false);
     }
-    for (const day of new Set(readingDays(RIVALS))) {
+    const days = [...new Set(readingDays(RIVALS))].sort();
+    for (const day of days.length > 4 ? [days[0]!, days[days.length - 1]!] : days) {
       expect(phrase, day).toContain(String(Number(day.slice(8, 10))));
     }
   });
@@ -54,6 +55,7 @@ describe("the PERM tracker comparison", () => {
     expect(checkedPhrase(["2026-10-28", "2026-10-27", "2026-10-27"])).toBe("October 27 and 28, 2026");
     expect(checkedPhrase(["2026-10-27", "2026-10-28", "2026-10-30"])).toBe("October 27, 28 and 30, 2026");
     expect(checkedPhrase(["2026-10-31", "2026-11-02"])).toBe("October 31, 2026 and November 2, 2026");
+    expect(checkedPhrase(["2026-10-28", "2026-11-03", "2026-11-15", "2026-11-25", "2026-12-14"])).toBe("5 days from October 28, 2026 to December 14, 2026");
   });
 
   it("puts every site in one of the page's lists, this one among the PERM trackers", () => {

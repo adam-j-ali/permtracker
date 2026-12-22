@@ -8,6 +8,7 @@ import { PageSection } from "@/components/data/PageSection";
 import { RecordList, type RecordRow } from "@/components/data/RecordList";
 import {
   lookupSeasonalCaseOutcome,
+  jobOrderMatch,
   lookupSeasonalPosting,
   lookupSeasonalRecord,
   type SeasonalPosting,
@@ -115,6 +116,7 @@ function needPhrase(education: string | null, months: number | null): string | n
 function SeasonalDetails({
   record,
   posting,
+  application = null,
   pending,
   caseNumber,
   ruleShownElsewhere = false,
@@ -123,6 +125,8 @@ function SeasonalDetails({
 }: {
   record: SeasonalRecord | null;
   posting: SeasonalPosting | null;
+  /** The H-2A application DOL accepted on this job order, when this is one. */
+  application?: string | null;
   pending: boolean;
   caseNumber: string;
   /** The timing panel already states the 30-day rule for this case. */
@@ -198,6 +202,7 @@ function SeasonalDetails({
         ]
       : []),
     ...rowsOf(!record && posting ? ([["Accepted by DOL", formatDay(posting.acceptedDate)]] as const) : []),
+    ...(application ? [{ label: "H-2A application on it", raw: true, value: caseLink(application) }] : []),
     ...(posting?.jobOrderNumber ? [{ label: "Job order", raw: true, value: caseLink(posting.jobOrderNumber) }] : []),
     ...(posting?.pwdNumber ? [{ label: "Wage determination", raw: true, value: caseLink(posting.pwdNumber) }] : []),
   ];
@@ -262,7 +267,7 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
   // An H-2B or CW-1 wage request is decided in DOL's prevailing wage file, which prints the level and the job's
   // requirements the shared record leaves out.
   const isWageRequest = isSeasonalWageRequest(caseNumber);
-  const [outcome, record, posting, timing, checks, groupOf, groupTiming, detail] = await Promise.all([
+  const [outcome, record, posting, timing, checks, groupOf, groupTiming, detail, match] = await Promise.all([
     lookupSeasonalCaseOutcome(caseNumber).catch(softFail("SeasonalStatusResult.lookupSeasonalCaseOutcome", { row: null, dolMiss: "records" as const })),
     lookupSeasonalRecord(caseNumber).catch(softFail("SeasonalStatusResult.lookupSeasonalRecord", null)),
     lookupSeasonalPosting(caseNumber).catch(softFail("SeasonalStatusResult.lookupSeasonalPosting", null)),
@@ -272,6 +277,8 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
     isH2b ? h2bGroupOf(caseNumber).catch(softFail("SeasonalStatusResult.h2bGroupOf", null)) : Promise.resolve(null),
     isH2b ? getH2bGroupTiming().catch(softFail("SeasonalStatusResult.getH2bGroupTiming", null)) : Promise.resolve(null),
     isWageRequest ? getPwdDetail(caseNumber.trim().toUpperCase()) : Promise.resolve(null),
+    // A job order waits for its application: the one DOL accepted on it, once the feed shows it.
+    /^JO-A-/i.test(caseNumber.trim()) ? jobOrderMatch(caseNumber).catch(softFail("SeasonalStatusResult.jobOrderMatch", null)) : Promise.resolve(null),
   ]);
   const { row, dolMiss } = outcome;
   const form = formOf(caseNumber);
@@ -300,6 +307,7 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
         <SeasonalDetails
           record={record}
           posting={posting}
+          application={match?.application ?? null}
           pending={false}
           caseNumber={record.caseNumber}
           firmLinked={pages.firmLinked}
@@ -431,6 +439,7 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
       <SeasonalDetails
         record={record}
         posting={posting}
+        application={match?.application ?? null}
         pending={!done}
         caseNumber={row.caseNumber}
         ruleShownElsewhere={view?.ruleDay != null}

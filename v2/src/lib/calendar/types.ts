@@ -9,6 +9,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { STAGE_COLORS, type Stage } from "../timeline/types";
 import type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod } from "../shared/types";
 import type { GreenCardDates, WorkVisaDeadlineCase } from "@/lib/perm";
+import type { I539DateField } from "@convex/lib/i539";
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
 import type { I751InputField } from "@convex/lib/perm/deadlines/i751Deadlines";
 import type { OptInputField } from "@convex/lib/perm/deadlines/optDeadlines";
@@ -150,6 +151,7 @@ export type DeadlineType =
   | "secondSundayAdDeadline"
   // RFI/RFE deadlines
   | "rfiDue"
+  | "pwdRfiDue"
   | "rfeDue"
   // ETA 9089 denial: reconsideration or BALCA review
   | "denialReviewDue"
@@ -169,6 +171,7 @@ export type DeadlineType =
   | "h2ApplicationCloses"
   | "h2aApplicationDue"
   | "h2RecruitmentReportDue"
+  | "h2DeficiencyResponseDue"
   | "h2ThreeYearsEnd"
   | "workVisaGraceEnds"
   // A pending I-485's work permit and travel document (convex/lib/perm/deadlines/renewalDeadlines.ts)
@@ -179,6 +182,7 @@ export type DeadlineType =
   | "passportExpires"
   | "i94Expires"
   | "visaStampExpires"
+  | "i539RfeDue"
   // An I-751 case's 90 days to file and its conditional card's end (convex/lib/perm/deadlines/i751Deadlines.ts)
   | "i751WindowOpens"
   | "conditionalCardEnds"
@@ -258,6 +262,7 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   firstSundayAdDeadline: "1st ad due",
   secondSundayAdDeadline: "2nd ad due",
   rfiDue: "RFI due",
+  pwdRfiDue: "Wage RFI due",
   rfeDue: "RFE due",
   denialReviewDue: "Denial review due",
   balcaRequestDue: "BALCA request due",
@@ -274,6 +279,7 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   h2ApplicationCloses: "H-2B filing closes",
   h2aApplicationDue: "H-2A filing due",
   h2RecruitmentReportDue: "H-2 report due",
+  h2DeficiencyResponseDue: "Deficiency answer due",
   h2ThreeYearsEnd: "H-2 three years end",
   workVisaGraceEnds: "Grace period ends",
   eadRenewalOpens: "Work permit renewal opens",
@@ -282,6 +288,7 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   passportExpires: "Passport expires",
   i94Expires: "I-94 expires",
   visaStampExpires: "Visa stamp expires",
+  i539RfeDue: "I-539 answer due",
   i751WindowOpens: "I-751 filing window opens",
   conditionalCardEnds: "Conditional green card ends",
   n400FilingOpens: "N-400 filing opens",
@@ -481,6 +488,8 @@ export interface CalendarCaseData
     WorkVisaDeadlineCase,
     // The days the person's own passport, I-94 and visa stamp end, sent only while their switch is on
     Partial<Record<PersonalDocDateField, string | null>>,
+    // The person's own I-539 (convex/lib/i539.ts), sent only while its switch is on
+    Partial<Record<I539DateField, string | null>>,
     // An I-751 case's receipt, filing day and conditional card's end (convex/lib/perm/deadlines/i751Deadlines.ts)
     Partial<Record<I751InputField, string | null>>,
     // What a naturalization case's first day to file is counted from (convex/lib/perm/deadlines/n400Deadlines.ts)
@@ -508,6 +517,9 @@ export interface CalendarCaseData
   pwdFilingDate?: string | null;
   pwdDeterminationDate?: string | null;
   pwdExpirationDate?: string | null;
+  pwdRfiReceivedDate?: string | null;
+  pwdRfiDueDate?: string | null;
+  pwdRfiSubmittedDate?: string | null;
 
   // Recruitment phase
   sundayAdFirstDate?: string | null;

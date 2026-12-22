@@ -25,7 +25,7 @@
  */
 
 import { dolDayOf } from "@/lib/dolDay";
-import { EASTERN_TIMEZONE, dayNumber, daysBetween, easternDay } from "@/lib/time";
+import { EASTERN_TIMEZONE, dayFromNumber, dayNumber, daysBetween, easternDay } from "@/lib/time";
 
 /**
  * `watched` is the date a subscriber's own case page showed, recorded once per
@@ -49,6 +49,14 @@ export interface PredictionRow {
   /** The final status word, when decided. */
   outcome: string | null;
 }
+
+/**
+ * Fewer graded predictions than this say nothing about a method yet: its typical miss, its share inside the range and
+ * its lean print as TOO_EARLY, and no lead over a rival is called.
+ */
+export const MIN_GRADED = 30;
+export const TOO_EARLY = "too early to read";
+export const tooEarly = (graded: number): boolean => graded < MIN_GRADED;
 
 /** Days after a predicted date before an undecided case counts as a miss. */
 export const SETTLE_DAYS = 30;
@@ -79,8 +87,21 @@ export const PWD_DAY_MODEL = "pwd-workday";
  * predictions. The earlier two are in RETIRED_METHODS.
  */
 export const PACE_MODEL = "decision-pace-yearend";
-/** The name a prediction is stored under: the case page's model id, the main method under PACE_MODEL. */
-export const storedModel = (modelId: string): string => (modelId === "decision-pace" ? PACE_MODEL : modelId);
+/**
+ * DOL's average, standing in on a morning the measured pace couldn't be read. "dol-average" alone is the retired rule
+ * for cases the queue had just passed, whose grades are kept apart from today's.
+ */
+export const AVERAGE_WITHOUT_PACE = "dol-average-without-pace";
+/** The name a prediction is stored under: the case page's model id, except where one id has meant two methods. */
+export const storedModel = (modelId: string): string =>
+  modelId === "decision-pace" ? PACE_MODEL : modelId === "dol-average" ? AVERAGE_WITHOUT_PACE : modelId;
+
+const WITHOUT_PACE: ReadonlySet<string> = new Set([AVERAGE_WITHOUT_PACE, "queue-advance", "cohort-percentile", "cohort-shape"]);
+/**
+ * Whether a PERM date was made without DOL's measured pace: one of the month-level methods the case page falls back on
+ * when that reading is missing. They count in every total, since a reader was shown them, and have a line of their own.
+ */
+export const withoutPace = (model: string): boolean => WITHOUT_PACE.has(model);
 
 /**
  * Methods whose dates are DOL's days: each is graded on the day DOL decided
@@ -242,6 +263,8 @@ export interface Summary {
      */
     current?: Cell;
     currentByHorizon?: Record<Horizon, Cell>;
+    /** The PERM dates made without the measured pace (Dec 22 2026); absent when there are none. */
+    withoutPace?: Cell;
   }>;
 }
 
@@ -269,12 +292,14 @@ export function summarise(
       Object.fromEntries(
         HORIZONS.map((h) => [h, summariseCell(list.filter((r) => horizonOf(r.recordedOn, r.predicted) === h), today)]),
       ) as Record<Horizon, Cell>;
+    const fallback = program === "perm" ? s.filter((r) => withoutPace(r.model)) : [];
     const now = isCurrent ? s.filter((r) => isCurrent(r.model)) : null;
     bySource[src] = {
       all: summariseCell(s, today),
       byModel,
       byHorizon,
       ...(now ? { current: summariseCell(now, today), currentByHorizon: horizonCells(now) } : {}),
+      ...(fallback.length ? { withoutPace: summariseCell(fallback, today) } : {}),
     };
   }
   return { computedOn: today, since, bySource };
@@ -293,6 +318,13 @@ export interface HeadToHead {
   oursCloser: number;
   rivalCloser: number;
   ties: number;
+  /**
+   * The same comparison with each morning counted once (Dec 22 2026; older docs lack them). Decisions DOL issues
+   * together arrive together and miss together, so forty in one morning are one piece of evidence: a morning goes to
+   * the side closer on more of its cases. A case settled while waiting is counted on the day it settled.
+   */
+  oursMornings?: number;
+  rivalMornings?: number;
   /** Still waiting past BOTH dates: the later prediction is already the closer one. */
   settledWhileWaiting: number;
   /**
@@ -353,7 +385,7 @@ function settledWinner(ours: string, rival: string, today: string): "ours" | "ri
 function emptyHeadToHead(): HeadToHead {
   return {
     shared: 0, decided: 0, oursTypicalDays: null, rivalTypicalDays: null,
-    oursCloser: 0, rivalCloser: 0, ties: 0, settledWhileWaiting: 0,
+    oursCloser: 0, rivalCloser: 0, ties: 0, oursMornings: 0, rivalMornings: 0, settledWhileWaiting: 0,
     oursLateWaiting: 0, rivalLateWaiting: 0,
     floorCases: 0, oursAtLeastDays: null, rivalAtLeastDays: null,
   };
@@ -366,6 +398,14 @@ function compare(pairs: readonly [PredictionRow, PredictionRow][], today: string
   const rivalErr: number[] = [];
   const oursFloor: number[] = [];
   const rivalFloor: number[] = [];
+  /** Per morning, the cases we were closer on less the ones the rival was. */
+  const mornings = new Map<string, number>();
+  const count = (morning: string, won: "ours" | "rival" | "tie") => {
+    if (won === "ours") h.oursCloser += 1;
+    else if (won === "rival") h.rivalCloser += 1;
+    else h.ties += 1;
+    mornings.set(morning, (mornings.get(morning) ?? 0) + (won === "ours" ? 1 : won === "rival" ? -1 : 0));
+  };
   for (const [o, r] of pairs) {
     h.shared += 1;
     if (r.decidedOn && !isGradedOutcome(r.outcome)) continue;
@@ -377,9 +417,7 @@ function compare(pairs: readonly [PredictionRow, PredictionRow][], today: string
       rivalErr.push(er);
       oursFloor.push(eo);
       rivalFloor.push(er);
-      if (eo < er) h.oursCloser += 1;
-      else if (er < eo) h.rivalCloser += 1;
-      else h.ties += 1;
+      count(r.decidedOn, eo < er ? "ours" : er < eo ? "rival" : "tie");
       continue;
     }
     const oursLate = o.predicted < today;
@@ -393,9 +431,12 @@ function compare(pairs: readonly [PredictionRow, PredictionRow][], today: string
     const won = settledWinner(o.predicted, r.predicted, today);
     if (!won) continue;
     h.settledWhileWaiting += 1;
-    if (won === "ours") h.oursCloser += 1;
-    else if (won === "rival") h.rivalCloser += 1;
-    else h.ties += 1;
+    // Settled the day after the midpoint of the two dates (settledWinner).
+    count(dayFromNumber(Math.floor((dayNumber(o.predicted) + dayNumber(r.predicted)) / 2) + 1), won);
+  }
+  for (const net of mornings.values()) {
+    if (net > 0) h.oursMornings! += 1;
+    else if (net < 0) h.rivalMornings! += 1;
   }
   h.oursTypicalDays = median(oursErr);
   h.rivalTypicalDays = median(rivalErr);

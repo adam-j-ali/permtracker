@@ -83,6 +83,10 @@
    "isActive": false,
    "supersededReason": "A family-based case has no labor certification or I-140"
   },
+  "pwd_rfi_due": {
+   "isActive": false,
+   "supersededReason": "A family-based case has no labor certification or I-140"
+  },
   "rfe_due": {
    "isActive": true
   },

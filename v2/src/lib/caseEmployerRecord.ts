@@ -43,8 +43,14 @@ export interface CaseEmployerRecord {
   seasonal?: SeasonalRecord;
 }
 
+/** The H-2A case's job order and its application, matched in DOL's SeasonalJobs feed (src/lib/db/seasonalCases.ts jobOrderMatch). */
+export interface CaseJobOrder {
+  jobOrder: string;
+  application: string;
+}
+
 /** The answer /api/case-employer gives: the record, or null when the case's employer has no page by that name. */
-export type CaseEmployerAnswer = { ok: true; employer: CaseEmployerRecord | null } | { ok: false; message: string };
+export type CaseEmployerAnswer = { ok: true; employer: CaseEmployerRecord | null; match?: CaseJobOrder } | { ok: false; message: string };
 
 /** How many of the newest years the card lists. */
 export const LCA_RECENT_YEARS = 5;

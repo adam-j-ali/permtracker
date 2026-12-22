@@ -28,10 +28,10 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: `filings are listed from ${FILINGS_FROM} to today` }, { status: 404 });
   }
   try {
-    const { cases, capped } = await getFiledOnProgram(day, program as FilingProgram);
+    const { cases, capped, checked } = await getFiledOnProgram(day, program as FilingProgram);
     // A day of LCAs is 1,500 rows, most with no file detail yet: an empty field is left out, not
     // spelled "null" (407 KB became about a third less on Nov 5 2026). The list reads a missing field as none.
-    const body = JSON.stringify({ day, program, cases, capped }, (_k, v) => (v === null ? undefined : v));
+    const body = JSON.stringify({ day, program, cases, capped, checked }, (_k, v) => (v === null ? undefined : v));
     return new NextResponse(body, {
       headers: { "Content-Type": "application/json", "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=21600" },
     });

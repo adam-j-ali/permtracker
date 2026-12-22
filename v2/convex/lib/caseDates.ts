@@ -10,12 +10,14 @@
  * no PWD determination date or denial dates).
  */
 
+import { pwdRfiFieldsOf } from "./perm/deadlines/pwdRfi";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { CaseDataForCalendar } from "./calendarTypes";
 import { givenNameOf } from "./caseLabel";
 import { calendarCaseNamesOpen } from "./calendarNames";
 import { GREEN_CARD_DATE_FIELDS, needsLaborCertification, type GreenCardDateField } from "./perm/greenCard";
 import { workVisaFieldsOf, type WorkVisaStored } from "./perm/workVisa";
+import { I539_DATE_FIELDS, i539Open, type I539DateField } from "./i539";
 import { PERSONAL_DOC_DATE_FIELDS, personalDocDatesOpen, type PersonalDocDateField } from "./personalDocDates";
 import { i751FieldsOf, type I751InputField } from "./perm/deadlines/i751Deadlines";
 import { n400FieldsOf, type N400Dates } from "./perm/deadlines/n400Deadlines";
@@ -86,11 +88,25 @@ export function casePersonalDocDates(caseDoc: Doc<"cases">, open: boolean = pers
   return out;
 }
 
+/** The days of the person's own I-539 the case holds, as the calendar rows carry them, while its switch is on (lib/i539.ts). */
+export type CaseI539Dates = Pick<Doc<"cases">, I539DateField>;
+export function caseI539Dates(caseDoc: Doc<"cases">, open: boolean = i539Open()): CaseI539Dates {
+  const out: CaseI539Dates = {};
+  if (!open) return out;
+  for (const f of I539_DATE_FIELDS) {
+    if (caseDoc[f] !== undefined) out[f] = caseDoc[f];
+  }
+  return out;
+}
+
 export type CaseDeadlineDates = Pick<
   Doc<"cases">,
   | "pwdFilingDate"
   | "pwdDeterminationDate"
   | "pwdExpirationDate"
+  | "pwdRfiReceivedDate"
+  | "pwdRfiDueDate"
+  | "pwdRfiSubmittedDate"
   | "jobOrderStartDate"
   | "jobOrderEndDate"
   | "sundayAdFirstDate"
@@ -140,6 +156,8 @@ export function caseDeadlineDates(caseDoc: Doc<"cases">): CaseDeadlineDates {
     pwdFilingDate: caseDoc.pwdFilingDate,
     pwdDeterminationDate: caseDoc.pwdDeterminationDate,
     pwdExpirationDate: caseDoc.pwdExpirationDate,
+    // DOL's request for information on the wage request, each day only when the case has it (perm/deadlines/pwdRfi.ts)
+    ...pwdRfiFieldsOf(caseDoc),
     // Recruitment dates
     jobOrderStartDate: caseDoc.jobOrderStartDate,
     jobOrderEndDate: caseDoc.jobOrderEndDate,
@@ -190,6 +208,7 @@ export function calendarCaseRow(caseDoc: Doc<"cases">) {
     ...caseGreenCardDates(caseDoc),
     // The person's own passport, I-94 and visa stamp, while their switch is on (lib/personalDocDates.ts)
     ...casePersonalDocDates(caseDoc),
+    ...caseI539Dates(caseDoc),
     // An I-751 case's 90 days to file and its conditional card's end (perm/deadlines/i751Deadlines.ts)
     ...caseI751Dates(caseDoc),
     // What a naturalization case's first day to file is counted from (perm/deadlines/n400Deadlines.ts)
@@ -242,6 +261,7 @@ export function calendarSyncCase(caseDoc: Doc<"cases">): CaseDataForCalendar {
     // The person's own passport, I-94 and visa stamp while their switch is on, and the day they entered on the immigrant
     // visa, which ends them (perm/deadlines/personalDocDeadlines.ts)
     ...casePersonalDocDates(caseDoc),
+    ...caseI539Dates(caseDoc),
     usEntryDate: caseDoc.usEntryDate,
     // An I-751 case's 90 days to file and its conditional card's end (perm/deadlines/i751Deadlines.ts)
     ...caseI751Dates(caseDoc),

@@ -1,5 +1,6 @@
 import { addDays, addYears, format } from "date-fns";
 
+import { addBusinessDays } from "../dates/businessDays";
 import { calendarDay } from "./h1b";
 
 /**
@@ -17,6 +18,12 @@ export const H2A_JOB_ORDER_OPENS_DAYS = 75;
 export const H2A_JOB_ORDER_CLOSES_DAYS = 60;
 /** 20 CFR 655.130(b): "no less than 45 calendar days before the employer's first date of need". */
 export const H2A_APPLICATION_DAYS = 45;
+/** 20 CFR 655.31(b)(2), an H-2B application: the answer goes in "within 10 business days from the date of the Notice of Deficiency". */
+export const H2B_DEFICIENCY_BUSINESS_DAYS = 10;
+/** 20 CFR 655.141(b)(2), an H-2A application: "within 5 business days from date of receipt". */
+export const H2A_DEFICIENCY_BUSINESS_DAYS = 5;
+/** 20 CFR 655.142(a): an H-2A application is "deemed abandoned" with no modified one "within 12 calendar days after the NOD was issued". */
+export const H2A_ABANDONED_DAYS = 12;
 /** 8 CFR 214.2(h)(5)(viii)(C), (h)(6)(vii)(B): "held H-2A or H-2B status for a total of 3 years". */
 export const H2_LIMIT_YEARS = 3;
 /** The same rules: "remain outside the United States for an uninterrupted period of at least 60 days". */
@@ -45,6 +52,11 @@ export function h2aJobOrderWindow(firstDateOfNeed: string): H2FilingWindow {
 /** The last day the H-2A application may go in for a first date of need. */
 export function h2aApplicationDue(firstDateOfNeed: string): string {
   return before(firstDateOfNeed, H2A_APPLICATION_DAYS, "firstDateOfNeed");
+}
+
+/** The last day to answer DOL's notice of deficiency: counted from the notice's date for an H-2B, from the day it came for an H-2A. */
+export function h2DeficiencyResponseDue(kind: "h2a" | "h2b", notice: string): string {
+  return addBusinessDays(format(day(notice, "h2DeficiencyDate"), "yyyy-MM-dd"), kind === "h2a" ? H2A_DEFICIENCY_BUSINESS_DAYS : H2B_DEFICIENCY_BUSINESS_DAYS);
 }
 
 /** The last day of three years of H-2 status, counted from the first day in it. */

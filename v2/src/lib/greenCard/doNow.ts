@@ -7,6 +7,7 @@
  * The deadlines alone (`roadDeadlines`) are what the case page and the calendar show too. Pure, so the tests read it
  * directly.
  */
+import { i539AnswerDue } from "@convex/lib/i539";
 import { calculateI140FilingDeadline, daysBetween, denialReviewDeadline, greenCardPathOf, RFE_FORM_WORDS, rfeFormOf } from "@convex/lib/perm";
 import { longDate } from "@convex/lib/months";
 
@@ -35,6 +36,10 @@ export interface DoNowCase {
   greenCardPath?: "adjustment" | "consular" | null;
   rfiEntries?: readonly Entry[] | null;
   rfeEntries?: readonly Entry[] | null;
+  i539RfeDueDate?: string | null;
+  i539RfeAnsweredDate?: string | null;
+  i539ApprovalDate?: string | null;
+  i539DenialDate?: string | null;
 }
 
 /** A dated thing to do on the road: what, and the last day for it. */
@@ -65,6 +70,9 @@ export function roadDeadlines(c: Omit<DoNowCase, "_id">, today: string): RoadDea
     const form = rfeFormOf(e);
     return form === "I-140" ? "Answer USCIS's request for evidence" : `Answer USCIS's request for evidence on your ${RFE_FORM_WORDS[form]}`;
   });
+  // The person's own I-539 keeps its request apart from the case's (convex/lib/i539.ts).
+  const i539Due = iso(i539AnswerDue(c));
+  if (i539Due && i539Due >= today) deadlines.push({ due: i539Due, what: "Answer USCIS's request for evidence on your I-539" });
   const certified = iso(c.eta9089CertificationDate);
   if (certified && !iso(c.i140FilingDate)) {
     const due = calculateI140FilingDeadline(certified);

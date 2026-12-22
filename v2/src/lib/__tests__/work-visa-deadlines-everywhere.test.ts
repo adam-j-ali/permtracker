@@ -131,6 +131,7 @@ describe("every map keyed by a deadline type names each H-1B and H-2 kind", () =
       "h2_application_opens",
       "h2_application_closes",
       "h2a_application_due",
+      "h2_deficiency_response_due",
     ]);
   });
 

@@ -142,3 +142,23 @@ describe("any other case", () => {
     expect(workVisaDeadlines({ caseType: "h1b", h1bStartDate: "2027-02-30" }, "2027-01-01")).toEqual([]);
   });
 });
+
+describe("DOL's notice of deficiency", () => {
+  const due = (c: Parameters<typeof workVisaDeadlines>[0], today: string) =>
+    workVisaDeadlines(c, today).filter((d) => d.type === "h2_deficiency_response_due").map((d) => [d.date, d.daysUntil]);
+
+  it("gives an H-2B 10 business days from the notice's date and an H-2A 5 from the day it came", () => {
+    // From Friday Dec 18 2026, past Christmas (Dec 25) and New Year's Day (Jan 1): Dec 21, 22, 23, 24, 28 is five,
+    // then Dec 29, 30, 31, Jan 4, 5 is ten.
+    expect(due({ caseType: "h2b", h2DeficiencyDate: "2026-12-18" }, "2026-12-18")).toEqual([["2027-01-05", 18]]);
+    expect(due({ caseType: "h2a", h2DeficiencyDate: "2026-12-18" }, "2026-12-18")).toEqual([["2026-12-28", 10]]);
+  });
+
+  it("stays listed once late, and goes when the answer or the certification is in", () => {
+    const c = { caseType: "h2a" as const, h2DeficiencyDate: "2026-12-18" };
+    expect(due(c, "2026-12-30")).toEqual([["2026-12-28", -2]]);
+    expect(due({ ...c, h2DeficiencyResponseDate: "2026-12-22" }, "2026-12-23")).toEqual([]);
+    expect(due({ ...c, h2CertificationDate: "2027-01-10" }, "2027-01-11")).toEqual([]);
+    expect(due({ caseType: "h1b", h2DeficiencyDate: "2026-12-18" }, "2026-12-18")).toEqual([]);
+  });
+});

@@ -127,6 +127,9 @@ export interface ExportedCase {
   pwdFilingDate?: string;
   pwdDeterminationDate?: string;
   pwdExpirationDate?: string;
+  pwdRfiReceivedDate?: string;
+  pwdRfiDueDate?: string;
+  pwdRfiSubmittedDate?: string;
   pwdCaseNumber?: string;
   pwdWageAmount?: number;
   pwdWageLevel?: string;
@@ -299,6 +302,9 @@ export interface FullCaseData {
   pwdFilingDate?: string;
   pwdDeterminationDate?: string;
   pwdExpirationDate?: string;
+  pwdRfiReceivedDate?: string;
+  pwdRfiDueDate?: string;
+  pwdRfiSubmittedDate?: string;
   pwdCaseNumber?: string;
   pwdWageAmount?: number;
   pwdWageLevel?: string;
@@ -479,6 +485,9 @@ function transformFullCaseForExport(caseData: FullCaseData): ExportedCase {
     pwdFilingDate: caseData.pwdFilingDate,
     pwdDeterminationDate: caseData.pwdDeterminationDate,
     pwdExpirationDate: caseData.pwdExpirationDate,
+    pwdRfiReceivedDate: caseData.pwdRfiReceivedDate,
+    pwdRfiDueDate: caseData.pwdRfiDueDate,
+    pwdRfiSubmittedDate: caseData.pwdRfiSubmittedDate,
     pwdCaseNumber: caseData.pwdCaseNumber,
     pwdWageAmount: caseData.pwdWageAmount !== undefined ? Number(caseData.pwdWageAmount) : undefined,
     pwdWageLevel: caseData.pwdWageLevel,
@@ -759,6 +768,10 @@ const FULL_CSV_COLUMNS = [
   "eadReceivedDate",
   "apBiometricsDate",
   "apReceivedDate",
+  // DOL's request for information on the wage request, after every older column
+  "pwdRfiReceivedDate",
+  "pwdRfiDueDate",
+  "pwdRfiSubmittedDate",
 ] as const satisfies readonly (keyof ExportedCase)[];
 
 /** The CSV header row for the full export. */

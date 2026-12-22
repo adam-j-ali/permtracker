@@ -116,8 +116,9 @@ export type GroupKey = (typeof GROUPS)[number]["key"];
 
 /**
  * The days the sites were read, in words: "October 27 and 28, 2026" when they
- * share a month, else each day in full. The page states it once, so it has to
- * name every day a mark rests on.
+ * share a month, else each day in full. Past four days across months it's how many
+ * and from when to when: a line of nine dates isn't read, and each site's entry
+ * prints its own day.
  */
 export function checkedPhrase(days: readonly string[]): string {
   const sorted = [...new Set(days)].sort();
@@ -128,7 +129,8 @@ export function checkedPhrase(days: readonly string[]): string {
     const name = MONTH_NAMES[Number(month.slice(5, 7)) - 1];
     return `${name} ${join(sorted.map((d) => String(Number(d.slice(8, 10)))))}, ${month.slice(0, 4)}`;
   }
-  return join(sorted.map((d) => longDate(d) ?? d));
+  const full = sorted.map((d) => longDate(d) ?? d);
+  return full.length > 4 ? `${full.length} days from ${full[0]} to ${full[full.length - 1]}` : join(full);
 }
 
 /** Every day a mark on these sites rests on: each site's own day, and the day of any mark read later. */

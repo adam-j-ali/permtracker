@@ -674,14 +674,17 @@ def main() -> int:
     priv = {"pwd": {"bySource": {"ours": {"all": {"recorded": 306, "graded": 52, "typicalMissDays": 83}, "byModel": {
         "pwd-workday": {"recorded": 54, "graded": 0, "typicalMissDays": None},
         "pwd-day": {"recorded": 210, "graded": 120, "typicalMissDays": 2},
-        "pwd-queue": {"recorded": 108, "graded": 15, "typicalMissDays": 8},
+        "pwd-queue": {"recorded": 108, "graded": 45, "typicalMissDays": 8},
         "pwd-queue-request-month": {"recorded": 144, "graded": 37, "typicalMissDays": 84}}}}},
         "bulletin": {"bySource": {"ours": {"all": {"recorded": 4, "graded": 0}}}}}
     est = dm.estimate_lines(priv)
     check(est == ["Scorecard, wage-request days: 54 recorded, 0 graded",
-                  "Scorecard, wage-request months: 108 recorded, 15 graded, typical miss 8 days",
+                  "Scorecard, wage-request months: 108 recorded, 45 graded, typical miss 8 days",
                   "Scorecard, visa bulletin release days: 4 recorded, 0 graded"],
           "the wage-request lines read each method in use, never the retired one", str(est))
+    score_ts = (HERE.parent / "src/lib/scorecard/score.ts").read_text()
+    check(int(re.search(r"MIN_GRADED = (\d+)", score_ts).group(1)) == dm.MIN_GRADED,
+          "the report calls a method too early to read under the site's own count")
     verdict_ts = (HERE.parent / "src/lib/scorecard/verdict.ts").read_text()
     ts_retired = set(re.findall(r'^\s+"([\w-]+)": "[A-Z][a-z]+ \d{1,2}, \d{4}",$', verdict_ts.split("RETIRED_METHODS")[1].split("};")[0], re.M))
     check(ts_retired == dm.RETIRED_METHODS and len(ts_retired) >= 2,
@@ -1111,7 +1114,7 @@ def data_section_reads_the_scorecard_alarms() -> None:
     check(sec["status"] == "warn", "a scorecard alarm turns the data section amber")
     check(any(l.startswith("Scorecard alarm: Wage-request months: no case graded yet") for l in lines),
           "the alarm is printed in the site's own words")
-    check("Scorecard, wage-request months: 234 recorded, 12 graded, typical miss 9 days" in lines,
+    check("Scorecard, wage-request months: 234 recorded, 12 graded, too early to read" in lines,
           "the wage-request estimate gets its own line")
     check("Scorecard, H-2A, H-2B and CW-1 dates: 30 recorded, 0 graded" in lines,
           "a seasonal record with no grade yet says so without a miss")

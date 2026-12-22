@@ -24,6 +24,7 @@ import { firstStageOf } from "./lib/perm/statusCalculation";
 import { greenCardKindName, ownRoadShortName } from "./lib/road/caseRoadView";
 import { closedRoadMessage, openRoads as switchedRoadsOpen } from "./lib/roadSwitches";
 import { optRemindersOpen as optRemindersSwitch } from "./lib/optRoad";
+import { i539Open as i539Switch } from "./lib/i539";
 import { stemReportsOpen as stemReportsSwitch } from "./lib/stemReports";
 import { workVisaDetailsOpen as workVisaDetailsSwitch } from "./lib/workVisaDetails";
 import { greenCardDay, n400RemindersOpen as n400RemindersSwitch } from "./lib/naturalization";
@@ -87,6 +88,13 @@ export const stemReportsOpen = query({
   args: {},
   returns: v.boolean(),
   handler: async () => stemReportsSwitch(),
+});
+
+/** For the pages: whether a case may keep the person's own I-539 yet (I539_OPEN, lib/i539.ts). False until it's on. */
+export const i539Open = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => i539Switch(),
 });
 
 /**

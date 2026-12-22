@@ -15,7 +15,7 @@ import { caseBasisOf, i140CategoryFor, isFamilyBased, needsLaborCertification, P
  *
  * A case whose category needs no labor certification (lib/perm/greenCard.ts) sends no PERM date, so it never counts in
  * a PERM figure, even with PERM dates kept from before its category changed. Its I-140 counts by its own category,
- * which the merge already reads (EB-2 with a national interest waiver apart from EB-2). An EB-4 or EB-5 case has no
+ * which the merge already reads (EB-2 with a national interest waiver apart from EB-2, and EB-1's three kinds apart). An EB-4 or EB-5 case has no
  * I-140 category, because its petition is the I-360 or the I-526: it sends no I-140 date either.
  */
 
@@ -91,7 +91,8 @@ export const exportForMerge = internalQuery({
                 i140FilingDate: c.i140FilingDate,
                 i140ApprovalDate: c.i140ApprovalDate,
                 i140DenialDate: c.i140DenialDate,
-                i140Category: c.i140Category,
+                // EB-1A, EB-1B and EB-1C apart: the merge holds back a kind with too few cases (i140_figures).
+                i140Category: c.ebCategory?.startsWith("EB-1") ? c.ebCategory : c.i140Category,
                 i140PremiumProcessing: c.i140PremiumProcessing,
               }
             : {}),

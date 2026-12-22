@@ -29,6 +29,23 @@ describe("statusDates", () => {
   });
 });
 
+describe("a list's wording", async () => {
+  const { sinceLine, checkedLine } = await import("../statusDates");
+  const fmt = (d: string) => `<${d}>`;
+
+  it("dates a row by its status change, never by the check", () => {
+    expect(sinceLine({ since: "2026-11-16" }, fmt)).toBe("In this status since <2026-11-16>");
+    expect(sinceLine({ since: "2026-11-16", sinceOrEarlier: true }, fmt)).toBe("In this status since <2026-11-16> or earlier");
+    expect(sinceLine({ since: null }, fmt)).toBeNull();
+  });
+
+  it("names the sweep's day once, and only over cases still waiting", () => {
+    expect(checkedLine([{ final: true }, { final: false }], "2026-12-21", fmt)).toBe("Waiting cases checked with DOL <2026-12-21>");
+    expect(checkedLine([{ final: true }], "2026-12-21", fmt)).toBeNull();
+    expect(checkedLine([{ final: false }], null, fmt)).toBeNull();
+  });
+});
+
 describe("the case pages' wording", async () => {
   const { statusSourceLine, statusRecordRows } = await import("../statusDates");
   const fmt = (d: string) => `<${d}>`;

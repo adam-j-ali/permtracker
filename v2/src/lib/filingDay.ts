@@ -19,6 +19,10 @@ export interface DayCase {
   jobTitle: string;
   /** DOL has decided it. */
   final: boolean;
+  /** The day it moved to the status it holds, `YYYY-MM-DD`; left out where the record can't date it. */
+  since?: string;
+  /** It hasn't changed since our record first saw it, so it held the status on that day or earlier. */
+  sinceOrEarlier?: boolean;
   /** Where it's held: the live record alone, the live record and a file, or a file alone. */
   source?: DaySource;
   /** The file's received day when it isn't the live record's filing day. */

@@ -223,6 +223,7 @@ def main() -> int:
     ar = b.app_record(app)
     check(ar["source"] == "app" and ar["shows"] is False and ar["category"] == "EB-2 NIW" and ar["premium"] == "none",
           "an app case is counted, never shown, its category in the merge's words")
+    check(b.app_record({**app, "i140Category": "EB-1C"})["category"] == "EB-1C", "EB-1's kinds stay apart")
     check(ar["pwd_filed"] == "2025-01-10" and ar["pwd_issued"] == "2025-07-01" and ar["perm_decision"] == "approved"
           and ar["perm_audit"] == "2026-01-20"
           and ar["i140_decided"] == "2026-09-01" and ar["i140_decision"] == "denied", "its steps and decisions")

@@ -20,6 +20,7 @@ import {
 } from "../dates/filingWindow";
 import { pwdFilingLimitFromCase } from "../dates/pwdValidity";
 import { workVisaFieldsOf } from "../workVisa";
+import { pwdRfiFieldsOf } from "./pwdRfi";
 import { renewalFieldsOf } from "./renewalDeadlines";
 import { personalDocFieldsOf } from "./personalDocDeadlines";
 import { i751FieldsOf } from "./i751Deadlines";
@@ -85,6 +86,8 @@ export function buildDeadlineInput(c: LooseDeadlineCaseData): CaseDataForDeadlin
     deletedAt: c.deletedAt ?? undefined,
     pwdExpirationDate,
     pwdDeterminationDate,
+    // DOL's request for information on the wage request (pwdRfi.ts), each day only when the case has it.
+    ...pwdRfiFieldsOf(c),
     eta9089FilingDate: date(c.eta9089FilingDate),
     eta9089CertificationDate: date(c.eta9089CertificationDate),
     eta9089ExpirationDate: date(c.eta9089ExpirationDate),

@@ -135,6 +135,7 @@ export default async function OpenDataPage() {
     .slice(0, 5);
   const dPreview = dRows.filter((r) => r.as_of === lastReading && r.table !== "pwd_perm_backlog").slice(0, 5);
 
+  const catalog = { name: "PERM Tracker open data", url: `${SITE_URL}/open-data` };
   const schemas = [
     getDatasetSchema(SITE_URL, {
       name: "Visa bulletin cutoff history",
@@ -143,6 +144,7 @@ export default async function OpenDataPage() {
       url: `${SITE_URL}/open-data`,
       isBasedOn: "https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin.html",
       license: OPEN_DATA_LICENSE.url,
+      catalog,
       ...(firstBulletin && lastBulletin ? { temporalCoverage: `${firstBulletin}/${lastBulletin}` } : {}),
       distribution: [
         { encodingFormat: "text/csv", contentUrl: `${SITE_URL}${OPEN_DATA_PATHS.bulletinCsv}` },
@@ -157,6 +159,7 @@ export default async function OpenDataPage() {
       url: `${SITE_URL}/open-data`,
       isBasedOn: "https://flag.dol.gov/processingtimes",
       license: OPEN_DATA_LICENSE.url,
+      catalog,
       ...(firstReading && lastReading ? { temporalCoverage: `${firstReading}/${lastReading}`, dateModified: lastReading } : {}),
       distribution: [
         { encodingFormat: "text/csv", contentUrl: `${SITE_URL}${OPEN_DATA_PATHS.dolCsv}` },

@@ -433,6 +433,10 @@ export default defineSchema({
     pwdFilingDate: v.optional(v.string()), // ISO date YYYY-MM-DD
     pwdDeterminationDate: v.optional(v.string()),
     pwdExpirationDate: v.optional(v.string()), // Auto-calculated
+    // DOL's request for information on the wage request; the due day is the notice's own (lib/perm/deadlines/pwdRfi.ts)
+    pwdRfiReceivedDate: v.optional(v.string()),
+    pwdRfiDueDate: v.optional(v.string()),
+    pwdRfiSubmittedDate: v.optional(v.string()),
     pwdCaseNumber: v.optional(v.string()),
     pwdWageAmount: v.optional(v.number()), // Stored as dollars (e.g., 85000 or 85000.50)
     pwdWageLevel: v.optional(v.string()),
@@ -559,6 +563,9 @@ export default defineSchema({
     // it was about, so neither goes twice for one period and a new period after an answer is reminded again. Set by
     // the server in the transaction that schedules the send; never a caller's.
     premiumRemindersSent: v.optional(v.object({ due: v.optional(v.string()), owed: v.optional(v.string()) })),
+    // The inquiry reminder (convex/inquiryReminders.ts): for each USCIS step, the receipt date it was judged on and
+    // whether it's still waiting or told, so a step is told once. Set by the server alone.
+    inquiryReminders: v.optional(v.record(v.string(), v.string())),
     // A priority date kept from an earlier approved EB-1, EB-2 or EB-3 I-140 (8 CFR 204.5(e)(1)): the case's own when
     // it's earlier (convex/lib/perm/calculators/priorityDate.ts casePriorityDate). YYYY-MM-DD.
     retainedPriorityDate: v.optional(v.string()),
@@ -804,6 +811,16 @@ export default defineSchema({
     passportExpirationDate: v.optional(v.string()),
     i94ExpirationDate: v.optional(v.string()),
     visaStampExpirationDate: v.optional(v.string()),
+    // The person's own I-539, to extend their stay or change status (convex/lib/i539.ts): its receipt, its days, and a
+    // request for evidence on it. Kept only while I539_OPEN is on and the Privacy Policy names it.
+    i539ReceiptNumber: v.optional(v.string()),
+    i539FilingDate: v.optional(v.string()),
+    i539BiometricsDate: v.optional(v.string()),
+    i539RfeDate: v.optional(v.string()),
+    i539RfeDueDate: v.optional(v.string()),
+    i539RfeAnsweredDate: v.optional(v.string()),
+    i539ApprovalDate: v.optional(v.string()),
+    i539DenialDate: v.optional(v.string()),
 
     // Organization & Metadata
     priorityLevel: v.union(
@@ -880,6 +897,7 @@ export default defineSchema({
         eta9089_expiration: v.optional(v.string()),
         i140_filing_deadline: v.optional(v.string()),
         rfi_due: v.optional(v.string()),
+        pwd_rfi_due: v.optional(v.string()),
         rfe_due: v.optional(v.string()),
         recruitment_end: v.optional(v.string()),
         recruitment_window_closes: v.optional(v.string()),
@@ -915,6 +933,7 @@ export default defineSchema({
         h2_application_closes: v.optional(v.string()),
         h2a_application_due: v.optional(v.string()),
         h2_recruitment_report_due: v.optional(v.string()),
+        h2_deficiency_response_due: v.optional(v.string()),
         h2_three_years_end: v.optional(v.string()),
         work_visa_grace_ends: v.optional(v.string()),
         // A green card case's work permit renewal and the two permits' ends, one slot each (EVENT_TYPE_TO_SLOT)
@@ -925,6 +944,8 @@ export default defineSchema({
         passport_expiration: v.optional(v.string()),
         i94_expiration: v.optional(v.string()),
         visa_stamp_expiration: v.optional(v.string()),
+        // An answer to USCIS on the person's own I-539 (EVENT_TYPE_TO_SLOT)
+        i539_rfe_due: v.optional(v.string()),
         // An I-751 case's 90 days to file and its conditional card's end, one slot each (EVENT_TYPE_TO_SLOT)
         i751_window_opens: v.optional(v.string()),
         conditional_card_ends: v.optional(v.string()),
@@ -2013,6 +2034,8 @@ export default defineSchema({
     lastAlertSentAt: v.optional(v.number()),
     /** How many alerts this subscription has produced. Honest volume reporting. */
     alertCount: v.optional(v.number()),
+    /** The one-tap bulletin links from this address's emails already used, by the expiry each carries (convex/bulletinStart.ts). */
+    bulletinLinksUsed: v.optional(v.array(v.number())),
 
     unsubscribedAt: v.optional(v.number()),
     createdAt: v.number(),
@@ -2688,6 +2711,8 @@ export default defineSchema({
     updatedAt: v.number(),
     /** Set by an admin to take a report off every figure without deleting it. */
     hidden: v.optional(v.boolean()),
+    /** First sent with no answer from Cloudflare's check that it's a person (lib/formCheck.ts): for the moderator. */
+    unchecked: v.optional(v.boolean()),
   })
     .index("by_post", ["post"])
     .index("by_post_key", ["post", "editKeyHash"])
@@ -3003,6 +3028,8 @@ export default defineSchema({
     reviewedAt: v.optional(v.number()),
     /** Sent faster than a person likely could, or with no timing: kept for the owner to judge, never dropped. */
     quick: v.optional(v.boolean()),
+    /** Sent with no answer from Cloudflare's check that it's a person (lib/formCheck.ts). */
+    unchecked: v.optional(v.boolean()),
     /** The email came from a sealed link we sent that address, so the address is confirmed. */
     viaLink: v.optional(v.boolean()),
     /** Why the owner declined it, from the reasons 16 CFR 465.7(b) allows. */

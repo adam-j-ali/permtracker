@@ -101,6 +101,9 @@ const KEPT_FROM_CLIENT = [
   "watchEnabled",
   "pwdWageAmount",
   "pwdWageLevel",
+  "pwdRfiReceivedDate",
+  "pwdRfiDueDate",
+  "pwdRfiSubmittedDate",
   "sundayAdNewspaper",
   "recruitmentNotes",
   "recruitmentApplicantsCount",
@@ -115,6 +118,8 @@ const KEPT_FROM_CLIENT = [
   "receiptChecks",
   // Which premium reminder emails the account that keeps the case was sent: that account's own mail.
   "premiumRemindersSent",
+  // Which of its steps the inquiry reminder was sent for: the same.
+  "inquiryReminders",
   "countryOfBirth",
   "chargeabilityCountry",
   // The person's country of citizenship (convex/lib/citizenship.ts): its Privacy Policy line names their own case alone.
@@ -214,6 +219,15 @@ const KEPT_FROM_CLIENT = [
   "passportExpirationDate",
   "i94ExpirationDate",
   "visaStampExpirationDate",
+  // The person's own I-539 (convex/lib/i539.ts), theirs alone.
+  "i539ReceiptNumber",
+  "i539FilingDate",
+  "i539BiometricsDate",
+  "i539RfeDate",
+  "i539RfeDueDate",
+  "i539RfeAnsweredDate",
+  "i539ApprovalDate",
+  "i539DenialDate",
   "priorityLevel",
   "isFavorite",
   "isPinned",
