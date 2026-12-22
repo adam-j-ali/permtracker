@@ -45,6 +45,9 @@ EXEMPT: dict[str, set[str]] = {
     "/": {"date"},
     # Embeds sit inside other sites' pages: they carry no site footer, by design.
     "/embed/": {"footer", "date"},
+    # The account forms are kept out of search and state nothing a reader dates; a push that changes one adds it here.
+    "/signup": {"date"},
+    "/login": {"date"},
 }
 
 
@@ -106,6 +109,8 @@ def control() -> None:
     good_footer = "".join(f'<a href="{h}">x</a>' for h in FOOTER_LINKS)
     assert findings_for("/terms", f'{good_footer}"dateModified":"2026-10-28"'), "the legal-page check is blind"
     assert not findings_for("/terms", f'{good_footer}{LEGAL_NAME}"dateModified":"2026-10-28"'), "the legal-page check misfires"
+    assert not findings_for("/signup", good_footer), "a sign-up form needs no date"
+    assert findings_for("/signup-guide", good_footer), "the sign-up exception reaches other pages"
     data = f'<div data-provenance><a href="/methodology">m</a></div>{good_footer}"dateModified":"2026-10-28"'
     got = findings_for("/perm-queue", data)
     assert any("report an error" in g for g in got) and len(got) == 2, f"the source-line check is blind: {got}"
