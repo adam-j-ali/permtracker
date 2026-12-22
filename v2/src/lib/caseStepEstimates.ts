@@ -190,6 +190,8 @@ export interface StepFiguresPayload {
   n400Quarter?: { office: string; name: string; now: N400QuarterCounts; before: N400QuarterCounts | null } | null;
   /** USCIS's median months for the DACA requests (I-821D) it completed in its newest quarter; sent for a DACA road only. */
   dacaQuarter?: { fy: number; quarter: number; medianMonths: number } | null;
+  /** The same for DACA's work permits (I-765); sent for a DACA road only. */
+  dacaEadQuarter?: { fy: number; quarter: number; medianMonths: number } | null;
   /** The case's own field office, when the page named one and it holds figures. */
   office?: OfficeStepFigures | null;
   /** The sources that couldn't be read just now. */

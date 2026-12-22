@@ -13,7 +13,18 @@ const monthName = (m: string) => monthYear(m) ?? m;
  * Every immigrant visa category, the newest month beside the months picked (the newest 12 until then), with their
  * total in a sentence above. `counts` holds each category's visas in `months` order.
  */
-export function IssuedByCategory({ months, counts, employment }: { months: string[]; counts: [category: string, n: number[]][]; employment: readonly string[] }) {
+export function IssuedByCategory({
+  months,
+  counts,
+  employment,
+  noun = "Category",
+}: {
+  months: string[];
+  counts: [category: string, n: number[]][];
+  employment: readonly string[];
+  /** What a row is, over the first column: a category, or a visa class. */
+  noun?: "Category" | "Visa class";
+}) {
   const first = months[0]!;
   const newest = months[months.length - 1]!;
   const { pick, span, set } = useMonthFrame(first, newest);
@@ -39,15 +50,15 @@ export function IssuedByCategory({ months, counts, employment }: { months: strin
           set={(next) => set(next?.kind === "last" && next.months === 12 ? null : next)}
           first={first}
           newest={newest}
-          label="Pick the months of visas by category"
+          label={`Pick the months of visas by ${noun.toLowerCase()}`}
         />
       </div>{" "}
-      <ScrollBox cue label="Immigrant visas issued abroad, by category" className="mt-4 border-t-2 border-[var(--object-border)] bg-card">
+      <ScrollBox cue label={`Immigrant visas issued abroad, by ${noun.toLowerCase()}`} className="mt-4 border-t-2 border-[var(--object-border)] bg-card">
         <table className="w-full text-left text-base sm:min-w-[32rem]">
-          <caption className="sr-only">Immigrant visas issued abroad by category{" "}</caption>
+          <caption className="sr-only">{`Immigrant visas issued abroad by ${noun.toLowerCase()}`}{" "}</caption>
           <thead className="border-b-2 border-border bg-sage">
             <tr>
-              <th scope="col" className="px-2 py-3 sm:px-4 font-bold">Category{" "}</th>
+              <th scope="col" className="px-2 py-3 sm:px-4 font-bold">{noun}{" "}</th>
               <th scope="col" className="px-2 py-3 sm:px-4 text-right font-bold">{monthName(newest)}{" "}</th>
               <th scope="col" className="px-2 py-3 sm:px-4 text-right font-bold">{period}{" "}</th>
             </tr>

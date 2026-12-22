@@ -188,6 +188,8 @@ export interface PostDetail extends PostSummary {
   history: PostReading[];
   /** Visas issued at the post each month by category, oldest first. */
   months: { month: string; byCategory: Record<string, number> }[];
+  /** The same months by State's visa class (IR1, F11...), with the category State's legend files the class in. */
+  classes: { visaClass: string; category: string; byMonth: Record<string, number> }[];
 }
 
 /** Each post's employment and all immigrant visas in each of the newest 12 months, for the table's time frame. */
@@ -230,8 +232,8 @@ export async function getPostDetail(slug: string): Promise<PostDetail | null> {
       throw e;
     }),
     from
-      ? rows<{ month: string; category: string; n: unknown }>(
-          "SELECT month, category, sum(n) AS n FROM visa_issuances WHERE dim = 'post' AND group_key = ? AND month >= ? GROUP BY month, category ORDER BY month",
+      ? rows<{ month: string; category: string; visa_class: string; n: unknown }>(
+          "SELECT month, category, visa_class, sum(n) AS n FROM visa_issuances WHERE dim = 'post' AND group_key = ? AND month >= ? GROUP BY month, category, visa_class ORDER BY month",
           [post.key, from],
         )
       : Promise.resolve([]),
@@ -240,13 +242,18 @@ export async function getPostDetail(slug: string): Promise<PostDetail | null> {
   for (const r of hist) byDay.set(r.as_of, [...(byDay.get(r.as_of) ?? []), r]);
   const history = [...byDay.entries()].map(([asOf, list]) => ({ asOf, cells: cellsOf(list) }));
   const byMonth = new Map<string, Record<string, number>>();
+  const byClass = new Map<string, PostDetail["classes"][number]>();
   for (const r of issued) {
     const m = byMonth.get(r.month) ?? {};
     m[r.category] = (m[r.category] ?? 0) + Number(r.n);
     byMonth.set(r.month, m);
+    const c = byClass.get(r.visa_class) ?? { visaClass: r.visa_class, category: r.category, byMonth: {} };
+    c.byMonth[r.month] = (c.byMonth[r.month] ?? 0) + Number(r.n);
+    byClass.set(r.visa_class, c);
   }
   const months = [...byMonth.entries()].map(([month, byCategory]) => ({ month, byCategory }));
-  return { ...post, history, months };
+  const classes = [...byClass.values()].sort((a, b) => a.category.localeCompare(b.category) || a.visaClass.localeCompare(b.visaClass));
+  return { ...post, history, months, classes };
 }
 
 export interface EmbassyNotice {
