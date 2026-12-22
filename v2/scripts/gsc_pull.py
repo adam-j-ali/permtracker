@@ -62,6 +62,11 @@ INTENTS = tuple((name, re.compile(pattern)) for name, pattern in (
     ("an employer's record", r"employer|company|sponsor|\bllc\b|\binc\b|\bcorp|law firm|attorney|lawyer|layoff|salar|\blca\b|filings"),
 ))
 OTHER_INTENT = "something else"
+#: The searches of someone ready to use the site: their case, a calculator, a time. (Ours by name already lands on us.)
+READY = ("my case's status", "a calculator", "how long it takes")
+#: Near the top but under it, where moving up a few places brings the most new clicks for the work.
+NEAR = (4.0, 15.0)
+NEAR_TOP = 10
 
 
 def intent_of(query: str) -> str:
@@ -86,6 +91,17 @@ def intent_groups(before: dict, now: dict) -> list[dict]:
                     "position": [round(w[2] / w[0], 1) if w[0] and w[2] else None for w in (a, b)]})
     out.sort(key=lambda g: (-g["impressions"][1], g["intent"]))
     return out
+
+
+def near_wins(now: dict) -> list[dict]:
+    """The week's searches by people ready to use the site that we rank 4th to 15th for, most seen first."""
+    out = []
+    for query, (shown, clicks, weighted) in now.items():
+        position = round(weighted / shown, 1) if shown else 0.0
+        if shown >= MIN_IMPRESSIONS and NEAR[0] <= position <= NEAR[1] and intent_of(query) in READY:
+            out.append({"query": query, "impressions": shown, "clicks": clicks, "position": position})
+    return sorted(out, key=lambda q: (-q["impressions"], q["query"]))[:NEAR_TOP]
+
 
 DDL = [
     """CREATE TABLE IF NOT EXISTS gsc_pages (
@@ -204,7 +220,7 @@ def weekly(pages: list[dict], end: str, queries: list[dict] = ()) -> dict:
         "week": [this_from, end], "weekBefore": [last_from, (end_day - dt.timedelta(days=WEEK)).isoformat()],
         "impressions": [total(before, 0), total(now, 0)], "clicks": [total(before, 1), total(now, 1)],
         "lost": lost, "gained": gained, "queriesLost": queries_lost, "queriesGained": queries_gained,
-        "intents": intent_groups(queries_before, queries_now),
+        "intents": intent_groups(queries_before, queries_now), "nearWins": near_wins(queries_now),
         "lowClickThrough": low_click_through(now),
     }
 

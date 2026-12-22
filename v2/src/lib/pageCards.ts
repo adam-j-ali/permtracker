@@ -40,6 +40,7 @@ export const PAGE_CARD_ALT = {
   "ice-detention": "ICE detention. How many people ICE holds on an average day, month by month since 2018, how long a stay lasts, and every detention facility, from ICE's own statistics.",
   "immigration-courts": "Immigration court backlog, court by court. Cases waiting at each US immigration court, its decisions, its wait and how the decisions ended, from EOIR's case file.",
   "immigration-judges": "Immigration judges and how their cases ended. Each US immigration judge's removal case decisions this fiscal year and how they ended, from EOIR's case file.",
+  "221g-administrative-processing": "221(g) administrative processing. What a 221(g) means after a visa interview, how long it can take and when the passport comes back.",
   "uscis-decisions": "USCIS decisions by day. Every case our sample saw USCIS approve, deny or send an evidence request, by form, service center and receipt month.",
   "self-petition": "Green card without an employer. The EB-2 national interest waiver and EB-1A, the green cards you file yourself with no PERM, and how often USCIS approves each.",
   "h1b-lottery-odds": "H-1B lottery odds by year. USCIS's registrations and selections since FY2021, and DHS's estimate of the odds by wage level from FY2027.",
