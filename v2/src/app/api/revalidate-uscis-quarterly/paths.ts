@@ -77,4 +77,4 @@ export const USCIS_QUARTERLY_PAGE_FAMILIES = [
 ] as const;
 
 /** The article parts that print these figures; every article using one is expired too, read from the articles. */
-export const USCIS_QUARTERLY_PARTS = ["EbApprovalsNow", "EbLinesNow", "FieldOfficeRankingNow", "JourneyNow"] as const;
+export const USCIS_QUARTERLY_PARTS = ["EbApprovalsNow", "EbLinesNow", "FieldOfficeRankingNow", "I485LineNow", "JourneyNow"] as const;

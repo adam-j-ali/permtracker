@@ -1,56 +1,94 @@
 import { ComparisonTable } from "@/components/content/ComparisonTable";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { cutoffLabel, bulletinMonthLabel } from "@/lib/bulletinNext";
+import { getNewestBulletin } from "@/lib/db/bulletin";
 import { getI485Cells, getI485Trend } from "@/lib/db/publicData";
+import { getEbAwaitingVisa, getI485Offices } from "@/lib/db/uscisQuarterly";
 import { formatInt } from "@/lib/format";
 import { computeI485Position } from "@/lib/i485/position";
+import { parseCutoff } from "@/lib/perm";
+import { quartersOfWork } from "@/lib/uscisQuarterlyShape";
 import { longDate } from "@convex/lib/months";
 
 /**
- * The inventory guide's worked figures, counted from USCIS's newest release with the queue page's own arithmetic, each
- * sentence naming the release it came from.
+ * The inventory guide's figures about the line, each from the reader its own page uses (the inventory, the newest visa
+ * bulletin, the awaiting-visa count and the quarterly office file), each naming the day it's as of.
  *
  *   <I485LineNow part="example" />
  */
 
-/** The November 2026 bulletin's final action dates the table is set against: line, country, category, year, month, day. */
-const CUTOFFS = [
-  ["EB-2 India", "India", "EB2", 2013, 11, "Nov 1, 2013"],
-  ["EB-3 India", "India", "EB3", 2014, 1, "Jan 22, 2014"],
-  ["EB-2 China", "China", "EB2", 2021, 10, "Oct 1, 2021"],
-  ["EB-3 China", "China", "EB3", 2022, 1, "Jan 22, 2022"],
-  ["EB-2 rest of world", "Rest of the World", "EB2", 2025, 4, "Apr 1, 2025"],
-  ["EB-3 rest of world", "Rest of the World", "EB3", 2024, 6, "Jun 15, 2024"],
+/** The lines the table sets against the newest final action dates: name, bulletin category and column, inventory country and category. */
+const LINES = [
+  ["EB-2 India", "EB2", "india", "India", "EB2"],
+  ["EB-3 India", "EB3", "india", "India", "EB3"],
+  ["EB-2 China", "EB2", "china", "China", "EB2"],
+  ["EB-3 China", "EB3", "china", "China", "EB3"],
+  ["EB-2 rest of world", "EB2", "worldwide", "Rest of the World", "EB2"],
+  ["EB-3 rest of world", "EB3", "worldwide", "Rest of the World", "EB3"],
 ] as const;
 
 const range = (low: number, high: number) => (low === high ? formatInt(low) : `${formatInt(low)} to ${formatInt(high)}`);
 
-export async function I485LineNow({ part }: { part: "total" | "example" | "current" }) {
+async function inventory() {
   const [cells, trend] = await Promise.all([getI485Cells(), getI485Trend()]);
   const asOf = trend.at(-1)?.asOf;
-  const india = computeI485Position(cells, "India", "EB2", 2013, 1);
-  if (!asOf || !india) return null;
-  const release = `${longDate(asOf) ?? asOf} release`;
+  return asOf ? { cells, release: `${longDate(asOf) ?? asOf} release` } : null;
+}
 
-  if (part === "total") {
-    return <KeepWhole>{`${range(india.categoryLow, india.categoryHigh)} pending I-485s in the ${release}`}</KeepWhole>;
+async function Awaiting() {
+  const data = await getEbAwaitingVisa();
+  const n = data?.cells.find((c) => c.country === "India" && c.category === "EB2")?.count;
+  if (!data || n === undefined) return <KeepWhole>{"a count USCIS publishes separately"}</KeepWhole>;
+  return <KeepWhole>{`${formatInt(n)} approved petitions waiting as of ${bulletinMonthLabel(data.asOf)}`}</KeepWhole>;
+}
+
+async function Flow() {
+  const data = await getI485Offices();
+  const t = data?.total;
+  const quarters = t ? quartersOfWork(t) : null;
+  if (!data || !t || quarters === null || t.empApproved === null || t.empDenied === null || t.empPending === null) {
+    return <KeepWhole>{"The newest quarter's counts are on the office page."}</KeepWhole>;
   }
-  if (part === "example") {
-    return (
-      <KeepWhole>{`For India, EB-2, January 2013, the ${release} put ${range(india.low, india.high)} ahead and ${range(india.behindLow, india.behindHigh)} behind.`}</KeepWhole>
-    );
-  }
+  return (
+    <KeepWhole>{`In the quarter to ${longDate(data.quarterEnd) ?? data.quarterEnd}, its offices approved ${formatInt(t.empApproved)} employment-based I-485s and denied ${formatInt(t.empDenied)}, and ${formatInt(t.empPending)} were pending at the end of it: about ${quarters.toFixed(1)} quarters of work at that quarter's pace.`}</KeepWhole>
+  );
+}
+
+async function CurrentTable() {
+  const [held, bulletin] = await Promise.all([inventory(), getNewestBulletin()]);
+  if (!held || !bulletin) return null;
+  const month = bulletinMonthLabel(bulletin.month);
   return (
     <>
       <p className="my-4 leading-relaxed">
-        <KeepWhole>{`Set against the November 2026 final action dates, the ${release} held:`}</KeepWhole>
+        <KeepWhole>{`Set against the ${month} final action dates, the ${held.release} held:`}</KeepWhole>
       </p>{" "}
       <ComparisonTable
-        headers={["Line", "Final action date, November 2026", "Pending I-485s with an earlier priority date"]}
-        rows={CUTOFFS.map(([line, country, category, year, month, printed]) => {
-          const at = computeI485Position(cells, country, category, year, month);
-          return [<KeepWhole key={line}>{line}</KeepWhole>, printed, at ? range(at.low, at.high) : "Not published"];
+        headers={["Line", `Final action date, ${month}`, "Pending I-485s with an earlier priority date"]}
+        rows={LINES.map(([line, category, column, country, inventoryCategory]) => {
+          const cutoff = parseCutoff(bulletin.finalAction[category]?.[column]);
+          const at =
+            cutoff?.kind === "date"
+              ? computeI485Position(held.cells, country, inventoryCategory, Number(cutoff.iso.slice(0, 4)), Number(cutoff.iso.slice(5, 7)))
+              : null;
+          return [<KeepWhole key={line}>{line}</KeepWhole>, cutoffLabel(cutoff), at ? range(at.low, at.high) : "No date to count before"];
         })}
       />
     </>
+  );
+}
+
+export async function I485LineNow({ part }: { part: "total" | "example" | "current" | "awaiting" | "flow" }) {
+  if (part === "awaiting") return <Awaiting />;
+  if (part === "flow") return <Flow />;
+  if (part === "current") return <CurrentTable />;
+  const held = await inventory();
+  const india = held ? computeI485Position(held.cells, "India", "EB2", 2013, 1) : null;
+  if (!held || !india) return null;
+  if (part === "total") {
+    return <KeepWhole>{`${range(india.categoryLow, india.categoryHigh)} pending I-485s in the ${held.release}`}</KeepWhole>;
+  }
+  return (
+    <KeepWhole>{`For India, EB-2, January 2013, the ${held.release} put ${range(india.low, india.high)} ahead and ${range(india.behindLow, india.behindHigh)} behind.`}</KeepWhole>
   );
 }
