@@ -15,7 +15,7 @@ describe("notFiledLine", () => {
   });
 
   it("names the opening day during the 30 days after recruitment", () => {
-    expect(text(notFiledLine("2026-12-20", "2027-01-02", "2026-12-14"))).toBe("Recruitment is done. The filing window opens Dec 20, 2026.");
+    expect(text(notFiledLine("2026-12-20", "2027-01-02", "2026-12-14"))).toBe("Recruitment is done. Ready to file from Dec 20, 2026, when the 30-day quiet period ends.");
   });
 
   it("says the window is open, with the last day to file, from its first day through its last", () => {

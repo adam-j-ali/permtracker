@@ -155,8 +155,8 @@ export function validateRecruitment(
         severity: 'error',
         field: 'job_order_end_date',
         message:
-          'Job order end date must be after start date (20 CFR § 656.17(d))',
-        regulation: '20 CFR § 656.17(d)',
+          'Job order end date must be after start date (20 CFR § 656.17(e)(1)(i)(A))',
+        regulation: '20 CFR § 656.17(e)(1)(i)(A)',
       });
     }
   }
@@ -176,8 +176,8 @@ export function validateRecruitment(
           ruleId: 'V-REC-05',
           severity: 'error',
           field: 'job_order_end_date',
-          message: `Job order must be at least ${JOB_ORDER_MIN_DAYS} calendar days. Current duration: ${inclusiveDays} days (20 CFR § 656.17(d))`,
-          regulation: '20 CFR § 656.17(d)',
+          message: `Job order must be at least ${JOB_ORDER_MIN_DAYS} calendar days. Current duration: ${inclusiveDays} days (20 CFR § 656.17(e)(1)(i)(A))`,
+          regulation: '20 CFR § 656.17(e)(1)(i)(A)',
         });
       }
     }

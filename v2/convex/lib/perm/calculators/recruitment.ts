@@ -49,7 +49,7 @@ export function calculateNoticeOfFilingEnd(startDate: string): string {
 /**
  * Calculate Job Order minimum end date (start + 29 days = 30 calendar days inclusive).
  *
- * Per 20 CFR § 656.17(d), the posting date counts as day 1.
+ * Per 20 CFR § 656.17(e)(1)(i)(A), the posting date counts as day 1.
  * So 30 calendar days = addDays(start, 29).
  *
  * @param startDate - ISO date string (YYYY-MM-DD) when Job Order was posted

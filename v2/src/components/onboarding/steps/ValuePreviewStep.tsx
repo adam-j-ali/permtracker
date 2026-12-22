@@ -55,7 +55,7 @@ export function ValuePreviewStep({ onNext }: ValuePreviewStepProps) {
           <div className="flex items-center justify-between gap-3 bg-tint px-3 py-2 border-2 border-border">
             <span className="min-w-0">
               <span className="block truncate font-heading text-sm font-bold">Acme Technology Inc.</span>{" "}
-              <span className="block truncate text-sm text-muted-foreground">9089 window opens</span>
+              <span className="block truncate text-sm text-muted-foreground">ETA 9089 ready to file</span>
             </span>{" "}
             <span className="shrink-0 font-heading text-lg font-bold text-data-warn-ink tabular-nums">{dates.opensInDays}d</span>
           </div>

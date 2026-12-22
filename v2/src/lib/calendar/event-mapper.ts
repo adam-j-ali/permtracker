@@ -17,6 +17,7 @@ import {
   I751_DEADLINE_NOTES,
   N400_DEADLINE_NOTES,
   OPT_DEADLINE_NOTES,
+  QUIET_PERIOD_NOTE,
   PERSONAL_DOC_DEADLINE_NOTES,
   RENEWAL_DEADLINE_NOTES,
   buildDeadlineInput,
@@ -267,7 +268,7 @@ export const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: Dead
  * card on the grid shows it under the event.
  */
 export const DEADLINE_TYPE_NOTES: Partial<Record<DeadlineType, string>> = Object.fromEntries(
-  Object.entries({ ...RENEWAL_DEADLINE_NOTES, ...PERSONAL_DOC_DEADLINE_NOTES, ...I751_DEADLINE_NOTES, ...N400_DEADLINE_NOTES, ...OPT_DEADLINE_NOTES }).map(([central, note]) => [
+  Object.entries({ ...RENEWAL_DEADLINE_NOTES, ...PERSONAL_DOC_DEADLINE_NOTES, ...I751_DEADLINE_NOTES, ...N400_DEADLINE_NOTES, ...OPT_DEADLINE_NOTES, filing_window_opens: QUIET_PERIOD_NOTE }).map(([central, note]) => [
     CENTRAL_TO_CALENDAR[central as ExtractedDeadline["type"]].type,
     note,
   ]),
