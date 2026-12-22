@@ -1,3 +1,5 @@
+"use client";
+
 import { Fragment } from "react";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
@@ -21,6 +23,8 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * day it was true. A group whose figures couldn't be read shows its question alone, never an old picture.
  *
  * Each calculator is listed once on the page, here in its step's band; the calculators index links to the whole set.
+ *
+ * A client component: the page's data holds the readings, not every band and link drawn from the site map.
  */
 
 // `id` is the band's anchor, kept from the captures it once showed so a saved link still lands on its band.

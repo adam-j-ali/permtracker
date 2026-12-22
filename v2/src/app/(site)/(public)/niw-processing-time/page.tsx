@@ -9,14 +9,16 @@ import { Figure } from "@/components/data/FigureRow";
 import { PageSection } from "@/components/data/PageSection";
 import { PostedTimePage } from "@/components/uscis/PostedTimePage";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { getReportedSummary } from "@/lib/db/reportedSummary";
+import { HowSoon } from "@/components/community/HowSoon";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
+import { getReportedSummary, getStepChoices } from "@/lib/db/reportedSummary";
 import { getPostedReadings } from "@/lib/db/uscisPosted";
 import { formatInt } from "@/lib/format";
-import { NIW, niwFaqs, niwLead, niwReports, reportFigures } from "@/lib/niwTime";
+import { NIW_REPORTED_STEPS, NIW, niwFaqs, niwLead, niwReports, reportFigures } from "@/lib/niwTime";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { officeTimes } from "@/lib/postedOffices";
 import { REPORTED_PLACES } from "@/lib/reportedCases";
-import type { ReportedSummary } from "@/lib/reportedSummary";
+import { howSoonFigure, withinRows, type ReportedSummary } from "@/lib/reportedSummary";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 
@@ -67,6 +69,10 @@ export default async function NiwProcessingTimePage() {
   ]);
   const times = officeTimes(readings, newest);
   const reports = summary ? niwReports(summary.steps) : [];
+  // Any time frame, for the NIW's own steps alone: the other I-140 rows are a different kind of case.
+  const soon = reports.find((s) => withinRows(s).length > 1);
+  const stepChoices = soon ? await getStepChoices().catch(softFail("niw-processing-time/page.stepChoices", null)) : null;
+  const niwChoices = stepChoices?.steps.filter((c) => (NIW_REPORTED_STEPS as readonly string[]).includes(c.id)) ?? [];
 
   return (
     <PostedTimePage
@@ -95,6 +101,14 @@ export default async function NiwProcessingTimePage() {
             title="What people reported about their own NIW petitions"
             lede={`From ${formatInt(summary.headline.cases)} cases people reported in ${REPORTED_PLACES} and on this site, each person once, over the NIW petitions approved in the last 6 months (12 when 6 hold too few). Self-reported, beside USCIS's own figures, never in place of them.`}
           >
+            {soon && stepChoices && niwChoices.some((c) => c.id === soon.id) ? (
+              <div id="how-soon" className="mb-8 scroll-mt-24">
+                <h3 className="mb-4 font-heading text-xl font-bold sm:text-2xl">How soon do people get the NIW approved?</h3>{" "}
+                <SearchParamsBoundary>
+                  <HowSoon step={soon} figure={howSoonFigure(soon)} choices={niwChoices} today={stepChoices.today} />
+                </SearchParamsBoundary>
+              </div>
+            ) : null}{" "}
             <StepFigures steps={reports} allHref="/green-card-timelines" />{" "}
             <div className="mt-6 max-w-3xl">
               <p className="text-base leading-relaxed text-soft">

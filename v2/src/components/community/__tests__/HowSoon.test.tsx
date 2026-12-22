@@ -23,6 +23,7 @@ const draw = () => render(<HowSoon step={choices[0]!} figure={figure} choices={c
 
 describe("how soon a step comes, over any time", () => {
   beforeEach(() => {
+    window.history.replaceState(null, "", "/");
     ask.mockReset();
     ask.mockReturnValue(idle);
   });
@@ -63,5 +64,18 @@ describe("how soon a step comes, over any time", () => {
     expect(replace).not.toHaveBeenCalled();
     view.unmount();
     window.history.replaceState(null, "", "/");
+  });
+
+  it("answers only for a step the section offers, whatever the address asks", () => {
+    window.history.replaceState(null, "", "/?step=i485-gc&time=1");
+    render(<HowSoon step={choices[0]!} figure={figure} choices={choices} today="2026-12-22" />);
+    expect(ask).toHaveBeenLastCalledWith("skip");
+    expect(document.body.textContent).toContain("I-485 filed to travel document, finished in the last 6 months");
+  });
+
+  it("never names the standing figure by a time it wasn't counted over, with no list to pick from", () => {
+    window.history.replaceState(null, "", "/?time=1");
+    render(<HowSoon step={choices[0]!} figure={figure} choices={null} today="2026-12-22" />);
+    expect(document.body.textContent).toContain("finished in the last 6 months");
   });
 });

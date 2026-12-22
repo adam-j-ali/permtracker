@@ -1,4 +1,5 @@
-import { LineChart } from "@/components/numbers/LineChart";
+import { packSeries } from "@/components/rfi/packedSeries";
+import { PackedLine } from "@/components/rfi/RfiViews";
 import { stageMeta } from "@/components/rfi/stageMeta";
 
 /** The statuses counted day by day: DOL's audit, deficiency, supervised recruitment and reconsideration ones. */
@@ -22,14 +23,7 @@ export function StageHistory({ series }: { series: Record<string, { date: string
             {" "}
             <h3 className="font-heading text-lg font-bold">{`${label}, day by day`}</h3>{" "}
             <p className="mt-1 text-base text-soft">{`${newest?.toLocaleString("en-US") ?? 0} at the end of the newest day counted.`}</p>{" "}
-            <LineChart
-              className="mt-3"
-              points={points}
-              label={`PERM cases at ${label} at the end of each day`}
-              noun="cases"
-              surface="card"
-              xTicks={4}
-            />
+            <PackedLine series={packSeries(points)} label={`PERM cases at ${label} at the end of each day`} />
           </li>
         );
       })}
