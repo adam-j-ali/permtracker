@@ -18,11 +18,12 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => null }));
 vi.mock("@/components/uscis/BlockSearch", () => ({ BlockSearch: () => null }));
-vi.mock("@/components/uscis/BlockCheckRequest", () => ({ BlockCheckRequest: ({ block }: { block: string }) => <p>check block {block}</p> }));
+vi.mock("@/components/uscis/BlockFollowAndCheck", () => ({
+  BlockFollowAndCheck: ({ block, again }: { block: string; again?: boolean }) => <p>{`follow form ${again ? "again" : "check"} block ${block}`}</p>,
+}));
 vi.mock("@/components/uscis/SliceCheckRequest", () => ({
   SliceCheckRequest: ({ blocks }: { blocks: string[] }) => <p>check the rest: {blocks.join(" ")}</p>,
 }));
-vi.mock("@/components/uscis/BlockFollowForm", () => ({ BlockFollowForm: () => <p>follow form</p> }));
 
 type Mix = Record<string, { grp: string; status: string; n: number }[]>;
 const getSliceBlockMixes = vi.fn(async (): Promise<{ as_of: string | null; byBlock: Record<string, Mix> }> => ({ as_of: null, byBlock: {} }));

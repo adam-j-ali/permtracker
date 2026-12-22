@@ -92,7 +92,7 @@ describe("a lookup in a chat", () => {
     expect(sent()[0]!.body.parse_mode).toBe("HTML");
     expect(lastText()).toBe(
       "<b>Hartford, Connecticut</b>\n" +
-        "USCIS posts 8 months for employment-based I-485s at every field office, as of December 9, 2026.\n" +
+        "USCIS posts <u>8 months</u> for employment-based I-485s at every field office, as of December 9, 2026.\n" +
         `<a href="${SITE_URL}/i485-by-field-office/hartford-connecticut">I-485s at the Hartford field office</a>`,
     );
     expect(await t.run(async (ctx) => ctx.db.query("telegramFollows").collect())).toEqual([]);

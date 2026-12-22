@@ -16,8 +16,7 @@ import { ReceiptPanel, type AppReceipt } from "@/components/receipts/ReceiptPart
 import { useReceiptFigures } from "@/components/receipts/useReceiptFigures";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { andList } from "@/lib/describe";
-import { BlockCheckRequest } from "@/components/uscis/BlockCheckRequest";
-import { BlockFollowForm } from "@/components/uscis/BlockFollowForm";
+import { BlockFollowAndCheck } from "@/components/uscis/BlockFollowAndCheck";
 import { blockOfReceipt } from "@/lib/myReceipts";
 
 export function CaseReceiptsCard({ caseId }: { caseId: Id<"cases"> }) {
@@ -64,9 +63,8 @@ export function CaseReceiptsCard({ caseId }: { caseId: Id<"cases"> }) {
             <h3 className="font-heading text-lg font-bold">{`Follow ${block}`}</h3>{" "}
             <p className="mt-1 text-base">{keepWhole(`It holds your ${andList(at.forms)}.`)}</p>{" "}
             <div className="mt-3">
-              <BlockFollowForm block={block} source="app-case" defaultEmail={list.email ?? ""} />
-            </div>{" "}
-            <BlockCheckRequest block={block} again={at.every} heading="h4" />
+              <BlockFollowAndCheck bare block={block} again={at.every} source="app-case" defaultEmail={list.email ?? ""} />
+            </div>
           </div>
         ))}
       </div>

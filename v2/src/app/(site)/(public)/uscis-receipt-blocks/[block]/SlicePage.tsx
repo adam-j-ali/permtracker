@@ -22,8 +22,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { CaveatBox } from "@/components/ui/note";
 import { ScrollBox } from "@/components/ui/scroll-box";
-import { BlockCheckRequest } from "@/components/uscis/BlockCheckRequest";
-import { BlockFollowForm } from "@/components/uscis/BlockFollowForm";
+import { BlockFollowAndCheck } from "@/components/uscis/BlockFollowAndCheck";
 import { BlockSearch } from "@/components/uscis/BlockSearch";
 import { BlockStatusChooser } from "@/components/uscis/BlockStatusChooser";
 import { SampleMoves } from "@/components/uscis/SampleMoves";
@@ -204,17 +203,8 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
           />{" "}
           {coverage.toWalk.length && slice.kind === "wide" ? (
             <SliceCheckRequest blocks={coverage.toWalk} others={coverage.walked.length > 0} />
-          ) : coverage.toWalk.length && slice.block ? (
-            <BlockCheckRequest block={slice.block} />
           ) : null}{" "}
-          {slice.block ? (
-            <div className="mt-6 max-w-2xl border-2 border-border bg-card p-5">
-              <h2 className="font-heading text-xl font-bold">{`Email me when ${slice.block} moves`}</h2>{" "}
-              <div className="mt-2">
-                <BlockFollowForm block={slice.block} source="uscis-slice-page" />
-              </div>
-            </div>
-          ) : null}
+          {slice.block ? <BlockFollowAndCheck block={slice.block} again={coverage.toWalk.length === 0} source="uscis-slice-page" /> : null}
         </section>
       ) : (
         <div className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base leading-relaxed">

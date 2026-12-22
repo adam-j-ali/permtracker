@@ -13,7 +13,7 @@ import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { ASKED_PREFIX } from "@/components/uscis/BlockCheckRequest";
+import { ASKED_PREFIX } from "@/components/uscis/blockCheck";
 import { convexSiteUrl } from "@/lib/convexSite";
 
 /** `others`: some of the range's blocks are already checked in full, so these are the others. */

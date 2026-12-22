@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aboutTime, standingWords } from "../BlockCheckRequest";
+import { aboutTime, standingWords } from "../blockCheck";
 
 const base = { ok: true, votes: 0, doneAt: null, joining: false, position: null, status: null, handed: 0, inLine: 0, running: true, etaMinutes: null };
 

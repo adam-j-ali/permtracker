@@ -1,14 +1,13 @@
 "use client";
 
 /**
- * "Ask us to check this block" (convex/blockRequests.ts): on a block's page while its numbers aren't all checked. One
- * click is one vote; the checker walks the most asked blocks first and finishes the one it started. The box then says
- * where the block stands: its place in line and about how long, being checked now and how far, joining the line, or
- * done. It reads the checker's line every minute while the page is in front, and says plainly when it can't.
+ * Asking for every number in a receipt block to be checked (convex/blockRequests.ts), as the follow box offers it
+ * (BlockFollowForm). One ask is one vote; the checker walks the most asked blocks first and finishes the one it
+ * started. `words` say where the block stands: its place in line and about how long, being checked now and how far,
+ * joining the line, or done, read every minute while the page is in front.
  */
 
-import { useCallback, useEffect, useId, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useCallback, useEffect, useState } from "react";
 import { convexSiteUrl } from "@/lib/convexSite";
 import { formatInt } from "@/lib/format";
 import { ordinal } from "@/lib/firmRanks";
@@ -63,20 +62,19 @@ export function standingWords(s: Standing): string {
   return "";
 }
 
-/**
- * `again`: every number is already checked; the box offers a new pass once the last is a week old. `heading`: the
- * box's heading level where it sits under another (the app's receipt cards); a block's page leaves it an h2.
- */
-export function BlockCheckRequest({
-  block,
-  again = false,
-  heading: Heading = "h2",
-}: {
-  block: string;
-  again?: boolean;
-  heading?: "h2" | "h3" | "h4";
-}) {
-  const noteId = useId();
+export type BlockCheck = {
+  /** Every number was checked before: what's offered is a new pass. */
+  again: boolean;
+  /** An ask can be made now: not already asked from this browser today, and a week past the last full check. */
+  offered: boolean;
+  /** Where the block stands, or what went wrong with an ask; "" with nothing to say. */
+  words: string;
+  sending: boolean;
+  ask: () => Promise<void>;
+};
+
+/** `again`: every number is already checked; a new pass is offered once the last is a week old. */
+export function useBlockCheck(block: string, again = false): BlockCheck {
   const [standing, setStanding] = useState<Standing | null>(null);
   // When the line was read: "a week since the last check" is judged against it, never the clock during render.
   const [readAt, setReadAt] = useState<number | null>(null);
@@ -113,13 +111,11 @@ export function BlockCheckRequest({
     return () => window.clearInterval(tick);
   }, [block, load]);
 
-  if (!queueUrl || !askUrl) return null;
-
   async function ask() {
-    if (status === "sending") return;
+    if (!askUrl || status === "sending") return;
     setStatus("sending");
     try {
-      const res = await fetch(askUrl!, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ block }) });
+      const res = await fetch(askUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ block }) });
       const body = (await res.json().catch(() => null)) as { ok?: boolean; message?: string } | null;
       setMessage(String(body?.message ?? "Something went wrong. Try again in a moment."));
       if (res.ok && body?.ok) {
@@ -148,32 +144,11 @@ export function BlockCheckRequest({
       : standing
         ? standingWords(standing)
         : "";
-  const done = recent;
-  return (
-    <div className="mt-6 max-w-2xl border-2 border-border bg-card p-5 print:hidden">
-      <Heading className="font-heading text-xl font-bold">{again ? `Check ${block} again` : `Check every number in ${block}`}</Heading>{" "}
-      <p className="mt-2 text-base leading-relaxed">
-        {again
-          ? "Every number here has been checked. Ask for a new check to see what has moved since, a week or more after the last one."
-          : "We check whole blocks people ask for, the most asked first. A block takes about an hour once its turn comes."}
-      </p>{" "}
-      <p id={noteId} className="mt-3 text-base font-semibold leading-relaxed" aria-live="polite">
-        {status === "error" ? message : words || (asked ? message || "You asked for this block today." : "")}
-      </p>{" "}
-      {done ? null : (
-        <Button
-          type="button"
-          size="lg"
-          className="mt-3"
-          onClick={ask}
-          disabled={asked}
-          loading={status === "sending"}
-          aria-describedby={noteId}
-          data-ph-capture-attribute-cta="block-check-request"
-        >
-          {asked ? "Asked" : again ? "Ask for a new check" : "Ask us to check this block"}
-        </Button>
-      )}
-    </div>
-  );
+  return {
+    again,
+    offered: Boolean(queueUrl && askUrl) && !asked && !recent,
+    words: status === "error" ? message : words || (asked ? message || "You asked for this block today." : ""),
+    sending: status === "sending",
+    ask,
+  };
 }

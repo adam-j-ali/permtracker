@@ -4,6 +4,8 @@
  * sends (convex/telegramDaily.ts).
  */
 
+import { underlineFigures } from "./telegramFigures";
+
 /** On while the Privacy Policy's Telegram section names the evening message (policy-covers-switches.test.ts). */
 export const TELEGRAM_DAILY_ON = true;
 
@@ -140,7 +142,7 @@ function href(url: string): string | null {
   return /^https:\/\/[^\s"<>]+$/.test(url) ? url.replace(/&/g, "&amp;") : null;
 }
 
-/** One part in Telegram's HTML: the heading in bold, its lines, then its pages by name. A lookup's answer too. */
+/** One part in Telegram's HTML: the heading in bold, its lines with their figures underlined, then its pages by name. A lookup's answer too. */
 export function partHtml(p: Omit<DailyPartWords, "part"> & { part?: DailyPart }): string {
   const links = p.links
     .map((l) => {
@@ -148,7 +150,7 @@ export function partHtml(p: Omit<DailyPartWords, "part"> & { part?: DailyPart })
       return at ? `<a href="${at}">${escapeHtml(l.label)}</a>` : null;
     })
     .filter((l): l is string => l !== null);
-  const body = [...p.lines.map(escapeHtml), ...(p.linksOnLines ? links : links.length ? [links.join("  ·  ")] : [])];
+  const body = [...p.lines.map((l) => underlineFigures(escapeHtml(l))), ...(p.linksOnLines ? links : links.length ? [links.join("  ·  ")] : [])];
   return [`<b>${escapeHtml(p.title)}</b>`, ...body].join("\n");
 }
 

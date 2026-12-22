@@ -19,8 +19,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { BlockApprovalChart } from "@/components/uscis/BlockApprovalChart";
-import { BlockCheckRequest } from "@/components/uscis/BlockCheckRequest";
-import { BlockFollowForm } from "@/components/uscis/BlockFollowForm";
+import { BlockFollowAndCheck } from "@/components/uscis/BlockFollowAndCheck";
 import { LookupFollowBox } from "@/components/tools/LookupFollowBox";
 import { BlockNeighbours } from "@/components/uscis/BlockNeighbours";
 import { BlockSearch } from "@/components/uscis/BlockSearch";
@@ -237,13 +236,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
             blockNumbers={parsed.size}
             estimated={forms.length > 0}
           />{" "}
-          <BlockCheckRequest block={block} again={coverage.every} />{" "}
-          <div className="mt-6 max-w-2xl border-2 border-border bg-card p-5">
-            <h2 className="font-heading text-xl font-bold">{`Email me when ${block} moves`}</h2>{" "}
-            <div className="mt-2">
-              <BlockFollowForm block={block} source="uscis-block-page" />
-            </div>
-          </div>
+          <BlockFollowAndCheck block={block} again={coverage.every} source="uscis-block-page" />
         </section>
       ) : null}
 

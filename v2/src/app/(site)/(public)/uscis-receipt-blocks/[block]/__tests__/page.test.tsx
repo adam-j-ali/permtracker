@@ -15,8 +15,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => null }));
 vi.mock("@/components/uscis/BlockSearch", () => ({ BlockSearch: () => null }));
 vi.mock("@/components/uscis/BlockApprovalChart", () => ({ BlockApprovalChart: () => <p>approval chart</p> }));
-vi.mock("@/components/uscis/BlockCheckRequest", () => ({ BlockCheckRequest: () => <p>ask us to check</p> }));
-vi.mock("@/components/uscis/BlockFollowForm", () => ({ BlockFollowForm: () => <p>follow form</p> }));
+vi.mock("@/components/uscis/BlockFollowAndCheck", () => ({ BlockFollowAndCheck: () => <p>follow form, ask us to check</p> }));
 
 type MixRows = Record<string, { grp: string; status: string; n: number }[]>;
 const getBlockMix = vi.fn(async (): Promise<{ as_of: string; byForm: MixRows } | null> => null);
@@ -108,7 +107,7 @@ describe("a paper receipt's block page", () => {
     expect(within(box).getByRole("heading", { name: "Keep up with this block" })).toBeInTheDocument();
     // The block's email follow sits in its answer above, so the box offers the road alone: one form per page.
     expect(box.querySelector("[data-choice=email]")).toBeNull();
-    expect(within(container).getAllByRole("heading", { name: "Email me when EAC359021 moves" })).toHaveLength(1);
+    expect(within(container).getAllByText("follow form, ask us to check")).toHaveLength(1);
     // A block is many people's numbers: the road takes the reader's own receipt, so none is carried.
     expect(within(box).getByRole("heading", { name: "Keep your own receipt on your road" })).toBeInTheDocument();
     expect(within(box).getByRole("link", { name: "Save it to my road" })).toHaveAttribute("href", "/signup?side=waiting");

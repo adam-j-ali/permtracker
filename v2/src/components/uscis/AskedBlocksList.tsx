@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The receipt blocks this browser asked us to check (BlockCheckRequest remembers each, with the day), with where
+ * The receipt blocks this browser asked us to check (blockCheck.ts remembers each, with the day), with where
  * each stands now, beside the receipt alerts and block follows in Settings. A check request keeps nothing about who
  * asked (the Privacy Policy: only the block and when it was asked), so the list lives in this browser alone, and
  * removing a block takes it off this list; the ask itself stays counted.
@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
-import { ASKED_PREFIX, standingWords, type Standing } from "@/components/uscis/BlockCheckRequest";
+import { ASKED_PREFIX, standingWords, type Standing } from "@/components/uscis/blockCheck";
 import { convexSiteUrl } from "@/lib/convexSite";
 import { isBlock } from "@convex/lib/receiptBlocks";
 

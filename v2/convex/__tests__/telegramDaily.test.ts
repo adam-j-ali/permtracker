@@ -45,7 +45,9 @@ function fakeFetch(input: string | URL | Request, init?: RequestInit): Promise<R
   return Promise.resolve(new Response(JSON.stringify(a.json), { status: a.status, headers: { "Content-Type": "application/json" } }));
 }
 
-const sent = () => calls.filter((c) => c.method === "sendMessage").map((c) => String(c.body.text));
+/** The messages' words; which figures are underlined is telegramFigures.test.ts's to hold. */
+const plain = (html: string) => html.replace(/<\/?u>/g, "");
+const sent = () => calls.filter((c) => c.method === "sendMessage").map((c) => plain(String(c.body.text)));
 const rows = (t: T) => t.run(async (ctx) => ctx.db.query("telegramDaily").collect());
 
 let updateId = 1;
@@ -226,7 +228,7 @@ describe("/today and /daily now: the figures at once", () => {
     // Assert: one message, the default parts the site had, and no row made
     expect(sent()).toHaveLength(1);
     const msg = sent()[0]!;
-    const blocks = msg.split("\n\n");
+    const blocks = plain(msg).split("\n\n");
     // Every default part in the road's order, the ones with nothing yet saying so, and how to pick at the end.
     expect(heads(msg)).toEqual([
       NOW_HEAD, "<b>Wage requests</b>", "<b>PERM</b>", "<b>USCIS, in our sample</b>", "<b>Visa bulletin</b>",
@@ -453,7 +455,7 @@ describe("the evening send when the site doesn't answer: a few tries over the ho
 describe("one chat's message", () => {
   it("is headed by the day, carries each part's link, and ends with how to change it", () => {
     const msg = dailyMessage("2026-12-07", [PERM, USCIS], ["perm", "uscis"], null)!;
-    const blocks = msg.split("\n\n");
+    const blocks = plain(msg).split("\n\n");
     expect(blocks[0]).toBe("<b>PERM Tracker</b>, Monday, December 7, 2026");
     expect(blocks[1]).toBe(`<b>PERM</b>\n${PERM.text}\n<a href="${PERM.url}">Open the page</a>`);
     expect(blocks[2]).toBe(`<b>USCIS, in our sample</b>\n${USCIS.text}\n<a href="${USCIS.url}">Open the page</a>`);
@@ -468,7 +470,7 @@ describe("one chat's message", () => {
     const empty = { part: "uscis" as const, title: "USCIS, in our sample", lines: ["No decisions dated today yet in our sample."], links: [], empty: true, text: "y", url: "https://permtracker.app/y" };
     const msg = dailyMessage("2026-12-07", [worded, empty], ["perm", "uscis"], null)!;
     expect(msg.split("\n\n")[1]).toBe(
-      '<b>PERM</b>\nDOL decided 2 cases today: all certified.\nA &amp; B &lt;Co&gt;: 2\n<a href="https://permtracker.app/perm-updates/2026-12-07">Today\'s PERM decisions</a>',
+      '<b>PERM</b>\nDOL decided <u>2</u> cases today: all certified.\nA &amp; B &lt;Co&gt;: <u>2</u>\n<a href="https://permtracker.app/perm-updates/2026-12-07">Today\'s PERM decisions</a>',
     );
     expect(msg).not.toContain("USCIS");
     expect(dailyMessage("2026-12-07", [empty], ["uscis"], null)).toBeNull();

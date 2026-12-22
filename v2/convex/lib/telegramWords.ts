@@ -37,6 +37,8 @@ export interface TelegramMessage {
   button: string;
   /** A decision's five rating buttons, for this kind of alert (`rate:<1-5>:<kind>`), above the rest. */
   rating?: RatedKind;
+  /** An alert made of figures (a block's news, a queue's month): each is underlined, beside any "Now:" line. */
+  figures?: true;
   /** The review form, as a button after the rating buttons: good news only. */
   review?: string;
 }
@@ -292,6 +294,7 @@ export function queueMessage(a: QueueReached & { asOf: string; source: QueueSour
     text: compose([...queueReachedLines(a), "", "This is the only message about this month, so this alert has ended."], STOP_LINE),
     url: QUEUE_PAGE_URL,
     button: "Open the queue",
+    figures: true,
   };
 }
 
@@ -301,6 +304,7 @@ export function employerMessage(a: { employerName: string; url: string; rows: re
     text: compose([`${a.employerName}, an employer you follow on PERM Tracker:`, "", ...a.rows.map((r) => `Recorded ${r.dateLabel}: ${r.sentence}.`)], STOP_LINE),
     url: a.url,
     button: "Open the employer",
+    figures: true,
   };
 }
 
@@ -371,7 +375,7 @@ export function blockMessage(a: {
 }): TelegramMessage {
   const news = blockNews(a.block, a.form, a.keys, a.snap);
   const lines = news.lines.length > 0 ? news.lines : ["There's news about this block."];
-  return { text: compose([news.subject, "", ...lines], STOP_LINE), url: blockUrl(a.block, a.form), button: "Open the block" };
+  return { text: compose([news.subject, "", ...lines], STOP_LINE), url: blockUrl(a.block, a.form), button: "Open the block", figures: true };
 }
 
 export function bulletinMessage(a: { month: string; category: string; country: string; from: string; to: string }): TelegramMessage {

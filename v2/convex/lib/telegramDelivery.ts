@@ -15,6 +15,7 @@
 import type { ActionCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
 import { recordError } from "./errorRecording";
+import { answerEntities, type UnderlineEntity } from "./telegramFigures";
 import { keyboardFor, type TelegramMessage } from "./telegramWords";
 
 const API = "https://api.telegram.org";
@@ -94,6 +95,12 @@ export interface TelegramHtml {
   html: true;
 }
 
+/** An alert's answer, underlined; a reply in the chat and a message in HTML carry none here. */
+function underlined(m: { text: string } | TelegramMessage): { entities?: UnderlineEntity[] } {
+  const entities = "url" in m ? answerEntities(m.text, m.figures) : [];
+  return entities.length ? { entities } : {};
+}
+
 export async function sendTelegram(token: string, chatId: string, message: TelegramMessage | TelegramHtml | string): Promise<TelegramOutcome> {
   if (!chatIdOk(chatId)) return { outcome: "gone" };
   const m = typeof message === "string" ? { text: message } : message;
@@ -101,6 +108,7 @@ export async function sendTelegram(token: string, chatId: string, message: Teleg
     chat_id: Number(chatId),
     text: m.text,
     ...("html" in m && m.html ? { parse_mode: "HTML" } : {}),
+    ...underlined(m),
     link_preview_options: { is_disabled: true },
     ...("url" in m ? { reply_markup: { inline_keyboard: keyboardFor(m) } } : {}),
   });
