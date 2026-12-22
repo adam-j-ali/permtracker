@@ -178,7 +178,7 @@ function StepRow({
           ) : null}{" "}
           <p>{`Median ${days(s.median!)}, the middle half ${formatInt(s.p25!)} to ${days(s.p75!)}.`}</p>{" "}
           {average ? <p>{WHY_MEDIAN}</p> : null}{" "}
-          {trend ? <p>{`${trend.text} than the 6 months before (${days(s.before!.median)}, ${cases(s.before!.n)}).`}</p> : null}{" "}
+          {trend ? <p>{`${trend.text} ${trend.dir === "level" ? "from" : "than"} the 6 months before (${days(s.before!.median)}, ${cases(s.before!.n)}).`}</p> : null}{" "}
           {own.map((m) => (
             <Fragment key={m.name}>
               <p>{`The dashed line is ${m.name}: ${m.value}.`}</p>{" "}

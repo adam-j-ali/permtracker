@@ -161,6 +161,8 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   const figs = online ? doc?.by_block[block] : (paperFigs ?? undefined);
   const coverage = blockCoverage(figs, block);
   const forms = figs ? blockForms(figs) : [];
+  // Every share is a count of every number: a margin column would repeat each share as its own range.
+  const exact = forms.every((f) => countedExactly(f.approved, coverage.every));
   const near = online
     ? doc
       ? neighbours(doc, block)
@@ -279,9 +281,8 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
                 <p className="text-sm font-bold text-muted-foreground">{coverage.every ? "Cases counted" : "Cases in the estimate"}</p>{" "}
                 <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{int(total)}</p>{" "}
                 <p className="mt-2 text-base">
-                  Across {forms.length} {forms.length === 1 ? "form" : "forms"}, each counted at its newest status. Only
-                  numbers checked one by one or drawn at random count here, so numbers people typed in don&apos;t bend the
-                  shares.
+                  Across {forms.length} {forms.length === 1 ? "form" : "forms"}, each counted at its newest status.
+                  {coverage.every ? null : " Only numbers checked one by one or drawn at random count here, so numbers people typed in don't bend the shares."}
                 </p>{" "}
                 <p className="mt-3 text-base">
                   <Link href={`/uscis-receipt-blocks/${block}/numbers`} className="link">
@@ -301,9 +302,9 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
                 <thead className="bg-tint">
                   <tr>
                     <th scope="col" className="px-4 py-2">Form{" "}</th>
-                    <th scope="col" className="px-4 py-2 text-right">Sampled{" "}</th>
+                    <th scope="col" className="px-4 py-2 text-right">{exact ? "Cases" : "Sampled"}{" "}</th>
                     <th scope="col" className="px-4 py-2 text-right">Approved{" "}</th>
-                    <th scope="col" className="px-4 py-2">Margin{" "}</th>
+                    {exact ? null : <th scope="col" className="px-4 py-2">Margin{" "}</th>}
                     <th scope="col" className="px-4 py-2 text-right">Evidence request{" "}</th>
                     <th scope="col" className="px-4 py-2 text-right">Still waiting{" "}</th>
                   </tr>
@@ -314,9 +315,11 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
                       <th scope="row" className="px-4 py-2 font-mono font-bold">{keepWhole(f.form)}{" "}</th>
                       <td className="px-4 py-2 text-right tabular-nums">{int(f.counted)}{" "}</td>
                       <td className="px-4 py-2 text-right tabular-nums">{pct(f.approved.share)}{" "}</td>
-                      <td className="px-4 py-2 tabular-nums text-muted-foreground">
-                        {pct(f.approved.low)} to {pct(f.approved.high)}
-                      {" "}</td>
+                      {exact ? null : (
+                        <td className="px-4 py-2 tabular-nums text-muted-foreground">
+                          {pct(f.approved.low)} to {pct(f.approved.high)}{" "}
+                        </td>
+                      )}
                       <td className="px-4 py-2 text-right tabular-nums">{pct(f.figure.groups.rfe.share)}{" "}</td>
                       <td className="px-4 py-2 text-right tabular-nums">{pct(f.figure.groups.waiting.share)}{" "}</td>
                     </tr>

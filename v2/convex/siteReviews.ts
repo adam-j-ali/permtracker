@@ -40,6 +40,7 @@ import { REVIEW_LINK_TTL_MS, sealEmail } from "./lib/sealedEmail";
 import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from "./lib/time";
 import { INSIDER_REVIEW_IDS, parseSenjaWidget, senjaTime } from "../src/lib/reviews/senjaParse";
 import { reviewViaValidator, type ReviewVia } from "./lib/reviewSources";
+import { tellLowScore } from "./lowScores";
 
 const log = createLogger("SiteReviews");
 
@@ -179,6 +180,7 @@ export const submit = internalMutation({
     log.info("review stored, waiting for the owner", { rating: args.rating, hasText: args.text.length > 0, quick: args.quick, viaLink });
     if (raterKey) await supersedeRatings(ctx, raterKey, reviewId);
     await noteWaiting(ctx);
+    await tellLowScore(ctx, args.rating, { review: reviewId });
     return { ok: true, message: THANKS, reviewId, ...(takesNote ? { noteAllowed: true } : {}) };
   },
 });
@@ -209,6 +211,7 @@ export const addNote = internalMutation({
       return { ok: false, message: "A note can't be added to this review any more. Write to support@permtracker.app instead." };
     }
     await ctx.db.patch(row._id, { privateNote: note, privateNoteAt: now });
+    await tellLowScore(ctx, row.rating, { review: row._id });
     log.info("private note added to a review", { rating: row.rating, length: note.length });
     return { ok: true, message: "Thank you. Only we read this." };
   },
@@ -350,7 +353,7 @@ export async function queueAlertRating(
   if (rows.some((r) => r.source === "site")) return;
   const mine = rows.find((r) => r.source === "alert");
   if (!mine) {
-    await ctx.db.insert("siteReviews", {
+    const queued = await ctx.db.insert("siteReviews", {
       rating: args.score,
       text: "",
       name: args.from && ACCOUNT_ASKS.has(args.from) ? ACCOUNT_READER_NAME : ALERT_READER_NAME,
@@ -363,12 +366,14 @@ export async function queueAlertRating(
     });
     log.info("alert rating queued as a review", { rating: args.score });
     await noteWaiting(ctx);
+    await tellLowScore(ctx, args.score, { review: queued });
     return;
   }
   // The newest rating is the one the admin page names.
   if (args.ratingId && mine.ratingId !== args.ratingId) await ctx.db.patch(mine._id, { ratingId: args.ratingId });
   if (mine.rating === args.score || mine.status === "declined") return;
   await ctx.db.patch(mine._id, { rating: args.score });
+  await tellLowScore(ctx, args.score, { review: mine._id });
   if (isShown(mine)) {
     await moveInTally(ctx, mine.rating, args.score);
     await ctx.scheduler.runAfter(0, internal.siteReviews.refreshPages, {});

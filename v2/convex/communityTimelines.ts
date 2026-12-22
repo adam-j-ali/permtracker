@@ -497,6 +497,19 @@ function asRecord(r: Doc<"communityTimelines">): TimelineRecord {
   return r as unknown as TimelineRecord;
 }
 
+/** The people behind some shared timelines: one connection is one person, however many cases it shared. */
+const peopleIn = (rows: readonly Pick<Doc<"communityTimelines">, "ipHash">[]): number => new Set(rows.map((r) => r.ipHash)).size;
+
+/** The rows that name each place (an office, a service center). */
+function byPlace<T>(rows: readonly T[], placeOf: (row: T) => string | undefined): Map<string, T[]> {
+  const out = new Map<string, T[]>();
+  for (const r of rows) {
+    const place = placeOf(r);
+    if (place) out.set(place, [...(out.get(place) ?? []), r]);
+  }
+  return out;
+}
+
 /** Approved and not hidden, a legacy row counting as approved. The one gate on every public read. */
 const shows = (r: Doc<"communityTimelines">) => isShown({ status: statusOf(r), hiddenAt: r.hiddenAt });
 
@@ -614,14 +627,13 @@ export const board = query({
     const all = scanned.filter(shows);
     const records = all.map(asRecord);
     const shared = all.filter((r) => r.public);
-    const open = shared.length >= BOARD_OPENS_AT;
-    const perOffice = new Map<string, number>();
-    for (const r of shared) if (r.fieldOffice) perOffice.set(r.fieldOffice, (perOffice.get(r.fieldOffice) ?? 0) + 1);
-    const officeOpen = (code: string | undefined) => code !== undefined && (perOffice.get(code) ?? 0) >= OFFICE_LIST_OPENS_AT;
+    // A list opens by the people in it, never its rows: one person may share several cases.
+    const open = peopleIn(shared) >= BOARD_OPENS_AT;
+    const perOffice = byPlace(shared, (r) => r.fieldOffice);
+    const officeOpen = (code: string | undefined) => code !== undefined && peopleIn(perOffice.get(code) ?? []) >= OFFICE_LIST_OPENS_AT;
     // A center is named on a row by the office's rule: once enough shared timelines name it.
-    const perCenter = new Map<string, number>();
-    for (const r of shared) if (r.i485Center) perCenter.set(r.i485Center, (perCenter.get(r.i485Center) ?? 0) + 1);
-    const centerNamed = (code: string | undefined) => code !== undefined && (perCenter.get(code) ?? 0) >= OFFICE_LIST_OPENS_AT;
+    const perCenter = byPlace(shared, (r) => r.i485Center);
+    const centerNamed = (code: string | undefined) => code !== undefined && peopleIn(perCenter.get(code) ?? []) >= OFFICE_LIST_OPENS_AT;
     const rows = open
       ? shared
           .sort((x, y) => y.updatedAt - x.updatedAt)
@@ -639,7 +651,7 @@ export const board = query({
       rows,
       offices: [...perOffice.entries()]
         .filter(([code]) => officeOpen(code))
-        .map(([code, n]) => ({ code, shared: n }))
+        .map(([code, rows]) => ({ code, shared: rows.length }))
         .sort((x, y) => y.shared - x.shared || x.code.localeCompare(y.code)),
       codes: tallyCodes(records),
       thirdFta0: thirdFta0(records),
@@ -700,7 +712,7 @@ export const office = query({
       : [];
     const all = read.filter(shows);
     const shared = all.filter((r) => r.public);
-    const open = shared.length >= OFFICE_LIST_OPENS_AT;
+    const open = peopleIn(shared) >= OFFICE_LIST_OPENS_AT;
     return {
       total: all.length,
       shared: shared.length,

@@ -254,6 +254,23 @@ describe("communityTimelines.board", () => {
     expect(JSON.stringify(b)).not.toMatch(/G-100-25324-2\d{5}/);
   });
 
+  it("one person's several cases never open a list, an office's or the board's", async () => {
+    const t = createTestContext();
+    const share = (i: number, ip: string) =>
+      t.mutation(
+        internal.communityTimelines.save,
+        save({ public: true, fieldOffice: "NYC" }, { caseNumber: `G-100-25324-${300000 + i}`, ip: ip.repeat(64), key: (i + 1).toString(16).padStart(64, "0") }),
+      );
+    // Three cases from one connection, then a second and a third person.
+    for (let i = 0; i < 3; i++) await share(i, "a");
+    await share(3, "b");
+    await approveAll(t);
+    expect(await t.query(api.communityTimelines.office, { office: "NYC" })).toMatchObject({ shared: 4, open: false, rows: [] });
+    await share(4, "c");
+    await approveAll(t);
+    expect((await t.query(api.communityTimelines.office, { office: "NYC" })).open).toBe(true);
+  });
+
   it("a hidden row leaves every count", async () => {
     const t = createTestContext();
     await t.mutation(internal.communityTimelines.save, save({ public: true }));

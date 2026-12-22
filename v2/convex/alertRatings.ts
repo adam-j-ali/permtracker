@@ -43,6 +43,7 @@ import { SITE_URL } from "./lib/links";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
 import { MS_PER_DAY, easternDay } from "./lib/time";
+import { tellLowScore } from "./lowScores";
 import { queueAlertRating, raterKeyFor, withdrawAlertRating } from "./siteReviews";
 import { reviewViaValidator, type ReviewVia } from "./lib/reviewSources";
 
@@ -267,7 +268,7 @@ export async function ratingByKey(ctx: QueryCtx | MutationCtx, key: string): Pro
 export async function saveTelegramRating(ctx: MutationCtx, a: { key: string; kind: "case" | "receipt"; score: number }): Promise<void> {
   const now = Date.now();
   const clicks = addClick([], { score: a.score, at: now, via: "telegram" });
-  await ctx.db.insert("alertRatings", {
+  const id = await ctx.db.insert("alertRatings", {
     key: a.key,
     channel: "telegram",
     kind: a.kind,
@@ -277,6 +278,7 @@ export async function saveTelegramRating(ctx: MutationCtx, a: { key: string; kin
     createdAt: now,
     updatedAt: now,
   });
+  await tellLowScore(ctx, a.score, { rating: id });
 }
 
 const savedShape = v.union(
