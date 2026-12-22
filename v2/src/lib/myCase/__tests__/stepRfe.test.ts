@@ -62,6 +62,26 @@ describe("an I-485 request's dates, in plain words, each on its own question", (
   });
 });
 
+describe("a request on the petition", () => {
+  it("reads and edits an entry that names no form, keeping its notes, and leaves every other form's alone", () => {
+    const both = savingStepRfe([PETITION], "I-485", null, draft, { newId: "r1", now: 5 });
+    expect(stepRfeOf(both, "I-140")?.id).toBe("p1");
+    const saved = savingStepRfe(both, "I-140", "p1", { ...draft, responseSubmittedDate: "2026-10-01" }, { newId: "unused", now: 9 });
+    expect(saved).toEqual([{ ...PETITION, receivedDate: "2026-09-01", responseDueDate: "2026-11-26", responseSubmittedDate: "2026-10-01", form: "I-140" }, both[1]]);
+    expect(removingStepRfe(both, "I-140", "r1")).toEqual(both);
+    expect(removingStepRfe(both, "I-140", "p1")).toEqual([both[1]]);
+  });
+
+  it("is judged against the petition's own filing, and added only while it's undecided", () => {
+    expect(stepRfeProblems("I-140", draft, stepRfeFiledOn("I-140", { i140FilingDate: "2026-09-05" }), TODAY).map((p) => p.message)).toEqual([
+      "Your petition was filed on September 5, 2026. A request for evidence comes after that day, so check the date on the notice.",
+    ]);
+    expect(stepRfePending("I-140", { i140ReceiptNumber: "IOE0000000012" })).toBe(true);
+    expect(stepRfePending("I-140", { i140FilingDate: "2026-01-10", i140ApprovalDate: "2026-05-01" })).toBe(false);
+    expect(stepRfePending("I-140", { i130FilingDate: "2026-01-10" })).toBe(false);
+  });
+});
+
 describe("a request on the work permit or the travel document", () => {
   it("is its own entry beside the I-485's, each found, changed and removed by its form alone", () => {
     const both = savingStepRfe(savingStepRfe([PETITION], "I-485", null, draft, { newId: "r1", now: 5 }), "I-765", null, draft, { newId: "r2", now: 6 });

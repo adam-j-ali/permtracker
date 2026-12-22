@@ -947,6 +947,11 @@ const STEP_RFE: Partial<Record<MyRoadStep["key"], StepRfeForm>> = {
   dacaWorkPermit: "I-765",
   optDecision: "I-765",
 };
+/** That form for one step: the petition's is the I-140's entry, and a family case's I-130 has none (rfeForms.ts). */
+function stepRfeForm(step: MyRoadStep): StepRfeForm | undefined {
+  if (step.key === "petition") return step.dates.some((d) => d.field === "i140FilingDate") ? "I-140" : undefined;
+  return STEP_RFE[step.key];
+}
 const FOLD_RFE: Partial<Record<string, StepRfeForm>> = { ead: "I-765", ap: "I-131" };
 
 /** One step of the road: its node on the rail, then its numbers and its dates, each opened in place. */
@@ -994,6 +999,7 @@ function RoadStep({
   const chip = STATE_CHIP[step.state];
   const [expanded, setExpanded] = useState(false);
   const panelId = useId();
+  const rfeForm = stepRfeForm(step);
   // Fields folded under their own heading (road.ts `folds`): kept out of the step's main tiles.
   const folded = new Set((step.folds ?? []).flatMap((f) => f.fields));
   const numbers = step.numbers.filter((n) => n.field !== asked && !folded.has(n.field));
@@ -1134,7 +1140,7 @@ function RoadStep({
         {shown || expanded ? (
           <div id={panelId}>
             {tiles}{" "}
-            {STEP_RFE[step.key] && caseData ? <StepRfe caseId={caseId} caseData={caseData} form={STEP_RFE[step.key]!} /> : null}
+            {rfeForm && caseData ? <StepRfe caseId={caseId} caseData={caseData} form={rfeForm} /> : null}
           </div>
         ) : null}{" "}
         {step.numbers.map((n) =>
@@ -1163,10 +1169,13 @@ const RFE_ASKS: Record<StepRfeQuestion, { tile: string; question: string; help: 
     optional: true,
   },
 };
-
+const PETITION_ASKS: Partial<Record<StepRfeQuestion, { question: string; help?: string }>> = {
+  responseDueDate: { question: "When is the answer due?" },
+  responseSubmittedDate: { question: "What day was the answer sent?", help: "Leave it empty if it hasn't been answered yet." },
+};
 
 /**
- * A request for evidence on the I-485, the work permit or the travel document (src/lib/myCase/stepRfe.ts), saved
+ * A request for evidence on the petition, the I-485, the work permit or the travel document (src/lib/myCase/stepRfe.ts), saved
  * through the case's own update as an entry naming the form. Once the form is filed and undecided, "USCIS asked for
  * more evidence" adds one, a question at a
  * time: the day it came, the due date printed on the notice, and the day answered, which is optional. Once it's there,
@@ -1193,7 +1202,8 @@ function StepRfe({ caseId, caseData, form }: { caseId: Id<"cases">; caseData: Re
   if (!entry && !pending) return null;
 
   const question: StepRfeQuestion = open === "new" ? STEP_RFE_QUESTIONS[at]! : open ?? "receivedDate";
-  const ask = RFE_ASKS[question];
+  // The employer or its lawyer usually answers a petition's request, so its questions don't say "you".
+  const ask = { ...RFE_ASKS[question], ...(form === "I-140" ? PETITION_ASKS[question] : {}) };
   const finish = (focus: string) => {
     setOpen(null);
     setNote(null);
