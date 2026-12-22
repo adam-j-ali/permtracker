@@ -204,6 +204,8 @@ export interface DeadlineItem {
   readonly caseNumber?: string;
   readonly employerName: string;
   readonly beneficiaryName: string;
+  /** The name its owner gave the case (lib/caseLabel.ts). */
+  readonly roadName?: string;
   readonly positionTitle: string;
   readonly type: DeadlineType;
   readonly label: string;
@@ -295,6 +297,8 @@ export interface RecentActivityItem {
   caseNumber?: string;
   employerName: string;
   beneficiaryIdentifier: string;
+  /** The name its owner gave the case (lib/caseLabel.ts). */
+  roadName?: string;
   positionTitle: string;
   action: string;
   timestamp: number;

@@ -230,6 +230,7 @@ function CaseManagerCalendar() {
     return calendarCases.map((c, index) => ({
       _id: String(c.id),
       employerName: c.employerName,
+      ...(c.roadName ? { roadName: c.roadName } : {}),
       positionTitle: c.positionTitle,
       caseStatus: c.caseStatus,
       progressStatus: c.progressStatus,
@@ -259,6 +260,7 @@ function CaseManagerCalendar() {
       // Add to the case data map
       dataMap.set(caseData.id, {
         employerName: caseData.employerName,
+        ...(caseData.roadName ? { roadName: caseData.roadName } : {}),
         beneficiaryIdentifier: caseData.beneficiaryIdentifier,
         positionTitle: caseData.positionTitle,
         caseStatus: caseData.caseStatus,

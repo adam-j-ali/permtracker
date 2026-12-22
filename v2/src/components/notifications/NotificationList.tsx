@@ -42,6 +42,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import type { NotificationTabType } from "./NotificationTabs";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { caseOneLine } from "@convex/lib/caseLabel";
 
 // Types
 type NotificationType =
@@ -75,6 +76,7 @@ interface Notification {
   caseInfo?: {
     employerName?: string;
     beneficiaryIdentifier?: string;
+    roadName?: string;
     positionTitle?: string;
     caseStatus?: string;
   } | null;
@@ -174,11 +176,14 @@ function NotificationListItem({
   onNavigate: (caseId?: Id<"cases">) => void;
 }) {
   const IconComponent = NOTIFICATION_ICONS[notification.type];
-  const caseLine = notification.caseInfo?.employerName
-    ? [notification.caseInfo.employerName, notification.caseInfo.positionTitle || notification.caseInfo.beneficiaryIdentifier]
-        .filter(Boolean)
-        .join(" - ")
-    : null;
+  // A case its owner named goes by that name (convex/lib/caseLabel.ts), a firm's by its employer.
+  const caseLine = notification.caseInfo?.roadName
+    ? caseOneLine(notification.caseInfo)
+    : notification.caseInfo?.employerName
+      ? [notification.caseInfo.employerName, notification.caseInfo.positionTitle || notification.caseInfo.beneficiaryIdentifier]
+          .filter(Boolean)
+          .join(" - ")
+      : null;
 
   const handleClick = () => {
     if (!notification.isRead) {

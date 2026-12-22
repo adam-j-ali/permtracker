@@ -44,6 +44,19 @@ async function user(t: T, email: string) {
 const as = (t: T, userId: Id<"users">) => t.withIdentity({ subject: userId });
 
 describe("the household view", () => {
+  it("names each case by the name its owner gave it, else by its person", async () => {
+    const t = createTestContext();
+    const me = await user(t, "names@example.com");
+    const main = await caseFor(t, me, "Main", { roadName: "My green card" });
+    const spouse = await caseFor(t, me, "Spouse", { roadName: "Omar's card" });
+    const child = await caseFor(t, me, "Child");
+    await as(t, me).mutation(api.households.link, { mainCaseId: main, caseId: spouse, role: "spouse" });
+    await as(t, me).mutation(api.households.link, { mainCaseId: main, caseId: child, role: "child" });
+    const view = await as(t, me).query(api.households.forCase, { caseId: main });
+    expect(view?.main.name).toBe("My green card");
+    expect(view?.members.map((m) => [m.name, m.roadName ?? null])).toEqual([["Omar's card", "Omar's card"], ["Child", null]]);
+  });
+
   it("links a spouse's and a child's case to the main one, and reads the same household from either end", async () => {
     // Arrange
     const t = createTestContext();

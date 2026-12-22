@@ -12,6 +12,8 @@
 
 import type { Doc, Id } from "../_generated/dataModel";
 import type { CaseDataForCalendar } from "./calendarTypes";
+import { givenNameOf } from "./caseLabel";
+import { calendarCaseNamesOpen } from "./calendarNames";
 import { GREEN_CARD_DATE_FIELDS, needsLaborCertification, type GreenCardDateField } from "./perm/greenCard";
 import { workVisaFieldsOf, type WorkVisaStored } from "./perm/workVisa";
 import { PERSONAL_DOC_DATE_FIELDS, personalDocDatesOpen, type PersonalDocDateField } from "./personalDocDates";
@@ -156,6 +158,7 @@ export function calendarCaseRow(caseDoc: Doc<"cases">) {
     id: caseDoc._id,
     employerName: caseDoc.employerName,
     beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
+    ...givenNameOf(caseDoc),
     positionTitle: caseDoc.positionTitle,
     caseStatus: caseDoc.caseStatus,
     progressStatus: caseDoc.progressStatus,
@@ -189,6 +192,8 @@ export function calendarSyncCase(caseDoc: Doc<"cases">): CaseDataForCalendar {
     internalCaseNumber: caseDoc.internalCaseNumber,
     employerName: caseDoc.employerName,
     beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
+    // The name its owner gave it leaves for a calendar outside the app only while its switch is on (lib/calendarNames.ts).
+    ...(calendarCaseNamesOpen() ? givenNameOf(caseDoc) : {}),
     caseStatus: caseDoc.caseStatus,
     progressStatus: caseDoc.progressStatus,
     deletedAt: caseDoc.deletedAt,

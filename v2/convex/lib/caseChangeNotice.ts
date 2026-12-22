@@ -9,6 +9,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { buildUserNotificationPrefs, shouldSendEmail } from "./notificationHelpers";
 import { emailStamp } from "./time";
+import { givenNameOf } from "./caseLabel";
 
 export interface CaseNotice {
   title: string;
@@ -51,6 +52,7 @@ export async function raiseCaseNotice(ctx: MutationCtx, caseDoc: Doc<"cases">, n
     to: ownerEmail,
     beneficiaryName: caseDoc.beneficiaryIdentifier ?? "",
     companyName: caseDoc.employerName,
+    ...givenNameOf(caseDoc),
     previousStatus: n.previousStatus,
     newStatus: n.newStatus,
     changeType: n.changeType,

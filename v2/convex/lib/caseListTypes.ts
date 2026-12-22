@@ -222,6 +222,8 @@ export interface CaseCardData {
   readonly _id: Id<"cases">;
   readonly employerName: string;
   readonly beneficiaryIdentifier: string;
+  /** The name its owner gave the case (lib/caseLabel.ts). */
+  readonly roadName?: string;
   readonly positionTitle: string;
   /** The job's SOC code (seven characters), shown beside the position title. */
   readonly socCode?: string;
@@ -265,6 +267,7 @@ export function createCaseCardData(params: {
   _id: Id<"cases">;
   employerName: string;
   beneficiaryIdentifier?: string; // Optional - falls back to empty string
+  roadName?: string;
   positionTitle: string;
   socCode?: string;
   caseStatus: CaseStatus;
@@ -315,6 +318,7 @@ export function createCaseCardData(params: {
     _id: params._id,
     employerName: params.employerName,
     beneficiaryIdentifier: params.beneficiaryIdentifier ?? "",
+    ...(params.roadName ? { roadName: params.roadName } : {}),
     positionTitle: params.positionTitle,
     socCode: params.socCode,
     caseStatus: params.caseStatus,

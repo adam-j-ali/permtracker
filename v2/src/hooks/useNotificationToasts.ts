@@ -70,6 +70,7 @@ interface NotificationData {
   caseInfo?: {
     employerName?: string;
     beneficiaryIdentifier?: string;
+    roadName?: string;
     caseStatus?: string;
   } | null;
 }

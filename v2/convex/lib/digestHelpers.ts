@@ -9,6 +9,7 @@
  */
 
 import type { Id } from "../_generated/dataModel";
+import { givenNameOf } from "./caseLabel";
 import { DEADLINE_LABELS, type DeadlineType } from "./perm/deadlines/types";
 import { HEARING_REMINDER_LABEL, HEARING_REMINDER_TYPE } from "./courtHearings";
 import { ASYLUM_INTERVIEW_LABEL, ASYLUM_INTERVIEW_REMINDER_TYPE } from "./asylumInterview";
@@ -24,6 +25,8 @@ export interface DigestDeadline {
   caseId: Id<"cases">;
   employerName: string;
   beneficiaryIdentifier: string;
+  /** The name its owner gave the case (lib/caseLabel.ts). */
+  roadName?: string;
   deadlineType: string;
   deadlineDate: string; // ISO date string
   daysUntil: number;
@@ -37,6 +40,8 @@ export interface DigestCaseUpdate {
   caseId: Id<"cases">;
   employerName: string;
   beneficiaryIdentifier: string;
+  /** The name its owner gave the case (lib/caseLabel.ts). */
+  roadName?: string;
   caseStatus: string;
   updatedAt: number; // timestamp
   changeDescription: string;
@@ -122,6 +127,8 @@ export interface RawDeadlineData {
   caseId: Id<"cases">;
   employerName: string;
   beneficiaryIdentifier: string;
+  /** The name its owner gave the case (lib/caseLabel.ts). */
+  roadName?: string;
   deadlineType: string;
   deadlineDate: string;
   daysUntil: number;
@@ -134,6 +141,8 @@ export interface RawCaseUpdateData {
   caseId: Id<"cases">;
   employerName: string;
   beneficiaryIdentifier: string;
+  /** The name its owner gave the case (lib/caseLabel.ts). */
+  roadName?: string;
   caseStatus: string;
   progressStatus?: string;
   updatedAt: number;
@@ -278,6 +287,7 @@ export function transformDeadline(raw: RawDeadlineData): DigestDeadline {
     caseId: raw.caseId,
     employerName: raw.employerName,
     beneficiaryIdentifier: raw.beneficiaryIdentifier,
+    ...givenNameOf(raw),
     deadlineType: formatDeadlineType(raw.deadlineType),
     deadlineDate: raw.deadlineDate,
     daysUntil: raw.daysUntil,
@@ -293,6 +303,7 @@ export function transformCaseUpdate(raw: RawCaseUpdateData): DigestCaseUpdate {
     caseId: raw.caseId,
     employerName: raw.employerName,
     beneficiaryIdentifier: raw.beneficiaryIdentifier,
+    ...givenNameOf(raw),
     caseStatus: raw.caseStatus,
     updatedAt: raw.updatedAt,
     changeDescription: formatCaseStatusChange(raw.caseStatus, raw.progressStatus),

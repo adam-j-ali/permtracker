@@ -3,8 +3,12 @@
  *
  * A case needn't carry an employer or a job title: a person tracking their own case may know neither, and the
  * case stores each as empty text then (the way an absent beneficiary has always been stored). Every name here
- * falls back in one order: the employer, the person, DOL's case number, then the words the caller passes. The
- * site imports this module too, so the app and the server never name a case two ways.
+ * falls back in one order: the name its owner gave it (roadName), the employer, the person, DOL's case number, then the
+ * words the caller passes. The site imports this module too, so the app and the server never name a case two ways.
+ *
+ * The given name can hold a family member's name, so it's its owner's alone: a view someone else reads (a shared case,
+ * a second reminder address, a calendar outside the app while calendarNames.ts is closed) passes the parts it may show
+ * and never `roadName`.
  */
 
 import { greenCardKindName, roadNameOf } from "./road/caseRoadView";
@@ -15,20 +19,32 @@ export interface CaseNameParts {
   positionTitle?: string | null;
   beneficiaryIdentifier?: string | null;
   caseNumber?: string | null;
+  /** The name its owner gave it ("Mom's green card"). Only for the owner's own screens and mail. */
+  roadName?: unknown;
+}
+
+/** The name its owner gave a case, or "". */
+const given = (c: object): string => roadNameOf(c, "");
+
+/** A case's given name as a row carries it: the field, or nothing when it has none. */
+export function givenNameOf(c: object): { roadName?: string } {
+  const name = given(c);
+  return name ? { roadName: name } : {};
 }
 
 const part = (s: string | null | undefined): string => (s ?? "").trim();
 
-/** The case's heading: the employer, else the person, else DOL's case number, else `fallback`. */
+/** The case's heading: its given name, else the employer, else the person, else DOL's case number, else `fallback`. */
 export function caseTitle(c: CaseNameParts, fallback = "Your case"): string {
-  return part(c.employerName) || part(c.beneficiaryIdentifier) || part(c.caseNumber) || fallback;
+  return given(c) || part(c.employerName) || part(c.beneficiaryIdentifier) || part(c.caseNumber) || fallback;
 }
 
 /**
- * The line under the heading: the job title, and the person when the heading is the employer's. Nothing the
- * heading already says is repeated; "" when nothing is left.
+ * The line under the heading: the job title, and the person when the heading is the employer's. Under a given name, the
+ * employer too. Nothing the heading already says is repeated; "" when nothing is left.
  */
 export function caseSubtitle(c: CaseNameParts): string {
+  if (given(c)) return [part(c.positionTitle), part(c.employerName), part(c.beneficiaryIdentifier)].filter(Boolean).join(", ");
   const byEmployer = part(c.employerName) !== "";
   return [part(c.positionTitle), byEmployer ? part(c.beneficiaryIdentifier) : ""].filter(Boolean).join(", ");
 }
@@ -39,10 +55,11 @@ export function caseOneLine(c: CaseNameParts, fallback = "Your case"): string {
 }
 
 /**
- * The case inside a sentence ("for J.D. at Acme Corp"): the person at the employer, the job at the employer when
- * there's no person, whichever half there is, or `fallback` when there's neither.
+ * The case inside a sentence ("for J.D. at Acme Corp"): its given name, else the person at the employer, the job at the
+ * employer when there's no person, whichever half there is, or `fallback` when there's neither.
  */
 export function caseInSentence(c: CaseNameParts, fallback: string): string {
+  if (given(c)) return given(c);
   const employer = part(c.employerName);
   const who = part(c.beneficiaryIdentifier) || part(c.positionTitle);
   if (who && employer) return `${who} at ${employer}`;
@@ -58,8 +75,9 @@ export function caseGoneWords(c: CaseNameParts & { householdRole?: unknown; ownR
   return phrase.charAt(0).toUpperCase() + phrase.slice(1);
 }
 
-/** The same inside a sentence: "your spouse's case", "the case for Ana at Acme". */
+/** The same inside a sentence: "your spouse's case", "the case for Ana at Acme". A given name keeps its own capital. */
 export function caseGonePhrase(c: CaseNameParts & { householdRole?: unknown; ownRoad?: unknown; ownCase?: unknown; caseBasis?: unknown; roadName?: unknown }): string {
+  if (given(c)) return given(c);
   const whose = whoseCaseTitle(c);
   return whose ? whose.charAt(0).toLowerCase() + whose.slice(1) : `the case for ${caseInSentence(c, "you")}`;
 }
@@ -70,8 +88,8 @@ export function caseGonePhrase(c: CaseNameParts & { householdRole?: unknown; own
  * name the person gave either one stays as typed.
  */
 export function whoseCaseTitle(c: { householdRole?: unknown; ownRoad?: unknown; ownCase?: unknown; caseBasis?: unknown; roadName?: unknown }): string | null {
-  if (c.householdRole === "spouse") return "Your spouse's case";
-  if (c.householdRole === "child") return "Your child's case";
+  if (c.householdRole === "spouse") return roadNameOf(c, "Your spouse's case");
+  if (c.householdRole === "child") return roadNameOf(c, "Your child's case");
   if (c.ownRoad === true) return roadNameOf(c, "Your case");
   if (c.ownCase === true) {
     const kind = greenCardKindName(c.caseBasis);

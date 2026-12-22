@@ -120,6 +120,7 @@ function createEventInput(
     caseId: caseData._id,
     employerName: caseData.employerName,
     beneficiaryIdentifier: caseData.beneficiaryIdentifier,
+    ...(caseData.roadName ? { roadName: caseData.roadName } : {}),
     caseNumber: caseData.caseNumber,
     internalCaseNumber: caseData.internalCaseNumber,
     entryId,

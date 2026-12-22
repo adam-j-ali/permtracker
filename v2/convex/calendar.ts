@@ -46,6 +46,8 @@ interface CalendarEventData extends CaseDeadlineDates, CaseGreenCardDates, CaseP
   id: Id<"cases">;
   employerName: string;
   beneficiaryIdentifier: string;
+  /** The name its owner gave the case (lib/caseLabel.ts). */
+  roadName?: string;
   positionTitle: string;
   caseStatus: CaseStatus;
   progressStatus: ProgressStatus;

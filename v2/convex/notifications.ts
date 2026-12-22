@@ -33,6 +33,7 @@ import { createLogger } from "./lib/logging";
 import { rateLimiter } from "./rateLimitConfig";
 import type { QueryCtx } from "./_generated/server";
 import { UNREAD_COUNT_CAP } from "./lib/notificationHelpers";
+import { givenNameOf } from "./lib/caseLabel";
 
 const log = createLogger("Notifications");
 
@@ -57,6 +58,8 @@ const notificationType = v.union(
 interface CaseInfo {
   employerName?: string;
   beneficiaryIdentifier?: string;
+  /** The name its owner gave the case (lib/caseLabel.ts). */
+  roadName?: string;
   positionTitle?: string;
   caseStatus?: string;
 }
@@ -77,6 +80,7 @@ async function enrichNotificationWithCase<T extends Doc<"notifications">>(
       caseInfo = {
         employerName: caseDoc.employerName,
         beneficiaryIdentifier: caseDoc.beneficiaryIdentifier,
+        ...givenNameOf(caseDoc),
         positionTitle: caseDoc.positionTitle,
         caseStatus: caseDoc.caseStatus,
       };

@@ -376,6 +376,8 @@ export interface CalendarEvent {
   // === Case data for hover tooltips (V1 parity) ===
   /** Employer name from the case */
   employerName?: string;
+  /** The name its owner gave the case, which names it before the employer (convex/lib/caseLabel.ts) */
+  roadName?: string;
   /** Position title from the case */
   positionTitle?: string;
   /** Current case status */
@@ -400,6 +402,7 @@ export interface CalendarEventInput {
   isFilingWindow: boolean;
   daysUntil: number;
   employerName?: string;
+  roadName?: string;
   positionTitle?: string;
   caseStatus?: string;
 }
@@ -464,6 +467,8 @@ export interface CalendarCaseData
   // Case identification
   employerName: string;
   beneficiaryIdentifier: string;
+  /** The name its owner gave the case (convex/lib/caseLabel.ts) */
+  roadName?: string;
   positionTitle?: string;
 
   // Case status (for filtering)

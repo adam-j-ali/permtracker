@@ -79,6 +79,7 @@ import {
 } from "./lib/deadlineEnforcementHelpers";
 import { MS_PER_DAY, daysBetween, easternDay, emailStamp } from "./lib/time";
 import { countLiveCases } from "./lib/liveCases";
+import { givenNameOf } from "./lib/caseLabel";
 import { ASYLUM_INTERVIEW_REMINDER_TYPE, asylumInterviewReminderDue } from "./lib/asylumInterview";
 import { personalDocDatesOpen, withPersonalDocDatesWhileOpen } from "./lib/personalDocDates";
 import { whileN400RemindersOpen } from "./lib/naturalization";
@@ -103,6 +104,8 @@ interface DeadlineReminder {
   daysUntilDeadline: number;
   employerName: string;
   beneficiaryIdentifier: string;
+  /** The name its owner gave the case: the owner's own mail and notifications alone (lib/caseLabel.ts). */
+  roadName?: string;
   userEmail: string;
   userPrefs: UserNotificationPrefs;
 }
@@ -256,6 +259,7 @@ export const getCasesNeedingReminders = internalQuery({
               daysUntilDeadline: daysUntil,
               employerName: caseDoc.employerName,
               beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
+              ...givenNameOf(caseDoc),
               userEmail,
               userPrefs,
             });
@@ -288,6 +292,7 @@ export const getCasesNeedingReminders = internalQuery({
             daysUntilDeadline: daysUntil,
             employerName: caseDoc.employerName,
             beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
+            ...givenNameOf(caseDoc),
             userEmail,
             userPrefs,
           });
@@ -310,6 +315,7 @@ export const getCasesNeedingReminders = internalQuery({
               daysUntilDeadline: daysUntil,
               employerName: caseDoc.employerName,
               beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
+              ...givenNameOf(caseDoc),
               userEmail,
               userPrefs,
             });
@@ -852,6 +858,7 @@ export const getDeadlinesForDigest = internalQuery({
             caseId: caseDoc._id,
             employerName: caseDoc.employerName,
             beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
+            ...givenNameOf(caseDoc),
             deadlineType: type,
             deadlineDate: date,
             daysUntil,
@@ -898,6 +905,7 @@ export const getRecentlyUpdatedCases = internalQuery({
       caseId: c._id,
       employerName: c.employerName,
       beneficiaryIdentifier: c.beneficiaryIdentifier ?? "",
+      ...givenNameOf(c),
       caseStatus: c.caseStatus,
       progressStatus: c.progressStatus,
       updatedAt: c.updatedAt,
@@ -1267,7 +1275,8 @@ export const enforceDeadlinesForAllUsers = internalAction({
           const message = generateClosureMessage(
             violation,
             caseDoc.employerName,
-            caseDoc.beneficiaryIdentifier ?? ""
+            caseDoc.beneficiaryIdentifier ?? "",
+            givenNameOf(caseDoc).roadName,
           );
 
           const notificationId = await ctx.runMutation(
@@ -1299,6 +1308,7 @@ export const enforceDeadlinesForAllUsers = internalAction({
                   notificationId,
                   to: email,
                   beneficiaryName: caseDoc.beneficiaryIdentifier ?? "",
+                  ...givenNameOf(caseDoc),
                   companyName: caseDoc.employerName,
                   violationType: formatDeadlineType(
                     VIOLATION_TO_DEADLINE_TYPE[violation.type]

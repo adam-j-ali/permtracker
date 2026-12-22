@@ -605,6 +605,7 @@ export function checkDeadlineViolations(
  * @param violation - The deadline violation
  * @param employerName - Employer name for context
  * @param beneficiaryIdentifier - Beneficiary identifier for context
+ * @param roadName - The name its owner gave the case, which names it alone when there is one
  * @returns Human-readable notification message
  *
  * @example
@@ -619,9 +620,10 @@ export function checkDeadlineViolations(
 export function generateClosureMessage(
   violation: DeadlineViolation,
   employerName: string,
-  beneficiaryIdentifier: string
+  beneficiaryIdentifier: string,
+  roadName?: string,
 ): string {
-  const caseLabel = caseInSentence({ beneficiaryIdentifier, employerName }, "your case");
+  const caseLabel = caseInSentence({ beneficiaryIdentifier, employerName, roadName }, "your case");
 
   if (violation.suggestedAction === "close") {
     return `Case for ${caseLabel} has been automatically closed: ${violation.reason}`;

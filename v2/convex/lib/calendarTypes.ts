@@ -361,6 +361,9 @@ export interface CalendarEventInput {
   /** Beneficiary identifier for display */
   beneficiaryIdentifier: string;
 
+  /** The name its owner gave the case, sent only while CALENDAR_CASE_NAMES_OPEN is on (lib/calendarNames.ts) */
+  roadName?: string;
+
   /** Case number (if available) */
   caseNumber?: string;
 
@@ -455,6 +458,8 @@ export interface CaseDataForCalendar
   internalCaseNumber?: string;
   employerName: string;
   beneficiaryIdentifier: string;
+  /** The name its owner gave the case, only while CALENDAR_CASE_NAMES_OPEN is on (lib/calendarNames.ts) */
+  roadName?: string;
 
   // Status (for filtering)
   caseStatus: string;

@@ -34,7 +34,7 @@ import {
 } from "./lib/notificationHelpers";
 import { groupRemindersByUser, type DigestReminderInput } from "./lib/reminderDigest";
 import { copiesByCase } from "./lib/reminderRecipients";
-import { caseInSentence } from "./lib/caseLabel";
+import { caseInSentence, givenNameOf } from "./lib/caseLabel";
 
 const log = loggers.scheduler;
 
@@ -95,6 +95,7 @@ export const runDeadlineReminders = internalAction({
       caseId: Id<"cases">;
       employerName: string;
       beneficiaryIdentifier: string;
+      roadName?: string;
       deadlineType: string;
       deadlineDate: string;
       daysUntil: number;
@@ -142,6 +143,7 @@ export const runDeadlineReminders = internalAction({
           caseId: reminder.caseId,
           employerName: reminder.employerName,
           beneficiaryIdentifier: reminder.beneficiaryIdentifier,
+          ...givenNameOf(reminder),
           deadlineType: reminder.deadlineType,
           deadlineDate: reminder.deadlineDate,
           daysUntil: reminder.daysUntilDeadline,
@@ -177,6 +179,7 @@ export const runDeadlineReminders = internalAction({
         caseId: e.caseId,
         employerName: e.employerName,
         beneficiaryIdentifier: e.beneficiaryIdentifier,
+        ...givenNameOf(e),
         deadlineType: e.deadlineType,
         deadlineDate: e.deadlineDate,
         daysUntil: e.daysUntil,

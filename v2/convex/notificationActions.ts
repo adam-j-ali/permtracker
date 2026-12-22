@@ -184,6 +184,8 @@ export const sendStatusChangeEmail = internalAction({
     to: v.string(),
     beneficiaryName: v.string(),
     companyName: v.string(),
+    // The name its owner gave the case (lib/caseLabel.ts): this goes to the owner alone.
+    roadName: v.optional(v.string()),
     previousStatus: v.string(),
     newStatus: v.string(),
     changeType: v.union(v.literal("stage"), v.literal("progress")),
@@ -204,6 +206,7 @@ export const sendStatusChangeEmail = internalAction({
       StatusChange({
         beneficiaryName: args.beneficiaryName,
         companyName: args.companyName,
+        roadName: args.roadName,
         previousStatus: args.previousStatus,
         newStatus: args.newStatus,
         changeType: args.changeType,
@@ -216,7 +219,7 @@ export const sendStatusChangeEmail = internalAction({
 
     const changeLabel = args.changeType === "stage" ? "stage" : "progress";
     const isNew = !args.previousStatus || args.previousStatus === "N/A";
-    const who = caseInSentence({ beneficiaryIdentifier: args.beneficiaryName, employerName: args.companyName }, "Your case");
+    const who = caseInSentence({ beneficiaryIdentifier: args.beneficiaryName, employerName: args.companyName, roadName: args.roadName }, "Your case");
     const subject = isNew
       ? `New case: ${who}`
       : `${who}: ${changeLabel} moved from ${args.previousStatus} to ${args.newStatus}`;
@@ -244,6 +247,7 @@ export const sendAutoClosureEmail = internalAction({
     to: v.string(),
     beneficiaryName: v.string(),
     companyName: v.string(),
+    roadName: v.optional(v.string()),
     violationType: v.string(),
     reason: v.string(),
     closedAt: v.string(),
@@ -257,6 +261,7 @@ export const sendAutoClosureEmail = internalAction({
       AutoClosure({
         beneficiaryName: args.beneficiaryName,
         companyName: args.companyName,
+        roadName: args.roadName,
         violationType: args.violationType,
         reason: args.reason,
         closedAt: args.closedAt,
@@ -265,7 +270,7 @@ export const sendAutoClosureEmail = internalAction({
       })
     );
 
-    const who = caseInSentence({ beneficiaryIdentifier: args.beneficiaryName, employerName: args.companyName }, "your case");
+    const who = caseInSentence({ beneficiaryIdentifier: args.beneficiaryName, employerName: args.companyName, roadName: args.roadName }, "your case");
     const subject = `Case closed: ${who} (${args.violationType})`;
 
     await sendNotificationEmail(ctx, {
@@ -359,6 +364,8 @@ const digestDeadlineValidator = v.object({
   caseId: v.id("cases"),
   employerName: v.string(),
   beneficiaryIdentifier: v.string(),
+  // The name its owner gave the case (lib/caseLabel.ts): these go to the owner alone.
+  roadName: v.optional(v.string()),
   deadlineType: v.string(),
   deadlineDate: v.string(),
   daysUntil: v.number(),
@@ -379,6 +386,8 @@ const digestCaseUpdateValidator = v.object({
   caseId: v.id("cases"),
   employerName: v.string(),
   beneficiaryIdentifier: v.string(),
+  // The name its owner gave the case (lib/caseLabel.ts): these go to the owner alone.
+  roadName: v.optional(v.string()),
   caseStatus: v.string(),
   updatedAt: v.number(),
   changeDescription: v.string(),

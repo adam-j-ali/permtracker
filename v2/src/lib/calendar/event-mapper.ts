@@ -65,11 +65,11 @@ function formatEventTitle(
 }
 
 /**
- * An event's title as its two parts: what's due, and the employer the title ends with ("" when it names none). The
- * calendar draws the employer apart so the privacy mask can blur it alone (src/lib/privacyMask.ts).
+ * An event's title as its two parts: what's due, and the name the title ends with ("" when it names none): the one the
+ * case's owner gave it, else the employer. The calendar draws that name apart so the privacy mask can blur it alone (src/lib/privacyMask.ts).
  */
-export function splitEventTitle(event: { title: string; employerName?: string | null }): { what: string; employer: string } {
-  const employer = (event.employerName || "").trim();
+export function splitEventTitle(event: { title: string; employerName?: string | null; roadName?: string }): { what: string; employer: string } {
+  const employer = (event.roadName || event.employerName || "").trim();
   const tail = `: ${employer}`;
   if (employer && event.title.endsWith(tail)) return { what: event.title.slice(0, -tail.length), employer };
   return { what: event.title, employer: "" };
@@ -126,7 +126,8 @@ export function caseToCalendarEvents(
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  const employerLabel = caseData.employerName?.trim() || "";
+  // What a title names the case by: the name its owner gave it, else the employer.
+  const employerLabel = caseData.roadName || caseData.employerName?.trim() || "";
   const caseId = caseData._id;
 
   // Convert CalendarCaseData to CaseWithDates for extractMilestones
@@ -169,7 +170,8 @@ export function caseToCalendarEvents(
       // Pass case data for hover tooltips
       caseData.employerName,
       caseData.positionTitle,
-      caseData.caseStatus
+      caseData.caseStatus,
+      caseData.roadName
     );
     if (event) {
       events.push(event);
@@ -288,6 +290,7 @@ function deadlineToCalendarEvent(
     // the dashboard agree on "2 days left".
     daysUntil: deadline.daysUntil,
     employerName: caseData.employerName,
+    ...(caseData.roadName ? { roadName: caseData.roadName } : {}),
     positionTitle: caseData.positionTitle,
     caseStatus: caseData.caseStatus,
   });
@@ -303,6 +306,7 @@ function deadlineToCalendarEvent(
  * @param employerName - Employer name for tooltip
  * @param positionTitle - Position title for tooltip
  * @param caseStatus - Case status for tooltip
+ * @param roadName - The name its owner gave the case
  * @returns Calendar event or null if invalid
  */
 function milestoneToCalendarEvent(
@@ -312,7 +316,8 @@ function milestoneToCalendarEvent(
   today: Date,
   employerName?: string,
   positionTitle?: string,
-  caseStatus?: string
+  caseStatus?: string,
+  roadName?: string
 ): CalendarEvent | null {
   // Parse the date
   let eventDate: Date;
@@ -393,6 +398,7 @@ function milestoneToCalendarEvent(
     daysUntil,
     // Case data for hover tooltips
     employerName,
+    ...(roadName ? { roadName } : {}),
     positionTitle,
     caseStatus,
   });

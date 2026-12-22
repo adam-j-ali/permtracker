@@ -1385,6 +1385,7 @@ export const update = mutation({
       {
         positionTitle: args.positionTitle ?? oldDoc!.positionTitle,
         employerName: args.employerName ?? oldDoc!.employerName,
+        roadName: args.roadName === undefined ? oldDoc!.roadName : args.roadName,
       },
       "your case",
     );

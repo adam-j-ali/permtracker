@@ -18,6 +18,7 @@ import {
 import { createCaseCardData } from "./caseListTypes";
 import { calculateFilingWindowFromCase } from "./perm/dates/filingWindow";
 import { caseTypeOf } from "./perm/workVisa";
+import { givenNameOf } from "./caseLabel";
 import { workVisaDeadlines, type WorkVisaDeadlineCase } from "./perm/deadlines/workVisaDeadlines";
 import {
   CASE_STATUS_ORDER,
@@ -250,6 +251,7 @@ export function projectCaseForCard(caseData: CaseDataForProjection, todayISO: st
     _id: caseData._id,
     employerName: caseData.employerName,
     beneficiaryIdentifier: caseData.beneficiaryIdentifier,
+    ...givenNameOf(caseData),
     positionTitle: caseData.positionTitle,
     socCode: caseData.socCode,
     caseStatus: caseData.caseStatus,
@@ -479,6 +481,7 @@ export function filterBySearch(
       const nameScore = everyWordScore(trimmedQuery, [
         caseData.employerName,
         caseData.beneficiaryIdentifier,
+        caseData.roadName,
         caseData.positionTitle,
         caseData.notes,
       ]);

@@ -100,13 +100,13 @@ export function CaseSelectionModal({
     // Apply search filter
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim();
-      const exact = result.filter((c) => hasEveryWord(query, [c.employerName, c.positionTitle]));
+      const exact = result.filter((c) => hasEveryWord(query, [c.roadName ?? "", c.employerName, c.positionTitle]));
       // A misspelt name still finds its case: the closest by employer or
       // job title when no case holds the words exactly.
       result =
         exact.length > 0 || query.length < 3
           ? exact
-          : rankFuzzy(query, result, (c) => [c.employerName, c.positionTitle], { limit: 25 }).map((r) => r.item);
+          : rankFuzzy(query, result, (c) => [c.roadName ?? "", c.employerName, c.positionTitle], { limit: 25 }).map((r) => r.item);
     }
 
     // Apply status filter

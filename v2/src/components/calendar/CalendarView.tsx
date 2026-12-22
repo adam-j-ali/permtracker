@@ -50,6 +50,8 @@ import { GridNineIcon, ListIcon } from "@phosphor-icons/react/ssr";
  */
 export interface CaseDataForList {
   employerName: string;
+  /** The name its owner gave the case (convex/lib/caseLabel.ts). */
+  roadName?: string;
   beneficiaryIdentifier: string;
   positionTitle: string;
   caseStatus: CaseStatus;
