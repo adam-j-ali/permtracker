@@ -257,7 +257,11 @@ export default async function ImmigrationCourtsPage() {
           <Link href={JUDGES_PATH} className="link">
             the immigration judges page
           </Link>
-          . No person or case is named. How many people ICE holds in detention, month by month and facility by
+          . No person or case is named. To check your own case with EOIR, read{" "}
+          <Link href="/guides/check-an-immigration-court-case" className="link">
+            how to check an immigration court case
+          </Link>
+          . How many people ICE holds in detention, month by month and facility by
           facility, is on{" "}
           <Link href={ICE_DETENTION_PATH} className="link">
             the ICE detention page
