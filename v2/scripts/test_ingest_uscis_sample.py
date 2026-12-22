@@ -1202,6 +1202,31 @@ def test_a_decision_takes_the_day_uscis_dates_it():
     check(db.scalar("SELECT decided_on FROM uscis_sample_events WHERE receipt = 'IOE0000000002'") == "2026-12-05",
           "a move written before the column existed takes its sighting day")
 
+def test_decisions_by_weekday():
+    """Whole settled weeks only, a holiday left out, a later notice in the same group never a second decision."""
+    import json
+    import ingest_uscis_sample as m
+    from lib_sqlite_shim import SqliteTurso
+
+    day = m.dt.date.fromisoformat
+    check(m.weekday_window(day("2026-12-08")) is None, "a week whose Sunday is two days old hasn't settled")
+    check(m.weekday_window(day("2026-12-09")) == (day("2026-11-30"), day("2026-12-06")), "three days past its Sunday, it has")
+    first, last = m.weekday_window(day("2027-06-09"))
+    check(((last - first).days + 1, first.weekday(), last.weekday()) == (84, 0, 6), "twelve whole weeks at most")
+    db = SqliteTurso()
+    db.execute("CREATE TABLE IF NOT EXISTS perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
+    m.ensure_events(db)
+    moves = [("2026-12-21", "waiting", "approved"), ("2026-12-21", "approved", "approved"), ("2026-12-22", None, "denied"),
+             ("2026-12-25", "waiting", "approved"), ("2026-12-27", "waiting", "rfe")]
+    for i, (on, was, to) in enumerate(moves):
+        db.execute("INSERT INTO uscis_sample_events (receipt, on_day, from_grp, to_grp, to_status, form, decided_on) "
+                   "VALUES (?, ?, ?, ?, 's', 'I-485', ?)", [f"IOE000000000{i}", on, was, to, on])
+    check(m.write_weekdays(db, day("2026-12-31")) == 27, "28 days less Christmas")
+    doc = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_weekdays'"))
+    check(doc["forms"] == {"": [[1, 0], [0, 1], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]]}, f"one approval, one denial ({doc})")
+    check((doc["days"], doc["holidays"]) == ([4, 4, 4, 4, 3, 4, 4], ["2026-12-25"]), "the holiday isn't a Friday")
+
+
 def test_an_asked_blocks_load():
     """An asked block's figures in minutes (Dec 14 2026): block-figures.json's blocks get their estimate row and a card
     counted from their own cases in the table, every other block's rows stay, and written.json names what was written.
@@ -1285,7 +1310,7 @@ def test_an_asked_blocks_load():
 
 
 def main() -> int:
-    for fn in (test_an_asked_blocks_load, test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_a_stopped_cases_load_resumes_where_it_stopped, test_block_rows, test_day_moves,
+    for fn in (test_decisions_by_weekday, test_an_asked_blocks_load, test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_a_stopped_cases_load_resumes_where_it_stopped, test_block_rows, test_day_moves,
                test_a_history_file_already_loaded_is_skipped_at_once, test_the_history_budget_comes_from_the_command,
                test_a_resumed_history_load_reuses_its_step_times, test_a_stopped_load_still_writes_every_move_and_the_days_moves,
                test_a_decision_takes_the_day_uscis_dates_it, test_frozen_estimates_kept_only_when_sent,
