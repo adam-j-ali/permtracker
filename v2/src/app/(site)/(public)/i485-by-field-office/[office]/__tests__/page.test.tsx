@@ -446,7 +446,8 @@ describe("a USCIS office's page", () => {
     expect(link?.getAttribute("href")).toMatch(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\/htmlview$/);
     expect(link?.getAttribute("target")).toBe("_blank");
     const june = [...container.querySelectorAll("tr")].find((r) => r.textContent?.startsWith("Jun 6, 2026"));
-    expect(june?.textContent?.replace(/\s+/g, " ").trim()).toBe("Jun 6, 2026 3 3 50 0");
+    // The phone's two folded figures sit under the day; the wide table's cells follow.
+    expect(june?.textContent?.replace(/\s+/g, " ").trim()).toBe("Jun 6, 2026 Median days to approval: 50 Waiting with a visa available: 0 3 3 50 0");
   });
 
   it("shows no reported-cases section for an office nobody reported", async () => {

@@ -9,6 +9,7 @@ import {
   monthLabel,
   monthsLabel,
   permLineYears,
+  pendingTrend,
   pivotAwaiting,
   quarterLabel,
   quartersOfWork,
@@ -193,5 +194,25 @@ describe("I-140 by class and country", () => {
 
   it("orders country sheets total-first then USCIS's top five, unknowns after", () => {
     expect(countryOrder(["Vietnam", "Zed", "India", "All Countries"])).toEqual(["All Countries", "India", "Vietnam", "Zed"]);
+  });
+});
+
+describe("the pile across the quarters shown", () => {
+  const point = (quarter: number, empPending: number | null) => ({
+    fy: 2026,
+    quarter,
+    quarterEnd: `2026-0${quarter * 3}-30`,
+    row: office({ code: "X", empPending }),
+  });
+
+  it("reads the earliest and latest quarter with a figure, leaving a withheld one out", () => {
+    const trend = pendingTrend([point(1, null), point(2, 345), point(3, 669), point(4, null)]);
+    expect(trend).toEqual({ from: 345, to: 669, fromEnd: "2026-06-30", toEnd: "2026-09-30", months: 3 });
+  });
+
+  it("says nothing with one quarter, or one figure among withheld ones", () => {
+    expect(pendingTrend([point(3, 669)])).toBeNull();
+    expect(pendingTrend([point(2, null), point(3, 669)])).toBeNull();
+    expect(pendingTrend([])).toBeNull();
   });
 });
