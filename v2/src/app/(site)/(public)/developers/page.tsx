@@ -265,9 +265,9 @@ export default function DevelopersPage() {
                   <tbody className="divide-y divide-border max-sm:block">
                     {rows.map((e) => (
                       <tr key={e.id} id={`op-${e.id}`} className="scroll-mt-28 align-top max-sm:block max-sm:py-3">
-                        <td className="px-4 py-3 font-mono font-bold whitespace-nowrap max-sm:block max-sm:whitespace-normal max-sm:break-all max-sm:py-0">
+                        <td className="px-4 py-3 font-mono font-bold whitespace-nowrap max-sm:block max-sm:whitespace-normal max-sm:py-0">
                           {e.method && e.method !== "GET" ? `${e.method} ` : ""}
-                          {keepWhole(e.path)}{" "}
+                          <span className="max-sm:break-all">{keepWhole(e.path)}</span>{" "}
                         </td>
                         <td className="px-4 py-3 leading-relaxed max-sm:block max-sm:py-2">
                           <span className="block font-bold">{keepWhole(e.summary)}</span>{" "}
@@ -280,7 +280,7 @@ export default function DevelopersPage() {
                         {/* An example is an address to copy, so a form name in it (I-485) can't break at its hyphen, and a
                             non-breaking hyphen would break the copied address: one line in the table, and on a phone, where the
                             rows stack, it wraps with the name kept whole. */}
-                        <td className="whitespace-nowrap px-4 py-3 font-mono text-soft max-sm:block max-sm:whitespace-normal max-sm:break-all max-sm:py-0">{keepWhole(e.example)}{" "}</td>
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-soft max-sm:block max-sm:whitespace-normal max-sm:py-0"><span className="max-sm:break-all">{keepWhole(e.example)}</span>{" "}</td>
                       </tr>
                     ))}
                   </tbody>
