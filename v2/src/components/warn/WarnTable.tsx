@@ -10,7 +10,7 @@ import { warnDate, warnKind, warnStateName } from "@/lib/warnStates";
 
 
 export const WARN_COLUMNS: StatColumn<WarnNotice>[] = [
-  { key: "notice", label: "Notice", sortValue: (r) => r.noticeDate, render: (r) => warnDate(r.noticeDate) },
+  { key: "notice", label: "Notice", sortValue: (r) => r.noticeDate, render: (r) => warnDate(r.noticeDate), date: true },
   {
     key: "company",
     label: "Employer, as filed",
@@ -26,6 +26,7 @@ export const WARN_COLUMNS: StatColumn<WarnNotice>[] = [
     key: "sponsor",
     label: "Sponsor record",
     sortValue: (r) => r.employerSlug,
+    fold: true,
     render: (r) =>
       r.employerSlug ? (
         // "Their filings", not "PERM record": a notice can match an employer
@@ -35,7 +36,7 @@ export const WARN_COLUMNS: StatColumn<WarnNotice>[] = [
         </Link>
       ) : null,
   },
-  { key: "state", label: "State", sortValue: (r) => r.state, render: (r) => r.state },
+  { key: "state", label: "State", sortValue: (r) => r.state, render: (r) => r.state, fold: true },
   { key: "kind", label: "Kind", sortValue: (r) => warnKind(r.kind), render: (r) => <span title={r.kind ?? undefined}>{warnKind(r.kind) ?? ""}</span>, secondary: true },
   {
     key: "employees",
@@ -91,6 +92,8 @@ export function WarnTable({ rows }: { rows: WarnNotice[] }) {
       suggestText={(r) => r.company}
       searchPlaceholder="Employer, site or county"
       initialSort="notice"
+      // The folded sponsor record and state belong to the employer, not to the notice date.
+      foldUnder="company"
       address=""
       caption="WARN notices filed by PERM sponsors, as each state published them"
       noun="notices"

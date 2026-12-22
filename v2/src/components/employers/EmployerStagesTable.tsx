@@ -86,7 +86,7 @@ function columns(logFrom: string | null): StatColumn<EmployerStageRow>[] {
           <span className="font-bold">{r.name}</span>
         ),
     },
-    { key: "pending", label: "Pending", numeric: true, sortValue: (r) => r.pending, render: (r) => <span className="tabular-nums">{formatInt(r.pending)}</span> },
+    { key: "pending", label: "Pending", numeric: true, sortValue: (r) => r.pending, render: (r) => <span className="tabular-nums">{formatInt(r.pending)}</span>, fold: true },
     {
       key: "review",
       label: "Outside queue",
@@ -94,8 +94,8 @@ function columns(logFrom: string | null): StatColumn<EmployerStageRow>[] {
       sortValue: (r) => r.review,
       render: (r) => <span className="font-bold tabular-nums">{formatInt(r.review)}</span>,
     },
-    { key: "hold", label: "On hold", numeric: true, sortValue: (r) => at(r, HOLD), render: (r) => <span className="tabular-nums">{formatInt(at(r, HOLD))}</span> },
-    { key: "rfi", label: "RFI", numeric: true, sortValue: (r) => at(r, RFI), render: (r) => <span className="tabular-nums">{formatInt(at(r, RFI))}</span> },
+    { key: "hold", label: "On hold", numeric: true, sortValue: (r) => at(r, HOLD), render: (r) => <span className="tabular-nums">{formatInt(at(r, HOLD))}</span>, fold: true },
+    { key: "rfi", label: "RFI", numeric: true, sortValue: (r) => at(r, RFI), render: (r) => <span className="tabular-nums">{formatInt(at(r, RFI))}</span>, fold: true },
     { key: "appeals", label: "Appeals", numeric: true, sortValue: (r) => appeals(r), render: (r) => <span className="tabular-nums">{formatInt(appeals(r))}</span>, secondary: true },
     { key: "other", label: "Other review", numeric: true, sortValue: (r) => other(r), render: (r) => <span className="tabular-nums">{formatInt(other(r))}</span>, secondary: true },
     { key: "share", label: "Share of pending", numeric: true, sortValue: (r) => r.share, render: (r) => <span className="tabular-nums">{formatShare(r.share)}</span> },

@@ -47,6 +47,15 @@ export interface StatColumn<T> {
   render: (row: T, index: number) => ReactNode;
   /** Hidden below `sm`, for columns that would force a wide scroll on a phone. */
   secondary?: boolean;
+  /**
+   * A phone has no room for it: it leaves the header row there, prints with its name under the row's first shown
+   * cell (or `foldUnder`), and stays in the phone's Sort box, so no figure and no sort is lost.
+   */
+  fold?: boolean;
+  /** The Sort box says newest and oldest for it. */
+  date?: boolean;
+  /** The Sort box's name for it, where the header's is a mark ("#"). */
+  sortLabel?: string;
 }
 
 export interface Facet<T> {
@@ -154,12 +163,14 @@ export interface FilterableStatTableProps<T> {
   suggestText?: (row: T) => string;
   /**
    * Whether the table takes a phone's width, with no sideways scroll there. Left out, it does whenever a phone
-   * shows three columns or fewer (the ones not marked `secondary`): a name and one or two short figures fit 326px.
+   * shows three columns or fewer (the ones not marked `secondary` or `fold`): a name and one or two short figures fit 326px.
    * The table used to keep a 560px floor on every screen, and on a phone the Filings and Approval columns of the
    * employer and law firm lists started past the edge (measured Nov 11 2026: 234px over, two cells off-screen).
    * A table showing four or five columns on a phone keeps the floor and scrolls; say `false` to force that.
    */
   fitPhone?: boolean;
+  /** The column whose cell carries the folded figures, when it isn't the first one a phone shows. */
+  foldUnder?: string;
   /**
    * Keep the reader's view in the address: the sort and its direction, each filter, the page, the rows a page and the
    * search (src/lib/lists/tableAddress.ts), so a reload, a shared link and Back keep it. "" for a page's one table, a
@@ -174,6 +185,34 @@ const PAGE_SIZES = [10, 25, 50, 100, 250, 0] as const;
 const PHONE_FIT_COLUMNS = 3;
 /** The most rows a page holds on a phone until the reader picks a size. */
 export const PHONE_ROWS = 25;
+
+/** The Sort box's words for a column in one direction. */
+function sortWords<T>(c: StatColumn<T>, desc: boolean): string {
+  const label = c.sortLabel ?? c.label;
+  if (c.date) return `${label}, ${desc ? "newest" : "oldest"} first`;
+  if (c.numeric) return `${label}, ${desc ? "highest" : "lowest"} first`;
+  return `${label}, ${desc ? "Z to A" : "A to Z"}`;
+}
+
+/** The columns a phone has no room for, each on a line of its own under the row's name, so no figure is lost. */
+function FoldedFigures<T>({ columns, row, index }: { columns: StatColumn<T>[]; row: T; index: number }) {
+  return (
+    <span className="mt-1 flex flex-col gap-0.5 text-sm font-normal sm:hidden [&_a]:inline-block [&_a]:py-[13px]">
+      {columns.map((c) => {
+        const value = c.render(row, index);
+        if (value === null || value === undefined || value === false || value === "") return null;
+        return (
+          <Fragment key={c.key}>
+            <span>
+              <span className="text-muted-foreground">{keepWhole(c.sortLabel ?? c.label)}:</span>{" "}
+              {value}
+            </span>{" "}
+          </Fragment>
+        );
+      })}
+    </span>
+  );
+}
 
 /** What the server answered, and the picks it answered. */
 interface ServerAnswer<T> extends ListSlice<T> {
@@ -200,9 +239,13 @@ export function FilterableStatTable<T>({
   suggestKind,
   suggestText,
   fitPhone: fitPhoneAsked,
+  foldUnder,
   address,
 }: FilterableStatTableProps<T>) {
-  const fitPhone = fitPhoneAsked ?? columns.filter((c) => !c.secondary).length <= PHONE_FIT_COLUMNS;
+  const phoneColumns = columns.filter((c) => !c.secondary && !c.fold);
+  const folded = columns.filter((c) => c.fold);
+  const fitPhone = fitPhoneAsked ?? phoneColumns.length <= PHONE_FIT_COLUMNS;
+  const foldHost = foldUnder ?? phoneColumns[0]?.key;
   const [query, setQuery] = useState("");
   useEffect(() => {
     if (!queryFromUrl || address !== undefined) return;
@@ -631,6 +674,35 @@ export function FilterableStatTable<T>({
             </Fragment>
           ))}
 
+          {/* A folded column has no header to tap on a phone, so a phone sorts from here. */}
+          {folded.length ? (
+            <Fragment>{" "}
+            <label className="flex min-h-[44px] w-full min-w-0 items-center gap-2 border-2 border-input bg-card px-3 focus-within:ring-2 focus-within:ring-primary shadow-hard-sm sm:hidden">
+              <span className="text-sm font-bold text-muted-foreground">
+                Sort
+              </span>{" "}
+              <select
+                value={`${sortKey}:${sortDesc ? "desc" : "asc"}`}
+                onFocus={ensureAll}
+                onChange={(e) => {
+                  const at = e.target.value.lastIndexOf(":");
+                  ensureAll();
+                  setView({ sort: e.target.value.slice(0, at), desc: e.target.value.slice(at + 1) === "desc", page: 0 });
+                }}
+                className="min-h-11 min-w-0 max-w-full flex-1 truncate bg-transparent text-base outline-none"
+              >
+                {columns
+                  .filter((c) => !c.secondary)
+                  .flatMap((c) =>
+                    (c.numeric || c.date ? (["desc", "asc"] as const) : (["asc", "desc"] as const)).map((dir) => (
+                      <option key={`${c.key}:${dir}`} value={`${c.key}:${dir}`}>{`${sortWords(c, dir === "desc")} `}</option>
+                    )),
+                  )}
+              </select>
+            </label>
+            </Fragment>
+          ) : null}
+
           {" "}
           {csv ? (
             <div className="flex flex-col items-start gap-1 justify-self-start">
@@ -783,7 +855,7 @@ export function FilterableStatTable<T>({
                       className={
                         "p-0 " +
                         (c.numeric ? "text-right " : "") +
-                        (c.secondary ? "hidden sm:table-cell" : "")
+                        (c.secondary || c.fold ? "hidden sm:table-cell" : "")
                       }
                     >
                       <button
@@ -791,6 +863,7 @@ export function FilterableStatTable<T>({
                         onClick={() => toggleSort(c.key, c.numeric)}
                         className={
                           "min-h-[44px] w-full px-3 py-2 text-sm font-semibold text-soft transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring " +
+                          (fitPhone ? "max-sm:px-2 " : "") +
                           (c.numeric ? "text-right" : "text-left") +
                           (isSorted ? " text-foreground" : "")
                         }
@@ -828,11 +901,34 @@ export function FilterableStatTable<T>({
                     <td
                       className={
                         "px-3 py-2.5 " +
+                        // A table that takes the phone's width keeps a little less room between its columns there, and
+                        // a row with folded figures lines its numbers up with the name.
+                        (fitPhone ? "max-sm:px-2 " : "") +
+                        (folded.length ? "max-sm:align-top " : "") +
+                        // With figures under the name, the name takes the spare width and a number or a date stays on one line.
+                        (fitPhone && folded.length && c.key === foldHost ? "max-sm:w-full " : "") +
+                        (fitPhone && folded.length && (c.numeric || c.date) ? "max-sm:whitespace-nowrap " : "") +
                         (c.numeric ? "text-right tabular-nums " : "") +
-                        (c.secondary ? "hidden sm:table-cell" : "")
+                        (c.secondary || c.fold ? "hidden sm:table-cell" : "")
                       }
                     >
-                      {c.render(row, safePage * pageSize + i)}{" "}
+                      {fitPhone && c.key === foldHost ? (
+                        // A name that links gets a 44px box to tap on a phone, taken mostly from the cell's own
+                        // padding. A one-word name longer than the screen (PRICEWATERHOUSECOOPERS) beside folded
+                        // figures would hold the column wide, so there the box inside the cell has a real width and
+                        // breaks only when it must.
+                        <span
+                          className={cn(
+                            "max-sm:block max-sm:[&_a]:-my-2 max-sm:[&_a]:inline-block max-sm:[&_a]:py-[13px]",
+                            folded.length > 0 && "max-sm:min-w-[5.5rem] max-sm:[overflow-wrap:anywhere]",
+                          )}
+                        >
+                          {c.render(row, safePage * pageSize + i)}
+                        </span>
+                      ) : (
+                        c.render(row, safePage * pageSize + i)
+                      )}{" "}
+                      {folded.length && c.key === foldHost ? <FoldedFigures columns={folded} row={row} index={safePage * pageSize + i} /> : null}
                     </td>
                   </Fragment>
                 ))}

@@ -42,6 +42,7 @@ const COLUMNS: StatColumn<LayoffEmployer>[] = [
     numeric: true,
     sortValue: (r) => r.answered,
     render: (r) => <span className="tabular-nums">{formatInt(r.answered)}</span>,
+    fold: true,
   },
   {
     key: "share",
