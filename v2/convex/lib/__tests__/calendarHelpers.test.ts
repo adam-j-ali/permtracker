@@ -384,6 +384,7 @@ describe("formatCalendarEvent", () => {
 describe("getEventTypeLabel", () => {
   const expectedLabels: Record<CalendarEventType, string> = {
     pwd_expiration: "PWD expires",
+    pwd_rfi_due: "Wage request RFI due",
     eta9089_filing: "ETA 9089 filing date",
     filing_window_opens: "Ready to file ETA 9089",
     filing_window_closes: "ETA 9089 filing window closes",

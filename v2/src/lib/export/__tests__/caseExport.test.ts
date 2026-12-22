@@ -731,6 +731,9 @@ describe("exportFullCasesCSV", () => {
       "eadReceivedDate",
       "apBiometricsDate",
       "apReceivedDate",
+      "pwdRfiReceivedDate",
+      "pwdRfiDueDate",
+      "pwdRfiSubmittedDate",
     ]);
     expect(cells[columns.indexOf("eadExpirationDate")]).toBe("2027-09-30");
     expect(cells[columns.indexOf("apExpirationDate")]).toBe("2026-09-30");

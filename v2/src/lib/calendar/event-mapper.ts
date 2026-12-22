@@ -216,6 +216,7 @@ export const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: Dead
   second_sunday_ad_deadline: { type: "secondSundayAdDeadline", stage: "recruitment" },
   i140_filing_deadline: { type: "eta9089Expires", stage: "i140" },
   rfi_due: { type: "rfiDue", stage: "rfi" },
+  pwd_rfi_due: { type: "pwdRfiDue", stage: "pwd" },
   rfe_due: { type: "rfeDue", stage: "rfe" },
   denial_review_due: { type: "denialReviewDue", stage: "eta9089" },
   balca_request_due: { type: "balcaRequestDue", stage: "eta9089" },

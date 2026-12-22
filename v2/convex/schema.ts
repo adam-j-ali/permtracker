@@ -433,6 +433,10 @@ export default defineSchema({
     pwdFilingDate: v.optional(v.string()), // ISO date YYYY-MM-DD
     pwdDeterminationDate: v.optional(v.string()),
     pwdExpirationDate: v.optional(v.string()), // Auto-calculated
+    // DOL's request for information on the wage request; the due day is the notice's own (lib/perm/deadlines/pwdRfi.ts)
+    pwdRfiReceivedDate: v.optional(v.string()),
+    pwdRfiDueDate: v.optional(v.string()),
+    pwdRfiSubmittedDate: v.optional(v.string()),
     pwdCaseNumber: v.optional(v.string()),
     pwdWageAmount: v.optional(v.number()), // Stored as dollars (e.g., 85000 or 85000.50)
     pwdWageLevel: v.optional(v.string()),
@@ -893,6 +897,7 @@ export default defineSchema({
         eta9089_expiration: v.optional(v.string()),
         i140_filing_deadline: v.optional(v.string()),
         rfi_due: v.optional(v.string()),
+        pwd_rfi_due: v.optional(v.string()),
         rfe_due: v.optional(v.string()),
         recruitment_end: v.optional(v.string()),
         recruitment_window_closes: v.optional(v.string()),

@@ -12,6 +12,8 @@ import { CharLimit } from "@/components/ui/char-limit";
 import { DolNumberFinder } from "@/components/forms/DolNumberFinder";
 import { DolRecordFill } from "@/components/forms/DolRecordFill";
 import { WAGE_LEVEL_CHOICES } from "@/lib/caseChoices";
+import { easternDay } from "@/lib/time";
+import { PWD_RFI_FIELDS, PWD_RFI_LABELS, type PwdRfiField } from "@convex/lib/perm/deadlines/pwdRfi";
 
 // ============================================================================
 // TYPES
@@ -25,6 +27,9 @@ export interface PWDSectionProps {
     pwdFilingDate?: string;
     pwdDeterminationDate?: string;
     pwdExpirationDate?: string;
+    pwdRfiReceivedDate?: string;
+    pwdRfiDueDate?: string;
+    pwdRfiSubmittedDate?: string;
     pwdCaseNumber?: string;
     pwdWageAmount?: number;
     pwdWageLevel?: string;
@@ -80,6 +85,12 @@ export interface PWDSectionProps {
  * Wage level options (DOL PERM regulation)
  */
 const WAGE_LEVEL_OPTIONS = [...WAGE_LEVEL_CHOICES];
+
+const RFI_HINTS: Record<PwdRfiField, string> = {
+  pwdRfiReceivedDate: "If DOL asked for more information",
+  pwdRfiDueDate: "The day printed on DOL's notice. We'll remind you before it",
+  pwdRfiSubmittedDate: "Stops the reminders",
+};
 
 // ============================================================================
 // COMPONENT
@@ -179,6 +190,8 @@ export function PWDSection(props: PWDSectionProps) {
   const determinationHint = determinationConstraint?.hint;
   const detIsDisabled = determinationDisabled?.disabled;
 
+  const showRfi = PWD_RFI_FIELDS.some((f) => values[f]) || (!!values.pwdFilingDate && !values.pwdDeterminationDate);
+
   return (
     <div className="space-y-4">
       <div className="grid [&>*]:min-w-0 grid-cols-1 gap-4 md:grid-cols-3">
@@ -244,6 +257,25 @@ export function PWDSection(props: PWDSectionProps) {
             error={!!errors?.pwdExpirationDate}
           />
         </FormField>
+
+        {/* DOL's request for information on the wage request: asked for once the request is in and no wage is back, and
+            kept on screen while the case holds one of its days. */}
+        {showRfi
+          ? PWD_RFI_FIELDS.map((field) => (
+              <FormField key={field} label={PWD_RFI_LABELS[field]} name={field} error={errors?.[field]} hint={RFI_HINTS[field]}>
+                <DateInput
+                  id={field}
+                  name={field}
+                  value={values[field] || ""}
+                  onChange={handleDateChange(field)}
+                  onBlur={handleDateBlur(field)}
+                  minDate={field === "pwdRfiReceivedDate" ? values.pwdFilingDate : values.pwdRfiReceivedDate}
+                  maxDate={field === "pwdRfiDueDate" ? undefined : easternDay()}
+                  error={!!errors?.[field]}
+                />
+              </FormField>
+            ))
+          : null}
 
         {/* ========== ROW 2: CASE INFO FIELDS ========== */}
 

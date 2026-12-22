@@ -10,6 +10,7 @@
  * no PWD determination date or denial dates).
  */
 
+import { pwdRfiFieldsOf } from "./perm/deadlines/pwdRfi";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { CaseDataForCalendar } from "./calendarTypes";
 import { givenNameOf } from "./caseLabel";
@@ -103,6 +104,9 @@ export type CaseDeadlineDates = Pick<
   | "pwdFilingDate"
   | "pwdDeterminationDate"
   | "pwdExpirationDate"
+  | "pwdRfiReceivedDate"
+  | "pwdRfiDueDate"
+  | "pwdRfiSubmittedDate"
   | "jobOrderStartDate"
   | "jobOrderEndDate"
   | "sundayAdFirstDate"
@@ -152,6 +156,8 @@ export function caseDeadlineDates(caseDoc: Doc<"cases">): CaseDeadlineDates {
     pwdFilingDate: caseDoc.pwdFilingDate,
     pwdDeterminationDate: caseDoc.pwdDeterminationDate,
     pwdExpirationDate: caseDoc.pwdExpirationDate,
+    // DOL's request for information on the wage request, each day only when the case has it (perm/deadlines/pwdRfi.ts)
+    ...pwdRfiFieldsOf(caseDoc),
     // Recruitment dates
     jobOrderStartDate: caseDoc.jobOrderStartDate,
     jobOrderEndDate: caseDoc.jobOrderEndDate,

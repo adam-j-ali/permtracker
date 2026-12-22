@@ -28,6 +28,7 @@ Read-only unless `--write`, which stores the summary in
 
     python3 scripts/backtest_seasonal.py
     python3 scripts/backtest_seasonal.py --write
+    python3 scripts/backtest_seasonal.py --by-month   # H-2A by filing month, printed only
 """
 
 from __future__ import annotations
@@ -242,6 +243,25 @@ def backtest_visa(rows: list[dict], visa: str, pending_in) -> dict:
     return {"pageMethod": page, "page": totals.get(page), "quarters": quarters, "totals": totals}
 
 
+def h2a_by_month(rows: list[dict], pending_in) -> list[dict]:
+    """The H-2A page method for each filing month, from the certifications decided before that month began.
+    Printed only (--by-month): it shows which months the pooled figure hides."""
+    newest = max(r["decided"] for r in rows)
+    first = min(r["decided"] for r in rows)
+    out = []
+    month = add_months(date(first.year, first.month, 1), 1)
+    while add_months(month, 1) + timedelta(days=MIN_DAYS) <= newest:
+        end = add_months(month, 1)
+        test = [r for r in rows if month <= r["received"] < end and r["lead"] is not None]
+        start_fit, filed_fit = (fit(training(rows, month, "pooled", c)) for c in CLOCKS)
+        if len(test) >= MIN_N and start_fit and filed_fit:
+            waiting = pending_in(month, end)
+            if waiting <= MAX_PENDING_SHARE * (len(test) + waiting):
+                out.append({"month": month.isoformat()[:7], "stillPending": waiting, **score_page(test, start_fit, filed_fit)})
+        month = end
+    return out
+
+
 # ---- H-2B assignment groups (Oct 8 2026) --------------------------------------
 # A season DOL has finished, dated per case the way the page would have dated it
 # before any of that season was decided (last same-month season's groups, spread
@@ -306,8 +326,13 @@ def h2b_group_test(db: Database) -> list[dict]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--write", action="store_true")
+    ap.add_argument("--by-month", action="store_true", help="print H-2A by filing month and stop; writes nothing")
     a = ap.parse_args()
     db = Database()
+    if a.by_month:
+        for m in h2a_by_month(load(db, "H-2A"), lambda lo, hi: still_pending(db, "H-2A", lo, hi)):
+            print(json.dumps(m))
+        return 0
     out: dict = {"method": "DOL's past certifications at each quarter's start, tested on the quarter's applications",
                  "visas": {}}
     for visa in VISAS:

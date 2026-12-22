@@ -129,6 +129,7 @@ export const updateCaseCalendarEventIds = internalMutation({
       eta9089_expiration: v.optional(v.string()),
       i140_filing_deadline: v.optional(v.string()),
       rfi_due: v.optional(v.string()),
+      pwd_rfi_due: v.optional(v.string()),
       rfe_due: v.optional(v.string()),
       recruitment_end: v.optional(v.string()),
       recruitment_window_closes: v.optional(v.string()),

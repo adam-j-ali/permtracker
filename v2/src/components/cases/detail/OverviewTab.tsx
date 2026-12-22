@@ -218,6 +218,12 @@ export function OverviewTab({
                         {fmtISODate(caseData.pwdDeterminationDate)}
                       </div>
                     </div>
+                    {caseData.pwdRfiReceivedDate || caseData.pwdRfiDueDate ? (
+                      <div className="field-cell">
+                        <div className="fc-label">{caseData.pwdRfiSubmittedDate ? "RFI answered" : "RFI answer due"}</div>{" "}
+                        <div className="fc-val num">{fmtISODate(caseData.pwdRfiSubmittedDate || caseData.pwdRfiDueDate)}</div>
+                      </div>
+                    ) : null}
                     <div className="field-cell">
                       <div className="fc-label">Wage level</div>
                       <div className={`fc-val ${!caseData.pwdWageLevel ? "dim" : ""}`}>

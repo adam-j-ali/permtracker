@@ -76,6 +76,10 @@
    "isActive": false,
    "supersededReason": "Case is closed"
   },
+  "pwd_rfi_due": {
+   "isActive": false,
+   "supersededReason": "Case is closed"
+  },
   "rfe_due": {
    "isActive": false,
    "supersededReason": "Case is closed"

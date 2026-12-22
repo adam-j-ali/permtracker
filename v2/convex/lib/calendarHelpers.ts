@@ -288,6 +288,7 @@ export const ALL_CALENDAR_EVENT_TYPES: CalendarEventType[] = [
   "second_sunday_ad_deadline",
   "i140_deadline",
   "rfi_due",
+  "pwd_rfi_due",
   "rfe_due",
   "denial_review_due",
   "balca_request_due",

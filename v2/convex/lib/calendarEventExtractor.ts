@@ -43,6 +43,7 @@ export const CENTRAL_TO_EVENT: Record<DeadlineType, CalendarEventType> = {
   second_sunday_ad_deadline: "second_sunday_ad_deadline",
   i140_filing_deadline: "i140_deadline",
   rfi_due: "rfi_due",
+  pwd_rfi_due: "pwd_rfi_due",
   rfe_due: "rfe_due",
   denial_review_due: "denial_review_due",
   balca_request_due: "balca_request_due",

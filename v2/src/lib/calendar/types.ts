@@ -151,6 +151,7 @@ export type DeadlineType =
   | "secondSundayAdDeadline"
   // RFI/RFE deadlines
   | "rfiDue"
+  | "pwdRfiDue"
   | "rfeDue"
   // ETA 9089 denial: reconsideration or BALCA review
   | "denialReviewDue"
@@ -261,6 +262,7 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   firstSundayAdDeadline: "1st ad due",
   secondSundayAdDeadline: "2nd ad due",
   rfiDue: "RFI due",
+  pwdRfiDue: "Wage RFI due",
   rfeDue: "RFE due",
   denialReviewDue: "Denial review due",
   balcaRequestDue: "BALCA request due",
@@ -515,6 +517,9 @@ export interface CalendarCaseData
   pwdFilingDate?: string | null;
   pwdDeterminationDate?: string | null;
   pwdExpirationDate?: string | null;
+  pwdRfiReceivedDate?: string | null;
+  pwdRfiDueDate?: string | null;
+  pwdRfiSubmittedDate?: string | null;
 
   // Recruitment phase
   sundayAdFirstDate?: string | null;
