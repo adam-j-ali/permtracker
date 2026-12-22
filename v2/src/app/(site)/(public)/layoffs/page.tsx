@@ -1,3 +1,4 @@
+import { KeepWhole } from "@/components/ui/keep-whole";
 import type { Metadata } from "next";
 import { softFail } from "@/lib/softRead";
 import Link from "next/link";
@@ -91,6 +92,27 @@ export default async function LayoffsPage() {
             : `The table lists every one of the ${matched.length.toLocaleString("en-US")} notices matched to a sponsor,`}{" "}
           out of {totals.notices.toLocaleString("en-US")} held across {WARN_STATE_COUNT - 1} states and DC. Search by
           employer, site or county, filter by state, kind, size or year, and sort on any column.
+        </p>
+      </section>
+
+      <section className="mt-10 max-w-3xl">
+        <h2 className="font-heading text-2xl font-bold">Laid off on a work visa: up to 60 days</h2>{" "}
+        <p className="mt-3 text-base leading-relaxed text-soft">
+          <KeepWhole>
+            {"A person in H-1B, H-1B1, L-1, O-1, TN, E-1, E-2 or E-3 status can stay up to 60 days in a row after the " +
+              "job ends, or until their authorized stay ends if that's sooner. It covers their dependents too, and it " +
+              "can be used once in each authorized period. DHS can shorten it. The count starts after the job ends, " +
+              "so the day on a WARN notice isn't its first day."}
+          </KeepWhole>{" "}
+          <a href="https://www.ecfr.gov/current/title-8/section-214.1#p-214.1(l)(2)" className="link" target="_blank" rel="noopener">
+            Read the rule, 8 CFR 214.1(l)(2)
+          </a>
+          .
+        </p>{" "}
+        <p className="mt-3">
+          <Link href="/tools/job-change-check" className="link inline-flex min-h-11 items-center font-bold">
+            See your last day and what a layoff does to your green card
+          </Link>
         </p>
       </section>
 
