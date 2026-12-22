@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { api } from "@convex/_generated/api";
 import { nameSources, nameSourcesIn, type SourceNames } from "@convex/lib/sourceNames";
 import { otherEstimateRows } from "@/lib/scorecard/otherEstimates";
-import { CASE_KINDS, HORIZONS, TOO_EARLY, tooEarly, type CaseKind, type Cell, type HeadToHead, type Summary } from "@/lib/scorecard/score";
+import { CASE_KINDS, HORIZONS, TOO_EARLY, tooEarly, type CaseKind, type Cell, type HeadToHead, type MonthLeadCell, type Summary } from "@/lib/scorecard/score";
 import type { SeasonalCheck } from "@/lib/seasonalTiming";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import {
@@ -49,7 +49,11 @@ interface Doc {
   bulletin?: Summary;
   seasonalChecks?: SeasonalCheck | null;
   alarms?: string[];
+  /** Dec 22 2026 on: our dates by the month recorded and how far ahead they reached. */
+  monthLead?: Partial<Record<"perm" | "pwd" | "seasonal", MonthLeadCell[]>>;
 }
+
+const MONTH_LEAD_NAMES = { perm: "PERM", pwd: "Wage requests", seasonal: "H-2A, H-2B and CW-1" } as const;
 
 const days = (x: number | null | undefined) => (x == null ? "-" : `${formatInt(Math.round(x))}d`);
 
@@ -426,7 +430,41 @@ export function ScorecardPanel() {
                 ))}
               </tbody>
             </table>
-          </ScrollBox>
+          </ScrollBox>{" "}
+          {(["perm", "pwd", "seasonal"] as const).map((program) => {
+            const cuts = doc.monthLead?.[program] ?? [];
+            const months = [...new Set(cuts.map((c) => c.month))];
+            return months.length === 0 ? null : (
+              <ScrollBox key={program} label={`${MONTH_LEAD_NAMES[program]}, by month and distance`} className="border border-border">
+                <table className="pin-first w-full min-w-[560px] text-sm">
+                  <caption className="p-2 text-left text-sm text-muted-foreground">
+                    <KeepWhole>{`${MONTH_LEAD_NAMES[program]}: our miss by the month the date was given and how far ahead it reached, waiting cases counted at the days they're late so far, with how many were graded.`}</KeepWhole>
+                  </caption>
+                  <thead className="bg-muted">
+                    <tr>
+                      <th scope="col" className="px-3 py-2 text-left font-bold">{"Month "}</th>
+                      {HORIZONS.map((h) => (
+                        <th key={h} scope="col" className="px-3 py-2 text-right font-bold">{`${h} days `}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {months.map((m) => (
+                      <tr key={m} className="border-t-2 border-border">
+                        <th scope="row" className="px-3 py-2 text-left font-bold">{`${m} `}</th>
+                        {HORIZONS.map((h) => {
+                          const c = cuts.find((x) => x.month === m && x.horizon === h)?.cell;
+                          return (
+                            <td key={h} className="px-3 py-2 text-right tabular-nums">{`${c ? `${days(c.missAtLeastDays)} (${c.graded} of ${c.recorded})` : "-"} `}</td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </ScrollBox>
+            );
+          })}
         </div>
       </details>
     </div>

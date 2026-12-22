@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  byMonthAndLead,
   grade,
   headToHead,
   horizonOf,
@@ -38,6 +39,27 @@ describe("grade", () => {
     expect(grade(row({}), "2026-09-15").inBand).toBe(true);
     expect(grade(row({}), "2026-10-01").inBand).toBe(false);
     expect(grade(row({ bandEarly: null, bandLate: null }), "2026-09-20").inBand).toBeNull();
+  });
+});
+
+describe("byMonthAndLead", () => {
+  it("cuts our own dates by the month recorded and the distance ahead, newest month first", () => {
+    const cuts = byMonthAndLead(
+      [
+        row({ decidedOn: "2026-09-25", outcome: "CERTIFIED" }),
+        row({ recordedOn: "2026-10-02", predicted: "2026-12-20" }),
+        row({ recordedOn: "2026-10-02", predicted: "2026-10-12", decidedOn: "2026-10-10", outcome: "CERTIFIED" }),
+        row({ source: "rival-a" }),
+        row({ program: "pwd" }),
+      ],
+      "2026-11-01",
+      "perm",
+    );
+    expect(cuts.map((c) => [c.month, c.horizon, c.cell.recorded, c.cell.typicalMissDays])).toEqual([
+      ["2026-10", "0-30", 1, 2],
+      ["2026-10", "31-90", 1, null],
+      ["2026-09", "0-30", 1, 5],
+    ]);
   });
 });
 
