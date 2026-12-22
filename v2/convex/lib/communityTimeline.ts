@@ -222,6 +222,48 @@ export type BiometricsOutcomeId = (typeof BIOMETRICS_OUTCOMES)[number]["id"];
  */
 export const BIOMETRICS_OUTCOME_OPEN = false as boolean;
 
+/**
+ * Papers beside the green card case, never a step of it: each kind with the names of its days, in order. `premium`
+ * marks the ones USCIS takes a premium request for. An H-4's papers have boxes of their own (H4_DATES), and the
+ * Supplement J's approval is one of the case's dates (i485jApprovedOn), so only its filing is asked here.
+ */
+export const PAPER_KINDS: readonly {
+  id: string;
+  label: string;
+  filed: string;
+  decided?: string;
+  card?: string;
+  premium?: true;
+  /** An employment case's alone: a family case has no PERM and no Supplement J. */
+  employment?: true;
+}[] = [
+  { id: "opt", label: "OPT work permit", filed: "Filed", decided: "Approved", card: "Card arrived", premium: true },
+  { id: "stem-opt", label: "STEM OPT work permit", filed: "Filed", decided: "Approved", card: "Card arrived", premium: true },
+  { id: "i539-visitor", label: "I-539, visitor (B-1 or B-2)", filed: "Filed", decided: "Approved" },
+  { id: "i539-student", label: "I-539, student or exchange visitor (F, M or J)", filed: "Filed", decided: "Approved", premium: true },
+  { id: "i539-l2", label: "I-539, L-2 spouse or child", filed: "Filed", decided: "Approved" },
+  { id: "i485j", label: "Supplement J (I-485J)", filed: "Filed", employment: true },
+  { id: "perm-rfi", label: "DOL's request for information on the PERM", filed: "Request dated", decided: "Answered", employment: true },
+];
+export type PaperKindId = string;
+export interface Paper {
+  kind: PaperKindId;
+  filedOn?: string;
+  decidedOn?: string;
+  cardOn?: string;
+  premium?: boolean;
+}
+/** One of each paper, and one I-539: the public figures hold one a person. */
+export const paperSlot = (kind: string): string => (kind.startsWith("i539-") ? "i539" : kind);
+export const MAX_PAPERS = new Set(PAPER_KINDS.map((k) => paperSlot(k.id))).size;
+
+/**
+ * Whether a shared timeline may keep these papers. Off until the Privacy Policy's "Timelines You Share" names them
+ * (policy-covers-switches.test.ts holds this to that text). While off, the form doesn't ask, the HTTP layer drops them,
+ * every save refuses them, and no read hands one back.
+ */
+export const PAPERS_OPEN = false as boolean;
+
 /** What a person did to move a case along, each with its day. */
 export const CONTACT_KINDS = [
   { id: "service-request", label: "A service request (a case outside normal processing time)", short: "service request" },
@@ -405,6 +447,8 @@ export interface TimelineInput {
   rfeOutcome?: string | null;
   /** RFEs after the first, as the form sends them. */
   moreRfes?: readonly { form?: string | null; reason?: string | null; issuedOn?: string | null; respondedOn?: string | null; outcome?: string | null }[] | null;
+  /** Papers beside the case (PAPER_KINDS), taken only while PAPERS_OPEN is on. */
+  papers?: readonly { kind?: string | null; filedOn?: string | null; decidedOn?: string | null; cardOn?: string | null; premium?: boolean | null }[] | null;
   public?: boolean | null;
 }
 
@@ -455,6 +499,8 @@ export interface TimelineFields {
   rfeOutcome?: RfeOutcomeId;
   /** RFEs after the first, sorted by date. */
   moreRfes?: RfeEntry[];
+  /** Papers beside the case, in PAPER_KINDS' order. */
+  papers?: Paper[];
   public: boolean;
 }
 
@@ -528,6 +574,11 @@ export type TimelineProblem =
   | { code: "contact-kind" }
   | { code: "contact-many" }
   | { code: "rfe-many" }
+  | { code: "papers-held" }
+  | { code: "paper-kind" }
+  | { code: "paper-many" }
+  | { code: "paper-date" }
+  | { code: "paper-order" }
   | { code: "account-date" }
   | { code: "account-form" }
   | { code: "account-code" }
@@ -576,7 +627,7 @@ export function isoToday(now: number = Date.now()): string {
  * is refused, and a cleared one (null or empty) is taken. Their order against each other is checked by
  * `checkTimeline` (./communityTimelineNvc.ts), with the case form's own rule.
  */
-export function validateTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN): ValidationResult {
+export function validateTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, papersOpen: boolean = PAPERS_OPEN): ValidationResult {
   const out: TimelineFields = { public: input.public === true };
 
   const choices: [TimelineChoiceField, readonly { id: string }[], unknown, string][] = [
@@ -651,6 +702,10 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
     if (list.length > 0) out.moreRfes = list;
   }
 
+  const papers = readPapers(input.papers, today, papersOpen);
+  if (!papers.ok) return papers;
+  if (papers.value) out.papers = papers.value;
+
   const any = DATE_FIELDS.some((f) => out[f.id] !== undefined);
   if (!any) {
     const h4Only = H4_DATES.some((f) => typeof input[f.id] === "string" && input[f.id] !== "");
@@ -662,6 +717,8 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
         ? "The National Visa Center's dates go with a green card timeline: add at least one I-140, I-130 or interview date too."
         : h4Only
           ? "The H-4 dates go with a green card timeline: add at least one I-140 or I-485 date too."
+          : out.papers
+            ? "These papers go with a green card timeline: add at least one of its dates too."
           : "Add at least one date to record a timeline.",
     };
   }
@@ -678,6 +735,9 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
     delete out.premiumOn;
     delete out.premium;
     delete out.i140Center;
+    const kept = out.papers?.filter((p) => !PAPER_KINDS.find((k) => k.id === p.kind)?.employment);
+    if (kept?.length) out.papers = kept;
+    else delete out.papers;
   } else {
     delete out.i130FiledOn;
     delete out.i130ApprovedOn;
@@ -831,6 +891,40 @@ function readMoreRfes(
   }
   out.sort((a, b) => (a.issuedOn ?? "").localeCompare(b.issuedOn ?? ""));
   return { ok: true, value: out.length > 0 ? out : undefined };
+}
+
+/** The papers beside the case, as sent: each needs its kind and a day, one of each, its days in order. */
+function readPapers(
+  raw: TimelineInput["papers"],
+  today: string,
+  open: boolean,
+): { ok: true; value: Paper[] | undefined } | ({ ok: false; message: string } & TimelineProblem) {
+  if (raw === undefined || raw === null || (Array.isArray(raw) && raw.length === 0)) return { ok: true, value: undefined };
+  if (!open) return { ok: false, code: "papers-held", message: "A timeline can't keep these papers yet." };
+  if (!Array.isArray(raw)) return { ok: false, code: "paper-kind", message: "Pick each paper from the list." };
+  const out = new Map<string, Paper>();
+  for (const p of raw) {
+    const kind = PAPER_KINDS.find((k) => k.id === p?.kind);
+    if (!kind) return { ok: false, code: "paper-kind", message: "Pick each paper from the list." };
+    const slot = paperSlot(kind.id);
+    if (out.has(slot)) return { ok: false, code: "paper-many", message: "A timeline keeps one of each paper, and one I-539. Keep the newest." };
+    const [filedOn, decidedOn, cardOn] = [p.filedOn, kind.decided ? p.decidedOn : null, kind.card ? p.cardOn : null].map((d) => isoOrUndefined(d, today));
+    if (filedOn === null || decidedOn === null || cardOn === null) {
+      return { ok: false, code: "date", message: "Enter each date as YYYY-MM-DD, from 2005 on and not in the future." };
+    }
+    const days = [filedOn, decidedOn, cardOn].filter((d) => d !== undefined);
+    if (days.length === 0) return { ok: false, code: "paper-date", message: `Add a date for the ${kind.label}, or remove it.` };
+    if (days.some((d, i) => i > 0 && d < days[i - 1]!)) return { ok: false, code: "paper-order", message: `The dates of the ${kind.label} are out of order.` };
+    out.set(slot, {
+      kind: kind.id,
+      ...(filedOn ? { filedOn } : {}),
+      ...(decidedOn ? { decidedOn } : {}),
+      ...(cardOn ? { cardOn } : {}),
+      ...(kind.premium && typeof p.premium === "boolean" ? { premium: p.premium } : {}),
+    });
+  }
+  const place = (p: Paper) => PAPER_KINDS.findIndex((k) => k.id === p.kind);
+  return { ok: true, value: [...out.values()].sort((a, b) => place(a) - place(b)) };
 }
 
 /** Every RFE a timeline reports: the first, kept in its own fields, then the rest. */

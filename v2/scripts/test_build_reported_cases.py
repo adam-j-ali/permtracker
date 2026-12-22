@@ -135,6 +135,16 @@ def main() -> int:
     # Which family category it is stays beside the group's word, in the merge and its lines.
     check(fam_cases[0].get("family_line") == "IR" and emp_cases[0].get("family_line") is None
           and b.timeline_record({**tl, "category": "f2b"})["family_line"] == "F2B", "a family timeline keeps its own category")
+    papers = b.timeline_record({**tl, "i485jApprovedOn": "2026-09-01", "papers": [
+        {"kind": "opt", "filedOn": "2026-01-02", "decidedOn": "2026-03-04", "cardOn": "2026-03-12", "premium": False},
+        {"kind": "i539-student", "filedOn": "2026-02-02", "premium": True}, {"kind": "i485j", "filedOn": "2026-08-01"},
+        {"kind": "perm-rfi", "filedOn": "2025-11-01", "decidedOn": "2025-11-20"}, {"kind": "new-kind", "filedOn": "2026-01-01"}]})
+    check((papers["opt_filed"], papers["opt_approved"], papers["opt_card"], papers["opt_premium"]) ==
+          ("2026-01-02", "2026-03-04", "2026-03-12", "none"), "an OPT work permit's days and no premium")
+    check(papers["i539_kind"] == "student" and papers["i539_premium"] == "yes" and "i539_approved" not in papers, "a student's I-539")
+    check((papers["i485j_filed"], papers["i485j_approved"], papers["perm_rfi"], papers["perm_rfi_answered"]) ==
+          ("2026-08-01", "2026-09-01", "2025-11-01", "2025-11-20"), "a Supplement J and DOL's request")
+    b.build_cases({"timelines": [{**tl, "id": "p1", "papers": [{"kind": "stem-opt", "filedOn": "2026-01-02"}]}]})
     private = b.timeline_record({**tl, "public": False})
     check(private["shows"] is False, "a private timeline doesn't show")
     consular = b.timeline_record({**tl, "route": "consular", "i485FiledOn": None, "interviewOn": "2026-08-01",

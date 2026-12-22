@@ -37,6 +37,7 @@ import {
   contactOutcomes,
   biometricsShare,
   BIOMETRICS_OUTCOME_OPEN,
+  PAPERS_OPEN,
   BIOMETRICS_OUTCOMES,
   interviewShare,
   rfesOf,
@@ -198,6 +199,20 @@ const timelineInput = v.object({
       v.null(),
     ),
   ),
+  papers: v.optional(
+    v.union(
+      v.array(
+        v.object({
+          kind: v.optional(v.union(v.string(), v.null())),
+          filedOn: v.optional(v.union(v.string(), v.null())),
+          decidedOn: v.optional(v.union(v.string(), v.null())),
+          cardOn: v.optional(v.union(v.string(), v.null())),
+          premium: v.optional(v.union(v.boolean(), v.null())),
+        }),
+      ),
+      v.null(),
+    ),
+  ),
   public: v.optional(v.union(v.boolean(), v.null())),
 });
 
@@ -234,7 +249,7 @@ function readCase(raw: string | undefined): string | undefined | null {
  * The self-reported fields of a row, every one written so an edit can clear it: the lib's one list (the National Visa
  * Center's steps in it only while their switch is on), and four beside it. Read at each call, so the switch is too.
  */
-const fieldKeys = () => [...timelineTextFields(NVC_TIMELINE_OPEN), "premium", "accountEvents", "contacts", "moreRfes"] as const;
+const fieldKeys = () => [...timelineTextFields(NVC_TIMELINE_OPEN), "premium", "accountEvents", "contacts", "moreRfes", ...(PAPERS_OPEN ? (["papers"] as const) : [])] as const;
 
 /** A row from before reviews existed has no status until `backfillStatus` runs; it was public then, so it reads as approved. */
 const statusOf = (r: Doc<"communityTimelines">) => r.status ?? "approved";
@@ -777,6 +792,13 @@ const mergeRowV = v.object({
   h4EadFiledOn: v.optional(v.string()),
   h4EadApprovedOn: v.optional(v.string()),
   h4EadRoute: v.optional(v.union(v.literal("with-i539"), v.literal("alone"))),
+  /** The Supplement J's approval, and the papers beside the case (lib PAPER_KINDS), sent only while PAPERS_OPEN is on. */
+  i485jApprovedOn: v.optional(v.string()),
+  papers: v.optional(
+    v.array(
+      v.object({ kind: v.string(), filedOn: v.optional(v.string()), decidedOn: v.optional(v.string()), cardOn: v.optional(v.string()), premium: v.optional(v.boolean()) }),
+    ),
+  ),
   /**
    * A consular timeline's documentarily complete day, the one National Visa Center step the consular figures read
    * (the summary's `nvc_complete`); sent only while NVC_TIMELINE_OPEN is on.
@@ -833,6 +855,8 @@ export const exportForMerge = internalQuery({
       h4EadFiledOn: r.h4EadFiledOn,
       h4EadApprovedOn: r.h4EadApprovedOn,
       h4EadRoute: h4EadRoute(r) ?? undefined,
+      i485jApprovedOn: r.i485jApprovedOn,
+      papers: PAPERS_OPEN ? r.papers : undefined,
       nvcDocumentarilyCompleteOn: NVC_TIMELINE_OPEN && r.route === "consular" ? r.nvcDocumentarilyCompleteOn : undefined,
       accountEvents: (r.accountEvents ?? []).flatMap((e) => (e.code ? [{ on: e.on, form: e.form, code: e.code }] : [])),
     }));

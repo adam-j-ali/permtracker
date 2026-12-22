@@ -28,6 +28,9 @@ import {
   MAX_ACCOUNT_EVENTS,
   NVC_DATES,
   BIOMETRICS_OUTCOME_OPEN,
+  PAPERS_OPEN,
+  PAPER_KINDS,
+  paperSlot,
   BIOMETRICS_OUTCOMES,
   NVC_TIMELINE_OPEN,
   RFE_FORMS,
@@ -604,6 +607,104 @@ export function H4({ uid, form, set }: { uid: string; form: TimelineInput; set: 
   );
 }
 
+type PaperRow = { kind?: string | null; filedOn?: string | null; decidedOn?: string | null; cardOn?: string | null; premium?: boolean | null };
+
+/** Papers beside the case, one of each: an OPT or STEM OPT work permit, an I-539, a Supplement J, a PERM request. */
+export function Papers({ uid, form, set, family }: { uid: string; form: TimelineInput; set: Set; family: boolean }) {
+  const list = (form.papers ?? []) as PaperRow[];
+  const [ids, setIds] = useState<string[]>(() => list.map(rowId));
+  const count = list.length;
+  useEffect(() => {
+    if (ids.length !== count) setIds(Array.from({ length: count }, rowId));
+  }, [count, ids.length]);
+  const write = (next: PaperRow[]) => set("papers", next.length > 0 ? next : null);
+  const change = (i: number, patch: PaperRow) => write(list.map((p, j) => (j === i ? { ...p, ...patch } : p)));
+  const kinds = PAPER_KINDS.filter((k) => !(family && k.employment));
+  // What a row may be: a kind no other row holds.
+  const open = (i: number) => {
+    const held = new Set(list.flatMap((p, j) => (j !== i && p?.kind ? [paperSlot(p.kind)] : [])));
+    return kinds.filter((k) => !held.has(paperSlot(k.id)));
+  };
+  return (
+    <fieldset className="grid grid-cols-1 gap-4 [&>*]:min-w-0">
+      <legend className={legendCls}>Other papers (optional)</legend>
+      <p className="-mt-1 text-sm leading-relaxed text-muted-foreground">
+        <KeepWhole>
+          {`An OPT or STEM OPT work permit, an I-539${family ? "" : ", a Supplement J or DOL's request for information on the PERM"}, each with its days.`}
+        </KeepWhole>
+      </p>{" "}
+      {list.map((p, i) => {
+        const id = ids[i] ?? `${uid}-p${i}`;
+        const kind = PAPER_KINDS.find((k) => k.id === p?.kind);
+        const day = (field: "filedOn" | "decidedOn" | "cardOn", label: string) => (
+          <div>
+            <Label htmlFor={`${uid}-${id}-${field}`}>{label}</Label>
+            <DateInput id={`${uid}-${id}-${field}`} value={p?.[field] ?? ""} onChange={(ev) => change(i, { [field]: ev.target.value || null })} className="mt-1.5" />
+          </div>
+        );
+        return (
+          <Fragment key={id}>
+            <fieldset className="border-2 border-border p-3">
+              <legend className="px-1 text-sm font-semibold">Paper {i + 1}</legend>
+              <div className={gridCls}>
+                <Pick
+                  id={`${uid}-${id}-kind`}
+                  label="Which paper"
+                  value={p?.kind ?? ""}
+                  empty="Pick one"
+                  options={open(i)}
+                  // Another kind has other days: only the filing day carries over.
+                  onChange={(v) => change(i, { kind: v || null, decidedOn: null, cardOn: null, premium: null })}
+                />{" "}
+                {kind ? day("filedOn", kind.filed) : null}{" "}
+                {kind?.decided ? day("decidedOn", kind.decided) : null}{" "}
+                {kind?.card ? day("cardOn", kind.card) : null}{" "}
+                {kind?.premium ? (
+                  <Pick
+                    id={`${uid}-${id}-premium`}
+                    label="Premium processing"
+                    value={p?.premium === true ? "yes" : p?.premium === false ? "no" : ""}
+                    empty="Not saying"
+                    options={PAPER_PREMIUM}
+                    onChange={(v) => change(i, { premium: v === "" ? null : v === "yes" })}
+                  />
+                ) : null}
+              </div>{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  setIds(ids.filter((_, j) => j !== i));
+                  write(list.filter((_, j) => j !== i));
+                }}
+                className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <XIcon className="size-4" weight="bold" aria-hidden="true" /> Remove paper {i + 1}
+              </button>
+            </fieldset>{" "}
+          </Fragment>
+        );
+      })}
+      {open(-1).length > 0 ? (
+        <button
+          type="button"
+          onClick={() => {
+            setIds([...ids, rowId()]);
+            write([...list, { kind: null }]);
+          }}
+          className="inline-flex min-h-11 w-fit items-center gap-1.5 border-2 border-foreground bg-card px-4 text-base font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <PlusIcon className="size-4" weight="bold" aria-hidden="true" /> {list.length === 0 ? "Add a paper" : "Add another"}
+        </button>
+      ) : null}
+    </fieldset>
+  );
+}
+
+const PAPER_PREMIUM = [
+  { id: "yes", label: "Yes" },
+  { id: "no", label: "No" },
+] as const;
+
 type ContactRow = { on?: string | null; kind?: string | null };
 
 /** What the person did to move the case: a day and a kind each, up to MAX_CONTACTS. */
@@ -838,6 +939,7 @@ export function TimelineFormFields({
       <AccountUpdates uid={uid} form={form} set={set} />{" "}
       <Contacts uid={uid} form={form} set={set} />{" "}
       {family ? null : <H4 uid={uid} form={form} set={set} />}{" "}
+      {PAPERS_OPEN ? <Papers uid={uid} form={form} set={set} family={family} /> : null}{" "}
       <Rfe uid={uid} form={form} set={set} />
     </>,
     <>

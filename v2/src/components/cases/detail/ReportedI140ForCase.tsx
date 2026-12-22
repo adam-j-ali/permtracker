@@ -32,7 +32,14 @@ const KIND: Record<Premium, string> = {
 };
 
 /** The case form's categories as the reported figures name them. */
-const CATEGORY: Record<string, string> = { "EB-1": "EB-1", "EB-1A": "EB-1A", "EB-1B": "EB-1B", "EB-1C": "EB-1C", "EB-2": "EB-2", "EB-2-NIW": "EB-2 NIW", "EB-3": "EB-3" };
+const CATEGORY: Record<string, string> = { "EB-1": "EB-1", "EB-1A": "EB-1A", "EB-1B": "EB-1B", "EB-1C": "EB-1C", "EB-2": "EB-2", "EB-2-NIW": "EB-2 NIW", "EB-3": "EB-3", "EB-3-other": "EB-3 EW" };
+
+/** The category a case's rows are read under: EB-3 other workers count with EB-3 while too few report one (the build's
+ *  THIN_KINDS), so its rows are EB-3's until it has its own. */
+export function rowsCategory(rows: readonly I140Summary[], category: string | undefined): string | undefined {
+  const cat = category ? CATEGORY[category] : undefined;
+  return cat === "EB-3 EW" && !rows.some((r) => r.category === cat) ? "EB-3" : cat;
+}
 
 /**
  * The reported rows to compare a case with: its category, with premium from filing (or premium when not said, when
@@ -42,7 +49,7 @@ const CATEGORY: Record<string, string> = { "EB-1": "EB-1", "EB-1A": "EB-1A", "EB
  * case a wait of weeks for a step that takes months.
  */
 export function pickI140Rows(rows: I140Summary[], category: string | undefined, premium: boolean | undefined): I140Summary[] {
-  const cat = category ? CATEGORY[category] : undefined;
+  const cat = rowsCategory(rows, category);
   if (!cat) return [];
   const row = (p: Premium) => rows.find((r) => r.category === cat && r.premium === p);
   const empty = (p: Premium): I140Summary => ({
@@ -121,7 +128,7 @@ export function ReportedI140ForCase({
             <KeepWhole>{"The reported I-140 figures couldn't be read just now. Try again in a minute."}</KeepWhole>
           </p>
         ) : (
-          <Rows rows={pickI140Rows(got.rows, category, premium)} cat={cat} days={days} decided={!!decidedOn} posted={posted ?? null} />
+          <Rows rows={pickI140Rows(got.rows, category, premium)} cat={rowsCategory(got.rows, category) ?? cat} days={days} decided={!!decidedOn} posted={posted ?? null} />
         )}{" "}
         {cat ? <I140OverTime category={cat} premium={premium} /> : null}{" "}
         <p className="text-sm text-muted-foreground">
@@ -140,7 +147,7 @@ function Rows({ rows, cat, days, decided, posted }: { rows: I140Summary[]; cat: 
     <>
       {rows.map((r) => (
         <div key={r.premium} className="grid grid-cols-1 gap-2 [&>*]:min-w-0">
-          <p className="text-sm font-bold">{`${cat} ${KIND[r.premium]}`}</p>{" "}
+          <p className="text-sm font-bold">{`${cat === "EB-3 EW" ? "EB-3 other workers" : cat} ${KIND[r.premium]}`}</p>{" "}
           {r.medianDays === null ? (
             <p className="text-base text-muted-foreground">
               {`${r.decided === 0 ? "None were reported decided" : `Only ${r.decided} were reported decided`} in ${windowText(r.windowDays)}, too few for a typical wait. ${posted && (r.premium === "none" || r.premium === "not given") ? posted : "USCIS's posted processing time is the better guide here."}`}

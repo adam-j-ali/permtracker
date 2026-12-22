@@ -149,6 +149,37 @@ def _rfes_by_form(row: dict) -> dict[str, dict]:
     return out
 
 
+# A shared timeline's papers beside its case (convex/lib/communityTimeline.ts PAPER_KINDS), as the merge names their
+# days: filed, decided and the card, then what premium goes under. An I-539 says whose it is.
+PAPER_COLUMNS = {
+    "opt": ("opt_filed", "opt_approved", "opt_card", "opt_premium"),
+    "stem-opt": ("stem_filed", "stem_approved", "stem_card", "stem_premium"),
+    "i539-visitor": ("i539_filed", "i539_approved", None, None),
+    "i539-student": ("i539_filed", "i539_approved", None, "i539_premium"),
+    "i539-l2": ("i539_filed", "i539_approved", None, None),
+    "i485j": ("i485j_filed", None, None, None),
+    "perm-rfi": ("perm_rfi", "perm_rfi_answered", None, None),
+}
+
+
+def paper_dates(row: dict) -> dict:
+    """The papers a timeline lists beside its case. A kind this build doesn't know is left out."""
+    out = {"i485j_approved": row.get("i485jApprovedOn")}
+    for p in row.get("papers") or []:
+        kind = p.get("kind") or ""
+        if kind not in PAPER_COLUMNS:
+            continue
+        filed, decided, card, premium = PAPER_COLUMNS[kind]
+        for column, value in ((filed, p.get("filedOn")), (decided, p.get("decidedOn")), (card, p.get("cardOn"))):
+            if column and value:
+                out[column] = value
+        if premium and p.get("premium") is not None:
+            out[premium] = "yes" if p["premium"] else "none"
+        if kind.startswith("i539-"):
+            out["i539_kind"] = kind.removeprefix("i539-")
+    return out
+
+
 def timeline_record(row: dict) -> dict:
     """A timeline shared on this site (Convex's export) as a merge record: owner-reviewed, so checked. A private one
     only stops a repeat (`shows` false), and the merge keeps its dates off every page."""
@@ -197,6 +228,7 @@ def timeline_record(row: dict) -> dict:
         "consular_interview": row.get("interviewOn") if consular else None,
         "visa_issued": approved if consular else None,
         "consular_outcome": "issued" if approved and consular else None,
+        **paper_dates(row),
     }
 
 
@@ -380,7 +412,9 @@ def case_row(case: dict, built_at: int) -> dict:
         "sources": json.dumps(case["sources"]),
         # A private timeline's source is never named: the case it joined shows only where its public reports came from.
         "source_names": json.dumps(sorted({m["source"] for m in case["sources"] if m.get("shows", True)})),
-        "checked": int(case["checked"]), "shows": int(case["shows"]),
+        "checked": int(case["checked"]),
+        # The lists are of green card cases: papers alone (an OPT work permit) count in their own figures only.
+        "shows": int(case["shows"] and rc.on_the_road(case)),
         "possible_dupes": json.dumps(case["possible_dupes"]), "adds_nothing": int(case["adds_nothing"]),
         "conflicts": json.dumps(case["conflicts"]), "built_at": built_at,
     })

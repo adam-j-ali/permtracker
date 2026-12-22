@@ -10,7 +10,7 @@ import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
-import { BIOMETRICS_OUTCOME_OPEN, NVC_TIMELINE_OPEN } from "@convex/lib/communityTimeline";
+import { BIOMETRICS_OUTCOME_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN } from "@convex/lib/communityTimeline";
 import { HOUSEHOLD_OPEN } from "@convex/households";
 import { TELEGRAM_DAILY_ON } from "@convex/lib/telegramDailyParts";
 import { telegramAccountLinkOn } from "@convex/lib/telegramAccount";
@@ -174,6 +174,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: BIOMETRICS_OUTCOME_OPEN,
     heading: "Timelines You Share",
     says: /biometrics[\s"+]+appointment[\s\S]{0,120}reused/,
+  },
+  {
+    name: "PAPERS_OPEN (OPT, I-539, Supplement J and PERM request dates on a shared timeline)",
+    on: PAPERS_OPEN,
+    heading: "Timelines You Share",
+    says: /papers[\s"+]+beside[\s"+]+your[\s"+]+case:[\s\S]{0,400}request[\s"+]+for[\s"+]+information[\s\S]{0,200}premium[\s"+]+processing/,
   },
   {
     name: "HEARING_DATES_OPEN (an immigration court case's court and hearings)",

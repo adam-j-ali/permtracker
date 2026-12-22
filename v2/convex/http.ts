@@ -7,7 +7,7 @@ import { BULLETIN_DATE_OPEN } from "./lib/bulletinDateOpen";
 import { FILING_CHART } from "./lib/bulletinChartWords";
 import { ALERT_CATEGORIES, LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT, LINE_PAGE_COUNTRIES } from "./lib/bulletinLineNames";
 import type { CountryKey } from "./lib/perm/calculators/priorityDate";
-import { MAX_ACCOUNT_EVENTS, MAX_CONTACTS, MAX_MORE_RFES, NVC_TIMELINE_OPEN, timelineTextFields } from "./lib/communityTimeline";
+import { MAX_ACCOUNT_EVENTS, MAX_CONTACTS, MAX_MORE_RFES, MAX_PAPERS, NVC_TIMELINE_OPEN, PAPERS_OPEN, timelineTextFields } from "./lib/communityTimeline";
 import { consulateListed, type ReportWire } from "./consularReports";
 import { POST_SLUG, REPORT_FIELD_KEYS } from "./lib/consularReport";
 import { auth } from "./auth";
@@ -3206,6 +3206,26 @@ function timelineContacts(raw: unknown): { on: string | null; kind: string | nul
   return out;
 }
 
+/** The papers beside the case, narrowed to short strings and a yes or no; the mutation checks their meaning. */
+function timelinePapers(raw: unknown): NonNullable<TimelineWire["papers"]> | null {
+  if (!Array.isArray(raw) || raw.length > MAX_PAPERS + 1) return null;
+  const out: NonNullable<TimelineWire["papers"]> = [];
+  for (const e of raw) {
+    if (typeof e !== "object" || e === null) return null;
+    const r = e as Record<string, unknown>;
+    const row: Record<string, string | boolean | null> = {};
+    for (const k of ["kind", "filedOn", "decidedOn", "cardOn"] as const) {
+      const x = r[k];
+      if (x === undefined || x === null || x === "") row[k] = null;
+      else if (typeof x === "string" && x.length <= 24) row[k] = x;
+      else return null;
+    }
+    if (typeof r.premium === "boolean") row.premium = r.premium;
+    out.push(row);
+  }
+  return out;
+}
+
 /** The RFEs after the first, narrowed to short strings; the mutation checks their meaning. */
 function timelineMoreRfes(raw: unknown): Record<"form" | "reason" | "issuedOn" | "respondedOn" | "outcome", string | null>[] | null {
   if (!Array.isArray(raw) || raw.length > MAX_MORE_RFES + 1) return null;
@@ -3272,6 +3292,11 @@ http.route({
       contacts = timelineContacts(b.contacts);
       if (contacts === null) return json({ ok: false, message: "Malformed request." }, 400);
     }
+    let papers: ReturnType<typeof timelinePapers> = null;
+    if (PAPERS_OPEN && b.papers !== undefined && b.papers !== null) {
+      papers = timelinePapers(b.papers);
+      if (papers === null) return json({ ok: false, message: "Malformed request." }, 400);
+    }
     // The account reader's save box: the time it was ticked, sent only when it was. The mutation decides what's kept.
     const tick = b.readerConsentAt;
     if (tick !== undefined && tick !== null && (typeof tick !== "number" || !Number.isFinite(tick))) {
@@ -3286,7 +3311,7 @@ http.route({
       caseNumber: timelineCase(b),
       editKeyHash,
       ipHash,
-      input: { ...input, ...(accountEvents ? { accountEvents } : {}), ...(contacts ? { contacts } : {}), ...(moreRfes ? { moreRfes } : {}) } as TimelineWire,
+      input: { ...input, ...(accountEvents ? { accountEvents } : {}), ...(contacts ? { contacts } : {}), ...(moreRfes ? { moreRfes } : {}), ...(papers ? { papers } : {}) } as TimelineWire,
       ...(typeof tick === "number" ? { readerConsentAt: tick } : {}),
     });
     return json(result, result.ok ? 200 : result.throttled ? 429 : 400);

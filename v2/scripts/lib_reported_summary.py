@@ -20,6 +20,7 @@ import re
 import statistics
 import unicodedata
 
+from lib_reported_cases import on_the_road
 from lib_shares import approved_share_of_decisions
 
 FLOOR = 5           # no figure from fewer cases (the board's METRIC_MIN_N)
@@ -40,10 +41,15 @@ def _s(sid, label, a, b, group, premium=None, employment=False, **more):
 
 # The I-140 categories filed on a certified PERM, whose premium clock is 15 business days (the NIW's and the EB-1C's is
 # 45), so a longer wait that doesn't say can only have run regular from filing.
-PERM_BASED_I140 = ("EB-2", "EB-3")
+PERM_BASED_I140 = ("EB-2", "EB-3", "EB-3 EW")
 # 15 business days is 21 calendar days at most; 70 leaves room for a holiday week and a slow notice without letting a
 # premium case through.
 INFERRED_REGULAR_DAYS = 70
+# Premium on an OPT work permit or a change to student status is 30 business days, 42 to 45 calendar days; 100 leaves
+# room for a holiday month and a slow notice.
+INFERRED_REGULAR_30_DAYS = 100
+PAPER_REGULAR_NOTE = ("Counted as regular when the report says so, or doesn't say and took longer than premium allows "
+                      "(30 business days).")
 
 
 STEPS = (
@@ -64,6 +70,8 @@ STEPS = (
     _s("pwd", "Wage request filed to the wage issued", "pwd_filed", "pwd_issued", "pwd"),
     _s("pwd-to-perm", "Wage issued to PERM filed", "pwd_issued", "perm_filed", "pwd"),
     _s("perm-audit", "PERM filed to an audit", "perm_filed", "perm_audit", "perm"),
+    _s("perm-rfi", "PERM filed to a request for information (RFI)", "perm_filed", "perm_rfi", "perm"),
+    _s("perm-rfi-decided", "PERM request for information (RFI) to decided", "perm_rfi", "perm_decided", "perm"),
     _s("perm", "PERM filed to decided", "perm_filed", "perm_decided", "perm"),
     _s("cert-to-i140", "PERM certified to I-140 filed", "perm_decided", "i140_receipt", "i140"),
     # Premium asked for after filing starts its own clock, on the day it was asked for when the report gives it.
@@ -110,12 +118,35 @@ SIDE_STEPS = (
     _s("rfe-decision", "I-140 RFE answered to approved", "i140_rfe_answered", "i140_decided", "side"),
     _s("i485-rfe-answer", "I-485 RFE issued to answered", "i485_rfe_issued", "i485_rfe_answered", "side"),
     _s("i485-rfe-decision", "I-485 RFE answered to approved", "i485_rfe_answered", "i485_decided", "side"),
+    # The job offer's own filing beside a pending I-485, approved on its own (kept apart from the I-485's approval).
+    _s("i485j", "I-485 Supplement J (I-485J), filed to approved", "i485j_filed", "i485j_approved", "side"),
     _s("h4-i539", "H-4 extension, filed to approved", "h4_filed", "h4_approved", "side"),
     # USCIS posts the two ways in as separate times, so a work permit that doesn't say how it went in counts in neither.
     _s("h4-ead-together", "H-4 work permit filed with the I-539, filed to approved", "h4_ead_filed", "h4_ead_approved",
        "side", route="with-i539"),
     _s("h4-ead-alone", "H-4 work permit filed on its own, filed to approved", "h4_ead_filed", "h4_ead_approved", "side",
        route="alone"),
+    # Every other I-539 by its kind. Premium covers a change to student or exchange status alone (8 CFR 106.4), so only
+    # that kind is split.
+    _s("i539-visitor", "Visitor (B-1 or B-2) extension on Form I-539, filed to approved", "i539_filed", "i539_approved",
+       "side", i539="visitor"),
+    _s("i539-l2", "L-2 extension or change on Form I-539, filed to approved", "i539_filed", "i539_approved", "side", i539="l2"),
+    _s("i539-student-premium", "Change to student status on Form I-539, filed to approved, premium", "i539_filed",
+       "i539_approved", "side", "premium", i539="student", premium_field="i539_premium", premium_since=None),
+    _s("i539-student-regular", "Change to student status on Form I-539, filed to approved, regular", "i539_filed",
+       "i539_approved", "side", "regular", i539="student", premium_field="i539_premium", premium_since=None,
+       infer_regular="paper", note=PAPER_REGULAR_NOTE),
+    # A student's work permits on Form I-765, (c)(3): OPT after the degree and the STEM OPT extension.
+    _s("opt-premium", "OPT work permit, filed to approved, premium", "opt_filed", "opt_approved", "side", "premium",
+       premium_field="opt_premium", premium_since=None),
+    _s("opt-regular", "OPT work permit, filed to approved, regular", "opt_filed", "opt_approved", "side", "regular",
+       premium_field="opt_premium", premium_since=None, infer_regular="paper", note=PAPER_REGULAR_NOTE),
+    _s("opt-card", "OPT work permit approved to the card in hand", "opt_approved", "opt_card", "side"),
+    _s("stem-premium", "STEM OPT work permit, filed to approved, premium", "stem_filed", "stem_approved", "side", "premium",
+       premium_field="stem_premium", premium_since=None),
+    _s("stem-regular", "STEM OPT work permit, filed to approved, regular", "stem_filed", "stem_approved", "side", "regular",
+       premium_field="stem_premium", premium_since=None, infer_regular="paper", note=PAPER_REGULAR_NOTE),
+    _s("stem-card", "STEM OPT work permit approved to the card in hand", "stem_approved", "stem_card", "side"),
 )
 # The steps an office's own summary carries (the I-485's), and a consulate's (its own two).
 OFFICE_STEPS = tuple(x["id"] for x in STEPS if x["group"] == "i485")
@@ -150,10 +181,12 @@ COUNTRY_LABELS = {"row": "Rest of world", "rest of world": "Rest of world", "ind
                   "mx": "Mexico", "mexican": "Mexico", "ph": "Philippines", "phl": "Philippines", "filipino": "Philippines"}
 MIN_CELL = 5         # a category and country line shows from this many people (the board's WAITING_MIN_CELL)
 
-I140_CATEGORIES = ("EB-2 NIW", "EB-1A", "EB-1B", "EB-1C", "EB-1", "EB-2", "EB-3")
+I140_CATEGORIES = ("EB-2 NIW", "EB-1A", "EB-1B", "EB-1C", "EB-1", "EB-2", "EB-3", "EB-3 EW")
 # EB-1's three kinds of petition, told apart because their waits differ (the EB-1C's premium clock is 45 business days,
 # the other two's 15).
 EB1_KINDS = ("EB-1A", "EB-1B", "EB-1C")
+# Every kind told apart in the I-140 table, and the category its cases count with while it has too few of its own.
+THIN_KINDS = {**{k: "EB-1" for k in EB1_KINDS}, "EB-3 EW": "EB-3"}
 # A petition people file for themselves: its priority date is the day its I-140 was filed.
 SELF_PETITIONS = ("EB-2 NIW", "EB-1A")
 I140_PREMIUMS = ("with filing", "after filing", "yes", "none", "not given")
@@ -222,7 +255,17 @@ def _inferred_regular_h1b(c: dict) -> bool:
     return bool(start and end and (end - start).days > INFERRED_REGULAR_DAYS)
 
 
-INFER_REGULAR = {True: _inferred_regular, "h1b": _inferred_regular_h1b}
+def _inferred_regular_paper(c: dict, step: dict) -> bool:
+    """An OPT work permit or a change to student status that doesn't say premium but took longer than premium's 30
+    business days allow: it can only have run regular."""
+    if c.get(step["premium_field"]) not in (None, "", "not given"):
+        return False
+    start, end = _day(c.get(step["from"])), _day(c.get(step["to"]))
+    return bool(start and end and (end - start).days > INFERRED_REGULAR_30_DAYS)
+
+
+INFER_REGULAR = {True: lambda c, _s: _inferred_regular(c), "h1b": lambda c, _s: _inferred_regular_h1b(c),
+                 "paper": _inferred_regular_paper}
 
 
 def spans(cases: list[dict], step: dict) -> list[tuple[dt.date, int]]:
@@ -235,11 +278,13 @@ def spans(cases: list[dict], step: dict) -> list[tuple[dt.date, int]]:
             continue
         infer = INFER_REGULAR.get(step.get("infer_regular"))
         kind = _premium(c, step.get("premium_field", "premium"), step.get("premium_since", "i140_premium_on"))
-        if prem and kind != prem and not (prem == "regular" and infer and infer(c)):
+        if prem and kind != prem and not (prem == "regular" and infer and infer(c, step)):
             continue
         if step.get("employment") and not str(c.get("category") or "").upper().startswith("EB"):
             continue
         if route and c.get("h4_ead_route") != route:
+            continue
+        if step.get("i539") and c.get("i539_kind") != step["i539"]:
             continue
         a, b = step["from"], step["to"]
         (start, rough_start), (end, rough_end) = _when(c.get(a)), _when(c.get(b))
@@ -457,12 +502,12 @@ def i140_figures(cases: list[dict], today: dt.date) -> list[dict]:
     for c in cases:
         if c.get("i140_receipt") or c.get("i140_decided") or c.get("i140_decision"):
             groups.setdefault((c.get("category") or "", c.get("premium") or "not given"), []).append(c)
-    # A kind of EB-1 with fewer cases than a figure needs never has a row of its own, which could be one person's case:
-    # they count with the EB-1s that name no kind.
+    # A kind with fewer cases than a figure needs never has a row of its own, which could be one person's case: they
+    # count with the category that names no kind (THIN_KINDS).
     for premium in I140_PREMIUMS:
-        for kind in EB1_KINDS:
+        for kind, whole in THIN_KINDS.items():
             if 0 < len(groups.get((kind, premium), [])) < FLOOR:
-                groups.setdefault(("EB-1", premium), []).extend(groups.pop((kind, premium)))
+                groups.setdefault((whole, premium), []).extend(groups.pop((kind, premium)))
     for category in I140_CATEGORIES:
         for premium in I140_PREMIUMS:
             group = groups.get((category, premium), [])
@@ -490,7 +535,9 @@ def i140_figures(cases: list[dict], today: dt.date) -> list[dict]:
 
 
 def headline(cases: list[dict], today: dt.date) -> dict:
-    """The figures at the top: cases, people heard from within a year, and green cards reported in the last 30 days."""
+    """The figures at the top: cases, people heard from within a year, and green cards reported in the last 30 days.
+    A person who gave only papers beside a case (an OPT work permit, a visitor's I-539) isn't one of the cases."""
+    cases = [c for c in cases if on_the_road(c)]
     def recent(field: str, days: int) -> int:
         n = 0
         for c in cases:

@@ -6,6 +6,7 @@ import {
   BriefcaseIcon,
   ChatsCircleIcon,
   FileMagnifyingGlassIcon,
+  FileTextIcon,
   HouseLineIcon,
   ListBulletsIcon,
   UsersIcon,
@@ -29,6 +30,8 @@ import {
   INTERVIEW_OUTCOMES,
   NVC_DATES,
   BIOMETRICS_OUTCOME_OPEN,
+  PAPERS_OPEN,
+  PAPER_KINDS,
   BIOMETRICS_OUTCOMES,
   NVC_TIMELINE_OPEN,
   PERM_CASE,
@@ -50,6 +53,7 @@ import {
   DetailDate,
   H4,
   Hints,
+  Papers,
   KEPT,
   OFFICE_OPTIONS as OFFICES,
   PREMIUM_CHOICES,
@@ -121,6 +125,8 @@ const EXTRAS: readonly { key: string; label: string; icon: ChoiceIcon; fields: r
   { key: "updates", label: "Updates in your USCIS account", icon: ListBulletsIcon, fields: ["accountEvents"] },
   { key: "contacts", label: "Something you did to move the case", icon: ChatsCircleIcon, fields: ["contacts"] },
   { key: "h4", label: "A spouse's H-4 papers", icon: UsersIcon, fields: [...H4_DATES.map((f) => f.id), "h4EadRoute"], employment: true },
+  // Asked once the Privacy Policy names them.
+  ...(PAPERS_OPEN ? [{ key: "papers", label: "OPT, an I-539 or other papers", icon: FileTextIcon, fields: ["papers" as const] }] : []),
 ];
 
 const BASES: readonly { id: Basis; label: string; note: string; icon: ChoiceIcon }[] = [
@@ -816,6 +822,12 @@ export function TimelineQuestions({
             <H4 uid={uid} form={form} set={set} />
           </Titled>
         );
+      case "papers":
+        return (
+          <Titled label="Papers beside your case">
+            <Papers uid={uid} form={form} set={set} family={family} />
+          </Titled>
+        );
       case "share":
         return (
           <div>
@@ -902,6 +914,8 @@ export function TimelineQuestions({
         return row("What you did", count("contacts", "contact", "contacts"));
       case "h4":
         return row("A spouse's H-4", H4_DATES.map((f) => dayOf(f.id)).filter(Boolean).join(", "));
+      case "papers":
+        return row("Other papers", (form.papers ?? []).flatMap((p) => PAPER_KINDS.find((k) => k.id === p?.kind)?.label ?? []).join(", "));
       default:
         return (i.dates ?? []).flatMap((d) => day(d));
     }

@@ -25,7 +25,7 @@ import { describeTypedReceipt } from "@/lib/uscis/receipt";
 import { needsLaborCertification, petitionFormOf } from "@/lib/perm";
 import { SERVICE_CENTER_CHOICES } from "@/lib/caseChoices";
 
-type ServiceCenter = "" | "Texas" | "Nebraska" | "California" | "Vermont";
+type ServiceCenter = "" | "Texas" | "Nebraska" | "California" | "Vermont" | "SCOPS";
 const SERVICE_CENTERS: readonly { value: ServiceCenter; label: string }[] = [{ value: "", label: "Not set" }, ...SERVICE_CENTER_CHOICES];
 
 // ============================================================================

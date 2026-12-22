@@ -694,6 +694,35 @@ export interface PendingDaysRow {
   count: number;
 }
 
+export interface OptQuarterRow {
+  quarterEnd: string;
+  fy: number;
+  quarter: number;
+  code: string;
+  received: number | null;
+  approved: number | null;
+  denied: number | null;
+  pending: number | null;
+}
+
+/** Every quarter's OPT and STEM OPT I-765s (OPT_KINDS), oldest first. A withheld count is null. */
+export const getOptQuarters = cache(async (): Promise<OptQuarterRow[]> => {
+  const list = await rows<Record<string, unknown>>(
+    `SELECT fy, quarter, quarter_end, code, all_received, all_approved, all_denied, all_pending
+       FROM uscis_i765_categories WHERE code IN ('C03A', 'C03B', 'C03C') ORDER BY fy, quarter, code`,
+  ).catch(beforeFirstLoad<Record<string, unknown>[]>([]));
+  return list.map((r) => ({
+    quarterEnd: String(r.quarter_end),
+    fy: Number(r.fy),
+    quarter: Number(r.quarter),
+    code: String(r.code),
+    received: num(r.all_received),
+    approved: num(r.all_approved),
+    denied: num(r.all_denied),
+    pending: num(r.all_pending),
+  }));
+});
+
 /** Every quarter's pending I-765s by days waited, oldest first and shortest wait first. */
 export const getPendingWorkPermitDays = cache(async (): Promise<PendingDaysRow[]> => {
   const list = await rows<Record<string, unknown>>(

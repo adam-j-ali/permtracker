@@ -41,7 +41,7 @@ DATE_FIELDS = (
     # case (the welcome letter or the case number) when it goes on to a consulate.
     "i130_receipt", "i130_decided", "nvc_case",
     # PERM.
-    "perm_filed", "perm_audit", "perm_decided", "priority_date",
+    "perm_filed", "perm_audit", "perm_rfi", "perm_rfi_answered", "perm_decided", "priority_date",
     # The I-140, and the day premium processing was asked for when it came after filing.
     "i140_receipt", "i140_premium_on", "i140_rfe_issued", "i140_rfe_answered", "i140_decided",
     # Adjustment at a USCIS office.
@@ -52,7 +52,16 @@ DATE_FIELDS = (
     "nvc_complete", "consular_scheduled", "consular_interview", "visa_issued",
     # A spouse's H-4 papers while the case runs: the extension (I-539) and the work permit, each filed and approved.
     "h4_filed", "h4_approved", "h4_ead_filed", "h4_ead_approved",
+    # Other papers beside the case (PAPER_DATES).
+    "i485j_filed", "i485j_approved", "opt_filed", "opt_approved", "opt_card", "stem_filed", "stem_approved", "stem_card",
+    "i539_filed", "i539_approved",
 )
+# Papers beside a green card case, never a step of it: the I-485's Supplement J, a student's OPT and STEM OPT work
+# permits, and an I-539 that isn't an H-4's (its kind in `i539_kind`). A person who gave only these has no green card
+# case to list or count (`on_the_road`).
+PAPER_DATES = ("i485j_filed", "i485j_approved", "opt_filed", "opt_approved", "opt_card", "stem_filed", "stem_approved",
+               "stem_card", "i539_filed", "i539_approved")
+I539_KINDS = ("visitor", "student", "l2")
 # What a case is, compared for contradictions and never counted toward a match.
 IDENTITY_FIELDS = ("category", "office", "center", "post", "chargeability")
 DECISION_FIELDS = ("h1b_decision", "i130_decision", "perm_decision", "i140_decision", "i485_decision", "consular_outcome")
@@ -67,7 +76,11 @@ OTHER_FIELDS = ("premium", "i140_rfe", "visa_available", "nonimmigrant_status", 
                 "family_line",
                 # The H-1B petition's premium processing, in the I-140's words (PREMIUMS): its own field, since a
                 # post's premium is often the other petition's.
-                "h1b_premium")
+                "h1b_premium",
+                # The premium of each paper that can have it (8 CFR 106.4: a change to student or exchange status on
+                # the I-539, and an OPT or STEM OPT work permit), and which kind of I-539 it was.
+                "opt_premium", "stem_premium", "i539_premium", "i539_kind")
+PREMIUM_FIELDS = ("premium", "h1b_premium", "opt_premium", "stem_premium", "i539_premium")
 META_FIELDS = ("source", "key", "person", "as_of", "checked", "shows")
 FIELDS = DATE_FIELDS + IDENTITY_FIELDS + DECISION_FIELDS + OTHER_FIELDS
 
@@ -131,6 +144,11 @@ MATCH_DATES = 3
 LIKELY_DATES = 2
 
 
+def on_the_road(r: dict) -> bool:
+    """Whether a record holds any date or decision of a green card case, rather than only papers beside one."""
+    return any(r.get(f) for f in DATE_FIELDS + DECISION_FIELDS if f not in PAPER_DATES)
+
+
 def rank(source: str) -> int:
     return SOURCE_RANK.get(source, SHEET_RANK)
 
@@ -153,13 +171,15 @@ def check_record(r: dict) -> None:
     for f in DECISION_FIELDS:
         if r.get(f) is not None and r[f] not in outcomes_for(f):
             raise ValueError(f"{f} must be one of {outcomes_for(f)}, got {r[f]!r}")
-    for f in ("premium", "h1b_premium"):
+    for f in PREMIUM_FIELDS:
         if r.get(f) is not None and r[f] not in PREMIUMS:
             raise ValueError(f"{f} must be one of {PREMIUMS}, got {r[f]!r}")
     if r.get("i140_rfe") is not None and r["i140_rfe"] not in I140_RFE:
         raise ValueError(f"i140_rfe must be one of {I140_RFE}, got {r['i140_rfe']!r}")
     if r.get("h4_ead_route") is not None and r["h4_ead_route"] not in H4_EAD_ROUTES:
         raise ValueError(f"h4_ead_route must be one of {H4_EAD_ROUTES}, got {r['h4_ead_route']!r}")
+    if r.get("i539_kind") is not None and r["i539_kind"] not in I539_KINDS:
+        raise ValueError(f"i539_kind must be one of {I539_KINDS}, got {r['i539_kind']!r}")
     if r.get("family_line") is not None and r["family_line"] not in FAMILY_LINES:
         raise ValueError(f"family_line must be one of {FAMILY_LINES}, got {r['family_line']!r}")
     if r.get("basis") is not None and r["basis"] not in BASES:
@@ -263,7 +283,7 @@ def adds_to(r: dict, case: dict) -> bool:
             return True
         if f in DECISION_FIELDS and progress(f, v) > progress(f, have):
             return True
-        if f in ("premium", "h1b_premium") and PREMIUM_DETAIL[v] > PREMIUM_DETAIL.get(have, 0):
+        if f in PREMIUM_FIELDS and PREMIUM_DETAIL[v] > PREMIUM_DETAIL.get(have, 0):
             return True
         if f == "i140_rfe" and I140_RFE_DETAIL[v] > I140_RFE_DETAIL.get(have, 0):
             return True
@@ -305,7 +325,7 @@ def _better(f: str, cur, cur_m: dict | None, v, m: dict) -> bool:
         return True
     if f in DECISION_FIELDS:
         return progress(f, v) > progress(f, cur)
-    if f in ("premium", "h1b_premium"):
+    if f in PREMIUM_FIELDS:
         return PREMIUM_DETAIL[v] > PREMIUM_DETAIL.get(cur, 0)
     if f == "i140_rfe":
         return I140_RFE_DETAIL[v] > I140_RFE_DETAIL.get(cur, 0)

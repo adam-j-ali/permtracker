@@ -14,6 +14,7 @@ import { timeFrameKey, timeFrameWords, type TimeFrame } from "@/lib/timeFrame";
 const STEPS: Record<string, { suffix: string; whose: string }> = {
   "EB-2": { suffix: "", whose: "PERM-based EB-2 and EB-3" },
   "EB-3": { suffix: "", whose: "PERM-based EB-2 and EB-3" },
+  "EB-3 EW": { suffix: "", whose: "PERM-based EB-2 and EB-3" },
   "EB-2 NIW": { suffix: "-niw", whose: "NIW" },
 };
 

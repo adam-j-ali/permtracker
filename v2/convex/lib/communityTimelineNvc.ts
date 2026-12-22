@@ -9,6 +9,7 @@
 
 import {
   BIOMETRICS_OUTCOME_OPEN,
+  PAPERS_OPEN,
   NVC_TIMELINE_OPEN,
   isoToday,
   validateTimeline,
@@ -60,8 +61,8 @@ export function nvcOrderProblem(f: TimelineFields): { field: NvcDateId | "interv
  * A timeline as a save takes it: validateTimeline, then the National Visa Center's steps in State's order. `nvcOpen`
  * is NVC_TIMELINE_OPEN as the caller imported it; while it's off, this is validateTimeline and nothing more.
  */
-export function checkTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN): ValidationResult {
-  const checked = validateTimeline(input, today, nvcOpen, biometricsOpen);
+export function checkTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, papersOpen: boolean = PAPERS_OPEN): ValidationResult {
+  const checked = validateTimeline(input, today, nvcOpen, biometricsOpen, papersOpen);
   if (!checked.ok || !nvcOpen) return checked;
   const order = nvcOrderProblem(checked.value);
   return order ? { ok: false, code: "nvc-order", field: order.field, message: order.message } : checked;
