@@ -34,6 +34,16 @@ export const USCIS_SAMPLE_PAGES = [
   "/uscis-receipt-blocks",
   // The badge catalogue prints each badge's figure from one read, the sample's among them (lib/badgeData).
   "/badges",
+  // The guides that show where USCIS has got to with their form (UscisSampleNow).
+  "/guides/ead-and-advance-parole-timelines",
+  "/guides/i140-processing-times-and-premium",
+  "/guides/i485-interview-to-green-card",
+  "/guides/i485-timeline-each-step",
+  "/guides/i485-transferred-to-field-office",
+  "/guides/uscis-processing-times-median-vs-80-percent",
+  "/guides/uscis-receipt-number",
+  "/guides/uscis-silent-updates",
+  "/guides/what-emma-told-you",
   // llms.txt names the premium clock's figure (getSamplePremium).
   "/llms.txt",
   // The embeds other sites carry.
