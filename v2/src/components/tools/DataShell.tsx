@@ -73,8 +73,13 @@ export function DataShell({ children, sources }: { children: React.ReactNode; so
       >
         <SiteBreadcrumbs inColumn sources={sources} />
         {children}
-        {stage && !OWN_LOOKUP.some((re) => re.test(pathname)) ? <StageClosingBox stage={stage} source="data-page-end" className="mt-16 max-w-5xl" /> : null}
-        {stage ? <StageRoad stage={stage} pathname={pathname} className="mt-12 max-w-5xl" /> : null}
+        {/* The pages inset their own content from `sm` up, so the ending takes the same inset and lines up under it. */}
+        {stage ? (
+          <div className="sm:px-6">
+            {!OWN_LOOKUP.some((re) => re.test(pathname)) ? <StageClosingBox stage={stage} source="data-page-end" className="mt-16 max-w-5xl" /> : null}{" "}
+            <StageRoad stage={stage} pathname={pathname} className="mt-12 max-w-5xl" />
+          </div>
+        ) : null}
       </div>
     </div>
   );

@@ -118,7 +118,9 @@ export function GreenCardFeesCalculator() {
             {keepWhole(route === "aos" ? "Filed online where USCIS allows (I-140, I-485, I-131)" : `I-140 filed online (${usd(FEE_SCHEDULE.i140Online)} instead of ${usd(FEE_SCHEDULE.i140Paper)})`)}
           </label>{" "}
           <label htmlFor={premiumId} className="flex min-h-11 items-center gap-3 text-base">
-            <input id={premiumId} type="checkbox" checked={premium} onChange={(e) => setPremium(e.target.checked)} className="size-5 accent-primary" /><KeepWhole>{" Premium processing on the I-140 ("}</KeepWhole>{usd(FEE_SCHEDULE.i907I140)})
+            <input id={premiumId} type="checkbox" checked={premium} onChange={(e) => setPremium(e.target.checked)} className="size-5 accent-primary" />{" "}
+            {/* One flex item: as separate pieces the words and the figure stood in columns of their own. */}
+            <span>{keepWhole(`Premium processing on the I-140 (${usd(FEE_SCHEDULE.i907I140)})`)}</span>
           </label>{" "}
           {premiumBy ? (
             <p className="text-sm text-muted-foreground" aria-live="polite">

@@ -19,7 +19,7 @@ import { ListPages } from "@/components/ui/list-pages";
 import { BORDER_ENCOUNTERS_PATH, cbpYearEarlier, countryName, regionName } from "@/lib/cbpEncounters";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
-import { getCbpEncounters } from "@/lib/db/cbpEncounters";
+import { getCbpByLaw, getCbpEncounters } from "@/lib/db/cbpEncounters";
 import { formatInt, formatShare } from "@/lib/format";
 import { ICE_DETENTION_PATH } from "@/lib/iceDetention";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -27,6 +27,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 import { recordsPeriodHref } from "@/lib/search/periodLinks";
 import { searchOn } from "@/lib/search/switch";
 import { withSocialCard } from "@/lib/socialCard";
+import { softFail } from "@/lib/softRead";
 import { monthTick, monthYear } from "@convex/lib/months";
 
 // CBP posts each month's file a few weeks after the month ends; the stored figures are read again daily.
@@ -57,7 +58,11 @@ const REGION_FILLS: [string, string][] = [
 ];
 
 export default async function BorderEncountersPage() {
-  const doc = await getCbpEncounters();
+  const [doc, byLaw] = await Promise.all([
+    getCbpEncounters(),
+    // A failed read loses only the law's breakdown.
+    getCbpByLaw().catch(softFail("border-encounters.byLaw", [] as { law: string; n: number }[])),
+  ]);
   if (!doc) {
     return (
       <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -104,6 +109,7 @@ export default async function BorderEncountersPage() {
     tone: "yellow",
   }));
   const trail = doc.months.slice(-24).map((m) => m.total);
+  const lawTotal = byLaw.reduce((a, r) => a + r.n, 0);
   const dataset = datasetSchemaFor(SITE_URL, ["cbp-encounters"], {
     name: "US border encounters by month",
     description: DESCRIPTION,
@@ -203,6 +209,26 @@ export default async function BorderEncountersPage() {
             segments={groupParts}
             tones={["bg-chart-blue", "bg-chart-yellow", "bg-chart-red", "bg-chart-green"]}
           />
+        </FigurePlate>
+      ) : null}{" "}
+      {byLaw.length > 1 ? (
+        <FigurePlate
+          title="The law CBP used"
+          subject={`${formatInt(lawTotal)} encounters since ${monthName(doc.months[0]!.month)}`}
+          caption="Title 8 is CBP's immigration authority. Title 42 expulsions, in the interest of public health, ran from March 21, 2020 to May 11, 2023."
+          source="CBP nationwide encounters"
+          className="mt-10"
+        >
+          <StackedBar
+            label={`CBP encounters since ${monthName(doc.months[0]!.month)} by the law used`}
+            segments={byLaw.map((r) => ({ key: r.law, label: r.law, value: r.n }))}
+            tones={["bg-chart-blue", "bg-chart-yellow"]}
+          />{" "}
+          <p className="mt-3 text-sm">
+            <a href="https://www.cbp.gov/newsroom/stats/nationwide-encounters" target="_blank" rel="noopener noreferrer" className="link">
+              CBP&apos;s definitions of each
+            </a>
+          </p>
         </FigurePlate>
       ) : null}{" "}
       <section aria-labelledby="countries-title" className="mt-12">

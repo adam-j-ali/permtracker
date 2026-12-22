@@ -72,9 +72,17 @@ export default function GreenCardFeesPage() {
         <h1 className={PAGE_TITLE}>
           Green card government fees
         </h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          What USCIS charges for the employment-based green card, line by line
-          from its own fee schedule, edition {FEE_SCHEDULE.edition}.
+        {/* The most asked single figure first, from the same schedule the calculator adds up. */}
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed">
+          <strong>
+            The <KeepWhole>I-485</KeepWhole> fee is {usd(FEE_SCHEDULE.i485Adult)}
+          </strong>{" "}
+          for an adult filing on paper and {usd(FEE_SCHEDULE.i485AdultOnline)} online. For a child under 14 filing with a parent
+          it&apos;s {usd(FEE_SCHEDULE.i485ChildWithParent)} on paper and {usd(FEE_SCHEDULE.i485ChildWithParentOnline)} online.
+        </p>{" "}
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+          Below is what USCIS charges for the employment-based green card, line by line, from its own fee schedule
+          (Form <KeepWhole>G-1055</KeepWhole>), edition {FEE_SCHEDULE.edition}.
         </p>{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
           The attorney, the recruitment and the medical exam aren&apos;t in it, and the page says so.
