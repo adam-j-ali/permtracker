@@ -19,7 +19,7 @@ import { withAccountNotices } from "@/lib/uscis/accountNotices";
 import { useAccountNotices } from "@/components/cases/useAccountNotices";
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { useCaseInquiries } from "@/hooks/useCaseInquiries";
-import { ROAD_VIEW_STEP } from "@/lib/caseInquiry";
+import { ROAD_VIEW_STEP, waitsToAsk } from "@/lib/caseInquiry";
 import { StepInquiryLines } from "./StepInquiryLines";
 import { shortDate } from "@convex/lib/months";
 import { RecruitmentResultsCard } from "./RecruitmentResultsCard";
@@ -76,6 +76,8 @@ export function OverviewTab({
   // The client's office and the dates from their receipt are marked for the privacy mask.
   const inquiries = useCaseInquiries(caseData as unknown as Record<string, unknown>);
   const roadExtra: Partial<Record<string, ReactNode>> = { ...lines };
+  // One question about the inquiry email, under the first step whose day to ask is still ahead.
+  const waiting = caseData.isSample === true ? undefined : inquiries.find(waitsToAsk);
   for (const id of new Set(inquiries.map((q) => ROAD_VIEW_STEP[q.step]))) {
     roadExtra[id] = (
       <>
@@ -84,6 +86,7 @@ export function OverviewTab({
           inquiries={inquiries.filter((q) => ROAD_VIEW_STEP[q.step] === id)}
           whose="this"
           markPrivate
+          asks={waiting !== undefined && ROAD_VIEW_STEP[waiting.step] === id}
           className={lines[id] ? "mt-2" : undefined}
         />
       </>

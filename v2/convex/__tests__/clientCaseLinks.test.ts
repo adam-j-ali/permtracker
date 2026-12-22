@@ -612,7 +612,7 @@ describe("the shared case in the client's account", () => {
       });
     const id = await claim("a", "pending_review");
     vi.stubEnv("CLIENT_FIRM_NAME_OPEN", "on");
-    const accept = (v: string) => t.run((ctx) => ctx.db.patch(owner.userId, { policyAcceptedVersion: v }));
+    const accept = (v: string) => t.run((ctx) => ctx.db.patch(owner.userId, { signupPolicyVersion: v }));
     await accept(SAVED_FACTS_VERSION);
     expect(await firm()).toBeNull();
     await t.run((ctx) => ctx.db.patch(id, { status: "verified" }));
@@ -644,9 +644,9 @@ describe("the shared case in the client's account", () => {
     expect(await read(client, finalAction)).toBeNull();
     vi.stubEnv("SHARED_VISA_STEP_OPEN", "on");
     // Only once the account that gave the country has accepted the policy that names this use.
-    await t.run((ctx) => ctx.db.patch(owner.userId, { policyAcceptedVersion: LATER_DATES_VERSION }));
+    await t.run((ctx) => ctx.db.patch(owner.userId, { signupPolicyVersion: LATER_DATES_VERSION }));
     expect(await read(client, finalAction)).toBeNull();
-    await t.run((ctx) => ctx.db.patch(owner.userId, { policyAcceptedVersion: SAVED_FACTS_VERSION }));
+    await t.run((ctx) => ctx.db.patch(owner.userId, { signupPolicyVersion: SAVED_FACTS_VERSION }));
     expect(await read(client)).toBe("unread");
     expect(await read(client, finalAction)).toBe(true);
     await t.run((ctx) => ctx.db.patch(caseId, { eta9089FilingDate: "2020-01-05" }));

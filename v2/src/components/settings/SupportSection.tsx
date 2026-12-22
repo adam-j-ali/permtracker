@@ -49,6 +49,7 @@ import { useOnboarding } from "@/components/onboarding/OnboardingProvider";
 import DeleteNowDialog from "./DeleteNowDialog";
 import AnalyticsToggle from "./AnalyticsToggle";
 import CountCasesToggle from "./CountCasesToggle";
+import SavedFactUsesCard from "./SavedFactUsesCard";
 import RecentlyDeletedCases from "./RecentlyDeletedCases";
 import {
   BUG_REPORT_URL,
@@ -278,6 +279,8 @@ export default function SupportSection({ profile }: SupportSectionProps) {
       <AnalyticsToggle />
 
       <CountCasesToggle />
+
+      <SavedFactUsesCard />
 
       <SettingsCard
         title="Delete account"

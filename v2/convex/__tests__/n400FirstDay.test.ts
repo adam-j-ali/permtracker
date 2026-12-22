@@ -9,6 +9,7 @@ import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { extractCalendarEvents } from "../lib/calendarEventExtractor";
 import { calendarPreferencesOf, slotsForEvents, slotsForPreference } from "../lib/calendarTypes";
+import { LATER_DATES_VERSION, SAVED_FACTS_VERSION } from "../lib/policyConsent";
 import { copiesByCase } from "../lib/reminderRecipients";
 
 setupSchedulerTests();
@@ -21,7 +22,7 @@ const TODAY = "2026-12-09";
 const CASE = { employerName: "", positionTitle: "", caseBasis: "n400" as const };
 const DAY = "2027-01-08";
 
-async function owner() {
+async function owner(signedUpUnder: string | undefined = SAVED_FACTS_VERSION) {
   vi.setSystemTime(NOW);
   vi.stubEnv("N400_ROAD", "on");
   vi.stubEnv("FIRM_ROADS_OPEN", "on");
@@ -29,7 +30,7 @@ async function owner() {
   const me = await createAuthenticatedContext(t, "Owner");
   const email = "owner@example.com";
   await t.run(async (ctx) => {
-    await ctx.db.patch(me.userId, { email });
+    await ctx.db.patch(me.userId, { email, signupPolicyVersion: signedUpUnder });
     await ctx.db.insert("authAccounts", { userId: me.userId, provider: "password", providerAccountId: email, emailVerified: email });
   });
   const id = await me.mutation(api.cases.create, CASE);
@@ -77,6 +78,22 @@ describe("a naturalization case's first day to file", () => {
     expect(await synced(ctx, { calendarSyncEadAp: false })).toHaveLength(1);
     // Turning the preference off deletes that one event, and no other.
     expect(slotsForPreference("calendarSyncN400")).toEqual(["n400_filing_opens"]);
+  });
+
+  it("stays in the app for an account from before until it says yes, switch on or not, and leaves again after a no", async () => {
+    vi.stubEnv("N400_REMINDERS_OPEN", "on");
+    const ctx = await owner(LATER_DATES_VERSION);
+    // A week out, so the summary's window holds it too.
+    await ctx.me.mutation(api.cases.update, { id: ctx.id, residentSinceDate: "2022-03-16" });
+    const forCalendar = async () => (await ctx.t.query(internal.googleCalendarSync.getUserCalendarPreferences, { userId: ctx.me.userId as Id<"users"> })).calendarSyncN400;
+    expect((await ctx.me.query(api.dashboard.getDeadlines, {})).thisWeek).toHaveLength(1);
+    expect([await reminders(ctx), await digest(ctx), await forCalendar()]).toEqual([[], [], false]);
+    expect(await ctx.me.query(api.myRoad.n400RemindersOpen, {})).toBe(false);
+    await ctx.me.mutation(api.savedFactUses.answer, { use: "n400", yes: true });
+    expect([(await reminders(ctx)).length, (await digest(ctx)).length, await forCalendar()]).toEqual([1, 1, true]);
+    expect(await ctx.me.query(api.myRoad.n400RemindersOpen, {})).toBe(true);
+    await ctx.me.mutation(api.savedFactUses.answer, { use: "n400", yes: false });
+    expect([await reminders(ctx), await digest(ctx), await forCalendar()]).toEqual([[], [], false]);
   });
 
   it("moves with a changed day, and stops the day the N-400 is filed", async () => {

@@ -32,6 +32,7 @@ import { Label } from "@/components/ui/label";
 import { useOwnCaseSharingOpen } from "@/hooks/useOwnCaseSharingOpen";
 import { easternDay } from "@/lib/time";
 import { toast } from "@/lib/toast";
+import { SavedFactAsk } from "./SavedFactAsk";
 
 /** One link as the case's own account sees it (convex/clientCaseLinks.ts, forCase): never the client's account. */
 export interface ClientLinkRow {
@@ -245,6 +246,8 @@ export function ClientLinkCard({ caseId, own = false, caseData }: { caseId: Id<"
             ))}
           </ul>
         ) : null}{" "}
+
+        {live > 0 ? <SavedFactAsk uses={own ? ["sharedVisa"] : ["firmName", "sharedVisa"]} /> : null}{" "}
 
         {rows === undefined ? null : live >= LIVE_LINKS_PER_CASE ? (
           <p className="text-base text-muted-foreground">

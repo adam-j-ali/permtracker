@@ -96,7 +96,7 @@ import { buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { BASIS_CHOICES } from "@/lib/myCase/choices";
 import { isCenter, officeByCode, officeHref, officePlace, USCIS_OFFICES } from "@/lib/uscisOffices";
-import { MY_ROAD_STEP, type StepInquiry } from "@/lib/caseInquiry";
+import { MY_ROAD_STEP, type StepInquiry, waitsToAsk } from "@/lib/caseInquiry";
 import { useCaseInquiries } from "@/hooks/useCaseInquiries";
 import { StepInquiryLines } from "./StepInquiryLines";
 import { deadlineLine, roadDeadlines } from "@/lib/greenCard/doNow";
@@ -483,6 +483,9 @@ export function MyCaseDetails({
   const nowStep = road.steps.find((s) => s.state === "now") ?? null;
   // Whether each pending USCIS step can be asked about yet, from USCIS's posted cutoff: on the step it belongs to.
   const inquiries = useCaseInquiries(caseData);
+  // The one step that carries the question about the inquiry email: the first whose day to ask is still ahead.
+  const waiting = inquiries.find(waitsToAsk);
+  const askStep = waiting ? MY_ROAD_STEP[waiting.step] : null;
   // The updates saved from the person's own USCIS account, each under the receipt on this case that holds it.
   const accountUpdates = useAccountUpdates();
   const saved = savedForCase(caseData, accountUpdates.receipts);
@@ -545,6 +548,7 @@ export function MyCaseDetails({
                 onClose={() => setOpen(null)}
                 checks={(caseData.receiptChecks ?? {}) as ReceiptChecks}
                 inquiries={inquiries.filter((q) => MY_ROAD_STEP[q.step] === s.key)}
+                asksInquiry={caseData.isSample !== true && askStep === s.key}
                 saved={saved}
                 // The sample's numbers are never the person's: nothing is offered to add to them.
                 doors={caseData.isSample === true ? null : accountUpdates.doors}
@@ -990,6 +994,7 @@ function RoadStep({
   onClose,
   checks,
   inquiries = [],
+  asksInquiry = false,
   lineCard = false,
   saved = {},
   doors = null,
@@ -1018,6 +1023,7 @@ function RoadStep({
   onClose: () => void;
   /** Whether this step's USCIS forms can be asked about yet (src/lib/caseInquiry.ts). */
   inquiries?: readonly StepInquiry[];
+  asksInquiry?: boolean;
 }) {
   const chip = STATE_CHIP[step.state];
   const [expanded, setExpanded] = useState(false);
@@ -1177,7 +1183,7 @@ function RoadStep({
         {receipts.map((r) => (r.lines.length > 0 ? <AccountUpdateList key={`updates-${r.field}`} thing={r.thing} lines={r.lines} place={`${caseId}:${r.field}`} /> : null))}{" "}
         {offer && doors ? <AddAccountUpdates doors={doors} none={receipts.every((r) => r.lines.length === 0)} /> : null}{" "}
         <StepExtra step={step} caseData={caseData} />{" "}
-        <StepInquiryLines inquiries={inquiries} className="mt-3" />
+        <StepInquiryLines inquiries={inquiries} asks={asksInquiry} className="mt-3" />
       </div>
     </li>
   );

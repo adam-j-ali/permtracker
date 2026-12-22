@@ -114,7 +114,8 @@ import { isEmailBlocked } from "./lib/emailBlocklist";
 import { recordError } from "./lib/errorRecording";
 import { createLogger } from "./lib/logging";
 import { longDate } from "./lib/months";
-import { acceptsSavedFacts } from "./lib/policyConsent";
+import { accountFirm } from "./lib/accountFirm";
+import { allowsUse } from "./lib/savedFactUses";
 import { readWithMainFacts } from "./lib/derivativeRead";
 import { finalActionValidator, parseFinalActionChart, readFinalActionJson } from "./lib/road/finalActionRead";
 import { finalActionCurrent } from "./lib/road/visaFinalAction";
@@ -284,14 +285,7 @@ async function myLink(
 async function sharingFirm(ctx: QueryCtx, row: Doc<"clientCaseLinks">): Promise<{ name: string; slug: string } | null> {
   if (!clientFirmNameOpen() || row.ownShare) return null;
   const owner = await ctx.db.get("users", row.ownerId);
-  if (!owner?.email || !acceptsSavedFacts(owner) || !(await isEmailVerified(ctx, row.ownerId))) return null;
-  const email = owner.email.trim().toLowerCase();
-  const claims = await ctx.db
-    .query("firmClaims")
-    .withIndex("by_email", (q) => q.eq("email", email))
-    .take(50);
-  const held = claims.filter((x) => x.status === "verified");
-  return held.length === 1 ? { name: held[0]!.firmName, slug: held[0]!.slug } : null;
+  return owner && allowsUse(owner, "firmName") ? await accountFirm(ctx, owner) : null;
 }
 
 /** A case's DOL number as the case alerts key it, or null when it has none that's one. */
@@ -883,8 +877,8 @@ export const visaForLink = internalQuery({
     if (!CLIENT_LINK_OPEN || !sharedVisaStepOpen()) return null;
     const userId = await getCurrentUserIdOrNull(ctx);
     const found = userId ? await myLink(ctx, userId, linkId) : null;
-    // The country of birth is the owner's to share this way: only once they've accepted the policy that says so.
-    if (!found || !acceptsSavedFacts(await ctx.db.get("users", found.row.ownerId))) return null;
+    // The country of birth is the owner's to share this way: only once they allow it (lib/savedFactUses.ts).
+    if (!found || !allowsUse(await ctx.db.get("users", found.row.ownerId), "sharedVisa")) return null;
     const [c] = await readWithMainFacts(ctx, [found.caseDoc]);
     if (!c || (isCaseBasis(c.caseBasis) && PERSONAL_ONLY_BASES.has(c.caseBasis))) return null;
     if (finalAction === undefined) return "unread" as const;

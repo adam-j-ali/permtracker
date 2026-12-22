@@ -35,7 +35,7 @@ async function owner(fields: Record<string, string>, accepted: string = SAVED_FA
   const me = await createAuthenticatedContext(t, "Owner");
   const email = "owner@example.com";
   await t.run(async (ctx) => {
-    await ctx.db.patch(me.userId, { email, policyAcceptedVersion: accepted });
+    await ctx.db.patch(me.userId, { email, signupPolicyVersion: accepted });
     await ctx.db.insert("authAccounts", { userId: me.userId, provider: "password", providerAccountId: email, emailVerified: email });
   });
   const id = await me.mutation(api.cases.create, { employerName: "", positionTitle: "", caseBasis: "opt" });
@@ -83,7 +83,7 @@ describe("an OPT case's days ahead", () => {
     expect(await reminders(ctx)).toEqual([]);
     expect(await digest(ctx)).toEqual([]);
     expect(await forCalendar()).toBe(false);
-    await ctx.t.run((c) => c.db.patch(ctx.me.userId, { policyAcceptedVersion: SAVED_FACTS_VERSION }));
+    await ctx.t.run((c) => c.db.patch(ctx.me.userId, { signupPolicyVersion: SAVED_FACTS_VERSION }));
     expect(await reminders(ctx)).toHaveLength(1);
     expect(await forCalendar()).toBe(true);
   });
