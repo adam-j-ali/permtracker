@@ -16,6 +16,7 @@ import { ArrowSquareOutIcon, BriefcaseIcon, CalendarBlankIcon, HeartIcon, Megaph
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { WorkVisasAtPost } from "@/components/consular/WorkVisasAtPost";
 import { ConsularReports } from "@/components/consular/ConsularReports";
+import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { EmptyState } from "@/components/data/EmptyState";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
@@ -349,7 +350,9 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
           <h2 id="reported-steps-h" className="font-heading text-2xl font-bold sm:text-3xl">
             How long each step took here, as people report it
           </h2>{" "}
-          <StepFigures steps={summary.steps} allHref="/green-card-timelines" className="mt-5" />{" "}
+          <ShareFirstGate>
+            <StepFigures steps={summary.steps} allHref="/green-card-timelines" className="mt-5" />
+          </ShareFirstGate>{" "}
           {/* A step with too few reports here is listed with its ask: the report form is on this page. */}
           {thinSteps.length ? (
             <div className="mt-3">
@@ -367,12 +370,14 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
           <h2 id="reported-steps-h" className="font-heading text-2xl font-bold sm:text-3xl">
             How long each step took at every consulate, as people report it
           </h2>{" "}
-          <StepFigures
-            steps={everyConsulate}
-            allHref="/green-card-timelines"
-            placeNames={Object.fromEntries(index.posts.map((p) => [p.slug, p.name]))}
-            className="mt-5"
-          />{" "}
+          <ShareFirstGate>
+            <StepFigures
+              steps={everyConsulate}
+              allHref="/green-card-timelines"
+              placeNames={Object.fromEntries(index.posts.map((p) => [p.slug, p.name]))}
+              className="mt-5"
+            />
+          </ShareFirstGate>{" "}
           <p className="mt-3">
             <Link href="#share" className="link inline-flex min-h-11 items-center text-base font-semibold">
               {`Add your dates at ${post.name}`}

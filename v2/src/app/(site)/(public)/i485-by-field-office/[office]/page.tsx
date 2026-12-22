@@ -34,6 +34,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { Fold, FoldList } from "@/components/data/Fold";
 import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
 import { OfficeReportedCases } from "@/components/community/OfficeReportedCases";
+import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { OfficeTimelines, type OfficeTimelineView } from "@/components/community/OfficeTimelines";
 import { NoteBanner } from "@/components/ui/note";
 import { REPORTED_COMMUNITY_PLACES, type ReportedCase } from "@/lib/reportedCases";
@@ -837,7 +838,9 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                   <div className="mt-8">
                     <h3 className="font-heading text-xl font-bold">How long each step took, as people report it</h3>{" "}
                     <div className="mt-5">
-                      <StepsByStage shareHref="#share" steps={famSummary!.steps} stages={[{ groups: ["i485"], title: "Each step of a family-based I-485" }]} />
+                      <ShareFirstGate>
+                        <StepsByStage shareHref="#share" steps={famSummary!.steps} stages={[{ groups: ["i485"], title: "Each step of a family-based I-485" }]} />
+                      </ShareFirstGate>
                     </div>
                   </div>
                 ) : null}{" "}
@@ -1001,7 +1004,9 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                   How long each step took here, as people report it
                 </h2>{" "}
                 <div className="mt-5">
-                  <StepsByStage shareHref="#share" steps={summary.steps} stages={[{ groups: ["i485"], title: "Each step of the I-485" }]} />
+                  <ShareFirstGate>
+                    <StepsByStage shareHref="#share" steps={summary.steps} stages={[{ groups: ["i485"], title: "Each step of the I-485" }]} />
+                  </ShareFirstGate>
                 </div>{" "}
                 <FinePrint summary="How these are counted" className="mt-3">
                   <p>
