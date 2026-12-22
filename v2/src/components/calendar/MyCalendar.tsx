@@ -128,7 +128,7 @@ export function MyCalendar({
             ))}
           </ul>
         ) : null}{" "}
-        {ahead.length > 0 || due.length > 0 ? null : (
+        {ahead.length > 0 || due.length > 0 || likely ? null : (
           <p className="mt-4 bg-tint p-5 text-base">
             <KeepWhole>
               {timeline

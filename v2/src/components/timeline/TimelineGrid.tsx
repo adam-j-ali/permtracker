@@ -52,6 +52,8 @@ interface TimelineCaseData extends GreenCardDates {
   employerName: string;
   /** The name its owner gave the case (convex/lib/caseLabel.ts). */
   roadName?: string;
+  /** The kind of case, which names one with no employer. */
+  caseType?: string;
   positionTitle: string;
   caseStatus: CaseStatus;
   progressStatus: ProgressStatus;
