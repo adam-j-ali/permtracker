@@ -61,6 +61,8 @@ export default function WebhooksSection() {
   const [watchKind, setWatchKind] = useState<"case" | "employer">("case");
   const [watchTarget, setWatchTarget] = useState("");
   const [watching, setWatching] = useState(false);
+  // The row buttons with a call on its way, by action and row.
+  const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
 
   if (mine === undefined) return <Skeleton className="h-64 w-full" />;
   if (mine === null) return null;
@@ -70,12 +72,15 @@ export default function WebhooksSection() {
   const atWatchLimit = mine.watches.length >= mine.watchesAllowed;
   const urlById = new Map(mine.endpoints.map((e) => [e.id, e.url]));
 
-  const run = async (what: () => Promise<unknown>, done: string, failed: string) => {
+  const run = async (key: string, what: () => Promise<unknown>, done: string, failed: string) => {
+    setBusy((b) => new Set(b).add(key));
     try {
       await what();
       toast.success(done);
     } catch (e) {
       toast.error(errorText(e, failed));
+    } finally {
+      setBusy((b) => new Set([...b].filter((k) => k !== key)));
     }
   };
 
@@ -171,7 +176,8 @@ export default function WebhooksSection() {
                     <Button
                       size="sm"
                       className="min-h-[44px]"
-                      onClick={() => void run(() => resumeEndpoint({ endpointId: e.id }), "Resumed. What waited is on its way.", "That didn't resume.")}
+                      loading={busy.has(`resume:${e.id}`)}
+                      onClick={() => void run(`resume:${e.id}`, () => resumeEndpoint({ endpointId: e.id }), "Resumed. What waited is on its way.", "That didn't resume.")}
                     >
                       Resume
                     </Button>
@@ -180,7 +186,8 @@ export default function WebhooksSection() {
                     variant="outline"
                     size="sm"
                     className="min-h-[44px]"
-                    onClick={() => void run(() => sendTest({ endpointId: e.id }), "A test event is on its way.", "That test wasn't sent.")}
+                    loading={busy.has(`test:${e.id}`)}
+                    onClick={() => void run(`test:${e.id}`, () => sendTest({ endpointId: e.id }), "A test event is on its way.", "That test wasn't sent.")}
                   >
                     Send a test event
                   </Button>{" "}
@@ -188,7 +195,8 @@ export default function WebhooksSection() {
                     variant="outline"
                     size="sm"
                     className="min-h-[44px]"
-                    onClick={() => void run(() => deleteEndpoint({ endpointId: e.id }), "Endpoint deleted.", "That didn't delete.")}
+                    loading={busy.has(`delete:${e.id}`)}
+                    onClick={() => void run(`delete:${e.id}`, () => deleteEndpoint({ endpointId: e.id }), "Endpoint deleted.", "That didn't delete.")}
                   >
                     Delete
                   </Button>
@@ -271,7 +279,8 @@ export default function WebhooksSection() {
                   variant="outline"
                   size="sm"
                   className="min-h-[44px]"
-                  onClick={() => void run(() => removeWatch({ watchId: w.id }), "No longer watched.", "That didn't remove.")}
+                  loading={busy.has(`unwatch:${w.id}`)}
+                  onClick={() => void run(`unwatch:${w.id}`, () => removeWatch({ watchId: w.id }), "No longer watched.", "That didn't remove.")}
                 >
                   Remove
                 </Button>
@@ -343,7 +352,8 @@ export default function WebhooksSection() {
                     variant="outline"
                     size="sm"
                     className="min-h-[44px]"
-                    onClick={() => void run(() => resend({ deliveryId: d.id }), "Sent again.", "That wasn't resent.")}
+                    loading={busy.has(`resend:${d.id}`)}
+                    onClick={() => void run(`resend:${d.id}`, () => resend({ deliveryId: d.id }), "Sent again.", "That wasn't resent.")}
                   >
                     Resend
                   </Button>
