@@ -1,6 +1,6 @@
 import type { StepFigure } from "@/lib/reportedSummary";
 import { parseTimeFrame } from "@/lib/timeFrame";
-import { dayFromNumber, dayNumber } from "@convex/lib/time";
+import { dayNumber } from "@convex/lib/time";
 
 /**
  * One reported step's figure over any time frame a reader picks. The hourly build works out the standing figures

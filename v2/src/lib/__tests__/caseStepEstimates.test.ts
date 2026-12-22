@@ -255,12 +255,23 @@ describe("bestWindow: a family road's pending I-130", () => {
 });
 
 describe("bestWindow: a request for evidence switches the step to the people whose case met one", () => {
-  const figures = { ...FIGURES, rfeDecision: { median: 40, p25: 20, p75: 70, n: 25, windowDays: 365 } } as StepFiguresPayload;
+  const figures = {
+    ...FIGURES,
+    rfeDecision: { median: 90, p25: 60, p75: 120, n: 25, windowDays: 365 },
+    i485RfeDecision: { median: 40, p25: 20, p75: 70, n: 25, windowDays: 365 },
+  } as StepFiguresPayload;
   const filed = { i485FilingDate: "2026-03-01" };
 
   it("dates an answered RFE from the answer", () => {
     const w = bestWindow("i485", figures, { ...filed, rfeEntries: [{ form: "I-485", receivedDate: "2026-09-01", responseSubmittedDate: "2026-10-01" }] }, "2026-12-01");
     expect(w).toMatchObject({ basis: "rfe", from: "2026-10-21", to: "2026-12-10" });
+  });
+
+  it("never dates an I-485's answer by the I-140's figure", () => {
+    const answered = { ...filed, rfeEntries: [{ form: "I-485", receivedDate: "2026-09-01", responseSubmittedDate: "2026-10-01" }] };
+    expect(bestWindow("i485", { ...figures, i485RfeDecision: null }, answered, "2026-12-01")).toBeNull();
+    const petition = { i140FilingDate: "2026-03-01", rfeEntries: [{ receivedDate: "2026-09-01", responseSubmittedDate: "2026-10-01" }] };
+    expect(bestWindow("i140", figures, petition, "2026-12-01")).toMatchObject({ basis: "rfe", from: "2026-11-30", to: "2027-01-29" });
   });
 
   it("dates nothing while the RFE is unanswered, even with premium's clock", () => {

@@ -46,11 +46,11 @@ const DEADLINE_TYPES = [
   { key: "emailDeadlineReminderPwd", label: "PWD expiration", description: "Prevailing wage determination deadlines" },
   { key: "emailDeadlineReminderRecruitment", label: "Recruitment", description: "Job posting and recruitment deadlines" },
   { key: "emailDeadlineReminderEta9089", label: "ETA 9089", description: "Labor certification filing deadlines" },
-  // An RFE answers the I-140, so its response reminders ride on the I-140 switch (DEADLINE_REMINDER_SWITCH).
+  // One switch covers the I-140's dates and every form's RFE response (DEADLINE_REMINDER_SWITCH), so its name says both.
   {
     key: "emailDeadlineReminderI140",
-    label: "I-140",
-    description: "Immigration petition filing deadlines, RFE response due dates, and USCIS's last day on a premium I-140",
+    label: "I-140 and RFE responses",
+    description: "Immigration petition filing deadlines, RFE response due dates on any form, and USCIS's last day on a premium I-140",
   },
   { key: "emailDeadlineReminderRfi", label: "RFI response", description: "Request for information due dates" },
   // An H-1B or H-2 case's dates, one switch for all of them (DEADLINE_REMINDER_SWITCH).
