@@ -433,3 +433,13 @@ describe('RFE Validator', () => {
     });
   });
 });
+
+describe('V-RFE-06: no later than USCIS can give', () => {
+  const rfe = (due: string) =>
+    validateRFE({ i140_filing_date: '2026-06-01', rfe_received_date: '2026-09-01', rfe_due_date: due, rfe_submitted_date: null }).warnings.map((w) => w.ruleId);
+  // 87 days after Tue Sep 1 2026 is Fri Nov 27 2026 (Thanksgiving is the 26th).
+  it('takes the last day the rule allows and warns the day after', () => {
+    expect(rfe('2026-11-27')).not.toContain('V-RFE-06');
+    expect(rfe('2026-11-28')).toContain('V-RFE-06');
+  });
+});
