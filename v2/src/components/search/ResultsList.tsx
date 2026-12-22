@@ -98,6 +98,15 @@ const isReceipt = (c: SearchCase) => c.program === "uscis";
 const day = (d: string | null) => (d ? shortDate(d) : null);
 // A receipt's filing day is only its month's first, so it has no count of days to a decision.
 const daysTaken = (c: SearchCase) => (!isReceipt(c) && c.filedOn && c.decidedOn ? daysBetween(c.filedOn, c.decidedOn) : null);
+/**
+ * The day a case was decided, or "by" the day our check first found it final: the decision came on that day or before
+ * it, so the days it took are at most the days to it.
+ */
+const decidedWords = (c: SearchCase) => (c.decidedOn ? `${c.decidedSeen ? "by " : ""}${day(c.decidedOn)}` : null);
+const daysWords = (c: SearchCase) => {
+  const days = daysTaken(c);
+  return days === null ? null : `${c.decidedSeen ? "at most " : ""}${formatInt(days)} ${days === 1 ? "day" : "days"}`;
+};
 /** The case's program, or for a seasonal case its form ("H-2A job order"), which names the program too. */
 const programOf = (c: SearchCase) =>
   (["h2a", "h2b", "cw1"].includes(c.program) ? seasonalForm(c.caseNumber)?.label : null) || PROGRAM_ONE[c.program as Program] || c.program.toUpperCase();
@@ -244,18 +253,13 @@ function Employer({ c }: { c: SearchCase }) {
 }
 
 function Decided({ c }: { c: SearchCase }) {
-  if (!c.decidedOn) return <span className="text-soft">Not yet</span>;
-  const days = daysTaken(c);
+  const decided = decidedWords(c);
+  if (!decided) return <span className="text-soft">Not yet</span>;
+  const days = daysWords(c);
   return (
     <>
-      {day(c.decidedOn)}
-      {c.decidedSeen ? (
-        <span className="text-soft">
-          {" "}
-          (seen)
-        </span>
-      ) : null}{" "}
-      {days !== null ? <span className="block text-sm text-soft">{`${formatInt(days)} days`}</span> : null}
+      {decided.charAt(0).toUpperCase() + decided.slice(1)}{" "}
+      {days ? <span className="block text-sm text-soft">{days}</span> : null}
     </>
   );
 }
@@ -328,7 +332,6 @@ export function ResultsList({
       {/* A phone: a short card each. */}
       <ul className="divide-y-2 divide-border border-b-2 border-border sm:hidden">
         {rows.map((c, i) => {
-          const days = daysTaken(c);
           return (
             <li key={`${c.program}:${c.caseNumber}`} className={cn("py-3", phoneMax !== undefined && i >= phoneMax && "hidden")}>
               <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
@@ -342,7 +345,7 @@ export function ResultsList({
                       [programOf(c), c.form].filter(Boolean).join(", "),
                       c.received ? `received ${monthWords(c.received)}` : null,
                       c.movedOn ? `status last moved ${day(c.movedOn)}` : null,
-                      c.decidedOn ? `decided ${day(c.decidedOn)}${c.decidedSeen ? " (seen)" : ""}` : null,
+                      c.decidedOn ? `decided ${decidedWords(c)}` : null,
                     ]
                       .filter(Boolean)
                       .join(", "),
@@ -357,8 +360,8 @@ export function ResultsList({
                     {keepWhole([
                       programOf(c),
                       c.filedOn ? `filed ${day(c.filedOn)}` : null,
-                      c.decidedOn ? `decided ${day(c.decidedOn)}${c.decidedSeen ? " (seen)" : ""}` : null,
-                      days !== null ? `${formatInt(days)} days` : null,
+                      c.decidedOn ? `decided ${decidedWords(c)}` : null,
+                      daysWords(c),
                       c.wageYearly !== null ? `${formatDollars(c.wageYearly)} a year` : null,
                     ]
                       .filter(Boolean)
@@ -483,8 +486,9 @@ export function ResultsList({
       </ScrollBox>{" "}
       {seen ? (
         <p className="mt-3 text-sm text-soft">
-          A decision marked seen is dated by the day our check of DOL&apos;s record first found it final. DOL&apos;s own date
-          replaces it once DOL publishes the case in its file.
+          {receiptsOnly
+            ? "“By” a day means our check first found the case decided on that day: USCIS decided it then or before."
+            : "“By” a day means our check first found the case decided on that day: it was decided then or before. DOL’s own date takes its place once DOL publishes the case in its file."}
         </p>
       ) : null}
     </div>

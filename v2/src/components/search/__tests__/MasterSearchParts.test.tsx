@@ -276,16 +276,24 @@ describe("ResultsList", () => {
     expect(screen.getAllByText(/Moved from Analyst Review to Certified, Nov 30, 2026/).length).toBeGreaterThan(0);
   });
 
-  it("links each case to its page and its employer, tags its sources and marks a decision seen", () => {
+  it("links each case to its page and its employer, tags its sources, and never calls the day we saw a decision its day", () => {
     render(<ResultsList rows={[CASE]} sort="filed-desc" onSort={vi.fn()} />);
     const table = screen.getByRole("table");
     expect(within(table).getByRole("link", { name: "G-100-26045-000001" })).toHaveAttribute("href", "/perm-case-status?case=G-100-26045-000001");
     expect(within(table).getByRole("link", { name: "Acme Corp" })).toHaveAttribute("href", "/perm-employers/acme-corp");
     expect(within(table).getByText("DOL's file")).toBeInTheDocument();
     expect(within(table).getByText("DOL's live record")).toBeInTheDocument();
-    expect(within(table).getByText("(seen)")).toBeInTheDocument();
+    expect(within(table).getByText(/^By [A-Z][a-z]{2} \d{1,2}, 20\d\d/)).toBeInTheDocument();
+    expect(within(table).getByText("at most 208 days")).toBeInTheDocument();
+    expect(screen.getByText(/our check first found the case decided on that day/)).toBeInTheDocument();
+  });
+
+  it("gives DOL's own decision day as the day, with the days it took", () => {
+    render(<ResultsList rows={[{ ...CASE, decidedSeen: false }]} sort="filed-desc" onSort={vi.fn()} />);
+    const table = screen.getByRole("table");
     expect(within(table).getByText("208 days")).toBeInTheDocument();
-    expect(screen.getByText(/marked seen is dated by the day our check/)).toBeInTheDocument();
+    expect(within(table).queryByText(/^By /)).toBeNull();
+    expect(screen.queryByText(/our check first found/)).toBeNull();
   });
 
   // Dec 9 2026: the boards' and the decided list's own lists became this one; what each of them showed stays.

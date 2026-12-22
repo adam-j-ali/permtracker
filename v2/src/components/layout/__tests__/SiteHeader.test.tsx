@@ -7,6 +7,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => pathname.value, useRouter
 vi.mock("@/components/search/SiteSearch", () => ({ SiteSearch: () => null }));
 
 import SiteHeader from "../SiteHeader";
+import { forgetSignedIn, markSignedIn } from "@/lib/search/ownNumbers";
 import { DATA_MENU_FOOTER, HEADER_PAGES, LEARN_PAGES, MENU_BESIDE, MENU_EXTRA, MENU_ROAD, ROAD_STEP, SECTIONS } from "@/lib/siteMap";
 
 /**
@@ -32,6 +33,19 @@ describe("SiteHeader", () => {
     // No sign-up in the header (owner, Oct 27 2026): /for-attorneys carries it.
     expect(screen.queryByRole("link", { name: "Sign up" })).toBeNull();
     expect(menuButton()).toHaveTextContent("Menu");
+  });
+
+  it("says My account, in the bar and the phone menu, in a browser whose reader is signed in", () => {
+    pathname.value = "/";
+    markSignedIn();
+    try {
+      render(<SiteHeader />);
+      fireEvent.click(menuButton());
+      expect(screen.getAllByRole("link", { name: "My account" }).map((a) => a.getAttribute("href"))).toEqual(["/dashboard", "/dashboard"]);
+      expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+    } finally {
+      forgetSignedIn();
+    }
   });
 
   it("draws the menu only while it's open: a closed header carries nine links at most", () => {

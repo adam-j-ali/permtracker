@@ -4,7 +4,7 @@
  * The public site's header: one 64px bar, black in both themes, on every public page (Oct 14 2026; slimmed to the
  * top tasks and one search box on Dec 1 2026, U1 stage 5).
  *
- *   PERM Tracker | [ Case number, name or date ] Case status · Wage requests · PERM backlog · USCIS and visas · Employers · For professionals | Sign in | Menu
+ *   PERM Tracker | [ Case number, name or date ] Case status · Wage requests · PERM backlog · USCIS and visas · Employers · For professionals | Sign in (My account once signed in) | Menu
  *
  * The box takes whatever a person has (SiteSearch, src/lib/universalQuery.ts): a case number or a receipt opens its
  * record, a name offers its matches, a month or a day opens its filings, other words search every case. The five
@@ -45,6 +45,7 @@ import {
   type SitePage,
 } from "@/lib/siteMap";
 import { isArticlePath } from "@/lib/breadcrumbNames";
+import { hasSignedInMark } from "@/lib/search/ownNumbers";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 
@@ -53,6 +54,18 @@ const BAR_PAGES: readonly SitePage[] = Object.values(HEADER_PAGES);
 /** Whether a path is the bar link's page or one under it (a month under the backlog, an employer under Employers). */
 function under(path: string, href: string): boolean {
   return path === href || path.startsWith(`${href}/`);
+}
+
+const noSubscribe = () => () => {};
+
+/**
+ * The account button: "Sign in", or "My account" in a browser whose reader is signed in. Public pages are the same for
+ * everyone and carry no session, so the server draws "Sign in" and the browser puts it right from the mark the app
+ * leaves (removed on sign-out). A session that has since ended meets the sign-in page and comes back.
+ */
+function useAccountLink(): { href: string; name: string } {
+  const signedIn = React.useSyncExternalStore(noSubscribe, hasSignedInMark, () => false);
+  return signedIn ? { href: "/dashboard", name: "My account" } : { href: "/login", name: "Sign in" };
 }
 
 function isLearnPath(path: string): boolean {
@@ -314,6 +327,7 @@ const MORE_ID = "menu-more";
  * a way back; Back puts you on the row you opened.
  */
 function PhoneMenu({ pathname, onPick }: { pathname: string; onPick: () => void }) {
+  const account = useAccountLink();
   const [trail, setTrail] = React.useState<string[]>([]);
   const rows = React.useRef<Record<string, HTMLButtonElement | null>>({});
   const back = React.useRef<HTMLButtonElement>(null);
@@ -419,11 +433,11 @@ function PhoneMenu({ pathname, onPick }: { pathname: string; onPick: () => void 
       </ul>{" "}
       {pathname !== "/login" ? (
         <IntentLink
-          href="/login"
+          href={account.href}
           onClick={onPick}
           className="relative mt-4 flex min-h-12 items-center justify-center border-2 border-[var(--object-border)] bg-[#141414] px-3 text-base font-semibold text-white"
         >
-          Sign in
+          {account.name}
           <LinkPending kind="row" />
         </IntentLink>
       ) : null}
@@ -433,6 +447,7 @@ function PhoneMenu({ pathname, onPick }: { pathname: string; onPick: () => void 
 
 export default function SiteHeader() {
   const pathname = usePathname();
+  const account = useAccountLink();
   const [open, setOpen] = React.useState(false);
   const barRef = React.useRef<HTMLElement>(null);
   const buttonRef = React.useRef<HTMLButtonElement>(null);
@@ -528,10 +543,10 @@ export default function SiteHeader() {
           </IntentLink>{" "}
           {pathname !== "/login" ? (
             <IntentLink
-              href="/login"
+              href={account.href}
               className="relative hidden h-10 items-center whitespace-nowrap border border-input bg-card px-3 text-base font-semibold text-foreground transition-colors hover:bg-accent lg:flex"
             >
-              Sign in
+              {account.name}
               <LinkPending kind="button" />
             </IntentLink>
           ) : null}{" "}
