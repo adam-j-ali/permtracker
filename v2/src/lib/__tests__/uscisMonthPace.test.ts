@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { UscisMonthly } from "@/lib/uscisMonthly";
-import { monthPace, officialMonth, whoseTurn, workdaysIn, type MonthSoFarDoc } from "@/lib/uscisMonthPace";
+import { caseMonth, caseMonthSentence, monthPace, officialMonth, whoseTurn, workdaysIn, type MonthSoFarDoc } from "@/lib/uscisMonthPace";
 
 /** December 2026 to the 14th: 100 approvals every weekday, 10 on a weekend day. */
 const days = Array.from({ length: 14 }, (_, i): [number, number] => {
@@ -56,5 +56,16 @@ describe("the month so far", () => {
     expect(t.months.map((m) => m.month)).toEqual(["2026-09", "2026-07", "2026-04", "2025-10"]);
     expect(t.older).toBeNull();
     expect(whoseTurn(doc({ filed: { "2024-01": 60, "2026-08": 40 } }), "I-485")!.older).toMatchObject({ approved: 60, before: "2025-07" });
+  });
+
+  it("tells a saved case how many approved this month were filed the month it was, and never says none were", () => {
+    const m = caseMonth(doc(), "I-485")!;
+    expect(caseMonthSentence(m, "2026-07-15")).toBe(
+      "USCIS approved at least 1,040 I-485s in December 2026, counted through the 14th. At least 400 were filed in July 2026, the month this case was filed.",
+    );
+    expect(caseMonthSentence(m, "2026-11-02")).toBe(
+      "USCIS approved at least 1,040 I-485s in December 2026, counted through the 14th. Half of them were filed in July 2026 or later.",
+    );
+    expect(caseMonth(doc(), "I-765")).toBeNull();
   });
 });

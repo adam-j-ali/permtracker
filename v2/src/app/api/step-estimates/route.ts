@@ -6,6 +6,8 @@ import { stepFiguresRequest } from "@/lib/stepFiguresRequest";
 import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getReportedSummary } from "@/lib/db/reportedSummary";
 import { softFail } from "@/lib/softRead";
+import { getMonthSoFar } from "@/lib/db/uscisDecisions";
+import { caseMonth } from "@/lib/uscisMonthPace";
 import { getSampleMonths } from "@/lib/db/uscisSample";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { getN400OfficeQuarters, getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
@@ -46,13 +48,14 @@ export async function GET(request: Request) {
     }
   };
   // USCIS's quarterly counts, only for the road whose step shows them: a field office's N-400s, the I-821D's median.
-  const [posted, sample, summary, officeSummary, n400Rows, formQuarter] = await Promise.all([
+  const [posted, sample, summary, officeSummary, n400Rows, formQuarter, month] = await Promise.all([
     read("posted", getUscisPosted),
     read("sample", getSampleMonths),
     read("reported", reportedOf),
     known ? officeOf(known.code).catch(softFail("step-estimates.office", null)) : Promise.resolve(null),
     quarterly === "n400" && known ? getN400OfficeQuarters(known.code).catch(softFail("step-estimates.n400Quarter", null)) : Promise.resolve(null),
     quarterly === "daca" ? getUscisFormQuarter().catch(softFail("step-estimates.formQuarter", null)) : Promise.resolve(null),
+    getMonthSoFar().catch(softFail("step-estimates.month", null)),
   ]);
   const here = n400Rows ? officeFormHere(n400Rows) : null;
   const counts = ({ fy, quarter, received, approved, denied, pending }: OfficeFormQuarter) => ({ fy, quarter, received, approved, denied, pending });
@@ -76,7 +79,7 @@ export async function GET(request: Request) {
     formQuarter,
   });
   return NextResponse.json(
-    { ok: true, ...figures },
+    { ok: true, ...figures, thisMonth: { i485: caseMonth(month, "I-485"), ead: caseMonth(month, "I-765"), ap: caseMonth(month, "I-131") } },
     // The sources change at most a few times a day; a figure an hour behind is the most a reader sees.
     { headers: { "Cache-Control": "public, max-age=600, s-maxage=3600" } },
   );

@@ -15,6 +15,7 @@ import { HourglassMediumIcon } from "@phosphor-icons/react";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { stepEstimates, type EstimateCaseDates, type EstimateStep } from "@/lib/caseStepEstimates";
+import { caseMonthSentence } from "@/lib/uscisMonthPace";
 import { useStepFigures } from "@/hooks/useStepFigures";
 
 const STEPS: readonly { step: EstimateStep; title: string }[] = [
@@ -22,6 +23,10 @@ const STEPS: readonly { step: EstimateStep; title: string }[] = [
   { step: "ead", title: "The work permit (I-765)" },
   { step: "ap", title: "The travel document (I-131)" },
 ];
+
+/** The day USCIS received the step's form, else the day it was filed. */
+const filedOn = (step: EstimateStep, c: EstimateCaseDates): string | null | undefined =>
+  step === "i485" ? (c.i485ReceiptDate ?? c.i485FilingDate) : step === "ead" ? c.eadFilingDate : c.apFilingDate;
 
 export function StepEstimatesCard({ caseData }: { caseData: EstimateCaseDates & { i485FieldOffice?: string | null } }) {
   const { figures, failed } = useStepFigures(true, caseData.i485FieldOffice ?? null, (caseData as Record<string, unknown>).caseBasis);
@@ -55,6 +60,12 @@ export function StepEstimatesCard({ caseData }: { caseData: EstimateCaseDates & 
                   <Figure key={f.kind} kind={f.kind} label={f.label} value={f.value} note={f.note} />
                 ))}
               </FigureRow>{" "}
+              {figures.thisMonth?.[step] ? (
+                <p className="text-sm">
+                  <KeepWhole>{caseMonthSentence(figures.thisMonth[step], filedOn(step, caseData))}</KeepWhole>{" "}
+                  <Link href={`/uscis-decisions/${figures.thisMonth[step].form.toLowerCase()}`} className="link">See this month by day</Link>
+                </p>
+              ) : null}{" "}
               {step === "ap" ? (
                 <p className="text-sm">
                   More than 180 days of unlawful presence can make a trip cost you the green card, even with this document.{" "}

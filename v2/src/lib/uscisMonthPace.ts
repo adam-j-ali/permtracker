@@ -4,6 +4,7 @@
  * USCIS's own notice, and the month each approved case was filed. Set beside USCIS's own count for a whole month, which
  * comes out about three weeks after the month ends.
  */
+import { ordinal } from "@/lib/bulletinRelease";
 import { formatInt, formatShareOf } from "@/lib/format";
 import type { UscisMonthly } from "@/lib/uscisMonthly";
 import { isBusinessDay } from "@convex/lib/perm/dates/holidays";
@@ -171,4 +172,30 @@ export function paceSentence(p: Pick<MonthPace, "form" | "month" | "approved">, 
 /** Whose turn it is, in a sentence. */
 export function turnSentence(t: WhoseTurn): string {
   return `Half of them were filed in ${monthYear(t.half)} or later. ${t.overAYear.share} had waited more than a year.`;
+}
+
+/** What a saved case needs of its form's month so far (/api/step-estimates sends it; the case's own month stays in the page). */
+export interface CaseMonth {
+  form: string;
+  month: string;
+  to: string;
+  approved: number;
+  /** Half the approved cases were filed in this month or later. */
+  half: string;
+  filed: Record<string, number>;
+}
+
+export function caseMonth(doc: MonthSoFarDoc | null, form: string): CaseMonth | null {
+  const pace = monthPace(doc, form);
+  const turn = whoseTurn(doc, form);
+  return pace && turn ? { form, month: pace.month, to: pace.to, approved: pace.approved, half: turn.half, filed: doc!.forms[form]!.filed } : null;
+}
+
+/** The month so far beside a case: how many were approved, and how many of them were filed the same month as this one. */
+export function caseMonthSentence(m: CaseMonth, filedOn: string | null | undefined): string {
+  const total = `USCIS approved at least ${formatInt(m.approved)} ${m.form}s in ${monthYear(m.month)}, counted through the ${ordinal(Number(m.to.slice(8)))}.`;
+  const month = filedOn?.slice(0, 7);
+  const same = month ? Number(m.filed[month] ?? 0) : 0;
+  if (!month || same === 0) return `${total} Half of them were filed in ${monthYear(m.half)} or later.`;
+  return `${total} At least ${formatInt(same)} ${same === 1 ? "was" : "were"} filed in ${monthYear(month)}, the month this case was filed.`;
 }
