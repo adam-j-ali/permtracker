@@ -100,6 +100,19 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > **Wage request estimates (1.9.0).** `/v1/estimate?case=P-100-...` answers through the rule the request's own page uses
 > (`src/lib/pwdCaseEstimate.ts`): `kind: "date"` with a range, or `kind: "month"` with `estimatedMonth`.
 
+> **Immigration courts and judges (1.11.0).** `/v1/courts`, `/v1/courts/{slug}`, `/v1/judges` and `/v1/judges/{slug}`
+> read `eoir_courts` and `eoir_judges` through the court and judge pages' own reads and rules (`shownCourts`,
+> `shownJudges`, `judgeShares`); a share or outcome a page leaves out for too few decisions is null.
+>
+> **The interview pause (1.11.0).** `/v1/consulates` and `/v1/consulates/{slug}` answer `interviewPause` from
+> `scripts/data/consular_facts.json`, the record the consulate pages' pause note reads; null once it says resumed.
+>
+> **Refusals by ground, worldwide (1.11.0).** `/v1/consulates` answers `refusalsWorldwide` from State's yearly table
+> (`visa_refusals`, the /visa-refusals page's own reads), labelled worldwide with its fiscal year.
+>
+> **K-1 visas by consulate (1.11.0).** `/v1/consulates/{slug}` answers `k1Visas` from State's monthly nonimmigrant
+> tables (`niv_issuances`, the consulate page's own read, `postNiv`). A count of visas issued, with no wait estimate.
+
 ### Function Summary
 
 Counted on 2026-11-25 as the lines of the form `export const <name> = <kind>(` in the 14 modules listed under

@@ -74,8 +74,8 @@ import {
   type LinePoint,
   type Slot,
 } from "@/lib/uscisForms";
-import { changeWords, i140ReadIsNewer, isCurrent, paperOffice, postedByCategory, waitPapers, yearChange, type PaperTime, type PostedCategory, h4EadTimes, leadRowsWords } from "@/lib/uscisPosted";
-import { officeMove, officeTimes, postedAtCenters, postedAtOffices, postedLead, postedSpan, type PostedAtOffice } from "@/lib/postedOffices";
+import { changeWords, i140ReadIsNewer, isCurrent, postedByCategory, waitPapers, yearChange, type PostedCategory, h4EadTimes, leadRowsWords } from "@/lib/uscisPosted";
+import { keyRow, officeMove, officeTimes, postedAtCenters, postedAtOffices, postedCategoryWords, postedLead, postedSpan, type PostedAtOffice } from "@/lib/postedOffices";
 import { postedChoices, postedLine, startRow } from "@/lib/postedHistory";
 import { PostedHistoryPicker } from "@/components/uscis/PostedHistoryPicker";
 import { PostedLineFigure } from "@/components/uscis/PostedLineFigure";
@@ -177,7 +177,7 @@ function postedRows(categories: readonly PostedCategory[]): BarRow[] {
             : undefined,
       value: c.max,
       nullText: c.note ?? "No figure posted",
-      text: c.min === null || c.max === null ? "" : c.min === c.max ? monthsPhrase(c.max) : `${monthsLabel(c.min)} to ${monthsPhrase(c.max)}`,
+      text: postedCategoryWords(c),
     };
   });
 }
@@ -308,13 +308,6 @@ function factsheetColumns(h: HistoricalMedians, basis: string): Column[] | null 
     tip: `FY${fy}${i === last ? " (October to January only)" : ""}\nMedian ${monthsPhrase(row.months[i] ?? 0)}`,
     partial: i === last,
   }));
-}
-
-/** The I-765 and I-131 pages each lead with the one row a pending I-485 waits on; other forms have none. */
-function keyRow(form: string, ead: PaperTime | null, ap: PaperTime | null) {
-  if (form === "I-765" && ead) return { time: ead, what: "a work permit based on a pending I-485 (category (c)(9))", at: paperOffice("ead", ead) };
-  if (form === "I-131" && ap) return { time: ap, what: "advance parole", at: paperOffice("ap", ap) };
-  return null;
 }
 
 const monthWords = (m: string) => `${MONTH_NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;

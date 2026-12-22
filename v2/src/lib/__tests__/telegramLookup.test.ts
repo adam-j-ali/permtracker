@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { ConsularPause } from "@/lib/consular/facts";
 import type { PlaceSummary } from "@/lib/reportedSummary";
 import {
+  formAsked,
+  formTimeAnswer,
   consulateAnswer,
   consulateChoice,
   consulatePlaces,
@@ -117,8 +119,8 @@ describe("which consulate the words name", () => {
     }
   });
 
-  it("answers the names it could be when the words name no one consulate", () => {
-    expect(lookUpConsulate("India", { asOf: "2026-12-01", issuedFrom: null, issuedTo: null, posts: POSTS })).toEqual({
+  it("answers the names it could be when the words name no one consulate", async () => {
+    expect(await lookUpConsulate("India", { asOf: "2026-12-01", issuedFrom: null, issuedTo: null, posts: POSTS })).toEqual({
       found: false,
       why: "several",
       asked: "India",
@@ -126,12 +128,12 @@ describe("which consulate the words name", () => {
       more: 0,
       index: { label: "Consulates", path: "/consular-posts" },
     });
-    expect(lookUpConsulate("San", { asOf: null, issuedFrom: null, issuedTo: null, posts: POSTS })).toMatchObject({
+    expect(await lookUpConsulate("San", { asOf: null, issuedFrom: null, issuedTo: null, posts: POSTS })).toMatchObject({
       found: false,
       why: "near",
       choices: ["San Jose, Costa Rica", "San Salvador, El Salvador"],
     });
-    expect(lookUpConsulate("xyz", { asOf: null, issuedFrom: null, issuedTo: null, posts: POSTS })).toMatchObject({ found: false, why: "none", choices: [] });
+    expect(await lookUpConsulate("xyz", { asOf: null, issuedFrom: null, issuedTo: null, posts: POSTS })).toMatchObject({ found: false, why: "none", choices: [] });
   });
 });
 
@@ -247,5 +249,61 @@ describe("the words", () => {
       consulateAnswer(POSTS[5]!, INDEX, PAUSED),
     ];
     for (const a of all) for (const line of [a.title, ...a.lines, a.link.label]) expect(line).not.toMatch(/[—!]/);
+  });
+});
+
+describe("a form's posted time", () => {
+  const doc: UscisPosted = {
+    published: "2026-11-30",
+    postings: ["2026-11-30"],
+    series: [],
+    longestGapDays: 40,
+    project: "x",
+    newest: [
+      { form: "I-130", subtype: "134-IR", office: "SCD", posted: 14.5, postedText: "14.5 Months", requestDate: null, label: "Spouse of a citizen", officeLabel: null },
+    ],
+  };
+  const page = formAsked("i 130")!;
+
+  it("is asked for by the form's name, never by an office's", () => {
+    expect(page.form).toBe("I-130");
+    expect(formAsked("N400")?.form).toBe("N-400");
+    expect(formAsked("Hartford")).toBeNull();
+    expect(formAsked("NSC")).toBeNull();
+  });
+
+  it("says each category's months with the posting's day", () => {
+    const a = formTimeAnswer(page, doc, "2026-12-22");
+    expect(a.lines[0]).toContain("posted November 30, 2026");
+    expect(a.lines[1]).toBe("Spouse of a citizen: 14.5 months");
+    expect(a.link.path).toBe("/uscis-processing-times/i-130");
+  });
+
+  it("quotes no months from a posting too old to stand for now", () => {
+    const a = formTimeAnswer(page, doc, "2027-06-01");
+    expect(a.lines.join(" ")).not.toContain("14.5");
+  });
+});
+
+describe("a consulate's K-1 visas", () => {
+  const post = { key: "manila", slug: "manila", name: "Manila", now: null, issued: null, employment: null };
+  const index = { asOf: null, issuedFrom: null, issuedTo: null };
+
+  it("says the newest month State's table is held for, with its month", () => {
+    const niv = { months: ["2026-10", "2026-11"], held: ["2026-10", "2026-11"], byMonth: new Map([["2026-11", { K1: 412 }]]) };
+    const a = consulateAnswer(post, index, undefined, { niv });
+    expect(a.lines.some((l) => l.startsWith("K-1 fiancé(e) visas issued here in November 2026: 412"))).toBe(true);
+  });
+
+  it("labels the refusal count worldwide with its fiscal year", () => {
+    const refusals = { fy: 2025, immigrantFindings: 120000, top: { code: "221(g)", found: 60000 } };
+    const line = consulateAnswer(post, index, undefined, { refusals }).lines.at(-1)!;
+    expect(line).toContain("Worldwide, not at this consulate: in FY2025");
+    expect(line).toContain("221(g) (60,000)");
+  });
+
+  it("says nothing for a post State's tables don't list", () => {
+    const niv = { months: ["2026-11"], held: ["2026-11"], byMonth: new Map() };
+    expect(consulateAnswer(post, index, undefined, { niv }).lines.join(" ")).not.toContain("K-1");
   });
 });

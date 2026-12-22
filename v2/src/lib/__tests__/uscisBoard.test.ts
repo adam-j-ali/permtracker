@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { formView, monthLines, monthWait, monthWaitText, packBlocks, packForm } from "../uscisBoard";
+import { formView, monthLines, monthsCsv, monthWait, monthWaitText, MONTHS_CSV_MAX, packBlocks, packForm } from "../uscisBoard";
 import { monthBlocks, openedMonths, receiptMonthBars, unpackLine, type PackedForm } from "../uscisMonthBars";
 import type { SampleMonthsDoc } from "../uscisSample";
 
@@ -169,5 +169,20 @@ describe("monthWait", () => {
     expect(monthWaitText({ from: 8, to: 9 })).toBe("8 to 9 months");
     expect(monthWaitText({ from: 10, to: 10 })).toBe("10 months");
     expect(monthWaitText({ from: 0, to: 1 })).toBe("0 to 1 month");
+  });
+});
+
+describe("monthsCsv", () => {
+  const file = monthsCsv([formView(DOC, "I-485", "I-485, green card")]).split("\n");
+
+  it("has the table's months and shares, with a range only for a month drawn from", () => {
+    expect(file[0]).toBe("form,receipt_month,cases_counted,approved_share,denied_closed_withdrawn_share,waiting_share,approved_low,approved_high");
+    expect(file).toContain("I-485,2024-12,1000,0.8,0.065,0.135,,");
+    expect(file.find((l) => l.startsWith("I-485,2025-02"))).toBe("I-485,2025-02,100,0.6,0,0.4,0.55,0.65");
+  });
+
+  it("never holds the month still filling, or more than its cap", () => {
+    expect(file.some((l) => l.startsWith("I-485,2026-03"))).toBe(false);
+    expect(file.length - 1).toBeLessThanOrEqual(MONTHS_CSV_MAX);
   });
 });

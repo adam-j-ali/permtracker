@@ -13,16 +13,20 @@ import { NextResponse } from "next/server";
 
 import { LOOKUP_KINDS, LOOKUP_WORDS_MAX, type LookupKind } from "@convex/lib/telegramLookup";
 import { getConsularIndex } from "@/lib/db/consularPosts";
+import { postNiv, type PostNiv } from "@/lib/db/nivIssuances";
 import { doc } from "@/lib/db/publicData";
 import { getOfficeSummary } from "@/lib/db/reportedSummary";
 import { getI485OfficeQuarters, getN400OfficeQuarters } from "@/lib/db/uscisQuarterly";
 import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
+import { refusalSummary, refusalsYear } from "@/lib/db/visaRefusals";
 import { secretMatches } from "@/lib/secretMatch";
+import { easternDay } from "@/lib/time";
 import { softFail } from "@/lib/softRead";
-import { lookUpConsulate, lookUpOffice, nvcAnswer, type NvcReadingLike, type OfficeReadings } from "@/lib/telegramLookup";
+import { formAsked, formTimeAnswer, lookUpConsulate, lookUpOffice, nvcAnswer, type ConsulateExtras, type ConsulateRow, type NvcReadingLike, type OfficeReadings } from "@/lib/telegramLookup";
 import type { PlaceSummary } from "@/lib/reportedSummary";
 import type { OfficeFormRows } from "@/lib/officeFormCounts";
 import { isCenter, type UscisOffice } from "@/lib/uscisOffices";
+import { topGrounds } from "@/lib/visaRefusals";
 
 /** A body is a kind and a few words: anything longer isn't one. */
 const BODY_MAX = 1024;
@@ -57,6 +61,32 @@ async function officeReadings(o: UscisOffice): Promise<OfficeReadings> {
   return { posted, ownPosted, summary, quarters, n400 };
 }
 
+/** The lines beside a consulate's scheduling: one that can't be read is left out. */
+async function consulateExtras(p: ConsulateRow): Promise<ConsulateExtras> {
+  const [niv, refusals] = await Promise.all([
+    postNiv(p.key).catch(softFail<PostNiv | null>("telegram-lookup.niv", null)),
+    worldwideRefusals().catch(softFail<ConsulateExtras["refusals"]>("telegram-lookup.refusals", null)),
+  ]);
+  return { niv, refusals };
+}
+
+/** State's newest year of refusals, worldwide: the total and the ground with the most immigrant visa findings. */
+async function worldwideRefusals(): Promise<ConsulateExtras["refusals"]> {
+  const summary = await refusalSummary();
+  if (!summary || summary.newest === null) return null;
+  const totals = summary.totals[String(summary.newest)];
+  if (!totals) return null;
+  const top = topGrounds(await refusalsYear(summary.newest), "ivFound", 1)[0];
+  return { fy: summary.newest, immigrantFindings: totals.iv_found, top: top ? { code: top.code, found: top.ivFound! } : null };
+}
+
+/** "/office I-130": the posted time, and a read that found no posting at all is a failed read, never "no time". */
+async function formTime(page: NonNullable<ReturnType<typeof formAsked>>) {
+  const posted = await getUscisPosted();
+  if (!posted) throw new Error("no USCIS posting could be read");
+  return formTimeAnswer(page, posted, easternDay());
+}
+
 export async function POST(request: Request): Promise<NextResponse> {
   if (!(await secretMatches(request.headers.get("x-revalidate-secret"), process.env.REVALIDATE_SECRET))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -64,11 +94,13 @@ export async function POST(request: Request): Promise<NextResponse> {
   const ask = await readAsk(request);
   if (!ask) return NextResponse.json({ error: "A lookup is a kind and the words naming the place." }, { status: 400 });
   try {
-    const answer =
-      ask.kind === "office"
+    const form = ask.kind === "office" ? formAsked(ask.q) : null;
+    const answer = form
+      ? await formTime(form)
+      : ask.kind === "office"
         ? await lookUpOffice(ask.q, officeReadings)
         : ask.kind === "consulate"
-          ? lookUpConsulate(ask.q, await getConsularIndex())
+          ? await lookUpConsulate(ask.q, await getConsularIndex(), consulateExtras)
           : nvcAnswer((await doc<{ readings?: NvcReadingLike[] }>("nvc_timeframes"))?.readings?.[0] ?? null);
     return NextResponse.json({ answer }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

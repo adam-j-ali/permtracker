@@ -607,8 +607,49 @@ const postFields = {
   url: z.string().describe("The post's page on permtracker.app."),
 };
 
+const refusals = z
+  .looseObject({
+    fiscalYear: z.number().int().describe("The federal fiscal year (October to September) the counts are for."),
+    scope: z.literal("worldwide").describe("Every consulate and embassy together, never one post."),
+    immigrantVisaFindings: maybeCount("Ineligibility findings on immigrant visa applications, State's own total."),
+    nonimmigrantVisaFindings: maybeCount("Ineligibility findings on nonimmigrant visa applications, State's own total."),
+    grounds: z
+      .array(
+        z
+          .looseObject({
+            code: z.string().describe("The section of law, as State printed it."),
+            ground: z.string().describe("The ground, as State printed it."),
+            immigrantFound: maybeCount("Immigrant visa applications found ineligible on this ground."),
+            immigrantOvercome: maybeCount("Of the immigrant visa findings, how many were overcome."),
+            nonimmigrantFound: maybeCount("Nonimmigrant visa applications found ineligible on this ground."),
+            nonimmigrantOvercome: maybeCount("Of the nonimmigrant visa findings, how many were overcome."),
+          })
+          .describe("One ground."),
+      )
+      .describe("Every ground in State's table for the year, in State's order."),
+    url: z.string().describe("The page on permtracker.app with every year."),
+  })
+  .describe("State's yearly count of visa refusals by ground, worldwide, for the newest fiscal year held.");
+
+const interviewPause = z
+  .looseObject({
+    status: z.literal("paused").describe("Interviews are paused."),
+    scope: z.literal("worldwide").describe("State postponed immigrant visa interviews worldwide, not for particular nationalities. An I-485 filed inside the US isn't part of it."),
+    since: day("When State's pause began, about"),
+    sinceAsSaid: z.string().describe("The same, in words: State gave no exact day."),
+    summary: z.string().describe("What State did, in plain words."),
+    checkedOn: day("The day the sources were last read"),
+    sources: z
+      .array(z.looseObject({ label: z.string().describe("What the source is."), url: z.string().describe("Where it is."), date: day("The date of the source") }).describe("One source."))
+      .describe("State's own sworn words."),
+  })
+  .describe("The worldwide pause on immigrant visa interviews, from the record the site's consulate pages show.");
+
 export const ConsulatesSchema = z
   .looseObject({
+    interviewPause: interviewPause.nullable().describe("Null once interviews have resumed."),
+    refusalsWorldwide: refusals.nullable().describe("Refusals by ground worldwide, not by consulate. Null when State's table couldn't be read or isn't loaded."),
+    unreadable,
     asOf: day("State's newest update to its scheduling tool").nullable(),
     issuedFrom: month("The first of the 12 issuance months counted").nullable(),
     issuedTo: month("The last of them").nullable(),
@@ -619,6 +660,7 @@ export const ConsulatesSchema = z
 export const ConsulateSchema = z
   .looseObject({
     ...postFields,
+    interviewPause: interviewPause.nullable().describe("The worldwide pause, not this consulate's alone. Null once interviews have resumed."),
     history: z
       .array(
         z
@@ -636,8 +678,120 @@ export const ConsulateSchema = z
           .describe("One month of the post's issuances."),
       )
       .describe("Immigrant visas the post issued each month, by category, the newest 36 months, oldest first."),
+    k1Visas: z
+      .array(z.looseObject({ month: month("The month"), issued: count("K-1 fiancé(e) visas issued that month.") }).describe("One month."))
+      .nullable()
+      .describe(
+        "K-1 fiancé(e) visas the post issued, from State's monthly nonimmigrant tables, the newest 12 months held, oldest first. It's a count of visas issued, never a wait. Null when the tables don't list the post or couldn't be read.",
+      ),
+    unreadable,
   })
   .describe("One consulate: its interview line now and over time, and the immigrant visas it issued each month.");
+
+/* ------------------------------------------------------------------ */
+/* Immigration courts and judges                                       */
+/* ------------------------------------------------------------------ */
+
+const courtShare = (what: string) => share(what).nullable();
+
+const courtOutcomes = z
+  .looseObject({
+    removal: count("Ordered removed."),
+    protection: count("Protection granted: a removal order with withholding or torture convention protection."),
+    relief: count("Relief granted."),
+    voluntaryDeparture: count("Voluntary departure."),
+    terminated: count("Terminated or dismissed."),
+    other: count("Any other ending."),
+  })
+  .describe("How the decisions ended, as counts.");
+
+const courtFigureFields = {
+  pending: count("Cases waiting on the day of EOIR's file."),
+  receivedByFiscalYear: z.record(z.string(), z.number()).describe("Cases received each fiscal year, each counted once."),
+  decidedByFiscalYear: z.record(z.string(), z.number()).describe("Decisions each fiscal year, a reopened case counted again."),
+  medianDays: z.number().nullable().describe("Median days to a decision. Null where too few cases were decided."),
+  outcomes: courtOutcomes.nullable().describe("Null where nothing was decided."),
+  inAbsentiaShare: courtShare("Share of decisions that were removal orders in absentia"),
+  representedShare: courtShare("Share with a representative"),
+  asylum: z.looseObject({ decided: count("Asylum applications decided."), granted: count("Of those, granted.") }).describe("Asylum applications.").nullable(),
+};
+
+const courtRowFields = {
+  slug: z.string().describe("The court's name in its page's address."),
+  name: z.string().describe("The court's place, with its code when another court shares the name."),
+  state: z.string().describe("The state's two letters, or empty."),
+  city: z.string().describe("The city."),
+  pending: count("Cases waiting on the day of EOIR's file."),
+  decided: count("Decisions in the newest full fiscal year."),
+  medianDays: z.number().nullable().describe("Median days to a decision. Null where too few cases were decided."),
+  url: z.string().describe("The court's page on permtracker.app."),
+};
+
+const eoirDates = { asOf: day("The date of EOIR's file"), fiscalYear: count("The newest full fiscal year the figures cover.") };
+
+export const CourtsSchema = z
+  .looseObject({ ...eoirDates, courts: z.array(z.looseObject(courtRowFields).describe("One court.")).describe("Every court with cases, most waiting first.") })
+  .describe("Every immigration court's backlog, newest year's decisions and median wait, from EOIR's case file. Counts only, never a case.");
+
+export const CourtSchema = z
+  .looseObject({
+    ...eoirDates,
+    ...courtRowFields,
+    rank: count("1 for the court with the most cases waiting."),
+    courtsListed: count("How many courts that rank is out of."),
+    ...courtFigureFields,
+    everyCourt: z.looseObject(courtFigureFields).describe("The same figures for every court together."),
+  })
+  .describe("One immigration court's figures, beside every court's.");
+
+const judgeRowFields = {
+  slug: z.string().describe("The judge's name in their page's address."),
+  name: z.string().describe("The judge, as EOIR's judge list names them."),
+  court: z.string().nullable().describe("The court the judge decided most cases in this fiscal year."),
+  courtSlug: z.string().nullable().describe("That court's slug."),
+  decisions: count("Removal decisions in the newest full fiscal year."),
+  removedShare: courtShare("Share ending in a removal order, only from 10 decisions"),
+  reliefOrProtectionShare: courtShare("Share ending in relief or protection, only from 10 decisions"),
+  url: z.string().describe("The judge's page on permtracker.app."),
+};
+
+export const JudgesSchema = z
+  .looseObject({
+    ...eoirDates,
+    court: z.string().nullable().describe("The court the list was narrowed to, or null for every judge."),
+    judges: z.array(z.looseObject(judgeRowFields).describe("One judge.")).describe("Judges with a decision this fiscal year, most decisions first."),
+  })
+  .describe("Immigration judges and how their removal decisions ended, from EOIR's case file. Counts and shares only, never a case.");
+
+export const JudgeSchema = z
+  .looseObject({
+    ...eoirDates,
+    ...judgeRowFields,
+    rank: count("1 for the judge with the most decisions."),
+    judgesListed: count("How many judges that rank is out of."),
+    active: z.boolean().describe("Whether EOIR's list says the judge is active."),
+    outcomes: courtOutcomes.nullable().describe("Null under 10 decisions."),
+    inAbsentiaShare: courtShare("Share of decisions that were removal orders in absentia"),
+    decisionsByFiscalYear: z.record(z.string(), z.number()).describe("Decisions each fiscal year."),
+    years: z
+      .array(
+        z
+          .looseObject({
+            fiscalYear: count("The fiscal year."),
+            decisions: count("Decisions that year."),
+            removedShare: courtShare("Share ordered removed"),
+            reliefOrProtectionShare: courtShare("Share ending in relief or protection"),
+            voluntaryDepartureShare: courtShare("Share of voluntary departure"),
+            inAbsentiaShare: courtShare("Share ordered removed in absentia"),
+          })
+          .describe("One year. Shares are null under 10 decisions."),
+      )
+      .describe("Each fiscal year's outcomes, newest first. Empty where the record holds no years."),
+    everyCourt: z
+      .looseObject({ removedShare: courtShare("Share ordered removed, every court"), reliefOrProtectionShare: courtShare("Share ending in relief or protection, every court") })
+      .describe("The same shares for every court together."),
+  })
+  .describe("One immigration judge's figures, beside every court's. They follow the cases the court assigns, so they aren't a prediction.");
 
 /* ------------------------------------------------------------------ */
 /* Timelines people reported                                           */

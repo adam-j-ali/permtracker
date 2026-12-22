@@ -17,7 +17,15 @@ import "server-only";
 
 import { SITE_URL } from "@/lib/constants/site";
 import { monthsBehind, IV_CATEGORIES, type IvCell } from "@/lib/consular/scheduling";
+import { getEoirCourts } from "@/lib/db/eoirCourts";
+import { getEoirJudges } from "@/lib/db/eoirJudges";
+import { courtHref, shownCourts, type EoirCourt, type EoirDoc, type EoirFigures, type ShownCourt } from "@/lib/eoirCourts";
+import { MIN_SHARE_DECISIONS, judgeHref, judgeShares, judgeYears, judgesAt, shownJudges, type ShownJudge } from "@/lib/eoirJudges";
 import { getConsularIndex, getPostDetail, type PostSummary } from "@/lib/db/consularPosts";
+import { refusalSummary, refusalsYear } from "@/lib/db/visaRefusals";
+import { postNiv } from "@/lib/db/nivIssuances";
+import { CONSULAR_PAUSE, pauseActive, type ConsularPause } from "@/lib/consular/facts";
+import { k1Months } from "@/lib/consular/niv";
 import { getReportedOverview } from "@/lib/db/communityReports";
 import { getEstimateChecks } from "@/lib/db/estimateChecks";
 import { getEstimatorBacktest, getScorecardSummary } from "@/lib/db/predictions";
@@ -860,13 +868,52 @@ const postOut = (p: PostSummary, asOf: string | null) => ({
   url: `${SITE_URL}/consular-posts/${p.slug}`,
 });
 
+/** Refusals by ground, worldwide, for the newest year State's table holds; null before the first load. */
+async function worldwideRefusals() {
+  const summary = await refusalSummary();
+  if (!summary || summary.newest === null) return null;
+  const totals = summary.totals[String(summary.newest)] ?? null;
+  const rows = await refusalsYear(summary.newest);
+  return {
+    fiscalYear: summary.newest,
+    scope: "worldwide" as const,
+    immigrantVisaFindings: totals?.iv_found ?? null,
+    nonimmigrantVisaFindings: totals?.niv_found ?? null,
+    grounds: rows.map((r) => ({
+      code: r.code,
+      ground: r.ground,
+      immigrantFound: r.ivFound,
+      immigrantOvercome: r.ivOvercome,
+      nonimmigrantFound: r.nivFound,
+      nonimmigrantOvercome: r.nivOvercome,
+    })),
+    url: `${SITE_URL}/visa-refusals`,
+  };
+}
+
+/** The interview pause as the site's pages record it (scripts/data/consular_facts.json), or null once resumed. */
+export function pauseOut(pause: ConsularPause = CONSULAR_PAUSE) {
+  if (!pauseActive(pause)) return null;
+  return {
+    status: "paused" as const,
+    scope: "worldwide" as const,
+    since: pause.since,
+    sinceAsSaid: pause.sinceLabel,
+    summary: pause.summary,
+    checkedOn: pause.checked,
+    sources: pause.sources.map((s) => ({ label: s.label, url: s.url, date: s.date })),
+  };
+}
+
 export async function readConsulates(): Promise<ReadResult<Record<string, unknown>>> {
   return keep("consulates", async () => {
     const index = await getConsularIndex();
     if (!index.posts.length) return notLoaded("State's consulate figures");
+    const { unreadable, soft } = partsReader("readConsulates");
+    const refusalsWorldwide = await soft("refusalsWorldwide", worldwideRefusals());
     return {
       ok: true,
-      data: { asOf: index.asOf, issuedFrom: index.issuedFrom, issuedTo: index.issuedTo, posts: index.posts.map((p) => postOut(p, index.asOf)) },
+      data: { interviewPause: pauseOut(), refusalsWorldwide, unreadable, asOf: index.asOf, issuedFrom: index.issuedFrom, issuedTo: index.issuedTo, posts: index.posts.map((p) => postOut(p, index.asOf)) },
       meta: { source: STATE_SOURCE, asOf: index.asOf, url: `${SITE_URL}/consular-posts` },
     };
   });
@@ -881,12 +928,17 @@ export async function readConsulate(slugInput: string): Promise<ReadResult<Recor
       return { ok: false, status: 404, code: "not_found", message: "No consulate by that slug. The consulates list gives each one's.", url: `${SITE_URL}/consular-posts` };
     }
     const asOf = post.history.length ? post.history[post.history.length - 1]!.asOf : null;
+    const { unreadable, soft } = partsReader("readConsulate");
+    const k1 = k1Months(await soft("k1Visas", postNiv(post.key)));
     return {
       ok: true,
       data: {
         ...postOut(post, asOf),
+        interviewPause: pauseOut(),
         history: post.history.map((h) => ({ asOf: h.asOf, ...cellsOut(h.cells, h.asOf) })),
         monthlyIssuances: post.months,
+        k1Visas: k1,
+        unreadable,
       },
       meta: { source: STATE_SOURCE, asOf, url: `${SITE_URL}/consular-posts/${post.slug}` },
     };
@@ -1072,6 +1124,165 @@ export async function readAccuracy(): Promise<ReadResult<Record<string, unknown>
         asOf: sample?.perm.computedOn?.slice(0, 10) ?? backtest?.end ?? null,
         url: `${SITE_URL}/estimate-scorecard`,
       },
+    };
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Immigration courts and judges                                       */
+/* ------------------------------------------------------------------ */
+
+const EOIR_SOURCE = "Justice Department, EOIR case data";
+
+const courtsMissing = () => notLoaded("EOIR's immigration court figures");
+
+/** Each way a decision ends, or null when nothing was decided. */
+function outcomesOut(o: EoirFigures["outcomes"]) {
+  const total = o.removal + o.protection + o.relief + o.voluntary_departure + o.terminated + o.other;
+  if (total === 0) return null;
+  return { removal: o.removal, protection: o.protection, relief: o.relief, voluntaryDeparture: o.voluntary_departure, terminated: o.terminated, other: o.other };
+}
+
+/** A court's figures, the same ones its page prints; a share or median the loader left out stays null. */
+function courtFigures(c: EoirFigures) {
+  return {
+    pending: c.pending,
+    receivedByFiscalYear: c.received_by_fy,
+    decidedByFiscalYear: c.completed_by_fy,
+    medianDays: c.median_days,
+    outcomes: outcomesOut(c.outcomes),
+    inAbsentiaShare: c.in_absentia,
+    representedShare: c.represented_share,
+    asylum: c.asylum && c.asylum.decided > 0 ? c.asylum : null,
+  };
+}
+
+const courtRow = (c: ShownCourt, doc: EoirDoc) => ({
+  slug: c.slug,
+  name: c.title,
+  state: c.state,
+  city: c.city,
+  pending: c.pending,
+  decided: (c as EoirCourt).completed_by_fy[String(doc.fy)] ?? 0,
+  medianDays: c.median_days,
+  url: `${SITE_URL}${courtHref(c)}`,
+});
+
+const eoirMeta = (asOf: string, path: string) => ({ source: EOIR_SOURCE, asOf, url: `${SITE_URL}${path}` });
+
+export async function readCourts(): Promise<ReadResult<Record<string, unknown>>> {
+  return keep("courts", async () => {
+    const doc = await getEoirCourts();
+    if (!doc) return courtsMissing();
+    return {
+      ok: true,
+      data: { asOf: doc.as_of, fiscalYear: doc.fy, courts: shownCourts(doc).map((c) => courtRow(c, doc)) },
+      meta: eoirMeta(doc.as_of, "/immigration-courts"),
+    };
+  });
+}
+
+export async function readCourt(slugInput: string): Promise<ReadResult<Record<string, unknown>>> {
+  const slug = slugInput.slice(0, 121).trim().toLowerCase();
+  if (!SLUG_RE.test(slug)) return bad("That isn't a court's slug. The courts list gives each one's.");
+  return keep(`court:${slug}`, async () => {
+    const doc = await getEoirCourts();
+    if (!doc) return courtsMissing();
+    const courts = shownCourts(doc);
+    const court = courts.find((c) => c.slug === slug);
+    if (!court) {
+      return { ok: false, status: 404, code: "not_found", message: "No immigration court by that slug. The courts list gives each one's.", url: `${SITE_URL}/immigration-courts` };
+    }
+    return {
+      ok: true,
+      data: {
+        asOf: doc.as_of,
+        fiscalYear: doc.fy,
+        ...courtRow(court, doc),
+        rank: court.rank,
+        courtsListed: courts.length,
+        ...courtFigures(court),
+        everyCourt: courtFigures(doc.national),
+      },
+      meta: eoirMeta(doc.as_of, courtHref(court)),
+    };
+  });
+}
+
+/** A judge's row: shares only where the judge decided at least the page's smallest count. */
+function judgeRow(j: ShownJudge, courts: readonly ShownCourt[]) {
+  const court = courts.find((c) => c.code === j.court);
+  const shares = judgeShares(j);
+  return {
+    slug: j.slug,
+    name: j.display,
+    court: court?.title ?? null,
+    courtSlug: court?.slug ?? null,
+    decisions: j.decisions,
+    removedShare: shares?.removed ?? null,
+    reliefOrProtectionShare: shares?.reliefOrProtection ?? null,
+    url: `${SITE_URL}${judgeHref(j)}`,
+  };
+}
+
+async function judgesAndCourts() {
+  const [judges, courts] = await Promise.all([getEoirJudges(), getEoirCourts()]);
+  return judges && courts ? { judges, courts, shown: shownCourts(courts), list: shownJudges(judges) } : null;
+}
+
+export async function readJudges(courtInput?: string | null): Promise<ReadResult<Record<string, unknown>>> {
+  const court = (courtInput ?? "").slice(0, 121).trim().toLowerCase();
+  if (court && !SLUG_RE.test(court)) return bad("court must be a court's slug, from the courts list.");
+  return keep(`judges:${court}`, async () => {
+    const got = await judgesAndCourts();
+    if (!got) return courtsMissing();
+    const at = court ? got.shown.find((c) => c.slug === court) : null;
+    if (court && !at) {
+      return { ok: false, status: 404, code: "not_found", message: "No immigration court by that slug. The courts list gives each one's.", url: `${SITE_URL}/immigration-courts` };
+    }
+    const list = at ? judgesAt(got.list, at.code) : got.list;
+    return {
+      ok: true,
+      data: { asOf: got.judges.as_of, fiscalYear: got.judges.fy, court: at?.slug ?? null, judges: list.map((j) => judgeRow(j, got.shown)) },
+      meta: eoirMeta(got.judges.as_of, "/immigration-judges"),
+    };
+  });
+}
+
+export async function readJudge(slugInput: string): Promise<ReadResult<Record<string, unknown>>> {
+  const slug = slugInput.slice(0, 121).trim().toLowerCase();
+  if (!SLUG_RE.test(slug)) return bad("That isn't a judge's slug. The judges list gives each one's.");
+  return keep(`judge:${slug}`, async () => {
+    const got = await judgesAndCourts();
+    if (!got) return courtsMissing();
+    const j = got.list.find((x) => x.slug === slug);
+    if (!j) {
+      return { ok: false, status: 404, code: "not_found", message: "No immigration judge by that slug. The judges list gives each one's.", url: `${SITE_URL}/immigration-judges` };
+    }
+    const national = judgeShares({ decisions: got.courts.national.decisions, outcomes: got.courts.national.outcomes });
+    return {
+      ok: true,
+      data: {
+        asOf: got.judges.as_of,
+        fiscalYear: got.judges.fy,
+        ...judgeRow(j, got.shown),
+        rank: j.rank,
+        judgesListed: got.list.length,
+        active: j.active,
+        outcomes: j.decisions >= MIN_SHARE_DECISIONS ? outcomesOut(j.outcomes) : null,
+        inAbsentiaShare: j.in_absentia,
+        decisionsByFiscalYear: j.decisions_by_fy,
+        years: judgeYears(j).map((y) => ({
+          fiscalYear: y.fy,
+          decisions: y.decisions,
+          removedShare: y.removed,
+          reliefOrProtectionShare: y.reliefOrProtection,
+          voluntaryDepartureShare: y.voluntaryDeparture,
+          inAbsentiaShare: y.inAbsentia,
+        })),
+        everyCourt: { removedShare: national?.removed ?? null, reliefOrProtectionShare: national?.reliefOrProtection ?? null },
+      },
+      meta: eoirMeta(got.judges.as_of, judgeHref(j)),
     };
   });
 }
