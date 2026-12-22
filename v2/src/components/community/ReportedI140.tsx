@@ -23,7 +23,7 @@ const TH = "py-1.5 pr-3 text-left font-bold";
 const TD = "whitespace-nowrap py-1.5 pr-3 tabular-nums";
 const VISASTATS = "https://trackers.visastats.org";
 
-const rowLabel = (category: string, premium: keyof typeof PREMIUM_LABELS) => `${category}, ${PREMIUM_LABELS[premium].toLowerCase()}`;
+const rowLabel = (category: string, premium: keyof typeof PREMIUM_LABELS) => `${category === "EB-3 EW" ? "EB-3 other workers" : category}, ${PREMIUM_LABELS[premium].toLowerCase()}`;
 const pct = (v: number | null) => (v === null ? "Too few" : formatShare(v));
 
 export function ReportedI140({

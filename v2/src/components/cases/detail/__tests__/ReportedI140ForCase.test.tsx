@@ -18,6 +18,11 @@ describe("pickI140Rows", () => {
     expect(pickI140Rows(ROWS, "EB-3", undefined).map((r) => r.premium)).toEqual(["with filing", "none"]);
   });
 
+  it("reads EB-3 other workers under their own rows, and under EB-3 while too few reported one", () => {
+    expect(pickI140Rows(ROWS, "EB-3-other", true).map((r) => r.category)).toEqual(["EB-3"]);
+    expect(pickI140Rows([...ROWS, row("EB-3 EW", "with filing", 25)], "EB-3-other", true).map((r) => r.category)).toEqual(["EB-3 EW"]);
+  });
+
   it("reads the case form's NIW as the figures name it, and falls back to premium not said when from filing has too few", () => {
     expect(pickI140Rows(ROWS, "EB-2-NIW", true).map((r) => `${r.category} ${r.premium}`)).toEqual(["EB-2 NIW yes"]);
   });
