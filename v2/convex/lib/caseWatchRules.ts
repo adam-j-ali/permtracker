@@ -13,7 +13,8 @@
  */
 import { MS_PER_HOUR } from "./time";
 import { isPermWageRequest } from "./alertNextSteps";
-import { isProgramApproval } from "../../src/lib/flagCaseNumber";
+import { needsLaborCertification } from "./perm/greenCard";
+import { isProgramApproval, normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
 import { MATCH_CHANNELS_ON } from "../../src/lib/alertChannels";
 
 /** How long a decided case stays watched. A year with nothing moved ends the watch. */
@@ -90,4 +91,16 @@ export function caseWatchStep(
   }
   if (isLapse(row.lastSeenStatus, current.status)) return "lapse";
   return "tell";
+}
+
+/**
+ * Whether a saved case's number is one DOL's record answers for: a DOL case number on a case that has a DOL step. A
+ * case whose category needs no labor certification (a national interest waiver, EB-1) has none, so a PERM or wage
+ * request number left on it is someone else's step or an old one, and its moves aren't this case's news. A number from
+ * another program (an H-1B's LCA) is watched whatever the category.
+ */
+export function watchesDol(c: { caseNumber?: string | null; caseBasis?: unknown; ebCategory?: unknown }): boolean {
+  const parsed = c.caseNumber ? normaliseFlagCaseNumber(c.caseNumber) : null;
+  if (!parsed) return false;
+  return (parsed.program !== "perm" && parsed.program !== "pwd") || needsLaborCertification(c as Parameters<typeof needsLaborCertification>[0]);
 }

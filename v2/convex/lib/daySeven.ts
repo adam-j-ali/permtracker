@@ -21,6 +21,7 @@
  */
 import type { Side } from "./audience";
 import { caseInSentence } from "./caseLabel";
+import { watchesDol } from "./caseWatchRules";
 import { digestRoadsOf, type DigestRoadCase } from "./digestRoads";
 import { formatDeadlineType } from "./digestHelpers";
 import { CONSULAR_STAGE, PLAN_STAGES } from "./perm/calculators/greenCardPlan";
@@ -29,7 +30,6 @@ import type { LooseDeadlineCaseData } from "./perm/deadlines/buildDeadlineInput"
 import { caseRoadView, stepAt } from "./road/caseRoadView";
 import { ROAD } from "./road/steps";
 import { dayFromNumber, dayNumber, formatWeekdayDay } from "./time";
-import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
 import { withPersonalDocDatesWhileOpen } from "./personalDocDates";
 
 /** Days from sign-up to the email. */
@@ -117,9 +117,9 @@ function normalOn(stepId: string, caseBasis: unknown): string | null {
   return stage ? firstSentence(stage.detail) : null;
 }
 
-/** Whether DOL's record is checked for this case (convex/appCaseWatch.ts collectWatchableCases: the same three tests). */
+/** Whether DOL's record is checked for this case (convex/appCaseWatch.ts collectWatchableCases: the same tests). */
 function dolChecked(c: DaySevenCase, prefs: DaySevenPrefs): boolean {
-  return prefs.watchSavedCases && c.watchEnabled !== false && typeof c.caseNumber === "string" && normaliseFlagCaseNumber(c.caseNumber) !== null;
+  return prefs.watchSavedCases && c.watchEnabled !== false && watchesDol(c);
 }
 
 function mondayLine(prefs: DaySevenPrefs, words: string): string[] {

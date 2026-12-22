@@ -17,6 +17,14 @@ import {
   UPLOAD_GONE_MESSAGE,
 } from "./lib/documents";
 
+const documentCategory = v.union(
+  v.literal("pwd"),
+  v.literal("recruitment"),
+  v.literal("eta9089"),
+  v.literal("i140"),
+  v.literal("general"),
+);
+
 /**
  * Step 1 of 2: Generate a short-lived upload URL for direct browser-to-storage upload.
  * Validates file metadata (extension, content type, size) before returning URL.
@@ -79,15 +87,7 @@ export const saveDocument = mutation({
     fileName: v.string(),
     contentType: v.string(),
     fileSize: v.number(),
-    category: v.optional(
-      v.union(
-        v.literal("pwd"),
-        v.literal("recruitment"),
-        v.literal("eta9089"),
-        v.literal("i140"),
-        v.literal("general")
-      )
-    ),
+    category: v.optional(documentCategory),
     /** The recruitment step the file proves (convex/lib/perm/recruitment/steps.ts), when it's uploaded into a slot. */
     step: v.optional(v.string()),
   },
@@ -177,6 +177,28 @@ export const setDocumentStep = mutation({
         const { step: _old, ...rest } = d;
         void _old;
         return args.step === null ? rest : { ...rest, step: args.step, category: "recruitment" as const };
+      }),
+    });
+    return null;
+  },
+});
+
+/** Move a saved document to another category. One moved out of recruitment stops proving the step it was filed under. */
+export const setDocumentCategory = mutation({
+  args: { caseId: v.id("cases"), documentId: v.string(), category: documentCategory },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await getCurrentUserId(ctx);
+    const caseDoc = await ctx.db.get(args.caseId);
+    await verifyOwnership(ctx, caseDoc, "case");
+    if (!caseDoc) throw new ConvexError("Case not found");
+    const docs = caseDoc.documents || [];
+    if (!docs.some((d) => d.id === args.documentId)) throw new ConvexError("That document isn't on this case.");
+    await ctx.db.patch(args.caseId, {
+      documents: docs.map((d) => {
+        if (d.id !== args.documentId) return d;
+        const { step, ...rest } = d;
+        return { ...rest, category: args.category, ...(step && args.category === "recruitment" ? { step } : {}) };
       }),
     });
     return null;

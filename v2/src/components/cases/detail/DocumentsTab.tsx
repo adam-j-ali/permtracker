@@ -28,6 +28,8 @@ interface DocumentsTabProps {
   /** Uploads one file; resolves to null when it's saved, or the reason it wasn't. */
   onUpload?: (file: File, category?: DocumentCategory) => Promise<string | null>;
   onDelete?: (documentId: string) => Promise<void>;
+  /** Moves a saved file to another category. */
+  onCategory?: (documentId: string, category: DocumentCategory) => Promise<void>;
 }
 
 const ITEMS_PER_PAGE = 10;
@@ -274,6 +276,7 @@ export function DocumentsTab({
   documents,
   onUpload,
   onDelete,
+  onCategory,
 }: DocumentsTabProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -674,7 +677,21 @@ export function DocumentsTab({
                     <span>Uploaded: {fmtTimestamp(selectedDoc.uploadedAt)}</span>{" "}
                     <span>{getFileTypeLabel(selectedDoc.mimeType)}</span>{" "}
                     <span>{formatFileSize(selectedDoc.size)}</span>
-                    {selectedDoc.category && (
+                    {onCategory ? (
+                      <span>
+                        <label className="sr-only" htmlFor="document-category">Category for {selectedDoc.name}</label>
+                        <select
+                          id="document-category"
+                          value={selectedDoc.category ?? "general"}
+                          onChange={(e) => void onCategory(selectedDoc.id, e.target.value as DocumentCategory)}
+                          className={SELECT}
+                        >
+                          {DOCUMENT_CATEGORIES.map((c) => (
+                            <option key={c} value={c}>{DOCUMENT_CATEGORY_LABELS[c]}</option>
+                          ))}
+                        </select>
+                      </span>
+                    ) : selectedDoc.category ? (                    
                       <span
                         style={{
                           fontWeight: 700,
@@ -688,7 +705,7 @@ export function DocumentsTab({
                           selectedDoc.category as DocumentCategory
                         ] || selectedDoc.category}
                       </span>
-                    )}
+                    ) : null}
                   </div>
 
                   {/* Actions */}
