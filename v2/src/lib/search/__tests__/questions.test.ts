@@ -48,6 +48,20 @@ describe("questionFor", () => {
     expect(id(line)).toBe(want);
   });
 
+  it.each([
+    ["My i485J & 485 eb-2 e21 ROW has been moved from NBC to san bernardino FO. What is the processing time usually this FO takes to approve?", "/i485-by-field-office/san-bernardino-california"],
+    ["san bernardino field office processing time", "/i485-by-field-office/san-bernardino-california"],
+    ["how long does the i-485 take in Los Angeles County", "/i485-by-field-office/los-angeles-county-california"],
+    ["i485 wait at portland field office", "/uscis-processing-times/i-485"],
+    ["i485 wait at portland maine field office", "/i485-by-field-office/portland-maine"],
+    ["my i-485 was transferred to Houston, what does that mean", "/guides/i485-transferred-to-field-office"],
+    ["is there anyway we can track my case through this FO?", "/uscis-case-status"],
+    ["does standalone h4 ead really takes 18.5 month ?", "/uscis-processing-times/i-765#waits"],
+    ["What is the current time line of I-140 filed under premium processing. My H1B expires on 1/1/2027 and the premium was filed on Dec 16 th", "/guides/h1b-six-year-limit-with-perm-pending#if-your-h-1b-ends-while-the-i-140-is-pending"],
+  ])("%s opens %s", (line, page) => {
+    expect(questionFor(line)?.page).toBe(page);
+  });
+
   it.each(["software engineer texas 2025", "Texas Instruments", "Fragomen", "Card Factory LLC", "h1b california", "green card", "Premium Water Co"])(
     "leaves a plain search alone: %s",
     (line) => {
