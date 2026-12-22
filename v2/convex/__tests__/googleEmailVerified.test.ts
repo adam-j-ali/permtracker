@@ -3,6 +3,8 @@
  * (the Nov 9 2026 security audit): linking an unverified address would hand the account over, the admin's included.
  * These drive the real createOrUpdateUser hook and the real profile mapping.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createTestContext } from "../../test-utils/convex";
 import type { Id } from "../_generated/dataModel";
@@ -68,5 +70,11 @@ describe("googleProfile", () => {
       googleProfile({ sub: "1234", name: "A Person", email: "a@example.com", picture: "https://x/p.png", email_verified: false }),
     ).toEqual({ id: "1234", name: "A Person", email: "a@example.com", image: "https://x/p.png", emailVerified: false });
     expect(googleProfile({ sub: "1234", email: "a@example.com" })).toEqual({ id: "1234", email: "a@example.com" });
+  });
+});
+
+describe("Google sign-in", () => {
+  it("sends state as well as PKCE", () => {
+    expect(readFileSync(join(__dirname, "../auth.ts"), "utf8")).toContain('checks: ["pkce", "state"]');
   });
 });

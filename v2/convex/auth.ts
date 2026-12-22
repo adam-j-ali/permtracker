@@ -338,7 +338,9 @@ function upgradeLegacyPassword(
 
 export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
   providers: [
-    Google({ profile: googleProfile }),
+    // PKCE ties Google's answer to the browser that asked for it. State does it again on the way back, before the code is
+    // traded, and is what Google's own console asks of every client.
+    Google({ profile: googleProfile, checks: ["pkce", "state"] }),
     passwordProvider,
   ],
   callbacks: authCallbacks,
