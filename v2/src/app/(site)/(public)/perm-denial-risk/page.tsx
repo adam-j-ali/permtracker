@@ -45,6 +45,8 @@ import { SITE_URL } from "@/lib/constants/site";
 import { describeDisclosureFiles } from "@/lib/disclosureFiles";
 import { CaveatBox } from "@/components/ui/note";
 import { softFail } from "@/lib/softRead";
+import { getOutcomeDays } from "@/lib/db/outcomeDays";
+import { OutcomeDaysSection } from "@/components/data/OutcomeDaysSection";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
@@ -112,12 +114,13 @@ function denialRate(certified: number, denied: number): number | null {
 }
 
 export default async function PermDenialRiskPage() {
-  const [stats, wageBands, casesMeta, observed] = await Promise.all([
+  const [stats, wageBands, casesMeta, observed, outcomeDays] = await Promise.all([
     getDisclosureStats(),
     getWageDenialBands(),
     // The approval-rate sentence: DOL's files' totals, then our check's newest 30 days. Either failing drops it.
     getCasesMeta<CasesMeta>().catch(softFail("perm-denial-risk/page.getCasesMeta", null)),
     getObservedDays().catch(softFail("perm-denial-risk/page.getObservedDays", [])),
+    getOutcomeDays().catch(softFail<Awaited<ReturnType<typeof getOutcomeDays>>>("perm-denial-risk/page.getOutcomeDays", [])),
   ]);
   const approval = approvalRate(casesMeta, observed);
   const risk = stats?.risk ?? null;
@@ -389,6 +392,7 @@ export default async function PermDenialRiskPage() {
                 { id: "years", label: "By year" },
                 ...(occupationRows.length > 0 ? [{ id: "jobs", label: "By job" }] : []),
                 ...(stateRows.length > 0 ? [{ id: "states", label: "By state" }] : []),
+                ...(outcomeDays.length > 0 ? [{ id: "how-long", label: "How long" }] : []),
               ] satisfies ChapterItem[]
             }
           />{" "}
@@ -633,7 +637,8 @@ export default async function PermDenialRiskPage() {
                 .
               </p>
             </section>
-          ) : null}
+          ) : null}{" "}
+          <OutcomeDaysSection rows={outcomeDays} />
         </>
       ) : (
         <section className="mt-10 bg-tint p-8 text-center border-2 shadow-hard border-border">

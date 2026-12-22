@@ -94,7 +94,9 @@ export function ChartTips({
     if (target instanceof Element && target.closest("a, button")) return false;
     const href = el?.getAttribute("data-href");
     if (!href) return false;
-    pushWithProgress(router, href);
+    // A row on this page: the browser's own move, so `:target` marks the row (the router's push doesn't).
+    if (href.startsWith("#")) window.location.hash = href;
+    else pushWithProgress(router, href);
     return true;
   };
 
@@ -223,9 +225,15 @@ export function ChartTips({
       </div>
       {shown?.pinned && shown.href ? (
         <p data-chart-open className="mt-2 text-sm">
-          <Link href={shown.href} className="link inline-flex min-h-11 items-center font-semibold">
-            Open {shown.name}
-          </Link>
+          {shown.href.startsWith("#") ? (
+            <a href={shown.href} className="link inline-flex min-h-11 items-center font-semibold">
+              Open {shown.name}
+            </a>
+          ) : (
+            <Link href={shown.href} className="link inline-flex min-h-11 items-center font-semibold">
+              Open {shown.name}
+            </Link>
+          )}
         </p>
       ) : null}
       {shown ? (

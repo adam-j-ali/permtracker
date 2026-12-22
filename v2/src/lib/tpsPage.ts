@@ -6,6 +6,7 @@
 
 import { DESIGNATIONS } from "@convex/lib/tpsDesignations";
 import type { PolicyNotice } from "@/lib/db/policyNotices";
+import { toCsv } from "@/lib/lists/csv";
 import { reregistrationWindow, type ReregistrationWindow, type TpsDesignation } from "@convex/lib/tps";
 
 /**
@@ -40,6 +41,30 @@ export function tpsRows(today: string): { now: TpsRow[]; ended: TpsRow[] } {
     .filter((r) => r.state === "ended" || r.state === "ended-undated")
     .sort((a, b) => (b.until ?? "").localeCompare(a.until ?? "") || a.d.name.localeCompare(b.d.name));
   return { now, ended };
+}
+
+/** Every country in the record as a spreadsheet: each date copied from it, none worked out, beside its Federal Register notice. */
+export function tpsCsv(): string {
+  return toCsv<TpsDesignation>(
+    {
+      filename: "tps-countries.csv",
+      header: ["Country", "Status", "Designation from", "Designation to", "Re-registration opens", "Re-registration closes", "Termination effective", "Day the notice set, where later moved", "Federal Register citation", "Notice published", "Notice link"],
+      row: (d) => [
+        d.name,
+        d.continues ? "designated, continuing until DHS announces more" : d.status,
+        d.period?.from ?? null,
+        d.period?.to ?? null,
+        d.reregistration?.opens ?? null,
+        d.reregistration?.closes ?? null,
+        d.endsOn,
+        d.noticeEndsOn ?? null,
+        d.notice.citation,
+        d.notice.published,
+        d.notice.url,
+      ],
+    },
+    [...DESIGNATIONS].sort((a, b) => a.name.localeCompare(b.name)),
+  );
 }
 
 /** The countries whose re-registration window is open on `today`, or opens later, with their days. */
