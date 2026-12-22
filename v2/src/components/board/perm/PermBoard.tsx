@@ -227,6 +227,8 @@ export async function PermBoard({ decisions, filings, caseBox, end }: { decision
   const checkDays = series.find((x) => x.source === "sweep-observed")?.days ?? [];
   const merged = mergeDays(fileDays, checkDays);
   const through = merged.at(-1)?.date ?? null;
+  // The last ten working days with decisions, to the day the strip's "last full day" names.
+  const recentDecided = merged.filter((d) => d.total > 0 && d.date <= (reading?.last?.day ?? "")).slice(-10).map((d) => d.total);
   const grains = (f: (g: BoardGrain) => BoardBar[]) =>
     Object.fromEntries(BOARD_GRAINS.map((g) => [g, f(g)])) as Record<BoardGrain, BoardBar[]>;
   const bars = {
@@ -298,6 +300,7 @@ export async function PermBoard({ decisions, filings, caseBox, end }: { decision
             now={now}
             reading={reading}
             weekBefore={step.weekBefore}
+            recent={recentDecided}
             working={
               line || dolMonth
                 ? {

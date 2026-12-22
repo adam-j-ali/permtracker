@@ -191,6 +191,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
             now={now}
             reading={reading}
             weekBefore={step.weekBefore}
+            recent={(nowDocs.queue?.days ?? []).filter((d) => d.n > 0 && d.date <= (reading?.last?.day ?? "")).slice(-10).map((d) => d.n)}
             working={
               line && lineDay
                 ? {

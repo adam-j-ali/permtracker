@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRightIcon, CalendarCheckIcon, CheckCircleIcon, HourglassMediumIcon, TimerIcon } from "@phosphor-icons/react/ssr";
 import { Fragment, type ReactNode } from "react";
 
+import { Spark } from "@/components/data/FigureVisual";
 import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
 import { choiceVariants } from "@/components/ui/choice";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -34,6 +35,8 @@ export interface NowStripProps {
    * didn't work it; left out, the last whole day stays a line under today's figure.
    */
   weekBefore?: DayTally | null;
+  /** The newest working days' decisions, oldest first, ending on the last whole day: its small line. */
+  recent?: readonly number[];
 }
 
 /** "up 8% on the Tuesday before (1,120)", by the step pages' change words. */
@@ -103,7 +106,7 @@ function todayFigure(reading: TodaySoFar, now: number, ownLast = false): { label
   };
 }
 
-export function NowStrip({ working, reading, now, waiting, wait, weekBefore }: NowStripProps) {
+export function NowStrip({ working, reading, now, waiting, wait, weekBefore, recent }: NowStripProps) {
   const ownLast = weekBefore !== undefined;
   const today = reading ? todayFigure(reading, now, ownLast) : null;
   const last =
@@ -135,6 +138,7 @@ export function NowStrip({ working, reading, now, waiting, wait, weekBefore }: N
           label={last.label}
           icon={<CalendarCheckIcon weight="bold" className="text-primary-text" />}
           value={last.value}
+          visual={recent && recent.length > 1 ? <Spark values={recent} /> : undefined}
           trend={last.trend}
           note={last.note}
         />
