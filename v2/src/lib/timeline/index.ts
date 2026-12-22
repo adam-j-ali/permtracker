@@ -22,6 +22,7 @@ export { STAGE_COLORS, MILESTONE_CONFIG } from "./types";
 export {
   extractMilestones,
   extractRangeBars,
+  extractStepSpans,
   calculateReadyToFileDate,
   calculateRecruitmentExpiresDate,
   extractRfiDeadlines,

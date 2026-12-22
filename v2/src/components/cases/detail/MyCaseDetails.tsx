@@ -26,6 +26,8 @@ import { O1PeriodNote, O1RfeNote } from "./O1Note";
 import { PremiumNote, premiumWords } from "./PremiumNote";
 import { OptPeriodNote } from "./OptNote";
 import { o1RfeWaiting } from "@convex/lib/o1Road";
+import { extractStepSpans, type CaseWithDates } from "@/lib/timeline";
+import { InlineCaseTimeline } from "./InlineCaseTimeline";
 import { RoadStepEstimate } from "./RoadStepEstimate";
 import { StepEstimatesCard } from "./StepEstimatesCard";
 import { CardMailNote } from "./CardMailNote";
@@ -490,6 +492,8 @@ export function MyCaseDetails({
   // A date just saved that clears a step is said at once, and only once: the home reads the same record by case id.
   const roadView = caseRoadView(roadData as never);
   const journey = roadView.map((s) => s.name);
+  // Drawn once a step has a filing day: before that there's no span to draw.
+  const hasSpans = extractStepSpans(roadData as CaseWithDates, today).length > 0;
   const { milestone, close } = useMilestone(caseData.isSample === true ? null : String(caseId), roadView);
   return (
     <>
@@ -544,6 +548,12 @@ export function MyCaseDetails({
             ))}
           </ol>
         </div>{" "}
+        {hasSpans ? (
+          <div>
+            <h3 className="font-heading text-xl font-bold">Your timeline</h3>{" "}
+            <InlineCaseTimeline caseData={roadData as CaseWithDates} className="mt-4" />
+          </div>
+        ) : null}{" "}
         {/* What the road reads from the person: after the road itself, which is what they came for. */}
         <div>
           <h3 className="font-heading text-xl font-bold">{aboutHeading(caseData)}</h3>{" "}
