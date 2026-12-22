@@ -337,6 +337,7 @@ import type * as lib_perm_workVisa from "../lib/perm/workVisa.js";
 import type * as lib_permLine from "../lib/permLine.js";
 import type * as lib_personalDocDates from "../lib/personalDocDates.js";
 import type * as lib_phonePush from "../lib/phonePush.js";
+import type * as lib_pinnedPost from "../lib/pinnedPost.js";
 import type * as lib_pipelineMatch from "../lib/pipelineMatch.js";
 import type * as lib_pipelineMatchReads from "../lib/pipelineMatchReads.js";
 import type * as lib_policyAlerts from "../lib/policyAlerts.js";
@@ -851,6 +852,7 @@ declare const fullApi: ApiFromModules<{
   "lib/permLine": typeof lib_permLine;
   "lib/personalDocDates": typeof lib_personalDocDates;
   "lib/phonePush": typeof lib_phonePush;
+  "lib/pinnedPost": typeof lib_pinnedPost;
   "lib/pipelineMatch": typeof lib_pipelineMatch;
   "lib/pipelineMatchReads": typeof lib_pipelineMatchReads;
   "lib/policyAlerts": typeof lib_policyAlerts;

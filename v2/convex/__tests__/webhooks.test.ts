@@ -15,6 +15,16 @@ vi.mock("node:dns/promises", () => ({
         ? undefined
         : [{ address: "93.184.216.34", family: 4 }],
 }));
+// The connection itself (convex/lib/pinnedPost.ts, tested on its own against a real server) answers through the same
+// `fetch` stand-in the other sends use, so each test below reads one list of requests.
+vi.mock("../lib/pinnedPost", async (original) => ({
+  ...(await original<typeof import("../lib/pinnedPost")>()),
+  pinnedPost: async (p: { url: string; headers: Record<string, string>; body: string; addresses: { address: string }[] }) => {
+    if (p.addresses[0]?.address !== "93.184.216.34") throw new Error("sent to an address that wasn't checked");
+    const res = await fetch(p.url, { method: "POST", headers: p.headers, body: p.body });
+    return { statusCode: res.status };
+  },
+}));
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { hashApiKey } from "../lib/apiKeyFormat";
@@ -261,7 +271,6 @@ describe("failures, retries and pausing", () => {
     answer = () => new Response(null, { status: 302, headers: { location: "https://elsewhere.example.com" } });
     await watchedChange(t, userId);
     await deliverPass(t);
-    expect((sent[0]!.init as RequestInit).redirect).toBe("manual");
     const d = (await t.run((ctx) => ctx.db.query("webhookDeliveries").collect()))[0]!;
     expect(d.lastError).toMatch(/redirect/);
   });
@@ -340,35 +349,6 @@ describe("delivering safely", () => {
     if (Object.keys(extra).length) await t.run((ctx) => ctx.db.patch(d._id, extra));
     return d;
   }
-
-  it("never reads the answer's body", async () => {
-    const t = createTestContext();
-    const userId = await makeUser(t, "dev@example.com");
-    await endpoint(t, userId);
-    let pulled = 0;
-    let cancelled = false;
-    // A body that would be endless in real life; here it ends after ten chunks
-    // so the old behaviour (reading it all) fails the test instead of the run.
-    answer = () =>
-      new Response(
-        new ReadableStream({
-          pull(c) {
-            pulled++;
-            if (pulled > 10) c.close();
-            else c.enqueue(new TextEncoder().encode("x".repeat(1024)));
-          },
-          cancel() {
-            cancelled = true;
-          },
-        }),
-        { status: 200 },
-      );
-    await pending(t, userId);
-    await deliverPass(t);
-    expect(pulled).toBeLessThanOrEqual(1);
-    expect(cancelled).toBe(true);
-    expect((await t.run((ctx) => ctx.db.query("webhookDeliveries").first()))!.status).toBe("delivered");
-  });
 
   it("fails a delivery whose 24 hours ran out without an answer recorded, and sends nothing", async () => {
     const t = createTestContext();
