@@ -59,21 +59,21 @@ const NO_DATE: Record<Exclude<TrackState, "done" | "upcoming">, string> = {
 };
 
 // Off-site links open in a new tab; each is a 44px target on its own row.
-const LINK = "font-semibold link inline-flex min-h-11 items-center";
+const LINK = "pol-link link";
 
 function Track({ rule, today }: { rule: RuleRecord; today: string }) {
   const steps = buildTrack(rule, today);
   return (
     <ol className="mt-5 grid grid-cols-1 gap-3 lg:grid-cols-7 lg:gap-2 [&>*]:min-w-0" aria-label="Steps">
       {steps.map((s) => (
-        <li key={s.key} className="flex items-start gap-3 lg:block">
+        <li key={s.key} className="rule-li">
           <span
             aria-hidden="true"
-            className={`mt-0.5 block size-5 shrink-0 border-2 lg:mt-0 lg:h-4 lg:w-full ${SEGMENT[s.state]}`}
+            className={`rule-seg ${SEGMENT[s.state]}`}
           />{" "}
           <span className="block min-w-0 lg:mt-2">
-            <span className="block text-sm font-semibold leading-snug">{keepWhole(s.label)}</span>{" "}
-            <span className="block font-mono text-sm text-soft">
+            <span className="rule-step">{keepWhole(s.label)}</span>{" "}
+            <span className="rule-date">
               {s.shown ?? (s.date ? dayLabel(s.date) : NO_DATE[s.state as keyof typeof NO_DATE])}
             </span>{" "}
             {s.note ? <span className="block text-sm leading-snug text-muted-foreground">{keepWhole(s.note)}</span> : null}
@@ -117,8 +117,8 @@ export function RuleCard({
   return (
     <Tag className="border-2 border-border bg-card p-5 shadow-hard-sm sm:p-6">
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <span className="font-mono text-sm text-muted-foreground">{rule.agency ?? "Agency not named"}</span>{" "}
-        <span className="font-mono text-sm text-muted-foreground">{rinWords(rule)}</span>{" "}
+        <span className="pol-meta">{rule.agency ?? "Agency not named"}</span>{" "}
+        <span className="pol-meta">{rinWords(rule)}</span>{" "}
         {rule.major === "Yes" ? (
           <Badge variant="outline" className="border-foreground bg-chart-yellow text-black">
             Major rule
@@ -165,10 +165,10 @@ function QuietRow({ rule, today }: { rule: RuleRecord; today: string }) {
       ? { href: rule.proposedUrl, label: "The proposed rule" }
       : null;
   return (
-    <li className="border-b-2 border-border px-5 py-4 last:border-b-0 sm:px-6">
+    <li className="rule-row">
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="font-mono text-sm text-muted-foreground">{rule.agency ?? agendaOwner(rule.rin)}</span>{" "}
-        <span className="font-mono text-sm text-muted-foreground">{rinWords(rule)}</span>
+        <span className="pol-meta">{rule.agency ?? agendaOwner(rule.rin)}</span>{" "}
+        <span className="pol-meta">{rinWords(rule)}</span>
       </p>{" "}
       <p className="mt-1.5 font-heading text-lg font-bold leading-snug">{ruleTitle(rule)}</p>{" "}
       <p className="mt-1 text-base leading-relaxed">{standing(rule, today)}</p>{" "}
@@ -212,10 +212,10 @@ function Fold({ id, title, note, children }: { id: string; title: string; note: 
 /** One rule only the agenda names: who, what, and the agency's own timetable. */
 function AgendaRow({ rule }: { rule: RuleRecord }) {
   return (
-    <li className="border-b-2 border-border px-5 py-4 last:border-b-0 sm:px-6">
+    <li className="rule-row">
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <span className="font-mono text-sm text-muted-foreground">{rule.agency ?? agendaOwner(rule.rin)}</span>{" "}
-        <span className="font-mono text-sm text-muted-foreground">{rinWords(rule)}</span>{" "}
+        <span className="pol-meta">{rule.agency ?? agendaOwner(rule.rin)}</span>{" "}
+        <span className="pol-meta">{rinWords(rule)}</span>{" "}
         {rule.aPriority === "Economically Significant" ? (
           <Badge variant="outline" className="border-foreground bg-chart-yellow text-black">
             Economically significant

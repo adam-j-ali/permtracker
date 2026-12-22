@@ -7,7 +7,7 @@
  *
  * Pure: the routes pass the notices and the time; the tests pass fixtures.
  */
-import { typeLabel } from "@/components/policy/DocRow";
+import { typeLabel } from "@/components/policy/docText";
 import type { PolicyNotice } from "@/lib/db/policyNotices";
 import type { PolicyFeed } from "@/lib/policyFeed";
 import { escapeXml } from "@/lib/xml";
