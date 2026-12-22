@@ -40,6 +40,7 @@ import { CalendarBlankIcon, QueueIcon } from "@phosphor-icons/react/ssr";
 import { isLookupGap } from "@/lib/dolMiss";
 import { formatInt } from "@/lib/format";
 import { formatDay } from "@/lib/dolFormat";
+import { PWD_STATUSES } from "@/lib/statusDictionary";
 import { statusDates, statusRecordRows, statusSourceLine } from "@/lib/statusDates";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { SITE_URL } from "@/lib/constants/site";
@@ -378,6 +379,8 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
 
   const pending = !row.isFinal;
   const upper = row.status.toUpperCase();
+  // What the word means, from the one dictionary of DOL's status words.
+  const statusSummary = PWD_STATUSES.find((e) => e.status === upper.trim())?.summary ?? "";
   const issuedNow = ISSUED.test(upper);
   const filed = formatDay(row.submittedDate) ?? formatDay(row.filingDate);
   const oews = est?.frontier?.oewsMonth ?? null;
@@ -446,7 +449,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
         <b className="font-semibold" translate="no">
           {prettyStatus(row.status)}
         </b>
-        .{filed ? ` It was filed ${filed}.` : ""}
+        .{filed ? ` It was filed ${filed}.` : ""} {statusSummary}
         {pending && !notPerm && line
           ? ` By our daily check of DOL's case status, DOL is deciding requests filed ${longDate(line.day)}.`
           : pending && !notPerm && oews
