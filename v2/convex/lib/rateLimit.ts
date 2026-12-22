@@ -57,7 +57,11 @@ function getRateLimitKey(identifier: string, action: string): string {
   return `${action}:${identifier}`;
 }
 
-const looksLikeAddress = (s: string): boolean => /^\d{1,3}(\.\d{1,3}){3}$/.test(s) || (s.includes(":") && /^[\da-f:.]+$/i.test(s));
+const isIpv4 = (s: string): boolean => {
+  const parts = s.split(".");
+  return parts.length === 4 && parts.every((part) => /^\d{1,3}$/.test(part));
+};
+const looksLikeAddress = (s: string): boolean => isIpv4(s) || (s.includes(":") && /^[\da-f:.]+$/i.test(s));
 
 /** What a limit is kept under: a visitor's network address only ever as its keyed hash (ipHash), anything else as it is. */
 export async function storedIdentifier(identifier: string): Promise<string> {
