@@ -204,4 +204,20 @@ describe("ConsularReportForm", () => {
     await waitFor(() => expect(sent()).not.toBeNull());
     expect(sent()).toMatchObject({ slotSeenOn: daysAgo(8), expediteAnswer: "refused", expediteAskedOn: daysAgo(21) });
   });
+
+  it("asks a K-1 alone for its I-129F's days, only while they're open, and drops them with the visa", async () => {
+    const { rerender } = render(<ConsularReportForm post={POST} name="Mumbai" />);
+    pick("Kind of visa", "k1");
+    expect(screen.queryByLabelText("I-129F filed")).toBeNull();
+    rerender(<ConsularReportForm post={POST} name="Mumbai" petitionOpen />);
+    pick("I-129F filed", daysAgo(400));
+    pick("I-129F approved", daysAgo(90));
+    pick("Interview", daysAgo(5));
+    pick("Result", "issued");
+    pick("Kind of visa", "immediate");
+    expect(screen.queryByLabelText("I-129F filed")).toBeNull();
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(sent()).not.toBeNull());
+    expect(sent()).not.toHaveProperty("petitionFiledOn");
+  });
 });

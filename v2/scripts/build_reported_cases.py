@@ -326,6 +326,8 @@ def report_row(row: dict) -> dict:
         # Sent only while Convex's CONSULAR_REPORT_EXTRAS_OPEN is on: an open slot seen, an expedite request.
         "slot_seen": row.get("slotSeenOn"), "expedite_asked": row.get("expediteAskedOn"),
         "expedite_answer": row.get("expediteAnswer"),
+        # A K-1's I-129F, sent only while Convex's K1_PETITION_DATES_OPEN is on.
+        "petition_filed": row.get("petitionFiledOn"), "petition_approved": row.get("petitionApprovedOn"),
     }
 
 

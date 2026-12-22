@@ -201,7 +201,8 @@ def main() -> int:
     check(rep == {"post": "manila", "category": "k1", "mode": "interview", "line": None, "outcome": "221g",
                   "nvc_month": "2026-08", "scheduled": "2026-10-01", "interview": "2026-11-03", "approved": None,
                   "resolved": None, "hold_reason": "public-charge", "cancelled_by": None, "saved": "2026-11-19",
-                  "slot_seen": None, "expedite_asked": None, "expedite_answer": None},
+                  "slot_seen": None, "expedite_asked": None, "expedite_answer": None,
+                  "petition_filed": None, "petition_approved": None},
           f"a report row keeps what its figures read, and the Eastern day it was saved: {rep}")
     extras = b.report_row({"post": "manila", "category": "h1b", "outcome": "waiting", "scheduledOn": "2026-11-01",
                            "slotSeenOn": "2026-11-02", "expediteAskedOn": "2026-11-03", "expediteAnswer": "pending",

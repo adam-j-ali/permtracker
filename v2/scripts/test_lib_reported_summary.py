@@ -433,6 +433,17 @@ def main() -> int:
     check(shared["share"] == 2 / 3 and shared["answered"] == 3 and shared["asked"] == 4,
           f"the share approved is over the requests answered, a pending one on neither side: {shared}")
 
+    # A K-1's petition (behind Convex's K1_PETITION_DATES_OPEN): each wait from three reports ended in the last year.
+    k1 = lambda filed, approved, interview="2026-11-01", **kw: rep(  # noqa: E731
+        category="k1", petition_filed=filed, petition_approved=approved, interview=interview, **kw)
+    two = [k1("2025-06-01", "2026-06-01"), k1("2025-07-01", "2026-06-11")]
+    none = {"n": None, "median": None}
+    check(rs.report_view(two, R)["k1"] == {"days": 365, "petition": none, "interview": none}, "two K-1s show no figure")
+    three = [*two, k1("2025-05-01", "2026-05-31", outcome="cancelled")]
+    got_k1 = rs.report_view([*three, k1("2023-01-01", "2024-01-01", "2024-06-01"), rep(petition_filed="2026-01-01", petition_approved="2026-01-02")], R)["k1"]
+    check(got_k1 == {"days": 365, "petition": {"n": 3, "median": 365}, "interview": none},
+          f"three count, one from two years ago and another visa don't, and a cancelled interview was never held: {got_k1}")
+
     busy = [rep(post="manila") for _ in range(4)] + [rep(post="manila", outcome="221g")] + [rep(post="lagos")] * 2
     sums = rs.report_summaries(busy, R)
     check(set(sums) == {"reports:all", "reports:manila", "reports:lagos", "reports:_none"}

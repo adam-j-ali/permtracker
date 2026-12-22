@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { getI140ProcessingTime, PROCESSING_TIMES_AS_OF } from "@/lib/processing-times/i140ProcessingTimes";
-import { h4EadTimes, i140Code, i140Figures, i140ReadIsNewer, i140Series, isCurrent, parseUscisPosted, postedByCategory } from "@/lib/uscisPosted";
+import { h4EadTimes, i140Code, i140Figures, i140ReadIsNewer, i140Series, isCurrent, ownPostedTime, parseUscisPosted, postedByCategory, type UscisPosted } from "@/lib/uscisPosted";
 
 /** USCIS's posted figures take the place of the typed ones only while they're current, code by code. */
 
@@ -176,5 +176,33 @@ describe("postedByCategory", () => {
   it("is empty for a form USCIS posts nothing for, and when the postings can't be had", () => {
     expect(postedByCategory(posted, "I-290B")).toEqual([]);
     expect(postedByCategory(null, "I-140")).toEqual([]);
+  });
+});
+
+describe("ownPostedTime", () => {
+  const row = (form: string, subtype: string, office: string, posted: number | null) => ({ form, subtype, office, posted, postedText: null, requestDate: null, label: null, officeLabel: null });
+  const doc = {
+    published: "2026-12-15", postings: ["2026-12-15"], series: [], longestGapDays: 40, project: "",
+    newest: [row("I-129F", "134A-K", "SCD", 14), row("N-400", "142A", "ATL", 12), row("N-400", "142A", "NYC", 20.5), row("I-130", "a", "SCD", 20), row("I-130", "b", "SCD", 30), row("I-730", "x", "SCD", null)],
+  } as unknown as UscisPosted;
+  const read = (form: string, month: string | null, grp = "waiting", today = "2026-12-22") => ownPostedTime(doc, today, { form, grp, month });
+
+  it("counts an I-129F's 14 months from the month USCIS received it", () => {
+    expect(read("I-129F", "2026-08")).toEqual({ value: "14 months", published: "2026-12-15", yours: "USCIS received this one in August 2026, so that's around October 2027." });
+    expect(read("I-129F", null)?.yours).toBeNull();
+  });
+
+  it("says a passed month is past, and gives a span where offices differ", () => {
+    expect(read("I-129F", "2025-06")?.yours).toBe("USCIS received this one in June 2025, longer ago than that.");
+    expect(read("I-129F", "2025-10")?.yours).toBe("USCIS received this one in October 2025, so that's around December 2026.");
+    expect(read("N-400", "2026-08")).toMatchObject({ value: "12 to 20.5 months, depending on the office", yours: "USCIS received this one in August 2026, so that's around August 2027 to May 2028." });
+    expect(read("N-400", "2025-11")?.yours).toBe("USCIS received this one in November 2025, so that's by about August 2027.");
+  });
+
+  it("gives none for a decided case, a form posted by category, a note with no figure, or an old posting", () => {
+    expect(read("I-129F", "2026-08", "approved")).toBeNull();
+    expect(read("I-130", "2026-08")).toBeNull();
+    expect(read("I-730", "2026-08")).toBeNull();
+    expect(read("I-129F", "2026-08", "waiting", "2027-06-01")).toBeNull();
   });
 });

@@ -200,6 +200,28 @@ export function extrasRefused(sent: Partial<Record<ExtraFieldKey, unknown>>, ope
   return EXTRA_FIELD_KEYS.some((k) => sent[k] !== undefined && sent[k] !== null && sent[k] !== "") ? EXTRAS_CLOSED : null;
 }
 
+/**
+ * A K-1's petition (Form I-129F), filed and approved, beside its interview: the first half of a fiancé(e)'s wait, which
+ * nobody else counts. Closed until the Privacy Policy names it: the Convex env var K1_PETITION_DATES_OPEN
+ * (convex/consularReports.ts), under the same rules as the extras above.
+ */
+export const PETITION_FIELD_KEYS = ["petitionFiledOn", "petitionApprovedOn"] as const;
+export type PetitionFieldKey = (typeof PETITION_FIELD_KEYS)[number];
+
+/** What a save that carries a petition day is told while the switch is off. */
+export const PETITION_CLOSED = "The I-129F's dates can't be added to a report yet.";
+
+/** Why a save can't keep the petition days it sends, or null (extrasRefused's rule). */
+export function petitionRefused(sent: Partial<Record<PetitionFieldKey, unknown>>, open: boolean): string | null {
+  if (open) return null;
+  return PETITION_FIELD_KEYS.some((k) => sent[k] !== undefined && sent[k] !== null && sent[k] !== "") ? PETITION_CLOSED : null;
+}
+
+/** Whether the petition's days apply: a K-1 alone, the one visa that starts with an I-129F. */
+export function takesPetition(category: string | null | undefined): boolean {
+  return category === "k1";
+}
+
 /** A consulate page's address segment, the shape `postSlug` makes. */
 export const POST_SLUG = /^[a-z0-9-]{2,60}$/;
 
@@ -281,6 +303,8 @@ export interface ReportInput {
   slotSeenOn?: string | null;
   expediteAskedOn?: string | null;
   expediteAnswer?: string | null;
+  petitionFiledOn?: string | null;
+  petitionApprovedOn?: string | null;
 }
 
 /** A checked report: the post, the category and the outcome always, the rest when given. */
@@ -303,6 +327,8 @@ export interface ReportFields {
   slotSeenOn?: string;
   expediteAskedOn?: string;
   expediteAnswer?: ExpediteAnswerId;
+  petitionFiledOn?: string;
+  petitionApprovedOn?: string;
 }
 
 /** The fields a save writes beyond the post, each one written so an edit can clear it. */
@@ -322,6 +348,7 @@ export const REPORT_FIELD_KEYS = [
   "holdReason",
   "cancelledBy",
   ...EXTRA_FIELD_KEYS,
+  ...PETITION_FIELD_KEYS,
 ] as const;
 
 export type ReportProblem =
@@ -341,6 +368,7 @@ export type ReportProblem =
   | "hold-reason"
   | "cancelled-by"
   | "expedite"
+  | "petition"
   | "order";
 
 export type ReportCheck = { ok: true; value: ReportFields } | { ok: false; code: ReportProblem; message: string };
@@ -436,7 +464,9 @@ export function validateReport(input: ReportInput, today: string = isoToday()): 
   const resolvedOn = day(input.resolvedOn, latest);
   const slotSeenOn = day(input.slotSeenOn, latest);
   const expediteAskedOn = day(input.expediteAskedOn, latest);
-  if ([nvcCompleteMonth, scheduledOn, interviewOn, approvedOn, resolvedOn, slotSeenOn, expediteAskedOn].some((x) => x === null)) {
+  const petitionFiledOn = day(input.petitionFiledOn, latest);
+  const petitionApprovedOn = day(input.petitionApprovedOn, latest);
+  if ([nvcCompleteMonth, scheduledOn, interviewOn, approvedOn, resolvedOn, slotSeenOn, expediteAskedOn, petitionFiledOn, petitionApprovedOn].some((x) => x === null)) {
     return { ok: false, code: "date", message: DATE_MESSAGE };
   }
   if (!nvcCompleteMonth && !scheduledOn && !interviewOn) {
@@ -472,6 +502,9 @@ export function validateReport(input: ReportInput, today: string = isoToday()): 
   if (expediteAskedOn && !expediteAnswer) {
     return { ok: false, code: "expedite", message: "Choose what came of the expedite request, or No answer yet." };
   }
+  if ((petitionFiledOn || petitionApprovedOn) && !takesPetition(category)) {
+    return { ok: false, code: "petition", message: "The I-129F's dates go with a K-1." };
+  }
   if (refusalGround && outcome !== "refused") {
     return { ok: false, code: "refusal-ground", message: "A refusal ground goes with a refusal only." };
   }
@@ -488,6 +521,8 @@ export function validateReport(input: ReportInput, today: string = isoToday()): 
 
   // Each step no earlier than the one before it.
   const steps: [string | undefined, string][] = [
+    [petitionFiledOn ?? undefined, "the I-129F's filing"],
+    [petitionApprovedOn ?? undefined, "the I-129F's approval"],
     [scheduledOn ?? undefined, "the letter"],
     [interviewOn ?? undefined, "the interview"],
     [approvedOn ?? undefined, "the approval"],
@@ -522,6 +557,8 @@ export function validateReport(input: ReportInput, today: string = isoToday()): 
   if (slotSeenOn) value.slotSeenOn = slotSeenOn;
   if (expediteAskedOn) value.expediteAskedOn = expediteAskedOn;
   if (expediteAnswer) value.expediteAnswer = expediteAnswer;
+  if (petitionFiledOn) value.petitionFiledOn = petitionFiledOn;
+  if (petitionApprovedOn) value.petitionApprovedOn = petitionApprovedOn;
   return { ok: true, value };
 }
 

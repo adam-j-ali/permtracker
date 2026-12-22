@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestContext, fillRateWindow } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
 import { GLOBAL_BUDGET, IP_HASH_KEEP_MS, PER_IP, PER_POST_PER_IP } from "../consularReports";
-import { EXTRAS_CLOSED } from "../lib/consularReport";
+import { EXTRAS_CLOSED, PETITION_CLOSED } from "../lib/consularReport";
 
 /**
  * Consulate reports: the save path's refusals and limits (each refusal leaves no charge and no row), that a
@@ -302,6 +302,39 @@ describe("an open slot and an expedite request, behind CONSULAR_REPORT_EXTRAS_OP
     expect((await t.mutation(internal.consularReports.save, save({ expediteAnswer: "approved" }))).ok).toBe(false);
     expect((await t.mutation(internal.consularReports.save, save({ expediteAskedOn: daysAgo(4) }))).ok).toBe(false);
     expect((await t.mutation(internal.consularReports.save, save({ expediteAnswer: "maybe", expediteAskedOn: daysAgo(4) }))).ok).toBe(false);
+    expect(await rows(t)).toHaveLength(0);
+  });
+});
+
+describe("a K-1's I-129F, behind K1_PETITION_DATES_OPEN", () => {
+  const open = (on: boolean) => vi.stubEnv("K1_PETITION_DATES_OPEN", on ? "on" : "");
+  const PETITION = { petitionFiledOn: daysAgo(400), petitionApprovedOn: daysAgo(90) };
+  const K1 = { category: "k1", interviewOn: daysAgo(4), outcome: "issued", line: null, ...PETITION };
+
+  it("refuses the days while the switch is off, and writes nothing", async () => {
+    open(false);
+    const t = createTestContext();
+    expect(await t.query(api.consularReports.petitionOpen, {})).toBe(false);
+    expect(await t.mutation(internal.consularReports.save, save(K1))).toEqual({ ok: false, message: PETITION_CLOSED });
+    expect(await rows(t)).toHaveLength(0);
+  });
+
+  it("keeps them while on, and leaves the form and the figures once it's off again", async () => {
+    open(true);
+    const t = createTestContext();
+    expect((await t.mutation(internal.consularReports.save, save(K1))).ok).toBe(true);
+    expect((await t.query(internal.consularReports.exportReports, {}))[0]).toMatchObject(PETITION);
+    open(false);
+    expect(await t.query(internal.consularReports.mine, { post: POST, editKeyHash: KEY })).not.toHaveProperty("petitionFiledOn");
+    expect((await t.query(internal.consularReports.exportReports, {}))[0]).not.toHaveProperty("petitionApprovedOn");
+  });
+
+  it("takes them on a K-1 only, in order", async () => {
+    open(true);
+    const t = createTestContext();
+    expect((await t.mutation(internal.consularReports.save, save({ ...K1, category: "immediate" }))).message).toBe("The I-129F's dates go with a K-1.");
+    expect((await t.mutation(internal.consularReports.save, save({ ...K1, petitionFiledOn: daysAgo(30) }))).message).toBe("The I-129F's approval is dated before the I-129F's filing.");
+    expect((await t.mutation(internal.consularReports.save, save({ ...K1, petitionApprovedOn: daysAgo(1) }))).message).toBe("The interview is dated before the I-129F's approval.");
     expect(await rows(t)).toHaveLength(0);
   });
 });

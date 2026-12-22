@@ -6,6 +6,8 @@ import { internalAction, internalMutation, internalQuery, mutation, query } from
 import { getSecurityAlertEmail, requireAdmin } from "./lib/admin";
 import {
   EXTRA_FIELD_KEYS,
+  PETITION_FIELD_KEYS,
+  petitionRefused,
   POST_SLUG,
   extrasRefused,
   ownerDigest,
@@ -103,6 +105,18 @@ export function consularExtrasOpen(): boolean {
   return process.env.CONSULAR_REPORT_EXTRAS_OPEN === "on";
 }
 
+/** Whether a K-1 report may carry its I-129F's days (PETITION_FIELD_KEYS): K1_PETITION_DATES_OPEN, off but for "on". */
+export function k1PetitionOpen(): boolean {
+  return process.env.K1_PETITION_DATES_OPEN === "on";
+}
+
+/** For the consulate pages: whether the form offers a K-1 its I-129F's days. False until the switch is on. */
+export const petitionOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => k1PetitionOpen(),
+});
+
 /** For the consulate pages: whether the form offers the extras. False until the switch is on. */
 export const extrasOpen = query({
   args: {},
@@ -129,6 +143,8 @@ const reportInput = v.object({
   slotSeenOn: optionalText,
   expediteAskedOn: optionalText,
   expediteAnswer: optionalText,
+  petitionFiledOn: optionalText,
+  petitionApprovedOn: optionalText,
 });
 
 /** The wire shape of a submission, for the HTTP layer that builds one. */
@@ -152,7 +168,7 @@ export const save = internalMutation({
   handler: async (ctx, a) => {
     // Cheap shape checks first, before anything is read, charged or written.
     if (!HEX64.test(a.editKeyHash) || !HEX64.test(a.ipHash)) return { ok: false, message: "Malformed request." };
-    const closed = extrasRefused(a.input, consularExtrasOpen());
+    const closed = extrasRefused(a.input, consularExtrasOpen()) ?? petitionRefused(a.input, k1PetitionOpen());
     if (closed) return { ok: false, message: closed };
     const checked = validateReport({ ...a.input, post: a.post });
     if (!checked.ok) return { ok: false, message: checked.message };
@@ -246,8 +262,8 @@ export const mine = internalQuery({
       .withIndex("by_post_key", (q) => q.eq("post", a.post).eq("editKeyHash", a.editKeyHash))
       .first();
     if (!row) return null;
-    // While the extras are closed, a report comes back without them, so the form never sends one back.
-    const shut: ReadonlySet<string> = new Set(consularExtrasOpen() ? [] : EXTRA_FIELD_KEYS);
+    // While a switch is off, a report comes back without its fields, so the form never sends one back.
+    const shut: ReadonlySet<string> = new Set([...(consularExtrasOpen() ? [] : EXTRA_FIELD_KEYS), ...(k1PetitionOpen() ? [] : PETITION_FIELD_KEYS)]);
     const out: Record<string, string> = {};
     for (const k of REPORT_FIELD_KEYS) if (row[k] !== undefined && !shut.has(k)) out[k] = row[k] as string;
     return out as Infer<typeof reportInput>;
@@ -339,17 +355,21 @@ export const exportReports = internalQuery({
       slotSeenOn: v.optional(v.string()),
       expediteAskedOn: v.optional(v.string()),
       expediteAnswer: v.optional(v.string()),
+      petitionFiledOn: v.optional(v.string()),
+      petitionApprovedOn: v.optional(v.string()),
     }),
   ),
   handler: async (ctx) => {
     // NEWEST first, so past the cap the figures cover the newest SCAN_CAP reports, never the oldest.
     const rows = await ctx.db.query("consularReports").order("desc").take(SCAN_CAP);
-    // The extras reach the figures only while their switch is on.
+    // The extras and the petition's days reach the figures only while their switches are on.
     const extras = consularExtrasOpen();
+    const petition = k1PetitionOpen();
     return rows
       .filter((r) => !r.hidden)
       .map((r) => ({
         ...(extras ? { slotSeenOn: r.slotSeenOn, expediteAskedOn: r.expediteAskedOn, expediteAnswer: r.expediteAnswer } : {}),
+        ...(petition ? { petitionFiledOn: r.petitionFiledOn, petitionApprovedOn: r.petitionApprovedOn } : {}),
         updatedAt: r.updatedAt,
         post: r.post,
         category: r.category,
@@ -412,6 +432,8 @@ export const listForAdmin = query({
       slotSeenOn: v.union(v.string(), v.null()),
       expediteAskedOn: v.union(v.string(), v.null()),
       expediteAnswer: v.union(v.string(), v.null()),
+      petitionFiledOn: v.union(v.string(), v.null()),
+      petitionApprovedOn: v.union(v.string(), v.null()),
       createdAt: v.number(),
       updatedAt: v.number(),
       hidden: v.boolean(),
@@ -441,6 +463,8 @@ export const listForAdmin = query({
       slotSeenOn: r.slotSeenOn ?? null,
       expediteAskedOn: r.expediteAskedOn ?? null,
       expediteAnswer: r.expediteAnswer ?? null,
+      petitionFiledOn: r.petitionFiledOn ?? null,
+      petitionApprovedOn: r.petitionApprovedOn ?? null,
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,
       hidden: r.hidden === true,

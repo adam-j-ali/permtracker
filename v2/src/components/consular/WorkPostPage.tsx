@@ -30,12 +30,13 @@ const ICON = { work: SuitcaseIcon, student: StudentIcon, visitor: CalendarBlankI
  * a 221(g) lasts there as people report it, the visas it issued, and the report form.
  */
 export async function WorkPostPage({ post, revalidate }: { post: WorkPost; revalidate: number }) {
-  const [waits, holds, reports, everyPost, extrasOpen] = await Promise.all([
+  const [waits, holds, reports, everyPost, extrasOpen, petitionOpen] = await Promise.all([
     getVisaWaits().catch(softFail("consular-posts/work.waits", null)),
     getVisaHolds().catch(softFail("consular-posts/work.holds", null)),
     getPostReports(post.slug).catch(softFail("consular-posts/work.reports", null)),
     getEveryPostReports().catch(softFail("consular-posts/work.overview", null)),
     queryStatic(api.consularReports.extrasOpen, {}, revalidate).catch(softFail("consular-posts/work.extrasOpen", false)),
+    queryStatic(api.consularReports.petitionOpen, {}, revalidate).catch(softFail("consular-posts/work.petitionOpen", false)),
   ]);
   const path = `/consular-posts/${post.slug}`;
   const heading = workPostHeading(post.name);
@@ -87,6 +88,7 @@ export async function WorkPostPage({ post, revalidate }: { post: WorkPost; reval
         view={reports}
         all={everyPost?.all ?? null}
         extrasOpen={extrasOpen}
+        petitionOpen={petitionOpen}
         immigrant={false}
         className="mt-12 border-t-2 border-border pt-10"
       />

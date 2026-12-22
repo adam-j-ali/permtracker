@@ -18,6 +18,7 @@ import type { StepGroup } from "@/lib/reportedSummary";
 import { NextStatusCard } from "@/components/uscis/NextStatuses";
 import { PremiumStatusCard } from "@/components/uscis/PremiumStatusCard";
 import { easternDay } from "@/lib/time";
+import { OwnPostedTimeCard } from "@/components/uscis/OwnPostedTime";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
 import { ReceiptStatusCard } from "@/components/uscis/ReceiptStatusCard";
 import { getReceiptLastStatus, getReceiptVisits, getSampleNext, getSampleSteps } from "@/lib/db/uscisSample";
@@ -293,6 +294,8 @@ export default async function UscisCaseStatusPage({
           title={`How long the ${seen.form} is taking, from both sides`}
           id="form-both-sources"
         />
+      ) : seen?.form ? (
+        <OwnPostedTimeCard form={seen.form} grp={seen.grp} month={seen.month ?? null} />
       ) : null}{" "}
       {seen?.form ? (
         <p className="mt-6 text-base">

@@ -139,6 +139,7 @@ export function ConsularReports({
   view,
   all,
   extrasOpen = false,
+  petitionOpen = false,
   immigrant = true,
   className,
 }: {
@@ -151,6 +152,8 @@ export function ConsularReports({
   all: ReportView | null;
   /** Whether the form offers an open slot seen and an expedite request (CONSULAR_REPORT_EXTRAS_OPEN). */
   extrasOpen?: boolean;
+  /** Whether the form asks a K-1 for its I-129F's days (K1_PETITION_DATES_OPEN). */
+  petitionOpen?: boolean;
   /** Whether the consulate issues immigrant visas: one that doesn't has no NVC wait and no green card in its form. */
   immigrant?: boolean;
   className?: string;
@@ -387,7 +390,7 @@ export function ConsularReports({
         </NoteBanner>
       )}
 
-      <ConsularReportForm post={post} name={name} extrasOpen={extrasOpen} immigrant={immigrant} className="mt-10" />
+      <ConsularReportForm post={post} name={name} extrasOpen={extrasOpen} petitionOpen={petitionOpen} immigrant={immigrant} className="mt-10" />
 
       <FinePrint summary="What these reports can't tell you" className="mt-8">
         <div className="max-w-3xl space-y-3 text-base leading-relaxed">

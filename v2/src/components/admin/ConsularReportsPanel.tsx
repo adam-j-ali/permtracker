@@ -65,6 +65,8 @@ function details(r: Row): string {
     r.askedToEmailDocs ? `asked to email documents: ${r.askedToEmailDocs}` : null,
     hold ? `221(g): ${hold.toLowerCase()}` : null,
     who ? `cancelled or moved by: ${who.toLowerCase()}` : null,
+    r.petitionFiledOn ? `I-129F filed ${day(r.petitionFiledOn)}` : null,
+    r.petitionApprovedOn ? `I-129F approved ${day(r.petitionApprovedOn)}` : null,
     r.slotSeenOn ? `open slot seen ${day(r.slotSeenOn)}` : null,
     r.expediteAskedOn ? `expedite asked ${day(r.expediteAskedOn)}${expedite ? `: ${expedite.toLowerCase()}` : ""}` : null,
   ]
