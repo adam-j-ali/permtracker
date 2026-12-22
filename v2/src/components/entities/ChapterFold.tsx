@@ -15,6 +15,7 @@ export function ChapterFold({
   hint,
   children,
   className,
+  anchored,
 }: {
   /** What opening it shows: "Sponsors like this one". */
   summary: string;
@@ -22,9 +23,12 @@ export function ChapterFold({
   hint?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** A link to the part this fold sits in opens it too (OpenOnHash). */
+  anchored?: boolean;
 }) {
   return (
-    <details className={cn("group mt-6", className)}>
+    // A link to something inside has the browser open the fold before React arrives: that's no mismatch.
+    <details className={cn("group mt-6", className)} data-anchored={anchored ? "" : undefined} suppressHydrationWarning>
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 bg-tint px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
         <span className="min-w-0">
           <span className="block font-heading text-lg font-bold underline-offset-4 group-hover:underline">{summary}</span>{" "}

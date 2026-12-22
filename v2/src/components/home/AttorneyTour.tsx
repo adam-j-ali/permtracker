@@ -165,7 +165,9 @@ function Section({ s, index, flip, ink }: { s: TourSection; index: number; flip:
       ink={ink}
       title={s.title}
       lead={s.lead}
-      picture={<AppWindow url={s.url} shots={TOUR_SHOTS[s.surface]} alt={s.alt} caption="Sample cases." onBand={ink} />}
+      // Below lg the picture is a phone capture, so it keeps a phone's width: across a tablet's column it drew at
+      // twice its size, a screen and a half of one form.
+      picture={<AppWindow url={s.url} shots={TOUR_SHOTS[s.surface]} alt={s.alt} caption="Sample cases." onBand={ink} className="max-lg:mx-auto max-lg:max-w-md" />}
       extra={s.extra}
     >
       <BandFacts facts={s.facts} ink={ink} />

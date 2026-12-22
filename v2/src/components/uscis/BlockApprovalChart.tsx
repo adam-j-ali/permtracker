@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { ChartHit } from "@/components/data/ChartHit";
 import { ChartTips } from "@/components/data/ChartTips";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import type { ChartSeries } from "@/lib/uscisSample";
 import { wilsonInterval } from "@convex/lib/wilson";
+
+const noSubscribe = () => () => {};
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -54,6 +56,9 @@ function pooled(pts: Dot[]): Dot[] {
  */
 export function BlockApprovalChart({ series, highlight }: { series: ChartSeries[]; highlight?: string }) {
   const [form, setForm] = useState(series[0]?.form ?? "");
+  // False in the server's HTML and the first client render: a tip shows only with JavaScript, so its words join in the
+  // browser, and the dots are styled by one rule each (`.blk-dots`, globals.css). Both keep the page's weight down.
+  const live = useSyncExternalStore(noSubscribe, () => true, () => false);
   const s = series.find((x) => x.form === form) ?? series[0];
   if (!s) return null;
   const pts: Dot[] = s.points.map(([block, counted, count, share, low, high]) => ({ block, last: block, counted, count, share, low, high }));
@@ -86,7 +91,7 @@ export function BlockApprovalChart({ series, highlight }: { series: ChartSeries[
         <p className="mt-3 text-sm text-muted-foreground sm:hidden">{`Each dot here pools ${size} neighbouring blocks.`}</p>
       ) : null}{" "}
       <ChartTips label={label} scroll="" className="mt-4">
-        <svg viewBox={`0 0 ${PHONE_W} ${H}`} className="w-full sm:hidden" role="group" aria-label={label}>
+        <svg viewBox={`0 0 ${PHONE_W} ${H}`} className="blk-dots w-full sm:hidden" role="group" aria-label={label}>
           {[0, 0.25, 0.5, 0.75, 1].map((t) => (
             <g key={t}>
               <line x1={L} x2={PHONE_W - R} y1={y(t)} y2={y(t)} className="stroke-chart-sage" strokeWidth={1} />
@@ -115,20 +120,20 @@ export function BlockApprovalChart({ series, highlight }: { series: ChartSeries[
               <ChartHit
                 key={d.block}
                 href={d.block === d.last && !mine ? `/uscis-receipt-blocks/${d.block}` : undefined}
-                tip={`${name}\n${d.count} of ${d.counted} sampled ${s.form} cases approved (${pct(d.share)})\n95% margin: ${pct(d.low)} to ${pct(d.high)}${s.stopAfter && holds(d, s.stopAfter) && stopAt < pts.length - 1 ? "\nNo approvals seen after this run" : ""}`}
+                tip={!live ? "" : `${name}\n${d.count} of ${d.counted} sampled ${s.form} cases approved (${pct(d.share)})\n95% margin: ${pct(d.low)} to ${pct(d.high)}${s.stopAfter && holds(d, s.stopAfter) && stopAt < pts.length - 1 ? "\nNo approvals seen after this run" : ""}`}
                 x={L + i * step2}
                 width={step2}
                 y={T}
                 height={plotH}
               >
-                <line x1={x2(i)} x2={x2(i)} y1={y(d.high)} y2={y(d.low)} className="stroke-foreground/40" strokeWidth={2} />
-                <circle cx={x2(i)} cy={y(d.share)} r={mine ? 5 : 3} className={d.count > 0 ? "fill-data-good-ink" : "fill-muted-foreground"} />
+                <line x1={x2(i)} x2={x2(i)} y1={y(d.high)} y2={y(d.low)} />
+                <circle cx={x2(i)} cy={y(d.share)} r={mine ? 5 : 3} className={d.count > 0 ? undefined : "fill-muted-foreground"} />
                 {mine ? <circle cx={x2(i)} cy={y(d.share)} r={8} className="fill-none stroke-foreground" strokeWidth={2} /> : null}
               </ChartHit>
             );
           })}
         </svg>{" "}
-        <svg viewBox={`0 0 ${W} ${H}`} style={{ minWidth: W }} className="hidden w-full sm:block" role="group" aria-label={label}>
+        <svg viewBox={`0 0 ${W} ${H}`} style={{ minWidth: W }} className="blk-dots hidden w-full sm:block" role="group" aria-label={label}>
           {[0, 0.25, 0.5, 0.75, 1].map((t) => (
             <g key={t}>
               <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className="stroke-chart-sage" strokeWidth={1} />
@@ -168,9 +173,9 @@ export function BlockApprovalChart({ series, highlight }: { series: ChartSeries[
             ].join("\n");
             const mine = p.block === highlight;
             return (
-              <ChartHit key={p.block} tip={tip} href={mine ? undefined : `/uscis-receipt-blocks/${p.block}`} x={L + i * step} width={step} y={T} height={plotH}>
-                <line x1={x(i)} x2={x(i)} y1={y(p.high)} y2={y(p.low)} className="stroke-foreground/40" strokeWidth={2} />
-                <circle cx={x(i)} cy={y(p.share)} r={mine ? 6 : 4} className={p.count > 0 ? "fill-data-good-ink" : "fill-muted-foreground"} />
+              <ChartHit key={p.block} tip={live ? tip : ""} href={mine ? undefined : `/uscis-receipt-blocks/${p.block}`} x={L + i * step} width={step} y={T} height={plotH}>
+                <line x1={x(i)} x2={x(i)} y1={y(p.high)} y2={y(p.low)} />
+                <circle cx={x(i)} cy={y(p.share)} r={mine ? 6 : 4} className={p.count > 0 ? undefined : "fill-muted-foreground"} />
                 {mine ? <circle cx={x(i)} cy={y(p.share)} r={9} className="fill-none stroke-foreground" strokeWidth={2} /> : null}
               </ChartHit>
             );

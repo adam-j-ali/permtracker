@@ -326,9 +326,8 @@ describe("StageCohorts", () => {
     const { container } = render(
       <StageCohortsChart cohorts={cohorts} statuses={["RFI ISSUED"]} />,
     );
-    const visible = [...container.querySelectorAll("span")]
-      .filter((s) => !s.className.includes("text-transparent"))
-      .map((s) => s.textContent);
+    // Every other cell's figure is a transparent spacer (`.coh span`, globals.css).
+    const visible = [...container.querySelectorAll(".coh span.pk")].map((s) => s.textContent);
     expect(visible).toContain("324");
     expect(visible).not.toContain("249");
   });
