@@ -320,9 +320,9 @@ export default async function VisaBulletinPage() {
                 {latestMoves.map((s) => (
                   <tr key={s.key} className="border-t-2 border-border">
                     <td className="p-3 font-semibold max-sm:w-28">
-                      {/* The rest of the name is in the page whatever the width; a phone draws only the code. */}
-                      {s.code}
-                      <span className="max-sm:hidden">{s.label.slice(s.code.length)}</span>{" "}
+                      {/* The whole name on a computer; a phone's narrow column draws the short one. */}
+                      <span className="sm:hidden">{s.code}</span>{" "}
+                      <span className="max-sm:hidden">{s.label}</span>{" "}
                     </td>
                     {s.rows.map((r) => (
                       <td key={r.country} className={`p-3 ${moveTone(r.move)}`}>

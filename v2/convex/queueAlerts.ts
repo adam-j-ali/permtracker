@@ -456,7 +456,7 @@ export const sendConfirmation = internalAction({
                 "",
               ]
             : []),
-          "If you didn't ask for this, ignore this message. Nothing further will be sent.",
+          "If you didn't ask for this, ignore this message. We'll send one reminder tomorrow, and nothing after that.",
           "",
           "PERM Tracker",
           `${SITE_URL}/perm-queue#wait`,

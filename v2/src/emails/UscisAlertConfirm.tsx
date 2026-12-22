@@ -48,7 +48,7 @@ export function UscisAlertConfirm({
           : "Confirm and we'll email you when USCIS changes the status of this receipt."
       }
       hideSettingsLink
-      footerText={`This address was entered to be told when USCIS changes the status of ${several ? `${receipts.length} receipts` : "a receipt"}. It isn’t confirmed yet, so nothing else will be sent.`}
+      footerText={`This address was entered to be told when USCIS changes the status of ${several ? `${receipts.length} receipts` : "a receipt"}. It isn’t confirmed yet.`}
     >
       <QueueStamp
         eyebrow={several ? "Your receipt numbers" : "Your receipt number"}
@@ -137,7 +137,7 @@ export function UscisAlertConfirm({
       </Section>
 
       <Text className="em-text-secondary" style={styles.note}>
-        If you didn&rsquo;t ask for this, ignore it. Nothing will be sent.
+        If you didn&rsquo;t ask for this, ignore it. One reminder comes tomorrow, and nothing after that.
       </Text>
     </EmailLayout>
   );

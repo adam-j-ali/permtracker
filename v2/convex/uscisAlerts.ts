@@ -392,7 +392,7 @@ export const sendConfirmation = internalAction({
           "",
           ...(includesNews ? ["You also asked for occasional product news. The same click confirms that.", ""] : []),
           ...(includesNewsletter ? ["You also asked for the weekly digest. The same click confirms that.", ""] : []),
-          "If you didn't ask for this, ignore this message. Nothing further will be sent.",
+          "If you didn't ask for this, ignore this message. We'll send one reminder tomorrow, and nothing after that.",
           "",
           "PERM Tracker",
           `${SITE_URL}/uscis-case-status`,

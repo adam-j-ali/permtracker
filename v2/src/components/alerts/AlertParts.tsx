@@ -85,7 +85,7 @@ export function AlertDone({ message, queued, email, carry, className }: {
       <CheckCircleIcon className="mt-1 size-5 shrink-0 text-data-good-ink" weight="fill" aria-hidden="true" />{" "}
       <span>
         <b className="font-semibold text-foreground">{message}</b>{" "}
-        {queued ? "Confirm it when it arrives. Nothing is sent until you do." : "Nothing is sent until you confirm."} No
+        {queued ? "Confirm it when it arrives. The alert starts once you do." : "The alert starts once you confirm."} No
         email within 10 minutes? Try again then.
       </span>
     </p>

@@ -57,7 +57,7 @@ export function QueueAlertConfirm({
     <EmailLayout
       previewText={`Confirm and we’ll email you once, on the day DOL reaches ${filingMonth}.`}
       hideSettingsLink
-      footerText={`This address was entered to be told when the Department of Labor’s ${queueName} reaches a ${monthNoun}. It isn’t confirmed yet, so nothing else will be sent.`}
+      footerText={`This address was entered to be told when the Department of Labor’s ${queueName} reaches a ${monthNoun}. It isn’t confirmed yet.`}
     >
       <QueueStamp eyebrow={`Your ${monthNoun}`} month={filingMonth} />
 
@@ -81,7 +81,7 @@ export function QueueAlertConfirm({
       </Section>
 
       <Text className="em-text-secondary" style={styles.note}>
-        If you didn&rsquo;t ask for this, ignore it. Nothing will be sent.
+        If you didn&rsquo;t ask for this, ignore it. One reminder comes tomorrow, and nothing after that.
       </Text>
     </EmailLayout>
   );

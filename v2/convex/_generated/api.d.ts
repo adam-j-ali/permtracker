@@ -62,6 +62,7 @@ import type * as checkInEmail from "../checkInEmail.js";
 import type * as citizenship from "../citizenship.js";
 import type * as clientCaseLinks from "../clientCaseLinks.js";
 import type * as communityTimelines from "../communityTimelines.js";
+import type * as confirmReminder from "../confirmReminder.js";
 import type * as confirmationQueue from "../confirmationQueue.js";
 import type * as congratsNotes from "../congratsNotes.js";
 import type * as consularReports from "../consularReports.js";
@@ -528,6 +529,7 @@ declare const fullApi: ApiFromModules<{
   citizenship: typeof citizenship;
   clientCaseLinks: typeof clientCaseLinks;
   communityTimelines: typeof communityTimelines;
+  confirmReminder: typeof confirmReminder;
   confirmationQueue: typeof confirmationQueue;
   congratsNotes: typeof congratsNotes;
   consularReports: typeof consularReports;

@@ -181,6 +181,16 @@ crons.daily(
 );
 
 // ============================================================================
+// ONE REMINDER TO CONFIRM AN ALERT
+// ============================================================================
+
+/**
+ * The day after a sign-up nobody confirmed, one reminder (convex/confirmReminder.ts). 15:30 UTC, 10:30 AM Eastern in
+ * winter and 11:30 AM in summer: a reading hour, and clear of the other mail jobs.
+ */
+crons.daily("confirm-reminder", { hourUTC: 15, minuteUTC: 30 }, internal.confirmReminder.run, {});
+
+// ============================================================================
 // ABUSE BLOCKLIST CLEANUP
 // ============================================================================
 

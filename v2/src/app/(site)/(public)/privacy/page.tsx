@@ -564,8 +564,10 @@ export default function PrivacyPage() {
                 DOL’s published records, and its link stops that one alert
               </li>{" "}
               <li>
-                Nothing is sent until you click the link in our confirmation
-                email. An alert you never confirm is deleted after 30 days. If
+                Nothing else is sent until you click the link in our
+                confirmation email. If you don&rsquo;t confirm an alert, we send one
+                reminder the next day. An unconfirmed sign-up is deleted
+                after 30 days. If
                 you’re signed in with a confirmed address and choose to watch
                 your own case during setup, that alert starts at once
               </li>{" "}
@@ -2328,7 +2330,7 @@ export default function PrivacyPage() {
             </p>{" "}
             <h3 id="uscis-receipt-alerts" className="font-heading text-lg font-bold mt-6 mb-3">Receipt alerts</h3>{" "}
             <p className="text-soft leading-relaxed">
-              You can ask us to email you when USCIS changes the status of a receipt. Nothing is sent until you
+              You can ask us to email you when USCIS changes the status of a receipt. Apart from the one reminder to confirm, nothing else is sent until you
               confirm from the email we send you, and you can stop at any time. If you&apos;re signed in with a
               confirmed address and choose &quot;Email me changes&quot; on a receipt saved on your case, that alert
               starts at once, with the same link to stop it in every email.

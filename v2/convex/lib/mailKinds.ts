@@ -162,7 +162,7 @@ export const MAIL_KINDS: Record<MailKindId, MailKind> = {
  * draws them as its three rules; the emailed page repeats the last.
  */
 export const MAIL_RULES = [
-  { title: "You confirm first", body: "Nothing is sent until you click the link in a confirmation email." },
+  { title: "You confirm first", body: "An alert starts once you click the link in a confirmation email. If you miss it, one reminder comes the next day." },
   { title: "Case and employer changes come at once", body: "Other alerts from the same day arrive together, in one email." },
   { title: "Off in one click", body: "Every email links here, and turning things off never needs a password." },
 ] as const;

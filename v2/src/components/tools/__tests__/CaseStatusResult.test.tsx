@@ -619,8 +619,8 @@ describe("CaseStatusResult, decided case", () => {
     const next = answer.querySelector("#watch");
 
     expect(next?.textContent).toMatch(/Next, the visa bulletin: get an email when your cutoff moves/);
-    // The filing date is the priority date, and the form says so.
-    expect(next?.textContent).toMatch(/Your priority date is January 11, 2024/);
+    // The filing date is the priority date: it's already in the form's own box, where the reader can clear it.
+    expect(next?.querySelector<HTMLInputElement>('input[type="date"]')?.value).toBe("2024-01-11");
     expect(next?.querySelector('button[type="submit"]')?.textContent).toMatch(/Email me when it moves/);
     // The case alert itself is over: no promise of mail about a case that can't change.
     expect(container.textContent).not.toMatch(/Email me when DOL changes this/);

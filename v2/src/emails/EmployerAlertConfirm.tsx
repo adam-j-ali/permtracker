@@ -55,7 +55,7 @@ export function EmployerAlertConfirm({
           : `Confirm to follow ${employerName}, and we’ll email you when DOL moves its PERM cases as a group.`
       }
       hideSettingsLink
-      footerText={`This address was entered to follow ${employerName} on PERM Tracker. It isn’t confirmed yet, so nothing else will be sent.`}
+      footerText={`This address was entered to follow ${employerName} on PERM Tracker. It isn’t confirmed yet.`}
     >
       <Section style={styles.stamp}>
         <Text className="em-text-secondary" style={styles.stampEyebrow}>Employer to follow</Text>
@@ -105,7 +105,7 @@ export function EmployerAlertConfirm({
       </Section>
 
       <Text className="em-text-secondary" style={styles.note}>
-        If you didn&rsquo;t ask for this, ignore it. Nothing will be sent.
+        If you didn&rsquo;t ask for this, ignore it. One reminder comes tomorrow, and nothing after that.
       </Text>
     </EmailLayout>
   );

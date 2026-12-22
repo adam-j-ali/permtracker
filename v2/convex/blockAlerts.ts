@@ -393,7 +393,7 @@ export const sendConfirmation = internalAction({
           "Confirm here:",
           confirmUrl,
           "",
-          "If you didn't ask for this, ignore this message. Nothing further will be sent.",
+          "If you didn't ask for this, ignore this message. We'll send one reminder tomorrow, and nothing after that.",
           "",
           "PERM Tracker",
           blockUrl(args.block, args.form),

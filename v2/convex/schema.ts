@@ -1759,6 +1759,8 @@ export default defineSchema({
 
     /** Null until the address is confirmed; nothing is ever sent before then. */
     confirmedAt: v.optional(v.number()),
+    /** When the one reminder to confirm went out (convex/confirmReminder.ts). */
+    confirmRemindedAt: v.optional(v.number()),
     /**
      * A month change requested by an unauthenticated POST, held here until the
      * inbox owner clicks a fresh confirm link.
@@ -1909,6 +1911,8 @@ export default defineSchema({
 
     /** Null until the address is confirmed; nothing is ever sent before then. */
     confirmedAt: v.optional(v.number()),
+    /** When the one reminder to confirm went out (convex/confirmReminder.ts). */
+    confirmRemindedAt: v.optional(v.number()),
     /**
      * A sweep is sending the email for this status (`claimAlertSend`), so a
      * second sweep running at the same moment skips the row instead of
@@ -2039,6 +2043,8 @@ export default defineSchema({
     source: v.optional(v.string()),
     /** When the inbox's owner confirmed, which is also when they agreed to the policy. Unset means never sent to. */
     confirmedAt: v.optional(v.number()),
+    /** When the one reminder to confirm went out (convex/confirmReminder.ts). */
+    confirmRemindedAt: v.optional(v.number()),
     /** Throttles repeat confirmations to this address. Records intent, not delivery. */
     lastConfirmationSentAt: v.optional(v.number()),
     /** Staged inside another confirmation's ten minutes; one follow-up email names every such row. */
@@ -2234,6 +2240,8 @@ export default defineSchema({
 
     /** Null until the address is confirmed; nothing is ever sent before then. */
     confirmedAt: v.optional(v.number()),
+    /** When the one reminder to confirm went out (convex/confirmReminder.ts). */
+    confirmRemindedAt: v.optional(v.number()),
     /**
      * A series change requested by an unauthenticated POST, staged exactly
      * like `pendingFilingMonth`: "category|country", applied only when the
@@ -2316,6 +2324,8 @@ export default defineSchema({
      */
     lang: v.optional(v.string()),
     confirmedAt: v.optional(v.number()),
+    /** When the one reminder to confirm went out (convex/confirmReminder.ts). */
+    confirmRemindedAt: v.optional(v.number()),
     unsubscribedAt: v.optional(v.number()),
     createdAt: v.number(),
     source: v.optional(v.string()),
@@ -3025,6 +3035,8 @@ export default defineSchema({
     /** One form's cases ("I-765"), or every form's when absent. */
     form: v.optional(v.string()),
     confirmedAt: v.optional(v.number()),
+    /** When the one reminder to confirm went out (convex/confirmReminder.ts). */
+    confirmRemindedAt: v.optional(v.number()),
     /** Staged by an unauthenticated POST; made live only by a confirm click. */
     pendingBlock: v.optional(v.string()),
     pendingForm: v.optional(v.string()),
@@ -3068,6 +3080,8 @@ export default defineSchema({
     /** The filing month followed, "2026-10". */
     month: v.string(),
     confirmedAt: v.optional(v.number()),
+    /** When the one reminder to confirm went out (convex/confirmReminder.ts). */
+    confirmRemindedAt: v.optional(v.number()),
     /** Staged by an unauthenticated POST; made live only by a confirm click. */
     pendingMonth: v.optional(v.string()),
     lastConfirmationSentAt: v.optional(v.number()),
@@ -3111,6 +3125,8 @@ export default defineSchema({
     /** A field office's code, "HOU"; absent for the form's own follow. */
     office: v.optional(v.string()),
     confirmedAt: v.optional(v.number()),
+    /** When the one reminder to confirm went out (convex/confirmReminder.ts). */
+    confirmRemindedAt: v.optional(v.number()),
     /** Staged by an unauthenticated POST; a confirm click makes the row live (again, if it was stopped). */
     pending: v.optional(v.boolean()),
     lastConfirmationSentAt: v.optional(v.number()),
@@ -3249,6 +3265,8 @@ export default defineSchema({
     /** The employer's name as the page printed it at subscribe time. */
     employerName: v.string(),
     confirmedAt: v.optional(v.number()),
+    /** When the one reminder to confirm went out (convex/confirmReminder.ts). */
+    confirmRemindedAt: v.optional(v.number()),
     /** Staged by an unauthenticated POST; made live only by a confirm click. */
     pendingSlug: v.optional(v.string()),
     pendingName: v.optional(v.string()),

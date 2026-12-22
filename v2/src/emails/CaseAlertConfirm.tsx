@@ -188,8 +188,8 @@ export function CaseAlertConfirm({
       hideSettingsLink
       footerText={
         several
-          ? `This address was entered to be told when the status of ${cases.length} DOL cases changes. It isn\u2019t confirmed yet, so nothing else will be sent.`
-          : `This address was entered to be told when ${nounWithArticle}\u2019s status changes. It isn\u2019t confirmed yet, so nothing else will be sent.`
+          ? `This address was entered to be told when the status of ${cases.length} DOL cases changes. It isn\u2019t confirmed yet.`
+          : `This address was entered to be told when ${nounWithArticle}\u2019s status changes. It isn\u2019t confirmed yet.`
       }
     >
       <QueueStamp eyebrow={several ? "Your case numbers" : "Your case number"} month={several ? `${cases.length} cases` : caseNumber}>
@@ -315,7 +315,7 @@ export function CaseAlertConfirm({
       {several && !listFirst ? caseList : null}
 
       <Text className="em-text-secondary" style={styles.note}>
-        If you didn&rsquo;t ask for this, ignore it. Nothing will be sent.
+        If you didn&rsquo;t ask for this, ignore it. One reminder comes tomorrow, and nothing after that.
       </Text>
     </EmailLayout>
   );

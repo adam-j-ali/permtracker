@@ -467,7 +467,7 @@ export const sendConfirmation = internalAction({
           ...(args.includesNewsletter
             ? ["You also asked for the weekly digest. The same click confirms that.", ""]
             : []),
-          "If you didn't ask for this, ignore this message. Nothing further will be sent.",
+          "If you didn't ask for this, ignore this message. We'll send one reminder tomorrow, and nothing after that.",
           "",
           "PERM Tracker",
           employerUrl(args.slug),

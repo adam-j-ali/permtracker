@@ -44,6 +44,7 @@ describe("the receipt-alerts section of the Privacy Policy", () => {
       confirmedAt: "when you confirmed",
       lastConfirmationSentAt: "", // when we last sent the confirmation: ours, a throttle
       confirmationOwed: "",
+      confirmRemindedAt: "", // when the one reminder went: ours, so there's never a second
       lastAlertedStatus: "the status we last emailed you about",
       lastAlertedAt: "",
       alertDue: "",

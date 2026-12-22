@@ -286,7 +286,7 @@ describe("queue email templates", () => {
     it("keeps the confirmation's opt-out promise", async () => {
       const { confirm } = await renderBoth();
       const text = confirm.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-      expect(text).toMatch(/ignore it\. Nothing will be sent\./);
+      expect(text).toMatch(/ignore it\. One reminder comes tomorrow, and nothing after that\./);
     });
 
     it("gives the alert a visible opt-out to pair with List-Unsubscribe", async () => {

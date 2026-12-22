@@ -29,7 +29,7 @@ export function BlockFollowConfirm({ block, what, dailyPromise, also, confirmUrl
     <EmailLayout
       previewText={daily ? `Confirm and we'll email you ${dailyPromise}.` : `Confirm and we'll email you when receipt block ${block} moves.`}
       hideSettingsLink
-      footerText="This address was entered to follow USCIS receipt blocks on PERM Tracker. It isn’t confirmed yet, so nothing else will be sent."
+      footerText="This address was entered to follow USCIS receipt blocks on PERM Tracker. It isn’t confirmed yet."
     >
       <QueueStamp eyebrow={daily ? "Every block that moved" : "Your receipt block"} month={daily ? "Daily" : block} />
       <Text className="em-text-body" style={styles.body}>
@@ -48,7 +48,7 @@ export function BlockFollowConfirm({ block, what, dailyPromise, also, confirmUrl
         </EmailButton>
       </Section>
       <Text className="em-text-secondary" style={styles.note}>
-        If you didn&rsquo;t ask for this, ignore it. Nothing will be sent.
+        If you didn&rsquo;t ask for this, ignore it. One reminder comes tomorrow, and nothing after that.
       </Text>
     </EmailLayout>
   );

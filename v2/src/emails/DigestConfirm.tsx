@@ -18,7 +18,7 @@ export function DigestConfirm({ confirmUrl }: DigestConfirmProps) {
     <EmailLayout
       previewText="Confirm and the weekly digest comes to this address on Tuesdays."
       hideSettingsLink
-      footerText="This address was entered for PERM Tracker’s weekly digest. It isn’t confirmed yet, so nothing else will be sent."
+      footerText="This address was entered for PERM Tracker’s weekly digest. It isn’t confirmed yet."
     >
       <Section style={styles.stamp}>
         <Text className="em-text-secondary" style={styles.stampEyebrow}>You asked for</Text>
@@ -37,7 +37,7 @@ export function DigestConfirm({ confirmUrl }: DigestConfirmProps) {
       </Section>
 
       <Text className="em-text-secondary" style={styles.note}>
-        If you didn&rsquo;t ask for this, ignore it. Nothing will be sent.
+        If you didn&rsquo;t ask for this, ignore it. One reminder comes tomorrow, and nothing after that.
       </Text>
     </EmailLayout>
   );

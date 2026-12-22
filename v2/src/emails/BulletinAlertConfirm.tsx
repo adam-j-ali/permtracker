@@ -39,7 +39,7 @@ export function BulletinAlertConfirm({
     <EmailLayout
       previewText={`Confirm and we’ll email you when the cutoff for ${seriesLabel} moves.`}
       hideSettingsLink
-      footerText={`This address was entered to be told when the State Department’s final-action cutoff for ${seriesLabel} moves. It isn’t confirmed yet, so nothing else will be sent.`}
+      footerText={`This address was entered to be told when the State Department’s final-action cutoff for ${seriesLabel} moves. It isn’t confirmed yet.`}
     >
       <Section style={styles.stamp}>
         <Text className="em-text-secondary" style={styles.stampEyebrow}>Your series</Text>
@@ -72,7 +72,7 @@ export function BulletinAlertConfirm({
       </Section>
 
       <Text className="em-text-secondary" style={styles.note}>
-        If you didn&rsquo;t ask for this, ignore it. Nothing will be sent.
+        If you didn&rsquo;t ask for this, ignore it. One reminder comes tomorrow, and nothing after that.
       </Text>
     </EmailLayout>
   );

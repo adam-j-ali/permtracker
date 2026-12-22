@@ -66,7 +66,7 @@ describe("CaseAlertForm", () => {
     answer(SENT);
     render(<CaseAlertForm caseNumber="G-100-25324-425560" />);
     await submit("a@example.com");
-    await waitFor(() => expect(screen.getByText(/Nothing is sent until you confirm/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/The alert starts once you confirm/)).toBeTruthy());
     expect(screen.getAllByText(/Check your inbox to confirm/)).toHaveLength(1);
   });
 });
