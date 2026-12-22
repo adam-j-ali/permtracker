@@ -240,6 +240,7 @@ function AnswerLine({ set, answer }: { set: RecordSet; answer: RecordWire | unde
   const sums = set.lead
     .map((k) => fieldOf(set, k))
     .filter((f): f is RecordField => !!f && f.kind === "number" && !!f.sum)
+    .filter((f) => !f.held || answer.total.sums[f.key] !== undefined)
     .slice(0, 2)
     .map((f) => `${formatInt(answer.total.sums[f.key] ?? 0)} ${lowerFirst(f.label)}`);
   return (
@@ -256,9 +257,9 @@ function AnswerLine({ set, answer }: { set: RecordSet; answer: RecordWire | unde
 const TH = "px-2 py-2 text-left align-bottom text-sm font-semibold";
 const TD = "px-2 py-2 align-top";
 
-/** A cell's words: a number by its unit, a choice by its name; an empty one says so to a screen reader only. */
+/** A cell's words: a number by its unit, a choice by its name; an empty one says so to a screen reader only, unless it was held back. */
 function Cell({ f, v, grouped }: { f: RecordField; v: string | number | null | undefined; grouped: boolean }) {
-  if ((v === null || v === undefined || (v === "" && !f.blank)) && !(grouped && f.kind === "number")) {
+  if (!f.held && (v === null || v === undefined || (v === "" && !f.blank)) && !(grouped && f.kind === "number")) {
     return <span className="sr-only">{f.kind === "text" ? "No name given" : "None recorded"}</span>;
   }
   return <>{keepWhole(valueWords(f, v, grouped))}</>;

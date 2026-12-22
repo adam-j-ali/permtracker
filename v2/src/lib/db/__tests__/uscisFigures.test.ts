@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { addFigures, figureText, receiptsMayRise } from "@/lib/uscisFigures";
+import { addFigures, figureText, trendOf, type UscisFigure } from "@/lib/uscisFigures";
 
 /**
  * USCIS's DACA, TPS, U, T, VAWA and juvenile figures. Runs the real SQL on SQLite with the tables the loader makes, read
@@ -41,6 +41,8 @@ function add(...list: Row[]) {
       FROM uscis_quarterly_figures GROUP BY family, breakdown, period`);
 }
 
+const valueOf = (f: UscisFigure) => (f.kind === "counted" ? f.value : f.mark);
+
 let read: typeof import("../uscisFigures");
 beforeEach(async () => {
   vi.resetModules();
@@ -64,16 +66,30 @@ describe("USCIS's quarterly figures", () => {
     add(...VAWA);
     const got = await read.getHumanitarianPetitions("vawa");
     expect(got!.report).toMatchObject({ fy: 2026, quarter: 2, quarterEnd: "2026-03-31" });
-    expect(got!.petitions.filter((f) => f.item === "all").map((f) => [f.period, f.span, f.value])).toEqual([
+    expect(got!.petitions.filter((f) => f.item === "all").map((f) => [f.period, f.span, valueOf(f)])).toEqual([
       ["2026", "year_to_date", 34834], ["2026Q1", "quarter", 18518], ["2026Q2", "quarter", 16316],
     ]);
   });
 
-  it("marks petitions received that USCIS hasn't printed twice", async () => {
-    add(...VAWA);
+  it("flags petitions received that were printed once, and a trend leaves them out", async () => {
+    add(
+      ...VAWA,
+      // A year's fourth quarter is never printed again, and the year's total keeps it.
+      ["vawa", 2025, 4, "petitions", "all", "quarter", "2025Q4", "received", 3367],
+      ["vawa", 2026, 2, "petitions", "all", "fiscal_year", "2025", "received", 58592],
+      ["vawa", 2026, 2, "petitions", "all", "fiscal_year", "2023", "received", 50000],
+      ["vawa", 2026, 2, "petitions", "all", "quarter", "2026Q2", "approved", 2000],
+      ["sij", 2026, 2, "petitions", "all", "quarter", "2026Q2", "received", 9000],
+    );
     const { petitions } = (await read.getHumanitarianPetitions("vawa"))!;
-    expect(petitions.filter((f) => receiptsMayRise("vawa", f)).map((f) => f.period)).toEqual(["2026", "2026Q2"]);
-    expect(petitions.some((f) => receiptsMayRise("sij", f))).toBe(false);
+    expect(petitions.filter((f) => f.early).map((f) => [f.period, f.measure])).toEqual([
+      ["2025", "received"], ["2025Q4", "received"], ["2026", "received"], ["2026Q2", "received"],
+    ]);
+    // Neither an early count nor a withheld one (parents in 2010) is a point.
+    expect(trendOf(petitions).map((f) => [f.period, f.measure, f.value])).toEqual([
+      ["2023", "received", 50000], ["2026Q1", "received", 18518], ["2026Q2", "approved", 2000],
+    ]);
+    expect((await read.getHumanitarianPetitions("sij"))!.petitions.map((f) => f.early)).toEqual([false]);
   });
 
   it("keeps a withheld count as withheld, never a zero, and says when a sum is only a floor", async () => {
@@ -87,13 +103,49 @@ describe("USCIS's quarterly figures", () => {
     );
     const { countries, history } = (await read.getTpsApplications())!;
     const of = (name: string) => countries.find((f) => f.item === name)!;
-    expect(of("Burma")).toMatchObject({ value: null, withheld: "D" });
-    expect(of("Nepal")).toMatchObject({ value: 0, withheld: null });
+    expect(of("Burma")).toMatchObject({ kind: "withheld", mark: "D", reason: "USCIS doesn't publish a count this small" });
+    expect(of("Burma")).not.toHaveProperty("value");
+    expect(of("Nepal")).toMatchObject({ kind: "counted", value: 0 });
     expect([of("Burma"), of("Nepal")].map(figureText)).toEqual(["Withheld by USCIS", "0"]);
     expect(addFigures(countries)).toEqual({ atLeast: 90, exact: false, withheld: 1 });
     expect(addFigures([of("Burma")])).toBeNull();
     expect(countries.map((f) => f.item)).not.toContain("Afghanistan");
-    expect(history.map((f) => [f.period, f.value])).toEqual([["2025Q4", 5000], ["2026Q4", 100]]);
+    expect(history.map((f) => [f.period, valueOf(f)])).toEqual([["2025Q4", 5000], ["2026Q4", 100]]);
+  });
+
+  it("refuses a sum that would mislead", async () => {
+    add(
+      ["tps", 2026, 2, "country", "Total", "quarter", "2026Q2", "received", 100],
+      ["tps", 2026, 2, "country", "Haiti", "quarter", "2026Q2", "received", 90],
+      ["tps", 2026, 2, "country", "Haiti", "quarter", "2026Q1", "received", 80],
+      ["tps", 2026, 2, "country", "Haiti", "year_to_date", "2026", "received", 170],
+      ["tps", 2026, 2, "country", "Haiti", "quarter", "2026Q1", "pending", 10],
+      ["tps", 2026, 2, "country", "Haiti", "quarter", "2026Q2", "pending", 12],
+    );
+    const { countries, history } = (await read.getTpsApplications())!;
+    const pick = (measure: string, span = "quarter") => countries.filter((f) => f.measure === measure && f.span === span);
+    expect(addFigures(pick("received"))).toEqual({ atLeast: 170, exact: true, withheld: 0 });
+    expect(() => addFigures([...pick("received"), ...pick("received", "year_to_date")])).toThrow(/two measures or spans/);
+    expect(() => addFigures(pick("pending"))).toThrow(/two periods/);
+    expect(() => addFigures([...pick("received"), ...history])).toThrow(/total beside its parts/);
+    expect(addFigures([])).toBeNull();
+  });
+
+  it("splits the waiver forms and the EB-5 categories from their totals", async () => {
+    add(
+      ["waivers", 2026, 4, "form", "I-601", "quarter", "2026Q4", "received", 40],
+      ["waivers", 2026, 4, "form", "Total", "quarter", "2026Q4", "received", 40],
+      ["eb5_receipts", 2026, 4, "I-526E", "Total", "month", "2026-09", "received", 7],
+    );
+    db.exec(`INSERT INTO uscis_quarterly_figures SELECT family, fy, quarter, quarter_end, breakdown, 'Rural', c.column1, span, period, measure,
+      c.column2, '', source_file FROM uscis_quarterly_figures, (VALUES ('Total', 7), ('India', 7)) AS c WHERE family = 'eb5_receipts'`);
+    const waivers = (await read.getWaiverApplications())!;
+    expect([waivers.forms, waivers.history].map((l) => l.map((f) => f.item))).toEqual([["I-601"], ["Total"]]);
+    const eb5 = (await read.getEb5Receipts("I-526E"))!;
+    expect([eb5.total, eb5.categories, eb5.countries].map((l) => l.map((f) => [f.item, f.item2]))).toEqual([
+      [["Total", ""]], [["Rural", "Total"]], [["Rural", "India"]],
+    ]);
+    expect(await read.getEb5Receipts("I-526")).toBeNull();
   });
 
   it("can't store a withheld count with a number, or a number missing with no mark", () => {
@@ -110,8 +162,8 @@ describe("USCIS's quarterly figures", () => {
     );
     const got = await read.getDacaActive("country");
     expect(got!.asOf).toBe("2026-09-30");
-    expect(got!.groups.map((f) => f.value)).toEqual([356920]);
-    expect(got!.history.map((f) => f.value)).toEqual([436350, 436950]);
+    expect(got!.groups.map(valueOf)).toEqual([356920]);
+    expect(got!.history.map(valueOf)).toEqual([436350, 436950]);
   });
 
   it("answers null before the first load, and throws when the database can't be read", async () => {
@@ -124,7 +176,7 @@ describe("USCIS's quarterly figures", () => {
 
   it("finds every row by its key in both tables", async () => {
     await Promise.all([read.getDacaActive("state"), read.getDacaRequests(), read.getDacaRequestPlaces("country"), read.getTpsApplications(),
-      read.getHumanitarianPetitions("u_visa"), read.getSijTiming()]);
+      read.getHumanitarianPetitions("u_visa"), read.getSijTiming(), read.getWaiverApplications(), read.getEb5Receipts("I-526")]);
     expect(reads.length).toBeGreaterThanOrEqual(10);
     for (const { sql, args } of reads) {
       const plan = db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...args).map((r) => String(r.detail));

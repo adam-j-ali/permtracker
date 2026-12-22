@@ -2,19 +2,22 @@ import "server-only";
 
 import { cache } from "react";
 
-import { byPeriod, type FigureFamily, type FigureSpan, type UscisFigure, type WithheldMark } from "@/lib/uscisFigures";
+import { byPeriod, isEarly, WITHHELD_REASON, type FigureFamily, type FigureSpan, type UscisFigure, type WithheldMark } from "@/lib/uscisFigures";
 
 import { rows } from "./client";
 import { beforeFirstLoad } from "./firstLoad";
 
 /**
- * USCIS's quarterly DACA, TPS, U, T, VAWA and juvenile (SIJ) reports, as `scripts/ingest_uscis_quarterly.py` stores
+ * USCIS's quarterly DACA, TPS, U, T, VAWA, juvenile (SIJ), waiver and EB-5 reports, as `scripts/ingest_uscis_quarterly.py` stores
  * them: one figure a row in `uscis_quarterly_figures`, every report's own printing kept.
  *
  * USCIS restates earlier periods, so each period is read whole from the newest report that printed it.
  * `uscis_figure_periods` names that report, one row a period, which makes the read a key lookup in both tables: it
  * touches the rows it returns. Never sum or join `uscis_quarterly_figures` without it, or a period counts once for
  * every report that printed it.
+ *
+ * A withheld count comes back with its reason and no value, and petitions received that were printed once come back
+ * `early` (`src/lib/uscisFigures.ts` says why; draw a trend from its `trendOf`).
  *
  * Each reader answers null before the first load and throws when the database can't be read.
  */
@@ -25,18 +28,23 @@ const NEWEST_PRINTING =
   "FROM uscis_figure_periods p CROSS JOIN uscis_quarterly_figures f ON f.family = p.family AND f.fy = p.fy" +
   " AND f.quarter = p.quarter AND f.breakdown = p.breakdown AND f.period = p.period";
 
-function figure(r: Record<string, unknown>): UscisFigure {
-  return {
+function figure(family: FigureFamily, r: Record<string, unknown>): UscisFigure {
+  const [fy, quarter, period, measure, span] = [Number(r.fy), Number(r.quarter), String(r.period), String(r.measure), String(r.span)];
+  const base = {
     breakdown: String(r.breakdown),
     item: String(r.item),
     item2: String(r.item2 ?? ""),
-    span: String(r.span) as FigureSpan,
-    period: String(r.period),
-    measure: String(r.measure),
-    value: r.value === null || r.value === undefined ? null : Number(r.value),
-    withheld: r.withheld ? (String(r.withheld) as WithheldMark) : null,
-    report: { fy: Number(r.fy), quarter: Number(r.quarter), quarterEnd: String(r.quarter_end), file: String(r.source_file) },
+    span: span as FigureSpan,
+    period,
+    measure,
+    early: isEarly(family, { measure, span, period, fy, quarter }),
+    report: { fy, quarter, quarterEnd: String(r.quarter_end), file: String(r.source_file) },
   };
+  if (!r.withheld && r.value !== null && r.value !== undefined) return { ...base, kind: "counted", value: Number(r.value) };
+  const mark = String(r.withheld) as WithheldMark;
+  // The table can't hold a missing count with no mark, so this is a mark the loader learned and this didn't.
+  if (!(mark in WITHHELD_REASON)) throw new Error(`uscis_quarterly_figures: ${family} ${measure} ${period} is withheld as "${mark}"`);
+  return { ...base, kind: "withheld", mark, reason: WITHHELD_REASON[mark] };
 }
 
 /** One table of one family: every period it has, or only the newest (a day's snapshot, a total since the start). */
@@ -46,7 +54,7 @@ async function readFigures(family: FigureFamily, breakdown: string, only?: "newe
       (only ? " AND p.period = (SELECT MAX(period) FROM uscis_figure_periods WHERE family = ? AND breakdown = ?)" : ""),
     only ? [family, breakdown, family, breakdown] : [family, breakdown],
   ).catch(beforeFirstLoad<Record<string, unknown>[]>([]));
-  return list.map(figure).sort(byPeriod);
+  return list.map((r) => figure(family, r)).sort(byPeriod);
 }
 
 /** One item's figures in every period, such as the totals behind a trend: a row or two a period. */
@@ -55,7 +63,7 @@ async function readItem(family: FigureFamily, breakdown: string, item: string): 
     `SELECT ${COLUMNS} ${NEWEST_PRINTING} WHERE p.family = ? AND p.breakdown = ? AND f.item = ?`,
     [family, breakdown, item],
   ).catch(beforeFirstLoad<Record<string, unknown>[]>([]));
-  return list.map(figure).sort(byPeriod);
+  return list.map((r) => figure(family, r)).sort(byPeriod);
 }
 
 const newestReport = (figures: readonly UscisFigure[]): UscisFigure["report"] | null =>
@@ -117,7 +125,7 @@ export interface TpsApplications {
   history: UscisFigure[];
 }
 
-/** TPS applications (I-821). Many small counts are withheld: read each figure's `withheld` before drawing it. */
+/** TPS applications (I-821). Many small counts are withheld. */
 export const getTpsApplications = cache(async (): Promise<TpsApplications | null> => {
   const all = await readFigures("tps", "country");
   const report = newestReport(all);
@@ -136,7 +144,7 @@ export interface HumanitarianPetitions {
   report: UscisFigure["report"];
   /**
    * By fiscal year since the first, and by quarter from October 2023. `item` is "all", or principal and family (U, T),
-   * or spouse, child and parent (VAWA). Ask `receiptsMayRise` before drawing the newest petitions received.
+   * or spouse, child and parent (VAWA). Some petitions received are `early`.
    */
   petitions: UscisFigure[];
   /** U petitions only: bona fide determinations granted, and found ineligible, since fiscal year 2021. */
@@ -177,4 +185,46 @@ export const getSijTiming = cache(async (): Promise<SijTiming | null> => {
   ]);
   const report = newestReport([...waiting, ...decisions]);
   return report ? { report, waiting, decisions, firstTouch, notices } : null;
+});
+
+export interface WaiverApplications {
+  report: UscisFigure["report"];
+  /** Each waiver form in every quarter held, oldest first: received, approved, denied and pending. */
+  forms: UscisFigure[];
+  /** The forms together, each quarter. */
+  history: UscisFigure[];
+}
+
+/** Waiver applications by form (I-191, I-192, I-193, I-212, I-601, I-602, I-612), from October 2024. */
+export const getWaiverApplications = cache(async (): Promise<WaiverApplications | null> => {
+  const all = await readFigures("waivers", "form");
+  const report = newestReport(all);
+  return report ? { report, forms: all.filter((f) => f.item !== "Total"), history: all.filter((f) => f.item === "Total") } : null;
+});
+
+export interface Eb5Receipts {
+  report: UscisFigure["report"];
+  /** Every petition received, by month (`span` "month") and by fiscal year, oldest first. */
+  total: UscisFigure[];
+  /** The same for each investment category. */
+  categories: UscisFigure[];
+  /** Each category by country of birth: `item` the category, `item2` the country USCIS lists or "Rest of the World". */
+  countries: UscisFigure[];
+}
+
+/**
+ * EB-5 petitions received from October 2021: the I-526 (standalone investors) or the I-526E (regional center ones).
+ * The categories are USCIS's own words, which changed in the report for FY2026 Q4 ("Rural Area" became "Rural"), so one
+ * category's line breaks between fiscal years 2025 and 2026.
+ */
+export const getEb5Receipts = cache(async (form: "I-526" | "I-526E"): Promise<Eb5Receipts | null> => {
+  const all = await readFigures("eb5_receipts", form);
+  const report = newestReport(all);
+  if (!report) return null;
+  return {
+    report,
+    total: all.filter((f) => f.item === "Total"),
+    categories: all.filter((f) => f.item !== "Total" && f.item2 === "Total"),
+    countries: all.filter((f) => f.item !== "Total" && f.item2 !== "Total"),
+  };
 });
