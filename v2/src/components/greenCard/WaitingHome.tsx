@@ -151,7 +151,7 @@ export function OptCard({ c, visa }: { c: CaseRow; visa: CaseRow | null }): Reac
           <KeepWhole>Add the first day on your card, and the days without a job count from it.</KeepWhole>
         </p>
       )}{" "}
-      <OptCapGapNote visaHref={visa ? `/cases/${visa._id}` : null} className="mt-4" />{" "}
+      <OptCapGapNote caseData={c} visa={visa} className="mt-4" />{" "}
       <p className="mt-2">
         <Link href={`/cases/${c._id}`} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
           <KeepWhole>{"Your OPT's dates"}</KeepWhole> <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />

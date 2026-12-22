@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { optClock, optClockLines, optWeekLines } from "@convex/lib/optRoad";
+import { capGapLines, capGapOf, capGapWeekLines, firstOptDays, optClock, optClockLines, optWeekLines } from "@convex/lib/optRoad";
+import { digestRoadsOf } from "@convex/lib/digestRoads";
 import { mapToValidatorFormat, validateCase } from "@convex/lib/perm";
 import { withoutPersonalOnlyDetails } from "@convex/lib/perm/greenCard";
 import { reconcileCase } from "@convex/lib/receiptReconcile";
@@ -66,6 +67,58 @@ describe("the unemployment clock (8 CFR 214.2(f)(10)(ii)(E), SEVIS's count)", ()
     expect(optWeekLines(card, "2026-05-04", day)).toEqual(["Your OPT starts 2026-06-01."]);
     expect(optWeekLines(card, "2026-05-03", day)).toEqual([]);
     expect(optWeekLines(card, "2027-06-01", day)).toEqual([]);
+  });
+});
+
+describe("the cap-gap with the person's own H-1B", () => {
+  const visa = { h1bFilingDate: "2027-04-05", h1bStartDate: "2027-10-01" };
+
+  it("runs to April 1 of the H-1B's fiscal year while the petition is pending, and to its start once approved", () => {
+    expect(capGapOf(opt(card), visa, "2027-05-01")).toEqual({ filed: "2027-04-05", optEnds: "2027-05-31", until: "2028-04-01", approved: false });
+    expect(capGapOf(opt(card), { ...visa, h1bApprovalDate: "2027-06-15" }, "2027-07-01")).toMatchObject({ until: "2027-10-01", approved: true });
+  });
+
+  it("is no day at all once USCIS denies the petition, when it was filed after the OPT ended, or with no gap", () => {
+    expect(capGapOf(opt(card), { ...visa, h1bDenialDate: "2027-06-15" }, "2027-07-01")).toBeNull();
+    expect(capGapOf(opt(card), { ...visa, h1bFilingDate: "2027-06-01" }, "2027-06-02")).toBeNull();
+    expect(capGapOf(opt({ ...card, optEndDate: "2027-12-31" }), visa, "2027-05-01")).toBeNull();
+    expect(capGapOf(opt(card), { h1bFilingDate: "2027-04-05" }, "2027-05-01")).toBeNull();
+    expect(capGapOf(opt(card), visa, "2028-04-02")).toBeNull();
+    expect(capGapOf(opt(card), null, "2027-05-01")).toBeNull();
+  });
+
+  it("says it depends on the petition asking for a change of status, on the page and in the Monday email", () => {
+    for (const v of [visa, { ...visa, h1bApprovalDate: "2027-06-15" }]) {
+      const g = capGapOf(opt(card), v, "2027-06-20")!;
+      expect(capGapLines(g, day)[0]).toMatch(/If it asked to change your status/);
+      expect(capGapWeekLines(opt(card), v, "2027-06-20", day)[0]).toMatch(/^If your H-1B petition asked to change your status/);
+    }
+    // The email keeps saying it after the card's last day, while the cap-gap runs.
+    expect(digestRoadsOf([{ _id: "a", _creationTime: 1, ...opt(card), ownRoad: true } as never, { _id: "b", _creationTime: 2, caseType: "h1b", ownVisa: true, ...visa } as never], new Set(), "2027-06-20")[0]?.notes).toEqual([
+      expect.stringContaining("the cap-gap carries your OPT to Saturday, April 1"),
+    ]);
+  });
+
+  it("never reads the person's own H-1B on a spouse's OPT", () => {
+    const rows = digestRoadsOf([{ _id: "a", _creationTime: 1, ...opt(card), householdRole: "spouse" } as never, { _id: "b", _creationTime: 2, caseType: "h1b", ownVisa: true, ...visa } as never], new Set(), "2027-04-20");
+    expect(JSON.stringify(rows)).not.toContain("cap-gap");
+  });
+});
+
+describe("the first OPT's days, for a STEM extension", () => {
+  const stem = { caseBasis: "opt", optCategory: "c3c", optStartDate: "2027-06-01", optEndDate: "2029-05-31" };
+
+  it("counts them on the person's own first OPT case, through its end", () => {
+    // 44 days before a job that lasted, and 44 plus the 31 of May 2027 after one that ended April 30.
+    expect(firstOptDays(stem, [opt({ ...card, optEmploymentStartDate: "2026-07-15" })])?.used).toBe(44);
+    expect(firstOptDays(stem, [opt({ ...card, optEmploymentStartDate: "2026-07-15", optEmploymentEndDate: "2027-04-30" })])?.used).toBe(75);
+  });
+
+  it("reads no other case: not a denied OPT, a later one, another STEM extension, or a road that isn't OPT", () => {
+    for (const other of [opt({ ...card, optDenialDate: "2026-05-01" }), opt({ ...card, optStartDate: "2028-01-01" }), stem, { ...card, caseBasis: "family" }]) {
+      expect(firstOptDays(stem, [other])).toBeNull();
+    }
+    expect(firstOptDays(opt(card), [opt(card)])).toBeNull();
   });
 });
 

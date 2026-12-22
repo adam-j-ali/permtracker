@@ -75,11 +75,14 @@ export interface CalendarSyncSectionProps {
     calendarSyncWorkVisa?: boolean;
     calendarSyncEadAp?: boolean;
     calendarSyncN400?: boolean;
+    calendarSyncOpt?: boolean;
     googleCalendarConnected?: boolean;
     googleEmail?: string;
   };
   /** Whether a naturalization case's first day to file may go to a calendar yet (useN400RemindersOpen). */
   n400RemindersOpen?: boolean;
+  /** Whether an OPT case's days may go to a calendar yet (useOptRemindersOpen). */
+  optRemindersOpen?: boolean;
 }
 
 // ============================================================================
@@ -228,6 +231,15 @@ const N400_TYPES = [
   },
 ] as const;
 
+/** An OPT case's days, shown only once they may leave the app (optRemindersOpen). */
+const OPT_TYPES = [
+  {
+    id: "calendarSyncOpt",
+    label: "OPT and STEM OPT",
+    description: "The day your OPT ends, the unemployment limit, and a STEM extension's validation reports and self-evaluations",
+  },
+] as const;
+
 /** An H-1B or H-2 case's dates, one switch for all of them (lib/calendarTypes.ts), on unless switched off. */
 const WORK_VISA_TYPES = [
   {
@@ -264,6 +276,7 @@ const HEARING_TYPES = [
 type DeadlineTypeField =
   | (typeof DEADLINE_TYPES)[number]["id"]
   | (typeof N400_TYPES)[number]["id"]
+  | (typeof OPT_TYPES)[number]["id"]
   | (typeof WORK_VISA_TYPES)[number]["id"]
   | (typeof APPOINTMENT_TYPES)[number]["id"]
   | (typeof HEARING_TYPES)[number]["id"];
@@ -275,6 +288,7 @@ type DeadlineTypeField =
 export default function CalendarSyncSection({
   profile,
   n400RemindersOpen = false,
+  optRemindersOpen = false,
 }: CalendarSyncSectionProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -297,6 +311,7 @@ export default function CalendarSyncSection({
     calendarSyncWorkVisa: calendarPreferencesOf(profile).calendarSyncWorkVisa,
     calendarSyncEadAp: calendarPreferencesOf(profile).calendarSyncEadAp,
     calendarSyncN400: calendarPreferencesOf(profile).calendarSyncN400,
+    calendarSyncOpt: calendarPreferencesOf(profile).calendarSyncOpt,
   });
 
   // Loading states for toggles
@@ -394,6 +409,7 @@ export default function CalendarSyncSection({
       calendarSyncWorkVisa: calendarPreferencesOf({ calendarSyncWorkVisa: profile.calendarSyncWorkVisa }).calendarSyncWorkVisa,
       calendarSyncEadAp: calendarPreferencesOf({ calendarSyncEadAp: profile.calendarSyncEadAp }).calendarSyncEadAp,
       calendarSyncN400: calendarPreferencesOf({ calendarSyncN400: profile.calendarSyncN400 }).calendarSyncN400,
+      calendarSyncOpt: calendarPreferencesOf({ calendarSyncOpt: profile.calendarSyncOpt }).calendarSyncOpt,
     });
   }, [
     profile.calendarSyncEnabled,
@@ -410,6 +426,7 @@ export default function CalendarSyncSection({
     profile.calendarSyncWorkVisa,
     profile.calendarSyncEadAp,
     profile.calendarSyncN400,
+    profile.calendarSyncOpt,
   ]);
 
   // Mutation for saving profile
@@ -759,7 +776,7 @@ export default function CalendarSyncSection({
         <div className="space-y-4">
           <p className="text-sm font-medium text-foreground">Deadline types to sync</p>
           <div className="grid grid-cols-1 gap-x-8 gap-y-4 [&>*]:min-w-0 md:grid-cols-2">
-            {[...DEADLINE_TYPES, ...(n400RemindersOpen ? N400_TYPES : [])].map((type) => (
+            {[...DEADLINE_TYPES, ...(n400RemindersOpen ? N400_TYPES : []), ...(optRemindersOpen ? OPT_TYPES : [])].map((type) => (
               <ToggleRow
                 key={type.id}
                 id={type.id}

@@ -24,6 +24,7 @@ import {
 import { O_PREMIUM } from "@/lib/o1Posted";
 import type { MyCaseField, MyCaseFieldKind } from "./fields";
 import { isDerivative } from "@convex/lib/derivative";
+import { STEM_REPORT_FIELDS, STEM_REPORT_LABELS, type StemReportField } from "@convex/lib/stemReports";
 import { PREMIUM_START_LABELS } from "@convex/lib/premiumForms";
 
 /** The I-485 step's folds, by name: the worker's own page and the case's green card tab group by the same three. */
@@ -166,6 +167,8 @@ const CONSULAR_FIELDS = [
  * Closed, the facts about the person don't offer it.
  * `premium`: whether an O-1 or OPT case may keep the day its premium processing started yet (PREMIUM_FORMS_OPEN,
  * convex/lib/premiumForms.ts). Closed, its step shows the day only when the case already holds one.
+ * `stemReports`: whether a STEM OPT case may keep the days its reports went to the school yet (STEM_REPORTS_OPEN,
+ * convex/lib/stemReports.ts). Closed, only the ones the case already holds show.
  */
 export function myCaseRoad(
   c: CaseLike,
@@ -174,7 +177,8 @@ export function myCaseRoad(
     i485j = false,
     citizenship = false,
     premium = false,
-  }: { skip?: ReadonlySet<string>; i485j?: boolean; citizenship?: boolean; premium?: boolean } = {},
+    stemReports = false,
+  }: { skip?: ReadonlySet<string>; i485j?: boolean; citizenship?: boolean; premium?: boolean; stemReports?: boolean } = {},
 ): MyRoad {
   const val = (f: string): string | null => {
     const v = c[f];
@@ -187,7 +191,7 @@ export function myCaseRoad(
   const basis = (c.caseBasis as CaseBasis | null | undefined) ?? null;
   const pick = { caseBasis: basis, ebCategory: (c.ebCategory as never) ?? null };
   const road = caseRoadShown({ ...c, ...pick } as never);
-  if (hasNoGreenCard({ caseBasis: road })) return ownCaseRoad(c, OWN_CASE_ROADS[road as NoGreenCardBasis], one, val, skip, premium);
+  if (hasNoGreenCard({ caseBasis: road })) return ownCaseRoad(c, OWN_CASE_ROADS[road as NoGreenCardBasis], one, val, skip, { premium, stemReports });
   const form = road === "family" ? "I-130" : petitionFormOf(pick);
   // An asylee adjusts in the US: the I-485 is the only path, with no visa bulletin wait.
   const asylum = road === "asylum";
@@ -601,6 +605,15 @@ const PREMIUM_DAY: Partial<Record<MyRoadStep["key"], { label: string; offered: (
 };
 
 /**
+ * The steps that hold a STEM OPT student's days with the school (convex/lib/stemReports.ts): the I-983 with the I-765,
+ * since the school needs it to recommend the extension, and the reports with the period they run through.
+ */
+const STEM_STEP: Partial<Record<MyRoadStep["key"], readonly StemReportField[]>> = {
+  optFiled: ["optTrainingPlanDate"],
+  optPeriod: STEM_REPORT_FIELDS.filter((f) => f !== "optTrainingPlanDate"),
+};
+
+/**
  * A road with no green card at its end on its own page (OwnCaseRoad): its kind and what it's about, then the road's five steps, each in
  * the state the one rule gives it (ownRoadStepStates). What's asked is only what can be known today: the first question
  * the person has reached that's unanswered and not skipped.
@@ -611,7 +624,7 @@ function ownCaseRoad(
   one: (field: string, kind: MyCaseFieldKind, name?: string) => MyCaseField,
   val: (f: string) => string | null,
   skip: ReadonlySet<string>,
-  premium: boolean,
+  { premium, stemReports }: { premium: boolean; stemReports: boolean },
 ): MyRoad {
   const states = ownRoadStepStates(c as RoadCase) ?? {};
   const about: MyCaseField[] = [one("caseBasis", "basis", "Kind of case"), ...spec.about(val).map(([field, kind, name]) => one(field, kind, name))];
@@ -620,12 +633,14 @@ function ownCaseRoad(
     const f = spec.fields[id] ?? { numbers: [], dates: [] };
     const day = PREMIUM_DAY[id];
     const premiumDay = day && ((premium && day.offered(val)) || val("premiumStartDate")) ? [one("premiumStartDate", "date", day.label)] : [];
+    const reports = STEM_STEP[id]?.filter((r) => val(r) || (stemReports && val("optCategory") === "c3c")) ?? [];
     return {
       key: id,
       title: name,
       state: state === "stopped" ? "done" : state,
       numbers: f.numbers.map(([field, kind, label]) => one(field, kind, label)),
-      dates: [...f.dates.map(([field, label]) => one(field, "date", label)), ...premiumDay],
+      dates: [...f.dates.map(([field, label]) => one(field, "date", label)), ...premiumDay, ...reports.map((r) => one(r, "date", STEM_REPORT_LABELS[r]))],
+      ...(id === "optPeriod" && reports.length > 0 ? { folds: [{ key: "stem-reports", title: "Reports you gave your school", fields: reports }] } : {}),
     };
   });
   const now = steps.find((s) => s.state === "now") ?? null;

@@ -62,6 +62,7 @@ import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { usePageContextUpdater } from "@/lib/ai/page-context";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { usePremiumFormsOpen } from "@/hooks/usePremiumFormsOpen";
+import { useWorkVisaDetailsOpen } from "@/hooks/useWorkVisaDetailsOpen";
 import { caseRoadOf, caseTypeOf, greenCardPathOf, isRecruitmentComplete, petitionFormOf, shownProgress } from "@/lib/perm";
 import { CaseReceiptsCard } from "@/components/cases/detail/CaseReceiptsCard";
 import { WorkVisaOverview } from "@/components/cases/detail/WorkVisaOverview";
@@ -235,6 +236,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   // Get user profile to check Google Calendar connection status
   const userProfile = useQuery(api.users.currentUserProfile);
   const premiumOpen = usePremiumFormsOpen();
+  const workVisaDetailsOpen = useWorkVisaDetailsOpen();
   const isGoogleConnected = userProfile?.googleCalendarConnected ?? false;
   // Until the profile loads the connection is unknown: the button says it's checking rather than flashing "not
   // connected" at a synced case (owner, Nov 2 2026).
@@ -757,7 +759,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
         <TabPanel id="overview" activeTab={activeTab}>
           {kind !== "green-card" ? (
             <div className="space-y-6">
-              <WorkVisaOverview caseId={caseId} kind={kind} caseData={caseData} today={readerToday()} premiumOpen={premiumOpen}>
+              <WorkVisaOverview caseId={caseId} kind={kind} caseData={caseData} today={readerToday()} premiumOpen={premiumOpen} detailsOpen={workVisaDetailsOpen}>
                 {kind === "h1b" ? <Ac21Card caseId={caseId} today={readerToday()} /> : null}
               </WorkVisaOverview>{" "}
               {/* The petition's receipt, once it's saved: its status, its email alert and its block. */}

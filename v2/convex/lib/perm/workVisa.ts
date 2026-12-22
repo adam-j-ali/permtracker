@@ -39,9 +39,12 @@ export const WORK_VISA_DATE_FIELDS = [
   "lcaEndDate",
   "h1bFilingDate",
   "h1bApprovalDate",
+  "h1bDenialDate",
   "h1bStartDate",
   "h1bEndDate",
   "h1bFirstStatusDate",
+  "h1bExtensionFilingDate",
+  "h1bJobEndedDate",
   "h2DateOfNeed",
   "h2EndDate",
   "h2JobOrderDate",
@@ -51,6 +54,7 @@ export const WORK_VISA_DATE_FIELDS = [
   "h2PetitionFilingDate",
   "h2PetitionApprovalDate",
   "h2FirstStatusDate",
+  "h2JobEndedDate",
 ] as const;
 
 export type WorkVisaDateField = (typeof WORK_VISA_DATE_FIELDS)[number];
@@ -60,6 +64,13 @@ export type WorkVisaNumberField = (typeof WORK_VISA_NUMBER_FIELDS)[number];
 
 export const WORK_VISA_TEXT_FIELDS = [...WORK_VISA_DATE_FIELDS, ...WORK_VISA_NUMBER_FIELDS] as const;
 export type WorkVisaTextField = (typeof WORK_VISA_TEXT_FIELDS)[number];
+
+/** The day USCIS denied the H-1B petition, while that stands: an approval on or after it is the later decision. */
+export function h1bDeniedOn(c: { h1bDenialDate?: unknown; h1bApprovalDate?: unknown }): string | null {
+  const denied = typeof c.h1bDenialDate === "string" && c.h1bDenialDate ? c.h1bDenialDate : null;
+  const approved = typeof c.h1bApprovalDate === "string" && c.h1bApprovalDate ? c.h1bApprovalDate : null;
+  return denied && (!approved || denied > approved) ? denied : null;
+}
 
 /** An H-1B case's own fields: the LCA's and the petition's, and the six years. */
 export const H1B_FIELDS: readonly string[] = [
@@ -87,9 +98,12 @@ export const WORK_VISA_FIELD_LABELS: Record<WorkVisaTextField | "h1bRecapturedDa
   lcaEndDate: "LCA end",
   h1bFilingDate: "H-1B petition filed",
   h1bApprovalDate: "H-1B petition approved",
+  h1bDenialDate: "H-1B petition denied",
   h1bStartDate: "H-1B start",
   h1bEndDate: "H-1B end",
   h1bFirstStatusDate: "First day in H-1B or L status",
+  h1bExtensionFilingDate: "H-1B extension filed",
+  h1bJobEndedDate: "Last day at the H-1B job",
   h2DateOfNeed: "Date of need",
   h2EndDate: "End of the season",
   h2JobOrderDate: "Job order submitted",
@@ -99,6 +113,7 @@ export const WORK_VISA_FIELD_LABELS: Record<WorkVisaTextField | "h1bRecapturedDa
   h2PetitionFilingDate: "H-2 petition filed",
   h2PetitionApprovalDate: "H-2 petition approved",
   h2FirstStatusDate: "First day in H-2 status",
+  h2JobEndedDate: "Last day at the H-2 job",
   lcaCaseNumber: "LCA case number",
   h1bReceiptNumber: "H-1B petition receipt number",
   h2CaseNumber: "Labor certification case number",
@@ -114,9 +129,12 @@ const HELD_WORDS: Record<WorkVisaTextField | "h1bRecapturedDays", string> = {
   lcaEndDate: "the LCA's end date",
   h1bFilingDate: "the day the H-1B petition was filed",
   h1bApprovalDate: "the day the H-1B petition was approved",
+  h1bDenialDate: "the day the H-1B petition was denied",
   h1bStartDate: "the H-1B start date",
   h1bEndDate: "the H-1B end date",
   h1bFirstStatusDate: "the first day in H-1B or L status",
+  h1bExtensionFilingDate: "the day the H-1B extension was filed",
+  h1bJobEndedDate: "the last day at the H-1B job",
   h2DateOfNeed: "the date of need",
   h2EndDate: "the season's end",
   h2JobOrderDate: "the day the job order went in",
@@ -126,6 +144,7 @@ const HELD_WORDS: Record<WorkVisaTextField | "h1bRecapturedDays", string> = {
   h2PetitionFilingDate: "the day the H-2 petition was filed",
   h2PetitionApprovalDate: "the day the H-2 petition was approved",
   h2FirstStatusDate: "the first day in H-2 status",
+  h2JobEndedDate: "the last day at the H-2 job",
   lcaCaseNumber: "the LCA's case number",
   h1bReceiptNumber: "the H-1B petition's receipt number",
   h2CaseNumber: "the labor certification's case number",

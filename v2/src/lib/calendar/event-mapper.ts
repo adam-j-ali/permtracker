@@ -16,6 +16,7 @@ import { differenceInDays, parseISO } from "date-fns";
 import {
   I751_DEADLINE_NOTES,
   N400_DEADLINE_NOTES,
+  OPT_DEADLINE_NOTES,
   PERSONAL_DOC_DEADLINE_NOTES,
   RENEWAL_DEADLINE_NOTES,
   buildDeadlineInput,
@@ -223,6 +224,7 @@ export const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: Dead
   h1b_petition_filing_opens: { type: "h1bPetitionFilingOpens", stage: "workVisa" },
   h1b_extension_filing_opens: { type: "h1bExtensionFilingOpens", stage: "workVisa" },
   h1b_stay_ends: { type: "h1bStayEnds", stage: "workVisa" },
+  h1b_extension_work_ends: { type: "h1bExtensionWorkEnds", stage: "workVisa" },
   h1b_six_years_end: { type: "h1bSixYearsEnd", stage: "workVisa" },
   h2_job_order_opens: { type: "h2JobOrderOpens", stage: "workVisa" },
   h2_job_order_closes: { type: "h2JobOrderCloses", stage: "workVisa" },
@@ -231,6 +233,7 @@ export const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: Dead
   h2a_application_due: { type: "h2aApplicationDue", stage: "workVisa" },
   h2_recruitment_report_due: { type: "h2RecruitmentReportDue", stage: "workVisa" },
   h2_three_years_end: { type: "h2ThreeYearsEnd", stage: "workVisa" },
+  work_visa_grace_ends: { type: "workVisaGraceEnds", stage: "workVisa" },
   ead_renewal_opens: { type: "eadRenewalOpens", stage: "i485" },
   ead_expiration: { type: "eadExpires", stage: "i485" },
   ap_expiration: { type: "apExpires", stage: "i485" },
@@ -243,15 +246,20 @@ export const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: Dead
   conditional_card_ends: { type: "conditionalCardEnds", stage: "i485" },
   // A naturalization case's first day to file: counted from the green card, so its colour too.
   n400_filing_opens: { type: "n400FilingOpens", stage: "i485" },
+  // An OPT case's days: its work permit's, as its premium day is.
+  opt_ends: { type: "optEnds", stage: "i485" },
+  opt_unemployment_limit: { type: "optUnemploymentLimit", stage: "i485" },
+  stem_validation_due: { type: "stemValidationDue", stage: "i485" },
+  stem_evaluation_due: { type: "stemEvaluationDue", stage: "i485" },
 };
 
 /**
  * Why a calendar event's day falls where it does, or what it means, for the kinds whose central type carries a word
- * of why (a work permit renewal's first day, an I-94's end, a visa stamp's end, an I-751 case's two days): the hover
+ * of why (a work permit renewal's first day, an I-94's end, a visa stamp's end, an I-751 case's two days, an OPT case's): the hover
  * card on the grid shows it under the event.
  */
 export const DEADLINE_TYPE_NOTES: Partial<Record<DeadlineType, string>> = Object.fromEntries(
-  Object.entries({ ...RENEWAL_DEADLINE_NOTES, ...PERSONAL_DOC_DEADLINE_NOTES, ...I751_DEADLINE_NOTES, ...N400_DEADLINE_NOTES }).map(([central, note]) => [
+  Object.entries({ ...RENEWAL_DEADLINE_NOTES, ...PERSONAL_DOC_DEADLINE_NOTES, ...I751_DEADLINE_NOTES, ...N400_DEADLINE_NOTES, ...OPT_DEADLINE_NOTES }).map(([central, note]) => [
     CENTRAL_TO_CALENDAR[central as ExtractedDeadline["type"]].type,
     note,
   ]),

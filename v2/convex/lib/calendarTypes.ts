@@ -31,6 +31,7 @@ import {
 } from "./perm/deadlines/personalDocDeadlines";
 import { I751_DEADLINE_LABELS, I751_DEADLINE_TYPES, type I751DeadlineType, type I751InputField } from "./perm/deadlines/i751Deadlines";
 import { N400_DEADLINE_LABELS, type N400DeadlineType, type N400Dates } from "./perm/deadlines/n400Deadlines";
+import { OPT_DEADLINE_LABELS, OPT_DEADLINE_TYPES, type OptDeadlineType, type OptInputField } from "./perm/deadlines/optDeadlines";
 
 /**
  * Whether the green card's appointments (the I-485 biometrics and interview, the consular interview) go to Google
@@ -90,6 +91,8 @@ export type CalendarEventType =
   | I751DeadlineType
   // A naturalization case's first day to file the N-400 (perm/deadlines/n400Deadlines.ts), by the central name
   | N400DeadlineType
+  // An OPT case's card, unemployment limit and STEM reports (perm/deadlines/optDeadlines.ts), by the central name
+  | OptDeadlineType
   // An H-1B or H-2 case's dates (perm/deadlines/workVisaDeadlines.ts), each its own event type by the central name
   | WorkVisaDeadlineType;
 
@@ -120,6 +123,7 @@ export const CALENDAR_EVENT_LABELS: Record<CalendarEventType, string> = {
   ...PERSONAL_DOC_DEADLINE_LABELS,
   ...I751_DEADLINE_LABELS,
   ...N400_DEADLINE_LABELS,
+  ...OPT_DEADLINE_LABELS,
   ...WORK_VISA_DEADLINE_LABELS,
 };
 
@@ -147,6 +151,11 @@ function i751Record<V>(value: (type: I751DeadlineType) => V): Record<I751Deadlin
   return Object.fromEntries(I751_DEADLINE_TYPES.map((type) => [type, value(type)])) as Record<I751DeadlineType, V>;
 }
 
+/** One value for each of an OPT case's date types. */
+function optRecord<V>(value: (type: OptDeadlineType) => V): Record<OptDeadlineType, V> {
+  return Object.fromEntries(OPT_DEADLINE_TYPES.map((type) => [type, value(type)])) as Record<OptDeadlineType, V>;
+}
+
 /** The per-type calendar sync switches on userProfiles. */
 export const CALENDAR_SYNC_PREFERENCES = [
   "calendarSyncPwd",
@@ -170,6 +179,8 @@ export const CALENDAR_SYNC_PREFERENCES = [
   // A naturalization case's first day to file, sent only while N400_REMINDERS_OPEN is on (optional on the profile: unset
   // is on, as the deadlines)
   "calendarSyncN400",
+  // An OPT case's days, sent only while OPT_REMINDERS_OPEN is on (optional on the profile: unset is on, as the deadlines)
+  "calendarSyncOpt",
 ] as const;
 export type CalendarSyncPreference = (typeof CALENDAR_SYNC_PREFERENCES)[number];
 
@@ -205,6 +216,7 @@ export const EVENT_TYPE_TO_PREF: Record<CalendarEventType, CalendarSyncPreferenc
   // An I-751 case's two days: a card's end too, so the same switch.
   ...i751Record(() => "calendarSyncEadAp" as const),
   n400_filing_opens: "calendarSyncN400",
+  ...optRecord(() => "calendarSyncOpt" as const),
 };
 
 /**
@@ -243,6 +255,8 @@ export const EVENT_TYPE_TO_SLOT: Record<CalendarEventType, CalendarEventSlot> = 
   // An I-751 case's two days: a slot each, named as its type.
   ...i751Record((type) => type),
   n400_filing_opens: "n400_filing_opens",
+  // An OPT case's days: a slot each, named as its type.
+  ...optRecord((type) => type),
 };
 
 /**
@@ -294,6 +308,8 @@ export const CALENDAR_EVENT_SLOTS = [
   ...I751_DEADLINE_TYPES,
   // A naturalization case's first day to file (EVENT_TYPE_TO_SLOT)
   "n400_filing_opens",
+  // An OPT case's days, one slot each (EVENT_TYPE_TO_SLOT)
+  ...OPT_DEADLINE_TYPES,
 ] as const;
 export type CalendarEventSlot = (typeof CALENDAR_EVENT_SLOTS)[number];
 
@@ -447,7 +463,9 @@ export interface CaseDataForCalendar
     // An I-751 case's receipt, filing day and conditional card's end (perm/deadlines/i751Deadlines.ts)
     Partial<Record<I751InputField, string>>,
     // What a naturalization case's first day to file is counted from (perm/deadlines/n400Deadlines.ts)
-    N400Dates {
+    N400Dates,
+    // What an OPT case's days are drawn from (perm/deadlines/optDeadlines.ts)
+    Partial<Record<OptInputField, string>> {
   /** The case's kind (perm/workVisa.ts): an H-1B or H-2 case's events are its own dates, from the fields above. */
   caseType?: CaseType;
   h1bRecapturedDays?: number;
@@ -558,6 +576,7 @@ export interface UserCalendarPreferences {
   calendarSyncEadAp?: boolean;
   /** A naturalization case's first day to file: a deadline switch, so unset is on. */
   calendarSyncN400?: boolean;
+  calendarSyncOpt?: boolean;
 }
 
 /**
@@ -584,5 +603,6 @@ export function calendarPreferencesOf(
     calendarSyncWorkVisa: p.calendarSyncWorkVisa !== false,
     calendarSyncEadAp: p.calendarSyncEadAp !== false,
     calendarSyncN400: p.calendarSyncN400 !== false,
+    calendarSyncOpt: p.calendarSyncOpt !== false,
   };
 }

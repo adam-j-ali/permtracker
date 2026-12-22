@@ -133,6 +133,19 @@ export {
   type N400LooseDates,
 } from "./n400Deadlines";
 
+// An OPT case's card, unemployment limit and STEM reports, which the central list carries for that kind
+export {
+  OPT_DEADLINE_TYPES,
+  OPT_DEADLINE_LABELS,
+  OPT_DEADLINE_NOTES,
+  OPT_INPUT_FIELDS,
+  isOptDeadlineType,
+  optDeadlineDate,
+  optFieldsOf,
+  type OptDeadlineType,
+  type OptInputField,
+} from "./optDeadlines";
+
 // An H-1B or H-2 case's dates ahead (Phase 3), which the central list carries for those kinds
 export {
   WORK_VISA_DEADLINE_TYPES,

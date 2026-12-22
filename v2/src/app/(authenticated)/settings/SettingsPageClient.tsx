@@ -7,6 +7,7 @@ import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { useN400RemindersOpen } from "@/hooks/useN400RemindersOpen";
+import { useOptRemindersOpen } from "@/hooks/useOptRemindersOpen";
 import SettingsLayout, {
   NAV_ITEMS,
   WAITING_NAV_ITEMS,
@@ -102,6 +103,8 @@ export function SettingsPageClient() {
 
   // Whether the N-400's first day has its line in the reminder and calendar settings yet
   const n400RemindersOpen = useN400RemindersOpen();
+  // And an OPT case's days
+  const optRemindersOpen = useOptRemindersOpen();
 
   // Extracted to local variable (React Compiler disabled; kept for SWC safety)
   const userEmail = user?.email ?? "";
@@ -152,6 +155,7 @@ export function SettingsPageClient() {
               emailDeadlineReminderEadAp: profile?.emailDeadlineReminderEadAp,
               emailDeadlineReminderI751: profile?.emailDeadlineReminderI751,
               emailDeadlineReminderN400: profile?.emailDeadlineReminderN400,
+              emailDeadlineReminderOpt: profile?.emailDeadlineReminderOpt,
               emailStatusUpdates: profile?.emailStatusUpdates,
               emailWeeklyDigest: profile?.emailWeeklyDigest,
               watchSavedCases: profile?.watchSavedCases,
@@ -161,6 +165,7 @@ export function SettingsPageClient() {
             }}
             userEmail={userEmail}
             n400RemindersOpen={n400RemindersOpen}
+            optRemindersOpen={optRemindersOpen}
           />
         );
       case "quiet-hours":
@@ -194,10 +199,12 @@ export function SettingsPageClient() {
               calendarSyncWorkVisa: profile?.calendarSyncWorkVisa,
               calendarSyncEadAp: profile?.calendarSyncEadAp,
               calendarSyncN400: profile?.calendarSyncN400,
+              calendarSyncOpt: profile?.calendarSyncOpt,
               googleCalendarConnected: profile?.googleCalendarConnected,
               googleEmail: profile?.googleEmail,
             }}
             n400RemindersOpen={n400RemindersOpen}
+            optRemindersOpen={optRemindersOpen}
           />{" "}
           <CalendarAddressesSection />
           </>

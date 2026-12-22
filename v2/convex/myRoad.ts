@@ -23,6 +23,9 @@ import { CASE_BASES, hasNoGreenCard, type CaseBasis } from "./lib/perm/greenCard
 import { firstStageOf } from "./lib/perm/statusCalculation";
 import { greenCardKindName, ownRoadShortName } from "./lib/road/caseRoadView";
 import { closedRoadMessage, openRoads as switchedRoadsOpen } from "./lib/roadSwitches";
+import { optRemindersOpen as optRemindersSwitch } from "./lib/optRoad";
+import { stemReportsOpen as stemReportsSwitch } from "./lib/stemReports";
+import { workVisaDetailsOpen as workVisaDetailsSwitch } from "./lib/workVisaDetails";
 import { greenCardDay, n400RemindersOpen as n400RemindersSwitch } from "./lib/naturalization";
 import { premiumFormsOpen as premiumFormsSwitch } from "./lib/premiumForms";
 import { I485J_FORM, I485J_RECEIPTS_CLOSED, i485jReceiptsOpen } from "./lib/i485jReceipts";
@@ -54,6 +57,36 @@ export const n400RemindersOpen = query({
   args: {},
   returns: v.boolean(),
   handler: async () => n400RemindersSwitch(),
+});
+
+/**
+ * For Settings: whether an OPT case's days ahead may be reminded and sent to an outside calendar yet
+ * (OPT_REMINDERS_OPEN, lib/optRoad.ts). False until the switch is on, so Settings shows no line for them.
+ */
+export const optRemindersOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => optRemindersSwitch(),
+});
+
+/**
+ * For the pages: whether an H-1B or H-2 case may keep the facts the Privacy Policy doesn't name yet
+ * (WORK_VISA_DETAILS_OPEN, lib/workVisaDetails.ts). False until the switch is on.
+ */
+export const workVisaDetailsOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => workVisaDetailsSwitch(),
+});
+
+/**
+ * For the pages: whether a STEM OPT case may keep the days its reports went to the school yet (STEM_REPORTS_OPEN,
+ * lib/stemReports.ts). False until the switch is on; the days they're due show either way.
+ */
+export const stemReportsOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => stemReportsSwitch(),
 });
 
 /**

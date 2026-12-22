@@ -18,7 +18,8 @@ import { getCurrentUserIdOrNull } from "./lib/auth";
 import { readUserCases } from "./lib/userCases";
 import { withoutCourtDetails } from "./lib/courtHearings";
 import { dayInZone } from "./lib/time";
-import { buildDeadlineInput, extractActiveDeadlines, isI751DeadlineType, isN400DeadlineType, type LooseDeadlineCaseData } from "./lib/perm/deadlines";
+import { buildDeadlineInput, extractActiveDeadlines, isI751DeadlineType, isN400DeadlineType, isOptDeadlineType, type LooseDeadlineCaseData } from "./lib/perm/deadlines";
+import { isWorkVisaDetailDeadline } from "./lib/workVisaDetails";
 import { isCaseBasis, PERSONAL_ONLY_BASES, PERSONAL_ONLY_FIELDS, withoutPersonalOnlyDetails } from "./lib/perm/greenCard";
 import { withoutPersonalDocDates } from "./lib/personalDocDates";
 
@@ -29,13 +30,13 @@ type CaseDoc = Doc<"cases">;
 
 /**
  * The deadlines the assistant's filters may count. It never reads the days a passport, an I-94 or a visa stamp end, an
- * I-751 case's two days, a naturalization case's first day to file or USCIS's premium day on a form other than the I-140
+ * I-751 case's two days, a naturalization case's first day to file, an OPT case's days or USCIS's premium day on a form other than the I-140
  * (perm/greenCard.ts PERSONAL_ONLY_FIELDS), so no
  * filter counts them either: a count would say a day the assistant isn't given.
  */
 function assistantDeadlines(caseData: CaseDoc, todayISO: string) {
   return extractActiveDeadlines(buildDeadlineInput(withoutPersonalDocDates(caseData) as LooseDeadlineCaseData), todayISO).filter(
-    (d) => !isI751DeadlineType(d.type) && !isN400DeadlineType(d.type) && !d.premiumForm,
+    (d) => !isI751DeadlineType(d.type) && !isN400DeadlineType(d.type) && !isOptDeadlineType(d.type) && !isWorkVisaDetailDeadline(d.type) && !d.premiumForm,
   );
 }
 

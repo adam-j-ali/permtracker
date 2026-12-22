@@ -218,6 +218,7 @@ const CALENDAR_TO_CENTRAL: Partial<Record<CalendarType, string>> = {
   h1bPetitionFilingOpens: "h1b_petition_filing_opens",
   h1bExtensionFilingOpens: "h1b_extension_filing_opens",
   h1bStayEnds: "h1b_stay_ends",
+  h1bExtensionWorkEnds: "h1b_extension_work_ends",
   h1bSixYearsEnd: "h1b_six_years_end",
   h2JobOrderOpens: "h2_job_order_opens",
   h2JobOrderCloses: "h2_job_order_closes",
@@ -226,6 +227,7 @@ const CALENDAR_TO_CENTRAL: Partial<Record<CalendarType, string>> = {
   h2aApplicationDue: "h2a_application_due",
   h2RecruitmentReportDue: "h2_recruitment_report_due",
   h2ThreeYearsEnd: "h2_three_years_end",
+  workVisaGraceEnds: "work_visa_grace_ends",
 };
 
 const key = (d: { type: string; date: string; daysUntil: number }) => `${d.type}@${d.date}:${d.daysUntil}`;

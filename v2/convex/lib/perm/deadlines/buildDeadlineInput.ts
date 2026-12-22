@@ -24,6 +24,7 @@ import { renewalFieldsOf } from "./renewalDeadlines";
 import { personalDocFieldsOf } from "./personalDocDeadlines";
 import { i751FieldsOf } from "./i751Deadlines";
 import { n400FieldsOf } from "./n400Deadlines";
+import { optFieldsOf } from "./optDeadlines";
 import { premiumFieldsOf } from "../calculators/casePremium";
 
 /** Every field optional and nullable, the way case data arrives from a page. */
@@ -119,6 +120,8 @@ export function buildDeadlineInput(c: LooseDeadlineCaseData): CaseDataForDeadlin
     ...i751FieldsOf(c),
     // What a naturalization case's first day to file is counted from (n400Deadlines.ts); nothing for any other case.
     ...n400FieldsOf(c),
+    // What an OPT case's days are drawn from (optDeadlines.ts); nothing for any other case.
+    ...optFieldsOf(c),
     // What an O-1's, an H-1B's, an H-2B's or an OPT case's premium clock is drawn from (calculators/casePremium.ts).
     ...premiumFieldsOf(c),
   };

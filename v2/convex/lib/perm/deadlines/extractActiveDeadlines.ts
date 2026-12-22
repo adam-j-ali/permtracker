@@ -41,6 +41,7 @@ import {
 import { PERSONAL_DOC_DEADLINE_TYPES, personalDocDeadlineDate } from "./personalDocDeadlines";
 import { I751_DEADLINE_TYPES, I751_OPENINGS, i751DeadlineDate, isI751DeadlineType } from "./i751Deadlines";
 import { N400_DEADLINE_TYPES, N400_OPENINGS, isN400DeadlineType, n400DeadlineDate } from "./n400Deadlines";
+import { OPT_DEADLINE_TYPES, optDeadlineDate } from "./optDeadlines";
 import { caseTypeOf } from "../workVisa";
 import { GREEN_CARD_RFE_FORMS, rfeEntriesOn } from "../rfeForms";
 import { getFirstRecruitmentDate, pwdStepLimitFromCase, subtractBusinessDays } from "../dates";
@@ -162,6 +163,14 @@ export function extractActiveDeadlines(
     const deadline = extractSingleDeadline(type, n400DeadlineDate(type, caseData), caseData, resolveToday(type));
     if (deadline && N400_OPENINGS.has(type) && deadline.daysUntil < 0) continue;
     if (deadline) deadlines.push(deadline);
+  }
+
+  // An OPT case's card, unemployment limit and next STEM reports (optDeadlines.ts), each through its own day: past it,
+  // the case page says where things stand.
+  for (const type of OPT_DEADLINE_TYPES) {
+    const today = resolveToday(type);
+    const deadline = extractSingleDeadline(type, optDeadlineDate(type, caseData, today), caseData, today);
+    if (deadline && deadline.daysUntil >= 0) deadlines.push(deadline);
   }
 
   // RFI/RFE deadlines (use active entry date + entryId)
@@ -334,7 +343,7 @@ export { isDeadlineActive } from "./isDeadlineActive";
 export function getActiveDeadlineTypes(
   caseData: CaseDataForDeadlines
 ): DeadlineType[] {
-  return [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES, ...I751_DEADLINE_TYPES, ...N400_DEADLINE_TYPES].filter(
+  return [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES, ...I751_DEADLINE_TYPES, ...N400_DEADLINE_TYPES, ...OPT_DEADLINE_TYPES].filter(
     (type) => isDeadlineActive(type, caseData).isActive
   );
 }
@@ -449,6 +458,11 @@ export function shouldRemindForDeadline(
       return !!i751DeadlineDate(deadlineType, caseData);
     case "n400_filing_opens":
       return !!n400DeadlineDate(deadlineType, caseData);
+    case "opt_ends":
+    case "opt_unemployment_limit":
+    case "stem_validation_due":
+    case "stem_evaluation_due":
+      return !!optDeadlineDate(deadlineType, caseData);
     default:
       return false;
   }
