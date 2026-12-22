@@ -1,0 +1,407 @@
+{
+  "note": "Employers that changed their name: two pages that link to each other, never merged (scripts/former_names.py writes `printed`; `hand` is typed, each from the record it names).",
+  "hand": [
+    {
+      "now": "meta-platforms-inc",
+      "nowName": "Meta Platforms, Inc.",
+      "was": "facebook-inc",
+      "wasName": "FACEBOOK, INC.",
+      "until": "2021-10-27",
+      "source": "SEC EDGAR, CIK 0001326801, formerNames, read 2026-12-22"
+    }
+  ],
+  "printed": [
+    {
+      "now": "adenza-inc",
+      "nowName": "Adenza Inc.",
+      "was": "calypso-technology-inc",
+      "wasName": "CALYPSO TECHNOLOGY, INC.",
+      "printed": "Adenza Inc. (f/k/a Calypso Technology, inc.)"
+    },
+    {
+      "now": "akkodis-inc",
+      "nowName": "Akkodis, Inc.",
+      "was": "modis-inc",
+      "wasName": "MODIS, INC.",
+      "printed": "Akkodis, Inc. fka Modis, Inc."
+    },
+    {
+      "now": "archer-aviation-operating-corp",
+      "nowName": "Archer Aviation Operating Corp.",
+      "was": "archer-aviation-inc",
+      "wasName": "Archer Aviation, Inc.",
+      "printed": "Archer Aviation Operating Corp. (formerly Archer Aviation, Inc.)"
+    },
+    {
+      "now": "ascendion-inc",
+      "nowName": "Ascendion Inc",
+      "was": "collabera-llc",
+      "wasName": "Collabera LLC",
+      "printed": "Ascendion Inc. (formerly Collabera Inc.)"
+    },
+    {
+      "now": "aurora-operations-inc",
+      "nowName": "Aurora Operations, Inc.",
+      "was": "aurora-innovation-inc",
+      "wasName": "Aurora Innovation, Inc.",
+      "printed": "Aurora Operations, Inc. (fka Aurora Innovation, Inc.)"
+    },
+    {
+      "now": "better-home-finance-holding-company",
+      "nowName": "Better Home & Finance Holding Company",
+      "was": "better-holdco-inc",
+      "wasName": "BETTER HOLDCO, INC.",
+      "printed": "Better Home & Finance Holding Company f/k/a Better Holdco, Inc."
+    },
+    {
+      "now": "beyond-inc",
+      "nowName": "Beyond, Inc.",
+      "was": "overstock-com-inc",
+      "wasName": "Overstock.com, Inc.",
+      "printed": "Beyond, Inc. f/k/a Overstock.com, Inc."
+    },
+    {
+      "now": "bluevine-inc",
+      "nowName": "Bluevine Inc.",
+      "was": "bluevine-capital-inc",
+      "wasName": "Bluevine Capital Inc.",
+      "printed": "BlueVine Inc. (FKA BlueVine Capital, Inc.)"
+    },
+    {
+      "now": "bmo-bank-n-a",
+      "nowName": "BMO Bank N.A.",
+      "was": "bmo-harris-bank-n-a",
+      "wasName": "BMO HARRIS BANK N. A.",
+      "printed": "BMO Bank N.A. (formerly known as BMO Harris Bank N.A.)"
+    },
+    {
+      "now": "cadmus-holding-company-inc",
+      "nowName": "Cadmus Holding Company Inc.",
+      "was": "ventera-corporation",
+      "wasName": "VENTERA CORPORATION",
+      "printed": "Cadmus Holding Company Inc. f/k/a Ventera Corporation"
+    },
+    {
+      "now": "carolina-1926-llc",
+      "nowName": "Carolina 1926, LLC",
+      "was": "carolina-tractor-equipment-co",
+      "wasName": "Carolina Tractor & Equipment Co.",
+      "printed": "Carolina 1926 LLC (f/k/a Carolina Tractor & Equipment Co. )"
+    },
+    {
+      "now": "centific-global-solutions-inc",
+      "nowName": "Centific Global Solutions, Inc.",
+      "was": "pactera-technologies-na-inc",
+      "wasName": "PACTERA TECHNOLOGIES NA, INC",
+      "printed": "Centific Global Solutions, Inc. (formerly known as Pactera Technologies NA Inc.)"
+    },
+    {
+      "now": "circana-llc",
+      "nowName": "Circana, LLC",
+      "was": "information-resources-inc",
+      "wasName": "INFORMATION RESOURCES, INC.",
+      "printed": "Circana, Inc. (formerly known as Information Resources Inc.)"
+    },
+    {
+      "now": "civitas-engineering-group-inc",
+      "nowName": "CIVITAS ENGINEERING GROUP, INC.",
+      "was": "kit-professionals-inc",
+      "wasName": "KIT Professionals, Inc.",
+      "printed": "Civitas Engineering Group, Inc. (formerly KIT Professionals, Inc.)"
+    },
+    {
+      "now": "dandelion-payments-inc",
+      "nowName": "Dandelion Payments, Inc.",
+      "was": "continental-exchange-solutions-inc",
+      "wasName": "Continental Exchange Solutions, Inc.",
+      "printed": "Dandelion Payments, Inc. (formerly Continental Exchange Solutions, Inc. )"
+    },
+    {
+      "now": "datavant-inc",
+      "nowName": "Datavant, Inc.",
+      "was": "ciox-health-llc",
+      "wasName": "Ciox Health LLC",
+      "printed": "Datavant, LLC (f/k/a Ciox Health, LLC d/b/a Datavant, Inc.)"
+    },
+    {
+      "now": "designer-brands-inc",
+      "nowName": "Designer Brands Inc.",
+      "was": "dsw-inc",
+      "wasName": "DSW, INC.",
+      "printed": "Designer Brands Inc. f/k/a DSW Inc."
+    },
+    {
+      "now": "dnv-usa-inc",
+      "nowName": "DNV USA, Inc.",
+      "was": "dnv-gl-usa-inc",
+      "wasName": "DNV GL USA, Inc.",
+      "printed": "DNV USA, Inc. f/k/a DNV GL USA, Inc."
+    },
+    {
+      "now": "eightpoint-interactive-inc",
+      "nowName": "Eightpoint Interactive, Inc.",
+      "was": "spigot-inc",
+      "wasName": "SPIGOT INC",
+      "printed": "Eightpoint Interactive, Inc. (fka Spigot, Inc.)"
+    },
+    {
+      "now": "fedex-logistics-inc",
+      "nowName": "FedEx Logistics, Inc.",
+      "was": "fedex-trade-networks-transport-brokerage-inc",
+      "wasName": "FedEx Trade Networks Transport & Brokerage, Inc.",
+      "printed": "FedEx Logistics, Inc. f/k/a FedEx Trade Networks Transport & Brokerage, Inc."
+    },
+    {
+      "now": "fortna-systems-inc",
+      "nowName": "FORTNA Systems Inc.",
+      "was": "material-handling-systems-inc",
+      "wasName": "Material Handling Systems, Inc.",
+      "printed": "FORTNA Systems, Inc. (f/k/a Material Handling Systems, Inc.)"
+    },
+    {
+      "now": "groundswell-corporation",
+      "nowName": "Groundswell Corporation",
+      "was": "collabralink-technologies-inc",
+      "wasName": "COLLABRALINK TECHNOLOGIES, INC.",
+      "printed": "Groundswell Corporation (Formerly Collabralink Technologies, Inc.)"
+    },
+    {
+      "now": "hitachi-global-air-power-us-llc",
+      "nowName": "Hitachi Global Air Power US, LLC",
+      "was": "sullair-llc",
+      "wasName": "Sullair, LLC",
+      "printed": "Hitachi Global Air Power US, LLC (f/k/a Sullair LLC)"
+    },
+    {
+      "now": "indus-river-technologies-inc",
+      "nowName": "Indus River Technologies, Inc",
+      "was": "infolob-solutions-inc",
+      "wasName": "INFOLOB SOLUTIONS, INC.",
+      "printed": "Indus River Technologies Inc. FKA Infolob Solutions, Inc."
+    },
+    {
+      "now": "infuse-inc",
+      "nowName": "INFUSE, Inc.",
+      "was": "infusemedia-inc",
+      "wasName": "INFUSEmedia, Inc.",
+      "printed": "INFUSE, Inc. (formerly INFUSEmedia, Inc.)"
+    },
+    {
+      "now": "intelligrated-systems-llc",
+      "nowName": "Intelligrated Systems, LLC",
+      "was": "intelligrated-software-llc",
+      "wasName": "Intelligrated Software, LLC",
+      "printed": "Intelligrated Systems, LLC (formerly Intelligrated Software, LLC)"
+    },
+    {
+      "now": "itac-alabama-llc",
+      "nowName": "ITAC Alabama, LLC",
+      "was": "smart-alabama-llc",
+      "wasName": "SMART Alabama LLC",
+      "printed": "ITAC Alabama, LLC f.k.a. SMART Alabama, LLC"
+    },
+    {
+      "now": "koch-capabilities-llc",
+      "nowName": "Koch Capabilities, LLC",
+      "was": "koch-business-solutions-lp",
+      "wasName": "KOCH BUSINESS SOLUTIONS, LP",
+      "printed": "Koch Capabilities, LLC (FKA Koch Business Solutions, LP)"
+    },
+    {
+      "now": "linde-advanced-material-technologies-inc",
+      "nowName": "Linde Advanced Material Technologies Inc.",
+      "was": "praxair-surface-technologies",
+      "wasName": "Praxair Surface Technologies",
+      "printed": "Linde Advanced Material Technologies Inc. (formerly Praxair Surface Technologies"
+    },
+    {
+      "now": "lnw-gaming-inc",
+      "nowName": "LNW Gaming Inc.",
+      "was": "sg-gaming-inc",
+      "wasName": "SG GAMING, INC.",
+      "printed": "LNW Gaming Inc., f/k/a SG Gaming Inc."
+    },
+    {
+      "now": "ltimindtree-limited",
+      "nowName": "LTIMindtree Limited",
+      "was": "larsen-toubro-infotech-limited",
+      "wasName": "LARSEN TOUBRO INFOTECH LIMITED",
+      "printed": "LTIMindtree Limited (formerly known as Larsen & Toubro Infotech Limited)"
+    },
+    {
+      "now": "mammoth-brands-inc",
+      "nowName": "Mammoth Brands Inc.",
+      "was": "harry-s-inc",
+      "wasName": "Harry's, Inc.",
+      "printed": "Mammoth Brands Inc. (fka Harry's, Inc.)"
+    },
+    {
+      "now": "metso-usa-inc",
+      "nowName": "Metso USA Inc.",
+      "was": "metso-outotec-usa-inc",
+      "wasName": "Metso Outotec USA Inc.",
+      "printed": "Metso USA Inc. (f/k/a Metso Outotec USA Inc.)"
+    },
+    {
+      "now": "ncr-voyix-corporation",
+      "nowName": "NCR Voyix Corporation",
+      "was": "ncr-corporation",
+      "wasName": "NCR Corporation",
+      "printed": "NCR Voyix Corporation (F.K.A. NCR Corporation*)"
+    },
+    {
+      "now": "ntt-data-americas-inc",
+      "nowName": "NTT DATA Americas, Inc.",
+      "was": "chainalytics-llc",
+      "wasName": "CHAINALYTICS LLC",
+      "printed": "NTT DATA Americas, Inc. (f/k/a Chainalytics LLC)"
+    },
+    {
+      "now": "ntt-data-americas-inc",
+      "nowName": "NTT DATA Americas, Inc.",
+      "was": "ntt-data-inc",
+      "wasName": "NTT DATA, INC",
+      "printed": "NTT DATA Americas, Inc. (f/k/a NTT DATA, Inc.)"
+    },
+    {
+      "now": "okbl-usa-technology-inc",
+      "nowName": "OKBL USA Technology Inc.",
+      "was": "okg-usa-technology-inc",
+      "wasName": "OKG USA TECHNOLOGY INC",
+      "printed": "OKBL USA Technology Inc. (Formerly Known as OKG USA Technology Inc.)"
+    },
+    {
+      "now": "optum-services-inc",
+      "nowName": "Optum Services, Inc.",
+      "was": "episource-llc",
+      "wasName": "EPISOURCE, LLC",
+      "printed": "Optum Services, Inc. fka Episource LLC"
+    },
+    {
+      "now": "opus-technologies-inc",
+      "nowName": "OPUS TECHNOLOGIES, INC.",
+      "was": "opus-consulting-solutions-inc",
+      "wasName": "OPUS CONSULTING SOLUTIONS INC.",
+      "printed": "OPUS TECHNOLOGIES, INC. (FORMERLY KNOWN AS OPUS CONSULTING SOLUTIONS, INC.)"
+    },
+    {
+      "now": "otsuka-precision-health-inc",
+      "nowName": "Otsuka Precision Health, Inc.",
+      "was": "odh-inc",
+      "wasName": "ODH, Inc.",
+      "printed": "Otsuka Precision Health, Inc. (formerly known as ODH, Inc.)"
+    },
+    {
+      "now": "ouro-global-inc",
+      "nowName": "Ouro Global, Inc.",
+      "was": "netspend",
+      "wasName": "NETSPEND",
+      "printed": "Ouro Global, Inc. f/k/a NetSpend Corporation"
+    },
+    {
+      "now": "paynearme-inc",
+      "nowName": "PayNearMe, Inc.",
+      "was": "handle-financial-inc",
+      "wasName": "Handle Financial, Inc.",
+      "printed": "PayNearMe, Inc. (FKA Handle Financial, Inc.)"
+    },
+    {
+      "now": "pci-energy-solutions",
+      "nowName": "PCI ENERGY SOLUTIONS",
+      "was": "power-costs-inc",
+      "wasName": "Power Costs, Inc",
+      "printed": "PCI ENERGY SOLUTIONS f.k.a. POWER COSTS INC."
+    },
+    {
+      "now": "py-data-solutions-inc",
+      "nowName": "PY DATA SOLUTIONS, INC.",
+      "was": "exa-data-solutions-inc",
+      "wasName": "EXA DATA SOLUTIONS INC",
+      "printed": "PY DATA SOLUTIONS, INC (FORMERLY KNOWN AS EXA DATA SOLUTIONS, INC.)"
+    },
+    {
+      "now": "quanata-llc",
+      "nowName": "Quanata, LLC",
+      "was": "blueowl-llc",
+      "wasName": "BLUEOWL. LLC",
+      "printed": "Quanata, LLC (formerly BlueOwl, LLC)"
+    },
+    {
+      "now": "sk-ax-usa-inc",
+      "nowName": "SK AX USA, INC.",
+      "was": "sk-c-c-usa-inc",
+      "wasName": "SK C&C USA, Inc.",
+      "printed": "SK AX USA, INC. (formerly SK C&C USA INC)"
+    },
+    {
+      "now": "smbc-manubank",
+      "nowName": "SMBC MANUBANK",
+      "was": "manufacturers-bank",
+      "wasName": "Manufacturers Bank",
+      "printed": "SMBC MANUBANK (formerly Manufacturers Bank) - Please see note at Section F.c.1."
+    },
+    {
+      "now": "stantec-consulting-services-inc",
+      "nowName": "Stantec Consulting Services, Inc.",
+      "was": "environmental-systems-design-inc",
+      "wasName": "ENVIRONMENTAL SYSTEMS DESIGN, INC",
+      "printed": "Stantec Consulting Services, Inc. (formerly Environmental Systems Design, Inc.)"
+    },
+    {
+      "now": "tinder-llc",
+      "nowName": "Tinder LLC",
+      "was": "match-group-llc",
+      "wasName": "Match Group LLC",
+      "printed": "Tinder LLC (f/k/a Match Group LLC)"
+    },
+    {
+      "now": "topcon-healthcare-inc",
+      "nowName": "Topcon Healthcare, Inc.",
+      "was": "topcon-medical-systems-inc",
+      "wasName": "Topcon Medical Systems, Inc.",
+      "printed": "Topcon Healthcare, Inc. (f/k/a Topcon Medical Systems, Inc.)"
+    },
+    {
+      "now": "uhy-advisors-northeast-inc",
+      "nowName": "UHY Advisors Northeast, Inc.",
+      "was": "uhy-advisors-ny-inc",
+      "wasName": "UHY Advisors NY, Inc.",
+      "printed": "UHY Advisors Northeast, Inc. (formerly UHY Advisors NY, Inc.)"
+    },
+    {
+      "now": "vantiva-usa-llc",
+      "nowName": "VANTIVA USA LLC",
+      "was": "technicolor-connected-home-usa-llc",
+      "wasName": "TECHNICOLOR CONNECTED HOME USA, LLC",
+      "printed": "VANTIVA USA LLC (Formerly TECHNICOLOR CONNECTED HOME USA, LLC)"
+    },
+    {
+      "now": "veradigm-llc",
+      "nowName": "Veradigm LLC",
+      "was": "allscripts-healthcare-llc",
+      "wasName": "ALLSCRIPTS HEALTHCARE, LLC",
+      "printed": "Veradigm LLC fka Allscripts Healthcare, LLC"
+    },
+    {
+      "now": "webber-waterworks-llc",
+      "nowName": "Webber Waterworks, LLC",
+      "was": "plw-waterworks-llc",
+      "wasName": "PLW Waterworks, LLC",
+      "printed": "Webber Waterworks, LLC (formerly known as PLW Waterworks, LLC) - Name change eff"
+    },
+    {
+      "now": "wgu-corporation",
+      "nowName": "WGU Corporation",
+      "was": "western-governors-university",
+      "wasName": "WESTERN GOVERNORS UNIVERSITY",
+      "printed": "WGU Corporation (fka Western Governors University)"
+    },
+    {
+      "now": "x-corp",
+      "nowName": "X Corp.",
+      "was": "twitter-inc",
+      "wasName": "TWITTER, INC.",
+      "printed": "X Corp. (formerly known as Twitter, Inc.)"
+    }
+  ]
+}

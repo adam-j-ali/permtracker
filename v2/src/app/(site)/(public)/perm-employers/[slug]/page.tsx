@@ -123,6 +123,7 @@ import { getSponsorProfile } from "@/lib/db/sponsorIndex";
 import { SponsorProfile } from "@/components/entities/SponsorProfile";
 import { getEmployerStages } from "@/lib/db/employerStages";
 import { EmployerPrograms } from "@/components/entities/EmployerPrograms";
+import { NameChanges } from "@/components/employers/NameChanges";
 import { EmployerFollow } from "@/components/employers/EmployerFollow";
 import { EmployerWeek } from "@/components/employers/EmployerWeek";
 import { getEmployerWeek } from "@/lib/db/employerWeek";
@@ -1140,6 +1141,7 @@ export default async function EmployerPage({
                 cases must not read as more certain than the warning about it. */}
             <EnforcementNotice slug={canonicalSlug} className="mb-6" />{" "}
             <DebarmentNotice rows={debarments} pageName={row.name} today={today} className="mb-6" />{" "}
+            <NameChanges slug={canonicalSlug} className="mb-6" />{" "}
             <ReliabilityBand
               reliability={reliability}
               baselineDenialPct={baselineDenialPct}
