@@ -222,7 +222,8 @@ export function ratingWords(score: number): { title: string; ask: string } {
  */
 export function ratingThanksPage(opts: {
   score: number;
-  caseNumber: string;
+  /** Null for the receipt alerts, whose page names no receipt. */
+  caseNumber: string | null;
   /** The form's own path with its token (as for `ratingPage`). */
   action: string;
   /** They've sent a note, now or earlier. */
@@ -234,7 +235,13 @@ export function ratingThanksPage(opts: {
 }): Response {
   const { score, caseNumber, action, noted, anonymous, reviewUrl, status } = opts;
   const words = ratingWords(score);
-  const caseUrl = `${SITE_URL}/perm-case-status?case=${encodeURIComponent(caseNumber)}`;
+  // A receipt's rating names no receipt, so its page links what helps with any of them.
+  const links = caseNumber
+    ? [...nextSteps(status, caseNumber), { href: `${SITE_URL}/perm-case-status?case=${encodeURIComponent(caseNumber)}`, label: "Your case's page" }]
+    : [
+        { href: `${SITE_URL}/uscis-case-statuses`, label: "What each USCIS case status means" },
+        { href: `${SITE_URL}/uscis-case-status`, label: "Check a receipt" },
+      ];
   const lead = `You rated these alerts ${score} of 5.${noted ? (anonymous ? " Thanks for the note. We kept it without your email." : " Thanks for the note too.") : ""}`;
   // Everyone is asked, whatever they rated: inviting only the happy ones to review is what the FTC's Endorsement
   // Guides call deceptive (16 CFR 255.2, Example 11).
@@ -246,7 +253,7 @@ export function ratingThanksPage(opts: {
 <label for="note">${escapeHtml(words.ask)} <span class="hint">Optional. We read every note.</span></label>
 <textarea id="note" name="note" maxlength="1000"></textarea>
 <label class="check"><input type="checkbox" name="anon" value="1"/> Leave my email off this note</label>
-<span class="hint">Then we can't reply, and the note isn't tied to your case.</span>
+<span class="hint">Then we can't reply, and the note isn't tied to ${caseNumber ? "your case" : "your alerts"}.</span>
 <p class="actions"><button type="submit" class="btn go">Send</button></p>
 </form>`;
   // A good rating asks for the review first; a poor one asks what went wrong first, then for the review.
@@ -255,10 +262,7 @@ export function ratingThanksPage(opts: {
     "Thanks for rating",
     `<style>${RATING_STYLE}</style><h1>${escapeHtml(words.title)}</h1><p class="muted">${escapeHtml(lead)}</p>${asks}
 <h2>What comes next</h2>
-${nextSteps(status, caseNumber)
-    .map((l) => `<p><a href="${l.href}">${escapeHtml(l.label)}</a></p>`)
-    .join("\n")}
-<p><a href="${caseUrl}">Your case's page</a></p>`,
+${links.map((l) => `<p><a href="${l.href}">${escapeHtml(l.label)}</a></p>`).join("\n")}`,
   );
 }
 

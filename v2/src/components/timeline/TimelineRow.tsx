@@ -50,6 +50,8 @@ interface TimelineRfiRfeEntry {
 interface TimelineCaseData extends GreenCardDates {
   id: Id<"cases">;
   employerName: string;
+  /** The name its owner gave the case (convex/lib/caseLabel.ts). */
+  roadName?: string;
   positionTitle: string;
   caseStatus: CaseStatus;
   progressStatus: ProgressStatus;

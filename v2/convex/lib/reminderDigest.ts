@@ -22,6 +22,7 @@ import {
   type DigestDeadline,
 } from "./digestHelpers";
 import { deadlineReminderNote } from "./notificationHelpers";
+import { givenNameOf } from "./caseLabel";
 
 /** One deadline row in a user's daily digest. */
 export interface DeadlineDigestItem {
@@ -58,8 +59,12 @@ export interface DigestReminderInput {
   caseId: Id<"cases">;
   employerName: string;
   beneficiaryIdentifier: string;
+  /** The name its owner gave the case (lib/caseLabel.ts). */
+  roadName?: string;
   /** Raw deadline type (formatted on the way into the item). */
   deadlineType: string;
+  /** The form a request for evidence is on, when it isn't the petition's (perm/rfeForms.ts). */
+  requestForm?: string;
   deadlineDate: string;
   daysUntil: number;
 }
@@ -71,7 +76,8 @@ export function reminderToDigestItem(r: DigestReminderInput): DeadlineDigestItem
     caseId: r.caseId,
     employerName: r.employerName,
     beneficiaryIdentifier: r.beneficiaryIdentifier,
-    deadlineType: formatDeadlineType(r.deadlineType),
+    ...givenNameOf(r),
+    deadlineType: formatDeadlineType(r.deadlineType, r.requestForm),
     deadlineDate: r.deadlineDate,
     daysUntil: r.daysUntil,
     urgency: getDeadlineUrgency(r.daysUntil),

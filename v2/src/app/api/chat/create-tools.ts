@@ -90,6 +90,7 @@ import {
   readUscisI140,
   readUscisI485,
   readUscisProcessingTimes,
+  readUscisRfeRates,
 } from '@/lib/api/figureReads';
 import type { ActionMode } from '@/lib/ai/tool-permissions';
 import { executeWithCache, createCacheStats, type CacheableToolName } from '@/lib/ai/cache';
@@ -188,6 +189,7 @@ export const PUBLIC_RECORD_TOOLS = {
   lookup_soc: 'findSocCode',
   get_uscis_petitions: 'uscisFigures',
   get_uscis_adjustments: 'uscisFigures',
+  get_uscis_rfe_rates: 'uscisFigures',
   get_receipt_blocks: 'receiptSample',
   get_receipt_block: 'receiptSample',
   get_receipt_months: 'receiptSample',
@@ -723,9 +725,10 @@ AUTONOMOUS: No confirmation needed.`,
     },
 
     uscisFigures: {
-      description: "USCIS's own I-140 or I-485 figures: counts by quarter, processing times, and what's waiting for a visa number.",
+      description: "USCIS's own I-140 or I-485 figures: counts by quarter, processing times, and what's waiting for a visa number. For the I-129, how often it sent a request for evidence, by visa.",
       inputSchema: UscisFiguresInputSchema,
-      execute: async ({ form }: { form: 'I-140' | 'I-485' }) => publicRecord(() => (form === 'I-485' ? readUscisI485() : readUscisI140())),
+      execute: async ({ form, visa }: { form: 'I-140' | 'I-485' | 'I-129'; visa?: string }) =>
+        publicRecord(() => (form === 'I-129' ? readUscisRfeRates(visa ?? null) : form === 'I-485' ? readUscisI485() : readUscisI140())),
     },
 
     receiptSample: {

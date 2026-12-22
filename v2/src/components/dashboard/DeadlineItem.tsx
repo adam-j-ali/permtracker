@@ -21,7 +21,7 @@ export default function DeadlineItem({ deadline }: { deadline: DeadlineItemType 
   return (
     <WidgetRow
       href={`/cases/${deadline.caseId}`}
-      title={caseTitle({ employerName: deadline.employerName, beneficiaryIdentifier: deadline.beneficiaryName })}
+      title={caseTitle({ roadName: deadline.roadName, employerName: deadline.employerName, beneficiaryIdentifier: deadline.beneficiaryName })}
       detail={
         <>
           <span className="block text-foreground">{keepWhole(deadline.label)}</span>{" "}

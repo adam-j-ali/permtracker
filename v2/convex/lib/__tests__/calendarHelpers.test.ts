@@ -422,6 +422,7 @@ describe("getEventTypeLabel", () => {
     visa_stamp_expiration: "Visa stamp expires",
     i751_window_opens: "I-751 filing window opens",
     conditional_card_ends: "Conditional green card ends",
+    n400_filing_opens: "N-400 filing opens",
   };
 
   for (const [type, label] of Object.entries(expectedLabels)) {

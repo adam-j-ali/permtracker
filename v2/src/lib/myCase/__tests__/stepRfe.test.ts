@@ -1,0 +1,98 @@
+/**
+ * A request for evidence on the person's own I-485, work permit or travel document: saved as an entry naming its form,
+ * every other entry kept as it was, and its dates judged against that form's own filing in plain words.
+ */
+import { describe, expect, it } from "vitest";
+
+import {
+  removingStepRfe,
+  savingStepRfe,
+  stepRfeFiledOn,
+  stepRfeOf,
+  stepRfePending,
+  stepRfeProblems,
+  type StepRfeDraft,
+} from "../stepRfe";
+
+const PETITION = { id: "p1", title: "Ability to pay", notes: "Tax returns", receivedDate: "2026-02-01", responseDueDate: "2026-04-28", createdAt: 1 };
+const draft: StepRfeDraft = { receivedDate: "2026-09-01", responseDueDate: "2026-11-26", responseSubmittedDate: null };
+const TODAY = "2026-12-14";
+
+describe("saving an I-485 request for evidence", () => {
+  it("adds one naming the I-485 and keeps the petition's entry exactly as it was", () => {
+    const saved = savingStepRfe([PETITION], "I-485", null, draft, { newId: "r1", now: 5 });
+    expect(saved).toEqual([PETITION, { id: "r1", receivedDate: "2026-09-01", responseDueDate: "2026-11-26", createdAt: 5, form: "I-485" }]);
+    expect(stepRfeOf(saved, "I-485")?.id).toBe("r1");
+  });
+
+  it("changes only the I-485 entry it names, clears an answer taken out, and never edits or removes the petition's", () => {
+    const one = savingStepRfe([PETITION], "I-485", null, { ...draft, responseSubmittedDate: "2026-10-01" }, { newId: "r1", now: 5 });
+    const cleared = savingStepRfe(one, "I-485", "r1", draft, { newId: "unused", now: 9 });
+    expect(cleared[1]).toEqual({ id: "r1", receivedDate: "2026-09-01", responseDueDate: "2026-11-26", createdAt: 5, form: "I-485" });
+    expect(savingStepRfe(one, "I-485", "p1", draft, { newId: "r2", now: 9 })[0]).toEqual(PETITION);
+    expect(removingStepRfe(one, "I-485", "p1")).toEqual(one);
+    expect(removingStepRfe(one, "I-485", "r1")).toEqual([PETITION]);
+  });
+
+  it("never reads the petition's request as the I-485's", () => {
+    expect(stepRfeOf([PETITION, { ...PETITION, id: "p2", form: "I-140" }], "I-485")).toBeNull();
+  });
+});
+
+describe("an I-485 request's dates, in plain words, each on its own question", () => {
+  const problems = (d: Partial<typeof draft>, filed: string | null) =>
+    stepRfeProblems("I-485", { ...draft, ...d }, filed, TODAY).map((p) => [p.question, p.message]);
+
+  it("judges the day it came against the I-485's filing, never the I-140's", () => {
+    expect(problems({}, "2026-03-01")).toEqual([]);
+    expect(problems({}, null)).toEqual([]);
+    expect(problems({}, "2026-09-01")).toEqual([
+      ["receivedDate", "Your I-485 was filed on September 1, 2026. A request for evidence comes after that day, so check the date on the notice."],
+    ]);
+  });
+
+  it("asks for both required days, and refuses a due date before the request or an answer before it or after today", () => {
+    expect(problems({ receivedDate: "", responseDueDate: "" }, null)).toEqual([
+      ["receivedDate", "Add the day the request came."],
+      ["responseDueDate", "Add the due date printed on the notice."],
+    ]);
+    expect(problems({ responseDueDate: "2026-08-01" }, null)).toEqual([["responseDueDate", "The due date has to come after the day the request came."]]);
+    expect(problems({ responseSubmittedDate: "2026-08-01" }, null)).toEqual([["responseSubmittedDate", "The day you answered can't be before the day the request came."]]);
+    expect(problems({ responseSubmittedDate: "2026-12-15" }, null)).toEqual([["responseSubmittedDate", "The day you answered can't be after today."]]);
+  });
+});
+
+describe("a request on the work permit or the travel document", () => {
+  it("is its own entry beside the I-485's, each found, changed and removed by its form alone", () => {
+    const both = savingStepRfe(savingStepRfe([PETITION], "I-485", null, draft, { newId: "r1", now: 5 }), "I-765", null, draft, { newId: "r2", now: 6 });
+    const all = savingStepRfe(both, "I-131", null, draft, { newId: "r3", now: 7 });
+    expect(all.map((e) => [e.id, e.form])).toEqual([["p1", undefined], ["r1", "I-485"], ["r2", "I-765"], ["r3", "I-131"]]);
+    expect(stepRfeOf(all, "I-765")?.id).toBe("r2");
+    expect(stepRfeOf(all, "I-131")?.id).toBe("r3");
+    expect(removingStepRfe(all, "I-765", "r1")).toEqual(all);
+    expect(removingStepRfe(all, "I-765", "r2").map((e) => e.id)).toEqual(["p1", "r1", "r3"]);
+  });
+
+  it("is judged against its own form's filing, an OPT case's I-765 by the OPT filing", () => {
+    const c = { i485FilingDate: "2026-01-10", eadFilingDate: "2026-09-05", apFilingDate: "2026-03-01" };
+    expect(stepRfeFiledOn("I-765", c)).toBe("2026-09-05");
+    expect(stepRfeFiledOn("I-131", c)).toBe("2026-03-01");
+    expect(stepRfeFiledOn("I-765", { optFilingDate: "2026-04-02" })).toBe("2026-04-02");
+    expect(stepRfeFiledOn("I-131", { i485FilingDate: "2026-01-10" })).toBeNull();
+    // Filed September 5, the request dated September 1: refused for the work permit, fine for the travel document.
+    expect(stepRfeProblems("I-765", draft, stepRfeFiledOn("I-765", c), TODAY).map((p) => p.message)).toEqual([
+      "Your work permit application (I-765) was filed on September 5, 2026. A request for evidence comes after that day, so check the date on the notice.",
+    ]);
+    expect(stepRfeProblems("I-131", draft, stepRfeFiledOn("I-131", c), TODAY)).toEqual([]);
+  });
+
+  it("can be added only while its form is filed and undecided", () => {
+    expect(stepRfePending("I-765", {})).toBe(false);
+    expect(stepRfePending("I-765", { i485FilingDate: "2026-01-10" })).toBe(false);
+    expect(stepRfePending("I-765", { eadReceiptNumber: "IOE0000000012" })).toBe(true);
+    expect(stepRfePending("I-765", { eadFilingDate: "2026-01-10", eadApprovalDate: "2026-05-01" })).toBe(false);
+    expect(stepRfePending("I-765", { optFilingDate: "2026-01-10" })).toBe(true);
+    expect(stepRfePending("I-765", { optFilingDate: "2026-01-10", optDenialDate: "2026-05-01" })).toBe(false);
+    expect(stepRfePending("I-131", { apFilingDate: "2026-01-10", apReceivedDate: "2026-05-01" })).toBe(false);
+  });
+});

@@ -11,6 +11,7 @@ import { query } from "./_generated/server";
 import { getCurrentUserIdOrNull } from "./lib/auth";
 import { readUserCases } from "./lib/userCases";
 import { caseTypeOf } from "./lib/perm/workVisa";
+import { givenNameOf } from "./lib/caseLabel";
 import {
   extractDeadlines,
   groupDeadlinesByUrgency,
@@ -80,6 +81,7 @@ export const getDeadlines = query({
             caseNumber: caseDoc.caseNumber,
             employerName: caseDoc.employerName,
             beneficiaryName: caseDoc.beneficiaryIdentifier ?? "",
+            ...givenNameOf(caseDoc),
             positionTitle: caseDoc.positionTitle,
             type: mapDeadlineType(extracted.type, extracted.daysUntil),
             label: extracted.label,
@@ -418,6 +420,7 @@ export const getRecentActivity = query({
       caseNumber: c.caseNumber,
       employerName: c.employerName,
       beneficiaryIdentifier: c.beneficiaryIdentifier ?? "",
+      ...givenNameOf(c),
       positionTitle: c.positionTitle,
       action: "Updated", // Generic action for now
       timestamp: c.updatedAt ?? c._creationTime,

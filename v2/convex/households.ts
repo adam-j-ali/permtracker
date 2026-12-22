@@ -11,7 +11,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { getCurrentUserId } from "./lib/auth";
-import { whoseCaseTitle } from "./lib/caseLabel";
+import { givenNameOf, whoseCaseTitle } from "./lib/caseLabel";
 
 /** On while the Privacy Policy's Case Data list names the household view (since Dec 7 2026). */
 export const HOUSEHOLD_OPEN = true;
@@ -37,6 +37,8 @@ const summaryValidator = v.object({
   receipts: v.array(receiptValidator),
   /** The person's own road: named "Your case" on their side, never by its employer. */
   ownRoad: v.optional(v.boolean()),
+  /** The name its owner gave the case, when they gave one. */
+  roadName: v.optional(v.string()),
 });
 
 /** What a household row shows: who, the case's stage, and its receipt numbers. */
@@ -54,7 +56,9 @@ export function householdSummary(c: Doc<"cases">, role: HouseholdRole | null) {
   }
   return {
     caseId: c._id,
-    name: c.beneficiaryIdentifier || c.employerName || "A case",
+    // The name its owner gave it comes first, as everywhere the app names a case (lib/caseLabel.ts).
+    name: givenNameOf(c).roadName || c.beneficiaryIdentifier || c.employerName || "A case",
+    ...givenNameOf(c),
     employerName: c.employerName ?? "",
     caseStatus: String(c.caseStatus),
     role,

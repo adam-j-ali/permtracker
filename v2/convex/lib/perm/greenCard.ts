@@ -17,6 +17,7 @@ import { NATURALIZATION_RESIDENCE_YEARS, type NaturalizationPath } from "./calcu
 import type { CountryKey } from "./calculators/priorityDate";
 import { PERSONAL_DOC_DATE_FIELDS } from "../personalDocDates";
 import { CITIZENSHIP_FIELDS } from "../citizenship";
+import { PREMIUM_START_FIELDS } from "../premiumForms";
 
 // ============================================================================
 // THE BASIS: EMPLOYMENT OR FAMILY
@@ -329,12 +330,23 @@ export const CASE_DETAIL_TEXT_FIELDS = ["i485FieldOffice", "nvcCaseNumber", "roa
 export type CaseDetailTextField = (typeof CASE_DETAIL_TEXT_FIELDS)[number];
 
 /**
+ * The work permit's (I-765) and the travel document's (I-131) own biometrics appointment, and the day each arrived.
+ * Like the days they end, they move no stage and name no path. They're the person's own details of a step: kept out of
+ * the assistant, a firm's client view and every public figure (PERSONAL_ONLY_FIELDS).
+ */
+export const PERMIT_DETAIL_DATE_FIELDS = ["eadBiometricsDate", "eadReceivedDate", "apBiometricsDate", "apReceivedDate"] as const;
+export type PermitDetailDateField = (typeof PERMIT_DETAIL_DATE_FIELDS)[number];
+
+/**
  * Every field a Privacy Policy line keeps for the person's own case page and reminders alone: an asylum case's, a TPS
  * case's, a DACA case's, a naturalization case's, an O-1 case's, an OPT case's, an I-751 case's, the field office, the
  * NVC case number, the case's own name, the days the person's passport, I-94 and visa stamp end
- * (../personalDocDates.ts), and the person's country of citizenship (../citizenship.ts).
+ * (../personalDocDates.ts), the person's country of citizenship (../citizenship.ts), and the day premium processing
+ * started on a form other than the I-140 (../premiumForms.ts). And two details of the later
+ * steps the person keeps for themself: the work permit's and the travel document's biometrics day and arrival.
  */
 export const PERSONAL_ONLY_FIELDS = [
+  ...PERMIT_DETAIL_DATE_FIELDS,
   ...ASYLUM_TEXT_FIELDS,
   ...TPS_TEXT_FIELDS,
   ...DACA_TEXT_FIELDS,
@@ -345,6 +357,7 @@ export const PERSONAL_ONLY_FIELDS = [
   ...CASE_DETAIL_TEXT_FIELDS,
   ...PERSONAL_DOC_DATE_FIELDS,
   ...CITIZENSHIP_FIELDS,
+  ...PREMIUM_START_FIELDS,
 ] as const;
 
 /**
@@ -436,8 +449,13 @@ export const GREEN_CARD_STEP_DATE_FIELDS = [...ADJUSTMENT_DATE_FIELDS, ...CONSUL
 export const PERMIT_EXPIRATION_DATE_FIELDS = ["eadExpirationDate", "apExpirationDate"] as const;
 export type PermitExpirationDateField = (typeof PERMIT_EXPIRATION_DATE_FIELDS)[number];
 
-/** Every date this module names: a family case's I-130, the steps past the petition, and the two permits' ends. */
-export const GREEN_CARD_DATE_FIELDS = [...I130_DATE_FIELDS, ...GREEN_CARD_STEP_DATE_FIELDS, ...PERMIT_EXPIRATION_DATE_FIELDS] as const;
+/** Every date this module names: a family case's I-130, the steps past the petition, and the two permits' own days. */
+export const GREEN_CARD_DATE_FIELDS = [
+  ...I130_DATE_FIELDS,
+  ...GREEN_CARD_STEP_DATE_FIELDS,
+  ...PERMIT_EXPIRATION_DATE_FIELDS,
+  ...PERMIT_DETAIL_DATE_FIELDS,
+] as const;
 export type GreenCardDateField = (typeof GREEN_CARD_DATE_FIELDS)[number];
 
 /**
@@ -462,6 +480,16 @@ export const GREEN_CARD_POST_FIELDS = ["consularPost"] as const;
 /** Every text field past the I-140: dates, receipt numbers, countries, the post. Each takes `null` on update to clear it. */
 export const GREEN_CARD_TEXT_FIELDS = [
   ...GREEN_CARD_DATE_FIELDS,
+  ...GREEN_CARD_RECEIPT_FIELDS,
+  ...GREEN_CARD_COUNTRY_FIELDS,
+  ...GREEN_CARD_POST_FIELDS,
+] as const;
+
+/** The same fields without the person's own details of a step (PERMIT_DETAIL_DATE_FIELDS): what the assistant may change. */
+export const ASSISTANT_GREEN_CARD_TEXT_FIELDS = [
+  ...I130_DATE_FIELDS,
+  ...GREEN_CARD_STEP_DATE_FIELDS,
+  ...PERMIT_EXPIRATION_DATE_FIELDS,
   ...GREEN_CARD_RECEIPT_FIELDS,
   ...GREEN_CARD_COUNTRY_FIELDS,
   ...GREEN_CARD_POST_FIELDS,
@@ -532,10 +560,14 @@ export const GREEN_CARD_FIELD_LABELS: Record<
   eadReceiptNumber: "Work permit receipt number",
   eadApprovalDate: "Work permit approved",
   eadExpirationDate: "Work permit card expires",
+  eadBiometricsDate: "Work permit fingerprints (biometrics)",
+  eadReceivedDate: "Work permit card received",
   apFilingDate: "Travel document (I-131) filed",
   apReceiptNumber: "Travel document receipt number",
   apApprovalDate: "Travel document approved",
   apExpirationDate: "Travel document expires",
+  apBiometricsDate: "Travel document fingerprints (biometrics)",
+  apReceivedDate: "Travel document received",
   nvcReceivedDate: "National Visa Center case created",
   nvcWelcomeLetterDate: "NVC welcome letter",
   nvcFeesPaidDate: "NVC fees paid",

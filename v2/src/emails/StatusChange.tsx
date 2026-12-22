@@ -27,6 +27,8 @@ export interface StatusChangeProps {
   beneficiaryName: string;
   /** Company/employer name ("" when the case names none) */
   companyName: string;
+  /** The name its owner gave the case, when they gave one */
+  roadName?: string;
   /** Previous status */
   previousStatus: string;
   /** New status */
@@ -49,6 +51,7 @@ const ENDED = /\b(closed|denied|withdrawn|archived)\b/i;
 export function StatusChange({
   beneficiaryName,
   companyName,
+  roadName,
   previousStatus,
   newStatus,
   changeType,
@@ -59,7 +62,7 @@ export function StatusChange({
 }: StatusChangeProps) {
   // A new case has no previous stage: it says so instead of "N/A to Created".
   const isNew = !previousStatus || previousStatus === "N/A";
-  const who = caseInSentence({ beneficiaryIdentifier: beneficiaryName, employerName: companyName }, "Your case");
+  const who = caseInSentence({ beneficiaryIdentifier: beneficiaryName, employerName: companyName, roadName }, "Your case");
   const previewText = isNew
     ? `New case: ${who}, starting at ${newStatus}`
     : `${who} moved from ${previousStatus} to ${newStatus}`;

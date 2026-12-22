@@ -11,6 +11,8 @@ import type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod } from "../shared/
 import type { GreenCardDates, WorkVisaDeadlineCase } from "@/lib/perm";
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
 import type { I751InputField } from "@convex/lib/perm/deadlines/i751Deadlines";
+import type { N400LooseDates } from "@convex/lib/perm/deadlines/n400Deadlines";
+import type { PremiumFormDates } from "@convex/lib/perm/calculators/casePremium";
 
 // Re-export Stage and STAGE_COLORS for consistency
 export { STAGE_COLORS, STAGE_ON_FILL, type Stage } from "../timeline/types";
@@ -132,6 +134,8 @@ export type DeadlineType =
   | "i130Approved"
   // Past the I-140: the appointments USCIS and the consulate set
   | "i485Biometrics"
+  | "eadBiometrics"
+  | "apBiometrics"
   | "i485Interview"
   | "consularInterview"
   // Filing window (calculated)
@@ -174,7 +178,9 @@ export type DeadlineType =
   | "visaStampExpires"
   // An I-751 case's 90 days to file and its conditional card's end (convex/lib/perm/deadlines/i751Deadlines.ts)
   | "i751WindowOpens"
-  | "conditionalCardEnds";
+  | "conditionalCardEnds"
+  // A naturalization case's first day to file the N-400 (convex/lib/perm/deadlines/n400Deadlines.ts)
+  | "n400FilingOpens";
 
 /**
  * Mapping from milestone field names to DeadlineType.
@@ -200,6 +206,8 @@ export const FIELD_TO_DEADLINE_TYPE = {
   i130FilingDate: "i130Filed",
   i130ApprovalDate: "i130Approved",
   i485BiometricsDate: "i485Biometrics",
+  eadBiometricsDate: "eadBiometrics",
+  apBiometricsDate: "apBiometrics",
   i485InterviewDate: "i485Interview",
   consularInterviewDate: "consularInterview",
   readyToFile: "filingWindowOpens",
@@ -230,6 +238,8 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   i130Filed: "I-130 filed",
   i130Approved: "I-130 approved",
   i485Biometrics: "Biometrics",
+  eadBiometrics: "Work permit biometrics",
+  apBiometrics: "Travel document biometrics",
   i485Interview: "I-485 interview",
   consularInterview: "Consular interview",
   filingWindowOpens: "ETA window opens",
@@ -264,6 +274,7 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   visaStampExpires: "Visa stamp expires",
   i751WindowOpens: "I-751 filing window opens",
   conditionalCardEnds: "Conditional green card ends",
+  n400FilingOpens: "N-400 filing opens",
 } as const;
 
 /**
@@ -292,6 +303,8 @@ export const RECORDED_EVENT_TYPES: ReadonlySet<DeadlineType> = new Set<DeadlineT
   "i130Filed",
   "i130Approved",
   "i485Biometrics",
+  "eadBiometrics",
+  "apBiometrics",
   "i485Interview",
   "consularInterview",
 ]);
@@ -372,6 +385,8 @@ export interface CalendarEvent {
   // === Case data for hover tooltips (V1 parity) ===
   /** Employer name from the case */
   employerName?: string;
+  /** The name its owner gave the case, which names it before the employer (convex/lib/caseLabel.ts) */
+  roadName?: string;
   /** Position title from the case */
   positionTitle?: string;
   /** Current case status */
@@ -396,6 +411,7 @@ export interface CalendarEventInput {
   isFilingWindow: boolean;
   daysUntil: number;
   employerName?: string;
+  roadName?: string;
   positionTitle?: string;
   caseStatus?: string;
 }
@@ -452,12 +468,18 @@ export interface CalendarCaseData
     // The days the person's own passport, I-94 and visa stamp end, sent only while their switch is on
     Partial<Record<PersonalDocDateField, string | null>>,
     // An I-751 case's receipt, filing day and conditional card's end (convex/lib/perm/deadlines/i751Deadlines.ts)
-    Partial<Record<I751InputField, string | null>> {
+    Partial<Record<I751InputField, string | null>>,
+    // What a naturalization case's first day to file is counted from (convex/lib/perm/deadlines/n400Deadlines.ts)
+    N400LooseDates,
+    // What an O-1's, an H-1B's, an H-2B's or an OPT case's premium clock is drawn from (convex/lib/perm casePremium.ts)
+    Omit<PremiumFormDates, "premiumStartDate"> {
   _id: Id<"cases">;
 
   // Case identification
   employerName: string;
   beneficiaryIdentifier: string;
+  /** The name its owner gave the case (convex/lib/caseLabel.ts) */
+  roadName?: string;
   positionTitle?: string;
 
   // Case status (for filtering)

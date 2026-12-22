@@ -159,9 +159,16 @@ export default defineSchema({
     // A green card case's work permit and travel document ends (lib/notificationHelpers.ts DEADLINE_REMINDER_SWITCH):
     // absent means on.
     emailDeadlineReminderEadAp: v.optional(v.boolean()),
+    // An I-751 case's 90 days to file and its conditional card's end, their own switch: absent means on.
+    emailDeadlineReminderI751: v.optional(v.boolean()),
+    // A naturalization case's first day to file, its own switch: absent means on (lib/naturalization.ts n400RemindersOpen)
+    emailDeadlineReminderN400: v.optional(v.boolean()),
     emailStatusUpdates: v.boolean(),
     emailRfeAlerts: v.boolean(),
     emailWeeklyDigest: v.optional(v.boolean()), // Weekly case summary email (Mondays at 15:00 UTC: 10 AM EST, 11 AM EDT): absent means on
+    // This Monday's own reminder email, waiting to go only if the weekly summary doesn't carry its reminders
+    // (convex/deadlineDigest.ts). An older one has run or been cancelled, and is read as nothing.
+    mondayRemindersJob: v.optional(v.id("_scheduled_functions")),
     // Global switch for the DOL live-status watch on saved cases
     // (convex/appCaseWatch.ts). Absent means on; false turns every saved
     // case's automatic watch off for this account.
@@ -200,6 +207,8 @@ export default defineSchema({
     // A green card case's work permit renewal and the two permits' ends (lib/calendarTypes.ts), one switch for all of
     // them: unset is on, as the deadlines.
     calendarSyncEadAp: v.optional(v.boolean()),
+    // A naturalization case's first day to file, its own switch: absent means on (lib/naturalization.ts n400RemindersOpen)
+    calendarSyncN400: v.optional(v.boolean()),
 
     // Google OAuth
     googleEmail: v.optional(v.string()),
@@ -626,6 +635,10 @@ export default defineSchema({
     // The person's country of citizenship, a two-letter code (convex/lib/citizenship.ts), read only for the travel
     // caution on a case through a consulate, never for the bulletin line. Kept only while CITIZENSHIP_OPEN is on.
     citizenshipCountry: v.optional(v.string()),
+    // The day premium processing started on an O-1, an H-1B or an H-2B petition (USCIS received the I-907) or an OPT
+    // work permit (USCIS's premium clock started): perm/calculators/casePremium.ts. The I-140's is i140I907ReceivedDate.
+    // Kept only while PREMIUM_FORMS_OPEN is on (lib/premiumForms.ts).
+    premiumStartDate: v.optional(v.string()),
     // Adjustment of status: the I-485, and the work permit (I-765) and travel document (I-131) filed with it
     i485FilingDate: v.optional(v.string()),
     i485ReceiptDate: v.optional(v.string()),
@@ -645,11 +658,17 @@ export default defineSchema({
     eadApprovalDate: v.optional(v.string()),
     /** The day the work permit card ends, as printed on it: a date to renew by, never a step or a counted figure. */
     eadExpirationDate: v.optional(v.string()),
+    /** The work permit's own biometrics appointment and the day its card came: the person's own page alone. */
+    eadBiometricsDate: v.optional(v.string()),
+    eadReceivedDate: v.optional(v.string()),
     apFilingDate: v.optional(v.string()),
     apReceiptNumber: v.optional(v.string()),
     apApprovalDate: v.optional(v.string()),
     /** The day the travel document ends, as printed on it: never a step or a counted figure. */
     apExpirationDate: v.optional(v.string()),
+    /** The travel document's own biometrics appointment and the day it came: the person's own page alone. */
+    apBiometricsDate: v.optional(v.string()),
+    apReceivedDate: v.optional(v.string()),
     // Consular processing, in State's order: the National Visa Center's case, welcome letter and fees, the DS-260,
     // documentarily complete (DQ), the interview letter and the interview, any 221(g) administrative processing after it
     // (convex/lib/perm/greenCard.ts). The person types each one.
@@ -894,6 +913,8 @@ export default defineSchema({
         // An I-751 case's 90 days to file and its conditional card's end, one slot each (EVENT_TYPE_TO_SLOT)
         i751_window_opens: v.optional(v.string()),
         conditional_card_ends: v.optional(v.string()),
+        // A naturalization case's first day to file (EVENT_TYPE_TO_SLOT)
+        n400_filing_opens: v.optional(v.string()),
       })
     ),
     calendarSyncEnabled: v.boolean(),
@@ -1824,11 +1845,12 @@ export default defineSchema({
    * and only for an address that really watched that case. A rating from a
    * Telegram decision message's buttons (`saveTelegramRating`) has its own row
    * per message, with its channel, kind and day, and no person: no address, no
-   * case or receipt, no chat id.
+   * case or receipt, no chat id. A receipt alert email's rating keeps the
+   * address and its kind, one row per person, and never the receipt.
    */
   alertRatings: defineTable({
     /**
-     * SHA-256 of "<address>|<case number>": what keeps one row per person and
+     * SHA-256 of "<address>|<case number>" ("<address>|receipts" for the receipt alerts): what keeps one row per person and
      * case, and the only trace of who rated once they ask to be anonymous.
      */
     key: v.string(),
@@ -1839,7 +1861,7 @@ export default defineSchema({
     anonymous: v.optional(v.boolean()),
     /** "telegram" for a rating from a Telegram decision's buttons; absent for the email's. */
     channel: v.optional(v.literal("telegram")),
-    /** A Telegram rating's kind of alert. */
+    /** The kind of alert a Telegram rating is about; "receipt" on a receipt alert email's, absent on a case's. */
     kind: v.optional(v.union(v.literal("case"), v.literal("receipt"))),
     /** A Telegram rating's Eastern day, YYYY-MM-DD. */
     day: v.optional(v.string()),

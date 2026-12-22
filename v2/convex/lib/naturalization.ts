@@ -27,73 +27,28 @@
  * Pure: the road (convex/lib/road/caseRoadView.ts), the case page and the Monday email read the same rules.
  */
 import { WEEK_NOTE_LEAD_DAYS } from "./digestHelpers";
-import { n400EarliestFiling, type N400EarlyFilingResult, type NaturalizationPath } from "./perm/calculators/naturalization";
+import { greenCardDay, isN400DeadlineType, n400Filed, n400FirstDay, residentSinceOf, type N400Facts, type N400FirstDay, type ResidentSince } from "./perm/deadlines/n400Deadlines";
 import { dayNumber } from "./time";
+
+// When residence began, whether the N-400 is filed and the first day to file: one rule, kept with the deadline list.
+export { greenCardDay, n400Filed, n400FirstDay, residentSinceOf, type N400FirstDay, type ResidentSince };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** A case, read for its naturalization facts: any object, its other fields ignored. */
-type N400Facts = object;
-const get = (c: N400Facts, field: string): unknown => (c as Record<string, unknown>)[field];
-const dayOf = (v: unknown): string | null => (typeof v === "string" && DAY.test(v) ? v : null);
-
 /**
- * The day a green card case's card took effect, as PA-2016-03 says it generally does: its I-485's approval, or for a
- * case at the consulate the day the person entered the United States with the immigrant visa. Null when the case
- * holds neither.
+ * Whether the first day to file may leave the app: in a reminder (an email, a notification, a push), or on a calendar
+ * outside it (Google's, a calendar address). The Privacy Policy's line for these details names the road, the first day
+ * to file and the news of the N-400, and no reminder or calendar yet, so this waits for its sentence: the Convex env
+ * var N400_REMINDERS_OPEN, set with `npx convex env set N400_REMINDERS_OPEN on`; anything but "on" is off. The app's own
+ * pages list the day either way.
  */
-export function greenCardDay(c: N400Facts): string | null {
-  return get(c, "greenCardPath") === "consular" ? dayOf(get(c, "usEntryDate")) : dayOf(get(c, "i485ApprovalDate"));
+export function n400RemindersOpen(): boolean {
+  return process.env.N400_REMINDERS_OPEN === "on";
 }
 
-/** Where the "Resident since" day came from: the person's own entry from the card, or the green card's day on the case. */
-export interface ResidentSince {
-  day: string;
-  from: "card" | "greenCard";
-}
-
-/** The day permanent residence began: the card's "Resident since" when typed, else the green card's day on the case. */
-export function residentSinceOf(c: N400Facts): ResidentSince | null {
-  const typed = dayOf(get(c, "residentSinceDate"));
-  if (typed) return { day: typed, from: "card" };
-  const day = greenCardDay(c);
-  return day ? { day, from: "greenCard" } : null;
-}
-
-/** The N-400 is filed: its receipt or its filing day is saved. */
-export function n400Filed(c: N400Facts): boolean {
-  const receipt = get(c, "n400ReceiptNumber");
-  return (typeof receipt === "string" && receipt.trim() !== "") || !!dayOf(get(c, "n400FilingDate"));
-}
-
-export interface N400FirstDay extends N400EarlyFilingResult {
-  /** The rule the day is counted under; "five" when the case doesn't say (never earlier than the three-year day). */
-  path: NaturalizationPath;
-  /** The case didn't say which rule: the day is the five-year rule's. */
-  pathAssumed: boolean;
-  since: ResidentSince;
-}
-
-/**
- * The first day the person can file their N-400 (n400EarliestFiling), or null when it can't be known safely: no
- * "Resident since" day, or the three-year rule without both the wedding and the day the spouse became a citizen.
- */
-export function n400FirstDay(c: N400Facts): N400FirstDay | null {
-  const since = residentSinceOf(c);
-  if (!since) return null;
-  const three = get(c, "naturalizationPath") === "three";
-  const marriedOn = dayOf(get(c, "n400MarriageDate"));
-  const spouseCitizenSince = dayOf(get(c, "n400SpouseCitizenDate"));
-  if (three && (!marriedOn || !spouseCitizenSince)) return null;
-  try {
-    const result = three
-      ? n400EarliestFiling({ residentSince: since.day, path: "three", marriedOn: marriedOn!, spouseCitizenSince: spouseCitizenSince! })
-      : n400EarliestFiling({ residentSince: since.day, path: "five" });
-    return { ...result, path: three ? "three" : "five", pathAssumed: !three && get(c, "naturalizationPath") !== "five", since };
-  } catch {
-    // A saved day that isn't a real calendar day dates nothing.
-    return null;
-  }
+/** Deadlines as a reminder or an outside calendar may carry them: without the N-400's first day while it's closed. */
+export function whileN400RemindersOpen<T extends { type: string }>(deadlines: readonly T[], open: boolean = n400RemindersOpen()): T[] {
+  return deadlines.filter((d) => open || !isN400DeadlineType(d.type));
 }
 
 /** The first day to file, beside the road's first step until the N-400 is filed. Never a stage of the road. */

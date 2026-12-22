@@ -12,6 +12,7 @@ import { i751WindowEvents } from "@convex/lib/i751Road";
 import { n400EligibilityEvents } from "@convex/lib/naturalization";
 import { designationEvents } from "@convex/lib/tps";
 import { sixYearEnd } from "@convex/lib/perm/calculators/h1b";
+import { h1bRequests } from "@convex/lib/road/h1bSteps";
 
 import { myCaseRoad, type MyRoadStep } from "./road";
 
@@ -189,16 +190,25 @@ export function ownVisaTimeline(c: Record<string, unknown>, today: string): MyTi
 }
 
 /**
- * The person's own H-1B by date, the road's shape: the LCA (filed to certified), the I-129 petition (filed to approved)
- * and the time in status (start to end), with the six-year limit marked on the last row.
+ * The person's own H-1B by date, the road's shape: the LCA (filed to certified), the I-129 petition (filed to approved),
+ * each request for evidence USCIS sent on it (received to answered, the due day marked while it waits) and the time in
+ * status (start to end), with the six-year limit marked on the last row.
  */
 export function visaTimeline(c: Record<string, unknown>, today: string, sixYearsEnd: string | null): MyTimeline {
   const d = (f: string): string | null => (typeof c[f] === "string" && (c[f] as string) !== "" ? (c[f] as string) : null);
   const span = (start: string | null, end: string | null): TimelineBar | null => (start ? { start, end: end ?? today, open: !end } : null);
   const status = span(d("h1bStartDate"), d("h1bEndDate") && d("h1bEndDate")! < today ? d("h1bEndDate") : null);
+  const requests = h1bRequests(c).map((r, i) => ({ ...r, key: `rfe${i + 1}` as TimelineRow["key"], title: i === 0 ? "Request for evidence" : `Request for evidence ${i + 1}` }));
   const rows: TimelineRow[] = [
     { key: "lca" as TimelineRow["key"], title: "LCA", state: d("lcaCertificationDate") ? "done" : d("lcaFilingDate") ? "now" : "ahead", bar: span(d("lcaFilingDate"), d("lcaCertificationDate")), marks: [] },
     { key: "i129" as TimelineRow["key"], title: "I-129 petition", state: d("h1bApprovalDate") ? "done" : d("h1bFilingDate") ? "now" : "ahead", bar: span(d("h1bFilingDate"), d("h1bApprovalDate")), marks: [] },
+    ...requests.map((r): TimelineRow => ({
+      key: r.key,
+      title: r.title,
+      state: r.answered ? "done" : "now",
+      bar: span(r.received, r.answered),
+      marks: r.due && !r.answered ? [{ label: "RFE answer due", date: r.due }] : [],
+    })),
     {
       key: "status" as TimelineRow["key"],
       title: "In H-1B status",
@@ -218,8 +228,15 @@ export function visaTimeline(c: Record<string, unknown>, today: string, sixYears
     ["h1bStartDate", "Status started", "In H-1B status"],
     ["h1bEndDate", "Status ends", "In H-1B status"],
   ];
-  const events: TimelineEvent[] = labelled
-    .flatMap(([f, label, step]) => (d(f) ? [{ label, step, date: d(f)!, ahead: d(f)! > today, phrase: label }] : []))
+  const dated = [
+    ...labelled.flatMap(([f, label, step]) => (d(f) ? [{ label, step, date: d(f)! }] : [])),
+    ...requests.flatMap((r) => [
+      { label: "RFE received", step: r.title, date: r.received },
+      ...(r.answered ? [{ label: "RFE answered", step: r.title, date: r.answered }] : r.due ? [{ label: "RFE answer due", step: r.title, date: r.due }] : []),
+    ]),
+  ];
+  const events: TimelineEvent[] = dated
+    .map((e) => ({ ...e, ahead: e.date > today, phrase: e.label }))
     .sort((a, b) => a.date.localeCompare(b.date));
   const first = events[0]?.date ?? today;
   const last = [events.at(-1)?.date ?? today, sixYearsEnd ?? today].sort().at(-1)!;

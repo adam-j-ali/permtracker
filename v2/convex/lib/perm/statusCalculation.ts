@@ -22,7 +22,7 @@ import { denialReviewStep } from './calculators/denialReview';
 import { caseRoadShown, greenCardPathOf, hasGreenCardDates, isFamilyBased, type GreenCardFields } from './greenCard';
 import { DEFAULT_USER_TIMEZONE, getTodayInTimezone } from './deadlines/timezones';
 import { daysBetweenOrNull } from '../time';
-import { rfeEntriesOn } from './rfeForms';
+import { PERMIT_RFE_FORMS, rfeEntriesOn } from './rfeForms';
 import { format, parseISO, addDays } from 'date-fns';
 import { isDerivative } from '../derivative';
 
@@ -156,6 +156,14 @@ function openI485Rfe(input: StatusCalculationInput): boolean {
 }
 
 /**
+ * An open request for evidence on the work permit or the travel document. Each is decided apart from the I-485, so it
+ * never moves the case's stage: while the I-485 is pending, the case says a request is waiting for its answer.
+ */
+function openPermitRfe(input: StatusCalculationInput): boolean {
+  return PERMIT_RFE_FORMS.some((form) => hasActiveEntry(rfeEntriesOn(input.rfeEntries, form)));
+}
+
+/**
  * Get the last recruitment end date for quiet period calculation.
  * Delegates to canonical getLastRecruitmentDate which excludes the latest
  * additional method per 20 CFR 656.17(e)(1)(ii).
@@ -258,7 +266,7 @@ function greenCardStage(input: StatusCalculationInput): AutoStatusResult | null 
     // An I-485, its Supplement J, a work permit or travel document receipt on the case: the I-485 is filed, its dates
     // or not.
     if (held(input.i485ReceiptNumber) || held(input.i485jReceiptNumber) || held(input.eadReceiptNumber) || held(input.apReceiptNumber)) {
-      return { caseStatus: 'i485', progressStatus: 'filed' };
+      return { caseStatus: 'i485', progressStatus: openPermitRfe(input) ? 'rfi_rfe' : 'filed' };
     }
     if (path && petitionApproved(input)) {
       return { caseStatus: path === 'consular' ? 'consular' : 'i485', progressStatus: 'working' };
@@ -283,6 +291,7 @@ function greenCardStage(input: StatusCalculationInput): AutoStatusResult | null 
   // Denied: the I-140 usually stands, so the case stays here, back to working on a motion, a new filing or the
   // consulate. Closing it is the person's call, as with a final ETA 9089 denial.
   if (input.i485DenialDate) return { caseStatus, progressStatus: 'working' };
+  if (openPermitRfe(input)) return { caseStatus, progressStatus: 'rfi_rfe' };
   if (input.i485InterviewDate) return { caseStatus, progressStatus: 'under_review' };
   if (input.i485FilingDate || input.i485ReceiptDate || input.eadFilingDate || input.apFilingDate) {
     return { caseStatus, progressStatus: 'filed' };

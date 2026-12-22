@@ -184,6 +184,8 @@ export const sendStatusChangeEmail = internalAction({
     to: v.string(),
     beneficiaryName: v.string(),
     companyName: v.string(),
+    // The name its owner gave the case (lib/caseLabel.ts): this goes to the owner alone.
+    roadName: v.optional(v.string()),
     previousStatus: v.string(),
     newStatus: v.string(),
     changeType: v.union(v.literal("stage"), v.literal("progress")),
@@ -204,6 +206,7 @@ export const sendStatusChangeEmail = internalAction({
       StatusChange({
         beneficiaryName: args.beneficiaryName,
         companyName: args.companyName,
+        roadName: args.roadName,
         previousStatus: args.previousStatus,
         newStatus: args.newStatus,
         changeType: args.changeType,
@@ -216,7 +219,7 @@ export const sendStatusChangeEmail = internalAction({
 
     const changeLabel = args.changeType === "stage" ? "stage" : "progress";
     const isNew = !args.previousStatus || args.previousStatus === "N/A";
-    const who = caseInSentence({ beneficiaryIdentifier: args.beneficiaryName, employerName: args.companyName }, "Your case");
+    const who = caseInSentence({ beneficiaryIdentifier: args.beneficiaryName, employerName: args.companyName, roadName: args.roadName }, "Your case");
     const subject = isNew
       ? `New case: ${who}`
       : `${who}: ${changeLabel} moved from ${args.previousStatus} to ${args.newStatus}`;
@@ -244,6 +247,7 @@ export const sendAutoClosureEmail = internalAction({
     to: v.string(),
     beneficiaryName: v.string(),
     companyName: v.string(),
+    roadName: v.optional(v.string()),
     violationType: v.string(),
     reason: v.string(),
     closedAt: v.string(),
@@ -257,6 +261,7 @@ export const sendAutoClosureEmail = internalAction({
       AutoClosure({
         beneficiaryName: args.beneficiaryName,
         companyName: args.companyName,
+        roadName: args.roadName,
         violationType: args.violationType,
         reason: args.reason,
         closedAt: args.closedAt,
@@ -265,7 +270,7 @@ export const sendAutoClosureEmail = internalAction({
       })
     );
 
-    const who = caseInSentence({ beneficiaryIdentifier: args.beneficiaryName, employerName: args.companyName }, "your case");
+    const who = caseInSentence({ beneficiaryIdentifier: args.beneficiaryName, employerName: args.companyName, roadName: args.roadName }, "your case");
     const subject = `Case closed: ${who} (${args.violationType})`;
 
     await sendNotificationEmail(ctx, {
@@ -359,6 +364,8 @@ const digestDeadlineValidator = v.object({
   caseId: v.id("cases"),
   employerName: v.string(),
   beneficiaryIdentifier: v.string(),
+  // The name its owner gave the case (lib/caseLabel.ts): these go to the owner alone.
+  roadName: v.optional(v.string()),
   deadlineType: v.string(),
   deadlineDate: v.string(),
   daysUntil: v.number(),
@@ -379,6 +386,8 @@ const digestCaseUpdateValidator = v.object({
   caseId: v.id("cases"),
   employerName: v.string(),
   beneficiaryIdentifier: v.string(),
+  // The name its owner gave the case (lib/caseLabel.ts): these go to the owner alone.
+  roadName: v.optional(v.string()),
   caseStatus: v.string(),
   updatedAt: v.number(),
   changeDescription: v.string(),
@@ -438,6 +447,8 @@ export const sendWeeklyDigestEmail = internalAction({
     digestContent: digestContentValidator,
     /** This week's bulletin digest, folded in after the cases for someone who takes it (convex/newsletter.ts foldFor). */
     fold: v.optional(foldValidator),
+    /** The email holding this Monday's reminders (convex/deadlineDigest.ts), carried here instead when it hasn't gone. */
+    remindersJob: v.optional(v.id("_scheduled_functions")),
   },
   handler: async (ctx, args) => {
     // Guard: verify user still exists before sending digest
@@ -472,6 +483,14 @@ export const sendWeeklyDigestEmail = internalAction({
       }
     }
 
+    // Today's reminders, unless their own email has gone. One that can't be read leaves them to that email.
+    const reminders = args.remindersJob
+      ? await ctx.runQuery(internal.deadlineDigest.heldReminders, { job: args.remindersJob }).catch(async (error: unknown) => {
+          await recordError(ctx, "action", "notificationActions.sendWeeklyDigestEmail.reminders", error);
+          return [];
+        })
+      : [];
+
     // Render React Email template to HTML
     const html = await render(
       WeeklyDigest({
@@ -480,11 +499,12 @@ export const sendWeeklyDigestEmail = internalAction({
         settingsUrl,
         unsubscribeUrl,
         ...(week ? { week } : {}),
+        ...(reminders.length > 0 ? { reminders } : {}),
       })
     );
 
     // The case manager's deadline summary, or the waiting side's journey (convex/lib/digestHelpers.ts).
-    const subject = digestSubject(digestContent);
+    const subject = digestSubject(digestContent, reminders);
 
     const resend = getResend();
     const { error } = await sendOrQueue(ctx, "notification:sendWeeklyDigestEmail", resend, {
@@ -501,7 +521,14 @@ export const sendWeeklyDigestEmail = internalAction({
       throw new Error(`Email failed: ${error.message}`);
     }
 
-    // Sent, or kept in the retry queue to go later: either way this person has the week's issue, so Tuesday skips them.
+    // Sent, or kept in the retry queue to go later: the reminders went with it, so their own email doesn't go.
+    if (reminders.length > 0 && args.remindersJob) {
+      await ctx.runMutation(internal.deadlineDigest.dropHeldReminders, { job: args.remindersJob }).catch((error: unknown) =>
+        recordError(ctx, "action", "notificationActions.sendWeeklyDigestEmail.dropHeldReminders", error),
+      );
+    }
+
+    // Either way this person has the week's issue too, so Tuesday skips them.
     if (week && args.fold) {
       await ctx.runMutation(internal.newsletter.markFolded, { email: args.to, weekOf: args.fold.weekOf });
     }

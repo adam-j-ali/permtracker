@@ -125,6 +125,7 @@ export function buildDefaultProfile(
     calendarSyncHearings: true,
     calendarSyncWorkVisa: true,
     calendarSyncEadAp: true,
+    calendarSyncN400: true,
     googleCalendarConnected: false,
     gmailConnected: false,
     casesSortBy: "updatedAt",

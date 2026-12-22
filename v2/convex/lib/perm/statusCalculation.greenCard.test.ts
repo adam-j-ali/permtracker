@@ -179,4 +179,20 @@ describe("calculateAutoStatus: an open request for evidence sits on its own form
     expect(calculateAutoStatus({ ...filedI485, rfeEntries: [{ receivedDate: "2025-06-01" }] })).toEqual({ caseStatus: "i140", progressStatus: "rfi_rfe" });
     expect(calculateAutoStatus({ ...filedI485, rfeEntries: [{ ...onI485[0]!, responseSubmittedDate: "2025-07-01" }] })).toEqual({ caseStatus: "i485", progressStatus: "filed" });
   });
+
+  it("shows a request on the work permit or the travel document only while the I-485 waits, and never moves the stage", () => {
+    for (const form of ["I-765", "I-131"]) {
+      const open = [{ form, receivedDate: "2025-06-01" }];
+      expect(calculateAutoStatus({ ...filedI485, rfeEntries: open })).toEqual(answering);
+      expect(calculateAutoStatus({ ...filedI485, rfeEntries: [{ ...open[0]!, responseSubmittedDate: "2025-07-01" }] })).toEqual({ caseStatus: "i485", progressStatus: "filed" });
+      // Decided: the I-485's own answer stands, whatever the card's request says.
+      const approved = { ...filedI485, i485ApprovalDate: "2026-01-10" };
+      expect(calculateAutoStatus({ ...approved, rfeEntries: open })).toEqual(calculateAutoStatus(approved));
+      const denied = { ...filedI485, i485DenialDate: "2026-01-10" };
+      expect(calculateAutoStatus({ ...denied, rfeEntries: open })).toEqual(calculateAutoStatus(denied));
+      // A petition still with USCIS and no I-485: the card's request puts the case nowhere new.
+      const petition = { ...approvedI140, i140ApprovalDate: undefined };
+      expect(calculateAutoStatus({ ...petition, rfeEntries: open })).toEqual(calculateAutoStatus(petition));
+    }
+  });
 });

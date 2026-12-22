@@ -10,7 +10,7 @@ import { casePriorityDate } from "../perm/calculators/priorityDate";
 import { noticeLabel, noticeStep, type AccountNotice } from "../../../src/lib/uscis/accountNotices";
 import { USCIS_STATUS_GROUPS } from "../../../src/lib/uscis/statusGroups";
 import type { CaseStatus, ProgressStatus } from "../perm/statusTypes";
-import { namedRfeForm } from "../perm/rfeForms";
+import { namedRfeForm, rfeEntriesOn } from "../perm/rfeForms";
 import { dacaRenewalEvents, dacaRenewalFiled } from "../daca";
 import { i751WindowEvents } from "../i751Road";
 import { n400EligibilityEvents } from "../naturalization";
@@ -125,8 +125,12 @@ const EVENTS: Record<CaseRoadStepId, readonly (readonly [field: string, label: s
   i485: [
     ["i485FilingDate", "I-485 filed"],
     ["i485BiometricsDate", "Biometrics"],
+    ["eadBiometricsDate", "Work permit biometrics"],
     ["eadApprovalDate", "Work permit approved"],
+    ["eadReceivedDate", "Work permit card received"],
+    ["apBiometricsDate", "Travel document biometrics"],
     ["apApprovalDate", "Travel document approved"],
+    ["apReceivedDate", "Travel document received"],
     ["i485InterviewDate", "Interview"],
     ["i485ApprovalDate", "I-485 approved"],
     ["i485DenialDate", "I-485 denied"],
@@ -147,12 +151,12 @@ const EVENTS: Record<CaseRoadStepId, readonly (readonly [field: string, label: s
   card: [["cardProducedDate", "Card made"], ["cardReceivedDate", "Card received"]],
   tpsFiled: [["i821FilingDate", "I-821 filed"]],
   tpsBiometrics: [["i821BiometricsDate", "Biometrics"]],
-  tpsWorkPermit: [["eadFilingDate", "Work permit filed"], ["eadApprovalDate", "Work permit approved"]],
+  tpsWorkPermit: [["eadFilingDate", "Work permit filed"], ["eadApprovalDate", "Work permit approved"], ["eadReceivedDate", "Work permit card received"]],
   tpsDecision: [["i821ApprovalDate", "TPS approved"], ["i821DenialDate", "TPS denied"]],
   tpsReregistration: [["tpsReregistrationDate", "Re-registered"]],
   dacaFiled: [["i821dFilingDate", "I-821D filed"]],
   dacaBiometrics: [["i821dBiometricsDate", "Biometrics"]],
-  dacaWorkPermit: [["eadFilingDate", "Work permit filed"], ["eadApprovalDate", "Work permit approved"]],
+  dacaWorkPermit: [["eadFilingDate", "Work permit filed"], ["eadApprovalDate", "Work permit approved"], ["eadReceivedDate", "Work permit card received"]],
   dacaDecision: [["i821dApprovalDate", "DACA approved"], ["i821dDenialDate", "DACA denied"]],
   dacaRenewal: [["dacaRenewalFilingDate", "Renewal filed"]],
   n400Filed: [["n400FilingDate", "N-400 filed"]],
@@ -196,8 +200,9 @@ type Entry = { form?: string; receivedDate?: string; responseSubmittedDate?: str
 const entries = (v: unknown): Entry[] => (Array.isArray(v) ? (v as Entry[]) : []);
 
 /**
- * DOL's RFIs on PERM, and USCIS's RFEs on the step of the form each names (rfeForms.ts); one naming none sits on the
- * USCIS step it falls in by its date.
+ * DOL's RFIs on PERM, and USCIS's RFEs on the step of the form each names (rfeForms.ts): the work permit's and the
+ * travel document's ride on the I-485's step, or on the work permit's own step on a road that has one. One naming none
+ * sits on the USCIS step it falls in by its date.
  */
 function noticeEvents(c: RoadCase, id: CaseRoadStepId): { label: string; date: string }[] {
   const out: { label: string; date: string }[] = [];
@@ -210,9 +215,12 @@ function noticeEvents(c: RoadCase, id: CaseRoadStepId): { label: string; date: s
     const i485 = dateOf(c, "i485FilingDate");
     for (const e of entries(c.rfeEntries)) {
       const named = namedRfeForm(e);
-      const onI485 = named ? named === "I-485" : !!i485 && !!e.receivedDate && e.receivedDate >= i485;
-      if ((id === "i485") === onI485) push(e, "RFE");
+      const onI485 = named ? named !== "I-140" : !!i485 && !!e.receivedDate && e.receivedDate >= i485;
+      if ((id === "i485") === onI485) push(e, named === "I-765" ? "Work permit RFE" : named === "I-131" ? "Travel document RFE" : "RFE");
     }
+  }
+  if (id === "tpsWorkPermit" || id === "dacaWorkPermit" || id === "optDecision") {
+    rfeEntriesOn(entries(c.rfeEntries), "I-765").forEach((e) => push(e, "RFE"));
   }
   return out;
 }
@@ -262,7 +270,7 @@ const STARTS: Partial<Record<CaseRoadStepId, readonly string[]>> = {
   i485: [
     "i485FilingDate", "i485ReceiptDate", "i485ReceiptNumber", "i485jReceiptNumber", "i485BiometricsDate", "i485TransferDate",
     "i485InterviewDate", "i485ApprovalDate", "i485DenialDate", "eadReceiptNumber", "eadFilingDate", "eadApprovalDate",
-    "apReceiptNumber", "apFilingDate", "apApprovalDate",
+    "apReceiptNumber", "apFilingDate", "apApprovalDate", "eadBiometricsDate", "eadReceivedDate", "apBiometricsDate", "apReceivedDate",
   ],
   consular: [
     "nvcReceivedDate", "nvcCaseNumber", "nvcWelcomeLetterDate", "nvcFeesPaidDate", "ds260SubmittedDate", "nvcDocumentarilyCompleteDate",
@@ -855,7 +863,7 @@ function factRoadView(
 }
 
 /**
- * A renewed road (TPS or DACA): each step's own dates, and beside them the day the work permit's card ends and the
+ * A renewed road (TPS or DACA): each step's own dates, and beside them the work permit's requests for evidence, the day its card ends and the
  * renewal's own dates (TPS: the country's re-registration window and period from the Federal Register; DACA: the
  * window USCIS recommends and the day the deferred action ends).
  */
@@ -864,7 +872,7 @@ function renewedRoadView(c: RoadCase, r: RenewedRoad): RoadViewStep[] {
   const workPermit = r.road[2]!.id;
   const renewal = r.road[4]!.id;
   return factRoadView(c, r.road, renewedStepStates(c, r), {
-    [workPermit]: expires ? [{ label: "Work permit card expires", date: expires }] : [],
+    [workPermit]: [...noticeEvents(c, workPermit), ...(expires ? [{ label: "Work permit card expires", date: expires }] : [])],
     [renewal]: r.beside(c),
   });
 }
@@ -876,7 +884,7 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
   if (c.caseBasis === "n400") return factRoadView(c, N400_ROAD, n400StepStates(c), { n400Filed: n400EligibilityEvents(c) });
   // An O-1 road: beside its decision, a request for evidence and the answer.
   if (c.caseBasis === "o1") return factRoadView(c, O1_ROAD, o1StepStates(c), { o1Decision: o1RfeEvents(c) });
-  if (c.caseBasis === "opt") return factRoadView(c, OPT_ROAD, optStepStates(c), {});
+  if (c.caseBasis === "opt") return factRoadView(c, OPT_ROAD, optStepStates(c), { optDecision: noticeEvents(c, "optDecision") });
   // An I-751 road: beside its first step, the day the 90 days to file open and the day the card ends, until it's filed.
   if (c.caseBasis === "i751") return factRoadView(c, I751_ROAD, i751StepStates(c), { i751Filed: i751WindowEvents(c) });
   const category = { caseBasis: c.caseBasis ?? undefined, ebCategory: isEbCategory(c.ebCategory) ? c.ebCategory : undefined };

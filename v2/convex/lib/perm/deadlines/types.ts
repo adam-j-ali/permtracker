@@ -12,10 +12,14 @@ import type { TimezoneRule } from "./timezones";
 import type { CaseStatus, ProgressStatus } from "../statusTypes";
 import type { CaseBasis, EbCategory } from "../greenCard";
 import type { CaseType, WorkVisaTextField } from "../workVisa";
+import type { RfeEntryForm } from "../rfeForms";
+import { premiumDeadlineLabel, type PremiumFormDates } from "../calculators/casePremium";
+import type { PremiumForm } from "../calculators/premiumClock";
 import { WORK_VISA_DEADLINE_LABELS, type WorkVisaDeadlineType } from "./workVisaDeadlines";
 import { RENEWAL_DEADLINE_LABELS, type RenewalDeadlineType, type RenewalInputField } from "./renewalDeadlines";
 import { PERSONAL_DOC_DEADLINE_LABELS, type PersonalDocDeadlineType, type PersonalDocInputField } from "./personalDocDeadlines";
 import { I751_DEADLINE_LABELS, type I751DeadlineType, type I751InputField } from "./i751Deadlines";
+import { N400_DEADLINE_LABELS, type N400DeadlineType, type N400Dates } from "./n400Deadlines";
 
 // ============================================================================
 // DEADLINE TYPE ENUM
@@ -25,11 +29,12 @@ import { I751_DEADLINE_LABELS, type I751DeadlineType, type I751InputField } from
  * Every deadline the central list carries: a green card case's (the PERM process, the I-140, an RFI or RFE, and a
  * pending I-485's work permit and travel document, renewalDeadlines.ts, and the person's own passport, I-94 and visa
  * stamp, personalDocDeadlines.ts), an I-751 case's (its 90 days to file and the conditional card's end,
- * i751Deadlines.ts) and an H-1B or H-2 case's (workVisaDeadlines.ts).
+ * i751Deadlines.ts), a naturalization case's (the first day to file the N-400, n400Deadlines.ts) and an H-1B or H-2
+ * case's (workVisaDeadlines.ts).
  *
  * Uses snake_case naming convention per Convex/database conventions.
  */
-export type DeadlineType = PermDeadlineType | RenewalDeadlineType | PersonalDocDeadlineType | I751DeadlineType | WorkVisaDeadlineType;
+export type DeadlineType = PermDeadlineType | RenewalDeadlineType | PersonalDocDeadlineType | I751DeadlineType | N400DeadlineType | WorkVisaDeadlineType;
 
 /** A green card case's deadlines: the PERM process, the I-140, and an open RFI or RFE. */
 export type PermDeadlineType =
@@ -89,10 +94,11 @@ export const DEADLINE_LABELS: Record<DeadlineType, string> = {
   rfe_due: "RFE response due",
   denial_review_due: "Reconsideration or BALCA request due",
   balca_request_due: "BALCA request due",
-  premium_action_due: "USCIS acts on the premium I-140 by",
+  premium_action_due: premiumDeadlineLabel("I-140"),
   ...RENEWAL_DEADLINE_LABELS,
   ...PERSONAL_DOC_DEADLINE_LABELS,
   ...I751_DEADLINE_LABELS,
+  ...N400_DEADLINE_LABELS,
   ...WORK_VISA_DEADLINE_LABELS,
 };
 
@@ -122,13 +128,17 @@ export type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod };
  * H-1B or H-2 case's own fields (workVisa.ts) and, for a green card case, the I-485's filing and decision and the days
  * the work permit card and the travel document expire (renewalDeadlines.ts), and the days the person's own passport,
  * I-94 and visa stamp end with the two days that make them a resident (personalDocDeadlines.ts), and an I-751 case's
- * receipt, filing day and conditional card's end (i751Deadlines.ts), each present only when the case has it.
+ * receipt, filing day and conditional card's end (i751Deadlines.ts), and what a naturalization case's first day to file
+ * is counted from (n400Deadlines.ts), and what an O-1's, an H-1B's, an H-2B's or an OPT case's premium clock reads
+ * (calculators/casePremium.ts), each present only when the case has it.
  */
 export interface CaseDataForDeadlines
   extends Partial<Record<WorkVisaTextField, string>>,
     Partial<Record<RenewalInputField, string>>,
     Partial<Record<PersonalDocInputField, string>>,
-    Partial<Record<I751InputField, string>> {
+    Partial<Record<I751InputField, string>>,
+    N400Dates,
+    PremiumFormDates {
   // Identification
   _id?: Id<"cases">;
   caseNumber?: string;
@@ -238,6 +248,15 @@ export interface ExtractedDeadline {
 
   /** Optional: ID of the RFI/RFE entry this deadline is for */
   entryId?: string;
+
+  /**
+   * The form an open request for evidence is on, when it isn't the petition's (rfeForms.ts): every name for the
+   * deadline carries it, so requests on two forms due the same day read as two.
+   */
+  requestForm?: RfeEntryForm;
+
+  /** The form USCIS's premium day is on, when it isn't the I-140's (calculators/casePremium.ts). */
+  premiumForm?: PremiumForm;
 }
 
 // ============================================================================
@@ -271,6 +290,8 @@ export const SUPERSESSION_REASONS = {
   PERMANENT_RESIDENT: "The person is a permanent resident",
   NOT_I751_CASE: "Only an I-751 case has this date",
   I751_FILED: "The I-751 has been filed",
+  NOT_N400_CASE: "Only a naturalization case has this date",
+  N400_FILED: "The N-400 has been filed",
   NO_LABOR_CERTIFICATION: "This case's category needs no labor certification",
   ETA9089_FILED: "ETA 9089 has been filed",
   I140_FILED: "I-140 has been filed",
@@ -291,7 +312,7 @@ export const SUPERSESSION_REASONS = {
   REVIEW_REQUESTED: "Reconsideration or BALCA review has been requested",
   RECONSIDERATION_PENDING: "Reconsideration has not been decided",
   BALCA_REQUESTED: "BALCA review has been requested",
-  PREMIUM_NOT_RUNNING: "No premium processing clock is running on the I-140",
+  PREMIUM_NOT_RUNNING: "No premium processing clock is running on the case",
 } as const;
 
 export type SupersessionReason =

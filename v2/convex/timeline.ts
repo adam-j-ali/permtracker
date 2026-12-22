@@ -20,6 +20,7 @@ import { caseDeadlineDates, caseGreenCardDates, type CaseDeadlineDates, type Cas
 import type { CaseStatus, ProgressStatus } from "./lib/perm/statusTypes";
 import { onTimeline, timelineSwitchFor } from "./lib/timelineShow";
 import { timeRangeValidator, type TimeRange } from "./lib/timelineRange";
+import { givenNameOf } from "./lib/caseLabel";
 
 
 /**
@@ -181,6 +182,8 @@ interface TimelineRfiRfeEntry {
 interface TimelineCaseData extends CaseDeadlineDates, CaseGreenCardDates {
   id: Id<"cases">;
   employerName: string;
+  /** The name its owner gave the case (lib/caseLabel.ts). */
+  roadName?: string;
   positionTitle: string;
   caseStatus: CaseStatus;
   progressStatus: ProgressStatus;
@@ -214,6 +217,7 @@ export const getCasesForTimeline = query({
     return filteredCases.map((caseDoc) => ({
       id: caseDoc._id,
       employerName: caseDoc.employerName,
+      ...givenNameOf(caseDoc),
       positionTitle: caseDoc.positionTitle,
       caseStatus: caseDoc.caseStatus,
       progressStatus: caseDoc.progressStatus,

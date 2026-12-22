@@ -13,6 +13,7 @@ import {
   CLIENT_LINK_KEY_LENGTH,
   CLIENT_READ_WITHOUT_WORDS,
   SHARED_VIEW_PARTS,
+  sharedViewPartsFor,
   clientAcceptUrl,
   clientCaseView,
   clientInviterLabel,
@@ -118,6 +119,8 @@ const KEPT_FROM_CLIENT = [
   "chargeabilityCountry",
   // The person's country of citizenship (convex/lib/citizenship.ts): its Privacy Policy line names their own case alone.
   "citizenshipCountry",
+  // The day premium processing started on a form other than the I-140 (convex/lib/premiumForms.ts): the same.
+  "premiumStartDate",
   "i140ServiceCenter",
   "consularPost",
   "immigrationCourt",
@@ -190,6 +193,12 @@ const KEPT_FROM_CLIENT = [
   "i751ApprovalDate",
   "i751DenialDate",
   "conditionalCardEndDate",
+  // The work permit's and the travel document's own fingerprints and arrival days (convex/lib/perm/greenCard.ts
+  // PERMIT_DETAIL_DATE_FIELDS): kept for the person's own case page.
+  "eadBiometricsDate",
+  "eadReceivedDate",
+  "apBiometricsDate",
+  "apReceivedDate",
   "i485FieldOffice",
   "nvcCaseNumber",
   // The name the person gave their own case (Dec 13 2026): it can hold a family member's name, so it stays theirs.
@@ -276,6 +285,47 @@ describe("what the card sharing a person's own case says they'll see", () => {
     expect(new Set(named).size).toBe(named.length);
     expect([...named].sort()).toEqual([...CLIENT_CASE_FIELDS, ...CLIENT_READ_WITHOUT_WORDS].sort());
     for (const part of SHARED_VIEW_PARTS) expect(part.says).toMatch(/^[A-Z].*\.$/);
+  });
+
+  const lines = (c: Record<string, unknown>) => sharedViewPartsFor(c).map((p) => p.says);
+  const FAMILY = { caseBasis: "family", familyCategory: "F2A", employerName: "", positionTitle: "", isProfessionalOccupation: false, rfiEntries: [], rfeEntries: [], additionalRecruitmentMethods: [] };
+
+  it("lists only what a family case has: nothing of DOL's, the recruitment's or the I-140's", () => {
+    expect(lines(FAMILY)).toEqual([
+      "Where the case stands, and whether it was closed.",
+      "That it's a family-based case, its category, and whether you adjust status in the US or go through a consulate.",
+      "The USCIS receipt numbers.",
+      "The date of each step, from the I-130 to the card.",
+      "The dates of any request USCIS sent, and when it was answered, never what it said.",
+    ]);
+    expect(lines(FAMILY).join(" ")).not.toMatch(/DOL|wage|recruitment|premium|employer/i);
+    for (const caseBasis of ["asylum", "tps"]) expect(lines({ ...FAMILY, caseBasis }).join(" "), caseBasis).not.toMatch(/DOL|wage|recruitment|premium|employer|family/i);
+  });
+
+  it("only ever lists less: every field it names was named before, and an employment case's lines stay as they were", () => {
+    const all = SHARED_VIEW_PARTS.flatMap((p) => p.fields);
+    for (const caseBasis of ["family", "asylum", "tps", "employment", undefined]) {
+      const parts = sharedViewPartsFor({ ...FAMILY, caseBasis });
+      expect(parts.length).toBeLessThanOrEqual(SHARED_VIEW_PARTS.length);
+      for (const p of parts) for (const f of p.fields) expect(all).toContain(f);
+    }
+    expect(lines({ caseBasis: "employment", employerName: "Acme" })).toEqual(SHARED_VIEW_PARTS.map((p) => p.says));
+    expect(lines({ employerName: "Acme" })).toEqual(SHARED_VIEW_PARTS.map((p) => p.says));
+  });
+
+  it("never under-says: a family case that still holds a field the short line leaves out keeps the whole line", () => {
+    const value: Record<string, unknown> = { isProfessionalOccupation: true, i140PremiumProcessing: true, rfiEntries: [{ id: "r" }], additionalRecruitmentMethods: [{ method: "job_fair" }] };
+    for (const part of SHARED_VIEW_PARTS) {
+      for (const field of part.noDol?.without ?? []) {
+        expect(part.fields, field).toContain(field);
+        expect(lines({ ...FAMILY, [field]: value[field] ?? "2026-01-02" }), field).toContain(part.says);
+      }
+    }
+    // Every field the case holds is behind one of the lines shown, whatever it holds.
+    for (const field of [...CLIENT_CASE_FIELDS, ...CLIENT_READ_WITHOUT_WORDS]) {
+      const c = { ...FAMILY, [field]: field === "caseBasis" ? "family" : value[field] ?? "2026-01-02" };
+      expect(sharedViewPartsFor(c).flatMap((p) => p.fields), field).toContain(field);
+    }
   });
 
   it("names a person's own case it can't name by its job and employer as a green card case", () => {

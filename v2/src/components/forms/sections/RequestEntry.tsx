@@ -70,19 +70,27 @@ export const REQUEST_KINDS: Record<RequestKind, RequestKindCopy> = {
   },
 };
 
+/** A request on a form past the petition: its form's name, and an example of what USCIS asks for on it. */
+const RFE_TITLE_PLACEHOLDER: Record<Exclude<RfeEntryForm, "I-140">, string> = {
+  "I-485": "e.g., Updated medical exam",
+  "I-765": "e.g., Proof of eligibility category",
+  "I-131": "e.g., Passport-style photos",
+  "I-129": "e.g., More about the job and its duties",
+};
+
 /**
- * A request's words, for its kind and, for an RFE, its form (rfeForms.ts). An RFE on the I-485 is named for its form,
- * so it reads apart from the I-140's on the same page, follows the I-485's filing, and is due on the day its notice
- * prints. An RFE naming no form, or the I-140, keeps the words above.
+ * A request's words, for its kind and, for an RFE, its form (rfeForms.ts). An RFE on the I-485, the work permit (I-765),
+ * the travel document (I-131) or an H-1B's or H-2's petition (I-129) is named for its form, so it reads apart from the I-140's on the same page, follows its
+ * own form's filing, and is due on the day its notice prints. An RFE naming no form, or the I-140, keeps the words above.
  */
 export function requestCopy(kind: RequestKind, form?: RfeEntryForm): RequestKindCopy {
   const copy = REQUEST_KINDS[kind];
-  if (kind !== "rfe" || form !== "I-485") return copy;
+  if (kind !== "rfe" || !form || form === "I-140") return copy;
   return {
     ...copy,
-    label: "I-485 RFE",
-    priorFiling: "I-485",
-    titlePlaceholder: "e.g., Updated medical exam",
+    label: `${form} RFE`,
+    priorFiling: form,
+    titlePlaceholder: RFE_TITLE_PLACEHOLDER[form],
     dueHint: "The due date printed on the notice",
   };
 }

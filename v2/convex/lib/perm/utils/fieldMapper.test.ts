@@ -84,6 +84,12 @@ describe('mapToValidatorFormat', () => {
       expect([result.i485_rfe_received_date, result.i485_rfe_due_date, result.i485_rfe_submitted_date]).toEqual(['2026-09-01', '2026-12-01', null]);
     });
 
+    it("gives the work permit's and the travel document's requests fields of their own", () => {
+      const result = mapToValidatorFormat({ rfeEntries: [entry('2026-08-01', { form: 'I-765' }), entry('2026-09-01', { form: 'I-131' })] });
+      expect([result.i765_rfe_received_date, result.i131_rfe_received_date]).toEqual(['2026-08-01', '2026-09-01']);
+      expect([result.rfe_received_date, result.i485_rfe_received_date]).toEqual([null, null]);
+    });
+
     it('reads no I-485 request when every entry is the I-140s', () => {
       const result = mapToValidatorFormat({ rfeEntries: [entry('2026-08-01')] });
       expect(result.rfe_received_date).toBe('2026-08-01');

@@ -45,6 +45,7 @@ export {
   type GreenCardReceiptField,
   GREEN_CARD_COUNTRY_FIELDS,
   GREEN_CARD_TEXT_FIELDS,
+  ASSISTANT_GREEN_CARD_TEXT_FIELDS,
   type GreenCardTextField,
   GREEN_CARD_FIELD_LABELS,
   type GreenCardFields,
@@ -85,6 +86,7 @@ export {
   type I130DateField,
   GREEN_CARD_STEP_DATE_FIELDS,
   PERMIT_EXPIRATION_DATE_FIELDS,
+  PERMIT_DETAIL_DATE_FIELDS,
   type PermitExpirationDateField,
   FAMILY_CATEGORIES,
   FAMILY_CATEGORY_LABELS,
@@ -509,6 +511,24 @@ export {
   type PremiumEventKind,
   type PremiumForm,
   type PremiumI140Dates,
+  PREMIUM_CHECK_FIELDS,
+  casePremium,
+  hasOtherPremiumClock,
+  premiumCheckOf,
+  premiumDeadlineLabel,
+  premiumDecidedOn,
+  premiumFieldsOf,
+  premiumFiledOn,
+  premiumFormOf,
+  premiumKindOf,
+  premiumNoun,
+  premiumReceiptField,
+  type CasePremium,
+  type CasePremiumFacts,
+  type CasePremiumKind,
+  type OtherPremiumKind,
+  type PremiumCountedFrom,
+  type PremiumFormDates,
 } from './calculators';
 
 // H-1B, LCA and H-2 cases: their date rules and the case kinds
@@ -567,6 +587,16 @@ export {
   i751DeadlineDate,
   type I751DeadlineType,
 } from './deadlines/i751Deadlines';
+
+// A naturalization case's first day to file the N-400: the central list's kind, behind N400_ROAD
+export {
+  N400_DEADLINE_TYPES,
+  N400_DEADLINE_LABELS,
+  N400_DEADLINE_NOTES,
+  isN400DeadlineType,
+  n400DeadlineDate,
+  type N400DeadlineType,
+} from './deadlines/n400Deadlines';
 
 // ============================================================================
 // VALIDATORS

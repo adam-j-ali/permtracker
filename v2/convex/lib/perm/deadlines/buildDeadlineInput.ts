@@ -23,6 +23,8 @@ import { workVisaFieldsOf } from "../workVisa";
 import { renewalFieldsOf } from "./renewalDeadlines";
 import { personalDocFieldsOf } from "./personalDocDeadlines";
 import { i751FieldsOf } from "./i751Deadlines";
+import { n400FieldsOf } from "./n400Deadlines";
+import { premiumFieldsOf } from "../calculators/casePremium";
 
 /** Every field optional and nullable, the way case data arrives from a page. */
 export type LooseDeadlineCaseData = {
@@ -115,5 +117,9 @@ export function buildDeadlineInput(c: LooseDeadlineCaseData): CaseDataForDeadlin
     ...personalDocFieldsOf(c),
     // An I-751 case's receipt, filing day and conditional card's end (i751Deadlines.ts).
     ...i751FieldsOf(c),
+    // What a naturalization case's first day to file is counted from (n400Deadlines.ts); nothing for any other case.
+    ...n400FieldsOf(c),
+    // What an O-1's, an H-1B's, an H-2B's or an OPT case's premium clock is drawn from (calculators/casePremium.ts).
+    ...premiumFieldsOf(c),
   };
 }

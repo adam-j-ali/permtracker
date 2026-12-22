@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { caseInSentence, caseOneLine, caseSubtitle, caseTitle, duplicateKey, personKey } from "./caseLabel";
+import { caseGonePhrase, caseGoneWords, caseInSentence, caseOneLine, caseSubtitle, caseTitle, duplicateKey, givenNameOf, personKey, whoseCaseTitle } from "./caseLabel";
 
 const full = { employerName: "Acme Corp", positionTitle: "Engineer", beneficiaryIdentifier: "J.D." };
 
@@ -54,6 +54,35 @@ describe("caseInSentence", () => {
     expect(caseInSentence({ employerName: "Acme Corp" }, "your case")).toBe("Acme Corp");
     expect(caseInSentence({ positionTitle: "Engineer" }, "your case")).toBe("Engineer");
     expect(caseInSentence({}, "your case")).toBe("your case");
+  });
+});
+
+describe("a case its owner named", () => {
+  const named = { ...full, roadName: " Mom's green card " };
+
+  it("goes by that name first, trimmed, with the rest under it", () => {
+    expect(caseTitle(named)).toBe("Mom's green card");
+    expect(caseSubtitle(named)).toBe("Engineer, Acme Corp, J.D.");
+    expect(caseInSentence(named, "your case")).toBe("Mom's green card");
+    expect(givenNameOf(named)).toEqual({ roadName: "Mom's green card" });
+  });
+
+  it("falls back as before when the name is blank, missing or not text", () => {
+    for (const roadName of ["", "  ", undefined, null, 7]) {
+      expect(caseTitle({ ...full, roadName })).toBe("Acme Corp");
+      expect(caseInSentence({ ...full, roadName }, "your case")).toBe("J.D. at Acme Corp");
+      expect(givenNameOf({ roadName })).toEqual({});
+    }
+  });
+
+  it("names a spouse's and a child's case too, and keeps its own capital inside a sentence", () => {
+    expect(whoseCaseTitle({ householdRole: "spouse", roadName: "Omar's card" })).toBe("Omar's card");
+    expect(whoseCaseTitle({ householdRole: "child", roadName: "Omar's card" })).toBe("Omar's card");
+    expect(whoseCaseTitle({ householdRole: "spouse" })).toBe("Your spouse's case");
+    expect(whoseCaseTitle({ householdRole: "child", roadName: "" })).toBe("Your child's case");
+    expect(caseGonePhrase({ householdRole: "spouse", roadName: "Omar's card" })).toBe("Omar's card");
+    expect(caseGoneWords({ householdRole: "spouse", roadName: "Omar's card" })).toBe("Omar's card");
+    expect(caseGonePhrase({ householdRole: "spouse" })).toBe("your spouse's case");
   });
 });
 

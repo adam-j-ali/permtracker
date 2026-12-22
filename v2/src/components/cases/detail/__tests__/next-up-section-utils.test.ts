@@ -242,9 +242,16 @@ describe("calculateNextAction", () => {
       ).toBe("Wait for the card");
     });
 
-    it("walks the consulate: the DS-260, the interview, the card", () => {
+    it("walks the consulate: the DS-260, documentarily complete, the interview, the card", () => {
       expect(calculateNextAction({ ...approved, greenCardPath: "consular" })!.action).toBe("Submit DS-260");
-      expect(calculateNextAction({ ...approved, ds260SubmittedDate: "2025-07-01" })!.action).toBe("Wait for the interview");
+      expect(calculateNextAction({ ...approved, ds260SubmittedDate: "2025-07-01" })!.action).toBe("Wait for documentarily complete");
+      expect(
+        calculateNextAction({ ...approved, ds260SubmittedDate: "2025-07-01", nvcDocumentarilyCompleteDate: "2025-08-15" })!.action,
+      ).toBe("Wait for the interview");
+      // The interview letter comes only once NVC has found the case complete, so a skipped day doesn't hold the step back.
+      expect(
+        calculateNextAction({ ...approved, ds260SubmittedDate: "2025-07-01", consularInterviewLetterDate: "2025-09-01" })!.action,
+      ).toBe("Wait for the interview");
       expect(
         calculateNextAction({ ...approved, ds260SubmittedDate: "2025-07-01", consularInterviewDate: "2025-10-01" })!.action,
       ).toBe("Wait for the card");

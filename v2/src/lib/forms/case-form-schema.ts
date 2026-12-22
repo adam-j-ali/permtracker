@@ -29,7 +29,9 @@ import {
   type WorkVisaNumberField,
 } from '@convex/lib/perm/workVisa';
 import { workVisaDatesOf } from '@convex/lib/perm/utils/fieldMapper';
-import { namedRfeForm, RFE_ENTRY_FORMS, rfeEntriesOn, rfeFormOf } from '@convex/lib/perm/rfeForms';
+import { premiumCheckOf } from '@convex/lib/perm/calculators/casePremium';
+import { PREMIUM_START_LABELS } from '@convex/lib/premiumForms';
+import { namedRfeForm, RFE_ENTRY_FORMS, RFE_FIELD_PREFIX, rfeFormOf, rfeValidatorDates } from '@convex/lib/perm/rfeForms';
 import {
   validateCase,
   validateProfessionalMethods,
@@ -330,9 +332,13 @@ export const caseFormSchema = z
     eadFilingDate: optionalIsoDateSchema,
     eadApprovalDate: optionalIsoDateSchema,
     eadExpirationDate: optionalIsoDateSchema,
+    eadBiometricsDate: optionalIsoDateSchema,
+    eadReceivedDate: optionalIsoDateSchema,
     apFilingDate: optionalIsoDateSchema,
     apApprovalDate: optionalIsoDateSchema,
     apExpirationDate: optionalIsoDateSchema,
+    apBiometricsDate: optionalIsoDateSchema,
+    apReceivedDate: optionalIsoDateSchema,
     nvcReceivedDate: optionalIsoDateSchema,
     nvcWelcomeLetterDate: optionalIsoDateSchema,
     nvcFeesPaidDate: optionalIsoDateSchema,
@@ -352,6 +358,9 @@ export const caseFormSchema = z
     caseType: z.enum(CASE_TYPES).optional(),
     ...workVisaDates,
     ...workVisaNumbers,
+    // The day USCIS received the I-907 on an H-1B or H-2B petition, offered only while PREMIUM_FORMS_OPEN is on
+    // (convex/lib/premiumForms.ts).
+    premiumStartDate: optionalIsoDateSchema,
     h1bRecapturedDays: z
       .number()
       .int('Days abroad are whole days')
@@ -711,6 +720,7 @@ export const FIELD_LABELS: Record<string, string> = {
 
   // An H-1B or H-2 case
   ...WORK_VISA_FIELD_LABELS,
+  premiumStartDate: PREMIUM_START_LABELS["I-129"],
 };
 
 /**
@@ -865,9 +875,13 @@ const PERM_TO_FORM_FIELD_MAP: Record<string, string> = {
   ead_filing_date: 'eadFilingDate',
   ead_approval_date: 'eadApprovalDate',
   ead_expiration_date: 'eadExpirationDate',
+  ead_biometrics_date: 'eadBiometricsDate',
+  ead_received_date: 'eadReceivedDate',
   ap_filing_date: 'apFilingDate',
   ap_approval_date: 'apApprovalDate',
   ap_expiration_date: 'apExpirationDate',
+  ap_biometrics_date: 'apBiometricsDate',
+  ap_received_date: 'apReceivedDate',
   nvc_received_date: 'nvcReceivedDate',
   nvc_welcome_letter_date: 'nvcWelcomeLetterDate',
   nvc_fees_paid_date: 'nvcFeesPaidDate',
@@ -888,7 +902,7 @@ const PERM_TO_FORM_FIELD_MAP: Record<string, string> = {
   recruitment_end_date: 'additionalRecruitmentEndDate', // General recruitment field
 };
 
-/** A request's validated dates, by the entry field each one is (the RFI's, the I-140's RFE, the I-485's RFE). */
+/** A request's validated dates, by the entry field each one is (the RFI's, and each form's RFE). */
 const REQUEST_ISSUE_FIELDS: Record<string, 'receivedDate' | 'responseDueDate' | 'responseSubmittedDate'> = {
   received_date: 'receivedDate',
   due_date: 'responseDueDate',
@@ -897,15 +911,15 @@ const REQUEST_ISSUE_FIELDS: Record<string, 'receivedDate' | 'responseDueDate' | 
 
 /**
  * The entry an RFI or RFE issue is about, by its path in the form: the validators judge each list's active entry
- * (formDataToValidationData), so the issue goes to that entry's own index in the whole array. An issue on the I-485's
- * request lands on the I-485's entry and one on the I-140's on the I-140's (rfeForms.ts), never on the other.
+ * (formDataToValidationData), so the issue goes to that entry's own index in the whole array. An issue on one form's
+ * request lands on that form's entry (rfeForms.ts), never on another's.
  */
 function requestIssuePath(field: string, data: CaseFormData): string | null {
-  const match = field.match(/^(rfi|rfe|i485_rfe)_(received_date|due_date|submitted_date)$/);
+  const match = field.match(/^(rfi|rfe|i\d{3}_rfe)_(received_date|due_date|submitted_date)$/);
   if (!match) return null;
   const [, which, part] = match;
   const list = which === 'rfi' ? 'rfiEntries' : 'rfeEntries';
-  const form = which === 'i485_rfe' ? 'I-485' : which === 'rfe' ? 'I-140' : null;
+  const form = RFE_ENTRY_FORMS.find((f) => `${RFE_FIELD_PREFIX[f]}rfe` === which) ?? null;
   const entries: Array<{ responseSubmittedDate?: string; form?: string }> = data[list] ?? [];
   const at = entries.findIndex((e) => !e.responseSubmittedDate && (form === null || rfeFormOf(e) === form));
   return `${list}.${Math.max(at, 0)}.${REQUEST_ISSUE_FIELDS[part!]}`;
@@ -935,13 +949,12 @@ function getActiveEntry<T extends { responseSubmittedDate?: string }>(entries: T
  */
 function formDataToValidationData(data: CaseFormData) {
   const activeRfi = getActiveEntry(data.rfiEntries);
-  // The I-140 section's one active request, and the I-485's, each judged against its own form's filing (rfeForms.ts)
-  const activeRfe = getActiveEntry(rfeEntriesOn(data.rfeEntries, 'I-140'));
-  const activeI485Rfe = getActiveEntry(rfeEntriesOn(data.rfeEntries, 'I-485'));
 
   return {
     // An H-1B or H-2 case's dates, checked by the form's own field names (validators/workVisa.ts).
     work_visa: workVisaDatesOf(data),
+    // The day premium processing started on an H-1B or H-2B petition, against that petition's own days.
+    premium: premiumCheckOf(data),
     pwd_filing_date: data.pwdFilingDate || null,
     pwd_determination_date: data.pwdDeterminationDate || null,
     pwd_expiration_date: data.pwdExpirationDate || null,
@@ -963,12 +976,8 @@ function formDataToValidationData(data: CaseFormData) {
     rfi_received_date: activeRfi?.receivedDate || null,
     rfi_due_date: activeRfi?.responseDueDate || null,
     rfi_submitted_date: activeRfi?.responseSubmittedDate || null,
-    rfe_received_date: activeRfe?.receivedDate || null,
-    rfe_due_date: activeRfe?.responseDueDate || null,
-    rfe_submitted_date: activeRfe?.responseSubmittedDate || null,
-    i485_rfe_received_date: activeI485Rfe?.receivedDate || null,
-    i485_rfe_due_date: activeI485Rfe?.responseDueDate || null,
-    i485_rfe_submitted_date: activeI485Rfe?.responseSubmittedDate || null,
+    // Each form's one active request, judged against its own form's filing (rfeForms.ts)
+    ...rfeValidatorDates(data.rfeEntries, getActiveEntry),
     is_professional_occupation: data.isProfessionalOccupation,
     // The basis and a family case's I-130
     case_basis: data.caseBasis || null,
@@ -989,9 +998,13 @@ function formDataToValidationData(data: CaseFormData) {
     ead_filing_date: data.eadFilingDate || null,
     ead_approval_date: data.eadApprovalDate || null,
     ead_expiration_date: data.eadExpirationDate || null,
+    ead_biometrics_date: data.eadBiometricsDate || null,
+    ead_received_date: data.eadReceivedDate || null,
     ap_filing_date: data.apFilingDate || null,
     ap_approval_date: data.apApprovalDate || null,
     ap_expiration_date: data.apExpirationDate || null,
+    ap_biometrics_date: data.apBiometricsDate || null,
+    ap_received_date: data.apReceivedDate || null,
     nvc_received_date: data.nvcReceivedDate || null,
     nvc_welcome_letter_date: data.nvcWelcomeLetterDate || null,
     nvc_fees_paid_date: data.nvcFeesPaidDate || null,

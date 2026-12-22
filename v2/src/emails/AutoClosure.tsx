@@ -20,6 +20,8 @@ export interface AutoClosureProps {
   beneficiaryName: string;
   /** Company/employer name */
   companyName: string;
+  /** The name its owner gave the case, when they gave one */
+  roadName?: string;
   /** Type of deadline violation */
   violationType: string;
   /** Human-readable reason for closure */
@@ -39,13 +41,14 @@ export interface AutoClosureProps {
 export function AutoClosure({
   beneficiaryName,
   companyName,
+  roadName,
   violationType,
   reason,
   closedAt,
   caseUrl,
   caseNumber,
 }: AutoClosureProps) {
-  const previewText = `Case closed automatically: ${caseInSentence({ beneficiaryIdentifier: beneficiaryName, employerName: companyName }, "your case")}`;
+  const previewText = `Case closed automatically: ${caseInSentence({ beneficiaryIdentifier: beneficiaryName, employerName: companyName, roadName }, "your case")}`;
 
   return (
     <EmailLayout previewText={previewText}>
@@ -56,6 +59,13 @@ export function AutoClosure({
       />
 
       <Section style={detailsSectionStyle}>
+        {roadName ? (
+          <>
+            <Text className="em-text-secondary" style={labelStyle}>Case</Text>
+            <Text className="em-text" style={valueStyle}>{roadName}</Text>
+          </>
+        ) : null}
+
         {beneficiaryName ? (
           <>
             <Text className="em-text-secondary" style={labelStyle}>Foreign worker</Text>

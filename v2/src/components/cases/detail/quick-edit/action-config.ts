@@ -377,6 +377,11 @@ export const ACTION_CONFIG: Record<NextActionName, ActionConfig> = {
     fields: [{ name: "ds260SubmittedDate", label: "DS-260 submitted", type: "date", placeholder: "Select the date" }],
   },
 
+  "Wait for documentarily complete": {
+    type: "editable",
+    fields: [{ name: "nvcDocumentarilyCompleteDate", label: "Documentarily complete", type: "date", placeholder: "Enter when NVC says so" }],
+  },
+
   "Wait for the interview": {
     type: "editable",
     fields: [{ name: "consularInterviewDate", label: "Interview date", type: "date", placeholder: "Enter when scheduled" }],

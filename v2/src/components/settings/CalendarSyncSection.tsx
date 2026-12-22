@@ -74,9 +74,12 @@ export interface CalendarSyncSectionProps {
     calendarSyncHearings?: boolean;
     calendarSyncWorkVisa?: boolean;
     calendarSyncEadAp?: boolean;
+    calendarSyncN400?: boolean;
     googleCalendarConnected?: boolean;
     googleEmail?: string;
   };
+  /** Whether a naturalization case's first day to file may go to a calendar yet (useN400RemindersOpen). */
+  n400RemindersOpen?: boolean;
 }
 
 // ============================================================================
@@ -216,6 +219,15 @@ const DEADLINE_TYPES = [
   },
 ] as const;
 
+/** A naturalization case's first day to file, shown only once it may leave the app (n400RemindersOpen). */
+const N400_TYPES = [
+  {
+    id: "calendarSyncN400",
+    label: "N-400 filing",
+    description: "The first day you can file for citizenship",
+  },
+] as const;
+
 /** An H-1B or H-2 case's dates, one switch for all of them (lib/calendarTypes.ts), on unless switched off. */
 const WORK_VISA_TYPES = [
   {
@@ -251,6 +263,7 @@ const HEARING_TYPES = [
 
 type DeadlineTypeField =
   | (typeof DEADLINE_TYPES)[number]["id"]
+  | (typeof N400_TYPES)[number]["id"]
   | (typeof WORK_VISA_TYPES)[number]["id"]
   | (typeof APPOINTMENT_TYPES)[number]["id"]
   | (typeof HEARING_TYPES)[number]["id"];
@@ -261,6 +274,7 @@ type DeadlineTypeField =
 
 export default function CalendarSyncSection({
   profile,
+  n400RemindersOpen = false,
 }: CalendarSyncSectionProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -282,6 +296,7 @@ export default function CalendarSyncSection({
     calendarSyncHearings: calendarPreferencesOf(profile).calendarSyncHearings,
     calendarSyncWorkVisa: calendarPreferencesOf(profile).calendarSyncWorkVisa,
     calendarSyncEadAp: calendarPreferencesOf(profile).calendarSyncEadAp,
+    calendarSyncN400: calendarPreferencesOf(profile).calendarSyncN400,
   });
 
   // Loading states for toggles
@@ -378,6 +393,7 @@ export default function CalendarSyncSection({
       calendarSyncHearings: calendarPreferencesOf({ calendarSyncHearings: profile.calendarSyncHearings }).calendarSyncHearings,
       calendarSyncWorkVisa: calendarPreferencesOf({ calendarSyncWorkVisa: profile.calendarSyncWorkVisa }).calendarSyncWorkVisa,
       calendarSyncEadAp: calendarPreferencesOf({ calendarSyncEadAp: profile.calendarSyncEadAp }).calendarSyncEadAp,
+      calendarSyncN400: calendarPreferencesOf({ calendarSyncN400: profile.calendarSyncN400 }).calendarSyncN400,
     });
   }, [
     profile.calendarSyncEnabled,
@@ -393,6 +409,7 @@ export default function CalendarSyncSection({
     profile.calendarSyncHearings,
     profile.calendarSyncWorkVisa,
     profile.calendarSyncEadAp,
+    profile.calendarSyncN400,
   ]);
 
   // Mutation for saving profile
@@ -742,7 +759,7 @@ export default function CalendarSyncSection({
         <div className="space-y-4">
           <p className="text-sm font-medium text-foreground">Deadline types to sync</p>
           <div className="grid grid-cols-1 gap-x-8 gap-y-4 [&>*]:min-w-0 md:grid-cols-2">
-            {DEADLINE_TYPES.map((type) => (
+            {[...DEADLINE_TYPES, ...(n400RemindersOpen ? N400_TYPES : [])].map((type) => (
               <ToggleRow
                 key={type.id}
                 id={type.id}

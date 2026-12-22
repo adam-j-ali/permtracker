@@ -351,6 +351,37 @@ describe('validateETA9089', () => {
     });
   });
 
+  describe('V-ETA-07: DOL certifies an audited application after its audit letter', () => {
+    const audited = {
+      recruitment_start_date: '2025-04-01',
+      recruitment_end_date: '2025-07-15',
+      eta9089_filing_date: '2025-08-15',
+      pwd_expiration_date: '2026-06-30',
+      eta9089_audit_date: '2025-12-29',
+      eta9089_expiration_date: null,
+    };
+    const rules = (c: Partial<Record<string, string | null>>) =>
+      validateETA9089({ ...audited, eta9089_certification_date: null, ...c }).errors.map((e) => [e.ruleId, e.field]);
+    const REFUSED = [['V-ETA-07', 'eta9089_certification_date']];
+
+    it("refuses a certification before the letter or on its day, in a plain sentence", () => {
+      expect(rules({ eta9089_certification_date: '2025-12-28' })).toEqual(REFUSED);
+      expect(rules({ eta9089_certification_date: '2025-12-29' })).toEqual(REFUSED);
+      expect(validateETA9089({ ...audited, eta9089_certification_date: '2025-12-28' }).errors[0]!.message).toBe(
+        'The certification date must be after the date on the audit letter',
+      );
+    });
+    it('takes one after the letter, the next day and across the new year', () => {
+      expect(rules({ eta9089_certification_date: '2025-12-30' })).toEqual([]);
+      expect(rules({ eta9089_certification_date: '2026-01-02' })).toEqual([]);
+    });
+    it('says nothing while either day is missing, and holds with no filing day', () => {
+      expect(rules({})).toEqual([]);
+      expect(rules({ eta9089_audit_date: null, eta9089_certification_date: '2025-12-28' })).toEqual([]);
+      expect(rules({ eta9089_filing_date: null, eta9089_certification_date: '2025-12-28' })).toEqual(REFUSED);
+    });
+  });
+
   describe('V-ETA-04: ETA 9089 certification must be after filing date', () => {
     it('should pass when certification is after filing', () => {
       // Filing Aug 15 within 180 days of start (Apr 1 + 180 = Sep 28)

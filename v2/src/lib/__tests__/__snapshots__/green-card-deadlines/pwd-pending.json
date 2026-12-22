@@ -84,7 +84,7 @@
   },
   "premium_action_due": {
    "isActive": false,
-   "supersededReason": "No premium processing clock is running on the I-140"
+   "supersededReason": "No premium processing clock is running on the case"
   }
  },
  "activeTypes": [

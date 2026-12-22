@@ -169,6 +169,7 @@ function CaseManagerTimeline() {
     return allCasesRaw.map((c) => ({
       _id: c._id,
       employerName: c.employerName,
+      ...(c.roadName ? { roadName: c.roadName } : {}),
       positionTitle: c.positionTitle,
       caseStatus: c.caseStatus,
       progressStatus: c.progressStatus,

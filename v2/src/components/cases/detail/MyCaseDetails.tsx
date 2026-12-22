@@ -6,6 +6,7 @@ import { useOpenRoads, withOpenRoads } from "@/hooks/useOpenRoads";
 import { useCitizenshipOpen } from "@/hooks/useCitizenshipOpen";
 import { usePersonalDocDatesOpen } from "@/hooks/usePersonalDocDatesOpen";
 import { useI485jReceiptsOpen } from "@/hooks/useI485jReceiptsOpen";
+import { usePremiumFormsOpen } from "@/hooks/usePremiumFormsOpen";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { ShareYourCaseCard } from "./ClientLinkCard";
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
@@ -16,7 +17,7 @@ import { DacaInitialNote, DacaRenewalNote } from "./DacaNote";
 import { I751WindowNote } from "./I751Note";
 import { N400EligibilityNote } from "./N400Note";
 import { O1PeriodNote, O1RfeNote } from "./O1Note";
-import { I140PremiumNote } from "./I140PremiumNote";
+import { PremiumNote, premiumWords } from "./PremiumNote";
 import { OptPeriodNote } from "./OptNote";
 import { o1RfeWaiting } from "@convex/lib/o1Road";
 import { RoadStepEstimate } from "./RoadStepEstimate";
@@ -89,14 +90,17 @@ import { CaseTimelineShare } from "@/components/cases/detail/CaseTimelineShare";
 import type { CaseForTimeline } from "@/lib/caseTimelinePrefill";
 import { PostStatusNote } from "@/components/consular/PostStatusNote";
 import {
-  I485_RFE_QUESTIONS,
-  i485RfeOf,
-  i485RfeProblems,
-  removingI485Rfe,
-  savingI485Rfe,
-  type I485RfeDraft,
-  type I485RfeQuestion,
-} from "@/lib/myCase/i485Rfe";
+  STEP_RFE_QUESTIONS,
+  removingStepRfe,
+  savingStepRfe,
+  stepRfeFiledOn,
+  stepRfeOf,
+  stepRfePending,
+  stepRfeProblems,
+  type StepRfeDraft,
+  type StepRfeForm,
+  type StepRfeQuestion,
+} from "@/lib/myCase/stepRfe";
 
 const CONTROL =
   "h-12 w-full min-w-0 border-2 border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
@@ -457,7 +461,8 @@ export function MyCaseDetails({
   // The I-485's Supplement J receipt shows on the I-485 step once a case may keep one (convex/lib/i485jReceipts.ts),
   // and the country of citizenship beside the country of birth once a case may keep it (convex/lib/citizenship.ts).
   const citizenship = useCitizenshipOpen();
-  const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship });
+  // The day premium processing started on an O-1 or an OPT work permit, once a case may keep it (convex/lib/premiumForms.ts).
+  const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship, premium: usePremiumFormsOpen() });
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (field: string) => setOpen((o) => (o === field ? null : field));
   const nowStep = road.steps.find((s) => s.state === "now") ?? null;
@@ -862,6 +867,15 @@ const STATE_CHIP: Record<MyRoadStep["state"], { words: string; cls: string }> = 
   stopped: { words: "Denied", cls: "bg-data-bad text-black" },
 };
 
+/** The form each step's own request for evidence is on; the I-485 step's work permit and travel document are in folds. */
+const STEP_RFE: Partial<Record<MyRoadStep["key"], StepRfeForm>> = {
+  adjustment: "I-485",
+  tpsWorkPermit: "I-765",
+  dacaWorkPermit: "I-765",
+  optDecision: "I-765",
+};
+const FOLD_RFE: Partial<Record<string, StepRfeForm>> = { ead: "I-765", ap: "I-131" };
+
 /** One step of the road: its node on the rail, then its numbers and its dates, each opened in place. */
 function RoadStep({
   caseId,
@@ -916,6 +930,9 @@ function RoadStep({
   const stopped = step.state === "stopped";
   const dates = step.dates.filter((d) => d.field !== asked && !folded.has(d.field) && !(stopped && d.field === endField && !d.value));
   const closing = step.dates.find((d) => d.field === endField);
+  // A finished wage request still says how long it's good for, while the PERM isn't filed (road.ts): on the step's own
+  // line, since a finished step's dates are folded.
+  const validUntil = step.dates.find((d) => d.field === "pwdExpirationDate");
   // The step's own box, opened: where the person is, or where a denial stopped the road.
   const shown = step.state === "now" || stopped;
   // Each receipt saved on the step, with the updates saved from the person's own USCIS account for it.
@@ -949,7 +966,8 @@ function RoadStep({
         const fields = [...step.numbers, ...step.dates].filter((f) => fold.fields.includes(f.field) && f.field !== asked);
         if (fields.length === 0) return null;
         // Open when it holds anything, or its editor is open: a saved fact is never hidden behind a fold.
-        const opened = fields.some((f) => f.value) || fields.some((f) => f.field === open);
+        const form = FOLD_RFE[fold.key];
+        const opened = fields.some((f) => f.value) || fields.some((f) => f.field === open) || (!!form && !!stepRfeOf(caseData?.rfeEntries, form));
         return (
           <details key={fold.key} open={opened} className="group mt-3 border-2 border-border">
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-base font-semibold [&::-webkit-details-marker]:hidden">
@@ -964,7 +982,12 @@ function RoadStep({
                   <Tile key={f.field} f={f} onOpen={() => onToggle(f.field)} short={f.kind === "date"} mono={f.kind === "number"} />
                 ),
               )}
-            </div>
+            </div>{" "}
+            {form && caseData ? (
+              <div className="px-3 pb-3 [&>*]:mt-0">
+                <StepRfe caseId={caseId} caseData={caseData} form={form} />
+              </div>
+            ) : null}
           </details>
         );
       })}
@@ -997,6 +1020,12 @@ function RoadStep({
             <span className="text-sm text-muted-foreground">
               <KeepWhole>{`${closing.label} `}</KeepWhole>
               <span className="font-mono">{shortDate(closing.value) ?? closing.value}</span>
+            </span>
+          ) : null}{" "}
+          {step.state === "done" && validUntil?.value ? (
+            <span className="text-sm text-muted-foreground">
+              {`${validUntil.label} `}
+              <span className="font-mono">{shortDate(validUntil.value) ?? validUntil.value}</span>
             </span>
           ) : null}{" "}
           {!shown && (numbers.length > 0 || dates.length > 0) ? (
@@ -1032,7 +1061,7 @@ function RoadStep({
         {shown || expanded ? (
           <div id={panelId}>
             {tiles}{" "}
-            {step.key === "adjustment" && caseData ? <I485Rfe caseId={caseId} caseData={caseData} /> : null}
+            {STEP_RFE[step.key] && caseData ? <StepRfe caseId={caseId} caseData={caseData} form={STEP_RFE[step.key]!} /> : null}
           </div>
         ) : null}{" "}
         {step.numbers.map((n) =>
@@ -1050,8 +1079,8 @@ function RoadStep({
   );
 }
 
-/** The questions a request for evidence on the I-485 asks, one at a time, in the order of src/lib/myCase/i485Rfe.ts. */
-const RFE_ASKS: Record<I485RfeQuestion, { tile: string; question: string; help: string; optional?: true }> = {
+/** The questions a request for evidence asks, one at a time, in the order of src/lib/myCase/stepRfe.ts. */
+const RFE_ASKS: Record<StepRfeQuestion, { tile: string; question: string; help: string; optional?: true }> = {
   receivedDate: { tile: "Came", question: "What day did the request come?", help: "The date on the notice from USCIS." },
   responseDueDate: { tile: "Answer due", question: "When is your answer due?", help: "Type the due date printed on the notice." },
   responseSubmittedDate: {
@@ -1062,41 +1091,42 @@ const RFE_ASKS: Record<I485RfeQuestion, { tile: string; question: string; help: 
   },
 };
 
-const RFE_TILE = (q: I485RfeQuestion) => `i485Rfe-${q}`;
-const RFE_ADD = "i485Rfe-add";
 
 /**
- * A request for evidence on the I-485 (src/lib/myCase/i485Rfe.ts), saved through the case's own update as an entry
- * naming the I-485. Once the I-485 is filed and undecided, "USCIS asked for more evidence" adds one, a question at a
+ * A request for evidence on the I-485, the work permit or the travel document (src/lib/myCase/stepRfe.ts), saved
+ * through the case's own update as an entry naming the form. Once the form is filed and undecided, "USCIS asked for
+ * more evidence" adds one, a question at a
  * time: the day it came, the due date printed on the notice, and the day answered, which is optional. Once it's there,
  * each day is a tile that opens its own question, and the request can be removed.
  */
-function I485Rfe({ caseId, caseData }: { caseId: Id<"cases">; caseData: Record<string, unknown> }) {
+function StepRfe({ caseId, caseData, form }: { caseId: Id<"cases">; caseData: Record<string, unknown>; form: StepRfeForm }) {
   const update = useMutation(api.cases.update);
-  const entry = i485RfeOf(caseData.rfeEntries);
-  const filed = typeof caseData.i485FilingDate === "string" && caseData.i485FilingDate ? caseData.i485FilingDate : null;
-  const pending = !!(filed || caseData.i485ReceiptNumber) && !caseData.i485ApprovalDate && !caseData.i485DenialDate;
+  const entry = stepRfeOf(caseData.rfeEntries, form);
+  const pending = stepRfePending(form, caseData);
+  // One step can hold three forms' requests, so each one's tiles and button carry its form.
+  const RFE_TILE = (q: StepRfeQuestion) => `stepRfe-${form}-${q}`;
+  const RFE_ADD = `stepRfe-${form}-add`;
   const inputId = useId();
   const helpId = useId();
   const noteId = useId();
   const headId = useId();
   // Nothing open; "new", the three questions in turn; or one question of the saved request.
-  const [open, setOpen] = useState<"new" | I485RfeQuestion | null>(null);
+  const [open, setOpen] = useState<"new" | StepRfeQuestion | null>(null);
   const [at, setAt] = useState(0);
-  const [draft, setDraft] = useState<I485RfeDraft>({ receivedDate: "", responseDueDate: "", responseSubmittedDate: null });
+  const [draft, setDraft] = useState<StepRfeDraft>({ receivedDate: "", responseDueDate: "", responseSubmittedDate: null });
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
   if (!entry && !pending) return null;
 
-  const question: I485RfeQuestion = open === "new" ? I485_RFE_QUESTIONS[at]! : open ?? "receivedDate";
+  const question: StepRfeQuestion = open === "new" ? STEP_RFE_QUESTIONS[at]! : open ?? "receivedDate";
   const ask = RFE_ASKS[question];
   const finish = (focus: string) => {
     setOpen(null);
     setNote(null);
     refocus(focus);
   };
-  const begin = (which: "new" | I485RfeQuestion) => {
+  const begin = (which: "new" | StepRfeQuestion) => {
     setDraft(
       which === "new" || !entry
         ? { receivedDate: "", responseDueDate: "", responseSubmittedDate: null }
@@ -1107,7 +1137,7 @@ function I485Rfe({ caseId, caseData }: { caseId: Id<"cases">; caseData: Record<s
     setRemoving(false);
     setOpen(which);
   };
-  const write = async (rfeEntries: ReturnType<typeof removingI485Rfe>, focus: string, done: string) => {
+  const write = async (rfeEntries: ReturnType<typeof removingStepRfe>, focus: string, done: string) => {
     setBusy(true);
     try {
       await update({ id: caseId, rfeEntries });
@@ -1122,22 +1152,22 @@ function I485Rfe({ caseId, caseData }: { caseId: Id<"cases">; caseData: Record<s
     }
   };
   const submit = async () => {
-    const problems = i485RfeProblems(draft, filed, easternDay());
+    const problems = stepRfeProblems(form, draft, stepRfeFiledOn(form, caseData), easternDay());
     // Asking in turn: a question moves on once nothing is wrong with it or the ones before it.
-    const upTo = open === "new" ? at : I485_RFE_QUESTIONS.length - 1;
-    const problem = problems.find((p) => I485_RFE_QUESTIONS.indexOf(p.question) <= upTo);
+    const upTo = open === "new" ? at : STEP_RFE_QUESTIONS.length - 1;
+    const problem = problems.find((p) => STEP_RFE_QUESTIONS.indexOf(p.question) <= upTo);
     if (problem) {
-      if (open === "new") setAt(I485_RFE_QUESTIONS.indexOf(problem.question));
+      if (open === "new") setAt(STEP_RFE_QUESTIONS.indexOf(problem.question));
       setNote(problem.message);
       return;
     }
-    if (open === "new" && at < I485_RFE_QUESTIONS.length - 1) {
+    if (open === "new" && at < STEP_RFE_QUESTIONS.length - 1) {
       setAt(at + 1);
       setNote(null);
       return;
     }
     const id = open === "new" ? null : (entry?.id ?? null);
-    await write(savingI485Rfe(caseData.rfeEntries, id, draft), tileId(RFE_TILE(question)), "Saved.");
+    await write(savingStepRfe(caseData.rfeEntries, form, id, draft), tileId(RFE_TILE(question)), "Saved.");
   };
   const value = draft[question] ?? "";
 
@@ -1171,7 +1201,7 @@ function I485Rfe({ caseId, caseData }: { caseId: Id<"cases">; caseData: Record<s
             void submit();
           }}
         >
-          {open === "new" ? <p className="text-sm font-semibold text-muted-foreground">{`Question ${at + 1} of ${I485_RFE_QUESTIONS.length}`}</p> : null}{" "}
+          {open === "new" ? <p className="text-sm font-semibold text-muted-foreground">{`Question ${at + 1} of ${STEP_RFE_QUESTIONS.length}`}</p> : null}{" "}
           <label htmlFor={inputId} className="mt-1 block text-lg font-semibold">
             {ask.question}
             {ask.optional ? <span className="font-normal text-muted-foreground"> (optional)</span> : null}
@@ -1197,7 +1227,7 @@ function I485Rfe({ caseId, caseData }: { caseId: Id<"cases">; caseData: Record<s
           </p>{" "}
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Button type="submit" size="sm" loading={busy} className="min-h-11">
-              {open === "new" && at < I485_RFE_QUESTIONS.length - 1 ? "Next" : "Save"}
+              {open === "new" && at < STEP_RFE_QUESTIONS.length - 1 ? "Next" : "Save"}
             </Button>{" "}
             {open === "new" && at > 0 ? (
               <Button
@@ -1222,7 +1252,7 @@ function I485Rfe({ caseId, caseData }: { caseId: Id<"cases">; caseData: Record<s
       ) : entry ? (
         <>
           <div className="mt-2 grid grid-cols-1 gap-2 min-[440px]:grid-cols-2 sm:grid-cols-3 [&>*]:min-w-0">
-            {I485_RFE_QUESTIONS.map((q) => (
+            {STEP_RFE_QUESTIONS.map((q) => (
               <Tile key={q} f={{ field: RFE_TILE(q), label: RFE_ASKS[q].tile, kind: "date", value: entry[q] ?? null }} onOpen={() => begin(q)} short />
             ))}
           </div>{" "}
@@ -1236,7 +1266,7 @@ function I485Rfe({ caseId, caseData }: { caseId: Id<"cases">; caseData: Record<s
                 className="min-h-11"
                 loading={busy}
                 onClick={async () => {
-                  if (await write(removingI485Rfe(caseData.rfeEntries, entry.id), tileId(RFE_ADD), "Removed.")) setRemoving(false);
+                  if (await write(removingStepRfe(caseData.rfeEntries, form, entry.id), tileId(RFE_ADD), "Removed.")) setRemoving(false);
                 }}
               >
                 Remove
@@ -1353,6 +1383,7 @@ function ReceiptRecord({ caseId, field, check }: { caseId: Id<"cases">; field: C
  * same rule as /tools/asylum-clock) while it's undecided, and the field office's page once one is picked.
  */
 function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<string, unknown> }) {
+  const premium = usePremiumFormsOpen();
   const valueOf = (field: string) => [...step.numbers, ...step.dates].find((f) => f.field === field)?.value ?? null;
   if (step.key === "asylum") {
     // The immigration court the case is before, with its figures and hearing dates (the card the case manager sees too).
@@ -1390,9 +1421,9 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   if (step.key === "consulate" && caseData && typeof caseData.consularPost === "string") {
     return <PostStatusNote slug={caseData.consularPost} forCase className="mt-3" />;
   }
-  // An I-140 marked premium: its clock from the case's own dates (the one rule, convex/lib/perm premiumClock).
+  // An I-140 marked premium: its clock from the case's own dates (the one rule, convex/lib/perm casePremium).
   if (step.key === "petition" && caseData && caseData.i140PremiumProcessing === true) {
-    return <I140PremiumNote caseData={caseData} className="mt-3" />;
+    return <PremiumNote caseData={caseData} className="mt-3" />;
   }
   // A TPS road's last step: the country's designation and its re-registration window, from the Federal Register.
   if (step.key === "tpsReregistration" && caseData) return <TpsDesignationNote caseData={caseData} className="mt-3" />;
@@ -1406,6 +1437,10 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   if (step.key === "i751Filed" && step.state === "now" && caseData) return <I751WindowNote caseData={caseData} className="mt-3" />;
   // An O-1 road's decision while a request for evidence waits for its answer: every clock waits with it.
   if (step.key === "o1Decision" && step.state === "now" && caseData && o1RfeWaiting(caseData)) return <O1RfeNote caseData={caseData} className="mt-3" />;
+  // The premium clock of an O-1's petition or an OPT work permit, by the same rule, in place of the posted time.
+  if ((step.key === "o1Decision" || step.key === "optDecision") && step.state !== "ahead" && caseData && premiumWords(caseData, easternDay(), premium)) {
+    return <PremiumNote caseData={caseData} startOpen={premium} className="mt-3" />;
+  }
   // An O-1 road's period: where it stands, when an extension is due, and the road on to a green card (EB-1A).
   if (step.key === "o1Period" && step.state !== "ahead" && caseData) return <O1PeriodNote caseData={caseData} className="mt-3" />;
   // An OPT road's period: the unemployment days used and left, the day it ends, and the cap-gap.

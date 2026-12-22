@@ -79,8 +79,10 @@ import {
 } from "./lib/deadlineEnforcementHelpers";
 import { MS_PER_DAY, daysBetween, easternDay, emailStamp } from "./lib/time";
 import { countLiveCases } from "./lib/liveCases";
+import { givenNameOf } from "./lib/caseLabel";
 import { ASYLUM_INTERVIEW_REMINDER_TYPE, asylumInterviewReminderDue } from "./lib/asylumInterview";
 import { personalDocDatesOpen, withPersonalDocDatesWhileOpen } from "./lib/personalDocDates";
+import { whileN400RemindersOpen } from "./lib/naturalization";
 
 /** Read notifications deleted per cleanup run; the hourly run takes the rest next time. */
 const NOTIFICATION_CLEANUP_BATCH = 1000;
@@ -98,10 +100,14 @@ interface DeadlineReminder {
   userId: Id<"users">;
   caseId: Id<"cases">;
   deadlineType: DeadlineNotificationType;
+  /** The form a request for evidence is on, when it isn't the petition's (lib/perm/rfeForms.ts). */
+  requestForm?: string;
   deadlineDate: string; // ISO date string
   daysUntilDeadline: number;
   employerName: string;
   beneficiaryIdentifier: string;
+  /** The name its owner gave the case: the owner's own mail and notifications alone (lib/caseLabel.ts). */
+  roadName?: string;
   userEmail: string;
   userPrefs: UserNotificationPrefs;
 }
@@ -227,7 +233,8 @@ export const getCasesNeedingReminders = internalQuery({
       const checkDeadline = (
         deadlineDate: string | undefined,
         deadlineType: DeadlineNotificationType,
-        tzDeadlineType: DeadlineType
+        tzDeadlineType: DeadlineType,
+        requestForm?: string
       ) => {
         if (!deadlineDate) return;
 
@@ -251,10 +258,12 @@ export const getCasesNeedingReminders = internalQuery({
               userId: caseDoc.userId,
               caseId: caseDoc._id,
               deadlineType,
+              ...(requestForm ? { requestForm } : {}),
               deadlineDate,
               daysUntilDeadline: daysUntil,
               employerName: caseDoc.employerName,
               beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
+              ...givenNameOf(caseDoc),
               userEmail,
               userPrefs,
             });
@@ -267,8 +276,8 @@ export const getCasesNeedingReminders = internalQuery({
 
       // What to remind about comes from the central deadline rules: the same
       // list the dashboard, case cards and calendar show.
-      for (const d of extractReminderDeadlines(withPersonalDocDatesWhileOpen(caseDoc, docsOpen), userTz)) {
-        checkDeadline(d.date, d.type, d.type);
+      for (const d of whileN400RemindersOpen(extractReminderDeadlines(withPersonalDocDatesWhileOpen(caseDoc, docsOpen), userTz))) {
+        checkDeadline(d.date, d.type, d.type, d.requestForm);
       }
 
       // An immigration court case's hearings (lib/courtHearings.ts): each one a reminder day away, or on its day, in
@@ -287,6 +296,7 @@ export const getCasesNeedingReminders = internalQuery({
             daysUntilDeadline: daysUntil,
             employerName: caseDoc.employerName,
             beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
+            ...givenNameOf(caseDoc),
             userEmail,
             userPrefs,
           });
@@ -309,6 +319,7 @@ export const getCasesNeedingReminders = internalQuery({
               daysUntilDeadline: daysUntil,
               employerName: caseDoc.employerName,
               beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
+              ...givenNameOf(caseDoc),
               userEmail,
               userPrefs,
             });
@@ -466,6 +477,8 @@ export const deleteNotification = internalMutation({
  *
  * Either side's email carries that week's bulletin digest after the cases when the person
  * also takes it (convex/newsletter.ts foldFor), so they get one email that week, not two.
+ *
+ * The day's deadline reminders go in it too, first, instead of in an email of their own (convex/deadlineDigest.ts).
  */
 /** The employer-wide moves in the daily sweep's employer_stages document, by employer slug; none when it's stale. */
 async function readEmployerMovesBySlug(): Promise<Map<string, EmployerMove[]>> {
@@ -772,6 +785,7 @@ export const sendWeeklyDigest = internalAction({
           to: email,
           digestContent: content,
           ...(fold ? { fold } : {}),
+          ...(profile.mondayRemindersJob ? { remindersJob: profile.mondayRemindersJob } : {}),
         });
 
         emailIndex++;
@@ -843,7 +857,7 @@ export const getDeadlinesForDigest = internalQuery({
     const deadlines: RawDeadlineData[] = [];
 
     for (const caseDoc of cases) {
-      const addDeadline = (date: string | undefined, type: string, tzType: DeadlineType) => {
+      const addDeadline = (date: string | undefined, type: string, tzType: DeadlineType, requestForm?: string) => {
         if (!date) return;
         if (date >= pastDateStr && date <= futureDateStr) {
           const daysUntil = daysUntilDeadline(date, tzType, userTz);
@@ -851,7 +865,9 @@ export const getDeadlinesForDigest = internalQuery({
             caseId: caseDoc._id,
             employerName: caseDoc.employerName,
             beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
+            ...givenNameOf(caseDoc),
             deadlineType: type,
+            ...(requestForm ? { requestForm } : {}),
             deadlineDate: date,
             daysUntil,
           });
@@ -859,8 +875,8 @@ export const getDeadlinesForDigest = internalQuery({
       };
 
       // The central deadline rules, as in the reminders above, the personal document days only while their switch is on.
-      for (const d of extractReminderDeadlines(withPersonalDocDatesWhileOpen(caseDoc), userTz)) {
-        addDeadline(d.date, d.type, d.type);
+      for (const d of whileN400RemindersOpen(extractReminderDeadlines(withPersonalDocDatesWhileOpen(caseDoc), userTz))) {
+        addDeadline(d.date, d.type, d.type, d.requestForm);
       }
     }
 
@@ -897,6 +913,7 @@ export const getRecentlyUpdatedCases = internalQuery({
       caseId: c._id,
       employerName: c.employerName,
       beneficiaryIdentifier: c.beneficiaryIdentifier ?? "",
+      ...givenNameOf(c),
       caseStatus: c.caseStatus,
       progressStatus: c.progressStatus,
       updatedAt: c.updatedAt,
@@ -1266,7 +1283,8 @@ export const enforceDeadlinesForAllUsers = internalAction({
           const message = generateClosureMessage(
             violation,
             caseDoc.employerName,
-            caseDoc.beneficiaryIdentifier ?? ""
+            caseDoc.beneficiaryIdentifier ?? "",
+            givenNameOf(caseDoc).roadName,
           );
 
           const notificationId = await ctx.runMutation(
@@ -1298,6 +1316,7 @@ export const enforceDeadlinesForAllUsers = internalAction({
                   notificationId,
                   to: email,
                   beneficiaryName: caseDoc.beneficiaryIdentifier ?? "",
+                  ...givenNameOf(caseDoc),
                   companyName: caseDoc.employerName,
                   violationType: formatDeadlineType(
                     VIOLATION_TO_DEADLINE_TYPE[violation.type]

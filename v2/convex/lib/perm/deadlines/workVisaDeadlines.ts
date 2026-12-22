@@ -4,7 +4,9 @@
  * which apply to the case as it stands.
  *
  * A filing's opening stays listed until the filing is made, even once it has passed (the window is open then). A day
- * with nothing that marks it done (the stay's end, the recruitment report, the limit) stays listed until it passes.
+ * with nothing that marks it done (the stay's end, the recruitment report, the limit) stays listed until it passes. A
+ * request for evidence on the petition is due the day its notice prints and stays listed, late too, until it's answered.
+ * USCIS's last day on a premium petition (calculators/casePremium.ts) is USCIS's to meet, so it's listed until it passes.
  *
  * The central deadline list (extractActiveDeadlines) reads this for an H-1B or H-2 case, so the dashboard, both
  * calendars, the reminders and the weekly summary list these dates by these names.
@@ -12,7 +14,10 @@
 
 import { daysBetween } from "../../time";
 import { calendarDay, extensionFilingOpens, h1bPetitionFilingOpens, lcaFilingOpens, sixYearEnd } from "../calculators/h1b";
+import { casePremium, premiumDeadlineLabel } from "../calculators/casePremium";
+import type { PremiumForm } from "../calculators/premiumClock";
 import { h2aApplicationDue, h2aJobOrderWindow, h2bApplicationWindow, h2ThreeYearEnd } from "../calculators/h2";
+import { rfeEntriesOn, WORK_VISA_RFE_FORMS, type RfeEntryForm } from "../rfeForms";
 import { caseTypeOf, type CaseType, type WorkVisaTextField } from "../workVisa";
 
 export const WORK_VISA_DEADLINE_TYPES = [
@@ -64,18 +69,38 @@ export function isWorkVisaDeadlineType(type: string): type is WorkVisaDeadlineTy
   return (WORK_VISA_DEADLINE_TYPES as readonly string[]).includes(type);
 }
 
+/** Every date an H-1B or H-2 case can have ahead: its own kinds, and those it shares with a green card case. */
+export type WorkVisaCaseDeadlineType = WorkVisaDeadlineType | "rfe_due" | "premium_action_due";
+
 export interface WorkVisaDeadline {
-  type: WorkVisaDeadlineType;
+  type: WorkVisaCaseDeadlineType;
   label: string;
   /** YYYY-MM-DD */
   date: string;
   /** Days from today; negative once it has passed. */
   daysUntil: number;
+  /** A request for evidence's own entry, and the form it's on. */
+  entryId?: string;
+  requestForm?: RfeEntryForm;
+  /** The form USCIS's premium day is on. */
+  premiumForm?: PremiumForm;
+}
+
+/** A request for evidence as the case holds it (rfeForms.ts). */
+interface HeldRequest {
+  id?: string;
+  form?: string | null;
+  receivedDate?: string;
+  responseDueDate?: string;
+  responseSubmittedDate?: string;
 }
 
 export type WorkVisaDeadlineCase = Partial<Record<WorkVisaTextField, string | null>> & {
   caseType?: CaseType | null;
   h1bRecapturedDays?: number | null;
+  rfeEntries?: readonly HeldRequest[] | null;
+  /** The day USCIS received the I-907, on an H-1B or H-2B petition with premium processing. */
+  premiumStartDate?: string | null;
 };
 
 /** A rule's answer, or nothing while a date it needs is missing or isn't a real day. */
@@ -127,6 +152,21 @@ export function workVisaDeadlines(c: WorkVisaDeadlineCase, today: string): WorkV
     const first = c.h2FirstStatusDate;
     const threeYears = first ? ruled(() => h2ThreeYearEnd(first)) : null;
     put("h2_three_years_end", threeYears, notPast(threeYears));
+  }
+
+  if (kind !== "green-card") {
+    const premium = ruled(() => casePremium({ ...c, caseType: kind }, today));
+    const by = premium?.clock.phase === "running" ? premium.clock.deadline : null;
+    if (premium && by && notPast(by)) {
+      out.push({ type: "premium_action_due", label: premiumDeadlineLabel(premium.form), date: by, daysUntil: daysBetween(today, by), premiumForm: premium.form });
+    }
+    for (const form of WORK_VISA_RFE_FORMS) {
+      const open = rfeEntriesOn(c.rfeEntries, form).find((e) => e.receivedDate && !e.responseSubmittedDate);
+      const due = held(open?.responseDueDate, "responseDueDate");
+      if (open && due) {
+        out.push({ type: "rfe_due", label: `${form} RFE response due`, date: due, daysUntil: daysBetween(today, due), ...(open.id ? { entryId: open.id } : {}), requestForm: form });
+      }
+    }
   }
 
   return out.sort((a, b) => a.date.localeCompare(b.date));

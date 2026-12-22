@@ -18,6 +18,7 @@ import {
 import { createCaseCardData } from "./caseListTypes";
 import { calculateFilingWindowFromCase } from "./perm/dates/filingWindow";
 import { caseTypeOf } from "./perm/workVisa";
+import { givenNameOf } from "./caseLabel";
 import { workVisaDeadlines, type WorkVisaDeadlineCase } from "./perm/deadlines/workVisaDeadlines";
 import {
   CASE_STATUS_ORDER,
@@ -155,6 +156,7 @@ function getDeadlineCardLabel(deadlineType: ExtractedDeadline["type"]): string {
     visa_stamp_expiration: "Visa stamp expires",
     i751_window_opens: "I-751 window opens",
     conditional_card_ends: "Conditional card ends",
+    n400_filing_opens: "N-400 filing opens",
   };
   return labelMap[deadlineType] || "Deadline";
 }
@@ -225,8 +227,9 @@ const compactNumber = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 export function projectCaseForCard(caseData: CaseDataForProjection, todayISO: string): CaseCardData {
   const kind = caseTypeOf({ caseType: caseData.caseType ?? undefined });
   // An H-1B or H-2 case's next date is its own (workVisaDeadlines): the soonest still ahead. An opening already passed
-  // is a window open now, never a date missed, so the card doesn't show it as late.
-  const workVisaNext = kind === "green-card" ? undefined : workVisaDeadlines(caseData, todayISO).find((d) => d.daysUntil >= 0);
+  // is a window open now, never a date missed, so the card doesn't show it as late. An unanswered request for evidence
+  // is a date missed once its day passes, as on a green card case, so it stays.
+  const workVisaNext = kind === "green-card" ? undefined : workVisaDeadlines(caseData, todayISO).find((d) => d.daysUntil >= 0 || d.type === "rfe_due");
   const nextDeadline = kind === "green-card" ? calculateNextDeadline(caseData, todayISO) : undefined;
   const progress = shownProgress(caseData, todayISO);
 
@@ -249,6 +252,7 @@ export function projectCaseForCard(caseData: CaseDataForProjection, todayISO: st
     _id: caseData._id,
     employerName: caseData.employerName,
     beneficiaryIdentifier: caseData.beneficiaryIdentifier,
+    ...givenNameOf(caseData),
     positionTitle: caseData.positionTitle,
     socCode: caseData.socCode,
     caseStatus: caseData.caseStatus,
@@ -478,6 +482,7 @@ export function filterBySearch(
       const nameScore = everyWordScore(trimmedQuery, [
         caseData.employerName,
         caseData.beneficiaryIdentifier,
+        caseData.roadName,
         caseData.positionTitle,
         caseData.notes,
       ]);

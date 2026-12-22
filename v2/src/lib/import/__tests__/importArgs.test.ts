@@ -175,8 +175,18 @@ describe("an export read back through the import", () => {
     expect(toImportCaseArgs(parsed.valid[0] as Record<string, unknown>)).toMatchObject(steps);
   });
 
-  it("keeps the day the work permit card and the travel document expire", async () => {
-    const ends = { eadApprovalDate: "2025-10-01", eadExpirationDate: "2027-09-30", apApprovalDate: "2025-10-01", apExpirationDate: "2026-09-30" };
+  it("keeps the work permit's and the travel document's own days, and a request naming its form", async () => {
+    const ends = {
+      eadBiometricsDate: "2025-08-01",
+      eadApprovalDate: "2025-10-01",
+      eadReceivedDate: "2025-10-08",
+      eadExpirationDate: "2027-09-30",
+      apBiometricsDate: "2025-08-02",
+      apApprovalDate: "2025-10-01",
+      apReceivedDate: "2025-10-09",
+      apExpirationDate: "2026-09-30",
+      rfeEntries: [{ id: "rfe_1", form: "I-765" as const, receivedDate: "2025-08-20", responseDueDate: "2025-11-12", createdAt: 1 }],
+    };
     const adjusting: FullCaseData = { ...FULL, greenCardPath: "adjustment", caseStatus: "i485", i485FilingDate: "2025-07-01", ...ends };
     const json = buildFullCasesJSON([adjusting]);
     const parsed = await parseCaseImportFile(new File([json], "perm-cases.json", { type: "application/json" }));

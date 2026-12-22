@@ -1,0 +1,119 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowRightIcon } from "@phosphor-icons/react";
+
+import { KeepWhole } from "@/components/ui/keep-whole";
+import { readerToday } from "@/lib/readerToday";
+import { cn } from "@/lib/utils";
+import { formatInt } from "@/lib/format";
+import { casePremium, type CasePremiumFacts, type PremiumCountedFrom } from "@/lib/perm";
+import { longDate, weekdayName } from "@convex/lib/months";
+import { CLOCK_FROM_WORDS, PREMIUM_REFUND_ASK } from "@convex/lib/premiumReminder";
+
+/**
+ * A premium case's clock on the case itself, for both sides and every form that has premium processing: an I-140, an
+ * O-1, an H-1B, an H-2B or an OPT work permit. Where the clock stands from the case's own dates (casePremium, the one
+ * rule in convex/lib/perm): USCIS's last day and the business days left, stopped while an evidence request waits for
+ * the answer, a new period from the answer, and, once the last day passes with no decision or request on the case, that
+ * USCIS owes the premium fee back and how to ask. The reminder email on the last day, and when the fee is owed back,
+ * reads the same clock (convex/premiumReminders.ts).
+ */
+
+const on = (iso: string) => `${weekdayName(iso)}, ${longDate(iso)}`;
+const bdays = (n: number) => `${formatInt(n)} business ${n === 1 ? "day" : "days"}`;
+
+/** How to put a clock right that counts from the wrong day: premium asked for after the petition was filed. */
+const LATER = " If premium processing was asked for after filing, add the day USCIS received the I-907 to the case and the count runs from it.";
+
+/** The day it counts from, in a sentence, and what's uncertain about it. */
+function countedLine(kind: "i140" | "other", from: PremiumCountedFrom, startOpen: boolean): string {
+  switch (from) {
+    case "answer":
+      return "Counted from the day your answer went back. USCIS counts from the day it receives it, often a day or two later.";
+    case "i907":
+      return "Counted from the day USCIS received the I-907.";
+    case "clock":
+      return "Counted from the day USCIS's premium clock started, which is when it had everything the application needs.";
+    default:
+      return kind === "i140"
+        ? `Counted from the I-140's receipt date, or its filing date while there's none.${LATER}`
+        : `Counted from the petition's filing date.${startOpen ? LATER : ""}`;
+  }
+}
+
+export interface PremiumWords {
+  lead: string;
+  /** Whether the fee is owed back, so the lead stands out and how to ask follows it. */
+  owed: boolean;
+  counted: string;
+  /** The I-140 has a sample of how often USCIS meets the clock; the other forms' pages don't yet. */
+  sample: boolean;
+}
+
+/**
+ * What the case's premium clock says on `today`, or null when there's nothing to say. `startOpen` is whether the case
+ * may keep the day USCIS received the I-907 on a form other than the I-140 yet (PREMIUM_FORMS_OPEN): while it can't, an
+ * O-1's clock counts from its filing with no way to say premium was asked for later, so a day already past claims no
+ * refund there.
+ */
+export function premiumWords(caseData: Record<string, unknown>, today: string, startOpen: boolean): PremiumWords | null {
+  const facts = caseData as CasePremiumFacts;
+  const premium = casePremium(facts, today);
+  if (!premium) return null;
+  const { kind, from, clock } = premium;
+  const { phase, deadline, daysLeft, periodStart, stoppedOn, days, missed } = clock;
+  const guessed = kind === "o1" && !facts.premiumStartDate && !startOpen;
+  let lead: string | null = null;
+  let owed = false;
+  if (phase === "running" && deadline) {
+    const start = from === "answer" && periodStart ? `the day your answer went back, ${longDate(periodStart)}` : CLOCK_FROM_WORDS[from];
+    lead = `Premium processing: USCIS approves, denies or asks for evidence by ${on(deadline)}, ${bdays(days)} from ${start}. ${daysLeft === 0 ? "That's today." : `${bdays(daysLeft ?? 0)} left.`}`;
+  } else if (phase === "stopped" && stoppedOn) {
+    lead = `Premium processing's clock is stopped for the request for evidence of ${longDate(stoppedOn)}. A new ${bdays(days)} start the day USCIS receives the answer.`;
+  } else if (phase === "owed" && deadline && !(guessed && from === "filing")) {
+    owed = true;
+    lead = `USCIS's ${bdays(days)} of premium processing ended on ${on(deadline)} with no decision or evidence request on this case. When that happens, USCIS refunds the premium fee and keeps working the case (8 CFR 106.4(f)(4)), unless it opened a fraud investigation.`;
+  } else if (phase === "decided" && missed && !guessed) {
+    owed = true;
+    lead = `USCIS acted after its premium clock ran out on ${on(missed)}, so the premium fee was owed back (8 CFR 106.4(f)(4)).`;
+  }
+  if (!lead) return null;
+  return { lead, owed, counted: countedLine(kind === "i140" ? "i140" : "other", from, startOpen), sample: kind === "i140" };
+}
+
+export function PremiumNote({
+  caseData,
+  startOpen = false,
+  className,
+}: {
+  caseData: Record<string, unknown>;
+  startOpen?: boolean;
+  className?: string;
+}) {
+  const words = premiumWords(caseData, readerToday(), startOpen);
+  if (!words) return null;
+  return (
+    <div className={cn("space-y-2 text-base leading-relaxed", className)}>
+      <p className={words.owed ? "font-semibold" : undefined}>
+        <KeepWhole>{words.lead}</KeepWhole>
+      </p>{" "}
+      {words.owed ? (
+        <p>
+          <KeepWhole>{PREMIUM_REFUND_ASK}</KeepWhole>
+        </p>
+      ) : null}{" "}
+      <p className="text-sm text-muted-foreground">
+        <KeepWhole>{words.counted}</KeepWhole>
+      </p>{" "}
+      {words.sample ? (
+        <p className="text-sm">
+          <Link href="/uscis-processing-times/i-140#premium-sample" className="link inline-flex min-h-11 items-center gap-1 font-semibold">
+            <KeepWhole>How often USCIS meets the premium clock</KeepWhole>{" "}
+            <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+          </Link>
+        </p>
+      ) : null}
+    </div>
+  );
+}

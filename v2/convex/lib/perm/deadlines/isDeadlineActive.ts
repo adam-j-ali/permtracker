@@ -22,7 +22,8 @@ import { ALL_DEADLINE_TYPES, SUPERSESSION_REASONS } from "./types";
 import { isRecruitmentComplete } from "../recruitment/isRecruitmentComplete";
 import { pwdBearingFromCase } from "../dates/pwdValidity";
 import { denialReviewStep } from "../calculators/denialReview";
-import { i140PremiumClock } from "../calculators/premiumClock";
+import { rfeEntriesOn, rfeFormsFor } from "../rfeForms";
+import { casePremium } from "../calculators/casePremium";
 import { needsLaborCertification } from "../greenCard";
 import { caseTypeOf } from "../workVisa";
 import { isWorkVisaDeadlineType } from "./workVisaDeadlines";
@@ -35,6 +36,7 @@ import {
   type PersonalDocDeadlineType,
 } from "./personalDocDeadlines";
 import { I751_DEADLINE_TYPES, i751DeadlineDate, i751Filed, isI751DeadlineType, type I751DeadlineType } from "./i751Deadlines";
+import { N400_DEADLINE_TYPES, isN400DeadlineType, n400DeadlineDate, n400Filed, type N400DeadlineType } from "./n400Deadlines";
 
 // ============================================================================
 // MAIN SUPERSESSION CHECK
@@ -59,6 +61,8 @@ import { I751_DEADLINE_TYPES, i751DeadlineDate, i751Filed, isI751DeadlineType, t
  *   a permanent resident, on any basis or category (personalDocDeadlines.ts)
  * - An I-751 case's 90 days to file and its conditional card's end: Active on
  *   an I-751 case until the I-751 is filed (i751Deadlines.ts)
+ * - A naturalization case's first day to file: Active on that kind alone until
+ *   the N-400 is filed (n400Deadlines.ts)
  *
  * @param deadlineType - The type of deadline to check
  * @param caseData - Case data with relevant fields
@@ -97,6 +101,14 @@ export function isDeadlineActive(
   if (isWorkVisaDeadlineType(deadlineType)) {
     return workVisaCase ? { isActive: true } : { isActive: false, supersededReason: SUPERSESSION_REASONS.NOT_WORK_VISA_CASE };
   }
+  // A request for evidence on its petition is the one date it shares with a green card case (rfeForms.ts).
+  if (workVisaCase && deadlineType === "rfe_due") {
+    return checkRfeActive(caseData);
+  }
+  // And USCIS's premium day on that petition (an H-1B's or an H-2B's).
+  if (workVisaCase && deadlineType === "premium_action_due") {
+    return checkPremiumActive(caseData);
+  }
   if (workVisaCase) {
     return { isActive: false, supersededReason: SUPERSESSION_REASONS.WORK_VISA_CASE };
   }
@@ -113,6 +125,10 @@ export function isDeadlineActive(
   // An I-751 case's two days are its own: no other case has them (one needing no labor certification has no PERM date).
   if (isI751DeadlineType(deadlineType)) {
     return checkI751Active(deadlineType, caseData);
+  }
+  // And a naturalization case's first day to file.
+  if (isN400DeadlineType(deadlineType)) {
+    return checkN400Active(deadlineType, caseData);
   }
 
   // A family-based case's only deadline is an open RFE's: the rest belong to a labor certification or an I-140.
@@ -166,11 +182,7 @@ export function isDeadlineActive(
       return checkDenialStepActive(caseData, "request-balca");
 
     case "premium_action_due":
-      // While the I-140's premium clock counts: not before the petition's day, not while an evidence request waits
-      // for its answer, not after the decision (calculators/premiumClock.ts).
-      return i140PremiumClock(caseData, null)?.phase === "running"
-        ? { isActive: true }
-        : { isActive: false, supersededReason: SUPERSESSION_REASONS.PREMIUM_NOT_RUNNING };
+      return checkPremiumActive(caseData);
 
     default: {
       // Exhaustiveness check — compile error if a new DeadlineType is added without a case
@@ -183,6 +195,16 @@ export function isDeadlineActive(
 // ============================================================================
 // TYPE-SPECIFIC CHECKS
 // ============================================================================
+
+/**
+ * While the case's premium clock counts, whichever form it's on: not before its period begins, not while an evidence
+ * request waits for its answer, not after the decision (calculators/casePremium.ts).
+ */
+function checkPremiumActive(caseData: CaseDataForDeadlines): DeadlineActiveStatus {
+  return casePremium(caseData, null)?.clock.phase === "running"
+    ? { isActive: true }
+    : { isActive: false, supersededReason: SUPERSESSION_REASONS.PREMIUM_NOT_RUNNING };
+}
 
 /**
  * PWD expiration is superseded when ETA 9089 is filed.
@@ -327,17 +349,19 @@ function checkRfiActive(caseData: CaseDataForDeadlines): DeadlineActiveStatus {
 /**
  * RFE deadline is superseded when response is submitted.
  *
- * Per perm_flow.md (RFE section): "only one active one at a time"
- * We check if there's ANY active RFE entry.
+ * Per perm_flow.md (RFE section): "only one active one at a time", one on each form the case can have a request on
+ * (rfeForms.ts rfeFormsFor). It's active while any of them is open with a due day, so one request whose due day isn't in
+ * yet never hides another form's.
  */
 function checkRfeActive(caseData: CaseDataForDeadlines): DeadlineActiveStatus {
-  const activeRfe = getActiveRfeEntry(caseData.rfeEntries ?? []);
+  const forms = rfeFormsFor(caseData);
+  const open = forms.flatMap((form) => getActiveRfeEntry(rfeEntriesOn(caseData.rfeEntries, form)) ?? []);
 
-  if (!activeRfe) {
+  if (open.length === 0) {
     return { isActive: false, supersededReason: SUPERSESSION_REASONS.RFE_RESPONDED };
   }
 
-  if (!activeRfe.responseDueDate) {
+  if (!open.some((e) => e.responseDueDate)) {
     return { isActive: false, supersededReason: SUPERSESSION_REASONS.NO_DATE };
   }
 
@@ -411,6 +435,17 @@ function checkI751Active(deadlineType: I751DeadlineType, caseData: CaseDataForDe
 }
 
 /**
+ * A naturalization case's first day to file holds until the N-400 is filed, once the day can be known
+ * (n400Deadlines.ts). A closed case was turned away above.
+ */
+function checkN400Active(deadlineType: N400DeadlineType, caseData: CaseDataForDeadlines): DeadlineActiveStatus {
+  if (caseData.caseBasis !== "n400") return { isActive: false, supersededReason: SUPERSESSION_REASONS.NOT_N400_CASE };
+  if (n400Filed(caseData)) return { isActive: false, supersededReason: SUPERSESSION_REASONS.N400_FILED };
+  if (!n400DeadlineDate(deadlineType, caseData)) return { isActive: false, supersededReason: SUPERSESSION_REASONS.NO_DATE };
+  return { isActive: true };
+}
+
+/**
  * The person's own passport, I-94 and visa stamp hold until they're a permanent resident: the I-485 approved, the card
  * arrived, or the day they entered on the immigrant visa. A closed case was turned away above. Each needs its day.
  */
@@ -477,7 +512,7 @@ export function hasAnyActiveDeadline(caseData: CaseDataForDeadlines): boolean {
     return false;
   }
 
-  return [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES, ...I751_DEADLINE_TYPES].some(
+  return [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES, ...I751_DEADLINE_TYPES, ...N400_DEADLINE_TYPES].some(
     (type) => isDeadlineActive(type, caseData).isActive
   );
 }

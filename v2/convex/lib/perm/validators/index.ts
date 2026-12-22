@@ -19,4 +19,5 @@ export { validateDenialReview, type DenialReviewValidationInput } from './denial
 export { validateGreenCard, type GreenCardValidationInput } from './greenCard';
 export { validateFamily, type FamilyValidationInput } from './family';
 export { validateWorkVisa, type WorkVisaDates } from './workVisa';
+export { validatePremiumStart } from './premium';
 export { validateCase, type ValidationCaseData as CaseData } from './validateCase';

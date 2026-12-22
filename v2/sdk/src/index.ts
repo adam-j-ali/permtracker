@@ -592,6 +592,11 @@ export class PermTracker {
     return this.get("/uscis/processing-times", { form: by.form, office: by.office });
   }
 
+  /** How often USCIS sent a request for evidence on an I-129, by visa and fiscal year; one visa's months too with `visa`, like h1b. */
+  rfeRates(visa?: string): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/uscis/rfe-rates", { visa });
+  }
+
   /** One USCIS form's approval shares by the month USCIS received the cases, newest first. I-485 unless `form` says. */
   receiptMonths(form?: string): Promise<Answer<Record<string, unknown>>> {
     return this.get("/uscis/receipt-months", { form });

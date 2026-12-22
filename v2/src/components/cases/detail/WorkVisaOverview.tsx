@@ -9,27 +9,33 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { H1bWaitNote } from "./H1bWaitNote";
+import { PremiumNote } from "./PremiumNote";
+import { ResponseEntryGrid } from "./ResponseEntryGrid";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { buildEditUrl } from "@/lib/cases/editDeepLinks";
 import {
   CASE_TYPE_LABELS,
   WORK_VISA_FIELD_LABELS,
+  rfeEntriesOn,
   workVisaDeadlines,
   type CaseType,
   type WorkVisaDeadline,
   type WorkVisaDeadlineCase,
   type WorkVisaTextField,
 } from "@/lib/perm";
+import { PREMIUM_START_LABELS, type PremiumStartField } from "@convex/lib/premiumForms";
 import { fmtISODate } from "./case-detail-utils";
 import { cn } from "@/lib/utils";
 
-type Field = WorkVisaTextField | "h1bRecapturedDays";
+type Field = WorkVisaTextField | "h1bRecapturedDays" | PremiumStartField;
+
+const LABELS: Record<Field, string> = { ...WORK_VISA_FIELD_LABELS, premiumStartDate: PREMIUM_START_LABELS["I-129"] };
 
 const GROUPS: Record<Exclude<CaseType, "green-card">, { title: string; fields: Field[] }[]> = {
   h1b: [
     { title: "The LCA", fields: ["lcaCaseNumber", "lcaFilingDate", "lcaCertificationDate", "lcaStartDate", "lcaEndDate"] },
-    { title: "The H-1B petition", fields: ["h1bReceiptNumber", "h1bFilingDate", "h1bApprovalDate", "h1bStartDate", "h1bEndDate"] },
+    { title: "The H-1B petition", fields: ["h1bReceiptNumber", "h1bFilingDate", "premiumStartDate", "h1bApprovalDate", "h1bStartDate", "h1bEndDate"] },
     { title: "The six years", fields: ["h1bFirstStatusDate", "h1bRecapturedDays"] },
   ],
   h2a: [
@@ -38,7 +44,7 @@ const GROUPS: Record<Exclude<CaseType, "green-card">, { title: string; fields: F
   ],
   h2b: [
     { title: "The labor certification", fields: ["h2CaseNumber", "h2DateOfNeed", "h2EndDate", "h2ApplicationDate", "h2RecruitmentReportDue", "h2CertificationDate"] },
-    { title: "The H-2B petition", fields: ["h2ReceiptNumber", "h2PetitionFilingDate", "h2PetitionApprovalDate", "h2FirstStatusDate"] },
+    { title: "The H-2B petition", fields: ["h2ReceiptNumber", "h2PetitionFilingDate", "premiumStartDate", "h2PetitionApprovalDate", "h2FirstStatusDate"] },
   ],
 };
 
@@ -88,13 +94,19 @@ export interface WorkVisaOverviewProps {
   caseData: WorkVisaDeadlineCase;
   /** The reader's day, YYYY-MM-DD. */
   today: string;
+  /** Whether the case may keep the day USCIS received its I-907 yet (convex/lib/premiumForms.ts). */
+  premiumOpen?: boolean;
   /** Shown after what's ahead: what bears on those dates (an H-1B case's ways past six years). */
   children?: ReactNode;
 }
 
-export function WorkVisaOverview({ caseId, kind, caseData, today, children }: WorkVisaOverviewProps) {
-  const ahead = workVisaDeadlines({ ...caseData, caseType: kind }, today);
+export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = false, children }: WorkVisaOverviewProps) {
+  const visaCase = { ...caseData, caseType: kind };
+  // USCIS's premium day has its own note under the list: it isn't among the days sent to a calendar and reminded ahead.
+  const ahead = workVisaDeadlines(visaCase, today).filter((d) => d.type !== "premium_action_due");
   const name = CASE_TYPE_LABELS[kind];
+  // What USCIS asked for on the petition (rfeForms.ts), once one is recorded; the case form's petition part adds them.
+  const requests = rfeEntriesOn(caseData.rfeEntries, "I-129");
 
   return (
     <div className="space-y-6">
@@ -143,6 +155,12 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, children }: Wo
           </ol>
         )}
       </section>{" "}
+      <PremiumNote caseData={visaCase as Record<string, unknown>} startOpen={premiumOpen} className="object p-4 sm:p-6" />{" "}
+      {requests.length > 0 ? (
+        <Link href={buildEditUrl(caseId, kind === "h1b" ? "h1bFilingDate" : "h2PetitionFilingDate")} className="detail-card-link" title="Edit in case form">
+          <ResponseEntryGrid type="RFE" form="I-129" subtitle="USCIS" entries={[...requests]} emptyDescription="" />
+        </Link>
+      ) : null}{requests.length > 0 ? " " : null}
       {children}{children ? " " : null}
       <section aria-labelledby="work-visa-holds" className="object p-4 sm:p-6">
         <h2 id="work-visa-holds" className="font-heading text-xl font-bold">
@@ -153,17 +171,17 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, children }: Wo
             <div key={group.title}>
               <h3 className="font-heading text-base font-semibold">{keepWhole(group.title)}</h3>{" "}
               <dl className="mt-2 divide-y divide-border">
-                {group.fields.map((field) => {
+                {group.fields.filter((f) => f !== "premiumStartDate" || premiumOpen || caseData.premiumStartDate).map((field) => {
                   const value = shown(caseData, field);
                   return (
                     <div key={field} className="flex items-center justify-between gap-4">
-                      <dt className="text-sm">{keepWhole(WORK_VISA_FIELD_LABELS[field])}</dt>{" "}
+                      <dt className="text-sm">{keepWhole(LABELS[field])}</dt>{" "}
                       <dd className="text-right">
                         <Link className="link inline-flex min-h-11 items-center font-mono text-sm" href={buildEditUrl(caseId, field)}>
                           {/* A receipt or case number is the client's: the privacy mask blurs it. */}
                           {value && /(ReceiptNumber|CaseNumber)$/.test(field) ? <span data-private>{value}</span> : (value ?? "Add")}
                           {/* The visible words first, so a spoken name holds what the eye reads. */}
-                          <span className="sr-only">{value ? `, change ${WORK_VISA_FIELD_LABELS[field]}` : ` ${WORK_VISA_FIELD_LABELS[field]}`}</span>
+                          <span className="sr-only">{value ? `, change ${LABELS[field]}` : ` ${LABELS[field]}`}</span>
                         </Link>
                       </dd>
                     </div>

@@ -6,6 +6,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
+import { useN400RemindersOpen } from "@/hooks/useN400RemindersOpen";
 import SettingsLayout, {
   NAV_ITEMS,
   WAITING_NAV_ITEMS,
@@ -99,6 +100,9 @@ export function SettingsPageClient() {
     isSigningOut ? "skip" : undefined
   );
 
+  // Whether the N-400's first day has its line in the reminder and calendar settings yet
+  const n400RemindersOpen = useN400RemindersOpen();
+
   // Extracted to local variable (React Compiler disabled; kept for SWC safety)
   const userEmail = user?.email ?? "";
   const userName = user?.name;
@@ -146,6 +150,8 @@ export function SettingsPageClient() {
               emailDeadlineReminderRfi: profile?.emailDeadlineReminderRfi,
               emailDeadlineReminderWorkVisa: profile?.emailDeadlineReminderWorkVisa,
               emailDeadlineReminderEadAp: profile?.emailDeadlineReminderEadAp,
+              emailDeadlineReminderI751: profile?.emailDeadlineReminderI751,
+              emailDeadlineReminderN400: profile?.emailDeadlineReminderN400,
               emailStatusUpdates: profile?.emailStatusUpdates,
               emailWeeklyDigest: profile?.emailWeeklyDigest,
               watchSavedCases: profile?.watchSavedCases,
@@ -154,6 +160,7 @@ export function SettingsPageClient() {
               urgentDeadlineDays: profile?.urgentDeadlineDays,
             }}
             userEmail={userEmail}
+            n400RemindersOpen={n400RemindersOpen}
           />
         );
       case "quiet-hours":
@@ -186,9 +193,11 @@ export function SettingsPageClient() {
               calendarSyncHearings: profile?.calendarSyncHearings,
               calendarSyncWorkVisa: profile?.calendarSyncWorkVisa,
               calendarSyncEadAp: profile?.calendarSyncEadAp,
+              calendarSyncN400: profile?.calendarSyncN400,
               googleCalendarConnected: profile?.googleCalendarConnected,
               googleEmail: profile?.googleEmail,
             }}
+            n400RemindersOpen={n400RemindersOpen}
           />{" "}
           <CalendarAddressesSection />
           </>

@@ -9,7 +9,9 @@
  */
 
 import type { Id } from "../_generated/dataModel";
+import { givenNameOf } from "./caseLabel";
 import { DEADLINE_LABELS, type DeadlineType } from "./perm/deadlines/types";
+import { digestItemWords } from "./deadlineDigestWords";
 import { HEARING_REMINDER_LABEL, HEARING_REMINDER_TYPE } from "./courtHearings";
 import { ASYLUM_INTERVIEW_LABEL, ASYLUM_INTERVIEW_REMINDER_TYPE } from "./asylumInterview";
 
@@ -24,6 +26,8 @@ export interface DigestDeadline {
   caseId: Id<"cases">;
   employerName: string;
   beneficiaryIdentifier: string;
+  /** The name its owner gave the case (lib/caseLabel.ts). */
+  roadName?: string;
   deadlineType: string;
   deadlineDate: string; // ISO date string
   daysUntil: number;
@@ -37,6 +41,8 @@ export interface DigestCaseUpdate {
   caseId: Id<"cases">;
   employerName: string;
   beneficiaryIdentifier: string;
+  /** The name its owner gave the case (lib/caseLabel.ts). */
+  roadName?: string;
   caseStatus: string;
   updatedAt: number; // timestamp
   changeDescription: string;
@@ -122,7 +128,11 @@ export interface RawDeadlineData {
   caseId: Id<"cases">;
   employerName: string;
   beneficiaryIdentifier: string;
+  /** The name its owner gave the case (lib/caseLabel.ts). */
+  roadName?: string;
   deadlineType: string;
+  /** The form a request for evidence is on, when it isn't the petition's (perm/rfeForms.ts). */
+  requestForm?: string;
   deadlineDate: string;
   daysUntil: number;
 }
@@ -134,6 +144,8 @@ export interface RawCaseUpdateData {
   caseId: Id<"cases">;
   employerName: string;
   beneficiaryIdentifier: string;
+  /** The name its owner gave the case (lib/caseLabel.ts). */
+  roadName?: string;
   caseStatus: string;
   progressStatus?: string;
   updatedAt: number;
@@ -180,14 +192,16 @@ export function getDeadlineUrgency(
 }
 
 /**
- * Format deadline type for human-readable display (a central type key).
+ * Format deadline type for human-readable display (a central type key). A request for evidence on another form than the
+ * petition's carries that form ("I-485 RFE response due"), as the dashboard's label does.
  */
-export function formatDeadlineType(deadlineType: string): string {
+export function formatDeadlineType(deadlineType: string, requestForm?: string): string {
   // A court hearing isn't a PERM deadline: it has its own name (lib/courtHearings.ts).
   if (deadlineType === HEARING_REMINDER_TYPE) return HEARING_REMINDER_LABEL;
   if (deadlineType === ASYLUM_INTERVIEW_REMINDER_TYPE) return ASYLUM_INTERVIEW_LABEL;
   // The central labels, so a digest row reads exactly like the dashboard.
-  return DEADLINE_LABELS[deadlineType as DeadlineType] ?? deadlineType;
+  const label = DEADLINE_LABELS[deadlineType as DeadlineType] ?? deadlineType;
+  return requestForm ? `${requestForm} ${label}` : label;
 }
 
 /**
@@ -278,7 +292,8 @@ export function transformDeadline(raw: RawDeadlineData): DigestDeadline {
     caseId: raw.caseId,
     employerName: raw.employerName,
     beneficiaryIdentifier: raw.beneficiaryIdentifier,
-    deadlineType: formatDeadlineType(raw.deadlineType),
+    ...givenNameOf(raw),
+    deadlineType: formatDeadlineType(raw.deadlineType, raw.requestForm),
     deadlineDate: raw.deadlineDate,
     daysUntil: raw.daysUntil,
     urgency: getDeadlineUrgency(raw.daysUntil),
@@ -293,6 +308,7 @@ export function transformCaseUpdate(raw: RawCaseUpdateData): DigestCaseUpdate {
     caseId: raw.caseId,
     employerName: raw.employerName,
     beneficiaryIdentifier: raw.beneficiaryIdentifier,
+    ...givenNameOf(raw),
     caseStatus: raw.caseStatus,
     updatedAt: raw.updatedAt,
     changeDescription: formatCaseStatusChange(raw.caseStatus, raw.progressStatus),
@@ -416,9 +432,13 @@ export function roadMoveCount(roads: readonly DigestRoad[]): number {
 /**
  * The weekly email's subject. Someone waiting on their own green card gets their journey, with the week's moves
  * counted; a case manager gets the deadline summary's words. A quiet week's subject names the summary and nothing
- * else, never "all clear".
+ * else, never "all clear". A Monday whose email also carries the day's reminders (convex/deadlineDigest.ts) says them
+ * first, in the words their own email would have used.
  */
-export function digestSubject(content: DigestContent): string {
+export function digestSubject(content: DigestContent, reminders: Parameters<typeof digestItemWords>[0] = []): string {
+  if (reminders.length > 0) {
+    return `${digestItemWords(reminders).subject}, and your ${content.roads ? "journey this week" : "weekly case summary"}`;
+  }
   if (content.roads) {
     const n = roadMoveCount(content.roads);
     return n > 0 ? `Your journey: ${n} update${n === 1 ? "" : "s"} this week` : "Your journey this week";

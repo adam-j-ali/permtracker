@@ -27,7 +27,7 @@ import {
   FAMILY_CASES_OPEN,
   GREEN_CARD_FIELD_LABELS,
   GREEN_CARD_PATH_LABELS,
-  GREEN_CARD_TEXT_FIELDS,
+  ASSISTANT_GREEN_CARD_TEXT_FIELDS,
   isEbCategory,
   isGreenCardPath,
 } from '@convex/lib/perm/greenCard';
@@ -37,7 +37,7 @@ import { fetchMutation, fetchQuery } from 'convex/nextjs';
 import { api } from '@convex/_generated/api';
 import type { Doc, Id } from '@convex/_generated/dataModel';
 import { calculateRFIDueDate, firstStageOf } from '@/lib/perm';
-import { RFE_ENTRY_FORMS, rfeEntriesOn, type RfeEntryForm } from '@convex/lib/perm/rfeForms';
+import { RFE_FORM_WORDS, rfeEntriesOn, rfeFormsFor, type RfeEntryForm } from '@convex/lib/perm/rfeForms';
 import { captureError } from '@/lib/sentry';
 import { caseDeleteWarning, caseRestoreLine } from '@/lib/cases/deleteWarning';
 import { DATE_RANGE_METHODS } from '@convex/lib/perm/recruitment/methodCategories';
@@ -420,7 +420,7 @@ const SCALAR_UPDATE_FIELDS = [
   'socCode',
   'socTitle',
   // A family case's I-130 and past the I-140 (its basis is chosen once, when the case is made)
-  ...GREEN_CARD_TEXT_FIELDS,
+  ...ASSISTANT_GREEN_CARD_TEXT_FIELDS,
   'greenCardPath',
   'ebCategory',
   'familyCategory',
@@ -538,10 +538,15 @@ export function buildCaseUpdate(
   if (params.addRfe || params.rfeResponseSubmittedDate) {
     const list = (current.rfeEntries ?? []).map((e) => ({ ...e }));
     // Each request belongs to its form: one naming none is the I-140's (convex/lib/perm/rfeForms.ts).
+    // A green card case's forms, or an H-1B's or H-2's petition: a request on any other form isn't this case's.
+    const own = rfeFormsFor(current);
+    if (params.rfeForm && !own.includes(params.rfeForm)) {
+      return ask(`This case can't have an RFE on the ${RFE_FORM_WORDS[params.rfeForm]}. It can have one on ${own.map((f) => `the ${RFE_FORM_WORDS[f]}`).join(' or ')}.`);
+    }
     const openOn = (form: RfeEntryForm) => rfeEntriesOn(list, form).filter((e) => !e.responseSubmittedDate);
     if (params.rfeResponseSubmittedDate) {
-      const forms = params.rfeForm ? [params.rfeForm] : RFE_ENTRY_FORMS.filter((f) => openOn(f).length > 0);
-      if (forms.length > 1) return ask('This case has an open RFE on the I-140 and one on the I-485. Ask which was answered (rfeForm).');
+      const forms = params.rfeForm ? [params.rfeForm] : own.filter((f) => openOn(f).length > 0);
+      if (forms.length > 1) return ask(`This case has an open RFE on each of these: ${forms.map((f) => `the ${RFE_FORM_WORDS[f]}`).join(', ')}. Ask which was answered (rfeForm).`);
       const open = forms.length === 0 ? undefined : openOn(forms[0]!).sort((a, b) => b.receivedDate.localeCompare(a.receivedDate))[0];
       if (!open) return ask('This case has no open RFE to mark answered.');
       if (params.rfeResponseSubmittedDate < open.receivedDate) return ask('The RFE response date is before the RFE was received.');
@@ -549,7 +554,7 @@ export function buildCaseUpdate(
       changes.push(`RFE received ${day(open.receivedDate)}: answered ${day(params.rfeResponseSubmittedDate)}`);
     }
     if (params.addRfe) {
-      const form: RfeEntryForm = params.rfeForm ?? 'I-140';
+      const form: RfeEntryForm = params.rfeForm ?? own[0]!;
       const stillOpen = openOn(form)[0];
       if (stillOpen) {
         return ask(`This case already has an open ${form} RFE, received ${day(stillOpen.receivedDate)}. Ask whether it was answered (rfeResponseSubmittedDate) before adding another.`);
@@ -561,7 +566,7 @@ export function buildCaseUpdate(
         responseDueDate: params.addRfe.responseDueDate,
         ...(params.addRfe.title ? { title: params.addRfe.title } : {}),
         ...(params.addRfe.description ? { description: params.addRfe.description } : {}),
-        ...(form === 'I-485' ? { form } : {}),
+        ...(form === 'I-140' ? {} : { form }),
         createdAt: now,
       });
       changes.push(`Add RFE received ${day(params.addRfe.receivedDate)}, response due ${day(params.addRfe.responseDueDate)}`);
@@ -819,7 +824,7 @@ export async function prepareCreateCase(params: CreateCaseInput, token: string):
     'jobDescriptionPositionTitle', 'jobDescription',
     // A family case's basis, category and I-130, and past the I-140
     'caseBasis', 'familyCategory',
-    ...GREEN_CARD_TEXT_FIELDS, 'greenCardPath', 'ebCategory',
+    ...ASSISTANT_GREEN_CARD_TEXT_FIELDS, 'greenCardPath', 'ebCategory',
   ];
   for (const f of copy) if (p[f] !== undefined) args[f] = p[f];
   if (params.additionalRecruitmentMethods?.length) {

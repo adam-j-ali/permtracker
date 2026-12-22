@@ -40,13 +40,14 @@ import {
 } from "./renewalDeadlines";
 import { PERSONAL_DOC_DEADLINE_TYPES, personalDocDeadlineDate } from "./personalDocDeadlines";
 import { I751_DEADLINE_TYPES, I751_OPENINGS, i751DeadlineDate, isI751DeadlineType } from "./i751Deadlines";
+import { N400_DEADLINE_TYPES, N400_OPENINGS, isN400DeadlineType, n400DeadlineDate } from "./n400Deadlines";
 import { caseTypeOf } from "../workVisa";
-import { RFE_ENTRY_FORMS, rfeEntriesOn } from "../rfeForms";
+import { GREEN_CARD_RFE_FORMS, rfeEntriesOn } from "../rfeForms";
 import { getFirstRecruitmentDate, pwdStepLimitFromCase, subtractBusinessDays } from "../dates";
 import { calculateStepDeadlineUnderPwd, STEP_DEADLINE_CONFIGS } from "../calculators/recruitment";
 import { NOTICE_MIN_BUSINESS_DAYS } from "../constants";
 import { calculateBalcaRequestDeadline, calculateDenialReviewDeadline } from "../calculators/denialReview";
-import { i140PremiumClock } from "../calculators/premiumClock";
+import { casePremium, premiumDeadlineLabel } from "../calculators/casePremium";
 
 const log = loggers.deadline;
 
@@ -95,6 +96,7 @@ export function extractActiveDeadlines(
     return extractWorkVisaDeadlines(caseData, resolveToday, todayISO ?? getTodayInTimezone(userTimezone));
   }
 
+  const premium = casePremium(caseData, null);
   // Field-based deadlines (type → date field)
   const fieldDeadlines: Array<{ type: DeadlineType; date: string | undefined }> = [
     { type: "pwd_expiration", date: caseData.pwdExpirationDate },
@@ -113,8 +115,8 @@ export function extractActiveDeadlines(
         ? calculateBalcaRequestDeadline(caseData.eta9089ReconsiderationDeniedDate)
         : undefined,
     },
-    // The last day of the I-140's premium clock (calculators/premiumClock.ts), while it counts.
-    { type: "premium_action_due", date: i140PremiumClock(caseData, null)?.deadline ?? undefined },
+    // The last day of the case's premium clock (calculators/casePremium.ts), while it counts.
+    { type: "premium_action_due", date: premium?.clock.deadline ?? undefined },
   ];
 
   for (const { type, date } of fieldDeadlines) {
@@ -124,8 +126,12 @@ export function extractActiveDeadlines(
     // or passes"). Kept, it read as an overdue deadline on every surface.
     if (deadline && type === "filing_window_opens" && deadline.daysUntil < 0) continue;
     // USCIS's premium day is USCIS's to meet, never the person's: once passed it isn't an overdue task. The case page
-    // says the fee is owed back instead (I140PremiumNote).
+    // says the fee is owed back instead (PremiumNote).
     if (deadline && type === "premium_action_due" && deadline.daysUntil < 0) continue;
+    if (deadline && type === "premium_action_due" && premium && premium.form !== "I-140") {
+      deadlines.push({ ...deadline, label: premiumDeadlineLabel(premium.form), premiumForm: premium.form });
+      continue;
+    }
     if (deadline) deadlines.push(deadline);
   }
 
@@ -151,16 +157,23 @@ export function extractActiveDeadlines(
     if (deadline) deadlines.push(deadline);
   }
 
+  // A naturalization case's first day to file (n400Deadlines.ts), until it's filed; once passed, simply open.
+  for (const type of N400_DEADLINE_TYPES) {
+    const deadline = extractSingleDeadline(type, n400DeadlineDate(type, caseData), caseData, resolveToday(type));
+    if (deadline && N400_OPENINGS.has(type) && deadline.daysUntil < 0) continue;
+    if (deadline) deadlines.push(deadline);
+  }
+
   // RFI/RFE deadlines (use active entry date + entryId)
   const activeRfi = getActiveRfiEntry(caseData.rfiEntries ?? []);
   const rfiDeadline = extractSingleDeadline("rfi_due", activeRfi?.responseDueDate, caseData, resolveToday("rfi_due"), activeRfi?.id);
   if (rfiDeadline) deadlines.push(rfiDeadline);
 
-  // One open evidence request per form, each its own deadline: the I-140's and the I-485's run at once (rfeForms.ts).
-  for (const form of RFE_ENTRY_FORMS) {
+  // One open evidence request per form, each its own deadline: a filing's run at once (rfeForms.ts).
+  for (const form of GREEN_CARD_RFE_FORMS) {
     const open = getActiveRfeEntry(rfeEntriesOn(caseData.rfeEntries ?? [], form));
     const rfeDeadline = extractSingleDeadline("rfe_due", open?.responseDueDate, caseData, resolveToday("rfe_due"), open?.id);
-    if (rfeDeadline) deadlines.push(form === "I-140" ? rfeDeadline : { ...rfeDeadline, label: `${form} ${rfeDeadline.label}` });
+    if (rfeDeadline) deadlines.push(form === "I-140" ? rfeDeadline : { ...rfeDeadline, label: `${form} ${rfeDeadline.label}`, requestForm: form });
   }
 
   // Per-step recruitment deadlines (computed from first recruitment + PWD)
@@ -189,12 +202,15 @@ function extractWorkVisaDeadlines(
   for (const d of workVisaDeadlines(caseData, localToday)) {
     if (!isDeadlineActive(d.type, caseData).isActive) continue;
     const daysUntil = daysBetween(resolveToday(d.type), d.date);
-    if (WORK_VISA_OPENINGS.has(d.type) && daysUntil < 0) continue;
+    if ((WORK_VISA_OPENINGS as ReadonlySet<string>).has(d.type) && daysUntil < 0) continue;
     deadlines.push({
       type: d.type,
-      label: DEADLINE_LABELS[d.type],
+      label: d.label,
       date: d.date,
       daysUntil,
+      ...(d.entryId ? { entryId: d.entryId } : {}),
+      ...(d.requestForm ? { requestForm: d.requestForm } : {}),
+      ...(d.premiumForm ? { premiumForm: d.premiumForm } : {}),
       timezoneRule: DEADLINE_TIMEZONE_RULES[d.type],
     });
   }
@@ -318,33 +334,39 @@ export { isDeadlineActive } from "./isDeadlineActive";
 export function getActiveDeadlineTypes(
   caseData: CaseDataForDeadlines
 ): DeadlineType[] {
-  return [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES, ...I751_DEADLINE_TYPES].filter(
+  return [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES, ...I751_DEADLINE_TYPES, ...N400_DEADLINE_TYPES].filter(
     (type) => isDeadlineActive(type, caseData).isActive
   );
 }
 
 /**
- * A day a filing may first go in (the ETA 9089 window's opening, a work permit renewal's, an I-751's, an LCA's, a
- * petition's, an H-2 window's): a date to act from, never one a person can miss.
+ * A day a filing may first go in (the ETA 9089 window's opening, a work permit renewal's, an I-751's, an N-400's, an
+ * LCA's, a petition's, an H-2 window's): a date to act from, never one a person can miss.
  */
 export function isFilingOpening(type: DeadlineType): boolean {
   return (
     type === "filing_window_opens" ||
     (isRenewalDeadlineType(type) && RENEWAL_OPENINGS.has(type)) ||
     (isI751DeadlineType(type) && I751_OPENINGS.has(type)) ||
+    (isN400DeadlineType(type) && N400_OPENINGS.has(type)) ||
     (isWorkVisaDeadlineType(type) && WORK_VISA_OPENINGS.has(type))
   );
 }
 
-/** An opening the person files on themselves, which the reminders name before it comes: a work permit renewal's, an I-751's. */
+/** An opening the person files on themselves, which the reminders name before it comes: a work permit renewal's, an I-751's, an N-400's. */
 function isRemindedOpening(type: DeadlineType): boolean {
-  return (isRenewalDeadlineType(type) && REMINDED_OPENINGS.has(type)) || (isI751DeadlineType(type) && I751_OPENINGS.has(type));
+  return (
+    (isRenewalDeadlineType(type) && REMINDED_OPENINGS.has(type)) ||
+    (isI751DeadlineType(type) && I751_OPENINGS.has(type)) ||
+    (isN400DeadlineType(type) && N400_OPENINGS.has(type))
+  );
 }
 
 /**
  * The deadlines a reminder or digest may name: the central list, without a
  * filing's opening (a date to act from, not one a user can miss), except the
- * openings the person files on themselves (REMINDED_OPENINGS: the work permit renewal; I751_OPENINGS: the I-751).
+ * openings the person files on themselves (REMINDED_OPENINGS: the work permit renewal; I751_OPENINGS: the I-751;
+ * N400_OPENINGS: the N-400).
  * Both email paths read this, so an email never lists a deadline the
  * dashboard and calendar do not, or misses one they show. One exception:
  * USCIS's premium day (premium_action_due) is USCIS's to meet, never the
@@ -425,6 +447,8 @@ export function shouldRemindForDeadline(
     case "i751_window_opens":
     case "conditional_card_ends":
       return !!i751DeadlineDate(deadlineType, caseData);
+    case "n400_filing_opens":
+      return !!n400DeadlineDate(deadlineType, caseData);
     default:
       return false;
   }

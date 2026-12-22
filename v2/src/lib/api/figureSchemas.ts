@@ -302,6 +302,44 @@ export const UscisProcessingTimesSchema = z
   })
   .describe("USCIS's processing times as its page posts them, by form, kind of filing and office: USCIS's figures, never an estimate of ours.");
 
+const rfeCounts = {
+  received: count("Petitions received."),
+  completions: count("Petitions decided."),
+  approved: count("Petitions approved."),
+  denied: count("Petitions denied."),
+  decidedAfterRfe: count("Petitions decided after a request for evidence."),
+  approvedAfterRfe: count("Of those, the petitions approved."),
+  rfeShare: share("The share of decided petitions that had a request for evidence").nullable(),
+  approvedShareAfterRfe: share("The share approved, of the petitions decided after a request for evidence").nullable(),
+};
+
+export const UscisRfeRatesSchema = z
+  .looseObject({
+    visa: z.string().nullable().describe("The visa asked for, by its key, or null for every visa."),
+    visas: z
+      .array(z.looseObject({ key: z.string().describe("The key to ask by, e.g. h1b."), label: z.string().describe("The visa in words.") }).describe("One visa USCIS counts apart."))
+      .describe("Every visa the files count apart. L-1A and L-1B together (l1) is a line of its own beside each."),
+    quarter: z.string().nullable().describe("The newest quarter held, as USCIS counts fiscal years, e.g. FY2026 Q3."),
+    years: z
+      .array(
+        z
+          .looseObject({
+            visa: z.string().describe("The visa's key."),
+            label: z.string().describe("The visa in words."),
+            fiscalYear: count("USCIS's fiscal year, which opens in October of the year before."),
+            monthsHeld: count("How many of the year's months are held: 12 for a whole year."),
+            ...rfeCounts,
+          })
+          .describe("One visa's fiscal year. A share is null when nothing was decided."),
+      )
+      .describe("Each visa's fiscal years since FY2015, oldest first."),
+    months: z
+      .array(z.looseObject({ month: month("The month"), ...rfeCounts }).describe("One month. A share is null when nothing was decided."))
+      .nullable()
+      .describe("The visa's months, oldest first, when the call names a visa. Null without one."),
+  })
+  .describe("How often USCIS sent a request for evidence before deciding an I-129, by visa: USCIS's counts, with the shares worked out from them.");
+
 const uscisChart = z
   .enum(["Final Action Dates", "Dates for Filing"])
   .nullable()

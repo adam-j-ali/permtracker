@@ -1,14 +1,15 @@
 /**
  * Premium processing reminders (approved Dec 14 2026): an email on the day USCIS must act on a premium I-140, and one
  * when that day passed with no decision or evidence request on the case, so the premium fee is owed back. The rules are
- * convex/lib/premiumReminder.ts, over the site's one premium clock (perm/calculators/premiumClock.ts); the words are
- * src/emails/PremiumReminder.tsx.
+ * convex/lib/premiumReminder.ts, over the site's one premium clock (perm/calculators/casePremium.ts); the words are
+ * src/emails/PremiumReminder.tsx. An O-1, an H-1B, an H-2B and an OPT case get the same two, only while
+ * PREMIUM_FORMS_OPEN is on (lib/premiumForms.ts): their Privacy Policy line goes live first.
  *
  * Who gets it, checked when it's claimed, in one transaction:
  * - the account that keeps the case (a person waiting, or the attorney or HR person managing it), with a proved
  *   address, not deleted or suspended;
- * - with email on, deadline reminders on, and the I-140's deadline switch on in Settings;
- * - a live case with premium processing on an I-140, not the onboarding sample, not closed;
+ * - with email on, deadline reminders on, and the I-140's deadline switch on in Settings (an H-1B or H-2B case's own);
+ * - a live case with premium processing, not the onboarding sample, not closed;
  * - one per case per event: `cases.premiumRemindersSent` names the period's last day each was sent for, set in the
  *   transaction that schedules the send, so a second run never mails it twice and a new period after an answer to a
  *   request for evidence is reminded again;
@@ -40,9 +41,12 @@ import {
   petitionWords,
   premiumReminderFor,
   premiumReminderSubject,
+  premiumReminderSwitch,
   uscisShowsNoAction,
   type PremiumReminderContent,
 } from "./lib/premiumReminder";
+import { casePremium, premiumReceiptField, type CasePremiumKind } from "./lib/perm/calculators/casePremium";
+import { premiumFormsOpen } from "./lib/premiumForms";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { replyGreetingName } from "./lib/replyName";
 import { isUserSuspended } from "./lib/suspension";
@@ -64,11 +68,15 @@ export function premiumRemindersOn(): boolean {
   return process.env.PREMIUM_REMINDER_EMAIL === "on";
 }
 
+/** Whether a premium email may go for this kind of case yet: always the I-140's, the rest once their switch is on. */
+const mayRemind = (on: CasePremiumKind): boolean => on === "i140" || premiumFormsOpen();
+
 const contentValidator = v.object({
   kind: v.union(v.literal("due"), v.literal("owed")),
+  on: v.union(v.literal("i140"), v.literal("o1"), v.literal("h1b"), v.literal("h2b"), v.literal("opt")),
   deadline: v.string(),
   days: v.number(),
-  from: v.union(v.literal("i907"), v.literal("receipt"), v.literal("filing"), v.literal("answer")),
+  from: v.union(v.literal("i907"), v.literal("receipt"), v.literal("filing"), v.literal("clock"), v.literal("answer")),
   name: v.string(),
   petition: v.string(),
   href: v.string(),
@@ -97,7 +105,11 @@ export const premiumCasePage = internalQuery({
       .withIndex("by_deleted_at", (q) => q.eq("deletedAt", undefined))
       .paginate({ numItems: PAGE_SIZE, cursor });
     const ids = page.page
-      .filter((c) => c.i140PremiumProcessing === true && c.isSample !== true && c.caseStatus !== "closed")
+      .filter((c) => {
+        if (c.isSample === true || c.caseStatus === "closed") return false;
+        const premium = casePremium(c, null);
+        return premium !== null && mayRemind(premium.kind);
+      })
       .map((c) => c._id);
     return { ids, continueCursor: page.continueCursor, isDone: page.isDone };
   },
@@ -114,11 +126,12 @@ export const claimFor = internalMutation({
     const c = await ctx.db.get(caseId);
     if (!c || c.deletedAt !== undefined || c.isSample === true || c.caseStatus === "closed") return "skipped";
     const event = premiumReminderFor(c, today);
-    if (!event || c.premiumRemindersSent?.[event.kind] === event.deadline) return "skipped";
+    if (!event || !mayRemind(event.on) || c.premiumRemindersSent?.[event.kind] === event.deadline) return "skipped";
     // "Owed" says USCIS missed its day, which the case's own dates can't show: only USCIS's page, read after it.
     let readOn: string | undefined;
     if (event.kind === "owed") {
-      const receipt = watchableReceipt(c.i140ReceiptNumber ?? "");
+      const number = c[premiumReceiptField(event.on)];
+      const receipt = watchableReceipt(number ?? "");
       const row = receipt
         ? await ctx.db.query("uscisReceipts").withIndex("by_receipt", (q) => q.eq("receipt", receipt)).first()
         : null;
@@ -126,7 +139,7 @@ export const claimFor = internalMutation({
         row?.status !== undefined && row.group !== undefined && row.checkedAt !== undefined && row.notFound !== true
           ? [{ status: row.status, group: row.group, checkedAt: row.checkedAt }]
           : [];
-      const read = uscisShowsNoAction(reads, event.deadline);
+      const read = uscisShowsNoAction(reads, event.deadline, event.on);
       if (!read) return "skipped";
       readOn = easternDay(read.checkedAt);
     }
@@ -139,14 +152,14 @@ export const claimFor = internalMutation({
       .first();
     if (!profile || profile.deletedAt !== undefined || isUserSuspended(profile)) return "skipped";
     const prefs = buildUserNotificationPrefs(profile);
-    // A deadline reminder by email, under the I-140's switch (Settings, Notifications).
-    if (!shouldSendEmail("deadline_reminder", "normal", prefs) || prefs.emailDeadlineReminderI140 === false) return "skipped";
+    // A deadline reminder by email, under the switch for the case's kind (Settings, Notifications).
+    if (!shouldSendEmail("deadline_reminder", "normal", prefs) || prefs[premiumReminderSwitch(event.on)] === false) return "skipped";
     if (!(await isEmailVerified(ctx, c.userId))) return "skipped";
 
     const content: PremiumReminderContent = {
       ...event,
       name: replyGreetingName(profile.fullName || user.name, user.email),
-      petition: petitionWords(sideOf(profile), caseInSentence(c, "")),
+      petition: petitionWords(sideOf(profile), caseInSentence(c, ""), event.on),
       href: `/cases/${String(c._id)}`,
       ...(readOn ? { readOn } : {}),
     };

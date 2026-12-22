@@ -13,6 +13,7 @@ import {
   isFamilyBased,
   needsLaborCertification,
   namedRfeForm,
+  type RfeEntryForm,
   type CaseStatus,
   type GreenCardFields,
   type ProgressStatus,
@@ -79,7 +80,7 @@ export interface NextUpCaseData extends GreenCardFields {
     responseSubmittedDate?: string;
     createdAt?: number;
     // The I-140's or the I-485's (convex/lib/perm/rfeForms.ts); none is the I-140's
-    form?: "I-140" | "I-485";
+    form?: RfeEntryForm;
   }> | null;
   // Professional occupation
   isProfessionalOccupation?: boolean;
@@ -94,7 +95,7 @@ export type NextActionName =
   | "Wait for certification" | "File I-140" | "Wait for I-140 decision"
   | "File I-130" | "Wait for I-130 decision"
   | "Choose the green card path" | "File I-485" | "Wait for I-485 decision" | "Plan the next step"
-  | "Pay the NVC fees" | "Submit DS-260" | "Wait for the interview" | "Wait for the card"
+  | "Pay the NVC fees" | "Submit DS-260" | "Wait for documentarily complete" | "Wait for the interview" | "Wait for the card"
   | "Case complete" | "Respond to RFI" | "Respond to RFE"
   | "Respond to denial" | "Wait for reconsideration" | "Request BALCA review"
   | "Wait for BALCA decision";
@@ -255,6 +256,18 @@ function greenCardNextAction(caseData: NextUpCaseData): NextAction | null {
     if (!caseData.ds260SubmittedDate) {
       return done("Submit DS-260", "The immigrant visa application, submitted to the National Visa Center", createElement(FileTextIcon, { className: "h-5 w-5" }));
     }
+    // NVC reviews the forms and documents before it schedules anything. An interview letter or date, or a later step,
+    // means it already found the case complete, whether or not that day was entered.
+    const pastReview =
+      caseData.nvcDocumentarilyCompleteDate ||
+      caseData.consularInterviewLetterDate ||
+      caseData.consularInterviewDate ||
+      caseData.consularAdminProcessingDate ||
+      caseData.visaIssuedDate ||
+      caseData.usEntryDate;
+    if (!pastReview) {
+      return done("Wait for documentarily complete", "The National Visa Center reviews the forms and documents, then says by email that the case is documentarily complete");
+    }
     if (!caseData.consularInterviewDate) return done("Wait for the interview", "The consulate schedules it once the case is ready");
     return done("Wait for the card", "After the visa and entry to the US, the card comes by mail.");
   }
@@ -319,7 +332,7 @@ export function calculateNextAction(caseData: NextUpCaseData): NextAction | null
     };
   }
 
-  // The open request names its form, the I-140's or the I-485's (rfeForms.ts)
+  // The open request names its form when the entry does (rfeForms.ts)
   const activeRfe = findActiveEntry(caseData.rfeEntries);
   if (activeRfe) {
     const daysUntil = calculateDaysUntil(activeRfe.responseDueDate);

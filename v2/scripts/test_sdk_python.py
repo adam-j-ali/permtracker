@@ -50,6 +50,7 @@ for call, want in [
     (lambda: figures.receipt_blocks(), "/v1/uscis/receipt-blocks"),
     (lambda: figures.receipt_blocks("I-765", near="IOE09366"), "/v1/uscis/receipt-blocks?form=I-765&near=IOE09366"),
     (lambda: figures.receipt_block(" ioe09366 "), "/v1/uscis/receipt-blocks/IOE09366"),
+    (lambda: figures.rfe_rates("h1b"), "/v1/uscis/rfe-rates?visa=h1b"),
     (lambda: figures.receipt_months("I-485"), "/v1/uscis/receipt-months?form=I-485"),
     (lambda: figures.i140_figures(), "/v1/uscis/i140"),
     (lambda: figures.i485_figures(), "/v1/uscis/i485"),

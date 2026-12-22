@@ -30,6 +30,7 @@ type Ctx = ReturnType<typeof createTestContext>;
 interface AccountOpts {
   jobTitle?: string;
   i140Switch?: boolean;
+  workVisaSwitch?: boolean;
   case?: Record<string, unknown>;
 }
 
@@ -45,11 +46,11 @@ const PREMIUM_CASE = {
 };
 
 /** The checker's read of the I-140's receipt on USCIS's Case Status page, as a watched receipt keeps it. */
-async function uscisRead(t: Ctx, status: string, group: string, checkedAt: number) {
+async function uscisRead(t: Ctx, status: string, group: string, checkedAt: number, receipt = "IOE0000000034") {
   await t.run(async (ctx) => {
-    const old = await ctx.db.query("uscisReceipts").withIndex("by_receipt", (q) => q.eq("receipt", "IOE0000000034")).first();
+    const old = await ctx.db.query("uscisReceipts").withIndex("by_receipt", (q) => q.eq("receipt", receipt)).first();
     if (old) await ctx.db.delete(old._id);
-    await ctx.db.insert("uscisReceipts", { receipt: "IOE0000000034", watchers: 1, status, group, checkedAt });
+    await ctx.db.insert("uscisReceipts", { receipt, watchers: 1, status, group, checkedAt });
   });
 }
 const STILL_WAITING = "Case Was Received and A Receipt Notice Was Sent";
@@ -73,6 +74,7 @@ async function makeAccount(t: Ctx, name: string, opts: AccountOpts = {}): Promis
       reminderDaysBefore: [1, 3, 7, 14, 30],
       emailDeadlineReminders: true,
       ...(opts.i140Switch === false ? { emailDeadlineReminderI140: false } : {}),
+      ...(opts.workVisaSwitch === false ? { emailDeadlineReminderWorkVisa: false } : {}),
       emailStatusUpdates: false,
       emailRfeAlerts: true,
       quietHoursEnabled: false,
@@ -246,5 +248,53 @@ describe("the premium processing reminders", () => {
     } finally {
       delete process.env.AUTH_RESEND_KEY;
     }
+  });
+});
+
+/** The other forms' premium clocks (perm/calculators/casePremium.ts), whose emails wait for PREMIUM_FORMS_OPEN. */
+describe("the premium reminders on a form other than the I-140", () => {
+  const NO_I140 = { i140PremiumProcessing: undefined, i140FilingDate: undefined, i140ReceiptDate: undefined, i140ReceiptNumber: undefined };
+  const H1B = { ...NO_I140, caseType: "h1b", h1bFilingDate: "2026-11-02", premiumStartDate: "2026-11-23", h1bReceiptNumber: "IOE0000000042" };
+  const O1 = { ...NO_I140, caseBasis: "o1", o1Premium: "yes", o1FilingDate: "2026-11-23", o1ReceiptNumber: "IOE0000000059" };
+  const kinds = async (t: Ctx) => (await scheduledSends(t)).map((j) => [j.to, j.content.kind, j.content.petition]);
+
+  it("send nothing until their switch is on, while the I-140's go as before", async () => {
+    vi.stubEnv("PREMIUM_FORMS_OPEN", "");
+    const t = createTestContext();
+    await makeAccount(t, "Hana Visa", { case: H1B });
+    await makeAccount(t, "Olu Ability", { case: O1 });
+    const i140 = await makeAccount(t, "Ivy Petition");
+    expect(await runOn(t, "2026-12-15")).toMatchObject({ scheduled: 1 });
+    expect(await kinds(t)).toEqual([[i140.email, "due", "your I-140"]]);
+  });
+
+  it("go once it's on: the last day, then the refund only on USCIS's own page read for that case's receipt", async () => {
+    vi.stubEnv("PREMIUM_FORMS_OPEN", "on");
+    const t = createTestContext();
+    const lawyer = await makeAccount(t, "Hana Visa", { jobTitle: "Immigration Attorney", case: H1B });
+    const artist = await makeAccount(t, "Olu Ability", { case: O1 });
+    await runOn(t, "2026-12-15");
+    expect(await kinds(t)).toEqual([
+      [lawyer.email, "due", "the H-1B petition for A. Person at Acme Corp"],
+      [artist.email, "due", "your O-1 petition"],
+    ]);
+    // Only the O-1's receipt was read after the day: the H-1B has nothing to say a refund is owed on.
+    await uscisRead(t, STILL_WAITING, "waiting", Date.parse("2026-12-16T12:00:00Z"), "IOE0000000059");
+    expect(await runOn(t, "2026-12-16")).toMatchObject({ scheduled: 1 });
+    expect(await runOn(t, "2026-12-17")).toMatchObject({ scheduled: 0 });
+    expect((await kinds(t)).slice(2)).toEqual([[artist.email, "owed", "your O-1 petition"]]);
+  });
+
+  it("stop with the H-1B and H-2 switch for a work visa case, with a closed case, and with an H-2A, which can't have it", async () => {
+    vi.stubEnv("PREMIUM_FORMS_OPEN", "on");
+    const t = createTestContext();
+    await makeAccount(t, "Switch Off", { workVisaSwitch: false, case: H1B });
+    await makeAccount(t, "Closed Case", { case: { ...H1B, caseStatus: "closed" } });
+    await makeAccount(t, "Farm Case", { case: { ...H1B, caseType: "h2a" } });
+    await makeAccount(t, "Decided Case", { case: { ...H1B, h1bApprovalDate: "2026-12-10" } });
+    // The I-140's switch isn't the H-1B's.
+    const other = await makeAccount(t, "Other Switch", { i140Switch: false, case: H1B });
+    await runOn(t, "2026-12-15");
+    expect((await kinds(t)).map(([to]) => to)).toEqual([other.email]);
   });
 });

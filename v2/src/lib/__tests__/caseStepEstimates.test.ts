@@ -282,6 +282,17 @@ describe("bestWindow: a request for evidence switches the step to the people who
     expect(bestWindow("i140", figures, together, "2026-12-01")).toMatchObject({ basis: "rfe" });
   });
 
+  it("dates nothing for a work permit or a travel document that met one, answered or not, and moves no other step", () => {
+    const both = { ...filed, eadFilingDate: "2026-03-01", apFilingDate: "2026-03-01" };
+    const plain = { ead: bestWindow("ead", figures, both, "2026-12-01"), i485: bestWindow("i485", figures, both, "2026-12-01") };
+    expect(plain.ead).not.toBeNull();
+    for (const answered of [undefined, "2026-10-01"]) {
+      const c = { ...both, rfeEntries: [{ form: "I-765", receivedDate: "2026-09-01", ...(answered ? { responseSubmittedDate: answered } : {}) }] };
+      expect(bestWindow("ead", figures, c, "2026-12-01")).toBeNull();
+      expect(bestWindow("i485", figures, c, "2026-12-01")).toEqual(plain.i485);
+    }
+  });
+
   it("ignores an RFE from before the step was filed", () => {
     const w = bestWindow("i485", figures, { ...filed, rfeEntries: [{ form: "I-485", receivedDate: "2025-12-01", responseSubmittedDate: "2026-01-01" }] }, "2026-12-01");
     expect(w?.basis).not.toBe("rfe");

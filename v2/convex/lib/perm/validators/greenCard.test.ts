@@ -165,3 +165,26 @@ describe("the move to a field office", () => {
     expect(ok.errors.map((e) => e.field)).not.toContain("i485_transfer_date");
   });
 });
+
+describe("the work permit's and the travel document's own fingerprints and arrival days", () => {
+  const ids = (input: Parameters<typeof validateGreenCard>[0]) => validateGreenCard(input).errors.map((e) => `${e.ruleId}:${e.field}`);
+
+  it("refuses an appointment before its own filing, by its own form alone, and allows the same day", () => {
+    expect(ids({ ead_filing_date: "2026-03-02", ead_biometrics_date: "2026-03-01" })).toEqual(["V-GC-33:ead_biometrics_date"]);
+    expect(ids({ ap_filing_date: "2026-03-02", ap_biometrics_date: "2026-03-01" })).toEqual(["V-GC-33:ap_biometrics_date"]);
+    expect(ids({ ead_filing_date: "2026-03-02", ead_biometrics_date: "2026-03-02", ap_filing_date: "2026-05-01" })).toEqual([]);
+  });
+
+  it("refuses a card that came before it was filed or approved, and allows the approval's own day", () => {
+    expect(ids({ ead_filing_date: "2026-03-02", ead_received_date: "2026-02-28" })).toEqual(["V-GC-34:ead_received_date"]);
+    expect(ids({ ead_filing_date: "2026-03-02", ead_approval_date: "2026-06-01", ead_received_date: "2026-05-20" })).toEqual(["V-GC-34:ead_received_date"]);
+    expect(ids({ ap_filing_date: "2026-03-02", ap_approval_date: "2026-06-01", ap_received_date: "2026-05-20" })).toEqual(["V-GC-34:ap_received_date"]);
+    expect(ids({ ead_approval_date: "2026-06-01", ead_received_date: "2026-06-01", ap_received_date: "2026-01-01" })).toEqual([]);
+  });
+
+  it("judges them on the case as saved, so a filing day moved later is refused too", () => {
+    const saved = { eadFilingDate: "2026-03-02", eadBiometricsDate: "2026-04-10" };
+    expect(ruleIds(validateCase(mapToValidatorFormat(saved)))).not.toContain("V-GC-33");
+    expect(ruleIds(validateCase(mapToValidatorFormat({ ...saved, eadFilingDate: "2026-05-01" })))).toContain("V-GC-33");
+  });
+});

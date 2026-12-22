@@ -28,6 +28,8 @@ type Summary = {
   receipts: { form: string; receipt: string }[];
   /** The person's own road (absent from a server older than this page). */
   ownRoad?: boolean;
+  /** The name its owner gave the case (absent from a server older than this page). */
+  roadName?: string;
 };
 
 function stage(status: string): string {
@@ -68,8 +70,9 @@ function Row({ s, current, onUnlink, busy }: { s: Summary; current: boolean; onU
   );
 }
 
-/** The name a household row shows: a case with no name of its own is named for whose it is, on the person's own side. */
+/** The name a household row shows: the one its owner gave it, else a case with no name of its own is named for whose it is, on the person's own side. */
 function rowName(s: Summary, own: boolean): string {
+  if (s.roadName) return s.roadName;
   if (own && s.role === null && s.ownRoad === true) return "Your case";
   if (!own || s.name !== UNNAMED) return s.name;
   return s.role === "spouse" ? "Your spouse's case" : s.role === "child" ? "Your child's case" : "Your case";

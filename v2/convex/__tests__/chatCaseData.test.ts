@@ -629,6 +629,7 @@ describe("queryCases", () => {
         "i485FieldOffice",
         "nvcCaseNumber",
         "citizenshipCountry",
+        "premiumStartDate",
       ];
       await asUser.run(async (ctx) => {
         await ctx.db.insert("cases", {
@@ -642,6 +643,7 @@ describe("queryCases", () => {
           i485FieldOffice: "NYC",
           nvcCaseNumber: "MBA2026123456",
           citizenshipCountry: "IR",
+          premiumStartDate: "2026-11-23",
           userId: asUser.userId,
         });
       });

@@ -10,6 +10,8 @@ import { caseTitle } from "@convex/lib/caseLabel";
 export interface CaseForSelection {
   _id: string;
   employerName: string;
+  /** The name its owner gave the case (convex/lib/caseLabel.ts). */
+  roadName?: string;
   positionTitle: string;
   caseStatus: CaseStatus;
   progressStatus: ProgressStatus;

@@ -24,6 +24,7 @@ import {
 import { O_PREMIUM } from "@/lib/o1Posted";
 import type { MyCaseField, MyCaseFieldKind } from "./fields";
 import { isDerivative } from "@convex/lib/derivative";
+import { PREMIUM_START_LABELS } from "@convex/lib/premiumForms";
 
 /** The I-485 step's folds, by name: the worker's own page and the case's green card tab group by the same three. */
 export const I485_FOLD_TITLES = {
@@ -148,7 +149,7 @@ export function stepStarted(s: Pick<MyRoadStep, "numbers" | "dates">): boolean {
 /** What an I-485 case holds: any of it puts the adjustment step on the road. */
 const ADJUSTMENT_FIELDS = [
   "i485ReceiptNumber", "i485jReceiptNumber", "i485FilingDate", "i485BiometricsDate", "i485TransferDate", "i485InterviewDate", "i485ApprovalDate", "i485FieldOffice",
-  "eadReceiptNumber", "eadFilingDate", "eadApprovalDate", "apReceiptNumber", "apFilingDate", "apApprovalDate",
+  "eadReceiptNumber", "eadFilingDate", "eadBiometricsDate", "eadApprovalDate", "eadReceivedDate", "apReceiptNumber", "apFilingDate", "apBiometricsDate", "apApprovalDate", "apReceivedDate",
 ] as const;
 
 /** What a case at the consulate holds: any of it puts the consular step on the road. */
@@ -163,6 +164,8 @@ const CONSULAR_FIELDS = [
  * convex/lib/i485jReceipts.ts). Closed, the I-485 step shows it only when the case already holds one.
  * `citizenship`: whether a case may keep the country of citizenship yet (CITIZENSHIP_OPEN, convex/lib/citizenship.ts).
  * Closed, the facts about the person don't offer it.
+ * `premium`: whether an O-1 or OPT case may keep the day its premium processing started yet (PREMIUM_FORMS_OPEN,
+ * convex/lib/premiumForms.ts). Closed, its step shows the day only when the case already holds one.
  */
 export function myCaseRoad(
   c: CaseLike,
@@ -170,7 +173,8 @@ export function myCaseRoad(
     skip = new Set<string>(),
     i485j = false,
     citizenship = false,
-  }: { skip?: ReadonlySet<string>; i485j?: boolean; citizenship?: boolean } = {},
+    premium = false,
+  }: { skip?: ReadonlySet<string>; i485j?: boolean; citizenship?: boolean; premium?: boolean } = {},
 ): MyRoad {
   const val = (f: string): string | null => {
     const v = c[f];
@@ -183,7 +187,7 @@ export function myCaseRoad(
   const basis = (c.caseBasis as CaseBasis | null | undefined) ?? null;
   const pick = { caseBasis: basis, ebCategory: (c.ebCategory as never) ?? null };
   const road = caseRoadShown({ ...c, ...pick } as never);
-  if (hasNoGreenCard({ caseBasis: road })) return ownCaseRoad(c, OWN_CASE_ROADS[road as NoGreenCardBasis], one, val, skip);
+  if (hasNoGreenCard({ caseBasis: road })) return ownCaseRoad(c, OWN_CASE_ROADS[road as NoGreenCardBasis], one, val, skip, premium);
   const form = road === "family" ? "I-130" : petitionFormOf(pick);
   // An asylee adjusts in the US: the I-485 is the only path, with no visa bulletin wait.
   const asylum = road === "asylum";
@@ -224,11 +228,15 @@ export function myCaseRoad(
     });
   }
   if (road === "perm" && !derivative) {
+    // The last day of the determination's validity (20 CFR 656.40(c)), shown while it's known and the PERM isn't filed:
+    // recruitment has to begin, or the PERM be filed, by it. A PERM number or a decision says it was filed too. It's a
+    // fact on the step, never a deadline here: which act it still limits is the central list's to say (pwdValidity.ts).
+    const permFiled = ["eta9089FilingDate", "caseNumber", "eta9089CertificationDate", "eta9089DenialDate"].some((f) => val(f));
     steps.push({
       key: "pwd",
       title: "Wage request",
       numbers: [one("pwdCaseNumber", "number", "Wage request number"), one("pwdWageLevel", "choice", "Wage level")],
-      dates: [one("pwdFilingDate", "date", "Filed"), one("pwdDeterminationDate", "date", "Determined")],
+      dates: [one("pwdFilingDate", "date", "Filed"), one("pwdDeterminationDate", "date", "Determined"), ...(!permFiled && val("pwdExpirationDate") ? [one("pwdExpirationDate", "date", "Valid until")] : [])],
     });
     steps.push({
       key: "perm",
@@ -295,17 +303,21 @@ export function myCaseRoad(
         // The work permit (I-765) and travel document (I-131) each have a filing day of their own, filled from their
         // receipts too, so the road and the timeline show them even when no other I-485 date is in.
         one("eadFilingDate", "date", "Work permit filed"),
+        one("eadBiometricsDate", "date", "Work permit fingerprints"),
         one("eadApprovalDate", "date", "Work permit approved"),
+        one("eadReceivedDate", "date", "Work permit card received"),
         one("apFilingDate", "date", "Travel document filed"),
+        one("apBiometricsDate", "date", "Travel document fingerprints"),
         one("apApprovalDate", "date", "Travel document approved"),
+        one("apReceivedDate", "date", "Travel document received"),
         one("i485ApprovalDate", "date", "Approved"),
         ...denial("i485DenialDate"),
       ],
       // The I-485's own filing, receipt, fingerprints and interview first; the rest each under its own heading (the Dec
       // 15 2026 review: "Only show filed date, receipt number, biometrics date, and interview date").
       folds: [
-        { key: "ead", title: I485_FOLD_TITLES.ead, fields: ["eadReceiptNumber", "eadFilingDate", "eadApprovalDate"] },
-        { key: "ap", title: I485_FOLD_TITLES.ap, fields: ["apReceiptNumber", "apFilingDate", "apApprovalDate"] },
+        { key: "ead", title: I485_FOLD_TITLES.ead, fields: ["eadReceiptNumber", "eadFilingDate", "eadBiometricsDate", "eadApprovalDate", "eadReceivedDate"] },
+        { key: "ap", title: I485_FOLD_TITLES.ap, fields: ["apReceiptNumber", "apFilingDate", "apBiometricsDate", "apApprovalDate", "apReceivedDate"] },
         { key: "more", title: I485_FOLD_TITLES.more, fields: ["i485FieldOffice", "i485jReceiptNumber", "i485TransferDate"] },
       ],
     });
@@ -403,7 +415,7 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
       tpsBiometrics: { numbers: [], dates: [["i821BiometricsDate", "Appointment"]] },
       tpsWorkPermit: {
         numbers: [["eadReceiptNumber", "number", "Work permit receipt number"]],
-        dates: [["eadFilingDate", "Filed"], ["eadApprovalDate", "Approved"], ["eadExpirationDate", "Card expires"]],
+        dates: [["eadFilingDate", "Filed"], ["eadApprovalDate", "Approved"], ["eadReceivedDate", "Card received"], ["eadExpirationDate", "Card expires"]],
       },
       tpsDecision: { numbers: [], dates: [["i821ApprovalDate", "Approved"], ["i821DenialDate", "Denied"]] },
       tpsReregistration: { numbers: [], dates: [["tpsReregistrationDate", "Filed"]] },
@@ -428,7 +440,7 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
       dacaBiometrics: { numbers: [], dates: [["i821dBiometricsDate", "Appointment"]] },
       dacaWorkPermit: {
         numbers: [["eadReceiptNumber", "number", "Work permit receipt number"]],
-        dates: [["eadFilingDate", "Filed"], ["eadApprovalDate", "Approved"], ["eadExpirationDate", "Card expires"]],
+        dates: [["eadFilingDate", "Filed"], ["eadApprovalDate", "Approved"], ["eadReceivedDate", "Card received"], ["eadExpirationDate", "Card expires"]],
       },
       dacaDecision: { numbers: [], dates: [["i821dApprovalDate", "Approved"], ["i821dDenialDate", "Denied"]] },
       // The end date comes on the approval notice; the window USCIS recommends is counted back from it.
@@ -580,6 +592,15 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
 };
 
 /**
+ * The steps that hold the day premium processing started (convex/lib/premiumForms.ts), by its name on that form: an O-1
+ * whose premium was asked for, and an OPT work permit, which has no premium question of its own.
+ */
+const PREMIUM_DAY: Partial<Record<MyRoadStep["key"], { label: string; offered: (val: (f: string) => string | null) => boolean }>> = {
+  o1Filed: { label: PREMIUM_START_LABELS["I-129"], offered: (val) => val("o1Premium") === "yes" },
+  optFiled: { label: PREMIUM_START_LABELS["I-765"], offered: () => true },
+};
+
+/**
  * A road with no green card at its end on its own page (OwnCaseRoad): its kind and what it's about, then the road's five steps, each in
  * the state the one rule gives it (ownRoadStepStates). What's asked is only what can be known today: the first question
  * the person has reached that's unanswered and not skipped.
@@ -590,18 +611,21 @@ function ownCaseRoad(
   one: (field: string, kind: MyCaseFieldKind, name?: string) => MyCaseField,
   val: (f: string) => string | null,
   skip: ReadonlySet<string>,
+  premium: boolean,
 ): MyRoad {
   const states = ownRoadStepStates(c as RoadCase) ?? {};
   const about: MyCaseField[] = [one("caseBasis", "basis", "Kind of case"), ...spec.about(val).map(([field, kind, name]) => one(field, kind, name))];
   const steps: MyRoadStep[] = spec.road.map(({ id, name }) => {
     const state = states[id as keyof typeof states] ?? "ahead";
     const f = spec.fields[id] ?? { numbers: [], dates: [] };
+    const day = PREMIUM_DAY[id];
+    const premiumDay = day && ((premium && day.offered(val)) || val("premiumStartDate")) ? [one("premiumStartDate", "date", day.label)] : [];
     return {
       key: id,
       title: name,
       state: state === "stopped" ? "done" : state,
       numbers: f.numbers.map(([field, kind, label]) => one(field, kind, label)),
-      dates: f.dates.map(([field, label]) => one(field, "date", label)),
+      dates: [...f.dates.map(([field, label]) => one(field, "date", label)), ...premiumDay],
     };
   });
   const now = steps.find((s) => s.state === "now") ?? null;

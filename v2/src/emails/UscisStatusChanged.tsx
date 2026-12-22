@@ -25,6 +25,7 @@ import { roadAuthUrl } from "../../convex/lib/roadNumbers";
 import { Link, Section, Text } from "react-email";
 import { EmailButton, EmailLayout, EmailLinkList, NextStepsBlock, StatusRail } from "./components";
 import { MONO_STACK, SANS_STACK } from "./components/QueueStamp";
+import { RatingRow } from "./components/RatingRow";
 import type { NextSteps } from "../../convex/lib/alertNextSteps";
 
 export interface UscisChangedItem {
@@ -52,9 +53,11 @@ export interface UscisStatusChangedProps {
   prefsUrl: string;
   /** What comes next (`receiptNextSteps`), or null when nothing honest follows. Optional for older callers. */
   next?: NextSteps | null;
+  /** The five rating boxes' link (`receiptRatingLink`) when a receipt's status is final, or null for no row. */
+  ratingUrl?: string | null;
 }
 
-export function UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next = null }: UscisStatusChangedProps) {
+export function UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next = null, ratingUrl = null }: UscisStatusChangedProps) {
   const several = items.length > 1;
   const first = items[0];
   return (
@@ -135,6 +138,8 @@ export function UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next = nul
       <Text className="em-text-secondary" style={styles.authority}>
         USCIS is the authority on every case, and its own case status page has today&rsquo;s.
       </Text>
+
+      {ratingUrl ? <RatingRow question="How useful were these alerts?" baseUrl={ratingUrl} /> : null}
 
       <EmailLinkList
         label="Also on PERM Tracker"

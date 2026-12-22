@@ -11,6 +11,7 @@ import type { WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
 import type { RenewalDeadlineType, RenewalInputField } from "./perm/deadlines/renewalDeadlines";
 import type { PersonalDocDeadlineType, PersonalDocInputField } from "./perm/deadlines/personalDocDeadlines";
 import type { I751DeadlineType, I751InputField } from "./perm/deadlines/i751Deadlines";
+import type { N400DeadlineType, N400Dates } from "./perm/deadlines/n400Deadlines";
 
 // ============================================================================
 // STATUS TYPES (re-exported from canonical source)
@@ -62,6 +63,8 @@ export type DeadlineType =
   | PersonalDocDeadlineType
   // An I-751 case's 90 days to file and its conditional card's end (perm/deadlines/i751Deadlines.ts)
   | I751DeadlineType
+  // A naturalization case's first day to file the N-400 (perm/deadlines/n400Deadlines.ts)
+  | N400DeadlineType
   // An H-1B or H-2 case's dates (perm/deadlines/workVisaDeadlines.ts)
   | WorkVisaDeadlineType;
 
@@ -81,7 +84,9 @@ export interface CaseDataForDeadlines
     // The person's own passport, I-94 and visa stamp, and the days that make them a resident (personalDocDeadlines.ts)
     Partial<Record<PersonalDocInputField, string>>,
     // An I-751 case's receipt, filing day and conditional card's end (perm/deadlines/i751Deadlines.ts)
-    Partial<Record<I751InputField, string>> {
+    Partial<Record<I751InputField, string>>,
+    // What a naturalization case's first day to file is counted from (perm/deadlines/n400Deadlines.ts)
+    N400Dates {
   /** The case's kind (perm/workVisa.ts): an H-1B or H-2 case's deadlines are its own, from the fields above. */
   caseType?: CaseType;
   h1bRecapturedDays?: number;
@@ -199,6 +204,8 @@ export interface DeadlineItem {
   readonly caseNumber?: string;
   readonly employerName: string;
   readonly beneficiaryName: string;
+  /** The name its owner gave the case (lib/caseLabel.ts). */
+  readonly roadName?: string;
   readonly positionTitle: string;
   readonly type: DeadlineType;
   readonly label: string;
@@ -290,6 +297,8 @@ export interface RecentActivityItem {
   caseNumber?: string;
   employerName: string;
   beneficiaryIdentifier: string;
+  /** The name its owner gave the case (lib/caseLabel.ts). */
+  roadName?: string;
   positionTitle: string;
   action: string;
   timestamp: number;

@@ -277,6 +277,11 @@ class PermTracker:
         history)."""
         return self.get("/uscis/processing-times", {"form": form, "office": office})
 
+    def rfe_rates(self, visa: Optional[str] = None) -> Answer:
+        """How often USCIS sent a request for evidence on an I-129, by visa and fiscal year; one visa's months too with
+        visa, like h1b."""
+        return self.get("/uscis/rfe-rates", {"visa": visa})
+
     def receipt_months(self, form: Optional[str] = None) -> Answer:
         """One USCIS form's approval shares by the month USCIS received the cases, newest first. I-485 unless form says."""
         return self.get("/uscis/receipt-months", {"form": form})

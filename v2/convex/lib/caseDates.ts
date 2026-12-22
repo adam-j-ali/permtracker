@@ -12,10 +12,14 @@
 
 import type { Doc, Id } from "../_generated/dataModel";
 import type { CaseDataForCalendar } from "./calendarTypes";
+import { givenNameOf } from "./caseLabel";
+import { calendarCaseNamesOpen } from "./calendarNames";
 import { GREEN_CARD_DATE_FIELDS, needsLaborCertification, type GreenCardDateField } from "./perm/greenCard";
 import { workVisaFieldsOf, type WorkVisaStored } from "./perm/workVisa";
 import { PERSONAL_DOC_DATE_FIELDS, personalDocDatesOpen, type PersonalDocDateField } from "./personalDocDates";
 import { i751FieldsOf, type I751InputField } from "./perm/deadlines/i751Deadlines";
+import { n400FieldsOf, type N400Dates } from "./perm/deadlines/n400Deadlines";
+import { premiumFieldsOf, type PremiumFormDates } from "./perm/calculators/casePremium";
 
 /** An I-751 case's receipt, filing day and conditional card's end, as the calendar rows carry them (i751Deadlines.ts). */
 export type CaseI751Dates = Pick<Doc<"cases">, I751InputField>;
@@ -23,6 +27,25 @@ export type CaseI751Dates = Pick<Doc<"cases">, I751InputField>;
 /** Those an I-751 case holds; nothing for any other case. */
 export function caseI751Dates(caseDoc: Doc<"cases">): CaseI751Dates {
   return caseDoc.caseBasis === "i751" ? i751FieldsOf(caseDoc) : {};
+}
+
+/** What a naturalization case's first day to file is counted from, as the calendar rows carry it (n400Deadlines.ts). */
+export type CaseN400Dates = N400Dates;
+
+/** Those a naturalization case holds; nothing for any other case. */
+export function caseN400Dates(caseDoc: Doc<"cases">): CaseN400Dates {
+  return n400FieldsOf(caseDoc);
+}
+
+/**
+ * What an O-1's, an H-1B's, an H-2B's or an OPT case's premium clock reads, as the in-app calendar's rows carry it
+ * (perm/calculators/casePremium.ts); nothing for any other case. Never on a calendar outside the app (calendarSyncCase):
+ * its Privacy Policy line doesn't name that day there.
+ */
+export type CasePremiumDates = PremiumFormDates;
+
+export function casePremiumDates(caseDoc: Doc<"cases">): CasePremiumDates {
+  return premiumFieldsOf(caseDoc);
 }
 
 /** An H-1B or H-2 case's kind and its own fields, as the calendar rows carry them; nothing for a green card case. */
@@ -147,6 +170,7 @@ export function calendarCaseRow(caseDoc: Doc<"cases">) {
     id: caseDoc._id,
     employerName: caseDoc.employerName,
     beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
+    ...givenNameOf(caseDoc),
     positionTitle: caseDoc.positionTitle,
     caseStatus: caseDoc.caseStatus,
     progressStatus: caseDoc.progressStatus,
@@ -160,6 +184,10 @@ export function calendarCaseRow(caseDoc: Doc<"cases">) {
     ...casePersonalDocDates(caseDoc),
     // An I-751 case's 90 days to file and its conditional card's end (perm/deadlines/i751Deadlines.ts)
     ...caseI751Dates(caseDoc),
+    // What a naturalization case's first day to file is counted from (perm/deadlines/n400Deadlines.ts)
+    ...caseN400Dates(caseDoc),
+    // What a premium clock on a form other than the I-140 is drawn from (perm/calculators/casePremium.ts)
+    ...casePremiumDates(caseDoc),
     // An H-1B or H-2 case's dates are its own fields (perm/workVisa.ts)
     ...workVisaFieldsOf(caseDoc),
     // RFI/RFE entries - default to empty arrays
@@ -178,6 +206,8 @@ export function calendarSyncCase(caseDoc: Doc<"cases">): CaseDataForCalendar {
     internalCaseNumber: caseDoc.internalCaseNumber,
     employerName: caseDoc.employerName,
     beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
+    // The name its owner gave it leaves for a calendar outside the app only while its switch is on (lib/calendarNames.ts).
+    ...(calendarCaseNamesOpen() ? givenNameOf(caseDoc) : {}),
     caseStatus: caseDoc.caseStatus,
     progressStatus: caseDoc.progressStatus,
     deletedAt: caseDoc.deletedAt,
@@ -205,6 +235,8 @@ export function calendarSyncCase(caseDoc: Doc<"cases">): CaseDataForCalendar {
     usEntryDate: caseDoc.usEntryDate,
     // An I-751 case's 90 days to file and its conditional card's end (perm/deadlines/i751Deadlines.ts)
     ...caseI751Dates(caseDoc),
+    // What a naturalization case's first day to file is counted from (perm/deadlines/n400Deadlines.ts)
+    ...caseN400Dates(caseDoc),
     // The green card's appointments, and the decisions that end them (and end the dates above)
     i485BiometricsDate: caseDoc.i485BiometricsDate,
     i485InterviewDate: caseDoc.i485InterviewDate,

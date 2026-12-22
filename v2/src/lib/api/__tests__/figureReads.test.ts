@@ -40,6 +40,9 @@ vi.mock("@/lib/db/uscisQuarterly", () => ({
 }));
 const getUscisPosted = vi.fn();
 vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted: () => getUscisPosted() }));
+const getRfeMonths = vi.fn();
+const getRfeSummary = vi.fn();
+vi.mock("@/lib/db/uscisRfe", () => ({ getRfeMonths: () => getRfeMonths(), getRfeSummary: () => getRfeSummary() }));
 const getConsularIndex = vi.fn();
 const getPostDetail = vi.fn();
 vi.mock("@/lib/db/consularPosts", () => ({
@@ -84,7 +87,9 @@ import {
   readStepTimes,
   readTimelines,
   readUscisI140,
-  readUscisI485, readUscisProcessingTimes } from "../figureReads";
+  readUscisI485, readUscisProcessingTimes,
+  readUscisRfeRates,
+} from "../figureReads";
 import type { ReadResult } from "../reads";
 
 /* ---------------------------------------------------------------- the fixtures */
@@ -230,6 +235,51 @@ const BACKTEST = {
 };
 
 const schemaOf = (id: string) => ENDPOINTS.find((e) => e.id === id)!.response.schema;
+const rfeRow = (visa: string, fy: number, month: number, completions: number, rfeCompletions: number, rfeApproved: number) => ({
+  fy, month, visa, received: completions + 5, approved: completions - 1, denied: 1, completions, pending: null, rfeCompletions, rfeApproved, sourceFile: "sample.xlsx",
+});
+const RFE_MONTHS = [
+  rfeRow("h1b", 2026, 11, 300, 60, 45),
+  rfeRow("h1b", 2026, 10, 100, 20, 15),
+  rfeRow("h1b", 2025, 9, 200, 10, 5),
+  rfeRow("o", 2026, 10, 50, 0, 0),
+];
+
+describe("USCIS's request for evidence rates", () => {
+  it("gives every visa's fiscal years, the shares worked out from the counts, and no months", async () => {
+    const r = await readUscisRfeRates();
+    fits("getUscisRfeRates", r);
+    if (!r.ok) return;
+    const years = r.data.years as { visa: string; fiscalYear: number; monthsHeld: number; completions: number; rfeShare: number | null; approvedShareAfterRfe: number | null }[];
+    expect(years.map((y) => [y.visa, y.fiscalYear, y.monthsHeld, y.completions, y.rfeShare, y.approvedShareAfterRfe])).toEqual([
+      ["h1b", 2025, 1, 200, 0.05, 0.5],
+      ["h1b", 2026, 2, 400, 0.2, 0.75],
+      // Nobody was asked for evidence, so there's no share approved after it: never 0%.
+      ["o", 2026, 1, 50, 0, null],
+    ]);
+    expect(r.data.months).toBeNull();
+    expect(r.meta).toMatchObject({ asOf: "2025-12-31", url: expect.stringContaining("/uscis-rfe-rates") });
+  });
+
+  it.each(["h1b", "H-1B", " H1B "])("takes %j for the H-1B, with its months oldest first by the calendar", async (visa) => {
+    const r = await readUscisRfeRates(visa);
+    fits("getUscisRfeRates", r);
+    if (!r.ok) return;
+    expect((r.data.months as { month: string }[]).map((m) => m.month)).toEqual(["2025-09", "2025-10", "2025-11"]);
+    expect((r.data.years as { visa: string }[]).every((y) => y.visa === "h1b")).toBe(true);
+  });
+
+  it("takes O-1 for the line USCIS counts O-1 and O-2 in, and refuses a visa it doesn't count", async () => {
+    expect(await readUscisRfeRates("O-1")).toMatchObject({ ok: true, data: { visa: "o" } });
+    expect(await readUscisRfeRates("i-140")).toMatchObject({ ok: false, status: 400, message: expect.stringContaining("h1b, l1a") });
+  });
+
+  it("says the counts aren't loaded when the table is empty, never that there were none", async () => {
+    getRfeMonths.mockResolvedValue([]);
+    expect(await readUscisRfeRates()).toMatchObject({ ok: false, status: 503 });
+  });
+});
+
 function fits(id: string, r: ReadResult<unknown>) {
   expect(r.ok, JSON.stringify(r)).toBe(true);
   if (!r.ok) return;
@@ -240,6 +290,8 @@ function fits(id: string, r: ReadResult<unknown>) {
 beforeEach(() => {
   forgetKeptFigures();
   getSampleBlocks.mockReset().mockResolvedValue(BLOCKS);
+  getRfeMonths.mockReset().mockResolvedValue(RFE_MONTHS);
+  getRfeSummary.mockReset().mockResolvedValue({ quarterLabel: "FY2026 Q1", asOf: "2025-12-31" });
   getSampleMeta.mockReset().mockResolvedValue({ as_of: "2026-11-25", cases: 2000 });
   getSampleMonths.mockReset().mockResolvedValue(MONTHS);
   getBlockMoves.mockReset().mockResolvedValue(MOVES);
@@ -646,6 +698,7 @@ describe("no answer holds a receipt number", () => {
     ["getTimelines", () => readTimelines()],
     ["getUscisStepTimes", () => readStepTimes()],
     ["getAccuracy", () => readAccuracy()],
+    ["getUscisRfeRates", () => readUscisRfeRates("h1b")],
     ["getUscisProcessingTimes", () => readUscisProcessingTimes()],
   ];
 

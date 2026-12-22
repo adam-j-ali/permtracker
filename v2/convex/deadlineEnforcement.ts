@@ -31,7 +31,7 @@ import {
   VIOLATION_TO_DEADLINE_TYPE,
 } from "./lib/deadlineEnforcementHelpers";
 import { noticeOwnChange } from "./lib/caseActivityNotice";
-import { caseInSentence } from "./lib/caseLabel";
+import { caseInSentence, givenNameOf } from "./lib/caseLabel";
 import { formatCaseStatus } from "./lib/notificationHelpers";
 import { logUpdate } from "./lib/audit";
 import { scheduleCalendarSync } from "./lib/calendarSyncHelpers";
@@ -60,6 +60,7 @@ interface EnforcementResult {
     caseId: string;
     employerName: string;
     beneficiaryIdentifier: string;
+    roadName?: string;
     violationType: string;
     reason: string;
   }>;
@@ -74,6 +75,7 @@ export interface AutoClosureAlert {
   closureReason: string;
   employerName: string;
   beneficiaryIdentifier: string;
+  roadName?: string;
   positionTitle: string;
   createdAt: number;
   isRead: boolean;
@@ -159,7 +161,8 @@ export const checkAndEnforceDeadlines = mutation({
         const message = generateClosureMessage(
           violation,
           caseDoc.employerName,
-          caseDoc.beneficiaryIdentifier ?? ""
+          caseDoc.beneficiaryIdentifier ?? "",
+          givenNameOf(caseDoc).roadName,
         );
 
         const notificationId = await ctx.db.insert("notifications", {
@@ -187,6 +190,7 @@ export const checkAndEnforceDeadlines = mutation({
                 notificationId,
                 to: user.email,
                 beneficiaryName: caseDoc.beneficiaryIdentifier ?? "",
+                ...givenNameOf(caseDoc),
                 companyName: caseDoc.employerName,
                 violationType: formatDeadlineType(VIOLATION_TO_DEADLINE_TYPE[violation.type]),
                 reason: violation.reason,
@@ -220,6 +224,7 @@ export const checkAndEnforceDeadlines = mutation({
           caseId: caseDoc._id,
           employerName: caseDoc.employerName,
           beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
+          ...givenNameOf(caseDoc),
           violationType: violation.type,
           reason: violation.reason,
         });
@@ -346,6 +351,7 @@ export const getAutoClosureAlerts = query({
       let employerName = "Unknown";
       let beneficiaryIdentifier = "Unknown";
       let positionTitle = "Unknown";
+      let named: { roadName?: string } = {};
       let closureReason = notification.deadlineType || "unknown";
 
       // Get case data if available
@@ -355,6 +361,7 @@ export const getAutoClosureAlerts = query({
           employerName = caseDoc.employerName;
           beneficiaryIdentifier = caseDoc.beneficiaryIdentifier ?? "";
           positionTitle = caseDoc.positionTitle;
+          named = givenNameOf(caseDoc);
           closureReason = caseDoc.closureReason || closureReason;
         }
       }
@@ -367,6 +374,7 @@ export const getAutoClosureAlerts = query({
         closureReason,
         employerName,
         beneficiaryIdentifier,
+        ...named,
         positionTitle,
         createdAt: notification.createdAt,
         isRead: notification.isRead,

@@ -15,7 +15,6 @@
 
 import * as React from "react";
 import { AirplaneTiltIcon, ArrowRightIcon, IdentificationCardIcon } from "@phosphor-icons/react";
-import { addDaysToISOSafe } from "@convex/lib/dateValidation";
 
 import { FormField } from "@/components/forms/FormField";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -23,7 +22,6 @@ import { STAGE_VISUALS } from "@/components/status/stage-visuals";
 import { useI140Section } from "@/components/forms/useCaseFormSection";
 import type { CaseFormData, CourtHearingEntry } from "@/lib/forms/case-form-schema";
 import { useFormSectionContextOptional } from "@/components/forms/useCaseFormSection";
-import { useHasRequestArrays } from "@/components/forms/CaseFormContext";
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { CITIZENSHIP_LABEL } from "@convex/lib/citizenship";
 import type { DateConstraint } from "@/lib/forms/date-constraints";
@@ -39,12 +37,13 @@ import {
   hasGreenCardDates,
   isFamilyBased,
   rfeEntriesOn,
+  rfeFormFiledOn,
   type GreenCardPath,
 } from "@/lib/perm";
 import { SELECT_CLASS, caseFieldRenderers } from "./caseFieldRenderers";
 import { ConsularPostField } from "./ConsularPostField";
 import { CourtHearingsField } from "./CourtHearingsField";
-import { RequestEntryList } from "./RequestEntryList";
+import { FormRfes } from "./FormRfes";
 
 /** What each path's steps are called in its picture. */
 const PATH_STEPS: Record<GreenCardPath, readonly string[]> = {
@@ -85,27 +84,6 @@ export interface GreenCardSectionProps {
    * Closed, the form doesn't offer it.
    */
   citizenshipOpen?: boolean;
-}
-
-/**
- * The I-485's requests for evidence (rfeForms.ts): received the day after the I-485's filing at the earliest, and not
- * before that filing is entered; due on the day the notice prints. The list holds the I-485's entries only, and the
- * I-140's stay as they are in the I-140 section. Drawn outside the case form (the section's own tests) it has no
- * entries to hold, so it isn't drawn.
- */
-function I485Rfes({ i485FilingDate }: { i485FilingDate: string | undefined }) {
-  if (!useHasRequestArrays()) return null;
-  return (
-    <div className="space-y-3">
-      <h3 className="text-sm font-semibold"><KeepWhole>{"Request for Evidence (RFE) on the I-485"}</KeepWhole></h3>
-      <RequestEntryList
-        kind="rfe"
-        form="I-485"
-        minReceivedDate={addDaysToISOSafe(i485FilingDate, 1) ?? undefined}
-        receivedDisabled={i485FilingDate ? undefined : { disabled: true, reason: "Enter the I-485 filing date first" }}
-      />
-    </div>
-  );
 }
 
 /** The adjustment-or-consulate choice, as the two paths' steps side by side. */
@@ -288,18 +266,24 @@ export function GreenCardSection(props: GreenCardSectionProps) {
             {dateField("i485ApprovalDate", "The date on the approval notice")}
             {dateField("i485DenialDate", "Only if USCIS denied it: the date on the denial notice")}
           </div>
-          <I485Rfes i485FilingDate={values.i485FilingDate} />
+          <FormRfes form="I-485" filed={values.i485FilingDate} />
           <h3 className="text-sm font-semibold"><KeepWhole>{"Work permit (I-765) and travel document (I-131)"}</KeepWhole></h3>
           <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2">
             {dateField("eadFilingDate", "Usually filed with the I-485 (optional)")}
             {receiptField("eadReceiptNumber")}
+            {dateField("eadBiometricsDate", "Only if USCIS set one for the work permit itself (optional)")}
             {dateField("eadApprovalDate", "The date on the approval notice (optional)")}
             {dateField("eadExpirationDate", "The end date printed on the card, for the renewal reminders (optional)")}
+            {dateField("eadReceivedDate", "The day the card came (optional)")}
             {dateField("apFilingDate", "Usually filed with the I-485 (optional)")}
             {receiptField("apReceiptNumber")}
+            {dateField("apBiometricsDate", "Only if USCIS set one for the travel document itself (optional)")}
             {dateField("apApprovalDate", "The date on the approval notice (optional)")}
             {dateField("apExpirationDate", "The end date printed on the document (optional)")}
+            {dateField("apReceivedDate", "The day it came (optional)")}
           </div>
+          <FormRfes form="I-765" filed={values.eadFilingDate} />
+          <FormRfes form="I-131" filed={values.apFilingDate} />
         </div>
       ) : null}
 
@@ -329,10 +313,12 @@ export function GreenCardSection(props: GreenCardSectionProps) {
         </div>
       ) : null}
 
-      {/* An I-485 request kept from before the path changed stays in reach, never hidden. */}
-      {path !== "adjustment" && rfeEntriesOn(values.rfeEntries, "I-485").length > 0 ? (
-        <I485Rfes i485FilingDate={values.i485FilingDate} />
-      ) : null}
+      {/* A request kept from before the path changed stays in reach, never hidden. */}
+      {path !== "adjustment"
+        ? (["I-485", "I-765", "I-131"] as const).map((form) =>
+            rfeEntriesOn(values.rfeEntries, form).length > 0 ? <FormRfes key={form} form={form} filed={rfeFormFiledOn(form, values) ?? undefined} /> : null,
+          )
+        : null}
 
       {path || hasGreenCardDates(values) ? (
         <div className="space-y-4">

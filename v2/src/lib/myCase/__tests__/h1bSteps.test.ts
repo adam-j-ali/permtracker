@@ -12,6 +12,16 @@ describe("the person's H-1B, step by step", () => {
     expect(states({ lcaCertificationDate: "2026-01-09", h1bFilingDate: "2026-03-01" })).toEqual(["done", "now", "ahead"]);
     expect(states({ lcaCertificationDate: "2026-01-09", h1bApprovalDate: "2026-05-01", h1bStartDate: "2026-10-01" })).toEqual(["done", "done", "now"]);
   });
+  it("says when the answer to USCIS's request is due, then that it was answered, then the approval", () => {
+    const c = { lcaCertificationDate: "2026-01-09", h1bFilingDate: "2026-10-01" };
+    const rfe = { id: "r", form: "I-129", receivedDate: "2026-11-02", responseDueDate: "2027-01-25", createdAt: 1 };
+    const note = (more: Record<string, unknown>) => h1bSteps({ ...c, ...more }, "2026-12-10")[1]!.note;
+    expect(note({ rfeEntries: [rfe] })).toBe("Answer to USCIS due January 25, 2027");
+    expect(note({ rfeEntries: [{ ...rfe, responseSubmittedDate: "2026-12-01" }] })).toBe("Request for evidence answered December 1, 2026");
+    expect(note({ rfeEntries: [rfe], h1bApprovalDate: "2026-12-05" })).toBe("Approved December 5, 2026");
+    // A request on another form (left from before the kind was picked) isn't the petition's.
+    expect(note({ rfeEntries: [{ ...rfe, form: undefined }] })).toBe("Filed October 1, 2026");
+  });
   it("starts at the LCA with nothing saved", () => {
     expect(states({})).toEqual(["now", "ahead", "ahead"]);
   });

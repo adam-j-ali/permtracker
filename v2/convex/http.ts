@@ -24,12 +24,12 @@ import {
   roadOfferHtml,
   type PrefsState,
 } from "./lib/mailPages";
-import { RATING_PATH, parseScore } from "./alertRatings";
+import { RATING_PATH, parseScore, ratedThing } from "./alertRatings";
 import { checkNote, checkReview, isHoneypot, isQuick, REVIEW_BODY_MAX } from "./lib/siteReview";
 import { openEmail } from "./lib/sealedEmail";
 import { newNoteToken, noteKeyOf } from "./lib/reviewNoteKey";
 import { reviewLinkFor, THANKS as SITE_REVIEW_THANKS } from "./siteReviews";
-import { normaliseFlagCaseNumber, programOf } from "../src/lib/flagCaseNumber";
+import { programOf } from "../src/lib/flagCaseNumber";
 import { LIST_ENTRIES_MAX } from "../src/lib/caseList";
 import { confirmOffers, isPermWageRequest, PWD_MATCH_SENTENCE } from "./lib/alertNextSteps";
 import { DAILY_MOVES, DAILY_MOVES_PROMISE, FORM_RE, blockFollowName, isFollowable, isWalkBlock, parseBlockDayMoves, parseBlockUpdate } from "./lib/blockUpdate";
@@ -1021,14 +1021,14 @@ http.route({
 // and opens that look like a scanner's are kept apart from the rating
 // (`recordClick`). The POST is a tap on the page: another pick, or a note.
 
-/** The token and case number from a rating link, checked, or null. */
+/** The token from a rating link and what it rates (a case number, or the receipt alerts), checked, or null. */
 async function ratingTarget(url: URL): Promise<{ token: string; caseNumber: string } | null> {
   const token = (url.searchParams.get("token") ?? "").slice(0, 512);
-  const parsed = normaliseFlagCaseNumber((url.searchParams.get("c") ?? "").slice(0, 64));
+  const thing = ratedThing(url.searchParams.get("c"));
   const secret = process.env.UNSUBSCRIBE_SECRET;
-  if (!token || !parsed || !secret) return null;
-  if (!(await verifyUnsubscribeToken(token, secret, "alert-rating"))) return null;
-  return { token, caseNumber: parsed.caseNumber };
+  if (!token || !thing || !secret) return null;
+  if (!(await verifyUnsubscribeToken(token, secret, thing.purpose))) return null;
+  return { token, caseNumber: thing.about };
 }
 
 /** From this many stars, a rating tapped in the email goes on to the review form; below it, to the feedback page. */
@@ -1064,7 +1064,7 @@ http.route({
 /** Where a saved pick goes: a 3, 4 or 5 to the review form, its stars picked and the address sealed in; a 1 or 2, or a note, to the page that asks what went wrong. */
 async function afterRating(
   target: { token: string; caseNumber: string },
-  saved: { email: string; score: number; caseNumber: string; noted: boolean; anonymous: boolean; status: string | null },
+  saved: { email: string; score: number; caseNumber: string | null; noted: boolean; anonymous: boolean; status: string | null },
   withNote: boolean,
   from?: ReviewVia,
 ): Promise<Response> {

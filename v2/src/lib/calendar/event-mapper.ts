@@ -15,6 +15,7 @@
 import { differenceInDays, parseISO } from "date-fns";
 import {
   I751_DEADLINE_NOTES,
+  N400_DEADLINE_NOTES,
   PERSONAL_DOC_DEADLINE_NOTES,
   RENEWAL_DEADLINE_NOTES,
   buildDeadlineInput,
@@ -64,11 +65,11 @@ function formatEventTitle(
 }
 
 /**
- * An event's title as its two parts: what's due, and the employer the title ends with ("" when it names none). The
- * calendar draws the employer apart so the privacy mask can blur it alone (src/lib/privacyMask.ts).
+ * An event's title as its two parts: what's due, and the name the title ends with ("" when it names none): the one the
+ * case's owner gave it, else the employer. The calendar draws that name apart so the privacy mask can blur it alone (src/lib/privacyMask.ts).
  */
-export function splitEventTitle(event: { title: string; employerName?: string | null }): { what: string; employer: string } {
-  const employer = (event.employerName || "").trim();
+export function splitEventTitle(event: { title: string; employerName?: string | null; roadName?: string }): { what: string; employer: string } {
+  const employer = (event.roadName || event.employerName || "").trim();
   const tail = `: ${employer}`;
   if (employer && event.title.endsWith(tail)) return { what: event.title.slice(0, -tail.length), employer };
   return { what: event.title, employer: "" };
@@ -125,7 +126,8 @@ export function caseToCalendarEvents(
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  const employerLabel = caseData.employerName?.trim() || "";
+  // What a title names the case by: the name its owner gave it, else the employer.
+  const employerLabel = caseData.roadName || caseData.employerName?.trim() || "";
   const caseId = caseData._id;
 
   // Convert CalendarCaseData to CaseWithDates for extractMilestones
@@ -168,7 +170,8 @@ export function caseToCalendarEvents(
       // Pass case data for hover tooltips
       caseData.employerName,
       caseData.positionTitle,
-      caseData.caseStatus
+      caseData.caseStatus,
+      caseData.roadName
     );
     if (event) {
       events.push(event);
@@ -238,6 +241,8 @@ export const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: Dead
   // An I-751 case's 90 days to file and its conditional card's end: the green card's colour, the card it keeps.
   i751_window_opens: { type: "i751WindowOpens", stage: "i485" },
   conditional_card_ends: { type: "conditionalCardEnds", stage: "i485" },
+  // A naturalization case's first day to file: counted from the green card, so its colour too.
+  n400_filing_opens: { type: "n400FilingOpens", stage: "i485" },
 };
 
 /**
@@ -246,7 +251,7 @@ export const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: Dead
  * card on the grid shows it under the event.
  */
 export const DEADLINE_TYPE_NOTES: Partial<Record<DeadlineType, string>> = Object.fromEntries(
-  Object.entries({ ...RENEWAL_DEADLINE_NOTES, ...PERSONAL_DOC_DEADLINE_NOTES, ...I751_DEADLINE_NOTES }).map(([central, note]) => [
+  Object.entries({ ...RENEWAL_DEADLINE_NOTES, ...PERSONAL_DOC_DEADLINE_NOTES, ...I751_DEADLINE_NOTES, ...N400_DEADLINE_NOTES }).map(([central, note]) => [
     CENTRAL_TO_CALENDAR[central as ExtractedDeadline["type"]].type,
     note,
   ]),
@@ -259,10 +264,12 @@ function deadlineToCalendarEvent(
 ): CalendarEvent | null {
   const eventDate = parseISO(deadline.date);
   if (isNaN(eventDate.getTime())) return null;
-  const { type, stage } = CENTRAL_TO_CALENDAR[deadline.type];
+  const { type, stage: mapped } = CENTRAL_TO_CALENDAR[deadline.type];
+  // USCIS's premium day on another form takes that case's own colour, never the I-140's.
+  const stage = !deadline.premiumForm ? mapped : caseData.caseType && caseData.caseType !== "green-card" ? "workVisa" : "i485";
 
   // A named RFI/RFE keeps its own title, as the milestone did, and an RFE names its form when the entry names one
-  // (the I-485's; a petition's RFE is an I-140's or an I-130's, rfeForms.ts). No colon: the hover card reads the title up to its first one.
+  // (the I-485's, the work permit's, the travel document's; a petition's RFE is an I-140's or an I-130's, rfeForms.ts). No colon: the hover card reads the title up to its first one.
   const entries = type === "rfiDue" ? caseData.rfiEntries : type === "rfeDue" ? caseData.rfeEntries : undefined;
   const entry = deadline.entryId ? entries?.find((e) => e.id === deadline.entryId) : undefined;
   const entryTitle = entry?.title;
@@ -285,6 +292,7 @@ function deadlineToCalendarEvent(
     // the dashboard agree on "2 days left".
     daysUntil: deadline.daysUntil,
     employerName: caseData.employerName,
+    ...(caseData.roadName ? { roadName: caseData.roadName } : {}),
     positionTitle: caseData.positionTitle,
     caseStatus: caseData.caseStatus,
   });
@@ -300,6 +308,7 @@ function deadlineToCalendarEvent(
  * @param employerName - Employer name for tooltip
  * @param positionTitle - Position title for tooltip
  * @param caseStatus - Case status for tooltip
+ * @param roadName - The name its owner gave the case
  * @returns Calendar event or null if invalid
  */
 function milestoneToCalendarEvent(
@@ -309,7 +318,8 @@ function milestoneToCalendarEvent(
   today: Date,
   employerName?: string,
   positionTitle?: string,
-  caseStatus?: string
+  caseStatus?: string,
+  roadName?: string
 ): CalendarEvent | null {
   // Parse the date
   let eventDate: Date;
@@ -390,6 +400,7 @@ function milestoneToCalendarEvent(
     daysUntil,
     // Case data for hover tooltips
     employerName,
+    ...(roadName ? { roadName } : {}),
     positionTitle,
     caseStatus,
   });

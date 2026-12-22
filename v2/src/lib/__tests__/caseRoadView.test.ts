@@ -330,3 +330,47 @@ describe("roadStepFacts: USCIS's quarterly counts beside a road's pending step",
     expect(roadStepFacts(null, renewal)).toEqual({});
   });
 });
+
+describe("requests for evidence on the road, each on the step its form belongs to", () => {
+  const events = (c: Record<string, unknown>, id: string) => caseRoadView(c as never).find((s) => s.id === id)!.events.map((e) => `${e.label} ${e.date}`);
+  const entry = (form: string, receivedDate: string, responseSubmittedDate?: string) => ({
+    id: `${form}-${receivedDate}`,
+    form,
+    receivedDate,
+    responseDueDate: "2026-12-01",
+    ...(responseSubmittedDate ? { responseSubmittedDate } : {}),
+    createdAt: 1,
+  });
+
+  it("puts the work permit's and the travel document's beside the I-485, named, and never on the petition", () => {
+    const c = {
+      ebCategory: "EB-1A",
+      greenCardPath: "adjustment",
+      i140FilingDate: "2026-01-05",
+      i485FilingDate: "2026-01-05",
+      eadFilingDate: "2026-01-05",
+      eadBiometricsDate: "2026-02-10",
+      eadReceivedDate: "2026-07-01",
+      rfeEntries: [entry("I-765", "2026-03-01", "2026-03-20"), entry("I-131", "2026-04-01"), entry("I-140", "2026-01-20")],
+    };
+    const i485 = events(c, "i485").join("\n");
+    expect(i485).toMatch(/Work permit RFE[^\n]* 2026-03-01/);
+    expect(i485).toMatch(/Work permit RFE[^\n]* 2026-03-20/);
+    expect(i485).toMatch(/Travel document RFE[^\n]* 2026-04-01/);
+    expect(i485).toContain("Work permit biometrics 2026-02-10");
+    expect(i485).toContain("Work permit card received 2026-07-01");
+    const petition = events(c, "i140").join("\n");
+    expect(petition).toContain("2026-01-20");
+    expect(petition).not.toMatch(/2026-03-01|2026-04-01/);
+  });
+
+  it("puts it on the work permit's own step on a TPS road, and beside the decision on an OPT road, moving neither", () => {
+    const rfeEntries = [entry("I-765", "2026-03-01")];
+    const tps = { caseBasis: "tps", i821FilingDate: "2026-01-05", eadFilingDate: "2026-01-05" };
+    expect(events({ ...tps, rfeEntries }, "tpsWorkPermit").join()).toMatch(/RFE[^,]* 2026-03-01/);
+    expect(caseRoadView({ ...tps, rfeEntries } as never).map((s) => s.state)).toEqual(caseRoadView(tps as never).map((s) => s.state));
+    const opt = { caseBasis: "opt", optFilingDate: "2026-01-05" };
+    expect(events({ ...opt, rfeEntries }, "optDecision").join()).toMatch(/RFE[^,]* 2026-03-01/);
+    expect(caseRoadView({ ...opt, rfeEntries } as never).map((s) => s.state)).toEqual(caseRoadView(opt as never).map((s) => s.state));
+  });
+});

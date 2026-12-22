@@ -3,7 +3,7 @@ import type { ValidationResult, ValidationIssue } from '../types';
 import { createValidationResult } from '../types';
 import { getTodayISO, error, warning } from '../utils/validation';
 import { RFE_WARNING_DAYS } from '../constants';
-import { rfeFormOf, type RfeEntryForm } from '../rfeForms';
+import { RFE_FIELD_PREFIX, rfeFormOf, type RfeEntryForm } from '../rfeForms';
 
 /**
  * Input data for RFE validation: one request's dates, and the filing days of the forms it can be on.
@@ -17,28 +17,44 @@ export interface RFEValidationInput {
   form?: RfeEntryForm | null;
   /** The I-485's filing day, which a request on the I-485 is judged against. */
   i485_filing_date?: string | null;
+  /** The work permit's filing day (Form I-765), which a request on it is judged against. */
+  i765_filing_date?: string | null;
+  /** The travel document's filing day (Form I-131), which a request on it is judged against. */
+  i131_filing_date?: string | null;
+  /** An H-1B or H-2 petition's filing day (Form I-129), which a request on it is judged against. */
+  i129_filing_date?: string | null;
 }
+
+/** The filing day each form's request must come after. */
+const FILED: Record<RfeEntryForm, 'i140_filing_date' | 'i485_filing_date' | 'i765_filing_date' | 'i131_filing_date' | 'i129_filing_date'> = {
+  'I-140': 'i140_filing_date',
+  'I-485': 'i485_filing_date',
+  'I-765': 'i765_filing_date',
+  'I-131': 'i131_filing_date',
+  'I-129': 'i129_filing_date',
+};
 
 /**
  * Validate RFE dates according to USCIS regulations.
  *
  * Rules:
- * - V-RFE-01: Received date must be after its own form's filing date (the I-140's, or the I-485's)
+ * - V-RFE-01: Received date must be after its own form's filing date (the I-140's, the I-485's, the I-765's, the
+ *   I-131's or the I-129's)
  * - V-RFE-02: Due date must be after received date
  * - V-RFE-03: Submitted date must be after received date
  * - V-RFE-04: Warning if submitted after due date
  * - V-RFE-05: Warning if due date approaching and not submitted
  *
- * A request on the I-485 names its own fields (`i485_rfe_received_date` and the rest), so its issues never land on the
- * I-140's entry.
+ * A request on any form but the I-140 names its own fields (`i485_rfe_received_date`, `i765_rfe_due_date` and the rest),
+ * so its issues never land on another form's entry.
  */
 export function validateRFE(input: RFEValidationInput): ValidationResult {
   const errors: ValidationIssue[] = [];
   const warnings: ValidationIssue[] = [];
   const { rfe_received_date, rfe_due_date, rfe_submitted_date } = input;
   const form = rfeFormOf(input);
-  const filed = form === 'I-485' ? input.i485_filing_date || null : input.i140_filing_date;
-  const field = (name: 'rfe_received_date' | 'rfe_due_date' | 'rfe_submitted_date') => (form === 'I-485' ? `i485_${name}` : name);
+  const filed = input[FILED[form]] || null;
+  const field = (name: 'rfe_received_date' | 'rfe_due_date' | 'rfe_submitted_date') => `${RFE_FIELD_PREFIX[form]}${name}`;
 
   // V-RFE-01: Received after its own form's filing
   if (filed && rfe_received_date) {
