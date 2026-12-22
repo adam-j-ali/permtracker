@@ -120,3 +120,47 @@ describe("isEmailPostHogExcluded", () => {
     expect(isEmailPostHogExcluded("a@b.com", "")).toBe(false);
   });
 });
+
+describe("deletePerson (a deleted account's PostHog person)", () => {
+  const answer = (body: unknown, status = 202) => vi.fn(async () => new Response(JSON.stringify(body), { status }));
+  const retries = (t: ReturnType<typeof createTestContext>) => t.run(async (ctx) => (await ctx.db.system.query("_scheduled_functions").collect()).map((f) => f.args[0]));
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubEnv("POSTHOG_PERSON_DELETE_KEY", "test-key");
+    vi.stubEnv("POSTHOG_PROJECT_ID", "42");
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("asks PostHog to delete that person with their events and recordings", async () => {
+    const calls = answer({ persons_queued_for_deletion: 1, deletion_errors: [] });
+    vi.stubGlobal("fetch", calls);
+    const t = createTestContext();
+    await t.action(internal.analytics.deletePerson, { distinctId: "profile_123" });
+    const [url, init] = calls.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://us.posthog.com/api/projects/42/persons/bulk_delete/");
+    expect(JSON.parse(init.body as string)).toEqual({ distinct_ids: ["profile_123"], delete_events: true, delete_recordings: true });
+    expect(await retries(t)).toEqual([]);
+  });
+
+  it("tries again after a refusal, and after an answer that lists a failure", async () => {
+    for (const calls of [answer({}, 500), answer({ deletion_errors: [{ step: "events" }] })]) {
+      vi.stubGlobal("fetch", calls);
+      const t = createTestContext();
+      await t.action(internal.analytics.deletePerson, { distinctId: "profile_123" });
+      expect(await retries(t)).toEqual([{ distinctId: "profile_123", attempt: 1 }]);
+    }
+  });
+
+  it("does nothing without its key", async () => {
+    vi.stubEnv("POSTHOG_PERSON_DELETE_KEY", "");
+    const calls = answer({});
+    vi.stubGlobal("fetch", calls);
+    await createTestContext().action(internal.analytics.deletePerson, { distinctId: "profile_123" });
+    expect(calls).not.toHaveBeenCalled();
+  });
+});

@@ -517,6 +517,26 @@ describe("notifyQueueReached", () => {
     expect(await t.mutation(internal.queueAlerts.claimQueueSend, { id: row._id })).toBe(false);
   });
 
+  it("isn't sent to a reader already told DOL decided their case from that month and queue", async () => {
+    const t = createTestContext();
+    await seedDue(t, 4);
+    stubResend(200);
+    await t.run(async (ctx) => {
+      const told = { confirmedAt: 1, createdAt: 1, lastSeenStatus: "CERTIFIED", decidedAt: 5_000, lastAlertSentAt: 5_000 };
+      await ctx.db.insert("caseStatusAlerts", { ...told, email: "sub0@example.com", caseNumber: "G-100-25010-123456" });
+      // Another month, another queue, and a decision they weren't told of: each still gets the one alert.
+      await ctx.db.insert("caseStatusAlerts", { ...told, email: "sub1@example.com", caseNumber: "G-100-25040-123456" });
+      await ctx.db.insert("caseStatusAlerts", { ...told, email: "sub2@example.com", caseNumber: "P-100-25010-123456" });
+      await ctx.db.insert("caseStatusAlerts", { ...told, lastAlertSentAt: undefined, email: "sub3@example.com", caseNumber: "G-100-25010-123457" });
+    });
+    const res = await t.action(internal.queueAlerts.notifyQueueReached, { frontier: "2025-09", asOf: "2026-08-20" });
+    expect(res).toMatchObject({ sent: 3, failed: 0 });
+    const told = await t.run(async (ctx) => (await ctx.db.query("alertOutbox").collect()).map((r) => r.email).sort());
+    expect(told).toEqual(["sub1@example.com", "sub2@example.com", "sub3@example.com"]);
+    const rows = await t.run(async (ctx) => ctx.db.query("dolQueueAlerts").collect());
+    expect(rows.every((r) => r.notifiedAt !== undefined)).toBe(true);
+  });
+
   it("clears the claim once the subscriber is told", async () => {
     const t = createTestContext();
     await seedDue(t, 1);
