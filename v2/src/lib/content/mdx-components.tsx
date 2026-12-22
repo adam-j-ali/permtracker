@@ -23,6 +23,7 @@ import { EstimateChecksNow } from "@/components/content/EstimateChecksNow";
 import { EbApprovalsNow } from "@/components/content/EbApprovalsNow";
 import { EbSplitNow } from "@/components/content/EbSplitNow";
 import { JourneyNow } from "@/components/content/JourneyNow";
+import { FieldOfficeRankingNow } from "@/components/content/FieldOfficeRankingNow";
 import { QuarterName, QuarterNow } from "@/components/content/QuarterNow";
 import { UscisMonthNow } from "@/components/content/UscisMonthNow";
 import { TravelBanList } from "@/components/content/TravelBanList";
@@ -256,6 +257,7 @@ export const mdxComponents: MDXComponents = {
   JourneyNow,
   // A quarter's PERM file, every figure from its own report (async server components).
   QuarterNow,
+  FieldOfficeRankingNow,
   QuarterName,
   // A month of USCIS's report to Congress, every figure from the report (async server component).
   UscisMonthNow,
