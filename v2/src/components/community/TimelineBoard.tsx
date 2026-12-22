@@ -490,7 +490,8 @@ type WaitingCounts = Pick<WaitingView, "unlisted"> & {
   unlistedCounts?: readonly (number | null)[];
 };
 
-const cellText = (c: number | null) => (c === null ? "under 5 " : `${c.toLocaleString("en-US")} `);
+/** A hidden count (null, 1 to 4 people) reads "under 5"; only a step the counts don't carry is zero. */
+const cellText = (c: number | null | undefined) => (c === null ? "under 5 " : `${(c ?? 0).toLocaleString("en-US")} `);
 
 export function WhoIsWaiting({
   waiting,
@@ -567,7 +568,7 @@ export function WhoIsWaiting({
                   </th>
                   {stages.map((s) => (
                     <td key={s.id} className="p-2 text-right tabular-nums">
-                      {cellText(l.counts[s.i] ?? 0)}
+                      {cellText(l.counts[s.i])}
                     </td>
                   ))}
                 </tr>
@@ -579,7 +580,7 @@ export function WhoIsWaiting({
                   </th>
                   {stages.map((s) => (
                     <td key={s.id} className="p-2 text-right tabular-nums">
-                      {cellText(waiting.unlistedCounts?.[s.i] ?? 0)}
+                      {cellText(waiting.unlistedCounts?.[s.i])}
                     </td>
                   ))}
                 </tr>

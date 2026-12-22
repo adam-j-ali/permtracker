@@ -30,6 +30,16 @@ describe("WhoIsWaiting", () => {
     expect(screen.queryByText(/more people sit on a category and country/)).not.toBeInTheDocument();
   });
 
+  it("reads a hidden count as under 5, never as zero, and only a step the counts don't carry as zero", () => {
+    const hidden = [{ category: "EB-2", country: "India", counts: [null, 0], total: 3 }];
+    render(<WhoIsWaiting waiting={{ byStage, lines: hidden, unlisted: 5, unlistedCounts: [0, null, 55] }} total={2246} noun={["person", "people"]} />);
+    const table = screen.getByRole("table");
+    const cells = (name: RegExp) => within(within(table).getByRole("row", { name })).getAllByRole("cell").map((c) => c.textContent!.trim());
+    // A null cell is 1 to 4 people; the third step has no key in this line, so it's none.
+    expect(cells(/EB-2, India/)).toEqual(["under 5", "0", "0"]);
+    expect(cells(/No category or country given/)).toEqual(["0", "under 5", "55"]);
+  });
+
   it("keeps the shared board's line in words, which has no counts by step", () => {
     render(<WhoIsWaiting waiting={{ byStage, lines, unlisted: 7 }} total={60} />);
     expect(screen.queryByRole("row", { name: /Everyone heard from/ })).not.toBeInTheDocument();
