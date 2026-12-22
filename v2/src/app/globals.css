@@ -2270,6 +2270,12 @@ html.privacy-mask [data-private] ::placeholder {
   /* The receipt blocks page's lists (Nov 30 2026): about a thousand rows, each carrying one short class instead of the
      same long run of utilities in the HTML and again in the page's data, so the page stays under the size guard. */
   /* The approval chart's margins and dots, several hundred of each. A dot with none approved takes its own fill. */
+  /* The review-stage chart's cells by filing month: a column, its figure (seen on the peak alone) and its bar. */
+  .coh > div { @apply flex flex-col items-center; }
+  .coh span { @apply select-none whitespace-nowrap font-mono text-sm font-bold leading-none tabular-nums text-transparent; }
+  .coh span.pk { @apply select-auto text-foreground; }
+  .coh div div { @apply w-full border border-border; background-color: var(--coh); }
+  .coh div div.z { @apply h-px border-0; background-color: var(--border); opacity: 0.15; }
   .blk-dots [data-tip] > line { @apply stroke-foreground/40; stroke-width: 2px; }
   .blk-dots [data-tip] > circle { @apply fill-data-good-ink; }
   .blk-row { @apply flex min-h-11 items-baseline justify-between gap-3 border-2 border-border bg-card px-4 py-2 hover:bg-tint; }
