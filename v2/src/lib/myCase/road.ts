@@ -314,7 +314,7 @@ export function myCaseRoad(
     steps.push({
       key: "consulate",
       title: "Consular processing",
-      numbers: [one("consularPost", "post", "Consulate"), one("nvcCaseNumber", "text", "NVC case number")],
+      numbers: [one("consularPost", "post", "Post (US embassy or consulate)"), one("nvcCaseNumber", "text", "NVC case number")],
       dates: [
         one("nvcReceivedDate", "date", "NVC case created"),
         one("nvcWelcomeLetterDate", "date", "Welcome letter"),

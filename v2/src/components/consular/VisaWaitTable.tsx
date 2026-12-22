@@ -25,7 +25,7 @@ export function VisaWaitTable({ posts }: { posts: PostWaits[] }) {
   const columns: StatColumn<PostWaits>[] = [
     {
       key: "post",
-      label: "Consulate",
+      label: "Post (US embassy or consulate)",
       sortValue: (p) => p.post,
       render: (p) => <span className="font-semibold">{p.post}</span>,
     },

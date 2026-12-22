@@ -43,7 +43,7 @@ export function ConsulateChoice({
   );
   return (
     <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] sm:items-end [&>*]:min-w-0">
-      <Field id={id} label="Your consulate" hint="Usually in the country where you live">
+      <Field id={id} label="Your post (US embassy or consulate)" hint="Usually in the country where you live">
         {/* About 140 posts: a box you can type a city or a country into ("India" finds Mumbai and New Delhi). */}
         <FilterCombobox
           id={id}

@@ -42,7 +42,7 @@ export function ConsularPostsTable({ posts, asOf }: { posts: PostSummary[]; asOf
   const columns: StatColumn<PostSummary>[] = [
     {
       key: "name",
-      label: "Consulate",
+      label: "Post (US embassy or consulate)",
       sortValue: (p) => p.name,
       render: (p) => (
         <Link href={`/consular-posts/${p.slug}`} className="link inline-flex min-h-11 items-center font-bold">

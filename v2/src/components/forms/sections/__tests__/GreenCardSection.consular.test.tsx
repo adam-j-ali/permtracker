@@ -62,7 +62,7 @@ describe("GreenCardSection: the consular path, finished", () => {
 
   it("asks for no consulate, visa or entry while the Privacy Policy doesn't name them", () => {
     renderSection({ greenCardPath: "consular" });
-    expect(screen.queryByLabelText("Consulate")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Post (US embassy or consulate)")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Immigrant visa issued")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Entered the US")).not.toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalled();
@@ -77,7 +77,7 @@ describe("GreenCardSection: the consular path, finished", () => {
   it("once the switch is on, picks the consulate from the site's posts, and asks the visa and the entry", async () => {
     flag.open = true;
     renderSection({ greenCardPath: "consular" });
-    const post = (await screen.findByLabelText("Consulate")) as HTMLSelectElement;
+    const post = (await screen.findByLabelText("Post (US embassy or consulate)")) as HTMLSelectElement;
     await waitFor(() => expect(post.querySelectorAll("option").length).toBe(3));
     expect(String(vi.mocked(fetch).mock.calls[0]![0])).toBe("/consulates.json");
     fireEvent.change(post, { target: { value: "ciudad-juarez" } });
