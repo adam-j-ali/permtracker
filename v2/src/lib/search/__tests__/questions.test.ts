@@ -5,6 +5,7 @@ import GithubSlugger from "github-slugger";
 import { describe, expect, it } from "vitest";
 
 import { FORM_PAGES } from "@/lib/uscisForms";
+import { MONTH_FORMS } from "@convex/lib/monthAlerts";
 
 import { questionFor, questionsByStep, readsAsQuestion, TYPED_QUESTIONS } from "../questions";
 
@@ -131,6 +132,7 @@ describe("the pages the questions name", () => {
   const map = JSON.parse(readFileSync(join(process.cwd(), "scripts/data/question_map.json"), "utf8")) as Record<"questions" | "typed", { id: string; page: string }[]>;
   const known = new Set(JSON.parse(readFileSync(join(process.cwd(), "scripts/known-routes.json"), "utf8")) as string[]);
   for (const form of FORM_PAGES) known.add(`/uscis-processing-times/${form.slug}`);
+  for (const form of MONTH_FORMS) known.add(`/uscis-decisions/${form.toLowerCase()}`);
 
   // The FAQ, llms.txt and the search box all link these addresses.
   it("all exist, as a page or an article", () => {
