@@ -14,7 +14,7 @@ import type { EventProps } from "react-big-calendar";
 import Link from "next/link";
 
 import { type CalendarEvent as CalendarEventType, CALENDAR_STAGE_COLORS, WORK_VISA_STAGE_NAME } from "@/lib/calendar/types";
-import { splitEventTitle } from "@/lib/calendar/event-mapper";
+import { DEADLINE_TYPE_NOTES, splitEventTitle } from "@/lib/calendar/event-mapper";
 import { formatCaseStatus } from "@convex/lib/notificationHelpers";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { countdownWords } from "@/components/cases/case-card.utils";
@@ -37,6 +37,7 @@ export function urgentWords(daysUntil: number): string {
 
 /** The hover summary: the case, its progress and stage, the deadline. */
 function CaseSummary({ event }: { event: CalendarEventType }) {
+  const note = DEADLINE_TYPE_NOTES[event.deadlineType];
   return (
     <div className="w-72">
       <div className="border-b border-border px-3 py-2">
@@ -56,7 +57,13 @@ function CaseSummary({ event }: { event: CalendarEventType }) {
             {keepWhole(event.stage === "workVisa" ? WORK_VISA_STAGE_NAME : formatCaseStatus(event.stage))}
           </dd>
         </div>
-      </dl>
+      </dl>{" "}
+      {/* Why the day falls where it does, for a kind that says (a work permit renewal's first day). */}
+      {note ? (
+        <p className="border-t border-border px-3 py-2 text-sm text-muted-foreground" data-testid="deadline-note">
+          {keepWhole(note)}
+        </p>
+      ) : null}
       <div className="flex items-center justify-between gap-3 border-t border-border bg-muted px-3 py-2">
         <span className="text-sm font-semibold">{event.title.split(":")[0]}</span>{" "}
         <span

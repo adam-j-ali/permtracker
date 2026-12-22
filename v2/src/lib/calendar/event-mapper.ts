@@ -242,8 +242,8 @@ export const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: Dead
 
 /**
  * Why a calendar event's day falls where it does, or what it means, for the kinds whose central type carries a word
- * of why (a work permit renewal's first day, an I-94's end, a visa stamp's end, an I-751 case's two days): the popover
- * shows it under the event.
+ * of why (a work permit renewal's first day, an I-94's end, a visa stamp's end, an I-751 case's two days): the hover
+ * card on the grid shows it under the event.
  */
 export const DEADLINE_TYPE_NOTES: Partial<Record<DeadlineType, string>> = Object.fromEntries(
   Object.entries({ ...RENEWAL_DEADLINE_NOTES, ...PERSONAL_DOC_DEADLINE_NOTES, ...I751_DEADLINE_NOTES }).map(([central, note]) => [
@@ -262,7 +262,7 @@ function deadlineToCalendarEvent(
   const { type, stage } = CENTRAL_TO_CALENDAR[deadline.type];
 
   // A named RFI/RFE keeps its own title, as the milestone did, and an RFE names its form when the entry names one
-  // (the I-485's; a petition's RFE is an I-140's or an I-130's, rfeForms.ts). No colon: the popover reads the title up to its first one.
+  // (the I-485's; a petition's RFE is an I-140's or an I-130's, rfeForms.ts). No colon: the hover card reads the title up to its first one.
   const entries = type === "rfiDue" ? caseData.rfiEntries : type === "rfeDue" ? caseData.rfeEntries : undefined;
   const entry = deadline.entryId ? entries?.find((e) => e.id === deadline.entryId) : undefined;
   const entryTitle = entry?.title;

@@ -54,7 +54,6 @@ const SURFACES: Record<string, string> = {
   // The calendar
   "components/calendar/CalendarEvent.tsx": "the employer on a deadline",
   "components/calendar/CalendarMobileList.tsx": "the employer and the case in the list",
-  "components/calendar/CalendarEventPopover.tsx": "the employer and the person",
   "components/calendar/CalendarView.tsx": "the grid's native tooltip, left plain while masked",
   // The dashboard and the timeline
   "components/dashboard/widget-primitives.tsx": "each row's case name",

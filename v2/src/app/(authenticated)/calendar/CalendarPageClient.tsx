@@ -10,7 +10,7 @@ import { useMemo, useState, useEffect } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { CalendarIcon as CalendarIcon, CalendarPlusIcon, PlusIcon } from "@phosphor-icons/react";
+import { CalendarCheckIcon, CalendarIcon as CalendarIcon, CalendarPlusIcon, CalendarSlashIcon, PlusIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
 import { currentPage, loginHrefFor } from "@/lib/auth/returnTo";
@@ -221,6 +221,8 @@ function CaseManagerCalendar() {
   // Query user profile to check Google Calendar connection status
   const userProfile = useQuery(api.users.currentUserProfile);
   const isGoogleConnected = userProfile?.googleCalendarConnected ?? false;
+  // The switch in Settings that stops events going to Google while the account stays connected.
+  const syncOn = userProfile?.calendarSyncEnabled ?? true;
 
   // Transform cases for case selection modal (all cases, not filtered)
   const allCasesForSelection: CaseForSelection[] = useMemo(() => {
@@ -244,7 +246,7 @@ function CaseManagerCalendar() {
     const hiddenCaseIds = new Set(preferences.hiddenCases.map(String));
     const hiddenTypes = new Set(preferences.hiddenDeadlineTypes);
 
-    // Build case data map for popover display
+    // Build the case data map the list reads each case's name from
     const dataMap: CaseDataMap = new Map();
 
     // Transform each case to calendar events
@@ -254,7 +256,7 @@ function CaseManagerCalendar() {
         return [];
       }
 
-      // Add to case data map for popover
+      // Add to the case data map
       dataMap.set(caseData.id, {
         employerName: caseData.employerName,
         beneficiaryIdentifier: caseData.beneficiaryIdentifier,
@@ -309,8 +311,9 @@ function CaseManagerCalendar() {
     >
       <CaseCapNotice className="mb-4" />
 
-      {/* Header: the title first. The Google Calendar offer is one link beside it, shown when the account isn't
-          connected and only once the profile has loaded (a connected account had briefly been asked to connect). */}
+      {/* Header: the title first, and Google Calendar beside it: the offer to connect, or once connected whether
+          the events are synced. Only once the profile has loaded (a connected account had briefly been asked to
+          connect). */}
       <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <PageHeading
           meta={`${openDeadlines} deadline${openDeadlines !== 1 ? "s" : ""} across ${calendarCases.length} case${calendarCases.length !== 1 ? "s" : ""}`}
@@ -323,6 +326,16 @@ function CaseManagerCalendar() {
           >
             <CalendarPlusIcon className="mr-2 size-4" aria-hidden="true" />
             Sync to Google Calendar
+          </Link>
+        ) : null}
+        {isGoogleConnected ? (
+          <Link href="/settings?tab=calendar-sync" className="link inline-flex min-h-11 shrink-0 items-center gap-2 text-sm font-semibold">
+            {syncOn ? (
+              <CalendarCheckIcon className="size-5 text-primary-text" aria-hidden="true" />
+            ) : (
+              <CalendarSlashIcon className="size-5 text-data-warn-ink" aria-hidden="true" />
+            )}
+            {syncOn ? "Synced to Google Calendar" : "Google Calendar sync is off"}
           </Link>
         ) : null}
       </div>
@@ -390,12 +403,7 @@ function CaseManagerCalendar() {
         )
       ) : (
         <div className={refreshing ? "flex-1 opacity-60 transition-opacity" : "flex-1"} aria-busy={refreshing}>
-          <CalendarView
-            events={events}
-            defaultView="month"
-            caseDataMap={caseDataMap}
-            hiddenCases={preferences.hiddenCases}
-          />
+          <CalendarView events={events} defaultView="month" caseDataMap={caseDataMap} />
         </div>
       )}
     </div>
