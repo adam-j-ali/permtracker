@@ -264,6 +264,8 @@ case "$job" in
     # today's row (check_page_dates.py names any page a day or more behind), once no pass is still writing them.
     wait_for_passes
     timeout 10m python3 scripts/check_page_dates.py || failed+=("check_page_dates.py")
+    # Every watched case's page against the newest move we recorded for it: the same status, and a day no older.
+    timeout 5m python3 scripts/check_watched_cases.py --check-pages || failed+=("check_watched_cases.py --check-pages")
     python3 scripts/check_ingest_health.py || failed+=("check_ingest_health.py")
     python3 scripts/check_invariants.py || failed+=("check_invariants.py") ;;
   *) echo "usage: permtracker-sweep <case-status-full|case-status-pending|case-status-active|case-status-docs|pwd-pending|pwd-full|pwd-active|ingest-health>"; exit 2 ;;

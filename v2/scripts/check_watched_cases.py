@@ -38,6 +38,7 @@ day of the move on the rows written before then.
     python3 scripts/check_watched_cases.py watched.json --dry-run
     python3 scripts/check_watched_cases.py --from-convex --cadence --sweep
     python3 scripts/check_watched_cases.py --from-convex --heal-dates --dry-run
+    python3 scripts/check_watched_cases.py --check-pages
 
 Prints `CHANGED=<n>` last, for the workflow to decide whether to run alerts.
 """
@@ -212,6 +213,51 @@ def plan_date_heals(program: str, rows: list[list], events_at: set[tuple[str, in
     return out
 
 
+def page_mismatches(program: str, rows: list[list], newest: dict[str, tuple[int, str]]) -> list[tuple[str, str]]:
+    """The watched cases whose page row disagrees with the newest move recorded for them, each with what's wrong.
+
+    `rows` are [case_number, current_status, day stamp]; `newest` maps a case to its newest event's (changed_at,
+    to_status). A page prints the row, and the alert and the history read the event, so the two must say one status,
+    and a wage, LCA or seasonal page's day can't be older than the move it shows. A PERM row's day isn't compared: its
+    page dates the status from the event itself. Pure.
+    """
+    out: list[tuple[str, str]] = []
+    for cn, status, checked in rows:
+        event = newest.get(cn)
+        if event is None:
+            continue
+        at, to_status = event
+        if (status or "").strip().upper() != (to_status or "").strip().upper():
+            out.append((cn, "status"))
+        elif program != "perm" and at / 1000 - (_instant(checked) or 0) > HEAL_GAP_S:
+            out.append((cn, "day"))
+    return out
+
+
+def check_pages(db: Database, groups: dict[str, list[str]]) -> dict[str, dict[str, int]]:
+    """How many watched cases of each program have a page row behind their newest move, by what's behind."""
+    found: dict[str, dict[str, int]] = {}
+    for program, numbers in groups.items():
+        table, events = tables_for(program)
+        day = "NULL" if program == "perm" else "last_checked_at"
+        wrong: list[tuple[str, str]] = []
+        for i in range(0, len(numbers), 200):
+            chunk = numbers[i:i + 200]
+            q = ",".join("?" * len(chunk))
+            newest: dict[str, tuple[int, str]] = {}
+            for cn, at, to in query_rows(
+                    db, f"SELECT case_number, changed_at, to_status FROM {events} WHERE case_number IN ({q})", chunk):
+                if cn not in newest or int(at) > newest[cn][0]:
+                    newest[cn] = (int(at), to)
+            rows = [list(r) for r in query_rows(
+                db, f"SELECT case_number, current_status, {day} FROM {table} WHERE case_number IN ({q})", chunk)]
+            wrong += page_mismatches(program, rows, newest)
+        if numbers:
+            found[program] = {"watched": len(numbers), "status": sum(1 for _, w in wrong if w == "status"),
+                              "day": sum(1 for _, w in wrong if w == "day")}
+    return found
+
+
 def heal_dates(db: Database, program: str, numbers: list[str], dry: bool) -> dict:
     """Read the watched rows of one FLAG program by case number and apply `plan_date_heals`."""
     table, events = tables_for(program)
@@ -348,8 +394,27 @@ def main() -> int:
     ap.add_argument("--heal-dates", action="store_true",
                     help="Don't ask DOL: put the day of the move on watched wage, LCA and seasonal rows this check "
                          "moved before it stamped that day. With --dry-run, count them only.")
+    ap.add_argument("--check-pages", action="store_true",
+                    help="Don't ask DOL: compare each watched case's page row with its newest recorded move, from the "
+                         "stored list, and end red when any disagrees.")
     a = ap.parse_args()
     started = time.time()
+    if a.check_pages:
+        db = Database()
+        groups = split_programs((read_doc(db, WATCHED_DOC) or {}).get("caseNumbers") or [])
+        found = check_pages(db, groups)
+        if not found:
+            print("no watched list is stored, so nothing was compared")
+            return 1
+        behind = sum(f["status"] + f["day"] for f in found.values())
+        if behind:
+            # A move written between the two reads looks like a disagreement: it's asked once more before it counts.
+            time.sleep(20)
+            found = check_pages(db, groups)
+            behind = sum(f["status"] + f["day"] for f in found.values())
+        print("; ".join(f"{p}: {f['watched']} watched, {f['status']} with another status than their newest move, "
+                        f"{f['day']} with an older day" for p, f in found.items()))
+        return 1 if behind else 0
     if a.cadence and not due(datetime.datetime.now(datetime.timezone.utc)):
         print("not due; CHANGED=0")
         return 0

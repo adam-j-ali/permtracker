@@ -235,5 +235,17 @@ check(isinstance((_docs.get(_w.ASKED_DOC) or {}).get("through"), int), "the run'
 _sweep_run(0)
 check(_asks == [], "no move anywhere asks nothing")
 
+# ---- each watched page against its newest move ---------------------------------
+_newest = {"P-1": (1_700_000_000_000, "DETERMINATION ISSUED"), "G-1": (1_700_000_000_000, "CERTIFIED")}
+_moved = _w.iso_of(1_700_000_000_000)
+_older = _w.iso_of(1_690_000_000_000)
+check(_w.page_mismatches("pwd", [["P-1", "Determination Issued", _moved], ["P-9", "IN PROCESS", _older]], _newest) == [],
+      "a row that says its newest move, on its day, agrees, and a case with no move is left alone")
+check(_w.page_mismatches("pwd", [["P-1", "DETERMINATION ISSUED", _older]], _newest) == [("P-1", "day")],
+      "a day older than the move it shows is caught")
+check(_w.page_mismatches("perm", [["G-1", "ANALYST REVIEW", None]], _newest) == [("G-1", "status")],
+      "a page still on the status before its newest move is caught")
+check(_w.page_mismatches("perm", [["G-1", "CERTIFIED", None]], _newest) == [], "a PERM row's own day isn't compared")
+
 print(f"\n{len(fails)} failure(s)")
 sys.exit(1 if fails else 0)
