@@ -232,9 +232,13 @@ jobs:
             echo "::error::WITHHELD_EMPLOYERS or WITHHELD_FIRMS is empty; the build would show names withheld at their owner's request"
             exit 1
           fi
-          # Two builds were cut off halfway through the pages with no error (Dec 22 2026). The memory left, every 20
-          # seconds, says whether the machine ran out.
-          ( while sleep 20; do free -m | awk '/^Mem/ { printf "memory: %d MB used, %d MB left\n", $3, $7 }'; done ) &
+          # Builds were cut off halfway through the pages with no error (Dec 22 2026): the compiler's memory is still held
+          # while the pages are made, and the machine's 16 GB ran out (120 MB left at the last reading). The swap takes
+          # what sits idle; the memory left, every 20 seconds, says how close it came.
+          sudo fallocate -l 8G /swap-build && sudo chmod 600 /swap-build && sudo mkswap /swap-build >/dev/null \
+            && sudo swapon /swap-build || echo "::warning::no extra swap; the build runs on the machine's own memory"
+          swapon --show; df -h / | tail -1
+          ( while sleep 20; do free -m | awk '/^Mem/ { printf "memory: %d MB used, %d MB left", $3, $7 } /^Swap/ { printf ", swap %d MB used\n", $3 }'; done ) &
           watch=$!
           trap 'kill "$watch" 2>/dev/null || true' EXIT
           pnpm build
