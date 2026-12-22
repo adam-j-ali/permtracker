@@ -382,6 +382,12 @@ describe("what comes next after a USCIS receipt moves", () => {
     expect([...USCIS_FORMS_WITH_PAGES].sort()).toEqual(FORM_PAGES.map((p) => p.form).sort());
     for (const p of FORM_PAGES) expect(p.slug).toBe(p.form.toLowerCase());
   });
+
+  it("never says USCIS publishes a decision time for a form it posts none for", () => {
+    const none = FORM_PAGES.filter((p) => p.noTime).map((p) => p.form);
+    expect(none).toEqual(["I-589"]);
+    for (const f of none) expect(JSON.stringify(one(f, "neutral", false))).toContain("USCIS posts no processing time for this form.");
+  });
 });
 
 describe("what comes next after the bulletin moves", () => {
