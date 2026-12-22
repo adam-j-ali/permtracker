@@ -749,7 +749,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
               ) : null}{" "}
               {pile ? <p className="mt-4 max-w-2xl text-base leading-relaxed">{trendSentence(pile)}</p> : null}{" "}
               <div id="quarters-table" className="scroll-mt-24">
-                <ScrollBox label={`I-485s at ${theOffice(office)}, by quarter`} className="mt-4 border-t-2 border-[var(--object-border)]">
+                <ScrollBox cue label={`I-485s at ${theOffice(office)}, by quarter`} className="mt-4 border-t-2 border-[var(--object-border)]">
                   <table className="w-full border-collapse text-left text-base sm:min-w-[640px]">
                     <caption className="sr-only"><KeepWhole>{"Employment-based I-485s received, approved, denied and pending at "}</KeepWhole>{theOffice(office)}, by quarter</caption>
                     <thead className="dark border-b border-black bg-[#141414] text-foreground">
@@ -819,7 +819,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                       </p>
                     ) : null}{" "}
                     <div id="family-quarters" className="scroll-mt-24">
-                      <ScrollBox label={`Family-based I-485s at ${theOffice(office)}, by quarter`} className="mt-4 border-t-2 border-[var(--object-border)]">
+                      <ScrollBox cue label={`Family-based I-485s at ${theOffice(office)}, by quarter`} className="mt-4 border-t-2 border-[var(--object-border)]">
                         <table className="w-full border-collapse text-left text-base sm:min-w-[560px]">
                           <caption className="sr-only">
                             <KeepWhole>{"Family-based I-485s received, approved, denied and pending at "}</KeepWhole>

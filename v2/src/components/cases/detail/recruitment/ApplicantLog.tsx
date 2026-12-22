@@ -152,7 +152,7 @@ export function ApplicantLog({
               : "No applicants yet."}
           </p>
         ) : (
-          <ScrollBox label="The applicant log">
+          <ScrollBox cue label="The applicant log">
             <table className="w-full min-w-[640px] border-collapse text-base">
               <thead>
                 <tr className="border-b-2 border-border text-left">

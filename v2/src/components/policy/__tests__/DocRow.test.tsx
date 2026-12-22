@@ -8,7 +8,8 @@ import type { CommentCount } from "@/lib/db/policyComments";
 import type { PolicyNotice } from "@/lib/db/policyNotices";
 import { BALCA_TYPE, BILL_TYPE, COURT_TYPE, type PolicyFeed } from "@/lib/policyFeed";
 
-import { commentsLine, dateLine, DocRow, typeLabel } from "../DocRow";
+import { DocRow } from "../DocRow";
+import { commentsLine, dateLine, typeLabel } from "../docText";
 import { OflcArchive } from "../OflcArchive";
 
 const base: PolicyNotice = {

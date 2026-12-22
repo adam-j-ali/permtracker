@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { StageClosingBox } from "@/components/tools/StageNextStep";
 
 /**
  * The glossary: every term the site uses, defined once, each pointing at the
@@ -214,6 +215,8 @@ export default function GlossaryPage() {
           </section>
         ))}
       </div>
+      {/* The shared end of a data page: an email or a free account. */}
+      <StageClosingBox stage="road" source="data-page-end" className="mt-16 max-w-5xl" />
     </div>
   );
 }

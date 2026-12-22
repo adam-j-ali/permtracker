@@ -53,7 +53,7 @@ from ingest_oflc_news import BROWSER_HEADERS  # noqa: E402
 from ingest_uscis_news import (  # noqa: E402
     LostStructure, check_rows, cut_at_word, drop_implausible, listing_text,
 )
-from lib_db import Database, et_today, query_dicts, record_run, stamp_freshness  # noqa: E402
+from lib_db import Database, et_today, missing_table, query_dicts, record_run, stamp_freshness  # noqa: E402
 from lib_gov_data import RobotsDisallowed, robots_allowed  # noqa: E402
 from lib_policy_feed import expire_policy_page, record_quiet_run, topics_of, write_notices  # noqa: E402
 from lib_warn import is_unreachable  # noqa: E402
@@ -231,7 +231,9 @@ def held_newest(db) -> str | None:
         return None
     try:
         rows = query_dicts(db, "SELECT as_of FROM data_freshness WHERE dataset = ?", [DATASET])
-    except Exception:  # noqa: BLE001 - no table yet: a first run
+    except Exception as exc:  # noqa: BLE001 - no table yet: a first run
+        if not missing_table(exc):
+            raise
         return None
     return str(rows[0]["as_of"]) if rows and rows[0].get("as_of") else None
 

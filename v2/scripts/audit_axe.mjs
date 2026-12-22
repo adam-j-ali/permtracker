@@ -65,6 +65,7 @@ async function checkPage(path) {
           // page's findings on this page, or pass this page unread. It counts as not checked.
           const status = response?.status() ?? 0;
           if (REFUSED.has(status)) throw new Error(`answered ${status}, the site's busy page: not checked`);
+          if (response?.headers()["cf-mitigated"] === "challenge") throw new Error("Cloudflare answered with its browser check: not checked");
           await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
           await page.waitForTimeout(1500);
           const r = await new AxeBuilder({ page }).withTags(TAGS).exclude("nextjs-portal").analyze();

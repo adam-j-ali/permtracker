@@ -10,12 +10,14 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { CASE_STATUS_LABELS } from "@convex/lib/notificationHelpers";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { choiceVariants } from "@/components/ui/choice";
 import { keepRowFocus } from "@/components/ui/keep-row-focus";
 import { Label } from "@/components/ui/label";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { plainError } from "@/lib/caseWriteErrors";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { toast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 
 const ROLE_LABEL = { spouse: "Spouse", child: "Child" } as const;
 type HouseholdRole = keyof typeof ROLE_LABEL;
@@ -251,10 +253,16 @@ export function HouseholdCard({ caseId, own = false }: { caseId: Id<"cases">; ow
               </div>{" "}
               <fieldset>
                 <legend className="text-sm font-bold">Whose case is it?</legend>
-                <div className="mt-2 flex gap-4">
+                <div className="mt-2 flex gap-2">
                   {(["spouse", "child"] as const).map((r) => (
-                    <label key={r} className="flex min-h-11 items-center gap-2 text-base">
-                      <input type="radio" name={`${id}-role`} value={r} checked={role === r} onChange={() => setRole(r)} />
+                    <label
+                      key={r}
+                      className={cn(
+                        choiceVariants({ on: role === r }),
+                        "min-h-11 cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                      )}
+                    >
+                      <input type="radio" name={`${id}-role`} value={r} checked={role === r} onChange={() => setRole(r)} className="sr-only" />
                       {ROLE_LABEL[r]}
                     </label>
                   ))}

@@ -6,11 +6,12 @@ import { IdentificationCardIcon } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import { AccountPasteButton } from "@/components/cases/AccountPasteButton";
 import ExtensionSection from "@/components/settings/ExtensionSection";
+import ExtensionSteps from "@/components/settings/ExtensionSteps";
 import UscisReadingSection from "@/components/settings/UscisReadingSection";
 
 /**
  * Settings' "USCIS account" tab: the browser extension's sign-ins and the reading of the person's own USCIS account,
- * each shown once it's connected. With neither, the tab says what it's for and opens the reader, where pasting what the
+ * each shown once it's connected (with the extension's two steps once the store lists it). With neither, the tab says what it's for and opens the reader, where pasting what the
  * account shows lists each update by date with what its code means.
  */
 export default function UscisAccountTab() {
@@ -38,7 +39,8 @@ export default function UscisAccountTab() {
             </AccountPasteButton>
           </div>
         </section>
-      ) : null}
+      ) : null}{" "}
+      {extension && extension.browsers === 0 ? <ExtensionSteps /> : null}
     </div>
   );
 }

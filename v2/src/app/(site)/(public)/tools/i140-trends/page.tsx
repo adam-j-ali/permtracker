@@ -131,6 +131,7 @@ export default async function I140TrendsPage() {
       <DataProvenance datasets={["i140-trends"]} />
 
       <ToolPageFooter
+        guide={{ href: "/guides/i140-processing-times-and-premium", label: "I-140 processing times and the premium processing clock" }}
         currentHref={"/tools/i140-trends"}
         reading={[
           {

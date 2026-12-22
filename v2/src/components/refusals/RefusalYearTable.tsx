@@ -106,7 +106,7 @@ export function RefusalYearTable({ years, initial }: { years: readonly number[];
       {asked.failed ? <RequestFailed what={`${fyLabel(fy)}'s table`} failure={asked.failure} onRetry={asked.retry} className="mt-4 bg-tint p-4" /> : null}
       {shown ? (
         <div ref={top} aria-busy={loading} className={`scroll-mt-24 ${loading ? "opacity-60 transition-opacity" : "transition-opacity"}`}>
-        <ScrollBox label={`Visa refusals by ground, ${fyLabel(shown.fy)}`} className="mt-4">
+        <ScrollBox cue label={`Visa refusals by ground, ${fyLabel(shown.fy)}`} className="mt-4">
           <table className="w-full min-w-[46rem] text-left text-base">
             <caption className="sr-only">
               Visa refusals by ground of ineligibility, {fyLabel(shown.fy)}, worldwide, from the State Department{" "}

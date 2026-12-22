@@ -29,6 +29,7 @@ import { TravelBanList } from "@/components/content/TravelBanList";
 import { UscisSampleNow } from "@/components/content/UscisSampleNow";
 import { OnHoldNow } from "@/components/content/OnHoldNow";
 import { AppealStepsNow } from "@/components/content/AppealStepsNow";
+import { AppealWaitingNow } from "@/components/content/AppealWaitingNow";
 import { ReportedMedianNow, ReportedStepsNow } from "@/components/content/ReportedStepsNow";
 import { MonthFold } from "@/components/content/MonthFold";
 import { ReconsiderationNow } from "@/components/content/ReconsiderationNow";
@@ -230,6 +231,7 @@ export const mdxComponents: MDXComponents = {
   RfiFigure,
   // The RFI page's step-by-step figures, today's values with their counts (an async server component).
   AppealStepsNow,
+  AppealWaitingNow,
   // Each step's days from every case people reported, and one step's median in a sentence (async server components;
   // the hourly reported-cases build refreshes the pages that draw them).
   MonthFold,

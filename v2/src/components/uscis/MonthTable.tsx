@@ -45,7 +45,7 @@ export function MonthTable({ series, form: picked }: { series: { form: string; r
           }}
         />
       ) : null}{" "}
-      <ScrollBox className="mt-4" label={`${s.form} cases by the month they were filed`}>
+      <ScrollBox cue className="mt-4" label={`${s.form} cases by the month they were filed`}>
         <table className="w-full min-w-[620px] border-2 border-border text-left text-base">
           <thead className="bg-tint">
             <tr>

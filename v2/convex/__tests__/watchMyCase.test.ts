@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestContext } from "../../test-utils/convex";
+import { settleScheduled, trackedTestContext } from "../../test-utils/convexSettle";
 import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 
@@ -39,7 +40,8 @@ beforeEach(() => {
   }) as typeof fetch;
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await settleScheduled();
   global.fetch = originalFetch;
   vi.unstubAllEnvs();
 });
@@ -64,7 +66,7 @@ async function rows(t: ReturnType<typeof createTestContext>) {
 
 describe("watchMyCase", () => {
   it("watches at once for a verified account, on its own address, with no confirmation email", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const me = await account(t, "Owner@Example.com", true);
     const res = await me.mutation(api.caseAlerts.watchMyCase, { caseNumber: ` ${CASE.toLowerCase()} ` });
     expect(res).toMatchObject({ ok: true, caseNumber: CASE });
@@ -77,7 +79,7 @@ describe("watchMyCase", () => {
   });
 
   it("sends the ordinary confirmation when the address was never verified", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const me = await account(t, "new@example.com", false);
     const res = await me.mutation(api.caseAlerts.watchMyCase, { caseNumber: CASE });
     expect(res).toMatchObject({ ok: true, confirmationSent: true });
@@ -88,7 +90,7 @@ describe("watchMyCase", () => {
   });
 
   it("puts an address that left back on the list, because the owner asked while signed in", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const me = await account(t, "back@example.com", true);
     await t.run(async (ctx) => {
       await ctx.db.insert("caseStatusAlerts", {
@@ -107,7 +109,7 @@ describe("watchMyCase", () => {
   });
 
   it("refuses something that isn't a case number and writes nothing", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const me = await account(t, "x@example.com", true);
     const res = await me.mutation(api.caseAlerts.watchMyCase, { caseNumber: "my case please" });
     expect(res.ok).toBe(false);
@@ -117,7 +119,7 @@ describe("watchMyCase", () => {
   });
 
   it("refuses a caller who isn't signed in", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await expect(t.mutation(api.caseAlerts.watchMyCase, { caseNumber: CASE })).rejects.toThrow();
   });
 });

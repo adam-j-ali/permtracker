@@ -13,6 +13,7 @@ import { TrashIcon } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
+import { usePublishBottomBar } from "@/hooks/usePublishBottomBar";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -86,6 +87,7 @@ function PickedBar({ picked, done }: { picked: ReadonlySet<string>; done: () => 
   const sayDeleted = useCaseDeletedToast();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const barRef = usePublishBottomBar<HTMLDivElement>();
   const n = picked.size;
   const word = n === 1 ? "case" : "cases";
   const remove = async () => {
@@ -103,7 +105,7 @@ function PickedBar({ picked, done }: { picked: ReadonlySet<string>; done: () => 
     }
   };
   return (
-    <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 border-2 border-foreground bg-background p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <div ref={barRef} className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 border-2 border-foreground bg-background p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <p className="text-base font-semibold">{`${n} ${word} picked`}</p>{" "}
       <Button variant="destructive" className="min-h-11" onClick={() => setAsking(true)}>
         <TrashIcon className="size-4" aria-hidden="true" /> {`Delete ${n} ${word}`}

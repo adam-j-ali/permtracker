@@ -46,7 +46,7 @@ Light values here. The dark values are in the `.dark` block beside them.
 | `--background` | #FAFAFA | #111111 | the page |
 | `--card` | #FFFFFF | #1A1A1A | a raised surface |
 | `--muted` | #F5F5F5 | #222222 | a sunken ground, a hover wash |
-| `--tint` | #F0F0EE | #1E1E1E | a tone step: notes, tiles, folds, a chosen option |
+| `--tint` | #EDF2E9 | #1B211C | a tone step: notes, tiles, folds, a chosen option |
 | `--object-border` | #141414 | #8A8A8A | an object's 2px edge |
 | `--object-shadow` | 4px ink | 4px black | an object's hard offset |
 | `--folder` | #F7EBD3 | #2B2519 | the case page's manila folder |

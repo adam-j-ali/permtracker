@@ -250,7 +250,7 @@ export default async function VisaBulletinPage() {
         </Link>
         .{" "}
         <span className="text-soft">
-          Then what it and each earlier {monthName(targetMonth)} bulletin moved, from {series.length} bulletins since{" "}
+          Then what it moved, and what each earlier {monthName(targetMonth)} bulletin did, from {series.length} bulletins since{" "}
           {monthLabel(series[0]!.bulletinMonth)}.
         </span>
       </p>{" "}
@@ -275,7 +275,7 @@ export default async function VisaBulletinPage() {
             </li>
           </ul>
           <CountryColumns countries={BOARD_COUNTRIES.map((key) => ({ key, label: COUNTRY_LABEL[key] }))}>
-          <ScrollBox label={`What the ${monthLabel(last.bulletinMonth)} bulletin did`} className="mt-3 overscroll-x-none">
+          <ScrollBox cue label={`What the ${monthLabel(last.bulletinMonth)} bulletin did`} className="mt-3 overscroll-x-none">
             <table className="w-full border-t-2 border-[var(--object-border)] text-sm sm:min-w-[640px]">
               <thead className="dark border-b border-black bg-[#141414] text-foreground">
                 <tr>
@@ -421,7 +421,7 @@ export default async function VisaBulletinPage() {
             {spill.estimated ? " The Department marks that sheet estimated, pending its official determination." : ""}
             {spill.perCountry !== null ? ` No single country can take more than ${formatInt(spill.perCountry)} of the employment total.` : ""}
           </p>{" "}
-          <ScrollBox label="The spillover by category" className="mt-4 max-w-3xl">
+          <ScrollBox cue label="The spillover by category" className="mt-4 max-w-3xl">
             <table className="w-full min-w-[28rem] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b-2 border-border">
@@ -481,9 +481,14 @@ export default async function VisaBulletinPage() {
       </div>
 
       <StepBothSources here="/visa-bulletin" groups={["i485", "consular"]} />{" "}
-      <DataProvenance datasets={["visa-bulletin", "i485-inventory"]} />
+      <DataProvenance
+        datasets={["visa-bulletin", "i485-inventory"]}
+        limits="A past move doesn't say what the next bulletin will do, and a date that reaches yours isn't an approval."
+        download={{ href: "/open-data/visa-bulletins.csv", label: "Download every bulletin cutoff (CSV)" }}
+      />
 
       <ToolPageFooter
+        guide={{ href: "/guides/how-the-visa-bulletin-works", label: "How the visa bulletin works" }}
         currentHref="/visa-bulletin"
         reading={[
           { href: `/visa-bulletin/${last.bulletinMonth}`, label: `The ${monthLabel(last.bulletinMonth)} bulletin, every cutoff`, note: "both charts, all nine categories, five countries, and what each cell did since the month before" },

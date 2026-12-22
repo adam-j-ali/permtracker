@@ -85,8 +85,35 @@ def test_first_model_with_search() -> None:
         ca.ask = was
 
 
+def test_others_and_figures() -> None:
+    check(ca.others(["permtracker.app", "dol.gov", "blog.permtracker.app"]) == ["dol.gov"], "the other sites, ours left out")
+    got = ca.figures_in("Form I-140 and ETA-9089 cases: 300 days, 7.8 months, 75,564 waiting, since May 1, 2024, in 4 steps.")
+    check(got == ["300", "7.8", "75,564", "May 1, 2024"], f"figures, not form numbers or lone digits: {got}")
+    resp = {"candidates": [{"groundingMetadata": {
+        "groundingChunks": [{"web": {"uri": "https://x/redirect/1", "title": "permtracker.app"}},
+                            {"web": {"uri": "https://x/redirect/2", "title": "dol.gov"}}],
+        "groundingSupports": [{"segment": {"text": "DOL averages 300 days."}, "groundingChunkIndices": [0]},
+                              {"segment": {"text": "DOL says 400 days."}, "groundingChunkIndices": [1]}]}}]}
+    claims = ca.site_claims(resp)
+    check(claims == [("https://x/redirect/1", "DOL averages 300 days.")], f"only the sentences resting on us: {claims}")
+    check(ca.figure_check(claims, read=lambda u: "300 days") == "yes", "every figure on the page")
+    check(ca.figure_check(claims, read=lambda u: "281 days") == "not on the page: 300", "a figure the page lacks is named")
+    check(ca.figure_check(claims, read=lambda u: None) is None, "a page that can't be read judges nothing")
+    check(ca.figure_check([], read=lambda u: "") is None, "nothing resting on us, nothing to check")
+
+
+def test_pages_and_answer() -> None:
+    resp = {"candidates": [{"content": {"parts": [{"text": "PERM takes\n\n" + "x" * 600}]}, "groundingMetadata": {
+        "groundingChunks": [{"web": {"uri": "https://x/redirect/1", "title": "permtracker.app"}},
+                            {"web": {"uri": "https://x/redirect/2", "title": "dol.gov"}}]}}]}
+    check(ca.cited_paths(resp, find=lambda u: "/perm-queue") == ["/perm-queue"], "only this site's cited pages, as paths")
+    got = ca.answer_start(resp)
+    check(len(got) == 500 and got.startswith("PERM takes x"), f"the first 500 characters on one line: {got[:20]}")
+    check(ca.answer_start({}) == "" and ca.cited_paths({}) == [], "an empty answer keeps nothing")
+
+
 if __name__ == "__main__":
-    for t in (test_sources, test_doc, test_questions, test_first_model_with_search):
+    for t in (test_sources, test_doc, test_questions, test_first_model_with_search, test_others_and_figures, test_pages_and_answer):
         t()
     print(f"{len(failures)} failure(s)")
     sys.exit(1 if failures else 0)

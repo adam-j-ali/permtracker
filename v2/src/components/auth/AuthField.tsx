@@ -74,7 +74,7 @@ export function AuthField({
     <div className="space-y-2">
       <Label
         htmlFor={id}
-        className="text-sm mono font-bold"
+        className="text-sm font-bold"
       >
         {label}
       </Label>

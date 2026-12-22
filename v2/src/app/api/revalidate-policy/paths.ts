@@ -19,6 +19,7 @@ export const POLICY_PAGES = [
   "/policy-changes/archive.json",
   "/policy-changes/feed.xml",
   "/policy-changes/atom.xml",
+  "/policy-changes/changes.csv",
   // Lists the newest TPS notices.
   "/tps",
   // The H-2B cap, from USCIS's own notices.

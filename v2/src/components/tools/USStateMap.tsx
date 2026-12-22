@@ -722,7 +722,7 @@ export function StateExplorer({ states }: { states: StateStat[] }) {
   return (
     <Fragment>
       <section className="mt-10">
-        <div className="bg-tint p-4 sm:p-6 border-2 border-border">
+        <div className="-mx-4 border-y-2 border-border bg-tint px-2 py-4 sm:mx-0 sm:border-2 sm:p-6">
           <USStateMap
             states={states}
             metric={metric}

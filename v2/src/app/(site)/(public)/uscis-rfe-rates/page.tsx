@@ -357,7 +357,7 @@ export default async function UscisRfeRatesPage() {
           })}
         </ul>{" "}
         <FinePrint summary="Every visa and year as a table" className="mt-4">
-          <ScrollBox label="RFE share by visa and fiscal year">
+          <ScrollBox cue label="RFE share by visa and fiscal year">
             <table className="min-w-[900px] w-full text-sm">
               <thead>
                 <tr className="border-b-2 border-border text-left">

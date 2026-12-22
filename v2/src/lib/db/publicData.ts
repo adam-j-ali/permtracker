@@ -418,11 +418,10 @@ export interface DisclosureStats {
  * How many entity rows the aggregate document carries per kind.
  *
  * THIS NUMBER IS LOAD-BEARING AND MUST NOT BE RAISED CASUALLY.
- * `dataPageFigures.deriveFigures` turns these arrays into "the largest
- * sponsors account for N% of cases". That statistic is only meaningful
- * against a FIXED head of the ranking - hand it all 16,305 employers and the
- * share becomes ~100% and the published figure quietly changes meaning while
- * still rendering a plausible number.
+ * A figure drawn from these arrays, such as "the largest sponsors account
+ * for N% of cases", is only meaningful against a FIXED head of the ranking:
+ * hand it all 16,305 employers and the share becomes ~100% and the published
+ * figure quietly changes meaning while still rendering a plausible number.
  *
  * 250 is what the Convex aggregate happened to hold, for an unrelated reason
  * (its 1 MB document cap). The cap is gone; the statistic's definition is

@@ -41,9 +41,29 @@ export function PhoneFold({
       if (wide.matches) summary?.setAttribute("tabindex", "-1");
       else summary?.removeAttribute("tabindex");
     };
+    // A link to something inside a shut group opens it and lands on it.
+    const show = (id: string) => {
+      const fold = ref.current;
+      const target = id ? document.getElementById(id) : null;
+      if (!fold || !target || fold.open || !fold.contains(target)) return;
+      fold.open = true;
+      target.scrollIntoView?.();
+    };
+    const reveal = () => show(window.location.hash.slice(1));
+    // The app's own links change the address with no hashchange, so a click on one is read as it happens.
+    const clicked = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href*='#']") : null;
+      if (link && link.origin === window.location.origin && link.pathname === window.location.pathname) show(link.hash.slice(1));
+    };
     follow();
     wide.addEventListener("change", follow);
-    return () => wide.removeEventListener("change", follow);
+    window.addEventListener("hashchange", reveal);
+    document.addEventListener("click", clicked);
+    return () => {
+      wide.removeEventListener("change", follow);
+      window.removeEventListener("hashchange", reveal);
+      document.removeEventListener("click", clicked);
+    };
   }, []);
 
   return (

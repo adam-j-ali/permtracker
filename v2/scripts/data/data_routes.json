@@ -37,7 +37,12 @@
       "callers": ["embed/perm-queue"],
       "why": "The queue wall's day picker asks it for a past day, and the day picker is the perm-queue frame."
     },
-    { "nginx": "perm-entities/[a-z]+", "prefixes": ["/api/perm-entities/"], "challenge": true },
+    {
+      "nginx": "perm-entities/[a-z]+",
+      "prefixes": ["/api/perm-entities/"],
+      "challenge": true,
+      "hiddenIn": { "embed/estimate-checks": "The page's closing box (StageClosingBox) sits outside the frame's section, so the frame hides its search box and nothing there asks." }
+    },
     {
       "nginx": "perm-wages",
       "paths": ["/api/perm-wages"],
@@ -120,7 +125,12 @@
       "why": "The green card planner and the place-in-line page (its when-current range) ask it, and each is a frame."
     },
     { "nginx": "uscis-case-status", "paths": ["/api/uscis-case-status"], "challenge": true },
-    { "nginx": "search", "paths": ["/api/search"], "challenge": true },
+    {
+      "nginx": "search",
+      "paths": ["/api/search"],
+      "challenge": true,
+      "hiddenIn": { "embed/estimate-checks": "The page's closing box (StageClosingBox) sits outside the frame's section, so the frame hides its search box and nothing there asks." }
+    },
     { "nginx": "uscis-posted-history", "paths": ["/api/uscis-posted-history"], "challenge": true }
   ]
 }

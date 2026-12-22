@@ -182,7 +182,7 @@ export function BulletinBoard({ board, className }: BulletinBoardProps) {
         <h3 className="font-heading text-lg font-bold">
           Where every category stood in {formatMonth(board.lastMonth)}
         </h3>{" "}
-        <ScrollBox label={`Where every category stood in ${formatMonth(board.lastMonth)}`} className="mt-4">
+        <ScrollBox cue label={`Where every category stood in ${formatMonth(board.lastMonth)}`} className="mt-4">
           <table className="w-full min-w-[640px] border-t-2 border-[var(--object-border)] text-left text-sm">
             <caption className="sr-only">
               {`Employment-based ${chart === "finalAction" ? "final action" : "dates for filing"} cutoffs by category and country of birth, from the ${formatMonth(board.lastMonth)} visa bulletin.`}

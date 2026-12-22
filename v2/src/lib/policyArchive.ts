@@ -1,4 +1,4 @@
-import { typeLabel } from "@/components/policy/DocRow";
+import { typeLabel } from "@/components/policy/docText";
 import { dayLabel } from "@/components/policy/format";
 import type { PolicyNotice } from "@/lib/db/policyNotices";
 import type { PolicyFeed } from "@/lib/policyFeed";

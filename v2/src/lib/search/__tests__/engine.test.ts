@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chipCountsOf, compareOf, facetsOf, MERGED_PAGE_MAX, searchCases, seriesOf, type Reader } from "../engine";
-import { BROAD_WORDS, FACET_WORDS_MAX, planList, sortRefusal, tablesFor, type IndexTable } from "../plan";
+import { BROAD_WORDS, FACET_WORDS_MAX, GROUP_WORDS_MAX, planList, sortRefusal, tablesFor, type IndexTable } from "../plan";
 import { DEFAULT_SORT, EMPTY_QUERY, SORTS, type SearchQuery } from "../query";
 import { LCA_ROWS, makeIndex, RECEIPT_ROWS, ROWS } from "./fixture";
 
@@ -102,11 +102,11 @@ describe("searchCases across the two databases", () => {
     if (/^SELECT COUNT\(\*\) AS n FROM \(SELECT 1 FROM case_search_text WHERE case_search_text MATCH \? LIMIT (\d+)\)$/.test(sql)) {
       return [{ n: Math.min(wordsMatch, Number(/LIMIT (\d+)/.exec(sql)![1])) }];
     }
-    if (/^SELECT COUNT\(\*\) AS n FROM case_search /.test(sql)) return [{ n: filtered }];
+    if (/^SELECT COUNT\(\*\) AS n FROM case_search(_text AS t)? /.test(sql)) return [{ n: filtered }];
     return [];
   };
   const listSql = (seen: string[]) => seen.find((s) => s.startsWith("SELECT * FROM case_search"))!;
-  const counts = (seen: string[]) => seen.filter((s) => s.startsWith("SELECT COUNT(*) AS n FROM case_search ")).length;
+  const counts = (seen: string[]) => seen.filter((s) => /^SELECT COUNT\(\*\) AS n FROM case_search(_text AS t)? /.test(s)).length;
 
   it("reads the few through the other filter's index when a broad name and that filter leave few, counting once", async () => {
     const seen: string[] = [];
@@ -364,19 +364,21 @@ describe("chip counts for a common word (Dec 8 2026)", () => {
     return [];
   };
 
-  it("leaves the status chips uncounted when the words alone match more than FACET_WORDS_MAX, without grouping them", async () => {
+  it("leaves the state chips uncounted past FACET_WORDS_MAX and the status chips past GROUP_WORDS_MAX, without grouping them", async () => {
     // Arrange
     const seen: string[] = [];
     // Act
-    const got = await chipCountsOf(q({ text: "software", programs: ["lca"] }), "status_group", words(FACET_WORDS_MAX + 1, seen));
+    const states = await chipCountsOf(q({ text: "software", programs: ["lca"] }), "state", words(FACET_WORDS_MAX + 1, seen));
+    const statuses = await chipCountsOf(q({ text: "software", programs: ["lca"] }), "status_group", words(GROUP_WORDS_MAX + 1, seen));
     // Assert
-    expect(got).toBeNull();
+    expect([states, statuses]).toEqual([null, null]);
     expect(seen.some((s) => /AS value, COUNT\(\*\)/.test(s))).toBe(false);
   });
 
   it("counts them as before for a word under the line, for the program chip, or with another filter that narrows", async () => {
     expect(await chipCountsOf(q({ text: "netflix", programs: ["lca"] }), "status_group", words(3404, []))).toEqual([{ value: "approved", n: 3 }]);
-    expect(await chipCountsOf(q({ text: "software", programs: ["lca"] }), "program", words(FACET_WORDS_MAX + 1, []))).not.toBeNull();
+    expect(await chipCountsOf(q({ text: "software", programs: ["lca"] }), "status_group", words(FACET_WORDS_MAX + 1, []))).not.toBeNull();
+    expect(await chipCountsOf(q({ text: "software", programs: ["lca"] }), "program", words(GROUP_WORDS_MAX + 1, []))).not.toBeNull();
     expect(await chipCountsOf(q({ text: "software", programs: ["lca"], states: ["CA"] }), "status_group", words(FACET_WORDS_MAX + 1, []))).not.toBeNull();
   });
 
@@ -398,7 +400,7 @@ describe("chip counts for a common word (Dec 8 2026)", () => {
     // Arrange
     const args: string[] = [];
     // Act
-    const chips = await chipCountsOf(q({ text: "software engineer", programs: ["lca"] }), "status_group", exactFirst(400_000, 500_000, args));
+    const chips = await chipCountsOf(q({ text: "software engineer", programs: ["lca"] }), "state", exactFirst(400_000, 500_000, args));
     // Assert
     expect(chips).toBeNull();
     expect(args).toEqual(['"software" "engineer"']);
@@ -408,7 +410,7 @@ describe("chip counts for a common word (Dec 8 2026)", () => {
     // Arrange
     const args: string[] = [];
     // Act
-    const chips = await chipCountsOf(q({ text: "eng", programs: ["lca"] }), "status_group", exactFirst(12, FACET_WORDS_MAX + 1, args));
+    const chips = await chipCountsOf(q({ text: "eng", programs: ["lca"] }), "state", exactFirst(12, FACET_WORDS_MAX + 1, args));
     // Assert
     expect(chips).toBeNull();
     expect(args).toEqual(['"eng"', '"eng"*']);

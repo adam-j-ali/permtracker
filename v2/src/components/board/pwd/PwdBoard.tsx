@@ -362,7 +362,11 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
       sources={
         <>
           <StepBothSources here="/pwd-cases" groups={["pwd"]} />{" "}
-          <DataProvenance datasets={[...new Set([...BOARD_DATASETS, ...LIST_DATASETS])]} className="mt-8 border-t-2 border-border pt-4" />
+          <DataProvenance
+            datasets={[...new Set([...BOARD_DATASETS, ...LIST_DATASETS])]}
+            className="mt-8 border-t-2 border-border pt-4"
+            limits="A month's count doesn't say when your own request will be answered or what wage DOL will set."
+          />
         </>
       }
     />

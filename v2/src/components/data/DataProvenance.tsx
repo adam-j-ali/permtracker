@@ -32,7 +32,19 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * reads them from the live pages each morning and names any page a day or
  * more behind the date the database holds.
  */
-export async function DataProvenance({ datasets, className }: { datasets: readonly string[]; className?: string }) {
+export async function DataProvenance({
+  datasets,
+  className,
+  limits,
+  download,
+}: {
+  datasets: readonly string[];
+  className?: string;
+  /** What the page's figures don't say, folded beside the sources. */
+  limits?: string;
+  /** A file holding figures the page draws: an existing /open-data file or CSV. */
+  download?: { href: string; label: string };
+}) {
   const all: Record<string, DatasetFreshness> = await getFreshness().catch(softFail<Record<string, DatasetFreshness>>("DataProvenance.getFreshness", {}));
   // A type-guard filter: .filter(Boolean) doesn't narrow away the
   // `| undefined` that noUncheckedIndexedAccess puts on all[d].
@@ -110,7 +122,17 @@ export async function DataProvenance({ datasets, className }: { datasets: readon
             ))}
           </FinePrint>
         ) : null}{" "}
-        <CiteThis dataThrough={latest(rows)} />
+        {limits ? (
+          <FinePrint summary="What these figures don't say" className="mt-1">
+            <p>{keepWhole(limits)}</p>
+          </FinePrint>
+        ) : null}{" "}
+        <CiteThis dataThrough={latest(rows)} />{" "}
+        {download ? (
+          <a href={download.href} download className="link mt-1 inline-flex min-h-11 items-center text-sm font-bold">
+            {keepWhole(download.label)}
+          </a>
+        ) : null}
       </div>
     </div>
   );

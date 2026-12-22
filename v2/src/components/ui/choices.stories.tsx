@@ -5,15 +5,13 @@ import { CharLimit } from "./char-limit";
 import { ChoiceRadios } from "./choice-radios";
 import { ChoiceRow } from "./choice-row";
 import { CopyButton } from "./copy-button";
-import { FilterFold } from "./filter-fold";
-import { Input } from "./input";
 import { Label } from "./label";
 import { PasswordInput } from "./password-input";
 import { Switch } from "./switch";
 import { Textarea } from "./textarea";
 
 /** The choices and fields the forms and filters share: a row of buttons, radios that work without scripts, a
- *  switch, a field that counts its characters, a password with its eye, the copy button and a fold of filters. */
+ *  switch, a field that counts its characters, a password with its eye and the copy button. */
 const meta = {
   title: "UI/Choices",
   component: ChoiceRadios,
@@ -97,16 +95,5 @@ export const Copy: Story = {
       <code className="min-w-0 flex-1 text-sm">https://permtracker.app/perm-employers</code>{" "}
       <CopyButton text="https://permtracker.app/perm-employers" label="Copy the link" />
     </div>
-  ),
-};
-
-export const FiltersFold: Story = {
-  render: () => (
-    <FilterFold active={1}>
-      <div className="grid max-w-sm gap-2">
-        <Label htmlFor="story-state">State</Label>{" "}
-        <Input id="story-state" defaultValue="California" />
-      </div>
-    </FilterFold>
   ),
 };

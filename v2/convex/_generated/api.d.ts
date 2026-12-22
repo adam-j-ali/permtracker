@@ -267,6 +267,7 @@ import type * as lib_perm_calculators_index from "../lib/perm/calculators/index.
 import type * as lib_perm_calculators_jobChange from "../lib/perm/calculators/jobChange.js";
 import type * as lib_perm_calculators_jobChangeRules from "../lib/perm/calculators/jobChangeRules.js";
 import type * as lib_perm_calculators_k1Marriage from "../lib/perm/calculators/k1Marriage.js";
+import type * as lib_perm_calculators_motionDeadline from "../lib/perm/calculators/motionDeadline.js";
 import type * as lib_perm_calculators_naturalization from "../lib/perm/calculators/naturalization.js";
 import type * as lib_perm_calculators_naturalizationTrips from "../lib/perm/calculators/naturalizationTrips.js";
 import type * as lib_perm_calculators_premiumClock from "../lib/perm/calculators/premiumClock.js";
@@ -325,6 +326,7 @@ import type * as lib_perm_validators_index from "../lib/perm/validators/index.js
 import type * as lib_perm_validators_premium from "../lib/perm/validators/premium.js";
 import type * as lib_perm_validators_pwd from "../lib/perm/validators/pwd.js";
 import type * as lib_perm_validators_recruitment from "../lib/perm/validators/recruitment.js";
+import type * as lib_perm_validators_requestEntries from "../lib/perm/validators/requestEntries.js";
 import type * as lib_perm_validators_rfe from "../lib/perm/validators/rfe.js";
 import type * as lib_perm_validators_rfi from "../lib/perm/validators/rfi.js";
 import type * as lib_perm_validators_stemReports from "../lib/perm/validators/stemReports.js";
@@ -339,10 +341,10 @@ import type * as lib_pipelineMatchReads from "../lib/pipelineMatchReads.js";
 import type * as lib_policyAlerts from "../lib/policyAlerts.js";
 import type * as lib_policyConsent from "../lib/policyConsent.js";
 import type * as lib_policyConsentStore from "../lib/policyConsentStore.js";
+import type * as lib_possibleMatches from "../lib/possibleMatches.js";
 import type * as lib_postedAlerts from "../lib/postedAlerts.js";
 import type * as lib_posthog from "../lib/posthog.js";
 import type * as lib_prefsLink from "../lib/prefsLink.js";
-import type * as lib_possibleMatches from "../lib/possibleMatches.js";
 import type * as lib_premiumForms from "../lib/premiumForms.js";
 import type * as lib_premiumReminder from "../lib/premiumReminder.js";
 import type * as lib_productUpdates from "../lib/productUpdates.js";
@@ -774,6 +776,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/calculators/jobChange": typeof lib_perm_calculators_jobChange;
   "lib/perm/calculators/jobChangeRules": typeof lib_perm_calculators_jobChangeRules;
   "lib/perm/calculators/k1Marriage": typeof lib_perm_calculators_k1Marriage;
+  "lib/perm/calculators/motionDeadline": typeof lib_perm_calculators_motionDeadline;
   "lib/perm/calculators/naturalization": typeof lib_perm_calculators_naturalization;
   "lib/perm/calculators/naturalizationTrips": typeof lib_perm_calculators_naturalizationTrips;
   "lib/perm/calculators/premiumClock": typeof lib_perm_calculators_premiumClock;
@@ -832,6 +835,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/validators/premium": typeof lib_perm_validators_premium;
   "lib/perm/validators/pwd": typeof lib_perm_validators_pwd;
   "lib/perm/validators/recruitment": typeof lib_perm_validators_recruitment;
+  "lib/perm/validators/requestEntries": typeof lib_perm_validators_requestEntries;
   "lib/perm/validators/rfe": typeof lib_perm_validators_rfe;
   "lib/perm/validators/rfi": typeof lib_perm_validators_rfi;
   "lib/perm/validators/stemReports": typeof lib_perm_validators_stemReports;
@@ -846,10 +850,10 @@ declare const fullApi: ApiFromModules<{
   "lib/policyAlerts": typeof lib_policyAlerts;
   "lib/policyConsent": typeof lib_policyConsent;
   "lib/policyConsentStore": typeof lib_policyConsentStore;
+  "lib/possibleMatches": typeof lib_possibleMatches;
   "lib/postedAlerts": typeof lib_postedAlerts;
   "lib/posthog": typeof lib_posthog;
   "lib/prefsLink": typeof lib_prefsLink;
-  "lib/possibleMatches": typeof lib_possibleMatches;
   "lib/premiumForms": typeof lib_premiumForms;
   "lib/premiumReminder": typeof lib_premiumReminder;
   "lib/productUpdates": typeof lib_productUpdates;

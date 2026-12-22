@@ -386,6 +386,18 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   const workVisa = kind !== "green-card";
   const baseStages: readonly SectionName[] = FORM_STAGES_BY_ROAD[road];
   const formStages: readonly SectionName[] = sectionStates.greenCard.isEnabled ? [...baseStages, "greenCard"] : baseStages;
+  // Which stage the reader is in, from the last section they touched or tabbed into; the first until then.
+  const [touchedSection, setTouchedSection] = useState<string | null>(null);
+  const noteSection = (target: EventTarget) => {
+    const name = (target as HTMLElement).closest?.<HTMLElement>("[data-section]")?.dataset.section;
+    if (name && (formStages as readonly string[]).includes(name)) setTouchedSection(name);
+  };
+  const atStage = Math.max(0, formStages.indexOf(touchedSection as SectionName));
+  const atStageName = formStages[atStage];
+  const where =
+    !workVisa && formStages.length > 1 && atStageName
+      ? { at: atStage + 1, total: formStages.length, name: STAGE_NAMES[atStageName] ?? atStageName }
+      : null;
 
   /**
    * A new case's basis: picking one clears what only the other basis holds (convex/lib/perm/greenCard.ts, the rule
@@ -744,7 +756,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         suggestedCaseStatus={suggestedCaseStatus}
         suggestedProgressStatus={suggestedProgressStatus}
       >
-      <form onSubmit={handleSubmit} className="space-y-8 pb-24" data-scroll-target="form-section">
+      <form onSubmit={handleSubmit} onFocusCapture={(e) => noteSection(e.target)} onClickCapture={(e) => noteSection(e.target)} className="space-y-8 pb-24" data-scroll-target="form-section">
         {/* Error Summary */}
         {showErrorSummary && mergedErrorCount > 0 && (
           <ErrorSummary errors={mergedErrors} errorCount={mergedErrorCount} rfeEntries={formData.rfeEntries} onDismiss={() => setShowErrorSummary(false)} onFieldClick={scrollToField} />
@@ -865,7 +877,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         </CollapsibleSection>
 
         {/* Sticky Footer */}
-        <StickyFooter mode={mode} caseId={caseId} isDirty={isDirty} isSubmitting={isSubmitting || rhfIsSubmitting} isDeleting={isDeleting} isCancelNavigating={isCancelNavigating} onCancel={() => requestNavigation(handleCancelWithLoading)} onDeleteClick={() => setDeleteDialogOpen(true)} />
+        <StickyFooter where={where} mode={mode} caseId={caseId} isDirty={isDirty} isSubmitting={isSubmitting || rhfIsSubmitting} isDeleting={isDeleting} isCancelNavigating={isCancelNavigating} onCancel={() => requestNavigation(handleCancelWithLoading)} onDeleteClick={() => setDeleteDialogOpen(true)} />
 
         {/* Dialogs */}
         <UnsavedChangesDialog open={shouldShowDialog} onStay={cancelNavigation} onLeave={confirmNavigation} />
@@ -955,7 +967,17 @@ function SettingsToggle({ id, label, description, checked, onChange }: { id: str
   );
 }
 
-function StickyFooter({ mode, caseId, isDirty, isSubmitting, isDeleting, isCancelNavigating, onCancel, onDeleteClick }: { mode: "add" | "edit"; caseId?: Id<"cases">; isDirty: boolean; isSubmitting: boolean; isDeleting: boolean; isCancelNavigating: boolean; onCancel: () => void; onDeleteClick: () => void }) {
+const STAGE_NAMES: Partial<Record<SectionName, string>> = {
+  pwd: "Prevailing wage",
+  recruitment: "Recruitment",
+  professional: "Professional recruitment",
+  eta9089: "ETA 9089",
+  i140: "I-140",
+  i130: "I-130",
+  greenCard: "Green card",
+};
+
+function StickyFooter({ where, mode, caseId, isDirty, isSubmitting, isDeleting, isCancelNavigating, onCancel, onDeleteClick }: { where: { at: number; total: number; name: string } | null; mode: "add" | "edit"; caseId?: Id<"cases">; isDirty: boolean; isSubmitting: boolean; isDeleting: boolean; isCancelNavigating: boolean; onCancel: () => void; onDeleteClick: () => void }) {
   // The chat bubble sits above this bar, clear of the save button.
   const barRef = usePublishBottomBar<HTMLDivElement>();
   return (
@@ -964,6 +986,12 @@ function StickyFooter({ mode, caseId, isDirty, isSubmitting, isDeleting, isCance
     // One row at every width, about 72px tall: on a phone Delete is its icon
     // and "Unsaved changes" its mark, both still named for screen readers.
     <div ref={barRef} className="sticky bottom-0 left-0 right-0 z-10 border-t-2 border-[var(--object-border)] bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] border-2 shadow-hard-sm sm:shadow-hard">
+      {where ? (
+        <p className="mx-auto mb-2 max-w-5xl text-sm text-muted-foreground" data-testid="form-where">
+          {`Section ${where.at} of ${where.total}: `}
+          {keepWhole(where.name)}
+        </p>
+      ) : null}
       <div className="mx-auto flex max-w-5xl items-center gap-2 md:gap-4">
         {mode === "edit" && caseId && (
           <Button

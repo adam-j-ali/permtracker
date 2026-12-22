@@ -1326,6 +1326,9 @@ def ai_answer_line(doc: dict | None, today: str) -> str:
     head = f"AI answers ({doc.get('model')} with Google Search, {day}): this site cited in {doc.get('cited', 0)} of {doc.get('asked', 0)}"
     missed = [r["q"] for r in doc.get("results") or [] if r.get("status") == "ok" and not r.get("cited")]
     line = head + (f"; not cited for: {'; '.join(missed[:4])}" if missed else "")
+    off = [r["q"] for r in doc.get("results") or [] if str(r.get("figure") or "").startswith("not on the page")]
+    if off:
+        line += f"; a figure to read against our page for: {'; '.join(off[:4])}"
     return line + (f" (the newest check is {age} days old)" if age > 8 else "")
 
 
@@ -2572,7 +2575,7 @@ def site_audit_verdict(doc: dict | None, now_ms: int) -> dict:
 
 def gsc_verdict(doc: dict | None, now_ms: int) -> dict:
     """Judge perm_docs['gsc_weekly'] (scripts/gsc_pull.py): Google's impressions this week against last, the pages and
-    searches that lost the most, and first-page pages few people click. A week down by a fifth or more warns; a read
+    searches that lost the most, searches grouped by what the person wants, and first-page pages few people click. A week down by a fifth or more warns; a read
     older than four days fails (the timer stopped)."""
     key, title = "gsc", "Google Search (Search Console, weekly)"
     if not doc:
@@ -2595,6 +2598,10 @@ def gsc_verdict(doc: dict | None, now_ms: int) -> dict:
     lines += [f"On Google's first page, few clicks: {m['page']} at position {m['position']}, {m['ctr']:.1%} of "
               f"{m['impressions']:,} impressions clicked (our pages at that position: {m['typicalCtr']:.1%})"
               for m in (doc.get("lowClickThrough") or [])[:5]]
+    at = lambda p: "no position" if p is None else f"position {p}"  # noqa: E731
+    lines += [f"Searching for {g['intent']}: {g['clicks'][1]:,} clicks (week before {g['clicks'][0]:,}), "
+              f"{g['impressions'][1]:,} impressions ({g['impressions'][0]:,}), {at(g['position'][1])} "
+              f"({at(g['position'][0])})" for g in (doc.get("intents") or [])]
     return section(key, title, "warn" if before and change <= -0.2 else "ok", summary, lines)
 
 

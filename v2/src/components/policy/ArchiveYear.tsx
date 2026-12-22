@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { Pagination, usePagedRows } from "@/components/ui/pagination";
 import { fetchOnce } from "@/lib/fetchOnce";
@@ -69,7 +68,7 @@ export function ArchiveYear({
             {`${count} ${count === 1 ? noun : plural}`}
           </span>
         </span>{" "}
-        <CaretDownIcon className="doc-caret" aria-hidden="true" />
+        <span className="doc-caret" aria-hidden="true" />
       </summary>{" "}
       {open ? (
         got.lines ? (

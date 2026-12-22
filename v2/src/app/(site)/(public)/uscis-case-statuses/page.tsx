@@ -16,9 +16,11 @@ import { mainPath } from "@/lib/uscisNext";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { OpenOnHash } from "@/components/legal/OpenOnHash";
+import { Fold, FoldList } from "@/components/data/Fold";
 import { askingLines, ownNext, statusAnchor, USCIS_STATUS_GROUPS } from "@/lib/uscis/statusGroups";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { softFail } from "@/lib/softRead";
+import { StageClosingBox } from "@/components/tools/StageNextStep";
 
 /**
  * What each USCIS case status means (Batch 8, Nov 25 2026): the statuses USCIS's case status page shows, in ten
@@ -181,11 +183,47 @@ export default async function UscisCaseStatusesPage() {
         })}
       </div>{" "}
       <OpenOnHash />{" "}
+      {/* Questions people ask beside a status, each answered from USCIS's own page. */}
+      <FoldList className="mt-10 max-w-3xl sm:mt-10">
+        <Fold id="myprogress-tab" title="There's no myProgress tab on my case" hint="USCIS's own notices, read Dec 22, 2026">
+          <p className="text-base leading-relaxed">
+            myProgress is USCIS&apos;s estimate of the wait, shown in your online account. USCIS said the tab appears for a
+            form you filed online or linked with an online access code: the{" "}
+            <a href="https://www.uscis.gov/archive/uscis-expands-myprogress-to-form-i-765-and-form-i-131" target="_blank" rel="noopener noreferrer" className="link">
+              <KeepWhole>{"N-400, I-90, I-130, I-765 and I-131 (July 2023)"}</KeepWhole>
+            </a>
+            , then the{" "}
+            <a href="https://www.uscis.gov/archive/uscis-expands-myprogress-to-form-i-485-and-form-i-821" target="_blank" rel="noopener noreferrer" className="link">
+              <KeepWhole>{"I-821 and some I-485s (November 2023)"}</KeepWhole>
+            </a>
+            <KeepWhole>
+              {". At first the I-485 had it for family-based and Afghan special immigrant applicants only. USCIS " +
+                "has since archived both notices, so the list may have changed."}
+            </KeepWhole>
+          </p>
+        </Fold>{" "}
+        <Fold id="returned-mail" title="My card or notice came back undelivered" hint="USCIS's delivery page, read Dec 22, 2026">
+          <p className="text-base leading-relaxed">
+            USCIS says it tries to send a returned card again, and that you generally need to file a new form before it
+            replaces one that never reached you.{" "}
+            <a href="https://www.uscis.gov/forms/filing-guidance/how-to-track-delivery-of-uscis-issued-notices-and-documents" target="_blank" rel="noopener noreferrer" className="link">
+              How to track and replace a mailed document
+            </a>
+            . Fix your address with USCIS first: in 2018 it said it{" "}
+            <a href="https://www.uscis.gov/archive/undeliverable-permanent-resident-and-employment-authorization-cards-and-travel-documents-to-be" target="_blank" rel="noopener noreferrer" className="link">
+              destroys a returned card after 60 business days
+            </a>
+            {" "}if nobody gives it the right address.
+          </p>
+        </Fold>
+      </FoldList>{" "}
       {nextDoc ? (
         <div id="next-method" className="mt-10 scroll-mt-24 border-t-2 border-border pt-4">
           <NextStatusMethod doc={nextDoc} />
         </div>
       ) : null}
+      {/* The shared end of a data page: an email or a free account. */}
+      <StageClosingBox stage="uscis" source="data-page-end" className="mt-16 max-w-5xl" />
     </div>
   );
 }

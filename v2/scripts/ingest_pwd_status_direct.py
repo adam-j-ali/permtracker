@@ -43,7 +43,7 @@ import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_db import (  # noqa: E402
-    ET, Database, add_missing_columns, query_rows, read_doc, record_run, record_sweep,
+    ET, Database, add_missing_columns, missing_table, query_rows, read_doc, record_run, record_sweep,
     run_groups, run_independently, run_stmts, stamp_freshness, stmt, write_doc,
 )
 from ingest_case_status_direct import (  # noqa: E402
@@ -1110,7 +1110,9 @@ def last_backfill_run_ms(db: Database) -> int | None:
     try:
         got = query_rows(db, "SELECT started_at FROM ingest_runs WHERE script = ? "
                         "ORDER BY started_at DESC LIMIT 1", [BACKFILL_SCRIPT])
-    except Exception:  # noqa: BLE001 - a database with no runs yet
+    except Exception as exc:  # noqa: BLE001 - a database with no runs yet
+        if not missing_table(exc):
+            raise
         return None
     return int(got[0][0]) if got and got[0][0] is not None else None
 

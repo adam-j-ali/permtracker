@@ -434,7 +434,8 @@ export default async function UscisCaseStatusPage({
 
       <PageBasics page="uscis-case-status" title="More questions" />
 
-      <ToolPageFooter currentHref="/uscis-case-status" reading={READING} />
+      <ToolPageFooter
+        guide={{ href: "/guides/what-uscis-case-statuses-mean", label: "How to read a USCIS case status, and what comes next" }} currentHref="/uscis-case-status" reading={READING} />
     </div>
   );
 }

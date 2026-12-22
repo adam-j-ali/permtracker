@@ -284,7 +284,7 @@ export function LoginPageClient() {
             <input type="hidden" name="flow" value="email-verification" />
 
             <div className="space-y-2">
-              <Label htmlFor="code" className="text-sm mono font-bold">
+              <Label htmlFor="code" className="text-sm font-bold">
                 Verification Code
               </Label>
               <Input
@@ -368,7 +368,7 @@ export function LoginPageClient() {
           />
 
           <div className="space-y-2">
-            <Label htmlFor="password" className="text-sm mono font-bold">
+            <Label htmlFor="password" className="text-sm font-bold">
               Password
             </Label>
             <PasswordInput
@@ -418,7 +418,7 @@ export function LoginPageClient() {
             <div className="w-full border-t-2 border-border" />
           </div>
           <div className="relative flex justify-center text-sm">
-            <span className="bg-card px-3 mono font-bold">
+            <span className="bg-card px-3 font-bold">
               Or continue with
             </span>
           </div>

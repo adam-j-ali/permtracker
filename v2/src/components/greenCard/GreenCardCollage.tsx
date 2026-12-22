@@ -102,7 +102,7 @@ export function GreenCardCollage({ className }: { className?: string }): ReactNo
           </div>
 
           {/* People like you, and the line ahead. */}
-          <div className="relative z-20 -mt-5 ml-3 flex gap-3 sm:ml-6">
+          <div className="relative z-20 -mt-5 ml-3 flex flex-col gap-3 min-[360px]:flex-row sm:ml-6">
             <div className={cn(CARD, "min-w-0 flex-1 p-4")}>
               <span className="block text-sm font-semibold">Filed in April 2026, like you</span>{" "}
               <div className="relative mt-3 flex h-7 border-2 border-[#141414]">
@@ -118,7 +118,7 @@ export function GreenCardCollage({ className }: { className?: string }): ReactNo
                 <span className="font-semibold text-[#A84D08]">{`You're in the ${100 - decided}% waiting`}</span>
               </div>
             </div>{" "}
-            <div className="flex w-[34%] shrink-0 flex-col justify-center border-2 border-[#141414] bg-[#141414] p-4 text-white shadow-[5px_5px_0_0_#141414]">
+            <div className="flex shrink-0 flex-col justify-center min-[360px]:w-[34%] border-2 border-[#141414] bg-[#141414] p-4 text-white shadow-[5px_5px_0_0_#141414]">
               <span className="font-heading text-2xl font-bold leading-none tabular-nums sm:text-3xl">{ahead}</span>{" "}
               <span className="mt-1.5 text-sm leading-snug text-white/80">cases ahead of yours</span>
             </div>

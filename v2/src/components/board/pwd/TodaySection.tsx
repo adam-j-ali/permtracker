@@ -42,7 +42,7 @@ export function PwdTodaySection({ reading, queue }: { reading: PwdTodaySoFar | n
             parts: [
               { value: d.issued ?? 0, fill: "bg-chart-green border-data-good-ink" },
               { value: d.withdrawn ?? 0, fill: "bg-chart-purple border-data-purple-ink" },
-              { value: d.other ?? 0, fill: "bg-muted-foreground/40 border-foreground" },
+              { value: d.other ?? 0, fill: "bg-chart-sage border-foreground" },
             ],
           }
         : {}),

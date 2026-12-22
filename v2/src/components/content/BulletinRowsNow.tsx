@@ -41,7 +41,7 @@ export async function BulletinRowsNow({
   const cell = (cat: string, country: CountryKey) =>
     cells.find((c) => c.category === cat && c.country === country)?.latest ?? null;
   return (
-    <ScrollBox label={`${chartName}s in the ${month} visa bulletin`} className="my-6 overscroll-x-none">
+    <ScrollBox cue label={`${chartName}s in the ${month} visa bulletin`} className="my-6 overscroll-x-none">
       <table className="w-full border border-border text-sm">
         <caption className="caption-top pb-2 text-left text-sm text-muted-foreground">
           {chartName}s in the{" "}

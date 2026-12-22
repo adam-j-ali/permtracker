@@ -52,7 +52,7 @@ export function SevpRowsTable({
       {/* The tooltip sits outside the scrolling table, which would clip it. */}
       <ChartTips label={label}>
         {/* A card ground of its own, so the sage bar tracks read on any panel. */}
-        <ScrollBox label={opt ? "Employers of OPT and STEM OPT students" : "Employers of CPT students"} className="border-t-2 border-[var(--object-border)] bg-card">
+        <ScrollBox cue label={opt ? "Employers of OPT and STEM OPT students" : "Employers of CPT students"} className="border-t-2 border-[var(--object-border)] bg-card">
           <table className="w-full min-w-[560px] text-left text-base">
             <thead className="border-b-2 border-border bg-sage">
               <tr>

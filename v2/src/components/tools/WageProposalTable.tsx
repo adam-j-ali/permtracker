@@ -35,7 +35,7 @@ export function WageProposalTable({ levels }: { levels: readonly LevelWage[] }) 
         from {effective}. Anything DOL approved before keeps its wage. The figures below read the new levels against
         today&apos;s.
       </p>{" "}
-      <ScrollBox label="Each wage level today and from February 9, 2027" className="mt-4">
+      <ScrollBox cue label="Each wage level today and from February 9, 2027" className="mt-4">
         <table className="w-full border-collapse sm:min-w-[520px] border-t-2 border-[var(--object-border)] text-left text-base">
           <caption className="sr-only">Each wage level for this job and area: today&apos;s figure, and what the final rule makes it</caption>
           <thead className="bg-sage">

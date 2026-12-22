@@ -12,6 +12,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTestContext, setupSchedulerTests } from "../../test-utils/convex";
+import { settleScheduled, trackedTestContext } from "../../test-utils/convexSettle";
 import { internal } from "../_generated/api";
 import { BUDGETS, type BudgetName } from "../lib/alertBudgets";
 import { LIST_CEILING, PUBLIC_CEILING, RECEIVED_MARGIN, utcDay } from "../lib/emailLimits";
@@ -57,7 +58,7 @@ describe("a full pool queues the request", () => {
   setupSchedulerTests();
 
   it("case alerts: the queued reply, no alert row, one queue row, counted as queued", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await fillPool(t, "caseConfirm");
 
     const r = await t.mutation(internal.caseAlerts.subscribe, {
@@ -89,7 +90,7 @@ describe("a full pool queues the request", () => {
   });
 
   it("the same address again keeps one row with the newest request, and one admin email a day", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await fillPool(t, "caseConfirm");
     await t.mutation(internal.caseAlerts.subscribe, { email: "a@example.com", caseNumber: "G-100-25324-425560" });
     const again = await t.mutation(internal.caseAlerts.subscribe, { email: "a@example.com", caseNumber: "G-100-25324-425561" });
@@ -105,7 +106,7 @@ describe("a full pool queues the request", () => {
   });
 
   it("every confirmation kind queues the same way", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     for (const p of ["caseConfirm", "queueConfirm", "bulletinConfirm", "prefsLink"] as const) await fillPool(t, p);
     await holds(t, "p@example.com");
 
@@ -124,7 +125,7 @@ describe("a full pool queues the request", () => {
   });
 
   it("the day's real count queues a confirmation even when its pool has room", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     // Resend has sent 70 today: confirmations stop there, whatever the pool
     // says, and the 15 above it are kept for alerts.
     await t.run((ctx) => ctx.db.insert("emailDays", { day: utcDay(Date.now()), sent: 3, reported: PUBLIC_CEILING }));
@@ -142,7 +143,7 @@ describe("a full pool queues the request", () => {
   });
 
   it("the site-wide line sends its notice once a day, whichever kinds wait behind it (Nov 17 2026: two)", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.run((ctx) => ctx.db.insert("emailDays", { day: utcDay(Date.now()), sent: 3, reported: PUBLIC_CEILING }));
     await t.mutation(internal.caseAlerts.subscribe, { email: "case@example.com", caseNumber: "G-100-25324-425560" });
     await t.mutation(internal.bulletinAlerts.subscribe, { email: "bulletin@example.com", category: "EB2", country: "india" });
@@ -166,7 +167,7 @@ describe("a full pool queues the request", () => {
   });
 
   it("a full queue refuses, and counts the person as turned away", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await fillPool(t, "caseConfirm");
     await t.run(async (ctx) => {
       for (let i = 0; i < QUEUE_MAX; i++) {
@@ -192,7 +193,7 @@ describe("a replay from the queue", () => {
   setupSchedulerTests();
 
   it("stages the subscription and schedules the email without spending the pool", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await fillPool(t, "caseConfirm");
     const r = await t.mutation(internal.caseAlerts.subscribe, {
       email: "a@example.com",
@@ -213,14 +214,14 @@ describe("a replay from the queue", () => {
   });
 
   it("still honours the per-address cooldown after another confirmation went out", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await t.mutation(internal.caseAlerts.subscribe, { email: "a@example.com", caseNumber: "G-100-25324-425560" });
     await t.mutation(internal.caseAlerts.subscribe, { email: "a@example.com", caseNumber: "G-100-25324-425561", fromQueue: true });
     expect(await scheduled(t, "caseAlerts:sendConfirmation")).toHaveLength(1);
   });
 
   it("a queued preference link isn't swallowed by the cooldown its own first call recorded", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await fillPool(t, "prefsLink");
     await holds(t, "p@example.com");
     const first = await t.mutation(internal.emailPrefs.requestLink, { email: "p@example.com" });
@@ -234,7 +235,7 @@ describe("a preference link for an address we hold nothing for", () => {
   setupSchedulerTests();
 
   it("sends nothing and charges nothing, with the reply a held address gets", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     const r = await t.mutation(internal.emailPrefs.requestLink, { email: "stranger@example.com" });
     await holds(t, "known@example.com");
     const k = await t.mutation(internal.emailPrefs.requestLink, { email: "known@example.com" });
@@ -243,7 +244,7 @@ describe("a preference link for an address we hold nothing for", () => {
   });
 
   it("answers as queued when a held address would be queued, and queues nothing", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await fillPool(t, "prefsLink");
     const r = await t.mutation(internal.emailPrefs.requestLink, { email: "stranger@example.com" });
     expect(r.message).toBe(QUEUED_LINK_REPLY);
@@ -270,7 +271,7 @@ describe("claim and settle", () => {
   }
 
   it("takes the oldest first, up to the limit, and not a row another drain holds", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await seed(t, 5);
     const a = await t.mutation(internal.confirmationQueue.claim, { limit: 3 });
     expect(a).toHaveLength(3);
@@ -283,7 +284,7 @@ describe("claim and settle", () => {
   });
 
   it("drops a request past three days and counts it as turned away", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await seed(t, 2, EXPIRE_MS + 1000);
     await seed(t, 1);
     const got = await t.mutation(internal.confirmationQueue.claim, { limit: 10 });
@@ -293,7 +294,7 @@ describe("claim and settle", () => {
   });
 
   it("a finished replay removes the row; a failed one frees it, then gives up", async () => {
-    const t = createTestContext();
+    const t = trackedTestContext();
     await seed(t, 2);
     const [one, two] = await t.mutation(internal.confirmationQueue.claim, { limit: 2 });
     await t.mutation(internal.confirmationQueue.settle, { id: one!.id, done: true });
@@ -314,7 +315,8 @@ describe("claim and settle", () => {
 describe("drain against Resend's own count", () => {
   setupSchedulerTests();
   const realKey = process.env.AUTH_RESEND_KEY;
-  afterEach(() => {
+  afterEach(async () => {
+    await settleScheduled();
     vi.unstubAllGlobals();
     if (realKey === undefined) delete process.env.AUTH_RESEND_KEY;
     else process.env.AUTH_RESEND_KEY = realKey;
@@ -347,7 +349,7 @@ describe("drain against Resend's own count", () => {
 
   it("sends what the day's room allows and leaves the rest queued", async () => {
     process.env.AUTH_RESEND_KEY = "re_test_key";
-    const t = createTestContext();
+    const t = trackedTestContext();
     await queueCases(t, 6);
     // 61 sent today, plus 5 for received mail: 66, so confirmations have
     // 70 - 66 = 4 while alerts and retries still have 85 - 66 = 19.
@@ -363,7 +365,7 @@ describe("drain against Resend's own count", () => {
 
   it("past the sign-up line, queued confirmations wait while the alert room stays open", async () => {
     process.env.AUTH_RESEND_KEY = "re_test_key";
-    const t = createTestContext();
+    const t = trackedTestContext();
     await queueCases(t, 2);
     // 75 counted: over the 70 sign-ups may use, under the 85 alerts may.
     stubSentToday(75 - RECEIVED_MARGIN);
@@ -374,7 +376,7 @@ describe("drain against Resend's own count", () => {
 
   it("sends nothing once the day is at the line, and nothing when Resend can't be read", async () => {
     process.env.AUTH_RESEND_KEY = "re_test_key";
-    const t = createTestContext();
+    const t = trackedTestContext();
     await queueCases(t, 2);
     stubSentToday(LIST_CEILING - RECEIVED_MARGIN);
     expect(await t.action(internal.confirmationQueue.drain, {})).toEqual({ sent: 0, retried: 0, room: 0 });
@@ -386,7 +388,7 @@ describe("drain against Resend's own count", () => {
 
   it("an empty queue never asks Resend", async () => {
     process.env.AUTH_RESEND_KEY = "re_test_key";
-    const t = createTestContext();
+    const t = trackedTestContext();
     const fetchMock = stubSentToday(0);
     expect(await t.action(internal.confirmationQueue.drain, {})).toEqual({ sent: 0, retried: 0, room: 0 });
     expect(fetchMock).not.toHaveBeenCalled();
