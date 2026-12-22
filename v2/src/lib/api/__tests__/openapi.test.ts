@@ -228,6 +228,8 @@ const SAMPLE_SLUG: Record<string, string> = {
   getOccupation: "software-developers",
   getReceiptBlock: "IOE00001",
   getConsulate: "sample-city",
+  getCourt: "sample-city",
+  getJudge: "sample-judge",
 };
 
 describe("the assistant tools come from the same registry", () => {

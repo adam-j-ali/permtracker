@@ -100,6 +100,10 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > **Wage request estimates (1.9.0).** `/v1/estimate?case=P-100-...` answers through the rule the request's own page uses
 > (`src/lib/pwdCaseEstimate.ts`): `kind: "date"` with a range, or `kind: "month"` with `estimatedMonth`.
 
+> **Immigration courts and judges (1.11.0).** `/v1/courts`, `/v1/courts/{slug}`, `/v1/judges` and `/v1/judges/{slug}`
+> read `eoir_courts` and `eoir_judges` through the court and judge pages' own reads and rules (`shownCourts`,
+> `shownJudges`, `judgeShares`); a share or outcome a page leaves out for too few decisions is null.
+>
 > **The interview pause (1.11.0).** `/v1/consulates` and `/v1/consulates/{slug}` answer `interviewPause` from
 > `scripts/data/consular_facts.json`, the record the consulate pages' pause note reads; null once it says resumed.
 >

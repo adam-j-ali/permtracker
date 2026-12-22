@@ -315,6 +315,22 @@ class PermTracker:
         """One consulate by its slug: its line over time and its issuances each month."""
         return self.get("/consulates/" + urllib.parse.quote(slug, safe=""))
 
+    def courts(self) -> Answer:
+        """Every immigration court with cases: the backlog, the newest year's decisions and the median wait."""
+        return self.get("/courts")
+
+    def court(self, slug: str) -> Answer:
+        """One immigration court by its slug, beside every court's figures."""
+        return self.get("/courts/" + urllib.parse.quote(slug, safe=""))
+
+    def judges(self, court: Optional[str] = None) -> Answer:
+        """The immigration judges, or one court's (its slug)."""
+        return self.get("/judges", {"court": court})
+
+    def judge(self, slug: str) -> Answer:
+        """One immigration judge by their slug."""
+        return self.get("/judges/" + urllib.parse.quote(slug, safe=""))
+
     def timelines(self, office: Optional[str] = None, consulate: Optional[str] = None, basis: Optional[str] = None) -> Answer:
         """The timelines people reported, for everyone or for one USCIS office (three letters) or consulate (its slug).
         An office's figures are employment-based; basis="family" gives its family-based cases instead. Self-reported."""
