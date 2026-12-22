@@ -9,7 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { useClearanceFor } from "@/hooks/useClearanceFor";
-import { HOLD_NO_REASON, holdAnswer, holdRecordLine, holdShareLine, type EmployerStageRow } from "@/lib/employerStages";
+import { HOLD_NO_REASON, HOLD_PERM_ONLY, holdAnswer, holdRecordLine, holdShareLine, type EmployerStageRow } from "@/lib/employerStages";
 import { entityHref } from "@/lib/entityPayload";
 import { cn } from "@/lib/utils";
 
@@ -20,8 +20,8 @@ import { cn } from "@/lib/utils";
  * rows its table gets, so the page carries them once) and the list of every other employer with a case on hold:
  * `holdAnswer` writes the line, so it dates a hold exactly as the rest of the page does.
  *
- * PERM ONLY. DOL's records for wage requests and LCAs carry no hold status, so this answers for no program but PERM,
- * and says nothing about the others.
+ * PERM ONLY. DOL's records for wage requests and LCAs carry no hold status (every status in our copy of both was read
+ * on December 22 2026: about 584,000 wage requests and 543,000 LCAs), so the answer says it's PERM's alone.
  *
  * A failed name search is the picker's own message ("couldn't be searched just now"), never an answer.
  */
@@ -71,7 +71,7 @@ export function HoldCheck({
               )}
             </p>{" "}
             <p className="mt-1.5 text-sm text-muted-foreground">
-              {`${holdRecordLine(asOf)}${answer.kind === "held" ? ` ${HOLD_NO_REASON}` : ""}`}
+              {`${holdRecordLine(asOf)}${answer.kind === "held" ? ` ${HOLD_NO_REASON}` : ""} ${HOLD_PERM_ONLY}`}
             </p>
           </>
         ) : null}
