@@ -178,9 +178,9 @@ function sanitizeBigInts<T>(data: T): T {
 // =============================================================================
 
 /**
- * The chat's tool for each MCP tool: one read behind both, so the chat and an outside assistant can't disagree.
- * The MCP server offers one tool per kind of record (employers, law firms, occupations); the chat keeps one
- * search and one profile tool that take the kind, and its search is also how it finds an employer's page by name.
+ * The chat's tool for each public read, by the read's own name: one read behind the chat, /v1 and the MCP server, so
+ * they can't disagree.
+ * The chat keeps one search and one profile tool that take the kind, and its search is also how it finds an employer's page by name.
  */
 export const PUBLIC_RECORD_TOOLS = {
   get_case: 'lookupDolCase',
