@@ -107,6 +107,10 @@ export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
         Paste their PERM case numbers or wage request numbers. We fill in each one from DOL&apos;s record: the employer, the
         job, the dates and DOL&apos;s decision.
       </p>{" "}
+      <p className="mt-2 max-w-lg text-base text-muted-foreground">
+        Each case belongs to the account that adds it. A colleague can get its deadline reminders too, set on the
+        case&apos;s page.
+      </p>{" "}
       <div className="mt-6">
         <AddByNumberFields state={byNumber} />
       </div>{" "}
