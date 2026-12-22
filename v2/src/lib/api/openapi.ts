@@ -767,7 +767,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/consulates",
     summary: "List the consulates' interview lines",
     description:
-      "Every consulate that schedules or issues immigrant visas. For each category (employment, family preference and immediate relative), the month of documentarily complete cases it's scheduling and how many months behind that is. Also the visas it issued in the newest 12 published months. Each carries the slug the consulate endpoint takes. refusalsWorldwide is State's count of visa refusals by ground for its newest fiscal year, for every post together.",
+      "Every consulate that schedules or issues immigrant visas. For each category (employment, family preference and immediate relative), the month of documentarily complete cases it's scheduling and how many months behind that is. Also the visas it issued in the newest 12 published months. Each carries the slug the consulate endpoint takes. refusalsWorldwide is State's count of visa refusals by ground for its newest fiscal year, for every post together. interviewPause is the worldwide pause on immigrant visa interviews, with its sources and the day they were last read.",
     example: "/consulates",
     counted: true,
     response: { schema: ConsulatesSchema, schemaName: "Consulates", ...sample("/consulates") },
@@ -779,7 +779,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/consulates/{slug}",
     summary: "Get one consulate's line and issuances",
     description:
-      "One consulate: its immigrant visa interview line now and in every update State made that PERM Tracker holds, and the immigrant visas it issued each month by category over the newest 36 months. Also the K-1 fiancé(e) visas it issued each month, from State's monthly nonimmigrant tables; there's no interview wait estimate for a K-1. Find the slug in the list first.",
+      "One consulate: its immigrant visa interview line now and in every update State made that PERM Tracker holds, and the immigrant visas it issued each month by category over the newest 36 months. Also the K-1 fiancé(e) visas it issued each month, from State's monthly nonimmigrant tables; there's no interview wait estimate for a K-1. interviewPause is the worldwide pause on immigrant visa interviews. Find the slug in the list first.",
     example: "/consulates/mumbai",
     params: [SLUG("mumbai")],
     counted: true,

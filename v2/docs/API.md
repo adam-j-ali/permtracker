@@ -100,6 +100,9 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > **Wage request estimates (1.9.0).** `/v1/estimate?case=P-100-...` answers through the rule the request's own page uses
 > (`src/lib/pwdCaseEstimate.ts`): `kind: "date"` with a range, or `kind: "month"` with `estimatedMonth`.
 
+> **The interview pause (1.11.0).** `/v1/consulates` and `/v1/consulates/{slug}` answer `interviewPause` from
+> `scripts/data/consular_facts.json`, the record the consulate pages' pause note reads; null once it says resumed.
+>
 > **Refusals by ground, worldwide (1.11.0).** `/v1/consulates` answers `refusalsWorldwide` from State's yearly table
 > (`visa_refusals`, the /visa-refusals page's own reads), labelled worldwide with its fiscal year.
 >

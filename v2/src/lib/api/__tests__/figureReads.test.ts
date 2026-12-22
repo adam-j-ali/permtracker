@@ -4,6 +4,7 @@
  * can't be read is named rather than sent as "none", and no answer ever holds a receipt number.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CONSULAR_PAUSE } from "@/lib/consular/facts";
 
 const getSampleBlocks = vi.fn();
 const getSampleMeta = vi.fn();
@@ -91,6 +92,7 @@ import {
   formName,
   noReceipts,
   readAccuracy,
+  pauseOut,
   readConsulate,
   readConsulates,
   readReceiptBlock,
@@ -681,6 +683,7 @@ describe("the consulates", () => {
     const r = await readConsulate("Mumbai");
     fits("getConsulate", r);
     expect(r.ok && r.data.monthlyIssuances).toEqual([{ month: "2026-08", byCategory: { "EB-2": 30 } }]);
+    expect(r.ok && r.data.interviewPause).toMatchObject({ status: "paused", scope: "worldwide", since: "2026-08-25" });
     expect(r.ok && r.data.k1Visas).toEqual([{ month: "2026-08", issued: 3 }]);
     expect(await readConsulate("no such place")).toMatchObject({ ok: false, status: 400 });
     expect(await readConsulate("atlantis")).toMatchObject({ ok: false, status: 404 });
@@ -849,5 +852,11 @@ describe("no answer holds a receipt number", () => {
     expect(() => noReceipts({ ok: true, data: { note: "IOE0000000003" }, meta: { source: "x", asOf: null, url: "x" } })).toThrow();
     getSampleBlocks.mockResolvedValue({ ...BLOCKS, by_block: { ...BLOCKS.by_block, IOE09364: { ...BLOCKS.by_block.IOE09364, "IOE0000000003": form(3, 1) } } });
     await expect(readReceiptBlock("IOE09364")).rejects.toThrow(/receipt/);
+  });
+});
+
+describe("the interview pause in the consulate answers", () => {
+  it("is left out once the record says interviews resumed", () => {
+    expect(pauseOut({ ...CONSULAR_PAUSE, status: "resumed" })).toBeNull();
   });
 });

@@ -20,6 +20,7 @@ import { monthsBehind, IV_CATEGORIES, type IvCell } from "@/lib/consular/schedul
 import { getConsularIndex, getPostDetail, type PostSummary } from "@/lib/db/consularPosts";
 import { refusalSummary, refusalsYear } from "@/lib/db/visaRefusals";
 import { postNiv } from "@/lib/db/nivIssuances";
+import { CONSULAR_PAUSE, pauseActive, type ConsularPause } from "@/lib/consular/facts";
 import { k1Months } from "@/lib/consular/niv";
 import { getReportedOverview } from "@/lib/db/communityReports";
 import { getEstimateChecks } from "@/lib/db/estimateChecks";
@@ -883,6 +884,20 @@ async function worldwideRefusals() {
   };
 }
 
+/** The interview pause as the site's pages record it (scripts/data/consular_facts.json), or null once resumed. */
+export function pauseOut(pause: ConsularPause = CONSULAR_PAUSE) {
+  if (!pauseActive(pause)) return null;
+  return {
+    status: "paused" as const,
+    scope: "worldwide" as const,
+    since: pause.since,
+    sinceAsSaid: pause.sinceLabel,
+    summary: pause.summary,
+    checkedOn: pause.checked,
+    sources: pause.sources.map((s) => ({ label: s.label, url: s.url, date: s.date })),
+  };
+}
+
 export async function readConsulates(): Promise<ReadResult<Record<string, unknown>>> {
   return keep("consulates", async () => {
     const index = await getConsularIndex();
@@ -891,7 +906,7 @@ export async function readConsulates(): Promise<ReadResult<Record<string, unknow
     const refusalsWorldwide = await soft("refusalsWorldwide", worldwideRefusals());
     return {
       ok: true,
-      data: { refusalsWorldwide, unreadable, asOf: index.asOf, issuedFrom: index.issuedFrom, issuedTo: index.issuedTo, posts: index.posts.map((p) => postOut(p, index.asOf)) },
+      data: { interviewPause: pauseOut(), refusalsWorldwide, unreadable, asOf: index.asOf, issuedFrom: index.issuedFrom, issuedTo: index.issuedTo, posts: index.posts.map((p) => postOut(p, index.asOf)) },
       meta: { source: STATE_SOURCE, asOf: index.asOf, url: `${SITE_URL}/consular-posts` },
     };
   });
@@ -912,6 +927,7 @@ export async function readConsulate(slugInput: string): Promise<ReadResult<Recor
       ok: true,
       data: {
         ...postOut(post, asOf),
+        interviewPause: pauseOut(),
         history: post.history.map((h) => ({ asOf: h.asOf, ...cellsOut(h.cells, h.asOf) })),
         monthlyIssuances: post.months,
         k1Visas: k1,

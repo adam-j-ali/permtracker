@@ -622,8 +622,23 @@ const refusals = z
   })
   .describe("State's yearly count of visa refusals by ground, worldwide, for the newest fiscal year held.");
 
+const interviewPause = z
+  .looseObject({
+    status: z.literal("paused").describe("Interviews are paused."),
+    scope: z.literal("worldwide").describe("State postponed immigrant visa interviews worldwide, not for particular nationalities. An I-485 filed inside the US isn't part of it."),
+    since: day("When State's pause began, about"),
+    sinceAsSaid: z.string().describe("The same, in words: State gave no exact day."),
+    summary: z.string().describe("What State did, in plain words."),
+    checkedOn: day("The day the sources were last read"),
+    sources: z
+      .array(z.looseObject({ label: z.string().describe("What the source is."), url: z.string().describe("Where it is."), date: day("The date of the source") }).describe("One source."))
+      .describe("State's own sworn words."),
+  })
+  .describe("The worldwide pause on immigrant visa interviews, from the record the site's consulate pages show.");
+
 export const ConsulatesSchema = z
   .looseObject({
+    interviewPause: interviewPause.nullable().describe("Null once interviews have resumed."),
     refusalsWorldwide: refusals.nullable().describe("Refusals by ground worldwide, not by consulate. Null when State's table couldn't be read or isn't loaded."),
     unreadable,
     asOf: day("State's newest update to its scheduling tool").nullable(),
@@ -636,6 +651,7 @@ export const ConsulatesSchema = z
 export const ConsulateSchema = z
   .looseObject({
     ...postFields,
+    interviewPause: interviewPause.nullable().describe("The worldwide pause, not this consulate's alone. Null once interviews have resumed."),
     history: z
       .array(
         z
