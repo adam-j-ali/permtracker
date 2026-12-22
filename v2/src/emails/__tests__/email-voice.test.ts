@@ -97,7 +97,7 @@ describe("email voice", () => {
     // The words come from the backend (DEADLINE_LABELS, the reminder phrases), so the templates' own checks above
     // never read them: a green card case's deadlines (its work permit and travel document's too) and an H-1B or H-2
     // case's, in the reminder's title, its message, its row and the weekly summary's row.
-    const KEPT_CAPITAL = /^(PWD|ETA|RFI|RFE|BALCA|LCA|Sunday|[A-Z]+-\d+[A-Z]?)$/;
+    const KEPT_CAPITAL = /^(DOL('s)?|PWD|ETA|RFI|RFE|BALCA|LCA|Sunday|[A-Z]+-\d+[A-Z]?)$/;
     const hits: string[] = [];
     // A deadline no reminder emails (NOT_EMAILED: USCIS's premium day) is never printed in one.
     const emailed = [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...WORK_VISA_DEADLINE_TYPES].filter(
