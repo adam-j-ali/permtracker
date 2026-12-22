@@ -325,7 +325,7 @@
       "runs": "mail",
       "channel": "email",
       "section": "reviews",
-      "what": "A low star rating came in, with the person's private note when they left one.",
+      "what": "A low star rating came in, with the person's private note when they left one. The stars alone go to your Telegram too, once it's linked in Settings.",
       "repeat": "Each low rating, at most 20 a day."
     },
     {

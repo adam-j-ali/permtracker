@@ -35,6 +35,8 @@ export const USCIS_QUARTERLY_PAGES = [
   "/guides/i140-processing-times-and-premium",
   "/uscis-processing-times",
   "/uscis-rfe-rates",
+  // Premium processing requests by form, from the quarterly I-907 file.
+  "/premium-processing",
   "/h1b-employers",
   "/h1b-lottery-odds",
   "/lca-cases",

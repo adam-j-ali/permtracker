@@ -96,7 +96,12 @@ def main() -> int:
             db.execute("INSERT INTO lca_cases VALUES (?, ?, ?, 2, 'CERTIFIED', 'H-1B')", [fy, slug, f"{month}-28"])
     db.execute("INSERT INTO lca_cases VALUES (2026, 'state-u', '2025-11-03', 1, 'CERTIFIED', 'H-1B')")
     db.execute("INSERT INTO lca_cases VALUES (2023, 'state-u', '2023-09-29', 1, 'CERTIFIED', 'H-1B')")
-    years = b.read_lca(db, {})
+    years = b.read_lca(db, {}, {"state-u", "med-center"})
+    fewer = b.read_lca(db, {}, {"state-u"})
+    check("an employer that isn't kept counts in the month's total alone",
+          set(fewer[2025]["pages"]) == {"state-u"} and fewer[2025]["loose"]["2025-01"] == 2
+          and b.plan(pages, fewer[2025]["pages"], fewer[2025]["loose"], {}, {}, 2025)["allLcas"] == 36,
+          str(fewer[2025]["loose"]))
     pooled = db.execute("SELECT COUNT(*) FROM lca_cases")["response"]["result"]["rows"][0][0]["value"]
     held = sum(sum(p["lcas"] for p in y["pages"].values()) + sum(y["loose"].values()) for y in years.values())
     check("the years add up to every certified LCA", held == int(pooled) == 74, f"{held} {pooled}")

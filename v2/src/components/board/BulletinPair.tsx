@@ -18,24 +18,28 @@ export function BulletinPair({ packed, children }: { packed: PackedBulletins; ch
   const held = packed.months.map(([month]) => month);
   const asked = (name: string) => held.find((m) => m === params.get(name));
   const newest = held[held.length - 1]!;
-  const bulletin = asked("bulletin") ?? newest;
+  // The oldest bulletin has none before it, so it's offered only as the one to compare with.
+  const wanted = asked("bulletin");
+  const bulletin = wanted && wanted !== held[0] ? wanted : newest;
   const before = held[held.indexOf(bulletin) - 1];
-  const against = asked("against") ?? before;
-  const picked = (params.get("bulletin") || params.get("against")) && against && against !== bulletin;
+  const other = asked("against");
+  const against = other && other !== bulletin ? other : before;
+  const picked = against !== undefined && (bulletin !== newest || against !== before);
   const [older, later] = picked && against > bulletin ? [bulletin, against] : [against, bulletin];
   const words = (m: string) => monthYear(m) ?? m;
-  const options = [...held].reverse().map((m) => (
-    <option key={m} value={m}>{`${words(m)} `}</option>
-  ));
+  const options = (months: readonly string[]) =>
+    [...months].reverse().map((m) => (
+      <option key={m} value={m}>{`${words(m)} `}</option>
+    ));
   const months = picked ? unpackBulletins(packed, [older!, later]) : [];
   return (
     <>
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <ChoiceBox label="Bulletin" value={bulletin} onChange={(m) => patchAddress({ bulletin: m === newest ? null : m, against: null })}>
-          {options}
+          {options(held.slice(1))}
         </ChoiceBox>{" "}
         <ChoiceBox label="Compared with" value={against ?? ""} onChange={(m) => patchAddress({ against: m === before ? null : m })}>
-          {options}
+          {options(held.filter((m) => m !== bulletin))}
         </ChoiceBox>
       </div>{" "}
       {picked && months.length === 2 ? (

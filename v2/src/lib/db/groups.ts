@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
-import type { GroupByYear, GroupYearIndex } from "@/lib/groupYears";
+import type { GroupByYear, GroupMonths, GroupYearIndex } from "@/lib/groupYears";
 import { one, rows } from "./client";
 import { doc } from "./publicData";
 
@@ -50,6 +50,8 @@ export interface GroupDetail {
   visa: { key: string; n: number }[];
   /** Each fiscal year's own lists, once the groups have been rebuilt with them. */
   byYear?: GroupByYear;
+  /** Certified and denied by decision month, once rebuilt with them. */
+  months?: GroupMonths;
 }
 
 type Row = {

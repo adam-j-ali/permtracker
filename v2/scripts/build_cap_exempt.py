@@ -153,17 +153,23 @@ LOOSE_SQL = (
     "GROUP BY 1, 2")
 
 
-def read_lca(db: Database, page_of: dict[str, str]) -> dict[int, dict]:
+def read_lca(db: Database, page_of: dict[str, str], keep) -> dict[int, dict]:
     """Every fiscal year held: each page's certified H-1B LCAs and positions by the month DOL certified them, the
-    ones naming no employer, and the last decision day. One read for all the years."""
+    rest of the country's in `loose`, and the last decision day. One read for all the years. Only the pages in `keep` get a record
+    of their own: everyone else is needed only as the month's total, and a record for each of them over seven years was
+    hundreds of megabytes on a server the site shares."""
     years: dict[int, dict] = defaultdict(lambda: {
         "pages": defaultdict(lambda: {"lcas": 0, "positions": 0, "months": Counter()}), "loose": Counter(), "through": ""})
     for fy, slug, month, n, pos, last in windowed(db, LCA_SQL, []):
         y = years[num(fy)]
-        p = y["pages"][page_of.get(str(slug), str(slug))]
-        p["lcas"] += num(n)
-        p["positions"] += num(pos)
-        p["months"][str(month)] += num(n)
+        page = page_of.get(str(slug), str(slug))
+        if page in keep:
+            p = y["pages"][page]
+            p["lcas"] += num(n)
+            p["positions"] += num(pos)
+            p["months"][str(month)] += num(n)
+        else:
+            y["loose"][str(month)] += num(n)
         y["through"] = max(y["through"], str(last or "")[:10])
     for fy, month, n, last in rows_of(db.execute(LOOSE_SQL)):
         y = years[num(fy)]
@@ -331,7 +337,7 @@ def main() -> int:
     acwia, (pw_from, pw_through) = read_acwia(db, page_of)
     log(f"wage requests: {sum(a['answered'] for a in acwia.values()):,} answered the ACWIA question, "
         f"{len(acwia):,} employers, decided {pw_from} to {pw_through}")
-    years = read_lca(db, page_of)
+    years = read_lca(db, page_of, acwia)
     fy, others = shown_years(years)
     newest = years.get(fy, {"pages": {}, "loose": Counter(), "through": None})
     lca, loose, lca_through = newest["pages"], newest["loose"], newest["through"]

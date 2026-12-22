@@ -17,8 +17,8 @@ FY2024, plus its FY2008 onward yearly counts from `perm_country_years`
 
 For a reader who picks a fiscal year, each row's detail also holds that year's
 top employers, jobs and states (`byYear`), and perm_docs['group_years'] each
-kind's busiest groups of every year. Both are counted in the same pass: no
-read is added.
+kind's busiest groups of every year, and its certified and denied counts by
+decision month (`months`). All are counted in the same pass: no read is added.
 
 Groups under FLOOR decided cases get no row: a page of three cases is noise
 and a crawler's dead weight. Rebuilt whole after each load (a few thousand
@@ -57,7 +57,7 @@ STMTS_PER_REQUEST = 2     # a row's detail holds every year's lists, about 2.5 M
 
 READ_COLS = ["status", "fiscal_year", "employer_slug", "employer_name", "state", "soc_code",
              "soc_title", "wage", "naics", "worksite_city", "citizenship", "education", "visa_class",
-             "birth_country", "job_education"]
+             "birth_country", "job_education", "decision_date"]
 
 # The case search's pick lists (perm_docs['case_field_options']), counted in
 # the same pass: stored column -> the doc's key. Values are kept exactly as
@@ -146,7 +146,7 @@ def country_label(key: str) -> str:
 
 class Group:
     __slots__ = ("counts", "wages", "years", "employers", "occupations", "states",
-                 "cities", "countries", "education", "visa", "industries", "emp_names", "by_year")
+                 "cities", "countries", "education", "visa", "industries", "emp_names", "by_year", "months")
 
     def __init__(self) -> None:
         self.counts = Counter()
@@ -162,11 +162,16 @@ class Group:
         self.visa = Counter()
         self.industries = Counter()
         # One fiscal year's (employers, occupations, states).
+        # "YYYY-MM" of the decision to [certified, denied].
+        self.months: dict[str, list[int]] = defaultdict(lambda: [0, 0])
         self.by_year: dict[int, tuple[Counter, Counter, Counter]] = defaultdict(lambda: (Counter(), Counter(), Counter()))
 
     def add(self, r: dict, ck: str | None, naics: str | None) -> None:
         st = r["status"]
         self.counts[st] += 1
+        decided = str(r.get("decision_date") or "")[:7]
+        if st in ("certified", "denied") and len(decided) == 7:
+            self.months[decided][0 if st == "certified" else 1] += 1
         fy = r.get("fiscal_year")
         if fy:
             self.years[int(fy)][st] += 1
@@ -235,6 +240,20 @@ def aggregate(rows, fields: dict[str, Counter] | None = None
     return groups, city_votes, soc_titles
 
 
+def month_index(month: str) -> int:
+    return int(month[:4]) * 12 + int(month[5:7]) - 1
+
+
+def month_counts(months: dict[str, list[int]], end: str) -> dict:
+    """A group's months as a page reads them: `from` its first, `to` the newest month any group of its kind holds, and
+    `n` certified then denied for each month from `from` through its own last one (the months after it are zero)."""
+    first, last = min(months), max(months)
+    n: list[int] = []
+    for i in range(month_index(first), month_index(last) + 1):
+        n += months.get(f"{i // 12:04d}-{i % 12 + 1:02d}", [0, 0])
+    return {"from": first, "to": end, "n": n}
+
+
 def build_rows(groups, city_votes, soc_titles, occ_slugs: dict[str, str],
                employer_pages: set[str] | None = None) -> list[tuple]:
     """employer_pages: the slugs an employer page answers to. A history row's
@@ -244,6 +263,11 @@ def build_rows(groups, city_votes, soc_titles, occ_slugs: dict[str, str],
     soc_title: dict[str, str] = {}
     for (soc, title), _ in soc_titles.most_common():
         soc_title.setdefault(soc, title)
+    # "The last 3 months" of a group counts back from the newest month of its kind: citizenship ends years before cities.
+    ends: dict[str, str] = {}
+    for (kind, _), g in groups.items():
+        if g.months:
+            ends[kind] = max(ends.get(kind, ""), max(g.months))
     out: list[tuple] = []
     for (kind, key), g in groups.items():
         c, d, w = g.counts["certified"], g.counts["denied"], g.counts["withdrawn"]
@@ -286,6 +310,8 @@ def build_rows(groups, city_votes, soc_titles, occ_slugs: dict[str, str],
                 "states": [[s, n] for s, n in states.most_common(TOP)],
             } for fy, (employers, occupations, states) in sorted(g.by_year.items())},
         }
+        if g.months:
+            detail["months"] = month_counts(g.months, ends[kind])
         med = statistics.median(g.wages) if g.wages else None
         out.append((kind, slug, key, label, total, c, d, w, med,
                     years[0] if years else None, years[-1] if years else None,

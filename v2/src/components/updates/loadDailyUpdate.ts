@@ -64,7 +64,8 @@ export async function loadDailyUpdate(asked: string | null): Promise<DailyLoad |
   }
 
   const [feed, wageCount] = await Promise.all([
-    getChangeDay(day),
+    // The page counts and lists PERM and wage requests alone.
+    getChangeDay(day, undefined, ["perm", "pwd"]),
     // The line under the figures. A failed read leaves the line off; it never reads as no wage determinations.
     getWageDeterminations(day).catch(softFail("perm-updates.wageDeterminations", null)),
   ]);
