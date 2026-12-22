@@ -85,6 +85,33 @@ def main() -> int:
     check("a row stored before the name and state were kept reads as changed, so the next run fills them",
           b.norm(["state-u", "higher-ed", "9", "10", None, None]) != b.norm(rows[1]))
 
+    # Each fiscal year, read once from a real database.
+    from lib_sqlite_shim import SqliteTurso
+    db = SqliteTurso()
+    db.execute("CREATE TABLE lca_cases (fiscal_year INTEGER, employer_slug TEXT, decision_date TEXT, workers INTEGER, "
+               "case_status TEXT, visa_class TEXT)")
+    months24 = [(2024, m) for m in b.fy_months(2024)] + [(2025, m) for m in b.fy_months(2025)]
+    for fy, month in months24:
+        for slug in ("state-u", "med-center", None):
+            db.execute("INSERT INTO lca_cases VALUES (?, ?, ?, 2, 'CERTIFIED', 'H-1B')", [fy, slug, f"{month}-28"])
+    db.execute("INSERT INTO lca_cases VALUES (2026, 'state-u', '2025-11-03', 1, 'CERTIFIED', 'H-1B')")
+    db.execute("INSERT INTO lca_cases VALUES (2023, 'state-u', '2023-09-29', 1, 'CERTIFIED', 'H-1B')")
+    years = b.read_lca(db, {}, {"state-u", "med-center"})
+    fewer = b.read_lca(db, {}, {"state-u"})
+    check("an employer that isn't kept counts in the month's total alone",
+          set(fewer[2025]["pages"]) == {"state-u"} and fewer[2025]["loose"]["2025-01"] == 2
+          and b.plan(pages, fewer[2025]["pages"], fewer[2025]["loose"], {}, {}, 2025)["allLcas"] == 36,
+          str(fewer[2025]["loose"]))
+    pooled = db.execute("SELECT COUNT(*) FROM lca_cases")["response"]["result"]["rows"][0][0]["value"]
+    held = sum(sum(p["lcas"] for p in y["pages"].values()) + sum(y["loose"].values()) for y in years.values())
+    check("the years add up to every certified LCA", held == int(pooled) == 74, f"{held} {pooled}")
+    newest, others = b.shown_years(years)
+    check("the newest finished year stands, a running one and whole older ones beside it, a part year left out",
+          newest == 2025 and others == [2026, 2024], f"{newest} {others}")
+    docs = b.year_docs(pages, years, {}, others)
+    check("a year says whether it's finished, and carries its own LCAs",
+          [(d["fy"], d["finished"], d["allLcas"]) for d in docs] == [(2026, False, 1), (2024, True, 36)], str(docs))
+
     print(f"\n{FAILED} failed")
     return 1 if FAILED else 0
 
