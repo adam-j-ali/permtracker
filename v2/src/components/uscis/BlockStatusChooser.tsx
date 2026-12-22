@@ -115,10 +115,12 @@ export function BlockStatusChooser({
                     onClick={() => choose(c.key)}
                     className={choiceVariants({ on: on.has(c.key) })}
                   >
-                    {c.key === "all" ? "All forms" : c.key}
-                    {c.key !== "all" && BLOCK_FORM_WORDS[c.key] ? (
-                      <span className="hidden sm:inline">, {BLOCK_FORM_WORDS[c.key]}</span>
-                    ) : null}{" "}
+                    <span>
+                      {c.key === "all" ? "All forms" : c.key}
+                      {c.key !== "all" && BLOCK_FORM_WORDS[c.key] ? (
+                        <span className="hidden sm:inline">, {BLOCK_FORM_WORDS[c.key]}</span>
+                      ) : null}
+                    </span>{" "}
                     <span className="font-mono tabular-nums">{c.mix.total.toLocaleString("en-US")}</span>
                   </button>
                 </li>{" "}

@@ -291,9 +291,9 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
             <thead className="border-b-2 border-border bg-sage">
               <tr>
                 <th scope="col" className="px-4 py-3 font-bold">Fiscal year{" "}</th>
+                <th scope="col" className="px-4 py-3 font-bold">Moved{" "}</th>
                 <th scope="col" className="px-4 py-3 font-bold">First bulletin{" "}</th>
                 <th scope="col" className="px-4 py-3 font-bold">Last bulletin{" "}</th>
-                <th scope="col" className="px-4 py-3 font-bold">Moved{" "}</th>
                 <th scope="col" className="px-4 py-3 font-bold">Steps back{" "}</th>
               </tr>
             </thead>
@@ -304,13 +304,11 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
                     FY{y.fy}
                     {y.partial ? <span className="font-normal text-muted-foreground"> (part)</span> : null}{" "}
                   </th>
-                  <td className="px-4 py-3 tabular-nums">{cutoffLabel(y.start.cutoff)}{" "}</td>
-                  <td className="px-4 py-3 tabular-nums">{cutoffLabel(y.end.cutoff)}{" "}</td>
                   <td className="px-4 py-3 tabular-nums">
                     {/* The year's move, drawn from an ink centre line: forward
                         to the right in green, backwards to the left in red. */}
                     <span className="flex items-center gap-3">
-                      <span aria-hidden="true" className="relative block h-3 w-28 shrink-0 bg-sage sm:w-40">
+                      <span aria-hidden="true" className="relative hidden h-3 w-40 shrink-0 bg-sage sm:block">
                         <span className="absolute inset-y-[-3px] left-1/2 w-0.5 -translate-x-1/2 bg-foreground" />
                         {y.movedDays ? (
                           <span
@@ -322,6 +320,8 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
                       <span>{movedLabel(y.movedDays)}</span>
                     </span>{" "}
                   </td>
+                  <td className="px-4 py-3 tabular-nums">{cutoffLabel(y.start.cutoff)}{" "}</td>
+                  <td className="px-4 py-3 tabular-nums">{cutoffLabel(y.end.cutoff)}{" "}</td>
                   <td className="px-4 py-3 tabular-nums">{y.backwards}{" "}</td>
                 </tr>
               ))}
