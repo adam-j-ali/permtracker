@@ -111,7 +111,7 @@ export default async function PermByStatePage() {
         </h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           Every certified, denied and withdrawn case, at its worksite state.
-          Hover a state to read it.
+          Pick a state to read it.
         </p>
       </header>
 

@@ -141,7 +141,7 @@ describe("the middle ground", () => {
       "components/status/stage-visuals.ts",
       "components/cases/detail/InlineCaseTimeline.tsx",
       "components/home/DeadlineDocket.tsx",
-      "app/(site)/(public)/case-search/page.tsx",
+      "app/(site)/(public)/case-search/MasterSearchPage.tsx",
       "components/tools/GreenCardFeesCalculator.tsx",
     ];
     const hits = findAll(tok("(?:[\\w-]+:)*(?:bg|text|border|fill|stroke)-stage-[a-z0-9-]+(?:/\\d+)?"));

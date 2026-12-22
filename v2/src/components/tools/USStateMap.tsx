@@ -29,8 +29,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * steps of the information blue over the card surface (translucent fills over
  * dark grounds burned us before; lime is the action and the pick, never a
  * wash), quantized into quartiles of the metric on display. The drawing fits
- * its column at every width, and its state labels step aside on a phone, where
- * they'd be a few pixels tall: the panel names the state tapped.
+ * its column at every width, and every state carries its letters at every width.
  *
  * THE FLOOR APPLIES TO RATES AND MEDIANS, NEVER TO A COUNT. An approval rate
  * over seventeen decided cases is noise, and colouring a state by it puts the
@@ -51,6 +50,69 @@ export interface StateStat {
 
 /** Too small to carry an inside label; they stack at the right edge. */
 const SMALL_STATES = new Set(["VT", "NH", "MA", "RI", "CT", "NJ", "DE", "MD", "DC"]);
+
+/** Where a phone's larger letters would sit on a neighbour's, in drawing units from the state's centre. */
+const PHONE_NUDGE: Readonly<Record<string, readonly [number, number]>> = {
+  HI: [-30, -2],
+  IN: [4, 0],
+  LA: [-10, 0],
+  VA: [12, 6],
+  WV: [-6, -4],
+};
+
+/**
+ * Every state's letters: inside the state, with a halo so they read on every fill, and for the crowded Northeast nine
+ * a column at the right edge with a line to each, which is why the viewBox is wider than the geometry. Labels never
+ * take the pointer: the shapes own the interaction, and each says its own name to a screen reader.
+ */
+function MapLabels({ size, step, top, className }: { size: number; step: number; top: number; className: string }) {
+  const phone = size > 20;
+  const letters = { fontSize: size, fontFamily: "var(--font-mono)", fontWeight: 700, fill: "var(--foreground)" } as const;
+  return (
+    <g aria-hidden="true" pointerEvents="none" className={className}>
+      {US_STATES.filter((sh) => !SMALL_STATES.has(sh.abbr)).map((sh) => {
+        const [dx, dy] = (phone && PHONE_NUDGE[sh.abbr]) || [0, 0];
+        return (
+          <text
+            key={sh.abbr}
+            x={sh.cx + dx}
+            y={sh.cy + dy + size * 0.36}
+            textAnchor="middle"
+            {...letters}
+            stroke="var(--card)"
+            strokeWidth={phone ? 8 : 3}
+            strokeLinejoin="round"
+            paintOrder="stroke"
+          >
+            {sh.abbr}
+          </text>
+        );
+      })}
+      {US_STATES.filter((sh) => SMALL_STATES.has(sh.abbr))
+        .sort((a, b) => a.cy - b.cy)
+        .map((sh, i) => {
+          const y = top + i * step;
+          const x = phone ? 985 : 1000;
+          return (
+            <g key={sh.abbr}>
+              <line
+                x1={sh.cx}
+                y1={sh.cy}
+                x2={x - 5}
+                y2={y}
+                stroke="var(--foreground)"
+                strokeOpacity={phone ? 0.5 : 0.35}
+                strokeWidth={phone ? 2.5 : 1}
+              />
+              <text x={x} y={y + size * 0.36} {...letters}>
+                {sh.abbr}
+              </text>
+            </g>
+          );
+        })}
+    </g>
+  );
+}
 
 /**
  * Census regions, plus a bucket for the territories DOL records that the
@@ -338,58 +400,10 @@ export function USStateMap({
               />
             );
           })}
-          {/* State labels: big states carry theirs at the centroid with a
-              halo (paint-order) so they read on every fill; the crowded
-              Northeast nine move to a leader-line stack at the right edge,
-              which is why the viewBox is wider than the geometry. Labels
-              never intercept the pointer - the shapes own the interaction. */}
-          <g aria-hidden="true" pointerEvents="none" className="@max-[36rem]:hidden">
-            {US_STATES.filter((sh) => !SMALL_STATES.has(sh.abbr)).map((sh) => (
-              <text
-                key={sh.abbr}
-                x={sh.cx}
-                y={sh.cy + 4}
-                textAnchor="middle"
-                fontSize="11"
-                fontFamily="var(--font-mono)"
-                fontWeight="700"
-                fill="var(--foreground)"
-                stroke="var(--card)"
-                strokeWidth="3"
-                paintOrder="stroke"
-              >
-                {sh.abbr}
-              </text>
-            ))}
-            {US_STATES.filter((sh) => SMALL_STATES.has(sh.abbr))
-              .sort((a, b) => a.cy - b.cy)
-              .map((sh, i) => {
-                const ly = 150 + i * 30;
-                return (
-                  <g key={sh.abbr}>
-                    <line
-                      x1={sh.cx}
-                      y1={sh.cy}
-                      x2={995}
-                      y2={ly}
-                      stroke="var(--foreground)"
-                      strokeOpacity="0.35"
-                      strokeWidth="1"
-                    />
-                    <text
-                      x={1000}
-                      y={ly + 4}
-                      fontSize="11"
-                      fontFamily="var(--font-mono)"
-                      fontWeight="700"
-                      fill="var(--foreground)"
-                    >
-                      {sh.abbr}
-                    </text>
-                  </g>
-                );
-              })}
-          </g>
+          {/* Labels at the drawing's own scale: a phone's map is about a third of its drawn size, so its letters are
+              drawn three times larger to be read there. */}
+          <MapLabels size={11} step={30} top={150} className="@max-[36rem]:hidden" />
+          <MapLabels size={36} step={42} top={130} className="@min-[36rem]:hidden" />
 
           {/* Re-draw the active outline last so it wins the paint order. */}
           {activeAbbr

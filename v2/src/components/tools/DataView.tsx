@@ -98,7 +98,7 @@ export function ScopeSelect({
     // phone (Nov 25 2026: "Received before yours" held it 7px past 320 on
     // Linux Chromium, and 48px past at 270 everywhere).
     <label className="flex min-h-[44px] min-w-0 max-w-full items-center gap-2 border-2 border-input bg-card px-3 focus-within:ring-2 focus-within:ring-primary shadow-hard-sm">
-      <span className="text-sm font-bold text-muted-foreground">
+      <span className="text-sm font-bold whitespace-nowrap text-muted-foreground">
         {label}
       </span>{" "}
       <select

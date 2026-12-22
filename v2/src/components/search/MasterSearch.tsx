@@ -97,6 +97,7 @@ export function MasterSearch({
   socNames = {},
   preset,
   afterBox,
+  overview,
   between,
   listId,
   listTitle,
@@ -111,6 +112,8 @@ export function MasterSearch({
 }: {
   /** Shown right under the box and its filters: how fresh the search is. */
   afterBox?: ReactNode;
+  /** What the search reaches, right under the box until something is searched. */
+  overview?: ReactNode;
   /** Occupation names by job code, for the occupation filter and its chip. */
   socNames?: Record<string, string>;
   /** A page whose list is a preset of this search: what it's about, and what a bare address opens. */
@@ -313,6 +316,7 @@ export function MasterSearch({
     return (
       <div ref={top} className="scroll-mt-24">
         {box}{" "}
+        {overview}{" "}
         {afterBox}{" "}
         {between}{" "}
         <div ref={listTop} id={listId} className="mt-10 scroll-mt-24">
@@ -342,6 +346,7 @@ export function MasterSearch({
       {readsReceipts ? <meta name="robots" content="noindex, follow" /> : null}
       {box}{" "}
       {between ? null : sheet}{" "}
+      {!searched && !preset ? overview : null}{" "}
       {afterBox}{" "}
       {!searched && !preset ? (
         <div className="mt-4">

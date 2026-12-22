@@ -432,6 +432,26 @@ def _worked_words(m: dict) -> tuple[str, bool]:
     return f"{work_day_label(days[0])} and {work_day_label(days[-1])}", False
 
 
+# Letters a company's name keeps as capitals when DOL prints the whole name in them.
+_NAME_CAPS = frozenset("LLC LLP LP PLLC PC PA NA USA US UK IT AI II III IV".split())
+
+
+def _said_name(name: str) -> str:
+    """A name for a sentence: one DOL prints all in capitals is read as a name ("Acme Foods LLC"), and a word with no
+    vowel (KPMG, HCL) or a name that's a single short word (IBM, SAP) keeps its capitals. Pure."""
+    if name != name.upper() or (len(name) <= 5 and " " not in name):
+        return name
+
+    def word(w: str) -> str:
+        bare = re.sub(r"[^A-Z]", "", w)
+        if "&" in w or bare in _NAME_CAPS or not re.search(r"[AEIOUY]", bare) and bare not in ("CORP", "LTD", "ST", "MT", "DR"):
+            return w
+        return re.sub(r"[A-Z]+", lambda m: m.group().capitalize() if m.start() == 0 or w[m.start() - 1] in "-(/." or w[1:2] == "'" else m.group().lower(), w)
+
+    out = " ".join(word(w) for w in name.split(" "))
+    return re.sub(r"(?<=\w )(?:Of|And|The|For|At|In)\b", lambda m: m.group().lower(), out)
+
+
 def _same_employer(m: dict) -> str:
     """The employer a move belongs to: its page's slug, or its name as the ingest groups a name with no page."""
     return m.get("slug") or "name:" + " ".join(str(m.get("name") or "").lower().split())
@@ -456,9 +476,9 @@ def _employer_items(inputs: Inputs, since_ms: int) -> list[dict]:
         if (m.get("date") or "") >= floor and int(m.get("n") or 0) >= NEWS_EMPLOYER_MIN:
             n = int(m["n"])
             when, _one = _worked_words(m)
-            what = (f"DOL put {n:,} PERM cases at {m['name']} on hold on {when}."
+            what = (f"DOL put {n:,} PERM cases at {_said_name(m['name'])} on hold on {when}."
                     if m.get("dir") == "on" else
-                    f"DOL took {n:,} PERM cases at {m['name']} off hold on {when}, to {m.get('to') or 'another status'}.")
+                    f"DOL took {n:,} PERM cases at {_said_name(m['name'])} off hold on {when}, to {m.get('to') or 'another status'}.")
             out.append({"kind": "employer", "when": m["date"], "what": what,
                         "source": "DOL's case-status search, read by this site's sweep"})
     batches = doc.get("decisionMoves") or []
@@ -479,8 +499,8 @@ def _employer_items(inputs: Inputs, since_ms: int) -> list[dict]:
             act = {"CERTIFIED": "DOL certified", "DENIED": "DOL denied",
                    "WITHDRAWN": "The employer withdrew"}.get(m.get("to") or "", f"DOL moved to {m.get('to')}")
             when, one = _worked_words(m)
-            what = (f"{act} {n:,} PERM cases at {m['name']} in one day, {when}." if one else
-                    f"{act} {n:,} PERM cases at {m['name']} over {when}.")
+            what = (f"{act} {n:,} PERM cases at {_said_name(m['name'])} in one day, {when}." if one else
+                    f"{act} {n:,} PERM cases at {_said_name(m['name'])} over {when}.")
             if in_file and file_day:
                 what += (f" That's more than on any day for this employer in DOL's own file over the last year: the most was "
                          f"{int(file_day['n']):,}, on {work_day_label(file_day.get('date'))}.")

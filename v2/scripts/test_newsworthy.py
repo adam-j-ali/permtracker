@@ -123,6 +123,10 @@ def main() -> int:
         "DOL certified 61 PERM cases at Upshift Work LLC in one day, Oct 26, 2026.",
         "DOL denied 80 PERM cases at Two Day Co over Oct 26, 2026 and Oct 27, 2026."], str(o))
 
+    check("a name DOL prints in capitals is said as a name", [nw._said_name(x) for x in (
+        "TYSON FOODS, INC.", "UNIVERSITY OF THE PACIFIC", "O'REILLY AUTO PARTS", "AT&T SERVICES, INC.", "KPMG LLP", "IBM", "eBay Inc.")]
+        == ["Tyson Foods, Inc.", "University of the Pacific", "O'Reilly Auto Parts", "AT&T Services, Inc.", "KPMG LLP", "IBM", "eBay Inc."])
+
     # A big filer's ordinary batch isn't news. One employer's 56 certified in a day was emailed on Nov 10 2026 and
     # was its third-biggest day of the 61 on record. A batch is news when it's the employer's biggest of that
     # outcome in the window the record keeps.

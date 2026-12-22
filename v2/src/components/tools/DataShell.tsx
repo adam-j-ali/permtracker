@@ -65,8 +65,12 @@ export function DataShell({ children, sources }: { children: React.ReactNode; so
       {/* `min-w-0`: a flex item's minimum is its content, so one wide table
           would otherwise push the column past the viewport. Pages set their own
           measure with mx-auto; beside the rail every page starts at the same
-          edge, only its width differs. */}
-      <div data-shell-column className="min-w-0 pb-16 lg:flex-1 lg:[&>.mx-auto]:ml-0 lg:[&>*>.mx-auto]:ml-0">
+          edge, only its width differs. On a phone the shell's own margin is the only one: a page's added a second,
+          and 64 of 390 pixels went to the sides. */}
+      <div
+        data-shell-column
+        className="min-w-0 pb-16 max-sm:[&>*>.mx-auto]:px-0 max-sm:[&>.mx-auto]:px-0 lg:flex-1 lg:[&>.mx-auto]:ml-0 lg:[&>*>.mx-auto]:ml-0"
+      >
         <SiteBreadcrumbs inColumn sources={sources} />
         {children}
         {stage && !OWN_LOOKUP.some((re) => re.test(pathname)) ? <StageClosingBox stage={stage} source="data-page-end" className="mt-16 max-w-5xl" /> : null}

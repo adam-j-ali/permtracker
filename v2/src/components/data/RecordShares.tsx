@@ -6,14 +6,9 @@ import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /**
- * What one search reaches, drawn as one bar: each program's filings as its
- * share of the whole, then a row per program with its case-number prefixes,
- * its count and the page that lists only it.
- *
- * The four counts had been four equal cards, which drew 413,991 seasonal
- * filings the same size as 4.2 million LCAs. The bar shows the proportion the
- * cards hid; the rows carry the exact numbers, which is what a screen reader
- * gets (the bar is hidden from it).
+ * What one search reaches, drawn as one bar: each program's filings as its share of the whole, then each program's
+ * count and case-number prefixes, linked to the page that lists only it. Two by two on a phone and four across from
+ * there up, so it stays on the search's first screen. The bar is hidden from a screen reader: the counts say it.
  */
 
 export interface RecordShare {
@@ -32,11 +27,11 @@ export function RecordShares({ rows, className }: { rows: RecordShare[]; classNa
   const total = counted.reduce((sum, r) => sum + r.n, 0);
   return (
     <section aria-labelledby="record-shares" className={className}>
-      <h2 id="record-shares" className="font-heading text-xl font-bold leading-tight">
-        {total > 0 ? `${formatInt(total)} filings, four programs` : "Four programs, one search"}
+      <h2 id="record-shares" className="text-base font-bold leading-tight">
+        {total > 0 && counted.length === rows.length ? `${formatInt(total)} filings in four programs` : "Four programs in one search"}
       </h2>{" "}
       {total > 0 ? (
-        <div aria-hidden="true" className="mt-4 flex h-9 border-input border">
+        <div aria-hidden="true" className="mt-2 flex h-5 border border-input">
           {counted.map((r) => (
             <span
               key={r.key}
@@ -47,30 +42,19 @@ export function RecordShares({ rows, className }: { rows: RecordShare[]; classNa
           ))}
         </div>
       ) : null}{" "}
-      <ul className="mt-4 divide-y divide-border/20">
+      <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 lg:grid-cols-4">
         {rows.map((r) => (
           <Fragment key={r.key}>
             {" "}
-            <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 py-2.5 max-sm:pt-0.5">
-              {/* On a phone the name is a 44px tap target, so the swatch and the count drop to sit level with it. */}
-              <span aria-hidden="true" className={cn("mt-1 size-4 border-input border max-sm:mt-3.5", r.swatch)} />{" "}
-              <span className="min-w-0">
-                <Link
-                  href={r.href}
-                  className="link max-sm:inline-flex max-sm:min-h-11 max-sm:items-center"
-                >
-                  {keepWhole(r.label)}
-                </Link>{" "}
-                <span className="mt-0.5 flex flex-wrap gap-x-2 font-mono text-sm text-muted-foreground">
-                  {/* One unit per prefix, so "P-400" never breaks at its hyphen. */}
-                  {r.prefixes.map((x, i) => (
-                    <Fragment key={x}>
-                      <span className="whitespace-nowrap">{x}{i < r.prefixes.length - 1 ? "," : ""}</span>{" "}
-                    </Fragment>
-                  ))}
-                </span>
-              </span>{" "}
-              <span className="font-heading text-lg font-bold tabular-nums max-sm:mt-2">{r.n === null ? "—" : formatInt(r.n)}</span>
+            <li className="min-w-0">
+              <Link href={r.href} className="group block min-h-11 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                <span className="flex items-center gap-2">
+                  <span aria-hidden="true" className={cn("size-3.5 shrink-0 border border-input", r.swatch)} />{" "}
+                  <span className="text-sm font-semibold underline decoration-1 underline-offset-4 group-hover:decoration-2">{keepWhole(r.label)}</span>
+                </span>{" "}
+                <span className="mt-0.5 block font-heading text-xl font-bold tabular-nums">{r.n === null ? "Not counted now" : formatInt(r.n)}</span>{" "}
+                <span className="block font-mono text-sm text-muted-foreground">{keepWhole(r.prefixes.join(", "))}</span>
+              </Link>
             </li>
           </Fragment>
         ))}

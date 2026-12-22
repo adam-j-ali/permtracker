@@ -26,11 +26,15 @@ describe("a link alone on its line has the phone tap floor", () => {
     ["a job's name in a company's list of jobs", "components/entities/FilingMakeup.tsx", 'href={entityHref("occupation", r.key)}'],
     ["an employer's name on the H-1B ranking", "components/h1b/H1bEmployerRanks.tsx", 'href={entityHref("employer", r.slug)}'],
     ["a milestone's link on the About page", "app/(site)/(public)/about/page.tsx", "<Link href={m.href}"],
-    ["a program's name on the case search", "components/data/RecordShares.tsx", "href={r.href}"],
     ["a status name on the RFI page", "components/rfi/StageCensus.tsx", "href={`/perm-rfi-audit/${stageSlug(stage.status)}`}"],
   ])("%s", (_what, path, anchor) => {
     const cls = linkClassAfter(read(path), anchor);
     for (const c of FLOOR) expect(cls, `${path}: ${cls}`).toContain(c);
+  });
+
+  // The case search's four programs: the link is the whole box, its name, count and prefixes, at every width.
+  it("a program on the case search", () => {
+    expect(linkClassAfter(read("components/data/RecordShares.tsx"), "href={r.href}").split(" ")).toEqual(expect.arrayContaining(["block", "min-h-11"]));
   });
 
   // A name above a line of its own (the under-review list) reaches 44px by 12px of padding above and below, taken back

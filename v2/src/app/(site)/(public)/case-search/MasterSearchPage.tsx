@@ -2,9 +2,15 @@ import Link from "next/link";
 
 import { FinePrint } from "@/components/data/FinePrint";
 import { PageBasics } from "@/components/data/PageBasics";
+import { RecordShares, type RecordShare } from "@/components/data/RecordShares";
 import { MasterSearch } from "@/components/search/MasterSearch";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { getMeta } from "@/lib/db/cases";
+import { getPermHistory } from "@/lib/db/caseSearchReads";
+import { getLcaDisclosureSummary, getLcaSummary } from "@/lib/db/lcaCases";
+import { getLiveRemainderSummary } from "@/lib/db/liveCases";
+import { getPwdDisclosureSummary, getPwdSummary } from "@/lib/db/pwdCases";
+import { getSeasonalPublishedSummary, getSeasonalSummary } from "@/lib/db/seasonalCases";
 import { getSocNames } from "@/lib/db/socNames";
 import { getCheckTimes } from "@/lib/db/sweepCoverage";
 import { softFail } from "@/lib/softRead";
@@ -17,17 +23,60 @@ import { longDate } from "@convex/lib/months";
  * case number and the list's place says the list is paused (MasterSearch `paused`).
  *
  * The page is prerendered: the search itself runs in the browser against /api/search, and everything it shows is in
- * the address. The server reads three small things, each a point read or a cached list: when our checks of DOL's
- * live record last ran and how far DOL's published PERM file reaches (the two dates every answer depends on), and the
- * busiest occupations' names, so the occupation filter reads as words rather than codes. The page is refreshed after
+ * the address. The server reads four small things, each a point read or a cached list: when our checks of DOL's
+ * live record last ran and how far DOL's published PERM file reaches (the two dates every answer depends on), the
+ * busiest occupations' names, so the occupation filter reads as words rather than codes, and each program's stored
+ * totals for the bar under the box. The page is refreshed after
  * each sweep (src/app/api/revalidate-sweep/paths.ts), so the first date stays current.
  */
 
+/**
+ * How many filings each program holds: its live rows and its published files. Every part or none: a part whose read
+ * failed would drop its cases from the sum unseen.
+ */
+async function programShares(): Promise<RecordShare[]> {
+  const soft = <T,>(read: Promise<T>, name: string) => read.catch(softFail(`case-search/master.${name}`, null));
+  const [file, permLive, history, pwd, pwdFile, lca, lcaFile, seasonal, seasonalFiles] = await Promise.all([
+    soft(getMeta(), "getMeta"),
+    soft(getLiveRemainderSummary(), "getLiveRemainderSummary"),
+    soft(getPermHistory(), "getPermHistory"),
+    soft(getPwdSummary(), "getPwdSummary"),
+    soft(getPwdDisclosureSummary(), "getPwdDisclosureSummary"),
+    soft(getLcaSummary(), "getLcaSummary"),
+    soft(getLcaDisclosureSummary(), "getLcaDisclosureSummary"),
+    soft(getSeasonalSummary(), "getSeasonalSummary"),
+    soft(getSeasonalPublishedSummary(), "getSeasonalPublishedSummary"),
+  ]);
+  return [
+    {
+      key: "perm",
+      label: "PERM applications",
+      prefixes: ["G-100 to G-400", "A-"],
+      // The live table holds only cases the published file doesn't, and the older files' table only cases decided
+      // before the current one's first, so the three count no case twice.
+      n: file && permLive && history ? file.totalCases + permLive.total + history.years.reduce((sum, y) => sum + y.total, 0) : null,
+      href: "/perm-cases",
+      swatch: "bg-foreground",
+    },
+    { key: "pwd", label: "Wage requests", prefixes: ["P-100 to P-203"], n: pwd && pwdFile ? pwd.total + pwdFile.rows : null, href: "/pwd-cases", swatch: "bg-stage-pwd" },
+    { key: "lca", label: "H-1B LCAs", prefixes: ["I-200 to I-203"], n: lca && lcaFile ? lca.total + lcaFile.rows : null, href: "/lca-cases", swatch: "text-foreground bg-hatch" },
+    {
+      key: "seasonal",
+      label: "H-2A, H-2B and CW-1",
+      prefixes: ["H-300", "H-400", "C-500"],
+      n: seasonal && seasonalFiles ? seasonal.total + seasonalFiles.reduce((sum, f) => sum + f.summary.rows, 0) : null,
+      href: "/seasonal-cases",
+      swatch: "bg-data-none",
+    },
+  ];
+}
+
 export async function MasterSearchPage() {
-  const [checks, meta, socNames] = await Promise.all([
+  const [checks, meta, socNames, shares] = await Promise.all([
     getCheckTimes().catch(softFail("case-search/master.getCheckTimes", null)),
     getMeta().catch(softFail("case-search/master.getMeta", null)),
     getSocNames("case-search/master.listByKind"),
+    programShares(),
   ]);
   const fileThrough = meta?.lastDecisionDate ? longDate(meta.lastDecisionDate) : null;
 
@@ -43,6 +92,7 @@ export async function MasterSearchPage() {
       <MasterSearch
         socNames={socNames}
         paused={!searchOn()}
+        overview={<RecordShares rows={shares} className="mt-5 max-w-5xl" />}
         afterBox={
         <p className="mt-3 max-w-xl text-sm text-soft">
           {checks?.newest ? (
