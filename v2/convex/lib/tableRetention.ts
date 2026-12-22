@@ -130,7 +130,7 @@ export const TABLE_RETENTION: Record<string, { kind: RetentionKind; rule: string
     kind: "pruned",
     rule: "a week of day counters, the older ones deleted as a new day's row is made (extensionLink.lookUpReceipt)",
   },
-  uscisAccountReads: { kind: "account", rule: "deleted by the person's own Delete what it saved, and with the account" },
+  uscisAccountReads: { kind: "account", rule: "deleted by the person's own Delete what it saved, with the case it was saved to, and with the account" },
   uscisReadingConsents: { kind: "account", rule: "the record of each yes to USCIS account reading; deleted with the account" },
   webhookEndpoints: { kind: "account", rule: "deleted when removed and with the account" },
   webhookWatches: { kind: "account", rule: "deleted when removed and with the account" },

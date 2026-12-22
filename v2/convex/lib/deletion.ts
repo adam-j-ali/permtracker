@@ -12,6 +12,7 @@ import { stopListMail, type ListMailStopped } from "./listMailOff";
 import type { MutationCtx } from "../_generated/server";
 import type { Id } from "../_generated/dataModel";
 import { recordError } from "./errorRecording";
+import { receiptsOfCase } from "./caseReceipts";
 import { deleteCaseDocumentBlobs } from "./caseDocumentBlobs";
 import { APPLICANTS_PER_CASE_MAX } from "./perm/recruitment/applicantReport";
 import { clientLinksGoWithAccount, deleteCaseClientLinks } from "./clientCaseLinkStore";
@@ -83,6 +84,27 @@ export async function deleteCaseShares(ctx: MutationCtx, caseIds: readonly Id<"c
       await ctx.db.delete("recruitmentShares", r._id);
       n += 1;
     }
+  }
+  return n;
+}
+
+/**
+ * Delete what the account saved from USCIS to the given cases (convex/uscisAccountReads.ts), pasted or read by the
+ * extension: run when a case is deleted, since the Privacy Policy says it goes with the case. A receipt saved for no
+ * case goes too when one of these cases holds its number.
+ */
+export async function deleteCaseAccountReads(ctx: MutationCtx, userId: Id<"users">, caseIds: readonly Id<"cases">[]): Promise<number> {
+  const ids = new Set(caseIds);
+  const receipts = new Set<string>();
+  for (const id of caseIds) {
+    const c = await ctx.db.get(id);
+    if (c) for (const r of receiptsOfCase(c as unknown as Record<string, string | undefined>)) receipts.add(r.receipt);
+  }
+  let n = 0;
+  for await (const r of ctx.db.query("uscisAccountReads").withIndex("by_user", (q) => q.eq("userId", userId))) {
+    if (r.caseId ? !ids.has(r.caseId) : !receipts.has(r.receipt)) continue;
+    await ctx.db.delete("uscisAccountReads", r._id);
+    n += 1;
   }
   return n;
 }

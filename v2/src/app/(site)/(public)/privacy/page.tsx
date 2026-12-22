@@ -76,7 +76,7 @@ export default function PrivacyPage() {
       <div>
         <h1 className={PAGE_TITLE}>Privacy policy</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
-          Effective Date: February 17, 2026 | Last Updated: December 21, 2026
+          Effective Date: February 17, 2026 | Last Updated: December 22, 2026
         </p>{" "}
 
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
@@ -800,7 +800,11 @@ export default function PrivacyPage() {
                 <KeepWhole>
                   {"If you're signed in and press Save to my case, the updates you pasted (each update's day, form " +
                     "and code, and the receipt number they belong to) are saved to your own case, as if you had " +
-                    "typed them in. Until you press Save in your account, they wait only in that browser tab. If you " +
+                    "typed them in. If you manage cases for other people, or keep a case for your spouse or child, you " +
+                    "can save what you paste to their case instead. It's kept with that case, seen by whoever can " +
+                    "already see the case, and deleted with it. Paste only an account you're allowed to open. Updates " +
+                    "for a form your case has no place for are kept in your account's settings, where you can delete " +
+                    "them. Until you press Save in your account, they wait only in that browser tab. If you " +
                     "paste the receipt details from your USCIS account and press Save to my case, we also keep the USCIS " +
                     "office holding that case and fill in your I-485's field office when you haven't entered one"}
                 </KeepWhole>

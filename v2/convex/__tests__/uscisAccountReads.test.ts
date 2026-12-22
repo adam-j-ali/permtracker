@@ -503,6 +503,30 @@ describe("saving a pasted account history to your own case", () => {
     expect(await t.run((ctx) => ctx.db.get(client))).toMatchObject({ i485ReceiptNumber: R1, i485ReceiptDate: "2026-03-01" });
   });
 
+  it("deletes what was saved to a case with the case, and nothing saved to another", async () => {
+    vi.stubEnv("PASTE_SAVE_OPEN", "on");
+    vi.stubEnv("PASTE_CLIENT_OPEN", "on");
+    const t = createTestContext();
+    const a = await makeUser(t, "firm@example.com");
+    const b = await makeUser(t, "other@example.com");
+    const [client, other] = [
+      await as(t, a).mutation(api.cases.create, { employerName: "Acme", positionTitle: "Engineer" }),
+      await as(t, a).mutation(api.cases.create, { employerName: "Beta", positionTitle: "Analyst" }),
+    ];
+    await as(t, a).mutation(api.uscisAccountReads.savePaste, {
+      reads: [read(R1, "Case Was Received"), read(R2, "Case Was Received")],
+      on: [{ receipt: R1, caseId: client }, { receipt: R2, caseId: other }],
+    });
+    // The same receipt in someone else's account stays theirs.
+    await ownRoadAt(t, b, "i485");
+    await as(t, b).mutation(api.uscisAccountReads.savePaste, { reads: [read(R1, "Case Was Received")] });
+    const kept = () => t.run(async (ctx) => (await ctx.db.query("uscisAccountReads").collect()).map((r) => `${r.userId === a ? "a" : "b"} ${r.receipt}`).sort());
+    expect(await kept()).toEqual([`a ${R1}`, `a ${R2}`, `b ${R1}`].sort());
+
+    await as(t, a).mutation(api.cases.remove, { id: client });
+    expect(await kept()).toEqual([`a ${R2}`, `b ${R1}`].sort());
+  });
+
   it("keeps a pasted office only while its own switch is on, fills only the person's own case, and never keeps notices", async () => {
     vi.stubEnv("PASTE_SAVE_OPEN", "on");
     // The extension's switches don't open a paste's office or notices.

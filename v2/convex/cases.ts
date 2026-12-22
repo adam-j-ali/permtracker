@@ -56,6 +56,7 @@ import {
   deleteCaseEstimateRecords,
   deleteCaseClientLinks,
   deleteCaseReminderRecipients,
+  deleteCaseAccountReads,
   deleteCaseShares,
   unlinkCaseHouseholds,
 } from "./lib/deletion";
@@ -1636,6 +1637,13 @@ async function clearCaseReferences(
     await deleteCaseShares(ctx, caseIds);
   } catch (err) {
     await failed("share links", "cleanupShares", err);
+  }
+
+  // What was saved to them from USCIS goes too (convex/uscisAccountReads.ts).
+  try {
+    await deleteCaseAccountReads(ctx, userId, caseIds);
+  } catch (err) {
+    await failed("USCIS account reads", "cleanupAccountReads", err);
   }
 
   // And the second person who got their deadline reminders (convex/reminderRecipients.ts).
