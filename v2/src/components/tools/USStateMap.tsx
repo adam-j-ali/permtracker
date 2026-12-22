@@ -3,7 +3,11 @@
 import { approvedShareOfDecisions, deniedShareOfDecisions } from "@convex/lib/approval";
 import { Fragment, useMemo, useState } from "react";
 
+import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
 import { BLUE_STEPS, blueFill } from "@/lib/mapScale";
+import { statesOverMonths, type StateMonths } from "@/lib/stateMonths";
+import { monthSpanWords } from "@/lib/timeFrame";
+import { shortDate } from "@convex/lib/months";
 import { US_MAP_VIEWBOX, US_STATES } from "@/lib/usStatesGeometry";
 import { stateName } from "@/lib/usStateNames";
 import { formatDollars, formatInt } from "@/lib/format";
@@ -35,6 +39,10 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * over seventeen decided cases is noise, and colouring a state by it puts the
  * emptiest state at one end of the scale. A filing count over seventeen cases
  * is simply seventeen, so it needs no floor and never gets one.
+ *
+ * A PICK OF MONTHS re-adds the counts by the month DOL closed each case. Medians can't be added across months, so they
+ * stay the usual view's and every place that prints one says which months it covers. In a picked view a state under
+ * the floor shows its counts and no rate.
  */
 
 export interface StateStat {
@@ -45,6 +53,25 @@ export interface StateStat {
   withdrawn: number;
   medianDays: number | null;
   medianAnnualWage: number | null;
+  /** In a picked view, the usual view's filings: what the medians beside the picked counts are over. */
+  usualTotal?: number;
+}
+
+/** A pick of months, in the words the page prints: the months picked, and the months the medians cover. */
+export interface Picked {
+  closed: string;
+  usual: string;
+}
+
+/** "2023-10" to "Oct 2023": short, since it sits in column headings. */
+const shortMonth = (month: string) => shortDate(`${month}-01`)?.replace(" 1,", "") ?? month;
+const usualMonths = (held: StateMonths) => `${shortMonth(held.usual.from)} to ${shortMonth(held.usual.to)}`;
+
+/** What a figure is called in the view on screen: a picked count is of closed cases, a median names its months. */
+function figureName(name: string, picked: Picked | undefined): string {
+  if (!picked) return name;
+  if (name === "Filings") return "Cases closed";
+  return name.startsWith("Median") ? `${name}, ${picked.usual}` : name;
 }
 
 
@@ -195,7 +222,7 @@ export const STATE_METRICS: Record<StateMetric, MetricSpec> = {
     label: "Median days",
     value: (s) => s.medianDays,
     format: (v) => formatInt(Math.round(v)),
-    population: (s) => s.total,
+    population: (s) => s.usualTotal ?? s.total,
     floored: true,
     populationNoun: "filings",
   },
@@ -203,7 +230,7 @@ export const STATE_METRICS: Record<StateMetric, MetricSpec> = {
     label: "Median wage",
     value: (s) => s.medianAnnualWage,
     format: (v) => fmtWage(v),
-    population: (s) => s.total,
+    population: (s) => s.usualTotal ?? s.total,
     floored: true,
     populationNoun: "filings",
   },
@@ -220,9 +247,12 @@ export interface USStateMapProps {
   /** Controlled population floor. Omit and the map runs its own. */
   floor?: number;
   onFloorChange?: (n: number) => void;
+  /** Set when `states` holds a pick of months. */
+  picked?: Picked;
 }
 
 export function USStateMap({
+  picked,
   states,
   metric: metricProp,
   onMetricChange,
@@ -239,6 +269,8 @@ export function USStateMap({
   const setMetric = onMetricChange ?? setOwnMetric;
   const setFloor = onFloorChange ?? setOwnFloor;
   const spec = STATE_METRICS[metric];
+  const specName = figureName(spec.label, picked);
+  const closedWords = (n: number) => (picked ? `${formatInt(n)} cases closed ${picked.closed}` : `${formatInt(n)} cases were filed`);
 
   const byAbbr = useMemo(() => {
     const m = new Map<string, StateStat>();
@@ -326,7 +358,7 @@ export function USStateMap({
           hint="Changes which figure the map is shaded by."
           options={(Object.keys(STATE_METRICS) as StateMetric[]).map((k) => ({
             value: k,
-            label: STATE_METRICS[k].label,
+            label: figureName(STATE_METRICS[k].label, picked),
           }))}
         />{" "}
         <ScopeSelect
@@ -355,7 +387,7 @@ export function USStateMap({
         <svg
           viewBox={`0 0 ${US_MAP_VIEWBOX.w + 60} ${US_MAP_VIEWBOX.h}`}
           role="group"
-          aria-label={`PERM filings by worksite state, shaded by ${spec.label.toLowerCase()}`}
+          aria-label={`PERM ${picked ? `cases closed ${picked.closed}` : "filings"} by worksite state, shaded by ${specName.toLowerCase()}`}
           className="block h-auto w-full"
         >
           {US_STATES.map((shape) => {
@@ -365,10 +397,10 @@ export function USStateMap({
             const label = !stat
               ? `${shape.name}: no data`
               : metric === "total"
-                ? `${shape.name}: ${formatInt(stat.total)} PERM cases were filed`
+                ? `${shape.name}: ${picked ? closedWords(stat.total) : `${formatInt(stat.total)} PERM cases were filed`}`
                 : v === undefined
-                  ? `${shape.name}: ${spec.label.toLowerCase()} withheld, fewer than ${formatInt(floor)} ${spec.populationNoun}. ${formatInt(stat.total)} cases were filed`
-                  : `${shape.name}: ${spec.label.toLowerCase()} ${spec.format(v)}, from ${formatInt(spec.population(stat))} ${spec.populationNoun}. ${formatInt(stat.total)} cases were filed`;
+                  ? `${shape.name}: ${specName.toLowerCase()} withheld, fewer than ${formatInt(floor)} ${spec.populationNoun}. ${closedWords(stat.total)}`
+                  : `${shape.name}: ${specName.toLowerCase()} ${spec.format(v)}, from ${formatInt(spec.population(stat))} ${spec.populationNoun}. ${closedWords(stat.total)}`;
             return (
               <path
                 key={shape.abbr}
@@ -431,7 +463,7 @@ export function USStateMap({
           no numbers on it is a decoration. */}
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         <span className="text-sm font-bold text-muted-foreground">
-          {keepWhole(spec.label)}
+          {keepWhole(specName)}
         </span>{" "}
         <span className="text-sm text-muted-foreground">
           {range ? spec.format(range.lo) : "—"}
@@ -483,15 +515,15 @@ export function USStateMap({
             </div>
             <dl className="mt-4 grid [&>*]:min-w-0 grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
               {[
-                { k: "Filings", v: formatInt(active.total) },
+                { k: figureName("Filings", picked), v: formatInt(active.total) },
                 { k: "Certified", v: formatInt(active.certified) },
                 { k: "Denied", v: formatInt(active.denied) },
-                { k: "Approval rate", v: certRate(active) },
+                { k: "Approval rate", v: picked && decidedOf(active) < floor ? "—" : certRate(active) },
                 {
-                  k: "Median days",
+                  k: figureName("Median days", picked),
                   v: active.medianDays == null ? "—" : formatInt(Math.round(active.medianDays)),
                 },
-                { k: "Median wage", v: fmtWage(active.medianAnnualWage) },
+                { k: figureName("Median wage", picked), v: fmtWage(active.medianAnnualWage) },
               ].map((d) => (
                 <div key={d.k}>
                   <dt className="text-sm font-bold text-muted-foreground">
@@ -504,7 +536,7 @@ export function USStateMap({
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
               {metricValue.has(active.state) ? (
                 <>
-                  {keepWhole(spec.label)} here is{" "}
+                  {keepWhole(specName)} here is{" "}
                   <strong className="font-bold">
                     {spec.format(metricValue.get(active.state)!)}
                   </strong>
@@ -515,7 +547,7 @@ export function USStateMap({
                 </>
               ) : (
                 <>
-                  {keepWhole(spec.label)} is withheld here: {formatInt(spec.population(active))}{" "}
+                  {keepWhole(specName)} is withheld here: {formatInt(spec.population(active))}{" "}
                   {spec.populationNoun} is under the floor of {formatInt(floor)}, and a rate
                   over a population that small says more about the sample than the state.
                   Counts carry no floor, so those are shown for every state.
@@ -527,8 +559,10 @@ export function USStateMap({
           <div>
             <h2 className="font-heading text-xl font-bold">The whole country</h2>{" "}
             <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-              {formatInt(national.total)} PERM filings across {states.length} states and
-              territories in the current disclosure window, {formatInt(national.certified)}{" "}
+              {picked
+                ? `${formatInt(national.total)} PERM cases DOL closed ${picked.closed} across ${states.length} states and territories, `
+                : `${formatInt(national.total)} PERM filings across ${states.length} states and territories in the current disclosure window, `}
+              {formatInt(national.certified)}{" "}
               certified. Hovering or tapping a state shows its own numbers.
             </p>
           </div>
@@ -560,7 +594,8 @@ interface RankedState extends StateStat {
  * COLOUR; the table's job is to show the reader the denominator and let them
  * judge, which is why `Decided` sits next to every rate.
  */
-export function StateStatTable({ states }: { states: StateStat[] }) {
+export function StateStatTable({ states, picked, floor = 0 }: { states: StateStat[]; picked?: Picked; floor?: number }) {
+  const rateShown = (s: RankedState) => !picked || s.decided >= floor;
   const rows = useMemo<RankedState[]>(
     () =>
       [...states]
@@ -597,7 +632,7 @@ export function StateStatTable({ states }: { states: StateStat[] }) {
     },
     {
       key: "total",
-      label: "Filings",
+      label: figureName("Filings", picked),
       numeric: true,
       sortValue: (s) => s.total,
       render: (s) => formatInt(s.total),
@@ -641,12 +676,12 @@ export function StateStatTable({ states }: { states: StateStat[] }) {
       // Null, not zero, when nothing was decided. A state with no decisions is
       // not a state with a 0% approval rate, and sorting it as one would put it
       // at the bottom of a ranking it does not belong in.
-      sortValue: (s) => (s.decided > 0 ? s.certified / s.decided : null),
-      render: (s) => certRate(s),
+      sortValue: (s) => (s.decided > 0 && rateShown(s) ? s.certified / s.decided : null),
+      render: (s) => (rateShown(s) ? certRate(s) : "—"),
     },
     {
       key: "days",
-      label: "Median days",
+      label: figureName("Median days", picked),
       numeric: true,
       secondary: true,
       sortValue: (s) => s.medianDays,
@@ -654,7 +689,7 @@ export function StateStatTable({ states }: { states: StateStat[] }) {
     },
     {
       key: "wage",
-      label: "Median wage",
+      label: figureName("Median wage", picked),
       numeric: true,
       fold: true,
       sortValue: (s) => s.medianAnnualWage,
@@ -663,10 +698,12 @@ export function StateStatTable({ states }: { states: StateStat[] }) {
   ];
 
   const csv: CsvSpec<RankedState> = {
-    filename: "perm-filings-by-state.csv",
+    filename: picked ? "perm-cases-closed-by-state.csv" : "perm-filings-by-state.csv",
     header: [
-      "rank", "state", "state_code", "region", "filings", "certified", "denied",
-      "withdrawn", "decided", "approval_rate_pct", "median_days", "median_annual_wage",
+      "rank", "state", "state_code", "region", picked ? `cases closed ${picked.closed}` : "filings", "certified", "denied",
+      "withdrawn", "decided", "approval_rate_pct",
+      picked ? `median_days ${picked.usual}` : "median_days",
+      picked ? `median_annual_wage ${picked.usual}` : "median_annual_wage",
     ],
     row: (s) => [
       s.rank,
@@ -678,7 +715,7 @@ export function StateStatTable({ states }: { states: StateStat[] }) {
       s.denied,
       s.withdrawn,
       s.decided,
-      s.decided > 0 ? ((s.certified / s.decided) * 100).toFixed(2) : "",
+      s.decided > 0 && rateShown(s) ? ((s.certified / s.decided) * 100).toFixed(2) : "",
       s.medianDays == null ? "" : Math.round(s.medianDays),
       s.medianAnnualWage == null ? "" : Math.round(s.medianAnnualWage),
     ],
@@ -701,13 +738,49 @@ export function StateStatTable({ states }: { states: StateStat[] }) {
       searchPlaceholder="California, TX, Midwest…"
       initialSort="total"
       address="states"
-      caption="Every state and territory with PERM filings, certifications, denials, withdrawals, approval rate, median days and median offered wage"
+      caption={
+        picked
+          ? `Every state and territory with PERM cases DOL closed ${picked.closed}, and median days and offered wage for ${picked.usual}`
+          : "Every state and territory with PERM filings, certifications, denials, withdrawals, approval rate, median days and median offered wage"
+      }
       noun="states and territories"
       // Every state and territory in one page, so all of them are in the
       // served HTML. A paged reference table is a reference table a crawler
       // reads a quarter of.
       pageSize={100}
     />
+  );
+}
+
+/** Says, above a part that doesn't follow the pick, which months its figures cover. Nothing without a pick. */
+export function UsualPeriodNote({ months }: { months: StateMonths }) {
+  const { pick } = useMonthFrame(months.first, months.newest);
+  return pick ? (
+    <p className="mt-12 border-2 border-border bg-tint p-4 text-base font-bold">
+      {`The figures below cover ${usualMonths(months)}, whatever months you pick above.`}
+    </p>
+  ) : null;
+}
+
+/**
+ * The explorer with a pick of months over it. Without one, the standing view exactly; the counts are only re-added
+ * once a reader picks.
+ */
+export function StatePeriodExplorer({ states, months }: { states: StateStat[]; months: StateMonths }) {
+  const { pick, span, set } = useMonthFrame(months.first, months.newest);
+  const picked = span ? { closed: monthSpanWords(span), usual: usualMonths(months) } : undefined;
+  return (
+    <Fragment>
+      <div className="mt-8">
+        <MonthFrameBoxes pick={pick} set={set} first={months.first} newest={months.newest} usual="The usual view" label="Pick the months to count" />{" "}
+        {picked ? (
+          <p className="mt-3 max-w-3xl text-base leading-relaxed text-muted-foreground" aria-live="polite">
+            {`Counting cases DOL closed ${picked.closed}: certified, denied or withdrawn. Medians can't be added across months, so they cover ${picked.usual}.`}
+          </p>
+        ) : null}
+      </div>{" "}
+      <StateExplorer states={span ? statesOverMonths(states, months, span) : states} picked={picked} />
+    </Fragment>
   );
 }
 
@@ -718,7 +791,7 @@ export function StateStatTable({ states }: { states: StateStat[] }) {
  * selects on one page is two answers to the same question, and a reader who
  * changed one would reasonably believe they had changed both.
  */
-export function StateExplorer({ states }: { states: StateStat[] }) {
+export function StateExplorer({ states, picked }: { states: StateStat[]; picked?: Picked }) {
   const [metric, setMetric] = useState<StateMetric>("total");
   const [floor, setFloor] = useState<number>(DEFAULT_STATE_FLOOR);
 
@@ -732,6 +805,7 @@ export function StateExplorer({ states }: { states: StateStat[] }) {
             onMetricChange={setMetric}
             floor={floor}
             onFloorChange={setFloor}
+            picked={picked}
           />
         </div>
       </section>{" "}
@@ -743,7 +817,7 @@ export function StateExplorer({ states }: { states: StateStat[] }) {
           behind it, because a rate is only worth what its denominator is.
         </p>
         <div className="mt-6">
-          <StateStatTable states={states} />
+          <StateStatTable states={states} picked={picked} floor={floor} />
         </div>
       </section>
     </Fragment>
