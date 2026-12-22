@@ -1326,6 +1326,9 @@ def ai_answer_line(doc: dict | None, today: str) -> str:
     head = f"AI answers ({doc.get('model')} with Google Search, {day}): this site cited in {doc.get('cited', 0)} of {doc.get('asked', 0)}"
     missed = [r["q"] for r in doc.get("results") or [] if r.get("status") == "ok" and not r.get("cited")]
     line = head + (f"; not cited for: {'; '.join(missed[:4])}" if missed else "")
+    off = [r["q"] for r in doc.get("results") or [] if str(r.get("figure") or "").startswith("not on the page")]
+    if off:
+        line += f"; a figure to read against our page for: {'; '.join(off[:4])}"
     return line + (f" (the newest check is {age} days old)" if age > 8 else "")
 
 
