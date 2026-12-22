@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { ConsularPause } from "@/lib/consular/facts";
 import type { PlaceSummary } from "@/lib/reportedSummary";
 import {
+  formAsked,
+  formTimeAnswer,
   consulateAnswer,
   consulateChoice,
   consulatePlaces,
@@ -247,5 +249,38 @@ describe("the words", () => {
       consulateAnswer(POSTS[5]!, INDEX, PAUSED),
     ];
     for (const a of all) for (const line of [a.title, ...a.lines, a.link.label]) expect(line).not.toMatch(/[—!]/);
+  });
+});
+
+describe("a form's posted time", () => {
+  const doc: UscisPosted = {
+    published: "2026-11-30",
+    postings: ["2026-11-30"],
+    series: [],
+    longestGapDays: 40,
+    project: "x",
+    newest: [
+      { form: "I-130", subtype: "134-IR", office: "SCD", posted: 14.5, postedText: "14.5 Months", requestDate: null, label: "Spouse of a citizen", officeLabel: null },
+    ],
+  };
+  const page = formAsked("i 130")!;
+
+  it("is asked for by the form's name, never by an office's", () => {
+    expect(page.form).toBe("I-130");
+    expect(formAsked("N400")?.form).toBe("N-400");
+    expect(formAsked("Hartford")).toBeNull();
+    expect(formAsked("NSC")).toBeNull();
+  });
+
+  it("says each category's months with the posting's day", () => {
+    const a = formTimeAnswer(page, doc, "2026-12-22");
+    expect(a.lines[0]).toContain("posted November 30, 2026");
+    expect(a.lines[1]).toBe("Spouse of a citizen: 14.5 months");
+    expect(a.link.path).toBe("/uscis-processing-times/i-130");
+  });
+
+  it("quotes no months from a posting too old to stand for now", () => {
+    const a = formTimeAnswer(page, doc, "2027-06-01");
+    expect(a.lines.join(" ")).not.toContain("14.5");
   });
 });

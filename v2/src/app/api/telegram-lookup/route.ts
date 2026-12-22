@@ -18,8 +18,9 @@ import { getOfficeSummary } from "@/lib/db/reportedSummary";
 import { getI485OfficeQuarters, getN400OfficeQuarters } from "@/lib/db/uscisQuarterly";
 import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { secretMatches } from "@/lib/secretMatch";
+import { easternDay } from "@/lib/time";
 import { softFail } from "@/lib/softRead";
-import { lookUpConsulate, lookUpOffice, nvcAnswer, type NvcReadingLike, type OfficeReadings } from "@/lib/telegramLookup";
+import { formAsked, formTimeAnswer, lookUpConsulate, lookUpOffice, nvcAnswer, type NvcReadingLike, type OfficeReadings } from "@/lib/telegramLookup";
 import type { PlaceSummary } from "@/lib/reportedSummary";
 import type { OfficeFormRows } from "@/lib/officeFormCounts";
 import { isCenter, type UscisOffice } from "@/lib/uscisOffices";
@@ -57,6 +58,13 @@ async function officeReadings(o: UscisOffice): Promise<OfficeReadings> {
   return { posted, ownPosted, summary, quarters, n400 };
 }
 
+/** "/office I-130": the posted time, and a read that found no posting at all is a failed read, never "no time". */
+async function formTime(page: NonNullable<ReturnType<typeof formAsked>>) {
+  const posted = await getUscisPosted();
+  if (!posted) throw new Error("no USCIS posting could be read");
+  return formTimeAnswer(page, posted, easternDay());
+}
+
 export async function POST(request: Request): Promise<NextResponse> {
   if (!(await secretMatches(request.headers.get("x-revalidate-secret"), process.env.REVALIDATE_SECRET))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -64,8 +72,10 @@ export async function POST(request: Request): Promise<NextResponse> {
   const ask = await readAsk(request);
   if (!ask) return NextResponse.json({ error: "A lookup is a kind and the words naming the place." }, { status: 400 });
   try {
-    const answer =
-      ask.kind === "office"
+    const form = ask.kind === "office" ? formAsked(ask.q) : null;
+    const answer = form
+      ? await formTime(form)
+      : ask.kind === "office"
         ? await lookUpOffice(ask.q, officeReadings)
         : ask.kind === "consulate"
           ? lookUpConsulate(ask.q, await getConsularIndex())

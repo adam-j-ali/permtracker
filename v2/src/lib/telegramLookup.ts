@@ -5,7 +5,8 @@
  *
  * - /office: a USCIS office's I-485 times, as /i485-by-field-office/<office> leads with them: USCIS's posted time
  *   for every field office (and this office's own family-based one), else what people here report, else USCIS's own
- *   count of the office's pile.
+ *   count of the office's pile. A form's name in place of the office ("/office I-130") answers with the time USCIS
+ *   posts for that form, as /uscis-processing-times/<form> shows it.
  * - /nvc: where the National Visa Center is this week, as its box on /nvc-waiting-list says it (NvcNow).
  * - /consulate: the month NVC is scheduling at one consulate in each category, as /consular-posts/<post> shows it,
  *   with the caution its page puts beside it.
@@ -28,7 +29,10 @@ import { behindLabel, IV_CATEGORY_LABEL, type IvCategory, type IvCell } from "@/
 import { officeFormHere, type OfficeFormRows } from "@/lib/officeFormCounts";
 import type { PlaceSummary } from "@/lib/reportedSummary";
 import { windowText } from "@/lib/reportedSummary";
-import type { UscisPosted } from "@/lib/uscisPosted";
+import { formatAsOf } from "@/lib/dolFormat";
+import { keyRow, postedAtOffices, postedCategoryWords, postedLead } from "@/lib/postedOffices";
+import { i140Figures, i140ReadIsNewer, isCurrent, leadRowsWords, postedByCategory, waitPapers, type UscisPosted } from "@/lib/uscisPosted";
+import { FORM_PAGES, type FormPage } from "@/lib/uscisForms";
 import { monthsPhrase, officeYear, type OfficeQuarter } from "@/lib/uscisQuarterlyShape";
 import { isCenter, officePlace, theOffice, USCIS_OFFICES, type UscisOffice } from "@/lib/uscisOffices";
 
@@ -261,6 +265,62 @@ export function officeAnswer(o: UscisOffice, r: OfficeReadings): LookupFound {
     link: { label: `I-485s at ${theOffice(o)}`, path: `${OFFICE_INDEX.path}/${o.slug}` },
   };
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// A form's posted time
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Categories listed at most: a message holds 8 lines, and the page lists every one. */
+const CATEGORIES_SHOWN = 6;
+
+const squash = (s: string) => s.toLowerCase().replace(/[\s-]+/g, "");
+
+/** The form the words name, among those /uscis-processing-times has a page for ("I-130", "i130", "n 400"). */
+export function formAsked(words: string): FormPage | null {
+  const asked = squash(words);
+  return FORM_PAGES.find((p) => squash(p.form) === asked) ?? null;
+}
+
+/**
+ * The time USCIS posts for one form, in the words and from the posting its page reads, with the day. A posting too old
+ * to stand for "now" is never quoted, as the page leaves its section out.
+ */
+export function formTimeAnswer(page: FormPage, posted: UscisPosted, today: string): LookupFound {
+  const found = (lines: string[]): LookupFound => ({
+    found: true,
+    title: `${page.form} processing time`,
+    lines,
+    link: { label: `${page.form} processing time`, path: `/uscis-processing-times/${page.slug}` },
+  });
+  const day = (iso: string) => formatAsOf(iso) ?? iso;
+  if (!isCurrent(posted, today)) {
+    return found([`The newest USCIS posting we hold is from ${day(posted.published)}, too old to quote as today's ${page.form} time.`]);
+  }
+  const forms = [page.form, ...(page.alsoPosted ?? [])];
+  if (page.postedOnly) {
+    const line = postedLead(page.form, postedAtOffices(posted, forms), posted.published);
+    return found([line ?? `USCIS posts no processing time for the ${page.form}.`]);
+  }
+  const read = page.form === "I-140" && i140ReadIsNewer(posted) ? i140Figures(posted, today) : null;
+  const rows = read
+    ? read.subtypes.map((s) => `${s.label} (${s.code}): ${monthsPhrase(s.months80)}`)
+    : forms
+        .flatMap((f) => postedByCategory(posted, f))
+        .flatMap((c) => (postedCategoryWords(c) ? [`${c.label}: ${postedCategoryWords(c)}`] : []));
+  if (rows.length === 0) return found([`USCIS posts no processing time for the ${page.form}.`]);
+  const basis = read
+    ? `the figures read on its page on ${day(read.asOf)}`
+    : `posted ${day(posted.published)}`;
+  const lines = [`USCIS's processing time for the ${page.form}, the time within which it decided 8 cases in 10, ${basis}:`];
+  const asked = leadRowsWords(posted, today, page.form);
+  const papers = waitPapers(posted);
+  const key = keyRow(page.form, papers?.ead ?? null, papers?.ap ?? null);
+  if (key) return found([`For ${key.what}, USCIS posts ${key.time.months} months at ${key.at} as of its ${day(posted.published)} posting.`, ...lines, ...rows.slice(0, CATEGORIES_SHOWN - 1), ...more(rows.length - (CATEGORIES_SHOWN - 1))]);
+  if (asked) return found([`USCIS posts ${asked.words}, as of its ${day(asked.published)} posting.`, "Each is the time within which it decided 8 cases in 10."]);
+  return found([...lines, ...rows.slice(0, CATEGORIES_SHOWN), ...more(rows.length - CATEGORIES_SHOWN)]);
+}
+
+const more = (n: number) => (n > 0 ? [`${formatInt(n)} more ${n === 1 ? "category is" : "categories are"} on the page.`] : []);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The National Visa Center
