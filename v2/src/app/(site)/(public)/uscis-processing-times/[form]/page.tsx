@@ -107,6 +107,7 @@ import { FormPicture } from "@/components/board/step/FormPicture";
 import { FormFacts } from "@/components/uscis/FormFacts";
 import { PremiumSample } from "@/components/uscis/PremiumSample";
 import { isPremiumForm } from "@convex/lib/perm";
+import { longDate } from "@convex/lib/months";
 
 // The workbook changes four times a year; the quarterly ingest's new quarter is
 // picked up within a week, as on the hub.
@@ -941,7 +942,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </ul>{" "}
           <p className="mt-3 text-sm text-soft">
             FY2024 there covers October 2023 to January 2024 only (hatched), as USCIS&apos;s factsheet says. The factsheet is dated{" "}
-            {history.asOf}.
+            {longDate(history.asOf) ?? history.asOf}.
           </p>
         </PageSection>
       ) : null}{" "}

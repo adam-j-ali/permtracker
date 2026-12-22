@@ -54,6 +54,7 @@ import { pdHref } from "@/lib/priorityDateCohorts";
 import { placeInLineHref } from "@/lib/placeInLine";
 import { cn } from "@/lib/utils";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { longDate } from "@convex/lib/months";
 
 // A bulletin changes once a month and USCIS's counts monthly or quarterly.
 export const revalidate = 86400;
@@ -351,14 +352,14 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
                   <dd className="mt-1 font-heading text-3xl font-bold tabular-nums">
                     {rangeLabel(counts.inventory.available)}
                   </dd>{" "}
-                  <dd className="font-mono text-sm text-muted-foreground">inventory of {counts.inventory.asOf}</dd>
+                  <dd className="text-sm text-muted-foreground">inventory of {longDate(counts.inventory.asOf) ?? counts.inventory.asOf}</dd>
                 </div>{" "}
                 <div className="bg-sage p-4 border-2 shadow-hard border-border">
                   <dt className="text-base text-soft"><KeepWhole>{"I-485s pending, waiting for a visa number"}</KeepWhole></dt>{" "}
                   <dd className="mt-1 font-heading text-3xl font-bold tabular-nums">
                     {rangeLabel(counts.inventory.awaiting)}
                   </dd>{" "}
-                  <dd className="font-mono text-sm text-muted-foreground">inventory of {counts.inventory.asOf}</dd>
+                  <dd className="text-sm text-muted-foreground">inventory of {longDate(counts.inventory.asOf) ?? counts.inventory.asOf}</dd>
                 </div>
               </Fragment>
             ) : null}
