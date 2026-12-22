@@ -76,13 +76,14 @@ const DOT: Record<string, string> = {
 const shape = (id: string) => (id === "greenCardOn" ? "rotate-45" : id === "biometricsOn" ? "" : "rounded-full");
 
 /**
- * The figures beside the case: each form's RFEs, from every source that reports one, and a spouse's H-4
- * papers, which only the timelines saved on PERM Tracker carry (the summary's `side`, D7). Drawn under the steps with
- * the steps' own cards. Nothing until one of them has a figure: five lines of "too few" would only repeat that.
+ * The figures beside the case: each form's RFEs, the I-485's Supplement J, a student's OPT work permits and the I-539s,
+ * from every source that reports one, and a spouse's H-4 papers, which only the timelines saved on PERM Tracker carry
+ * (the summary's `side`, D7). Drawn under the steps with the steps' own cards. Nothing until one of them has a figure,
+ * and a step nobody has reported isn't named: a list of "too few" would only repeat that.
  */
 export function BesideTheCase({
   side,
-  title = "Beside the case: RFEs and a spouse's H-4",
+  title = "Beside the case: RFEs, Supplement J, H-4 and student papers",
 }: {
   side: readonly SideFigure[] | undefined;
   /** The heading, where only some of the figures are drawn. */
@@ -91,7 +92,7 @@ export function BesideTheCase({
   const all = side ?? [];
   const measured = all.filter((s) => s.median !== null);
   if (measured.length === 0) return null;
-  const waiting = all.filter((s) => s.median === null);
+  const waiting = all.filter((s) => s.median === null && s.allTime > 0);
   return (
     <div className="mt-8">
       <h3 className="font-heading text-xl font-bold">

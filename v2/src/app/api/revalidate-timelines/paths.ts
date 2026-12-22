@@ -18,6 +18,8 @@ export const LIST_PAGES: readonly string[] = [
   "/uscis-processing-times/i-485",
   "/uscis-processing-times/i-765",
   "/uscis-processing-times/i-131",
+  // Beside the case: the H-4, visitor, student and L-2 I-539s.
+  "/uscis-processing-times/i-539",
   // The work permit tool shows what people reported for their H-4 papers.
   "/tools/ead-extension",
   "/uscis-processing-times/i-129",

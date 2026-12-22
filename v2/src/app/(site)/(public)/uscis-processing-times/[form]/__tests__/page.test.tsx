@@ -19,6 +19,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/time", async (orig) => ({ ...(await orig<typeof import("@/lib/time")>()), easternDay: () => "2026-11-18" }));
 const getUscisFormRows = vi.fn(async () => []);
 const getHistoricalMedians = vi.fn(async () => null);
+const getOptQuarters = vi.fn(async () => [] as unknown[]);
 const getOfficesByPending = vi.fn(async () => [] as string[]);
 vi.mock("@/lib/db/uscisQuarterly", () => ({
   getUscisFormMedianSeries: async () => [],
@@ -30,6 +31,7 @@ vi.mock("@/lib/db/uscisQuarterly", () => ({
   getI130Where: async () => [],
   getNetBacklog: async () => [],
   getPendingWorkPermitDays: async () => [],
+  getOptQuarters,
   isOfficeRankedForm: (form: string) => form === "N-400" || form === "I-485",
 }));
 const getUscisPosted = vi.fn();
@@ -248,6 +250,33 @@ describe("what people reported, on the pages of the forms they report", () => {
     expect(text).toContain("I-485 filed to green card");
     expect(text).toContain("Median 155 days");
     expect(text).not.toContain("I-140 filed to decided, premium");
+  });
+
+  it("draws the papers beside a case on their form's page, only those with enough cases for a figure", async () => {
+    const side = [
+      step("opt-regular", "OPT work permit without premium, filed to approved", "side", 91),
+      { ...step("opt-card", "OPT work permit approved to the card in hand", "side", 5), median: null },
+      step("i539-visitor", "Visitor I-539, filed to approved", "side", 120),
+    ];
+    getReportedSummary.mockResolvedValue({ ...SUMMARY, side });
+    const work = await page("i-765");
+    expect(work).toContain("OPT work permit without premium, filed to approved");
+    expect(work).not.toContain("the card in hand");
+    expect(work).not.toContain("Visitor I-539");
+    const stay = await page("i-539");
+    expect(stay).toContain("Visitor I-539, filed to approved");
+    expect(stay).toContain("From what people reported in");
+    // The share form takes no visitor or student I-539 yet, so the page doesn't ask for one.
+    expect(stay).not.toContain("Add your dates");
+  });
+
+  it("gives OPT its own section on the I-765 page alone, from USCIS's counts by quarter", async () => {
+    getOptQuarters.mockResolvedValue([{ quarterEnd: "2026-09-30", fy: 2026, quarter: 4, code: "C03B", received: 19448, approved: 49974, denied: 2434, pending: 37843 }]);
+    const work = await page("i-765");
+    expect(work).toContain("OPT and STEM OPT work permits");
+    expect(work).toContain("37,843 for OPT after graduating");
+    expect(await page("i-131")).not.toContain("OPT and STEM OPT work permits");
+    getOptQuarters.mockResolvedValue([]);
   });
 
   it("lets a reader add their own dates right under people's reports, on every form people report (Dec 8 2026)", async () => {

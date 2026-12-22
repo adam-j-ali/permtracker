@@ -2,7 +2,15 @@
  * The three quarterly files a page draws beside the form workbook, packed for the browser: one entry a quarter, keyed
  * by the month it ends in (`YYYY-MM`), so the site's month control picks quarters.
  */
-import type { NetBacklogRow, PendingDaysRow, PremiumRequestRow } from "@/lib/db/uscisQuarterly";
+import { monthYear } from "@convex/lib/months";
+
+import { formatAsOf } from "@/lib/dolFormat";
+import { formatInt } from "@/lib/format";
+import { postedWords, type PostedReading } from "@/lib/postedOffices";
+import type { PostedLine } from "@/lib/postedHistory";
+import { changeWords, yearChange } from "@/lib/uscisPosted";
+import { monthsPhrase, quarterLabel } from "@/lib/uscisQuarterlyShape";
+import type { NetBacklogRow, OptQuarterRow, PendingDaysRow, PremiumRequestRow } from "@/lib/db/uscisQuarterly";
 
 export interface QuarterKey {
   month: string;
@@ -106,4 +114,64 @@ export function pendingTotals(ranges: readonly [string, number, number][]): { al
     all: ranges.reduce((a, [, , n]) => a + n, 0),
     long: ranges.reduce((a, [, min, n]) => a + (min >= LONG_WAIT_DAYS ? n : 0), 0),
   };
+}
+
+/** The (c)(3) categories an OPT student files under, as USCIS's I-765 file codes them, the most used first. */
+export const OPT_KINDS = [
+  { code: "C03B", label: "OPT after graduating" },
+  { code: "C03C", label: "STEM OPT extension" },
+  { code: "C03A", label: "OPT before graduating" },
+] as const;
+
+export interface OptCounts {
+  received: number | null;
+  approved: number | null;
+  denied: number | null;
+  pending: number | null;
+}
+
+export interface OptQuarter extends QuarterKey {
+  kinds: Partial<Record<string, OptCounts>>;
+}
+
+export function packOpt(rows: readonly OptQuarterRow[]): OptQuarter[] {
+  return quartersOf(rows, (r) => r.quarterEnd).map(({ rows: list, ...key }) => ({
+    ...key,
+    kinds: Object.fromEntries(list.map(({ code, received, approved, denied, pending }) => [code, { received, approved, denied, pending }])),
+  }));
+}
+
+/** USCIS's code for the (c)(3) row of the I-765 on its processing-times page. */
+export const OPT_SUBTYPE = "147-C3";
+
+/**
+ * USCIS's posted time for (c)(3) as one line: the Potomac center posted it until September 2025 and Service Center
+ * Operations since, never both on one day, so the two read as one history. Null under two postings.
+ */
+export function optPostedLine(readings: readonly PostedReading[]): PostedLine | null {
+  const held = readings.filter((r) => r.months !== null).sort((a, b) => a.published.localeCompare(b.published));
+  const byDay = [...new Map(held.map((r) => [r.published, r])).values()];
+  const last = byDay.at(-1);
+  if (!last || byDay.length < 2) return null;
+  const points = byDay.map((r): [string, number] => [r.published, r.months!]);
+  const since = monthYear(points[0]![0].slice(0, 7)) ?? points[0]![0];
+  const year = yearChange(points);
+  const figure = last.postedText ? postedWords(last.postedText, last.months!) : monthsPhrase(last.months!);
+  return {
+    form: "I-765",
+    subtype: OPT_SUBTYPE,
+    office: last.office,
+    label: `USCIS's posted time for OPT and STEM OPT work permits, category (c)(3), every posting since ${since}`,
+    name: "OPT and STEM OPT",
+    now: `USCIS posts ${figure} as of its ${formatAsOf(last.published) ?? last.published} posting${year ? `, ${changeWords(year)}` : ""}.`,
+    points,
+  };
+}
+
+/** The newest quarter in one sentence: how many of the two main kinds were waiting when it ended. */
+export function optLede(q: OptQuarter): string {
+  const [after, stem] = [q.kinds.C03B?.pending ?? null, q.kinds.C03C?.pending ?? null];
+  const when = quarterLabel(q.fy, q.quarter);
+  const parts = [after === null ? null : `${formatInt(after)} for OPT after graduating`, stem === null ? null : `${formatInt(stem)} for a STEM OPT extension`].filter(Boolean);
+  return parts.length > 0 ? `Waiting at the end of ${when}: ${parts.join(" and ")}.` : `USCIS's counts by quarter, to ${when}.`;
 }
