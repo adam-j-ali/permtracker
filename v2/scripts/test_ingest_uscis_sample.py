@@ -1211,6 +1211,37 @@ def test_a_decision_takes_the_day_uscis_dates_it():
     check(db.scalar("SELECT decided_on FROM uscis_sample_events WHERE receipt = 'IOE0000000002'") == "2026-12-05",
           "a move written before the column existed takes its sighting day")
 
+def test_a_case_is_approved_once():
+    """A later step of an approved case (its card produced) never reads as a second approval, whatever a stopped load
+    left in the move's "from"; a case approved again after a reopening still does."""
+    import ingest_uscis_sample as m
+    from lib_sqlite_shim import SqliteTurso
+    db = SqliteTurso()
+    db.script(m.DDL)
+    m.ensure_events(db)
+
+    def move(r, day, frm, to, status):
+        return {"receipt": r, "on_day": day, "from_grp": frm, "to_grp": to, "from_status": "Interview Was Scheduled",
+                "to_status": status, "form": "I-485", "from_first": "2026-11-26", "from_last": day}
+    a, b, c = "IOE0000000001", "IOE0000000002", "IOE0000000003"
+    db.pipeline(list(m.case_statements([], [], [
+        move(a, "2026-12-01", "waiting", "approved", "Case Approved"),
+        move(a, "2026-12-04", "waiting", "approved", "Card Was Produced"),  # the stopped load's stale "from"
+        move(b, "2026-12-04", "waiting", "approved", "Case Approved"),
+        move(c, "2026-12-01", "waiting", "denied", "Case Was Denied"),
+        move(c, "2026-12-03", "denied", "waiting", "Case Was Reopened"),
+        move(c, "2026-12-05", "waiting", "denied", "Case Was Denied"),
+    ])) + [{"type": "close"}])
+    check(m.rechain(db, "2026-11-25") == 1, "only the card's step is put right")
+
+    def got(r, d):
+        return tuple(db.scalar(f"SELECT {x} FROM uscis_sample_events WHERE receipt = ? AND on_day = ?", [r, d])
+                     for x in ("from_grp", "from_status"))
+    check(got(a, "2026-12-04") == ("approved", "Case Approved"), f"it left the approval: {got(a, '2026-12-04')}")
+    check(got(b, "2026-12-04")[0] == "waiting" and got(c, "2026-12-05")[0] == "waiting", "first and reopened decisions stand")
+    check(m.rechain(db, "2026-11-25") == 0, "a second run finds nothing")
+
+
 def test_the_month_so_far():
     """Each day by USCIS's date, a case counted once, and the month each approved case was filed, from the cases file."""
     import datetime as dt
@@ -1390,7 +1421,7 @@ def main() -> int:
     for fn in (test_the_month_so_far, test_decisions_by_weekday, test_this_week_against_last, test_an_asked_blocks_load, test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_a_stopped_cases_load_resumes_where_it_stopped, test_block_rows, test_day_moves,
                test_a_history_file_already_loaded_is_skipped_at_once, test_the_history_budget_comes_from_the_command,
                test_a_resumed_history_load_reuses_its_step_times, test_a_stopped_load_still_writes_every_move_and_the_days_moves,
-               test_a_decision_takes_the_day_uscis_dates_it, test_frozen_estimates_kept_only_when_sent,
+               test_a_decision_takes_the_day_uscis_dates_it, test_a_case_is_approved_once, test_frozen_estimates_kept_only_when_sent,
                test_the_last_load_is_kept_compressed):
         fn()
     print(f"\n{len(fails)} failure(s)")

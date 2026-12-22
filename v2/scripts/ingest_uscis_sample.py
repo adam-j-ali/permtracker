@@ -501,6 +501,30 @@ def undated_moves(db, since: str) -> dict[str, set[tuple[str, str]]]:
     return out
 
 
+def rechain(db, since: str) -> int:
+    """Moves first seen since `since` that say a case left a state it had already left: their "from" becomes where the
+    move before them took the case. A load stopped between its moves and its cases left the next one comparing with the
+    old state, so on Dec 2 to 7 2026 a card produced after a Nov 28 approval read as a second approval, from "waiting"
+    (1,235 I-485s). Returns how many were put right. One read a day; writes by key."""
+    from lib_db import query_rows, run_stmts, stmt
+
+    fixed = 0
+    days = [str(r[0]) for r in query_rows(db, "SELECT DISTINCT on_day FROM uscis_sample_events WHERE on_day >= ?", [since])]
+    before = ("SELECT p.{} FROM uscis_sample_events p WHERE p.receipt = e.receipt AND p.on_day < e.on_day "
+              "ORDER BY p.on_day DESC LIMIT 1")
+    for day in days:
+        for grp in ("approved", "denied"):
+            rows = query_rows(db, f"SELECT e.receipt, e.to_status, ({before.format('to_grp')}) AS held, ({before.format('to_status')}) "
+                                  "FROM uscis_sample_events e WHERE e.on_day = ? AND e.to_grp = ? AND e.from_grp IS NOT e.to_grp",
+                              [day, grp])
+            stmts = [stmt("UPDATE uscis_sample_events SET from_grp = ?, from_status = ? WHERE receipt = ? AND on_day = ? AND to_status = ?",
+                          [grp, was, receipt, day, status]) for receipt, status, held, was in rows if held == grp]
+            if stmts:
+                run_stmts(db, stmts, per_request=500, one_commit=True)
+                fixed += len(stmts)
+    return fixed
+
+
 def rows_of_receipts(path: str, wanted):
     """The history rows of the receipts in `wanted`, read past the other 28 million without parsing them."""
     with open_csv(path) as f:
@@ -543,6 +567,9 @@ def redate(db, history_path: str, since: str, budget_s: float = REDATE_BUDGET_S)
     if not os.path.exists(history_path):
         return ", no history file to date decisions from", False
     ensure_events(db)
+    again = rechain(db, since)
+    if again:
+        print(f"{again:,} moves said a case left a state it had already left: put right")
     undated = undated_moves(db, since)
     stmts = Drained(redate_statements(rows_of_receipts(history_path, undated), undated))
     stopped = run_guarded(db, stmts, time.time(), per_request=500, budget_s=budget_s)
