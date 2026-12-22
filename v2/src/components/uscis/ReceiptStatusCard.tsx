@@ -8,7 +8,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { pdHref } from "@/lib/priorityDateCohorts";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { statusAnchor, uscisStatusTitle, whatToDo } from "@/lib/uscis/statusGroups";
-import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, decidedOnLine } from "@/lib/uscisSample";
+import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, decidedOnLine, QUEUED_READ_MINUTES } from "@/lib/uscisSample";
 
 /**
  * A typed receipt's answer, first on /uscis-case-status: the last status our sample saw for this exact number, as a
@@ -51,8 +51,8 @@ export function ReceiptStatusCard({
           We haven&apos;t checked this number yet
         </h2>{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed">
-          It&apos;s in our queue now, ahead of the rest of our sample. Its status usually shows here within about 20
-          minutes, and this page checks again by itself. The page&apos;s address holds the number, so you can bookmark
+          It&apos;s in our queue now, ahead of the rest of our sample. Its status usually shows here within about{" "}
+          {QUEUED_READ_MINUTES} minutes, and this page checks again by itself. The page&apos;s address holds the number, so you can bookmark
           it and come back.
         </p>{" "}
         <p className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1">

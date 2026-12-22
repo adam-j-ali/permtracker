@@ -26,7 +26,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { formName, shownStatus, type ReceiptBlockView, type ReceiptFigures, type ReceiptWatchReading } from "@/lib/myReceipts";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
-import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
+import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, QUEUED_READ_MINUTES } from "@/lib/uscisSample";
 import { toast } from "@/lib/toast";
 
 /** One receipt as caseReceipts.forCase and caseReceipts.mine list it: the query's own type, so the two can't drift. */
@@ -98,7 +98,7 @@ export function ReceiptStatusLine({
             Look it up
           </Link>
         ) : null}{" "}
-        and we&rsquo;ll add it to our checks. Its status usually shows within about 20 minutes.
+        and we&rsquo;ll add it to our checks. Its status usually shows within about {QUEUED_READ_MINUTES} minutes.
       </p>
     </div>
   );
