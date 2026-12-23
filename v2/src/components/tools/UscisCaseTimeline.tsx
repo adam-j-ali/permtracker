@@ -14,6 +14,9 @@ import { caseMarks, congressNote, inquiryAnswer, ombudsmanFrom, OMBUDSMAN, poste
 import { formatInt } from "@/lib/format";
 import { readerToday } from "@/lib/readerToday";
 
+/** The forms whose receipt can name the National Benefits Center while the local field office's time is the one to read (USCIS's processing-times page, "more info"). */
+const NBC_READS_FIELD_OFFICE: ReadonlySet<string> = new Set(["I-485", "N-400", "N-600"]);
+
 /** One line of USCIS's newest posting as the page passes it: a form, a category and an office. */
 export interface InquiryRow {
   form: string;
@@ -153,7 +156,10 @@ export function UscisCaseTimeline({ rows, published, formNames }: { rows: Inquir
                 <option key={r.office} value={r.office}>{r.officeLabel}</option>
               ))}
             </select>{" "}
-            <SelectedInFull label={row?.officeLabel} />
+            <SelectedInFull label={row?.officeLabel} />{" "}
+            {NBC_READS_FIELD_OFFICE.has(form) ? (
+              <p className="mt-1 text-sm text-muted-foreground">If it says National Benefits Center, pick your local field office, as USCIS says to.</p>
+            ) : null}
           </div>{" "}
           <div>
             <Label htmlFor={ids.receipt}>Receipt date</Label>{" "}

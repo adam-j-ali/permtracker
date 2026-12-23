@@ -44,7 +44,19 @@ export const revalidate = 604800;
 const FAQS = [
   {
     q: "When can I ask USCIS about my case?",
-    a: "Once it has waited longer than the time USCIS took to finish 93% of similar cases. USCIS's processing-times page turns that into a receipt date for each form, category and office: a case received before it may be asked about. Where USCIS posts no time for a form, its default is six months from the receipt date.",
+    a: "Once it has waited longer than the time USCIS took to finish 93% of similar cases. USCIS's processing-times page turns that into a receipt date for each form, category and office: a case received before it may be asked about. Where USCIS posts no time for a form, its default is six months from the receipt date. For Form I-129 and Form I-129CW it counts 130% of the cycle time instead, already worked into the date it posts.",
+  },
+  {
+    q: "My receipt says National Benefits Center. Which office's time do I read?",
+    a: "Your local field office's, for an employment-based or family-based I-485, an N-400 or an N-600. USCIS says so on its processing-times page. After a transfer, read the new office's time.",
+  },
+  {
+    q: "I filed my I-485 together with an I-130 or I-140. Which time counts?",
+    a: "The I-485's. USCIS says to read the I-485's processing time when it was filed with an I-130, an I-140 or an I-360.",
+  },
+  {
+    q: "How do I ask about a VAWA, T or U case?",
+    a: "By phone at 800-375-5283, or by secure message from your USCIS online account. The Contact Center first confirms who you are and that you can be told about the case, then it answers.",
   },
   {
     q: "Why is that later than the processing time USCIS prints?",
