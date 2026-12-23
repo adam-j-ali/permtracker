@@ -48,6 +48,7 @@ import {
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { extractUserIdFromAction, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
+import { lockedByAdmin } from "./lib/accountLock";
 import { serverDoorOpen } from "./lib/serverDoor";
 import { API_KEY_HASH_RE, randomBase62 } from "./lib/apiKeyFormat";
 import { NO_WEBHOOKS_MESSAGE, entitlement, hasScope } from "./lib/apiPlans";
@@ -121,7 +122,7 @@ async function keyAccount(ctx: MutationCtx, keyHash: string): Promise<{ userId: 
   if (key.sandbox) return { ok: false, message: "Sandbox keys can't change webhooks. Use a live key, or send a test event from Settings.", code: "refused" };
   if (!hasScope(key.scopes, "webhooks")) return { ok: false, message: 'This key needs the "webhooks" scope.', code: "refused" };
   const user = await ctx.db.get(key.userId);
-  if (!user || user.deletedAt) return denied;
+  if (!user || user.deletedAt || (await lockedByAdmin(ctx, key.userId))) return denied;
   const account = await accountOf(ctx, key.userId);
   if (!account) return denied;
   return { userId: key.userId, account };

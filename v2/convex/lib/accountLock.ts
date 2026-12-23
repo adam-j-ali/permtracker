@@ -1,6 +1,7 @@
 /**
  * An account the admin locked by hand (isLockedByAdmin in suspension.ts): no way of signing in opens it, and its open
- * sessions end. The hour's lock after wrong passwords is another thing: Google still opens that account, and its
+ * sessions end. Its API keys, webhooks and calendar addresses stop answering too, each where it's read, and work again
+ * once the lock is lifted: nothing is deleted or changed. The hour's lock after wrong passwords is another thing: Google still opens that account, and its
  * sessions stay.
  */
 import { ConvexError } from "convex/values";
@@ -59,4 +60,14 @@ export async function endSessions(ctx: MutationCtx, userId: Id<"users">): Promis
     .withIndex("by_user", (q) => q.eq("userId", userId))
     .collect();
   for (const row of extension) await ctx.db.delete(row._id);
+}
+
+/** Tells the site to ask about the account's API keys again now, not when its minute's copy runs out. */
+export async function recheckKeys(ctx: MutationCtx, userId: Id<"users">): Promise<void> {
+  const keys = await ctx.db
+    .query("apiKeys")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .collect();
+  const keyIds = keys.filter((k) => k.revokedAt === undefined).map((k) => k.keyId);
+  if (keyIds.length > 0) await ctx.scheduler.runAfter(0, internal.apiKeys.pushRevoke, { keyIds });
 }
