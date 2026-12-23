@@ -92,6 +92,10 @@ export const TABLE_RETENTION: Record<string, { kind: RetentionKind; rule: string
   blockSnapshots: { kind: "bounded", rule: "one row per USCIS receipt block, overwritten by each sample load" },
   blockRequests: { kind: "bounded", rule: "one row per USCIS receipt block, its votes; nothing about who asked" },
   blockQueue: { kind: "bounded", rule: "one row, the checker's line, replaced every 10 minutes" },
+  chatToolDays: {
+    kind: "record",
+    rule: "kept: the assistant's tool counts, one row per Eastern day and tool; nothing about who asked or what",
+  },
   quizResults: {
     kind: "record",
     rule: "kept: the green card quiz's anonymous counts, one row per Eastern day, result and opening page; nothing about who took it",

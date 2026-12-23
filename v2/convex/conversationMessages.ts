@@ -23,6 +23,7 @@ import {
   clipText,
   clipToolResult,
 } from "./lib/chatLimits";
+import { countToolAnswer, countToolCalls } from "./chatToolCounts";
 import { rateLimiter } from "./rateLimitConfig";
 
 /**
@@ -213,6 +214,8 @@ export const createAssistantMessage = mutation({
       metadata: args.metadata,
       createdAt: now,
     });
+
+    if (args.toolCalls) await countToolCalls(ctx, args.toolCalls);
 
     // Update conversation timestamp
     await ctx.db.patch(args.conversationId, {
@@ -444,6 +447,7 @@ export const updateToolCallResult = mutation({
             await ctx.db.patch(message._id, {
               toolCalls: updatedToolCalls,
             });
+            await countToolAnswer(ctx, toolCall.tool, args.status, args.result);
 
             return true;
           }

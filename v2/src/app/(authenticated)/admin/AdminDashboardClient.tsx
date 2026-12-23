@@ -24,6 +24,7 @@ import { TimelinesPanel, timelinesWaiting } from "@/components/admin/TimelinesPa
 import { ConsularReportsPanel } from "@/components/admin/ConsularReportsPanel";
 import { InboxFilterPanel } from "@/components/admin/InboxFilterPanel";
 import { TelegramPanel } from "@/components/admin/TelegramPanel";
+import { ChatToolsPanel } from "@/components/admin/ChatToolsPanel";
 import { QuizResultsPanel } from "@/components/admin/QuizResultsPanel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -51,9 +52,10 @@ export default function AdminDashboardClient() {
   const consularReports = useQuery(api.consularReports.listForAdmin, skip ? "skip" : {});
   const inboxFilter = useQuery(api.inboundFilter.forAdmin, skip ? "skip" : {});
   const telegram = useQuery(api.adminTelegram.getTelegram, skip ? "skip" : {});
-  // The green card quiz's last 30 Eastern days, today included, fixed for the page's life so the query holds still.
+  // The last 30 Eastern days of the quiz's and the assistant's counts, today included, fixed for the page's life so the query holds still.
   const [quizSince] = useState(() => easternDay(Date.now() - 29 * MS_PER_DAY));
   const quizResults = useQuery(api.quizResults.forAdmin, skip ? "skip" : { since: quizSince });
+  const chatTools = useQuery(api.chatToolCounts.forAdmin, skip ? "skip" : { since: quizSince });
 
   const dashboardData = useQuery(
     api.admin.getAdminDashboardData,
@@ -190,6 +192,7 @@ export default function AdminDashboardClient() {
                 {delivery ? <BudgetPools pools={delivery.pools} queue={delivery.confirmationQueue} day={delivery.emailDay} /> : <Skeleton className="h-64" />}
                 {signals ? <ActivityPanel signals={signals} /> : <Skeleton className="h-48" />}
                 <QuizResultsPanel data={quizResults} />
+                <ChatToolsPanel data={chatTools} />
               </div>
             ),
           },

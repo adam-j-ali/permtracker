@@ -181,3 +181,39 @@ describe("chat quota", () => {
     expect(await second.mutation(api.chatQuota.takeTurn, {})).toEqual({ ok: true });
   });
 });
+
+describe("the assistant's tool counts", () => {
+  setupSchedulerTests();
+
+  it("counts calls, failures and refusals by tool, and stores nothing a person wrote", async () => {
+    const t = createTestContext();
+    const asUser = await createAuthenticatedContext(t);
+    const conversationId = await asUser.mutation(api.conversations.create, {});
+    const ask = (id: string) => JSON.stringify({ requiresPermission: true, toolCallId: id });
+    await asUser.mutation(api.conversationMessages.createAssistantMessage, {
+      conversationId,
+      content: "Done.",
+      toolCalls: [
+        { tool: "lookupDolCase", arguments: '{"caseNumber":"G-100-00000-000001"}', result: "{}", status: "success" },
+        { tool: "lookupDolCase", arguments: "{}", result: '{"error":"Pat Doe not found"}', status: "error" },
+        { tool: "deleteCase", arguments: "{}", result: ask("a"), status: "pending" },
+        { tool: "updateCase", arguments: "{}", result: ask("b"), status: "pending" },
+        // The browser names the tool, so a name that isn't one of ours is never written down.
+        { tool: "Pat Doe, G-100-00000-000001", arguments: "{}", status: "success" },
+      ],
+    });
+    const answer = (toolCallId: string, result: unknown) =>
+      asUser.mutation(api.conversationMessages.updateToolCallResult, { conversationId, toolCallId, result: JSON.stringify(result), status: "error" });
+    await answer("a", { denied: true });
+    await answer("b", { error: "Couldn't save" });
+    const rows = await t.run((ctx) => ctx.db.query("chatToolDays").collect());
+    expect(rows.map(({ tool, called, failed, declined }) => [tool, called, failed, declined]).sort()).toEqual([
+      ["deleteCase", 1, 0, 1],
+      ["lookupDolCase", 2, 1, 0],
+      ["other", 1, 0, 0],
+      ["updateCase", 1, 1, 0],
+    ]);
+    expect(JSON.stringify(rows)).not.toMatch(/Pat|G-100/);
+    await expect(asUser.query(api.chatToolCounts.forAdmin, { since: "2026-01-01" })).rejects.toThrow();
+  });
+});
