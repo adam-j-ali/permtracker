@@ -65,7 +65,6 @@ export const revalidate = 86400;
 /** Every day a rival's marks were read, a question added later included, in words ("October 27 and 28, 2026"). */
 const checked = checkedPhrase(readingDays(RIVALS));
 
-/** Whole days between two Eastern days. */
 /** The lists after the first one, folded so the first answers come first. The id is where a link opens one. */
 const LATER_GROUPS = GROUPS.slice(1).map((g) => ({ ...g, id: g.key === "greenCard" ? "green-card-sites" : `${g.key}-sites` }));
 

@@ -173,9 +173,12 @@ export default async function UscisCaseStatusesPage() {
           <KeepWhole>{"TPS (Form I-821) and asylum (Form I-589)"}</KeepWhole>
         </h2>{" "}
         <p className="mt-2 text-base leading-relaxed">
-          <KeepWhole>{"An I-821 receipt's status is read on USCIS's Case Status page. USCIS posts no processing time for the I-589."}</KeepWhole>
+          <KeepWhole>{"Either receipt can be looked up here, like any other form's. USCIS posts no processing time for the I-589."}</KeepWhole>
         </p>{" "}
         <ul className="mt-1">
+          <li>
+            <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center">Look up a receipt, and get an email when it changes</Link>{" "}
+          </li>{" "}
           <li>
             <Link href="/tps" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"TPS: each country's dates, and the I-821 decisions"}</KeepWhole>

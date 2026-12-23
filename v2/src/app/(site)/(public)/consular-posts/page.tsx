@@ -279,7 +279,7 @@ export default async function ConsularPostsPage() {
         <p className="mt-2 max-w-3xl text-base text-muted-foreground">
           The month NVC is scheduling in each category, and the immigrant visas each post issued in the newest 12 months
           State has published, or the months you pick. A post&apos;s page has its history.
-        </p>
+        </p>{" "}
         <p className="text-base">
           <Link href="/case-search?programs=iv-issued" className="link inline-flex min-h-11 items-center font-bold">
             Search immigrant visas by consulate, class and month
