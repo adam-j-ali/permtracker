@@ -42,6 +42,20 @@ describe("the setting's format", () => {
 });
 
 describe("the refresh's twin of the masker's rule (scripts/lib_withheld.py MaskRule)", () => {
+  it("finds a name inside a longer school name, accents or not, as the refresh does", () => {
+    const fx = JSON.parse(read("scripts/fixtures/withheld_spellings.json")) as {
+      settings: Record<string, string>;
+      embedded: { text: string; found: boolean; shown: string }[];
+    };
+    const masker = makeMasker(parseWithheldEnv(fx.settings));
+    const label = shownLabel(masker.entries.find((e) => e.slug === "pellucid-orchard-farms-llc")!);
+    const { ctx } = masker.prepare("SELECT campus FROM sevp_schools");
+    for (const c of fx.embedded) {
+      expect(masker.mask([{ campus: c.text }], ctx), c.text).toEqual([{ campus: c.shown.replace("@", label) }]);
+      expect(masker.mask([{ campus: c.text }], ctx, { drop: true }), c.text).toHaveLength(c.found ? 0 : 1);
+    }
+  });
+
   it("masks exactly the printed names and slugs the shared fixture says the refresh takes", () => {
     const fx = JSON.parse(read("scripts/fixtures/withheld_spellings.json")) as {
       settings: Record<string, string>;

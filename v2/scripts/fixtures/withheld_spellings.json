@@ -37,6 +37,12 @@
     { "kind": "employer", "text": "Q. J. Vantreight", "masked": false },
     { "kind": "employer", "text": "Vantreight", "masked": false }
   ],
+  "embedded": [
+    {"text": "Pellucid Orchard Farms - North Campus", "found": true, "shown": "@ - North Campus"},
+    {"text": "\u00c9cole P\u00e9llucid \u00d3rchard Farms - Campus Nord", "found": true, "shown": "\u00c9cole @ - Campus Nord"},
+    {"text": "E\u0301cole Pe\u0301llucid O\u0301rchard Farms\u0301 - Campus Nord", "found": true, "shown": "E\u0301cole @ - Campus Nord"},
+    {"text": "Pellucid Orchard Supply - Annex", "found": false, "shown": "Pellucid Orchard Supply - Annex"}
+  ],
   "rows": [
     { "table": "case_search", "program": "perm", "case_number": "G-100-26310-000001", "status_group": "approved", "filed_on": "2026-05-01", "employer": "Acme Corp", "employer_slug": "acme-corp", "firm": "Harrowgate Lumen Law", "firm_slug": "harrowgate-lumen-law", "sources": "file" },
     { "table": "case_search", "program": "pwd", "case_number": "P-100-26310-000002", "status_group": "approved", "filed_on": "2026-05-02", "employer": "Beta LLC", "employer_slug": "beta-llc", "firm": "HARROWGATE LUMEN LAW, LLP", "firm_slug": null, "sources": "file" },

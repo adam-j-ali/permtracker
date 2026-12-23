@@ -257,6 +257,8 @@ interface Role {
   kind: "firm" | "employer" | "generic" | "case" | "other";
   /** A slug-like cell takes the neutral slug; any other takes the label. */
   slugLike: boolean;
+  /** A withheld employer's name is also looked for inside the cell, not only as the whole of it. */
+  embedded?: boolean;
 }
 
 /** Columns whose kind comes from the row or the statement (perm_entities' `slug` and `name`, a facet's `key` and `label`). */
@@ -283,6 +285,24 @@ export function roleOf(column: string): Role {
   const role = { kind, slugLike };
   if (roleCache.size < 2000) roleCache.set(column, role);
   return role;
+}
+
+/** Tables whose columns name an employer under words that mean nothing of the kind elsewhere. */
+const TABLE_ROLES: Readonly<Record<string, Readonly<Record<string, Role>>>> = {
+  // A school can ask for removal as any employer can (SEVP's certified list).
+  sevp_schools: {
+    school: { kind: "employer", slugLike: false, embedded: true },
+    campus: { kind: "employer", slugLike: false, embedded: true },
+  },
+};
+
+/** A column's role in a statement that reads these tables. */
+function roleIn(column: string, tables: ReadonlySet<string>): Role {
+  for (const t of tables) {
+    const own = TABLE_ROLES[t]?.[column.toLowerCase()];
+    if (own) return own;
+  }
+  return roleOf(column);
 }
 
 /**
@@ -440,7 +460,7 @@ const FIRM_TABLES = new Set(["firm_page_map", "firm_ranks", "firm_programs", "fi
 const EMPLOYER_TABLES = new Set([
   "employer_page_map", "perm_live_only_index", "employer_other_index", "seasonal_employer_index",
   "sponsor_index", "sponsor_jobs", "h1b_employer_ranks", "cap_exempt_employers", "perm_employer_years",
-  "sevp_top_employers", "warn_notices", "debarments", "whd_cases", "osha_inspections", "sam_exclusions",
+  "sevp_top_employers", "sevp_schools", "warn_notices", "debarments", "whd_cases", "osha_inspections", "sam_exclusions",
   "taa_petitions", "ppp_loans",
 ]);
 /** Tables whose generic columns name places, jobs and groups, never an employer or a firm. */
@@ -575,6 +595,41 @@ function mergeFolded(a: unknown, b: unknown): unknown {
 const FORM_TAIL = `(?:[\\s,.]+(?:${[...FORM_WORDS].join("|")}|l\\.?\\s?l\\.?\\s?c|p\\.?\\s?l\\.?\\s?l\\.?\\s?c|l\\.?\\s?l\\.?\\s?p|p\\.?\\s?c)\\.?)*`;
 
 const SEP = "[^a-z0-9]{1,8}";
+
+/** A text with its accents folded away (NFKD, combining marks out), as nameKey reads a name. */
+function unaccented(text: string): string {
+  return text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+}
+
+/** Every match of a pattern in the folded text, replaced in the original: the rest keeps its accents. */
+function replaceUnaccented(text: string, re: RegExp, to: string): string {
+  let folded = "";
+  // For each folded code unit, where its character starts and ends in the original, its marks with it.
+  const starts: number[] = [];
+  const ends: number[] = [];
+  let at = 0;
+  for (const ch of text) {
+    const f = unaccented(ch);
+    const next = at + ch.length;
+    for (let i = 0; i < f.length; i++) {
+      starts.push(at);
+      ends.push(next);
+    }
+    // A mark written apart folds to nothing: it belongs to the character before it.
+    if (!f) for (let i = ends.length - 1; i >= 0 && ends[i] === at; i--) ends[i] = next;
+    folded += f;
+    at = next;
+  }
+  let out = "";
+  let done = 0;
+  for (const m of folded.matchAll(re)) {
+    const from = starts[m.index]!;
+    if (from < done) continue;
+    out += text.slice(done, from) + to;
+    done = ends[m.index + m[0].length - 1]!;
+  }
+  return out + text.slice(done);
+}
 
 /** A word as text prints it: a run of two or three letters may be initials the key merged ("jq" is "J. Q."). */
 function wordPattern(w: string): string {
@@ -756,7 +811,8 @@ export function makeMasker(entries: readonly WithheldEntry[]): Masker {
   // through escapeRe, joined only by fixed, bounded pieces (flexName's [^a-z0-9]{1,8}, FORM_TAIL).
   /* eslint-disable security/detect-non-literal-regexp -- the server's own withheld lists, each value through escapeRe */
   const looseParts: string[] = [];
-  const namePatterns: { re: RegExp; entry: WithheldEntry }[] = [];
+  // `folded` is the same pattern for a text with its accents folded away.
+  const namePatterns: { re: RegExp; folded: RegExp; entry: WithheldEntry }[] = [];
   for (const e of entries) {
     for (const s of e.slugs) looseParts.push(escapeRe(s));
     for (const c of e.cases) looseParts.push(escapeRe(c));
@@ -765,13 +821,17 @@ export function makeMasker(entries: readonly WithheldEntry[]): Masker {
       if (!flex) {
         looseParts.push(escapeRe(n));
         // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
-        namePatterns.push({ re: new RegExp(`\\b${escapeRe(n)}\\b`, "gi"), entry: e });
+        const re = new RegExp(`\\b${escapeRe(n)}\\b`, "gi");
+        // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
+        namePatterns.push({ re, folded: new RegExp(`\\b${escapeRe(unaccented(n))}\\b`, "gi"), entry: e });
         continue;
       }
       looseParts.push(flex);
       // Ends at anything but a letter or digit, so "P.L.L.C." keeps its last period.
       // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
-      namePatterns.push({ re: new RegExp(`\\b${flex}${FORM_TAIL}(?![a-z0-9])`, "gi"), entry: e });
+      // A flexible pattern is built from the name's key, which has no accents already.
+      const re = new RegExp(`\\b${flex}${FORM_TAIL}(?![a-z0-9])`, "gi");
+      namePatterns.push({ re, folded: re, entry: e });
     }
   }
   // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
@@ -791,6 +851,19 @@ export function makeMasker(entries: readonly WithheldEntry[]): Masker {
     for (const { re, to } of pathPatterns) out = out.replace(re, to);
     for (const { re, entry } of namePatterns) out = out.replace(re, shownLabel(entry));
     return out;
+  };
+
+  /** Each withheld employer's name inside a longer text, replaced by its label, and who was found. */
+  const scrubEmployers = (text: string): { text: string; found: WithheldEntry[] } => {
+    const found: WithheldEntry[] = [];
+    let out = text;
+    for (const { folded, entry } of namePatterns) {
+      if (entry.kind !== "employer") continue;
+      const next = replaceUnaccented(out, folded, shownLabel(entry));
+      if (next !== out) found.push(entry);
+      out = next;
+    }
+    return { text: out, found };
   };
 
   /**
@@ -914,7 +987,7 @@ export function makeMasker(entries: readonly WithheldEntry[]): Masker {
     args.forEach((a, i) => {
       if (typeof a !== "string" || !a) return;
       const bind = aligned ? s.binds[i]! : { col: null, op: null, list: null };
-      const role = bind.col ? roleOf(bind.col) : ({ kind: "generic", slugLike: true } as Role);
+      const role = bind.col ? roleIn(bind.col, s.tables) : ({ kind: "generic", slugLike: true } as Role);
       if (role.kind === "case") return;
       const kinds = role.kind === "other" ? ANY : kindsFor(role, kind);
       if (!kinds) return;
@@ -990,26 +1063,32 @@ export function makeMasker(entries: readonly WithheldEntry[]): Masker {
       const hits: { col: string; hit: Hit; slugLike: boolean }[] = [];
       let caseEntry: WithheldEntry | null = null;
       const longCols: string[] = [];
+      // A withheld name inside a longer one ("X - North Campus"), in a column that asks for it.
+      const embedded: { col: string; text: string; found: WithheldEntry[] }[] = [];
       for (const [col, v] of Object.entries(r)) {
         if (typeof v !== "string" || !v) continue;
-        const role = roleOf(col);
+        const role = roleIn(col, ctx.tables);
         if (role.kind === "case") {
           caseEntry ??= byCase.get(v.trim().toUpperCase()) ?? null;
           continue;
         }
         const hit = match(v, kindsFor(role, rowKind), role.kind === "other");
         if (hit) hits.push({ col, hit, slugLike: role.slugLike });
+        else if (role.embedded) {
+          const inside = scrubEmployers(v);
+          if (inside.found.length) embedded.push({ col, ...inside });
+        }
         // Prose and stored summaries live in columns that aren't an entity's own:
         // an employer's long name that happens to contain a firm's is left alone.
         else if (role.kind === "other" && v.length >= PROSE_MIN) longCols.push(col);
       }
       if (hits.length) {
         // The other half of a slug and a name that named an entry: masked too, whatever spelling it printed.
-        const byText = hits.filter((h) => roleOf(h.col).kind !== "other").map((h) => ({ key: h.col, entry: h.hit.entry }));
+        const byText = hits.filter((h) => roleIn(h.col, ctx.tables).kind !== "other").map((h) => ({ key: h.col, entry: h.hit.entry }));
         for (const [col, v] of Object.entries(r)) {
           if (typeof v !== "string" || !v || hits.some((h) => h.col === col)) continue;
           const e = pairedEntry(col, rowKind, byText);
-          if (e) hits.push({ col, hit: { entry: e, how: "name" }, slugLike: roleOf(col).slugLike });
+          if (e) hits.push({ col, hit: { entry: e, how: "name" }, slugLike: roleIn(col, ctx.tables).slugLike });
         }
       }
       // The other cell of a matched pair is the same entity, whatever it prints (pairOf).
@@ -1018,7 +1097,7 @@ export function makeMasker(entries: readonly WithheldEntry[]): Masker {
         if (pair === null) continue;
         for (const [col, v] of Object.entries(r)) {
           if (typeof v !== "string" || !v || hits.some((x) => x.col === col) || pairOf(col) !== pair) continue;
-          const role = roleOf(col);
+          const role = roleIn(col, ctx.tables);
           if (role.kind === "case" || role.kind === "other") continue;
           hits.push({ col, hit: h.hit, slugLike: role.slugLike });
         }
@@ -1029,6 +1108,7 @@ export function makeMasker(entries: readonly WithheldEntry[]): Masker {
         const s = scrubLong(v);
         if (s !== v) scrubbed.set(col, s);
       }
+      for (const { col, text } of embedded) scrubbed.set(col, text);
       if (!hits.length && !caseEntry && !scrubbed.size) {
         out.push(row);
         kept.push(idx);
@@ -1036,6 +1116,7 @@ export function makeMasker(entries: readonly WithheldEntry[]): Masker {
       }
       const named = new Set(hits.map((h) => h.hit.entry));
       if (caseEntry) named.add(caseEntry);
+      for (const { found } of embedded) for (const e of found) named.add(e);
       if (named.size) {
         if (opts.drop) return;
         for (const e of named) if (ctx.byReal.has(e)) return;
@@ -1049,13 +1130,13 @@ export function makeMasker(entries: readonly WithheldEntry[]): Masker {
       const ownEntry =
         caseEntry ??
         hits.find(
-          (h) => h.slugLike && h.hit.how === "slug" && h.hit.entry.kind === "employer" && roleOf(h.col).kind === "employer",
+          (h) => h.slugLike && h.hit.how === "slug" && h.hit.entry.kind === "employer" && roleIn(h.col, ctx.tables).kind === "employer",
         )?.hit.entry ??
         null;
       if (ownEntry) {
         for (const [col, v] of Object.entries(r)) {
           if (typeof v !== "string" || hits.some((h) => h.col === col)) continue;
-          const role = roleOf(col);
+          const role = roleIn(col, ctx.tables);
           if (role.kind === "employer" || (role.kind === "generic" && kindsFor(role, rowKind) & EMPLOYER)) {
             copy[col] = role.slugLike ? neutralSlug(ownEntry) : shownLabel(ownEntry);
           }
