@@ -21,6 +21,7 @@ import { H2A_FIRST_FY } from "@/lib/uscisH2a";
 import { RFE_VISAS } from "@/lib/uscisRfe";
 import { PREMIUM_ROWS } from "@/lib/premiumPage";
 import { SECTOR_GROUPS, sectorRange } from "@/lib/naicsSectors";
+import { APPEAL_CUSTODY, APPEAL_FILERS, APPEAL_KINDS, APPEAL_OUTCOME_WORDS, APPEALS_PATH, APPEALS_SET } from "@/lib/eoirAppeals";
 import { OSHA_TYPE_WORDS } from "@/lib/oshaTypes";
 import { TAA_OUTCOME_WORDS } from "@/lib/taaOutcomes";
 import { FIRST_QUARTERS_FY, LATE_RECEIPT_FAMILIES } from "@/lib/uscisFigures";
@@ -2821,6 +2822,40 @@ const EB5_RECEIPTS: RecordSet = {
     "From USCIS's quarterly reports on EB-5 petitions (I-526 and I-526E), from October 2021: petitions received each month by investment category and country of birth. USCIS lists a few countries and puts the others under Rest of the World, and it renamed the categories in fiscal year 2026 (Rural Area became Rural).",
 };
 
+/**
+ * Every appeal to the Board of Immigration Appeals in EOIR's monthly case file, as counts: one row for each mix of the
+ * years it was filed and decided in, its kind, who filed it, custody, the outcome, EOIR's own words for the decision and
+ * the nationality (scripts/ingest_eoir_appeals.py swaps `eoir_appeal_counts` in each month, 200,000 rows). As with the
+ * courts' decisions a count is given however small. No share is shown.
+ */
+const IMMIGRATION_APPEALS: RecordSet = {
+  key: APPEALS_SET,
+  label: "Immigration appeals",
+  one: "count",
+  many: "counts",
+  shelf: "Immigration courts",
+  table: "eoir_appeal_counts",
+  fields: [
+    { ...fiscalYear(1952), key: "fy_filed", label: "Fiscal year filed", sql: "fy_filed", none: "No filing date" },
+    { ...fiscalYear(1952), key: "fy_decided", label: "Fiscal year decided", sql: "fy_decided", none: "Still waiting" },
+    { key: "kind", label: "What was appealed", kind: "choice", sql: "kind", choices: Object.fromEntries(APPEAL_KINDS.map((k) => [k.key, k.label])) },
+    { key: "filed_by", label: "Who appealed", kind: "choice", sql: "filed_by", choices: APPEAL_FILERS },
+    { key: "custody", label: "Custody", kind: "choice", sql: "custody", choices: APPEAL_CUSTODY },
+    { key: "outcome", label: "Outcome", kind: "choice", sql: "outcome", choices: APPEAL_OUTCOME_WORDS },
+    { key: "decision", label: "Decision, as EOIR names it", kind: "text", sql: "decision", words: true, group: true, none: "None recorded" },
+    { key: "nationality", label: "Nationality, as EOIR names it", kind: "text", sql: "nationality", words: true, group: true, none: "Not recorded" },
+    count("appeals", "Appeals", { bands: COUNT_BANDS }),
+  ],
+  title: "nationality",
+  rowLink: { path: APPEALS_PATH },
+  tie: ["fy_filed", "fy_decided", "kind", "filed_by", "custody", "outcome", "decision", "nationality"],
+  sort: { key: "appeals", dir: "desc" },
+  lead: ["fy_filed", "kind", "outcome", "appeals"],
+  start: { group: ["outcome"], sort: { key: "appeals", dir: "desc" } },
+  source:
+    "Worked out here from the Justice Department's monthly immigration court case file (EOIR): every appeal in it to the Board of Immigration Appeals, counted by the fiscal years it was filed and decided in, what was appealed, who appealed, custody, how it ended and nationality. Fiscal years run October to September. An appeal dated after the file is left out. No person or case is named.",
+};
+
 const DETENTION = "ICE detention";
 const DETAINED_BANDS = [0, 20_000, 40_000, 60_000] as const;
 const ICE_SOURCE =
@@ -3169,6 +3204,7 @@ export const RECORD_SETS: readonly RecordSet[] = [
   DACA_REQUESTS,
   WAIVERS,
   EB5_RECEIPTS,
+  IMMIGRATION_APPEALS,
   IV_ISSUED,
   NIV_ISSUED,
   VISA_REFUSALS,

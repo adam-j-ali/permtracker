@@ -37,11 +37,11 @@ APPEAL_COLS = ("idnAppeal idncase idnProceeding strAppealCategory strAppealType 
                "strProbono").split()
 
 
-def appeal(kind: str, filed: str, by: str, decided: str = "", code: str = "", custody: str = "N") -> dict:
+def appeal(kind: str, filed: str, by: str, decided: str = "", code: str = "", custody: str = "N", nat: str = "ZQ") -> dict:
     return {"idnAppeal": 7_700_001, "idncase": 9_100_007, "idnProceeding": 8_200_003, "strAppealCategory": "IJ",
             "strAppealType": kind, "datAppealFiled": f"{filed} 00:00:00.000" if filed else "", "strFiledBy": by,
             "datBIADecision": f"{decided} 00:00:00.000" if decided else "\x00", "strBIADecision": code,
-            "strCaseType": "RMV", "strLang": "QQZ", "strNat": "ZQ", "strCustody": custody}
+            "strCaseType": "RMV", "strLang": "QQZ", "strNat": nat, "strCustody": custody}
 
 
 # FY2026 is Oct 1 2025 to Sep 30 2026; the last 12 months are Dec 1 2025 to Dec 1 2026.
@@ -67,12 +67,15 @@ def lookup(code_col: str, name_col: str, rows: dict[str, str]) -> bytes:
             + "\r\n").encode("cp1252")
 
 
+NATIONS = {"ZQ": "ZEDLAND", "ZR": "ZEDLAND", "YY": "WYLAND"}
+
+
 def zipped(rows: list[dict] = APPEALS, change: dict[tuple[str, str], str] | None = None) -> bytes:
     """EOIR's zip with these appeals; `change` rewrites one code's meaning in a lookup."""
     types = {k.upper(): d for k, (_, d) in bia.KINDS.items()}
     decisions = {k: d for k, (_, d) in bia.OUTCOME_CODES.items()}
     tables = {"types": types, "decisions": decisions, "filed_by": {k: d for k, (_, d) in bia.FILED_BY.items()},
-              "custody": {k: d for k, (_, d) in bia.CUSTODY.items()}}
+              "custody": {k: d for k, (_, d) in bia.CUSTODY.items()}, "nationalities": NATIONS}
     for (key, code), meaning in (change or {}).items():
         tables[key] = {**tables[key], code: meaning}
     body = "\r\n".join(["\t".join(APPEAL_COLS), *("\t".join(str(r.get(c, "")) for c in APPEAL_COLS) for r in rows)]) + "\r\n"
@@ -80,7 +83,8 @@ def zipped(rows: list[dict] = APPEALS, change: dict[tuple[str, str], str] | None
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr(f"{FOLDER}/EOIR Case Data/tblAppeal.csv", body.encode("cp1252"))
         for key, rows_ in tables.items():
-            cols = ("strApplCode", "strApplDescription") if key == "types" else ("strCode", "strDescription")
+            cols = {"types": ("strApplCode", "strApplDescription"),
+                    "nationalities": ("NAT_CODE", "NAT_NAME")}.get(key, ("strCode", "strDescription"))
             z.writestr(f"{FOLDER}/Lookup/{bia.TABLES[key]}", lookup(*cols, rows_))
     return out.getvalue()
 
@@ -169,6 +173,40 @@ def test_figures() -> None:
     check("a file unchanged since isn't read again", (load(db), "unchanged" in last_run(db)[1]), (0, True))
 
 
+def test_counts() -> None:
+    db = new_db()
+    rows = pad([*APPEALS, appeal("Case Appeal", "2026-01-05", "A", custody="D", nat="ZR"),
+                appeal("Case Appeal", "2026-01-05", "A", custody="D", nat=""),
+                appeal("Case Appeal", "2026-01-05", "A", custody="D", nat="QX"),
+                appeal("Case Appeal", "1999-01-05", "A", "1999-02-01", "OTH"),
+                appeal("Case Appeal", "2027-01-05", "A")])
+    check("the load succeeds", load(db, rows, published(filed_2026=11)), 0)
+    held = f"FROM {bia.COUNTS_TABLE}"
+    # The database answers whole numbers as text.
+    ask = lambda sql: [tuple(int(v) if str(v).isdigit() else v for v in r) for r in query_rows(db, sql)]  # noqa: E731
+    check("every appeal is counted once, but one dated after the file", ask(f"SELECT SUM(appeals) {held}"), [(len(rows) - 1,)])
+    doc = read_doc(db, bia.DOC)
+    check("the page's waiting count is the search's",
+          ask(f"SELECT SUM(appeals) {held} WHERE outcome = 'waiting'"), [(doc["waiting"],)])
+    check("each kind's too", dict(ask(f"SELECT kind, SUM(appeals) {held} WHERE outcome = 'waiting' GROUP BY kind")),
+          {k: g["waiting"] for k, g in doc["kinds"].items() if g["waiting"]})
+    check("and the year's outcomes",
+          dict(ask(f"SELECT outcome, SUM(appeals) {held} WHERE fy_decided = 2026 AND kind = 'removal' GROUP BY outcome")),
+          doc["kinds"]["removal"]["outcomes"])
+    check("two codes of one country are one row, a blank is empty and a code with no name says so",
+          ask(f"SELECT nationality, appeals {held} WHERE fy_filed = 2026 AND kind = 'removal' AND outcome = 'waiting' "
+              "AND custody = 'detained' ORDER BY 1"), [(None, 1), ("Code QX", 1), ("ZEDLAND", 2)])
+    check("a decision is in EOIR's words",
+          ask(f"SELECT decision {held} WHERE outcome = 'remanded'"), [(bia.OUTCOME_CODES["REM"][1],)])
+    check("an old year's code nobody sorts is other, and the years are kept",
+          ask(f"SELECT fy_filed, fy_decided, outcome, decision {held} WHERE fy_filed < 2000"), [(1999, 1999, "other", "Code OTH")])
+    check("a waiting appeal has no year decided and no decision",
+          ask(f"SELECT COUNT(*) {held} WHERE outcome = 'waiting' AND (fy_decided IS NOT NULL OR decision IS NOT NULL)"), [(0,)])
+    db.script([f"DROP TABLE {bia.COUNTS_TABLE}"])
+    load(db, rows, published(filed_2026=11))
+    check("an unchanged file is read again when its counts aren't there", len(ask(f"SELECT 1 {held}")) > 0, True)
+
+
 def test_small_cells() -> None:
     bia.MIN_CELL = 10
     db = new_db()
@@ -201,7 +239,8 @@ def test_refusals() -> None:
     ):
         db = new_db()
         check(f"{label}: exit 1", load(db, **kw), 1)
-        check(f"{label}: nothing written", read_doc(db, bia.DOC), None)
+        check(f"{label}: nothing written", (read_doc(db, bia.DOC), query_rows(
+            db, "SELECT name FROM sqlite_master WHERE name LIKE 'eoir_appeal%'")), (None, []))
         status, note = last_run(db)
         check(f"{label}: says why", (status, needle in note), ("failed", True))
     pub = published()
@@ -221,7 +260,7 @@ def test_published_table() -> None:
 def main() -> int:
     bia.MIN_CELL = 1
     bia.MIN_ROWS = 1
-    for test in (test_figures, test_small_cells, test_median_is_not_the_answer, test_refusals, test_published_table):
+    for test in (test_figures, test_counts, test_small_cells, test_median_is_not_the_answer, test_refusals, test_published_table):
         try:
             test()
         except Exception as exc:  # noqa: BLE001 - a crash is a failure, named, and the other tests still run

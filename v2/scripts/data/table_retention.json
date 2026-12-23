@@ -755,6 +755,11 @@
    "kind": "mirror",
    "rule": "CBP's published encounter counts, one row per month, region, state, group, citizenship and law, made to match each load",
    "by": "scripts/ingest_cbp_encounters.py"
+  },
+  "main:eoir_appeal_counts": {
+   "kind": "mirror",
+   "rule": "every appeal in EOIR's monthly case file as counts, one row for each combination of years, kind, filer, custody, outcome, decision and nationality; replaced whole at each load",
+   "by": "scripts/ingest_eoir_appeals.py"
   }
  }
 }

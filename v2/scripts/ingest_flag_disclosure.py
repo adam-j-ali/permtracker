@@ -1148,6 +1148,8 @@ def iter_cases(path: str, cfg: dict, stats: ParseStats, dump_header: bool = Fals
         if row is None:
             stats.blank_case += 1
             continue
+        # Cells a caller's own column map asks for as written (count_h1b_exemptions.py); an ordinary load has none.
+        row.update({field: clean_text(rec.get(field), 300) for field in cfg.get("carry", ())})
         if row["case_number"] in seen:
             stats.duplicates += 1
             continue

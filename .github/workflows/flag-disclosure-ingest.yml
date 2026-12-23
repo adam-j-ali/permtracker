@@ -88,6 +88,11 @@ on:
         required: false
         type: boolean
         default: false
+      count_exemptions:
+        description: "LCA only, with fy: count what the year's H-1B-dependent LCAs claim, from every quarter's file, into one doc. No row is written."
+        required: false
+        type: boolean
+        default: false
       backfill_pw_detail:
         description: "Wage requests only: write ONLY the level, first determination, expiry and the job's requirements onto existing rows (one file per run; pair with fy or name)."
         required: false
@@ -156,6 +161,7 @@ jobs:
           LIST_ONLY: ${{ inputs.list_only }}
           DRY_RUN: ${{ inputs.dry_run }}
           DUMP_HEADER: ${{ inputs.dump_header }}
+          COUNT_EXEMPTIONS: ${{ inputs.count_exemptions }}
           ACCEPT_DRIFT: ${{ inputs.accept_drift }}
         run: |
           case "$PROGRAM" in
@@ -165,6 +171,17 @@ jobs:
           if [ -z "$DATABASE_URL" ] || [ -z "$DATABASE_AUTH_TOKEN" ]; then
             echo "::error::database secrets absent; nothing to load into."
             exit 1
+          fi
+          # Its own script and its own doc: nothing below runs, and the rebuilds after the load are skipped.
+          if [ "$COUNT_EXEMPTIONS" = "true" ]; then
+            case "$PROGRAM:$FY" in
+              lca:20[0-9][0-9]) ;;
+              *) echo "::error::count_exemptions runs on program lca with a fiscal year"; exit 1 ;;
+            esac
+            DRY=""
+            if [ "$DRY_RUN" = "true" ]; then DRY="--dry-run"; fi
+            timeout 120m python3 scripts/count_h1b_exemptions.py --fy "$FY" $DRY
+            exit 0
           fi
           EXTRA=""
           if [ "$FORCE" = "true" ]; then
@@ -247,7 +264,7 @@ jobs:
       - name: Rebuild the LCA salary explorer's precomputed docs
         # A detail or place backfill writes no wage, so these docs cannot change.
         # A file before FY2020 goes to lca_cases_history, which none of these read but the rankings (below).
-        if: success() && matrix.program == 'lca' && steps.load.outputs.history != 'true' && inputs.backfill_lca_detail != true && inputs.backfill_place != true && inputs.dry_run != true && inputs.dump_header != true && inputs.list_only != true
+        if: success() && matrix.program == 'lca' && steps.load.outputs.history != 'true' && inputs.backfill_lca_detail != true && inputs.backfill_place != true && inputs.count_exemptions != true && inputs.dry_run != true && inputs.dump_header != true && inputs.list_only != true
         working-directory: v2
         env:
           # Names withheld at their owner's request (scripts/lib_withheld.py): the firm rankings put a withheld
@@ -410,7 +427,7 @@ jobs:
       # only right if a load expires them. `success()` so a failed or refused
       # load never claims fresh pages.
       - name: Expire the pages built from the disclosure files
-        if: success() && inputs.dry_run != true && inputs.dump_header != true && inputs.list_only != true
+        if: success() && inputs.count_exemptions != true && inputs.dry_run != true && inputs.dump_header != true && inputs.list_only != true
         env:
           REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
         run: |

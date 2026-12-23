@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Appeals to the Board of Immigration Appeals, from EOIR's monthly case file: perm_docs['eoir_appeals'].
+"""Appeals to the Board of Immigration Appeals, from EOIR's monthly case file: perm_docs['eoir_appeals'], and the
+counts the master search reads, eoir_appeal_counts.
 
 WHAT IT IS. The Board of Immigration Appeals (BIA) hears appeals of immigration judges' decisions, and of USCIS's
 denials of family visa petitions. EOIR's monthly case zip (ingest_eoir_courts.py says where it's found and how it's
@@ -7,6 +8,11 @@ read by Range requests, never saved) holds every appeal in one table, tblAppeal.
 zipped, read whole in seconds. This script works out how many wait, how many are filed and decided each fiscal year,
 how long a decision takes and how appeals end, by kind of appeal, by who filed and by custody. Totals only: no person,
 case or appeal is kept.
+
+THE COUNTS. Every appeal in the file, all years, counted by each combination of DIMENSIONS: the fiscal years it was filed
+and decided in, its kind, who filed it, custody, the outcome as sorted here, EOIR's own words for the decision, and the
+nationality as EOIR names it. 199,854 rows and 16 MB from the Dec 1 2026 file. As with the courts' decisions, a count is
+given however small and carries no share. Each month's table is written beside the live one, read back, then swapped in.
 
 HOW LONG IT TAKES, AND THE NUMBER THAT MISLEADS. The median of the appeals the Board decided in a year describes only
 the decided ones, and most appeals filed lately are still waiting. So the share decided within 90, 180 and 365 days
@@ -49,9 +55,10 @@ from pathlib import Path
 from typing import Iterable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from ingest_eoir_courts import (MAX_AGE_DAYS, PAGE, HttpRanges, RangeFile, Refusal, day, folder_date,  # noqa: E402
+from ingest_eoir_courts import (COUNT_ROWS_PER_STMT, COUNT_STMTS_PER_REQUEST, MAX_AGE_DAYS, PAGE, HttpRanges, RangeFile, Refusal, day, folder_date,  # noqa: E402
                                 newest_fy, norm, table, zip_url)
-from lib_db import Database, read_doc, record_run, stamp_freshness, write_doc  # noqa: E402
+from lib_db import (Database, insert_stmts, query_rows, read_doc, record_run, run_stmts, stamp_freshness,  # noqa: E402
+                    write_doc)
 from lib_gov_data import fetch, log  # noqa: E402
 
 SCRIPT = "ingest_eoir_appeals.py"
@@ -64,8 +71,11 @@ TABLES = {
     "decisions": "tblLookupBIADecision.csv",
     "filed_by": "tblLookupFiledBy.csv",
     "custody": "tblLookupCustodyStatus.csv",
+    "nationalities": "tblLookupNationality.csv",
 }
-COLUMNS = ["strAppealType", "datAppealFiled", "strFiledBy", "datBIADecision", "strBIADecision", "strCustody"]
+COLUMNS = ["strAppealType", "datAppealFiled", "strFiledBy", "datBIADecision", "strBIADecision", "strCustody", "strNat"]
+COUNTS_TABLE = "eoir_appeal_counts"
+DIMENSIONS = ("fy_filed", "fy_decided", "kind", "filed_by", "custody", "outcome", "decision", "nationality")
 MIN_ROWS = 1_000_000      # the Dec 1 2026 file: 1,620,470
 YEARS = 10
 QUARTERS = 16             # full calendar quarters of filings, each with its share decided so far
@@ -259,8 +269,9 @@ def count(rows: Iterable[tuple], as_of: str) -> dict:
     year_ends = {y: dt.date(y, 9, 30).toordinal() for y in years}
     skipped: Counter = Counter()
     unmapped: Counter = Counter()
+    cube: Counter = Counter()
     total = decided_rows = 0
-    for kind_raw, filed_raw, by_raw, decided_raw, code, custody_raw in rows:
+    for kind_raw, filed_raw, by_raw, decided_raw, code, custody_raw, nat in rows:
         total += 1
         raw_type = kind_raw.strip().lower()
         kind = KINDS[raw_type][0] if raw_type in KINDS else "other"
@@ -282,6 +293,9 @@ def count(rows: Iterable[tuple], as_of: str) -> dict:
             outcome = OUTCOME_CODES.get(code.strip().upper(), ("other", ""))[0]
             if decided[1] == fy and code.strip().upper() not in OUTCOME_CODES:
                 unmapped[f"decision {code.strip() or 'blank'}"] += 1
+        # Codes here; named_counts() gives a decision and a nationality EOIR's words.
+        cube[(filed[1] if filed else None, decided[1] if decided else None, kind, by, custody,
+              outcome if decided else "waiting", code.strip().upper() if decided else "", nat.strip().upper())] += 1
         for key in ((kind, "all"), (kind, custody), (kind, by), (kind, f"{by}:{custody}"), ("all", "all")):
             g = groups[key]
             if filed and filed[1] in g.filed:
@@ -338,7 +352,35 @@ def count(rows: Iterable[tuple], as_of: str) -> dict:
                "removal_decided": cases.decided[y]} for y in years]
     return {"fy": fy, "waiting": everything.waiting, "kinds": kinds, "removal": removal, "bond_by": bond_by,
             "series": series, "pending_end": pending_end, "rows": total, "skipped": dict(sorted(skipped.items())),
-            "unmapped": dict(unmapped.most_common())}
+            "unmapped": dict(unmapped.most_common()), "cube": cube}
+
+
+def named_counts(cube: Counter, decisions: dict[str, str], nationalities: dict[str, str]) -> Counter:
+    """The counts with each decision and nationality in EOIR's words: a code its lookup doesn't name says so, and a
+    blank is None. Two codes of one name are one row."""
+    def word(code: str, names: dict[str, str]) -> str | None:
+        return (names.get(code) or f"Code {code}") if code else None
+
+    out: Counter = Counter()
+    for (*head, decision, nat), n in cube.items():
+        out[(*head, word(decision, decisions), word(nat, nationalities))] += n
+    return out
+
+
+def store_counts(db, cube: Counter) -> int:
+    """The counts written beside the live table, read back (rows and appeals), then swapped in with one transaction: a
+    reader sees last month's or this month's, never a mix. No index: the search's reads are over the whole table."""
+    nxt = f"{COUNTS_TABLE}_next"
+    db.script([f"DROP TABLE IF EXISTS {nxt}",
+               f"CREATE TABLE {nxt} (fy_filed INTEGER, fy_decided INTEGER, kind TEXT NOT NULL, filed_by TEXT NOT NULL, "
+               "custody TEXT NOT NULL, outcome TEXT NOT NULL, decision TEXT, nationality TEXT, appeals INTEGER NOT NULL)"])
+    run_stmts(db, insert_stmts(nxt, [*DIMENSIONS, "appeals"], [(*k, n) for k, n in cube.items()],
+                               per_stmt=COUNT_ROWS_PER_STMT), per_request=COUNT_STMTS_PER_REQUEST, one_commit=True)
+    back = [int(v) for v in query_rows(db, f"SELECT COUNT(*), COALESCE(SUM(appeals), 0) FROM {nxt}")[0]]
+    if back != [len(cube), sum(cube.values())]:
+        raise Refusal(f"{nxt} read back {back}, not {len(cube):,} rows of {sum(cube.values()):,} appeals")
+    db.script(["BEGIN", f"DROP TABLE IF EXISTS {COUNTS_TABLE}", f"ALTER TABLE {nxt} RENAME TO {COUNTS_TABLE}", "COMMIT"])
+    return len(cube)
 
 
 def reconcile(figures: dict, published: dict) -> tuple[dict, list[str]]:
@@ -363,7 +405,8 @@ def reconcile(figures: dict, published: dict) -> tuple[dict, list[str]]:
     return {"source": published["source"], "url": published["url"], "limit_pct": LIMIT_PCT, "years": checks}, problems
 
 
-def load(zf: zipfile.ZipFile, paths: dict[str, str], *, as_of: str, source: dict, published: dict) -> tuple[dict, list[str]]:
+def load(zf: zipfile.ZipFile, paths: dict[str, str], *, as_of: str, source: dict,
+         published: dict) -> tuple[dict, Counter, list[str]]:
     counts: Counter = Counter()
     check_codes(zf, paths, counts)
     figures = count(table(zf, paths["appeals"], COLUMNS, counts), as_of)
@@ -371,16 +414,21 @@ def load(zf: zipfile.ZipFile, paths: dict[str, str], *, as_of: str, source: dict
         raise Refusal(f"{figures['rows']:,} appeals, under {MIN_ROWS:,}: a cut-off file")
     checks, problems = reconcile(figures, published)
     del figures["pending_end"]
+    named = [{code.strip().upper(): " ".join(name.split()) for code, name in table(zf, paths[key], cols, counts)}
+             for key, cols in (("decisions", ["strCode", "strDescription"]), ("nationalities", ["NAT_CODE", "NAT_NAME"]))]
+    cube = named_counts(figures.pop("cube"), *named)
     checks.update(rows=figures.pop("rows"), skipped=figures.pop("skipped"), unmapped=figures.pop("unmapped"))
     doc = {"as_of": as_of, "source": source, **figures, "checks": checks}
     size = len(json.dumps(doc, separators=(",", ":")))
     if size > MAX_DOC_BYTES:
         problems.append(f"the figures come to {size:,} bytes, over {MAX_DOC_BYTES:,}")
-    return doc, problems
+    return doc, cube, problems
 
 
 # ── The run ─────────────────────────────────────────────────────────────────
 def unchanged(db, as_of: str, source: dict) -> bool:
+    if not query_rows(db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", [COUNTS_TABLE]):
+        return False
     stored = read_doc(db, DOC) or {}
     was = stored.get("source") or {}
     return (stored.get("as_of") == as_of and was.get("bytes") == source["bytes"]
@@ -414,18 +462,21 @@ def run(rf: RangeFile, *, url: str, db, published: dict = PUBLISHED, force: bool
         if writes and not force and unchanged(db, as_of, source):
             note, rows = f"EOIR's file ({folder}) is unchanged since the last load", 0
         else:
-            doc, problems = load(zf, paths, as_of=as_of, source=source, published=published)
+            doc, cube, problems = load(zf, paths, as_of=as_of, source=source, published=published)
             report(doc)
+            log(f"  {COUNTS_TABLE}: {len(cube):,} rows of {sum(cube.values()):,} appeals")
             if problems:
                 raise Refusal("; ".join(problems))
             if not writes:
                 return 0
+            # The counts first: a failure there leaves the table and the figures as last month's.
+            store_counts(db, cube)
             write_doc(db, DOC, doc)
             back = read_doc(db, DOC) or {}
             if back.get("as_of") != as_of or back.get("waiting") != doc["waiting"]:
                 raise Refusal("the stored figures didn't read back")
             rows = doc["checks"]["rows"]
-            note = (f"{folder}: {rows:,} appeals read, {doc['waiting']:,} waiting; "
+            note = (f"{folder}: {rows:,} appeals read, {doc['waiting']:,} waiting, {len(cube):,} count rows; "
                     f"{rf.fetched / 1e6:,.0f} MB in {rf.requests} requests")
         stamp_freshness(db, DATASET, as_of=as_of, source=PAGE, cadence="Monthly", note=note, max_age_days=MAX_AGE_DAYS)
         if not record_run(db, SCRIPT, status="ok", rows_written=1 if rows else 0, note=note, started_at=started):

@@ -23,7 +23,9 @@ import {
 import { PREMIUM_ROWS } from "@/lib/premiumPage";
 import { RECORD_SETS } from "@/lib/search/recordSets";
 import { isEarly } from "@/lib/uscisFigures";
+import { APPEALS_SET } from "@/lib/eoirAppeals";
 import { parseSearch, searchToParams } from "@/lib/search/query";
+import { searchRows } from "@/lib/search/rowsHref";
 import { makeRecords } from "./recordsFixture";
 
 /**
@@ -988,5 +990,37 @@ describe("the whitelist", () => {
     const badState: string[] = [];
     expect(readRecordAsk(new URLSearchParams("h1b-ranks.state=california"), [], badState).filters).toEqual({});
     expect(badState).toHaveLength(1);
+  });
+});
+
+describe("immigration appeals as counts", () => {
+  /** What an address of the search opens, read the way the route reads it. */
+  const opens = (href: string) => page(parseSearch(new URL(href, "https://permtracker.app").searchParams).query.records);
+
+  it("read any one field alone, or several together", async () => {
+    const total = async (filters: Record<string, string>) => (await opens(searchRows(APPEALS_SET, filters))).total.sums.appeals;
+    expect(await total({})).toBe(21_051);
+    expect(await total({ fy_filed: "1984" })).toBe(7);
+    expect(await total({ fy_decided: "2026" })).toBe(41);
+    expect(await total({ kind: "bond" })).toBe(3);
+    expect(await total({ filed_by: "government" })).toBe(1);
+    expect(await total({ custody: "detained" })).toBe(43);
+    expect(await total({ outcome: "waiting" })).toBe(21_003);
+    expect(await total({ decision: "soriano" })).toBe(7);
+    expect(await total({ nationality: "mex" })).toBe(21_001);
+    expect(await total({ nationality: "mexico", outcome: "waiting", kind: "removal" })).toBe(21_000);
+    // The page's last segment opens every result it holds.
+    expect(await total({ outcome: "ended,other", kind: "removal" })).toBe(47);
+  });
+
+  it("group by any mix, a missing value in words and a count of one given as it is", async () => {
+    const got = await page(ask(APPEALS_SET, { group: ["fy_decided", "outcome"], sort: { key: "appeals", dir: "asc" } }));
+    const set = recordSet(APPEALS_SET)!;
+    expect(got.rows.map((r) => [valueWords(fieldOf(set, "fy_decided")!, r.values.fy_decided, true), r.values.outcome, r.values.sum_appeals])).toEqual([
+      ["FY2026", "remanded", 1],
+      ["FY1986", "other", 7],
+      ["FY2026", "ended", 40],
+      ["Still waiting", "waiting", 21_003],
+    ]);
   });
 });

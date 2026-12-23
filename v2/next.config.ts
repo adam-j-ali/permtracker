@@ -593,6 +593,13 @@ const nextConfig: NextConfig = {
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
         ],
       },
+      {
+        // Where a Google sign-in that ran in its own window ends (src/lib/auth/googleWindow.ts). With the site's own
+        // value the browser would cut that window loose from the sign-in page on its way back from Google, and it
+        // might not be able to close itself. The page holds nothing, so there's nothing for an opener to reach.
+        source: "/api/google/window",
+        headers: [{ key: "Cross-Origin-Opener-Policy", value: "unsafe-none" }],
+      },
       // The search's pages that list the USCIS receipts our sample checked are kept out of search engines (Dec 9
       // 2026, the Privacy Policy's "Our sample of USCIS cases"): any address that picks the receipts, names a receipt's
       // own filter, or lists a receipt number. The page itself also says noindex once its script reads the address
