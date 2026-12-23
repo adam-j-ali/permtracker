@@ -30,13 +30,14 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
 import { HowSoon } from "@/components/community/HowSoon";
+import { getNewestReportedSteps, stepsOfForm } from "@/lib/db/communityReports";
 import { getCenterSummaries, getFamilySummary, getReportedSummary, getStepChoices, getStepPlaces } from "@/lib/db/reportedSummary";
 import { STEP_PLACES_ID, StepPlacesSection } from "@/components/community/StepPlacesSection";
 import { packStepPlaces } from "@/lib/stepPlaces";
 import { FAMILY_FORMS, FORM_SIDE, FORM_STEPS, placeStepsOf } from "@/lib/formSteps";
 import { howSoonFigure, withinRows } from "@/lib/reportedSummary";
 import { getStepMarks } from "@/lib/db/stepMarks";
-import { ReportedRowsLink } from "@/components/community/ReportedRowsLink";
+import { ReportedStepRows } from "@/components/community/ReportedStepRows";
 import { searchRows } from "@/lib/search/rowsHref";
 import { StepFigures, waitingLine, WaitingSteps } from "@/components/community/StepFigures";
 import type { ReportedSummary } from "@/lib/reportedSummary";
@@ -696,6 +697,11 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         />
       </SearchParamsBoundary>
     ) : null;
+  // The cases behind those figures: the newest finished steps, as posted. A failed read loses only the table.
+  const newestSteps = reportedSteps.length > 0 || sideSteps.length > 0
+    ? await getNewestReportedSteps(stepsOfForm(page.form), { family: FAMILY_FORMS.has(page.form) }).catch(softFail("uscis-processing-times/[form]/page.newestSteps", []))
+    : [];
+  const stepRows = <ReportedStepRows rows={newestSteps} name={page.form} all={{ form: page.form }} />;
   const reported = (
     <>
       {/* The I-140 page's own reports hold the picker, under one heading: the same step isn't answered twice. */}
@@ -711,6 +717,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           nameThin
           marks={marks}
           share={false}
+          rows={stepRows}
           soon={howSoon ? { title: soon!.title, body: howSoon } : undefined}
         />
       ) : reportedSteps.length > 0 || sideSteps.length > 0 ? (
@@ -719,11 +726,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           title={`What people reported about their own ${page.form}s`}
         >
           {drawnSteps.length ? <StepFigures steps={drawnSteps} marks={marks} allHref="/green-card-timelines" /> : null}{" "}
-          {drawnSteps.length ? (
-            <ReportedRowsLink set="reported-steps" filters={{ form: page.form }}>
-              See each reported case and its days
-            </ReportedRowsLink>
-          ) : null}{" "}
+          {stepRows}{" "}
           {thinSteps.length ? (
             <div className="mt-3">
               <WaitingSteps steps={thinSteps} open={drawnSteps.length === 0} summary={waitingLine(thinSteps.length, drawnSteps.length > 0)} />
