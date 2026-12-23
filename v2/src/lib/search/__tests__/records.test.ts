@@ -448,6 +448,33 @@ describe("USCIS's own figures", () => {
     expect(family.total.sums.count).toBe(260_000);
   });
 
+  it("reads the I-485 inventory cell by cell, a cell USCIS hides never as zero, and never adds two reports", async () => {
+    const cells = await page(ask("i485-inventory", { sort: { key: "count", dir: "desc" } }), null, "2026-11-09");
+    expect(vals(cells, "country", "category", "status", "priority_month", "count", "at_least", "at_most")).toEqual([
+      ["India", "EB2", "awaiting", "2014-02", 900, 900, 900],
+      // USCIS gives no year before its first column.
+      ["India", "EB2", "available", null, 13, 13, 13],
+      ["India", "EB2", "awaiting", "2014-03", null, 1, 10],
+      ["Rest of the World", "EW3", "available", "2021-12", null, 1, 10],
+    ]);
+    expect(valueWords(fieldOf(recordSet("i485-inventory")!, "count")!, null)).toBe("Not published");
+    expect(cells.total.sums).toEqual({ at_least: 915, at_most: 933, hidden: 2 });
+
+    const grouped = await page(ask("i485-inventory", { group: ["country"] }), null, "2026-11-09");
+    expect(vals(grouped, "country", "n", "sum_at_least", "sum_at_most", "sum_hidden")).toEqual([
+      ["India", 3, 914, 923, 1],
+      ["Rest of the World", 1, 1, 10, 1],
+    ]);
+    // Two reports count the same applications twice: added up only inside each report.
+    const both = { report: ["2026-10-01..2026-11-30"] };
+    const mixed = await page(ask("i485-inventory", { group: ["country"], filters: both }));
+    expect(vals(mixed, "country", "sum_at_least")).toEqual([["India", null], ["Rest of the World", 1]]);
+    expect(mixed.total.sums).toEqual({});
+    const byReport = await page(ask("i485-inventory", { group: ["report_month"], filters: both }));
+    expect(vals(byReport, "report_month", "sum_at_least")).toEqual([["2026-11", 915], ["2026-10", 950]]);
+    expect(byReport.total.sums).toEqual({});
+  });
+
   it("counts requests for evidence by visa and month, each share as the RFE page works it out", async () => {
     const got = await page(ask("uscis-i129-rfe"));
     expect(vals(got, "month", "visa", "rfe_share", "rfe_approved_share")).toEqual([

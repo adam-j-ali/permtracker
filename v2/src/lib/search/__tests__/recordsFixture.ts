@@ -568,6 +568,15 @@ function makeUscisFigures(db: DatabaseSync): void {
       ('2025-Q4', 'All Countries', 'ALL', 'total', 2025, 120000, 'b.xlsx'),
       ('2025-Q4', 'India', 'EB2', 'pending', 2025, 25000, 'b.xlsx');
 
+    CREATE TABLE i485_inventory (as_of TEXT NOT NULL, country TEXT NOT NULL, category TEXT NOT NULL, status TEXT NOT NULL,
+      pd_year TEXT NOT NULL, pd_month INTEGER NOT NULL, count INTEGER NOT NULL, suppressed INTEGER NOT NULL,
+      PRIMARY KEY (as_of, country, category, status, pd_year, pd_month));
+    INSERT INTO i485_inventory VALUES
+      ('2026-11-09', 'India', 'EB2', 'awaiting', '2014', 2, 900, 0),
+      ('2026-11-09', 'India', 'EB2', 'awaiting', '2014', 3, 0, 1),
+      ('2026-11-09', 'India', 'EB2', 'available', 'prior', 11, 13, 0),
+      ('2026-11-09', 'Rest of the World', 'EW3', 'available', '2021', 12, 0, 1),
+      ('2026-10-05', 'India', 'EB2', 'awaiting', '2014', 2, 950, 0);
     CREATE TABLE uscis_eb_awaiting_visa (as_of TEXT NOT NULL, country TEXT NOT NULL, category TEXT NOT NULL, count INTEGER NOT NULL,
       source_file TEXT NOT NULL, PRIMARY KEY (as_of, country, category));
     INSERT INTO uscis_eb_awaiting_visa VALUES

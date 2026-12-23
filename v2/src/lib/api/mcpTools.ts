@@ -215,7 +215,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
   {
     name: "search_records",
     title: "Search the records",
-    description: `Rows or counts from any list the search holds, to filter, rank and compare many records. For one current answer, use the tool for it. Without list, the lists and their fields: read that first. Lists: ${RECORD_SETS.map((s) => s.key).join(", ")}.`,
+    description: `Rows or counts from any list here, to filter, rank and compare many. For one current answer, use the tool for it. Without list, the lists and their fields: read that first. Lists: ${RECORD_SETS.map((s) => s.key).join(", ")}.`,
     ops: { listRecordLists: {}, searchRecords: {} },
     pick: (a) => (a.list ? "searchRecords" : "listRecordLists"),
     words: {

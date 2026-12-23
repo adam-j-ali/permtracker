@@ -40,6 +40,7 @@ const DAY_BANDS = [0, 180, 365, 540, 730] as const;
 /** The panel's headings for the lists, in the order it shows them. */
 const ENTITIES = "Employers and law firms, as rows";
 
+const MONTH = /^\d{4}-\d{2}$/;
 const count = (key: string, label: string, over: Partial<RecordField> = {}): RecordField => ({
   key,
   label,
@@ -1076,7 +1077,7 @@ const I140_CLASS_COUNTRY: RecordSet = {
     { key: "preference", label: "Class", kind: "choice", sql: "preference", choices: { ALL: "Every class", EB1: "EB-1", EB2: "EB-2", EB3: "EB-3", OTHER: "Other and unknown" } },
     { key: "measure", label: "Count of", kind: "choice", sql: "measure", choices: I140_MEASURES },
     { ...fiscalYear(2014), label: "Fiscal year received" },
-    count("count", "Petitions", { bands: [0, 100, 1000, 10_000, 100_000] }),
+    count("count", "Petitions", { stock: "as_of", bands: [0, 100, 1000, 10_000, 100_000] }),
   ],
   title: "measure",
   rowLink: { path: "/uscis-processing-times/i-140" },
@@ -1087,6 +1088,64 @@ const I140_CLASS_COUNTRY: RecordSet = {
   start: { filters: { country: ["All Countries"], preference: ["ALL"] } },
   source:
     "From USCIS's quarterly I-140 data by class and country of birth: for each fiscal year received, the petitions received and where they stand now (approved, denied or pending), and the approvals by class. Every country and every class are counts of their own, and the named countries are the top few only, so a sum over countries, classes or kinds of count counts a petition more than once.",
+};
+
+const PRIORITY_YEARS: Record<string, string> = { prior: "Before USCIS's first column" };
+/** A cell of USCIS's inventory holds "D" for 1 to 10 applications: kept as hidden, never as zero. */
+const INVENTORY_REPORT = "as_of";
+/** The priority date's month; none for the first column, which holds every year before the ones USCIS prints apart. */
+const PRIORITY_MONTH = "(CASE WHEN pd_year <> 'prior' THEN pd_year || '-' || substr('0' || pd_month, -2) END)";
+
+/**
+ * USCIS's pending employment-based I-485s, cell by cell as its monthly inventory prints them, since February 2024
+ * (scripts/ingest_i485_inventory.py writes `i485_inventory`, about 2,700 cells a report). Opens on the newest report.
+ */
+const I485_INVENTORY: RecordSet = {
+  key: "i485-inventory",
+  label: "Pending I-485s by country, category and priority date",
+  one: "cell",
+  many: "cells",
+  shelf: USCIS,
+  table: "i485_inventory",
+  fields: [
+    { key: "report", label: "Report", kind: "date", sql: INVENTORY_REPORT, note: "Each month's report counts everyone still waiting again, as of its day." },
+    { key: "report_month", label: "Report, by month", kind: "choice", sql: "substr(as_of, 1, 7)", pattern: MONTH },
+    { key: "country", label: "Country of chargeability", kind: "choice", sql: "country", choices: { India: "India", China: "China", Mexico: "Mexico", Philippines: "Philippines", "Rest of the World": "Rest of the world" } },
+    {
+      key: "category",
+      label: "Category",
+      kind: "choice",
+      sql: "category",
+      choices: {
+        EB1: "EB-1",
+        EB2: "EB-2",
+        EB3: "EB-3",
+        EW3: "EB-3 Other Workers",
+        EB4: "EB-4",
+        CRW: "EB-4 Religious Workers",
+        EB5: "EB-5",
+        EB5U: "EB-5 Unreserved",
+        EB5R: "EB-5 Rural",
+        EB5HU: "EB-5 High Unemployment",
+        EB5I: "EB-5 Infrastructure",
+      },
+    },
+    { key: "status", label: "Visa number", kind: "choice", sql: "status", choices: { available: "Available", awaiting: "Awaiting availability" } },
+    { key: "priority_month", label: "Priority date", kind: "choice", sql: PRIORITY_MONTH, pattern: MONTH, none: "Years before USCIS's first column" },
+    { key: "priority_year", label: "Priority date, by year", kind: "choice", sql: "pd_year", pattern: /^(?:\d{4}|prior)$/, choices: PRIORITY_YEARS },
+    count("count", "Applications", { sql: "(CASE WHEN suppressed = 0 THEN count END)", sum: false, held: true, note: "USCIS prints D for 1 to 10 applications: those cells read \"Not published\"." }),
+    count("at_least", "At least", { sql: "(count + suppressed)", stock: INVENTORY_REPORT, note: "Each cell USCIS hides counted as 1." }),
+    count("at_most", "At most", { sql: "(count + 10 * suppressed)", stock: INVENTORY_REPORT, note: "Each cell USCIS hides counted as 10." }),
+    count("hidden", "Cells hidden", { sql: "suppressed", stock: INVENTORY_REPORT }),
+  ],
+  title: "category",
+  rowLink: { path: "/tools/i485-queue-position" },
+  tie: ["as_of", "country", "category", "status", "pd_year", "pd_month"],
+  sort: { key: "at_least", dir: "desc" },
+  lead: ["country", "priority_month", "status", "count"],
+  bound: { field: "report", max: 1, unless: ["report_month"] },
+  source:
+    "From USCIS's monthly inventory of pending employment-based I-485s, since February 2024: a row for each country, category, visa number status and priority date month. USCIS prints D where a cell holds 1 to 10 applications, so a total is a range: at least (each D as 1) to at most (each D as 10). A cell USCIS leaves empty isn't a row. Each report counts everyone still waiting again, so totals are added up inside one report only. USCIS gives no office here.",
 };
 
 /**
@@ -1105,7 +1164,7 @@ const FAMILY_AWAITING: RecordSet = {
     { key: "quarter_end", label: "Quarter ended", kind: "date", sql: "as_of", grain: "month" },
     { key: "country", label: "Country of birth", kind: "choice", sql: "country", choices: { India: "India", China: "China", Mexico: "Mexico", Philippines: "Philippines", "Rest of the World": "Rest of the world" } },
     { key: "category", label: "Category", kind: "choice", sql: "category", choices: { F1: "F1", F2A: "F2A", F2B: "F2B", F3: "F3", F4: "F4" } },
-    count("count", "Approved petitions waiting", { bands: [0, 1000, 10_000, 100_000] }),
+    count("count", "Approved petitions waiting", { stock: "as_of", bands: [0, 1000, 10_000, 100_000] }),
   ],
   title: "category",
   rowLink: { path: "/visa-bulletin/family#waiting" },
@@ -1148,7 +1207,7 @@ const EB_AWAITING: RecordSet = {
         EB5S: "EB-5 Set-asides",
       },
     },
-    count("count", "Approved petitions waiting", { bands: [0, 1000, 10_000, 100_000] }),
+    count("count", "Approved petitions waiting", { stock: "as_of", bands: [0, 1000, 10_000, 100_000] }),
   ],
   title: "category",
   rowLink: { path: "/i140-awaiting-visa" },
@@ -2916,7 +2975,6 @@ const REPORTED_CASES: RecordSet = {
     "A timeline shared on this site isn't a row here, since we never list its exact dates: it counts in the figures on the green card timelines page.",
 };
 
-const MONTH = /^\d{4}-\d{2}$/;
 /** A date's month and year, as choices a counts view groups by. */
 const monthAndYear = (key: string, label: string, sql: string): RecordField[] => [
   { key: `${key}_month`, label: `${label}, by month`, kind: "choice", sql: `substr(${sql}, 1, 7)`, pattern: MONTH, none: "Month not said" },
@@ -3004,6 +3062,7 @@ export const RECORD_SETS: readonly RecordSet[] = [
   N400_OFFICES,
   I130_OFFICES,
   I140_CLASS_COUNTRY,
+  I485_INVENTORY,
   EB_AWAITING,
   FAMILY_AWAITING,
   I129_RFE,

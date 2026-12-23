@@ -60,6 +60,11 @@ export interface RecordField {
    * published", and a sum holding one is left empty too, since adding the rest would read the missing count as zero.
    */
   held?: boolean;
+  /**
+   * With `sum`: the column holding the report each row is from, when every report counts the same things again. Rows of
+   * two reports are never added up: the sum is left empty unless every row behind it is from one.
+   */
+  stock?: string;
   /** A number: the lower bounds it's grouped by, ascending ("1", "2 to 9", "10 to 99", "100 or more"). */
   bands?: readonly number[];
   /** A choice: each value's words, in the order the filter lists them. */
@@ -532,6 +537,9 @@ export function valueWords(f: RecordField, v: unknown, grouped = false): string 
   return String(v);
 }
 
+/** A sum left empty because its rows are from more than one report (RecordField.stock). */
+export const MIXED_REPORTS = "One report at a time";
+
 /** A filter value in words, for its chip. */
 export function filterWords(set: RecordSet, f: RecordField, v: string): string {
   switch (f.kind) {
@@ -717,6 +725,10 @@ function withinSpan(v: string, newest: number | string | null, span: number): st
 /** A sum over a field's rows, or over its groups' sums: empty when a held field's publisher left one of them out. */
 const sumSql = (f: RecordField, sql: string): string => (f.held ? `CASE WHEN COUNT(${sql}) = COUNT(*) THEN SUM(${sql}) END` : `SUM(${sql})`);
 
+/** A sum as a view reads it: a stock's is empty over rows of two reports (each group's own first and last, `lo`, `hi`). */
+const oneReport = (f: RecordField, sum: string, lo: string, hi: string): string => (f.stock ? `CASE WHEN MIN(${lo}) = MAX(${hi}) THEN ${sum} END` : sum);
+const sumOf = (f: RecordField): string => oneReport(f, sumSql(f, f.sql), f.stock ?? "", f.stock ?? "");
+
 /** What a set's statements read from: its table, or its fixed subquery over the table. */
 export const sourceOf = (set: RecordSet): string => set.from ?? set.table;
 
@@ -845,7 +857,7 @@ export function planRecords(
     const nocase = f.kind === "text" ? " COLLATE NOCASE" : "";
     const lead = f.order ? [`${f.order} ${dir}`] : [`${f.sql} IS NULL`, `${f.sql}${nocase} ${dir}`];
     const order = [...lead, ...set.tie.filter((c) => c !== f.order).map((c) => `${c} ASC`)].join(", ");
-    const totals = ["COUNT(*) AS n_groups", "COUNT(*) AS n", ...sums.map((s) => `${sumSql(s, s.sql)} AS sum_${s.key}`)].join(", ");
+    const totals = ["COUNT(*) AS n_groups", "COUNT(*) AS n", ...sums.map((s) => `${sumOf(s)} AS sum_${s.key}`)].join(", ");
     const counted = mid
       ? `SELECT COUNT(*) AS n_groups, COUNT(*) AS n, ${middleSql(mid)} FROM (${rankedSql(set, [], mid, where)})`
       : `SELECT ${totals} FROM ${sourceOf(set)} ${where}`;
@@ -862,7 +874,12 @@ export function planRecords(
   // Counts: one row for each mix of the groups, with the rows it holds and each sum.
   const groups = ask.group.map((k) => fieldOf(set, k)!);
   const keys = groups.map((g) => `${groupSql(g)} AS ${g.key}`).join(", ");
-  const measures = ["COUNT(*) AS n", ...sums.map((s) => `${sumSql(s, s.sql)} AS sum_${s.key}`)].join(", ");
+  const stock = sums.find((s) => s.stock)?.stock;
+  const measures = [
+    "COUNT(*) AS n",
+    ...(stock ? [`MIN(${stock}) AS stock_lo`, `MAX(${stock}) AS stock_hi`] : []),
+    ...sums.map((s) => `${sumOf(s)} AS sum_${s.key}`),
+  ].join(", ");
   // Grouped by the expressions themselves: an alias may share a column's name (a band of `total` is `total`).
   const grouped = mid
     ? `SELECT ${groups.map((g) => g.key).join(", ")}, COUNT(*) AS n, ${middleSql(mid)} FROM (${rankedSql(set, groups, mid, where)}) GROUP BY ${groups.map((g) => g.key).join(", ")}`
@@ -875,7 +892,7 @@ export function planRecords(
     ...(sort.key === "n" ? [] : ["g.n DESC"]),
     ...groups.map((g) => `g.${g.key}${nocase(g.key)} ASC`),
   ].join(", ");
-  const totals = ["COUNT(*) AS n_groups", "SUM(g.n) AS n", ...sums.map((s) => `${sumSql(s, `g.sum_${s.key}`)} AS sum_${s.key}`)].join(", ");
+  const totals = ["COUNT(*) AS n_groups", "SUM(g.n) AS n", ...sums.map((s) => `${oneReport(s, sumSql(s, `g.sum_${s.key}`), "g.stock_lo", "g.stock_hi")} AS sum_${s.key}`)].join(", ");
   return {
     sql: `SELECT g.* FROM (${grouped}) AS g ORDER BY ${order} LIMIT ? OFFSET ?`,
     args: [...args, per, offset],
@@ -904,7 +921,7 @@ export interface RecordAnswer {
   rows: RecordRow[];
   /** How many rows (or groups) match. */
   groups: number;
-  /** The records behind them, and each sum over all of them; a held field's is absent when it can't be added up. */
+  /** The records behind them, and each sum over all of them; a held field's or a stock's is absent when it can't be added up. */
   total: {
     n: number;
     sums: Record<string, number>;
@@ -979,7 +996,7 @@ export async function readRecordPage(
   const [got, counted] = await Promise.all([read(plan.sql, plan.args), read(plan.countSql, plan.countArgs)]);
   const c = counted[0] ?? {};
   const sums: Record<string, number> = {};
-  for (const f of set.fields) if (f.kind === "number" && f.sum && !(f.held && c[`sum_${f.key}`] == null)) sums[f.key] = num(c[`sum_${f.key}`]);
+  for (const f of set.fields) if (f.kind === "number" && f.sum && !((f.held || f.stock) && c[`sum_${f.key}`] == null)) sums[f.key] = num(c[`sum_${f.key}`]);
   const mid = middleOf(set);
   const at = (k: string) => (mid && c[`${k}_${mid.key}`] != null ? Math.round(num(c[`${k}_${mid.key}`])) : null);
   const middle = at("mid");
@@ -1013,7 +1030,7 @@ export function recordCsv(set: RecordSet, ask: Pick<RecordAsk, "group" | "filter
     row: (r: RecordRow): (string | number | null)[] => [
       ...groups.map((g) => valueWords(g, r.values[g.key], true)),
       r.values.n ?? 0,
-      ...measures.map((m) => r.values[m.value] ?? m.thin ?? (m.field.held ? valueWords(m.field, null) : null)),
+      ...measures.map((m) => r.values[m.value] ?? m.thin ?? (m.field.stock ? MIXED_REPORTS : m.field.held ? valueWords(m.field, null) : null)),
     ],
   };
 }

@@ -18,6 +18,7 @@ import {
   fieldOf,
   groupable,
   measuresOf,
+  MIXED_REPORTS,
   middleOf,
   sortOf,
   valueWords,
@@ -248,7 +249,7 @@ function AnswerLine({ set, answer, ask }: { set: RecordSet; answer: RecordWire |
   const sums = set.lead
     .map((k) => fieldOf(set, k))
     .filter((f): f is RecordField => !!f && f.kind === "number" && !!f.sum)
-    .filter((f) => !f.held || answer.total.sums[f.key] !== undefined)
+    .filter((f) => !(f.held || f.stock) || answer.total.sums[f.key] !== undefined)
     .slice(0, 2)
     .map((f) => `${formatInt(answer.total.sums[f.key] ?? 0)} ${lowerFirst(f.label)}`);
   return (
@@ -326,6 +327,7 @@ function Rows({
         <span className="font-mono whitespace-nowrap tabular-nums">{formatDays(Number(v))}</span>
       );
     }
+    if (m?.field.stock && (v === null || v === undefined)) return <span className="text-soft">{MIXED_REPORTS}</span>;
     const words = <Cell f={f} v={v} grouped={grouped && group.includes(key)} />;
     if (!grouped && key === set.title && r.href) {
       return (
