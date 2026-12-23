@@ -347,6 +347,7 @@ import type * as lib_pinnedPost from "../lib/pinnedPost.js";
 import type * as lib_pipelineMatch from "../lib/pipelineMatch.js";
 import type * as lib_pipelineMatchReads from "../lib/pipelineMatchReads.js";
 import type * as lib_policyAlerts from "../lib/policyAlerts.js";
+import type * as lib_policyGroups from "../lib/policyGroups.js";
 import type * as lib_policyConsent from "../lib/policyConsent.js";
 import type * as lib_policyConsentStore from "../lib/policyConsentStore.js";
 import type * as lib_possibleMatches from "../lib/possibleMatches.js";
@@ -873,6 +874,7 @@ declare const fullApi: ApiFromModules<{
   "lib/pipelineMatch": typeof lib_pipelineMatch;
   "lib/pipelineMatchReads": typeof lib_pipelineMatchReads;
   "lib/policyAlerts": typeof lib_policyAlerts;
+  "lib/policyGroups": typeof lib_policyGroups;
   "lib/policyConsent": typeof lib_policyConsent;
   "lib/policyConsentStore": typeof lib_policyConsentStore;
   "lib/possibleMatches": typeof lib_possibleMatches;

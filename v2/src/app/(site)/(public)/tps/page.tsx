@@ -24,6 +24,8 @@ import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { easternDay } from "@/lib/time";
 import { NewTabLink } from "@/components/ui/new-tab-link";
+import { TPS_FOLLOW_OPEN } from "@convex/lib/policyGroups";
+import { TpsFollowForm } from "@/components/policy/TpsFollowForm";
 import { courtOrderGroups, newerNotices, openWindows, tpsCsv, tpsNews, tpsRows, type TpsRow } from "@/lib/tpsPage";
 import { CsvLink } from "@/components/ui/csv-link";
 import { monthsPhrase, pickFormRow } from "@/lib/uscisQuarterlyShape";
@@ -222,6 +224,8 @@ export default async function TpsPage() {
           </p>
         </div>
       </section>{" "}
+      {/* The countries with TPS now first: theirs are the notices still to come. */}
+      {TPS_FOLLOW_OPEN ? <TpsFollowForm countries={[...now, ...ended].map((r) => ({ value: r.d.country, label: r.d.name }))} className="mt-10 max-w-4xl" /> : null}{" "}
       <section id="ended" className="mt-12 scroll-mt-24" aria-labelledby="ended-title">
         <h2 id="ended-title" className="font-heading text-2xl font-bold">
           Countries whose TPS ended
