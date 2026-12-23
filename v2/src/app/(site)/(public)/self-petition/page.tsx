@@ -168,9 +168,10 @@ export default async function SelfPetitionPage() {
           <h2 id="approved-h" className="font-heading text-2xl font-bold sm:text-3xl">
             How often USCIS approves each
           </h2>{" "}
+          {higherBar ? <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">{keepWhole(higherBar.trim())}</p> : null}{" "}
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
             {keepWhole(
-              `${higherBar}Each bar is the I-140s USCIS decided in ${quarter ?? "its newest quarter"}, approved against denied, from its own I-140 file. The national interest waiver also has the most petitions waiting of any category.`,
+              `Each bar is the I-140s USCIS decided in ${quarter ?? "its newest quarter"}, approved against denied, from its own I-140 file. The national interest waiver also has the most petitions waiting of any category.`,
             )}
           </p>{" "}
           <ul className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3 [&>*]:min-w-0">

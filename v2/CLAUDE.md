@@ -29,8 +29,8 @@ http://localhost:3000 · [Convex Dashboard](https://dashboard.convex.dev)
 | `pnpm typecheck:convex` | `tsc -p convex --noEmit` (Convex's own tsconfig) |
 | `pnpm test` | Vitest watch |
 | `pnpm test:fast` | ~1300 tests, **2 of 5 projects only** (~40s). Not a pre-push gate |
-| `pnpm test:run` | All 5 projects. Baseline 2,054 files / 23,200 tests (2026-12-22; about 1 min on the new MacBook Pro under Vitest 5). GitHub runs it on every push and the deploy waits for it; run it locally for a broad change |
-| `pnpm check` | **The pre-push gate (owner, Oct 8 2026, 3:09 PM EDT)**: typecheckers, pyflakes, every data script test (14 at a time), the source audits, eslint on the changed files, and the whole vitest suite shuffled (`scripts/check.sh`, about 75 s on the new Mac, Nov 24 2026). CI runs the whole suite and the deploy waits for it, and the site goes live with the 2 AM night run (`-f when=now` for an urgent fix); deploy Convex only once that suite is green |
+| `pnpm test:run` | All 5 projects. Baseline 2,054 files / 23,200 tests (2026-12-22; about 1 min on the new MacBook Pro under Vitest 5). GitHub runs it on every push and the deploy waits for it; not run on the owner's Mac (Dec 23 2026) |
+| `pnpm check` | **The pre-push gate (owner, Oct 8 2026; Dec 23 2026: the whole suite runs on GitHub alone)**: typecheckers, pyflakes, every data script test (14 at a time), the source audits, eslint on the changed files, and the vitest files that read the tree or belong to a changed file (`scripts/check.sh`; `FULL=1` runs the whole suite here). CI runs the whole suite and the deploy waits for it, and the site goes live with the 2 AM night run (`-f when=now` for an urgent fix); deploy Convex only once that suite is green |
 | `pnpm test:e2e` | Playwright E2E |
 | `pnpm storybook` | Component dev (:6006) |
 

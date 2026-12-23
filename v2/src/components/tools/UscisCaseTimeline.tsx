@@ -246,6 +246,8 @@ export function UscisCaseTimeline({ rows, published, formNames }: { rows: Inquir
         <h2 id={`${ids.form}-way`} className="font-heading text-2xl font-bold">What happens along the way</h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed">
           USCIS mails a receipt notice with your receipt number, and for many forms an appointment to take fingerprints and a photo.
+        </p>{" "}
+        <p className="mt-2 max-w-3xl text-base leading-relaxed">
           It may send a request for evidence or schedule an interview before it decides. None of these has a posted time, so the
           calendar above doesn&apos;t date them. The{" "}
           <Link href="/uscis-case-status" className="link">USCIS case status lookup</Link>{" "}

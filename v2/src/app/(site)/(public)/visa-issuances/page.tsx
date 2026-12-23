@@ -248,7 +248,9 @@ export default async function VisaIssuancesPage() {
             The 75-country pause, in State&apos;s own counts
           </h2>{" "}
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
-            {keepWhole(SEVENTY_FIVE.summary)} Employment visas were refused under it too.{" "}
+            {keepWhole(SEVENTY_FIVE.summary)} Employment visas were refused under it too.
+          </p>{" "}
+          <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
             {SEVENTY_FIVE.sources.map((src, i) => (
               <Fragment key={src.url}>
                 {i ? ", " : "Sources: "}

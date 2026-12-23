@@ -410,10 +410,16 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
             <p className="mt-2 text-base leading-relaxed">
               Our sample looks up millions of receipt numbers a day on USCIS&apos;s public Case Status page and lists
               each case whose status changed to a decision. USCIS decides far more cases than the sample reads, so these
-              are the cases it saw, not every case. A decision&apos;s day is the one USCIS&apos;s own notice gives, such
+              are the cases it saw, not every case.
+            </p>{" "}
+            <p className="mt-2 text-base leading-relaxed">
+              A decision&apos;s day is the one USCIS&apos;s own notice gives, such
               as &ldquo;On December 4, 2026, we approved&rdquo;, or the day the sample saw the change when the notice
               gives none. The sample checks each case about every two days, so the newest two days keep growing as it
-              reaches more cases. A receipt number shows as its block: the block&apos;s page lists the numbers it checked
+              reaches more cases.
+            </p>{" "}
+            <p className="mt-2 text-base leading-relaxed">
+              A receipt number shows as its block: the block&apos;s page lists the numbers it checked
               and where the rest stand.
             </p>{" "}
             <ul className="mt-3 space-y-1 text-base">

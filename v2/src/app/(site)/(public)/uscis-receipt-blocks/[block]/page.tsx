@@ -11,6 +11,7 @@
  * estimated share, and says how its digits are read.
  */
 
+import { MoreText, firstSentence } from "@/components/data/MoreText";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -224,12 +225,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
       <CrumbData path={path} name={`USCIS receipt block ${block}`} />
       {dataset ? <JsonLdScript schema={dataset} /> : null}
       <div className="pt-10 sm:pt-12" />
-      <p className="text-base">
-        <Link href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center">
-          USCIS receipt blocks
-        </Link>
-      </p>{" "}
-      <header className="mt-3">
+      <header>
         <h1 className={PAGE_TITLE}>
           USCIS receipt block <span className="font-mono">{block}</span>
         </h1>{" "}
@@ -241,7 +237,13 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
       </header>{" "}
       {paper || orderNote ? (
         <div className="mt-6 max-w-3xl border-l-4 border-chart-blue bg-card p-4 text-base leading-relaxed">
-          <p>{paper?.reading ?? orderNote}</p>
+          {paper ? (
+            <MoreText gist={firstSentence(paper.reading)}>
+              <p>{paper.reading}</p>
+            </MoreText>
+          ) : (
+            <p>{orderNote}</p>
+          )}
         </div>
       ) : null}{" "}
       <div className="mt-6 max-w-3xl border-2 border-border bg-tint p-4 sm:p-5">
