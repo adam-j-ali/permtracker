@@ -1230,6 +1230,16 @@ def busy_replies_are_tried_again() -> None:
         except urllib.error.HTTPError:
             check(len(calls) == 1, "a 404 is not tried again")
 
+        slept.clear()
+        answers = [urllib.error.URLError(ConnectionResetError("reset")), TimeoutError("timed out"), Body(b'{"results": [2]}')]
+        dm.urllib.request.urlopen = opener
+        try:
+            got = dm.http_json("https://example.test")
+        except Exception as e:  # noqa: BLE001 - the check below names it
+            got = f"{type(e).__name__} raised"
+        check(got == {"results": [2]} and slept == [5, 15],
+              f"a dropped connection and a timeout are tried again (got {got}, waits {slept})")
+
         def always_busy(*_a, **_k):
             raise fail(504)
 

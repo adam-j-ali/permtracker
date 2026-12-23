@@ -76,7 +76,7 @@ import { ShareLine } from "@/components/updates/ShareLine";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { RECEIPT_PREFIXES } from "@/lib/uscis/receipt";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatWholeShare } from "@/lib/format";
 
 const TITLE = "USCIS Receipt Blocks: Where Approvals Are Now";
 const DESCRIPTION =
@@ -98,7 +98,6 @@ export const revalidate = 3600;
 
 /** The blocks the day's moves name; the rest are counted in one line. */
 const MOVED_BLOCKS_SHOWN = 30;
-const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 export default async function UscisReceiptBlocksPage() {
   const [meta, doc, issuedRuns] = await Promise.all([getSampleMeta(), getSampleBlocks(), getSampleIssued()]);
@@ -415,7 +414,7 @@ export default async function UscisReceiptBlocksPage() {
                         value={monthWaitText(wait)}
                         note={
                           <>
-                            {keepWhole(`Filed in ${monthYear(reached.month)}: ${pct(reached.decided)} of ${formatInt(reached.counted)} decided.`)}
+                            {keepWhole(`Filed in ${monthYear(reached.month)}: ${formatWholeShare(reached.decided)} of ${formatInt(reached.counted)} decided.`)}
                             {page ? (
                               <>
                                 {" "}
@@ -485,7 +484,7 @@ export default async function UscisReceiptBlocksPage() {
                 rows={held.map(({ block, forms: f }): BlockLinkRow => {
                   const total = f.reduce((n, x) => n + x.counted, 0);
                   const top = f.find((x) => x.form === "I-485") ?? f[0]!;
-                  return [block, `${formatInt(total)} cases, ${top.form} ${pct(top.approved.share)} approved`];
+                  return [block, `${formatInt(total)} cases, ${top.form} ${formatWholeShare(top.approved.share)} approved`];
                 })}
               />{" "}
               <ListPages listId="blocks" total={held.length} perPage={60} phonePerPage={25} noun="blocks" />

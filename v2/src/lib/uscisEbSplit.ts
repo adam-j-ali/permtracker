@@ -3,6 +3,7 @@
  * 'uscis_sample_eb_split', worked out each night by scripts/lib_eb_split.py, which says how and why. An inference from
  * the receipt numbers, never a claim about one case: the page says so beside it.
  */
+import { formatWholeShare } from "@convex/lib/format";
 
 /** One status's share of the I-485s filed with an I-485J, corrected for coincidences, with its 95% range. */
 export interface EbShare {
@@ -36,4 +37,4 @@ export const ebSplitShown = (s: EbSplit | null | undefined): s is ShownEbSplit =
   !!s && s.holds === true && !!s.approved && !!s.waiting && !!s.closed;
 
 /** A share as a whole percent ("62%"). */
-export const pct = (x: number): string => `${Math.round(x * 100)}%`;
+export const pct = formatWholeShare;

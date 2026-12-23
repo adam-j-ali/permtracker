@@ -17,6 +17,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { choiceVariants } from "@/components/ui/choice";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ServerPager } from "@/components/ui/server-pager";
+import { ReceiptCadenceLine } from "@/components/uscis/ReceiptCadenceLine";
 import { SampleCaseTable } from "@/components/uscis/SampleCaseTable";
 import { blockNumbersFacets, blockNumbersHref, readBlockNumbersAsk, type BlockNumbersAsk, type BlockNumberSort } from "@/lib/blockNumbers";
 import { getBlockCaseCounts, getBlockCases, getSampleMeta } from "@/lib/db/uscisSample";
@@ -242,7 +243,8 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
                 href={(p, n) => href({ page: p, per: n })}
                 noun="numbers"
                 label={`Pages of the numbers ${where}`}
-              />
+              />{" "}
+              <ReceiptCadenceLine className="mt-4 max-w-2xl text-base leading-relaxed" />
             </>
           )}
         </section>

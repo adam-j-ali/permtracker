@@ -1529,7 +1529,7 @@
  {
   "slug": "perm-queue",
   "path": "/perm-queue",
-  "title": "Queue backlog",
+  "title": "PERM backlog",
   "label": "Undecided cases by filing month, from DOL's case-status service.",
   "shot": "perm-queue.png",
   "crop": [
@@ -1538,9 +1538,9 @@
    1504,
    1028
   ],
-  "from": "The wall, by filing month",
+  "from": "Every filing month",
   "mask": "figures",
-  "css": "div.mt-5:has(> p.text-base.font-bold){display:none!important}[data-embed=\"perm-queue\"] div.bg-tint{display:none!important}"
+  "css": "div.gap-x-8.gap-y-4:has(> [role=\"group\"]),div.mt-6 ~ ul.mt-3 ~ *{display:none!important}"
  },
  {
   "slug": "perm-rfi-audit",

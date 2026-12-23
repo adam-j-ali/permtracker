@@ -21,6 +21,7 @@ import re
 import shutil
 import subprocess
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime
 
@@ -286,6 +287,38 @@ def p95(xs):
     return s[min(len(s) - 1, int(round(0.95 * (len(s) - 1))))]
 
 
+# Seconds before each retry. A big load can hold the database's one writer longer than its own wait (Dec 23 2026).
+STORE_WAITS = (5, 20)
+BUSY_CODES = frozenset({"SQLITE_BUSY", "SQLITE_LOCKED", "SQLITE_BUSY_SNAPSHOT"})
+
+
+def store(doc, now, token):
+    """Write the health row, asking again while the database is busy or unreachable; a refusal ends the run at once."""
+    body = json.dumps({"requests": [
+        {"type": "execute", "stmt": {
+            "sql": "INSERT OR REPLACE INTO perm_docs (key, json, computed_at) VALUES (?, ?, ?)",
+            "args": [{"type": "text", "value": "server_health"},
+                     {"type": "text", "value": json.dumps(doc)},
+                     {"type": "integer", "value": str(int(now * 1000))}]}},
+        {"type": "close"}]}).encode()
+    for wait in (*STORE_WAITS, None):
+        req = urllib.request.Request("http://127.0.0.1:8080/v2/pipeline", body,
+                                     {"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                res = json.load(r)["results"][0]
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            why, again = str(e), getattr(e, "code", 500) >= 500
+        else:
+            if res.get("type") == "ok":
+                return
+            err = res.get("error") or {}
+            why, again = err.get("message"), err.get("code") in BUSY_CODES or "locked" in str(err.get("message"))
+        if wait is None or not again:
+            raise SystemExit(f"server_health not written: {why}")
+        time.sleep(wait)
+
+
 def main():
     HERE.mkdir(exist_ok=True)
     now = time.time()
@@ -512,20 +545,7 @@ def main():
         "busySeen": busy_seen(now),
     }
 
-    token = (APP / "secrets" / "db_rw.jwt").read_text().strip()
-    body = json.dumps({"requests": [
-        {"type": "execute", "stmt": {
-            "sql": "INSERT OR REPLACE INTO perm_docs (key, json, computed_at) VALUES (?, ?, ?)",
-            "args": [{"type": "text", "value": "server_health"},
-                     {"type": "text", "value": json.dumps(doc)},
-                     {"type": "integer", "value": str(int(now * 1000))}]}},
-        {"type": "close"}]}).encode()
-    req = urllib.request.Request("http://127.0.0.1:8080/v2/pipeline", body,
-                                 {"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        res = json.load(r)["results"][0]
-    if res.get("type") != "ok":
-        raise SystemExit(f"server_health not written: {res.get('error', {}).get('message')}")
+    store(doc, now, (APP / "secrets" / "db_rw.jwt").read_text().strip())
     print(f"cpu={cpu} mem={mem} disk={doc['now']['diskPct']} samples={len(samples)}")
 
 

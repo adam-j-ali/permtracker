@@ -19,7 +19,7 @@ import { daysBetween } from "@convex/lib/time";
 import { casePremium, i140PremiumClock, petitionFormOf, rfeFormOf, type CasePremium, type PremiumCountedFrom, type RfeEntryForm } from "@convex/lib/perm";
 import { i485PostedKey, i485PostedRow, petitionPostedKey, petitionPostedRow, type I485PostedRow } from "@/lib/caseInquiry";
 import { formatAsOf } from "@/lib/dolFormat";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatWholeShare } from "@/lib/format";
 import { readerToday } from "@/lib/readerToday";
 import { averageWords, shareBeyond, windowText, withinWords, type ReportedBins } from "@/lib/reportedSummary";
 import { SOURCE_VIEWS } from "@/lib/sourceView";
@@ -311,7 +311,6 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const day = (d: string | null | undefined): string | null => (d && ISO.test(d) ? d : null);
 const plusDays = (iso: string, n: number) => format(addDays(parseISO(iso), Math.round(n)), "yyyy-MM-dd");
 const shown = (iso: string) => format(parseISO(iso), "MMM d, yyyy");
-const pct = (x: number) => `${Math.round(x * 100)}%`;
 const monthWords = (m: string) => `${MONTH_NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
 const months = (n: number) => `${n} ${n === 1 ? "month" : "months"}`;
 
@@ -884,8 +883,8 @@ export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c
     out.push({
       kind: "measured",
       label: KIND_LABELS.measured,
-      value: pct(row.share),
-      note: `Of the ${words.sample} USCIS received in ${monthWords(row.month)}${own ? ", the month yours was" : ""}, approved so far. Margin ${pct(row.low)} to ${pct(row.high)}, from ${formatInt(row.counted)} ${row.counted === 1 ? "case" : "cases"} checked, as of ${formatAsOf(m.asOf) ?? m.asOf}.`,
+      value: formatWholeShare(row.share),
+      note: `Of the ${words.sample} USCIS received in ${monthWords(row.month)}${own ? ", the month yours was" : ""}, approved so far. Margin ${formatWholeShare(row.low)} to ${formatWholeShare(row.high)}, from ${formatInt(row.counted)} ${row.counted === 1 ? "case" : "cases"} checked, as of ${formatAsOf(m.asOf) ?? m.asOf}.`,
     });
   }
 

@@ -1,4 +1,5 @@
 import type { ReceiptVisits } from "@/lib/db/uscisSample";
+import { formatWholeShare } from "@/lib/format";
 import type { StepTimesDoc } from "@/lib/uscisSteps";
 /**
  * What the signed-in app shows beside each of a person's own receipts, worked out from the receipt sample's figures
@@ -183,7 +184,7 @@ export function receiptBlockView(
 export function reachedLine(r: ReceiptReachedView): string {
   const month = monthYear(r.reached.month) ?? r.reached.month;
   const premium = offersPremium(r.form) ? ", premium cases included" : "";
-  return `USCIS has decided at least half the ${r.form}s filed through ${month} (${Math.round(r.reached.decided * 100)}%${premium})`;
+  return `USCIS has decided at least half the ${r.form}s filed through ${month} (${formatWholeShare(r.reached.decided)}${premium})`;
 }
 
 /** The receipt month USCIS has reached for a form (the blocks page's rule), with the blocks its online cases fell in. */

@@ -18,7 +18,7 @@ import { DEADLINE_TYPE_NOTES, splitEventTitle } from "@/lib/calendar/event-mappe
 import { formatCaseStatus } from "@convex/lib/notificationHelpers";
 import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { countdownWords } from "@/components/cases/case-card.utils";
+import { eventWhen } from "@/components/cases/case-card.utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { caseTitle } from "@convex/lib/caseLabel";
@@ -90,7 +90,7 @@ function CaseSummary({ event }: { event: CalendarEventType }) {
             isUrgent(event) ? "text-destructive" : event.urgency === "soon" ? "text-data-warn-ink" : "text-foreground",
           )}
         >
-          {countdownWords(event.daysUntil)}
+          {eventWhen(event)}
         </span>
       </div>
     </div>
@@ -150,7 +150,7 @@ export function CalendarEvent({ event }: CalendarEventProps) {
             urgent={isUrgent(event) ? urgentWords(event.daysUntil) : null}
             title={what}
             employer={employer}
-            aria-label={`${event.title}, ${countdownWords(event.daysUntil)}`}
+            aria-label={`${event.title}, ${eventWhen(event)}`}
             // The grid's own click handler would also select the event; the link alone opens the case.
             onClick={(e) => e.stopPropagation()}
           />

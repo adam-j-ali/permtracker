@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 
 import { choiceVariants } from "@/components/ui/choice";
 import { keepWhole } from "@/components/ui/keep-whole";
+import ShareButtons from "@/components/content/ShareButtons";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { BlockFormsCard } from "@/components/uscis/BlockFormsCard";
 import { BlockStatusCard } from "@/components/uscis/BlockStatusCard";
@@ -183,7 +184,10 @@ export function BlockStatusChooser({
         day={asOf}
         event="block_line_shared"
         picture={<BlockPicture block={block} asOf={asOf} picks={shown.length ? shown : [first]} every={every} received={received} noun={noun} line={line} />}
-      />
+      />{" "}
+      <div className="mt-3">
+        <ShareButtons title={`USCIS receipt ${noun} ${block}`} url={`/uscis-receipt-blocks/${block}`} />
+      </div>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { formatWholeShare } from "@/lib/format";
 
 import { ChartHit } from "@/components/data/ChartHit";
 import { ChartTips } from "@/components/data/ChartTips";
@@ -10,7 +11,6 @@ import { wilsonInterval } from "@convex/lib/wilson";
 
 const noSubscribe = () => () => {};
 
-const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 /** A phone draws at most this many dots; a longer series pools neighbouring blocks, so every block still shows. */
 const PHONE_DOTS = 30;
@@ -96,7 +96,7 @@ export function BlockApprovalChart({ series, highlight }: { series: ChartSeries[
             <g key={t}>
               <line x1={L} x2={PHONE_W - R} y1={y(t)} y2={y(t)} className="stroke-chart-sage" strokeWidth={1} />
               <text x={L - 8} y={y(t) + 5} textAnchor="end" className="fill-muted-foreground font-mono" fontSize={14}>
-                {pct(t)}
+                {formatWholeShare(t)}
               </text>
             </g>
           ))}
@@ -120,7 +120,7 @@ export function BlockApprovalChart({ series, highlight }: { series: ChartSeries[
               <ChartHit
                 key={d.block}
                 href={d.block === d.last && !mine ? `/uscis-receipt-blocks/${d.block}` : undefined}
-                tip={!live ? "" : `${name}\n${d.count} of ${d.counted} sampled ${s.form} cases approved (${pct(d.share)})\n95% margin: ${pct(d.low)} to ${pct(d.high)}${s.stopAfter && holds(d, s.stopAfter) && stopAt < pts.length - 1 ? "\nNo approvals seen after this run" : ""}`}
+                tip={!live ? "" : `${name}\n${d.count} of ${d.counted} sampled ${s.form} cases approved (${formatWholeShare(d.share)})\n95% margin: ${formatWholeShare(d.low)} to ${formatWholeShare(d.high)}${s.stopAfter && holds(d, s.stopAfter) && stopAt < pts.length - 1 ? "\nNo approvals seen after this run" : ""}`}
                 x={L + i * step2}
                 width={step2}
                 y={T}
@@ -138,7 +138,7 @@ export function BlockApprovalChart({ series, highlight }: { series: ChartSeries[
             <g key={t}>
               <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className="stroke-chart-sage" strokeWidth={1} />
               <text x={L - 8} y={y(t) + 5} textAnchor="end" className="fill-muted-foreground font-mono" fontSize={14}>
-                {pct(t)}
+                {formatWholeShare(t)}
               </text>
             </g>
           ))}
@@ -168,8 +168,8 @@ export function BlockApprovalChart({ series, highlight }: { series: ChartSeries[
           {pts.map((p, i) => {
             const tip = [
               `Block ${p.block}`,
-              `${p.count} of ${p.counted} sampled ${s.form} cases approved (${pct(p.share)})`,
-              `95% margin: ${pct(p.low)} to ${pct(p.high)}`,
+              `${p.count} of ${p.counted} sampled ${s.form} cases approved (${formatWholeShare(p.share)})`,
+              `95% margin: ${formatWholeShare(p.low)} to ${formatWholeShare(p.high)}`,
             ].join("\n");
             const mine = p.block === highlight;
             return (
