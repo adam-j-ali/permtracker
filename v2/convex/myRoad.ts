@@ -20,7 +20,7 @@ import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { rateLimiter } from "./rateLimitConfig";
 import { firmRoadsOffered, firmRoadsOpen } from "./lib/firmRoads";
 import { FORM_WORDS, classifyRoadNumber, ownRoadAlsoFiles, ownRoadOfForm } from "./lib/roadNumbers";
-import { ownRoadCandidates, pickOwnRoad, roadUnderWay, UNDER_WAY } from "./lib/ownRoad";
+import { ownRoadCandidates, pickOwnRoad, ROAD_KIND_FIXED, roadUnderWay, UNDER_WAY } from "./lib/ownRoad";
 import { HOUSEHOLD_MAX, HOUSEHOLD_OPEN, membersOf, type HouseholdRole } from "./households";
 import { CASE_BASES, hasNoGreenCard, type CaseBasis } from "./lib/perm/greenCard";
 import { firstStageOf } from "./lib/perm/statusCalculation";
@@ -440,7 +440,7 @@ export const setBasis = mutation({
     // Stored as picked, an empty road's Employment included (an unset kind reads as a job's but isn't a choice).
     if (road.caseBasis === args.basis || (underWay && kind === args.basis)) return { ok: true, message: "Saved." };
     if (underWay && kind !== null) {
-      return { ok: false, message: "This case already has a step filled in, so its kind can't change. Remove those numbers and dates first." };
+      return { ok: false, message: ROAD_KIND_FIXED };
     }
     await ctx.db.patch(road._id, {
       caseBasis: args.basis,
@@ -814,7 +814,7 @@ export const setGoal = mutation({
     const want = GOAL_ROAD[args.goal];
     const road = onScreen ?? (await ensureRoad(ctx, userId, "myRoad.setGoal", want.caseBasis));
     if (UNDER_WAY.some((f) => typeof road[f] === "string" && (road[f] as string).length > 0)) {
-      return { ok: false, message: "This case already has a step filled in, so its kind can't change. Remove those numbers and dates first." };
+      return { ok: false, message: ROAD_KIND_FIXED };
     }
     const fields = { caseBasis: want.caseBasis, ...(want.ebCategory ? { ebCategory: want.ebCategory } : {}) };
     await ctx.db.patch(road._id, { ...fields, ebCategory: want.ebCategory, caseStatus: firstStageOf(fields), updatedAt: Date.now() });

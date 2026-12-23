@@ -53,7 +53,7 @@ export interface RoadDeadline {
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const iso = (v: unknown): string | null => (typeof v === "string" && ISO.test(v) ? v : null);
 
-function inDays(due: string, today: string): string {
+export function inDays(due: string, today: string): string {
   const n = daysBetween(today, due);
   return n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`;
 }

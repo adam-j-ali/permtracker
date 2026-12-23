@@ -21,6 +21,8 @@ import {
   isCountryCode,
 } from '@convex/lib/perm/greenCard';
 import { RFE_ENTRY_FORMS } from '@convex/lib/perm/rfeForms';
+import { DOCUMENT_CATEGORIES } from '@convex/lib/documents';
+import { RECRUITMENT_STEPS } from '@convex/lib/perm/recruitment/steps';
 import { isSocCode } from '@convex/lib/socCode';
 import { CASE_TYPES, WORK_VISA_TEXT_FIELDS, type CaseType, type WorkVisaTextField } from '@convex/lib/perm/workVisa';
 import { LIST_PANELS, LIST_SORTS } from '@/lib/cases/caseListAddress';
@@ -410,9 +412,19 @@ export const UpdateSettingsInputSchema = z.object({
       calendarSyncEnabled: z.boolean().optional(),
       calendarSyncPwd: z.boolean().optional(),
       calendarSyncEta9089: z.boolean().optional(),
+      calendarSyncI140: z.boolean().optional(),
+      calendarSyncRfe: z.boolean().optional(),
+      calendarSyncRfi: z.boolean().optional(),
+      calendarSyncRecruitment: z.boolean().optional(),
+      calendarSyncFilingWindow: z.boolean().optional(),
+      calendarSyncBiometrics: z.boolean().optional(),
+      calendarSyncInterviews: z.boolean().optional(),
+      calendarSyncWorkVisa: z.boolean().optional().describe('H-1B and H-2 dates'),
+      calendarSyncEadAp: z.boolean().optional().describe('Work permit and travel document'),
 
       // Preference settings
       darkModeEnabled: z.boolean().optional(),
+      privacyModeEnabled: z.boolean().optional().describe('Blur names and numbers while sharing the screen'),
       urgentDeadlineDays: z.number().int().min(1).max(30).optional(),
       reminderDaysBefore: z.array(z.number().int().min(1).max(90)).min(1).max(10).optional()
         .describe('Days before each deadline to send a reminder, e.g. [30, 14, 7, 1]'),
@@ -424,6 +436,26 @@ export const UpdateSettingsInputSchema = z.object({
 });
 
 export type UpdateSettingsInput = z.infer<typeof UpdateSettingsInputSchema>;
+
+// Three changes whose words are in create-tools.ts.
+
+export const AddCasesByNumberInputSchema = z.object({ text: z.string().max(4000).describe('The case numbers, as pasted') });
+export type AddCasesByNumberInput = z.infer<typeof AddCasesByNumberInputSchema>;
+
+/** Never a kind the assistant doesn't read (PERSONAL_ONLY_BASES), nor "h1b", which removes an empty road. */
+export const SetRoadGoalInputSchema = z.object({
+  caseId: z.string(),
+  goal: z.enum(['perm', 'niw', 'eb1a', 'family']),
+});
+export type SetRoadGoalInput = z.infer<typeof SetRoadGoalInputSchema>;
+
+export const LabelDocumentInputSchema = z.object({
+  caseId: z.string(),
+  documentName: z.string(),
+  category: z.enum(DOCUMENT_CATEGORIES).optional(),
+  step: z.enum(['none', ...RECRUITMENT_STEPS.map((s) => s.key)]).optional().describe('The recruitment step it proves; none clears it'),
+});
+export type LabelDocumentInput = z.infer<typeof LabelDocumentInputSchema>;
 
 /**
  * Schema for getSettings tool input

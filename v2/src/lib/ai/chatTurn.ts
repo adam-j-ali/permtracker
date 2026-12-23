@@ -86,6 +86,26 @@ export function savedTurns(history: unknown): UIMessage[] {
   return out;
 }
 
+/** What someone waiting asks about their own case, each of which their home page (the myRoad tool) answers. */
+const OWN_CASE: readonly RegExp[] = [
+  /\bwhen\b[^?.]*\b(my|our)\b[^?.]*\b(decided|decision|approved|approval|finish\w*|done|come|get|current)\b/i,
+  /\bhow (long|much longer)\b[^?.]*\b(my|our)\b/i,
+  /\bwhen (will|do|can) i (get|have|receive) (my|the|a) green card\b/i,
+  /\b(my|our) (next step|priority date|place in line)\b|\bwhat('s| is) next\b|\bwhere am i\b|\bahead of me\b/i,
+];
+const REQUEST = /\b(requests? for (more |additional )?evidence|rfes?|notice of intent to deny|noid)\b/i;
+const HOW_LONG = /\b(how (long|much time|many days)|deadline|due|last day|when|by what day)\b/i;
+
+/**
+ * Whether the person's message is a question their own case answers. For someone waiting, the reply then starts by
+ * reading that case: left to choose, the model gave the general rule or range without looking.
+ */
+export function asksOwnCase(message: UIMessage | undefined): boolean {
+  if (message?.role !== 'user') return false;
+  const said = message.parts.map((p) => (p.type === 'text' ? p.text : '')).join(' ').slice(0, 1000).replace(/\u2019/g, "'");
+  return OWN_CASE.some((q) => q.test(said)) || (REQUEST.test(said) && HOW_LONG.test(said));
+}
+
 /**
  * The page of ours that answers what the person just asked, for the assistant to link. The question is the list's own
  * wording, never theirs.

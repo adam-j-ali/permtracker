@@ -36,7 +36,7 @@ import { compactToFit, compactAt, parseFacts } from '@/lib/ai/compaction';
 import { getClientIp } from '@/lib/net/getClientIp';
 import { sideOf } from '@convex/lib/audience';
 import { getSystemPrompt } from '@/lib/ai/system-prompt';
-import { nowInZone, savedTurns, siteAnswer, stepShowedCard } from '@/lib/ai/chatTurn';
+import { asksOwnCase, nowInZone, savedTurns, siteAnswer, stepShowedCard } from '@/lib/ai/chatTurn';
 import type { ActionMode } from '@/lib/ai/tool-permissions';
 import { createCacheStats } from '@/lib/ai/cache';
 import { captureError } from '@/lib/sentry';
@@ -329,6 +329,8 @@ export async function POST(req: Request) {
     // Create tools for this request (pass pageContext for context-aware tools)
     const tools = createTools(token, typedConversationId, cacheStats, actionMode, pageContext, side, latestWords(messages));
 
+    const readOwnCase = 'myRoad' in tools && asksOwnCase(lastMessage);
+
     // Track chat message sent (fire-and-forget, non-blocking)
     capture("chat_message_sent", { session_id: sessionId, has_conversation_id: !!conversationId });
 
@@ -352,7 +354,11 @@ export async function POST(req: Request) {
         // Once a step has shown a confirmation card, the rest of the reply is
         // words only: a second call of the same tool had put two cards for one
         // change in front of the person, and both ran.
-        prepareStep: ({ steps }) => (steps.some(stepShowedCard) ? { toolChoice: 'none' as const } : undefined),
+        // A question their own case answers starts by reading it (the waiting side's myRoad).
+        prepareStep: ({ steps }) => {
+          if (steps.some(stepShowedCard)) return { toolChoice: 'none' as const };
+          return steps.length === 0 && readOwnCase ? { toolChoice: { type: 'tool' as const, toolName: 'myRoad' } } : undefined;
+        },
         maxOutputTokens: CHAT_MAX_OUTPUT_TOKENS,
         maxRetries: 0, // Disable per-model retries; FallbackModel handles model-to-model fallback
         // Stop and a closed tab end the request, and with it the model calls
