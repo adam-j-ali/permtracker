@@ -397,6 +397,25 @@ describe('useSectionState', () => {
         );
       });
 
+      it("opens on DOL's own answer with the certification day left blank, and asks for the day", () => {
+        const filed = { caseNumber: 'G-100-25200-000002', eta9089FilingDate: '2025-07-19' as ISODateString };
+        const states = (saved: Record<string, unknown> | undefined, form: Partial<CaseFormData> = filed) =>
+          renderHook(() => useSectionState(createCompleteBasicRecruitment(form), saved)).result.current.sectionStates;
+        const certified = states({ ...filed, liveStatus: 'CERTIFIED' });
+        expect(certified.i140.isEnabled).toBe(true);
+        expect(certified.i140.disabledReason).toBeUndefined();
+        expect(certified.i140.statusInfo).toBe('Certified, says DOL. Add the certification date for the last day to file.');
+        // Nothing is made up: the ETA 9089 section stays unfinished until the day is typed.
+        expect(certified.eta9089.isComplete).toBe(false);
+        // Any other answer, no answer, or an answer about another number leaves it closed.
+        expect(states({ ...filed, liveStatus: 'ANALYST REVIEW' }).i140.isEnabled).toBe(false);
+        expect(states(undefined).i140.isEnabled).toBe(false);
+        expect(states({ ...filed, liveStatus: 'CERTIFIED' }, { ...filed, caseNumber: 'G-100-25200-000003' }).i140.isEnabled).toBe(false);
+        // A wage request's own status is no certification.
+        const wage = { caseNumber: 'P-100-25200-000002' };
+        expect(states({ ...wage, liveStatus: 'CERTIFIED' }, wage).i140.isEnabled).toBe(false);
+      });
+
       it('is enabled when ETA 9089 certification date exists', () => {
         const values = createCompleteBasicRecruitment({
           eta9089CertificationDate: '2024-04-15',

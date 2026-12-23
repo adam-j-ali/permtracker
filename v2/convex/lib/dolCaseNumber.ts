@@ -72,3 +72,12 @@ export function holdsWageRequest(n: { caseNumber?: unknown }): boolean {
 export function holdsPermNumber(n: CaseNumbers): boolean {
   return [n.eta9089CaseNumber, n.caseNumber].some((v) => typeof v === "string" && normaliseRecordCaseNumber(v)?.program === "perm");
 }
+
+/**
+ * Whether DOL's own live record says the case's PERM was certified: the status the hourly checks keep on the case
+ * (`liveStatus`, convex/appCaseWatch.ts), which is the DOL case number box's own, so only a PERM number in that box
+ * counts. It carries no day: the certification date stays the person's to enter, and no deadline is counted from it.
+ */
+export function certifiedByDol(c: { caseNumber?: unknown; liveStatus?: unknown }): boolean {
+  return typeof c.caseNumber === "string" && holdsPermNumber({ caseNumber: c.caseNumber }) && typeof c.liveStatus === "string" && c.liveStatus.trim().toUpperCase() === "CERTIFIED";
+}
