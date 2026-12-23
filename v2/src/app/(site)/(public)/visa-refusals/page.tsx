@@ -59,7 +59,7 @@ export const metadata: Metadata = {
 };
 
 /** One column a year of one field; the newest year in lime. A year without the ground is a gap. */
-function yearColumns(points: readonly RefusalRow[], years: readonly number[], field: RefusalField, what: string): Column[] {
+function yearColumns(points: readonly RefusalRow[], years: readonly number[], field: RefusalField, what: string, names: readonly RefusalRow[]): Column[] {
   const byYear = new Map(points.map((p) => [p.fy, p]));
   const newest = years.at(-1);
   return years.map((fy) => {
@@ -71,6 +71,7 @@ function yearColumns(points: readonly RefusalRow[], years: readonly number[], fi
       value: v,
       now: fy === newest,
       label: fyLabel(fy),
+      href: p ? groundHref(p, names) : undefined,
       tip: `${fyLabel(fy)}\n${formatInt(v)} ${what}${p && field === "ivFound" && p.ivOvercome !== null ? `\n${formatInt(p.ivOvercome)} overcome` : ""}${
         p && field === "nivFound" && p.nivOvercome !== null ? `\n${formatInt(p.nivOvercome)} overcome` : ""
       }`,
@@ -204,7 +205,7 @@ export default async function VisaRefusalsPage() {
               <div>
                 <p className="font-heading text-lg font-bold">Found ineligible</p>{" "}
                 <ColumnChart
-                  columns={yearColumns(pc, years, "ivFound", "found ineligible")}
+                  columns={yearColumns(pc, years, "ivFound", "found ineligible", year)}
                   label="Public charge findings on immigrant visa applications, by fiscal year"
                   first={fyLabel(years[0]!)}
                   last={fyLabel(newest)}
@@ -216,7 +217,7 @@ export default async function VisaRefusalsPage() {
               <div>
                 <p className="font-heading text-lg font-bold">Overcome</p>{" "}
                 <ColumnChart
-                  columns={yearColumns(pc, years, "ivOvercome", "overcome")}
+                  columns={yearColumns(pc, years, "ivOvercome", "overcome", year)}
                   label="Public charge findings on immigrant visa applications overcome, by fiscal year"
                   first={fyLabel(years[0]!)}
                   last={fyLabel(newest)}
@@ -284,7 +285,7 @@ export default async function VisaRefusalsPage() {
             <div>
               <p className="font-heading text-lg font-bold">214(b)</p>{" "}
               <ColumnChart
-                columns={yearColumns(b214, years, "nivFound", "found ineligible under 214(b)")}
+                columns={yearColumns(b214, years, "nivFound", "found ineligible under 214(b)", year)}
                 label="214(b) findings on nonimmigrant visa applications, by fiscal year"
                 first={fyLabel(years[0]!)}
                 last={fyLabel(newest)}
@@ -296,7 +297,7 @@ export default async function VisaRefusalsPage() {
             <div>
               <p className="font-heading text-lg font-bold">221(g)</p>{" "}
               <ColumnChart
-                columns={yearColumns(g221, years, "nivFound", "found ineligible under 221(g)")}
+                columns={yearColumns(g221, years, "nivFound", "found ineligible under 221(g)", year)}
                 label="221(g) findings on nonimmigrant visa applications, by fiscal year"
                 first={fyLabel(years[0]!)}
                 last={fyLabel(newest)}

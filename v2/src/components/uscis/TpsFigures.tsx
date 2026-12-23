@@ -3,6 +3,8 @@ import { barRow, byCount, cell, countWords, quarterPoint } from "@/components/us
 import { UscisFigurePart } from "@/components/uscis/UscisFigurePart";
 import type { FigurePoint } from "@/components/uscis/UscisFigureChart";
 import type { TpsApplications } from "@/lib/db/uscisFigures";
+import { onlyName, searchRows } from "@/lib/search/rowsHref";
+import { searchOn } from "@/lib/search/switch";
 
 /** TPS applications (Form I-821) from USCIS's quarterly report: each quarter's decisions, and approvals by country. */
 
@@ -36,6 +38,12 @@ export function TpsDecisions({ tps }: { tps: TpsApplications | null }) {
     .filter((f) => f.measure === "approved" && f.period === String(tps.report.fy) && (f.span === "fiscal_year" || f.span === "year_to_date"))
     .sort(byCount)
     .slice(0, TOP);
+  const names = tps.countries.map((f) => f.item);
+  // The bar is the year's own row, so the search is asked for that period's row alone.
+  const rowsOf = (f: (typeof countries)[number]) =>
+    searchOn() && onlyName(f.item, names)
+      ? searchRows("uscis-tps", { country: f.item, covers: f.span, fy: String(tps.report.fy) })
+      : undefined;
   const title = `Approved by country, FY${tps.report.fy}${soFar ? " so far" : ""}`;
   return (
     <UscisFigurePart
@@ -51,7 +59,7 @@ export function TpsDecisions({ tps }: { tps: TpsApplications | null }) {
           <BarRows
             className="mt-3"
             label={title}
-            rows={countries.map((f) => barRow(f.item, f.item, f))}
+            rows={countries.map((f) => ({ ...barRow(f.item, f.item, f), href: rowsOf(f) }))}
           />
         </div>
       ) : null}

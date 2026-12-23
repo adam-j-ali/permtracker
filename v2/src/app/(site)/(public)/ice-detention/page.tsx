@@ -26,6 +26,7 @@ import { facilityName, facilityType, ICE_DETENTION_PATH, newestWholeMonth, peakM
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { recordsPeriodHref } from "@/lib/search/periodLinks";
+import { onlyName, searchRows } from "@/lib/search/rowsHref";
 import { searchOn } from "@/lib/search/switch";
 import { stateName } from "@/lib/usStateNames";
 import { withSocialCard } from "@/lib/socialCard";
@@ -99,8 +100,10 @@ export default async function IceDetentionPage() {
     { key: "other", label: "No criminal conviction or charge", value: last.adpOther ?? 0 },
   ];
   const partsTotal = parts.reduce((a, p) => a + p.value, 0);
+  const facilityNames = doc.facilities.map((f) => f.name);
   const facilityRows: (BarRow & { find: string })[] = doc.facilities.map((f) => ({
     key: `${f.name}-${f.state}`,
+    href: searchOn() && onlyName(f.name, facilityNames) ? searchRows("ice-facilities", { name: f.name, state: f.state }) : undefined,
     find: stateName(f.state),
     label: <span className="font-semibold">{facilityName(f.name)}</span>,
     sub: `${f.city}, ${f.state}. ${facilityType(f.type)}${f.alos ? `. Average stay ${formatInt(Math.round(f.alos))} days` : ""}`,

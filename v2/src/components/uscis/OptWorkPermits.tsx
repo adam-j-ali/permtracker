@@ -9,6 +9,7 @@ import { useQuarterPick } from "@/components/uscis/useQuarterPick";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { formatInt, formatShareOf } from "@/lib/format";
+import { searchRows } from "@/lib/search/rowsHref";
 import { OPT_KINDS, type OptQuarter } from "@/lib/uscisLoads";
 
 const VIEWS = [
@@ -20,7 +21,7 @@ const VIEWS = [
 const count = (n: number | null) => (n === null ? "Not given" : formatInt(n));
 
 /** OPT and STEM OPT work permits quarter by quarter: what was filed, decided and still waiting, one kind at a time. */
-export function OptWorkPermits({ quarters }: { quarters: OptQuarter[] }) {
+export function OptWorkPermits({ quarters, search = false }: { quarters: OptQuarter[]; search?: boolean }) {
   const { first, newest, pick, set, picked } = useQuarterPick(quarters);
   const [kindKey, setKind] = useState<string>(OPT_KINDS[0].code);
   const [viewKey, setView] = useState<string>(VIEWS[0].key);
@@ -62,6 +63,7 @@ export function OptWorkPermits({ quarters }: { quarters: OptQuarter[] }) {
                 key: q.month,
                 label: name,
                 value,
+                href: search ? searchRows("uscis-i765-categories", { code: kind.code, fy: String(q.fy), quarter: String(q.quarter) }) : undefined,
                 ...(view.key === "decided"
                   ? {
                       parts: [
