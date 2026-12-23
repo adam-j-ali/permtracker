@@ -34,7 +34,7 @@ export function H1bMetros({ years }: { years: (H1bMetroYear & { label: string })
         <select
           value={shown.fy}
           onChange={(e) => pick(e.target.value)}
-          className="min-h-11 w-full border-2 border-input bg-background px-3 text-base font-normal focus:outline-none focus:ring-2 focus:ring-primary"
+          className="min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 text-base font-normal focus:outline-none focus:ring-2 focus:ring-primary"
         >
           {years.map((y) => (
             <option key={y.fy} value={y.fy}>

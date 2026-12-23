@@ -182,7 +182,7 @@ async function recordsView(request: Request, p: URLSearchParams, query: SearchQu
   if (!taken.ok) return listPagingRefusal(taken.retryAfter);
   const answer = await sourced(set.label, readRecords(query.records, query.text, page, per));
   if (csv) {
-    const spec = recordCsv(set, answer.group, SITE_URL);
+    const spec = recordCsv(set, query.records, SITE_URL);
     const name = csvFilename(`${set.key}.csv`, answer.groups);
     return new NextResponse(toCsv({ filename: name, ...spec }, answer.rows) + "\n", {
       headers: { ...CACHE, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}"` },

@@ -40,6 +40,7 @@ export const API_ERRORS: readonly ApiErrorDoc[] = [
   { code: "live_api_limit", status: 429, title: "The API's live lookups are used", meaning: "Every account together has used the API's live DOL lookups for today, so DOL never sees a spike from us.", counted: false },
   { code: "live_site_limit", status: 429, title: "The site's live lookups are used", meaning: "The whole site's live DOL lookups for today are used, and we hold no record of the case yet.", counted: false },
   { code: "export_daily_limit", status: 429, title: "The day's export rows are used", meaning: "The account has exported its rows for today. They reset at midnight UTC.", counted: false },
+  { code: "rows_used", status: 429, title: "Many rows were read", meaning: "The account has taken its hour's or day's rows from the record lists. Retry-After says when it lifts, and counts by a field take fewer rows.", counted: false },
   { code: "internal_error", status: 500, title: "Something went wrong on our side", meaning: "Our failure, not the request's. Nothing was counted. Try again shortly.", counted: false },
   { code: "unavailable", status: 503, title: "Not available right now", meaning: "A part the call needs can't be reached, or the server is full for a moment. Retry-After, when it's sent, says how long to wait.", counted: false },
   { code: "key_check_failed", status: 503, title: "The key couldn't be checked", meaning: "We couldn't check the key just now, so nothing was answered. Try again in a minute.", counted: false },

@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { longDate } from "@convex/lib/months";
 import { tpsCountryNote } from "@convex/lib/tps";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
+import { SavedFactAsk } from "./SavedFactAsk";
 import { readerToday } from "@/lib/readerToday";
 import { cn } from "@/lib/utils";
 
@@ -36,8 +38,12 @@ export function TpsDesignationNote({ caseData, className }: { caseData: Record<s
       <p>
         <NewTabLink href={note.notice.url} className="min-h-11 font-semibold">
           {`The Federal Register notice, ${note.notice.citation}, ${published}`}
-        </NewTabLink>
-      </p>
+        </NewTabLink>{" "}
+        <Link href="/tps" className="link inline-flex min-h-11 items-center">
+          See if a newer notice is out
+        </Link>
+      </p>{" "}
+      <SavedFactAsk uses={["roadDays"]} />
     </div>
   );
 }

@@ -45,6 +45,13 @@ function passage(first: string, second: string, gap = 1200): RegExp {
 
 const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] = [
   {
+    name: "TPS_FOLLOW_OPEN (emails about one country's TPS)",
+    // A Convex setting, so the text stays whatever it says (convex/lib/policyAlerts.ts tpsFollowOpen).
+    on: true,
+    heading: "Email Alerts Without an Account",
+    says: phrase("If you follow one country's TPS, we keep your email address and the country"),
+  },
+  {
     name: "SEARCH_MISS_ON",
     on: SEARCH_MISS_ON,
     heading: "Searches that find nothing",

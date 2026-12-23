@@ -3729,6 +3729,20 @@ export default defineSchema({
     .index("by_user_week", ["userId", "week"])
     .index("by_outcome", ["outcome"]),
 
+  /** The range the Monday email last gave for a case's pending step, one row per case (convex/emailedEstimates.ts). */
+  emailedEstimates: defineTable({
+    userId: v.id("users"),
+    caseId: v.id("cases"),
+    step: v.string(),
+    basis: v.string(),
+    from: v.string(),
+    to: v.string(),
+    /** The Eastern day of the email that gave it. */
+    on: v.string(),
+  })
+    .index("by_case", ["caseId"])
+    .index("by_user", ["userId"]),
+
   /**
    * The off-server check on the server (convex/serverWatch.ts): one row, the
    * alarm's state, so it emails when trouble starts, every 6 hours while it

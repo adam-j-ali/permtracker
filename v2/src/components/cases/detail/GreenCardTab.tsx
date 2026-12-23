@@ -45,6 +45,7 @@ import {
   type PriorityDateEstimate,
 } from "@/lib/perm";
 import { I485DeniedNote } from "./I485DeniedNote";
+import { InvestorConditionsNote } from "./InvestorConditionsNote";
 import type { CaseDetailData } from "./case-detail-types";
 import { fmtISODate } from "./case-detail-utils";
 import { PublicNumber } from "./PublicNumber";
@@ -402,7 +403,8 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
             <>
               <div className="detail-subhead" style={{ borderTop: "1px solid var(--border)" }}><KeepWhole>{"I-485"}</KeepWhole></div>
               <Cells rows={ADJUSTMENT_ROWS} caseData={caseData} />{" "}
-              <I485DeniedNote caseData={caseData as unknown as Record<string, unknown>} className="m-4" />
+              <I485DeniedNote caseData={caseData as unknown as Record<string, unknown>} className="m-4" />{" "}
+              <InvestorConditionsNote caseData={caseData as unknown as Record<string, unknown>} className="m-4" />
               <RowsFold title={I485_FOLD_TITLES.ead} rows={WORK_PERMIT_ROWS} caseData={caseData} />
               <RowsFold title={I485_FOLD_TITLES.ap} rows={TRAVEL_DOCUMENT_ROWS} caseData={caseData} />
               <RowsFold title={I485_FOLD_TITLES.more} rows={moreRows(caseData)} caseData={caseData} office={fieldOffice} />

@@ -2783,12 +2783,12 @@ const REPORT_YEARS = Object.fromEntries(Array.from({ length: 22 }, (_, i) => [St
 
 /** What a reported case is and where it's handled, the same for a case and for each of its steps. */
 const REPORTED_WHO: readonly RecordField[] = [
-  { key: "category", label: "Category", kind: "choice", sql: "category_code", choices: reported.categories },
+  { key: "category", label: "Category", kind: "choice", sql: "category_code", choices: reported.categories, none: "Category not said" },
   { key: "kind", label: "Kind of case", kind: "choice", sql: "kind", choices: { employment: "Employment-based", family: "Family-based", unclear: "Not clear" } },
-  { key: "country", label: "Country of chargeability", kind: "text", sql: "country", words: true, group: true },
-  { key: "office", label: "USCIS office", kind: "text", sql: "office_name", words: true, group: true },
-  { key: "center", label: "Service center for the I-140", kind: "choice", sql: "center", choices: { NSC: "Nebraska", TSC: "Texas" } },
-  { key: "consulate", label: "Consulate", kind: "text", sql: "post_name", words: true, group: true },
+  { key: "country", label: "Country of chargeability", kind: "text", sql: "country", words: true, group: true, none: "Country not said" },
+  { key: "office", label: "USCIS office", kind: "text", sql: "office_name", words: true, group: true, none: "Office not said" },
+  { key: "center", label: "Service center for the I-140", kind: "choice", sql: "center", choices: { NSC: "Nebraska", TSC: "Texas" }, none: "Center not said" },
+  { key: "consulate", label: "Consulate", kind: "text", sql: "post_name", words: true, group: true, none: "Consulate not said" },
 ];
 const FOUND_IN: RecordField = { key: "found", label: "Posted in", kind: "text", sql: "found_in", group: true };
 
@@ -2806,12 +2806,12 @@ const REPORTED_STEPS: RecordSet = {
   fields: [
     { key: "step", label: "Step", kind: "choice", sql: "step", choices: Object.fromEntries(reported.steps.map((s) => [s.id, s.label])) },
     { key: "form", label: "Form", kind: "choice", sql: "form", choices: FORM_WORDS },
-    { key: "days", label: "Days", kind: "number", sql: "days", unit: "days", middle: true, bands: [0, 15, 30, 60, 90, 180, 365, 730] },
+    { key: "days", label: "Days", kind: "number", sql: "days", unit: "days", middle: true, within: "step", bands: [0, 15, 30, 60, 90, 180, 365, 730] },
     { key: "started", label: "Started", kind: "date", sql: "started" },
     { key: "finished", label: "Finished", kind: "date", sql: "finished" },
-    { key: "premium", label: "Premium processing", kind: "choice", sql: "premium", choices: { premium: "Premium", regular: "Regular" } },
+    { key: "premium", label: "Premium processing", kind: "choice", sql: "premium", choices: { premium: "Premium", regular: "Regular" }, none: "Not said" },
     ...REPORTED_WHO,
-    { key: "status_held", label: "Status held while waiting", kind: "text", sql: "status_held", group: true },
+    { key: "status_held", label: "Status held while waiting", kind: "text", sql: "status_held", group: true, none: "Status not said" },
     { key: "year", label: "Year finished", kind: "choice", sql: "substr(finished, 1, 4)", choices: REPORT_YEARS },
     { key: "month", label: "Month finished", kind: "choice", sql: "substr(finished, 1, 7)", pattern: /^\d{4}-\d{2}$/ },
     { key: "started_month", label: "Month started", kind: "choice", sql: "substr(started, 1, 7)", pattern: /^\d{4}-\d{2}$/ },
@@ -2840,7 +2840,7 @@ const REPORTED_CASES: RecordSet = {
   pending: ["listed", "kind", "category_code", "country", "office_name", "post_name", "found_in"],
   fields: [
     ...REPORTED_WHO,
-    { key: "status_held", label: "Status held while waiting", kind: "text", sql: "nonimmigrant_status", group: true },
+    { key: "status_held", label: "Status held while waiting", kind: "text", sql: "nonimmigrant_status", group: true, none: "Status not said" },
     { key: "premium", label: "Premium on the I-140", kind: "choice", sql: "REPLACE(premium, ' ', '-')", choices: PREMIUM_WORDS },
     { key: "i140_rfe", label: "RFE on the I-140", kind: "choice", sql: "i140_rfe", choices: { rfe: "RFE", noid: "Notice of intent to deny", none: "None came" } },
     { key: "i140", label: "I-140 outcome", kind: "choice", sql: "i140_decision", choices: DECISION_WORDS },

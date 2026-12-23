@@ -1,17 +1,27 @@
 /**
  * The API's and the assistant's read of the master search's record lists. It turns a call's arguments into the site
  * search's own address and hands that to the same parser and reader (parseSearch, readRecords), so a filter, a group,
- * an order, a page cap, a withheld name and a statement's deadline are the site's. Nothing here plans or writes SQL.
+ * an order, a withheld name and a statement's deadline are the site's. Nothing here plans or writes SQL.
+ *
+ * It answers questions and never hands a list over whole: an answer stops at its DEEPEST_ROW, as the site's own file
+ * does, and the rows a caller takes in an hour and a day are counted before the read (net/deepPaging.ts).
  */
 import "server-only";
 
 import { SITE_URL } from "@/lib/constants/site";
 import { readRecords, recordsMissing } from "@/lib/db/records";
-import { PAGE_MAX, parseSearch, searchToParams } from "@/lib/search/query";
+import { takeRowsFor } from "@/lib/net/deepPaging";
+import { parseSearch, searchToParams } from "@/lib/search/query";
 import { recordSet, RECORD_SET_KEYS, type RecordSet } from "@/lib/search/records";
 
 import { catalogueMeta, recordCatalogue } from "./recordCatalogue";
 import type { ReadResult } from "./reads";
+
+/** The last row any answer reaches, however it's paged. */
+export const DEEPEST_ROW = 1_000;
+
+/** Who the rows are counted to: an API account, or null for the assistants connected without a key, all together. */
+export type RowsReader = string | null;
 
 /** The most unknown arguments named back to a caller. */
 const UNKNOWN_SAID = 10;
@@ -23,7 +33,10 @@ export async function readRecordLists(): Promise<ReadResult<ReturnType<typeof re
 /** The call's arguments as the site's search address for one list; what names nothing is said in `refused`. */
 function searchAddress(set: RecordSet, given: URLSearchParams, refused: string[]): URLSearchParams {
   // `filters` holds more arguments, written as a query string (the assistant tool's way of sending them).
-  const pairs = [...given].flatMap(([k, v]) => (k === "filters" ? [...new URLSearchParams(v)] : [[k, v] as [string, string]]));
+  // They're filters alone: the page and its size are the call's own.
+  const pairs = [...given].flatMap(([k, v]) =>
+    k === "filters" ? [...new URLSearchParams(v)].filter(([f]) => f !== "page" && f !== "per") : [[k, v] as [string, string]],
+  );
   const out = new URLSearchParams({ programs: set.key });
   const filterable = new Set(set.fields.filter((f) => f.kind !== "page").map((f) => f.key));
   const prefixed = new Set([...set.fields.map((f) => f.key), "by", "sort"].map((k) => `${set.key}.${k}`));
@@ -37,7 +50,7 @@ function searchAddress(set: RecordSet, given: URLSearchParams, refused: string[]
   return out;
 }
 
-export async function searchRecordList(list: string, given: URLSearchParams): Promise<ReadResult<Record<string, unknown>>> {
+export async function searchRecordList(list: string, given: URLSearchParams, reader: RowsReader): Promise<ReadResult<Record<string, unknown>>> {
   const set = recordSet(list);
   if (!set) {
     return {
@@ -53,7 +66,21 @@ export async function searchRecordList(list: string, given: URLSearchParams): Pr
   const query = parsed.query;
   refused.push(...parsed.refused);
   if (query.text && !set.fields.some((f) => f.words)) refused.push(`${set.label} have no names to search by words, so q was left out`);
-  if (Number(given.get("page")) > PAGE_MAX) refused.push(`Pages go up to ${PAGE_MAX}, so this is page ${PAGE_MAX}`);
+  const lastPage = Math.ceil(DEEPEST_ROW / query.per);
+  if (Number(given.get("page")) > lastPage) {
+    query.page = lastPage;
+    refused.push(`An answer stops at its ${DEEPEST_ROW.toLocaleString("en-US")}th row, so this is page ${lastPage}. Filter it, or count it by a field, to reach the rest`);
+  }
+  const taken = takeRowsFor(reader === null ? "openRecords" : "apiRecords", reader ?? "all", (query.page - 1) * query.per, query.per);
+  if (!taken.ok) {
+    return {
+      ok: false,
+      status: 429,
+      code: "rows_used",
+      message: `${reader === null ? "The assistants connected without a key have" : "This account has"} read its share of these rows for now. Count by a field instead of listing, or try again later.`,
+      retryAfter: taken.retryAfter,
+    };
+  }
 
   let answer;
   try {
@@ -74,7 +101,7 @@ export async function searchRecordList(list: string, given: URLSearchParams): Pr
       sort: `${answer.sort.key}-${answer.sort.dir}`,
       page: answer.page,
       perPage: answer.per,
-      pages: Math.min(PAGE_MAX, Math.ceil(answer.groups / answer.per)),
+      pages: Math.min(lastPage, Math.ceil(answer.groups / answer.per)),
       matches: answer.groups,
       total: { records: answer.total.n, sums: answer.total.sums, ...(answer.total.wait !== undefined ? { wait: answer.total.wait } : {}) },
       rows: answer.rows.map((r) => ({

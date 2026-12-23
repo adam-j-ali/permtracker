@@ -37,8 +37,8 @@ export function AsylumCourts({ doc }: { doc: EoirDoc }) {
           <caption className="sr-only">The ten immigration courts with the most cases waiting</caption>
           <thead>
             <tr className="border-b-2 border-border">
-              <th scope="col" className="py-2 pr-3 font-bold">Court</th>{" "}
-              <th scope="col" className="py-2 pr-3 text-right font-bold">Waiting</th>{" "}
+              <th scope="col" className="py-2 pr-3 font-bold">Court{" "}</th>
+              <th scope="col" className="py-2 pr-3 text-right font-bold">Waiting{" "}</th>
               <th scope="col" className="py-2 text-right font-bold">Asylum granted</th>
             </tr>
           </thead>
@@ -48,9 +48,9 @@ export function AsylumCourts({ doc }: { doc: EoirDoc }) {
                 <th scope="row" className="pr-3 font-normal">
                   <Link href={courtHref(c)} className="link inline-flex min-h-11 items-center font-semibold">
                     {c.title}
-                  </Link>
-                </th>{" "}
-                <td className="pr-3 text-right tabular-nums">{formatInt(c.pending)}</td>{" "}
+                  </Link>{" "}
+                </th>
+                <td className="pr-3 text-right tabular-nums">{formatInt(c.pending)}{" "}</td>
                 <td className="text-right tabular-nums">{grantShare(c.asylum)}</td>
               </tr>
             ))}

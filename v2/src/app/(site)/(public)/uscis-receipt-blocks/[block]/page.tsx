@@ -75,6 +75,9 @@ export const revalidate = 3600;
 const int = (n: number) => n.toLocaleString("en-US");
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
+/** The forms a green card timeline has a date for, so only their blocks ask for one. */
+const GREEN_CARD_FORMS = new Set(["I-130", "I-140", "I-485", "I-765", "I-131"]);
+
 export async function generateStaticParams(): Promise<{ block: string }[]> {
   // The online blocks the estimate holds are built ahead; a paper block's page is built on its first visit.
   const doc = await getSampleBlocks().catch(softFail("uscis-receipt-blocks params", null));
@@ -331,6 +334,15 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
                 </tbody>
               </table>
             </ScrollBox>
+            {/* An invitation only: every figure above stays open to all. */}
+            {forms.some((f) => GREEN_CARD_FORMS.has(f.form)) ? (
+              <p className="mt-4 max-w-2xl text-base leading-relaxed">
+                {keepWhole("Is your case part of a green card? Share your dates, with no account and no case number, so others can see how long each step took.")}{" "}
+                <Link href="/green-card-timelines#share" className="link inline-flex min-h-11 items-center">
+                  Add my dates
+                </Link>
+              </p>
+            ) : null}
           </section>
 
           {/* Only once the night's split exists: before its first load, "the numbers don't settle it" would be untrue. */}

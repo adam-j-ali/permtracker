@@ -5,6 +5,7 @@
  * All functions are testable without database dependencies.
  */
 
+import { filingInHand } from "./filingInHand";
 import { FUZZY_MATCH_MIN, everyWordScore } from "./fuzzy";
 import type { CaseCardData, CaseListSortField, SortOrder, ClosedReason } from "./caseListTypes";
 import type { UrgencyGroup, DeadlineType, CaseDataForDeadlines } from "./dashboardTypes";
@@ -270,6 +271,7 @@ export function projectCaseForCard(caseData: CaseDataForProjection, todayISO: st
     caseType: kind,
     progressStatus: progress.progressStatus,
     waitingDaysLeft: progress.waitingDaysLeft,
+    filingInHand: filingInHand(caseData, todayISO) ?? undefined,
     nextDeadline: workVisaNext ? workVisaNext.date : nextDeadline?.date,
     nextDeadlineLabel: workVisaNext ? workVisaNext.label : nextDeadline ? (nextDeadline.journalAd ? "Journal ad by" : getDeadlineCardLabel(nextDeadline.type)) : undefined,
     isFavorite: caseData.isFavorite ?? false,

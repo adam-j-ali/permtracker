@@ -61,18 +61,18 @@ export function roadStepWindow(
   c: EstimateCaseDates,
   step: CaseRoadStepId,
   today?: string,
-): { from: string; to: string } | null {
+): { from: string; to: string; basis: WindowBasis } | null {
   if (!figures) return null;
   const own = ownEstimatesOf(c);
   if (own) {
     const states = ownRoadStepStates(c as unknown as RoadCase) ?? {};
     const mine = own.find((o) => o.step === step && !(o.whileNow && states[step] !== "now"));
     const w = mine ? bestWindow(mine.estimate, figures, c, today) : null;
-    return w ? { from: w.from, to: w.to } : null;
+    return w ? { from: w.from, to: w.to, basis: w.basis } : null;
   }
   if (step !== "i130" && step !== "i140" && step !== "i485") return null;
   const w = bestWindow(step, figures, c, today);
-  return w ? { from: w.from, to: w.to } : null;
+  return w ? { from: w.from, to: w.to, basis: w.basis } : null;
 }
 
 /**

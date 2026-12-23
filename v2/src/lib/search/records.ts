@@ -47,6 +47,13 @@ export interface RecordField {
    */
   middle?: boolean;
   /**
+   * With `middle`: the choice a wait means something inside of (the step it's the wait of). Waits are read only where
+   * one of its values is picked, or, in a counts view, where each row has its own.
+   */
+  within?: string;
+  /** A counts view's words for a row with no value ("Office not said"), where the kind's own don't fit. */
+  none?: string;
+  /**
    * A number its publisher leaves out of some rows on purpose (a count too small to print): an empty one reads "Not
    * published", and a sum holding one is left empty too, since adding the rest would read the missing count as zero.
    */
@@ -365,9 +372,15 @@ export interface Measure {
 /** The field a set's waits are read from, where it has one. */
 export const middleOf = (set: RecordSet): RecordField | null => set.fields.find((f) => f.kind === "number" && f.middle) ?? null;
 
-/** Every figure a counts view shows beside the count, in order. */
-export function measuresOf(set: RecordSet): Measure[] {
-  const mid = middleOf(set);
+/** Whether the matching rows are all of one kind of wait, so one middle value stands for them. */
+function oneWait(mid: RecordField, filters: RecordAsk["filters"]): boolean {
+  return !mid.within || filters[mid.within]?.length === 1;
+}
+
+/** Every figure a counts view shows beside the count, in order. `ask`: without the waits where they'd mix kinds. */
+export function measuresOf(set: RecordSet, ask?: Pick<RecordAsk, "group" | "filters">): Measure[] {
+  const field = middleOf(set);
+  const mid = field && (!ask || ask.group.includes(field.within ?? "") || oneWait(field, ask.filters)) ? field : null;
   return [
     ...(mid
       ? [
@@ -380,8 +393,8 @@ export function measuresOf(set: RecordSet): Measure[] {
 }
 
 /** A sort a set's view takes: a column in a list of rows; in a counts view a group, "n" or one of its figures. */
-export function sortFits(set: RecordSet, group: readonly string[], key: string): boolean {
-  if (group.length) return key === "n" || group.includes(key) || measuresOf(set).some((m) => m.key === key);
+export function sortFits(set: RecordSet, ask: Pick<RecordAsk, "group" | "filters">, key: string): boolean {
+  if (ask.group.length) return key === "n" || ask.group.includes(key) || measuresOf(set, ask).some((m) => m.key === key);
   return columnsOf(set).some((f) => f.key === key);
 }
 
@@ -413,7 +426,7 @@ export function readRecordAsk(params: URLSearchParams, picked: readonly string[]
   const sortRaw = (params.get(`${set.key}.sort`) ?? "").trim();
   if (sortRaw) {
     const m = /^([a-z0-9_]+)-(asc|desc)$/.exec(sortRaw);
-    if (!m || !sortFits(set, group, m[1]!)) refused.push(`"${sortRaw.slice(0, 40)}" isn't an order ${set.many} take${group.length ? " grouped this way" : ""}`);
+    if (!m || !sortFits(set, { group, filters }, m[1]!)) refused.push(`"${sortRaw.slice(0, 40)}" isn't an order ${set.many} take${group.length ? " grouped this way" : ""}`);
     else sort = { key: m[1]!, dir: m[2] as "asc" | "desc" };
   }
   return { set: set.key, group, filters, sort };
@@ -454,8 +467,8 @@ export function pageRecords(setKey: string, slug: string): RecordAsk {
 }
 
 /** The order a view reads in: the asked one when it still fits, else the set's (or the most rows first, grouped). */
-export function sortOf(set: RecordSet, ask: Pick<RecordAsk, "group" | "sort">): RecordSort {
-  if (ask.sort && sortFits(set, ask.group, ask.sort.key)) return ask.sort;
+export function sortOf(set: RecordSet, ask: Pick<RecordAsk, "group" | "filters" | "sort">): RecordSort {
+  if (ask.sort && sortFits(set, ask, ask.sort.key)) return ask.sort;
   return ask.group.length ? { key: "n", dir: "desc" } : set.sort;
 }
 
@@ -505,7 +518,7 @@ export function valueWords(f: RecordField, v: unknown, grouped = false): string 
   if (v === null || v === undefined || v === "") {
     if (grouped && f.kind === "number") return bandWords(f, null);
     if (f.held) return "Not published";
-    return f.kind === "text" ? "No name given" : "None recorded";
+    return (grouped && f.none) || (f.kind === "text" ? "No name given" : "None recorded");
   }
   if (f.kind === "number") return grouped && f.bands?.length ? bandWords(f, Number(v)) : numberWords(f, Number(v));
   if (f.kind === "date") return dateWords(f, String(v)) ?? String(v);
@@ -893,7 +906,10 @@ export interface RecordAnswer {
   total: {
     n: number;
     sums: Record<string, number>;
-    /** A set of waits: the middle one over every match and the one 9 in 10 are within, or null under the floor. */
+    /**
+     * A set of waits: the middle one over every match and the one 9 in 10 are within, or null under the floor. Left out
+     * where the matches mix kinds of wait (RecordField.within).
+     */
     wait?: { middle: number; p90: number } | null;
   };
   page: number;
@@ -922,12 +938,13 @@ function cellOf(f: RecordField | null, v: unknown): string | number | null {
 const whole = (m: Measure, v: string | number | null) => (m.thin && typeof v === "number" ? Math.round(v) : v);
 
 /** One row read back from the plan's columns, without its page (the caller links it). */
-export function recordRowOf(set: RecordSet, r: Record<string, unknown>, group: readonly string[]): RecordRow {
+export function recordRowOf(set: RecordSet, r: Record<string, unknown>, ask: Pick<RecordAsk, "group" | "filters">): RecordRow {
+  const { group } = ask;
   const values: Record<string, string | number | null> = {};
   if (group.length) {
     for (const k of group) values[k] = cellOf(fieldOf(set, k), r[k]);
     values.n = num(r.n);
-    for (const m of measuresOf(set)) values[m.value] = whole(m, cellOf(m.field, r[m.value]));
+    for (const m of measuresOf(set, ask)) values[m.value] = whole(m, cellOf(m.field, r[m.value]));
   } else {
     for (const f of columnsOf(set)) values[f.key] = cellOf(f, r[f.key]);
     if (set.link) {
@@ -964,12 +981,13 @@ export async function readRecordPage(
   const at = (k: string) => (mid && c[`${k}_${mid.key}`] != null ? Math.round(num(c[`${k}_${mid.key}`])) : null);
   const middle = at("mid");
   const p90 = at("p90");
-  const wait = mid ? { wait: middle === null || p90 === null ? null : { middle, p90 } } : {};
-  return { ...base, rows: got.map((r) => recordRowOf(set, r, ask.group)), groups: num(c.n_groups), total: { n: num(c.n), sums, ...wait } };
+  const wait = mid && oneWait(mid, ask.filters) ? { wait: middle === null || p90 === null ? null : { middle, p90 } } : {};
+  return { ...base, rows: got.map((r) => recordRowOf(set, r, ask)), groups: num(c.n_groups), total: { n: num(c.n), sums, ...wait } };
 }
 
 /** The Download CSV's columns: a list's every column and its page's address, or a counts view's groups and sums. */
-export function recordCsv(set: RecordSet, group: readonly string[], origin: string) {
+export function recordCsv(set: RecordSet, ask: Pick<RecordAsk, "group" | "filters">, origin: string) {
+  const { group } = ask;
   if (!group.length) {
     const cols = columnsOf(set);
     return {
@@ -986,7 +1004,7 @@ export function recordCsv(set: RecordSet, group: readonly string[], origin: stri
     };
   }
   const groups = group.map((k) => fieldOf(set, k)!);
-  const measures = measuresOf(set);
+  const measures = measuresOf(set, ask);
   return {
     header: [...groups.map((g) => g.label), `${set.many.charAt(0).toUpperCase()}${set.many.slice(1)}`, ...measures.map((m) => (m.thin ? `${m.label} (days)` : m.label))],
     row: (r: RecordRow): (string | number | null)[] => [

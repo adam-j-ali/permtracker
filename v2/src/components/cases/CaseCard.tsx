@@ -25,6 +25,7 @@ import { CaseBadges, CaseDates } from "./CaseCardParts";
 import { CaseMenu } from "./CaseMenu";
 import { LiveStatusChip, isFlaggedStatus } from "./LiveStatusChip";
 import { DeadlineCountdown } from "./DeadlineCountdown";
+import { daysBetween, easternDay } from "@/lib/time";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { caseTitle } from "@convex/lib/caseLabel";
 
@@ -56,6 +57,8 @@ export const CaseCard = memo(function CaseCard({
   const dateCount = countShownDates(c.dates);
   const closedReason = formatClosureReasonLabel(c.closedReason);
   // An audit, an RFI, a denial or a withdrawal from DOL leads the chips with the case's own flags.
+  const inHand = !isClosed && !c.duplicateOf ? c.filingInHand : undefined;
+  const waited = inHand ? Math.max(0, daysBetween(inHand.filed, easternDay())) : 0;
   const flaggedLive = c.liveStatus ? isFlaggedStatus(c.liveStatus) : false;
 
   return (
@@ -139,6 +142,12 @@ export const CaseCard = memo(function CaseCard({
           </p>
         </div>
 
+        {inHand ? (
+          <p className="text-sm text-muted-foreground">
+            <span className="font-heading text-3xl font-bold leading-none tabular-nums text-foreground">{waited.toLocaleString("en-US")}</span>{" "}
+            {keepWhole(`${waited === 1 ? "day" : "days"} since ${inHand.what} was filed`)}
+          </p>
+        ) : null}
         {isClosed ? (
           <p className="text-sm text-muted-foreground">
             Closed{c.closedAt ? ` ${formatDeadlineDate(c.closedAt)}` : ""}

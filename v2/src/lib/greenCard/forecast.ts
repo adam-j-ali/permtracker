@@ -26,6 +26,7 @@ import {
   type PlanFigures,
   type QueueDating,
 } from "@/lib/perm";
+import { workPermitOnAsylum } from "@convex/lib/perm/greenCard";
 import { parseCaseNumber } from "@/lib/permCaseNumber";
 import { casePlaceHref, reachOf } from "@/lib/placeInLine";
 import type { PlanAnswer, PlanCategory, PlanCountry, PlanQuery } from "@/lib/planQuery";
@@ -625,6 +626,8 @@ function i140Usual(c: CaseFields | null, filed: string | null): UsualTime | null
 
 /** USCIS's posted time for the I-485 or the work permit (the case page's figures), else the middle half people reported. */
 function postedUsual(step: "i485" | "ead", figures: StepFiguresPayload | null, c: CaseFields | null): UsualTime | null {
+  // The posted and reported work permit times are for one filed with an I-485, never one filed on an I-589.
+  if (step === "ead" && c && workPermitOnAsylum(c)) return null;
   const set = figures?.steps[step];
   if (!figures || !set) return null;
   const dates = (c ?? {}) as unknown as EstimateCaseDates;

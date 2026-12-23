@@ -951,7 +951,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/records/{list}",
     summary: "Read one list of records, as rows or counts",
     description:
-      "One list's rows, or counts grouped by up to four fields, read as the site's search reads it. Send any field from /records as its own argument to filter (or several in filters), by to count, sort, q for words in the names, page and per. What can't be read is left out and said in refused. 25 rows a page, 100 at most, 1,000 pages at most.",
+      "One list's rows, or counts grouped by up to four fields, read as the site's search reads it. Send any field from /records as its own argument to filter (or several in filters), by to count, sort, q for words in the names, page and per. What can't be read is left out and said in refused. 25 rows a page, 100 at most. An answer stops at its 1,000th row: filter it, or count it by a field, to reach the rest. The rows an account reads are counted by the hour and the day, 10,000 and 25,000.",
     example: "/records/reported-steps?by=step",
     params: [
       { name: "list", in: "path", required: true, description: "A list's key from /records.", example: "reported-steps", maxLength: 60 },

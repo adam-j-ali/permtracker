@@ -70,6 +70,8 @@ describe("questionFor", () => {
     ["how long does the Dallas field office take for I-130", "/i485-by-field-office/dallas-texas#i130"],
     ["how long does an I-130 take", "/uscis-processing-times/i-130"],
     ["my i-751 has been pending over a year", "/uscis-processing-times/i-751#over-a-year"],
+    ["when can I renew my green card", "/tools/green-card-renewal"],
+    ["my green card expires in 8 months can I file the I-90", "/tools/green-card-renewal"],
     ["when do I file the I-751", "/tools/i751-filing-window"],
     ["h1b max out but i140 still pending can I work", "/guides/h1b-six-year-limit-with-perm-pending#if-your-h-1b-ends-while-the-i-140-is-pending"],
     ["is uscis approving more i-485s this week", "/uscis-decisions/i-485#this-week"],

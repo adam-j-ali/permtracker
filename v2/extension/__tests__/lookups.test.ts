@@ -142,6 +142,15 @@ describe("createLookups", () => {
     expect(a.ok).toBe(false);
   });
 
+  it("reads an immigration court, and says a refusal in its own words", async () => {
+    const url = "https://permtracker.app/immigration-courts/miami-florida";
+    const body = { data: { name: "Miami, Florida immigration court", rows: [{ label: "Cases waiting", value: "279,246", note: "the most of 79 courts" }] }, meta: { source: "Justice Department", asOf: "2026-12-01", url } };
+    const a = await createLookups({ fetch: answering({ "/api/extension/court": { body } }), store: memory(), version: "2.0.0" }).ask(routeQuery("Miami immigration court"));
+    expect(a.ok && a.view).toMatchObject({ kicker: "Immigration court", rows: [{ value: "279,246" }], links: [{ href: url }], asOf: "From the Justice Department's case file, as of Dec 1, 2026" });
+    const none = answering({ "/api/extension/court": { status: 404, body: { error: { message: "No immigration court matches that." } } } });
+    expect(await createLookups({ fetch: none, store: memory(), version: "2.0.0" }).ask(routeQuery("Atlantis immigration court"))).toEqual({ ok: false, message: "No immigration court matches that." });
+  });
+
   it("reads a bulletin line", async () => {
     const fetch = answering({
       "/api/extension/bulletin": {

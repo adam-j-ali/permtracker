@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useInView, useReducedMotion } from "motion/react";
 import { TrendUpIcon as TrendingUp } from "@phosphor-icons/react";
-import { parseISO, differenceInDays } from "date-fns";
 import { buildDeadlineInput, caseRoadOf, extractActiveDeadlines, isDeadlineActive, petitionFormOf, type LooseDeadlineCaseData } from "@/lib/perm";
 import { extractMilestones } from "@/lib/timeline/milestones";
 import { countDueDeadlines } from "./next-up-section.utils";
 import { daysBetween, easternDay } from "@convex/lib/time";
+import { denialStands } from "@convex/lib/road/caseRoadView";
 import { readerToday } from "@/lib/readerToday";
 import type { CaseDetailData } from "./case-detail-types";
 
@@ -78,26 +78,30 @@ export function QuickStatsPanel({ caseData }: QuickStatsPanelProps) {
     : caseData.pwdExpirationDate
       ? Math.max(0, daysBetween(readerToday(), caseData.pwdExpirationDate))
       : 0;
-  const etaFiledDays = caseData.eta9089FilingDate
-    ? Math.max(0, differenceInDays(now, parseISO(caseData.eta9089FilingDate)))
-    : null;
+  // Each wait stops at its decision: a certified ETA 9089 is no longer with DOL, nor an approved petition with USCIS.
+  const todayStr = easternDay(now);
+  const waited = (from: string | null | undefined, ...ends: (string | null | undefined)[]): number | null => {
+    if (!from) return null;
+    const end = ends.find((d) => d && d >= from && d <= todayStr);
+    return Math.max(0, daysBetween(from, end ?? todayStr));
+  };
+  const etaFiledDays = waited(caseData.eta9089FilingDate, caseData.eta9089CertificationDate, denialStands(caseData as never, "perm") ? caseData.eta9089DenialDate : null);
 
   // A family case's clock is its I-130, and a case whose category needs no labor certification its I-140: how long the
   // petition has been with USCIS, and the case counted from its filing.
   const road = caseRoadOf(caseData);
   const petition = road === "family" ? "I-130" : petitionFormOf(caseData);
   const petitionFiledOn = road === "family" ? caseData.i130FilingDate : road === "petition" ? caseData.i140FilingDate : undefined;
-  const petitionFiledDays = petitionFiledOn ? Math.max(0, differenceInDays(now, parseISO(petitionFiledOn))) : null;
+  const petitionFiledDays =
+    road === "family" ? waited(petitionFiledOn, caseData.i130ApprovalDate, caseData.i130DenialDate) : waited(petitionFiledOn, caseData.i140ApprovalDate, caseData.i140DenialDate);
 
   // Time in process, counted from the PWD filing (the start of the PERM path), or the petition's filing on a road
   // without a PERM, or from when the case was added here while neither is recorded.
   const startDate = road === "perm" ? caseData.pwdFilingDate : petitionFiledOn;
-  const processStart = startDate ? parseISO(startDate) : new Date(caseData.createdAt);
-  const daysInProcess = Math.max(0, differenceInDays(now, processStart));
+  const daysInProcess = Math.max(0, daysBetween(startDate ?? easternDay(new Date(caseData.createdAt)), todayStr));
 
   // Milestones completed vs total
   const allMilestones = extractMilestones(caseData);
-  const todayStr = easternDay(now);
   const completedMilestones = allMilestones.filter(
     (m) => m.date && m.date <= todayStr && !m.isCalculated
   ).length;

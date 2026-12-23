@@ -488,10 +488,10 @@ describe("USCIS's DACA, TPS, humanitarian, waiver and EB-5 figures", () => {
       ["Every country", "100"],
       ["Haiti", "95"],
     ]);
-    expect(recordCsv(tps, [], "").row(got.rows[0]!)).toContain("Not published");
+    expect(recordCsv(tps, { group: [], filters: {} }, "").row(got.rows[0]!)).toContain("Not published");
     const byQuarter = await page(ask("uscis-waivers", { group: ["quarter"], sort: { key: "quarter", dir: "asc" } }));
     expect(vals(byQuarter, "quarter", "n", "sum_received")).toEqual([[3, 1, 40], [4, 2, null]]);
-    expect(recordCsv(recordSet("uscis-waivers")!, ["quarter"], "").row(byQuarter.rows[1]!)).toContain("Not published");
+    expect(recordCsv(recordSet("uscis-waivers")!, { group: ["quarter"], filters: {} }, "").row(byQuarter.rows[1]!)).toContain("Not published");
     // No total is given when a part of it is missing, on the list or its groups.
     expect(byQuarter.total.sums).not.toHaveProperty("received");
     expect((await page(ask("uscis-waivers"))).total.sums).not.toHaveProperty("received");
@@ -751,8 +751,8 @@ describe("what people report", () => {
       ["consular-visa", 1, null, null],
       ["i140", 1, null, null],
     ]);
-    // Over every row, 7, 10, 14, 100, 120, 140, 161, 200, 300: the 5th, and the 9th.
-    expect(got.total).toEqual({ n: 9, sums: {}, wait: { middle: 120, p90: 300 } });
+    // The three steps' waits have no middle between them.
+    expect(got.total).toEqual({ n: 9, sums: {} });
     expect(got.groups).toBe(3);
   });
 
@@ -772,16 +772,27 @@ describe("what people report", () => {
 
   it("sorts groups by the middle wait, a group with too few last either way", async () => {
     for (const dir of ["asc", "desc"] as const) {
-      const got = await page(ask("reported-steps", { group: ["office"], sort: { key: "days", dir } }));
+      const got = await page(ask("reported-steps", { filters: { step: ["i485-gc"] }, group: ["office"], sort: { key: "days", dir } }));
       expect(got.sort).toEqual({ key: "days", dir });
       expect(got.rows[0]!.values.office).toBe("San Jose, California");
       expect(got.rows.at(-1)!.values.mid_days).toBeNull();
     }
   });
 
+  it("reads no wait where the rows mix steps: a biometrics wait and a green card's have no middle between them", async () => {
+    const all = await page(ask("reported-steps"));
+    expect(all.total).not.toHaveProperty("wait");
+    const byOffice = await page(ask("reported-steps", { group: ["office"], sort: { key: "days", dir: "asc" } }));
+    expect(byOffice.sort).toEqual({ key: "n", dir: "desc" });
+    expect(Object.keys(byOffice.rows[0]!.values)).toEqual(["office", "n"]);
+    const byStep = await page(ask("reported-steps", { group: ["step", "office"] }));
+    expect(byStep.rows[0]!.values).toHaveProperty("mid_days");
+    expect(byStep.total).not.toHaveProperty("wait");
+  });
+
   it("says a middle wait in the download, and too few where there is none", async () => {
-    const a = ask("reported-steps", { group: ["office"] });
-    const csv = recordCsv(recordSet("reported-steps")!, a.group, "");
+    const a = ask("reported-steps", { filters: { step: ["i485-gc"] }, group: ["office"] });
+    const csv = recordCsv(recordSet("reported-steps")!, a, "");
     const rows = (await page(a)).rows.map(csv.row);
     expect(csv.header).toEqual(["USCIS office", "Finished steps", "Middle wait (days)", "9 in 10 within (days)"]);
     expect(rows[0]).toEqual(["San Jose, California", 6, 151, 300]);

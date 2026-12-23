@@ -29,6 +29,7 @@ import { QUIET_PERIOD_NOTE } from "./perm/constants";
 import { N400_DEADLINE_NOTES, isN400DeadlineType, type N400DeadlineType } from "./perm/deadlines/n400Deadlines";
 import { OPT_DEADLINE_NOTES, isOptDeadlineType, type OptDeadlineType } from "./perm/deadlines/optDeadlines";
 import { ASYLUM_INTERVIEW_LABEL } from "./asylumInterview";
+import { ROAD_DAY_LABELS, ROAD_DAY_NOTES, isRoadDayType, type RoadDayType } from "./roadDayWords";
 
 /** The most unread notifications counted for one user; a badge past it shows the cap. */
 export const UNREAD_COUNT_CAP = 1000;
@@ -81,6 +82,8 @@ export type DeadlineNotificationType =
   | "court_hearing"
   // An asylum case's interview (lib/asylumInterview.ts): a day the asylum office set, reminded like a hearing
   | "asylum_interview"
+  // A DACA, TPS or asylum case's days (lib/roadDays.ts)
+  | RoadDayType
   // A pending I-485's work permit renewal and the two cards' expiries (perm/deadlines/renewalDeadlines.ts)
   | RenewalDeadlineType
   // The person's own passport, I-94 and visa stamp (perm/deadlines/personalDocDeadlines.ts)
@@ -189,7 +192,7 @@ export type DeadlineReminderSwitch =
  * the notification types): the RFE switch Settings showed until then is no longer read. A court hearing has no switch
  * of its own: its reminder follows the email switch and "Deadline reminders".
  */
-export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, "court_hearing" | "asylum_interview">, DeadlineReminderSwitch> = {
+export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, "court_hearing" | "asylum_interview" | RoadDayType>, DeadlineReminderSwitch> = {
   pwd_expiration: "emailDeadlineReminderPwd",
   recruitment_window: "emailDeadlineReminderRecruitment",
   recruitment_window_closes: "emailDeadlineReminderRecruitment",
@@ -655,6 +658,10 @@ const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: k
   balca_request_due: { noun: "BALCA request", verb: "due" },
   court_hearing: { noun: "Immigration court hearing", verb: "is" },
   asylum_interview: { noun: ASYLUM_INTERVIEW_LABEL, verb: "is" },
+  daca_renewal_opens: { noun: "Recommended DACA renewal window", verb: "opens" },
+  daca_ends: { noun: "DACA", verb: "ends" },
+  tps_reregistration_closes: { noun: "TPS re-registration", verb: "closes" },
+  asylum_work_permit_opens: { noun: "Day 150 on your asylum clock", verb: "is" },
   // An H-1B or H-2 case's dates, named as the central list names them (WORK_VISA_DEADLINE_LABELS)
   lca_filing_opens: { noun: "LCA filing", verb: "opens" },
   h1b_petition_filing_opens: { noun: "H-1B petition filing", verb: "opens" },
@@ -705,6 +712,7 @@ const JOURNAL_AD_NOUN = "Professional journal ad";
 export function deadlineReminderNote(deadlineType: string | undefined): string | undefined {
   if (!deadlineType) return undefined;
   if (deadlineType === "filing_window_opens") return QUIET_PERIOD_NOTE;
+  if (isRoadDayType(deadlineType)) return ROAD_DAY_NOTES[deadlineType];
   if (isPersonalDocDeadlineType(deadlineType)) return PERSONAL_DOC_DEADLINE_NOTES[deadlineType];
   if (isN400DeadlineType(deadlineType)) return N400_DEADLINE_NOTES[deadlineType];
   if (isOptDeadlineType(deadlineType)) return OPT_DEADLINE_NOTES[deadlineType];
@@ -752,6 +760,7 @@ export function deadlineTitle(
 export function formatDeadlineType(
   deadlineType: DeadlineNotificationType
 ): string {
+  if (isRoadDayType(deadlineType)) return ROAD_DAY_LABELS[deadlineType];
   switch (deadlineType) {
     case "pwd_expiration":
       return "PWD expiration";

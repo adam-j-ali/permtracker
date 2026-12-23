@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const inState = vi.fn();
-vi.mock("@/lib/db/reference", () => ({ wageLevelsInState: (...a: unknown[]) => inState(...a) }));
+const byState = vi.fn();
+vi.mock("@/lib/db/reference", () => ({
+  wageLevelsInState: (...a: unknown[]) => inState(...a),
+  wageLevelsByState: (...a: unknown[]) => byState(...a),
+}));
 
 const { GET } = await import("../route");
 
@@ -10,12 +14,22 @@ const get = (qs: string) => GET(new Request(`https://permtracker.app/api/wage-le
 describe("GET /api/wage-levels/areas", () => {
   beforeEach(() => {
     inState.mockReset();
+    byState.mockReset();
   });
 
   it("refuses a missing or malformed job or state before reading anything", async () => {
-    for (const qs of ["", "soc=15-1252", "state=TX", "soc=x&state=TX", "soc=15-1252&state=Texas", "soc=15-1252&state=T1"]) {
+    for (const qs of ["", "state=TX", "soc=x&state=TX", "soc=15-1252&state=Texas", "soc=15-1252&state=T1"]) {
       expect((await get(qs)).status, qs).toBe(400);
     }
+    expect(inState).not.toHaveBeenCalled();
+    expect(byState).not.toHaveBeenCalled();
+  });
+
+  it("answers every state for a job with no state named", async () => {
+    byState.mockResolvedValue({ wageYear: 2026, states: [{ state: "TX" }] });
+    const res = await get("soc=15-1252");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true, soc: "15-1252", wageYear: 2026, states: [{ state: "TX" }] });
     expect(inState).not.toHaveBeenCalled();
   });
 

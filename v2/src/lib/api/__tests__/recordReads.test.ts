@@ -31,6 +31,7 @@ const { searchRecordList } = await import("../recordReads");
 const { recordCatalogue } = await import("../recordCatalogue");
 const { RECORD_SETS } = await import("@/lib/search/recordSets");
 const { resetRecordCachesForTests } = await import("@/lib/db/records");
+const { LIST_ROWS, resetListPagingForTests } = await import("@/lib/net/deepPaging");
 
 afterAll(() => {
   db.close();
@@ -40,10 +41,11 @@ afterAll(() => {
 beforeEach(() => {
   ran.length = 0;
   resetRecordCachesForTests();
+  resetListPagingForTests();
 });
 
 const read = async (list: string, query: string) => {
-  const r = await searchRecordList(list, new URLSearchParams(query));
+  const r = await searchRecordList(list, new URLSearchParams(query), "acct");
   if (!r.ok) throw new Error(r.message);
   return r.data as { rows: Record<string, unknown>[]; by: string[]; perPage: number; page: number; refused: string[]; matches: number };
 };
@@ -66,13 +68,30 @@ describe("the API's record lists", () => {
     expect(data.refused).toEqual([]);
   });
 
-  it("caps a page at the site's most rows", async () => {
+  it("stops at the 1,000th row, whatever the page size, and says so", async () => {
     const data = await read("perm-employers", "per=5000&page=99999");
-    expect([data.page, data.perPage]).toEqual([1000, 100]);
+    expect([data.page, data.perPage]).toEqual([10, 100]);
+    expect(data.refused.join(" ")).toContain("stops at its 1,000th row");
+    expect((await read("perm-employers", "page=99999")).page).toBe(40);
+  });
+
+  it("takes no page or page size from inside the assistant's filters", async () => {
+    const data = await read("perm-employers", `filters=${encodeURIComponent("per=100&page=9&state=CA")}`);
+    expect([data.page, data.perPage]).toEqual([1, 25]);
+  });
+
+  it("counts the rows to their reader and refuses before reading once they're used, another reader untouched", async () => {
+    const ask = (reader: string | null) => searchRecordList("perm-employers", new URLSearchParams("per=100"), reader);
+    for (let i = 0; i < LIST_ROWS.apiRecords.hour / 100; i++) expect((await ask("one")).ok).toBe(true);
+    ran.length = 0;
+    expect(await ask("one")).toMatchObject({ ok: false, status: 429, code: "rows_used" });
+    expect(ran).toEqual([]);
+    expect((await ask("two")).ok).toBe(true);
+    expect((await ask(null)).ok).toBe(true);
   });
 
   it("names an unknown list, and leaves an unknown field out in words", async () => {
-    expect(await searchRecordList("no-such-list", new URLSearchParams())).toMatchObject({ ok: false, status: 404, code: "not_found" });
+    expect(await searchRecordList("no-such-list", new URLSearchParams(), "acct")).toMatchObject({ ok: false, status: 404, code: "not_found" });
     expect(ran).toEqual([]);
     const said = (await read("perm-employers", "colour=blue&h1b-ranks.state=CA")).refused.join(" ");
     expect(said).toContain('"colour" isn\'t a filter of');
@@ -81,7 +100,7 @@ describe("the API's record lists", () => {
 
   it("lets nothing a request sends into a statement", async () => {
     const evil = "x' OR 1=1 --";
-    await searchRecordList("perm-employers", new URLSearchParams({ name: evil, by: evil, sort: evil, q: evil, [evil]: evil, filters: `name=${evil}` }));
+    await searchRecordList("perm-employers", new URLSearchParams({ name: evil, by: evil, sort: evil, q: evil, [evil]: evil, filters: `name=${evil}` }), "acct");
     expect(ran.length).toBeGreaterThan(0);
     for (const sql of ran) expect(sql).not.toContain("1=1");
   });

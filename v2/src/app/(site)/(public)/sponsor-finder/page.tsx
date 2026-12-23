@@ -290,7 +290,7 @@ export default async function SponsorFinderPage({
             <label className="block text-sm font-bold">
               City of the job
               <input
-                type="search"
+                type="text"
                 name="city"
                 defaultValue={f.city}
                 placeholder="Austin, TX"

@@ -120,6 +120,7 @@ export function helpReply(account: boolean): string {
     "/wages, a job and a place, such as /wages software developer in Austin, sends DOL's four wage levels there.",
     "/premium and a form, such as /premium I-140, sends its premium processing clock.",
     "/approvals and a form, such as /approvals I-485, sends how many USCIS approved this month and the months they were filed. Add a month or a range for another time. You can also just ask: which I-485s are being approved this month?",
+    "/court and a city, such as /court Miami, sends how many cases that immigration court has waiting and its median wait.",
     "/nvc sends where the National Visa Center is this week.",
     "/list shows what this chat follows. Add words to narrow or sort it: /list receipts approved, /list newest.",
     ...(account

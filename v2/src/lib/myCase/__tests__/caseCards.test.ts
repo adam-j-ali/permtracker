@@ -32,11 +32,11 @@ describe("a person's cases, a line per form", () => {
     ]);
   });
 
-  it("says USCIS's newer status, and stops the count on a decision it read", () => {
+  it("says USCIS's newer status, and never dates a decision by the day a check first saw it", () => {
     const waiting = caseCards([CASE], TODAY, read("waiting", "Interview Was Scheduled"))[0]!;
     expect([waiting.status, waiting.tone, waiting.statusOn, waiting.decided]).toEqual(["Interview Was Scheduled", "waiting", "2026-12-10", null]);
     const approved = caseCards([CASE], TODAY, read("approved", "Case Was Approved")).find((c) => c.form === "I-485")!;
-    expect([approved.status, approved.tone, approved.decided, approved.days]).toEqual(["Approved", "good", "2026-12-10", 120]);
+    expect([approved.status, approved.tone, approved.decided, approved.days]).toEqual(["Approved", "good", null, null]);
     const gone = caseCards([CASE], TODAY, read("withdrawn", "Withdrawal Acknowledgement Notice Was Sent")).find((c) => c.form === "I-485")!;
     expect([gone.status, gone.tone]).toEqual(["Withdrawal Acknowledgement Notice Was Sent", "ended"]);
   });

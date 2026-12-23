@@ -157,6 +157,33 @@ describe("the Monday email's decision line", () => {
     expect(roads![0]).not.toHaveProperty("decision");
   });
 
+  it("says how the estimate moved since the last email that gave one, once its switch is on", async () => {
+    const t = createTestContext();
+    await waiting(t, FAMILY_I485);
+    const kept = () => t.run((ctx) => ctx.db.query("emailedEstimates").collect());
+    const notes = async () => (await scheduledRoads(t)).slice(-1)[0]![0]!.notes as string[];
+
+    // Off: nothing kept, nothing said.
+    await t.action(internal.scheduledJobs.sendWeeklyDigest, {});
+    expect(await kept()).toEqual([]);
+
+    vi.stubEnv("ESTIMATE_MOVED_OPEN", "on");
+    await t.action(internal.scheduledJobs.sendWeeklyDigest, {});
+    const [first] = await kept();
+    expect(first).toMatchObject({ step: "i485", to: "2027-04-01", on: TODAY });
+    expect(await notes()).toHaveLength(1);
+
+    // The same range again says nothing more.
+    await t.action(internal.scheduledJobs.sendWeeklyDigest, {});
+    expect(await notes()).toHaveLength(1);
+
+    await t.run((ctx) => ctx.db.patch(first!._id, { to: "2027-02-20", on: "2026-12-07" }));
+    await t.action(internal.scheduledJobs.sendWeeklyDigest, {});
+    expect((await notes())[1]).toMatch(/^This estimate moved later\. Now: .* to Apr 1, 2027\. In our Monday, December 7 email: .* to Feb 20, 2027\.$/);
+    expect((await kept())[0]).toMatchObject({ to: "2027-04-01", on: TODAY });
+    vi.unstubAllEnvs();
+  });
+
   it("says nothing for a decided step", async () => {
     const t = createTestContext();
     await waiting(t, { ...FAMILY_I485, i485ApprovalDate: "2026-12-10" });

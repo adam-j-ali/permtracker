@@ -111,12 +111,16 @@ export async function deleteCaseCalendarFeeds(ctx: MutationCtx, caseIds: readonl
   return n;
 }
 
-/** Delete the estimates the given cases were shown (convex/estimateRecords.ts), scored or not, when a case is deleted. */
+/** Delete the estimates the given cases were shown (convex/estimateRecords.ts, convex/emailedEstimates.ts) when a case is deleted. */
 export async function deleteCaseEstimateRecords(ctx: MutationCtx, caseIds: readonly Id<"cases">[]): Promise<number> {
   let n = 0;
   for (const caseId of caseIds) {
     for await (const r of ctx.db.query("estimateRecords").withIndex("by_case_step_week", (q) => q.eq("caseId", caseId))) {
       await ctx.db.delete("estimateRecords", r._id);
+      n += 1;
+    }
+    for await (const r of ctx.db.query("emailedEstimates").withIndex("by_case", (q) => q.eq("caseId", caseId))) {
+      await ctx.db.delete("emailedEstimates", r._id);
       n += 1;
     }
   }
@@ -223,6 +227,9 @@ export async function purgeAllUserData(
   // And the estimates its cases were shown, kept to score them.
   for await (const r of ctx.db.query("estimateRecords").withIndex("by_user_week", (q) => q.eq("userId", userId))) {
     await ctx.db.delete("estimateRecords", r._id);
+  }
+  for await (const r of ctx.db.query("emailedEstimates").withIndex("by_user", (q) => q.eq("userId", userId))) {
+    await ctx.db.delete("emailedEstimates", r._id);
   }
 
   // The cases it shared with clients leave the clients' accounts, and the cases shared with it leave this one: each
