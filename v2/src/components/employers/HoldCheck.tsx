@@ -90,7 +90,7 @@ export function HoldCheck({
               </p>
             ) : null}{" "}
             <p className="mt-1.5 text-sm text-muted-foreground">
-              {`${holdRecordLine(asOf)}${answer.kind === "held" ? ` ${HOLD_NO_REASON}` : ""} ${HOLD_PERM_ONLY}`}
+              {`${answer.kind === "clear" ? "" : `${holdRecordLine(asOf)} `}${answer.kind === "held" ? `${HOLD_NO_REASON} ` : ""}${HOLD_PERM_ONLY}`}
             </p>{" "}
             {barred ? (
               <div className="mt-4" data-debarred-line="">

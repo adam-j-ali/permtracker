@@ -26,7 +26,7 @@ export function layoutHoldPicture(name: string, answer: HoldAnswer, asOf: string
     y = p.chip(y + 36, "On hold", CHART_FILLS.yellow!, 40);
     y = p.figure(y + 28, answer.figure.value, "", [asciiOnly(answer.figure.words)], 136);
   } else if (answer.kind === "clear" && answer.detail) {
-    y = p.chip(y + 36, "Not on hold", CHART_FILLS.green!, 40);
+    y = p.chip(y + 36, "None shown on hold", CHART_FILLS.green!, 40);
     y = p.lines(X0, y + 72, asciiOnly(answer.detail), "body", 40, C.ink, W, 54);
   } else {
     y = p.lines(X0, y + 72, asciiOnly(answer.text), "body", 40, C.ink, W, 54);
