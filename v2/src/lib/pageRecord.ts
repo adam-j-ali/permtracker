@@ -697,6 +697,13 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "USCIS filing fees for the employment-based green card, from Form G-1055 with its edition date: I-140 and the asylum program fee tier, premium processing, I-485, I-765 and I-131 per person.",
   },
   {
+    path: "/uscis-filing-fees",
+    sitemap: 134,
+    llms: "data",
+    about:
+      "What USCIS charges to file each of its forms, paper beside online, in one table grouped by what the form is for: green card, work permit and travel, work visas, citizenship, asylum and other protection, waivers, adoption and investors. Every figure is from USCIS's fee schedule (Form G-1055), with its edition, a link to the form's own entry and the day it was read. It also has the premium processing fee for each form that has it.",
+  },
+  {
     path: "/tools/i140-trends",
     sitemap: 30,
     card: "i140-trends",

@@ -673,6 +673,11 @@ export default async function UscisProcessingTimesPage() {
             </Link>
           </li>{" "}
           <li>
+            <Link href="/uscis-filing-fees" className="link inline-flex min-h-11 items-center">
+              What USCIS charges to file each form
+            </Link>
+          </li>{" "}
+          <li>
             <Link href="/tools/i140-calculator" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"The I-140 queue by category"}</KeepWhole>
             </Link>
