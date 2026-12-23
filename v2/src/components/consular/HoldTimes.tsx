@@ -5,7 +5,7 @@ import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { FinePrint } from "@/components/data/FinePrint";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { postNameFromSlug } from "@/lib/consular/postName";
-import { formatInt, formatShare } from "@/lib/format";
+import { formatInt, formatShare, formatDays } from "@/lib/format";
 import { holdReasonLabel, holdVisaLabel, type HoldFigures, type HoldGroup, type VisaHolds } from "@/lib/visaHolds";
 import { longDate, monthYear } from "@convex/lib/months";
 
@@ -15,7 +15,6 @@ import { longDate, monthYear } from "@convex/lib/months";
  */
 
 const SOURCE = "Posts people wrote about their own visas. Self-reported, never State's figure";
-const days = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
 /** Each bar is a share of everyone, drawn out of 100%. */
 const shareRows = (f: HoldFigures): BarRow[] => [
   ...f.byDay.map((d) => ({
@@ -39,7 +38,7 @@ function groupRow(g: HoldGroup, label: string): BarRow {
         : `${formatInt(g.people)} people, ${formatInt(g.approved)} approved${by60 ? `, about ${formatShare(by60.share)} of all of them by day 60` : ""}`,
     value: g.approvedMedian,
     nullText: "No time yet",
-    text: g.approvedMedian === null ? "No time yet" : days(g.approvedMedian),
+    text: g.approvedMedian === null ? "No time yet" : formatDays(g.approvedMedian),
     tone: "green",
   };
 }
@@ -53,7 +52,7 @@ export function HoldFigureRow({ holds, className }: { holds: VisaHolds; classNam
         kind="community"
         icon={<CheckCircleIcon weight="bold" />}
         label="Interview to approval, for those approved"
-        value={holds.approvedMedian === null ? "Not yet" : days(holds.approvedMedian)}
+        value={holds.approvedMedian === null ? "Not yet" : formatDays(holds.approvedMedian)}
         note={`The middle wait of ${formatInt(holds.approved ?? 0)} people whose visa was approved after a 221(g).`}
       />{" "}
       {last ? (
@@ -70,7 +69,7 @@ export function HoldFigureRow({ holds, className }: { holds: VisaHolds; classNam
           kind="community"
           icon={<IdentificationCardIcon weight="bold" />}
           label="Approval to passport back"
-          value={days(holds.passport.median)}
+          value={formatDays(holds.passport.median)}
           note={`The middle wait of ${formatInt(holds.passport.people)} people who gave both days.`}
         />
       ) : null}

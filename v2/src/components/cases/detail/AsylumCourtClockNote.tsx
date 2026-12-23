@@ -8,9 +8,9 @@ import type { CourtClock } from "@/lib/asylumCourtClock";
 import { buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import { formatInt } from "@convex/lib/format";
 import { longDate, weekdayName } from "@convex/lib/months";
+import { formatDays } from "@/lib/format";
 
 const dated = (iso: string) => `${weekdayName(iso)}, ${longDate(iso) ?? iso}`;
-const days = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
 
 /** Where a person sees their codes: EOIR's questions and answers on the asylum clock (read December 7 2026). */
 const CODE_SOURCE = "The immigration court's online portal for respondents lists your codes, or your attorney can look them up.";
@@ -28,29 +28,29 @@ function wordsFor(c: CourtClock): { answer: string; detail: string; rest?: strin
   }
   if (c.state === "decided") {
     return {
-      answer: `Your work permit clock stopped at ${days(c.days)}, when the judge decided the case on ${longDate(c.on) ?? c.on}.`,
+      answer: `Your work permit clock stopped at ${formatDays(c.days)}, when the judge decided the case on ${longDate(c.on) ?? c.on}.`,
       detail: "It doesn't run during an appeal. If a higher court sends the case back, USCIS adds the days on appeal.",
     };
   }
   const { clock } = c;
-  const appeal = c.appealDays > 0 ? `That includes ${days(c.appealDays)} on appeal: send USCIS the remand order with your I-765.` : "";
+  const appeal = c.appealDays > 0 ? `That includes ${formatDays(c.appealDays)} on appeal: send USCIS the remand order with your I-765.` : "";
   if (clock.canApplyNow) {
     const card =
       clock.daysToCard === 0
         ? `The ${ASYLUM_RULES.cardAfterDays} days a card needs have run too.`
         : clock.running && clock.cardOn
           ? `A card can be issued from ${dated(clock.cardOn)}, if nothing stops the clock.`
-          : `The clock is stopped, and a card needs ${days(clock.daysToCard)} more.`;
-    return { answer: `By our count your clock is at ${days(clock.days)}, so you can file Form I-765 for a work permit.`, detail: [card, appeal].filter(Boolean).join(" ") };
+          : `The clock is stopped, and a card needs ${formatDays(clock.daysToCard)} more.`;
+    return { answer: `By our count your clock is at ${formatDays(clock.days)}, so you can file Form I-765 for a work permit.`, detail: [card, appeal].filter(Boolean).join(" ") };
   }
   if (!clock.running) {
     return {
-      answer: `By our count your clock stopped at ${days(clock.days)}${c.stoppedOn ? `, at the hearing on ${longDate(c.stoppedOn) ?? c.stoppedOn}` : ""}.`,
-      detail: [`Once a hearing's code runs it again, it's ${days(clock.daysToApply)} to filing Form I-765 and ${days(clock.daysToCard)} to a card.`, appeal].filter(Boolean).join(" "),
+      answer: `By our count your clock stopped at ${formatDays(clock.days)}${c.stoppedOn ? `, at the hearing on ${longDate(c.stoppedOn) ?? c.stoppedOn}` : ""}.`,
+      detail: [`Once a hearing's code runs it again, it's ${formatDays(clock.daysToApply)} to filing Form I-765 and ${formatDays(clock.daysToCard)} to a card.`, appeal].filter(Boolean).join(" "),
     };
   }
   return {
-    answer: `By our count your clock is at ${days(clock.days)}. You can file Form I-765 from ${dated(clock.applyOn!)}.`,
+    answer: `By our count your clock is at ${formatDays(clock.days)}. You can file Form I-765 from ${dated(clock.applyOn!)}.`,
     detail: [`A card can be issued from ${dated(clock.cardOn!)}. A hearing whose code stops the clock moves both days.`, appeal].filter(Boolean).join(" "),
   };
 }

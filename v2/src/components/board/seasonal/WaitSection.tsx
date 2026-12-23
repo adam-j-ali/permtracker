@@ -1,7 +1,7 @@
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { Tile } from "@/components/numbers/Tile";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { formatInt, formatShareOf } from "@/lib/format";
+import { formatInt, formatShareOf, formatDays } from "@/lib/format";
 import type { SeasonalWait } from "@/lib/seasonalBoard";
 import { checkedLabel } from "@/lib/time";
 import { longDate, monthDay, monthYear } from "@convex/lib/months";
@@ -15,7 +15,6 @@ import { longDate, monthDay, monthYear } from "@convex/lib/months";
  */
 
 const DAYS_SHOWN = 28;
-const days = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
 
 /** One visa's typical wait in DOL's published files (perm_docs['seasonal_timing']). */
 export interface TimingRow {
@@ -53,14 +52,14 @@ function WaitTile({ id, list, what, foot, className }: { id: string; list: reado
     key: w.date,
     value: w.days,
     label: longDate(w.date) ?? w.date,
-    tip: `Decided ${monthDay(w.date) ?? w.date}\n${formatInt(w.n)} ${what}\nThe middle one filed ${monthDay(w.middle) ?? w.middle}, ${days(w.days)} before`,
+    tip: `Decided ${monthDay(w.date) ?? w.date}\n${formatInt(w.n)} ${what}\nThe middle one filed ${monthDay(w.middle) ?? w.middle}, ${formatDays(w.days)} before`,
     now: w === newest,
   }));
   return (
     <Tile
       id={id}
       className={className}
-      figure={days(newest.days)}
+      figure={formatDays(newest.days)}
       claim={keepWhole(`How long the ${what} DOL decided ${monthDay(newest.date) ?? newest.date} waited`)}
       sub={`The middle one of the ${formatInt(newest.n)} was filed ${longDate(newest.middle)}${
         newest.from !== newest.to ? `, and most were filed ${monthDay(newest.from)} to ${monthDay(newest.to)}` : ""
@@ -131,10 +130,10 @@ export function SeasonalWaitSection({ wage, certified, dol, timing, asOf, withhe
                   <dt className="font-semibold">{keepWhole(`${t.visa}, ${formatInt(t.n)} certified`)}</dt>{" "}
                   <dd>
                     {t.basis === "start"
-                      ? `Decided ${days(t.p50)} before the first day of work, most ${t.p25} to ${t.p75}.${
+                      ? `Decided ${formatDays(t.p50)} before the first day of work, most ${t.p25} to ${t.p75}.${
                           t.onTime ? ` ${formatShareOf(t.onTime.share, 1)} were decided at least ${t.onTime.deadlineDays} days ahead.` : ""
                         }`
-                      : `Decided ${days(t.p50)} after filing, most ${t.p25} to ${t.p75}.`}
+                      : `Decided ${formatDays(t.p50)} after filing, most ${t.p25} to ${t.p75}.`}
                   </dd>
                 </div>
               ))}

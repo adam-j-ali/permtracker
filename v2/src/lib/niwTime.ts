@@ -10,7 +10,7 @@
  * src/lib/postedTimePage.ts, the same words as every posted-time page.
  */
 
-import { formatInt } from "@/lib/format";
+import { formatInt, formatDays } from "@/lib/format";
 import type { OfficeTimes } from "@/lib/postedOffices";
 import { postedFaqs, postedLead, type PostedFaq, type PostedSubject, type PremiumRule } from "@/lib/postedTimePage";
 import { stepTrend, windowText, type StepFigure } from "@/lib/reportedSummary";
@@ -73,8 +73,6 @@ export interface ReportFigure {
   trend: ReturnType<typeof stepTrend>;
 }
 
-const days = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
-
 /** Each reported step as a figure beside USCIS's: named as people's reports, its median, count, window and move. */
 export function reportFigures(steps: readonly StepFigure[]): ReportFigure[] {
   return steps.flatMap((s) =>
@@ -84,7 +82,7 @@ export function reportFigures(steps: readonly StepFigure[]): ReportFigure[] {
           {
             id: s.id,
             label: s.id === PREMIUM_STEP ? "People's reports, with premium" : "People's reports, without premium",
-            value: days(s.median),
+            value: formatDays(s.median),
             note: `median of ${formatInt(s.n)} approved in ${windowText(s.windowDays)}${s.before ? ", against the 6 months before" : ""}`,
             trend: stepTrend(s),
           },
@@ -101,11 +99,11 @@ function reportedAnswer(steps: readonly StepFigure[]): PostedFaq | null {
   const premiumClause = (s: StepFigure) =>
     `(${counted(s)}, counted from the day premium processing was asked for, when that came after filing)`;
   const parts = [
-    regular ? `${days(regular.median!)} from filing to approval without premium processing (${counted(regular)})` : null,
+    regular ? `${formatDays(regular.median!)} from filing to approval without premium processing (${counted(regular)})` : null,
     premium
       ? regular
-        ? `${days(premium.median!)} with it ${premiumClause(premium)}`
-        : `${days(premium.median!)} from filing to approval with premium processing ${premiumClause(premium)}`
+        ? `${formatDays(premium.median!)} with it ${premiumClause(premium)}`
+        : `${formatDays(premium.median!)} from filing to approval with premium processing ${premiumClause(premium)}`
       : null,
   ].filter((p): p is string => p !== null);
   return {
