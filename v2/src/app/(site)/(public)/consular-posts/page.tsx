@@ -186,6 +186,8 @@ export default async function ConsularPostsPage() {
               {caughtLine.length > 1 ? (
                 <Sparkline
                   points={caughtLine.map((r) => r.caughtUp)}
+                  label="Posts caught up at each State update"
+                  tips={caughtLine.map((r) => `${longDate(r.asOf)}\n${formatInt(r.caughtUp)} caught up`)}
                   tone={caughtFirst && caughtUp < caughtFirst.caughtUp ? "bad" : caughtFirst && caughtUp > caughtFirst.caughtUp ? "good" : "neutral"}
                   className="mt-2 h-10"
                 />

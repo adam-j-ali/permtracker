@@ -29,11 +29,14 @@ export function formatPercent(ratio: number, digits: number): string {
 }
 
 /**
- * An approval rate, always to one place, as every page prints it: 99.6% must
- * never round to a clean "100%" that the record doesn't have.
+ * An approval rate, always to one place, as every page prints it, and never a clean "100.0%" or "0.0%" that the record
+ * doesn't have: 2,999 of 3,000 is "over 99.9%".
  */
 export function formatApprovalRate(ratio: number): string {
-  return formatPercent(ratio, 1);
+  const text = formatPercent(ratio, 1);
+  if (ratio < 1 && text === "100.0%") return "over 99.9%";
+  if (ratio > 0 && text === "0.0%") return "under 0.1%";
+  return text;
 }
 
 /**

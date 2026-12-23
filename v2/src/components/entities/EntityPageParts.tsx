@@ -9,7 +9,7 @@
 
 import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
-import { formatInt } from "@/lib/format";
+import { formatApprovalRate, formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { FieldDistribution } from "@/lib/db/entities";
 import type { FacetRow } from "@/lib/db/entityDetail";
@@ -189,7 +189,7 @@ export function approvalCard(
       : { text: `${gap > 0 ? "Above" : "Below"} the field's ${fieldText}`, dir: gap > 0 ? "up" : "down", tone: gap > 0 ? "good" : "bad" };
   return {
     k: "Approval",
-    v: `${reliability.ratePct.toFixed(1)}%`,
+    v: formatApprovalRate(reliability.ratePct / 100),
     sub: tally ?? `of ${formatInt(reliability.decided)} decided`,
     icon: "approval",
     trend,
@@ -371,7 +371,7 @@ export function FieldPositionPlate({
           population={dist.approval}
           value={inCohort ? reliability.ratePct : null}
           valueLabel={
-            reliability.ratePct == null ? "not shown" : `${reliability.ratePct.toFixed(1)}%`
+            reliability.ratePct == null ? "not shown" : formatApprovalRate(reliability.ratePct / 100)
           }
           measure="Approval rate"
           betterWhen="higher"

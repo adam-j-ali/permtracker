@@ -14,6 +14,7 @@ import type { WaitTrend } from "@/lib/pwdNow";
 import type { TrendSeries } from "@/lib/figureTrend";
 import { getPwdSummary, permPending } from "./pwdCases";
 import { getRecordCounts } from "./recordCounts";
+import { monthsPhrase } from "@/lib/uscisQuarterlyShape";
 import { getUscisFormMedian, getUscisFormMedianSeries } from "./uscisQuarterly";
 import { getUscisMonthly } from "./uscisMonthly";
 import { formatInt } from "@/lib/format";
@@ -52,9 +53,19 @@ export interface OfficialHeadline {
 }
 
 /** A wait trend's medians, in days, oldest first: the newest thirteen months, so the first is a year before the last. */
-function waitPoints(trend: WaitTrend | null): number[] {
-  return (trend?.months ?? []).map((m) => m.p50).filter((n) => Number.isFinite(n) && n > 0).slice(-13);
+function waitPoints(trend: WaitTrend | null): WaitTrend["months"] {
+  return (trend?.months ?? []).filter((m) => Number.isFinite(m.p50) && m.p50 > 0).slice(-13);
 }
+
+/** Three points or more as a trend, each with the words it's read out in; fewer draw nothing. */
+function trendOf(per: TrendSeries["per"], points: readonly { n: number; when: string; said: string }[]): { trend?: TrendSeries } {
+  return points.length >= 3
+    ? { trend: { points: points.map((p) => p.n), goodWhen: "down", per, tips: points.map((p) => `${p.when}\n${p.said}`) } }
+    : {};
+}
+
+const waitTrend = (months: WaitTrend["months"]) =>
+  trendOf("month", months.map((m) => ({ n: m.p50, when: `Decided in ${formatMonth(m.m) ?? m.m}`, said: `${formatInt(m.p50)} days at the median` })));
 
 /** A month is 30.4375 days on average: how a median in months goes on a scale of days. */
 const DAYS_A_MONTH = 30.4375;
@@ -87,7 +98,7 @@ async function pwd(): Promise<OfficialHeadline | null> {
           wait: {
             value: `${formatInt(line.waitDays)} days`,
             label: "DOL's wait now",
-            ...(points.length >= 3 ? { trend: { points, goodWhen: "down" as const, per: "month" as const } } : {}),
+            ...waitTrend(points),
           },
         }
       : {}),
@@ -120,7 +131,7 @@ async function perm(): Promise<OfficialHeadline | null> {
           wait: {
             value: `${(newest.p50 / DAYS_A_MONTH).toFixed(1)} months`,
             label: `The median wait of the cases DOL decided in ${formatMonth(newest.m)}`,
-            ...(points.length >= 3 ? { trend: { points, goodWhen: "down" as const, per: "month" as const } } : {}),
+            ...waitTrend(points),
           },
         }
       : {}),
@@ -136,7 +147,7 @@ const MEDIAN_STEPS: Record<"I-140" | "I-129", readonly string[]> = {
 async function uscisMedian(form: "I-140" | "I-129", href: string): Promise<OfficialHeadline | null> {
   const [m, series] = await Promise.all([
     getUscisFormMedian(form).catch(softFail(`officialHeadlines.median.${form}`, null)),
-    getUscisFormMedianSeries(form, 9).catch(softFail(`officialHeadlines.medianSeries.${form}`, [] as number[])),
+    getUscisFormMedianSeries(form, 9).catch(softFail(`officialHeadlines.medianSeries.${form}`, [])),
   ]);
   if (!m || m.medianMonths === null) return null;
   const through = formatDay(m.quarterEnd);
@@ -149,7 +160,7 @@ async function uscisMedian(form: "I-140" | "I-129", href: string): Promise<Offic
     href,
     kind: "official",
     span: { days: Math.round(m.medianMonths * DAYS_A_MONTH), steps: MEDIAN_STEPS[form], name: "USCIS's median, premium and regular together", value: `${m.medianMonths} months` },
-    ...(series.length >= 3 ? { trend: { points: series, goodWhen: "down" as const, per: "quarter" as const } } : {}),
+    ...trendOf("quarter", series.map((q) => ({ n: q.months, when: `Quarter ${q.quarter} of fiscal ${q.fy}`, said: monthsPhrase(q.months) }))),
   };
 }
 
@@ -158,7 +169,7 @@ async function i485(): Promise<OfficialHeadline | null> {
   const line = leadLine(doc, "I-485");
   const counted = line?.points.filter((p) => p.pending !== null) ?? [];
   const newest = counted.at(-1);
-  const pendingSeries = counted.slice(-13).map((p) => Number(p.pending));
+  const pendingSeries = counted.slice(-13).map((p) => ({ n: Number(p.pending), when: `End of ${formatMonth(p.month) ?? p.month}`, said: `${formatInt(Number(p.pending))} pending` }));
   if (!newest || newest.pending === null) return null;
   const month = formatMonth(newest.month);
   if (!month) return null;
@@ -169,7 +180,7 @@ async function i485(): Promise<OfficialHeadline | null> {
     when: `End of ${month}`,
     href: "/uscis-processing-times/i-485",
     kind: "official",
-    ...(pendingSeries.length >= 3 ? { trend: { points: pendingSeries, goodWhen: "down" as const, per: "month" as const } } : {}),
+    ...trendOf("month", pendingSeries),
   };
 }
 

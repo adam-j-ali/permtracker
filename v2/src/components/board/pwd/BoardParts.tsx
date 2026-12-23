@@ -35,7 +35,7 @@ export interface PwdNowStripProps {
    */
   weekBefore?: PwdDayTally | null;
   /** The newest working days' decisions, oldest first, ending on the last whole day: its small line. */
-  recent?: readonly number[];
+  recent?: readonly { date: string; n: number }[];
 }
 
 const ICON = "text-primary-text";
@@ -92,7 +92,7 @@ export function PwdNowStrip({ working, reading, now, waiting, wait, file, weekBe
           label={last.label}
           icon={<CalendarCheckIcon weight="bold" className={ICON} />}
           value={last.value}
-          visual={recent && recent.length > 1 ? <Spark values={recent} /> : undefined}
+          visual={recent && recent.length > 1 ? <Spark values={recent.map((d) => d.n)} label="Decided each working day" tips={recent.map((d) => `${monthDay(d.date)}\n${formatInt(d.n)} decided`)} /> : undefined}
           trend={last.trend}
           note={last.note}
         />

@@ -776,7 +776,7 @@ export const sendWatchEnded = internalAction({
       listUnsubscribe: unsubscribeUrl,
       summary: { title: args.receipt, line: "Stopped a year after its final status", url: lookupUrl, tone: "neutral" },
       text: [
-        `We've stopped watching ${args.receipt}. It reached a final status a year ago, and nothing has changed since.`,
+        `We've stopped watching ${args.receipt}. It reached a final status a year ago.`,
         "",
         "You can sign a receipt up again at any time, and we'll email you when its status changes.",
         `Watch a receipt again: ${lookupUrl}`,

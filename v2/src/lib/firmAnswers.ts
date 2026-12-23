@@ -12,7 +12,7 @@
  * (no-possessive-on-names.test.ts).
  */
 import { BIGGEST_CLIENT_MIN_CASES } from "@/lib/entityPayload";
-import { formatInt } from "@/lib/format";
+import { formatApprovalRate, formatInt } from "@/lib/format";
 import { CURRENT_PERIOD } from "@/lib/permEras";
 
 export type FirmAnswerId = "reviews" | "cases" | "rate" | "alternatives";
@@ -64,7 +64,7 @@ export function firmAnswers(f: FirmAnswerFacts): FirmAnswer[] {
   const median = f.medianDays != null && !f.thinMedian ? `a median of ${formatInt(f.medianDays)} days from filing to decision` : null;
   if (rated) {
     sentences.push(
-      `DOL certified ${formatInt(f.certified)} and denied ${formatInt(f.denied)} of those it decided (${f.ratePct!.toFixed(1)}% certified)${median ? `, with ${median}` : ""}.`,
+      `DOL certified ${formatInt(f.certified)} and denied ${formatInt(f.denied)} of those it decided (${formatApprovalRate(f.ratePct! / 100)} certified)${median ? `, with ${median}` : ""}.`,
     );
   } else if (median) {
     sentences.push(`Its cases took ${median}.`);
@@ -90,7 +90,7 @@ export function firmAnswers(f: FirmAnswerFacts): FirmAnswer[] {
     out.push({
       id: "rate",
       question: `What share of the PERM cases ${f.name} files does DOL certify?`,
-      answer: `DOL certified ${f.ratePct.toFixed(1)}% of the ${formatInt(decided)} cases it decided ${CURRENT_PERIOD}: ${formatInt(f.certified)} certified and ${formatInt(f.denied)} denied.`,
+      answer: `DOL certified ${formatApprovalRate(f.ratePct / 100)} of the ${formatInt(decided)} cases it decided ${CURRENT_PERIOD}: ${formatInt(f.certified)} certified and ${formatInt(f.denied)} denied.`,
     });
   }
 

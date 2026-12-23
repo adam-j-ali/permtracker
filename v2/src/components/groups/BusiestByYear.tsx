@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { BusiestList } from "@/components/groups/BusiestList";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
-import { formatInt } from "@/lib/format";
+import { formatApprovalRate, formatInt } from "@/lib/format";
 import type { GroupYearIndex } from "@/lib/groupYears";
 import { approvedShareOfDecisions } from "@convex/lib/approval";
 
@@ -39,7 +39,7 @@ export function BusiestByYear({ years, noun, path, children }: { years: GroupYea
                   slug,
                   label,
                   total,
-                  tip: [label, `${formatInt(total)} decisions`, share !== null ? `${(share * 100).toFixed(1)}% approved` : null].filter(Boolean).join("\n"),
+                  tip: [label, `${formatInt(total)} decisions`, share !== null ? `${formatApprovalRate(share)} approved` : null].filter(Boolean).join("\n"),
                 };
               })}
             />

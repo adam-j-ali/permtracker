@@ -209,6 +209,8 @@ export default async function EmployersUnderReviewPage() {
     bars?.length && barsRead
       ? {
           asOf: barsRead.asOf,
+          pdfDate: barsRead.pdfDate,
+          h1bEffective: barsRead.h1bEffective,
           rows: bars
             .filter((b) => phase(b, easternDay()) !== "ended")
             .map((b) => ({ program: b.program, entity: b.entity, slug: b.entitySlug, from: b.startDate, to: b.endDate })),

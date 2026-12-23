@@ -15,7 +15,7 @@ import { YearBars, type YearCount } from "@/components/entities/YearBars";
 import { GROUP_FLOOR } from "@/lib/groupFloor";
 import { GROUP_PATH, type GroupDetail, type GroupKind, type GroupSummary } from "@/lib/db/groups";
 import { stateName } from "@/lib/usStateNames";
-import { formatInt } from "@/lib/format";
+import { formatApprovalRate, formatInt } from "@/lib/format";
 import { entityHref } from "@/lib/entityPayload";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -59,7 +59,7 @@ export function groupFigures(group: GroupSummary, years: readonly YearCount[], p
       trend: yearTrend(years, partialFy),
     },
     decided >= FLOOR && share !== null
-      ? { k: "Approval", v: `${(share * 100).toFixed(1)}%`, sub: tally, icon: "approval" }
+      ? { k: "Approval", v: formatApprovalRate(share), sub: tally, icon: "approval" }
       : { k: "Approval", v: "Not shown", sub: `${tally}: too few to rate`, icon: "approval" },
     {
       k: "Median certified wage",

@@ -43,6 +43,8 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { plainError } from "@/lib/caseWriteErrors";
 import { CharLimit } from "@/components/ui/char-limit";
 import { INPUT_LIMITS } from "@convex/lib/validation";
+import { CASE_STATUS_LABELS, formatProgressStatus } from "@convex/lib/notificationHelpers";
+import { CASE_STATUSES, PROGRESS_STATUSES } from "@/lib/perm";
 import { DateInput, isValidDateString } from "@/components/forms/DateInput";
 import { editableRow, otherDates, rowDateFields, saveRowEdit } from "@/lib/import/rowEdit";
 
@@ -87,24 +89,9 @@ interface ImportModalProps {
   ) => Promise<{ duplicates: Duplicate[] }>;
 }
 
-// Valid status options for editing
-const CASE_STATUS_OPTIONS = [
-  { value: "pwd", label: "PWD" },
-  { value: "recruitment", label: "Recruitment" },
-  { value: "eta_9089", label: "ETA 9089" },
-  { value: "i140", label: "I-140" },
-  { value: "complete", label: "Complete" },
-  { value: "closed", label: "Closed" },
-];
-
-const PROGRESS_STATUS_OPTIONS = [
-  { value: "working", label: "Working" },
-  { value: "waiting_intake", label: "Waiting for intake" },
-  { value: "waiting_period", label: "Waiting period" },
-  { value: "filed", label: "Filed" },
-  { value: "under_review", label: "Under review" },
-  { value: "approved", label: "Approved" },
-];
+// Every stage and progress status a case can hold, so a row opens on its own.
+const CASE_STATUS_OPTIONS = CASE_STATUSES.map((value) => ({ value, label: CASE_STATUS_LABELS[value] }));
+const PROGRESS_STATUS_OPTIONS = PROGRESS_STATUSES.map((value) => ({ value, label: formatProgressStatus(value) }));
 
 // ============================================================================
 // COMPONENT
@@ -846,7 +833,7 @@ export function ImportModal({
                                         )}
                                       </div>
                                     ) : (
-                                      <span className="text-muted-foreground italic">-</span>
+                                      <span className="text-muted-foreground">Set from its dates</span>
                                     )}
                                   {" "}</td>
                                   <td className="px-3 py-3 text-sm">
@@ -973,7 +960,7 @@ export function ImportModal({
                           </Label>
                           <select
                             id="edit-case-status"
-                            value={editingCase.caseStatus || "pwd"}
+                            value={editingCase.caseStatus || ""}
                             onChange={(e) => handleEditFieldChange("caseStatus", e.target.value)}
                             disabled={isSavingEdit}
                             className={cn(
@@ -986,6 +973,7 @@ export function ImportModal({
                               "hover:border-primary/50"
                             )}
                           >
+                            <option value="">Set from its dates</option>
                             {CASE_STATUS_OPTIONS.map((opt) => (
                               <option key={opt.value} value={opt.value}>
                                 {opt.label}
@@ -1001,7 +989,7 @@ export function ImportModal({
                           </Label>
                           <select
                             id="edit-progress-status"
-                            value={editingCase.progressStatus || "working"}
+                            value={editingCase.progressStatus || ""}
                             onChange={(e) => handleEditFieldChange("progressStatus", e.target.value)}
                             disabled={isSavingEdit}
                             className={cn(

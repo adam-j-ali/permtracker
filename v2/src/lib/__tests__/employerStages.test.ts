@@ -241,7 +241,7 @@ describe("the held employers the census leaves out (docs written since Dec 13 20
     expect(parseEmployerStagesDoc(doc(), 0, 1)?.alsoHeld).toBeNull();
   });
 
-  it("drops a malformed list without dropping the counts: nothing may then be called not on hold", () => {
+  it("drops a malformed list without dropping the counts: no hold may then be ruled out", () => {
     const d = parseEmployerStagesDoc(doc({ alsoHeld: [{ name: "x" }] }), 0, 1);
     expect(d?.employers).toHaveLength(4);
     expect(d?.alsoHeld).toBeNull();
@@ -276,6 +276,7 @@ describe("holdAnswer: one employer, in one line", () => {
     employers: [cognizant, adobe, kroger, appeals, mid, clean, tiny],
     alsoHeld: [small],
     logFrom: "2026-08-27",
+    asOf: "2026-09-08",
   };
 
   it("gives the held count, the pending count and the day the hold began", () => {
@@ -306,27 +307,27 @@ describe("holdAnswer: one employer, in one line", () => {
     expect(a).toMatchObject({ kind: "held", text: "two  cases llc: 2 of 2 pending PERM cases on hold." });
   });
 
-  it("says not on hold, with where its cases are, for a listed employer with none held", () => {
+  it("says what the record of its day shows, with where its cases are, for a listed employer with none held", () => {
     expect(holdAnswer({ slug: "clean-co", name: "Clean Co" }, lookup)).toMatchObject({
       kind: "clear",
-      text: "Clean Co: not on hold. Its 900 pending PERM cases are in DOL's normal queue.",
+      text: "Clean Co: DOL's record of September 8, 2026 doesn't show its PERM filings on hold. Its 900 pending PERM cases are in DOL's normal queue.",
     });
     expect(holdAnswer({ slug: "acme", name: "Acme" }, lookup).text).toBe(
-      "Acme: not on hold. 380 of its 400 pending PERM cases are in DOL's normal queue; 20 at RFI.",
+      "Acme: DOL's record of September 8, 2026 doesn't show its PERM filings on hold. 380 of its 400 pending PERM cases are in DOL's normal queue; 20 at RFI.",
     );
     expect(holdAnswer({ slug: "appeals-co", name: "Appeals Co" }, lookup).text).toBe(
-      "Appeals Co: not on hold. 24 of its 30 pending PERM cases are in DOL's normal queue; 3 at RFI, 3 under appeal.",
+      "Appeals Co: DOL's record of September 8, 2026 doesn't show its PERM filings on hold. 24 of its 30 pending PERM cases are in DOL's normal queue; 3 at RFI, 3 under appeal.",
     );
   });
 
-  it("says not on hold for an employer on neither list, when the doc lists every held employer", () => {
+  it("says the record doesn't show a hold for an employer on neither list, when the doc lists every held employer", () => {
     expect(holdAnswer({ slug: "nobody-inc", name: "Nobody Inc" }, lookup)).toMatchObject({
       kind: "clear",
-      text: "Nobody Inc: not on hold. DOL's record shows none of its PERM cases on hold.",
+      text: "Nobody Inc: DOL's record of September 8, 2026 doesn't show its PERM filings on hold.",
     });
   });
 
-  it("never says not on hold from a doc that predates the list of every held employer", () => {
+  it("never says a hold isn't shown from a doc that predates the list of every held employer", () => {
     // Act
     const a = holdAnswer({ slug: "nobody-inc", name: "Nobody Inc" }, { ...lookup, alsoHeld: null });
     // Assert

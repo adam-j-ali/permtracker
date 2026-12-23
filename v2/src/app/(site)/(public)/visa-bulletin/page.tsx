@@ -19,6 +19,7 @@
 
 import { EarlierMonthFolds, cutoffLabel, datedMove, moveLabel } from "@/components/bulletin/EarlierMonthFolds";
 import { CountryColumns } from "@/components/bulletin/CountryColumns";
+import { TwoCountries } from "@/components/bulletin/TwoCountries";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import type { Metadata } from "next";
 import { Fragment } from "react";
@@ -227,6 +228,16 @@ export default async function VisaBulletinPage() {
     return { ...cat, rows };
   });
 
+  const twoCountries = CATEGORIES.flatMap((cat) =>
+    BOARD_COUNTRIES.flatMap((country) => {
+      const finalAction = board.finalAction.find((c) => c.category === cat.key && c.country === country);
+      const filing = board.datesForFiling.find((c) => c.category === cat.key && c.country === country);
+      return finalAction || filing
+        ? [{ category: cat.key, country, finalAction: cutoffLabel(finalAction?.latest ?? null), datesForFiling: cutoffLabel(filing?.latest ?? null), cutoff: finalAction?.latest ?? null }]
+        : [];
+    }),
+  );
+
   // The newest bulletin's own moves, so the day it lands the page leads with
   // what it did rather than with what the month before might do.
   const latestMoves = CATEGORIES.map((cat) => ({
@@ -343,6 +354,11 @@ export default async function VisaBulletinPage() {
       </p>{" "}
       <UscisChartNote charts={uscisCharts} className="mt-6" />
       <ConsularPauseNote className="mt-6" />{" "}
+
+      <h2 id="two-countries" className="mt-12 scroll-mt-24 font-heading text-2xl font-bold tracking-tight">
+        Two countries of birth, side by side
+      </h2>{" "}
+      <TwoCountries month={monthLabel(last.bulletinMonth)} rows={twoCountries} />{" "}
 
       <h2 className="mt-12 font-heading text-2xl font-bold tracking-tight">
         What earlier {monthName(targetMonth)} bulletins did, by category

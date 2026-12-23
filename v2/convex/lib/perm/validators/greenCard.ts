@@ -4,7 +4,7 @@ import { createValidationResult } from '../types';
 import { DACA_REQUEST_TYPES, H4_BASES, isCountryCode, NATURALIZATION_PATHS, O1_STATUS_PATHS, OPT_CATEGORIES, YES_NO_TEXT } from '../greenCard';
 import { i751WindowDays } from '../calculators/conditionalResidence';
 import { POST_SLUG } from '../../consularReport';
-import { error } from '../utils/validation';
+import { error, inWords } from '../utils/validation';
 
 /**
  * Input for the green card checks: the dates past the I-140 and the two countries, as the validators name them.
@@ -294,7 +294,7 @@ export function validateGreenCard(input: GreenCardValidationInput): ValidationRe
     const at = day(input[field] as string | null | undefined);
     if (!at) continue;
     if (before && at < before.at && !errors.some((e) => e.field === field)) {
-      errors.push(error('V-GC-28', field, `This date cannot be before ${before.name} (${before.at})`));
+      errors.push(error('V-GC-28', field, `This date cannot be before ${before.name} (${inWords(before.at)})`));
     }
     if (!before || at > before.at) before = { at, name };
   }

@@ -52,6 +52,7 @@ import {
   OPT_TEXT_FIELDS,
   TPS_TEXT_FIELDS,
   basisChangeRefused,
+  PERSONAL_ONLY_BASES,
   PERSONAL_ONLY_FIELDS,
   i140CategoryFor,
   needsLaborCertification,
@@ -683,6 +684,56 @@ function i140CategoryFollowing(
 /** `create`'s arguments: a case's own fields, as a person enters them. */
 export type CaseCreateArgs = ObjectType<typeof caseCreateArgs>;
 
+/** The stage a case's own dates, numbers and requests put it at. */
+function stageFromDates(args: Omit<CaseCreateArgs, "notes">) {
+  return calculateAutoStatus({
+    // A step's own number starts the step (statusCalculation.ts)
+    caseNumber: args.caseNumber,
+    eta9089CaseNumber: args.eta9089CaseNumber,
+    pwdCaseNumber: args.pwdCaseNumber,
+    i130ReceiptNumber: args.i130ReceiptNumber,
+    i140ReceiptNumber: args.i140ReceiptNumber,
+    i485ReceiptNumber: args.i485ReceiptNumber,
+    i485jReceiptNumber: args.i485jReceiptNumber,
+    eadReceiptNumber: args.eadReceiptNumber,
+    apReceiptNumber: args.apReceiptNumber,
+    // RFI/RFE entries
+    rfiEntries: args.rfiEntries,
+    rfeEntries: args.rfeEntries,
+    ...auditFieldsOf(args),
+    // I-140 dates
+    i140ApprovalDate: args.i140ApprovalDate,
+    i140DenialDate: args.i140DenialDate,
+    i140FilingDate: args.i140FilingDate,
+    i140ReceiptDate: args.i140ReceiptDate,
+    // ETA 9089 dates
+    eta9089CertificationDate: args.eta9089CertificationDate,
+    eta9089FilingDate: args.eta9089FilingDate,
+    eta9089DenialDate: args.eta9089DenialDate,
+    eta9089ReconsiderationDate: args.eta9089ReconsiderationDate,
+    eta9089ReconsiderationDeniedDate: args.eta9089ReconsiderationDeniedDate,
+    eta9089BalcaRequestDate: args.eta9089BalcaRequestDate,
+    // PWD dates
+    pwdDeterminationDate: args.pwdDeterminationDate,
+    pwdFilingDate: args.pwdFilingDate,
+    // Recruitment dates
+    jobOrderStartDate: args.jobOrderStartDate,
+    jobOrderEndDate: args.jobOrderEndDate,
+    sundayAdFirstDate: args.sundayAdFirstDate,
+    sundayAdSecondDate: args.sundayAdSecondDate,
+    noticeOfFilingStartDate: args.noticeOfFilingStartDate,
+    noticeOfFilingEndDate: args.noticeOfFilingEndDate,
+    // Professional occupation
+    isProfessionalOccupation: args.isProfessionalOccupation ?? false,
+    additionalRecruitmentMethods: args.additionalRecruitmentMethods,
+    additionalRecruitmentEndDate: args.additionalRecruitmentEndDate,
+    // Past the I-140
+    ...greenCardFieldsForCreate(args),
+    // The person's own kind of case
+    ...ownKindFieldsForCreate(args),
+  });
+}
+
 /**
  * What `create` would store, worked out without writing: derived dates,
  * validation, and the stage the dates put the new case at. `create` writes from
@@ -796,52 +847,7 @@ export function planCaseCreate(args: CaseCreateArgs) {
 
   // Auto-calculate status from dates unless explicitly overridden
   // This ensures status is always consistent with the case data
-  const autoStatus = calculateAutoStatus({
-    // A step's own number starts the step (statusCalculation.ts)
-    caseNumber: args.caseNumber,
-    eta9089CaseNumber: args.eta9089CaseNumber,
-    pwdCaseNumber: args.pwdCaseNumber,
-    i130ReceiptNumber: args.i130ReceiptNumber,
-    i140ReceiptNumber: args.i140ReceiptNumber,
-    i485ReceiptNumber: args.i485ReceiptNumber,
-    i485jReceiptNumber: args.i485jReceiptNumber,
-    eadReceiptNumber: args.eadReceiptNumber,
-    apReceiptNumber: args.apReceiptNumber,
-    // RFI/RFE entries
-    rfiEntries: args.rfiEntries,
-    rfeEntries: args.rfeEntries,
-    ...auditFieldsOf(args),
-    // I-140 dates
-    i140ApprovalDate: args.i140ApprovalDate,
-    i140DenialDate: args.i140DenialDate,
-    i140FilingDate: args.i140FilingDate,
-    i140ReceiptDate: args.i140ReceiptDate,
-    // ETA 9089 dates
-    eta9089CertificationDate: args.eta9089CertificationDate,
-    eta9089FilingDate: args.eta9089FilingDate,
-    eta9089DenialDate: args.eta9089DenialDate,
-    eta9089ReconsiderationDate: args.eta9089ReconsiderationDate,
-    eta9089ReconsiderationDeniedDate: args.eta9089ReconsiderationDeniedDate,
-    eta9089BalcaRequestDate: args.eta9089BalcaRequestDate,
-    // PWD dates
-    pwdDeterminationDate: args.pwdDeterminationDate,
-    pwdFilingDate: args.pwdFilingDate,
-    // Recruitment dates
-    jobOrderStartDate: args.jobOrderStartDate,
-    jobOrderEndDate: args.jobOrderEndDate,
-    sundayAdFirstDate: args.sundayAdFirstDate,
-    sundayAdSecondDate: args.sundayAdSecondDate,
-    noticeOfFilingStartDate: args.noticeOfFilingStartDate,
-    noticeOfFilingEndDate: args.noticeOfFilingEndDate,
-    // Professional occupation
-    isProfessionalOccupation,
-    additionalRecruitmentMethods: args.additionalRecruitmentMethods,
-    additionalRecruitmentEndDate: args.additionalRecruitmentEndDate,
-    // Past the I-140
-    ...greenCardFieldsForCreate(args),
-    // The person's own kind of case
-    ...ownKindFieldsForCreate(args),
-  });
+  const autoStatus = stageFromDates(args);
 
   // Use auto-calculated status unless progressStatusOverride is explicitly true
   // When override is true, use the passed values (or defaults if not passed)
@@ -3105,6 +3111,21 @@ export const importedCase = v.object({
 });
 
 /**
+ * The stage an import file's case is stored at. The file's own stage is kept, and what the file leaves out comes from
+ * the case's dates, by the form's rule. A citizenship, asylum, TPS or other personal case follows its dates even past
+ * the stage its file names, unless that was set by hand, the case is closed or complete, or the dates say nothing yet.
+ */
+function importedStage(c: Infer<typeof importedCase>, dated: Omit<CaseCreateArgs, "notes">): Pick<StoredCase, "caseStatus" | "progressStatus"> {
+  const own = stageFromDates(dated);
+  const caseStatus = c.caseStatus ?? own.caseStatus;
+  // The dates' progress belongs to the dates' stage, so a file that names another stage alone starts it at "working".
+  const given = { caseStatus, progressStatus: c.progressStatus ?? (caseStatus === own.caseStatus ? own.progressStatus : "working") };
+  const personal = !!c.caseBasis && PERSONAL_ONLY_BASES.has(c.caseBasis);
+  if (!personal || c.progressStatusOverride || given.caseStatus === "closed" || given.caseStatus === "complete") return given;
+  return own.progressStatus === "working" ? given : { caseStatus: own.caseStatus, progressStatus: own.progressStatus };
+}
+
+/**
  * Import multiple cases at once
  * Accepts an array of partial case data (only required fields needed)
  * Now supports duplicate resolution with skip/replace options
@@ -3335,6 +3356,13 @@ export const importCases = mutation({
         log.warn('Import case validation warnings', { caseIndex: i, rules: issues.map((e) => e.ruleId).join(', ') });
       }
 
+      const stage = importedStage(caseData, {
+        ...caseData,
+        additionalRecruitmentMethods: transformedMethods,
+        rfiEntries: transformedRfiEntries,
+        rfeEntries: transformedRfeEntries,
+      });
+
       const caseId = await ctx.db.insert("cases", {
         userId: userId,
         employerName: caseData.employerName,
@@ -3342,8 +3370,8 @@ export const importCases = mutation({
         positionTitle: caseData.positionTitle ?? "",
 
         // Apply defaults
-        caseStatus: caseData.caseStatus ?? "pwd",
-        progressStatus: caseData.progressStatus ?? "working",
+        caseStatus: stage.caseStatus,
+        progressStatus: stage.progressStatus,
         priorityLevel: caseData.priorityLevel ?? "normal",
         isFavorite: caseData.isFavorite ?? false,
         isPinned: caseData.isPinned ?? false,

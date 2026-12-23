@@ -3,6 +3,7 @@
 import { familyRoads } from "@convex/lib/ownRoad";
 import { roadCaseOf, visaCaseOf } from "@/lib/myCase/roadCase";
 import { LcaClosedNote } from "@/components/cases/detail/LcaClosedNote";
+import { h1bPetitionWindow } from "@convex/lib/road/h1bPetitionWindow";
 import { h1bSteps } from "@/lib/myCase/h1bSteps";
 import { isOwnSeasonal, seasonalSteps } from "@/lib/myCase/seasonalSteps";
 import { caseNameOf } from "@/lib/myCase/whose";
@@ -10,7 +11,7 @@ import { SeasonalCard } from "./SeasonalCard";
 import { asylumNextStep, caseRoadView, greenCardRoadTitle, ownRoadNameOf, roadNameOf } from "@/lib/caseRoadView";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { JourneyMap, type JourneyLane } from "./JourneyMap";
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
 import { ArrowRightIcon, CheckIcon } from "@phosphor-icons/react";
@@ -266,6 +267,13 @@ export function H1bCard({ c, titled, compact = false }: { c: CaseRow; titled: bo
         </ol>
       )}{" "}
       <LcaClosedNote status={text(c.liveStatus)} className="mt-5" />{" "}
+      {h1bPetitionWindow(c as unknown as Record<string, unknown>, today)?.map((line) => (
+        <Fragment key={line}>
+          <p className="mt-4 text-base">
+            <KeepWhole>{line}</KeepWhole>
+          </p>{" "}
+        </Fragment>
+      ))}{" "}
       {limit ? (
         <div className="mt-6">
           <p className="flex flex-wrap items-baseline justify-between gap-2 text-base">

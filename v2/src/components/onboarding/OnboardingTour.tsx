@@ -4,6 +4,7 @@ import { useEffect, useRef, useCallback } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { driver, type DriveStep } from "driver.js";
 import "driver.js/dist/driver.css";
+import "./tour.css";
 import { TOUR_PHASES } from "@/lib/onboarding/constants";
 import type { TourPhase, TourPhaseConfig } from "@/lib/onboarding/types";
 import { pushWithProgress } from "@/lib/navigationProgress";

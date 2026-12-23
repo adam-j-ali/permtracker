@@ -7,6 +7,7 @@ import {
   DOL_DAY_MODELS,
   headToHead,
   isGradedOutcome,
+  leftLineAfter,
   PWD_DAY_MODEL,
   PWD_MODEL,
   storedModel,
@@ -766,7 +767,20 @@ export async function writeScorecardDocs(today: string): Promise<{ rows: number 
             decided_on, outcome, case_number FROM estimate_predictions`,
   );
   const mapped = all.map(toRow);
-  const ours = mapped.filter((r) => r.source === "ours");
+  // When each sampled case went to an RFI, a hold or an appeal, so its miss is scored apart. Unread, nothing is split.
+  const left = await rows<{ case_number: string; t: number | string }>(
+    `SELECT case_number, changed_at AS t FROM perm_case_events
+      WHERE to_final = 0 AND to_status <> 'ANALYST REVIEW' AND source = ?
+        AND case_number IN (SELECT case_number FROM estimate_predictions WHERE program = 'perm' AND source = 'ours')`,
+    [DIRECT_EVENT_SOURCE],
+  ).catch(softFail("predictions.leftLine", null));
+  const leftAt = left ? Map.groupBy(left, (r) => r.case_number) : null;
+  const ours = all
+    .filter((r) => r.source === "ours")
+    .map((r) => {
+      const row = toRow(r);
+      return leftAt && r.program === "perm" ? { ...row, leftLine: leftLineAfter(row, leftAt.get(r.case_number)?.map((e) => Number(e.t))) } : row;
+    });
   const watchedRows = mapped.filter((r) => r.source === "watched");
   const recent = all
     .filter((r) => r.source === "ours" && r.program === "perm" && r.decided_on && isGradedOutcome(r.outcome) && countsAsCurrent(r.model))

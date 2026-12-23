@@ -11,7 +11,7 @@
  */
 import { approvedShareOfDecisions } from "@convex/lib/approval";
 
-import { formatInt } from "@/lib/format";
+import { formatApprovalRate, formatInt } from "@/lib/format";
 import { GROUP_FLOOR } from "@/lib/groupFloor";
 
 
@@ -82,7 +82,7 @@ export function industryAnswers(f: IndustryAnswerFacts): IndustryAnswer[] {
     out.push({
       id: "rate",
       question: `What share of PERM cases under NAICS ${f.code} does DOL certify?`,
-      answer: `Of the ${cases(decided)} under this code that DOL certified or denied${when}, it certified ${formatInt(f.certified)} (${(share * 100).toFixed(1)}%) and denied ${formatInt(f.denied)}.`,
+      answer: `Of the ${cases(decided)} under this code that DOL certified or denied${when}, it certified ${formatInt(f.certified)} (${formatApprovalRate(share)}) and denied ${formatInt(f.denied)}.`,
     });
   }
 

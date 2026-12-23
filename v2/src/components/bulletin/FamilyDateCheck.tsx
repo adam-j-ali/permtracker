@@ -75,6 +75,15 @@ export function FamilyDateCheck({
   const filing = typed && !future ? against(newest, "datesForFiling", category, country, date) : null;
   const uscis = typed && !future ? filingVerdict([newest], uscisMonth, uscisChart, category, country, date) : null;
   const ahead = typed && !future && pace?.check ? familyReach(pace, category, country, date, today) : null;
+  // A date still behind the cutoff with no estimate says why, so an empty space isn't taken for a fault.
+  const noReach =
+    !approval || approval.open || ahead?.kind === "ahead"
+      ? null
+      : ahead?.kind === "shut"
+        ? "We can't estimate when the cutoff reaches your date while the line is closed."
+        : ahead?.kind === "stalled"
+          ? "We can't estimate when the cutoff reaches your date, because this line hasn't moved forward overall since October 2014."
+          : "We don't have an estimate of when the cutoff reaches your date right now.";
   const cards = [
     { key: "approval", ask: "Can the green card be approved?", chart: `Final action dates, ${month}`, answer: approval, after: null as string | null },
     {
@@ -163,6 +172,10 @@ export function FamilyDateCheck({
               {`That's the cutoff at its own past pace, from the family bulletins to ${formatMonth(pace!.month)}.`} {ahead.tested}
             </p>
           </div>
+        ) : noReach ? (
+          <p className="mt-4 text-base" data-no-estimate="">
+            {noReach}
+          </p>
         ) : null}
       </div>
     </section>

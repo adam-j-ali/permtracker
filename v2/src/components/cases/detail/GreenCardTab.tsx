@@ -168,7 +168,7 @@ function Cells({ rows, caseData, office }: { rows: readonly Row[]; caseData: Cas
           const value = caseData[row.receipt];
           return (
             <Fact key={row.receipt} caseData={caseData} field={row.receipt} label={GREEN_CARD_FIELD_LABELS[row.receipt]} kind="number">
-              <div className={`fc-val fc-val-text mono ${!value ? "dim" : ""}`} title={value || undefined} data-private>
+              <div className={`fc-val mono ${!value ? "dim" : ""}`} title={value || undefined} data-private>
                 <PublicNumber isPrivate value={value} href={receiptPageHref(value)} />
               </div>
             </Fact>

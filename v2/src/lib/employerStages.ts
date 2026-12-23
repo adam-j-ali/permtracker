@@ -333,21 +333,21 @@ export interface HoldLookup {
   /** `EmployerStagesDoc.alsoHeld`: null when the doc can't say who else has a case on hold. */
   alsoHeld: readonly EmployerStageRow[] | null;
   logFrom: string | null;
-  /** The record's day, for how long ago the last certification was. */
-  asOf?: string;
+  /** The record's day: a clear answer names it, and the last certification is counted to it. */
+  asOf: string;
 }
 
 /**
- * "held": how many of its pending cases DOL holds, and since when. "clear": none on hold, and where its pending cases
- * are when the census lists it. "unlisted": the doc predates `alsoHeld`, so an employer it doesn't list may still have
- * a case on hold, and the line says what the count covers instead of "not on hold".
+ * "held": how many of its pending cases DOL holds, and since when. "clear": the record shows none on hold, and where its
+ * pending cases are when the census lists it. "unlisted": the doc predates `alsoHeld`, so an employer it doesn't list may still have
+ * a case on hold, and the line says what the count covers instead.
  */
 export interface HoldAnswer {
   kind: "held" | "clear" | "unlisted";
   text: string;
   /** "held": the count ("20 of 20") and the words after it, as the line says them; the picture's big figure. */
   figure?: { value: string; words: string };
-  /** "clear": what the line says after "not on hold." */
+  /** "clear": the line without its name and day, for the picture, which prints both apart. */
   detail?: string;
   /** "held": when DOL last certified a case of its, where either record holds one (`lastCertifiedLine`). */
   certified?: string;
@@ -389,10 +389,14 @@ const pendingCases = (n: number) => `${formatInt(n)} pending PERM case${n === 1 
 export function holdAnswer(pick: { slug: string | null; name: string }, lookup: HoldLookup): HoldAnswer {
   const name = pick.name;
   const row = rowFor(lookup.employers, pick) || (lookup.alsoHeld ? rowFor(lookup.alsoHeld, pick) : null);
-  const clear = (detail: string): HoldAnswer => ({ kind: "clear", text: `${name}: not on hold. ${detail}`, detail });
+  // What the record of that day shows, never "not on hold": a hold DOL hasn't entered yet isn't in it.
+  const clear = (where = ""): HoldAnswer => {
+    const shown = (day: string) => `DOL's record${day} doesn't show its PERM filings on hold.${where && ` ${where}`}`;
+    return { kind: "clear", text: `${name}: ${shown(` of ${longDate(lookup.asOf)}`)}`, detail: shown("") };
+  };
   if (!row) {
     return lookup.alsoHeld
-      ? clear("DOL's record shows none of its PERM cases on hold.")
+      ? clear()
       : {
           kind: "unlisted",
           text: `${name} isn't among the ${formatInt(lookup.employers.length)} employers this count lists, the ones with the most PERM cases outside DOL's normal queue.`,
@@ -404,7 +408,7 @@ export function holdAnswer(pick: { slug: string | null; name: string }, lookup: 
     const cases = `pending PERM case${row.pending === 1 ? "" : "s"}`;
     const since = holdSincePhrase(row, lookup.logFrom);
     const words = since && since.startsWith("on hold since") ? `${cases} ${since}` : `${cases} on hold${since ? ` (${since})` : ""}`;
-    const certified = lookup.asOf ? lastCertifiedLine(row, lookup.asOf) : null;
+    const certified = lastCertifiedLine(row, lookup.asOf);
     return { kind: "held", text: `${name}: ${value} ${words}.`, figure: { value, words }, ...(certified ? { certified } : {}) };
   }
   const queue = row.byStatus[QUEUE_STATUS] ?? 0;
@@ -441,9 +445,9 @@ export function holdRecordLine(asOf: string): string {
   return `DOL's case record, as of ${longDate(asOf)}.`;
 }
 
-/** An answer as one line for a group chat: the answer, its day and the employer's page (`entityHref`) typed out. */
+/** An answer as one line for a group chat: the answer, its day (a clear answer already names it) and the employer's page (`entityHref`) typed out. */
 export function holdShareLine(answer: HoldAnswer, asOf: string, href: string): string {
-  return `${answer.text} ${holdRecordLine(asOf)} permtracker.app${href}`;
+  return `${answer.text} ${answer.kind === "clear" ? "" : `${holdRecordLine(asOf)} `}permtracker.app${href}`;
 }
 
 const STATUS_WORDS: Record<string, string> = {

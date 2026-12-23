@@ -52,6 +52,7 @@ import { alertKindValidator } from "./lib/alertKinds";
 import { telegramKind, telegramTarget } from "./lib/telegramKinds";
 import { contactEventTypeValidator } from "./marketingWebhook";
 import { casesTable, caseStatusValidator, progressStatusValidator } from "./lib/casesTable";
+import { estimateTotalsValidator } from "./lib/estimateTotals";
 import { reviewViaValidator } from "./lib/reviewSources";
 import { timeRangeValidator } from "./lib/timelineRange";
 
@@ -3056,6 +3057,15 @@ export default defineSchema({
     .index("by_case_step_week", ["caseId", "step", "week"])
     .index("by_user_week", ["userId", "week"])
     .index("by_outcome", ["outcome"]),
+
+  /**
+   * The estimates people were shown for their USCIS steps, graded as totals (convex/lib/estimateTotals.ts): one row,
+   * replaced each day. It holds counts and days, never a case or a person.
+   */
+  estimateTotals: defineTable({
+    on: v.string(),
+    totals: estimateTotalsValidator,
+  }),
 
   /** The range the Monday email last gave for a case's pending step, one row per case (convex/emailedEstimates.ts). */
   emailedEstimates: defineTable({

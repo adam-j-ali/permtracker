@@ -14,9 +14,9 @@ describe("V-PRM-02: the day premium processing started", () => {
   });
 
   it("refuses a day before the filing, after the decision, not yet come, or not on the calendar", () => {
-    expect(issues({ ...H1B, premiumStartDate: "2026-11-01" })).toEqual(["V-PRM-02 premiumStartDate: Premium processing can't start before the petition was filed (2026-11-02)"]);
-    expect(issues({ ...H1B, premiumStartDate: "2026-11-24", h1bApprovalDate: "2026-11-23" })[0]).toMatch(/after USCIS decided the petition \(2026-11-23\)/);
-    expect(issues({ ...H1B, premiumStartDate: "2026-12-23" })[0]).toMatch(/hasn't come yet \(2026-12-23\)/);
+    expect(issues({ ...H1B, premiumStartDate: "2026-11-01" })).toEqual(["V-PRM-02 premiumStartDate: Premium processing can't start before the petition was filed (Nov 2, 2026)"]);
+    expect(issues({ ...H1B, premiumStartDate: "2026-11-24", h1bApprovalDate: "2026-11-23" })[0]).toMatch(/after USCIS decided the petition \(Nov 23, 2026\)/);
+    expect(issues({ ...H1B, premiumStartDate: "2026-12-23" })[0]).toMatch(/hasn't come yet \(Dec 23, 2026\)/);
     expect(issues({ ...H1B, premiumStartDate: "2026-02-30" })[0]).toMatch(/isn't a real day/);
   });
 

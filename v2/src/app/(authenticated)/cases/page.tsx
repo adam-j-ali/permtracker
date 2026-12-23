@@ -17,6 +17,7 @@
  */
 
 import type { Metadata } from "next";
+import { ViewTransition } from "react";
 
 import { PastedReadsSaver } from "@/components/cases/PastedReadsSaver";
 import { CasesPageClient } from "./CasesPageClient";
@@ -30,7 +31,10 @@ export default function CasesPage() {
   return (
     <>
       <PastedReadsSaver />
-      <CasesPageClient />
+      {/* Crossfades between the list and a case. */}
+      <ViewTransition update="none">
+        <CasesPageClient />
+      </ViewTransition>
     </>
   );
 }

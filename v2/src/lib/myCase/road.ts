@@ -226,7 +226,8 @@ export function myCaseRoad(
     refusal = false,
     relative = false,
     details = false,
-  }: { skip?: ReadonlySet<string>; i485j?: boolean; citizenship?: boolean; premium?: boolean; stemReports?: boolean; outcomes?: boolean; refusal?: boolean; relative?: boolean; details?: boolean } = {},
+    wage = false,
+  }: { skip?: ReadonlySet<string>; i485j?: boolean; citizenship?: boolean; premium?: boolean; stemReports?: boolean; outcomes?: boolean; refusal?: boolean; relative?: boolean; details?: boolean; wage?: boolean } = {},
 ): MyRoad {
   const val = (f: string): string | null => {
     // A wage request the watch follows sits in the case number box until the PERM is filed: it's no PERM number.
@@ -236,6 +237,10 @@ export function myCaseRoad(
     return typeof v === "string" && v.trim() !== "" ? v : null;
   };
   const one = (field: string, kind: MyCaseFieldKind, name: string = label(field)): MyCaseField => ({ field, label: name, kind, value: val(field) });
+  const money = (field: string, name: string): MyCaseField => {
+    const v = c[field];
+    return { field, label: name, kind: "money", value: typeof v === "number" ? String(v) : null };
+  };
   // A denial is never asked for: its day shows on its step only once the case holds it.
   const denial = (field: string): MyCaseField[] => (val(field) ? [one(field, "date", "Denied")] : []);
   const basis = (c.caseBasis as CaseBasis | null | undefined) ?? null;
@@ -312,7 +317,13 @@ export function myCaseRoad(
     steps.push({
       key: "pwd",
       title: "Wage request",
-      numbers: [one("pwdCaseNumber", "number", "Wage request number"), one("pwdWageLevel", "choice", "Wage level")],
+      numbers: [
+        one("pwdCaseNumber", "number", "Wage request number"),
+        one("pwdWageLevel", "choice", "Wage level"),
+        // The wage DOL's determination gives, and the wage the employer offers once a case may keep it (OFFERED_WAGE_OPEN).
+        money("pwdWageAmount", "DOL's prevailing wage, a year"),
+        ...(wage || typeof c.offeredWageAmount === "number" ? [money("offeredWageAmount", "Wage the employer offers, a year")] : []),
+      ],
       dates: [one("pwdFilingDate", "date", "Filed"), one("pwdDeterminationDate", "date", "Determined"), ...(!permFiled && val("pwdExpirationDate") ? [one("pwdExpirationDate", "date", "Valid until")] : [])],
     });
     steps.push({

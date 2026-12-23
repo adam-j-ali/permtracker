@@ -60,7 +60,7 @@ const RULES: readonly Rule[] = [
   },
   {
     name: "a new figure's floor words and margin words",
-    homes: ["src/lib/floors.ts", "scripts/lib_floors.py"],
+    homes: ["src/lib/floors.ts"],
     // The words live in scripts/data/floors.json; a margin or a "not enough yet" sentence put together in code is a
     // second copy of them.
     copy: /give or take (?:\$\{|\{)|f"give or take|Not enough [^"`\n]*yet to give/,

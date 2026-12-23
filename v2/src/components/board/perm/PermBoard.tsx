@@ -246,7 +246,7 @@ export async function PermBoard({
   const merged = mergeDays(fileDays, checkDays);
   const through = merged.at(-1)?.date ?? null;
   // The last ten working days with decisions, to the day the strip's "last full day" names.
-  const recentDecided = merged.filter((d) => d.total > 0 && d.date <= (reading?.last?.day ?? "")).slice(-10).map((d) => d.total);
+  const recentDecided = merged.filter((d) => d.total > 0 && d.date <= (reading?.last?.day ?? "")).slice(-10).map((d) => ({ date: d.date, n: d.total }));
   const grains = (f: (g: BoardGrain) => BoardBar[]) =>
     Object.fromEntries(BOARD_GRAINS.map((g) => [g, f(g)])) as Record<BoardGrain, BoardBar[]>;
   const bars = {
@@ -281,7 +281,7 @@ export async function PermBoard({
   const newestCensus = census.months.at(-1);
   const reviewSaid = reviewNow === null ? null : `${formatInt(reviewNow)} in analyst review`;
   const working = line?.month ?? dolMonth;
-  const pace = recentDecided.length > 0 ? `About ${formatInt(Math.round(recentDecided.reduce((n, d) => n + d, 0) / recentDecided.length))} a working day lately` : null;
+  const pace = recentDecided.length > 0 ? `About ${formatInt(Math.round(recentDecided.reduce((n, d) => n + d.n, 0) / recentDecided.length))} a working day lately` : null;
   const thisYear = bars.decided.fy.at(-1);
   const yearSaid = thisYear ? `${formatInt(thisYear.decided)} decided in ${thisYear.label}` : null;
   const fold = (title: ReactNode, figure: ReactNode, children: ReactNode) =>

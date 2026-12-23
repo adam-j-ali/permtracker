@@ -187,7 +187,7 @@ export function OverviewTab({
         <h2 id="road-title" className="font-heading text-xl font-bold">
           The road to the green card
         </h2>{" "}
-        <CaseRoadView steps={caseRoadView(withAccountNotices({ ...caseData, _id: caseId }, accountNotices))} extra={roadExtra} className="mt-5" client notesBelow={!isMobile} />
+        <CaseRoadView steps={caseRoadView(withAccountNotices({ ...caseData, _id: caseId }, accountNotices, true))} extra={roadExtra} className="mt-5" client notesBelow={!isMobile} />
       </section>
 
       <div className="grid [&>*]:min-w-0 grid-cols-1 gap-6">
@@ -214,7 +214,7 @@ export function OverviewTab({
                   </div>
                   <div className="field-grid">
                     <Fact caseData={caseData} field="pwdCaseNumber" label="PWD Case #" kind="number">
-                      <div className={`fc-val fc-val-text mono ${!caseData.pwdCaseNumber ? "dim" : ""}`} title={caseData.pwdCaseNumber || undefined} data-private>
+                      <div className={`fc-val mono ${!caseData.pwdCaseNumber ? "dim" : ""}`} title={caseData.pwdCaseNumber || undefined} data-private>
                         <PublicNumber isPrivate value={caseData.pwdCaseNumber} href={dolCasePageHref(caseData.pwdCaseNumber)} />
                       </div>
                     </Fact>

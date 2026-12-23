@@ -1,3 +1,5 @@
+import { ChartHit, hitSpan } from "@/components/data/ChartHit";
+import { ChartTips } from "@/components/data/ChartTips";
 import { cn } from "@/lib/utils";
 
 /**
@@ -5,12 +7,15 @@ import { cn } from "@/lib/utils";
  *
  * A figure that moves gets a spark line, and a figure that is a share of
  * something gets a split bar. Neither stands alone: the figure's chip and its
- * note say the same thing in words, so the spark line is hidden from a screen
- * reader and the split bar carries one sentence as its name.
+ * note say the same thing in words, so a spark line without tips is hidden from
+ * a screen reader and the split bar carries one sentence as its name.
  */
 
-/** A line of how a figure has moved, oldest first, with the newest point marked. No axes: the number above is the scale. */
-export function Spark({ values, className }: { values: readonly number[]; className?: string }) {
+/**
+ * A line of how a figure has moved, oldest first, with the newest point marked. No axes: the number above is the
+ * scale. With `label` and a tip for every value, each point reads out on hover, tap or arrow key.
+ */
+export function Spark({ values, className, label, tips }: { values: readonly number[]; className?: string; label?: string; tips?: readonly string[] }) {
   const clean = values.filter((v) => Number.isFinite(v));
   if (clean.length < 2) return null;
   const w = 120;
@@ -24,12 +29,31 @@ export function Spark({ values, className }: { values: readonly number[]; classN
   }));
   const d = pts.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
   const last = pts[pts.length - 1]!;
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden="true" focusable="false" className={cn("block max-w-full overflow-visible", className)}>
+  const read = label && tips && tips.length === values.length && clean.length === values.length ? { label, tips } : null;
+  const svg = (
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      width={w}
+      height={h}
+      {...(read ? { role: "group", "aria-label": read.label } : { "aria-hidden": true, focusable: false })}
+      className={cn("block max-w-full overflow-visible", className)}
+    >
       <path d={d} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       {/* "Now": the one lime mark, with an ink edge so it reads on paper (lime alone is 2:1). */}
       <circle cx={last.x} cy={last.y} r="3.5" fill="var(--primary)" stroke="currentColor" strokeWidth="1.5" />
+      {read
+        ? pts.map((p, i) => (
+            <ChartHit key={i} tip={read.tips[i]!} {...hitSpan(i, pts.length, (n) => pts[n]!.x, 0, w)} y={0} height={h} cx={p.x} cy={p.y} r={3.5} />
+          ))
+        : null}
     </svg>
+  );
+  return read ? (
+    <ChartTips label={read.label} className="w-fit max-w-full">
+      {svg}
+    </ChartTips>
+  ) : (
+    svg
   );
 }
 

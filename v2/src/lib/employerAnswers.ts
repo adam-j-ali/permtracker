@@ -15,7 +15,7 @@
  * The employer's name is never given a possessive (no-possessive-on-names.test.ts): "cases at", "its", "for this
  * employer".
  */
-import { formatDollars, formatInt } from "@/lib/format";
+import { formatApprovalRate, formatDollars, formatInt } from "@/lib/format";
 import { MIN_DECIDED_FOR_MEDIAN } from "@/lib/entityPayload";
 import { NEWER_FROM_FY, OLDER_FROM_FY, WAGE_FLOOR, type ProgramLine } from "@/lib/employerPrograms";
 import { CURRENT_FIRST_FY } from "@/lib/permEras";
@@ -88,7 +88,7 @@ const usable = (median: number | null, n: number): median is number => median !=
 export function greenCardAnswer(f: EmployerAnswerFacts): EmployerAnswer | null {
   const p = f.perm;
   if (!p || p.decided <= 0) return null;
-  const rate = p.ratePct !== null ? `its approval rate is ${p.ratePct.toFixed(1)}%` : null;
+  const rate = p.ratePct !== null ? `its approval rate is ${formatApprovalRate(p.ratePct / 100)}` : null;
   // The answer opens on the employer's own record and says what a PERM is. With a year's filings to lead, the decided
   // record follows them; without, it leads and carries the definition itself.
   const parts =

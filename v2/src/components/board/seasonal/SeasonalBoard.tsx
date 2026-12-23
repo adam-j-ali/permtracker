@@ -253,7 +253,7 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
     // A month the check runs short in is set against nothing.
     const lastMonth =
       counted && (lastShort || (yearBefore?.total ?? 0) < SEASONAL_FLOOR)
-        ? { label: counted.label, value: counted.value, kind: counted.kind, spark: counted.spark }
+        ? { label: counted.label, value: counted.value, kind: counted.kind, spark: counted.spark, sparkTips: counted.sparkTips }
         : counted;
 
     const newestWait = wageWaits.at(-1) ?? appWaits.at(-1) ?? null;

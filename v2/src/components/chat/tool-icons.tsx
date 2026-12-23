@@ -15,7 +15,7 @@ import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
 /**
  * Tool name to icon mapping
- * Keys match AI SDK tool names from lib/ai/tools.ts
+ * Keys match AI SDK tool names from convex/lib/chatTools.ts
  */
 export const TOOL_ICONS: Record<string, PhosphorIcon> = {
   // Read-only tools (current)
