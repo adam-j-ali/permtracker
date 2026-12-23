@@ -44,6 +44,20 @@ async function user(t: T, email: string) {
 const as = (t: T, userId: Id<"users">) => t.withIdentity({ subject: userId });
 
 describe("the household view", () => {
+  it("tells cases that name nobody apart by their kind", async () => {
+    const t = createTestContext();
+    const me = await user(t, "kinds@example.com");
+    const nobody = { employerName: undefined, beneficiaryIdentifier: undefined };
+    const main = await caseFor(t, me, "Main");
+    await caseFor(t, me, "", { ...nobody, caseBasis: "daca" });
+    await caseFor(t, me, "", { ...nobody, caseBasis: "n400" });
+    await caseFor(t, me, "", { ...nobody, caseBasis: "asylum" });
+    await caseFor(t, me, "", { ...nobody, caseType: "h2b" });
+    await caseFor(t, me, "", nobody);
+    const view = await as(t, me).query(api.households.forCase, { caseId: main });
+    expect(view?.candidates.map((c) => c.name)).toEqual(["DACA case", "Citizenship case", "Green card after asylum", "H-2B case", "A case"]);
+  });
+
   it("names each case by the name its owner gave it, else by its person", async () => {
     const t = createTestContext();
     const me = await user(t, "names@example.com");
