@@ -48,6 +48,12 @@ export const WAIT_SOURCES = {
     updated: "2026-09-18",
     read: "2026-11-29",
   },
+  travelDocuments: {
+    name: "Travel Documents",
+    href: "https://www.uscis.gov/green-card/green-card-processes-and-procedures/travel-documents",
+    updated: "2026-12-18",
+    read: "2026-12-23",
+  },
   premium: {
     name: "How Do I Request Premium Processing?",
     href: "https://www.uscis.gov/forms/all-forms/how-do-i-request-premium-processing",
@@ -127,6 +133,20 @@ const TRAVEL_DOCUMENT_AND_I485: WaitAnswer = {
   source: "i765WithOthers",
 };
 
+/** The instructions read were the Apr 22 2026 edition: no filing window for advance parole, and no extension of the other two. */
+const TRAVEL_DOCUMENT_EXPIRING: WaitAnswer = {
+  id: "travel-document-expiring",
+  question: "My travel document is about to expire. When do I file again?",
+  answer:
+    "Before the date printed on it, and early enough for the wait this page shows. The I-131's instructions name no " +
+    "first day to file for advance parole again. To come back, USCIS says you generally need a " +
+    '"Valid and unexpired travel document", and an I-131 that\'s still pending isn\'t one. A reentry permit and a refugee ' +
+    "travel document can't be extended either: each takes a new I-131. The rule that lets some people keep working on an " +
+    "expired card is about work permits only.",
+  quote: "Valid and unexpired travel document",
+  source: "travelDocuments",
+};
+
 const I485J_AND_I485: WaitAnswer = {
   id: "i485j-and-i485",
   question: "Does the I-485J get a decision of its own?",
@@ -169,7 +189,7 @@ const PAROLE_TRAVEL: WaitAnswer = {
 const BY_FORM: Readonly<Record<string, readonly WaitAnswer[]>> = {
   "I-140": [I140_PREMIUM],
   "I-765": [H4_EAD, WORK_PERMIT_AND_I485, SPOUSE_WORK_PERMIT_FIRST],
-  "I-131": [TRAVEL_DOCUMENT_AND_I485, PAROLE_TRAVEL],
+  "I-131": [TRAVEL_DOCUMENT_EXPIRING, TRAVEL_DOCUMENT_AND_I485, PAROLE_TRAVEL],
   "I-821": [PAROLE_TRAVEL],
   "I-821D": [PAROLE_TRAVEL],
   "I-485": [I485J_AND_I485],
@@ -177,12 +197,15 @@ const BY_FORM: Readonly<Record<string, readonly WaitAnswer[]>> = {
   "I-539": [H4_EAD],
 };
 
-/** The section a form's answers sit under: the I-140's are about premium processing, the others about one filing waiting for another. */
-export function waitSection(form: string): { title: string; lede: string } {
+/** The section a form's answers sit under, and its short name in the page's chapter list. */
+export function waitSection(form: string): { title: string; label: string; lede: string } {
   if (form === "I-140") {
-    return { title: "How fast premium processing is", lede: "What USCIS promises when you pay for premium processing, in its own words." };
+    return { title: "How fast premium processing is", label: "Premium processing", lede: "What USCIS promises when you pay for premium processing, in its own words." };
   }
-  return { title: "What waits for what", lede: "Two filings at once, and whether one holds up the other, in USCIS's own words." };
+  if (form === "I-131") {
+    return { title: "Before you travel", label: "Before you travel", lede: "When the document runs out, what it waits for, and what leaving can mean, in USCIS's own words." };
+  }
+  return { title: "What waits for what", label: "What waits for what", lede: "Two filings at once, and whether one holds up the other, in USCIS's own words." };
 }
 
 /** The questions a form's page answers, the one asked most first. */

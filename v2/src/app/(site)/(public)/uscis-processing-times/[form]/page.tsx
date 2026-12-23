@@ -109,7 +109,7 @@ import { OptWorkPermits } from "@/components/uscis/OptWorkPermits";
 import { SampleStepTimes } from "@/components/uscis/SampleStepTimes";
 import { LONG_WAIT_DAYS, OPT_SUBTYPE, optLede, optPostedLine, packOpt, packPendingDays, pendingTotals } from "@/lib/uscisLoads";
 import { STEP_FORMS } from "@/lib/uscisSteps";
-import { waitAnswers, waitFaqs } from "@/lib/uscisWaits";
+import { waitAnswers, waitFaqs, waitSection } from "@/lib/uscisWaits";
 import { monthsLabel, monthsPhrase, quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { approvalMoved, countMoved, medianMoved } from "@/lib/uscisTrends";
 import { softFail } from "@/lib/softRead";
@@ -798,7 +798,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ...(waitedLong ? [{ id: LONG_WAITS_ID, label: "Waiting over a year" }] : []),
     ...(categories.length > 0 && posted ? [{ id: "posted", label: "Posted times" }] : []),
     ...(isI130 ? [{ id: IR_F2A_ANCHOR, label: "IR or F2A" }] : []),
-    ...(waitAnswers(page.form).length > 0 ? [{ id: "waits", label: "What waits for what" }] : []),
+    ...(waitAnswers(page.form).length > 0 ? [{ id: "waits", label: waitSection(page.form).label }] : []),
     ...(rows.length > 0 ? [page.noTime ? { id: "workload", label: "Each quarter" } : { id: "median", label: "Each quarter" }] : []),
     ...(month && monthly && monthRows.length > 0 ? [{ id: "monthly", label: "Each month" }] : []),
     ...(i130Moved ? [{ id: I130_MOVED_ID, label: "Moved to a field office" }] : []),
