@@ -41,7 +41,7 @@ describe("EntityStateMap", () => {
   it("names the drawing, says how many states hold filings, and opens on the busiest one", () => {
     map();
     expect(screen.getByRole("group", { name: "Filings by worksite state, since FY2024" })).toBeInTheDocument();
-    expect(screen.getByText("In 3 of 51 states and Puerto Rico")).toBeInTheDocument();
+    expect(screen.getByText("In 3 of 50 states and DC, plus Puerto Rico")).toBeInTheDocument();
     expect(screen.getByText("Texas has the most: 741 of 1,076 filings since FY2024, or 69%.")).toBeInTheDocument();
   });
 
@@ -151,7 +151,7 @@ describe("EntityStateMap", () => {
       "83 to 246",
       "247 to 741",
       "None",
-      "In 3 of 51 states and Puerto Rico",
+      "In 3 of 50 states and DC, plus Puerto Rico",
     ]);
   });
 

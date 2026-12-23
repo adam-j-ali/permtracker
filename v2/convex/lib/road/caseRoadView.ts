@@ -1205,7 +1205,7 @@ export function restingLabel(c: RoadCase, steps: readonly RoadViewStep[] = caseR
  */
 export function greenCardKindName(caseBasis: unknown): string {
   if (caseBasis === "family") return "Green card through family";
-  if (caseBasis === "asylum") return "Green card after asylum";
+  if (caseBasis === "asylum") return "Asylum";
   if (caseBasis === "tps") return "Temporary Protected Status";
   if (caseBasis === "daca") return "Deferred Action for Childhood Arrivals";
   if (caseBasis === "n400") return "Naturalization";

@@ -276,7 +276,7 @@ export function EntityStateMap({ eras, label, noun = "filings", office = null, c
           </li>
         ) : null}{" "}
         <li className="font-semibold text-foreground">
-          {`${measure ? "Shown for" : "In"} ${inStates} of ${US_STATES.length} states${territories.length ? ` and ${territories.join(", ")}` : ""}`}
+          {`${measure ? "Shown for" : "In"} ${inStates} of ${US_STATES.length - 1} states and DC${territories.length ? `, plus ${territories.join(", ")}` : ""}`}
         </li>
       </ul>{" "}
       <div className="mt-4 min-h-28 bg-tint p-4 sm:p-5">

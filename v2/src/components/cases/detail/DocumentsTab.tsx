@@ -2,6 +2,7 @@
 
 import { useState, useRef, useCallback, useEffect } from "react";
 import { ArrowsOutIcon, CaretLeftIcon, CaretRightIcon, CircleNotchIcon, DownloadIcon, FileTextIcon, FileXlsIcon, FolderOpenIcon, ImageIcon as ImageIcon, TrashIcon as Trash2, UploadIcon, XIcon } from "@phosphor-icons/react";
+import { validateDocumentFile } from "@/lib/documents/validation";
 import {
   DOCUMENT_CATEGORIES,
   DOCUMENT_CATEGORY_LABELS,
@@ -36,6 +37,8 @@ interface PendingFile {
   file: File;
   category: DocumentCategory;
   error?: string;
+  /** Why the upload would refuse this file, known as soon as it's chosen. */
+  refused?: string;
 }
 
 function formatFileSize(bytes: number): string {
@@ -340,7 +343,14 @@ export function DocumentsTab({
         file,
         category: "general" as DocumentCategory,
       }));
-      if (added.length) setPending((now) => [...now, ...added]);
+      if (!added.length) return;
+      setPending((now) => [...now, ...added]);
+      // The upload's own check, run as soon as a file is chosen, so a file it would refuse says why before Upload.
+      for (const item of added) {
+        void validateDocumentFile(item.file).then((v) => {
+          if (!v.valid) setPending((now) => now.map((p) => (p.key === item.key ? { ...p, refused: v.error } : p)));
+        });
+      }
     },
     [onUpload]
   );
@@ -503,15 +513,15 @@ export function DocumentsTab({
                     >
                       <XIcon className="size-4" aria-hidden="true" />
                     </Button>
-                    {p.error ? (
+                    {p.refused || p.error ? (
                       <p role="alert" className="basis-full text-sm font-semibold text-destructive">
-                        {p.error}
+                        {p.refused ?? p.error}
                       </p>
                     ) : null}
                   </li>
                 ))}
               </ul>{" "}
-              <Button type="button" onClick={handleConfirmUpload} disabled={isUploading}>
+              <Button type="button" onClick={handleConfirmUpload} disabled={isUploading || pending.some((p) => p.refused)}>
                 {isUploading ? <CircleNotchIcon className="size-4 animate-spin" aria-hidden="true" /> : <UploadIcon className="size-4" aria-hidden="true" />}
                 {isUploading ? "Uploading" : pending.length === 1 ? "Upload 1 file" : `Upload ${pending.length} files`}
               </Button>

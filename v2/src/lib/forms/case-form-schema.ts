@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { format, parseISO } from 'date-fns';
 import type { Id } from '@convex/_generated/dataModel';
 import { isSocCode } from '@convex/lib/socCode';
+import { inWords } from '@convex/lib/perm/utils/validation';
 import { INPUT_LIMITS } from '@convex/lib/validation';
 import {
   CASE_BASES,
@@ -535,7 +536,7 @@ function validateProfessionalRecruitment(data: CrossValidationData, ctx: Validat
       if (pwdDate && methodDate < pwdDate) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `Method date must be on or after PWD determination (${data.pwdDeterminationDate})`,
+          message: `Method date must be on or after PWD determination (${inWords(data.pwdDeterminationDate)})`,
           path: ['additionalRecruitmentMethods', index, 'date'],
         });
       }
@@ -554,7 +555,7 @@ function validateProfessionalRecruitment(data: CrossValidationData, ctx: Validat
       if (pwdDate && startDate < pwdDate) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `Start date must be after PWD determination (${data.pwdDeterminationDate})`,
+          message: `Start date must be after PWD determination (${inWords(data.pwdDeterminationDate)})`,
           path: ['additionalRecruitmentMethods', index, 'startDate'],
         });
       }
@@ -585,7 +586,7 @@ function validateProfessionalRecruitment(data: CrossValidationData, ctx: Validat
         if (pwdDate && entryDate < pwdDate) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: `Entry date must be after PWD determination (${data.pwdDeterminationDate})`,
+            message: `Entry date must be after PWD determination (${inWords(data.pwdDeterminationDate)})`,
             path: ['additionalRecruitmentMethods', index, 'subEntries', subIndex, 'date'],
           });
         }
