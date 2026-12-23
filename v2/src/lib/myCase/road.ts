@@ -33,6 +33,7 @@ import { O_PREMIUM } from "@/lib/o1Posted";
 import type { MyCaseField, MyCaseFieldKind } from "./fields";
 import { isDerivative } from "@convex/lib/derivative";
 import { CASE_OUTCOME_LABELS } from "@convex/lib/caseOutcomes";
+import { ASYLEE_RELATIVE_LABELS, asyleeRelativeFiled, asyleeRelativeWindow, holdsAsyleeRelative } from "@convex/lib/asyleeRelative";
 import { VISA_REFUSAL_LABELS } from "@convex/lib/visaRefusal";
 import { STEM_REPORT_FIELDS, STEM_REPORT_LABELS, type StemReportField } from "@convex/lib/stemReports";
 import { PREMIUM_START_LABELS } from "@convex/lib/premiumForms";
@@ -204,6 +205,8 @@ const CONSULAR_FIELDS = [
  * Offered once the decision's day is in; closed, it shows only when the case already holds one.
  * `refusal`: whether a case may keep a visa refusal and its ground yet (VISA_REFUSAL_OPEN, convex/lib/visaRefusal.ts).
  * Offered once the interview is in and no visa is, the ground once the refusal's day is.
+ * `relative`: whether an asylum case may keep an I-730 yet (ASYLEE_RELATIVE_OPEN, convex/lib/asyleeRelative.ts). Offered
+ * once asylum is decided and not denied, folded on the asylum step.
  */
 export function myCaseRoad(
   c: CaseLike,
@@ -215,7 +218,8 @@ export function myCaseRoad(
     stemReports = false,
     outcomes = false,
     refusal = false,
-  }: { skip?: ReadonlySet<string>; i485j?: boolean; citizenship?: boolean; premium?: boolean; stemReports?: boolean; outcomes?: boolean; refusal?: boolean } = {},
+    relative = false,
+  }: { skip?: ReadonlySet<string>; i485j?: boolean; citizenship?: boolean; premium?: boolean; stemReports?: boolean; outcomes?: boolean; refusal?: boolean; relative?: boolean } = {},
 ): MyRoad {
   const val = (f: string): string | null => {
     // A wage request the watch follows sits in the case number box until the PERM is filed: it's no PERM number.
@@ -278,12 +282,19 @@ export function myCaseRoad(
 
   const steps: Omit<MyRoadStep, "state">[] = [];
   if (asylum) {
+    // An I-730 for a spouse or child: optional, so folded, and it stays while the case holds any of it.
+    const showRelative = holdsAsyleeRelative(c) && (asyleeRelativeFiled(c) || (relative && asyleeRelativeWindow(c) !== null));
+    const relativeReceipt = showRelative ? [one("i730ReceiptNumber", "number", ASYLEE_RELATIVE_LABELS.i730ReceiptNumber)] : [];
+    const relativeDates = showRelative
+      ? [one("i730FilingDate", "date", ASYLEE_RELATIVE_LABELS.i730FilingDate), one("i730ApprovalDate", "date", ASYLEE_RELATIVE_LABELS.i730ApprovalDate), ...(val("i730DenialDate") ? [one("i730DenialDate", "date", ASYLEE_RELATIVE_LABELS.i730DenialDate)] : [])]
+      : [];
+    const relativeFold = { key: "relative", title: "Your spouse or child (I-730)", fields: [...relativeReceipt, ...relativeDates].map((f) => f.field) };
     steps.push({
       key: "asylum",
       title: "Asylum (I-589)",
-      numbers: [one("i589ReceiptNumber", "number", "I-589 receipt number"), one("asylumOffice", "choice", "Asylum office"), ...(val("asylumOfficeOutcome") || (outcomes && val("asylumDecisionDate")) ? [one("asylumOfficeOutcome", "choice", CASE_OUTCOME_LABELS.asylumOfficeOutcome)] : []), ...(eadOnAsylum ? [eadReceipt] : [])],
-      dates: [one("i589FilingDate", "date", "Filed"), one("asylumInterviewDate", "date", "Interview"), one("asylumDecisionDate", "date", "Decided"), ...(eadOnAsylum ? eadDates : [])],
-      ...(eadOnAsylum ? { folds: [eadFold] } : {}),
+      numbers: [one("i589ReceiptNumber", "number", "I-589 receipt number"), one("asylumOffice", "choice", "Asylum office"), ...(val("asylumOfficeOutcome") || (outcomes && val("asylumDecisionDate")) ? [one("asylumOfficeOutcome", "choice", CASE_OUTCOME_LABELS.asylumOfficeOutcome)] : []), ...(eadOnAsylum ? [eadReceipt] : []), ...relativeReceipt],
+      dates: [one("i589FilingDate", "date", "Filed"), one("asylumInterviewDate", "date", "Interview"), one("asylumDecisionDate", "date", "Decided"), ...(eadOnAsylum ? eadDates : []), ...relativeDates],
+      ...(eadOnAsylum || showRelative ? { folds: [...(eadOnAsylum ? [eadFold] : []), ...(showRelative ? [relativeFold] : [])] } : {}),
     });
   }
   if (road === "perm" && !derivative) {

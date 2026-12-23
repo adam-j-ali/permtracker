@@ -31,6 +31,7 @@ import { i539Open as i539Switch } from "./lib/i539";
 import { stemReportsOpen as stemReportsSwitch } from "./lib/stemReports";
 import { asylumCourtClockOpen as asylumCourtClockSwitch } from "./lib/asylumCourt";
 import { caseOutcomesOpen as caseOutcomesSwitch } from "./lib/caseOutcomes";
+import { asyleeRelativeOpen as asyleeRelativeSwitch } from "./lib/asyleeRelative";
 import { visaRefusalOpen as visaRefusalSwitch } from "./lib/visaRefusal";
 import { h2AppealOpen as h2AppealSwitch, workVisaDetailsOpen as workVisaDetailsSwitch } from "./lib/workVisaDetails";
 import { greenCardDay, n400RemindersFor } from "./lib/naturalization";
@@ -147,6 +148,13 @@ export const visaRefusalOpen = query({
   args: {},
   returns: v.boolean(),
   handler: async () => visaRefusalSwitch(),
+});
+
+/** For the pages: whether an asylum case may keep an I-730 yet (ASYLEE_RELATIVE_OPEN, lib/asyleeRelative.ts). */
+export const asyleeRelativeOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => asyleeRelativeSwitch(),
 });
 
 /**

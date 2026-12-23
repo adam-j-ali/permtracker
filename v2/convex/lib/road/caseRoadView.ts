@@ -21,6 +21,7 @@ import { n400EligibilityEvents } from "../naturalization";
 import { o1ExtensionInTime, o1RfeEvents } from "../o1Road";
 import { designationEvents, reregisteredForCurrentPeriod } from "../tps";
 import { asylumStanding, judgeOutcomeLabel, standingJudgeOutcome, type CaseOutcomeFacts } from "../caseOutcomes";
+import { ASYLEE_RELATIVE_DATE_FIELDS, ASYLEE_RELATIVE_LABELS } from "../asyleeRelative";
 import { refusalGroundLabel, type VisaRefusalFacts } from "../visaRefusal";
 import { isDerivative } from "../derivative";
 import {
@@ -239,13 +240,14 @@ const isWorkPermitField = (field: string): boolean => field.startsWith("ead");
 /** How the asylum office's decision reads once the case says which way it went (convex/lib/caseOutcomes.ts). */
 const OFFICE_DECIDED: Record<string, string> = { granted: "Asylum granted", referred: "Referred to an immigration judge", denied: "Asylum denied" };
 
-/** The asylum step's days, in the words of its decision, and the judge's own day once its outcome is on the case. */
+/** The asylum step's days, in the words of its decision, the judge's own day once its outcome is on the case, and an I-730's. */
 function asylumEvents(c: RoadCase): readonly (readonly [field: string, label: string])[] {
   const office = OFFICE_DECIDED[String(c.asylumOfficeOutcome ?? "")];
   const judge = judgeOutcomeLabel(standingJudgeOutcome(c));
   return [
     ...EVENTS.asylum.map(([field, label]) => [field, field === "asylumDecisionDate" && office ? office : label] as const),
     ...(judge ? [["asylumJudgeDecisionDate", `Judge's decision: ${judge}`] as const] : []),
+    ...ASYLEE_RELATIVE_DATE_FIELDS.map((field) => [field, ASYLEE_RELATIVE_LABELS[field]] as const),
   ];
 }
 

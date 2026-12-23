@@ -180,6 +180,16 @@ describe("an asylum road", () => {
     expect(r.steps.find((s) => s.key === "adjustment")?.numbers.map((n) => n.field)).toContain("i485FieldOffice");
   });
 
+  it("offers an I-730 folded on a decided asylum step, only while it may be kept, and never hides one it holds", () => {
+    const granted = { caseBasis: "asylum", i589FilingDate: "2023-03-01", asylumDecisionDate: "2025-01-10", asylumOfficeOutcome: "granted" };
+    const folds = (c: Record<string, unknown>, relative = true) => (myCaseRoad(c, { relative }).steps[0]!.folds ?? []).map((f) => f.key);
+    expect(folds(granted)).toContain("relative");
+    expect(folds(granted, false)).not.toContain("relative");
+    expect(folds({ ...granted, asylumOfficeOutcome: "denied" })).not.toContain("relative");
+    expect(folds({ caseBasis: "asylum", i589FilingDate: "2023-03-01" })).not.toContain("relative");
+    expect(folds({ ...granted, i730FilingDate: "2025-06-01" }, false)).toContain("relative");
+  });
+
   it("keeps the work permit filed on the I-589 on the asylum step, and never lights the I-485 for it", () => {
     const r = myCaseRoad({ caseBasis: "asylum", i589FilingDate: "2026-03-01", eadReceiptNumber: "IOE0000000012", eadFilingDate: "2026-08-02", eadApprovalDate: "2026-10-01" });
     const [asylum, adjustment] = [r.steps[0]!, r.steps[1]!];

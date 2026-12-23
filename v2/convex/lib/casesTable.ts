@@ -384,6 +384,12 @@ export const casesTable = defineTable({
   // VISA_REFUSAL_OPEN is on and the Privacy Policy names them.
   visaRefusalDate: v.optional(v.string()),
   visaRefusalGround: v.optional(v.string()),
+  // An asylee's I-730 for a spouse or child (convex/lib/asyleeRelative.ts). Kept only while ASYLEE_RELATIVE_OPEN is on and
+  // the Privacy Policy names it.
+  i730ReceiptNumber: v.optional(v.string()),
+  i730FilingDate: v.optional(v.string()),
+  i730ApprovalDate: v.optional(v.string()),
+  i730DenialDate: v.optional(v.string()),
   // A Temporary Protected Status case (convex/lib/perm/greenCard.ts TPS_TEXT_FIELDS): the country (its two-letter
   // code), the I-821's receipt and filing day, its biometrics, its decision, and the day the person re-registered.
   // Kept only while TPS_ROAD is on and the Privacy Policy names them (convex/lib/tps.ts). No field holds an A-number.

@@ -107,6 +107,8 @@ import { savedCourtClock } from "@/lib/asylumCourtClock";
 import { useAsylumCourtClockOpen } from "@/hooks/useAsylumCourtClockOpen";
 import { useCaseOutcomesOpen } from "@/hooks/useCaseOutcomesOpen";
 import { useVisaRefusalOpen } from "@/hooks/useVisaRefusalOpen";
+import { useAsyleeRelativeOpen } from "@/hooks/useAsyleeRelativeOpen";
+import { AsyleeRelativeNote } from "./AsyleeRelativeNote";
 import { asylumStanding } from "@convex/lib/caseOutcomes";
 import { COURT_CARD_STEPS } from "@convex/lib/courtHearings";
 import { BASIS_CHOICES } from "@/lib/myCase/choices";
@@ -496,7 +498,7 @@ export function MyCaseDetails({
   const citizenship = useCitizenshipOpen();
   // The day premium processing started on an O-1 or an OPT work permit, once a case may keep it (convex/lib/premiumForms.ts),
   // and the days a STEM OPT student's reports went to the school, the same way (convex/lib/stemReports.ts).
-  const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship, premium: usePremiumFormsOpen(), stemReports: useStemReportsOpen(), outcomes: useCaseOutcomesOpen(), refusal: useVisaRefusalOpen() });
+  const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship, premium: usePremiumFormsOpen(), stemReports: useStemReportsOpen(), outcomes: useCaseOutcomesOpen(), refusal: useVisaRefusalOpen(), relative: useAsyleeRelativeOpen() });
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (field: string) => setOpen((o) => (o === field ? null : field));
   const nowStep = road.steps.find((s) => s.state === "now") ?? null;
@@ -1551,10 +1553,12 @@ function ReceiptRecord({ caseId, field, check }: { caseId: Id<"cases">; field: C
 function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<string, unknown> }) {
   const basis = COURT_CARD_STEPS[step.key];
   const [editingCourt, setEditingCourt] = useState(false);
+  const relativeOpen = useAsyleeRelativeOpen();
   return (
     <>
       <StepFacts step={step} caseData={caseData} />{" "}
       {step.key === "asylum" && caseData ? <AnnualFeeNote caseData={caseData} today={easternDay()} className="mt-3 text-base leading-relaxed" /> : null}{" "}
+      {step.key === "asylum" && caseData ? <AsyleeRelativeNote caseData={caseData} today={easternDay()} open={relativeOpen} className="mt-3 text-base leading-relaxed" /> : null}{" "}
       {basis && caseData ? (
         <div className="mt-3 empty:hidden">
           <OwnCourt caseData={caseData} ask={basis !== "opt"} editing={editingCourt} onEditing={setEditingCourt} />

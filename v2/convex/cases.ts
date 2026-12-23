@@ -66,6 +66,7 @@ import { openRoads, SWITCHED, SWITCHED_ROADS, switchedDetailsRefused } from "./l
 import { PERSONAL_DOC_DATE_FIELDS, personalDocDatesOf, personalDocDatesOpen, personalDocDatesRefused } from "./lib/personalDocDates";
 import { ASYLUM_COURT_FIELDS, asylumCourtClockOpen, asylumCourtOf, asylumCourtProblems, asylumCourtRefused } from "./lib/asylumCourt";
 import { CASE_OUTCOME_FIELDS, caseOutcomeProblems, caseOutcomesOf, caseOutcomesOpen, caseOutcomesRefused } from "./lib/caseOutcomes";
+import { ASYLEE_RELATIVE_FIELDS, asyleeRelativeOf, asyleeRelativeOpen, asyleeRelativeProblems, asyleeRelativeRefused, holdsAsyleeRelative } from "./lib/asyleeRelative";
 import { VISA_REFUSAL_FIELDS, visaRefusalOf, visaRefusalOpen, visaRefusalProblems, visaRefusalRefused } from "./lib/visaRefusal";
 import { CITIZENSHIP_FIELDS, citizenshipOf, citizenshipOpen, citizenshipRefused } from "./lib/citizenship";
 import { offeredWageOf, offeredWageOpen, offeredWageRefused } from "./lib/offeredWage";
@@ -631,6 +632,7 @@ function switchedDetailsForImport(c: Infer<typeof importedCase>, today: string):
   const outcomes = { ...c, asylumJudgeDecisionDate: kept.asylumJudgeDecisionDate };
   take("V-OUT-01", caseOutcomesRefused(outcomes, caseOutcomesOpen(), c.caseBasis === "asylum") ?? caseOutcomeProblems(outcomes, today)[0]?.message, caseOutcomesOf(c));
   take("V-VR-01", visaRefusalRefused(c, visaRefusalOpen(), !hasNoGreenCard(c)) ?? visaRefusalProblems(c, today)[0]?.message, visaRefusalOf(c));
+  take("V-I730-01", asyleeRelativeRefused(c, asyleeRelativeOpen(), holdsAsyleeRelative(c)) ?? asyleeRelativeProblems(c, today)[0]?.message, asyleeRelativeOf(c));
   take("V-DOC-01", personalDocDatesRefused(c, personalDocDatesOpen()), personalDocDatesOf(c));
   take("V-CIT-01", citizenshipRefused(c, citizenshipOpen()), citizenshipOf(c));
   take("V-PRM-01", premiumStartRefused(c, premiumFormsOpen(), hasOtherPremiumClock(c)), premiumStartOf(c));
@@ -743,6 +745,10 @@ export function planCaseCreate(args: CaseCreateArgs) {
   const visaRefusal = visaRefusalRefused(args, visaRefusalOpen(), !hasNoGreenCard(args));
   if (visaRefusal) validationErrors.push(`[V-VR-01] visa_refusal: ${visaRefusal}`);
   else for (const e of visaRefusalProblems(args, easternDay())) validationErrors.push(`[V-VR-02] ${e.field}: ${e.message}`);
+  // And an asylee's I-730 (ASYLEE_RELATIVE_OPEN: lib/asyleeRelative.ts).
+  const relativeRefusal = asyleeRelativeRefused(args, asyleeRelativeOpen(), holdsAsyleeRelative(args));
+  if (relativeRefusal) validationErrors.push(`[V-I730-01] i730: ${relativeRefusal}`);
+  else for (const e of asyleeRelativeProblems(args, easternDay())) validationErrors.push(`[V-I730-02] ${e.field}: ${e.message}`);
   // And the days a STEM OPT student's reports went to the school (STEM_REPORTS_OPEN: lib/stemReports.ts).
   const stemRefusal = stemReportsRefused(args, stemReportsOpen(), args.caseBasis === "opt" && isStemOpt(args));
   if (stemRefusal) validationErrors.push(`[V-STEM-01] stem_reports: ${stemRefusal}`);
@@ -986,6 +992,8 @@ export async function insertCaseByCreateRules(
     ...caseOutcomesOf(args),
     // A visa refused at the consulate (planCaseCreate refused it while its switch is off).
     ...visaRefusalOf(args),
+    // And an asylee's I-730, the same.
+    ...asyleeRelativeOf(args),
     // The days a STEM OPT student's reports went to the school (planCaseCreate refused them while their switch is off).
     ...stemReportsKept(args),
     // The person's own I-539 (planCaseCreate refused it while its switch is off).
@@ -1352,6 +1360,13 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   else if (!isMetadataOnlyUpdate) {
     const facts = Object.fromEntries(VISA_REFUSAL_FIELDS.map((f) => [f, resolve(args[f], caseDoc[f])]));
     for (const e of visaRefusalProblems(facts, easternDay())) validationErrors.push(`[V-VR-02] ${e.field}: ${e.message}`);
+  }
+  // And an asylee's I-730 (lib/asyleeRelative.ts), the same way.
+  const relativeRefusal = asyleeRelativeRefused(args, asyleeRelativeOpen(), holdsAsyleeRelative(caseDoc), caseDoc);
+  if (relativeRefusal) validationErrors.push(`[V-I730-01] i730: ${relativeRefusal}`);
+  else if (!isMetadataOnlyUpdate) {
+    const facts = Object.fromEntries(ASYLEE_RELATIVE_FIELDS.map((f) => [f, resolve(args[f], caseDoc[f])]));
+    for (const e of asyleeRelativeProblems(facts, easternDay())) validationErrors.push(`[V-I730-02] ${e.field}: ${e.message}`);
   }
   // And the days a STEM OPT student's reports went to the school (lib/stemReports.ts), judged with the extension's first
   // day as this save leaves it.

@@ -485,6 +485,7 @@ import type * as lib_waitingSignups from "../lib/waitingSignups.js";
 import type * as lib_watchedNumber from "../lib/watchedNumber.js";
 import type * as lib_webhookQueue from "../lib/webhookQueue.js";
 import type * as lib_webhookSign from "../lib/webhookSign.js";
+import type * as lib_asyleeRelative from "../lib/asyleeRelative.js";
 import type * as lib_visaRefusal from "../lib/visaRefusal.js";
 import type * as lib_wilson from "../lib/wilson.js";
 import type * as lib_withheldNames from "../lib/withheldNames.js";
@@ -1042,6 +1043,7 @@ declare const fullApi: ApiFromModules<{
   "lib/watchedNumber": typeof lib_watchedNumber;
   "lib/webhookQueue": typeof lib_webhookQueue;
   "lib/webhookSign": typeof lib_webhookSign;
+  "lib/asyleeRelative": typeof lib_asyleeRelative;
   "lib/visaRefusal": typeof lib_visaRefusal;
   "lib/wilson": typeof lib_wilson;
   "lib/withheldNames": typeof lib_withheldNames;

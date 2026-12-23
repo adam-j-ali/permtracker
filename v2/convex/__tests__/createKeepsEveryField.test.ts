@@ -12,6 +12,7 @@ import { CASE_CREATE_FIELDS, importedCase, insertCaseByCreateRules, planCaseCrea
 import schema from "../schema";
 import { ASYLUM_COURT_FIELDS } from "../lib/asylumCourt";
 import { CASE_OUTCOME_FIELDS } from "../lib/caseOutcomes";
+import { ASYLEE_RELATIVE_FIELDS } from "../lib/asyleeRelative";
 import { VISA_REFUSAL_FIELDS } from "../lib/visaRefusal";
 import { CITIZENSHIP_FIELDS } from "../lib/citizenship";
 import { COURT_DETAIL_FIELDS } from "../lib/courtHearings";
@@ -116,7 +117,7 @@ const sorted = (v: unknown): unknown =>
 
 /** What an import keeps only when its own rule takes it (switchedDetailsForImport): a made-up value would be left out. */
 const HELD_TO_A_RULE = [
-  ...COURT_DETAIL_FIELDS, ...ASYLUM_COURT_FIELDS, ...CASE_OUTCOME_FIELDS, ...VISA_REFUSAL_FIELDS, ...PERSONAL_DOC_DATE_FIELDS, ...CITIZENSHIP_FIELDS, ...PREMIUM_START_FIELDS, ...STEM_REPORT_FIELDS, ...I539_FIELDS,
+  ...COURT_DETAIL_FIELDS, ...ASYLUM_COURT_FIELDS, ...CASE_OUTCOME_FIELDS, ...VISA_REFUSAL_FIELDS, ...ASYLEE_RELATIVE_FIELDS, ...PERSONAL_DOC_DATE_FIELDS, ...CITIZENSHIP_FIELDS, ...PREMIUM_START_FIELDS, ...STEM_REPORT_FIELDS, ...I539_FIELDS,
 ] as string[];
 
 describe("every field a new case accepts is stored", () => {

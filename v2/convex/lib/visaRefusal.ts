@@ -14,6 +14,7 @@
  * the case shall be reconsidered. In such circumstance, an additional application fee shall not be required."
  */
 import { isValidISODate } from "./dateValidation";
+import { sameDayYearsOn } from "./time";
 
 /**
  * The grounds of INA 212(a) an immigrant visa is most often refused on, each by its section, as State's yearly table prints
@@ -86,6 +87,5 @@ export function standingVisaRefusal(c: VisaRefusalFacts): string | null {
  * February 28 for a refusal on a February 29, the earlier of the two readings.
  */
 export function reconsiderBy(refusedOn: string): string {
-  const day = refusedOn.slice(5) === "02-29" ? "02-28" : refusedOn.slice(5);
-  return `${Number(refusedOn.slice(0, 4)) + 1}-${day}`;
+  return sameDayYearsOn(refusedOn, 1);
 }
