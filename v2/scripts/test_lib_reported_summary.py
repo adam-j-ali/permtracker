@@ -638,7 +638,7 @@ def main() -> int:
     five = pending("MIA") + pending("MIA")[:1]
     check(sum(stage(rs.office_summaries(five, TODAY, listed=five), "MIA").values()) == 5
           and sum(stage(rs.office_summaries(pending("MIA") + [hidden], TODAY, listed=[]), "MIA").values()) == 0
-          and rs.office_summaries(pending("MIA") + [hidden], TODAY, listed=[])["MIA"]["waiting"]["heard"] in (0, 5),
+          and rs.office_summaries(pending("MIA") + [hidden], TODAY, listed=[])["MIA"]["waiting"]["heard"] == 0,
           "a waiting step under five counts its listed people alone")
     fams = next(s for s in sp["family"] if s["id"] == "i485-gc")["places"]
     check([(r["code"], r["n"]) for r in fams] == [("NYC", 1)], f"family kept apart: {fams}")

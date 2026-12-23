@@ -703,14 +703,15 @@ def place_figure(group: list[dict], listed: list[dict], step: dict, today: dt.da
 
 def place_waiting(group: list[dict], listed: list[dict], today: dt.date) -> dict:
     """Who's waiting at one place, by the same rule: a step with fewer than MIN_CELL people counts its publicly listed
-    ones alone, and so do the totals under it."""
+    ones alone."""
     out, seen = waiting(group, today), waiting(listed, today)
-    for key in ("heard", "unlisted"):
-        if out[key] < MIN_CELL:
-            out[key] = min(out[key], seen[key])
     for row, own in zip(out["byStage"], seen["byStage"]):
         if row["count"] < MIN_CELL:
             row["count"] = min(row["count"], own["count"])
+    # The totals are of the counts as shown, so none can be taken apart to find the one left out.
+    out["heard"] = sum(r["count"] for r in out["byStage"])
+    out["open"] = out["heard"] >= MIN_CELL
+    out["unlisted"] = max(0, out["heard"] - sum(x["total"] for x in out["lines"]))
     return out
 
 
