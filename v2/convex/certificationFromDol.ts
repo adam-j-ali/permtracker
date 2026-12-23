@@ -50,7 +50,7 @@ import { verifyOwnership } from "./lib/auth";
 import { raiseCaseNotice } from "./lib/caseChangeNotice";
 import { longDate } from "./lib/months";
 import { addsRefusals } from "./lib/fillGuard";
-import { isValidISODate } from "./lib/perm";
+import { calculateI140FilingDeadline, isValidISODate } from "./lib/perm";
 import { easternDay } from "./lib/time";
 import { logUpdate } from "./lib/audit";
 import { scheduleCalendarSync } from "./lib/calendarSyncHelpers";
@@ -189,10 +189,10 @@ export const fillCertificationDay = internalMutation({
 /** DOL's day written into the case through the save's own plan, or "refused" when it would draw a refusal the case didn't have. */
 async function writeDolDay(ctx: MutationCtx, c: Doc<"cases">, day: string): Promise<"filled" | "refused"> {
   const plan = planCaseUpdate(c, { id: c._id, eta9089CertificationDate: day });
-  const dates = {
-    eta9089CertificationDate: day,
-    eta9089ExpirationDate: plan.fullCaseData.eta9089ExpirationDate,
-  };
+  // An expiration entered by hand stays unless DOL's day ends the 180 days sooner: the earlier last day is the safe one.
+  const last = calculateI140FilingDeadline(day);
+  const held = plan.fullCaseData.eta9089ExpirationDate;
+  const dates = { eta9089CertificationDate: day, eta9089ExpirationDate: held && held < last ? held : last };
   if (addsRefusals(c, dates, easternDay())) {
     // The person's own dates stand; the case page still asks for the day.
     log.info("DOL's certification day would draw a refusal; left as it was", { resourceId: c._id });

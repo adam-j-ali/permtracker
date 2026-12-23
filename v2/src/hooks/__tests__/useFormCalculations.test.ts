@@ -319,6 +319,26 @@ describe('useFormCalculations', () => {
         })
       );
     });
+
+    it('keeps the day where the 179 days cross the November clock change', () => {
+      const formData = createFormData({
+        eta9089CertificationDate: '2026-07-15', // + 179 days = Jan 10
+      });
+
+      const { result } = renderHook(() =>
+        useFormCalculations(formData, setFormData)
+      );
+
+      act(() => {
+        result.current.triggerCalculation('eta9089CertificationDate');
+      });
+
+      expect(setFormData).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eta9089ExpirationDate: '2027-01-10',
+        })
+      );
+    });
   });
 
   // ============================================================================
