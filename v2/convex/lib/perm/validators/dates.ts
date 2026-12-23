@@ -1,6 +1,6 @@
 import type { ValidationResult, ValidationIssue } from '../types';
 import { createValidationResult } from '../types';
-import { error } from '../utils/validation';
+import { error, inWords } from '../utils/validation';
 
 /**
  * Every date on a case, wherever it sits:
@@ -51,7 +51,7 @@ export function validateDates(caseData: Record<string, unknown>, today?: string)
       continue;
     }
     if (today && DECIDED.test(field) && value > today) {
-      errors.push(error('V-DT-02', field, `This happened on a day that hasn't come yet (${value}). Check the date on your notice.`));
+      errors.push(error('V-DT-02', field, `This happened on a day that hasn't come yet (${inWords(value)}). Check the date on your notice.`));
     } else if (today) {
       const far = tooFarAhead(value, today, PERM_STEP.test(field) ? PERM_STEP_YEARS_AHEAD : VISA_WAIT_YEARS_AHEAD);
       if (far) errors.push(error('V-DT-03', field, far));
