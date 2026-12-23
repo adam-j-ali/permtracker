@@ -338,9 +338,7 @@ export default async function UscisProcessingTimesPage() {
         <QuarterlyEmpty file="quarterly_all_forms" />
       ) : (
         <>
-          <RecordStrip record={ledger} label="USCIS's medians and backlog" />
-
-          <section id="green-card-forms" className="mt-12 scroll-mt-24">
+          <section id="green-card-forms" className="mt-8 scroll-mt-24">
             <FigurePlate
               title="Median months to a decision"
               subject={`The employment green card's forms, ${quarterLabel(quarter.fy, quarter.quarter)}`}
@@ -357,8 +355,15 @@ export default async function UscisProcessingTimesPage() {
             >
               <BarRows label="Median months to a decision, by form" rows={barRows} />
             </FigurePlate>{" "}
+            {/* A phone keeps the wall of form buttons under one handle. */}
+            <PhoneFold
+              phoneOnly
+              anchored
+              className="mt-6"
+              title={<span className="py-2 font-heading text-lg font-bold">Pick a form</span>}
+            >
             {/* Each form's own page draws its quarters one by one, and its history. */}
-            <nav aria-label="Each form, quarter by quarter" className="mt-6">
+            <nav aria-label="Each form, quarter by quarter" className="mt-2 sm:mt-6">
               <p className="text-sm font-bold">Each form, quarter by quarter</p>{" "}
               <ul className="mt-2 flex flex-wrap gap-2">
                 {FORM_PAGES.filter((f) => !f.postedOnly).map((f) => (
@@ -393,7 +398,9 @@ export default async function UscisProcessingTimesPage() {
                 ))}
               </ul>
             </nav>
-          </section>
+            </PhoneFold>
+          </section>{" "}
+          <RecordStrip record={ledger} label="USCIS's medians and backlog" />
 
           {i140 && i140.medianMonths !== null ? (
             <section id="median-or-80" className="mt-12 scroll-mt-24">
@@ -724,7 +731,9 @@ export default async function UscisProcessingTimesPage() {
         </ul>
       </section>
 
-      <StepBothSources here="/uscis-processing-times" groups={["i140", "i485"]} />{" "}
+      <PhonePart title="Both sides, step by step" className="mt-12">
+        <StepBothSources here="/uscis-processing-times" groups={["i140", "i485"]} />
+      </PhonePart>{" "}
       <PageBasics page="uscis-processing-times" title="More questions" />{" "}
       <DataProvenance datasets={[...DATASETS, ...(owed ? (["uscis-net-backlog"] as const) : [])]} />
     </div>
