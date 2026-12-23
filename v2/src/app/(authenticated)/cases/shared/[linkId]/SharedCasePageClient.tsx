@@ -19,6 +19,7 @@ import { caseTitle } from "@convex/lib/caseLabel";
 import { entityHref } from "@/lib/entityPayload";
 import { inviterAtStart } from "@convex/lib/clientCaseLinks";
 import { longDate, shortDate } from "@convex/lib/months";
+import { watchableReceipt } from "@convex/lib/uscisWatch";
 import { AppBreadcrumb } from "../../../components/AppBreadcrumb";
 import { YourAccountBesideFirm } from "@/components/cases/shared/AccountBesideFirm";
 import { useCaseStepEstimate } from "@/components/cases/detail/CaseEstimateSection";
@@ -76,12 +77,17 @@ export function SharedCaseSkeleton() {
   );
 }
 
-/** The case's DOL case numbers and USCIS receipt numbers, as it holds them. */
-function caseNumbers(c: SharedCase): { label: string; value: string }[] {
-  const rows: [string, string | undefined][] = [
+/**
+ * The case's DOL case numbers and USCIS receipt numbers, as it holds them, each with the site's own lookup of it: the
+ * page a reader would reach by typing the number. A number the lookups can't read is printed alone.
+ */
+function caseNumbers(c: SharedCase): { label: string; value: string; href: string | null }[] {
+  const dol: [string, string | undefined][] = [
     ["DOL case number", c.caseNumber],
     ["Wage request case number", c.pwdCaseNumber],
     ["PERM case number", c.eta9089CaseNumber],
+  ];
+  const uscis: [string, string | undefined][] = [
     ["I-130 receipt", c.i130ReceiptNumber],
     ["I-140 receipt", c.i140ReceiptNumber],
     ["I-485 receipt", c.i485ReceiptNumber],
@@ -89,7 +95,18 @@ function caseNumbers(c: SharedCase): { label: string; value: string }[] {
     ["Work permit receipt", c.eadReceiptNumber],
     ["Travel document receipt", c.apReceiptNumber],
   ];
-  return rows.flatMap(([label, value]) => (value ? [{ label, value }] : []));
+  const read = (rows: [string, string | undefined][], href: (value: string) => string | null) =>
+    rows.flatMap(([label, value]) => (value ? [{ label, value, href: href(value) }] : []));
+  return [
+    ...read(dol, (value) => {
+      const n = normaliseCaseNumber(value);
+      return n ? `/perm-case-status?case=${encodeURIComponent(n)}` : null;
+    }),
+    ...read(uscis, (value) => {
+      const n = watchableReceipt(value);
+      return n ? `/uscis-case-status?receipt=${encodeURIComponent(n)}` : null;
+    }),
+  ];
 }
 
 function AlertsCard({ linkId, alerts, sharedBy }: { linkId: Id<"clientCaseLinks">; alerts: Shared["alerts"]; sharedBy: string }) {
@@ -331,10 +348,23 @@ function SharedCase({ shared }: { shared: Shared }) {
             {numbers.map((n) => (
               <div key={n.label}>
                 <dt className="text-sm text-muted-foreground">{keepWhole(n.label)}</dt>{" "}
-                <dd className="font-mono text-base [overflow-wrap:anywhere]" data-private>{n.value}</dd>
+                <dd className="font-mono text-base [overflow-wrap:anywhere]" data-private>
+                  {n.href ? (
+                    <a href={n.href} target="_blank" rel="noopener" title="Check its status now" className="link inline-flex min-h-11 items-center">
+                      {n.value}
+                    </a>
+                  ) : (
+                    n.value
+                  )}
+                </dd>
               </div>
             ))}
-          </dl>
+          </dl>{" "}
+          {numbers.some((n) => n.href) ? (
+            <p className="px-4 pb-4 text-sm text-muted-foreground">
+              Open a number to check its status now, or to get an email when it changes.
+            </p>
+          ) : null}
         </section>
       ) : null}
 

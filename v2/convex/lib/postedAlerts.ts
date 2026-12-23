@@ -55,6 +55,12 @@ export function pagesListing(code: string): string[] {
   return FORM_PAGES.filter((p) => p.form === code || (p.alsoPosted ?? []).includes(code)).map((p) => p.form);
 }
 
+/** The forms a place's page offers a follow of, from the codes USCIS times there: each one's page, in the pages' order. */
+export function followChoices(codes: readonly string[]): string[] {
+  const offered = new Set(codes.flatMap(pagesListing));
+  return FORM_PAGES.filter((p) => offered.has(p.form)).map((p) => p.form);
+}
+
 /** The follows a figure is news for: an office's row, that office's follow; a category, every form page listing it. */
 export function targetsOf(r: { form: string; office?: string }): PostedTarget[] {
   return r.office !== undefined ? [{ form: r.form, office: r.office }] : pagesListing(r.form).map((form) => ({ form }));

@@ -2,7 +2,9 @@
 
 /**
  * Follow USCIS's posted processing time by email (convex/postedAlerts.ts): a form's, on its own page beside the posted
- * times, or a field office's family-based I-485 or N-400 time, on the office's page. An email when USCIS posts
+ * times, or a field office's family-based I-485 or N-400 time, on the office's page. A service center's page and the
+ * National Benefits Center's list many forms, so there the reader picks which one (`choices`): the follow is the
+ * form's own, everywhere USCIS times it, and the box says so. An email when USCIS posts
  * a figure that differs from the one before, until the follow is stopped. Same posture as the other alert forms: a
  * plain POST to the backend's route, double opt-in, the server's own reply shown as it came.
  */
@@ -21,13 +23,16 @@ import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { convexSiteUrl } from "@/lib/convexSite";
 
 export function PostedFollowForm({
-  form,
+  form: only,
+  choices,
   office,
   source,
   className,
 }: {
-  /** The form as USCIS posts it, "I-485". */
+  /** The form as USCIS posts it, "I-485". With `choices`, the one picked to begin with. */
   form: string;
+  /** The forms the reader may pick from, on a page that lists several (`followChoices`). */
+  choices?: readonly string[];
   /** A field office's code and name, on its page: the follow is that office's own time for the form (OFFICE_ROWS). */
   office?: { code: string; name: string };
   source: string;
@@ -36,6 +41,8 @@ export function PostedFollowForm({
   const { observe, onFocusCapture } = useAlertFormTelemetry("posted", source);
   const emailId = useId();
   const noteId = useId();
+  const pickId = useId();
+  const [form, setForm] = useState(only);
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
@@ -89,9 +96,26 @@ export function PostedFollowForm({
       <p className="font-heading text-lg font-bold">{keepWhole(title)}</p>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed">
         {keepWhole(
-          `USCIS posts its processing times about once a month. We'll email you when ${what} changes, until you stop.`,
+          `USCIS posts its processing times about once a month. We'll email you when ${what} changes${choices ? " at any place USCIS times it" : ""}, until you stop.`,
         )}
       </p>{" "}
+      {choices && choices.length > 1 ? (
+        <div className="mt-4 max-w-xs">
+          <Label htmlFor={pickId}>Which form?</Label>{" "}
+          <select
+            id={pickId}
+            value={form}
+            onChange={(e) => setForm(e.target.value)}
+            className="mt-2 min-h-11 w-full border-2 border-border bg-background px-3 text-base text-foreground"
+          >
+            {choices.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}{" "}
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end [&>*]:min-w-0">
         <div>
           <Label htmlFor={emailId}>Your email address</Label>{" "}

@@ -48,4 +48,16 @@ describe("PostedFollowForm", () => {
     const [, init] = fetchMock.mock.calls[0]!;
     expect(JSON.parse(String((init as RequestInit).body))).toEqual({ email: "b@example.com", form: "I-485", office: "HOU", source: "i485-field-office-page" });
   });
+
+  it("follows the form picked on a page that lists several, and never the place", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ ok: true, message: "Check your inbox to confirm." }));
+    const { container } = render(<PostedFollowForm form="I-130" choices={["I-130", "I-765"]} source="uscis-center-page" />);
+    fireEvent.change(screen.getByLabelText("Which form?"), { target: { value: "I-765" } });
+    expect(para("Email me when USCIS posts a new time for the I-765")).toBeTruthy();
+    expect(container.textContent).toContain("when the I-765 time changes at any place USCIS times it, until you stop");
+    await submit(container, "c@example.com");
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect(JSON.parse(String((init as RequestInit).body))).toEqual({ email: "c@example.com", form: "I-765", source: "uscis-center-page" });
+  });
 });

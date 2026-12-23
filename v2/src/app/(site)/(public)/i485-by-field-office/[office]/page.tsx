@@ -44,6 +44,7 @@ import { getOfficeReportedCases, getReportedCasesBuiltAt } from "@/lib/db/commun
 import { queryStatic } from "@/lib/convexStatic";
 import { softFail } from "@/lib/softRead";
 import { api } from "@convex/_generated/api";
+import { followChoices } from "@convex/lib/postedAlerts";
 import { RecordStrip } from "@/components/home/RecordStrip";
 import ShareButtons from "@/components/content/ShareButtons";
 import { ShareLine } from "@/components/updates/ShareLine";
@@ -423,6 +424,10 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
       ? await getLastPosted(sourceCodes(office.code).join(",")).catch(softFail("i485-by-field-office/[office].lastPosted", null))
       : null;
   const scopsNow = lastPosted && posted ? posted.newest.filter((r) => r.office === "SCD") : [];
+  // What a center's page offers a follow of: the forms timed there, or for all the centers together where it has none.
+  const centerFollows = center
+    ? followChoices((officeForms.length > 0 ? officeForms : scopsNow).filter((r) => r.posted !== null).map((r) => r.form))
+    : [];
   const postedMonths = postedRow && postedRow.posted !== null ? postedRow.posted : null;
   // USCIS's one posted I-751 time, for every field office together: it posts none for one office.
   const i751 = !center && posted ? posted.newest.find((r) => r.form === "I-751" && r.office === ALL_FIELD_OFFICES) : undefined;
@@ -1173,6 +1178,15 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
             </p>{" "}
             <PostedFormsTable rows={lastPosted.rows} label={`Times last posted for the ${office.name} on ${day(lastPosted.published)}`} />
           </section>
+        ) : null}{" "}
+
+        {centerFollows.length > 0 ? (
+          <PostedFollowForm
+            form={centerFollows[0]!}
+            choices={centerFollows}
+            source="uscis-center-page"
+            className="mt-5 max-w-3xl border-2 border-border bg-card p-5"
+          />
         ) : null}{" "}
 
         {centerSource ? <ServiceCenters reports={centerReports} checks={centerChecks} only={centerSource} /> : null}{" "}

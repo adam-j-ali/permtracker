@@ -4,6 +4,7 @@ import { Fragment } from "react";
 import ShareButtons from "@/components/content/ShareButtons";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
 import { PostedFormsTable } from "@/components/uscis/PostedFormsTable";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
@@ -13,6 +14,7 @@ import { formatInt } from "@/lib/format";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { officeKey, POSTED_PLACES, type UscisOffice } from "@/lib/uscisOffices";
+import { followChoices } from "@convex/lib/postedAlerts";
 
 const INDEX = "/i485-by-field-office";
 
@@ -49,6 +51,7 @@ export async function PostedPlacePage({ place }: { place: UscisOffice }) {
         .sort((a, b) => a.form.localeCompare(b.form, "en", { numeric: true }) || a.subtype.localeCompare(b.subtype))
     : [];
   const forms = [...new Set(rows.map((r) => r.form))];
+  const follows = followChoices(rows.filter((r) => r.posted !== null).map((r) => r.form));
   const path = `${INDEX}/${place.slug}`;
   const words = POSTED_PLACE_WORDS[place.code]!;
   return (
@@ -92,7 +95,10 @@ export async function PostedPlacePage({ place }: { place: UscisOffice }) {
                 </Link>{" "}
               </Fragment>
             ))}
-          </p>
+          </p>{" "}
+          {follows.length > 0 ? (
+            <PostedFollowForm form={follows[0]!} choices={follows} source="uscis-place-page" className="mt-5 max-w-3xl border-2 border-border bg-card p-5" />
+          ) : null}
         </section>
       ) : null}{" "}
       <p className="mt-8 text-base">
