@@ -10,7 +10,7 @@
  */
 
 import { ArchiveIcon, BookmarkSimpleIcon, BuildingsIcon, ChartBarIcon, GlobeHemisphereWestIcon, PathIcon, TargetIcon, UsersThreeIcon, HourglassMediumIcon, ListNumbersIcon, TagIcon, ArrowCounterClockwiseIcon as RotateCcw, ArrowDownIcon, ArrowsClockwiseIcon as CalendarSync, ArrowsClockwiseIcon as RefreshCw, BellIcon, BellSlashIcon as BellOff, BookOpenIcon, CalendarIcon,
-  MoneyIcon, CalendarMinusIcon, CalendarPlusIcon, CheckIcon, ChecksIcon as CheckCheck, DatabaseIcon, EyeIcon, FileTextIcon, GearIcon as Settings, GlobeIcon, MagnifyingGlassIcon as Search, NavigationArrowIcon as Navigation2, PencilIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon as Trash2 } from "@phosphor-icons/react/ssr";
+  MoneyIcon, CalendarMinusIcon, CalendarPlusIcon, CheckIcon, ChecksIcon as CheckCheck, DatabaseIcon, DownloadSimpleIcon, EnvelopeSimpleIcon, EyeIcon, FileTextIcon, GearIcon as Settings, GlobeIcon, MagnifyingGlassIcon as Search, NavigationArrowIcon as Navigation2, PencilIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon as Trash2, UserMinusIcon, UserPlusIcon } from "@phosphor-icons/react/ssr";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
 /**
@@ -54,6 +54,12 @@ export const TOOL_ICONS: Record<string, PhosphorIcon> = {
   addCasesByNumber: PlusIcon,
   setRoadGoal: PathIcon,
   labelDocument: TagIcon,
+  followCase: BellIcon,
+  followReceipt: BellIcon,
+  exportCases: DownloadSimpleIcon,
+  addReminderRecipient: EnvelopeSimpleIcon,
+  removeReminderRecipient: UserMinusIcon,
+  inviteClient: UserPlusIcon,
 
   // Other action tools
   syncCalendar: CalendarIcon,
@@ -114,6 +120,12 @@ export const TOOL_COLORS: Record<string, string> = {
   addCasesByNumber: 'text-primary ',
   setRoadGoal: 'text-primary ',
   labelDocument: 'text-primary ',
+  followCase: 'text-primary ',
+  followReceipt: 'text-primary ',
+  exportCases: 'text-primary ',
+  addReminderRecipient: 'text-primary ',
+  removeReminderRecipient: 'text-primary ',
+  inviteClient: 'text-primary ',
 
   // Other action tools
   syncCalendar: 'text-primary ',
@@ -189,6 +201,12 @@ export const TOOL_DISPLAY_NAMES: Record<string, string> = {
   addCasesByNumber: 'Add cases by number',
   setRoadGoal: 'Set the road',
   labelDocument: 'File a document',
+  followCase: 'Follow at DOL',
+  followReceipt: 'Follow a receipt',
+  exportCases: 'Export cases',
+  addReminderRecipient: 'Add to reminders',
+  removeReminderRecipient: 'Remove from reminders',
+  inviteClient: 'Invite to a case',
 
   // Other action tools
   syncCalendar: 'Sync calendar',
@@ -264,6 +282,12 @@ export const TOOL_LOADING_MESSAGES: Record<string, string> = {
   addCasesByNumber: 'Adding cases...',
   setRoadGoal: 'Setting the road...',
   labelDocument: 'Filing the document...',
+  followCase: 'Changing the alert...',
+  followReceipt: 'Changing the alert...',
+  exportCases: 'Gathering the cases...',
+  addReminderRecipient: 'Sending the invitation...',
+  removeReminderRecipient: 'Removing them...',
+  inviteClient: 'Sending the invitation...',
 
   // Other action tools
   syncCalendar: 'Syncing calendar...',

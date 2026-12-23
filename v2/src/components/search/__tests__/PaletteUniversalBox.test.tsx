@@ -71,6 +71,13 @@ describe("the header's one box", () => {
     expect(sent()).toEqual([["site_search_submitted", { surface: "header", kind: "date", to: "day" }]]);
   });
 
+  it("answers a question about one filing month with that month's page", async () => {
+    // Its question is worked out from the line, so it's in no list: the row is the answer's own.
+    await typeIn("anyone approved for a perm filed in april 2026");
+    const row = screen.getAllByRole("option")[0]!;
+    expect(row).toHaveTextContent("Have PERMs filed in April 2026 been approved yet?");
+  });
+
   it("sends a case number to its record, and the event never carries the number", async () => {
     const user = await typeIn("G-100-26254-230507");
     expect(screen.getAllByRole("option")[0]).toHaveTextContent("Check case G-100-26254-230507");

@@ -56,6 +56,7 @@ const NOT_A_FIGURE_TO_QUOTE: Record<string, "agency" | "compilation" | "file" | 
   "lca-status": "compilation",
   "seasonal-postings": "compilation",
   "eoir-courts": "compilation",
+  "eoir-appeals": "compilation",
   "seasonal-status": "compilation",
   "live-recent": "compilation",
   "decisions-observed": "compilation",

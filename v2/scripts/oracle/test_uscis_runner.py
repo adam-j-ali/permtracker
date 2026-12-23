@@ -174,6 +174,16 @@ def main() -> int:
         check("it runs once a month, at night Eastern", re.search(
             r"^OnCalendar=\*-\*-\d\d (2[2-3]|0[0-4]):\d\d:00 America/New_York$", timer, re.M) is not None, timer)
 
+        print("eoir-appeals")
+        rc, out, ran, recorded = run(root, "eoir-appeals", "")
+        check("the monthly appeals load runs its loader and exits 0", rc == 0 and ran == ["ingest_eoir_appeals.py"],
+              f"{rc} {ran}")
+        rc, out, ran, recorded = run(root, "eoir-appeals", "ingest_eoir_appeals.py")
+        check("a failed appeals load fails the unit and records why", rc == 1 and len(recorded) == 1, out[-300:])
+        appeals = (HERE / "systemd" / "permtracker-uscis@eoir-appeals.timer").read_text()
+        check("it runs once a month, the night the courts' does", re.search(
+            r"^OnCalendar=\*-\*-13 00:40:00 America/New_York$", appeals, re.M) is not None, appeals)
+
         print("uscis-sample")
         rc, out, ran, recorded = run(root, "uscis-sample", "")
         check("a clean load sends the block update and exits 0", rc == 0 and "block_update.py" in ran, f"{rc} {ran}")

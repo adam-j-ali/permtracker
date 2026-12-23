@@ -88,7 +88,8 @@ export function requestWords(c: HomeCaseInput, today: string): string {
     return `Request for evidence on file: your I-539, answer by ${longDate(own) ?? own}, ${inDays(own, today)}. The day on the letter is the one that counts.`;
   }
   if (entries.length === 0) {
-    return "No request for evidence is saved on this case. If one came, its letter names the last day: offer to add it, then give the general rule.";
+    // A saved reading of their USCIS account can hold one, and it isn't read here: the case page shows it with its day.
+    return "No request for evidence was typed on this case. One seen in a saved copy of their USCIS account isn't read here: if so, their case page shows it with the last day to answer, so say to look there. If a letter came, it names the last day: offer to add it, then give the general rule.";
   }
   const ahead = entries
     .filter((e) => !e.responseSubmittedDate && !!e.responseDueDate && e.responseDueDate >= today)

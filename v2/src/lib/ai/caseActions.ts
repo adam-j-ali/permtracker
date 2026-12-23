@@ -37,7 +37,7 @@ import { countryName } from '@/lib/countries';
 import { format, parseISO } from 'date-fns';
 import { fetchMutation, fetchQuery } from 'convex/nextjs';
 import { api } from '@convex/_generated/api';
-import type { Doc, Id } from '@convex/_generated/dataModel';
+import type { Id } from '@convex/_generated/dataModel';
 import { calculateRFIDueDate, RFI_DUE_DAYS, firstStageOf, petitionFormOf } from '@/lib/perm';
 import { rfeEntriesOn, rfeFormsFor, rfeFormWords, type RfeEntryForm } from '@convex/lib/perm/rfeForms';
 import { isValidISODate } from '@convex/lib/dateValidation';
@@ -52,7 +52,38 @@ import { caseRecruitmentSteps, recruitmentStep } from '@convex/lib/perm/recruitm
 import { numbersIn } from '@/lib/cases/caseNumbersIn';
 import { readDolRecord } from '@/lib/db/dolRecord';
 import { dolCarriedFields, workVisaCaseFor } from '@/lib/dolCarried';
-import type { PermissionLevel } from './tool-permissions';
+import {
+  badId,
+  caseLabel,
+  CONVEX_ID,
+  NOT_CONFIRMED,
+  notFound,
+  orNull,
+  outcome,
+  readCase,
+  readCaseOrUnreadable,
+  unreadable,
+  UNREADABLE,
+  type ActionOutcome,
+  type Answer,
+  type Args,
+  type CaseDoc,
+  type Prepared,
+} from './actionBase';
+import {
+  prepareAddReminderRecipient,
+  prepareExportCases,
+  prepareFollowCase,
+  prepareFollowReceipt,
+  prepareInviteClient,
+  prepareRemoveReminderRecipient,
+  runAddReminderRecipient,
+  runExportCases,
+  runFollowCase,
+  runFollowReceipt,
+  runInviteClient,
+  runRemoveReminderRecipient,
+} from './reachActions';
 import type {
   ArchiveCaseInput,
   BulkArchiveCasesInput,
@@ -75,42 +106,14 @@ import type {
   AddCasesByNumberInput,
   SetRoadGoalInput,
   LabelDocumentInput,
+  ExportCasesInput,
+  FollowCaseInput,
+  FollowReceiptInput,
+  InviteInput,
+  RemoveReminderRecipientInput,
 } from './tools';
 
-type CaseDoc = Doc<'cases'>;
-type Args = Record<string, unknown>;
-
-/** A request the model should answer itself: nothing was changed. */
-export interface Answer {
-  kind: 'answer';
-  response: Record<string, unknown>;
-}
-
-/** A change ready to run, or to show as a card first. */
-export interface Plan {
-  kind: 'plan';
-  toolName: string;
-  args: Args;
-  /** One line: what the card does. */
-  description: string;
-  /** A line per field or item that changes, in plain words. */
-  changes: string[];
-  warning?: string;
-  permissionType?: PermissionLevel;
-  /** Single-case plans: the case and its updatedAt when the plan was made. */
-  caseId?: string;
-  caseUpdatedAt?: number;
-}
-
-export type Prepared = Answer | Plan;
-
-export interface ActionOutcome {
-  ok: boolean;
-  /** What the model and the card see. */
-  result: Record<string, unknown>;
-  /** One line for the confirmation record. */
-  summary: string;
-}
+export { caseLabel, type Prepared } from './actionBase';
 
 // =============================================================================
 // Words
@@ -157,13 +160,6 @@ function workVisaArgs(details: readonly { field: string; value: string }[] | und
     out[field] = value;
   }
   return out;
-}
-
-/** "Acme for J.D. (Engineer)", each part only when the case has it; a case with no employer is "A case". */
-export function caseLabel(c: { employerName?: string; beneficiaryIdentifier?: string; positionTitle?: string }): string {
-  const who = c.beneficiaryIdentifier ? ` for ${shownWorker(c.beneficiaryIdentifier)}` : '';
-  const job = c.positionTitle?.trim() ? ` (${c.positionTitle})` : '';
-  return `${c.employerName?.trim() || 'A case'}${who}${job}`;
 }
 
 /** Field names in the words the case form uses. */
@@ -299,75 +295,6 @@ export function hashAction(toolName: string, args: Args): string {
     JSON.stringify(args, (key, v) => (key === 'id' && typeof v === 'string' && /^(rfi|rfe|note)_/.test(v) ? undefined : key === 'createdAt' ? undefined : v)),
   );
   return createHash('sha256').update(`${toolName}\n${canonical(stable)}`).digest('hex');
-}
-
-// =============================================================================
-// Shared reads
-// =============================================================================
-
-const CONVEX_ID = /^[a-z0-9]{20,40}$/;
-
-function badId(label: string): Answer {
-  return {
-    kind: 'answer',
-    response: {
-      error: `That ${label} id isn't one this app uses.`,
-      suggestion: 'Find the case with queryCases and use its _id.',
-    },
-  };
-}
-
-/**
- * The case, or null when it isn't there (deleted, or another account's). A read that fails throws: a network blip
- * isn't a fact about the case, so callers say it couldn't be read rather than that it's gone or wasn't changed.
- */
-async function readCase(caseId: string, token: string): Promise<CaseDoc | null> {
-  return (await fetchQuery(api.cases.get, { id: caseId as Id<'cases'> }, { token })) as CaseDoc | null;
-}
-
-/** A read an answer can do without (a label, a hint): null on a failure, which is recorded like the others. */
-const orNull =
-  (operation: string) =>
-  (error: unknown): null => {
-    captureError(error, { operation: `ai.caseActions.${operation}` });
-    return null;
-  };
-
-/** A read that failed, told apart from a case that isn't there. */
-const UNREADABLE = Symbol('unreadable');
-type Unreadable = typeof UNREADABLE;
-
-/** The case, null when it isn't there, or UNREADABLE when the read failed (recorded). */
-async function readCaseOrUnreadable(caseId: string, token: string): Promise<CaseDoc | null | Unreadable> {
-  try {
-    return await readCase(caseId, token);
-  } catch (error) {
-    captureError(error, { operation: 'ai.caseActions.readCase' });
-    return UNREADABLE;
-  }
-}
-
-function unreadable(): Answer {
-  return {
-    kind: 'answer',
-    response: {
-      error: "The case couldn't be read just now, so nothing was changed.",
-      suggestion: 'Try again in a moment.',
-    },
-  };
-}
-
-/** After a change that ran: the case couldn't be read back to confirm it. */
-const NOT_CONFIRMED = "but the case couldn't be read back to confirm it. Open it to check.";
-
-function notFound(): Answer {
-  return {
-    kind: 'answer',
-    response: {
-      error: "That case wasn't found. It may have been deleted, or the id is from another account.",
-      suggestion: 'Search again with queryCases.',
-    },
-  };
 }
 
 /** The validator's "[V-RULE] field: message" reduced to the message. */
@@ -1535,6 +1462,12 @@ export const ACTION_TOOLS = [
   'addCasesByNumber',
   'setRoadGoal',
   'labelDocument',
+  'followCase',
+  'followReceipt',
+  'exportCases',
+  'addReminderRecipient',
+  'removeReminderRecipient',
+  'inviteClient',
   'bulkUpdateStatus',
   'bulkArchiveCases',
   'bulkDeleteCases',
@@ -1547,7 +1480,8 @@ export const ACTION_TOOLS = [
 
 export type ActionTool = (typeof ACTION_TOOLS)[number];
 
-export async function prepareAction(toolName: ActionTool, params: unknown, token: string): Promise<Prepared> {
+/** `said` is the person's own latest words: the only place an address to write to may come from. */
+export async function prepareAction(toolName: ActionTool, params: unknown, token: string, said = ''): Promise<Prepared> {
   switch (toolName) {
     case 'createCase':
       return prepareCreateCase(params as CreateCaseInput, token);
@@ -1593,6 +1527,18 @@ export async function prepareAction(toolName: ActionTool, params: unknown, token
       return prepareRoadGoal(params as SetRoadGoalInput, token);
     case 'labelDocument':
       return prepareLabelDocument(params as LabelDocumentInput, token);
+    case 'followCase':
+      return prepareFollowCase(params as FollowCaseInput, token);
+    case 'followReceipt':
+      return prepareFollowReceipt(params as FollowReceiptInput, token);
+    case 'exportCases':
+      return prepareExportCases(params as ExportCasesInput, token);
+    case 'addReminderRecipient':
+      return prepareAddReminderRecipient(params as InviteInput, token, said);
+    case 'removeReminderRecipient':
+      return prepareRemoveReminderRecipient(params as RemoveReminderRecipientInput, token);
+    case 'inviteClient':
+      return prepareInviteClient(params as InviteInput, token, said);
     case 'bulkUpdateStatus':
       return prepareBulkStatus(params as BulkUpdateStatusInput, token);
     case 'bulkArchiveCases':
@@ -1645,10 +1591,6 @@ export async function prepareAction(toolName: ActionTool, params: unknown, token
       };
     }
   }
-}
-
-function outcome(ok: boolean, message: string, extra: Record<string, unknown> = {}): ActionOutcome {
-  return { ok, result: { success: ok, message, ...extra }, summary: message };
 }
 
 interface BulkResult {
@@ -1805,6 +1747,18 @@ export async function runAction(toolName: string, args: Args, token: string): Pr
     }
     case 'labelDocument':
       return runLabelDocument(args, token);
+    case 'followCase':
+      return runFollowCase(args, token);
+    case 'followReceipt':
+      return runFollowReceipt(args, token);
+    case 'exportCases':
+      return runExportCases(args, token);
+    case 'addReminderRecipient':
+      return runAddReminderRecipient(args, token);
+    case 'removeReminderRecipient':
+      return runRemoveReminderRecipient(args, token);
+    case 'inviteClient':
+      return runInviteClient(args, token);
     case 'updateSettings': {
       await fetchMutation(api.users.updateUserProfile, args as Parameters<typeof fetchMutation<typeof api.users.updateUserProfile>>[1], { token });
       const profile = (await fetchQuery(api.users.currentUserProfile, {}, { token }).catch(orNull('currentUserProfile'))) as Args | null;

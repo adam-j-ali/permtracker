@@ -7,6 +7,7 @@
  * @module tool-confirmation-types
  */
 
+import type { DownloadLink } from '@/lib/cases/exportLink';
 import type { PermissionLevel } from './tool-permissions';
 
 // ============================================================================
@@ -84,6 +85,8 @@ interface ToolConfirmationBase {
   changes?: string[];
   /** After it ran: what the data says now, read back by the server. */
   resultMessage?: string;
+  /** After it ran: the file it made, when it made one. */
+  download?: DownloadLink | null;
 }
 
 /**
