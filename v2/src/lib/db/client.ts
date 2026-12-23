@@ -281,6 +281,8 @@ async function withDeadline<T>(
  */
 export interface RowsOptions {
   withheld?: "mask" | "drop";
+  /** The start of a typed name, for a read of rows an earlier read by that name picked out (see MaskOptions.typedStart). */
+  typedStart?: MaskOptions["typedStart"];
   /** A shorter deadline for a read the page can live without (a local read only; sqld's stays QUERY_DEADLINE_MS). */
   deadlineMs?: number;
 }
@@ -370,7 +372,7 @@ async function readRows<T>(
     }
     return o as T;
   });
-  const mask: MaskOptions = { drop: opts.withheld === "drop" };
+  const mask: MaskOptions = { drop: opts.withheld === "drop", typedStart: opts.typedStart };
   const masked = maskRowsIndexed(out, prepared.ctx, mask);
   return { rows: masked.rows, read: out.length, kept: masked.kept, byReal: prepared.ctx.byReal.size > 0 };
 }

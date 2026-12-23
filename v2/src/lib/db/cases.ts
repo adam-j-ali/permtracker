@@ -809,6 +809,7 @@ async function searchHistory(
       (restConds.length ? ` AND ${restConds.join(" AND ")}` : "") +
       " ORDER BY decision_date DESC, case_number DESC LIMIT ?",
     [...ids.map((r) => r.rowid), ...restArgs, take],
+    { typedStart: { kind: column === "employer_slug" ? "employer" : "firm", text: lo } },
   );
   return found.map(toCaseRow);
 }
