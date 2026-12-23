@@ -8,8 +8,8 @@ import { readerToday } from "@/lib/readerToday";
 import { CourtHearingsField } from "./CourtHearingsField";
 
 /**
- * An asylum case's immigration court in the case form. Its other steps are filled in on the case's own page; the court
- * and its hearings are a list, so they're edited here, where the page's court card links. Once the case may keep them
+ * An asylum, TPS, DACA or OPT case's immigration court in the case form. Its other steps are filled in on the case's own page; the court
+ * and its hearings are a list, so they're edited here, where the page's court card links. Once an asylum case may keep them
  * (convex/lib/asylumCourt.ts), it also asks how each hearing ended, when the judge decided and whether it came back.
  */
 export function AsylumCourtSection({ clockOpen }: { clockOpen: boolean }) {

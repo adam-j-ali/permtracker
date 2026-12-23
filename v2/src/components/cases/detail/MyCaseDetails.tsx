@@ -94,7 +94,7 @@ import { asylumClock } from "@/lib/asylumClock";
 import { savedCourtClock } from "@/lib/asylumCourtClock";
 import { useAsylumCourtClockOpen } from "@/hooks/useAsylumCourtClockOpen";
 import { buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
-import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
+import { COURT_CARD_STEPS, HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { BASIS_CHOICES } from "@/lib/myCase/choices";
 import { isCenter, officeByCode, officeHref, officePlace, USCIS_OFFICES } from "@/lib/uscisOffices";
 import { MY_ROAD_STEP, type StepInquiry, waitsToAsk } from "@/lib/caseInquiry";
@@ -1494,28 +1494,51 @@ function ReceiptRecord({ caseId, field, check }: { caseId: Id<"cases">; field: C
 }
 
 /**
+ * The immigration court a case is before, with its figures and hearing dates (the card the case manager sees too), or,
+ * with none kept and `ask`, the way to add it.
+ */
+function courtPart(caseData: Record<string, unknown>, ask: boolean): ReactNode {
+  if (caseData.immigrationCourt || (Array.isArray(caseData.courtHearings) && caseData.courtHearings.length > 0)) {
+    return <CourtHearingsCard caseData={caseData as never} />;
+  }
+  if (!ask || !HEARING_DATES_OPEN || typeof caseData._id !== "string") return null;
+  return (
+    <p className="text-base">
+      In immigration court?{" "}
+      <Link href={buildEditSectionUrl(caseData._id, "greenCard")} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
+        Add the court and hearings <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+      </Link>
+    </p>
+  );
+}
+
+/**
+ * What a step adds, and on a TPS, DACA or OPT case's first step the immigration court it's before. An OPT case isn't
+ * asked about a court: its card shows once the case form holds one.
+ */
+function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<string, unknown> }) {
+  const basis = COURT_CARD_STEPS[step.key];
+  const court = basis && caseData ? courtPart(caseData, basis !== "opt") : null;
+  return (
+    <>
+      <StepFacts step={step} caseData={caseData} />{" "}
+      {court ? <div className="mt-3">{court}</div> : null}
+    </>
+  );
+}
+
+/**
  * What a step's own facts add: the asylum work permit clock from the I-589's filing day (src/lib/asylumClock.ts, the
  * same rule as /tools/asylum-clock) while it's undecided, or in court from how each hearing ended (asylumCourtClock.ts),
  * and the field office's page once one is picked.
  */
-function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<string, unknown> }) {
+function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<string, unknown> }) {
   const premium = usePremiumFormsOpen();
   const courtClockOpen = useAsylumCourtClockOpen();
   const valueOf = (field: string) => [...step.numbers, ...step.dates].find((f) => f.field === field)?.value ?? null;
   if (step.key === "asylum") {
-    // The immigration court the case is before, with its figures and hearing dates (the card the case manager sees too).
-    const inCourt = !!caseData && (!!caseData.immigrationCourt || (Array.isArray(caseData.courtHearings) && caseData.courtHearings.length > 0));
     const caseId = typeof caseData?._id === "string" ? caseData._id : null;
-    const court = inCourt ? (
-      <CourtHearingsCard caseData={caseData as never} />
-    ) : HEARING_DATES_OPEN && caseId ? (
-      <p className="text-base">
-        In immigration court?{" "}
-        <Link href={buildEditSectionUrl(caseId, "greenCard")} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
-          Add the court and hearings <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
-        </Link>
-      </p>
-    ) : null;
+    const court = caseData ? courtPart(caseData, true) : null;
     // In court, the count is made from how each hearing ended, never from the filing day alone.
     const courtClock = courtClockOpen && caseData ? savedCourtClock(caseData, easternDay()) : null;
     if (courtClock) {

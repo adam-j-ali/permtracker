@@ -63,7 +63,7 @@ import { TrashIcon as Trash2, WarningIcon as AlertTriangle, XCircleIcon } from "
 import { toast } from "@/lib/toast";
 import type { Id } from "@convex/_generated/dataModel";
 import { ASYLUM_COURT_FIELDS } from "@convex/lib/asylumCourt";
-import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
+import { COURT_FORM_BASES, HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -817,9 +817,9 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
               {keepWhole(mode === "add" ? "Save the case, and its page opens with each step to fill in: its receipt number, its dates and its decision." : "This case's steps are filled in on its own page.")}
             </p>{" "}
             {/* Its court and hearings are a list, edited here: the court card on the case's page links to this block. */}
-            {road === "asylum" && mode === "edit" && HEARING_DATES_OPEN ? (
+            {COURT_FORM_BASES.has(caseBasisOf(formData)) && mode === "edit" && HEARING_DATES_OPEN ? (
               <section data-section="greenCard" aria-label="Immigration court" className="border-2 border-border bg-card p-4 md:p-6">
-                <AsylumCourtSection clockOpen={asylumClockOpen} />
+                <AsylumCourtSection clockOpen={asylumClockOpen && road === "asylum"} />
               </section>
             ) : null}
           </>

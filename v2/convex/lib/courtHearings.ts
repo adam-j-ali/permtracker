@@ -20,6 +20,13 @@ import { daysBetween } from "./time";
  */
 export const HEARING_DATES_OPEN = true;
 
+/**
+ * The kinds of case whose own page and form offer an immigration court, by the step the card sits under. An asylum
+ * case's page draws its own, beside its clock; an employment or family case's court is in its green card section.
+ */
+export const COURT_CARD_STEPS: Readonly<Record<string, "tps" | "daca" | "opt">> = { tpsFiled: "tps", dacaFiled: "daca", optFiled: "opt" };
+export const COURT_FORM_BASES: ReadonlySet<string> = new Set(["asylum", "tps", "daca", "opt"]);
+
 /** The two fields the switch holds. */
 export const COURT_DETAIL_FIELDS = ["immigrationCourt", "courtHearings"] as const;
 

@@ -40,6 +40,16 @@ describe("an asylum case's immigration court in the form", { timeout: 15000 }, (
     expect(screen.queryByLabelText(/Judge decided/)).toBeNull();
   });
 
+  it("is in a TPS, DACA or OPT case's form too, without the asylum clock's questions, and in no naturalization case's", () => {
+    sw.clock = true;
+    for (const caseBasis of ["tps", "daca", "opt", "n400"]) {
+      const { container, unmount } = form({ caseBasis, i589FilingDate: undefined });
+      expect(container.querySelectorAll('input[name^="courtHearings."]'), caseBasis).toHaveLength(caseBasis === "n400" ? 0 : 2);
+      expect(screen.queryByLabelText(/Adjournment code/)).toBeNull();
+      unmount();
+    }
+  });
+
   it("asks how a hearing already held ended, and offers the remand once there's a decision", () => {
     sw.clock = true;
     form();
