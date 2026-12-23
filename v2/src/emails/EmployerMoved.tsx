@@ -20,8 +20,8 @@ import { Link, Section, Text } from "react-email";
 import { EmailLayout } from "./components";
 import { SANS_STACK } from "./components/QueueStamp";
 import { formatInt } from "../../convex/lib/format";
-import { FIRM_CLOSING, firmFollowFooter } from "../../convex/lib/firmFollow";
-import { closingLine, followFooter } from "../lib/employerCaseMoves";
+import { COUNT_CLOSING, footerOf, type FollowKind } from "../../convex/lib/followKinds";
+import { closingLine } from "../lib/employerCaseMoves";
 
 export interface EmployerMovedCase {
   number: string;
@@ -48,8 +48,8 @@ export interface EmployerMovedProps {
   asOf: string;
   /** Which size of follow sent this: it decides the footer's "why you got this". */
   scope?: "group" | "each";
-  /** A law firm's follow (convex/lib/firmFollow.ts): its own words, and no pending mix. */
-  firm?: boolean;
+  /** A law firm's follow, or an employer's H-1B filings (convex/lib/followKinds.ts): its own words, and no pending mix. */
+  kind?: FollowKind;
   unsubscribeUrl: string;
   prefsUrl?: string;
 }
@@ -71,6 +71,9 @@ export function mixSegments(mix: { pending: number; queue: number; review: numbe
   return widths;
 }
 
+/** What the date beside each line is. */
+const LEAD: Record<FollowKind, string> = { employer: "Recorded", firm: "DOL's file", h1b: "Filed" };
+
 export function EmployerMoved({
   employerName,
   employerUrl,
@@ -78,7 +81,7 @@ export function EmployerMoved({
   mix,
   asOf,
   scope = "group",
-  firm = false,
+  kind = "employer",
   unsubscribeUrl,
   prefsUrl,
 }: EmployerMovedProps) {
@@ -97,7 +100,7 @@ export function EmployerMoved({
       hideSettingsLink={!prefsUrl}
       settingsUrl={prefsUrl}
       settingsLabel="Email preferences"
-      footerText={firm ? firmFollowFooter(employerName) : followFooter(employerName, scope)}
+      footerText={footerOf(kind, employerName, scope)}
       footerExtra={
         <Text className="em-text-secondary" style={styles.footerExtra}>
           <Link href={unsubscribeUrl} className="em-link" style={styles.footerLink}>
@@ -107,7 +110,7 @@ export function EmployerMoved({
       }
     >
       <Section style={styles.stamp}>
-        <Text className="em-text-secondary" style={styles.eyebrow}>{firm ? "Law firm you follow" : "Employer you follow"}</Text>
+        <Text className="em-text-secondary" style={styles.eyebrow}>{kind === "firm" ? "Law firm you follow" : "Employer you follow"}</Text>
         <Text className="em-text" style={styles.name}>{employerName}</Text>
       </Section>
 
@@ -121,7 +124,7 @@ export function EmployerMoved({
                 </td>
                 <td style={styles.body}>
                   <Text className="em-text-secondary" style={styles.date}>
-                    {`${firm ? "DOL's file" : "Recorded"} ${m.dateLabel} `}
+                    {`${LEAD[kind]} ${m.dateLabel} `}
                   </Text>
                   <Text className="em-text" style={styles.sentence}>{`${m.sentence}.`}</Text>
                   {(m.cases ?? []).map((c) => (
@@ -167,7 +170,7 @@ export function EmployerMoved({
       ) : null}
 
       <Text className="em-text-body" style={styles.bodyText}>
-        {firm ? FIRM_CLOSING : closingLine(scope, asOf, mix !== null)}
+        {COUNT_CLOSING[kind] ?? closingLine(scope, asOf, mix !== null)}
       </Text>
       <Link href={employerUrl} className="em-link" style={styles.open}>
         {`See every figure for ${employerName}`}

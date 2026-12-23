@@ -221,6 +221,8 @@ import type * as lib_filingInHand from "../lib/filingInHand.js";
 import type * as lib_fillGuard from "../lib/fillGuard.js";
 import type * as lib_firmClaimPages from "../lib/firmClaimPages.js";
 import type * as lib_firmFollow from "../lib/firmFollow.js";
+import type * as lib_followKinds from "../lib/followKinds.js";
+import type * as lib_h1bFollow from "../lib/h1bFollow.js";
 import type * as lib_firmRoads from "../lib/firmRoads.js";
 import type * as lib_formCheck from "../lib/formCheck.js";
 import type * as lib_format from "../lib/format.js";
@@ -771,6 +773,8 @@ declare const fullApi: ApiFromModules<{
   "lib/fillGuard": typeof lib_fillGuard;
   "lib/firmClaimPages": typeof lib_firmClaimPages;
   "lib/firmFollow": typeof lib_firmFollow;
+  "lib/followKinds": typeof lib_followKinds;
+  "lib/h1bFollow": typeof lib_h1bFollow;
   "lib/firmRoads": typeof lib_firmRoads;
   "lib/formCheck": typeof lib_formCheck;
   "lib/format": typeof lib_format;

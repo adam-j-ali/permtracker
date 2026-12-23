@@ -145,8 +145,14 @@ export function MonthFollowForm({
             onChange={(e) => setMonth(e.target.value)}
             placeholder="Select a month"
             options={picked.months.map((m) => ({ value: m, label: monthYear(m) ?? m }))}
+            aria-describedby={words ? undefined : `${monthId}-why`}
             className="mt-2 h-12"
-          />
+          />{" "}
+          {words ? null : (
+            <p id={`${monthId}-why`} className="mt-1.5 text-sm text-muted-foreground">
+              A month that isn&apos;t listed has been reached already, or our sample has no cases from it.
+            </p>
+          )}
         </div>{" "}
         <div>
           <Label htmlFor={emailId}>Your email address</Label>{" "}

@@ -831,31 +831,6 @@
   ]
  },
  {
-  "slug": "priority-date-retention",
-  "path": "/tools/priority-date-retention",
-  "title": "Priority date retention",
-  "label": "Which dates carry to a new petition, under USCIS's own rules.",
-  "shot": "priority-date-retention.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   1504
-  ],
-  "fill": [
-   [
-    "I-140 approval date",
-    "2026-01-20"
-   ],
-   [
-    "I-485 receipt date (optional)",
-    "2026-03-02"
-   ]
-  ],
-  "viewport": 1440,
-  "maxWidth": 1100
- },
- {
   "slug": "pwd-calculator",
   "path": "/tools/pwd-calculator",
   "title": "Wage request wait",

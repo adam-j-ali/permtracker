@@ -129,6 +129,7 @@ import { getEmployerStages } from "@/lib/db/employerStages";
 import { EmployerPrograms } from "@/components/entities/EmployerPrograms";
 import { NameChanges } from "@/components/employers/NameChanges";
 import { EmployerFollow } from "@/components/employers/EmployerFollow";
+import { H1bFollow } from "@/components/employers/H1bFollow";
 import { EmployerWeek } from "@/components/employers/EmployerWeek";
 import { getEmployerWeek } from "@/lib/db/employerWeek";
 import { EmployerMonths } from "@/components/employers/EmployerMonths";
@@ -487,7 +488,8 @@ async function OtherEmployerPage({ slug, record }: { slug: string; record: Other
             <UscisH2aRecord record={uscisH2a} through={fresh["uscis-h2a-hub"]?.asOf ?? null} />{" "}
             <LcaProfile name={record.name} profile={lcaProfile} />{" "}
             <UscisH1bRecord record={uscisH1b} through={fresh["uscis-h1b-hub"]?.asOf ?? null} />{" "}
-            <H1bLotteryHistory years={lottery} />
+            <H1bLotteryHistory years={lottery} />{" "}
+            {record.lca ? <H1bFollow slug={slug} revalidate={revalidate} /> : null}
           </>
         }
       />
@@ -776,6 +778,7 @@ export default async function EmployerPage({
               <LcaProfile name={live.record.name} profile={lcaProfile} />{" "}
               <UscisH1bRecord record={uscisH1b} through={fresh["uscis-h1b-hub"]?.asOf ?? null} />{" "}
               <H1bLotteryHistory years={lottery} />{" "}
+              {lcaLive.length + lcaDets.length > 0 ? <H1bFollow slug={slug} revalidate={revalidate} /> : null}{" "}
               <SeasonalFilings name={live.record.name} rows={liveSeasonal} className="mt-8" />{" "}
               <UscisH2aRecord record={uscisH2a} through={fresh["uscis-h2a-hub"]?.asOf ?? null} className="mt-8" />{" "}
               <HistoryMakeup makeup={liveMakeup} subject="employer" />
@@ -1387,6 +1390,7 @@ export default async function EmployerPage({
             <H1bLotteryHistory years={lottery} />
           </ChapterFold>
         ) : null}{" "}
+        {programs && programs.lca.published + (programs.lca.pending ?? 0) > 0 ? <H1bFollow slug={slug} revalidate={revalidate} /> : null}{" "}
         {/* The newest filings in each program, five of each: the two that come BEFORE a PERM (the wage request and,
             for H-1B holders, the LCA) and the seasonal ones. Every number links to its live status. */}
         {hasNewest ? (

@@ -13,7 +13,7 @@ describe("calculatePriorityDateRetention", () => {
 
   it("calls a withdrawal inside 180 days an automatic revocation and one at 180 or after not", () => {
     const early = calculatePriorityDateRetention({ i140Approved: "2026-01-10", employerWithdrew: "2026-07-08" });
-    expect(early.withdrawal).toEqual({ on: "2026-07-08", daysAfterApproval: 179, autoRevokes: true });
+    expect(early.withdrawal).toEqual({ on: "2026-07-08", daysAfterApproval: 179, beforeApproval: false, autoRevokes: true });
     const late = calculatePriorityDateRetention({ i140Approved: "2026-01-10", employerWithdrew: "2026-07-09" });
     expect(late.withdrawal?.autoRevokes).toBe(false);
   });
@@ -26,6 +26,20 @@ describe("calculatePriorityDateRetention", () => {
 
   it("keeps the priority date even when the I-140 itself is revoked by withdrawal", () => {
     expect(calculatePriorityDateRetention({ i140Approved: "2026-01-10", employerWithdrew: "2026-02-01" }).priorityDateRetained).toBe(true);
+  });
+
+  // 8 CFR 204.5(e) keeps the date of an APPROVED petition, and one withdrawn while pending is never approved, so the
+  // two dates can't both be right (jobChange.ts reads it the same way).
+  it.each([undefined, "2025-06-01"])("gives no verdict on a withdrawal dated before the approval (I-485 filed %s)", (i485Filed) => {
+    const r = calculatePriorityDateRetention({ i140Approved: "2026-01-10", employerWithdrew: "2026-01-09", ...(i485Filed ? { i485Filed } : {}) });
+    expect(r.withdrawal).toEqual({ on: "2026-01-09", daysAfterApproval: -1, beforeApproval: true, autoRevokes: null });
+    expect(r.priorityDateRetained).toBeNull();
+  });
+
+  it("judges a withdrawal on the approval day itself", () => {
+    const r = calculatePriorityDateRetention({ i140Approved: "2026-01-10", employerWithdrew: "2026-01-10" });
+    expect(r.withdrawal?.autoRevokes).toBe(true);
+    expect(r.priorityDateRetained).toBe(true);
   });
 
   it("refuses malformed dates", () => {

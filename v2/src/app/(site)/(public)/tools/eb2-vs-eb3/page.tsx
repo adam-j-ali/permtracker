@@ -111,7 +111,7 @@ export default async function Eb2VsEb3Page() {
             note: "What decides the category, and what a downgrade keeps.",
           },
           {
-            href: "/tools/priority-date-retention",
+            href: "/tools/job-change-check#exact-days",
             label: "Priority date retention",
             note: "When an earlier priority date carries to a new petition.",
           },

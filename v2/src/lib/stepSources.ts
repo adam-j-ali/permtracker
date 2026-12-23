@@ -75,8 +75,8 @@ export const STEP_PAGES: Record<string, StepPage> = {
   "/i140-awaiting-visa": { groups: ["i140"], reported: true },
   "/uscis-rfe-rates": { groups: ["i140"], reported: true },
   "/tools/rfe-response-deadline": { exempt: "a deadline from the date on USCIS's notice" },
-  "/tools/priority-date-retention": { exempt: "a rule about keeping a priority date, not a wait" },
   "/tools/job-change-check": { exempt: "the rules for changing jobs or a layoff, not a wait" },
+  "/tools/job-change-check#exact-days": { exempt: "a section of /tools/job-change-check: a rule about keeping a priority date, not a wait" },
   "/tools/cspa-age-calculator": { exempt: "a child's age under CSPA, from the case's own dates" },
   // Visa availability
   "/visa-bulletin": { groups: ["i485", "consular"], reported: true },

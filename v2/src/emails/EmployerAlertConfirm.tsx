@@ -9,7 +9,7 @@
 import { Section, Text } from "react-email";
 import { EmailButton, EmailLayout } from "./components";
 import { SANS_STACK } from "./components/QueueStamp";
-import { FIRM_FOLLOW_PROMISE } from "../../convex/lib/firmFollow";
+import { promiseOf, type FollowKind } from "../../convex/lib/followKinds";
 
 export interface EmployerAlertConfirmProps {
   /** The employer as DOL prints it. */
@@ -18,8 +18,8 @@ export interface EmployerAlertConfirmProps {
   confirmUrl: string;
   /** Which size of follow the click confirms: bulk moves, or every case. The email must say which. */
   scope?: "group" | "each";
-  /** The click confirms a law firm's follow (convex/lib/firmFollow.ts). */
-  firm?: boolean;
+  /** What the click follows: an employer's PERM cases, a law firm, or an employer's H-1B filings. */
+  kind?: FollowKind;
   /**
    * Other employers the same click confirms, as they should read ("Acme Corp (every case)"): the ones asked for
    * inside this address's ten minutes after an earlier confirmation. Named above the button, because a click is
@@ -45,17 +45,21 @@ export function EmployerAlertConfirm({
   employerName,
   confirmUrl,
   scope = "group",
-  firm = false,
+  kind = "employer",
   alsoEmployers = [],
   includesNews = false,
   includesNewsletter = false,
 }: EmployerAlertConfirmProps) {
   const each = scope === "each";
+  const firm = kind === "firm";
+  const h1b = kind === "h1b";
   return (
     <EmailLayout
       previewText={
         firm
           ? `Confirm to follow ${employerName}, and we’ll email you when DOL’s quarterly file adds PERM cases it filed.`
+          : h1b
+          ? `Confirm to follow H-1B filings by ${employerName}, and we’ll email you after a week it files new ones.`
           : each
           ? `Confirm to follow ${employerName}, and we’ll email you each time the status of one of its PERM cases changes.`
           : `Confirm to follow ${employerName}, and we’ll email you when DOL moves its PERM cases as a group.`
@@ -70,7 +74,11 @@ export function EmployerAlertConfirm({
 
       {firm ? (
         <Text className="em-text-body" style={styles.body}>
-          {`You asked to follow this law firm. ${FIRM_FOLLOW_PROMISE}`}
+          {`You asked to follow this law firm. ${promiseOf("firm", scope)}`}
+        </Text>
+      ) : h1b ? (
+        <Text className="em-text-body" style={styles.body}>
+          {`You asked to follow this employer’s H-1B filings. ${promiseOf("h1b", scope)}`}
         </Text>
       ) : each ? (
         <Text className="em-text-body" style={styles.body}>
@@ -110,7 +118,7 @@ export function EmployerAlertConfirm({
 
       <Section style={styles.cta}>
         <EmailButton href={confirmUrl} variant="primary">
-          {firm ? "Follow this law firm" : "Follow this employer"}
+          {firm ? "Follow this law firm" : h1b ? "Follow its H-1B filings" : "Follow this employer"}
         </EmailButton>
       </Section>
 
