@@ -253,7 +253,7 @@ describe("what people reported, on the pages of the forms they report", () => {
     expect(text).not.toContain("I-140 filed to decided, premium");
   });
 
-  it("draws the papers beside a case on their form's page, only those with enough cases for a figure", async () => {
+  it("draws the papers beside a case on their form's page, a thin one named with its count", async () => {
     const side = [
       step("opt-regular", "OPT work permit without premium, filed to approved", "side", 91),
       { ...step("opt-card", "OPT work permit approved to the card in hand", "side", 5), median: null },
@@ -262,7 +262,8 @@ describe("what people reported, on the pages of the forms they report", () => {
     getReportedSummary.mockResolvedValue({ ...SUMMARY, side });
     const work = await page("i-765");
     expect(work).toContain("OPT work permit without premium, filed to approved");
-    expect(work).not.toContain("the card in hand");
+    expect(work).toContain("Too few cases yet for a figure: 1 step");
+    expect(work).toContain("the card in hand");
     expect(work).not.toContain("Visitor I-539");
     const stay = await page("i-539");
     expect(stay).toContain("Visitor I-539, filed to approved");

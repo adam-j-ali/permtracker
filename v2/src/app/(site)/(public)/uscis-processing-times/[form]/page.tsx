@@ -33,7 +33,7 @@ import { HowSoon } from "@/components/community/HowSoon";
 import { getCenterSummaries, getFamilySummary, getReportedSummary, getStepChoices } from "@/lib/db/reportedSummary";
 import { howSoonFigure, withinRows } from "@/lib/reportedSummary";
 import { getStepMarks } from "@/lib/db/stepMarks";
-import { StepFigures } from "@/components/community/StepFigures";
+import { StepFigures, waitingLine, WaitingSteps } from "@/components/community/StepFigures";
 import type { ReportedSummary } from "@/lib/reportedSummary";
 
 /** The steps people report for each form, from the hourly build's summary (scripts/lib_reported_summary.py). */
@@ -489,7 +489,10 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const byMonth = page.form === "I-140" && sample ? monthReached(monthProgress(sample, page.form)) : null;
   const waitedLong = sample ? longWaits(sample, page.form) : null;
   const reportedSteps = (FORM_STEPS[page.form] ?? []).flatMap((id) => summary?.steps.find((st) => st.id === id) ?? []);
-  const sideSteps = (FORM_SIDE[page.form] ?? []).flatMap((id) => summary?.side?.find((st) => st.id === id && st.median !== null) ?? []);
+  const sideSteps = (FORM_SIDE[page.form] ?? []).flatMap((id) => summary?.side?.find((st) => st.id === id) ?? []);
+  // A step too few people reported is named with its count, never left out.
+  const drawnSteps = [...reportedSteps, ...sideSteps].filter((st) => st.median !== null);
+  const thinSteps = [...reportedSteps, ...sideSteps].filter((st) => st.median === null);
   const marks = reportedSteps.length ? await getStepMarks([...new Set(reportedSteps.map((s) => s.group))]) : [];
   const month = leadLine(monthly, page.form);
   const monthRows = month && monthly ? recentMonths(monthly, month, 12) : [];
@@ -693,16 +696,22 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         <ReportedI140
           figures={summary.i140}
           steps={reportedSteps}
+          nameThin
           marks={marks}
           share={false}
           soon={howSoon ? { title: soon!.title, body: howSoon } : undefined}
         />
-      ) : reportedSteps.some((st) => st.median !== null) || sideSteps.length > 0 ? (
+      ) : reportedSteps.length > 0 || sideSteps.length > 0 ? (
         <PageSection
           id="reported"
           title={`What people reported about their own ${page.form}s`}
         >
-          <StepFigures steps={[...reportedSteps, ...sideSteps]} marks={marks} allHref="/green-card-timelines" />{" "}
+          {drawnSteps.length ? <StepFigures steps={drawnSteps} marks={marks} allHref="/green-card-timelines" /> : null}{" "}
+          {thinSteps.length ? (
+            <div className="mt-3">
+              <WaitingSteps steps={thinSteps} open={drawnSteps.length === 0} summary={waitingLine(thinSteps.length, drawnSteps.length > 0)} />
+            </div>
+          ) : null}{" "}
           <FinePrint summary="How these are counted" className="mt-3">
             <p>
               {`${reportedSteps.length > 0 ? `From ${formatInt(summary!.headline.cases)} cases` : "From what"} people reported in ${REPORTED_PLACES} and on this site, each person once, over the cases that finished each step in the last 6 months (12 when 6 hold too few). Self-reported, beside USCIS's own figures, never in place of them.`}
