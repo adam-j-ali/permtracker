@@ -36,6 +36,8 @@ import { packStepPlaces } from "@/lib/stepPlaces";
 import { FAMILY_FORMS, FORM_SIDE, FORM_STEPS, placeStepsOf } from "@/lib/formSteps";
 import { howSoonFigure, withinRows } from "@/lib/reportedSummary";
 import { getStepMarks } from "@/lib/db/stepMarks";
+import { ReportedRowsLink } from "@/components/community/ReportedRowsLink";
+import { searchRows } from "@/lib/search/rowsHref";
 import { StepFigures, waitingLine, WaitingSteps } from "@/components/community/StepFigures";
 import type { ReportedSummary } from "@/lib/reportedSummary";
 
@@ -316,13 +318,6 @@ function readI140Rows(): BarRow[] {
 
 /** A column's own view: that quarter in "Pick a quarter", or nothing where the picker doesn't hold it. */
 type QuarterHref = (slot: Slot) => string | undefined;
-
-/** The master search, filtered to one of its lists: the rows a table here is drawn from, to sort, group and download. */
-function searchRows(set: string, filters: Readonly<Record<string, string>>): string {
-  const params = new URLSearchParams({ programs: set });
-  for (const [k, v] of Object.entries(filters)) params.set(`${set}.${k}`, v);
-  return `/case-search?${params}`;
-}
 
 const FIGURE_TH = "px-3 py-3 text-right text-sm font-bold";
 
@@ -719,6 +714,11 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           title={`What people reported about their own ${page.form}s`}
         >
           {drawnSteps.length ? <StepFigures steps={drawnSteps} marks={marks} allHref="/green-card-timelines" /> : null}{" "}
+          {drawnSteps.length ? (
+            <ReportedRowsLink set="reported-steps" filters={{ form: page.form }}>
+              See each reported case and its days
+            </ReportedRowsLink>
+          ) : null}{" "}
           {thinSteps.length ? (
             <div className="mt-3">
               <WaitingSteps steps={thinSteps} open={drawnSteps.length === 0} summary={waitingLine(thinSteps.length, drawnSteps.length > 0)} />

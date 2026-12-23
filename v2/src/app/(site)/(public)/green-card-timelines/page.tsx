@@ -1,3 +1,4 @@
+import { ReportedRowsLink } from "@/components/community/ReportedRowsLink";
 import { StepPlacesSection } from "@/components/community/StepPlacesSection";
 import { packStepPlaces } from "@/lib/stepPlaces";
 import type { Metadata } from "next";
@@ -593,6 +594,7 @@ export default async function GreenCardTimelinesPage() {
         </div>
       </details>
 
+      <ReportedRowsLink set="reported-cases">See every reported case, date by date</ReportedRowsLink>{" "}
       <StepBothSources here="/green-card-timelines" groups={["pwd", "perm", "i140", "i485", "consular"]} reported={false} />{" "}
       <section className="mt-12 max-w-3xl">
         <h2 className="font-heading text-2xl font-bold sm:text-3xl">Questions about these timelines</h2>{" "}
