@@ -780,17 +780,19 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                 Every step people here reported
               </h2>{" "}
               <div className="mt-3">
-                  <PlaceSteps
-                    shareHref="#share"
-                    place={`office:${office.code}`}
-                    today={summary.today}
-                    caption={`Every step people reported at ${theOffice(office)}`}
-                    rows={[
-                      ...summary.steps,
-                      // A field office decides no I-140s, so one of these shows only when enough people here had one to time.
-                      ...(summary.i140Steps ?? []).filter((st) => st.median !== null).map((st) => ({ ...st, label: `${st.label.replace("I-140 filed to approved", "I-140, wherever it was decided")}` })),
-                    ].map(({ id, label, n, median, p90, windowDays }) => ({ id, label, n, median, p90: p90 ?? null, windowDays }))}
-                  />
+                <ShareFirstGate>
+                    <PlaceSteps
+                      shareHref="#share"
+                      place={`office:${office.code}`}
+                      today={summary.today}
+                      caption={`Every step people reported at ${theOffice(office)}`}
+                      rows={[
+                        ...summary.steps,
+                        // A field office decides no I-140s, so one of these shows only when enough people here had one to time.
+                        ...(summary.i140Steps ?? []).filter((st) => st.median !== null).map((st) => ({ ...st, label: `${st.label.replace("I-140 filed to approved", "I-140, wherever it was decided")}` })),
+                      ].map(({ id, label, n, median, p90, windowDays }) => ({ id, label, n, median, p90: p90 ?? null, windowDays }))}
+                    />
+                </ShareFirstGate>
               </div>{" "}
               <FinePrint summary="How these are counted" className="mt-3">
                 <p>

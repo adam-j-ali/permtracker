@@ -1,6 +1,7 @@
 
 "use client";
 
+import { shownWorker } from "@convex/lib/caseLabel";
 import { ClipboardTextIcon } from "@phosphor-icons/react";
 
 import { useRouter } from "next/navigation";
@@ -278,7 +279,7 @@ function ManagingAddCase() {
             <DialogDescription>
               A case already exists for{" "}
               <strong data-private>{pendingFormData?.employerName}</strong> /{" "}
-              <strong data-private>{pendingFormData?.beneficiaryIdentifier}</strong>.
+              <strong data-private>{shownWorker(pendingFormData?.beneficiaryIdentifier)}</strong>.
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
@@ -330,7 +331,7 @@ function ManagingAddCase() {
             <DialogDescription>
               We couldn’t verify whether a case already exists for{" "}
               <strong data-private>{pendingFormData?.employerName}</strong> /{" "}
-              <strong data-private>{pendingFormData?.beneficiaryIdentifier}</strong>.
+              <strong data-private>{shownWorker(pendingFormData?.beneficiaryIdentifier)}</strong>.
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">

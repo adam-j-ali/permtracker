@@ -171,7 +171,7 @@ describe("SupportSection", () => {
       const user = userEvent.setup();
       renderWithProviders(<SupportSection profile={defaultProfile} />);
       await user.click(screen.getByRole("button", { name: /Delete account/i }));
-      expect(screen.getByText(/All your PERM cases and related data/)).toBeInTheDocument();
+      expect(screen.getByText(/All your cases and related data/)).toBeInTheDocument();
       expect(screen.getByText(/Notification preferences and history/)).toBeInTheDocument();
       expect(screen.getByText(/Calendar sync settings/)).toBeInTheDocument();
       expect(screen.getByText(/Your user profile/)).toBeInTheDocument();

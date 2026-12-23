@@ -1,5 +1,5 @@
 import type { DeadlineItem } from "@convex/lib/dashboardTypes";
-import { caseTitle } from "@convex/lib/caseLabel";
+import { caseTitle, shownWorker } from "@convex/lib/caseLabel";
 import { formatDeadlineDate } from "@/components/cases/case-card.utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -21,7 +21,7 @@ export function DeadlinesPrintSheet({ items, printedOn }: { items: readonly Dead
         <tbody>
           {items.map((d) => {
             const name = caseTitle({ roadName: d.roadName, employerName: d.employerName, beneficiaryIdentifier: d.beneficiaryName }, d.ownTitle);
-            const who = [d.positionTitle, d.beneficiaryName].filter((s) => s && s !== name).join(", ");
+            const who = [d.positionTitle, shownWorker(d.beneficiaryName)].filter((s) => s && s !== name).join(", ");
             return (
               <tr key={`${d.caseId}-${d.type}-${d.dueDate}`} className="break-inside-avoid border-b border-black/30 align-top">
                 <td className="py-1.5"><span aria-hidden="true" className="inline-block size-3.5 border border-black" /></td>

@@ -19,6 +19,7 @@
  * case, see documents or notes, or change anything else.
  */
 
+import { shownWorker } from "./caseLabel";
 import { formatCaseStatus, formatProgressStatus } from "./notificationHelpers";
 import { extractDeadlines } from "./dashboardHelpers";
 import { bulletinCategoryOf, bulletinCountryOf, chargeabilityOf, petitionFormOf, type EbCategory } from "./perm/greenCard";
@@ -136,7 +137,7 @@ export function summarizeCase(c: CaseForExtension, todayISO: string, accountWatc
     id: c._id,
     employer: c.employerName,
     position: c.positionTitle,
-    beneficiary: c.beneficiaryIdentifier?.trim() || null,
+    beneficiary: shownWorker(c.beneficiaryIdentifier) || null,
     caseNumber: parsed?.caseNumber ?? null,
     stage: formatCaseStatus(c.caseStatus, petitionFormOf(c as { ebCategory?: EbCategory })),
     progress: progress.underAudit ? UNDER_AUDIT : formatProgressStatus(progress.progressStatus),

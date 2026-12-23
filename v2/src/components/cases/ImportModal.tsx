@@ -17,6 +17,7 @@
 
 "use client";
 
+import { shownWorker } from "@convex/lib/caseLabel";
 import { useState, useCallback } from "react";
 import { CaretDownIcon, CaretUpIcon, CheckIcon, CircleNotchIcon, InfoIcon, PencilIcon, UploadIcon, UserMinusIcon as UserX, WarningIcon as AlertTriangle, WarningCircleIcon as AlertCircle, XIcon } from "@phosphor-icons/react/ssr";
 import {
@@ -559,7 +560,7 @@ export function ImportModal({
                           These cases were imported from a legacy format without foreign worker IDs. They&apos;ve
                           been marked with{" "}
                           <code className="bg-data-warn/8 px-1 font-mono text-sm">
-                            {BENEFICIARY_PLACEHOLDER}
+                            {shownWorker(BENEFICIARY_PLACEHOLDER)}
                           </code>{" "}
                           and will need manual updates after import.
                         </p>
@@ -812,14 +813,14 @@ export function ImportModal({
                                   {" "}</td>
                                   <td
                                     className="px-3 py-3 text-sm truncate max-w-[150px]"
-                                    title={caseData?.beneficiaryIdentifier}
+                                    title={shownWorker(caseData?.beneficiaryIdentifier)}
                                     data-private
                                   >
                                     {caseData?.beneficiaryIdentifier === BENEFICIARY_PLACEHOLDER ? (
                                       <span className="inline-flex items-center gap-1 text-data-warn-ink font-medium">
                                         <UserX className="h-3 w-3" />
                                         <span className="font-mono text-sm bg-data-warn/8 px-1">
-                                          {BENEFICIARY_PLACEHOLDER}
+                                          {shownWorker(BENEFICIARY_PLACEHOLDER)}
                                         </span>
                                       </span>
                                     ) : caseData?.beneficiaryIdentifier ? (
@@ -1130,10 +1131,10 @@ export function ImportModal({
                         {" "}</td>
                         <td
                           className="px-3 py-3 text-sm truncate max-w-[150px]"
-                          title={dup.beneficiaryIdentifier}
+                          title={shownWorker(dup.beneficiaryIdentifier)}
                           data-private
                         >
-                          {dup.beneficiaryIdentifier}
+                          {shownWorker(dup.beneficiaryIdentifier)}
                         {" "}</td>
                         <td className="px-3 py-3">
                           <div className="flex items-center gap-2">
@@ -1247,7 +1248,7 @@ export function ImportModal({
                             {warning.employerName}
                           </span>{" "}
                           <span className="text-sm text-data-warn-ink" data-private>
-                            / {warning.beneficiaryIdentifier}
+                            / {shownWorker(warning.beneficiaryIdentifier)}
                           </span>
                         </div>
                         <ul className="space-y-1 ml-2">

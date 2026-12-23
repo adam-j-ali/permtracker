@@ -332,7 +332,7 @@ export default function SupportSection({ profile }: SupportSectionProps) {
                 </p>{" "}
                 <p>After the grace period, the following will be permanently deleted:</p>
                 <ul className="list-disc list-inside text-sm space-y-1 ml-2">
-                  <li>All your PERM cases and related data</li>{" "}
+                  <li>All your cases and related data</li>{" "}
                   <li>Notification preferences and history</li>{" "}
                   <li>Calendar sync settings</li>{" "}
                   <li>Your user profile</li>

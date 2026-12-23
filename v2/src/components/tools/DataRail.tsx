@@ -515,8 +515,8 @@ export function DataRail() {
           the text, and each line that passed under it lost its first letters
           (390 wide, Nov 10 2026). Letting it scroll away with the page fixed that
           and lost the tab, which the owner missed the next day. So it's fixed,
-          and on a phone it's 28px wide with its 2px shadow: a page's first letter
-          is 32px from the edge (the shell's 16px and the page's own 16px). From
+          and on a phone it's 14px wide with its 2px shadow, so it ends where a line's first letter starts: the
+          shell's 16px, which is all the margin a page has there. From
           640px those margins are 48px and the tab is the full square. */}
       <button
         type="button"
@@ -532,9 +532,9 @@ export function DataRail() {
           // `z-[41]`: above the panel (40), below the header (45), so the
           // header's phone menu covers it. At equal z-index the panel (rendered
           // later) would paint its border over the handle.
-          "fixed left-[env(safe-area-inset-left,0px)] z-[41] flex h-11 w-7 items-center justify-center sm:w-11",
-          // The rest of a 44px target on a phone: 16px beside the tab that takes a tap and draws nothing.
-          "after:absolute after:inset-y-0 after:left-full after:w-4 after:content-[''] sm:after:hidden",
+          "fixed left-[env(safe-area-inset-left,0px)] z-[41] flex h-11 w-3.5 items-center justify-center sm:w-11",
+          // The rest of a 44px target on a phone: 30px beside the tab that takes a tap and draws nothing.
+          "after:absolute after:inset-y-0 after:left-full after:w-[30px] after:content-[''] sm:after:hidden",
           "border-y-2 border-r-2 border-border bg-background shadow-hard-sm",
           "transition-transform duration-200 ease-out motion-reduce:transition-none",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
@@ -550,7 +550,7 @@ export function DataRail() {
         </span>
         <CaretRightIcon
           className={cn(
-            "size-4 shrink-0 text-primary transition-transform duration-200 ease-out",
+            "size-3 shrink-0 text-primary transition-transform duration-200 ease-out sm:size-4",
                     "motion-reduce:transition-none",
             panelOpen && "rotate-180",
           )}

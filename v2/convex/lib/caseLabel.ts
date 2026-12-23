@@ -38,10 +38,16 @@ export function givenNameOf(c: object): { roadName?: string } {
 
 const part = (s: string | null | undefined): string => (s ?? "").trim();
 
+/** What an import stores in the worker field when its file names nobody. */
+export const WORKER_PLACEHOLDER = "[NEEDS ENTRY]";
+
+/** The worker's field as it's printed: the import's placeholder reads "Name needed". The stored value never changes. */
+export const shownWorker = (value: string | null | undefined): string => (part(value) === WORKER_PLACEHOLDER ? "Name needed" : part(value));
+
 /** The case's heading: its given name, else the employer, the person, DOL's case number, its kind when that isn't a green
  *  card, and last `fallback`. */
 export function caseTitle(c: CaseNameParts, fallback = isCaseType(c.caseType) && c.caseType !== "green-card" ? `Your ${CASE_TYPE_LABELS[c.caseType]}` : "Your case"): string {
-  return given(c) || part(c.employerName) || part(c.beneficiaryIdentifier) || part(c.caseNumber) || fallback;
+  return given(c) || part(c.employerName) || shownWorker(c.beneficiaryIdentifier) || part(c.caseNumber) || fallback;
 }
 
 /**
@@ -49,9 +55,9 @@ export function caseTitle(c: CaseNameParts, fallback = isCaseType(c.caseType) &&
  * employer too. Nothing the heading already says is repeated; "" when nothing is left.
  */
 export function caseSubtitle(c: CaseNameParts): string {
-  if (given(c)) return [part(c.positionTitle), part(c.employerName), part(c.beneficiaryIdentifier)].filter(Boolean).join(", ");
+  if (given(c)) return [part(c.positionTitle), part(c.employerName), shownWorker(c.beneficiaryIdentifier)].filter(Boolean).join(", ");
   const byEmployer = part(c.employerName) !== "";
-  return [part(c.positionTitle), byEmployer ? part(c.beneficiaryIdentifier) : ""].filter(Boolean).join(", ");
+  return [part(c.positionTitle), byEmployer ? shownWorker(c.beneficiaryIdentifier) : ""].filter(Boolean).join(", ");
 }
 
 /** The case on one line: the heading, then the line under it, joined by commas. */
@@ -66,7 +72,7 @@ export function caseOneLine(c: CaseNameParts, fallback = "Your case"): string {
 export function caseInSentence(c: CaseNameParts, fallback: string): string {
   if (given(c)) return given(c);
   const employer = part(c.employerName);
-  const who = part(c.beneficiaryIdentifier) || part(c.positionTitle);
+  const who = shownWorker(c.beneficiaryIdentifier) || part(c.positionTitle);
   if (who && employer) return `${who} at ${employer}`;
   return who || employer || fallback;
 }

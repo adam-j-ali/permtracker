@@ -12,6 +12,7 @@
  * (convex/lib/k1Road.ts). A road on a pending USCIS step also says when it's likely decided, in the app's own sentence
  * (roadDecisionLine). Pure, so the cron and its test share it.
  */
+import { shownWorker } from "./caseLabel";
 import { canAskNow, cutoffsFrom, inquiryAsks, inquirySentence, stepInquiry } from "../../src/lib/caseInquiry";
 import { needsStepFigures, roadStepLines, roadStepWindow } from "../../src/lib/caseRoadView";
 import type { EstimateCaseDates, StepFiguresPayload } from "../../src/lib/caseStepEstimates";
@@ -140,7 +141,7 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
     return v.ownVisa === true && v.isSample !== true && !v.duplicateOf;
   });
   const rows: DigestRoadRow[] = titled.map(({ c, title }) => {
-    const who = typeof c.beneficiaryIdentifier === "string" ? c.beneficiaryIdentifier.trim() : "";
+    const who = typeof c.beneficiaryIdentifier === "string" ? shownWorker(c.beneficiaryIdentifier) : "";
     const wasUpdated = updated.has(String(c._id));
     const moves = wasUpdated ? roadMovesThisWeek(c, today) : [];
     const number = (c as { caseNumber?: unknown }).caseNumber;

@@ -27,7 +27,7 @@ import { LiveStatusChip, isFlaggedStatus } from "./LiveStatusChip";
 import { DeadlineCountdown } from "./DeadlineCountdown";
 import { daysBetween, easternDay } from "@/lib/time";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { caseTitle } from "@convex/lib/caseLabel";
+import { caseTitle, shownWorker } from "@convex/lib/caseLabel";
 
 interface CaseCardProps {
   case: CaseCardData;
@@ -49,7 +49,7 @@ export const CaseCard = memo(function CaseCard({
   const isClosed = c.caseStatus === "closed";
   // A person's own case may carry no employer or job title: the heading falls back (convex/lib/caseLabel.ts).
   const title = c.ownTitle ?? caseTitle(c);
-  const role = c.employerName.trim() ? c.positionTitle || c.beneficiaryIdentifier : c.positionTitle;
+  const role = c.employerName.trim() ? c.positionTitle || shownWorker(c.beneficiaryIdentifier) : c.positionTitle;
   const caseName = role ? `${title} - ${role}` : title;
   const actions = useCardMutations(c._id, c.petitionForm);
   // An H-1B or H-2 case's tab names its kind: it has no PERM stage.
@@ -131,7 +131,7 @@ export const CaseCard = memo(function CaseCard({
             className="break-words text-sm text-muted-foreground sm:truncate"
             title={c.socCode ? `${role}, SOC ${c.socCode}` : role}
             // The line names the person when the case has no job title.
-            data-private={role && role === c.beneficiaryIdentifier ? true : undefined}
+            data-private={role && role === shownWorker(c.beneficiaryIdentifier) ? true : undefined}
           >
             {role}
             {c.socCode ? (

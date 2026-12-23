@@ -3,7 +3,7 @@
 import type { DeadlineItem as DeadlineItemType } from "@convex/lib/dashboardTypes";
 import { countdownWords, formatDeadlineDate } from "@/components/cases/case-card.utils";
 import { WidgetRow } from "./widget-primitives";
-import { caseTitle } from "@convex/lib/caseLabel";
+import { caseTitle, shownWorker } from "@convex/lib/caseLabel";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /**
@@ -15,9 +15,9 @@ export default function DeadlineItem({ deadline }: { deadline: DeadlineItemType 
   const overdue = deadline.urgency === "overdue";
   // A person's own case may carry no employer: the person names it then (convex/lib/caseLabel.ts).
   const named = Boolean(deadline.employerName.trim());
-  const role = named ? deadline.positionTitle || deadline.beneficiaryName : deadline.positionTitle;
+  const role = named ? deadline.positionTitle || shownWorker(deadline.beneficiaryName) : deadline.positionTitle;
   // With no job title, the line names the person: the privacy mask blurs that part.
-  const roleIsPerson = Boolean(role) && role === deadline.beneficiaryName;
+  const roleIsPerson = Boolean(role) && role === shownWorker(deadline.beneficiaryName);
   return (
     <WidgetRow
       href={`/cases/${deadline.caseId}`}

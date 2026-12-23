@@ -37,7 +37,7 @@ import { useRouter, usePathname } from "next/navigation";
 import type { Id } from "@convex/_generated/dataModel";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { pushWithProgress } from "@/lib/navigationProgress";
-import { caseOneLine } from "@convex/lib/caseLabel";
+import { caseOneLine, shownWorker } from "@convex/lib/caseLabel";
 
 // Type for notification from getRecentNotifications
 type NotificationType =
@@ -212,10 +212,10 @@ function NotificationItem({
             {caseOneLine(notification.caseInfo)}
           </p>
         ) : notification.caseInfo?.employerName && (
-          <p data-private className="text-sm text-muted-foreground truncate" title={`${notification.caseInfo.employerName}${notification.caseInfo.positionTitle ? ` - ${notification.caseInfo.positionTitle}` : notification.caseInfo.beneficiaryIdentifier ? ` - ${notification.caseInfo.beneficiaryIdentifier}` : ""}`}>
+          <p data-private className="text-sm text-muted-foreground truncate" title={`${notification.caseInfo.employerName}${notification.caseInfo.positionTitle ? ` - ${notification.caseInfo.positionTitle}` : notification.caseInfo.beneficiaryIdentifier ? ` - ${shownWorker(notification.caseInfo.beneficiaryIdentifier)}` : ""}`}>
             {notification.caseInfo.employerName}
             {(notification.caseInfo.positionTitle || notification.caseInfo.beneficiaryIdentifier) &&
-              ` - ${notification.caseInfo.positionTitle || notification.caseInfo.beneficiaryIdentifier}`}
+              ` - ${notification.caseInfo.positionTitle || shownWorker(notification.caseInfo.beneficiaryIdentifier)}`}
           </p>
         )}
       </div>

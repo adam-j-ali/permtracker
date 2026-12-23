@@ -1,5 +1,6 @@
 "use client";
 
+import { shownWorker } from "@convex/lib/caseLabel";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useQuery, useMutation, useConvex } from "convex/react";
@@ -341,7 +342,7 @@ export function EditCasePageClient() {
             <p className="text-sm text-muted-foreground">
               A case already exists for{" "}
               <strong data-private>{pendingFormData?.employerName}</strong> /{" "}
-              <strong data-private>{pendingFormData?.beneficiaryIdentifier}</strong>
+              <strong data-private>{shownWorker(pendingFormData?.beneficiaryIdentifier)}</strong>
               {duplicateCaseInfo?.positionTitle && (
                 <> ({duplicateCaseInfo.positionTitle})</>
               )}
