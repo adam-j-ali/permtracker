@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { caseNameOf, unnamedRowName } from "./caseWhose";
+import { caseNameAlone, caseNameOf, unnamedRowName } from "./caseWhose";
 
 const perm = { ownRoad: true };
 const eb5 = { ownCase: true, ebCategory: "EB-5" };
@@ -32,5 +32,17 @@ describe("which case a name points at", () => {
       "Your green card through a job", "Your green card through family", "Your asylum case", "Your TPS case", "Your DACA case",
       "Your naturalization case", "Your O-1 case", "Your OPT case", "Your I-751 case", "Your H-4 work permit", "Your K-1 fiancé(e) visa",
     ]);
+  });
+
+  it("says the kind on a case's own page, where the other cases can't be seen", () => {
+    const alone = (c: Parameters<typeof caseNameAlone>[0]) => caseNameAlone(c).title;
+    expect(alone({ ownCase: true, caseBasis: "daca" })).toBe("Your DACA case");
+    expect(alone({ ownRoad: true, caseBasis: "employment", ebCategory: "EB-2" })).toBe("Your EB-2 green card");
+    expect(alone({ ownRoad: true, caseBasis: "employment" })).toBe("Your green card through a job");
+    expect(alone({ ownCase: true, caseType: "h2b" })).toBe("Your H-2B");
+    expect(alone({ householdRole: "spouse", caseBasis: "daca" })).toBe("Your spouse's case");
+    expect(alone({ ownCase: true, caseBasis: "daca", roadName: "Mine" })).toBe("Mine");
+    // Until a kind is picked there's none to say.
+    expect(alone({ ownRoad: true })).toBe("Your case");
   });
 });

@@ -11,7 +11,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { ArchiveIcon, ArrowCounterClockwiseIcon, ArrowLeftIcon, BookmarkSimpleIcon, CalendarBlankIcon, CalendarCheckIcon, CalendarSlashIcon, ChartBarHorizontalIcon, DotsThreeVerticalIcon, PencilSimpleIcon, PrinterIcon, TrashIcon } from "@phosphor-icons/react";
 import { Badge, ToneBadge } from "@/components/ui/badge";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { caseRoadView, nowStepLabel, roadNameOf } from "@/lib/caseRoadView";
+import { caseRoadView, nowStepLabel } from "@/lib/caseRoadView";
 import { CaseNameEditor } from "@/components/cases/detail/CaseNameEditor";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { AppBreadcrumb } from "../../components/AppBreadcrumb";
@@ -60,7 +60,7 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { usePremiumFormsOpen } from "@/hooks/usePremiumFormsOpen";
 import { useH2AppealOpen, useWorkVisaDetailsOpen } from "@/hooks/useWorkVisaDetailsOpen";
 import { familyFollowsCase, PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
-import { CASE_TYPE_LABELS, caseBasisOf, caseRoadOf, caseTypeOf, greenCardPathOf, isRecruitmentComplete, petitionFormOf, shownProgress } from "@/lib/perm";
+import { caseBasisOf, caseRoadOf, caseTypeOf, greenCardPathOf, isRecruitmentComplete, petitionFormOf, shownProgress } from "@/lib/perm";
 import { CaseReceiptsCard } from "@/components/cases/detail/CaseReceiptsCard";
 import { WorkVisaOverview } from "@/components/cases/detail/WorkVisaOverview";
 import { Ac21Card } from "@/components/cases/detail/Ac21Card";
@@ -77,6 +77,7 @@ import {
   type DocumentCategory,
 } from "@/lib/documents";
 import { caseSubtitle, caseTitle } from "@convex/lib/caseLabel";
+import { caseNameAlone } from "@convex/lib/caseWhose";
 import { CasePrintSheet } from "@/components/cases/detail/CasePrintSheet";
 import { usePrintSheet } from "@/components/ui/print-sheet";
 import { pushWithProgress } from "@/lib/navigationProgress";
@@ -497,19 +498,10 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
 
   const isClosed = caseData.caseStatus === "closed";
   // A person's own case may carry no employer or job title: its name falls back (convex/lib/caseLabel.ts).
-  // A spouse's or child's case in the household is named as theirs, as Your cases names it.
   // Whether DOL still has the case (the wage request, recruitment or PERM under way, or a PERM denial under review).
   const atDol = caseRoadView(caseData as never).some((s) => (s.id === "pwd" || s.id === "recruitment" || s.id === "perm") && s.state !== "done" && s.state !== "ahead");
-  // The person's own H-1B is "Your H-1B", as the home names it, and an H-2 or CW-1 case by its kind.
-  const ownTitle =
-    caseData.householdRole === "spouse"
-      ? "Your spouse's case"
-      : caseData.householdRole === "child"
-        ? "Your child's case"
-        : kind !== "green-card"
-          ? `Your ${CASE_TYPE_LABELS[kind]}`
-          : "Your case";
-  const caseTitleText = mine ? roadNameOf(caseData, ownTitle) : caseTitle(caseData);
+  // A person's own case is named as its card names it, by whose it is and its kind.
+  const caseTitleText = mine ? caseNameAlone(caseData).title : caseTitle(caseData);
   const caseName = caseData.positionTitle ? `${caseTitleText} - ${caseData.positionTitle}` : caseTitleText;
   const isProfessionalOccupation = caseData.isProfessionalOccupation;
   const isSample = caseData.isSample;

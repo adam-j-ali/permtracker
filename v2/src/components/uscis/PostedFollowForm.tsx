@@ -106,7 +106,7 @@ export function PostedFollowForm({
             id={pickId}
             value={form}
             onChange={(e) => setForm(e.target.value)}
-            className="mt-2 min-h-11 w-full border-2 border-border bg-background px-3 text-base text-foreground"
+            className="mt-2 min-h-11 w-full min-w-0 border-2 border-border bg-background px-3 text-base text-foreground"
           >
             {choices.map((c) => (
               <option key={c} value={c}>
