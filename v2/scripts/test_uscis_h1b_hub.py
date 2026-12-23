@@ -178,6 +178,7 @@ def test_store() -> None:
     db = SqliteTurso()
     _, rows26 = hub.parse(export(ACME, STEEL), 2026)
     _, rows25 = hub.parse(export(rows_for("OLD CO", "", "DALLAS", {"New Employment Approval": "4"}, fy="2025")), 2025)
+    hub.WRITE_PAUSE_S = 0
     hub.store(db, 2025, rows25)
     check("one year stored", hub.store(db, 2026, rows26), 2)
     _, again = hub.parse(export(ACME), 2026)
@@ -185,10 +186,55 @@ def test_store() -> None:
     check("a reload replaces the year, it doesn't add to it",
           int(db.scalar(f"SELECT count(*) FROM {hub.TABLE} WHERE fy = 2026")), 1)
     check("and leaves other years alone", int(db.scalar(f"SELECT count(*) FROM {hub.TABLE} WHERE fy = 2025")), 1)
-    check("the staging table is gone",
-          db.scalar("SELECT count(*) FROM sqlite_master WHERE name = ?", [hub.STAGE]), "0")
     check("approvals land in their columns",
           int(db.scalar(f"SELECT new_appr FROM {hub.TABLE} WHERE employer = 'ACME CORP'")), 1234)
+
+
+def test_writes_only_what_changed() -> None:
+    """A load writes the rows that differ and no others, never empties a year on the way, and refuses a count that's off."""
+    class Counting(SqliteTurso):
+        """Counts the rows written, and the fewest rows FY2026 held after any commit once it was loaded."""
+        wrote, floor = 0, None
+
+        def pipeline(self, reqs, **kw):
+            before = self.conn.total_changes
+            got = super().pipeline(reqs, **kw)
+            self.wrote += self.conn.total_changes - before
+            n = self.conn.execute(f"SELECT count(*) FROM {hub.TABLE} WHERE fy = 2026").fetchone()[0]
+            self.floor = n if self.floor is None else min(self.floor, n)
+            return got
+
+    hub.WRITE_PAUSE_S, hub.WRITE_ROWS, hub.READ_PAGE = 0, 2, 2
+    sector = "54 - Professional, Scientific, and Technical Services"
+    names = ["ALPHA", "BRAVO", "INFINITY", "NAN", "0123"]
+
+    def year(**new: str) -> list[dict]:
+        return hub.parse(export(*[rows_for(n, sector, "AUSTIN", {"New Employment Approval": new.get(n, "5")}, line=str(i))
+                                  for i, n in enumerate(names)]), 2026)[1]
+
+    def load(rows: list[dict]) -> tuple[int, int, int]:
+        db.wrote, db.floor = 0, None
+        return hub.store(db, 2026, rows), db.wrote, int(db.scalar(f"SELECT count(*) FROM {hub.TABLE} WHERE fy = 2026"))
+
+    db = Counting()
+    check("a first load writes every row", load(year()), (5, 5, 5))
+    check("the same year again writes nothing", load(year()), (0, 0, 5))
+    got = load(year(BRAVO="6"))
+    # INSERT OR REPLACE counts the one row it writes.
+    check("one changed row writes one row", got, (1, 1, 5))
+    check("and it holds the new count", int(db.scalar(f"SELECT new_appr FROM {hub.TABLE} WHERE employer = 'BRAVO'")), 6)
+    check("a row the hub no longer lists is deleted", load(year(BRAVO="6")[1:]), (1, 1, 4))
+    check("by its own key", db.scalar(f"SELECT count(*) FROM {hub.TABLE} WHERE employer = 'ALPHA'"), "0")
+    moved_town = hub.parse(export(*[rows_for(n, sector, "DALLAS", {}, line=str(i)) for i, n in enumerate(names[1:])]), 2026)[1]
+    check("a year whose every key changed is written before the old rows go", (load(moved_town), db.floor), ((8, 8, 4), 4))
+
+    twice = year()
+    refuses("two parsed rows with one key are refused", lambda: hub.store(db, 2026, [*twice, dict(twice[0])]))
+    check("before anything is written", int(db.scalar(f"SELECT count(*) FROM {hub.TABLE} WHERE city = 'DALLAS'")), 4)
+    real = hub.sync_rows
+    hub.sync_rows = lambda *a, **k: {"written": 0, "deleted": 0, "unchanged": 0}
+    refuses("a year that doesn't count back is refused", lambda: hub.store(db, 2026, twice))
+    hub.sync_rows = real
 
 
 def test_moved_pages() -> None:
@@ -220,7 +266,7 @@ def test_moved_pages() -> None:
 
 def main() -> int:
     for t in (test_discovery, test_reads_only_allowed_pages, test_parse, test_merge, test_refusals, test_drift, test_years, test_store,
-              test_moved_pages):
+              test_writes_only_what_changed, test_moved_pages):
         t()
     print(f"{N} checks")
     for f in FAILS:

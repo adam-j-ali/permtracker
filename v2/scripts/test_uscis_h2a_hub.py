@@ -57,7 +57,12 @@ def main() -> int:
         db = SqliteTurso()
         db.execute("CREATE TABLE perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
         check("every row is stored", h2a.store(db, 2026, rows), len(rows))
-        check("a reload replaces the year", h2a.store(db, 2026, rows), len(rows))
+        check("the same year again writes nothing", h2a.store(db, 2026, rows), 0)
+        changed = [{**rows[0], "new_appr": rows[0]["new_appr"] + 1}, *rows[1:]]
+        check("one changed row writes one row", h2a.store(db, 2026, changed), 1)
+        check("a row the hub no longer lists is deleted", (h2a.store(db, 2026, changed[1:]),
+              int(db.scalar(f"SELECT count(*) FROM {h2a.TABLE}"))), (1, len(rows) - 1))
+        check("and comes back when it's listed again", h2a.store(db, 2026, rows), 1)
         cols = [r[1] for r in h2a.query_rows(db, f"PRAGMA table_info({h2a.TABLE})")]
         check("the table has no tax ID or ZIP column", [c for c in cols if "tax" in c or "zip" in c], [])
         check("the totals by slug add up", sum(sum(v[i] for i, c in enumerate(h2a.COLUMNS) if c.endswith("_appr"))

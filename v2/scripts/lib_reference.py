@@ -42,6 +42,26 @@ def keep_record(db: Database, record_key: str, digest: str, **facts) -> None:
     write_doc(db, record_key, {"sha256": digest, "loadedAt": int(time.time() * 1000), **facts})
 
 
+def _held_rows(db: Database, table: str, key_cols: Sequence[str], cols: Sequence[str], scope_sql: str,
+               scope_args: Sequence, page: int) -> Iterator[list]:
+    """The rows a table holds in a scope: in one read, or `page` at a time, each page starting after the last key."""
+    head = f"SELECT {', '.join(cols)} FROM {table}"
+    if not page:
+        yield from query_rows(db, head + (f" WHERE {scope_sql}" if scope_sql else ""), list(scope_args))
+        return
+    keys = ", ".join(key_cols)
+    after = f"({keys}) > ({', '.join('?' * len(key_cols))})"
+    last: list = []
+    while True:
+        conds = [c for c in (f"({scope_sql})" if scope_sql else "", after if last else "") if c]
+        where = f" WHERE {' AND '.join(conds)}" if conds else ""
+        got = query_rows(db, f"{head}{where} ORDER BY {keys} LIMIT {int(page)}", [*scope_args, *last])
+        yield from got
+        if len(got) < page:
+            return
+        last = list(got[-1][:len(key_cols)])
+
+
 def sync_rows(
     db: Database,
     table: str,
@@ -54,6 +74,7 @@ def sync_rows(
     per_stmt: int = 300,
     per_request: int = 4,
     pause_s: float = 0.0,
+    read_page: int = 0,
 ) -> dict[str, int]:
     """Make `table` (or the slice `scope_sql` selects) hold exactly `rows`.
 
@@ -61,14 +82,15 @@ def sync_rows(
     compared through `canon_hash`, so 93205 stored as 93205.0 isn't a change.
     Returns {"written": n, "deleted": n, "unchanged": n}. `pause_s` sleeps
     between write requests: a long backfill must not crowd the site's reads
-    (a history load stalled the database on Oct 3 2026).
+    (a history load stalled the database on Oct 3 2026). `read_page` reads the
+    held rows that many at a time in key order, for a table one response can't
+    carry (libSQL answers RESPONSE_TOO_LARGE).
     """
     nkey = len(key_cols)
     assert list(cols[:nkey]) == list(key_cols), "key columns must lead `cols`"
-    where = f" WHERE {scope_sql}" if scope_sql else ""
     current = {
         tuple(str(v) if v is not None else "" for v in r[:nkey]): canon_hash(r)
-        for r in query_rows(db, f"SELECT {', '.join(cols)} FROM {table}{where}", list(scope_args))
+        for r in _held_rows(db, table, key_cols, cols, scope_sql, scope_args, read_page)
     }
     changed: list[Sequence] = []
     wanted: set[tuple] = set()
@@ -88,6 +110,8 @@ def sync_rows(
         chunk = gone[i:i + 200]
         cond = " OR ".join("(" + " AND ".join(f"{c} = ?" for c in key_cols) + ")" for _ in chunk)
         run_stmts(db, [stmt(f"DELETE FROM {table} WHERE {cond}", [v for k in chunk for v in k])])
+        if pause_s and i + 200 < len(gone):
+            time.sleep(pause_s)
     return {"written": len(changed), "deleted": len(gone), "unchanged": len(rows) - len(changed)}
 
 

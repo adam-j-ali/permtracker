@@ -450,7 +450,15 @@ case "$job" in
   # USCIS's H-1B Employer Data Hub (a Tableau export, 75 to 110 MB a year).
   # The ingest records its own ok row, or its refusal with the reason; this adds the timer's row on any non-zero exit.
   # Then the busiest H-1B employers by year and state, which read the hub's rows.
-  h1b-hub) site_refresh_env; watch_pages
+  # Night only, 1:00 to 4:59 AM Eastern (Dec 23 2026: a 9:27 AM run's year-long write came just before the main database
+  # stopped taking writes). HUB_ANY_HOUR=1 runs it at another hour; PT_NOW_MIN stands in for the clock in its test.
+  h1b-hub)
+    now_min=${PT_NOW_MIN:-$(( 10#$(TZ=America/New_York date +%H) * 60 + 10#$(TZ=America/New_York date +%M) ))}
+    if [ "${HUB_ANY_HOUR:-}" != 1 ] && { [ "$now_min" -lt 60 ] || [ "$now_min" -ge 300 ]; }; then
+      echo "h1b-hub: outside the 1 to 5 AM window, nothing loaded; HUB_ANY_HOUR=1 runs it now"
+      exit 0
+    fi
+    site_refresh_env; watch_pages
     nice -n 10 python3 scripts/ingest_uscis_h1b_hub.py || { rc=1; fail ingest_uscis_h1b_hub.py "ingest exited non-zero"; }
     # The H-2A hub on the same server: the newest year's export each run, the older years only until held.
     nice -n 10 python3 scripts/ingest_uscis_h2a_hub.py --refresh || { rc=1; fail ingest_uscis_h2a_hub.py "ingest exited non-zero"; }

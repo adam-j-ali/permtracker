@@ -71,6 +71,7 @@ def main() -> int:
 
     check("canon reads a REAL's whole number as the integer", (canon(93205.0), canon(93205), canon("93205")),
           ("93205", "93205", "93205"))
+    check("canon keeps a name that reads as an infinite number", (canon("INFINITY"), canon("NaN")), ("INFINITY", "NaN"))
     check("canon keeps a fraction and text", (canon(1.5), canon("abc"), canon(None), canon("")),
           ("1.5", "abc", "", ""))
     check("canon_hash ignores storage type", canon_hash(["a", 93205.0]), canon_hash(["a", "93205"]))
