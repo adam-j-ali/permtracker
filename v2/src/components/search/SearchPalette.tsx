@@ -469,7 +469,7 @@ export function SearchPalette({
     const asked = questionFor(ranked);
     const listed = asked ? QUESTION_ROWS.find((q) => q.id === `question ${asked.id}`) : undefined;
     // A question about one office carries that office's page and name, so the row takes the answer's own.
-    const answered = asked && listed ? { ...listed, href: asked.page, label: asked.question, name: asked.question } : undefined;
+    const answered = asked && listed ? { ...listed, href: asked.page, label: asked.says?.short ?? asked.question, name: asked.question } : undefined;
     const groups: RankGroup<PaletteRow>[] = [
       // Kept on the list whatever the ranking says: the closest names to a search that matched none exactly.
       { heading: "Did you mean", rows: suggestionRows, priority: PRIORITY.guesses, given: true },

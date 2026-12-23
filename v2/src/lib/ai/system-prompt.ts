@@ -340,7 +340,7 @@ export function buildSystemPromptWithContext(context?: {
   currentDate?: string;
   actionMode?: 'off' | 'confirm' | 'auto';
   /** The site's own answer to what was just asked (convex/lib/questions.ts). */
-  answeredAt?: { question: string; url: string };
+  answeredAt?: { question: string; url: string; answer?: string };
   pageContext?: {
     path?: string;
     pageType?: string;
@@ -383,7 +383,7 @@ export function buildSystemPromptWithContext(context?: {
 
   if (context.answeredAt) {
     contextLines.push(
-      `- PERM Tracker answers this on its own page: [${context.answeredAt.question}](${context.answeredAt.url}). Answer in your own words first, from a tool where one fits, then link that page once.`,
+      `- PERM Tracker answers this on its own page: [${context.answeredAt.question}](${context.answeredAt.url}). ${context.answeredAt.answer ? `The site's own rule works it out, so give this and no other date: ${context.answeredAt.answer} Then` : 'Answer in your own words first, from a tool where one fits, then'} link that page once.`,
     );
   }
 
@@ -473,7 +473,7 @@ export function getSystemPrompt(context?: {
   currentDate?: string;
   actionMode?: 'off' | 'confirm' | 'auto';
   /** The site's own answer to what was just asked (convex/lib/questions.ts). */
-  answeredAt?: { question: string; url: string };
+  answeredAt?: { question: string; url: string; answer?: string };
   pageContext?: {
     path?: string;
     pageType?: string;

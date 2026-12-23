@@ -188,12 +188,12 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
     } else if (listed) {
       out.push({ id: "action", group: "", label: `Look up ${listed} case numbers`, note: "As one list you can sort and filter", icon: MagnifyingGlassIcon, action: true });
     } else if (asked && asQuestion) {
-      out.push({ id: "action", group: "", label: asked.question, note: "Answered here", href: asked.page, icon: QuestionIcon, action: true });
+      out.push({ id: "action", group: "", label: asked.says?.short ?? asked.question, note: "Answered here", href: asked.page, icon: QuestionIcon, action: true });
     } else {
       out.push({ id: "action", group: "", label: `Search for “${typed}”`, icon: MagnifyingGlassIcon, action: true });
     }
     // The same question in a few words ("premium refund"): offered, while Enter still reads any name first.
-    if (asked && !asQuestion) out.push({ id: `question ${asked.id}`, group: "Answered here", label: asked.question, href: asked.page, icon: QuestionIcon });
+    if (asked && !asQuestion) out.push({ id: `question ${asked.id}`, group: "Answered here", label: asked.says?.short ?? asked.question, href: asked.page, icon: QuestionIcon });
     // Kept by the site's one plain search (every typed word, any order); the very line typed is the row above.
     const same = normalizeText(typed);
     for (const r of recents.filter((s) => normalizeText(s.label) !== same && hasEveryWord(typed, [s.label])).slice(0, shown.recent)) {

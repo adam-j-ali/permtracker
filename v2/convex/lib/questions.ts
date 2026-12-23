@@ -12,6 +12,7 @@ import { normalizeText } from "./fuzzy";
 import { MONTH_FORMS } from "./monthAlerts";
 import { MONTH_NAMES } from "./months";
 import { postNameFromSlug } from "./consularReport";
+import { premiumDeadlineSaid } from "./premiumQuestion";
 import { POST_COUNTRY } from "../../src/lib/consular/postCountries";
 import { WORK_POST_COUNTRY } from "../../src/lib/consular/waitPosts";
 import { isCenter, USCIS_OFFICES, type UscisOffice } from "../../src/lib/uscisOffices";
@@ -26,6 +27,8 @@ export interface TypedQuestion {
   /** The page, with its section when it has one. */
   page: string;
   asks: string[];
+  /** The answer itself, when the line names all it takes to work one out: one line for a list, and the whole of it. */
+  says?: { short: string; full: string };
 }
 
 export const TYPED_QUESTIONS: readonly TypedQuestion[] = questionMap.typed;
@@ -117,6 +120,10 @@ function monthQuestion(text: string, now: Date): TypedQuestion | null {
   };
 }
 
+/** The questions a premium line with its form and its day is answered under, with the last day worked out. */
+const PREMIUM_CLOCK_ANSWERS: ReadonlySet<string> = new Set(["premium-deadline", "premium-days", "i140-wait", "i140-how-soon"]);
+const PREMIUM_DEADLINE = TYPED_QUESTIONS.find((q) => q.id === "premium-deadline")!;
+
 /** The questions a filing month's own page answers better than the form's: none fits, or the form's wait. */
 const WAIT_ANSWERS = /-wait$|^case-over-a-year$/;
 
@@ -125,11 +132,16 @@ const WAIT_ANSWERS = /-wait$|^case-over-a-year$/;
  * opens that office's own page, with the office in the question; one about this week's approvals that names a form opens
  * that form's; one about a 221(g) that names a consulate opens that
  * consulate's; one naming a form and the month it was filed opens
- * that month's page.
+ * that month's page; one about premium naming its form and the day USCIS received it carries the last day itself
+ * (premiumQuestion.ts).
  */
 export function questionFor(line: string, now: Date = new Date()): TypedQuestion | null {
   const text = wordsOf(line);
   const asked = listedQuestion(text);
+  if (!asked || PREMIUM_CLOCK_ANSWERS.has(asked.id)) {
+    const said = premiumDeadlineSaid(line, text, now);
+    if (said) return { ...PREMIUM_DEADLINE, question: said.question, says: { short: said.short, full: said.full } };
+  }
   if (asked && CONSULATE_ANSWERS.has(asked.id)) {
     const post = POST_NAMES.find((p) => text.includes(p.text));
     if (!post) return asked;

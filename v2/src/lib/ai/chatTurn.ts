@@ -90,8 +90,8 @@ export function savedTurns(history: unknown): UIMessage[] {
  * The page of ours that answers what the person just asked, for the assistant to link. The question is the list's own
  * wording, never theirs.
  */
-export function siteAnswer(message: UIMessage | undefined): { question: string; url: string } | undefined {
+export function siteAnswer(message: UIMessage | undefined): { question: string; url: string; answer?: string } | undefined {
   if (message?.role !== 'user') return undefined;
   const asked = questionFor(message.parts.map((p) => (p.type === 'text' ? p.text : '')).join(' ').slice(0, 1000));
-  return asked ? { question: asked.question, url: `${SITE_URL}${asked.page}` } : undefined;
+  return asked ? { question: asked.question, url: `${SITE_URL}${asked.page}`, ...(asked.says ? { answer: asked.says.full } : {}) } : undefined;
 }
