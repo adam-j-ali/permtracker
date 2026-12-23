@@ -543,7 +543,16 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
             <ProgramSwitch panels={panelsOf((p) => nowPanel(views[p]))} />
           </SearchParamsBoundary>{" "}
           <p className="mt-3 text-base text-soft">
-            <KeepWhole>{"Employers file H-2A, H-2B and CW-1 applications with DOL's National Processing Center."}</KeepWhole>
+            <KeepWhole>{"Employers file H-2A, H-2B and CW-1 applications with DOL's National Processing Center."}</KeepWhole>{" "}
+            <a
+              href="https://www.ecfr.gov/current/title-20/chapter-V/part-655/subpart-A/section-655.5"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link"
+            >
+              <KeepWhole>{"For H-2B, DOL's rules name the Chicago National Processing Center"}</KeepWhole>
+            </a>
+            .
           </p>{" "}
           {shareDay ? (
             <ShareLine

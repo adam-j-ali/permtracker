@@ -3,6 +3,7 @@
   "questions": [
     { "question": "Where is my PERM case?", "page": "/perm-case-status", "top": true },
     { "question": "How many cases did DOL decide today?", "page": "/perm-queue#today", "top": true },
+    { "question": "Which cases does the Chicago National Processing Center handle?", "page": "/seasonal-cases" },
     { "question": "How long does PERM take, and which month is DOL working on?", "page": "/perm-queue#wait", "top": true },
     { "question": "How many PERM cases are still waiting?", "page": "/perm-queue" },
     { "question": "How fast is the queue moving?", "page": "/perm-queue#decisions" },
