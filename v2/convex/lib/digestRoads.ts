@@ -11,7 +11,6 @@
  * (convex/lib/i751Road.ts). A road on a pending USCIS step also says when it's likely decided, in the app's own sentence
  * (roadDecisionLine). Pure, so the cron and its test share it.
  */
-import { DESIGNATIONS } from "./tpsDesignations";
 import { canAskNow, cutoffsFrom, inquiryAsks, inquirySentence, stepInquiry } from "../../src/lib/caseInquiry";
 import { needsStepFigures, roadStepLines } from "../../src/lib/caseRoadView";
 import type { EstimateCaseDates, StepFiguresPayload } from "../../src/lib/caseStepEstimates";
@@ -29,7 +28,7 @@ import { n400WeekLines } from "./naturalization";
 import { o1WeekLines } from "./o1Road";
 import { capGapWeekLines, optWeekLines } from "./optRoad";
 import { asylumWeekLines } from "./roadDays";
-import { tpsWeekLines } from "./tps";
+import { countriesNamedIn, tpsWeekLines } from "./tps";
 import { workedLabel, type EmployerMove } from "../../src/lib/employerStages";
 
 /** What each road with no green card at its end says this week, by its kind: a date to act on, or nothing. */
@@ -230,8 +229,7 @@ export function roadNewsLines(c: Record<string, unknown>, news: readonly WeekNot
   const step = nowStepLabel(c as never) ?? "";
   const tests: ((title: string) => boolean)[] = [];
   if (c.caseBasis === "tps") {
-    const country = DESIGNATIONS.find((d) => d.country === c.tpsCountry)?.name.split(" (")[0]?.toLowerCase();
-    if (country) tests.push((t) => /temporary protected status/i.test(t) && t.toLowerCase().includes(country));
+    tests.push((t) => /temporary protected status/i.test(t) && countriesNamedIn(t).includes(String(c.tpsCountry)));
   } else if (c.caseBasis === "asylum") {
     tests.push((t) => /\basylum\b/i.test(t));
   } else {

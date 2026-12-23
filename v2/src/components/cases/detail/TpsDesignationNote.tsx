@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { longDate } from "@convex/lib/months";
@@ -37,7 +38,10 @@ export function TpsDesignationNote({ caseData, className }: { caseData: Record<s
       <p>
         <NewTabLink href={note.notice.url} className="min-h-11 font-semibold">
           {`The Federal Register notice, ${note.notice.citation}, ${published}`}
-        </NewTabLink>
+        </NewTabLink>{" "}
+        <Link href="/tps" className="link inline-flex min-h-11 items-center">
+          See if a newer notice is out
+        </Link>
       </p>{" "}
       <SavedFactAsk uses={["roadDays"]} />
     </div>

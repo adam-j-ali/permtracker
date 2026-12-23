@@ -14,7 +14,7 @@ import { TpsDecisions } from "@/components/uscis/TpsFigures";
 import { DocRow } from "@/components/policy/DocRow";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { tpsPostedTimes } from "@/lib/caseStepFigures";
-import { listPolicyNotices } from "@/lib/db/policyNotices";
+import { listPolicyNotices, type PolicyNotice } from "@/lib/db/policyNotices";
 import { getTpsApplications } from "@/lib/db/uscisFigures";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
@@ -23,9 +23,8 @@ import { openGraphBaseNoImage } from "@/lib/openGraphBase";
 import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { easternDay } from "@/lib/time";
-import { softFail } from "@/lib/softRead";
 import { NewTabLink } from "@/components/ui/new-tab-link";
-import { courtOrderGroups, openWindows, tpsCsv, tpsNews, tpsRows, type TpsRow } from "@/lib/tpsPage";
+import { courtOrderGroups, newerNotices, openWindows, tpsCsv, tpsNews, tpsRows, type TpsRow } from "@/lib/tpsPage";
 import { CsvLink } from "@/components/ui/csv-link";
 import { monthsPhrase, pickFormRow } from "@/lib/uscisQuarterlyShape";
 import { longDate } from "@convex/lib/months";
@@ -78,6 +77,19 @@ function windowLine(r: TpsRow): string {
   return `No window open. The last one ran from ${day(w.opens)} to ${day(w.closes)}.`;
 }
 
+/** Above a country's dates when the Federal Register has printed, or filed to print, a later notice than theirs. */
+function NewerNotice({ notice }: { notice: PolicyNotice | undefined }) {
+  if (!notice) return null;
+  return (
+    <p className="font-bold">
+      {`A newer notice is dated ${day(notice.publicationDate)}. The dates here come from the one before it. `}
+      <a href={notice.url} {...EXTERNAL} className="link inline-flex min-h-11 items-center">
+        Read the newer notice
+      </a>
+    </p>
+  );
+}
+
 /** A list of names in a sentence: "A, B and C". */
 function listed(names: readonly string[]): string {
   if (names.length <= 1) return names.join("");
@@ -89,14 +101,19 @@ export default async function TpsPage() {
   const { now, ended } = tpsRows(today);
   const open = openWindows(now);
   const orders = courtOrderGroups();
-  // Both reads throw on a failure, so the page keeps its last good render.
-  const [posted, quarter, tps] = await Promise.all([getUscisPosted(), getUscisFormQuarter(), getTpsApplications()]);
-  const news = tpsNews(await listPolicyNotices().catch(softFail("tps.news", [])));
+  // Every read throws on a failure, so the page keeps its last good render: without the notices it can't tell whether a
+  // country's dates are still its newest.
+  const [posted, quarter, tps, notices] = await Promise.all([getUscisPosted(), getUscisFormQuarter(), getTpsApplications(), listPolicyNotices()]);
+  const news = tpsNews(notices);
+  const newer = newerNotices(notices);
   const times = tpsPostedTimes(posted, today);
   const i821 = quarter ? pickFormRow(quarter.forms, { form: "I-821" }) : null;
 
   const nowNames = now.map((r) => (r.state === "ending" ? `${r.d.name} (until ${day(r.until!)})` : r.d.name));
-  const answer = `${now.length} countries have TPS today: ${listed(nowNames)}.`;
+  // A country with a newer notice than the one its dates came from is named beside the answer, never left as current.
+  const unread = [...now, ...ended].filter((r) => newer.has(r.d.country));
+  const unreadLine = unread.length > 0 ? ` A newer Federal Register notice names ${listed(unread.map((r) => r.d.name))}, and its dates aren't on this page yet: read the notice below first.` : "";
+  const answer = `${now.length} countries have TPS today: ${listed(nowNames)}.${unreadLine}`;
   const windowAnswer =
     open.length === 0
       ? "No re-registration window is open."
@@ -162,6 +179,7 @@ export default async function TpsPage() {
                     )}
                   </div>{" "}
                   <div className="space-y-1 text-base leading-relaxed">
+                    <NewerNotice notice={newer.get(r.d.country)} />{" "}
                     <p>
                       <KeepWhole>{untilLine(r)}</KeepWhole>
                     </p>{" "}
@@ -221,6 +239,7 @@ export default async function TpsPage() {
                 <li id={`tps-${r.d.country.toLowerCase()}`} className="grid scroll-mt-24 grid-cols-1 gap-1 py-3 sm:grid-cols-[13rem_1fr] sm:gap-4 [&>*]:min-w-0">
                   <h3 className="font-heading text-lg font-bold">{r.d.name}</h3>{" "}
                   <div className="text-base leading-relaxed">
+                    <NewerNotice notice={newer.get(r.d.country)} />{" "}
                     <p className="font-bold">{r.until ? `Ended ${day(r.until)}` : "Terminated"}</p>{" "}
                     {moved ? (
                       <p>

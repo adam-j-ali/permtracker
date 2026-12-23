@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { DESIGNATIONS } from "@convex/lib/tpsDesignations";
 import { workPermitLine } from "@convex/lib/tps";
-import { openWindows, tpsRow, tpsRows } from "@/lib/tpsPage";
+import type { PolicyNotice } from "@/lib/db/policyNotices";
+import { newerNotices, openWindows, tpsRow, tpsRows } from "@/lib/tpsPage";
 
 const byCode = (code: string) => DESIGNATIONS.find((d) => d.country === code)!;
 
@@ -43,5 +44,28 @@ describe("where a country's TPS stands on a day", () => {
     expect(openWindows(now)).toEqual([]);
     // The latest end first.
     expect(ended[0]!.until! >= ended[1]!.until!).toBe(true);
+  });
+});
+
+describe("a newer Federal Register notice than the record's", () => {
+  const notice = (more: Partial<PolicyNotice>) =>
+    ({ documentNumber: "2099-00001", publicationDate: "2099-01-05", title: "Extension of the Designation of Ukraine for Temporary Protected Status", url: "https://x.test", source: "federal-register", status: "published", ...more }) as PolicyNotice;
+  const codes = (...n: PolicyNotice[]) => [...newerNotices(n).keys()];
+
+  it("is named for its country, printed or filed to be printed", () => {
+    expect(codes(notice({}))).toEqual(["UA"]);
+    expect(codes(notice({ source: "public-inspection", status: "public-inspection" }))).toEqual(["UA"]);
+    expect(newerNotices([notice({ documentNumber: "a" }), notice({ documentNumber: "b", publicationDate: "2099-02-01" })]).get("UA")!.documentNumber).toBe("b");
+  });
+
+  it("isn't the record's own notice, an older or withdrawn one, a news post, or another program's", () => {
+    const own = byCode("SD").notice;
+    expect(codes(notice({ documentNumber: "2026-25758", publicationDate: own.published, title: "Termination of the Designation of Sudan for Temporary Protected Status" }))).toEqual([]);
+    expect(codes(notice({ publicationDate: "2020-01-01" }), notice({ status: "withdrawn" }), notice({ source: "uscis-news" }), notice({ title: "Parole for Ukraine" }))).toEqual([]);
+  });
+
+  it("never takes South Sudan's for Sudan's", () => {
+    expect(codes(notice({ title: "Designation of South Sudan for Temporary Protected Status" }))).toEqual(["SS"]);
+    expect(codes(notice({ title: "Designation of Sudan for Temporary Protected Status" }))).toEqual(["SD"]);
   });
 });
