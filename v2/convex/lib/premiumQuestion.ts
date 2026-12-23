@@ -63,7 +63,8 @@ const FORMS: readonly { form: PremiumForm; re: RegExp }[] = [
   { form: "I-539", re: / i539s? / },
   { form: "I-765", re: / (i765s?|opt) / },
 ];
-const LONG_I140 = / (niw|e13|e21|eb1c) /;
+/** "E21" alone settles nothing: it's the class of a PERM-based EB-2 (15 business days) and of the waiver (45). */
+const LONG_I140 = / (niw|e13|eb1c) /;
 const STANDARD_I140 = / (eb1[ab]|eb3) /;
 
 const by = (from: string, days: number) => {

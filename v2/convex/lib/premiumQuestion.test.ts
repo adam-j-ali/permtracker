@@ -26,6 +26,10 @@ describe("a premium deadline from a received day and a form", () => {
     const later = longDate(premiumDeadline("2026-12-01", I140_PREMIUM_BUSINESS_DAYS.e13OrNiw))!;
     expect(ask("premium deadline i-140 received dec 1")?.says?.full).toContain(later);
     expect(ask("premium deadline eb-3 i-140 received dec 1")?.says?.full).not.toContain(later);
+    // E21 is a PERM-based EB-2 as well as the waiver, so both days are given.
+    const e21 = ask("premium deadline e21 received dec 1")?.says?.full;
+    expect(e21).toContain(longDate(premiumDeadline("2026-12-01", PREMIUM_BUSINESS_DAYS["I-140"])));
+    expect(e21).toContain(later);
   });
 
   it.each([
