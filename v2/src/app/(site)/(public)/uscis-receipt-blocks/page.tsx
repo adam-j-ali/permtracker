@@ -525,6 +525,13 @@ export default async function UscisReceiptBlocksPage() {
                   that&apos;s our reading of the numbers we&apos;ve checked.
                 </li>{" "}
                 <li>
+                  Most receipt numbers follow the day USCIS received the case. That holds for online numbers that start{" "}
+                  IOE0 and for each service center&apos;s yearly count (EAC, LIN, SRC, WAC and MSC), where numbers side by
+                  side are usually days apart. It doesn&apos;t hold for online numbers that start IOE8 or IOE9: neighbors
+                  there can be years apart, so a lower number isn&apos;t an earlier case. We compared the received days on
+                  USCIS&apos;s own notices, read December 23, 2026.
+                </li>{" "}
+                <li>
                   These are samples. A block with 20 sampled cases of a form can be off by 20 points, which is why every
                   share shows its margin and its count.
                 </li>{" "}

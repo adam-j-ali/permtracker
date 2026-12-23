@@ -16,6 +16,8 @@ import {
   longWaits,
   neighbours,
   neighboursIn,
+  numberOrderNote,
+  numbersFollowDates,
   paperBlockWords,
   progressParts,
   type SampleBlocksDoc,
@@ -76,6 +78,16 @@ describe("paperBlockWords", () => {
   it("is nothing for an online block", () => {
     expect(paperBlockWords("IOE09366")).toBeNull();
     expect(paperBlockWords("EAC35902")).toBeNull();
+  });
+});
+
+describe("numberOrderNote", () => {
+  it("says a number names no date for the IOE8 and IOE9 numbers alone, as a block or a slice", () => {
+    for (const name of ["IOE90003", "IOE8511"]) {
+      expect(numbersFollowDates(name)).toBe(false);
+      expect(numberOrderNote(name)).toContain("aren't given out in date order");
+    }
+    for (const name of ["IOE09366", "IOE0000000001", "EAC359021", "LIN3590210001"]) expect(numberOrderNote(name)).toBeNull();
   });
 });
 

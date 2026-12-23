@@ -5,7 +5,7 @@ import { SampleCaseTable } from "@/components/uscis/SampleCaseTable";
 import { blockPlace, getCasesAround } from "@/lib/db/uscisSample";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { softFail } from "@/lib/softRead";
-import { BLOCK_NUMBERS_PER, RECEIPT_LAST_STATUS_SHOWN, SAMPLE_GROUP_TINT, blockFromInput, decidedOn, groupCounts } from "@/lib/uscisSample";
+import { BLOCK_NUMBERS_PER, RECEIPT_LAST_STATUS_SHOWN, SAMPLE_GROUP_TINT, blockFromInput, decidedOn, groupCounts, numberOrderNote, numbersFollowDates } from "@/lib/uscisSample";
 
 const NO_PLACE = { place: 0, checked: 0, open: 0 };
 
@@ -33,7 +33,8 @@ export async function ReceiptSampleNote({ receipt, form }: { receipt: string; fo
   const counts = groupCounts(around);
   const listPage = Math.floor(place.place / BLOCK_NUMBERS_PER[0]) + 1;
   // An I-485J's lower numbers all read as waiting because USCIS's page never moves them: no count of them is a line.
-  const ahead = form && !decidedOn(form) && place.checked > 0 ? place : null;
+  const ahead = form && !decidedOn(form) && place.checked > 0 && numbersFollowDates(receipt) ? place : null;
+  const orderNote = numberOrderNote(receipt);
   // The list marks the reader's row from the page's memory (RememberReceipt), so the address never carries the number.
   const listHref = block
     ? `/uscis-receipt-blocks/${block}/numbers${listPage > 1 ? `?page=${listPage}` : ""}`
@@ -43,6 +44,7 @@ export async function ReceiptSampleNote({ receipt, form }: { receipt: string; fo
       <h2 id="sample-note-title" className="font-heading text-xl font-bold">
         The numbers around yours
       </h2>{" "}
+      {orderNote ? <p className="mt-3 text-base leading-relaxed">{orderNote}</p> : null}{" "}
       {ahead && block ? (
         // The question a waiting person asks first: how many cases of their kind, filed before theirs in the same
         // block, are still open. Counted over the numbers the sample checked, and said so.

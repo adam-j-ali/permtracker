@@ -50,6 +50,7 @@ import {
   blockFormChoices,
   blockShareLine,
   blockStatusMix,
+  numberOrderNote,
   paperBlockWords,
   type BlockMix,
 } from "@/lib/uscisSample";
@@ -123,6 +124,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
   if (!hasCases && yearNotStarted(slice.prefix)) notFound();
   const online = slice.series === "online";
   const paper = online ? null : paperBlockWords(slice.block ?? slice.blocks[0] ?? "");
+  const orderNote = numberOrderNote(prefix);
   const forms = Object.entries(figures.byForm)
     .filter(([form]) => form !== "")
     .map(([form, list]) => ({ form, mix: blockStatusMix(list) }))
@@ -168,6 +170,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {`How the cases among the ${formatInt(slice.size)} ${online ? "online" : "paper"} receipt numbers that start ${prefix} are moving${asOf ? `, ${formatAsOf(asOf)}` : ""}. ${where}`}
           {paper ? ` They're ${paper.where}.` : ""}
+          {orderNote ? ` ${orderNote}` : ""}
         </p>
       </header>{" "}
       <div className="mt-6 max-w-3xl border-l-4 border-chart-blue bg-card p-4 text-base leading-relaxed">
