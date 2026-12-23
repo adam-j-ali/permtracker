@@ -226,6 +226,7 @@ import type * as lib_ics from "../lib/ics.js";
 import type * as lib_ids from "../lib/ids.js";
 import type * as lib_inquiryReminder from "../lib/inquiryReminder.js";
 import type * as lib_ipHash from "../lib/ipHash.js";
+import type * as lib_k1Road from "../lib/k1Road.js";
 import type * as lib_links from "../lib/links.js";
 import type * as lib_listMailOff from "../lib/listMailOff.js";
 import type * as lib_liveCases from "../lib/liveCases.js";
@@ -757,6 +758,7 @@ declare const fullApi: ApiFromModules<{
   "lib/ids": typeof lib_ids;
   "lib/inquiryReminder": typeof lib_inquiryReminder;
   "lib/ipHash": typeof lib_ipHash;
+  "lib/k1Road": typeof lib_k1Road;
   "lib/links": typeof lib_links;
   "lib/listMailOff": typeof lib_listMailOff;
   "lib/liveCases": typeof lib_liveCases;

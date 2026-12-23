@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { I130CategoryNote } from "@/components/uscis/I130Categories";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
@@ -133,6 +134,7 @@ export default async function UscisCaseStatusesPage() {
             </KeepWhole>
           </p>{" "}
           <StatusPath steps={i130Road} label="The I-130's usual road, step by step" />{" "}
+          <I130CategoryNote className="mt-3" />{" "}
           <p className="mt-3 text-base">
             <Link href="/uscis-processing-times/i-130" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"I-130 processing time"}</KeepWhole>
@@ -210,6 +212,24 @@ export default async function UscisCaseStatusesPage() {
               {". At first the I-485 had it for family-based and Afghan special immigrant applicants only. USCIS " +
                 "has since archived both notices, so the list may have changed."}
             </KeepWhole>
+          </p>
+        </Fold>{" "}
+        <Fold id="card-in-mail" title="My card was mailed and it isn't here" hint="USCIS's delivery page, read Dec 22, 2026">
+          <p className="text-base leading-relaxed">
+            USCIS says it mails green cards and work permits by Priority Mail with delivery confirmation, and that your
+            online account shows the USPS tracking number. Type that number on{" "}
+            <a href="https://tools.usps.com/tracking/" target="_blank" rel="noopener noreferrer" className="link">
+              USPS tracking
+            </a>
+            . If it says delivered and you don&apos;t have the card, start a search on{" "}
+            <a href="https://www.usps.com/help/missing-mail.htm" target="_blank" rel="noopener noreferrer" className="link">
+              <KeepWhole>{"USPS's missing mail page"}</KeepWhole>
+            </a>
+            , and check the address USCIS has for you.{" "}
+            <a href="https://www.uscis.gov/forms/filing-guidance/how-to-track-delivery-of-uscis-issued-notices-and-documents" target="_blank" rel="noopener noreferrer" className="link">
+              What USCIS says about lost mail
+            </a>
+            .
           </p>
         </Fold>{" "}
         <Fold id="returned-mail" title="My card or notice came back undelivered" hint="USCIS's delivery page, read Dec 22, 2026">

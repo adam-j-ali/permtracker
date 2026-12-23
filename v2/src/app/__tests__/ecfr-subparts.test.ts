@@ -41,6 +41,12 @@ const SUBPART: Record<string, string> = {
   "214.1": "A",
   "214.2": "A",
   "274a.13": "B",
+  // 6 CFR Part 5, read from the structure API on Dec 22 2026.
+  "5.3": "A",
+  "5.5": "A",
+  "5.8": "A",
+  "5.11": "A",
+  "5.21": "B",
 };
 
 const ROOTS = ["content", "src", "convex", "scripts"];

@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestContext } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
 import { easternDay } from "../lib/time";
+import { buildDefaultProfile } from "../lib/userDefaults";
 import { spamSection } from "../lib/dailyReportCompose";
 
 const ADMIN = "admin@report-test.com";
@@ -144,5 +145,22 @@ describe("dailyReport.store and latest", () => {
 
     const strangerId = await t.run(async (ctx) => ctx.db.insert("users", { email: "s@x.com" }));
     await expect(t.withIdentity({ subject: strangerId, email: "s@x.com" }).query(api.dailyReport.latest, {})).rejects.toThrow(/Admin access required/);
+  });
+});
+
+describe("dailyReport growth counts", () => {
+  it("counts signed-in people by day, week and month, and new accounts beside the week before", async () => {
+    const t = createTestContext();
+    const day = 24 * 60 * 60 * 1000;
+    await t.run(async (ctx) => {
+      for (const ago of [0, 3, 20]) {
+        const userId = await ctx.db.insert("users", { email: `u${ago}@example.com` });
+        await ctx.db.insert("userProfiles", { ...buildDefaultProfile(userId), lastActiveAt: Date.now() - ago * day - 1000, lastLoginAt: undefined });
+      }
+    });
+    const f = await t.query(internal.dailyReport.facts, {});
+    expect(f.growth.active).toEqual({ day: 1, week: 2, month: 3 });
+    expect(f.growth.accounts).toEqual({ week: 3, before: 0 });
+    expect(f.growth.alerts).toEqual({ week: 0, before: 0 });
   });
 });

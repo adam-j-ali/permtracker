@@ -12,12 +12,13 @@ import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { ROW_LINK } from "@/components/entities/caseRows";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { choiceVariants } from "@/components/ui/choice";
-import { findSponsors, resolveJob, type FinderRow, type JobPick } from "@/lib/db/sponsorFinder";
+import { findSponsors, hasSponsorCities, resolveJob, type FinderRow, type JobPick } from "@/lib/db/sponsorFinder";
 import { MIN_DECIDED_FOR_MEDIAN, MIN_DECIDED_FOR_RATE, entityHref } from "@/lib/entityPayload";
 import { formatApprovalRate, formatDollars, formatInt } from "@/lib/format";
 import { SECTOR_GROUPS } from "@/lib/naicsSectors";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { isScheduleA } from "@/lib/socCode";
+import { softFail } from "@/lib/softRead";
 import { withSocialCard } from "@/lib/socialCard";
 import {
   ANY,
@@ -237,14 +238,18 @@ export default async function SponsorFinderPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const asked = parseFinder(await searchParams, STATES);
-  const pick = await resolveJob(asked.job);
+  const [pick, cityBox] = await Promise.all([
+    resolveJob(asked.job),
+    hasSponsorCities().catch(softFail("SponsorFinder.hasSponsorCities", false)),
+  ]);
   // The address names the job by its page slug once it's found, whatever was typed.
-  const f: FinderFilters = { ...asked, job: pick.kind === "job" ? pick.slug : asked.job };
+  // With no cities built there's no box, and a city in the address filters nothing.
+  const f: FinderFilters = { ...asked, city: cityBox ? asked.city : "", job: pick.kind === "job" ? pick.slug : asked.job };
   const found = pick.kind === "unknown" ? null : await findSponsors(f, pick.kind === "job" ? pick.soc : ANY);
   // A PHONE READS TEN AT A TIME. The page is drawn here, where the screen can't be seen, so a default first page
   // holds 25 sponsors, a phone hides the ones past its ten, and the phone's own links ask for ten a page.
   const phoneFirst = f.per === null && f.page === 1;
-  const narrowed = pick.kind === "job" || f.state !== null;
+  const narrowed = pick.kind === "job" || f.state !== null || f.city !== "";
   const jobSlug = pick.kind === "job" ? pick.slug : null;
 
   return (
@@ -280,7 +285,20 @@ export default async function SponsorFinderPage({
                   </option>
                 ))}
             </select>
-          </label>
+          </label>{" "}
+          {cityBox ? (
+            <label className="block text-sm font-bold">
+              City of the job
+              <input
+                type="text"
+                name="city"
+                defaultValue={f.city}
+                placeholder="Austin, TX"
+                autoComplete="off"
+                className={`mt-1 ${FIELD}`}
+              />
+            </label>
+          ) : null}
         </div>{" "}
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
           <label className="block text-sm font-bold">
@@ -381,6 +399,13 @@ export default async function SponsorFinderPage({
 
       <div id={ANSWER_ID}>
         <JobLine pick={pick} f={f} />{" "}
+        {f.city ? (
+          <p className="mt-6 max-w-3xl text-base">
+            {keepWhole(
+              `Only employers with a PERM case in DOL's published files for work in ${f.city}${f.state ? `, ${f.state}` : ""}${pick.kind === "job" ? " in this job" : ""}. The figures below aren't for the city alone.`,
+            )}
+          </p>
+        ) : null}{" "}
 
         <p className="mt-6 max-w-3xl border-l-4 border-primary pl-4 text-base text-soft">
           These employers filed PERM cases, and every name links to its full record. Whether one will sponsor you

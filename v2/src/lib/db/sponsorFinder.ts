@@ -31,6 +31,16 @@ export async function resolveJob(text: string): Promise<JobPick> {
   return { kind: "job", slug: top.slug, title: top.name, soc: top.soc, others };
 }
 
+/** Whether the city box has anything to search: false until the builder has written `sponsor_cities`. */
+export async function hasSponsorCities(): Promise<boolean> {
+  try {
+    return (await one<{ slug: string }>("SELECT slug FROM sponsor_cities LIMIT 1")) !== null;
+  } catch (e) {
+    if (/no such table/i.test(String(e))) return false;
+    throw e;
+  }
+}
+
 export interface FinderRow {
   slug: string;
   name: string;

@@ -30,6 +30,10 @@ vi.mock("../reads", () => ({
   readEstimate: (...a: unknown[]) => readEstimate(...a),
   searchEntities: (...a: unknown[]) => searchEntities(...a),
 }));
+vi.mock("../recordReads", () => ({
+  readRecordLists: vi.fn(async () => ({ ok: true, data: { lists: [] }, meta: { source: "PERM Tracker", asOf: null, url: "https://permtracker.app/case-search" } })),
+  searchRecordList: vi.fn(async () => ({ ok: true, data: {}, meta: { source: "PERM Tracker", asOf: null, url: "https://permtracker.app/case-search" } })),
+}));
 vi.mock("../employerLookup", () => ({ lookupEmployer: (...a: unknown[]) => lookupEmployer(...a) }));
 const lookupSoc = vi.fn();
 vi.mock("../socLookup", () => ({ lookupSoc: (...a: unknown[]) => lookupSoc(...a) }));
@@ -160,9 +164,9 @@ describe("the MCP server at /mcp", () => {
     await rpc("tools/call", { name: "get_receipt_months", arguments: { form: "I-765" } });
     expect(figures.readReceiptMonths).toHaveBeenCalledExactlyOnceWith("I-765");
     await rpc("tools/call", { name: "get_timelines", arguments: { office: "SFV" } });
-    expect(figures.readTimelines).toHaveBeenCalledExactlyOnceWith({ office: "SFV", consulate: null, basis: null, step: null, time: null, countedBy: null });
+    expect(figures.readTimelines).toHaveBeenCalledExactlyOnceWith({ office: "SFV", consulate: null, basis: null, step: null, time: null, countedBy: null, view: null, center: null });
     await rpc("tools/call", { name: "get_timelines", arguments: { office: "SFV", basis: "family" } });
-    expect(figures.readTimelines).toHaveBeenLastCalledWith({ office: "SFV", consulate: null, basis: "family", step: null, time: null, countedBy: null });
+    expect(figures.readTimelines).toHaveBeenLastCalledWith({ office: "SFV", consulate: null, basis: "family", step: null, time: null, countedBy: null, view: null, center: null });
     await rpc("tools/call", { name: "get_uscis_step_times", arguments: { form: "I-485" } });
     expect(figures.readStepTimes).toHaveBeenCalledExactlyOnceWith({ form: "I-485", office: null });
     await rpc("tools/call", { name: "get_consulate", arguments: { slug: "mumbai" } });
@@ -256,10 +260,10 @@ describe("the tools are the API's read operations", () => {
   });
 
   it("keeps the whole list small: an assistant reads it before every conversation", async () => {
-    // It had grown to 211 KB over 34 tools.
+    // It had grown to 211 KB over 34 tools. search_records names every record list in its description (about 1 KB).
     const { body } = await rpc("tools/list");
-    expect(JSON.stringify(body.result.tools).length).toBeLessThan(24_000);
-    expect(body.result.tools.length).toBeLessThanOrEqual(15);
+    expect(JSON.stringify(body.result.tools).length).toBeLessThan(25_500);
+    expect(body.result.tools.length).toBeLessThanOrEqual(16);
   });
 
   it("takes its operations' own parameters, and marks required what every one of them needs", async () => {
@@ -299,7 +303,7 @@ describe("the tools are the API's read operations", () => {
       ["get_uscis_figures", { about: "step_times", form: "I-485", office: "NBC" }, figures.readStepTimes, [{ form: "I-485", office: "NBC" }]],
       ["get_uscis_figures", { about: "i130" }, figures.readUscisI130, []],
       ["get_uscis_figures", { about: "month_so_far", form: "I-485" }, figures.readUscisMonthSoFar, ["I-485"]],
-      ["get_timelines", { step: "i485-ap", time: "2026-10", countedBy: "started" }, figures.readTimelines, [{ office: null, consulate: null, basis: null, step: "i485-ap", time: "2026-10", countedBy: "started" }]],
+      ["get_timelines", { step: "i485-ap", time: "2026-10", countedBy: "started" }, figures.readTimelines, [{ office: null, consulate: null, basis: null, step: "i485-ap", time: "2026-10", countedBy: "started", view: null, center: null }]],
       ["get_uscis_figures", { about: "decisions", form: "I-485", time: "2026-11" }, figures.readUscisDecisions, ["I-485", "2026-11"]],
       ["get_uscis_figures", { about: "premium", form: "I-140" }, figures.readUscisPremium, ["I-140"]],
       ["get_uscis_figures", { about: "filing_charts" }, figures.readUscisFilingCharts, []],
@@ -400,6 +404,7 @@ describe("a call under a name a tool used to have is still answered", () => {
       "get_uscis_decisions",
       "get_uscis_relatives",
       "get_uscis_quarterly_figures",
+      "list_record_lists",
     ];
     const current = new Set(MCP_TOOLS.map((t) => t.name));
     expect(Object.keys(RETIRED_TOOLS).sort()).toEqual(shipped.filter((n) => !current.has(n)).sort());

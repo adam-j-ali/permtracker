@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { USCIS_OFFICES, isCenter, officeByCode, officeBySlug, officeHref, officePlace } from "../uscisOffices";
+import { officeHref, officeKey, placeHref, sourceCodes, USCIS_OFFICES, isCenter, officeByCode, officeBySlug, officePlace } from "@/lib/uscisOffices";
 import { officeYear, standing, type OfficeQuarter, type OfficeRow } from "../uscisQuarterlyShape";
 
 describe("the list of USCIS offices", () => {
@@ -76,5 +76,18 @@ describe("where an office stands", () => {
   it("has no place for a withheld figure or an office that isn't listed", () => {
     expect(standing(rows, "C", pending)).toBeNull();
     expect(standing(rows, "Z", pending)).toBeNull();
+  });
+});
+
+describe("the one code map", () => {
+  it("turns a source's code into this list's", () => {
+    expect([officeKey("CSC"), officeKey("VSC"), officeKey("TSC"), officeKey("NSC")]).toEqual(["WSC", "ESC", "SSC", "NSC"]);
+    expect(placeHref("CSC")).toBe(officeHref("WSC"));
+    expect(placeHref("IPO")).toBe("/i485-by-field-office/immigrant-investor-program-office");
+  });
+
+  it("lists every code a source may write for one office", () => {
+    expect(sourceCodes("SSC")).toEqual(["SSC", "TSC"]);
+    expect(sourceCodes("WSC")).toEqual(["WSC", "CSC"]);
   });
 });

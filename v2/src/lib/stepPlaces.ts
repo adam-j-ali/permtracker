@@ -1,0 +1,111 @@
+/**
+ * Every step, place by place, as the hourly build stores it (scripts/lib_reported_summary.py step_places), and the
+ * packed shape the picker's table takes: a place is named once and each row points at it, since a step's rows repeat
+ * the same hundred places.
+ */
+import { postNameFromSlug } from "@convex/lib/consularReport";
+
+import reported from "../../scripts/data/reported_steps.json";
+import { SEARCH_PATH } from "./search/address";
+import { officeByCode, officeHref } from "./uscisOffices";
+
+export interface PlaceRow {
+  kind: "office" | "center" | "post";
+  code: string;
+  /** Cases behind the figure, or, under the floor, in the last 12 months. */
+  n: number;
+  /** The middle wait and the days nine in ten took or less; null under the floor. */
+  median: number | null;
+  p90: number | null;
+}
+
+export interface PlacedStep {
+  id: string;
+  label: string;
+  places: PlaceRow[];
+}
+
+export interface StepPlaces {
+  today: string;
+  employment: PlacedStep[];
+  family: PlacedStep[];
+}
+
+export function parseStepPlaces(body: string | null | undefined): StepPlaces | null {
+  if (!body) return null;
+  try {
+    const d = JSON.parse(body) as StepPlaces;
+    return typeof d?.today === "string" && Array.isArray(d.employment) && Array.isArray(d.family) ? d : null;
+  } catch {
+    return null;
+  }
+}
+
+export interface PlaceName {
+  name: string;
+  href: string | null;
+  kind: PlaceRow["kind"];
+}
+
+const ALSO_CALLED: Readonly<Record<string, Readonly<Record<string, string>>>> = reported.alsoCalled;
+
+/** The same step in the master search, by place, where it also takes a category, a country, a month and the rest. */
+export function stepSearchHref(key: string, kind: PlaceRow["kind"]): string {
+  const [basis, id] = key.split(":") as [string, string];
+  const set = "reported-steps";
+  const q = new URLSearchParams({ programs: set, [`${set}.by`]: kind === "post" ? "consulate" : kind });
+  for (const [field, v] of Object.entries(ALSO_CALLED[id] ?? { step: id })) q.set(`${set}.${field}`, v);
+  if (kind !== "post") q.set(`${set}.kind`, basis);
+  return `${SEARCH_PATH}?${q}`;
+}
+
+/** One step's choice: its rows as [place index, people, middle wait, 9 in 10]. */
+export interface PickedStep {
+  key: string;
+  label: string;
+  rows: [number, number, number | null, number | null][];
+  /** The same step in the master search. */
+  search: string;
+}
+
+export interface PackedStepPlaces {
+  places: PlaceName[];
+  steps: PickedStep[];
+}
+
+/** The centers reports can name; USCIS's own list calls Texas "SSC", so these carry their names here. */
+const CENTER_NAMES: Readonly<Record<string, string>> = { NSC: "Nebraska Service Center", TSC: "Texas Service Center" };
+
+export function placeName(kind: PlaceRow["kind"], code: string): PlaceName {
+  if (kind === "post") return { name: postNameFromSlug(code), href: `/consular-posts/${code}`, kind };
+  if (kind === "center") return { name: CENTER_NAMES[code] ?? code, href: "/uscis-processing-times/i-140#service-centers", kind };
+  const office = officeByCode(code);
+  if (!office) return { name: code, href: null, kind };
+  return { name: office.state ? `${office.name}, ${office.state}` : office.name, href: officeHref(code), kind };
+}
+
+/**
+ * The steps to offer and their rows, packed. `ids` keeps a form's page to its own steps (in that order); `basis` to one
+ * of the two, which are never set against each other. Null when none of them has a place.
+ */
+export function packStepPlaces(data: StepPlaces, ids?: readonly string[], basis?: "employment" | "family"): PackedStepPlaces | null {
+  const places: PlaceName[] = [];
+  const at = new Map<string, number>();
+  const steps: PickedStep[] = [];
+  for (const b of basis ? [basis] : (["employment", "family"] as const)) {
+    const found = ids ? ids.flatMap((id) => data[b].find((s) => s.id === id) ?? []) : data[b];
+    for (const s of found) {
+      const rows: PickedStep["rows"] = s.places.map((p) => {
+        const key = `${p.kind}:${p.code}`;
+        let i = at.get(key);
+        if (i === undefined) {
+          i = places.push(placeName(p.kind, p.code)) - 1;
+          at.set(key, i);
+        }
+        return [i, p.n, p.median, p.p90];
+      });
+      steps.push({ key: `${b}:${s.id}`, label: b === "family" && !basis ? `${s.label} (family-based)` : s.label, rows, search: stepSearchHref(`${b}:${s.id}`, s.places[0]?.kind ?? "office") });
+    }
+  }
+  return steps.length ? { places, steps } : null;
+}

@@ -19,7 +19,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
 import { caseStageVisual } from "@/components/status/stage-visuals";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
-import { countShownDates, formatClosureReasonLabel, formatCompactDate } from "./case-card.utils";
+import { countShownDates, formatClosureReasonLabel, formatDeadlineDate } from "./case-card.utils";
 import { useCardMutations } from "./useCardMutations";
 import { CaseBadges, CaseDates } from "./CaseCardParts";
 import { CaseMenu } from "./CaseMenu";
@@ -150,7 +150,7 @@ export const CaseCard = memo(function CaseCard({
         ) : null}
         {isClosed ? (
           <p className="text-sm text-muted-foreground">
-            Closed{c.closedAt ? ` ${formatCompactDate(c.closedAt)}` : ""}
+            Closed{c.closedAt ? ` ${formatDeadlineDate(c.closedAt)}` : ""}
             {closedReason ? `: ${closedReason}` : ""}
           </p>
         ) : c.nextDeadline && c.nextDeadlineLabel ? (

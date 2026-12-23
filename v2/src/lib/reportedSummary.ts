@@ -123,6 +123,8 @@ export interface PlaceSummary {
   today: string;
   cases: number;
   steps: StepFigure[];
+  /** The I-140 rows of the cases here, one a kind of premium (scripts/lib_reported_summary.py CENTER_STEPS). */
+  i140Steps?: StepFigure[];
   waiting?: WaitingSummary;
 }
 

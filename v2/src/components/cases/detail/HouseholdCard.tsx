@@ -150,15 +150,18 @@ function AddFamilyCase({ own, mainCaseId }: { own: boolean; mainCaseId: Id<"case
   );
 }
 
-/** Starts the worker's spouse's H-4 work permit case, linked to their H-1B, and opens it to fill in. */
-function AddH4Case({ mainCaseId }: { mainCaseId: Id<"cases"> }) {
+/**
+ * Starts the one family case a main case can have, linked to it, and opens it to fill in: an H-1B worker's spouse's
+ * work permit, or a K-1's child, a K-2.
+ */
+function AddOneCase({ mainCaseId, whose, label }: { mainCaseId: Id<"cases">; whose: HouseholdRole; label: string }) {
   const start = useMutation(api.myRoad.start);
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const add = async () => {
     setBusy(true);
     try {
-      const { caseId } = await start({ whose: "spouse", mainCaseId });
+      const { caseId } = await start({ whose, mainCaseId });
       pushWithProgress(router, `/cases/${caseId}`);
     } catch (e) {
       toast.error(plainError(e, "That case couldn’t be started just now. Try again in a minute."));
@@ -167,7 +170,7 @@ function AddH4Case({ mainCaseId }: { mainCaseId: Id<"cases"> }) {
   };
   return (
     <Button variant="outline" className="min-h-11" onClick={() => void add()} disabled={busy} loading={busy}>
-      <PlusIcon className="size-4" weight="bold" aria-hidden="true" /> {keepWhole("Add your spouse’s H-4 work permit")}
+      <PlusIcon className="size-4" weight="bold" aria-hidden="true" /> {keepWhole(label)}
     </Button>
   );
 }
@@ -177,9 +180,10 @@ function AddH4Case({ mainCaseId }: { mainCaseId: Id<"cases"> }) {
  * cases linked to it, each with its stage and receipt numbers, a way to link another of your cases or unlink one, and,
  * from the main applicant's case, a way to start a spouse's or child's case. `own`: the person's own side, where that
  * case is made and linked in one tap. `h1b`: the case is an H-1B, whose family is in H-4 status through it; there a
- * person can start only their spouse's work permit case, and only while that kind is open.
+ * person can start only their spouse's work permit case, and only while that kind is open. `k1`: the case is a K-1, whose
+ * children are K-2s on its petition: only a child's case can be started from it.
  */
-export function HouseholdCard({ caseId, own = false, h1b = false }: { caseId: Id<"cases">; own?: boolean; h1b?: boolean }) {
+export function HouseholdCard({ caseId, own = false, h1b = false, k1 = false }: { caseId: Id<"cases">; own?: boolean; h1b?: boolean; k1?: boolean }) {
   const id = useId();
   const view = useQuery(api.households.forCase, { caseId });
   const link = useMutation(api.households.link);
@@ -187,7 +191,10 @@ export function HouseholdCard({ caseId, own = false, h1b = false }: { caseId: Id
   const [pick, setPick] = useState("");
   const [role, setRole] = useState<HouseholdRole>("spouse");
   const [busy, setBusy] = useState(false);
-  const h4Open = useOpenRoads().h4;
+  const { h4: h4Open, k1: k1Open } = useOpenRoads();
+  // A K-1 brings children on a K-2 (8 CFR 214.2(k)(3)), never a spouse.
+  const roles: readonly HouseholdRole[] = k1 ? ["child"] : ["spouse", "child"];
+  const linkRole: HouseholdRole = k1 ? "child" : role;
 
   if (!view) return null;
   // Nothing linked, nothing to link and nothing to start: no card.
@@ -197,7 +204,7 @@ export function HouseholdCard({ caseId, own = false, h1b = false }: { caseId: Id
     if (!pick) return;
     setBusy(true);
     try {
-      const r = await link({ mainCaseId: view.main.caseId, caseId: pick as Id<"cases">, role });
+      const r = await link({ mainCaseId: view.main.caseId, caseId: pick as Id<"cases">, role: linkRole });
       if (r.ok) {
         setPick("");
         toast.success("Linked to this household");
@@ -240,6 +247,12 @@ export function HouseholdCard({ caseId, own = false, h1b = false }: { caseId: Id
                 own
                   ? "Your spouse and unmarried children under 21 can have H-4 status through your H-1B. Link their cases to follow each one here; every case keeps its own dates and alerts."
                   : "Link the cases of this worker's spouse and children, who can have H-4 status through the H-1B. Linking changes nothing in any case.",
+              )
+            : k1
+            ? keepWhole(
+                own
+                  ? "Your unmarried children under 21 can come on a K-2 visa through your I-129F. Add theirs to follow each one here; every case keeps its own dates and alerts."
+                  : "Link the cases of this person's children, who can come on a K-2 visa through the I-129F. Linking changes nothing in any case.",
               )
             : own
             ? "Your spouse and unmarried children under 21 can usually get their green cards through your case. Add theirs to follow each one here; every case keeps its own dates and alerts."
@@ -291,15 +304,15 @@ export function HouseholdCard({ caseId, own = false, h1b = false }: { caseId: Id
               <fieldset>
                 <legend className="text-sm font-bold">Whose case is it?</legend>
                 <div className="mt-2 flex gap-2">
-                  {(["spouse", "child"] as const).map((r) => (
+                  {roles.map((r) => (
                     <label
                       key={r}
                       className={cn(
-                        choiceVariants({ on: role === r }),
+                        choiceVariants({ on: linkRole === r }),
                         "min-h-11 cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
                       )}
                     >
-                      <input type="radio" name={`${id}-role`} value={r} checked={role === r} onChange={() => setRole(r)} className="sr-only" />
+                      <input type="radio" name={`${id}-role`} value={r} checked={linkRole === r} onChange={() => setRole(r)} className="sr-only" />
                       {ROLE_LABEL[r]}
                     </label>
                   ))}
@@ -321,7 +334,15 @@ export function HouseholdCard({ caseId, own = false, h1b = false }: { caseId: Id
           </p>
         ) : (
           // From the main applicant's case, with or without a case to link: a spouse's or child's case is one tap away.
-          h1b && own ? (h4Open ? <AddH4Case mainCaseId={view.main.caseId} /> : null) : <AddFamilyCase own={own} mainCaseId={view.main.caseId} />
+          own && (h1b || k1) ? (
+            h1b && h4Open ? (
+              <AddOneCase mainCaseId={view.main.caseId} whose="spouse" label="Add your spouse’s H-4 work permit" />
+            ) : k1 && k1Open ? (
+              <AddOneCase mainCaseId={view.main.caseId} whose="child" label="Add your child’s K-2 case" />
+            ) : null
+          ) : (
+            <AddFamilyCase own={own} mainCaseId={view.main.caseId} />
+          )
         )}
       </div>
     </section>

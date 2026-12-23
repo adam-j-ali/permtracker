@@ -72,7 +72,7 @@ describe("the route handlers", () => {
     // 21 since Dec 21 2026: the Telegram bot's lookups (/api/telegram-lookup) joined the evening message's figures.
     // 22 the same day: the pages a moved case appears on (/api/revalidate-changes).
     // 23 since Dec 22 2026: USCIS's chart choice for the bulletin alert (/api/uscis-charts).
-    expect(checking.length).toBe(23);
+    expect(checking.length).toBe(24);
     for (const [path, src] of checking) {
       expect(src, path).toMatch(/\b(?:secretMatches|bearerMatches)\(/);
     }

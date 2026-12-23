@@ -55,6 +55,9 @@ export interface StepTimes extends Pick<StepFigure, "n" | "median" | "p25" | "p7
   allTime: number;
 }
 
+/** One step at one place over a picked time frame: the count always, the days only over the floor. */
+export type PlaceFigure = Pick<StepFigure, "n" | "median"> & { p90: number | null };
+
 export function parseStepDays(body: string | null): StepDays | null {
   if (!body) return null;
   const d = JSON.parse(body) as Partial<StepDays>;

@@ -30,10 +30,12 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
 import { HowSoon } from "@/components/community/HowSoon";
-import { getFamilySummary, getReportedSummary, getStepChoices } from "@/lib/db/reportedSummary";
+import { getCenterSummaries, getFamilySummary, getReportedSummary, getStepChoices, getStepPlaces } from "@/lib/db/reportedSummary";
+import { STEP_PLACES_ID, StepPlacesSection } from "@/components/community/StepPlacesSection";
+import { packStepPlaces } from "@/lib/stepPlaces";
 import { howSoonFigure, withinRows } from "@/lib/reportedSummary";
 import { getStepMarks } from "@/lib/db/stepMarks";
-import { StepFigures } from "@/components/community/StepFigures";
+import { StepFigures, waitingLine, WaitingSteps } from "@/components/community/StepFigures";
 import type { ReportedSummary } from "@/lib/reportedSummary";
 
 /** The steps people report for each form, from the hourly build's summary (scripts/lib_reported_summary.py). */
@@ -52,6 +54,16 @@ const FORM_SIDE: Readonly<Partial<Record<string, readonly string[]>>> = {
   "I-485": ["i485j"],
   "I-765": ["opt-premium", "opt-regular", "opt-card", "stem-premium", "stem-regular", "stem-card", "h4-ead-together", "h4-ead-alone"],
   "I-539": ["i539-visitor", "i539-student-premium", "i539-student-regular", "i539-l2", "h4-i539"],
+};
+
+/** Steps a form's page lists place by place beside those above: an I-140 kind of premium, and each form's evidence requests. */
+const FORM_PLACE_STEPS: Readonly<Partial<Record<string, readonly string[]>>> = {
+  "I-140": [
+    ...["perm", "niw"].flatMap((k) => ["with", "after", "yes", "none"].map((t) => `i140-${t}-${k}`)),
+    "rfe-answer",
+    "rfe-decision",
+  ],
+  "I-485": ["i485-rfe-answer", "i485-rfe-decision"],
 };
 
 /** The step that answers "how soon do people get it?" on each form's page, and what it brings, as a reader calls it. */
@@ -85,7 +97,7 @@ import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { toCsv } from "@/lib/lists/csv";
 import { MONTH_NAMES } from "@convex/lib/months";
-import { getHistoricalMedians, getI130Offices, getNetBacklog, getOptQuarters, getPendingWorkPermitDays, getI130Where, getOfficesByPending, getUscisFormRows, isOfficeRankedForm, type HistoricalMedians } from "@/lib/db/uscisQuarterly";
+import { getHistoricalMedians, getI130Offices, getN400Offices, getNetBacklog, getOptQuarters, getPendingWorkPermitDays, getI130Where, getOfficesByPending, getUscisFormRows, isOfficeRankedForm, type HistoricalMedians } from "@/lib/db/uscisQuarterly";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatShare, formatShareOf } from "@/lib/format";
 import { REPORTED_PLACES } from "@/lib/reportedCases";
@@ -126,8 +138,12 @@ import { waitAnswers, waitFaqs } from "@/lib/uscisWaits";
 import { monthsLabel, monthsPhrase, quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { approvalMoved, countMoved, medianMoved } from "@/lib/uscisTrends";
 import { softFail } from "@/lib/softRead";
-import { getTwoWeeks } from "@/lib/db/uscisDecisions";
-import { getSampleMonths, getSamplePremium, getSampleSteps } from "@/lib/db/uscisSample";
+import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
+import { decisionsReach } from "@/lib/decisionsOverTime";
+import { getFormDecisions, getTwoWeeks } from "@/lib/db/uscisDecisions";
+import { officeByCode, placeHref } from "@/lib/uscisOffices";
+import { getSampleCenters, getSampleMonths, getSamplePremium, getSampleSteps } from "@/lib/db/uscisSample";
+import { ServiceCenters } from "@/components/uscis/ServiceCenters";
 import type { PremiumClocksDoc } from "@/lib/premiumSample";
 import { premiumDatasetSchema } from "@/lib/premiumDataset";
 import { ShareLine } from "@/components/updates/ShareLine";
@@ -155,6 +171,8 @@ import { K1ReportedWaits } from "@/components/consular/K1ReportedWaits";
 import { FamilyParoleEnded, FAMILY_PAROLE_ANSWER, FAMILY_PAROLE_ID, FAMILY_PAROLE_QUESTION } from "@/components/uscis/FamilyParoleEnded";
 import { I130Moved } from "@/components/uscis/I130Moved";
 import { I130Offices } from "@/components/uscis/I130Offices";
+import { AsylumCourts } from "@/components/uscis/AsylumCourts";
+import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { I130_MOVED_ID, I130_MOVED_QUESTION, i130Move, i130MovedAnswer } from "@/lib/i130Moved";
 import { I130CategoryNote, IR_F2A_ANCHOR, IR_F2A_FAQ, IrOrF2a } from "@/components/uscis/I130Categories";
 import { FormFacts } from "@/components/uscis/FormFacts";
@@ -400,7 +418,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const path = `/uscis-processing-times/${page.slug}`;
   const waiverForm = page.form === "I-601" || page.form === "I-212" || page.form === "I-612" ? page.form : null;
   const eb5Form = page.form === "I-526" || page.form === "I-526E" ? page.form : null;
-  const [rows, history, posted, monthly, summary, sample, heads, monthAlertsOpen, busiest, premium, i130Offices, backlogRows, pendingRows, uFigures, tFigures, vawaFigures, sijFigures, sijTiming, waivers, eb5, optRows, optTimes, sampleSteps] = await Promise.all([
+  const [rows, history, posted, monthly, summary, sample, heads, monthAlertsOpen, busiest, premium, officeCounts, backlogRows, pendingRows, uFigures, tFigures, vawaFigures, sijFigures, sijTiming, waivers, eb5, optRows, optTimes, sampleSteps] = await Promise.all([
     // A form USCIS gives no quarterly row reads neither quarterly table: there's nothing of it there.
     page.postedOnly ? Promise.resolve([] as Awaited<ReturnType<typeof getUscisFormRows>>) : getUscisFormRows(page.form),
     page.postedOnly
@@ -437,10 +455,12 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     isPremiumForm(page.form)
       ? getSamplePremium().catch(softFail<PremiumClocksDoc | null>("uscis-processing-times/[form]/page.premium", null))
       : Promise.resolve(null),
-    // The I-130 at each office: the one form here USCIS counts by office with no page of its own for it.
+    // The I-130 and the N-400 at each office: the two forms here USCIS counts office by office.
     page.form === "I-130"
       ? getI130Offices().catch(softFail("uscis-processing-times/[form]/page.i130Offices", null))
-      : Promise.resolve(null),
+      : page.form === "N-400"
+        ? getN400Offices().catch(softFail("uscis-processing-times/[form]/page.n400Offices", null))
+        : Promise.resolve(null),
     // USCIS's own count of cases past its target time, and the I-765's pending files by days waited. A failed read loses only its line or section.
     page.postedOnly ? Promise.resolve([]) : getNetBacklog().catch(softFail("uscis-processing-times/[form]/page.getNetBacklog", [])),
     page.form === "I-765" ? getPendingWorkPermitDays().catch(softFail("uscis-processing-times/[form]/page.getPendingWorkPermitDays", [])) : Promise.resolve([]),
@@ -469,6 +489,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   // This week's approvals against last week's, from the same sample. A failed read loses only that part.
   const weeks = sample ? await getTwoWeeks().catch(softFail("uscis-processing-times/[form]/page.weeks", null)) : null;
   const weekSaid = weekAnswer(weeks, page.form);
+  // The same decisions over any time a reader picks, beside the week's comparison.
+  const overTime = sample ? await getFormDecisions(page.form).catch(softFail("uscis-processing-times/[form]/page.overTime", null)) : null;
   const premiumDataset = premium && isPremiumForm(page.form) ? premiumDatasetSchema(SITE_URL, premium, page.form, path) : null;
   const answerStep = ANSWER_STEP[page.form];
   const isI130 = page.form === "I-130";
@@ -480,7 +502,10 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const byMonth = page.form === "I-140" && sample ? monthReached(monthProgress(sample, page.form)) : null;
   const waitedLong = sample ? longWaits(sample, page.form) : null;
   const reportedSteps = (FORM_STEPS[page.form] ?? []).flatMap((id) => summary?.steps.find((st) => st.id === id) ?? []);
-  const sideSteps = (FORM_SIDE[page.form] ?? []).flatMap((id) => summary?.side?.find((st) => st.id === id && st.median !== null) ?? []);
+  const sideSteps = (FORM_SIDE[page.form] ?? []).flatMap((id) => summary?.side?.find((st) => st.id === id) ?? []);
+  // A step too few people reported is named with its count, never left out.
+  const drawnSteps = [...reportedSteps, ...sideSteps].filter((st) => st.median !== null);
+  const thinSteps = [...reportedSteps, ...sideSteps].filter((st) => st.median === null);
   const marks = reportedSteps.length ? await getStepMarks([...new Set(reportedSteps.map((s) => s.group))]) : [];
   const month = leadLine(monthly, page.form);
   const monthRows = month && monthly ? recentMonths(monthly, month, 12) : [];
@@ -505,6 +530,18 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         : postedRows(postedForms.flatMap((f) => postedByCategory(fresh, f)))
     : [];
   const officeLists = byOffice?.lists ?? [];
+  // The pages of the centers and directorates USCIS's newest posting names for this form. The field offices have their
+  // own list under it (`officeLists`), and one with no page ("FOD") is left out.
+  const placesHere = [
+    ...new Map(
+      (posted?.newest ?? [])
+        .filter((r) => r.form === page.form)
+        .flatMap((r) => {
+          const href = placeHref(r.office);
+          return href && !officeByCode(r.office)?.state ? [[href, { href, name: r.officeLabel ?? r.office }] as const] : [];
+        }),
+    ).values(),
+  ];
   const postedFirst = page.postedOnly && fresh ? postedLead(page.form, atOffices, fresh.published) : null;
   // The row most people on the I-765 and I-131 pages wait on while an I-485 is pending, answered first.
   const papers = waitPapers(fresh);
@@ -534,6 +571,22 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           .then((r) => officeMove(officeTimes(r.readings, r.newest)))
           .catch(softFail("uscis-processing-times/[form]/page.movedOffices", null))
       : null;
+  // The I-140 at each service center, people's reports and our receipt checks. A failed read loses only its part.
+  const [centerReports, centerChecks] =
+    page.form === "I-140"
+      ? await Promise.all([
+          getCenterSummaries().catch(softFail("uscis-processing-times/[form]/page.centers", null)),
+          getSampleCenters().catch(softFail("uscis-processing-times/[form]/page.sampleCenters", null)),
+        ])
+      : [null, null];
+  // Asylum in immigration court, for the one form USCIS posts no time for. A failed read loses only its section.
+  const courtDoc = page.form === "I-589" ? await getEoirCourts().catch(softFail("uscis-processing-times/[form]/page.eoirCourts", null)) : null;
+  // This form's steps, place by place. A failed read loses only that section.
+  const placeIds = [...(FORM_STEPS[page.form] ?? []), ...(FORM_SIDE[page.form] ?? []), ...(FORM_PLACE_STEPS[page.form] ?? [])];
+  const stepPlaces = placeIds.length
+    ? await getStepPlaces().catch(softFail("uscis-processing-times/[form]/page.stepPlaces", null))
+    : null;
+  const places = stepPlaces ? packStepPlaces(stepPlaces, placeIds, FAMILY_FORMS.has(page.form) ? "family" : "employment") : null;
   // Which way USCIS's newest posting moved this form's times. The hand-read I-140 figures aren't a posting we hold.
   const moves = i140Read ? null : postedMoves(await getPostedPair(page.form).catch(softFail("uscis-processing-times/[form]/page.postedPair", null)));
   // Where the waiting I-130s are held, and the quarter they left the service centers.
@@ -579,6 +632,18 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           <p>Our own daily sample of USCIS&apos;s Case Status page, beside USCIS&apos;s figures.</p>
         </FinePrint>{" "}
         <WeekAgainstLast doc={weeks} form={page.form} className="mt-10" />{" "}
+        {overTime && decisionsReach(overTime) ? (
+          <section id="any-time" aria-labelledby="any-time-title" className="mt-10 scroll-mt-24">
+            <h3 id="any-time-title" className="font-heading text-xl font-bold">
+              <KeepWhole>{`${page.form} approvals and denials over any time`}</KeepWhole>
+            </h3>{" "}
+            <div className="mt-4">
+              <SearchParamsBoundary>
+                <DecisionsOverTime standing={overTime} param="decided" />
+              </SearchParamsBoundary>
+            </div>
+          </section>
+        ) : null}{" "}
         {isMonthForm(page.form) ? (
           <p className="mt-4 text-base">
             <Link href={`/uscis-decisions/${page.slug}`} className="link inline-flex min-h-11 items-center font-bold">
@@ -662,16 +727,22 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         <ReportedI140
           figures={summary.i140}
           steps={reportedSteps}
+          nameThin
           marks={marks}
           share={false}
           soon={howSoon ? { title: soon!.title, body: howSoon } : undefined}
         />
-      ) : reportedSteps.some((st) => st.median !== null) || sideSteps.length > 0 ? (
+      ) : reportedSteps.length > 0 || sideSteps.length > 0 ? (
         <PageSection
           id="reported"
           title={`What people reported about their own ${page.form}s`}
         >
-          <StepFigures steps={[...reportedSteps, ...sideSteps]} marks={marks} allHref="/green-card-timelines" />{" "}
+          {drawnSteps.length ? <StepFigures steps={drawnSteps} marks={marks} allHref="/green-card-timelines" /> : null}{" "}
+          {thinSteps.length ? (
+            <div className="mt-3">
+              <WaitingSteps steps={thinSteps} open={drawnSteps.length === 0} summary={waitingLine(thinSteps.length, drawnSteps.length > 0)} />
+            </div>
+          ) : null}{" "}
           <FinePrint summary="How these are counted" className="mt-3">
             <p>
               {`${reportedSteps.length > 0 ? `From ${formatInt(summary!.headline.cases)} cases` : "From what"} people reported in ${REPORTED_PLACES} and on this site, each person once, over the cases that finished each step in the last 6 months (12 when 6 hold too few). Self-reported, beside USCIS's own figures, never in place of them.`}
@@ -703,6 +774,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           ) : null}
         </PageSection>
       ) : null}
+      <StepPlacesSection data={places} />{" "}
+      {page.form === "I-140" ? <ServiceCenters reports={centerReports} checks={centerChecks} /> : null}{" "}
       {(page.form === "I-140" && summary) || reportedSteps.some((st) => st.median !== null) ? shareYours : null}
     </>
   );
@@ -739,7 +812,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ...(rows.length > 0 ? [page.noTime ? { id: "workload", label: "Each quarter" } : { id: "median", label: "Each quarter" }] : []),
     ...(month && monthly && monthRows.length > 0 ? [{ id: "monthly", label: "Each month" }] : []),
     ...(i130Moved ? [{ id: I130_MOVED_ID, label: "Moved to a field office" }] : []),
-    ...(i130Offices ? [{ id: "offices", label: "Each office" }] : []),
+    ...(officeCounts ? [{ id: "offices", label: "Each office" }] : []),
+    ...(places ? [{ id: STEP_PLACES_ID, label: "Each step by place" }] : []),
+    ...(courtDoc ? [{ id: "courts", label: "In immigration court" }] : []),
     ...(page.form === "I-130" ? [{ id: FAMILY_PAROLE_ID, label: "Family reunification parole" }] : []),
     ...(optNow ? [{ id: "opt", label: "OPT and STEM OPT" }] : []),
     { id: "next", label: "Where to go next" },
@@ -776,6 +851,20 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             {keepWhole(
               `${movedOffices.centers.replace(/^t/, "T")} stopped posting times of their own after the ${formatAsOf(movedOffices.until)} posting. Since ${formatAsOf(movedOffices.since)}, USCIS posts one time, under ${movedOffices.under}.`,
             )}
+          </p>
+        ) : null}{" "}
+        {placesHere.length > 0 ? (
+          <p className="mt-3 max-w-3xl text-base leading-relaxed">
+            Each place&apos;s own page:{" "}
+            {placesHere.map((o, i) => (
+              <span key={o.href}>
+                {i > 0 ? ", " : ""}
+                <Link href={o.href} className="link inline-flex min-h-11 items-center">
+                  {o.name}
+                </Link>
+              </span>
+            ))}
+            .
           </p>
         ) : null}{" "}
         {officeLists.map((l) => (
@@ -832,8 +921,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       posted={fresh ? postedByCategory(fresh, "I-130") : []}
       published={fresh?.published ?? null}
       waiting={
-        i130Offices && i130Offices.total.immediatePending !== null && i130Offices.total.otherPending !== null
-          ? { immediate: i130Offices.total.immediatePending, preference: i130Offices.total.otherPending, quarterEnd: i130Offices.quarterEnd }
+        officeCounts && officeCounts.total.immediatePending !== null && officeCounts.total.otherPending !== null
+          ? { immediate: officeCounts.total.immediatePending, preference: officeCounts.total.otherPending, quarterEnd: officeCounts.quarterEnd }
           : null
       }
     />
@@ -1386,7 +1475,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       {waiverForm ? <WaiverFigures form={waiverForm} data={waivers} /> : null}{" "}
       {eb5Form ? <Eb5Figures form={eb5Form} data={eb5} /> : null}{" "}
       {i130Moved ? <I130Moved move={i130Moved} /> : null}{" "}
-      {i130Offices ? <I130Offices data={i130Offices} /> : null}{" "}
+      {courtDoc ? <AsylumCourts doc={courtDoc} /> : null}{" "}
+      {officeCounts ? <I130Offices data={officeCounts} form={page.form === "N-400" ? "N-400" : "I-130"} /> : null}{" "}
       {page.form === "I-130" ? <FamilyParoleEnded /> : null}{" "}
       {page.form === "I-129F" ? <K1ReportedWaits /> : null}{" "}
       {factsheet.length > 0 && history ? (

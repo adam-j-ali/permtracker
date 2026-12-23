@@ -1,7 +1,7 @@
 /** Papers beside a shared green card timeline: refused while the switch is off, and what one must be once it's on. */
 import { describe, expect, it } from "vitest";
 
-import { PAPERS_OPEN, validateTimeline } from "./communityTimeline";
+import { validateTimeline } from "./communityTimeline";
 
 const TODAY = "2026-12-22";
 const base = { category: "eb2", i140FiledOn: "2025-10-01" };
@@ -10,7 +10,6 @@ const save = (papers: unknown, over: Record<string, unknown> = {}, open = true) 
 
 describe("papers beside the case", () => {
   it("are refused by every save while the switch is off, and an empty list is taken", () => {
-    expect(PAPERS_OPEN).toBe(false);
     expect(save([{ kind: "opt", filedOn: "2026-01-02" }], {}, false)).toMatchObject({ ok: false, code: "papers-held" });
     expect(save([], {}, false)).toMatchObject({ ok: true });
   });

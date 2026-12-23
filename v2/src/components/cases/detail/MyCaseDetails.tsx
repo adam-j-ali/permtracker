@@ -21,6 +21,7 @@ import { DacaInitialNote, DacaRenewalNote } from "./DacaNote";
 import { H4RenewalNote } from "./H4Note";
 import { I485DeniedNote } from "./I485DeniedNote";
 import { I751WindowNote } from "./I751Note";
+import { K1MarryNote } from "./K1Note";
 import { N400EligibilityNote } from "./N400Note";
 import { O1PeriodNote, O1RfeNote } from "./O1Note";
 import { PremiumNote, premiumWords } from "./PremiumNote";
@@ -656,7 +657,8 @@ const I539_AFTER: readonly I539Field[] = ["i539BiometricsDate", "i539RfeDate", "
 
 /**
  * "Your I-539": the person's own application to extend their stay or change status, optional and folded, whatever the
- * case is for (convex/lib/i539.ts). Shown only while its switch is on, never to a permanent resident; open from the start
+ * case is for (convex/lib/i539.ts). Shown only while its switch is on, never to a permanent resident or on a
+ * K-1 case, whose holder can't extend or change status (8 CFR 214.1(c)(3), 248.2(a)); open from the start
  * once anything is kept. An answer USCIS asked for is listed and reminded like any other.
  */
 function YourI539({
@@ -678,7 +680,7 @@ function YourI539({
   const facts = caseData as I539Facts & { i94ExpirationDate?: string | null };
   const filed = i539Filed(facts);
   const decided = i539Decided(facts);
-  if (!i539Open || !holdsI539(caseData) || (!filed && isPermanentResident(caseData))) return null;
+  if (!i539Open || !holdsI539(caseData) || (!filed && (isPermanentResident(caseData) || caseData.caseBasis === "k1"))) return null;
   const fields: MyCaseField[] = [...I539_FILING, ...I539_AFTER]
     // Nothing past the filing is asked before it, and a decided one asks only what it already holds.
     .filter((f) => !!facts[f] || f === open || I539_FILING.includes(f) || (filed && !decided))
@@ -918,6 +920,13 @@ const OWN_ROAD_NEXT: Partial<Record<MyRoadStep["key"], string | null>> = {
   h4Decision: "We'll email you when USCIS moves your I-765.",
   h4Card: null,
   h4Renewal: null,
+  k1Filed: null,
+  k1Decision: "We'll email you when USCIS moves your I-129F.",
+  k1Nvc: null,
+  k1Visa: null,
+  k1Entry: null,
+  k1Wedding: null,
+  k1GreenCard: "We'll email you when USCIS moves your I-485.",
   i751Filed: null,
   i751Biometrics: "We'll email you when USCIS moves your I-751.",
   i751Interview: "We'll email you when USCIS moves your I-751.",
@@ -975,6 +984,8 @@ const STEP_RFE: Partial<Record<MyRoadStep["key"], StepRfeForm>> = {
   dacaWorkPermit: "I-765",
   optDecision: "I-765",
   h4Decision: "I-765",
+  k1Decision: "I-129F",
+  k1GreenCard: "I-485",
 };
 /** That form for one step: the petition's is the I-140's entry, and a family case's is the I-130's (rfeForms.ts). */
 function stepRfeForm(step: MyRoadStep): StepRfeForm | undefined {
@@ -1601,6 +1612,8 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   if (step.key === "n400Filed" && step.state === "now" && caseData) return <N400EligibilityNote caseData={caseData} className="mt-3" />;
   // An H-4 road's renewal: when it can be filed, and what the card allows until then.
   if (step.key === "h4Renewal" && step.state !== "ahead" && caseData) return <H4RenewalNote caseData={caseData} className="mt-3" />;
+  // A K-1 road's wedding step: the day to marry by, by the public calculator's rule.
+  if (step.key === "k1Wedding" && step.state === "now" && caseData) return <K1MarryNote caseData={caseData} className="mt-3" />;
   // An I-751 road's first step until it's filed: the 90 days to file, by the public calculator's rule.
   if (step.key === "i751Filed" && step.state === "now" && caseData) return <I751WindowNote caseData={caseData} className="mt-3" />;
   // An O-1 road's decision while a request for evidence waits for its answer: every clock waits with it.

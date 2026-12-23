@@ -35,6 +35,7 @@ export function filingInHand(caseData: object, today: string): FilingInHand | nu
     pending("the I-485", "i485FilingDate", ["i485ApprovalDate", "i485DenialDate"]) ??
     pending(`the ${petitionFormOf(c as Pick<GreenCardFields, "ebCategory">)}`, "i140FilingDate", ["i140ApprovalDate", "i140DenialDate"]) ??
     pending("the I-130", "i130FilingDate", ["i130ApprovalDate", "i130DenialDate"]) ??
+    pending("the I-129F", "k1FilingDate", ["k1ApprovalDate", "k1DenialDate"]) ??
     (permOver ? null : pending("the ETA 9089", "eta9089FilingDate", ["eta9089CertificationDate"])) ??
     (dayIn(c, "eta9089FilingDate", today) ? null : pending("the wage request", "pwdFilingDate", ["pwdDeterminationDate"]))
   );

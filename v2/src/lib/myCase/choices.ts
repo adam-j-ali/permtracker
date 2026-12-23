@@ -48,13 +48,14 @@ export const BASIS_CHOICES = [
   { value: "employment", label: "Employment-based" },
   { value: "family", label: "Through family" },
   { value: "asylum", label: "Asylum" },
-  // Each offered only while its switch is on (useOpenRoads: TPS_ROAD, DACA_ROAD, N400_ROAD, O1_ROAD, OPT_ROAD, H4_ROAD, I751_ROAD).
+  // Each offered only while its switch is on (useOpenRoads: TPS_ROAD, DACA_ROAD, N400_ROAD, O1_ROAD, OPT_ROAD, H4_ROAD, K1_ROAD, I751_ROAD).
   { value: "tps", label: "Temporary Protected Status" },
   { value: "daca", label: "DACA" },
   { value: "n400", label: "Naturalization" },
   { value: "o1", label: "O-1" },
   { value: "opt", label: "OPT" },
   { value: "h4", label: "H-4 work permit" },
+  { value: "k1", label: "K-1 fiancé(e) visa" },
   { value: "i751", label: "Removing conditions (I-751)" },
 ] as const;
 

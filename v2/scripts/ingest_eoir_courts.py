@@ -861,12 +861,17 @@ def rollup(cube: Counter, drop: tuple[str, ...]) -> Counter:
 
 
 def court_places(zf: zipfile.ZipFile, paths: dict[str, str], counts: Counter) -> dict[str, dict]:
-    """Each court's name (its own hearing location's, as EOIR prints it) and its city and state."""
+    """Each court's name (its own hearing location's, as EOIR prints it), its city and state, and the court's own
+    street, ZIP and phone as EOIR's court list prints them. Court rows only: a judge's lookup row is never read here."""
     places = {code: name for code, name, base in lookup_rows(
         zf, paths, "places", ["HEARING_LOC_CODE", "HEARING_LOC_NAME", "HEARING_BASE_CITY"], counts) if code == base}
     out = {}
-    for code, city, state in lookup_rows(zf, paths, "courts", ["BASE_CITY_CODE", "BASE_CITY", "BASE_STATE"], counts):
-        out[code] = {"name": places.get(code) or f"{city}, {state}", "city": city or None, "state": state or None}
+    for code, city, state, street, zip5, zip4, phone in lookup_rows(zf, paths, "courts", [
+            "BASE_CITY_CODE", "BASE_CITY", "BASE_STATE", "BASE_ST_ADDRESS", "BASE_ZIP_1", "BASE_ZIP_2",
+            "BASE_PHONE_NO"], counts):
+        out[code] = {"name": places.get(code) or f"{city}, {state}", "city": city or None, "state": state or None,
+                     "street": street or None, "zip": f"{zip5}-{zip4}" if zip5 and zip4 else zip5 or None,
+                     "phone": phone or None}
     return out
 
 
@@ -899,7 +904,7 @@ def figures(t: Tally, places: dict[str, dict]) -> tuple[dict, list[dict], list[d
             continue
         if place is None:
             t.skipped["a court missing from EOIR's court list"] += 1
-            place = {"name": court.code, "city": None, "state": None}
+            place = {"name": court.code, "city": None, "state": None, "street": None, "zip": None, "phone": None}
         courts.append({
             "code": court.code, **place, "pending": court.pending,
             "received_by_fy": by_year(court.received), "completed_by_fy": by_year(court.completed),

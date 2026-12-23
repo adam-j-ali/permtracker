@@ -91,7 +91,7 @@ export const RankedListOneCount: Story = {
     <SevpRowsTable
       opt={false}
       label="Sample employers by students, one count"
-      rows={RANKED.map(({ rank, employer, total }) => ({ rank, employer, total, opt: null, stemOpt: null }))}
+      rows={RANKED.map(({ rank, employer, total }) => [rank, employer, total, null, null] as const)}
     />
   ),
 };

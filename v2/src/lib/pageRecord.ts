@@ -8,7 +8,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { CONTENT_TYPE_CONFIG } from "@/lib/content/types";
 import { BROWSE_BUCKETS } from "@/lib/entityBrowse";
 import { FORM_PAGES } from "@/lib/uscisForms";
-import { USCIS_OFFICES } from "@/lib/uscisOffices";
+import { POSTED_PLACES, USCIS_OFFICES } from "@/lib/uscisOffices";
 import { PREMIUM_FORMS } from "@convex/lib/perm";
 
 /**
@@ -932,7 +932,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     llms: "data",
     family: "One page per USCIS field office and service center",
     about:
-      `A page for each of the ${USCIS_OFFICES.length} offices in USCIS's quarterly I-485 file at /i485-by-field-office/<office> (for example hartford-connecticut, newark-new-jersey, national-benefits-center): employment-based and family-based I-485s received, approved, denied and pending there for the last four quarters, each kind with its own pace and table. Each page shows where the office's pending pile ranks among the others, and the one processing time USCIS posts for employment-based cases at every field office together. A field office's page also gives the family-based time USCIS posts for that office, with every posting since March 2022. These are USCIS's own counts. No employment-based wait per office is published, and none is invented. Under them, the timelines people shared from that office, family-based ones apart (days from filing the I-485 to biometrics, the interview and the green card), self-reported, labelled as such, and shown as a median only once five people have shared.`,
+      `A page for each of the ${USCIS_OFFICES.length} offices in USCIS's quarterly I-485 file at /i485-by-field-office/<office> (for example hartford-connecticut, newark-new-jersey, national-benefits-center): employment-based and family-based I-485s received, approved, denied and pending there for the last four quarters, each kind with its own pace and table. Each page shows where the office's pending pile ranks among the others, and the one processing time USCIS posts for employment-based cases at every field office together. A field office's page also gives the family-based time USCIS posts for that office, with every posting since March 2022. These are USCIS's own counts. No employment-based wait per office is published, and none is invented. Under them, the timelines people shared from that office, family-based ones apart (days from filing the I-485 to biometrics, the interview and the green card), self-reported, labelled as such, and shown as a median only once five people have shared. Four places USCIS posts times for outside that file have a page too, listing every form and its posted time: ${POSTED_PLACES.map((o) => `${o.name} at /i485-by-field-office/${o.slug}`).join(", ")}. A service center page also gives the last times USCIS posted for it, dated, and, for Nebraska and Texas, I-140 times people reported and our own receipt checks.`,
   },
   {
     path: "/i140-awaiting-visa",

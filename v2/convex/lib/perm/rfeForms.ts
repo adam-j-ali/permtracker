@@ -75,6 +75,8 @@ export interface RfeFilingDays {
   optFilingDate?: string | null;
   /** An H-4 spouse's own I-765 (greenCard.ts H4_TEXT_FIELDS), the same way. */
   h4FilingDate?: string | null;
+  /** A K-1 case's own I-129F (greenCard.ts K1_TEXT_FIELDS). */
+  k1FilingDate?: string | null;
   /** An H-1B's petition, and an H-2's (workVisa.ts): the same form. */
   h1bFilingDate?: string | null;
   h2PetitionFilingDate?: string | null;
@@ -91,8 +93,8 @@ export function rfeFormFiledOn(form: RfeEntryForm, c: RfeFilingDays): string | n
     "I-131": c.apFilingDate,
     "I-129": c.h1bFilingDate || c.h2PetitionFilingDate,
     "I-130": c.i130FilingDate,
-    // No case keeps the I-129F's own days, so a request on it is judged by its own days alone.
-    "I-129F": null,
+    // Kept by a K-1 case alone; on any other, a request on it is judged by its own days.
+    "I-129F": c.k1FilingDate,
   };
   return filed[form] || null;
 }

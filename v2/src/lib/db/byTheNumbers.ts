@@ -228,13 +228,29 @@ export const getDecidedByMonth = cache(async (): Promise<{ rows: DecidedMonthRow
  * The wait by employer size, over the newest month of decisions in DOL's files: the headcount each application gave
  * (Form 9089) and DOL's own days from filing to decision. One decision month, because the wait falls or grows from
  * month to month and a longer window would mix that in. Withdrawals and filings with no headcount are left out.
+ *
+ * Without `month`, the newest month, and null when fewer than two sizes reach the floor.
  */
-export const getWaitBySize = cache(async (): Promise<{ month: string; bands: SizeWait[] } | null> => {
-  const [last] = await rows<{ d: string | null }>("SELECT MAX(decision_date) AS d FROM perm_cases");
-  const month = last?.d?.slice(0, 7);
+export const getWaitBySize = cache(async (asked?: string): Promise<{ month: string; bands: SizeWait[] } | null> => {
+  const month = asked ?? (await rows<{ d: string | null }>("SELECT MAX(decision_date) AS d FROM perm_cases"))[0]?.d?.slice(0, 7);
   if (!month) return null;
+  const got = await waitBySizeRows(month);
+  const bands = bandsOf(got);
+  return bands.length > 1 ? { month, bands } : null;
+});
+
+/** One picked month's wait by size, with every decision counted in it, for a month with too few to draw. */
+export async function getWaitBySizeMonth(month: string): Promise<{ month: string; total: number; bands: SizeWait[] }> {
+  const got = await waitBySizeRows(month);
+  return { month, total: got.reduce((n, g) => n + Number(g.n), 0), bands: bandsOf(got) };
+}
+
+const bandsOf = (got: readonly { b: number; n: number; p50: number }[]): SizeWait[] =>
+  got.filter((g) => Number(g.n) >= SIZE_BAND_MIN).map((g) => ({ label: SIZE_BANDS[Number(g.b)]!.label, n: Number(g.n), p50: Number(g.p50) }));
+
+function waitBySizeRows(month: string) {
   const arms = SIZE_BANDS.slice(0, -1).map((b, i) => `WHEN emp_payroll <= ${b.upTo} THEN ${i}`).join(" ");
-  const got = await rows<{ b: number; n: number; p50: number }>(
+  return rows<{ b: number; n: number; p50: number }>(
     `WITH f AS (SELECT days AS d, CASE ${arms} ELSE ${SIZE_BANDS.length - 1} END AS b FROM perm_cases
                  WHERE decision_date >= ? AND decision_date <= ? AND emp_payroll > 0 AND days IS NOT NULL
                    AND status NOT LIKE 'withdrawn%'),
@@ -242,11 +258,7 @@ export const getWaitBySize = cache(async (): Promise<{ month: string; bands: Siz
      SELECT b, MAX(n) AS n, MAX(CASE WHEN r = (n + 1) / 2 THEN d END) AS p50 FROM o GROUP BY b ORDER BY b`,
     [`${month}-01`, `${month}-31`],
   );
-  const bands = got
-    .filter((g) => Number(g.n) >= SIZE_BAND_MIN)
-    .map((g) => ({ label: SIZE_BANDS[Number(g.b)]!.label, n: Number(g.n), p50: Number(g.p50) }));
-  return bands.length > 1 ? { month, bands } : null;
-});
+}
 
 /**
  * The month counts a reader can add up (scripts/build_filings_by_day.py), oldest first; none before the first build.

@@ -162,6 +162,10 @@ vi.mock("@/lib/db/otherEmployers", () => ({
 vi.mock("@/lib/db/backlog", () => ({
   getBacklogCensus: vi.fn(),
 }));
+vi.mock("@/lib/db/pwdCases", () => ({
+  getPwdSummary: vi.fn(async () => ({ byMonth: [{ month: "2026-09", total: 40, decided: 10, pending: 30 }], pending: 30 })),
+  permScope: (s: unknown) => s,
+}));
 vi.mock("@/lib/db/sweepCoverage", () => ({
   getSweepCoverage: vi.fn(async () => ({ finishedOn: "2026-09-15" })),
 }));

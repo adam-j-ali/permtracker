@@ -35,7 +35,8 @@ import { getEstimateChecks } from "@/lib/db/estimateChecks";
 import { getEstimatorBacktest, getScorecardSummary } from "@/lib/db/predictions";
 import type { NvcReading } from "@/lib/db/planFigures";
 import { doc, getI140Trends, getI485Trend } from "@/lib/db/publicData";
-import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary, getStepChoices, getStepTimes } from "@/lib/db/reportedSummary";
+import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary, getStepChoices, getStepPlaces, getStepTimes } from "@/lib/db/reportedSummary";
+import { placeName, type PlaceRow } from "@/lib/stepPlaces";
 import { parseStepAsk } from "@/lib/stepTimes";
 import { parseTimeFrame, timeFrameKey } from "@/lib/timeFrame";
 import { getFormDecisions, getMonthSoFar, getTwoWeeks } from "@/lib/db/uscisDecisions";
@@ -89,7 +90,7 @@ import type { PlaceSummary, ReportedSummary, StepFigure, WaitingSummary } from "
 import type { Cell } from "@/lib/scorecard/score";
 import { isSocCode, socGroup } from "@/lib/socCode";
 import { softFail } from "@/lib/softRead";
-import { isCenter, officeByCode, officeHref } from "@/lib/uscisOffices";
+import { isCenter, officeByCode, officeHref, officeKey, sourceCodes } from "@/lib/uscisOffices";
 import type { UscisPosted } from "@/lib/uscisPosted";
 import type { OfficeRow } from "@/lib/uscisQuarterlyShape";
 import { ebSplitShown, type EbSplit } from "@/lib/uscisEbSplit";
@@ -1378,14 +1379,102 @@ async function readStepOverTime(args: { office?: string | null; consulate?: stri
   });
 }
 
+type TimelineArgs = { office?: string | null; consulate?: string | null; center?: string | null; view?: string | null; basis?: string | null; step?: string | null; time?: string | null; countedBy?: string | null };
+
+/** How the answer names a stored row's kind of place. */
+const PLACE_KIND: Readonly<Record<PlaceRow["kind"], string>> = { office: "office", center: "center", post: "consulate" };
+
+/**
+ * The stored step-by-place figures ("stepplaces"): one step at every place, or every step at one place. Only what the
+ * build stored: a place under its floor has its count and null days, and nothing here is worked out from cases.
+ */
+async function readPlaces(args: TimelineArgs): Promise<ReadResult<Record<string, unknown>>> {
+  if (args.time || args.countedBy) return bad("view=places gives the standing figures: leave out time and countedBy.");
+  const step = (args.step ?? "").slice(0, 31).trim().toLowerCase();
+  const office = (args.office ?? "").slice(0, 8).trim().toUpperCase();
+  const center = (args.center ?? "").slice(0, 8).trim().toUpperCase();
+  const consulate = (args.consulate ?? "").slice(0, 121).trim().toLowerCase();
+  const basisAsked = (args.basis ?? "").slice(0, 20).trim().toLowerCase();
+  if ([step, office, center, consulate].filter(Boolean).length !== 1) {
+    return bad("view=places takes one of step (every place for it), office, center or consulate (every step there).");
+  }
+  if (office && !/^[A-Z]{3}$/.test(office)) return bad("office must be USCIS's three-letter office code, like SFV.");
+  if (center && !/^[A-Z]{3}$/.test(center)) return bad("center must be a service center's code: NSC or TSC.");
+  if (consulate && !SLUG_RE.test(consulate)) return bad("consulate must be a consulate's slug, from the consulates list.");
+  if (basisAsked && !(TIMELINE_BASES as readonly string[]).includes(basisAsked)) return bad("basis must be employment or family.");
+  if (basisAsked && consulate) return bad("basis goes with step, office or center: a consulate's figures cover every visa category.");
+  const basis = basisAsked === "family" ? "family" : "employment";
+  // Reports name Texas "TSC"; USCIS's own list calls it "SSC".
+  const centerCode = center ? (sourceCodes(officeKey(center)).find((c) => c === "NSC" || c === "TSC") ?? center) : "";
+  return keep(`timelines:places:${step}:${office}:${centerCode}:${consulate}:${basis}`, async () => {
+    const stored = await getStepPlaces();
+    if (!stored) return notLoaded("The figures by place");
+    const wanted: { kind: PlaceRow["kind"]; code: string } | null = office
+      ? { kind: "office", code: office }
+      : centerCode
+        ? { kind: "center", code: centerCode }
+        : consulate
+          ? { kind: "post", code: consulate }
+          : null;
+    const rows = stored[basis].flatMap((s) =>
+      (step && s.id !== step ? [] : s.places)
+        .filter((p) => !wanted || (p.kind === wanted.kind && p.code === wanted.code))
+        .map((p) => {
+          const { name, href } = placeName(p.kind, p.code);
+          return {
+            step: s.id,
+            label: s.label,
+            kind: PLACE_KIND[p.kind],
+            code: p.code,
+            name,
+            url: href ? `${SITE_URL}${href}` : null,
+            cases: p.n,
+            windowDays: (p as PlaceRow & { windowDays?: number | null }).windowDays ?? null,
+            medianDays: p.median,
+            nineInTenDays: p.p90,
+          };
+        }),
+    );
+    if (rows.length === 0) {
+      return {
+        ok: false,
+        status: 404,
+        code: "not_found",
+        message: step
+          ? `No ${basis}-based case at any place reports a step called ${step}. The ids are in this endpoint's steps.`
+          : `Too few ${consulate ? "" : `${basis}-based `}cases reported there for figures, or no such place.`,
+        url: `${SITE_URL}/green-card-timelines`,
+      };
+    }
+    return {
+      ok: true,
+      data: {
+        scope: "places",
+        place: wanted?.code ?? null,
+        basis: consulate ? null : basis,
+        asOf: stored.today,
+        cases: null,
+        steps: [],
+        places: rows,
+        lastWeek: null,
+        waiting: null,
+        i140: null,
+        overview: null,
+        unreadable: [],
+      },
+      meta: { source: TIMELINE_SOURCE, asOf: stored.today, url: `${SITE_URL}/green-card-timelines` },
+    };
+  });
+}
+
 /**
  * The timelines people reported: every case together, one consulate, or one USCIS office. An office's figures are its
  * employment-based cases by default, or its family-based cases with basis=family, never mixed, exactly as the hourly
  * build stores them (scripts/lib_reported_summary.py office_summaries: "office:<code>" and "office-family:<code>").
  */
-export async function readTimelines(
-  args: { office?: string | null; consulate?: string | null; basis?: string | null; step?: string | null; time?: string | null; countedBy?: string | null } = {},
-): Promise<ReadResult<Record<string, unknown>>> {
+export async function readTimelines(args: TimelineArgs = {}): Promise<ReadResult<Record<string, unknown>>> {
+  if (args.view) return args.view === "places" ? readPlaces(args) : bad("view must be places.");
+  if (args.center) return bad("center goes with view=places.");
   if (args.step || args.time || args.countedBy) return readStepOverTime(args);
   const office = (args.office ?? "").slice(0, 8).trim().toUpperCase();
   const consulate = (args.consulate ?? "").slice(0, 121).trim().toLowerCase();

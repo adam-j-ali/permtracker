@@ -10,6 +10,7 @@ import { accountUpdatesOn, receiptThing, type AccountUpdateLine } from "@/lib/us
 import { dacaWindowEvents } from "@convex/lib/daca";
 import { h4RenewalEvents } from "@convex/lib/h4Road";
 import { i751WindowEvents } from "@convex/lib/i751Road";
+import { k1MarryEvents } from "@convex/lib/k1Road";
 import { n400EligibilityEvents } from "@convex/lib/naturalization";
 import { designationEvents } from "@convex/lib/tps";
 import { sixYearEnd } from "@convex/lib/perm/calculators/h1b";
@@ -78,6 +79,7 @@ const SPAN: Partial<Record<MyRoadStep["key"], [string, string]>> = {
   consulate: ["nvcReceivedDate", "visaIssuedDate"],
   tpsWorkPermit: ["eadFilingDate", "eadApprovalDate"],
   dacaWorkPermit: ["eadFilingDate", "eadApprovalDate"],
+  k1GreenCard: ["i485FilingDate", "i485ApprovalDate"],
 };
 
 const month = (iso: string) => iso.slice(0, 7);
@@ -121,6 +123,8 @@ function designationMarks(c: Record<string, unknown>, key: MyRoadStep["key"]): T
   if (key === "n400Filed" && c.caseBasis === "n400") return n400EligibilityEvents(c);
   // An H-4 road's renewal: the first day it can be filed; the card's end is the step's own date (convex/lib/h4Road.ts).
   if (key === "h4Renewal" && c.caseBasis === "h4") return h4RenewalEvents(c).slice(0, -1);
+  // A K-1 road's wedding: the day to marry by, until it's in (convex/lib/k1Road.ts).
+  if (key === "k1Wedding" && c.caseBasis === "k1") return k1MarryEvents(c);
   // An I-751 road's first step: the 90 days to file and the day the conditional card ends (convex/lib/i751Road.ts).
   if (key === "i751Filed" && c.caseBasis === "i751") return i751WindowEvents(c);
   return [];

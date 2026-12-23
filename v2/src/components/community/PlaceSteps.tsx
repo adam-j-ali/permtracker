@@ -1,0 +1,112 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+
+import { keepWhole } from "@/components/ui/keep-whole";
+import { RequestFailed } from "@/components/tools/RequestFailed";
+import { ScrollBox } from "@/components/ui/scroll-box";
+import { TimeFrameBoxes } from "@/components/ui/time-frame";
+import { usePublicQuery } from "@/hooks/usePublicQuery";
+import { formatInt } from "@/lib/format";
+import type { PlaceFigure } from "@/lib/stepTimes";
+import { timeFrameKey, type TimeFrame } from "@/lib/timeFrame";
+import { EARLIEST } from "@/components/community/HowSoon";
+
+/** A step's standing figure, cut to what the table draws. */
+export interface PlaceRow extends PlaceFigure {
+  id: string;
+  label: string;
+  windowDays: number | null;
+}
+
+const days = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
+const people = (n: number) => `${formatInt(n)} ${n === 1 ? "person" : "people"}`;
+
+/**
+ * Every step people reported at one place, a row each: the middle wait, 9 in 10 and how many people. It opens on the
+ * standing figures (the last 6 months, or 12); a picked time frame is counted from the place's listed cases. A step
+ * with too few cases, or none, is named under the table, never given a figure and never left out unsaid.
+ */
+export function PlaceSteps({ place, rows, today, caption, shareHref }: { place: string; rows: PlaceRow[]; today: string; caption: string; shareHref: string }) {
+  const [time, setTime] = useState<TimeFrame | null>(null);
+  const got = usePublicQuery<Record<string, PlaceFigure>>(
+    time ? `/api/place-steps?${new URLSearchParams({ place, time: timeFrameKey(time) })}` : "skip",
+  );
+  const shown = rows.map((r) => (time ? { ...r, n: 0, median: null, p90: null, ...got.data?.[r.id] } : r));
+  const timed = shown.filter((r) => r.median !== null);
+  const thin = shown.filter((r) => r.median === null && r.n > 0);
+  const none = shown.filter((r) => r.n === 0);
+  return (
+    <div className="max-w-3xl">
+      <div role="group" aria-label="Pick the time frame" className="flex flex-wrap items-end gap-3">
+        <TimeFrameBoxes<TimeFrame | null> value={time} onChange={setTime} today={today} earliest={EARLIEST} usual="Recent" />
+      </div>{" "}
+      <div aria-live="polite">
+        {time && got.failed ? (
+          <RequestFailed what="That time frame's figures" failure={got.failure} onRetry={got.retry} />
+        ) : time && !got.data ? (
+          <p className="mt-4 min-h-40 text-base text-muted-foreground" role="status">
+            Counting.
+          </p>
+        ) : (
+          <>
+            {timed.length > 0 ? (
+              <ScrollBox label={caption} className="mt-4">
+                <table className="w-full border-collapse text-base">
+                  <thead>
+                    <tr className="border-b-2 border-border text-left">
+                      <th scope="col" className="py-2 pr-3 font-bold">
+                        Step{" "}
+                      </th>
+                      <th scope="col" className="py-2 pr-3 font-bold">
+                        Middle wait{" "}
+                      </th>
+                      <th scope="col" className="py-2 pr-3 font-bold">
+                        9 in 10 within{" "}
+                      </th>
+                      <th scope="col" className="py-2 font-bold">
+                        People{" "}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {timed.map((r) => (
+                      <tr key={r.id} className="border-b border-border align-top">
+                        <th scope="row" className="py-2 pr-3 text-left font-semibold">
+                          {keepWhole(r.label)}{" "}
+                        </th>
+                        <td className="py-2 pr-3 whitespace-nowrap">{days(r.median!)} </td>
+                        <td className="py-2 pr-3 whitespace-nowrap">{r.p90 === null ? "Too few" : days(r.p90)} </td>
+                        <td className="py-2 whitespace-nowrap">
+                          {formatInt(r.n)}
+                          {!time && (r.windowDays ?? 0) > 200 ? <span className="block text-sm text-muted-foreground">12 months</span> : null}{" "}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </ScrollBox>
+            ) : null}{" "}
+            {thin.length > 0 ? (
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                {keepWhole(`Too few to time: ${thin.map((r) => `${r.label} (${people(r.n)})`).join("; ")}.`)}
+              </p>
+            ) : null}{" "}
+            {none.length > 0 ? (
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                {keepWhole(`${time ? "No one listed here finished these in that time" : "No one has reported these here yet"}: ${none.map((r) => r.label).join("; ")}.`)}
+              </p>
+            ) : null}
+          </>
+        )}
+      </div>{" "}
+      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+        {`People's own reports. ${time ? "A picked time frame counts the listed cases that finished a step in it." : "Recent means the last 6 months, or 12 where marked."} `}
+        <Link href={shareHref} className="link inline-flex min-h-11 items-center">
+          Add your dates
+        </Link>
+      </p>
+    </div>
+  );
+}

@@ -66,14 +66,6 @@ import { ASYLUM_COURT_FIELDS } from "@convex/lib/asylumCourt";
 import { COURT_FORM_BASES, HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { UnsavedChangesDialog } from "@/components/ui/unsaved-changes-dialog";
 import { BasicInfoSection } from "./sections/BasicInfoSection";
@@ -126,7 +118,7 @@ import { initializeFormData, mapFieldToInputName } from "./case-form.helpers";
 import { JobDescriptionField } from "@/components/job-description";
 import { usePublishBottomBar } from "@/hooks/usePublishBottomBar";
 import { handleOperationError } from "@/lib/errors";
-import { CASE_DELETE_WARNING } from "@/lib/cases/deleteWarning";
+import { DeleteCaseDialog } from "@/components/cases/DeleteCaseDialog";
 import { FormHelpPanel } from "./FormHelpPopover";
 import { caseTitle } from "@convex/lib/caseLabel";
 
@@ -201,6 +193,7 @@ const FORM_STAGES_BY_ROAD: Record<CaseRoad, readonly SectionName[]> = {
   opt: ["greenCard"],
   i751: ["greenCard"],
   h4: ["greenCard"],
+  k1: ["greenCard"],
 };
 
 /** How the "What comes later" line names each section. */
@@ -224,6 +217,7 @@ const FIRST_SECTION: Record<CaseRoad, SectionName> = {
   opt: "greenCard",
   i751: "greenCard",
   h4: "greenCard",
+  k1: "greenCard",
 };
 
 /** The I-130 section's fields, so an error on one opens it. */
@@ -910,7 +904,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         <UnsavedChangesDialog open={shouldShowDialog} onStay={cancelNavigation} onLeave={() => { draft.drop(); confirmNavigation(); }} />
 
         {mode === "edit" && caseId && (
-          <DeleteDialog open={deleteDialogOpen} isDeleting={isDeleting} caseName={formData.positionTitle ? `${caseTitle(formData)} - ${formData.positionTitle}` : caseTitle(formData)} onCancel={() => setDeleteDialogOpen(false)} onConfirm={handleDeleteConfirm} />
+          <DeleteCaseDialog open={deleteDialogOpen} isDeleting={isDeleting} caseName={formData.positionTitle ? `${caseTitle(formData)} - ${formData.positionTitle}` : caseTitle(formData)} onCancel={() => setDeleteDialogOpen(false)} onConfirm={handleDeleteConfirm} />
         )}
       </form>
       </FormSectionProvider>
@@ -1046,22 +1040,5 @@ function StickyFooter({ where, mode, caseId, isDirty, isSubmitting, isDeleting, 
         </div>
       </div>
     </div>
-  );
-}
-
-function DeleteDialog({ open, isDeleting, caseName, onCancel, onConfirm }: { open: boolean; isDeleting: boolean; caseName: string; onCancel: () => void; onConfirm: () => void }) {
-  return (
-    <Dialog open={open} onOpenChange={(o) => !o && onCancel()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Delete case</DialogTitle>
-          <DialogDescription>Delete &quot;<span data-private>{caseName}</span>&quot;? {CASE_DELETE_WARNING}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="outline" onClick={onCancel} disabled={isDeleting}>Cancel</Button>
-          <Button variant="destructive" onClick={onConfirm} disabled={isDeleting}>{isDeleting ? "Deleting..." : "Delete case"}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }

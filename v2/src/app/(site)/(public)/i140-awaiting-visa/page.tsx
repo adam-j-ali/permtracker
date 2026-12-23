@@ -36,8 +36,11 @@ import { BarRows, QuarterlyEmpty, StackedBar, type BarRow } from "@/components/d
 import { countryBar } from "@/components/data/countryBar";
 import type { RecordFigure } from "@/lib/recordCounts";
 import { formatMonth } from "@/lib/dolFormat";
+import { AwaitingSince } from "@/components/uscis/AwaitingSince";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
+import { softFail } from "@/lib/softRead";
 import { countVs } from "@/lib/uscisTrends";
-import { getEbAwaitingVisa, getI140ClassCountry } from "@/lib/db/uscisQuarterly";
+import { getEbAwaitingVisa, getI140ClassCountry, getEbAwaitingHistory } from "@/lib/db/uscisQuarterly";
 import {
   AWAITING_CATEGORY_LABELS,
   asOfQuarterLabel,
@@ -109,7 +112,11 @@ function n(v: number | null | undefined): string {
 }
 
 export default async function I140AwaitingVisaPage() {
-  const [awaiting, classCountry] = await Promise.all([getEbAwaitingVisa(), getI140ClassCountry()]);
+  const [awaiting, classCountry, history] = await Promise.all([
+    getEbAwaitingVisa(),
+    getI140ClassCountry(),
+    getEbAwaitingHistory().catch(softFail("i140-awaiting-visa/page.history", null)),
+  ]);
 
   const faqSchema = getFAQPageSchema(FAQS);
   const datasetSchema = datasetSchemaFor(SITE, DATASETS, {
@@ -248,6 +255,15 @@ export default async function I140AwaitingVisaPage() {
               </FigurePlate>
             </section>
           ) : null}
+
+          {history && history.asOfs.length > 2 ? (
+            <section id="since" className="mt-12 scroll-mt-24">
+              <h2 className="font-heading text-2xl font-bold">Against an older count</h2>{" "}
+              <SearchParamsBoundary>
+                <AwaitingSince history={history} labels={CATEGORY_LABEL} />
+              </SearchParamsBoundary>
+            </section>
+          ) : null}{" "}
 
           <section id="every-cell" className="mt-12 scroll-mt-24">
             <h2 className="font-heading text-2xl font-bold">The whole table</h2>{" "}

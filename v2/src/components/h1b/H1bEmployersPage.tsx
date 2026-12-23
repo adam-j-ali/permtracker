@@ -4,6 +4,7 @@ import Link from "next/link";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { H1bEmployerRanks } from "@/components/h1b/H1bEmployerRanks";
+import { H1bMetros } from "@/components/h1b/H1bMetros";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
@@ -14,6 +15,7 @@ import { formatInt } from "@/lib/format";
 import {
   defaultYear,
   firstLcaYear,
+  fyShort,
   h1bAsOf,
   hasBasis,
   NATION,
@@ -27,7 +29,7 @@ import {
 import { openGraphBase } from "@/lib/openGraphBase";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
-import { getH1bSummary, getH1bView } from "@/lib/db/h1bRanks";
+import { getH1bMetros, getH1bSummary, getH1bView } from "@/lib/db/h1bRanks";
 import { pageDate } from "@/lib/pageDates";
 import { SiteBreadcrumbs } from "@/components/layout/SiteBreadcrumbs";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
@@ -116,6 +118,13 @@ export async function H1bEmployersPage({ state }: { state: string }) {
   const by: H1bBasis = year && hasBasis(year, "lca", state) ? "lca" : "uscis";
   const view = summary && year ? await getH1bView(year.fy, state, by, summary) : null;
   const states = summary ? rankedStates(summary) : [];
+  // Metro areas are the whole country's; a state page has its own ranking.
+  const metroYears =
+    state === NATION ? await getH1bMetros().catch(softFail("H1bEmployersPage.getH1bMetros", [])) : [];
+  const metros = metroYears.map((m) => {
+    const y = summary?.years.find((s) => s.fy === m.fy);
+    return { ...m, label: y ? fyShort(y, "lca") : `FY${m.fy}` };
+  });
   // The browser needs every year but only this page's place: the full doc is
   // about 140 KB, all of it in every page's payload otherwise.
   const forClient: H1bSummary | null = summary
@@ -183,6 +192,11 @@ export async function H1bEmployersPage({ state }: { state: string }) {
           </p>
         )}
       </section>{" "}
+      {metros.length > 0 ? (
+        <SearchParamsBoundary>
+          <H1bMetros years={metros} />
+        </SearchParamsBoundary>
+      ) : null}{" "}
       {states.length > 0 ? (
         <section aria-labelledby="h1b-by-state" className="mt-12">
           <h2 id="h1b-by-state" className="font-heading text-2xl font-bold">

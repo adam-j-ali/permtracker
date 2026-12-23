@@ -1,0 +1,6 @@
+#!/bin/sh
+# Run a command with a quarter of the disk's speed and a small page cache, so a big file received or checked in the day
+# never holds up the site's own reads (Dec 22 2026: a 5.6 GB checksum turned 1,200 requests away in three minutes).
+# Used by the receipt sample's upload: permtracker-quiet-disk rsync --server ..., permtracker-quiet-disk sha256sum ...
+exec sudo -n systemd-run --quiet --scope --collect --uid="$(id -un)" --gid="$(id -gn)" \
+  -p "IOReadBandwidthMax=/srv 15M" -p "IOWriteBandwidthMax=/srv 15M" -p MemoryHigh=400M -- "$@"

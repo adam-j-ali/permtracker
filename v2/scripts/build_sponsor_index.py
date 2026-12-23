@@ -49,6 +49,10 @@ ingest_perm_disclosure.py, so a sponsor's "every job, every state" row reads
 what its page reads. The live record names no occupation or worksite, so a
 pending case can't be placed in a job or a state; the finder says so.
 
+`sponsor_cities` is the finder's city box: which sponsors have a published case
+in which worksite city, by job group (and "every job") and state, from the same
+rows. DOL's case rows as stored hold no ZIP code, so there's none here.
+
 Usage:
     python3 scripts/build_sponsor_index.py            # rebuild the table
     python3 scripts/build_sponsor_index.py --dry-run  # read and report only
@@ -67,7 +71,7 @@ from collections import defaultdict
 from typing import NamedTuple
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from build_entity_detail import RECENT_WINDOW_DAYS  # noqa: E402
+from build_entity_detail import RECENT_WINDOW_DAYS, city_key  # noqa: E402
 from ingest_perm_disclosure import percentile as value_at  # noqa: E402
 from lca_history_rollups import WILLFUL as LCA_HISTORY_WILLFUL  # noqa: E402
 from lib_kept_reads import kept_rows  # noqa: E402
@@ -125,6 +129,17 @@ JOB_DDL = [
         median_days INTEGER,
         PRIMARY KEY (soc, state, slug))""",
     f"CREATE INDEX IF NOT EXISTS {JOB_TABLE}_filed ON {JOB_TABLE} (soc, state, filed DESC)",
+]
+# The key is the whole row: the finder asks "who has a case in this city" on its first three columns.
+CITY_TABLE = "sponsor_cities"
+CITY_COLS = ["soc", "state", "city", "slug"]
+CITY_DDL = [
+    f"""CREATE TABLE IF NOT EXISTS {CITY_TABLE} (
+        soc TEXT NOT NULL,
+        state TEXT NOT NULL,
+        city TEXT NOT NULL,
+        slug TEXT NOT NULL,
+        PRIMARY KEY (soc, state, city, slug))""",
 ]
 # The rollup key in sponsor_jobs: "every job" in `soc`, "every state" in `state`.
 ANY = ""
@@ -499,6 +514,7 @@ class Spec(NamedTuple):
     key: int
     ints: frozenset[str]
     reals: frozenset[str]
+    chunk: int = WRITE_CHUNK
 
 
 SPONSORS = Spec(TABLE, COLS, 1,
@@ -507,6 +523,8 @@ SPONSORS = Spec(TABLE, COLS, 1,
                 frozenset({"perm_rate", "transfer_share", "senior_share", "uscis_rate"}))
 JOBS = Spec(JOB_TABLE, JOB_COLS, 3,
             frozenset({"filed", "certified", "denied", "median_wage", "median_days"}), frozenset())
+# Four short values a row and hundreds of thousands of rows: written five times as many to a request.
+CITIES = Spec(CITY_TABLE, CITY_COLS, 4, frozenset(), frozenset(), 1500)
 
 
 def norm(spec: Spec, row: list) -> tuple:
@@ -556,29 +574,34 @@ def write_diff(db: Database, spec: Spec, want: list[list]) -> tuple[int, int]:
                    [v for k in chunk for v in k])
         time.sleep(WRITE_PAUSE_S)
     marks = "(" + ",".join("?" * len(spec.cols)) + ")"
-    for i in range(0, len(changed), WRITE_CHUNK):
-        chunk = changed[i:i + WRITE_CHUNK]
+    for i in range(0, len(changed), spec.chunk):
+        chunk = changed[i:i + spec.chunk]
         db.execute(f"INSERT OR REPLACE INTO {spec.table} ({','.join(spec.cols)}) VALUES "
                    + ",".join([marks] * len(chunk)), [v for row in chunk for v in row])
         time.sleep(WRITE_PAUSE_S)
     return len(changed), len(gone)
 
 
-def read_jobs(db: Database, sponsors: dict) -> dict[tuple, dict]:
+def read_jobs(db: Database, sponsors: dict, cities: set | None = None) -> dict[tuple, dict]:
     """Each published case into its sponsor's buckets: its job and state, and
-    the "every job" and "every state" rollups. Read in pages of case number."""
+    the "every job" and "every state" rollups. Read in pages of case number.
+    `cities`, when given, gathers (job, state, city, sponsor) from the same rows."""
     buckets: dict[tuple, dict] = defaultdict(lambda: {"filed": 0, "certified": 0, "denied": 0, "wages": [], "days": []})
     after = ""
     while True:
         page = rows_of(db.execute(
-            "SELECT case_number, employer_slug, soc_code, state, status, wage, days FROM perm_cases "
+            "SELECT case_number, employer_slug, soc_code, state, status, wage, days, worksite_city FROM perm_cases "
             "WHERE case_number > ? AND employer_slug <> '' ORDER BY case_number LIMIT ?", [after, CASE_PAGE]))
-        for _case, slug, soc, state, status, wage, days in page:
+        for _case, slug, soc, state, status, wage, days, city in page:
             if str(slug) not in sponsors:
                 continue
             m = SOC_GROUP_RE.match(str(soc or "").strip())
             socs = (m.group(1), ANY) if m else (ANY,)
             states = (str(state), ANY) if state else (ANY,)
+            key = city_key(str(city or ""), str(state or "")) if cities is not None else None
+            if key:
+                name = key.rsplit("|", 1)[0]
+                cities.update((g, str(state), name, str(slug)) for g in socs)
             for g in socs:
                 for st in states:
                     b = buckets[(g, st, str(slug))]
@@ -624,24 +647,27 @@ def main() -> int:
     today = today_et()
     data = read(db, today)
     rows = plan(data, today)
-    jobs = plan_jobs(read_jobs(db, data["sponsors"]), data["sponsors"])
+    cities: set[tuple[str, str, str, str]] = set()
+    jobs = plan_jobs(read_jobs(db, data["sponsors"], cities), data["sponsors"])
+    city_rows = sorted(list(c) for c in cities)
     by_col = {c: i for i, c in enumerate(COLS)}
     log(f"sponsors {len(rows):,} ({sum(1 for r in rows if r[by_col['live_only']]):,} with no decided case yet); "
         f"with an LCA in 24 months {sum(1 for r in rows if r[by_col['lca_24m']]):,}; "
-        f"with a USCIS rate {sum(1 for r in rows if r[by_col['uscis_rate']] is not None):,}; job rows {len(jobs):,}")
+        f"with a USCIS rate {sum(1 for r in rows if r[by_col['uscis_rate']] is not None):,}; job rows {len(jobs):,}; "
+        f"city rows {len(city_rows):,}")
     if args.dry_run:
         by = {r[0]: r for r in rows}
         for slug in args.show:
             r = by.get(slug)
             log(f"  {slug}: {dict(zip(COLS, r)) if r else 'not a sponsor page'}")
         return 0
-    for ddl in DDL + JOB_DDL:
+    for ddl in DDL + JOB_DDL + CITY_DDL:
         db.execute(ddl)
     if add_missing_columns(db, TABLE, ADDED_COLS):
         log(f"  added {TABLE} columns")
     ok = True
     written = 0
-    for spec, want in ((SPONSORS, rows), (JOBS, jobs)):
+    for spec, want in ((SPONSORS, rows), (JOBS, jobs), (CITIES, city_rows)):
         changed, gone = write_diff(db, spec, want)
         got = int(rows_of(db.execute(f"SELECT count(*) FROM {spec.table}"))[0][0] or 0)
         ok &= got == len(want)

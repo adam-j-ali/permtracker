@@ -14,6 +14,7 @@ import { browseCounts } from "@/lib/db/entityBrowse";
 import { getBacklogCensus } from "@/lib/db/backlog";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { getSweepCoverage } from "@/lib/db/sweepCoverage";
+import { getPwdSummary, permScope } from "@/lib/db/pwdCases";
 import { GROUP_PATH, listGroups, type GroupKind } from "@/lib/db/groups";
 import { countOtherEmployerRanks, getOtherEmployerSlugWindow } from "@/lib/db/otherEmployers";
 import { lcaOnlyCities } from "@/lib/db/lcaCities";
@@ -47,7 +48,7 @@ import { pickAuditPaths, splitPages, type AuditFamily } from "@/lib/sitemap/audi
 import { MONTH_FORMS } from "@convex/lib/monthAlerts";
 import { RIVALS } from "@/lib/compare/rivals";
 import { FORM_PAGES } from "@/lib/uscisForms";
-import { USCIS_OFFICES } from "@/lib/uscisOffices";
+import { POSTED_PLACES, USCIS_OFFICES } from "@/lib/uscisOffices";
 import { softFail } from "@/lib/softRead";
 import { getConsularIndex, getWorkPosts } from "@/lib/db/consularPosts";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
@@ -243,6 +244,12 @@ export async function pagesEntries(): Promise<Entry[]> {
   } catch {
     queueMonths = [];
   }
+  let wageMonths: string[] = [];
+  try {
+    wageMonths = (permScope(await getPwdSummary())?.byMonth ?? []).filter((m) => m.total > 0).map((m) => m.month);
+  } catch {
+    wageMonths = [];
+  }
   const queueAsOf = (await getSweepCoverage().catch(softFail("sitemap.getSweepCoverage", null)))?.finishedOn ?? null;
   // The top H-1B employer state pages: one per state the default year ranks,
   // from the SAME summary the route's generateStaticParams reads (an unranked
@@ -364,7 +371,7 @@ export async function pagesEntries(): Promise<Entry[]> {
       lastModified: at("/uscis-decisions/[form]"),
     })),
     // One page per USCIS office, a fixed list (`USCIS_OFFICES`), each dated by the template.
-    "/i485-by-field-office": USCIS_OFFICES.map((o) => ({
+    "/i485-by-field-office": [...USCIS_OFFICES, ...POSTED_PLACES].map((o) => ({
       url: `${base}/i485-by-field-office/${o.slug}`,
       lastModified: at("/i485-by-field-office/[office]"),
     })),
@@ -373,6 +380,11 @@ export async function pagesEntries(): Promise<Entry[]> {
     "/perm-queue": queueMonths.map((m) => ({
       url: `${base}/perm-queue/${m}`,
       lastModified: at("/perm-queue/[month]"),
+    })),
+    // One page per filing month of wage requests, the months the board links (the PERM block's).
+    "/pwd-cases": wageMonths.map((m) => ({
+      url: `${base}/pwd-cases/${m}`,
+      lastModified: at("/pwd-cases/[month]"),
     })),
     // One page per archived bulletin. An older month's table is that month's
     // bulletin and nothing else, so its lastmod is the bulletin's own month;

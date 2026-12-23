@@ -14,6 +14,7 @@ import { namedRfeForm, rfeEntriesOn } from "../perm/rfeForms";
 import { dacaRenewalEvents, dacaRenewalFiled } from "../daca";
 import { h4RenewalEvents, h4RenewalFiled } from "../h4Road";
 import { i751WindowEvents } from "../i751Road";
+import { k1MarryEvents } from "../k1Road";
 import { n400EligibilityEvents } from "../naturalization";
 import { o1ExtensionInTime, o1RfeEvents } from "../o1Road";
 import { designationEvents, reregisteredForCurrentPeriod } from "../tps";
@@ -22,6 +23,8 @@ import {
   DACA_ROAD,
   H4_ROAD,
   I751_ROAD,
+  K1_ROAD,
+  K2_STEPS,
   N400_ROAD,
   O1_ROAD,
   OPT_ROAD,
@@ -30,6 +33,7 @@ import {
   type DacaStepId,
   type H4StepId,
   type I751StepId,
+  type K1StepId,
   type N400StepId,
   type O1StepId,
   type OptStepId,
@@ -53,6 +57,7 @@ export type CaseRoadStepId =
   | O1StepId
   | OptStepId
   | H4StepId
+  | K1StepId
   | I751StepId;
 export type RoadStepState = "done" | "now" | "ahead" | "stopped";
 
@@ -75,7 +80,7 @@ export interface RoadViewStep {
 /** The case fields the road reads, as the case page holds them: every date "YYYY-MM-DD" or missing, the rest ignored. */
 export interface RoadCase {
   caseStatus: CaseStatus;
-  caseBasis?: "employment" | "family" | "asylum" | "tps" | "daca" | "n400" | "o1" | "opt" | "i751" | "h4" | null;
+  caseBasis?: "employment" | "family" | "asylum" | "tps" | "daca" | "n400" | "o1" | "opt" | "i751" | "h4" | "k1" | null;
   ebCategory?: string | null;
   greenCardPath?: "adjustment" | "consular" | null;
   /**
@@ -103,6 +108,7 @@ const NAMES: Record<CaseRoadStepId, string> = {
   ...(Object.fromEntries(O1_ROAD.map((s) => [s.id, s.name])) as Record<O1StepId, string>),
   ...(Object.fromEntries(OPT_ROAD.map((s) => [s.id, s.name])) as Record<OptStepId, string>),
   ...(Object.fromEntries(H4_ROAD.map((s) => [s.id, s.name])) as Record<H4StepId, string>),
+  ...(Object.fromEntries(K1_ROAD.map((s) => [s.id, s.name])) as Record<K1StepId, string>),
   ...(Object.fromEntries(I751_ROAD.map((s) => [s.id, s.name])) as Record<I751StepId, string>),
 };
 
@@ -178,6 +184,25 @@ const EVENTS: Record<CaseRoadStepId, readonly (readonly [field: string, label: s
   h4Decision: [["h4ApprovalDate", "Work permit approved"], ["h4DenialDate", "Work permit denied"]],
   h4Card: [["h4CardReceivedDate", "Card received"]],
   h4Renewal: [["h4RenewalFilingDate", "Renewal filed"]],
+  k1Filed: [["k1FilingDate", "I-129F filed"]],
+  k1Decision: [["k1ApprovalDate", "I-129F approved"], ["k1DenialDate", "I-129F denied"]],
+  k1Nvc: [["k1NvcReceivedDate", "At the NVC"]],
+  k1Visa: [["k1InterviewDate", "Visa interview"], ["k1VisaIssuedDate", "Visa issued"]],
+  k1Entry: [["k1EntryDate", "Entered the US"]],
+  k1Wedding: [["k1MarriageDate", "Married"]],
+  k1GreenCard: [
+    ["i485FilingDate", "I-485 filed"],
+    ["i485BiometricsDate", "Biometrics"],
+    ["eadFilingDate", "Work permit filed"],
+    ["eadApprovalDate", "Work permit approved"],
+    ["apFilingDate", "Travel document filed"],
+    ["apApprovalDate", "Travel document approved"],
+    ["i485InterviewDate", "Interview"],
+    ["i485ApprovalDate", "I-485 approved"],
+    ["i485DenialDate", "I-485 denied"],
+    ["cardProducedDate", "Card made"],
+    ["cardReceivedDate", "Card received"],
+  ],
   optFiled: [["optFilingDate", "I-765 filed"]],
   optDecision: [["optApprovalDate", "OPT approved"], ["optDenialDate", "OPT denied"]],
   optCard: [["optCardReceivedDate", "Card received"]],
@@ -252,6 +277,12 @@ function noticeEvents(c: RoadCase, id: CaseRoadStepId): { label: string; date: s
   if (id === "tpsWorkPermit" || id === "dacaWorkPermit" || id === "optDecision" || id === "h4Decision") {
     rfeEntriesOn(entries(c.rfeEntries), "I-765").forEach((e) => push(e, "RFE"));
   }
+  if (id === "k1Decision") rfeEntriesOn(entries(c.rfeEntries), "I-129F").forEach((e) => push(e, "RFE"));
+  if (id === "k1GreenCard") {
+    rfeEntriesOn(entries(c.rfeEntries), "I-485").forEach((e) => push(e, "RFE"));
+    rfeEntriesOn(entries(c.rfeEntries), "I-765").forEach((e) => push(e, "Work permit RFE"));
+    rfeEntriesOn(entries(c.rfeEntries), "I-131").forEach((e) => push(e, "Travel document RFE"));
+  }
   return out;
 }
 
@@ -286,6 +317,8 @@ const ROADS: Record<CaseRoad, readonly CaseRoadStepId[]> = {
   i751: I751_ROAD.map((s) => s.id),
   // An H-4 spouse's work permit has none: it's kept by a renewal filed before the card ends.
   h4: H4_ROAD.map((s) => s.id),
+  // A K-1 ends at its green card, by way of the visa and the wedding.
+  k1: K1_ROAD.map((s) => s.id),
 };
 
 /**
@@ -888,13 +921,49 @@ export function h4StepStates(c: RoadCase): Record<H4StepId, RoadStepState> {
   return factStepStates(H4_ROAD.map((s) => s.id), closed, open, deniedStands ? "h4Decision" : null);
 }
 
-/** The step states of a road read from its own facts (TPS, DACA, naturalization, O-1, OPT, H-4 or I-751), by step; null for a green card road. */
+/**
+ * A K-1 road's steps (K1_ROAD), each read from its own facts (convex/lib/k1Road.ts), a later one proving what comes
+ * before it: a visa says the I-129F was approved, and an I-485 filed says they married. A denial that stands stops the
+ * road at its step, the I-129F's or the I-485's. A K-2 child's case holds only its own steps (K2_STEPS).
+ */
+export function k1StepStates(c: RoadCase): Partial<Record<K1StepId, RoadStepState>> {
+  const d = (field: string) => dateOf(c, field);
+  const has = (field: string) => typeof c[field] === "string" && (c[field] as string).trim() !== "";
+  const child = isDerivative(c as { derivative?: unknown; householdOf?: unknown });
+  const refused = (approved: string | null, denied: string | null) => !!denied && (!approved || denied > approved);
+  const petitionRefused = !child && refused(d("k1ApprovalDate"), d("k1DenialDate"));
+  const cardRefused = refused(d("i485ApprovalDate"), d("i485DenialDate"));
+  const card = !cardRefused && (!!d("i485ApprovalDate") || !!d("cardProducedDate") || !!d("cardReceivedDate"));
+  const applied = card || cardRefused || has("i485ReceiptNumber") || !!d("i485FilingDate");
+  const wedding = applied || !!d("k1MarriageDate");
+  const entry = wedding || !!d("k1EntryDate");
+  const visa = entry || !!d("k1VisaIssuedDate");
+  const nvc = visa || !!d("k1NvcReceivedDate") || !!d("k1InterviewDate");
+  const approved = !petitionRefused && (nvc || !!d("k1ApprovalDate"));
+  const filed = approved || petitionRefused || has("k1ReceiptNumber") || !!d("k1FilingDate");
+  const closed: Record<K1StepId, boolean> = {
+    k1Filed: filed,
+    k1Decision: approved,
+    k1Nvc: nvc,
+    k1Visa: visa,
+    k1Entry: entry,
+    k1Wedding: wedding,
+    k1GreenCard: card,
+  };
+  // One step after another, so the first one not done is where the person is: nothing is under way beside it.
+  const open = Object.fromEntries(K1_ROAD.map((s) => [s.id, false])) as Record<K1StepId, boolean>;
+  const ids = K1_ROAD.map((s) => s.id).filter((id) => !child || K2_STEPS.has(id));
+  return factStepStates(ids, closed, open, petitionRefused ? "k1Decision" : cardRefused ? "k1GreenCard" : null);
+}
+
+/** The step states of a road read from its own facts (TPS, DACA, naturalization, O-1, OPT, H-4, K-1 or I-751), by step; null for a green card road. */
 export function ownRoadStepStates(c: RoadCase): Partial<Record<CaseRoadStepId, RoadStepState>> | null {
   if (c.caseBasis === "n400") return n400StepStates(c);
   if (c.caseBasis === "o1") return o1StepStates(c);
   if (c.caseBasis === "opt") return optStepStates(c);
   if (c.caseBasis === "i751") return i751StepStates(c);
   if (c.caseBasis === "h4") return h4StepStates(c);
+  if (c.caseBasis === "k1") return k1StepStates(c);
   const r = renewedRoadOf(c);
   return r ? (renewedStepStates(c, r) as Partial<Record<CaseRoadStepId, RoadStepState>>) : null;
 }
@@ -952,6 +1021,15 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
   if (c.caseBasis === "opt") return factRoadView(c, OPT_ROAD, optStepStates(c), { optDecision: noticeEvents(c, "optDecision") });
   // An H-4 road: a request for evidence beside its decision, and beside its renewal the days it opens and the card ends.
   if (c.caseBasis === "h4") return factRoadView(c, H4_ROAD, h4StepStates(c), { h4Decision: noticeEvents(c, "h4Decision"), h4Renewal: h4RenewalEvents(c) });
+  // A K-1 road: the requests for evidence beside each form's step, and beside the wedding the day to marry by.
+  if (c.caseBasis === "k1") {
+    const states = k1StepStates(c);
+    return factRoadView(c, K1_ROAD.filter((s) => s.id in states), states as Record<string, RoadStepState>, {
+      k1Decision: noticeEvents(c, "k1Decision"),
+      k1Wedding: k1MarryEvents(c),
+      k1GreenCard: noticeEvents(c, "k1GreenCard"),
+    });
+  }
   // An I-751 road: beside its first step, the day the 90 days to file open and the day the card ends, until it's filed.
   if (c.caseBasis === "i751") return factRoadView(c, I751_ROAD, i751StepStates(c), { i751Filed: i751WindowEvents(c) });
   const category = { caseBasis: c.caseBasis ?? undefined, ebCategory: isEbCategory(c.ebCategory) ? c.ebCategory : undefined };
@@ -1058,7 +1136,8 @@ export function cleanRoadName(v: string): string | undefined {
  * Where a road rests when no step is under way, in a few words: a green card road with every step done has its card;
  * a TPS or DACA road was denied, renewed for the period in force, or approved; a naturalization road was denied,
  * approved, or ended at the oath; an O-1 road was denied, or its extension filed in time; an OPT road was denied; an
- * H-4 road was denied, or its renewal filed; an I-751 road was denied, or its conditions removed. Null when there's nothing to say.
+ * H-4 road was denied, or its renewal filed; an I-751 road was denied, or its conditions removed; a K-1's
+ * petition or I-485 was denied, or its card came. Null when there's nothing to say.
  */
 export function restingLabel(c: RoadCase, steps: readonly RoadViewStep[] = caseRoadView(c)): string | null {
   const renewed = renewedRoadOf(c);
@@ -1087,6 +1166,12 @@ export function restingLabel(c: RoadCase, steps: readonly RoadViewStep[] = caseR
     const at = (id: CaseRoadStepId) => steps.find((s) => s.id === id)?.state;
     return at("h4Decision") === "stopped" ? "H-4 work permit denied" : at("h4Renewal") === "done" ? "Renewal filed" : null;
   }
+  if (c.caseBasis === "k1") {
+    const at = (id: CaseRoadStepId) => steps.find((s) => s.id === id)?.state;
+    if (at("k1Decision") === "stopped") return "I-129F denied";
+    if (at("k1GreenCard") === "stopped") return "I-485 denied";
+    return at("k1GreenCard") === "done" ? (dateOf(c, "cardReceivedDate") ? "Green card received" : "I-485 approved") : null;
+  }
   if (c.caseBasis === "i751") {
     const at = steps.find((s) => s.id === "i751Decision")?.state;
     return at === "stopped" ? "I-751 denied" : at === "done" ? "Conditions removed" : null;
@@ -1110,6 +1195,7 @@ export function greenCardKindName(caseBasis: unknown): string {
   if (caseBasis === "opt") return "Optional Practical Training";
   if (caseBasis === "i751") return "Removing the conditions on a green card";
   if (caseBasis === "h4") return "Work permit for an H-4 spouse";
+  if (caseBasis === "k1") return "K-1 fiancé(e) visa";
   return "Green card through a job";
 }
 
@@ -1144,5 +1230,6 @@ export function ownRoadShortName(caseBasis: unknown): string | null {
   if (caseBasis === "opt") return "OPT";
   if (caseBasis === "i751") return "I-751";
   if (caseBasis === "h4") return "H-4 work permit";
+  if (caseBasis === "k1") return "K-1";
   return null;
 }

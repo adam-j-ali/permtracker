@@ -24,6 +24,8 @@ export function DocRow({
   delete printed.topics;
   delete printed.source;
   delete printed.correctionOf;
+  // An empty field isn't sent: the view reads each one only when it holds something.
+  for (const key of Object.keys(printed) as (keyof FeedDoc)[]) if (printed[key] === null) delete printed[key];
   return (
     <DocRowView
       doc={

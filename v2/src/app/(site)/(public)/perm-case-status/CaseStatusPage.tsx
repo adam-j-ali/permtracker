@@ -100,7 +100,7 @@ import { easternDay } from "@convex/lib/time";
 // The searches this page answers, in their own words (Search Console and Bing, 12 months to Nov 25 2026): "perm case
 // status", "perm status check", "dol case status", and "by employer name" for someone without the number. The
 // brand's own "Tracker" ends every title, so the title needn't say "track" twice.
-const TITLE = "PERM and DOL Case Status by ETA Case Number";
+const TITLE = "PERM Case Status: Look Up Your Application";
 const DESCRIPTION =
   "Check your PERM application status by case number or employer name: DOL's record in plain English, its place in line and a free email when it changes.";
 

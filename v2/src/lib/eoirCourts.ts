@@ -28,6 +28,30 @@ export interface EoirCourt extends EoirFigures {
   name: string;
   city: string;
   state: string;
+  /** The court's own street, ZIP and phone from EOIR's court list; absent in a document loaded before they were read. */
+  street?: string | null;
+  zip?: string | null;
+  phone?: string | null;
+}
+
+/** A court's address on one line, only when it has a street: a city alone would point the map at the city. */
+export function courtAddress(c: Pick<EoirCourt, "street" | "city" | "state" | "zip">): string | null {
+  if (!c.street || !c.city || !c.state) return null;
+  return `${courtTitle(c.street)}, ${courtTitle(c.city)}, ${c.state}${c.zip ? ` ${c.zip}` : ""}`;
+}
+
+/** Directions to a court: a map search on its address alone, so nothing about a reader goes with it. */
+export function directionsHref(address: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+}
+
+/** A court's phone as words and, when it's ten digits, as a phone link; null when EOIR lists none. */
+export function courtPhone(phone: string | null | undefined): { text: string; href: string | null } | null {
+  const raw = (phone ?? "").trim();
+  if (!raw) return null;
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length !== 10) return { text: raw, href: null };
+  return { text: `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`, href: `tel:+1${digits}` };
 }
 
 export interface EoirDoc {

@@ -73,6 +73,7 @@ const FORMS: readonly FormRow[] = [
   { form: "I-765", name: "OPT work permit", filed: "optFilingDate", yes: "optApprovalDate", no: "optDenialDate", receipt: "optReceiptNumber" },
   { form: "I-751", name: "Removing conditions", filed: "i751FilingDate", yes: "i751ApprovalDate", no: "i751DenialDate", receipt: "i751ReceiptNumber" },
   { form: "I-765", name: "H-4 work permit", filed: "h4FilingDate", yes: "h4ApprovalDate", no: "h4DenialDate", receipt: "h4ReceiptNumber" },
+  { form: "I-129F", name: "Fiancé(e) petition", filed: "k1FilingDate", yes: "k1ApprovalDate", no: "k1DenialDate", receipt: "k1ReceiptNumber" },
   { form: "I-539", name: "Change or extension of status", filed: "i539FilingDate", yes: "i539ApprovalDate", no: "i539DenialDate", receipt: "i539ReceiptNumber" },
   { form: "LCA", name: "Labor condition application", filed: "lcaFilingDate", yes: "lcaCertificationDate", word: "Certified" },
   { form: "I-129", name: "H-1B petition", filed: "h1bFilingDate", yes: "h1bApprovalDate", no: "h1bDenialDate", receipt: "h1bReceiptNumber" },

@@ -1467,8 +1467,19 @@ def test_an_asked_blocks_load():
             lib_db.Database = was
 
 
+def test_center_figures():
+    import ingest_uscis_sample as m
+    group = lambda n, low, high: {"estimated": n, "low": low, "high": high}  # noqa: E731
+    block = {"I-140": {"counted": 10, "groups": {"approved": group(80, 0.7, 0.9), "waiting": group(20, 0.1, 0.3)}}}
+    got = m.center_figures({"LIN25001": block, "LIN25002": block, "SRC25001": block, "EAC25001": block})
+    lin = got["NSC"]["I-140"]
+    check(set(got) == {"NSC", "TSC"} and lin["counted"] == 20 and lin["total"] == 200
+          and lin["approved"] == {"estimated": 160, "low": 140, "high": 180},
+          f"each center adds its own paper blocks, the range summed with them: {lin}")
+
+
 def main() -> int:
-    for fn in (test_the_month_so_far, test_decision_days_across_months, test_decisions_by_weekday, test_this_week_against_last, test_an_asked_blocks_load, test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_a_stopped_cases_load_resumes_where_it_stopped, test_block_rows, test_day_moves,
+    for fn in (test_center_figures, test_the_month_so_far, test_decision_days_across_months, test_decisions_by_weekday, test_this_week_against_last, test_an_asked_blocks_load, test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_a_stopped_cases_load_resumes_where_it_stopped, test_block_rows, test_day_moves,
                test_a_history_file_already_loaded_is_skipped_at_once, test_the_history_budget_comes_from_the_command,
                test_a_resumed_history_load_reuses_its_step_times, test_a_stopped_load_still_writes_every_move_and_the_days_moves,
                test_a_decision_takes_the_day_uscis_dates_it, test_a_case_is_approved_once, test_frozen_estimates_kept_only_when_sent,

@@ -11,6 +11,14 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.17.0",
+    date: "2026-12-22",
+    changes: [
+      "/records lists every list of records the site's search holds, and /records/{list} reads one as rows or as counts grouped by up to four fields. The assistant gets them as search_records.",
+      "/timelines takes view=places: with step, that step's count, middle wait and 9 in 10 at every office, service center and consulate; with office, center or consulate, every step there. A place under five cases has null days. Assistants have the same in get_timelines.",
+    ],
+  },
+  {
     version: "1.16.0",
     date: "2026-12-22",
     changes: [

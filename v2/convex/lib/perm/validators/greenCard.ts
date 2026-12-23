@@ -103,6 +103,14 @@ export interface GreenCardValidationInput {
   h4_card_end_date?: string | null;
   h4_renewal_filing_date?: string | null;
   h4_basis?: string | null;
+  k1_filing_date?: string | null;
+  k1_approval_date?: string | null;
+  k1_denial_date?: string | null;
+  k1_nvc_received_date?: string | null;
+  k1_interview_date?: string | null;
+  k1_visa_issued_date?: string | null;
+  k1_entry_date?: string | null;
+  k1_marriage_date?: string | null;
   conditional_card_end_date?: string | null;
   country_of_birth?: string | null;
   chargeability_country?: string | null;
@@ -201,6 +209,14 @@ function latest(a: string | null | undefined, b: string | null | undefined): str
  * - V-H4-04: The card can't end before the approval
  * - V-H4-05: It rests on an approved I-140 or on AC21
  *
+ * A K-1 case's steps, in K1_ROAD's order (convex/lib/road/steps.ts):
+ * - V-K1-02: The I-129F can't be approved or denied before it was filed
+ * - V-K1-03: The National Visa Center and the interview can't come before the approval
+ * - V-K1-04: The visa can't be issued before the interview
+ * - V-K1-05: The entry can't come before the visa
+ * - V-K1-06: The wedding can't come before the entry
+ * - V-K1-07: The I-485 can't be filed before the wedding (8 CFR 214.2(k)(6)(ii))
+ *
  * An I-751 case's steps, in I751_ROAD's order (convex/lib/road/steps.ts):
  * - V-I751-02: The biometrics appointment and the interview can't be before the I-751 was filed
  * - V-I751-03: The I-751 can't be approved or denied before it was filed
@@ -245,7 +261,10 @@ export function validateGreenCard(input: GreenCardValidationInput): ValidationRe
   // Across steps (Dec 13 2026): the work permit and travel document filed with or after the I-485 they ride on; the
   // card made only once the I-485 is approved or the person has entered on the immigrant visa; an asylee's I-485 only
   // after the grant.
-  notBefore('V-GC-29', 'ead_filing_date', input.ead_filing_date, input.i485_filing_date, 'The work permit cannot be filed before the I-485 it rides on');
+  // A K-1 can ask for a work permit on arrival, before the I-485.
+  if (input.case_basis !== 'k1') {
+    notBefore('V-GC-29', 'ead_filing_date', input.ead_filing_date, input.i485_filing_date, 'The work permit cannot be filed before the I-485 it rides on');
+  }
   notBefore('V-GC-29', 'ap_filing_date', input.ap_filing_date, input.i485_filing_date, 'The travel document cannot be filed before the I-485 it rides on');
   notBefore('V-GC-30', 'card_produced_date', input.card_produced_date, latest(input.i485_approval_date, input.us_entry_date), 'The card cannot be made before the I-485 was approved or before the entry to the US');
   if (input.case_basis === 'asylum') {
@@ -354,6 +373,19 @@ export function validateGreenCard(input: GreenCardValidationInput): ValidationRe
   notBefore('V-H4-04', 'h4_card_end_date', input.h4_card_end_date, input.h4_approval_date, 'The card cannot end before the I-765 was approved');
   if (input.h4_basis && !(H4_BASES as readonly string[]).includes(input.h4_basis)) {
     errors.push(error('V-H4-05', 'h4_basis', "An H-4 work permit rests on the H-1B spouse's approved I-140, or on their H-1B past six years."));
+  }
+  // A K-1 case (convex/lib/road/steps.ts K1_ROAD, convex/lib/k1Road.ts): each step after the one before it, and the I-485
+  // only "upon contracting a valid marriage to the petitioner" (8 CFR 214.2(k)(6)(ii)). A wedding past the 90 days is
+  // kept as it happened. The entry and the wedding are never after today (V-DT-02).
+  notBefore('V-K1-02', 'k1_approval_date', input.k1_approval_date, input.k1_filing_date, 'The I-129F cannot be approved before it was filed');
+  notBefore('V-K1-02', 'k1_denial_date', input.k1_denial_date, input.k1_filing_date, 'The I-129F cannot be denied before it was filed');
+  notBefore('V-K1-03', 'k1_nvc_received_date', input.k1_nvc_received_date, input.k1_approval_date, 'The National Visa Center cannot have the case before the I-129F was approved');
+  notBefore('V-K1-03', 'k1_interview_date', input.k1_interview_date, latest(input.k1_approval_date, input.k1_nvc_received_date), 'The interview cannot be before the I-129F was approved or before the National Visa Center had the case');
+  notBefore('V-K1-04', 'k1_visa_issued_date', input.k1_visa_issued_date, latest(input.k1_approval_date, input.k1_interview_date), 'The visa cannot be issued before the I-129F was approved or before the interview');
+  notBefore('V-K1-05', 'k1_entry_date', input.k1_entry_date, latest(input.k1_approval_date, input.k1_visa_issued_date), 'The entry cannot be before the visa was issued');
+  notBefore('V-K1-06', 'k1_marriage_date', input.k1_marriage_date, input.k1_entry_date, 'The wedding cannot be before the entry on the K-1');
+  if (input.case_basis === 'k1') {
+    notBefore('V-K1-07', 'i485_filing_date', input.i485_filing_date, input.k1_marriage_date, 'A K-1 files the I-485 after the wedding, not before');
   }
   // An I-751 case (convex/lib/road/steps.ts I751_ROAD, convex/lib/i751Road.ts): its appointments and decision come after
   // its filing, and the filing comes in the 90 days before the conditional card ends or after them, never before: the

@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => null }));
-vi.mock("@/lib/db/uscisQuarterly", () => ({ getEbAwaitingVisa: async () => null, getI140ClassCountry: async () => null }));
+vi.mock("@/lib/db/uscisQuarterly", () => ({ getEbAwaitingVisa: async () => null, getI140ClassCountry: async () => null, getEbAwaitingHistory: async () => ({ asOfs: [], keys: [], counts: [] }) }));
 
 /** Every JSON-LD block a rendered page carries, parsed, in page order. */
 function jsonLd(container: HTMLElement): unknown[] {

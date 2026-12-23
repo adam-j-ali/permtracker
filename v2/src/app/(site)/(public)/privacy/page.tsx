@@ -344,6 +344,15 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"For a K-1 case: the I-129F receipt number, and the days it was filed, decided and reached the " +
+                    "National Visa Center, the visa interview, the visa, the entry to the United States and the " +
+                    "wedding, if you enter them. We use them only to show your case’s steps, to check its status with " +
+                    "USCIS and to tell you the day to marry by. You can add a child who comes on a K-2 visa to the " +
+                    "same case. None of it is in our public figures, a firm’s client page or the assistant"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"For an I-751 case (removing the conditions on a green card), if you enter them: its receipt " +
                     "number and the day it was filed, the dates of your biometrics, interview and decision, and the " +
                     "day your conditional green card ends. We use them only to show your case’s steps, to remind you " +
@@ -414,7 +423,7 @@ export default function PrivacyPage() {
               <li>
                 <KeepWhole>
                   {"If you manage cases for others, you can also keep a client’s asylum, TPS, DACA, naturalization, " +
-                    "O-1, OPT, I-751 or H-4 work permit case: the receipt numbers and dates you enter, to show the " +
+                    "O-1, OPT, I-751, H-4 work permit or K-1 case: the receipt numbers and dates you enter, to show the " +
                     "case’s steps and remind you of its dates. They’re never in our public figures or the assistant, " +
                     "and the case can’t be shared through a client link"}
                 </KeepWhole>
@@ -1833,7 +1842,7 @@ export default function PrivacyPage() {
             <p className="text-soft leading-relaxed">
               Our Telegram bot can send you an alert as a message, without an account or an email address. It can
               follow one DOL case, one USCIS receipt, one receipt block, one visa bulletin line, the month DOL&apos;s
-              queue reaches, or one employer&apos;s PERM cases. For a wage request it follows, it also tells you about
+              queue reaches, a USCIS form and the month you filed it, or one employer&apos;s PERM cases. For a wage request it follows, it also tells you about
               a PERM case that may follow it. The link on our page
               carries a one-time code that works once, within an hour, and never what you follow. You can also send the bot a DOL case number, a USCIS receipt number, a receipt block or a visa bulletin line, and it follows that for the chat; /list shows what the chat follows. A message it can&apos;t read as one of those is answered and not kept. Send /daily and the bot sends the day&apos;s figures each evening, the parts you choose, until you send /daily off or /stop. Once you start the
               chat, we keep its Telegram chat ID and what you asked to follow. We also keep the last status or news we

@@ -202,7 +202,8 @@ def lookups(decisions: list[dict] | None = None) -> dict[str, bytes]:
     return {
         "tblLookupBaseCity.csv": tsv("tblLookupBaseCity.csv", [
             {"idnBaseCity": 3, "BASE_CITY_CODE": "ATL", "BASE_CITY_NAME": "IMMIGRATION COURT", "BASE_CITY": "ATLANTA",
-             "BASE_STATE": "GA", "BASE_PHONE_NO": "4045549400"},
+             "BASE_STATE": "GA", "BASE_ST_ADDRESS": "180 TED TURNER DRIVE SW", "BASE_ZIP_1": "30303",
+             "BASE_PHONE_NO": "4045549400"},
             {"idnBaseCity": 30, "BASE_CITY_CODE": "MIA", "BASE_CITY_NAME": "IMMIGRATION COURT", "BASE_CITY": "MIAMI",
              "BASE_STATE": "FL"}]),
         "tblLookupHloc.csv": tsv("tblLookupHloc.csv", [
@@ -316,6 +317,11 @@ def test_figures(tmp: pathlib.Path) -> None:
     nat = doc["national"]
     courts = {c["code"]: c for c in doc["courts"]}
     check("both courts, most pending first", [c["code"] for c in doc["courts"]], ["ATL", "MIA"])
+    # The court's own address and phone, from EOIR's court list; a court the list gives none has none.
+    check("the court's street, ZIP and phone", [courts["ATL"][k] for k in ("street", "zip", "phone")],
+          ["180 TED TURNER DRIVE SW", "30303", "4045549400"])
+    check("and nothing where the list has nothing", [courts["MIA"][k] for k in ("street", "zip", "phone")],
+          [None, None, None])
 
     # Pending: distinct open cases of the five kinds EOIR counts. 112's two open proceedings are one case, 113's
     # decision without a date ends it, 118 is a fear review, 120 was closed.
@@ -375,7 +381,7 @@ def test_figures(tmp: pathlib.Path) -> None:
     check("a court with no hearing location of its code", courts["MIA"]["name"], "MIAMI, FL")
     check("the court's fields, as the brief names them", sorted(courts["ATL"]),
           sorted(["code", "name", "city", "state", "pending", "received_by_fy", "completed_by_fy", "median_days",
-                  "outcomes", "in_absentia", "represented_share", "asylum"]))
+                  "outcomes", "in_absentia", "represented_share", "asylum", "street", "zip", "phone"]))
 
     checks = doc["checks"]
     check("the check passed", (checks["applied"], checks["ok"]), (True, True))

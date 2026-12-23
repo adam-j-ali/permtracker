@@ -30,6 +30,11 @@ export function pairRows(t: Tracker): PairRow[] {
   });
 }
 
+/** The page's search description: the answer's first sentence, then what the page compares. At most 155 characters. */
+export function alternativeDescription(t: Tracker): string {
+  return `${alternativeAnswer(t).split(". ")[0]}. What it costs, what it does that we don't, and what PERM Tracker does free.`;
+}
+
 /** What this site does that the other doesn't: rows we answer yes and it answers no. An unread mark is never a no. */
 export const oursAlone = (rows: readonly PairRow[]): PairRow[] => rows.filter((r) => r.ours.mark === "yes" && r.theirs.mark === "no");
 

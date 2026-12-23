@@ -686,9 +686,23 @@ export class PermTracker {
    * An office's figures are employment-based; `basis: "family"` gives its family-based cases instead. Self-reported.
    * `step` with `time` ("3" months, "2026-10", "2026-07-01..2026-09-30" or "all") adds `timeFrame`, that step over that
    * time, by the day it `finished` (the default) or `started`.
+   * `view: "places"` gives `places`: one `step` at every place, or every step at one office, `center` or consulate.
    */
-  timelines(by: { office?: string; consulate?: string; basis?: "employment" | "family"; step?: string; time?: string; countedBy?: "finished" | "started" } = {}): Promise<Answer<Record<string, unknown>>> {
-    return this.get("/timelines", { office: by.office, consulate: by.consulate, basis: by.basis, step: by.step, time: by.time, countedBy: by.countedBy });
+  timelines(by: { office?: string; consulate?: string; basis?: "employment" | "family"; step?: string; time?: string; countedBy?: "finished" | "started"; view?: "places"; center?: string } = {}): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/timelines", { office: by.office, consulate: by.consulate, basis: by.basis, step: by.step, time: by.time, countedBy: by.countedBy, view: by.view, center: by.center });
+  }
+
+  /** Every list of records the search holds, each with its fields. */
+  recordLists(): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/records");
+  }
+
+  /**
+   * One list's rows, or its counts: send each field's key to filter, `by` to count (four fields at most), `sort`
+   * (field-asc or field-desc), `q` for words in the names, `page` and `per`.
+   */
+  records(list: string, by: Record<string, string | number | undefined> = {}): Promise<Answer<Record<string, unknown>>> {
+    return this.get(`/records/${encodeURIComponent(list)}`, by);
   }
 
   /** How close PERM Tracker's own estimates land, graded against what DOL and the State Department did. */

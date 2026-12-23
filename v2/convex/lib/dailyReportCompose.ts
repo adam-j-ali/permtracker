@@ -138,7 +138,18 @@ export const RESEND_DAILY_CAP = 100;
 export const RESEND_SEND_ONLY = "the Resend key can only send, so it cannot read the send log";
 
 /** What `dailyReport.facts` returns: counts only, never an address. */
+/** Counts for the growth block: signed-in people active lately, and this week's new accounts and alerts. */
+export interface Growth {
+  active: { day: number; week: number; month: number };
+  accounts: { week: number; before: number };
+  /** Null when a subscriber table is past what the report reads, so a count would miss its newest rows. */
+  alerts: { week: number; before: number } | null;
+}
+
 export interface Facts {
+  growth?: Growth;
+  /** The growth counts the report stored seven days ago, when it did. */
+  growthBefore?: Growth | null;
   users: number;
   signups24h: number;
   /** Accounts and the day's sign-ups by who they're for (absent in older reports). */
@@ -303,6 +314,28 @@ export interface ResendDay {
  * send-only key is a setting, not a fault: the section stays OK (its outbox
  * lines still show) and the line says why Resend's own count is missing.
  */
+export function growthSection(f: Facts): ReportSection | null {
+  const g = f.growth;
+  if (!g) return null;
+  const was = f.growthBefore?.active;
+  const active = (label: string, n: number, before: number | undefined) =>
+    `Signed-in people active in the last ${label}: ${n}${before === undefined ? "" : ` (${before} a week earlier)`}`;
+  return {
+    key: "growth",
+    title: "Growth",
+    status: "ok",
+    summary: `${g.active.week} signed-in people in 7 days, ${g.accounts.week} new account${g.accounts.week === 1 ? "" : "s"}`,
+    lines: [
+      active("day", g.active.day, was?.day),
+      active("7 days", g.active.week, was?.week),
+      active("30 days", g.active.month, was?.month),
+      `New accounts in 7 days: ${g.accounts.week} (${g.accounts.before} the 7 days before)`,
+      ...(g.alerts ? [`New confirmed alert sign-ups in 7 days: ${g.alerts.week} (${g.alerts.before} the 7 days before)`] : []),
+      "Saved cases, week by week, are in Traffic's funnel line",
+    ],
+  };
+}
+
 export function convexSections(f: Facts, resend: ResendDay | string, now: number): ReportSection[] {
   const subsLine = f.subs
     .map((s) => `${s.kind} ${s.live}${s.confirmed24h ? ` (+${s.confirmed24h})` : ""}${s.left24h ? ` (-${s.left24h})` : ""}`)
@@ -448,6 +481,8 @@ export function convexSections(f: Facts, resend: ResendDay | string, now: number
   }
   // Errors stays third: callers read [app, email, errors] by position.
   sections.splice(2, 0, errors);
+  const growth = growthSection(f);
+  if (growth) sections.push(growth);
   return sections;
 }
 

@@ -32,7 +32,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 
 const TITLE = "I-140 Tracker, Queue and Wait Calculator";
 const DESCRIPTION =
-  "How many I-140 petitions are waiting in your category, how fast USCIS clears them, and how that compares to the processing time USCIS publishes.";
+  "An I-140 tracker: how many petitions wait in your category, how fast USCIS clears them, and how that compares with USCIS's posted processing time.";
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,
@@ -105,7 +105,7 @@ export default async function I140CalculatorPage() {
             <KeepWhole>{"I-140 processing time, with reported cases"}</KeepWhole>
           </Link>
         </p>{" "}
-        <p className="mt-2 max-w-2xl text-base leading-relaxed text-foreground">Have a receipt? Get an email when its status changes.</p>{" "}
+        <p className="mt-2 max-w-2xl text-base leading-relaxed text-foreground"><KeepWhole>{"Tracking an I-140 receipt? Get an email when its status changes."}</KeepWhole></p>{" "}
         <Link href="/uscis-case-status" className={`${buttonVariants()} mt-3`}>
           Check my receipt
         </Link>

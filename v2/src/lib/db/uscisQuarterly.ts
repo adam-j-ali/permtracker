@@ -1,4 +1,5 @@
 import "server-only";
+import { packAwaiting, type AwaitingHistory } from "@/lib/awaitingHistory";
 
 import { cache } from "react";
 
@@ -355,7 +356,7 @@ async function officeFormQuarters(form: keyof typeof OFFICE_FORM_TABLES, code: s
 export const getN400OfficeQuarters = cache((code: string) => officeFormQuarters("N-400", code));
 export const getI130OfficeQuarters = cache((code: string) => officeFormQuarters("I-130", code));
 
-/** One office's I-130s in the newest quarter: every figure for the form page's table, most waiting first. */
+/** One office's I-130s (or N-400s) in the newest quarter: every figure for the form page's table, most waiting first. */
 export interface I130OfficeRow {
   code: string;
   office: string;
@@ -377,16 +378,21 @@ export interface I130Offices {
   offices: I130OfficeRow[];
 }
 
-/** Every office of the I-130 file's newest quarter, a hundred rows by its key. Null before the first load. */
-export const getI130Offices = cache(async (): Promise<I130Offices | null> => {
+/**
+ * Every office of a form's office file in its newest quarter, a hundred rows by its key. Null before the first load.
+ * Only the I-130's file splits the waiting by relative; the others read those two as null.
+ */
+async function officeCounts(form: keyof typeof OFFICE_FORM_TABLES): Promise<I130Offices | null> {
+  const table = OFFICE_FORM_TABLES[form];
   const [head] = await rows<{ fy: number; quarter: number }>(
-    "SELECT fy, quarter FROM uscis_i130_offices ORDER BY fy DESC, quarter DESC LIMIT 1",
+    `SELECT fy, quarter FROM ${table} ORDER BY fy DESC, quarter DESC LIMIT 1`,
   ).catch(beforeFirstLoad<{ fy: number; quarter: number }[]>([]));
   if (!head) return null;
+  const relatives = form === "I-130" ? "imm_pending, oth_pending" : "NULL AS imm_pending, NULL AS oth_pending";
   const list = await rows<Record<string, unknown>>(
     `SELECT code, office, state, quarter_end, source_file, all_received, all_approved, all_denied, all_pending,
-            imm_pending, oth_pending
-       FROM uscis_i130_offices WHERE fy = ? AND quarter = ? ORDER BY all_pending DESC, code`,
+            ${relatives}
+       FROM ${table} WHERE fy = ? AND quarter = ? ORDER BY all_pending DESC, code`,
     [head.fy, head.quarter],
   );
   const all = list.map((r) => ({
@@ -400,7 +406,10 @@ export const getI130Offices = cache(async (): Promise<I130Offices | null> => {
     quarterEnd: String(list[0]!.quarter_end), sourceFile: String(list[0]!.source_file), total: { ...total, pending: total.pending },
     offices: all.filter((r) => r.code !== "ALL"),
   };
-});
+}
+
+export const getI130Offices = cache(() => officeCounts("I-130"));
+export const getN400Offices = cache(() => officeCounts("N-400"));
 
 /** Where the waiting I-130s were at one quarter's end, by USCIS's count. */
 export interface I130Where {
@@ -502,6 +511,18 @@ export const getEbAwaitingVisa = cache(async (): Promise<EbAwaitingVisa | null> 
       ? { asOf: String(prevHead.as_of), cells: previous.map(({ country, category, count }) => ({ country, category, count })) }
       : null,
   };
+});
+
+/**
+ * Every count of approved petitions waiting that's held, packed for a reader to compare the newest with any of them:
+ * the counts' days oldest first, each "country|category" key once, and a row of counts per day (null where a cell
+ * wasn't published). The table holds a few dozen rows a count.
+ */
+export const getEbAwaitingHistory = cache(async (): Promise<AwaitingHistory> => {
+  const got = await rows<{ as_of: string; country: string; category: string; count: number | string }>(
+    "SELECT as_of, country, category, count FROM uscis_eb_awaiting_visa ORDER BY as_of",
+  ).catch(beforeFirstLoad([]));
+  return packAwaiting(got.map((r) => ({ asOf: String(r.as_of), country: String(r.country), category: String(r.category), count: Number(r.count) })));
 });
 
 // ---------------------------------------------------------------------------

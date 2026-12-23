@@ -134,7 +134,7 @@ describe("an I-751 case's dates, across its steps", () => {
 });
 
 describe("I751_ROAD", () => {
-  const off = { tps: true, daca: true, n400: true, o1: true, opt: true, i751: false, h4: false };
+  const off = { tps: true, daca: true, n400: true, o1: true, opt: true, i751: false, h4: false, k1: false };
 
   it("refuses the kind, a pick and every field while it's off, and takes a clear", () => {
     expect(closedRoadMessage("i751", off)).toBe("I-751 cases aren't open yet.");

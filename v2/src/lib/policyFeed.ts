@@ -233,6 +233,9 @@ export interface StripMark {
   bar: { x0: number; x1: number; open: boolean } | null;
 }
 
+/** An agency announcement's tick: what it's drawn and named from, and no more. */
+export type StripTick = Pick<StripMark, "x" | "title" | "type" | "publicationDate">;
+
 export interface StripMonth {
   x: number;
   /** "Oct", or "Jan 2026" at a year boundary and on the first label. */
@@ -245,7 +248,7 @@ export interface Strip {
   months: StripMonth[];
   register: StripMark[];
   /** The agencies' own announcements, the short ticks. */
-  announcements: StripMark[];
+  announcements: StripTick[];
   todayX: number;
   /** Documents older than the strip, stated in words under it. */
   earlierRegister: number;
@@ -295,7 +298,8 @@ export function buildStrip(feed: PolicyFeed, today: string, monthsBack = 12): St
     end,
     months,
     register: feed.register.filter((n) => n.status !== "withdrawn" && inStrip(n)).map(mark),
-    announcements: feed.announcements.filter(inStrip).map(mark),
+    // A tick is drawn from these alone; an announcement's long address-like number stays off the page's data.
+    announcements: feed.announcements.filter(inStrip).map((n) => ({ x: xOf(n.publicationDate), title: n.title, type: n.type, publicationDate: n.publicationDate })),
     todayX: xOf(today),
     earlierRegister: feed.register.filter((n) => n.publicationDate < start).length,
     earlierAnnouncements: feed.announcements.filter((n) => n.publicationDate < start).length,

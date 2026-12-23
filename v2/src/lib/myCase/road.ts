@@ -12,6 +12,7 @@ import {
   DACA_ROAD,
   H4_ROAD,
   I751_ROAD,
+  K1_ROAD,
   N400_ROAD,
   O1_ROAD,
   OPT_ROAD,
@@ -19,6 +20,7 @@ import {
   type DacaStepId,
   type H4StepId,
   type I751StepId,
+  type K1StepId,
   type N400StepId,
   type O1StepId,
   type OptStepId,
@@ -67,6 +69,7 @@ export interface MyRoadStep {
     | O1StepId
     | OptStepId
     | H4StepId
+    | K1StepId
     | I751StepId;
   title: string;
   state: RoadState;
@@ -139,6 +142,13 @@ export const END: Record<MyRoadStep["key"], string> = {
   h4Decision: "h4ApprovalDate",
   h4Card: "h4CardReceivedDate",
   h4Renewal: "h4RenewalFilingDate",
+  k1Filed: "k1FilingDate",
+  k1Decision: "k1ApprovalDate",
+  k1Nvc: "k1NvcReceivedDate",
+  k1Visa: "k1VisaIssuedDate",
+  k1Entry: "k1EntryDate",
+  k1Wedding: "k1MarriageDate",
+  k1GreenCard: "i485ApprovalDate",
   i751Filed: "i751FilingDate",
   i751Biometrics: "i751BiometricsDate",
   i751Interview: "i751InterviewDate",
@@ -410,7 +420,7 @@ export function myCaseRoad(
   return { about, steps: placed, ask, filled: known.filter((f) => f.value).length, total: known.length };
 }
 
-type StepFields = { numbers: [string, MyCaseFieldKind, string][]; dates: [string, string][] };
+type StepFields = { numbers: [string, MyCaseFieldKind, string][]; dates: [string, string][]; folds?: MyRoadStep["folds"] };
 
 /** A question the page may ask, and whether the person has reached it. */
 type OwnRoadAsk = MyRoadAsk & { reached: boolean };
@@ -610,6 +620,53 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
       ];
     },
   },
+  k1: {
+    road: K1_ROAD,
+    about: () => [],
+    fields: {
+      k1Filed: { numbers: [["k1ReceiptNumber", "number", "I-129F receipt number"]], dates: [["k1FilingDate", "Filed"]] },
+      k1Decision: { numbers: [], dates: [["k1ApprovalDate", "Approved"], ["k1DenialDate", "Denied"]] },
+      k1Nvc: { numbers: [], dates: [["k1NvcReceivedDate", "Case received"]] },
+      k1Visa: { numbers: [], dates: [["k1InterviewDate", "Interview"], ["k1VisaIssuedDate", "Visa issued"]] },
+      k1Entry: { numbers: [], dates: [["k1EntryDate", "Entered the US"]] },
+      k1Wedding: { numbers: [], dates: [["k1MarriageDate", "Married"]] },
+      // The I-485 and what rides on it, in the I-485's own fields, folded as a green card road's step folds them.
+      k1GreenCard: {
+        numbers: [
+          ["i485ReceiptNumber", "number", "I-485 receipt number"],
+          ["eadReceiptNumber", "number", "Work permit receipt number"],
+          ["apReceiptNumber", "number", "Travel document receipt number"],
+        ],
+        dates: [
+          ["i485FilingDate", "Filed"], ["i485BiometricsDate", "Fingerprints"], ["i485InterviewDate", "Interview"],
+          ["eadFilingDate", "Work permit filed"], ["eadApprovalDate", "Work permit approved"], ["eadReceivedDate", "Work permit card received"],
+          ["apFilingDate", "Travel document filed"], ["apApprovalDate", "Travel document approved"], ["apReceivedDate", "Travel document received"],
+          ["i485ApprovalDate", "Approved"], ["i485DenialDate", "Denied"], ["cardReceivedDate", "Card received"],
+        ],
+        folds: [
+          { key: "ead", title: I485_FOLD_TITLES.ead, fields: ["eadReceiptNumber", "eadFilingDate", "eadApprovalDate", "eadReceivedDate"] },
+          { key: "ap", title: I485_FOLD_TITLES.ap, fields: ["apReceiptNumber", "apFilingDate", "apApprovalDate", "apReceivedDate"] },
+        ],
+      },
+    },
+    denied: { step: "k1Decision", field: "k1DenialDate" },
+    // The I-129F's receipt and day while it waits, the interview, the entry (the 90 days to marry count from it), then
+    // the I-485's. A K-2 child's case asks its own steps only, about the child. A wedding is added, never asked.
+    asks: (now, _steps, val) => {
+      const w = whoseOf({ householdRole: val("householdRole") });
+      const petition = now?.key === "k1Filed" || now?.key === "k1Decision";
+      const visa = now?.key === "k1Visa";
+      const card = now?.key === "k1GreenCard";
+      return [
+        { field: "k1ReceiptNumber", kind: "number", question: "What's your I-129F receipt number?", help: "Three letters and ten digits, at the top of the I-797 notice USCIS sent the citizen who filed. We'll email you when USCIS moves it.", step: "I-129F petition", reached: petition },
+        { field: "k1FilingDate", kind: "date", question: "When was your I-129F filed?", help: "The day on the receipt notice. It dates the estimate after it.", step: "I-129F petition", reached: petition },
+        { field: "k1InterviewDate", kind: "date", question: `When is ${w.whose} visa interview?`, help: "The day on the interview letter.", step: "Interview and visa", reached: visa },
+        { field: "k1EntryDate", kind: "date", question: `When did ${w.who} enter the US?`, help: w === SELF ? "The admission date on your I-94. Your 90 days to marry count from it." : "The admission date on their I-94.", step: "Entry to the US", reached: now?.key === "k1Entry" },
+        { field: "i485ReceiptNumber", kind: "number", question: `What's ${w.whose} I-485 receipt number?`, help: "Three letters and ten digits, at the top of the I-797C receipt notice. We'll email you when USCIS moves it.", step: "Green card (I-485)", reached: card },
+        { field: "i485FilingDate", kind: "date", question: `When was ${w.whose} I-485 filed?`, help: "The day on the receipt notice.", step: "Green card (I-485)", reached: card },
+      ];
+    },
+  },
   i751: {
     road: I751_ROAD,
     // The day the conditional card ends: the 90 days to file count back from it (convex/lib/i751Road.ts).
@@ -669,8 +726,10 @@ function ownCaseRoad(
   { premium, stemReports }: { premium: boolean; stemReports: boolean },
 ): MyRoad {
   const states = ownRoadStepStates(c as RoadCase) ?? {};
-  const about: MyCaseField[] = [one("caseBasis", "basis", "Kind of case"), ...spec.about(val).map(([field, kind, name]) => one(field, kind, name))];
-  const steps: MyRoadStep[] = spec.road.map(({ id, name }) => {
+  // A K-2 child rides on the parent's case: its kind is the main case's, and it has only its own steps.
+  const child = isDerivative(c as { derivative?: unknown; householdOf?: unknown });
+  const about: MyCaseField[] = [...(child ? [] : [one("caseBasis", "basis", "Kind of case")]), ...spec.about(val).map(([field, kind, name]) => one(field, kind, name))];
+  const steps: MyRoadStep[] = spec.road.filter(({ id }) => !child || id in states).map(({ id, name }) => {
     const state = states[id as keyof typeof states] ?? "ahead";
     const f = spec.fields[id] ?? { numbers: [], dates: [] };
     const day = PREMIUM_DAY[id];
@@ -682,7 +741,7 @@ function ownCaseRoad(
       state: state === "stopped" ? "done" : state,
       numbers: f.numbers.map(([field, kind, label]) => one(field, kind, label)),
       dates: [...f.dates.map(([field, label]) => one(field, "date", label)), ...premiumDay, ...reports.map((r) => one(r, "date", STEM_REPORT_LABELS[r]))],
-      ...(id === "optPeriod" && reports.length > 0 ? { folds: [{ key: "stem-reports", title: "Reports you gave your school", fields: reports }] } : {}),
+      ...(id === "optPeriod" && reports.length > 0 ? { folds: [{ key: "stem-reports", title: "Reports you gave your school", fields: reports }] } : f.folds ? { folds: f.folds } : {}),
     };
   });
   const now = steps.find((s) => s.state === "now") ?? null;
@@ -690,7 +749,7 @@ function ownCaseRoad(
   const ask: MyRoadAsk | null = next ? { field: next.field, kind: next.kind, question: next.question, help: next.help, step: next.step } : null;
   // Counted: what it's about, each finished step's closing day, and the step they're on, its number and first date.
   const known = [
-    ...about.slice(1),
+    ...about.filter((f) => f.field !== "caseBasis"),
     ...steps.flatMap((s) => {
       if (s.state === "done") return s.dates.filter((d) => d.field === END[s.key] || (s.key === spec.denied.step && d.field === spec.denied.field && d.value));
       if (s.state === "now") return [...s.numbers.slice(0, 1), ...s.dates.slice(0, 1).filter((d) => d.field !== END[s.key])];

@@ -8,6 +8,8 @@
  * EVERY READ OPERATION IS IN EXACTLY ONE TOOL (openapi.test.ts), and every name a tool ever had is still answered
  * (`currentToolCall`), so an assistant or a script that learned an older list keeps working.
  */
+import { RECORD_SETS } from "@/lib/search/recordSets";
+
 import { QUARTERLY_FAMILIES } from "./quarterlyFamilies";
 import type { EndpointDoc, ParamDoc } from "./openapi";
 
@@ -210,10 +212,26 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     example: { kind: "court", slug: "miami-florida" },
   },
   {
+    name: "search_records",
+    title: "Search the records",
+    description: `Any list the site's search holds, as rows or counts. Without list, the lists and their fields: read that first. Lists: ${RECORD_SETS.map((s) => s.key).join(", ")}.`,
+    ops: { listRecordLists: {}, searchRecords: {} },
+    pick: (a) => (a.list ? "searchRecords" : "listRecordLists"),
+    words: {
+      list: "A list's key. Left out, the lists and their fields.",
+      filters: "Field filters as a query string: state=CA&fy=2026.",
+      by: "Count by these fields, comma-joined, four at most.",
+      sort: "field-asc or field-desc.",
+      q: "Words in the names.",
+      page: "Page of results.",
+    },
+    example: { list: "reported-steps", by: "step" },
+  },
+  {
     name: "get_timelines",
     title: "Get the timelines people reported",
     description:
-      "How long each step took for people who reported their own cases, each counted once: median and quarter days by month, and who's still waiting. Employment-based unless basis is family; the two are never mixed. Self-reported: say so when quoting it.",
+      "How long each step took for people who reported their own cases, each counted once: median and quarter days by month, and who's still waiting. Employment-based unless basis is family; the two are never mixed. view places: one step at every office, center and consulate, or every step at one of them. Self-reported: say so when quoting it.",
     ops: { getTimelines: {} },
     words: {
       office: "A USCIS office's three-letter code.",
@@ -222,6 +240,8 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
       step: "One step's id, from steps, for its figure over any time frame.",
       time: "With step: 1, 2, 3, 6 or 12 months back, a month (2026-11), two days (2026-07-01..2026-09-30) or all.",
       countedBy: "With step: count cases by the day it finished or started.",
+      view: "places: each place's count, middle wait and 9 in 10. Send step, office, center or consulate with it.",
+      center: "With view places: a service center, NSC or TSC (Texas).",
     },
     example: { office: "SFV" },
   },

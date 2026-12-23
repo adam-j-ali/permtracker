@@ -42,11 +42,11 @@ function CaseSummary({ event }: { event: CalendarEventType }) {
   return (
     <div className="w-72">
       <div className="border-b border-border px-3 py-2">
-        <p className="truncate font-heading text-sm font-bold" title={caseTitle(event)} data-private>
+        <p className="break-words font-heading text-sm font-bold" data-private>
           {caseTitle(event)}
         </p>{" "}
         {event.positionTitle ? (
-          <p className="truncate text-sm text-muted-foreground" title={event.positionTitle}>
+          <p className="break-words text-sm text-muted-foreground">
             {event.positionTitle}
           </p>
         ) : null}

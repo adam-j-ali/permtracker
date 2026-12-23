@@ -1,10 +1,10 @@
 import { hitRow, hitSpan } from "@/components/data/ChartHit";
-import { ChartHitRows } from "@/components/data/ChartHitRows";
+import { ChartHitRows, WeekHitRows } from "@/components/data/ChartHitRows";
 import { ChartTips } from "@/components/data/ChartTips";
 import { evenTickIndices, tickAnchor } from "@/components/tools/chartTicks";
 import { segments, toWeeks, weekStart, type ActivityDay } from "@/lib/activityStats";
 import { formatInt } from "@/lib/format";
-import { monthTick, shortDate } from "@convex/lib/months";
+import { monthTick } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /**
@@ -75,10 +75,6 @@ function quarterKey(iso: string): string {
 function quarterLabel(key: string): string {
   const [year, q] = key.split("-");
   return `${QUARTERS[Number(q)]} ${year}`;
-}
-
-function weekLabel(iso: string): string {
-  return `Week of ${shortDate(iso) ?? iso}`;
 }
 
 export function DecisionPaceChart({
@@ -334,17 +330,15 @@ export function DecisionPaceChart({
             </text>
           ))}
           {/* A column per week, drawn by the browser: a thousand of them drawn here were 0.83 MB of the page. */}
-          <ChartHitRows
+          <WeekHitRows
             y={PAD_T}
             height={plotH}
-            rows={plotted.map((p) =>
-              hitRow(
-                hitSpan(p.i, spine.length, x, PAD_L, W - PAD_R),
-                x(p.i),
-                y(p.total),
-                `${weekLabel(p.week.weekStart)}\n${formatInt(p.week.total)} decided\n${formatInt(p.week.certified)} certified\n${formatInt(p.week.denied)} denied\n${formatInt(p.week.withdrawn)} withdrawn\n${p.label}`,
-              ),
-            )}
+            sources={series.map((s) => s.label)}
+            rows={plotted.map((p) => {
+              const [left, width, cx, cy] = hitRow(hitSpan(p.i, spine.length, x, PAD_L, W - PAD_R), x(p.i), y(p.total), "");
+              const { weekStart: week, total, certified, denied, withdrawn } = p.week;
+              return [left, width, cx, cy, week, total, certified, denied, withdrawn, series.findIndex((s) => s.label === p.label)];
+            })}
           />
         </svg>
       </ChartTips>

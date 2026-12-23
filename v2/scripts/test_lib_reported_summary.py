@@ -326,6 +326,18 @@ def main() -> int:
     check(list(own) == ["SFV"] and own["SFV"]["cases"] == len(family), "family cases get their own office summary")
     check("office-family:SFV" in rs.all_summaries(office + family, TODAY), "stored under office-family:<code>")
 
+    # The I-140 by service center and by office: a kind of premium a row, never one median over two.
+    i140 = [{"category": "EB-2", "premium": kind, "i140_receipt": ago(took + 20), "i140_decided": ago(20), "i140_decision": "approved",
+             "center": "NSC", "office": "SFV"} for kind, took in (("with filing", 14), ("after filing", 200)) for _ in range(6)]
+    nsc = {s["id"]: s for s in rs.center_summaries(i140, TODAY)["centers"]["NSC"]["steps"]}
+    check(nsc["i140-with-perm"]["median"] == 14 and nsc["i140-after-perm"]["median"] == 200 and nsc["i140-with-niw"]["n"] == 0,
+          "premium with filing and premium added later are timed apart, the NIW apart from both")
+    check({s["id"] for s in rs.office_summaries(i140, TODAY)["SFV"]["i140Steps"]} == {s["id"] for s in rs.CENTER_STEPS},
+          "an office's own I-140 rows are the same ones")
+    days = rs.place_days(i140, TODAY)
+    check(set(days) == {"placedays:office:SFV", "placedays:center:NSC"} and len(days["placedays:center:NSC"]["steps"]["i140-with-perm"]) == 6,
+          "each place keeps its own finished cases for a picked time frame")
+
     # Every group has its steps, the ids are unique, and every field a step reads is one the merge carries.
     import lib_reported_cases as rc
     check({x["group"] for x in rs.STEPS} == set(rs.GROUPS) and len({x["id"] for x in rs.STEPS}) == len(rs.STEPS)
@@ -336,7 +348,7 @@ def main() -> int:
           "and every side figure, with ids of its own")
     posts = [dict(nvc_complete=ago(100 + k), consular_interview=ago(40 + k), post="mumbai") for k in range(25)]
     keys = set(rs.all_summaries(posts + office, TODAY))
-    check(keys == {"all", "family", "priority-dates", "office:SFV", "post:mumbai"},
+    check(keys == {"all", "family", "priority-dates", "centers", "stepplaces", "office:SFV", "post:mumbai"},
           "one summary for all (employment-based), one for family cases, the priority date lines, each busy office and each busy consulate")
 
     # A self-petition's priority date is its I-140's filing day; an employer's petition's isn't.
@@ -587,6 +599,50 @@ def main() -> int:
           and len(view["days"]) == rs.SILENT_DAYS and view["days"][-1]["day"] == TODAY.isoformat(),
           f"people per day, each once, the window ending today: {view and (view['people'], by_day.get(ago(2)))}")
     check(rs.silent_update_view(sil[:4], TODAY) is None, "under the floor in all, no figure")
+
+    # Every step, place by place: the same figure as the place's own page, and small counts from listed cases alone.
+    pending = lambda office: [{"i485_receipt": ago(60), "office": office, "category": "EB-2", "as_of": ago(1)}
+                              for _ in range(4)]
+    nyc_cases = [i485(100 + k, 40 + k, office="NYC", category="EB-2") for k in range(6)]
+    two = [i485(100, 50 + k, office="BOS", category="EB-2") for k in range(2)]
+    alone = i485(100, 50, office="BOS", category="EB-2")
+    hidden = i485(100, 50, office="MIA", category="EB-2")
+    fam = i485(90, 30, office="NYC", category="Family")
+    listed = nyc_cases[:2] + two + pending("BOS") + pending("MIA") + [fam]
+    at = nyc_cases + two + [alone, hidden, fam] + pending("BOS") + pending("MIA") + pending("MIA")[:1]
+    at += [{**c, "category": "Family"} for c in pending("NYC")]
+    sp = rs.step_places(at, TODAY, listed)
+    rows = {r["code"]: r for r in next(s for s in sp["employment"] if s["id"] == "i485-gc")["places"]}
+    own = rs.office_summaries(at, TODAY, listed=listed)
+    gc = lambda code: next(s for s in own[code]["steps"] if s["id"] == "i485-gc")
+    nyc = rows["NYC"]
+    check(nyc["n"] == 6 and (nyc["n"], nyc["median"], nyc["p90"], nyc["windowDays"])
+          == (gc("NYC")["n"], gc("NYC")["median"], gc("NYC")["p90"], gc("NYC")["windowDays"]),
+          f"five or more is unchanged and equals its own page's: {nyc}")
+    bos = rows["BOS"]
+    check(bos["n"] == 2 and bos["median"] is None and gc("BOS")["n"] == 2 and gc("BOS")["allTime"] == 2
+          and sum(m["n"] for m in gc("BOS")["months"]) == 2, f"one private and two listed count 2: {bos} {gc('BOS')}")
+    check("MIA" not in rows and (gc("MIA")["n"], gc("MIA")["allTime"]) == (0, 0),
+          f"a private case alone gives no row and no count: {rows.keys()}")
+    check(rs.all_summaries(at, TODAY)["office:BOS"]["steps"] and
+          next(s for s in rs.all_summaries(at, TODAY)["office:BOS"]["steps"] if s["id"] == "i485-gc")["n"] == 0,
+          "without the listed cases a small count is 0")
+    # A step over the floor can still hold one person's month, and a waiting step one person: both from listed cases.
+    late = nyc_cases + [i485(400, 40, office="NYC", category="EB-2")]
+    lone = next(s for s in rs.office_summaries(late, TODAY, listed=nyc_cases)["NYC"]["steps"] if s["id"] == "i485-gc")
+    seen_months = next(s for s in rs.office_summaries(late, TODAY, listed=late)["NYC"]["steps"] if s["id"] == "i485-gc")["months"]
+    check(sum(m["n"] for m in lone["months"]) <= sum(m["n"] for m in seen_months)
+          and all(m["n"] >= rs.FLOOR or m["n"] <= sum(1 for c in nyc_cases if c["i485_decided"][:7] == m["month"]) for m in lone["months"]),
+          f"no month's small count from a private case: {lone['months']}")
+    stage = lambda own, code: {r["id"]: r["count"] for r in own[code]["waiting"]["byStage"]}
+    five = pending("MIA") + pending("MIA")[:1]
+    check(sum(stage(rs.office_summaries(five, TODAY, listed=five), "MIA").values()) == 5
+          and sum(stage(rs.office_summaries(pending("MIA") + [hidden], TODAY, listed=[]), "MIA").values()) == 0
+          and rs.office_summaries(pending("MIA") + [hidden], TODAY, listed=[])["MIA"]["waiting"]["heard"] == 0,
+          "a waiting step under five counts its listed people alone")
+    fams = next(s for s in sp["family"] if s["id"] == "i485-gc")["places"]
+    check([(r["code"], r["n"]) for r in fams] == [("NYC", 1)], f"family kept apart: {fams}")
+    check(all(s["group"] != "perm" for s in sp["employment"]), "no PERM step is timed by a place")
 
     print(f"{failures} failed")
     return 1 if failures else 0

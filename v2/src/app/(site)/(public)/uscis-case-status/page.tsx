@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { ArrowRightIcon, ArrowSquareOutIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 
+import { I130CategoryNote } from "@/components/uscis/I130Categories";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { PageBasics } from "@/components/data/PageBasics";
 import { FaqList } from "@/components/tools/FaqList";
@@ -85,7 +86,7 @@ import { USCIS_STATUS_FRAME, UscisStatusAlso, UscisStatusHeading, UscisStatusInt
 
 const TITLE = "USCIS Case Status Tracker by Receipt Number";
 const DESCRIPTION =
-  "Track an I-485, I-140 or any USCIS receipt: its last status in our sample, an email when it changes, and how many cases ahead of yours are still open.";
+  "USCIS case status for an I-485, I-140 or any receipt: the last status our sample saw, an email when it changes, and how many ahead are still open.";
 
 const USCIS_STATUS_URL = "https://egov.uscis.gov/casestatus/landing.do";
 const USCIS_EMMA_URL = "https://www.uscis.gov/tools/meet-emma-our-virtual-assistant";
@@ -315,7 +316,12 @@ export default async function UscisCaseStatusPage({
       ) : null}
       {/* How many cases around it are still open answers the next question, so it sits with the answer. */}
       {receipt ? <ReceiptSampleNote receipt={receipt} form={seen?.form ?? null} /> : null}
-      {seen?.form === "I-130" && seen.month ? <SameMonthStillOpen form="I-130" month={seen.month} /> : null}
+      {seen?.form === "I-130" && seen.month ? (
+        <>
+          <SameMonthStillOpen form="I-130" month={seen.month} />{" "}
+          <I130CategoryNote className="mt-3" />
+        </>
+      ) : null}
       {/* One optional question, then the lookup's box. */}
       {watchable ? <LookupQuestion source="uscis-receipt" className="mt-10" /> : null}{" "}
       {/* The result ends with the lookup's box, where the receipt's email alert always sat (#watch): the alert, or the
@@ -409,7 +415,10 @@ export default async function UscisCaseStatusPage({
         </Fold>
       </FoldList>
 
-      <TimelinePictureLink className="mt-14" />
+      <TimelinePictureLink className="mt-14" />{" "}
+      <p className="mt-6 text-base">
+        Choosing an app to follow a receipt? <Link href="/compare/uscis-apps" className={link}>See the USCIS case tracker apps compared</Link>.
+      </p>
 
       <section className="mt-14">
         <h2 className="font-heading text-2xl font-bold">FAQs</h2>{" "}

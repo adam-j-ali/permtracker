@@ -80,6 +80,10 @@ export interface StatusCalculationInput extends GreenCardFields {
   i751ReceiptNumber?: string | null;
   i751FilingDate?: string | null;
   i751ApprovalDate?: string | null;
+  // A K-1's I-129F (greenCard.ts K1_TEXT_FIELDS); its I-485 is the shared fields.
+  k1ReceiptNumber?: string | null;
+  k1FilingDate?: string | null;
+  k1ApprovalDate?: string | null;
   // An H-4 spouse's I-765 (greenCard.ts H4_TEXT_FIELDS).
   h4ReceiptNumber?: string | null;
   h4FilingDate?: string | null;
@@ -446,6 +450,11 @@ export function calculateAutoStatus(input: StatusCalculationInput): AutoStatusRe
   if (road === 'opt') return calculateOwnRoadStatus(input.optApprovalDate, input.optFilingDate, input.optReceiptNumber);
   if (road === 'i751') return calculateOwnRoadStatus(input.i751ApprovalDate, input.i751FilingDate, input.i751ReceiptNumber);
   if (road === 'h4') return calculateOwnRoadStatus(input.h4ApprovalDate, input.h4FilingDate, input.h4ReceiptNumber);
+  // A K-1's road ends at its green card, so the card in hand completes it.
+  if (road === 'k1') {
+    if (input.cardReceivedDate) return { caseStatus: 'complete', progressStatus: 'approved' };
+    return calculateOwnRoadStatus(input.k1ApprovalDate, input.k1FilingDate, input.k1ReceiptNumber);
+  }
 
   // -------------------------------------------------------------------------
   // 0. The green card arrived: the case is complete, whatever was left open

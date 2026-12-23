@@ -26,17 +26,19 @@ export interface RFEValidationInput {
   i129_filing_date?: string | null;
   /** A family-based case's petition's filing day (Form I-130), which a request on it is judged against. */
   i130_filing_date?: string | null;
+  /** A K-1 case's petition's filing day (Form I-129F), which a request on it is judged against. */
+  i129f_filing_date?: string | null;
 }
 
-/** The filing day each form's request must come after; null for the I-129F, whose own days no case keeps. */
-const FILED: Record<RfeEntryForm, 'i140_filing_date' | 'i485_filing_date' | 'i765_filing_date' | 'i131_filing_date' | 'i129_filing_date' | 'i130_filing_date' | null> = {
+/** The filing day each form's request must come after (the I-129F's is kept by a K-1 case alone). */
+const FILED: Record<RfeEntryForm, 'i140_filing_date' | 'i485_filing_date' | 'i765_filing_date' | 'i131_filing_date' | 'i129_filing_date' | 'i130_filing_date' | 'i129f_filing_date'> = {
   'I-140': 'i140_filing_date',
   'I-485': 'i485_filing_date',
   'I-765': 'i765_filing_date',
   'I-131': 'i131_filing_date',
   'I-129': 'i129_filing_date',
   'I-130': 'i130_filing_date',
-  'I-129F': null,
+  'I-129F': 'i129f_filing_date',
 };
 
 /**

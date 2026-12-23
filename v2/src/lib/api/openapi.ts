@@ -15,6 +15,7 @@
  * Pure: no server-only import. Answers' shapes live in ./schemas.ts and the
  * error codes in ./errors.ts.
  */
+import { catalogueMeta, recordCatalogue } from "./recordCatalogue";
 import { QUARTERLY_FAMILIES } from "./quarterlyFamilies";
 import { z } from "zod";
 
@@ -47,6 +48,8 @@ import {
   ReceiptBlocksSchema,
   ReceiptMonthsSchema,
   StepTimesSchema,
+  RecordListsSchema,
+  RecordSearchSchema,
   TimelinesSchema,
   UscisFilingChartsSchema,
   UscisI130Schema,
@@ -86,7 +89,7 @@ import {
 import { ASSISTANT_TOOLS, toolFor } from "./mcpTools";
 
 /** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
-export const API_VERSION = "1.16.0";
+export const API_VERSION = "1.17.0";
 
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
 
@@ -100,6 +103,7 @@ export const TAGS = [
   { name: "Consulates", description: "Each consulate's immigrant visa interview line, from the State Department's IV Scheduling Status Tool, and the immigrant visas it issued each month." },
   { name: "Immigration courts", description: "Each immigration court's and judge's figures from the Justice Department's EOIR case file: cases waiting, decisions and how they ended. Counts and shares only, never a case." },
   { name: "Reported timelines", description: "How long each step took for people who reported their own cases, merged across sources and counted once each. Also who's still waiting. Self-reported, and counts only." },
+  { name: "Records", description: "Every list of records the site's search holds, as rows or as counts grouped by up to four fields: the same lists, fields and orders as the search page." },
   { name: "Accuracy", description: "How close PERM Tracker's own estimates land, graded against what DOL and the State Department actually did." },
   { name: "Lookups", description: "Two lookups that need no key, under shared limits: a printed employer name to its page, and a job title to its SOC codes." },
   { name: "Exports", description: "A search's whole answer, past one page, as CSV or JSON. Needs the export scope." },
@@ -925,12 +929,50 @@ export const ENDPOINTS: EndpointDoc[] = [
     tool: { title: "Get one immigration judge" },
   },
   {
+    id: "listRecordLists",
+    tag: "Records",
+    path: "/records",
+    summary: "List the lists of records",
+    description:
+      "Every list of records the site's search holds, each with its key, name, what a row is, where it comes from, and every field's key, label, kind, unit, choices and whether it groups. Read it before /records/{list}.",
+    example: "/records",
+    counted: true,
+    response: {
+      schema: RecordListsSchema,
+      schemaName: "RecordLists",
+      example: { lists: recordCatalogue().lists.filter((l) => l.list === "reported-steps") },
+      meta: catalogueMeta(),
+    },
+    tool: { title: "Search the records" },
+  },
+  {
+    id: "searchRecords",
+    tag: "Records",
+    path: "/records/{list}",
+    summary: "Read one list of records, as rows or counts",
+    description:
+      "One list's rows, or counts grouped by up to four fields, read as the site's search reads it. Send any field from /records as its own argument to filter (or several in filters), by to count, sort, q for words in the names, page and per. What can't be read is left out and said in refused. 25 rows a page, 100 at most. An answer stops at its 1,000th row: filter it, or count it by a field, to reach the rest. The rows an account reads are counted by the hour and the day, 10,000 and 25,000.",
+    example: "/records/reported-steps?by=step",
+    params: [
+      { name: "list", in: "path", required: true, description: "A list's key from /records.", example: "reported-steps", maxLength: 60 },
+      { name: "filters", in: "query", required: false, description: "Field filters written as a query string (state=CA&fy=2026), for a caller that can't send each field as its own argument, as the API also takes them.", example: "step=i485-ead", maxLength: 2000 },
+      { name: "by", in: "query", required: false, description: "Count by these fields, comma-joined, four at most.", example: "step", maxLength: 120 },
+      { name: "sort", in: "query", required: false, description: "A field and asc or desc (n-desc is the most first in a grouped view). The list's own order when left out.", example: "n-desc", maxLength: 60 },
+      { name: "q", in: "query", required: false, description: "Words to find in the list's name fields.", example: "software", maxLength: 80 },
+      { name: "page", in: "query", required: false, description: "The page of results. One firm's or employer's own rows are filtered by {list}.page, its page's slug.", example: 1, type: "integer", minimum: 1, maximum: 1000 },
+      { name: "per", in: "query", required: false, description: "Rows a page, 100 at most. 25 when left out.", example: 25, type: "integer", minimum: 1, maximum: 100, apiOnly: true },
+    ],
+    counted: true,
+    response: { schema: RecordSearchSchema, schemaName: "RecordSearch", ...sample("/records/reported-steps?by=step", { list: "reported-steps" }) },
+    tool: { title: "Search the records" },
+  },
+  {
     id: "getTimelines",
     tag: "Reported timelines",
     path: "/timelines",
     summary: "Get the timelines people reported",
     description:
-      "How long each step took for people who reported their own cases, merged across sources and counted once each: the median, quarter and three-quarter days, month by month. Also who's still waiting, as counts, and reported I-140s by category and premium processing. Send office or consulate for one USCIS office or one consulate. An office's figures are its employment-based cases. Send basis=family with office for its family-based cases instead, kept apart and never mixed in. Without office, the figures are employment-based cases, except the consulate steps, which cover every visa category; send basis=family alone for every family-based case. Send step and time for one step's figure over any time frame: how many finished within 1, 2, 3, 6 and 12 months of starting it, among the cases in that time. Self-reported: say so when quoting it.",
+      "How long each step took for people who reported their own cases, merged across sources and counted once each: the median, quarter and three-quarter days, month by month. Also who's still waiting, as counts, and reported I-140s by category and premium processing. Send office or consulate for one USCIS office or one consulate. An office's figures are its employment-based cases. Send basis=family with office for its family-based cases instead, kept apart and never mixed in. Without office, the figures are employment-based cases, except the consulate steps, which cover every visa category; send basis=family alone for every family-based case. Send step and time for one step's figure over any time frame: how many finished within 1, 2, 3, 6 and 12 months of starting it, among the cases in that time. Send view=places with step for that step at every office, service center and consulate, or with office, center or consulate for every step there: the count, the middle wait and the days nine in ten took or less, each null where fewer than five are reported. Self-reported: say so when quoting it.",
     example: "/timelines?office=SFV",
     params: [
       { name: "office", in: "query", required: false, description: "A USCIS office's three-letter code, for that office's figures alone.", example: "SFV", minLength: 3, maxLength: 3 },
@@ -962,6 +1004,8 @@ export const ENDPOINTS: EndpointDoc[] = [
         enum: ["finished", "started"],
         default: "finished",
       },
+      { name: "view", in: "query", required: false, description: "places: the figures by place, in places. Send one of step, office, center or consulate with it, and no time.", example: "places", enum: ["places"] },
+      { name: "center", in: "query", required: false, description: "With view=places, a service center's code (NSC, or TSC for Texas): every step reported there.", example: "NSC", minLength: 3, maxLength: 3 },
     ],
     counted: true,
     response: { schema: TimelinesSchema, schemaName: "Timelines", ...sample("/timelines") },

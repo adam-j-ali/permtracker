@@ -5,7 +5,8 @@
  * employer_page_map and employer_other_index: scripts/build_employer_map.py; h1b_lottery_employers:
  * scripts/ingest_h1b_lottery_foia.py; cap_exempt_employers: scripts/build_cap_exempt.py; sevp_top_employers:
  * scripts/ingest_sevp_top_employers.py; visa_bulletins: scripts/ingest_visa_bulletin.py; ice_detention_months and
- * ice_facilities: scripts/ingest_ice_detention.py; cbp_encounters: scripts/ingest_cbp_encounters.py), from a few rows
+ * ice_facilities: scripts/ingest_ice_detention.py; cbp_encounters: scripts/ingest_cbp_encounters.py; reported_cases and
+ * reported_steps: scripts/build_reported_cases.py), from a few rows
  * worked out by hand below.
  */
 
@@ -632,5 +633,33 @@ function makeUscisFigures(db: DatabaseSync): void {
       ('2026-11', 'Southwest Land Border', 'TX', 'Single Adults', 'MEXICO', 'Title 8', 2027, 4200),
       ('2026-11', 'Northern Land Border', 'WA', 'FMUA', 'CANADA', 'Title 8', 2027, 35),
       ('2026-10', 'Other', 'FL', 'UAC', 'GUATEMALA', 'Title 8', 2027, 12);
+
+    CREATE TABLE reported_steps (row_id TEXT PRIMARY KEY, case_id TEXT, step TEXT, form TEXT, started TEXT, finished TEXT, days INTEGER,
+      premium TEXT, kind TEXT, category_code TEXT, country TEXT, status_held TEXT, office_name TEXT, center TEXT, post_name TEXT, found_in TEXT);
+    INSERT INTO reported_steps VALUES
+      ('a:i485-gc', 'a', 'i485-gc', 'I-485', '2026-01-05', '2026-04-15', 100, NULL, 'employment', 'eb2', 'India', 'H1B', 'San Jose, California', NULL, NULL, 'Telegram'),
+      ('b:i485-gc', 'b', 'i485-gc', 'I-485', '2026-01-05', '2026-05-05', 120, NULL, 'employment', 'eb2', 'India', NULL, 'San Jose, California', NULL, NULL, 'Reddit'),
+      ('c:i485-gc', 'c', 'i485-gc', 'I-485', '2026-01-05', '2026-05-25', 140, NULL, 'employment', 'eb3', NULL, NULL, 'San Jose, California', NULL, NULL, 'Reddit'),
+      ('d:i485-gc', 'd', 'i485-gc', 'I-485', '2026-01-05', '2026-06-15', 161, NULL, 'employment', 'eb3', NULL, NULL, 'San Jose, California', NULL, NULL, 'Telegram'),
+      ('e:i485-gc', 'e', 'i485-gc', 'I-485', '2026-01-05', '2026-07-24', 200, NULL, 'employment', 'eb3', NULL, NULL, 'San Jose, California', NULL, NULL, 'Telegram'),
+      ('f:i485-gc', 'f', 'i485-gc', 'I-485', '2026-01-05', '2026-11-01', 300, NULL, 'family', 'family-ir', 'Mexico', NULL, 'San Jose, California', NULL, NULL, 'Telegram'),
+      ('g:i485-gc', 'g', 'i485-gc', 'I-485', '2026-01-05', '2026-01-15', 10, NULL, 'employment', 'eb1a', 'China', NULL, 'Houston, Texas', NULL, NULL, 'Reddit'),
+      ('g:i140', 'g', 'i140', 'I-140', '2025-12-01', '2025-12-15', 14, 'premium', 'employment', 'eb1a', 'China', NULL, 'Houston, Texas', 'TSC', NULL, 'Reddit'),
+      ('h:consular-visa', 'h', 'consular-visa', 'DS-260', '2026-03-02', '2026-03-09', 7, NULL, 'employment', 'eb2', 'India', NULL, NULL, NULL, 'Mumbai', 'Community sheet');
+
+    CREATE TABLE reported_cases (case_id TEXT PRIMARY KEY, h1b_filed TEXT, h1b_rfe_issued TEXT, h1b_rfe_answered TEXT, h1b_decided TEXT, lca_certified TEXT,
+      pwd_filed TEXT, pwd_issued TEXT, i130_receipt TEXT, i130_decided TEXT, nvc_case TEXT, perm_filed TEXT, perm_audit TEXT, perm_rfi TEXT, perm_rfi_answered TEXT,
+      perm_decided TEXT, priority_date TEXT, i140_receipt TEXT, i140_premium_on TEXT, i140_rfe_issued TEXT, i140_rfe_answered TEXT, i140_decided TEXT,
+      i485_receipt TEXT, biometrics TEXT, ead TEXT, ap TEXT, i485_rfe_issued TEXT, i485_rfe_answered TEXT, transfer TEXT, interview_scheduled TEXT, interview TEXT,
+      i485_decided TEXT, card TEXT, nvc_complete TEXT, consular_scheduled TEXT, consular_interview TEXT, visa_issued TEXT, h4_filed TEXT, h4_approved TEXT,
+      h4_ead_filed TEXT, h4_ead_approved TEXT, i485j_filed TEXT, i485j_approved TEXT, opt_filed TEXT, opt_approved TEXT, opt_card TEXT, stem_filed TEXT,
+      stem_approved TEXT, stem_card TEXT, i539_filed TEXT, i539_approved TEXT, category TEXT, center TEXT, i140_decision TEXT, i485_decision TEXT,
+      consular_outcome TEXT, premium TEXT, i140_rfe TEXT, visa_available INTEGER, nonimmigrant_status TEXT, as_of TEXT, listed INTEGER, kind TEXT,
+      category_code TEXT, country TEXT, office_name TEXT, post_name TEXT, found_in TEXT);
+    INSERT INTO reported_cases (case_id, i485_receipt, i485_decided, priority_date, i485_decision, premium, visa_available, nonimmigrant_status, as_of, listed, kind,
+      category_code, country, office_name, post_name, found_in) VALUES
+      ('a', '2026-01-05', '2026-04-15', '2022-03', 'approved', 'with filing', 1, 'H1B', '2026-04-15', 1, 'employment', 'eb2', 'India', 'San Jose, California', NULL, 'Telegram'),
+      ('h', NULL, NULL, '2021-08-02', NULL, 'none', NULL, NULL, '2026-03-09', 1, 'employment', 'eb2', 'India', NULL, 'Mumbai', 'Community sheet'),
+      ('own', '2026-02-01', '2026-08-01', NULL, 'approved', NULL, NULL, NULL, '2026-08-01', 0, 'employment', 'eb3', NULL, 'Houston, Texas', NULL, '');
   `);
 }
