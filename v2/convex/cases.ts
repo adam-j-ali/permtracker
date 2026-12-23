@@ -23,7 +23,7 @@ import {
 import { filterBySearch, projectCaseForCard, sortCases, determineReopenStatus } from "./lib/caseListHelpers";
 import { calculateDerivedDates, resolveEta9089ExpirationDate, resolvePwdExpirationDate } from "./lib/derivedCalculations";
 import { addsRefusals } from "./lib/fillGuard";
-import { validateCase, mapToValidatorFormat, calculateAutoStatus, firstStageOf, isCaseOpen } from "./lib/perm";
+import { validateCase, mapToValidatorFormat, calculateAutoStatus, firstStageOf, isCaseOpen, shownProgress } from "./lib/perm";
 import {
   ASYLUM_TEXT_FIELDS,
   CASE_DETAIL_TEXT_FIELDS,
@@ -3309,8 +3309,8 @@ function applyCaseListFilters<T extends Doc<"cases">>(
 ): T[] {
   return cases.filter((c) => {
     if (args.status !== undefined && !matchesStage(c, args.status)) return false;
-    // Progress is a green card case's too.
-    if (args.progressStatus !== undefined && (c.progressStatus !== args.progressStatus || caseTypeOf(c) !== "green-card")) return false;
+    // Progress is a green card case's too, and it's the one its card shows (a waiting period, a case under audit).
+    if (args.progressStatus !== undefined && (caseTypeOf(c) !== "green-card" || shownProgress(c).progressStatus !== args.progressStatus)) return false;
     if (args.kind === "work-visa" ? caseTypeOf(c) === "green-card" : args.kind !== undefined && caseTypeOf(c) !== args.kind) return false;
     if (args.favoritesOnly === true && c.isFavorite !== true) return false;
     if (args.duplicatesOnly === true && c.duplicateOf === undefined) return false;
