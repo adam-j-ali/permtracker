@@ -9,17 +9,6 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { analytics } from "@/lib/analytics";
 
-/**
- * The day in one line, to paste into a chat.
- *
- * People pass these counts around in group chats every evening. The line is plain text with the page's address
- * typed out (no link preview needed, and a chat that strips links still shows where it came from), it's on the
- * page as text so it can be selected by hand, and on a phone the Share button hands it to the chat app. WhatsApp,
- * Telegram and X are plain links carrying that same line, so nothing of theirs loads until one is pressed.
- *
- * Where the line's facts also make a picture (`picture`), "Make a picture" opens it under the line. The picture is a
- * part loaded only when asked for (next/dynamic), so the page carries none of its drawing code until then.
- */
 /** Where each app's link goes: the line "Copy this line" gives, and nothing else. */
 function shareTargets(line: string) {
   const whole = encodeURIComponent(line);
@@ -40,6 +29,18 @@ function shareTargets(line: string) {
   ];
 }
 
+/**
+ * The day in one line, to paste into a chat.
+ *
+ * People pass these counts around in group chats every evening. The line is plain text with the page's address
+ * typed out (no link preview needed, and a chat that strips links still shows where it came from), it's on the
+ * page as text so it can be selected by hand, and on a phone the Share button hands it to the chat app. On a wider
+ * screen, where there's often no share sheet, WhatsApp, Telegram and X are plain links carrying that same line: nothing
+ * of theirs loads until one is pressed.
+ *
+ * Where the line's facts also make a picture (`picture`), "Make a picture" opens it under the line. The picture is a
+ * part loaded only when asked for (next/dynamic), so the page carries none of its drawing code until then.
+ */
 export function ShareLine({
   line,
   day,
@@ -98,7 +99,7 @@ export function ShareLine({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => analytics.capture(event, { day, via: t.via })}
-              className={buttonVariants({ variant: "outline", size: "default", className: "min-w-11" })}
+              className={buttonVariants({ variant: "outline", size: "default", className: "hidden sm:inline-flex" })}
             >
               {t.mark} {t.name}
               <span className="sr-only">, share this line (opens in a new tab)</span>
