@@ -55,7 +55,7 @@ describe("the household view", () => {
     await caseFor(t, me, "", { ...nobody, caseType: "h2b" });
     await caseFor(t, me, "", nobody);
     const view = await as(t, me).query(api.households.forCase, { caseId: main });
-    expect(view?.candidates.map((c) => c.name)).toEqual(["DACA case", "Citizenship case", "Green card after asylum", "H-2B case", "A case"]);
+    expect(view?.candidates.map((c) => c.name)).toEqual(["DACA case", "Naturalization case", "Asylum case", "H-2B case", "A case"]);
   });
 
   it("names each case by the name its owner gave it, else by its person", async () => {

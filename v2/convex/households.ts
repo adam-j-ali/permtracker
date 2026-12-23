@@ -11,13 +11,13 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { getCurrentUserId } from "./lib/auth";
-import { caseOneLine, givenNameOf, whoseCaseTitle } from "./lib/caseLabel";
+import { caseOneLine, givenNameOf, whoseCaseTitle, yourCaseOfKind } from "./lib/caseLabel";
 import { CASE_RECEIPT_FIELDS, receiptFormOn } from "./lib/caseReceipts";
 import { readWithMainFacts } from "./lib/derivativeRead";
 import { caseBasisOf, PERSONAL_ONLY_BASES, petitionFormOf } from "./lib/perm/greenCard";
 import { caseTypeOf, CASE_TYPE_LABELS, isCaseType } from "./lib/perm/workVisa";
 import { canMatch, possibleMatch } from "./lib/possibleMatches";
-import { greenCardKindName, nowStepLabel, ownRoadShortName } from "./lib/road/caseRoadView";
+import { greenCardKindName, nowStepLabel } from "./lib/road/caseRoadView";
 import { h1bSteps } from "./lib/road/h1bSteps";
 import { easternDay } from "./lib/time";
 import { readUserCases } from "./lib/userCases";
@@ -73,9 +73,10 @@ function stepOf(c: Doc<"cases">): string | null {
 function kindOf(c: Doc<"cases">): string {
   const type = caseTypeOf(c);
   if (type !== "green-card") return `${CASE_TYPE_LABELS[type]} case`;
-  const short = ownRoadShortName(c.caseBasis);
-  if (short) return `${short.charAt(0).toUpperCase()}${short.slice(1)} case`;
-  return c.caseBasis ? greenCardKindName(c.caseBasis) : "A case";
+  if (!c.caseBasis) return "A case";
+  // The same name the case's own card gives it, less the "Your".
+  const name = yourCaseOfKind(c.caseBasis).replace(/^Your /, "");
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
 }
 
 const otherPetition = (c: Doc<"cases">) => (petitionFormOf(c) === "I-140" ? {} : { petitionForm: petitionFormOf(c) });
