@@ -1,0 +1,62 @@
+"use client";
+
+import { packSeries, type PackedSeries } from "@/components/rfi/packedSeries";
+import { PackedLine } from "@/components/rfi/RfiViews";
+import { TimeFrameBoxes } from "@/components/ui/time-frame";
+import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
+import { longDate } from "@convex/lib/months";
+import { formatInt } from "@/lib/format";
+import { parseTimeFrame, timeFrameDays, timeFrameKey, type TimeFrame } from "@/lib/timeFrame";
+import { dayFromNumber, dayNumber } from "@convex/lib/time";
+
+/**
+ * Each status's daily count over the time frame a reader picks, one frame for all of them. It opens on every day
+ * counted; the pick lives in the address.
+ */
+export function StageHistoryPick({ stages }: { stages: { label: string; series: PackedSeries }[] }) {
+  const params = useUrlSearchParams();
+  const pick = parseTimeFrame(params.get("counted"));
+  const all = stages.map(({ label, series }) => {
+    const start = series.from ? dayNumber(series.from) : 0;
+    return { label, series, points: series.values.map((value, i) => ({ date: dayFromNumber(start + series.at[i]!), value })) };
+  });
+  const days = all.flatMap((s) => s.points.map((p) => p.date)).sort();
+  if (days.length === 0) return null;
+  const earliest = days[0]!;
+  const newest = days[days.length - 1]!;
+  const frame = pick ? timeFrameDays(pick, newest, earliest) : null;
+  const set = (next: TimeFrame | null) => patchAddress({ counted: next ? timeFrameKey(next) : null });
+  return (
+    <div className="mt-6">
+      <div role="group" aria-label="Pick the days counted" className="flex flex-wrap items-end gap-3">
+        <TimeFrameBoxes<TimeFrame | null> value={pick} onChange={set} today={newest} earliest={earliest} usual="Every day counted" />
+      </div>{" "}
+      <ul className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
+        {all.map(({ label, series, points }) => {
+          const inside = frame ? points.filter((p) => p.date >= frame.from && p.date <= frame.to) : points;
+          const last = inside[inside.length - 1];
+          const first = inside[0];
+          const said = !frame
+            ? `${formatInt(last?.value ?? 0)} at the end of the newest day counted.`
+            : !last || !first
+              ? "No day in this time frame was counted."
+              : inside.length === 1
+                ? `${formatInt(last.value)} on ${longDate(last.date) ?? last.date}, the one day counted here.`
+                : `${formatInt(first.value)} on ${longDate(first.date) ?? first.date}, ${formatInt(last.value)} on ${longDate(last.date) ?? last.date}.`;
+          return (
+            <li key={label} className="border-2 border-border bg-card p-4">
+              {" "}
+              <h3 className="font-heading text-lg font-bold">{`${label}, day by day`}</h3>{" "}
+              <p className="mt-1 text-base text-soft" aria-live="polite">
+                {said}
+              </p>{" "}
+              {inside.length > 0 ? (
+                <PackedLine series={frame ? packSeries(inside) : series} label={`PERM cases at ${label} at the end of each day`} />
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
