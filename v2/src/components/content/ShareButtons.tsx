@@ -3,12 +3,13 @@
 /**
  * ShareButtons
  *
- * Share an article: X, LinkedIn, or copy the link. A copied link shows a
+ * Share a page: WhatsApp, Telegram, X, LinkedIn, or copy the link. A copied link shows a
  * tick for two seconds.
  */
 
 import * as React from "react";
-import { CheckIcon, LinkedinLogoIcon, LinkIcon, XLogoIcon } from "@phosphor-icons/react";
+import { CheckIcon, LinkedinLogoIcon, LinkIcon, WhatsappLogoIcon, XLogoIcon } from "@phosphor-icons/react";
+import { BrandMark } from "@/components/ui/brand-mark";
 import { SITE_URL } from "@/lib/constants/site";
 interface ShareButtonsProps {
   title: string;
@@ -35,6 +36,8 @@ export default function ShareButtons({ title, url }: ShareButtonsProps) {
     }
   };
 
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(`${title} ${fullUrl}`)}`;
+  const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(fullUrl)}&text=${encodeURIComponent(title)}`;
   const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(fullUrl)}`;
   const linkedinUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(fullUrl)}`;
 
@@ -42,10 +45,30 @@ export default function ShareButtons({ title, url }: ShareButtonsProps) {
     "flex size-11 items-center justify-center border-input bg-card transition-[color,background-color,border-color,box-shadow,transform] hover:bg-accent motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 border";
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       <span className="font-heading text-sm font-bold text-muted-foreground">
         Share
       </span>{" "}
+
+      <a
+        href={whatsappUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={buttonClass}
+        aria-label="Share on WhatsApp"
+      >
+        <WhatsappLogoIcon className="size-4" aria-hidden="true" />
+      </a>{" "}
+
+      <a
+        href={telegramUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={buttonClass}
+        aria-label="Share on Telegram"
+      >
+        <BrandMark brand="telegram" className="size-5" />
+      </a>{" "}
 
       <a
         href={twitterUrl}

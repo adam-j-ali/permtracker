@@ -594,8 +594,21 @@ export function ImportModal({
                               {f.alreadyPassed && <span className="font-bold text-destructive-text">already passed</span>}
                             </li>
                           ))}
-                          {filled.length > 8 && <li className="text-muted-foreground">and {filled.length - 8} more</li>}
-                        </ul>
+                        </ul>{" "}
+                        {filled.length > 8 && (
+                          <details className="pl-8 text-sm text-foreground">
+                            <summary className="flex min-h-11 cursor-pointer items-center text-muted-foreground">and {filled.length - 8} more</summary>{" "}
+                            <ul className="space-y-1">
+                              {filled.slice(8).map((f) => (
+                                <li key={f.row} className="flex flex-wrap gap-x-2">
+                                  <span className="font-medium" data-private>{f.employerName || `Row ${f.row + 1}`}</span>{" "}
+                                  <span className="text-muted-foreground">expires {formatDeadlineDate(f.expirationDate)}</span>{" "}
+                                  {f.alreadyPassed && <span className="font-bold text-destructive-text">already passed</span>}
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
+                        )}
                         {passed.length > 0 && (
                           <div className="flex items-start gap-3 border-2 border-destructive bg-destructive/8 p-3" role="alert">
                             <AlertTriangle className="h-5 w-5 text-destructive-text flex-shrink-0 mt-0.5" aria-hidden="true" />
@@ -1035,12 +1048,21 @@ export function ImportModal({
                                 Row {error.row + 1}: {error.field} - {error.message}
                               </li>
                             ))}
-                            {parseResult.errors.length > 5 && (
-                              <li className="text-data-bad-ink">
-                                + {parseResult.errors.length - 5} more errors
-                              </li>
-                            )}
-                          </ul>
+                          </ul>{" "}
+                          {parseResult.errors.length > 5 && (
+                            <details className="text-sm text-data-bad-ink">
+                              <summary className="flex min-h-11 cursor-pointer items-center">
+                                + {parseResult.errors.length - 5} more {parseResult.errors.length === 6 ? "error" : "errors"}
+                              </summary>{" "}
+                              <ul className="space-y-1">
+                                {parseResult.errors.slice(5).map((error, index) => (
+                                  <li key={index}>
+                                    Row {error.row + 1}: {error.field} - {error.message}
+                                  </li>
+                                ))}
+                              </ul>
+                            </details>
+                          )}
                         </div>
                       </div>
                     </div>

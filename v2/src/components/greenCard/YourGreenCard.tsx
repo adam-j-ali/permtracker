@@ -16,6 +16,7 @@ import {
   TelegramLogoIcon,
   XIcon,
 } from "@phosphor-icons/react";
+import { BrandMark } from "@/components/ui/brand-mark";
 
 import { QueueBar } from "@/components/cases/detail/QueueBar";
 import { StepInquiryLines } from "@/components/cases/detail/StepInquiryLines";
@@ -1092,9 +1093,14 @@ function AlertChip({ a }: { a: HomeAlert }) {
       </Link>{" "}
       <span className="flex items-center gap-2 text-sm text-muted-foreground">
         <span aria-hidden="true" className="flex items-center gap-1">
-          {channels.map(({ on, Icon, name }) => (
-            <Icon key={name} weight={on ? "fill" : "regular"} className={cn("size-4", on ? "text-foreground" : "opacity-40")} />
-          ))}
+          {channels.map(({ on, Icon, name }) =>
+            // Telegram's own mark when it's on; the plain icon, faded like the others, when it's off.
+            on && name === "Telegram" ? (
+              <BrandMark key={name} brand="telegram" />
+            ) : (
+              <Icon key={name} weight={on ? "fill" : "regular"} className={cn("size-4", on ? "text-foreground" : "opacity-40")} />
+            ),
+          )}
         </span>{" "}
         <span>{channelWords(a)}</span>
       </span>
