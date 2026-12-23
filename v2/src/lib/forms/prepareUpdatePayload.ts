@@ -1,6 +1,7 @@
 import { ASYLUM_COURT_FIELDS } from '@convex/lib/asylumCourt';
 import { CASE_OUTCOME_FIELDS } from '@convex/lib/caseOutcomes';
 import { DOL_REVIEW_FIELDS } from '@convex/lib/dolReviewSteps';
+import { STEP_DETAIL_FIELDS } from '@convex/lib/stepDetails';
 import { VISA_REFUSAL_FIELDS } from '@convex/lib/visaRefusal';
 import { GREEN_CARD_TEXT_FIELDS } from '@convex/lib/perm/greenCard';
 import { WORK_VISA_TEXT_FIELDS } from '@convex/lib/perm/workVisa';
@@ -72,6 +73,8 @@ export const NULLABLE_FIELDS = new Set([
   ...VISA_REFUSAL_FIELDS,
   // A wage review and supervised recruitment (convex/lib/dolReviewSteps.ts).
   ...DOL_REVIEW_FIELDS,
+  // An asylum case's fingerprints, an I-130's interview and an I-907's receipt (convex/lib/stepDetails.ts).
+  ...STEP_DETAIL_FIELDS,
   // An H-1B or H-2 case's dates, numbers and days abroad (convex/lib/perm/workVisa.ts). Its kind is chosen once.
   ...WORK_VISA_TEXT_FIELDS, 'h1bRecapturedDays',
 ]);

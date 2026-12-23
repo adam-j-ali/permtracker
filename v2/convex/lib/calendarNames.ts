@@ -5,8 +5,46 @@
  * CALENDAR_CASE_NAMES_OPEN, and anything but "on" is off. The app's own calendar shows the name either way. An event keeps the title it was
  * made with until its case next syncs, as an employer's name does.
  *
+ * A calendar outside the app is read by whoever shares it: a family, an office. So nothing there says a case is about
+ * asylum, a removal case, DACA or TPS. Its events have neutral titles (calendarTypes.ts CALENDAR_EVENT_LABELS), and
+ * outsideNamesOf holds back what the person typed that would say it.
+ *
  * @module
  */
+import { givenNameOf } from "./caseLabel";
+
+/** The kinds of case that say something about a person a stranger shouldn't learn from a calendar. */
+const PRIVATE_BASES: ReadonlySet<unknown> = new Set(["asylum", "tps", "daca"]);
+
+/** Words that give such a case away in a label somebody typed. */
+const TELLING = /asyl|refugee|removal|deport|withholding|\bdaca\b|\btps\b|\beoir\b|immigration (?:court|judge)|\bi-?(?:589|821d?)\b/i;
+
+interface NamedCase {
+  caseBasis?: unknown;
+  courtHearings?: readonly unknown[];
+  employerName?: string;
+  beneficiaryIdentifier?: string;
+  internalCaseNumber?: string;
+}
+
+/**
+ * The names a case takes to a calendar outside the app. An asylum, TPS or DACA case's given name never goes, and nor
+ * does any case's that holds a telling word. On those cases, and on one with a court hearing, an employer, a person or
+ * an internal number typed with such a word stays behind too; anywhere else "TPS Logistics" is only a company.
+ */
+export function outsideNamesOf(c: NamedCase): { employerName: string; beneficiaryIdentifier: string; internalCaseNumber?: string; roadName?: string } {
+  const privateBasis = PRIVATE_BASES.has(c.caseBasis);
+  const guarded = privateBasis || (c.courtHearings?.length ?? 0) > 0;
+  const kept = (s: string | undefined) => (guarded && s && TELLING.test(s) ? undefined : s);
+  const given = calendarCaseNamesOpen() && !privateBasis ? givenNameOf(c) : {};
+  return {
+    employerName: kept(c.employerName) ?? "",
+    beneficiaryIdentifier: kept(c.beneficiaryIdentifier) ?? "",
+    internalCaseNumber: kept(c.internalCaseNumber),
+    ...(given.roadName && !TELLING.test(given.roadName) ? given : {}),
+  };
+}
+
 export function calendarCaseNamesOpen(): boolean {
   return process.env.CALENDAR_CASE_NAMES_OPEN === "on";
 }

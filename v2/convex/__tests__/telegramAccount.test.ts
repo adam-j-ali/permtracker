@@ -317,6 +317,18 @@ describe("/mine", () => {
     expect(await follows(t)).toHaveLength(0);
   });
 
+  it("shows the priority date kept from an earlier I-140 only while its switch is on", async () => {
+    const t = createTestContext();
+    const u = await makeUser(t);
+    await addCase(t, u, { ownRoad: true, caseNumber: PERM, caseStatus: "i140", ebCategory: "EB-2", countryOfBirth: "IN", eta9089FilingDate: "2024-05-01", retainedPriorityDate: "2019-03-03" });
+    await chatSays(t, `/link ${(await codeFor(t, u)).code}`);
+    await chatSays(t, "/mine");
+    expect(lastTo(CHAT)).not.toContain("Priority date");
+    vi.stubEnv("PRIORITY_DATE_OUTSIDE_OPEN", "on");
+    await chatSays(t, "/mine");
+    expect(lastTo(CHAT)).toContain("Priority date Mar 3, 2019, kept from an earlier approved I-140");
+  });
+
   it("answers an unlinked chat with how to link", async () => {
     const t = createTestContext();
     await chatSays(t, "/mine");

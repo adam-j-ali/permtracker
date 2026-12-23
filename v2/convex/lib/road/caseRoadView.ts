@@ -139,8 +139,8 @@ const EVENTS: Record<CaseRoadStepId, readonly (readonly [field: string, label: s
     ["eta9089ReconsiderationDeniedDate", "Reconsideration denied"],
     ["eta9089BalcaRequestDate", "BALCA appeal filed"],
   ],
-  i130: [["i130FilingDate", "I-130 filed"], ["i130ApprovalDate", "I-130 approved"], ["i130DenialDate", "I-130 denied"]],
-  asylum: [["i589FilingDate", "I-589 filed"], ["asylumInterviewDate", "Asylum interview"], ["asylumDecisionDate", "Asylum decided"]],
+  i130: [["i130FilingDate", "I-130 filed"], ["i130InterviewDate", "I-130 interview"], ["i130ApprovalDate", "I-130 approved"], ["i130DenialDate", "I-130 denied"]],
+  asylum: [["i589FilingDate", "I-589 filed"], ["asylumBiometricsDate", "Biometrics"], ["asylumInterviewDate", "Asylum interview"], ["asylumDecisionDate", "Asylum decided"]],
   i140: [["i140FilingDate", "I-140 filed"], ["i140ApprovalDate", "I-140 approved"], ["i140DenialDate", "I-140 denied"]],
   visa: [],
   i485: [
@@ -365,8 +365,8 @@ const STARTS: Partial<Record<CaseRoadStepId, readonly string[]>> = {
   pwd: ["pwdFilingDate", "pwdCaseNumber", "pwdDeterminationDate"],
   recruitment: ["jobOrderStartDate", "sundayAdFirstDate", "noticeOfFilingStartDate"],
   perm: ["eta9089FilingDate", "eta9089CertificationDate", "eta9089DenialDate"],
-  i130: ["i130FilingDate", "i130ReceiptDate", "i130ReceiptNumber", "i130ApprovalDate", "i130DenialDate"],
-  asylum: ["i589FilingDate", "i589ReceiptNumber", "asylumInterviewDate", "asylumDecisionDate"],
+  i130: ["i130FilingDate", "i130ReceiptDate", "i130ReceiptNumber", "i130InterviewDate", "i130ApprovalDate", "i130DenialDate"],
+  asylum: ["i589FilingDate", "i589ReceiptNumber", "asylumBiometricsDate", "asylumInterviewDate", "asylumDecisionDate"],
   i140: ["i140FilingDate", "i140ReceiptDate", "i140ReceiptNumber", "i140ApprovalDate", "i140DenialDate"],
   i485: [
     "i485FilingDate", "i485ReceiptDate", "i485ReceiptNumber", "i485jReceiptNumber", "i485BiometricsDate", "i485TransferDate",

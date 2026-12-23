@@ -10,6 +10,7 @@
  * @module
  */
 
+import { petitionFormOf } from "./perm/greenCard";
 import { isFutureDate } from "./calendarHelpers";
 import { buildDeadlineInput } from "./perm/deadlines/buildDeadlineInput";
 import { extractActiveDeadlines } from "./perm/deadlines/extractActiveDeadlines";
@@ -20,7 +21,7 @@ import {
   EVENT_TYPE_TO_PREF,
   HEARING_SLOTS,
 } from "./calendarTypes";
-import { HEARING_DATES_OPEN, type HearingKind } from "./courtHearings";
+import { HEARING_DATES_OPEN } from "./courtHearings";
 import { whileSwitchesOpen } from "./switchedDeadlines";
 import { withPersonalDocDatesWhileOpen } from "./personalDocDates";
 import type {
@@ -126,7 +127,6 @@ function createEventInput(
   eventType: CalendarEventType,
   date: string,
   entryId?: string,
-  hearingKind?: HearingKind,
   journalAd?: boolean
 ): CalendarEventInput {
   return {
@@ -139,8 +139,8 @@ function createEventInput(
     caseNumber: caseData.caseNumber,
     internalCaseNumber: caseData.internalCaseNumber,
     entryId,
-    ...(hearingKind ? { hearingKind } : {}),
     ...(journalAd ? { journalAd } : {}),
+    ...(petitionFormOf(caseData) !== "I-140" ? { petitionForm: petitionFormOf(caseData) } : {}),
   };
 }
 
@@ -212,7 +212,6 @@ export function extractCalendarEvents(
     eventType: CalendarEventType,
     date: string | undefined,
     entryId?: string,
-    hearingKind?: HearingKind,
     journalAd?: boolean
   ): boolean => {
     // Check preference
@@ -230,7 +229,7 @@ export function extractCalendarEvents(
     }
 
     // Add the event
-    events.push(createEventInput(caseData, eventType, date, entryId, hearingKind, journalAd));
+    events.push(createEventInput(caseData, eventType, date, entryId, journalAd));
     return true;
   };
 
@@ -258,7 +257,7 @@ export function extractCalendarEvents(
     if (added.has(d.type)) continue;
     added.add(d.type);
     const entryId = d.type === "rfi_due" || d.type === "rfe_due" ? d.entryId : undefined;
-    tryAddEvent(CENTRAL_TO_EVENT[d.type], d.date, entryId, undefined, d.journalAd);
+    tryAddEvent(CENTRAL_TO_EVENT[d.type], d.date, entryId, d.journalAd);
   }
 
   // The green card's appointments, while the step they belong to is open.
@@ -271,6 +270,15 @@ export function extractCalendarEvents(
     if (!caseData.cardProducedDate && !caseData.cardReceivedDate) {
       tryAddEvent("consular_interview", caseData.consularInterviewDate);
     }
+    // An asylum case's, until the asylum office decides, and an I-130's, until USCIS does. The case carries these days
+    // only while their switch is on (lib/caseDates.ts calendarSyncCase).
+    if (caseData.caseBasis === "asylum" && !caseData.asylumDecisionDate) {
+      tryAddEvent("asylum_biometrics", caseData.asylumBiometricsDate);
+      tryAddEvent("asylum_interview", caseData.asylumInterviewDate);
+    }
+    if (caseData.caseBasis === "family" && !caseData.i130ApprovalDate && !caseData.i130DenialDate) {
+      tryAddEvent("i130_interview", caseData.i130InterviewDate);
+    }
   }
 
   // An immigration court case's hearings ahead, soonest first, one event each, up to the slots the sync keeps.
@@ -279,7 +287,7 @@ export function extractCalendarEvents(
     let added = 0;
     for (const h of hearings) {
       if (added >= HEARING_SLOTS.length) break;
-      if (tryAddEvent("court_hearing", h.date, h.id, h.kind)) added++;
+      if (tryAddEvent("court_hearing", h.date, h.id)) added++;
     }
   }
 

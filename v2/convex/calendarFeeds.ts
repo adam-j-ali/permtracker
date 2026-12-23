@@ -158,7 +158,7 @@ export const feedEvents = internalQuery({
     const data = { ...calendarSyncCase(c), calendarSyncEnabled: true };
     const { events } = extractCalendarEvents(data, prefs, undefined, { appointments: APPOINTMENT_SYNC_OPEN });
     return {
-      name: `PERM Tracker: ${c.employerName || "a case"}`,
+      name: `PERM Tracker: ${data.employerName || "a case"}`,
       events: events.map((e) => {
         const f = formatCalendarEvent(e);
         return { uid: `${c._id}-${e.eventType}${e.entryId ? `-${e.entryId}` : ""}@permtracker.app`, date: e.date, summary: f.summary, description: f.description };

@@ -16,6 +16,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import type { DateConstraint } from "@/lib/forms/date-constraints";
 import { PREMIUM_START_LABELS, type PremiumStartField } from "@convex/lib/premiumForms";
+import { STEP_DETAIL_LABELS } from "@convex/lib/stepDetails";
 import { describeTypedReceipt } from "@/lib/uscis/receipt";
 import { EXAMPLE_ONLINE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 import { cn } from "@/lib/utils";
@@ -30,8 +31,8 @@ import {
   type WorkVisaTextField,
 } from "@/lib/perm";
 
-type DateField = GreenCardDateField | WorkVisaDateField | PremiumStartField;
-type ReceiptField = GreenCardReceiptField | "h1bReceiptNumber" | "h2ReceiptNumber";
+type DateField = GreenCardDateField | WorkVisaDateField | PremiumStartField | "i130InterviewDate";
+type ReceiptField = GreenCardReceiptField | "h1bReceiptNumber" | "h2ReceiptNumber" | "i907ReceiptNumber";
 /** A Department of Labor case number: the LCA's or the H-2 labor certification's. */
 type DolNumberField = "lcaCaseNumber" | "h2CaseNumber";
 
@@ -39,6 +40,8 @@ const LABELS: Record<DateField | ReceiptField | DolNumberField, string> = {
   ...GREEN_CARD_FIELD_LABELS,
   ...WORK_VISA_FIELD_LABELS,
   premiumStartDate: PREMIUM_START_LABELS["I-129"],
+  i130InterviewDate: STEP_DETAIL_LABELS.i130InterviewDate,
+  i907ReceiptNumber: STEP_DETAIL_LABELS.i907ReceiptNumber,
 };
 
 /** A native select drawn like the form's other boxes: 16px on a phone (iOS zooms below it) and 44px tall. */
@@ -82,10 +85,10 @@ export function caseFieldRenderers({ values, errors, dateConstraints, onChange, 
     );
   };
 
-  const receiptField = (field: ReceiptField) => {
+  const receiptField = (field: ReceiptField, empty = "USCIS receipt number (optional)") => {
     const read = describeTypedReceipt(values[field] || "");
     const hint = !read
-      ? "USCIS receipt number (optional)"
+      ? empty
       : read.tone === "warn"
         ? <span className="text-data-warn-ink">{keepWhole(read.text)}</span>
         : keepWhole(read.text);

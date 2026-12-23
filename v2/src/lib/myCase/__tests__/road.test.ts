@@ -347,3 +347,31 @@ describe("a denial on the person's own road", () => {
     expect(myCaseRoad({ ownCase: true, caseBasis: "family" }).ask?.field).not.toBe("goal");
   });
 });
+
+describe("an asylum case's fingerprints, an I-130's interview and an I-907's receipt", () => {
+  const FIELDS = ["asylumBiometricsDate", "i130InterviewDate", "i907ReceiptNumber"];
+  const cases = {
+    asylum: { caseBasis: "asylum", i589FilingDate: "2026-01-05" },
+    family: { caseBasis: "family", familyCategory: "F2A", i130FilingDate: "2026-01-05" },
+    premium: { caseBasis: "employment", ebCategory: "EB-2", i140FilingDate: "2026-01-05", i140PremiumProcessing: true },
+    o1: { caseBasis: "o1", o1FilingDate: "2026-01-05", o1Premium: "yes" },
+  } as const;
+  const shown = (c: Record<string, unknown>, details: boolean) =>
+    myCaseRoad(c, { details }).steps.flatMap((s) => [...s.numbers, ...s.dates]).map((f) => f.field).filter((f) => FIELDS.includes(f));
+
+  it("are each offered on their own step once open, and while closed show only when held", () => {
+    for (const c of Object.values(cases)) expect(shown(c, false)).toEqual([]);
+    expect(shown(cases.asylum, true)).toEqual(["asylumBiometricsDate"]);
+    expect(shown(cases.family, true)).toEqual(["i130InterviewDate"]);
+    expect(shown(cases.premium, true)).toEqual(["i907ReceiptNumber"]);
+    expect(shown(cases.o1, true)).toEqual(["i907ReceiptNumber"]);
+    expect(shown({ ...cases.asylum, asylumBiometricsDate: "2026-02-01" }, false)).toEqual(["asylumBiometricsDate"]);
+    expect(shown({ ...cases.family, i130InterviewDate: "2026-02-01", i130ApprovalDate: "2026-03-01" }, false)).toEqual(["i130InterviewDate"]);
+  });
+
+  it("offer no I-907 receipt without premium processing, and no interview on an approved I-130", () => {
+    expect(shown({ ...cases.premium, i140PremiumProcessing: false }, true)).toEqual([]);
+    expect(shown({ ...cases.premium, ebCategory: "EB-5" }, true)).toEqual([]);
+    expect(shown({ ...cases.family, i130ApprovalDate: "2026-03-01" }, true)).toEqual([]);
+  });
+});

@@ -131,6 +131,7 @@ export type DeadlineType =
   | "i140Approved"
   // A family case's I-130
   | "i130Filed"
+  | "i130Interview"
   | "i130Approved"
   // Past the I-140: the appointments USCIS and the consulate set
   | "i485Biometrics"
@@ -229,6 +230,7 @@ export const FIELD_TO_DEADLINE_TYPE = {
   i140FilingDate: "i140Filed",
   i140ApprovalDate: "i140Approved",
   i130FilingDate: "i130Filed",
+  i130InterviewDate: "i130Interview",
   i130ApprovalDate: "i130Approved",
   i485BiometricsDate: "i485Biometrics",
   eadBiometricsDate: "eadBiometrics",
@@ -261,6 +263,7 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   i140Filed: "I-140 filed",
   i140Approved: "I-140 approved",
   i130Filed: "I-130 filed",
+  i130Interview: "I-130 interview",
   i130Approved: "I-130 approved",
   i485Biometrics: "Biometrics",
   eadBiometrics: "Work permit biometrics",
@@ -347,6 +350,7 @@ export const RECORDED_EVENT_TYPES: ReadonlySet<DeadlineType> = new Set<DeadlineT
   "i140Filed",
   "i140Approved",
   "i130Filed",
+  "i130Interview",
   "i130Approved",
   "i485Biometrics",
   "eadBiometrics",
@@ -600,6 +604,8 @@ export interface CalendarCaseData
   // I-140 phase
   i140FilingDate?: string | null;
   i140ApprovalDate?: string | null;
+  /** A family case's I-130 interview (convex/lib/stepDetails.ts) */
+  i130InterviewDate?: string | null;
 
   // RFI/RFE entries
   rfiEntries?: RfiEntry[] | null;

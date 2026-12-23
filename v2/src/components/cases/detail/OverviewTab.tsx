@@ -40,6 +40,8 @@ import { fmtISODate, fmtCurrency } from "./case-detail-utils";
 import { PublicNumber } from "./PublicNumber";
 import { PwdReviewNote } from "./PwdReviewNote";
 import { CardEditLink } from "./CardEditLink";
+import { Fact } from "./Fact";
+import { WAGE_LEVEL_CHOICES } from "@/lib/caseChoices";
 import { dolCasePageHref } from "@/lib/cases/publicLinks";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { easternDay } from "@/lib/time";
@@ -211,52 +213,48 @@ export function OverviewTab({
                     )}
                   </div>
                   <div className="field-grid">
-                    <div className="field-cell">
-                      <div className="fc-label">PWD Case #</div>
+                    <Fact caseData={caseData} field="pwdCaseNumber" label="PWD Case #" kind="number">
                       <div className={`fc-val fc-val-text mono ${!caseData.pwdCaseNumber ? "dim" : ""}`} title={caseData.pwdCaseNumber || undefined} data-private>
                         <PublicNumber isPrivate value={caseData.pwdCaseNumber} href={dolCasePageHref(caseData.pwdCaseNumber)} />
                       </div>
-                    </div>
-                    <div className="field-cell">
-                      <div className="fc-label">Filed</div>
+                    </Fact>
+                    <Fact caseData={caseData} field="pwdFilingDate" label="Filed">
                       <div className={`fc-val num ${!caseData.pwdFilingDate ? "dim" : ""}`}>
                         {fmtISODate(caseData.pwdFilingDate)}
                       </div>
-                    </div>
-                    <div className="field-cell">
-                      <div className="fc-label">Determined</div>
+                    </Fact>
+                    <Fact caseData={caseData} field="pwdDeterminationDate" label="Determined">
                       <div className={`fc-val num ${!caseData.pwdDeterminationDate ? "dim" : ""}`}>
                         {fmtISODate(caseData.pwdDeterminationDate)}
                       </div>
-                    </div>
+                    </Fact>
                     {caseData.pwdRfiReceivedDate || caseData.pwdRfiDueDate ? (
                       <div className="field-cell">
                         <div className="fc-label">{caseData.pwdRfiSubmittedDate ? "RFI answered" : "RFI answer due"}</div>{" "}
                         <div className="fc-val num">{fmtISODate(caseData.pwdRfiSubmittedDate || caseData.pwdRfiDueDate)}</div>
                       </div>
                     ) : null}
-                    <div className="field-cell">
-                      <div className="fc-label">Wage level</div>
+                    <Fact caseData={caseData} field="pwdWageLevel" label="Wage level" kind={WAGE_LEVEL_CHOICES}>
                       <div className={`fc-val ${!caseData.pwdWageLevel ? "dim" : ""}`}>
                         {caseData.pwdWageLevel || "-"}
                       </div>
-                    </div>
-                    <div className="field-cell">
-                      <div className="fc-label">PWD amount</div>
+                    </Fact>
+                    <Fact caseData={caseData} field="pwdWageAmount" label="PWD amount" kind="money">
                       <div className={`fc-val ${caseData.pwdWageAmount === undefined ? "dim" : ""}`}>
                         {caseData.pwdWageAmount !== undefined
                           ? `${fmtCurrency(caseData.pwdWageAmount)} / yr`
                           : "-"}
                       </div>
-                    </div>
+                    </Fact>
                     {caseData.offeredWageAmount !== undefined ? (
-                      <div className="field-cell">
-                        <div className="fc-label">Offered wage</div>{" "}
+                      <Fact caseData={caseData} field="offeredWageAmount" label="Offered wage" kind="money">
+                        <div className="min-w-0">
                         <div className="fc-val">{`${fmtCurrency(caseData.offeredWageAmount)} / yr`}</div>{" "}
                         {offeredWageWarning(caseData) ? (
                           <p className="mt-1 text-sm font-semibold text-data-bad-ink">{offeredWageWarning(caseData)}</p>
                         ) : null}
-                      </div>
+                        </div>
+                      </Fact>
                     ) : null}
                     <div className="field-cell">
                       <div className="fc-label">Expires</div>

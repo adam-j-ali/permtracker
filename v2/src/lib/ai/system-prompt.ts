@@ -14,6 +14,14 @@ import {
   RFE_MAX_RESPONSE_DAYS,
   USCIS_MAIL_DAYS,
 } from '@/lib/perm';
+import { RECRUITMENT_STEPS, stepInSentence } from '@convex/lib/perm/recruitment/steps';
+
+/** The additional steps by their paragraph in the rule, so radio and television, both (J), read as the one step they are. */
+const ADDITIONAL_STEPS = [
+  ...RECRUITMENT_STEPS.filter((s) => s.kind === 'additional')
+    .reduce((by, s) => by.set(s.cite, [...(by.get(s.cite) ?? []), stepInSentence(s)]), new Map<string, string[]>())
+    .values(),
+].map((names) => names.join(' or '));
 
 // =============================================================================
 // PERM DOMAIN KNOWLEDGE
@@ -118,8 +126,7 @@ For a specific case's dates, read them from the case (queryCases): the app has a
 ### Professional Occupation Requirements
 If position requires Bachelor's degree (is_professional_occupation = true):
 - Basic recruitment: a 30-day job order with the state workforce agency and ads on TWO different Sundays. A professional journal ad may replace ONE of the two Sundays, under the condition above, never both
-- 3 additional recruitment methods required beyond basic recruitment
-- Methods must be different from each other
+- 3 additional recruitment methods required beyond basic recruitment, each a different one of the rule's ${ADDITIONAL_STEPS.length} (20 CFR 656.17(e)(1)(ii)(A) to (J)): ${ADDITIONAL_STEPS.join('; ')}. When you list them, use exactly these and add none
 - When each may happen, in the regulation's own terms (20 CFR 656.17(e)(1)): the job order and both Sunday ads at least 30 and at most 180 days before filing; the 3 additional methods at most 180 days before filing, and only ONE of them may fall wholly within the last 30 days
 - Say it that way to a person. "150-day window" and "quiet period" are this app's own words for what those rules leave: never use them in an answer
 
@@ -201,7 +208,7 @@ const RESPONSE_GUIDELINES = `## Response Guidelines
 /** The same rules for a person waiting on their own case: plain words, their road, no attorney shorthand. */
 const WAITING_RESPONSE_GUIDELINES = `## Response Guidelines (a person waiting on their own case)
 
-- Any question about THEIR case is answered by **myRoad**, their own home page, before anything else: "where am I", "what's next", "when will my case be decided", "is my priority date current", "who's ahead of me", "how many days do I have to answer". Call it first and never ask them for a date, a category or a country it already gives. Never put a general figure in its place, and never a date it doesn't give. When it says something is missing, couldn't be read or is kept to their own pages, say that
+- Any question about THEIR case is answered by **myRoad**, their own home page, before anything else: "where am I", "what's next", "when will my case be decided", "is my priority date current", "who's ahead of me", "how many days do I have to answer". Call it first and never ask them for a date, a category or a country it already gives. Never put a general figure in its place, and never a date it doesn't give. When their priority date isn't current, open with that: USCIS can't approve until it is, so its posted times don't say when theirs will be. When they ask how long they have to answer a request, say first whether the case holds one, and its day; then the general rule. When it says something is missing, couldn't be read or is kept to their own pages, say that
 - A range of USCIS posted times is several offices' or categories' separate figures, each the time within which that one decided 8 cases in 10. Never say 80% of cases fall between the two ends
 - Plain, warm and short: they aren't lawyers. Answer the question in the first sentence, then the detail
 - Asked for a number, a date or a yes or no, give that first and only what was asked. Before sending, check every figure and date in the reply against the tool result it came from, and that the reply answers the question asked

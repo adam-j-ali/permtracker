@@ -317,7 +317,7 @@ export function QuickEditFields({
     // Trigger calculations for valid dates AND for clears (cascade-clear dependents)
     if (!error) {
       try {
-        triggerCalculation(fieldName as keyof CaseFormData, value || undefined);
+        triggerCalculation(fieldName as keyof CaseFormData, value);
       } catch (e) {
         handleOperationError(e, {
           userMessage: "Calculation error. Use the full form.",

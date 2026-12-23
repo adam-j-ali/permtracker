@@ -22,11 +22,12 @@
 import { shownWorker } from "./caseLabel";
 import { formatCaseStatus, formatProgressStatus } from "./notificationHelpers";
 import { extractDeadlines } from "./dashboardHelpers";
-import { bulletinCategoryOf, bulletinCountryOf, chargeabilityOf, petitionFormOf, type EbCategory } from "./perm/greenCard";
+import { bulletinCategoryOf, bulletinCountryOf, chargeabilityOf, petitionFormOf, type CaseBasis, type EbCategory } from "./perm/greenCard";
 import { UNDER_AUDIT } from "./perm/deadlines/auditAnswer";
 import { shownProgress } from "./perm/statusCalculation";
 import { isCaseOpen } from "./perm/statusTypes";
 import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
+import { savedPriorityDate } from "./savedPriorityDate";
 
 import { EXTENSION_ID_RE } from "./extensionIds";
 
@@ -80,6 +81,12 @@ export interface CaseForExtension {
   i140Category?: string;
   countryOfBirth?: string;
   chargeabilityCountry?: string;
+  caseBasis?: CaseBasis;
+  derivative?: boolean;
+  eta9089FilingDate?: string;
+  i130FilingDate?: string;
+  i140FilingDate?: string;
+  retainedPriorityDate?: string;
 }
 
 export interface CaseSummary {
@@ -104,6 +111,8 @@ export interface CaseSummary {
   nextDeadline: { label: string; date: string; daysUntil: number } | null;
   receipts: { form: string; receipt: string }[];
   bulletinLine: { category: string; country: string } | null;
+  /** The priority date the line is counted from, in words, only while its switch is on (lib/savedPriorityDate.ts). */
+  priorityDate?: string;
 }
 
 const RECEIPT_SHAPE = /^[A-Z]{3}\d{10}$/;
@@ -133,6 +142,7 @@ export function summarizeCase(c: CaseForExtension, todayISO: string, accountWatc
   }
   const category = bulletinCategoryOf({ ebCategory: c.ebCategory, i140Category: c.i140Category } as Parameters<typeof bulletinCategoryOf>[0]);
   const country = bulletinCountryOf(chargeabilityOf(c));
+  const priorityDate = category && country ? savedPriorityDate(c as Parameters<typeof savedPriorityDate>[0]) : null;
   return {
     id: c._id,
     employer: c.employerName,
@@ -151,6 +161,7 @@ export function summarizeCase(c: CaseForExtension, todayISO: string, accountWatc
     nextDeadline,
     receipts,
     bulletinLine: category && country ? { category, country } : null,
+    ...(priorityDate ? { priorityDate } : {}),
   };
 }
 

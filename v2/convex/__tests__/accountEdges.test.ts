@@ -326,6 +326,88 @@ describe("a password asked for on an account that has only Google", () => {
   });
 });
 
+describe("a code used again, late, or by another browser", () => {
+  /** Google's return as the library trades it: the code from the address, with the verifier the browser kept. */
+  async function googleReturn(t: T, sub: string, email: string) {
+    const signature = `sig-${sub}-${Math.random()}`;
+    const verifier = await t.run((ctx) => ctx.db.insert("authVerifiers", { signature }));
+    const send = () =>
+      t.mutation(internal.auth.store, {
+        args: { type: "userOAuth", provider: "google", providerAccountId: sub, profile: { email, emailVerified: true }, signature },
+      });
+    const code = (await send()) as string;
+    const trade = (held: string | undefined) =>
+      t.mutation(internal.auth.store, {
+        args: { type: "verifyCodeAndSignIn", params: { code }, verifier: held, generateTokens: false, allowExtraProviders: false },
+      }) as Promise<{ userId: string } | null>;
+    return { send, trade, verifier: verifier as string };
+  }
+
+  it("Google's code opens the account once, for the browser that left, and its answer can't be played twice", async () => {
+    const t = createTestContext();
+    const { send, trade, verifier } = await googleReturn(t, "g-20", "once@example.com");
+    expect(await trade(undefined)).toBeNull();
+    expect(await trade("another-browser")).toBeNull();
+    expect((await trade(verifier))?.userId).toBeTruthy();
+    expect(await trade(verifier)).toBeNull();
+    await expect(send()).rejects.toThrow(/Invalid state/);
+  });
+
+  it("Google's code is refused after its two minutes", async () => {
+    const t = createTestContext();
+    const { trade, verifier } = await googleReturn(t, "g-21", "late@example.com");
+    vi.useFakeTimers({ now: Date.now() + 121_000, toFake: ["Date"] });
+    try {
+      expect(await trade(verifier)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a reset code sets one password: used again, or after ten minutes, it changes nothing", async () => {
+    const t = createTestContext();
+    expect(await signUp(t, "twice@example.com", PW)).toBeNull();
+    await verify(t, "twice@example.com");
+    await askReset(t, "twice@example.com");
+    const code = lastCode();
+    expect((await finishReset(t, "twice@example.com", "a second password", code))?.userId).toBeTruthy();
+    await expect(finishReset(t, "twice@example.com", "a third password", code)).rejects.toThrow();
+    expect((await signIn(t, "twice@example.com", "a second password"))?.userId).toBeTruthy();
+
+    await askReset(t, "twice@example.com");
+    const stale = lastCode();
+    vi.useFakeTimers({ now: Date.now() + 601_000, toFake: ["Date"] });
+    try {
+      await expect(finishReset(t, "twice@example.com", "a fourth password", stale)).rejects.toThrow();
+    } finally {
+      vi.useRealTimers();
+    }
+    await expect(signIn(t, "twice@example.com", "a fourth password")).rejects.toThrow();
+  });
+
+  it("a reset ends every session but the one that finished it", async () => {
+    const t = createTestContext();
+    expect(await signUp(t, "ends@example.com", PW)).toBeNull();
+    await verify(t, "ends@example.com");
+    await signIn(t, "ends@example.com", PW);
+    await askReset(t, "ends@example.com");
+    const done = await finishReset(t, "ends@example.com", "a second password");
+    const left = await t.run((ctx) => ctx.db.query("authSessions").collect());
+    expect(left.map((s) => s._id)).toEqual([done!.sessionId]);
+  });
+});
+
+describe("an address changed at Google", () => {
+  it("opens the same account by Google's own id, and the account keeps the address its mail goes to", async () => {
+    const t = createTestContext();
+    const owner = await google(t, "g-30", { email: "before@example.com", emailVerified: true });
+    expect(await google(t, "g-30", { email: "after@example.com", emailVerified: true })).toBe(owner);
+    const [user, ...more] = await users(t);
+    expect(more).toHaveLength(0);
+    expect(user!.email).toBe("before@example.com");
+  });
+});
+
 describe("an account deleted, then made again with the same address", () => {
   it("starts empty: no case, no profile, no sign-in method and no alert of the old account", async () => {
     const t = createTestContext();

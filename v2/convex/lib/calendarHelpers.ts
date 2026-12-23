@@ -30,7 +30,6 @@ import { easternDay } from "./time";
 import { loggers } from "./logging";
 import { SITE_URL } from "./links";
 import { caseTitle, shownWorker } from "./caseLabel";
-import { hearingTitle } from "./courtHearings";
 
 const log = loggers.calendar;
 
@@ -100,10 +99,15 @@ export function toGoogleCalendarDate(dateStr: string): GoogleCalendarDate {
 // EVENT TITLE FORMATTING
 // ============================================================================
 
-/** What an event is called: its type's label, or for a court hearing the hearing's kind (lib/courtHearings.ts). */
+/**
+ * What an event is called: its type's label. A court hearing's kind stays in the app, since only an immigration court
+ * holds a "master calendar hearing".
+ */
 function eventLabel(input: CalendarEventInput): string {
   if (input.journalAd) return JOURNAL_AD_DEADLINE_LABEL;
-  return input.eventType === "court_hearing" ? hearingTitle(input.hearingKind) : CALENDAR_EVENT_LABELS[input.eventType];
+  const label = CALENDAR_EVENT_LABELS[input.eventType];
+  // An EB-4's petition is the I-360 and an EB-5's the I-526.
+  return input.petitionForm ? label.replace("I-140", input.petitionForm) : label;
 }
 
 /**
@@ -304,6 +308,9 @@ export const ALL_CALENDAR_EVENT_TYPES: CalendarEventType[] = [
   "biometrics_appointment",
   "i485_interview",
   "consular_interview",
+  "asylum_biometrics",
+  "asylum_interview",
+  "i130_interview",
   "court_hearing",
   ...WORK_VISA_DEADLINE_TYPES,
   ...RENEWAL_DEADLINE_TYPES,

@@ -34,6 +34,7 @@ import type { MyCaseField, MyCaseFieldKind } from "./fields";
 import { isDerivative } from "@convex/lib/derivative";
 import { CASE_OUTCOME_LABELS } from "@convex/lib/caseOutcomes";
 import { ASYLEE_RELATIVE_LABELS, asyleeRelativeFiled, asyleeRelativeWindow, holdsAsyleeRelative } from "@convex/lib/asyleeRelative";
+import { STEP_DETAIL_LABELS } from "@convex/lib/stepDetails";
 import { VISA_REFUSAL_LABELS } from "@convex/lib/visaRefusal";
 import { STEM_REPORT_FIELDS, STEM_REPORT_LABELS, type StemReportField } from "@convex/lib/stemReports";
 import { PREMIUM_START_LABELS } from "@convex/lib/premiumForms";
@@ -179,6 +180,9 @@ export function stepStarted(s: Pick<MyRoadStep, "numbers" | "dates">): boolean {
   return [...s.numbers.filter((f) => f.kind === "number"), ...s.dates].some((f) => f.value);
 }
 
+/** The I-907's own number, on a step that has the petition's too: most cases have only the petition's. */
+const I907_NAME = `${STEP_DETAIL_LABELS.i907ReceiptNumber}, if it has its own`;
+
 /** What an I-485 case holds: any of it puts the adjustment step on the road. */
 const ADJUSTMENT_FIELDS = [
   "i485ReceiptNumber", "i485jReceiptNumber", "i485FilingDate", "i485BiometricsDate", "i485TransferDate", "i485InterviewDate", "i485ApprovalDate", "i485FieldOffice",
@@ -207,6 +211,8 @@ const CONSULAR_FIELDS = [
  * Offered once the interview is in and no visa is, the ground once the refusal's day is.
  * `relative`: whether an asylum case may keep an I-730 yet (ASYLEE_RELATIVE_OPEN, convex/lib/asyleeRelative.ts). Offered
  * once asylum is decided and not denied, folded on the asylum step.
+ * `details`: whether a case may keep an asylum case's fingerprints, an I-130's interview and an I-907's receipt yet
+ * (STEP_DETAILS_OPEN, convex/lib/stepDetails.ts). Closed, each shows only when the case already holds one.
  */
 export function myCaseRoad(
   c: CaseLike,
@@ -219,7 +225,8 @@ export function myCaseRoad(
     outcomes = false,
     refusal = false,
     relative = false,
-  }: { skip?: ReadonlySet<string>; i485j?: boolean; citizenship?: boolean; premium?: boolean; stemReports?: boolean; outcomes?: boolean; refusal?: boolean; relative?: boolean } = {},
+    details = false,
+  }: { skip?: ReadonlySet<string>; i485j?: boolean; citizenship?: boolean; premium?: boolean; stemReports?: boolean; outcomes?: boolean; refusal?: boolean; relative?: boolean; details?: boolean } = {},
 ): MyRoad {
   const val = (f: string): string | null => {
     // A wage request the watch follows sits in the case number box until the PERM is filed: it's no PERM number.
@@ -234,7 +241,7 @@ export function myCaseRoad(
   const basis = (c.caseBasis as CaseBasis | null | undefined) ?? null;
   const pick = { caseBasis: basis, ebCategory: (c.ebCategory as never) ?? null };
   const road = caseRoadShown({ ...c, ...pick } as never);
-  if (hasNoGreenCard({ caseBasis: road })) return ownCaseRoad(c, isH4StatusOnly(c) ? H4_STAY : OWN_CASE_ROADS[road as NoGreenCardBasis], one, val, skip, { premium, stemReports });
+  if (hasNoGreenCard({ caseBasis: road })) return ownCaseRoad(c, isH4StatusOnly(c) ? H4_STAY : OWN_CASE_ROADS[road as NoGreenCardBasis], one, val, skip, { premium, stemReports, details });
   const form = road === "family" ? "I-130" : petitionFormOf(pick);
   // An asylee adjusts in the US: the I-485 is the only path, with no visa bulletin wait.
   const asylum = road === "asylum";
@@ -293,7 +300,7 @@ export function myCaseRoad(
       key: "asylum",
       title: "Asylum (I-589)",
       numbers: [one("i589ReceiptNumber", "number", "I-589 receipt number"), one("asylumOffice", "choice", "Asylum office"), ...(val("asylumOfficeOutcome") || (outcomes && val("asylumDecisionDate")) ? [one("asylumOfficeOutcome", "choice", CASE_OUTCOME_LABELS.asylumOfficeOutcome)] : []), ...(eadOnAsylum ? [eadReceipt] : []), ...relativeReceipt],
-      dates: [one("i589FilingDate", "date", "Filed"), one("asylumInterviewDate", "date", "Interview"), one("asylumDecisionDate", "date", "Decided"), ...(eadOnAsylum ? eadDates : []), ...relativeDates],
+      dates: [one("i589FilingDate", "date", "Filed"), ...(details || val("asylumBiometricsDate") ? [one("asylumBiometricsDate", "date", "Fingerprints")] : []), one("asylumInterviewDate", "date", "Interview"), one("asylumDecisionDate", "date", "Decided"), ...(eadOnAsylum ? eadDates : []), ...relativeDates],
       ...(eadOnAsylum || showRelative ? { folds: [...(eadOnAsylum ? [eadFold] : []), ...(showRelative ? [relativeFold] : [])] } : {}),
     });
   }
@@ -322,7 +329,13 @@ export function myCaseRoad(
           key: "petition",
           title: "I-130",
           numbers: [one("i130ReceiptNumber", "number", "I-130 receipt number")],
-          dates: [one("i130FilingDate", "date", "Filed"), one("i130ApprovalDate", "date", "Approved"), ...denial("i130DenialDate")],
+          dates: [
+            one("i130FilingDate", "date", "Filed"),
+            // USCIS interviews only some I-130s, so it's offered while the petition waits, never asked.
+            ...(val("i130InterviewDate") || (details && val("i130FilingDate") && !val("i130ApprovalDate") && !val("i130DenialDate")) ? [one("i130InterviewDate", "date", "Interview, if USCIS set one")] : []),
+            one("i130ApprovalDate", "date", "Approved"),
+            ...denial("i130DenialDate"),
+          ],
         }
       : {
           key: "petition",
@@ -332,6 +345,9 @@ export function myCaseRoad(
             one("i140ServiceCenter", "choice", "Service center"),
             // Never on an EB-4's I-360 or an EB-5's I-526, which can't have it (8 CFR 106.4(c)).
             ...(form === "I-140" ? [one("i140PremiumProcessing", "yesno", "Premium processing")] : []),
+            ...(form === "I-140" && (val("i907ReceiptNumber") || (details && (val("i140PremiumProcessing") === "yes" || val("i140I907ReceivedDate"))))
+              ? [one("i907ReceiptNumber", "number", I907_NAME)]
+              : []),
           ],
           dates: [
             one("i140FilingDate", "date", "Filed"),
@@ -791,7 +807,7 @@ function ownCaseRoad(
   one: (field: string, kind: MyCaseFieldKind, name?: string) => MyCaseField,
   val: (f: string) => string | null,
   skip: ReadonlySet<string>,
-  { premium, stemReports }: { premium: boolean; stemReports: boolean },
+  { premium, stemReports, details }: { premium: boolean; stemReports: boolean; details: boolean },
 ): MyRoad {
   const states = ownRoadStepStates(c as RoadCase) ?? {};
   // A K-2 child rides on the parent's case: its kind is the main case's, and it has only its own steps.
@@ -802,12 +818,15 @@ function ownCaseRoad(
     const f = spec.fields[id] ?? { numbers: [], dates: [] };
     const day = PREMIUM_DAY[id];
     const premiumDay = day && ((premium && day.offered(val)) || val("premiumStartDate")) ? [one("premiumStartDate", "date", day.label)] : [];
+    // Its receipt once premium is known: an O-1's yes, or the day the clock started.
+    const premiumAsked = val("premiumStartDate") !== null || (id === "o1Filed" && val("o1Premium") === "yes");
+    const premiumReceipt = day && (val("i907ReceiptNumber") || (details && premiumAsked)) ? [one("i907ReceiptNumber", "number", I907_NAME)] : [];
     const reports = STEM_STEP[id]?.filter((r) => val(r) || (stemReports && val("optCategory") === "c3c")) ?? [];
     return {
       key: id,
       title: name,
       state: state === "stopped" ? "done" : state,
-      numbers: f.numbers.map(([field, kind, label]) => one(field, kind, label)),
+      numbers: [...f.numbers.map(([field, kind, label]) => one(field, kind, label)), ...premiumReceipt],
       dates: [...f.dates.map(([field, label]) => one(field, "date", label)), ...premiumDay, ...reports.map((r) => one(r, "date", STEM_REPORT_LABELS[r]))],
       ...(id === "optPeriod" && reports.length > 0 ? { folds: [{ key: "stem-reports", title: "Reports you gave your school", fields: reports }] } : f.folds ? { folds: f.folds } : {}),
     };
