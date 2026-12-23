@@ -78,10 +78,10 @@ export async function readTimesAtPlace(ask: PlaceAsk): Promise<ReadResult<Record
   const posts = (await part("the consulates' names", getConsularIndex))?.posts ?? [];
   const found = findPlace(ask.place, posts, form);
   if (!found) {
-    return { ok: false, status: 404, code: "not_found", message: "No USCIS office or consulate by that name. Ask which city it's in.", url: `${SITE_URL}/i485-by-field-office` };
+    return { ok: false, status: 404, code: "not_found", message: "No USCIS office or consulate by that name.", url: `${SITE_URL}/i485-by-field-office` };
   }
   if ("choices" in found) {
-    return { ok: false, status: 404, code: "not_found", message: `More than one place fits. Ask which they mean: ${found.choices.join("; ")}.`, url: `${SITE_URL}/i485-by-field-office` };
+    return { ok: false, status: 404, code: "not_found", message: "More than one place has that name.", choices: found.choices, url: `${SITE_URL}/i485-by-field-office` };
   }
   const basis = form && FAMILY_FORMS.has(form) ? "family" : (ask.basis ?? "employment");
   const office = "office" in found ? found.office : null;
