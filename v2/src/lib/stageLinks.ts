@@ -153,6 +153,8 @@ const BY_ADDRESS: readonly [RegExp, Stage][] = [
   [/^\/uscis-processing-times\/(n-400|i-751|i-90)$/, "after"],
   [/^\/uscis-processing-times\/(i-130|i-129f)$/, "family"],
   [/^\/visa-bulletin\/family$/, "familyVisa"],
+  // A family line's own page (f1 to f4) waits after an I-130, as the family bulletin's does.
+  [/^\/visa-bulletin\/categories\/f(?:1|2a|2b|3|4)-/, "familyVisa"],
   [/^\/uscis-processing-times\/(i-129|i-539)$/, "nonimmigrant"],
   // An O-1 is an I-129 petition at USCIS, though its menu group (Other visas) reads as DOL's filings.
   [/^\/o1-visa-processing-time$/, "nonimmigrant"],

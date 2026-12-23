@@ -24,6 +24,7 @@ const NOT_A_NAME: Record<string, Record<string, string>> = {
   "src/components/figures/pwd-queue/model.ts": { "${monthYear(front)}": "a month" },
   "src/components/queue/NextMonthStart.tsx": { "{now}": "a month" },
   "src/components/refusals/RefusalYearTable.tsx": { "${fyLabel(fy)}": "a fiscal year" },
+  "src/components/cases/detail/PwdReviewNote.tsx": { '${at.step.key === "balca" ? "BALCA" : "DOL"}': "an agency" },
   "src/components/tools/CaseAlertForm.tsx": { "{noun}": "the word for the record, \"case\" or \"wage request\"" },
   "src/components/uscis/BlockFormsCard.tsx": { "${noun}": "the word for the numbers, \"block\" or \"range\"" },
   "src/components/uscis/BlockStatusCard.tsx": { "${noun}": "the word for the numbers, \"block\" or \"range\"" },

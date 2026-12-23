@@ -60,8 +60,6 @@ const mockAddToTimeline = vi.fn();
 const mockRemoveFromTimeline = vi.fn();
 const mockClearJobDescription = vi.fn();
 
-// Counter to track query calls
-let queryCallIndex = 0;
 
 // Track mutation position in each render cycle
 let mutationPositionInRender = 0;
@@ -78,19 +76,10 @@ vi.mock("convex/react", async () => {
       if (getFunctionName(ref) === "households:forCase") return undefined;
       // What was saved from a pasted USCIS account (SavedAccountSection), outside the order below too: nothing saved here.
       if (getFunctionName(ref) === "uscisAccountReads:updatesMine") return undefined;
-      // Queries are called in this order per render:
-      // 1. case data (CaseDetailPageClient)
-      // 2. user profile (CaseDetail)
-      // (The timeline's settings were a third until Nov 20 2026: the menu reads the case's own switch now.)
-      const idx = queryCallIndex++;
-      const position = idx % 2;
-      if (position === 0) {
-        // Case data query - reset mutation position for new render
-        mutationPositionInRender = 0;
-        return mockCaseData();
-      }
-      // User profile query
-      return mockUserProfile();
+      // By name, never by call order: a slow run renders in another order and gave the case the profile's answer.
+      if (getFunctionName(ref) === "users:currentUserProfile") return mockUserProfile();
+      mutationPositionInRender = 0;
+      return mockCaseData();
     },
     useMutation: () => {
       // Return mutations in order they are called in component:
@@ -275,7 +264,6 @@ async function renderPageAndWait(caseId: string) {
 function resetMocks() {
   vi.clearAllMocks();
   mockSearch = new URLSearchParams();
-  queryCallIndex = 0;
   mutationPositionInRender = 0;
   mockRemove.mockReset();
   mockUpdate.mockReset();
