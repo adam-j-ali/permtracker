@@ -41,7 +41,7 @@ describe("useCaseInquiries", () => {
     await waitFor(() => expect(result.current).toHaveLength(1));
     expect(result.current[0]).toMatchObject({ step: "i485", kind: "answer", answer: { kind: "now" } });
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0]![0]).toBe("/api/uscis-inquiry?form=I-485&category=131A&office=FOD");
+    expect(fetchMock.mock.calls[0]![0]).toBe("/api/uscis-inquiry?form=I-485&category=131A&office=HAR");
     expect(String(fetchMock.mock.calls[0]![0])).not.toContain("2024");
   });
 

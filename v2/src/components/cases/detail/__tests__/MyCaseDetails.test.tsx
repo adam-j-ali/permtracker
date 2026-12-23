@@ -120,7 +120,7 @@ describe("whether a pending USCIS step can be asked about yet, on the step it be
     const step = screen.getByRole("heading", { name: "I-485" }).closest("li")!;
     const line = await within(step).findByTestId("inquiry-i485");
     expect(line.textContent).toContain(
-      "You can ask USCIS about your I-485 now: it's past the time USCIS takes to finish 93% of similar cases (all field offices, posted December 9, 2026).",
+      "You can ask USCIS about your I-485 now: it's past the time USCIS takes to finish 93% of similar cases (all field offices together, as USCIS posts no separate time for Hartford, Connecticut; posted December 9, 2026).",
     );
     expect(within(line).getByRole("link", { name: "When and how to ask USCIS" })).toHaveAttribute("href", "/tools/uscis-case-inquiry?form=I-485");
     expect(within(screen.getByRole("heading", { name: "I-140" }).closest("li")!).queryByTestId(/^inquiry-/)).toBeNull();

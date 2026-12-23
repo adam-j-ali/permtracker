@@ -77,6 +77,11 @@ describe("GET /api/uscis-inquiry", () => {
     expect(body.rows).toEqual([{ office: "HAR", officeLabel: "HAR", requestDate: "2024-12-01" }]);
   });
 
+  it("answers a field office USCIS posts no row for with all field offices together, named as that", async () => {
+    const body = await (await get("form=I-485&category=131A&office=HAR")).json();
+    expect(body.rows).toEqual([{ office: "FOD", officeLabel: "All Field Offices", requestDate: "2025-03-05" }]);
+  });
+
   it("says USCIS posts no time for a form it doesn't list", async () => {
     expect(await (await get("form=I-589")).json()).toEqual({ ok: true, published: "2026-12-09", posted: false, rows: [], news: NO_NEWS });
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { caseRoadView, nowStepLabel, roadEstimateLines, roadEstimateWindow, roadStepFacts, roadStepLines, roadStepWindow, roadWindowWords } from "../caseRoadView";
+import { caseRoadView, nowStepLabel, roadEstimateLines, roadEstimateWindow, roadStepFacts, roadStepLines, roadStepWindow, windowSourceWords, roadWindowWords } from "../caseRoadView";
 import type { StepFiguresPayload } from "../caseStepEstimates";
 import { ROAD } from "../road";
 
@@ -166,7 +166,7 @@ describe("roadStepLines", () => {
 
   it("puts USCIS's posted window under a pending I-485, counted from its filing", () => {
     expect(roadStepLines(figures, { i485FilingDate: "2026-07-15" }, day)).toEqual({
-      i485: "USCIS's posted time puts the decision between 2027-04-30 and 2028-07-15.",
+      i485: "USCIS's posted time (as of 2026-11-03) puts the decision between 2027-04-30 and 2028-07-15.",
     });
   });
 
@@ -185,8 +185,8 @@ describe("roadStepLines", () => {
 
   it("says a posted window has passed once its last day is behind the reader, never as days to come", () => {
     const filed = { i485FilingDate: "2024-07-15" };
-    expect(roadStepLines(figures, filed, day, "2026-07-15").i485).toBe("By USCIS's posted time, a decision is likely any day now, and by 2026-07-16.");
-    expect(roadStepLines(figures, filed, day, "2026-07-17").i485).toBe("By USCIS's posted time, a decision was likely by 2026-07-16. That day has passed.");
+    expect(roadStepLines(figures, filed, day, "2026-07-15").i485).toBe("By USCIS's posted time (as of 2026-11-03), a decision is likely any day now, and by 2026-07-16.");
+    expect(roadStepLines(figures, filed, day, "2026-07-17").i485).toBe("By USCIS's posted time (as of 2026-11-03), a decision was likely by 2026-07-16. That day has passed.");
   });
 
   it("says nothing before the figures come, before the filing, or once it's decided", () => {
@@ -320,7 +320,15 @@ describe("roadEstimateWindow: the road's estimate as days a timeline can draw", 
       to: "2028-07-15",
       source: "posted",
       basis: "posted",
+      postedOn: "2026-11-03",
     });
+  });
+
+  it("names a posted window with its posting day, and a premium one as premium's own clock", () => {
+    const w = { step: "i485", from: "2027-04-30", to: "2028-07-15", source: "posted" } as const;
+    expect(windowSourceWords({ ...w, basis: "posted", postedOn: "2026-11-03" }, (d) => d)).toBe("USCIS's posted time (as of 2026-11-03)");
+    expect(windowSourceWords({ ...w, basis: "premium" }, (d) => d)).toBe("Premium processing's clock");
+    expect(windowSourceWords({ ...w, source: "reported", basis: "reported" }, (d) => d)).toBeNull();
   });
 
   it("has no window without a dated estimate or the figures", () => {

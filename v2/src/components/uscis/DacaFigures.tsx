@@ -93,7 +93,11 @@ export function DacaRequestsByYear({ requests }: { requests: DacaRequests | null
       month: soFar ? requests.report.quarterEnd.slice(0, 7) : `${f.period}-09`,
       cells: {},
     };
-    point.cells[`${f.item}.${f.measure}`] = cell(f);
+    // One row of the search holds this year's counts for one kind of request.
+    const href = searchOn()
+      ? searchRows("uscis-daca-requests", { counted: "period", request: f.item, fy: f.period, covers: f.span })
+      : undefined;
+    point.cells[`${f.item}.${f.measure}`] = { ...cell(f), href };
     years.set(f.period, point);
   }
   const points = [...years.values()].sort((a, b) => (a.key < b.key ? -1 : 1));

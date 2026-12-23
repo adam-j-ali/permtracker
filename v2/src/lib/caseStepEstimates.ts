@@ -17,7 +17,7 @@ import { addDays, format, parseISO } from "date-fns";
 import { MONTH_NAMES } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
 import { casePremium, i140PremiumClock, petitionFormOf, rfeFormOf, type CasePremium, type PremiumCountedFrom, type RfeEntryForm } from "@convex/lib/perm";
-import { i485PostedKey, i485PostedRow, petitionPostedKey, petitionPostedRow, type I485PostedRow } from "@/lib/caseInquiry";
+import { i485PostedKey, i485PostedRow, petitionPostedKey, petitionPostedRow, postedAtOffice, type I485PostedRow } from "@/lib/caseInquiry";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatWholeShare } from "@/lib/format";
 import { readerToday } from "@/lib/readerToday";
@@ -525,7 +525,8 @@ export function officialTimeFor(step: EstimateStep, figures: StepFiguresPayload,
   if (step === "i485") {
     const row = i485PostedRow(c as Record<string, unknown>);
     const posted = figures.i485Posted;
-    if (posted) return posted[i485PostedKey(row)] ?? posted[row.category] ?? null;
+    const at = (office: string | null) => posted?.[i485PostedKey({ category: row.category, office })];
+    if (posted) return (row.office ? postedAtOffice(row.office, at) : undefined) ?? at(null) ?? null;
     // An answer kept from before the times came by category holds one for its employment or family group alone.
     return row.category === "131B" ? null : figures.steps.i485.official;
   }
@@ -567,6 +568,22 @@ export interface BestWindow {
   to: string;
   basis: WindowBasis;
   note: string;
+  /** On a window from USCIS's posted time, the day USCIS posted it. */
+  postedOn?: string;
+}
+
+/**
+ * USCIS's posted time named with the day USCIS posted it: every line and label that rests on one says it this way,
+ * because the times change about monthly and a reader checks the figure against that posting.
+ */
+export const postedTimeWords = (postedOn: string | null | undefined, day: (iso: string) => string): string =>
+  postedOn ? `USCIS's posted time (as of ${day(postedOn)})` : "USCIS's posted time";
+
+/** A step's window by USCIS's posted time, with the day it was posted; null without one. */
+function postedWindow(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates): BestWindow | null {
+  const w = officialWindow(step, figures, c);
+  const postedOn = officialTimeFor(step, figures, c)?.postedOn;
+  return w ? { ...w, basis: "posted", note: `${postedTimeWords(postedOn, shown)}, counted from your filing`, postedOn } : null;
 }
 
 /** The middle half of a reported step, counted from a day; null without enough people or a spread. */
@@ -653,8 +670,7 @@ export function bestWindow(
     const n = figures.steps[step]!.community!.n;
     return { ...everyone, basis: "reported", note: step === "i130" ? people(n, "") : `${people(n, "")}, counted from your I-485 filing` };
   }
-  const posted = officialWindow(step, figures, c);
-  return posted ? { ...posted, basis: "posted", note: "USCIS's posted time, counted from your filing" } : null;
+  return postedWindow(step, figures, c);
 }
 
 /** The fewest people a narrow group needs before it counts at all, blended or alone. */
@@ -721,8 +737,7 @@ function i140Window(figures: StepFiguresPayload, c: EstimateCaseDates, filed: st
   const lane = i140LaneOf(figures, c);
   const span = lane ? reportedSpan(lane.step, filed, REPORTED_MIN_PEOPLE) : null;
   if (span && lane) return { ...span, basis: "reported", note: `${formatInt(lane.step.n)} people's reported ${lane.who}` };
-  const posted = officialWindow("i140", figures, c);
-  return posted ? { ...posted, basis: "posted", note: "USCIS's posted time, counted from your filing" } : null;
+  return postedWindow("i140", figures, c);
 }
 
 /**
@@ -762,8 +777,7 @@ function o1Window(figures: StepFiguresPayload, c: EstimateCaseDates, filed: stri
     const premium = premiumOn("o1", c, today);
     return premium ? premiumWindow(premium) : null;
   }
-  const posted = officialWindow("o1", figures, c);
-  return posted ? { ...posted, basis: "posted", note: "USCIS's posted time, counted from your filing" } : null;
+  return postedWindow("o1", figures, c);
 }
 
 /**

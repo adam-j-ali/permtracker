@@ -39,7 +39,7 @@ export function LineAhead({
       }
       lede={
         <>
-          Filed before yours and still in DOL&apos;s ordinary line.
+          Filed before yours and still in DOL&apos;s line.
           {days !== null && perDay
             ? ` DOL decides about ${formatInt(Math.round(perDay))} a day lately, so that's about ${formatInt(days)} ${days === 1 ? "day" : "days"} of work.`
             : ""}
@@ -72,7 +72,6 @@ export function LineAhead({
       </ChartTips>{" "}
       <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
         {rows.some((r) => r.own) ? "The last bar is your own filing month, counting only the days before yours. " : ""}
-        Cases on hold, at an RFI or on appeal aren&apos;t in the line and aren&apos;t counted.
       </p>
     </PageSection>
   );
