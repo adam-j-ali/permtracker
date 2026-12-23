@@ -284,6 +284,15 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"On a DACA, TPS or asylum case, the dates you entered, to remind you before your recommended DACA " +
+                    "renewal window opens, before your DACA ends, before your country’s TPS re-registration closes, and " +
+                    "before the day your asylum clock reaches 150 days, and to put your asylum clock’s days in your " +
+                    "Monday email. Reminders come by email and in your notifications. We send them only to you, never " +
+                    "to someone else you’ve added to your reminders, and never to a calendar you connect"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"For a naturalization case, if you enter them: your N-400’s receipt number and the day it was " +
                     "filed, the dates of your biometrics, interview and decision, the day you took the oath, the " +
                     "Resident since date on your green card, which rule you’re filing under, and, on the three-year " +
@@ -692,6 +701,12 @@ export default function PrivacyPage() {
               <li>
                 If you follow policy changes, we keep your email address and the kinds of change you picked, and email
                 you when one is recorded, until you stop
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"If you follow one country’s TPS, we keep your email address and the country, to email you when a new " +
+                    "notice about that country’s TPS is recorded, until you stop"}
+                </KeepWhole>
               </li>{" "}
               <li>
                 <KeepWhole>
