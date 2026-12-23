@@ -712,6 +712,12 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ) : null;
   // A shared month's figures on the first screen, linked to its marked row below.
   const markedLine = marked && sampleSection && sample ? monthRowLine(sample, page.form, marked) : null;
+  // How soon people without premium had an I-140 decided, from the same figure as the block it links to, and only
+  // where that block shows.
+  const soonLine =
+    page.form === "I-140" && howSoon && soonFigure && soonFigure.median !== null && soonFigure.windowDays
+      ? `Without premium, half of EB-2 and EB-3 cases were decided in ${formatInt(soonFigure.median)} days or less, from ${formatInt(soonFigure.n)} people's own dates in the last ${soonFigure.windowDays > 200 ? 12 : 6} months.`
+      : null;
   // The cases behind those figures: the newest finished steps, as posted. A failed read loses only the table.
   const newestSteps = reportedSteps.length > 0 || sideSteps.length > 0
     ? await getNewestReportedSteps(stepsOfForm(page.form), { family: FAMILY_FORMS.has(page.form) }).catch(softFail("uscis-processing-times/[form]/page.newestSteps", []))
@@ -972,7 +978,18 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 Check my receipt
               </a>
             ) : null}{" "}
-            {answerStep ? <StepAnswer step={answerStep} h={heads[answerStep]} /> : null}{" "}
+            {answerStep ? (
+              <StepAnswer step={answerStep} h={heads[answerStep]} also={page.form === "I-140" ? "Premium included" : null}>
+                {soonLine ? (
+                  <p className="border-t-2 border-border px-5 py-3 text-base leading-relaxed @lg:px-6">
+                    <KeepWhole>{soonLine}</KeepWhole>{" "}
+                    <a href="#how-soon" className="link inline-flex min-h-11 items-center font-bold">
+                      See how soon
+                    </a>
+                  </p>
+                ) : null}
+              </StepAnswer>
+            ) : null}{" "}
             {waitingNow ? (
               // The figure first, set as StepAnswer sets the other forms' own.
               <div className="object p-4 sm:p-5">
