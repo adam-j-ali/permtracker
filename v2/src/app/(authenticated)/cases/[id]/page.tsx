@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ViewTransition } from "react";
 import { CaseDetailPageClient } from "./CaseDetailPageClient";
 import { getAppCaseCorpus } from "@/lib/db/appCaseCorpus";
 import { CaseCorpusProvider } from "@/components/app/CaseCorpusProvider";
@@ -22,7 +23,9 @@ export default async function CaseDetailPage({ params }: Props) {
   const corpus = await getAppCaseCorpus().catch(softFail("cases/[id]/page.getAppCaseCorpus", null));
   return (
     <CaseCorpusProvider corpus={corpus}>
-      <CaseDetailPageClient params={params} />
+      <ViewTransition>
+        <CaseDetailPageClient params={params} />
+      </ViewTransition>
     </CaseCorpusProvider>
   );
 }

@@ -127,15 +127,14 @@ export default async function AfterPermPage() {
                 <li key={p.href}>
                   <Link
                     href={p.href}
-                    className="group flex h-full flex-col border-2 border-foreground bg-card p-5 shadow-hard-sm hover:bg-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="group flex h-full items-start gap-3 border-2 border-foreground bg-card p-4 shadow-hard-sm hover:bg-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <span className={`flex size-11 items-center justify-center border-2 border-foreground ${mark.tile}`}>
+                    <span className={`flex size-11 shrink-0 items-center justify-center border-2 border-foreground ${mark.tile}`}>
                       <mark.Icon aria-hidden="true" weight="bold" className="size-6" />
                     </span>{" "}
-                    <span className="mt-4 font-heading text-lg font-bold leading-snug group-hover:underline">{p.title}</span>{" "}
-                    <span className="mt-1 flex-1 text-base leading-snug text-soft">{keepWhole(p.line)}</span>{" "}
-                    <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary-text">
-                      Open <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-heading text-base font-bold leading-snug group-hover:underline">{p.title}</span>{" "}
+                      <span className="mt-1 block text-base leading-snug text-soft">{keepWhole(p.line)}</span>
                     </span>
                   </Link>{" "}
                 </li>

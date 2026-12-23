@@ -3022,3 +3022,12 @@ a:focus-visible .u-title,
 [data-source-view="people"] [data-source-kind]:not([data-source-kind~="community"]) {
   display: none;
 }
+
+/* Page crossfades (React's ViewTransition) are instant for a reader who asked for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

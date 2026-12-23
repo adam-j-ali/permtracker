@@ -247,7 +247,10 @@ export default async function BorderEncountersPage() {
             its Nationwide Encounters page
           </a>
           . Each file covers four fiscal years, and CBP revises a year until it closes, so each year here comes from the
-          newest file that covers it. People held after an encounter are counted on{" "}
+          newest file that covers it.
+        </p>{" "}
+        <p className="mt-3 text-base leading-relaxed">
+          People held after an encounter are counted on{" "}
           <Link href={ICE_DETENTION_PATH} className="link">
             the ICE detention page
           </Link>

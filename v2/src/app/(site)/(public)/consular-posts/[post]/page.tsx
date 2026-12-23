@@ -427,7 +427,11 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
           <Link href="/visa-bulletin" className="link">
             visa bulletin
           </Link>
-          . It&apos;s NVC&apos;s paperwork queue, so it doesn&apos;t say whether the post is holding interviews.
+          <KeepWhole>
+            {". It's NVC's paperwork queue, so it doesn't say whether the post is holding interviews. The tool " +
+              "covers employment, family and immediate relative immigrant visas, so a K-1 and work, student or " +
+              "visitor visas have no scheduling month."}
+          </KeepWhole>
         </p>
       </FinePrint>
 
