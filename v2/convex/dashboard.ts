@@ -445,7 +445,8 @@ export const getRecentActivity = query({
       beneficiaryIdentifier: c.beneficiaryIdentifier ?? "",
       ...givenNameOf(c),
       positionTitle: c.positionTitle,
-      action: "Updated", // Generic action for now
+      // Added, until something on it changes; what changed isn't kept, so nothing is said of it.
+      ...(c.updatedAt <= c.createdAt ? { action: "Added" } : {}),
       timestamp: c.updatedAt ?? c._creationTime,
       caseStatus: c.caseStatus,
       progressStatus: c.progressStatus,

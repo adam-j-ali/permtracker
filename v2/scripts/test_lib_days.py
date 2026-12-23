@@ -59,6 +59,11 @@ def main() -> int:
     utc = dt.timezone.utc
     check("evening in winter", today_et(dt.datetime(2026, 11, 24, 1, 30, tzinfo=utc)), dt.date(2026, 11, 23))
     check("evening in summer", today_et(dt.datetime(2026, 7, 2, 3, 59, tzinfo=utc)), dt.date(2026, 7, 1))
+    # Sunday March 14, 2027: the clocks go forward, so the day starts at 5:00 UTC and ends at 4:00 UTC.
+    check("the last second before the spring change's day", today_et(dt.datetime(2027, 3, 14, 4, 59, 59, tzinfo=utc)), dt.date(2027, 3, 13))
+    check("the spring change's day starts", today_et(dt.datetime(2027, 3, 14, 5, 0, tzinfo=utc)), dt.date(2027, 3, 14))
+    check("the spring change's day ends", today_et(dt.datetime(2027, 3, 15, 3, 59, 59, tzinfo=utc)), dt.date(2027, 3, 14))
+    check("the day after the spring change", today_et(dt.datetime(2027, 3, 15, 4, 0, tzinfo=utc)), dt.date(2027, 3, 15))
     check("past midnight Eastern", today_et(dt.datetime(2026, 11, 24, 5, 0, tzinfo=utc)), dt.date(2026, 11, 24))
     check("a clock with no zone is refused", _raises(lambda: today_et(dt.datetime(2026, 11, 24, 1, 30))), True)
     check("no clock given: a date", isinstance(today_et(), dt.date) and not isinstance(today_et(), dt.datetime), True)
