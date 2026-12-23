@@ -311,11 +311,14 @@ export default function Header(): React.ReactElement {
                 <p className="text-sm text-muted-foreground" data-private>{displayName}</p>
                 <NavLink
                   href="/settings"
-                  className="flex min-h-12 items-center gap-3 text-lg text-soft"
+                  className="flex min-h-12 items-center text-lg text-soft"
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
-                  <Settings className="size-5" aria-hidden="true" />
-                  Settings
+                  {/* The gap sits inside: the link holds its own hidden mark first, and a gap after that pushed the row in. */}
+                  <span className="flex items-center gap-3">
+                    <Settings className="size-5" aria-hidden="true" />
+                    Settings
+                  </span>
                 </NavLink>
                 <button
                   type="button"

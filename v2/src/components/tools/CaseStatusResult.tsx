@@ -591,7 +591,7 @@ function Answer({
 }) {
   const verdict = meaning ? KIND_LABEL[meaning.kind] : isFinal ? "Decided" : "Pending";
   // Only a case in the line has a share of it behind it.
-  const after = percentBehind !== null && status?.trim().toUpperCase() === "ANALYST REVIEW" ? `, and ${percentBehind}% of that queue was filed after it` : "";
+  const after = percentBehind !== null && status?.trim().toUpperCase() === "ANALYST REVIEW" ? ` ${percentBehind}% of that queue was filed after it.` : "";
 
   /*
    * A DENIAL IS NOT GOOD NEWS.
@@ -717,7 +717,7 @@ function Answer({
             <>
               DOL is deciding cases filed in {formatMonth(deciding.month)}, by our check of {formatAsOf(deciding.asOf)}, and{" "}
               <b className="font-semibold">{formatInt(casesAhead ?? wall.ahead)}</b> cases in DOL&apos;s normal queue were
-              filed before this one{after}. The oldest month DOL hasn&apos;t substantially decided is {formatMonth(wall.frontMonth)}.
+              filed before this one.{after} The oldest month DOL hasn&apos;t substantially decided is {formatMonth(wall.frontMonth)}.
             </>
           ) : (
             <>
@@ -730,7 +730,7 @@ function Answer({
                 </>
               ) : null}
               , and <b className="font-semibold">{formatInt(casesAhead ?? wall.ahead)}</b> cases in DOL&apos;s normal
-              queue were filed before this one{after}.
+              queue were filed before this one.{after}
             </>
           )}
         </>

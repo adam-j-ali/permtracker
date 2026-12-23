@@ -175,7 +175,7 @@ export default async function UscisCaseStatusesPage() {
         <p className="mt-2 text-base leading-relaxed">
           <KeepWhole>{"Either receipt can be looked up here, like any other form's. USCIS posts no processing time for the I-589."}</KeepWhole>
         </p>{" "}
-        <ul className="mt-1">
+        <ul className="mt-1 space-y-1">
           <li>
             <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center">Look up a receipt, and get an email when it changes</Link>{" "}
           </li>{" "}
