@@ -26,6 +26,7 @@ import {
 import type { DayCase } from "@/lib/filingDay";
 import { formatInt } from "@/lib/format";
 import { federalHolidayName } from "@/lib/perm";
+import { splitShareLine } from "@/lib/shareWords";
 import { daytimeChecksRunning, nextCheckLabel } from "@/lib/sweepSchedule";
 import { checkedLabel, easternDay } from "@/lib/time";
 import { soFarLabel, type TodaySoFar } from "@/lib/todaySoFar";
@@ -324,10 +325,11 @@ export function DailyUpdateView({
           className="mt-4"
           line={shareLine(perm, { final })}
           day={day}
+          apps={false}
           picture={<LinePicture spec={daySpec(perm, final)} line={shareLine(perm, { final })} file={`perm-day-${day}`} event="daily_line_shared" day={day} />}
         />{" "}
         <div className="mt-3">
-          <ShareButtons title={`PERM cases DOL moved on ${dayLabel}`} url={`/perm-updates/${day}`} />
+          <ShareButtons title={splitShareLine(shareLine(perm, { final })).words} url={`/perm-updates/${day}`} />
         </div>
       </PageSection>{" "}
       <PageSection

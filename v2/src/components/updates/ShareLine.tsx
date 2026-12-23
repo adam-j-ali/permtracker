@@ -8,21 +8,21 @@ import { buttonVariants } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { analytics } from "@/lib/analytics";
+import { SITE_URL } from "@/lib/constants/site";
+import { splitShareLine } from "@/lib/shareWords";
+import { cn } from "@/lib/utils";
 
 /** Where each app's link goes: the line "Copy this line" gives, and nothing else. */
 function shareTargets(line: string) {
   const whole = encodeURIComponent(line);
-  // Telegram takes the address apart from the words: a line ends with it, after a space.
-  const cut = line.lastIndexOf(" ");
-  const last = line.slice(cut + 1);
-  const address = last.includes("permtracker.app") ? last : undefined;
-  const words = address ? line.slice(0, cut) : "";
+  // Telegram takes the address apart from the words.
+  const { words, path } = splitShareLine(line);
   return [
     { name: "WhatsApp", via: "whatsapp", href: `https://wa.me/?text=${whole}`, mark: <WhatsappLogoIcon size={16} weight="bold" aria-hidden="true" /> },
     {
       name: "Telegram",
       via: "telegram",
-      href: `https://t.me/share/url?url=${encodeURIComponent(address ?? line)}&text=${encodeURIComponent(words)}`,
+      href: `https://t.me/share/url?url=${encodeURIComponent(path ? `${SITE_URL}${path}` : SITE_URL)}&text=${encodeURIComponent(words)}`,
       mark: <BrandMark brand="telegram" />,
     },
     { name: "X", via: "x", href: `https://x.com/intent/post?text=${whole}`, mark: <XLogoIcon size={16} weight="bold" aria-hidden="true" /> },
@@ -46,6 +46,7 @@ export function ShareLine({
   day,
   event = "daily_line_shared",
   quiet = false,
+  apps = true,
   picture,
   className,
 }: {
@@ -55,6 +56,8 @@ export function ShareLine({
   event?: string;
   /** Outline buttons, for a page whose one lime action is something else (following, saving). */
   quiet?: boolean;
+  /** False where the page's own share row sits right under the line: the same three apps are never offered twice. */
+  apps?: boolean;
   /** The same facts as a square picture to share: a lazily loaded part, mounted only once it's asked for. */
   picture?: ReactNode;
   className?: string;
@@ -92,14 +95,14 @@ export function ShareLine({
           variant={canShare || quiet ? "outline" : "default"}
           onCopied={() => analytics.capture(event, { day, via: "copy" })}
         />{" "}
-        {shareTargets(line).map((t) => (
+        {(apps ? shareTargets(line) : []).map((t) => (
           <Fragment key={t.via}>
             <a
               href={t.href}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => analytics.capture(event, { day, via: t.via })}
-              className={buttonVariants({ variant: "outline", size: "default", className: "hidden sm:inline-flex" })}
+              className={cn(buttonVariants({ variant: "outline", size: "default" }), "hidden sm:inline-flex")}
             >
               {t.mark} {t.name}
               <span className="sr-only">, share this line (opens in a new tab)</span>

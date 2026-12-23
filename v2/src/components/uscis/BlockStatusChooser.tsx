@@ -7,6 +7,7 @@ import { choiceVariants } from "@/components/ui/choice";
 import { keepWhole } from "@/components/ui/keep-whole";
 import ShareButtons from "@/components/content/ShareButtons";
 import { ShareLine } from "@/components/updates/ShareLine";
+import { splitShareLine } from "@/lib/shareWords";
 import { BlockFormsCard } from "@/components/uscis/BlockFormsCard";
 import { BlockStatusCard } from "@/components/uscis/BlockStatusCard";
 import {
@@ -102,6 +103,7 @@ export function BlockStatusChooser({
     );
   };
   const line = shown.length > 1 ? blockShareLineMany(block, asOf, shown, { every, received }) : (lines[first.key] ?? "");
+  const toShare = splitShareLine(line);
   return (
     <div>
       {choices.length > 1 ? (
@@ -183,10 +185,11 @@ export function BlockStatusChooser({
         line={line}
         day={asOf}
         event="block_line_shared"
+        apps={false}
         picture={<BlockPicture block={block} asOf={asOf} picks={shown.length ? shown : [first]} every={every} received={received} noun={noun} line={line} />}
       />{" "}
       <div className="mt-3">
-        <ShareButtons title={`USCIS receipt ${noun} ${block}`} url={`/uscis-receipt-blocks/${block}`} />
+        <ShareButtons title={toShare.words || `USCIS receipt ${noun} ${block}`} url={toShare.path ?? `/uscis-receipt-blocks/${block}`} />
       </div>
     </div>
   );
