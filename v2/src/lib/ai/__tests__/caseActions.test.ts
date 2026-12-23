@@ -194,6 +194,13 @@ describe('buildCaseUpdate', () => {
     expect(set('h1bEndDate', '2027-09-30', caseDoc())).toMatchObject({ kind: 'answer' });
   });
 
+  it('takes a case off the timeline, and nothing else', () => {
+    const out = buildCaseUpdate(params({ showOnTimeline: false }), caseDoc());
+    if ('kind' in out) throw new Error('expected a change');
+    expect(out.args).toEqual(expect.objectContaining({ showOnTimeline: false }));
+    expect(out.changes).toHaveLength(1);
+  });
+
   it('clears the date the card arrived', () => {
     const out = buildCaseUpdate(params({ clearFields: ['cardReceivedDate'] }), caseDoc({ cardReceivedDate: '2027-04-12' }));
     if ('kind' in out) throw new Error('expected a change');

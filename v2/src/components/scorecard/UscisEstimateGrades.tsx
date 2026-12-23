@@ -11,9 +11,9 @@ export type UscisTotals = FunctionReturnType<typeof api.estimateRecords.uscisTot
 
 const NAMES: Record<TotalGroup, string> = {
   i140: "I-140, our range",
-  "i140-posted": "I-140, USCIS's posted time",
+  i140Posted: "I-140, USCIS's posted time",
   i485: "I-485, our range",
-  "i485-posted": "I-485, USCIS's posted time",
+  i485Posted: "I-485, USCIS's posted time",
 };
 const people = (n: number | null) => (n === null ? `fewer than ${SMALL}` : formatInt(n));
 
@@ -71,10 +71,9 @@ export function UscisEstimateGrades({ totals }: { totals: UscisTotals }) {
 
 /** The share, or why there isn't one yet and when it can be read. */
 export function gradeWords(r: NonNullable<UscisTotals>["rows"][number]): string {
-  if (r.grade && r.graded) {
-    const { inside, early, late, undecided } = r.grade;
-    return `${formatWholeShare(inside / r.graded)}: ${formatInt(inside)} inside, ${formatInt(early)} before it, ${formatInt(late)} after it, ${formatInt(undecided)} with no decision yet`;
-  }
+  if (r.inside === "few") return `Fewer than ${SMALL} of them`;
+  if (r.inside === "all but few") return `All but fewer than ${SMALL} of them`;
+  if (r.inside !== null) return formatWholeShare(r.inside);
   return r.readableOn
     ? `Too early to read. Enough ranges will have ended by ${formatDay(r.readableOn) ?? r.readableOn} at the soonest`
     : `Too early to read. It takes ${MIN_GRADED} graded ranges`;

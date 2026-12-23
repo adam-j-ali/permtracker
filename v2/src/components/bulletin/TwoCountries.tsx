@@ -4,7 +4,9 @@ import { useId, useState } from "react";
 
 import { FinePrint } from "@/components/data/FinePrint";
 import { CATEGORY_LABEL, COUNTRY_LABEL } from "@/lib/bulletinNext";
-import type { CountryKey } from "@/lib/perm";
+import type { CountryKey, Cutoff } from "@/lib/perm";
+import { gapWords } from "@/lib/placeInLine";
+import { daysBetween } from "@/lib/time";
 
 /** State's rules of chargeability, 22 CFR 42.12, read Dec 23 2026. The two exceptions are quoted word for word. A
  * parent not using a child's country is USCIS's Policy Manual, volume 7, part A, chapter 6, read the same day. */
@@ -21,6 +23,21 @@ export interface TwoCountriesRow {
   /** The newest bulletin's cutoffs, already in words. */
   finalAction: string;
   datesForFiling: string;
+  /** The final action cutoff itself, for the sentence that compares two. */
+  cutoff: Cutoff | null;
+}
+
+/** Which country's final action cutoff is further along, and by how much; null when a line is closed or unlisted. */
+export function compareWords(mine: { country: CountryKey; cutoff: Cutoff | null }, theirs: { country: CountryKey; cutoff: Cutoff | null }): string | null {
+  const [a, b] = [mine.cutoff, theirs.cutoff];
+  if (mine.country === theirs.country || !a || !b || a.kind === "unavailable" || b.kind === "unavailable") return null;
+  const name = (c: CountryKey) => (c === "worldwide" ? "all other countries" : COUNTRY_LABEL[c]);
+  if (a.kind === "current" && b.kind === "current") return "This month the line is current for both, so neither has a cutoff to wait for.";
+  if (a.kind === "current" || b.kind === "current") return `This month the line is current for ${name(a.kind === "current" ? mine.country : theirs.country)}: every priority date in it is.`;
+  const days = daysBetween(a.iso, b.iso);
+  if (days === 0) return "This month both have the same final action cutoff.";
+  const [later, earlier] = days > 0 ? [theirs, mine] : [mine, theirs];
+  return `The final action cutoff for ${name(later.country)} is ${Math.abs(days) < 31 ? "" : "about "}${gapWords(Math.abs(days))} later than for ${name(earlier.country)}, so it reaches newer priority dates.`;
 }
 
 const CONTROL =
@@ -28,7 +45,7 @@ const CONTROL =
 
 /**
  * One category's cutoffs for two countries of birth side by side, for a couple or a family who may be able to use
- * either. It prints what the bulletin prints and picks neither.
+ * either. It prints what the bulletin prints and says which cutoff is later; whether a family may use it is the rule below.
  */
 export function TwoCountries({ rows, month }: { rows: readonly TwoCountriesRow[]; month: string }) {
   const id = useId();
@@ -53,6 +70,7 @@ export function TwoCountries({ rows, month }: { rows: readonly TwoCountriesRow[]
       </select>
     </div>
   );
+  const compared = compareWords({ country: mine, cutoff: cell(mine)?.cutoff ?? null }, { country: theirs, cutoff: cell(theirs)?.cutoff ?? null });
   const countryName = (c: string) => COUNTRY_LABEL[c as CountryKey];
 
   return (
@@ -62,7 +80,10 @@ export function TwoCountries({ rows, month }: { rows: readonly TwoCountriesRow[]
         {select("Your country of birth", "mine", mine, (v) => setMine(v as CountryKey), countries, countryName)}{" "}
         {select("Spouse's or parent's birth country", "theirs", theirs, (v) => setTheirs(v as CountryKey), countries, countryName)}
       </div>{" "}
-      <table className="mt-4 w-full table-fixed border-t-2 border-[var(--object-border)] text-left text-sm" aria-live="polite">
+      <p className="mt-4 text-lg font-semibold leading-relaxed empty:hidden" aria-live="polite">
+        {compared}
+      </p>{" "}
+      <table className="mt-4 w-full table-fixed border-t-2 border-[var(--object-border)] text-left text-sm">
         <caption className="sr-only">{`${CATEGORY_LABEL[category] ?? category} cutoffs for two countries, ${month} visa bulletin`}</caption>
         <thead>
           <tr className="border-b-2 border-border">

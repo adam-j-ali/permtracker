@@ -65,7 +65,7 @@ describe("share pictures carry the share line's figures", () => {
       holdBeforeLog: 0,
     };
     const pick = { slug: "the-kroger-co", name: "The Kroger Co." };
-    const answer = holdAnswer(pick, { employers: [row], alsoHeld: [], logFrom: "2026-08-27" });
+    const answer = holdAnswer(pick, { employers: [row], alsoHeld: [], logFrom: "2026-08-27", asOf: "2026-12-13" });
     const line = holdShareLine(answer, "2026-12-13", entityHref("employer", pick.slug));
     const words = pictureWords(layoutHoldPicture(pick.name, answer, "2026-12-13"));
     expect(figures(words)).toEqual(figures(line));

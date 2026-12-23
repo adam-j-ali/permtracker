@@ -31,7 +31,7 @@ describe("grading one shown estimate", () => {
   });
 
   it("keeps USCIS's own posted time out of ours, and leaves premium's clock and DOL's steps out", () => {
-    expect(gradeShown(shown({ basis: "posted" }), EB, TODAY)).toMatchObject({ group: "i140-posted" });
+    expect(gradeShown(shown({ basis: "posted" }), EB, TODAY)).toMatchObject({ group: "i140Posted" });
     expect(gradeShown(shown({ basis: "premium" }), EB, TODAY)).toBeNull();
     expect(gradeShown(shown({ step: "perm", basis: "line" }), EB, TODAY)).toBeNull();
   });
@@ -52,13 +52,33 @@ describe("the totals the page prints", () => {
     let t = many(MIN_GRADED - 2, { group: "i140", result: "inside" });
     for (const readable of ["2027-06-01", "2027-04-01", "2027-05-01"]) t = addTo(t, { group: "i140", result: "ahead", readable });
     const row = publicTotals(t).find((r) => r.group === "i140")!;
-    expect(row).toEqual({ group: "i140", recorded: MIN_GRADED + 1, graded: MIN_GRADED - 2, exceptions: 0, grade: null, readableOn: "2027-05-01" });
+    expect(row).toEqual({ group: "i140", recorded: MIN_GRADED + 1, graded: MIN_GRADED - 2, exceptions: 0, inside: null, readableOn: "2027-05-01" });
   });
 
   it("gives no date while fewer than the floor are recorded, and no small count", () => {
     let t = many(3, { group: "i485", result: "undecided" });
     t = addTo(addTo(t, { group: "i485", result: "ahead", readable: "2027-04-01" }), { group: "i485", result: "exception" });
-    expect(publicTotals(t).find((r) => r.group === "i485")).toEqual({ group: "i485", recorded: null, graded: null, exceptions: null, grade: null, readableOn: null });
+    expect(publicTotals(t).find((r) => r.group === "i485")).toEqual({ group: "i485", recorded: null, graded: null, exceptions: null, inside: null, readableOn: null });
+  });
+
+  it("never lets a part of 1 to 9 be read or worked out", () => {
+    const of = (inside: number, outside: number) => {
+      let t = many(inside, { group: "i140", result: "inside" });
+      const parts = ["early", "late", "undecided"] as const;
+      for (let i = 0; i < outside; i++) t = addTo(t, { group: "i140", result: parts[i % 3]! });
+      return publicTotals(t)[0]!;
+    };
+    for (let small = 1; small < 10; small++) {
+      // With few graded, a whole share and the count give the other side exactly (97% of 30 is 1 outside), so words go out.
+      expect(of(30, small).inside, `${small} outside`).toBe("all but few");
+      expect(of(small, 30).inside, `${small} inside`).toBe("few");
+    }
+    expect(of(30, 10)).toEqual({ group: "i140", recorded: 40, graded: 40, exceptions: 0, inside: 0.75, readableOn: null });
+    // A few outside among thousands is never rounded up to all of them.
+    expect(of(4990, 10).inside).toBe(0.99);
+    expect(of(10, 4990).inside).toBe(0.01);
+    expect(of(30, 0).inside).toBe(1);
+    expect(of(0, 30).inside).toBe(0);
   });
 
   it("grades at the floor, the undecided in the count", () => {
@@ -66,7 +86,8 @@ describe("the totals the page prints", () => {
     for (const result of ["early", "late", "undecided"] as const) for (let i = 0; i < 4; i++) t = addTo(t, { group: "i140", result });
     const row = publicTotals(t).find((r) => r.group === "i140")!;
     expect(row.graded).toBe(32);
-    expect(row.grade).toEqual({ inside: 20, early: 4, late: 4, undecided: 4 });
+    // 20 of 32, as a whole share alone: no part of the rest leaves the server.
+    expect(row).toEqual({ group: "i140", recorded: 32, graded: 32, exceptions: 0, inside: 0.63, readableOn: null });
     expect(publicTotals(t).map((r) => r.group)).toEqual(["i140"]);
   });
 });

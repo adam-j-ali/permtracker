@@ -73,7 +73,7 @@ export default async function ImmigrationCourtsPage() {
   const outcomes = outcomeRows(n.outcomes);
   const years = fiscalYears(n);
   // The decided figure's history: the fiscal years up to the one shown (a year still running would draw a false fall).
-  const decidedLine = years.filter((y) => Number(y) <= doc.fy).slice(-6).map((y) => n.completed_by_fy[y] ?? 0);
+  const decidedLine = years.filter((y) => Number(y) <= doc.fy).slice(-6).map((y) => ({ fy: y, n: n.completed_by_fy[y] ?? 0 }));
   const most = Math.max(...years.map((y) => Math.max(n.received_by_fy[y] ?? 0, n.completed_by_fy[y] ?? 0)));
   // A decided year opens in the search; the search counts decisions, so received years open nothing.
   const yearRows = (series: Record<string, number>, tone: BarRow["tone"], href?: (y: string) => string | undefined): BarRow[] =>
@@ -132,7 +132,7 @@ export default async function ImmigrationCourtsPage() {
           value={formatInt(decided)}
           visual={
             decidedLine.length > 1 ? (
-              <Sparkline points={decidedLine} tone={decided >= decidedBefore ? "good" : "bad"} className="mt-2 h-10" />
+              <Sparkline points={decidedLine.map((d) => d.n)} label="Decided each fiscal year" tips={decidedLine.map((d) => `FY${d.fy}\n${formatInt(d.n)} decided`)} tone={decided >= decidedBefore ? "good" : "bad"} className="mt-2 h-10" />
             ) : undefined
           }
           trend={
@@ -252,14 +252,23 @@ export default async function ImmigrationCourtsPage() {
           <a href={doc.source.page} target="_blank" rel="noopener noreferrer" className="link">
             EOIR&apos;s FOIA Library
           </a>
-          . Waiting counts removal, deportation, exclusion, asylum-only and withholding-only cases with no decision yet, the
+          .
+        </p>{" "}
+        <p className="mt-2 text-base leading-relaxed">
+          Waiting counts removal, deportation, exclusion, asylum-only and withholding-only cases with no decision yet, the
           cases EOIR&apos;s own pending count covers; a closed case isn&apos;t waiting until it&apos;s put back on the
-          calendar. Our totals are checked against EOIR&apos;s published ones before they&apos;re stored. The figures here
+          calendar.
+        </p>{" "}
+        <p className="mt-2 text-base leading-relaxed">
+          Our totals are checked against EOIR&apos;s published ones before they&apos;re stored. The figures here
           are court totals; each judge&apos;s own decisions are on{" "}
           <Link href={JUDGES_PATH} className="link">
             the immigration judges page
           </Link>
-          . No person or case is named. To check your own case with EOIR, read{" "}
+          . No person or case is named.
+        </p>{" "}
+        <p className="mt-2 text-base leading-relaxed">
+          To check your own case with EOIR, read{" "}
           <Link href="/guides/check-an-immigration-court-case" className="link">
             how to check an immigration court case
           </Link>

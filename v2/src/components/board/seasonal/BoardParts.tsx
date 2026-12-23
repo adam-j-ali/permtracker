@@ -35,7 +35,7 @@ export interface SeasonalNowStripProps {
   /** How long the newest day's decisions of one kind waited: calendar days, the day, and what they were. */
   wait: { days: number; on: string; what: string } | null;
   /** The last whole month's filings against the same month a year earlier (filedLastMonth). */
-  filed: { label: string; value: string; spark: readonly number[]; trend?: FigureTrend; note: string } | null;
+  filed: { label: string; value: string; spark: readonly number[]; sparkTips: readonly string[]; trend?: FigureTrend; note: string } | null;
   /** DOL's published files: the decided applications they hold and the day they run through. */
   file: { rows: number; through: string | null } | null;
 }
@@ -118,7 +118,7 @@ export function SeasonalNowStrip({ working, reading, waiting, decided, wait, fil
           icon={<CalendarPlusIcon weight="bold" className={ICON} />}
           value={filed.value}
           trend={filed.trend}
-          visual={filed.spark.length > 1 ? <Spark values={filed.spark} /> : undefined}
+          visual={filed.spark.length > 1 ? <Spark values={filed.spark} label="Filed each month" tips={filed.sparkTips} /> : undefined}
           note={filed.note}
         />
       ) : null}{" "}

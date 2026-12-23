@@ -92,7 +92,7 @@ export default async function IceDetentionPage() {
   const change = before ? (last.adp - before.adp) / before.adp : null;
   const held = doc.now?.total?.total ?? null;
   const cbpShare = last.adpCbp !== undefined ? last.adpCbp / last.adp : null;
-  const trail = doc.months.filter((m) => !m.partial).slice(-24).map((m) => m.adp);
+  const trail = doc.months.filter((m) => !m.partial).slice(-24);
   const shown = doc.months.slice(-CHART_MONTHS);
   const parts = [
     { key: "convicted", label: "Convicted of a crime", value: last.adpConvicted ?? 0 },
@@ -141,7 +141,7 @@ export default async function IceDetentionPage() {
           icon={<UsersThreeIcon weight="bold" />}
           value={formatInt(last.adp)}
           note={`in ${monthName(last.month)}`}
-          visual={trail.length > 1 ? <Sparkline points={trail} tone="neutral" className="mt-2 h-10" /> : undefined}
+          visual={trail.length > 1 ? <Sparkline points={trail.map((m) => m.adp)} label="People held each month" tips={trail.map((m) => `${monthYear(m.month) ?? m.month}\n${formatInt(m.adp)} held on an average day`)} tone="neutral" className="mt-2 h-10" /> : undefined}
           trend={
             change !== null && before
               ? {
@@ -253,9 +253,14 @@ export default async function IceDetentionPage() {
           <a href={doc.source} target="_blank" rel="noopener noreferrer" className="link">
             its Detention Management page
           </a>
-          {`, as Congress requires. An average day's count is ICE's average daily population: the people held each day of the month, averaged. A stay's length counts the days from book-in to book-out for stays that ended that month. ICE posts a new workbook every few weeks to months, and revises a year's figures until the year closes${
+          {`, as Congress requires.`}
+        </p>{" "}
+        <p className="mt-2 text-base leading-relaxed">
+          {`An average day's count is ICE's average daily population: the people held each day of the month, averaged. A stay's length counts the days from book-in to book-out for stays that ended that month. ICE posts a new workbook every few weeks to months, and revises a year's figures until the year closes${
             pulled ? `; the newest here was pulled on ${pulled}` : ""
-          }.`}{" "}
+          }.`}
+        </p>{" "}
+        <p className="mt-2 text-base leading-relaxed">
           A person held by ICE goes before an immigration judge on a detained docket; each court&apos;s backlog and
           decisions are on{" "}
           <Link href="/immigration-courts" className="link">

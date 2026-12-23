@@ -146,7 +146,7 @@ function Preview({ group, reading, ink }: { group: DataGroup; reading: TourReadi
           <p className="mt-2 text-base leading-snug text-soft">{keepWhole(reading.figure.label)}</p>{" "}
           {reading.trend && moved ? (
             <div className="mt-3 grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-3">
-              <Sparkline points={reading.trend.points} tone={moved.tone} />{" "}
+              <Sparkline points={reading.trend.points} label={reading.figure.label} tips={reading.trend.tips} tone={moved.tone} />{" "}
               <TrendChip trend={moved} className="justify-self-start" />
             </div>
           ) : null}

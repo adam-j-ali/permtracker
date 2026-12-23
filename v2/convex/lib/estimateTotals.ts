@@ -5,7 +5,9 @@
  * then is a miss. An exception (a request for evidence, a notice of intent to deny, a move to another office) is counted
  * apart, and so is USCIS's own posted time, which isn't our estimate.
  *
- * Only totals leave the server, and never a count under SMALL.
+ * Only totals leave the server, and never a count under SMALL: a grade is the whole-number share decided inside, with
+ * none of its parts. With few graded that share and the count still give the number on each side, so a side of 1 to 9 is
+ * said in words and no share is sent.
  */
 import { v } from "convex/values";
 
@@ -20,7 +22,7 @@ export const GRACE_DAYS = 14;
 /** A count of people under this is never printed. */
 export const SMALL = 10;
 
-export const TOTAL_GROUPS = ["i140", "i140-posted", "i485", "i485-posted"] as const;
+export const TOTAL_GROUPS = ["i140", "i140Posted", "i485", "i485Posted"] as const;
 export type TotalGroup = (typeof TOTAL_GROUPS)[number];
 
 export interface ShownEstimate extends EstimateShown {
@@ -47,7 +49,7 @@ export function gradeShown(shown: ShownEstimate, c: Record<string, unknown>, tod
     // Decided before it was shown, or closed with no decision coming.
     if (decided || c.caseStatus === "closed") return null;
   }
-  const group: TotalGroup = shown.basis === "posted" ? `${shown.step}-posted` : shown.step;
+  const group: TotalGroup = shown.basis === "posted" ? `${shown.step}Posted` : shown.step;
   const readable = dayFromNumber(dayNumber(shown.to) + GRACE_DAYS);
   if (readable > today) return { group, result: "ahead", readable };
   if (EXCEPTION_BASES.has(shown.basis) || (score ? score.exception : metException(shown, c, today))) return { group, result: "exception" };
@@ -69,7 +71,7 @@ export type Totals = Partial<Record<TotalGroup, GroupTotals>>;
 const group = v.optional(
   v.object({ inside: v.number(), early: v.number(), late: v.number(), undecided: v.number(), exceptions: v.number(), ahead: v.number(), next: v.array(v.string()) }),
 );
-export const estimateTotalsValidator = v.object({ i140: group, "i140-posted": group, i485: group, "i485-posted": group });
+export const estimateTotalsValidator = v.object({ i140: group, i140Posted: group, i485: group, i485Posted: group });
 
 export const emptyTotals = (): Totals => ({});
 
@@ -90,10 +92,16 @@ export interface PublicTotal {
   recorded: number | null;
   graded: number | null;
   exceptions: number | null;
-  /** Null under MIN_GRADED: there's no grade to read. */
-  grade: { inside: number; early: number; late: number; undecided: number } | null;
+  /** The share decided inside the range, to the whole percent; which side is under SMALL when one is; null under MIN_GRADED. */
+  inside: number | "few" | "all but few" | null;
   /** Under MIN_GRADED, the first day enough ranges will have ended; null when too few are recorded to say. */
   readableOn: string | null;
+}
+
+/** A share to the whole percent, never 0% or 100% unless it's exactly that. */
+function wholeShare(k: number, n: number): number {
+  const pct = Math.round((k / n) * 100);
+  return (k === 0 || k === n ? pct : Math.min(99, Math.max(1, pct))) / 100;
 }
 
 /** What the page may print, one row per group with anything recorded. */
@@ -110,7 +118,7 @@ export function publicTotals(t: Totals): PublicTotal[] {
         recorded: count(graded + g.exceptions + g.ahead),
         graded: count(graded),
         exceptions: count(g.exceptions),
-        grade: enough ? { inside: g.inside, early: g.early, late: g.late, undecided: g.undecided } : null,
+        inside: !enough ? null : count(g.inside) === null ? "few" : count(graded - g.inside) === null ? "all but few" : wholeShare(g.inside, graded),
         readableOn: enough ? null : (g.next[MIN_GRADED - graded - 1] ?? null),
       },
     ];

@@ -5,6 +5,7 @@ vi.mock("convex/nextjs", () => ({ fetchQuery: vi.fn(), fetchAction: vi.fn(), fet
 vi.mock("@/lib/sentry", () => ({ captureError: vi.fn() }));
 
 const { createTools } = await import("../create-tools");
+const { requiresConfirmation } = await import("@/lib/ai/tool-permissions");
 const { latestWords, toolsAskedFor } = await import("../asked-tools");
 
 const onDashboard = (said: string, mode: "confirm" | "off" = "confirm") =>
@@ -18,6 +19,21 @@ describe("the tools a message brings", () => {
     expect(onDashboard("Turn off deadline reminders")).toContain("updateSettings");
     expect(onDashboard("Sync this one to my calendar")).toContain("syncToCalendar");
     expect(onDashboard("How long is the PERM queue?")).not.toContain("bulkDeleteCases");
+  });
+
+  it("asks first before a case comes off the timeline, one or many, and offers it from any page", () => {
+    for (const words of ["Take this case off my timeline", "Take the closed cases off my timeline"]) expect(onDashboard(words)).toContain("updateCase");
+    expect(onDashboard("Take the closed cases off my timeline")).toContain("bulkMarkCases");
+    for (const tool of ["updateCase", "bulkMarkCases"]) expect(requiresConfirmation(tool, "confirm"), tool).toBe(true);
+  });
+
+  it("opens the import box and the export menu, and never moves a file itself", async () => {
+    for (const open of ["import", "export"] as const) {
+      const tools = createTools("token", null, undefined, "confirm", { path: "/dashboard", pageType: "dashboard", timestamp: 1 } as never, undefined, open) as Record<string, { execute: (p: unknown, o: unknown) => Promise<unknown> }>;
+      const out = (await tools.navigate!.execute({ path: "/cases", list: { open } }, {})) as { clientAction: { type: string; payload: { path: string } } };
+      expect(out.clientAction.type).toBe("navigate");
+      expect(new URL(out.clientAction.payload.path, "https://permtracker.app").searchParams.get("open")).toBe(open);
+    }
   });
 
   it("brings no change at all while actions are off", () => {

@@ -46,7 +46,6 @@ const { createTools, PUBLIC_RECORD_TOOLS } = await import("../create-tools");
 const { CHAT_TOOL_NAMES } = await import("@convex/lib/chatTools");
 const { TOOL_ENDPOINTS, toolName } = await import("@/lib/api/openapi");
 const { chatRecordWords } = await import("@/lib/api/readWords");
-const { chatTools } = await import("@/lib/ai/tools");
 const { getToolPermission } = await import("@/lib/ai/tool-permissions");
 
 const usage = {
@@ -68,8 +67,10 @@ const say = (text: string) => ({
 
 describe("the names a tool's count is filed under", () => {
   it("are the chat's own tools, every one", () => {
-    const tools = createTools("token", null, undefined, "confirm", undefined, "waiting");
-    expect([...CHAT_TOOL_NAMES].sort()).toEqual([...new Set([...Object.keys(tools), ...Object.keys(chatTools)])].sort());
+    // A case page and words that ask for everything bring every tool there is.
+    const page = { path: "/cases/x", pageType: "case-detail", timestamp: 1 } as never;
+    const tools = createTools("token", null, undefined, "confirm", page, "waiting", "all my cases, notifications, settings, templates, calendar, refresh");
+    expect([...CHAT_TOOL_NAMES].sort()).toEqual(Object.keys(tools).sort());
   });
 });
 
@@ -85,7 +86,6 @@ describe("the chat's public-record tools", () => {
     expect([...Object.keys(PUBLIC_RECORD_TOOLS), ...elsewhere].sort()).toEqual(TOOL_ENDPOINTS.map((e) => toolName(e.id)).sort());
     const tools = createTools("token");
     for (const name of Object.values(PUBLIC_RECORD_TOOLS)) {
-      expect(Object.keys(chatTools), name).toContain(name);
       expect(tools[name], name).toBeDefined();
       expect(getToolPermission(name), name).toBe("autonomous");
       // One description, from the words /mcp uses (src/lib/api/readWords.ts), never typed again here.

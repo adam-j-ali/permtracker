@@ -18,7 +18,7 @@ import type { PostedFaq, PostedSubject } from "@/lib/postedTimePage";
 import { PROCESSING_TIMES_SOURCE_URL } from "@/lib/processing-times/i140ProcessingTimes";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { POSTED_PROJECT } from "@/lib/uscisPosted";
-import { monthsLabel } from "@/lib/uscisQuarterlyShape";
+import { monthsLabel, monthsPhrase } from "@/lib/uscisQuarterlyShape";
 import { shortDate } from "@convex/lib/months";
 
 /**
@@ -122,7 +122,7 @@ export function PostedTimePage({ path, name, subject, times, lead, faqs, figures
                 label={`Posted time, ${l.name}`}
                 icon={<HourglassMediumIcon weight="bold" className="text-primary-text" />}
                 value={l.last.text}
-                visual={l.points.length > 1 ? <Sparkline points={l.points.map((p) => p[1])} tone={trend?.tone ?? "neutral"} className="h-10" /> : undefined}
+                visual={l.points.length > 1 ? <Sparkline points={l.points.map((p) => p[1])} label={`Posted time at each posting, ${l.name}`} tips={l.points.map((p) => `Posted ${day(p[0])}\n${monthsPhrase(p[1])}`)} tone={trend?.tone ?? "neutral"} className="h-10" /> : undefined}
                 trend={trend ?? undefined}
                 note={`USCIS's figure in its ${day(l.last.published)} posting: 8 in 10 of the ${plural} it decided over the past six months took this long or less.${
                   times!.now.length > 1 && l.last.requestDate ? ` It takes a question about one received before ${day(l.last.requestDate)}.` : ""

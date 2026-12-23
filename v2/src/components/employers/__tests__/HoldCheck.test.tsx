@@ -5,8 +5,8 @@ import type { EmployerStageRow } from "@/lib/employerStages";
 
 /**
  * "Is my company suspended?", answered on the under-review page's first screen: a name picked in the box answers in
- * one line from the census, a held employer with its count and day, any other as not on hold, and never "not on
- * hold" from a census that can't see every held employer.
+ * one line from the census: a held employer with its count and day, any other by what the record of its day shows, and
+ * no such line from a census that can't see every held employer.
  */
 
 const searchEntities = vi.fn();
@@ -83,11 +83,14 @@ describe("HoldCheck", () => {
     expect(screen.getByRole("link", { name: "Follow The Kroger Co." })).toHaveAttribute("href", "/perm-employers/the-kroger-co#follow");
   });
 
-  it("says not on hold for an employer with none held, from a census that lists every held employer", async () => {
+  it("says what DOL's record of its day shows for an employer with none held, from a census that lists every held employer", async () => {
     searchEntities.mockResolvedValue({ rows: [published("nobody-inc", "Nobody Inc")], live: [] });
     renderCheck();
     await pickFrom("nobody", /Nobody Inc/);
-    await waitFor(() => expect(answer()).toHaveTextContent("Nobody Inc: not on hold. DOL's record shows none of its PERM cases on hold."));
+    await waitFor(() => expect(answer()).toHaveTextContent("Nobody Inc: DOL's record of December 13, 2026 doesn't show its PERM filings on hold."));
+    // The day is said once, in the answer and in its line to paste.
+    expect(answer()).not.toHaveTextContent(/as of|not on hold/);
+    expect(screen.getByText(/filings on hold\. permtracker\.app\/perm-employers\//)).toBeInTheDocument();
   });
 
   it("finds an employer known only from DOL's live record, and a small one the census leaves out", async () => {
@@ -100,12 +103,12 @@ describe("HoldCheck", () => {
     await waitFor(() => expect(answer()).toHaveTextContent("Small Held LLC: 2 of 3 pending PERM cases on hold since October 8, 2026."));
   });
 
-  it("never says not on hold when the census can't see every held employer", async () => {
+  it("never says a hold isn't shown when the census can't see every held employer", async () => {
     searchEntities.mockResolvedValue({ rows: [published("nobody-inc", "Nobody Inc")], live: [] });
     renderCheck(null);
     await pickFrom("nobody", /Nobody Inc/);
     await waitFor(() => expect(answer()).toHaveTextContent("Nobody Inc isn't among the 2 employers this count lists"));
-    expect(answer()).not.toHaveTextContent(/not on hold/);
+    expect(answer()).not.toHaveTextContent(/doesn't show/);
   });
 
   it("keeps a pick as a recent search that reopens this page with the employer picked", async () => {

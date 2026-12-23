@@ -37,7 +37,7 @@ export interface NowStripProps {
    */
   weekBefore?: DayTally | null;
   /** The newest working days' decisions, oldest first, ending on the last whole day: its small line. */
-  recent?: readonly number[];
+  recent?: readonly { date: string; n: number }[];
 }
 
 /** "up 8% on the Tuesday before (1,120)", by the step pages' change words. */
@@ -139,7 +139,7 @@ export function NowStrip({ working, reading, now, waiting, wait, weekBefore, rec
           label={last.label}
           icon={<CalendarCheckIcon weight="bold" className="text-primary-text" />}
           value={last.value}
-          visual={recent && recent.length > 1 ? <Spark values={recent} /> : undefined}
+          visual={recent && recent.length > 1 ? <Spark values={recent.map((d) => d.n)} label="Decided each working day" tips={recent.map((d) => `${monthDay(d.date)}\n${formatInt(d.n)} decided`)} /> : undefined}
           trend={last.trend}
           note={last.note}
         />

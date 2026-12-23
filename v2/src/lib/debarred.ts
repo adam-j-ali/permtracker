@@ -18,7 +18,11 @@ export interface DebarredRow {
 }
 
 export interface DebarredLists {
+  /** The day we last read the lists. */
   asOf: string;
+  /** The day DOL last modified its PERM, H-2A and H-2B document, and the day its H-1B list is effective; null unprinted. */
+  pdfDate: string | null;
+  h1bEffective: string | null;
   rows: DebarredRow[];
 }
 
@@ -28,13 +32,43 @@ export function debarmentStem(slug: string): string | null {
   return stem.length < 8 ? null : stem;
 }
 
-/** The check's second line, or null when the name is too short to match on or the lists couldn't be read. */
-export function debarredLine(picked: { slug: string; name: string }, lists: DebarredLists | null, today: string): { listed: boolean; text: string } | null {
+export interface DebarredAnswer {
+  listed: boolean;
+  /** One line for each program whose list has a matching name, then one for the programs whose lists don't. */
+  lines: string[];
+  /** Whose lists, and the day of each; null when the lists weren't searched. */
+  source: string | null;
+}
+
+const PROGRAM_ORDER: readonly DebarredProgram[] = ["perm", "h1b", "h2a", "h2b"];
+
+/**
+ * What DOL's four debarment lists say about one employer, program by program. A name that isn't on them is "not named",
+ * never "not suspended": a bar under another name, or a suspension DOL announces another way, isn't on these lists. A
+ * name too short to match, or lists that couldn't be read, says that, so silence is never taken for a clear answer.
+ */
+export function debarredAnswer(picked: { slug: string; name: string }, lists: DebarredLists | null, today: string): DebarredAnswer {
+  if (!lists) return { listed: false, lines: ["DOL's debarment lists couldn't be read just now, so this doesn't say whether they name it."], source: null };
   const stem = debarmentStem(picked.slug);
-  if (!lists || !stem) return null;
-  const found = lists.rows.filter((r) => (r.slug.startsWith(stem) || r.slug === picked.slug) && r.to >= today);
+  if (!stem) return { listed: false, lines: ["This name is too short to match safely against DOL's debarment lists, so look for it on them yourself."], source: null };
   const day = (iso: string) => shortDate(iso) ?? iso;
-  if (!found.length) return { listed: false, text: `No matching name is barred on DOL's PERM, H-1B, H-2A or H-2B debarment lists, as of ${day(lists.asOf)}.` };
-  const each = found.map((r) => `${PROGRAM_SHORT[r.program]} filings, ${r.from > today ? "starting " : ""}${day(r.from)} to ${day(r.to)} (listed as ${r.entity})`);
-  return { listed: true, text: `DOL's debarment lists bar a matching name from ${each.join("; and from ")}. Check that it's the same company.` };
+  const found = lists.rows.filter((r) => (r.slug.startsWith(stem) || r.slug === picked.slug) && r.to >= today);
+  const lines = PROGRAM_ORDER.flatMap((program) => {
+    const bars = found.filter((r) => r.program === program);
+    if (!bars.length) return [];
+    const each = bars.map((r) => `${r.entity}, barred ${r.from > today ? "starting " : ""}${day(r.from)} to ${day(r.to)}`);
+    return [`${PROGRAM_SHORT[program]}: DOL's debarment list names ${each.join("; and ")}. Check that it's the same company.`];
+  });
+  const quiet = PROGRAM_ORDER.filter((program) => !found.some((r) => r.program === program)).map((program) => PROGRAM_SHORT[program]);
+  if (quiet.length) {
+    const names = quiet.length > 1 ? `${quiet.slice(0, -1).join(", ")} and ${quiet.at(-1)}` : quiet[0];
+    lines.push(`${names}: ${quiet.length > 1 ? "DOL's debarment lists don't" : "DOL's debarment list doesn't"} name it.`);
+  }
+  const oflc = `DOL's PERM, H-2A and H-2B lists${lists.pdfDate ? `, last modified ${day(lists.pdfDate)}` : ""}`;
+  const whd = `its H-1B list${lists.h1bEffective ? `, effective ${day(lists.h1bEffective)}` : ""}`;
+  return {
+    listed: found.length > 0,
+    lines,
+    source: `${oflc}, and ${whd}. We read them ${day(lists.asOf)}. A suspension that isn't a debarment isn't on them.`,
+  };
 }

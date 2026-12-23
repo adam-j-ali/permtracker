@@ -24,7 +24,7 @@ import { i140Filed, type FiledInput } from "@convex/lib/perm/filed";
 import { I140_CATEGORIES, isCaseBasis, isFamilyCategory, isGreenCardPath, N400_TEXT_FIELDS, NATURALIZATION_PATHS, PERSONAL_ONLY_DATE_FIELDS } from "@convex/lib/perm/greenCard";
 import { CASE_TYPE_LABELS, isCaseType, WORK_VISA_DATE_FIELDS } from "@convex/lib/perm/workVisa";
 import { officeCodeFor } from "@/lib/uscisOffices";
-import { CASE_STATUSES, GREEN_CARD_DATE_FIELDS, PROGRESS_STATUSES, firstStageOf, isEbCategory } from "@/lib/perm";
+import { CASE_STATUSES, GREEN_CARD_DATE_FIELDS, PROGRESS_STATUSES, isEbCategory } from "@/lib/perm";
 import { calculateI140FilingDeadline, namedRfeForm } from "@/lib/perm";
 import { captureError } from "@/lib/sentry";
 import { csvDate, csvToCases, looksLikeCsv } from "./csvImport";
@@ -955,17 +955,17 @@ function normalizeAndValidateCase(
   normalized.beneficiaryIdentifier = beneficiaryIdentifier;
 
   /**
-   * Map status with case-insensitive fallback
+   * Map status with case-insensitive fallback. A status the file leaves out, or writes in words this app doesn't have,
+   * stays empty: the server then puts the case at the stage its dates give, as the form does.
    */
   function mapStatus(
     value: unknown,
     field: string,
     statusMap: Record<string, string>,
-    validStatuses: readonly string[],
-    defaultValue: string
-  ): { mapped: string; original: string; isComplete: boolean } {
-    if (value === undefined || value === null) {
-      return { mapped: defaultValue, original: "", isComplete: false };
+    validStatuses: readonly string[]
+  ): { mapped: string | undefined; isComplete: boolean } {
+    if (value === undefined || value === null || String(value).trim() === "") {
+      return { mapped: undefined, isComplete: false };
     }
 
     const originalStatus = String(value);
@@ -998,22 +998,21 @@ function normalizeAndValidateCase(
           originalValue: originalStatus,
         });
       }
-      return { mapped: mappedStatus, original: originalStatus, isComplete };
+      return { mapped: mappedStatus, isComplete };
     }
 
-    // Unknown status - use default
     if (!validStatuses.includes(originalStatus as typeof validStatuses[number])) {
       warnings.push({
         row: rowIndex,
         field,
-        message: `Unknown ${field} "${originalStatus}" - defaulting to "${defaultValue}"`,
+        message: `"${originalStatus}" isn't one of this app's ${field === "caseStatus" ? "stages" : "progress statuses"}, so the case's dates set it`,
         employerName: typeof employerName === "string" ? employerName : undefined,
         originalValue: originalStatus,
       });
-      return { mapped: defaultValue, original: originalStatus, isComplete };
+      return { mapped: undefined, isComplete };
     }
 
-    return { mapped: originalStatus, original: originalStatus, isComplete };
+    return { mapped: originalStatus, isComplete };
   }
 
   readNaturalization(normalized);
@@ -1021,18 +1020,15 @@ function normalizeAndValidateCase(
   // Step 3: Map and validate case status. Our own export's "complete" is the green card received, so it's kept.
   const ownComplete = normalized.caseStatus === "complete" && OWN_EXPORT_FORMATS.includes(format);
   const caseStatusResult = ownComplete
-    ? { mapped: "complete", original: "complete", isComplete: false }
+    ? { mapped: "complete", isComplete: false }
     : mapStatus(
         normalized.caseStatus,
         "caseStatus",
         CASE_STATUS_MAP,
         VALID_CASE_STATUSES,
-        firstStageOf({
-          caseBasis: isCaseBasis(normalized.caseBasis) ? normalized.caseBasis : undefined,
-          ebCategory: isEbCategory(normalized.ebCategory) ? normalized.ebCategory : undefined,
-        }),
       );
-  normalized.caseStatus = caseStatusResult.mapped;
+  if (caseStatusResult.mapped) normalized.caseStatus = caseStatusResult.mapped;
+  else delete normalized.caseStatus;
   const originalCaseStatusWasComplete = caseStatusResult.isComplete;
 
   // Step 4: Map and validate progress status
@@ -1040,10 +1036,10 @@ function normalizeAndValidateCase(
     normalized.progressStatus,
     "progressStatus",
     PROGRESS_STATUS_MAP,
-    VALID_PROGRESS_STATUSES,
-    "working"
+    VALID_PROGRESS_STATUSES
   );
-  normalized.progressStatus = progressStatusResult.mapped;
+  if (progressStatusResult.mapped) normalized.progressStatus = progressStatusResult.mapped;
+  else delete normalized.progressStatus;
 
   // Per perm_flow.md: "i-140 approved makes it complete"
   // If original case_status was "Complete", force progressStatus to "approved"

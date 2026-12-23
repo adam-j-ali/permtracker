@@ -137,11 +137,11 @@ export const uscisTotals = query({
       on: v.string(),
       rows: v.array(
         v.object({
-          group: v.union(v.literal("i140"), v.literal("i140-posted"), v.literal("i485"), v.literal("i485-posted")),
+          group: v.union(v.literal("i140"), v.literal("i140Posted"), v.literal("i485"), v.literal("i485Posted")),
           recorded: COUNT,
           graded: COUNT,
           exceptions: COUNT,
-          grade: v.union(v.null(), v.object({ inside: v.number(), early: v.number(), late: v.number(), undecided: v.number() })),
+          inside: v.union(v.number(), v.literal("few"), v.literal("all but few"), v.null()),
           readableOn: v.union(v.string(), v.null()),
         }),
       ),

@@ -60,7 +60,7 @@ what each does when there are more. Lists of a person's cases already go through
 | `scripts/ingest_uscis_quarterly.py` | 3,318 |
 | `src/lib/search/recordSets.ts` | 3,132 |
 | `scripts/daily_monitor.py` | 2,908 |
-| `src/lib/ai/tools.ts` | 2,480 |
+| `src/lib/ai/tools.ts` | 1,466 |
 | `convex/caseAlerts.ts` | 2,398 |
 | `src/app/(authenticated)/cases/CasesPageClient.tsx` | 1,357 |
 
