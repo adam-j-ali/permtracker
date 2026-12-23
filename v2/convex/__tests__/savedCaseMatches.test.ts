@@ -61,6 +61,24 @@ describe("a saved case hears about the PERM that may follow its wage", () => {
     expect(await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).toHaveLength(0);
   });
 
+  it("tells each of two PERMs that fit once, and none when more than three do", async () => {
+    const answers = query.getMockImplementation()!;
+    const perms = (n: number) => Array.from({ length: n }, (_, i) => ({ case_number: `G-100-26286-29604${i}`, filing_date: "2026-10-13", employer_name: "EXAMPLE INC", job_title: "Data Engineer" }));
+    const fits = (n: number) =>
+      query.mockImplementation(async (statements: { sql: string }[]) =>
+        Promise.all(statements.map(async (s) => (s.sql.includes("FROM perm_live_recent") ? perms(n) : (await answers([s]))[0]))),
+      );
+    const t = createTestContext();
+    await savedCase(t);
+    fits(4);
+    expect((await sweep(t)).told).toBe(0);
+    fits(2);
+    expect((await sweep(t)).told).toBe(2);
+    expect((await sweep(t)).told).toBe(0);
+    const got = await notices(t);
+    for (const { case_number } of perms(2)) expect(got.filter((n) => n.message.includes(case_number))).toHaveLength(1);
+  });
+
   it("says nothing about a PERM another case of the account already holds", async () => {
     const t = createTestContext();
     const { user } = await savedCase(t);
