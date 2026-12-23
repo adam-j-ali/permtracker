@@ -28,10 +28,12 @@ import { useAuthToken } from '@convex-dev/auth/react';
 import { api } from '@convex/_generated/api';
 import { ChatWidget } from './ChatWidget';
 import { ChatHistory } from './ChatHistory';
+import { ToolTraceContext } from './ToolTrace';
 import { type ActionMode } from './ActionModeToggle';
 import { useChatWithPersistence } from '@/hooks/useChatWithPersistence';
 import { useToolOrchestrator } from '@/hooks/useToolOrchestrator';
 import { useAuthContext } from '@/lib/contexts/AuthContext';
+import { useAdminAuth } from '@/lib/admin/adminAuth';
 import { usePageContext } from '@/lib/ai/page-context';
 import { useOnboardingOptional } from '@/components/onboarding/OnboardingProvider';
 import { captureError } from '@/lib/sentry';
@@ -45,6 +47,7 @@ export function ChatWidgetConnected() {
   const { isSigningOut } = useAuthContext();
 
   const side = useOnboardingOptional()?.side ?? null;
+  const { isAdmin } = useAdminAuth();
 
   // Get current page context for AI awareness
   const pageContext = usePageContext();
@@ -211,7 +214,7 @@ export function ChatWidgetConnected() {
   }, [messages, onboarding]);
 
   return (
-    <>
+    <ToolTraceContext value={isAdmin}>
       <ChatWidget
         consent={chatConsent && !chatConsent.accepted ? { onAccept: () => acceptAiChat({}) } : undefined}
         side={side}
@@ -254,6 +257,6 @@ export function ChatWidgetConnected() {
         onSelectConversation={selectConversation}
         onNewConversation={startNewConversation}
       />
-    </>
+    </ToolTraceContext>
   );
 }

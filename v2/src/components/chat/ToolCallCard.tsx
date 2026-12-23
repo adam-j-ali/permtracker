@@ -48,6 +48,7 @@ import {
   type ToolConfirmationState,
 } from '@/lib/ai/tool-confirmation-types';
 import { InChatConfirmationCard } from './InChatConfirmationCard';
+import { ToolTrace } from './ToolTrace';
 
 interface ToolCallCardProps {
   tool: string;
@@ -152,6 +153,7 @@ export function ToolCallCard({
             ))}
           </ul>
         ) : null}
+        <ToolTrace tool={tool} args={args} result={result} executedAt={executedAt} />
       </details>
     );
   }
