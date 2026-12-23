@@ -12,6 +12,7 @@ import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { SavedReceipts } from "@/components/tools/SavedReceipts";
 import { CaseNumberPost } from "@/components/consular/CaseNumberPost";
 import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
+import { FiledBeforeYours } from "@/components/uscis/FiledBeforeYours";
 import { SameMonthStillOpen } from "@/components/uscis/SameMonthStillOpen";
 import { RememberReceipt } from "@/components/uscis/YourReceipt";
 import { ReceiptSampleNote } from "@/components/uscis/ReceiptSampleNote";
@@ -319,6 +320,10 @@ export default async function UscisCaseStatusPage({
       {/* How many cases around it are still open answers the next question, so it sits with the answer. */}
       {receipt ? <RememberReceipt receipt={receipt} /> : null}
       {receipt ? <ReceiptSampleNote receipt={receipt} form={seen?.form ?? null} /> : null}
+      {/* Only while it's undecided: a decided case has nobody filed before it to wait on. */}
+      {seen?.form && seen.month && (seen.grp === "waiting" || seen.grp === "rfe") ? (
+        <FiledBeforeYours form={seen.form} month={seen.month} />
+      ) : null}
       {seen?.form === "I-130" && seen.month ? (
         <>
           <SameMonthStillOpen form="I-130" month={seen.month} />{" "}

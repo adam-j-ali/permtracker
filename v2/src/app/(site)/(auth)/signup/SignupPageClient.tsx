@@ -72,22 +72,15 @@ export function SignupPageClient() {
   const verifyTurnstile = useAction(api.turnstile.verifyTurnstileToken);
 
   const [step, setStep] = useState<SignupStep>("credentials");
-  // Which side the account is for, asked first so setup and the home open on the right one (sideWithPick).
+  // Which side the account is for, asked first so setup and the home open on the right one (sideWithPick). It never
+  // stops a press: people pressed the button first and were turned back, and setup's own first screen asks it of any
+  // account that hasn't said (RoleStep).
   const [side, setSideState] = useState<Side | null>(null);
-  const [sideMissing, setSideMissing] = useState(false);
   useEffect(() => setSideState(readSignupSide()), []);
   const setSide = useCallback((next: Side) => {
     setSideState(next);
-    setSideMissing(false);
     saveSignupSide(next);
   }, []);
-  /** True when the question is answered; otherwise says so under it and moves there. */
-  const sideAnswered = useCallback((): boolean => {
-    if (side) return true;
-    setSideMissing(true);
-    document.getElementById("signup-side")?.focus();
-    return false;
-  }, [side]);
   const loginHref = useAuthPageHref("/login");
   const resetHref = useAuthPageHref("/reset-password");
   // The server refused the sign-up in a way that may mean the address already has an account (signupRefusal).
@@ -212,11 +205,6 @@ export function SignupPageClient() {
   const handleCredentialsSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     authBreadcrumb("signup_submit_attempt");
-    if (!sideAnswered()) {
-      trackSubmitBlocked("signup", "side");
-      return;
-    }
-
     // If somehow submitted while blocked (keyboard Enter past disabled button),
     // promote everything to touched and report which gate failed.
     if (firstMissing) {
@@ -279,7 +267,7 @@ export function SignupPageClient() {
         toast.success("Welcome to PERM Tracker.");
         localStorage.setItem("perm_last_login_at", String(Date.now()));
         recordMyLogin({ analyticsOff: analyticsOffHere() }).then(countNewAccount).catch((err) => console.warn("[recordMyLogin] failed:", err));
-        trackSignupSucceeded("email_password");
+        trackSignupSucceeded("email_password", side !== null);
         pushWithProgress(router, afterSignIn("signup"));
       } else {
         // The code is on its way. This step's widget goes with the step, so a token it holds is let go too: coming
@@ -359,7 +347,7 @@ export function SignupPageClient() {
       toast.success("Account verified. Welcome to PERM Tracker.");
       localStorage.setItem("perm_last_login_at", String(Date.now()));
       recordMyLogin({ analyticsOff: analyticsOffHere() }).then(countNewAccount).catch((err) => console.warn("[recordMyLogin] failed:", err));
-      trackSignupSucceeded("email_password");
+      trackSignupSucceeded("email_password", side !== null);
       pushWithProgress(router, afterSignIn("signup"));
     } catch (error) {
       if (handleStaleDeployment(error)) return;
@@ -389,10 +377,6 @@ export function SignupPageClient() {
   };
 
   const handleGoogleSignIn = async () => {
-    if (!sideAnswered()) {
-      trackSubmitBlocked("signup", "side");
-      return;
-    }
     setIsGoogleLoading(true);
     authBreadcrumb("signup_google_initiated");
     try {
@@ -492,7 +476,7 @@ export function SignupPageClient() {
       </CardHeader>
       <CardContent className="space-y-6">
         <StorageBlockedNotice />
-        <SignupSidePicker value={side} onChange={setSide} missing={sideMissing} />{" "}
+        <SignupSidePicker value={side} onChange={setSide} />{" "}
         {/* Google first (Oct 26 2026): on a phone it had sat a screen and a half down, under the whole
             form, and the one sign-up from a Facebook post went to /login to find it. */}
         <Button

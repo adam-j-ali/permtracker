@@ -40,9 +40,9 @@ export function trackSubmitBlocked(surface: AuthSurface, firstMissing: string): 
   analytics.capture("auth_submit_blocked", { surface, first_missing: firstMissing });
 }
 
-/** Track a successful signup (PostHog). */
-export function trackSignupSucceeded(method: "email_password" | "google"): void {
-  analytics.capture("user_signed_up", { method });
+/** Track a successful signup (PostHog): how, and whether the page's first question was answered (never which answer). */
+export function trackSignupSucceeded(method: "email_password" | "google", sideAnswered: boolean): void {
+  analytics.capture("user_signed_up", { method, side_answered: sideAnswered });
 }
 
 /**

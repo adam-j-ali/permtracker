@@ -58,6 +58,7 @@ import { PlaceStepsForCase } from "./PlaceStepsForCase";
 import { StepEstimatesCard } from "./StepEstimatesCard";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
 import { CaseReceiptsCard } from "./CaseReceiptsCard";
+import { ClientTravelBanNote } from "./TravelBanNote";
 import { CaseTimelineShare } from "./CaseTimelineShare";
 import { CourtHearingsCard } from "./CourtHearingsCard";
 import { CardEditLink } from "./CardEditLink";
@@ -470,6 +471,7 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
 
       {/* The case's own interview estimate: its consulate's scheduling month against its documentarily complete month. */}
       {path === "consular" ? <ConsularInterviewEstimateCard caseData={caseData} /> : null}
+      {path === "consular" ? <ClientTravelBanNote caseData={caseData as unknown as Record<string, unknown>} /> : null}
 
       <BulletinLineCard caseData={caseData} />
 

@@ -33,6 +33,7 @@ import { CaseNumberPost } from "@/components/consular/CaseNumberPost";
 import { RoadStepEstimate } from "./RoadStepEstimate";
 import { PlaceStepsForCase } from "./PlaceStepsForCase";
 import { StepEstimatesCard } from "./StepEstimatesCard";
+import { AfterVisaNote } from "./AfterVisaNote";
 import { CardMailNote } from "./CardMailNote";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
 import { AsylumCourtClockNote } from "./AsylumCourtClockNote";
@@ -1643,6 +1644,7 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
     return (
       <>
         {step.state === "now" && caseData.i485ApprovalDate ? <CardMailNote caseData={caseData} className="mt-3" /> : null}{" "}
+        {step.state === "now" && !caseData.i485ApprovalDate ? <AfterVisaNote caseData={caseData} className="mt-3" /> : null}{" "}
         <InvestorConditionsNote caseData={caseData} className="mt-3" />
       </>
     );

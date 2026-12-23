@@ -32,6 +32,7 @@ import {
 } from "@/lib/perm";
 import { getUrgencyLevelExtended, type UrgencyLevelExtended } from "@/lib/status/urgency";
 import type { AdditionalRecruitmentMethod } from "@/lib/shared/types";
+import { afterVisa } from "@/lib/afterVisa";
 import { readerToday } from "@/lib/readerToday";
 import { daysBetween, easternDay } from "@/lib/time";
 
@@ -106,7 +107,7 @@ export type NextActionName =
   | "Wait for certification" | "File I-140" | "Wait for I-140 decision"
   | "File I-130" | "Wait for I-130 decision"
   | "Choose the green card path" | "File I-485" | "Wait for I-485 decision" | "Plan the next step"
-  | "Pay the NVC fees" | "Submit DS-260" | "Wait for documentarily complete" | "Wait for the interview" | "Wait for the card"
+  | "Pay the NVC fees" | "Submit DS-260" | "Wait for documentarily complete" | "Wait for the interview" | "Pay the immigrant fee and enter the US" | "Wait for the card"
   | "Case complete" | "Respond to RFI" | "Respond to RFE"
   | "Answer the audit" | "Respond to denial" | "Wait for reconsideration" | "Request BALCA review"
   | "Wait for BALCA decision";
@@ -267,6 +268,10 @@ function greenCardNextAction(caseData: NextUpCaseData): NextAction | null {
     if (!pastReview) {
       return done("Wait for documentarily complete", "The National Visa Center reviews the forms and documents, then says by email that the case is documentarily complete");
     }
+    // An issued visa is past the interview, whether or not its day was entered.
+    const left = afterVisa(caseData);
+    if (left?.stage === "enter") return done("Pay the immigrant fee and enter the US", left.text, createElement(FileTextIcon, { className: "h-5 w-5" }));
+    if (left) return done("Wait for the card", left.text);
     if (!caseData.consularInterviewDate) return done("Wait for the interview", "The consulate schedules it once the case is ready");
     return done("Wait for the card", "After the visa and entry to the US, the card comes by mail.");
   }
