@@ -3,6 +3,7 @@ import { Fragment, type ReactNode } from "react";
 import { ChartTips } from "@/components/data/ChartTips";
 import { EmptyState } from "@/components/data/EmptyState";
 import { plainText } from "@/components/data/MoreText";
+import { PendingLink } from "@/components/ui/pending-link";
 import { formatShareOf } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -159,6 +160,8 @@ export interface StackSegment {
   key: string;
   label: string;
   value: number;
+  /** Where the segment's name in the legend goes: the rows it counts. */
+  href?: string;
 }
 
 /** The five grounds the stacked bar uses, in segment order: soft colours, no
@@ -194,6 +197,7 @@ export function StackedBar({
         {segments.map((s, i) => (
           <div
             key={s.key}
+            data-href={s.href}
             data-tip={`${s.label}\n${s.value.toLocaleString("en-US")}${sum > 0 ? `\n${formatShareOf(s.value, sum)} of ${sum.toLocaleString("en-US")} in all` : ""}`}
             className={cn("h-full", tones[i % tones.length])}
             style={{ width: sum > 0 ? `${(s.value / sum) * 100}%` : "0%" }}
@@ -206,7 +210,11 @@ export function StackedBar({
           <Fragment key={s.key}>{" "}
           <li className="flex items-center gap-1.5">
             <span className={cn("inline-block h-3 w-3 shrink-0", tones[i % tones.length])} aria-hidden="true" />{" "}
-            <span className="text-soft">{keepWhole(s.label)}</span>{" "}
+            {s.href ? (
+              <PendingLink href={s.href} className="link inline-flex min-h-11 items-center">{keepWhole(s.label)}</PendingLink>
+            ) : (
+              <span className="text-soft">{keepWhole(s.label)}</span>
+            )}{" "}
             <span className="font-mono font-bold tabular-nums">{s.value.toLocaleString("en-US")}</span>{" "}
             {/* The site's one share rule: 25 of 6,087 is "0.4%", never a "0%" the count doesn't have. A zero's count says it. */}
             {sum > 0 && s.value > 0 ? (

@@ -21,12 +21,14 @@ import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { getEoirAppeals } from "@/lib/db/eoirAppeals";
-import { APPEAL_KINDS, APPEALS_PATH, appealAnswer, appealOutcomes, outcomeShare, type AppealGroup } from "@/lib/eoirAppeals";
+import { APPEAL_KINDS, APPEALS_PATH, APPEALS_SET, appealAnswer, appealOutcomes, outcomeShare, type AppealGroup, type AppealKind } from "@/lib/eoirAppeals";
 import { COURTS_PATH } from "@/lib/eoirCourts";
 import { JUDGES_PATH } from "@/lib/eoirJudges";
 import { formatInt, formatShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { searchRows } from "@/lib/search/rowsHref";
+import { searchOn } from "@/lib/search/switch";
 import { withSocialCard } from "@/lib/socialCard";
 import { cn } from "@/lib/utils";
 import { longDate } from "@convex/lib/months";
@@ -72,8 +74,15 @@ function withinRows(group: AppealGroup): BarRow[] {
   });
 }
 
-function Outcomes({ group, label, kind }: { group: AppealGroup; label: string; kind?: "petition" }) {
-  const rows = appealOutcomes(group, kind);
+/** The same appeals in the master search, or nothing while it's off. */
+const inSearch = (filters: Record<string, string>) => (searchOn() ? searchRows(APPEALS_SET, filters) : undefined);
+
+/** How one group's appeals decided in a year ended, each result opening its appeals; `of` picks the group in the search. */
+function Outcomes({ group, label, of, fy }: { group: AppealGroup; label: string; of: { kind: AppealKind; filed_by?: "person" | "government" }; fy: number }) {
+  const rows = appealOutcomes(group, of.kind === "visa_petition" ? "petition" : "court").map((r) => ({
+    ...r,
+    href: inSearch({ ...of, fy_decided: String(fy), outcome: r.keys.join(",") }),
+  }));
   return <StackedBar className="mt-3" label={label} segments={rows} tones={rows.map((r) => r.tone)} />;
 }
 
@@ -96,7 +105,14 @@ export default async function ImmigrationAppealsPage() {
   const newest = doc.series[doc.series.length - 1];
   const most = Math.max(...doc.series.map((s) => Math.max(s.filed, s.decided)));
   const yearRows = (key: "filed" | "decided", tone: BarRow["tone"]): BarRow[] =>
-    doc.series.map((s) => ({ key: String(s.fy), label: `FY${s.fy}`, value: s[key], text: formatInt(s[key]), tone }));
+    doc.series.map((s) => ({
+      key: String(s.fy),
+      label: `FY${s.fy}`,
+      value: s[key],
+      text: formatInt(s[key]),
+      tone,
+      href: inSearch({ [`fy_${key}`]: String(s.fy) }),
+    }));
   const kinds = APPEAL_KINDS.flatMap((k) => {
     const group = doc.kinds[k.key];
     return group ? [{ ...k, group }] : [];
@@ -107,7 +123,7 @@ export default async function ImmigrationAppealsPage() {
     value: k.group.waiting,
     text: formatInt(k.group.waiting),
     tone: "yellow",
-    href: k.href,
+    href: inSearch({ kind: k.key, outcome: "waiting" }) ?? k.href,
   }));
   const groups = [
     { key: "free", title: "The person isn't detained", group: free },
@@ -245,7 +261,7 @@ export default async function ImmigrationAppealsPage() {
             source={SOURCE}
           >
             <BarRows
-              rows={doc.removal.waiting_since.map((w) => ({ key: String(w.fy), label: w.fy > doc.fy ? `FY${w.fy} so far` : `FY${w.fy}`, value: w.n, text: formatInt(w.n), tone: "yellow" }))}
+              rows={doc.removal.waiting_since.map((w) => ({ key: String(w.fy), label: w.fy > doc.fy ? `FY${w.fy} so far` : `FY${w.fy}`, value: w.n, text: formatInt(w.n), tone: "yellow", href: inSearch({ kind: "removal", outcome: "waiting", fy_filed: String(w.fy) }) }))}
               label="Waiting appeals by the fiscal year they were filed in"
             />
           </FigurePlate>
@@ -288,13 +304,13 @@ export default async function ImmigrationAppealsPage() {
             {person ? (
               <div>
                 <h3 className="font-heading text-lg font-bold">The person appealed</h3>{" "}
-                <Outcomes group={person} label="How the person's appeals ended" />
+                <Outcomes group={person} label="How the person's appeals ended" of={{ kind: "removal", filed_by: "person" }} fy={doc.fy} />
               </div>
             ) : null}{" "}
             {government ? (
               <div>
                 <h3 className="font-heading text-lg font-bold">The government appealed</h3>{" "}
-                <Outcomes group={government} label="How the government's appeals ended" />
+                <Outcomes group={government} label="How the government's appeals ended" of={{ kind: "removal", filed_by: "government" }} fy={doc.fy} />
               </div>
             ) : null}
           </div>
@@ -342,13 +358,13 @@ export default async function ImmigrationAppealsPage() {
             {doc.bond_by.person ? (
               <>
                 <h4 className="mt-5 text-base font-bold">The person appealed</h4>{" "}
-                <Outcomes group={doc.bond_by.person} label="How the person's bond appeals ended" />
+                <Outcomes group={doc.bond_by.person} label="How the person's bond appeals ended" of={{ kind: "bond", filed_by: "person" }} fy={doc.fy} />
               </>
             ) : null}{" "}
             {doc.bond_by.government ? (
               <>
                 <h4 className="mt-5 text-base font-bold">The government appealed</h4>{" "}
-                <Outcomes group={doc.bond_by.government} label="How the government's bond appeals ended" />
+                <Outcomes group={doc.bond_by.government} label="How the government's bond appeals ended" of={{ kind: "bond", filed_by: "government" }} fy={doc.fy} />
               </>
             ) : null}
           </div>
@@ -361,9 +377,9 @@ export default async function ImmigrationAppealsPage() {
               itself, and a judge&apos;s answer to one can be appealed.
             </p>{" "}
             <h4 className="mt-5 text-base font-bold">{`Motions the Board decided in ${fy}`}</h4>{" "}
-            <Outcomes group={boardMotion} label="How motions to the Board ended" />{" "}
+            <Outcomes group={boardMotion} label="How motions to the Board ended" of={{ kind: "board_motion" }} fy={doc.fy} />{" "}
             <h4 className="mt-5 text-base font-bold">{`Appeals of a judge's answer decided in ${fy}`}</h4>{" "}
-            <Outcomes group={judgeMotion} label="How appeals of a judge's answer to a motion ended" />
+            <Outcomes group={judgeMotion} label="How appeals of a judge's answer to a motion ended" of={{ kind: "judge_motion" }} fy={doc.fy} />
           </div>
         ) : null}{" "}
         {petitions ? (
@@ -372,7 +388,7 @@ export default async function ImmigrationAppealsPage() {
             <p className="mt-2 text-base leading-relaxed">
               <KeepWhole>{`When USCIS denies a family petition such as the I-130, the person who filed it can appeal to the Board. ${formatInt(petitions.waiting)} are waiting. The Board decided ${formatInt(petitions.decided_fy)} in ${fy}, when ${formatInt(petitions.filed_fy)} new ones were filed.`}</KeepWhole>
             </p>{" "}
-            <Outcomes group={petitions} kind="petition" label="How visa petition appeals ended" />{" "}
+            <Outcomes group={petitions} label="How visa petition appeals ended" of={{ kind: "visa_petition" }} fy={doc.fy} />{" "}
             <p className="mt-3 text-base">
               <Link href="/uscis-processing-times/i-130" className="link inline-flex min-h-11 items-center">
                 <KeepWhole>How long USCIS takes with an I-130</KeepWhole>
@@ -403,6 +419,14 @@ export default async function ImmigrationAppealsPage() {
             : null}
         </p>{" "}
         <p className="mt-2 text-base leading-relaxed">
+          {searchOn() ? (
+            <>
+              <Link href={searchRows(APPEALS_SET, { by: "outcome" })} className="link">
+                Search every appeal
+              </Link>{" "}
+              by year, kind, outcome or nationality.{" "}
+            </>
+          ) : null}
           The cases still before a judge are on{" "}
           <Link href={COURTS_PATH} className="link">
             the immigration court backlog page
