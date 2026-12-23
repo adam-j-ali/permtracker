@@ -40,7 +40,7 @@ const MILESTONE_SAYS: Readonly<Record<string, string>> = {
 
 /** "My PERM was certified after 412 days.": only what the card says, with no name or number. */
 function newsWords(m: Milestone): string {
-  const said = MILESTONE_SAYS[m.id] ?? `${m.title} on my case`;
+  const said = m.id === "i140" ? `My ${m.name} was approved` : (MILESTONE_SAYS[m.id] ?? `${m.title} on my case`);
   if (m.days === null) return `${said} on ${longDate(m.ended)}.`;
   return `${said} after ${m.days.toLocaleString("en-US")} ${m.days === 1 ? "day" : "days"}.`;
 }

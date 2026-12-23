@@ -19,6 +19,7 @@ import {
 import { createCaseCardData } from "./caseListTypes";
 import { calculateFilingWindowFromCase } from "./perm/dates/filingWindow";
 import { caseTypeOf } from "./perm/workVisa";
+import { petitionFormOf } from "./perm/greenCard";
 import { easternDay } from "./time";
 import { givenNameOf } from "./caseLabel";
 import { workVisaDeadlines, type WorkVisaDeadlineCase } from "./perm/deadlines/workVisaDeadlines";
@@ -269,6 +270,7 @@ export function projectCaseForCard(caseData: CaseDataForProjection, todayISO: st
     socCode: caseData.socCode,
     caseStatus: caseData.caseStatus,
     caseType: kind,
+    petitionForm: petitionFormOf(caseData),
     progressStatus: progress.progressStatus,
     waitingDaysLeft: progress.waitingDaysLeft,
     filingInHand: filingInHand(caseData, todayISO) ?? undefined,

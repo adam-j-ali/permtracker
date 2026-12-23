@@ -17,7 +17,7 @@ import { readWithMainFacts } from "./lib/derivativeRead";
 import { caseBasisOf, PERSONAL_ONLY_BASES } from "./lib/perm/greenCard";
 import { caseTypeOf, CASE_TYPE_LABELS, isCaseType } from "./lib/perm/workVisa";
 import { canMatch, possibleMatch } from "./lib/possibleMatches";
-import { greenCardKindName, nowStepLabel } from "./lib/road/caseRoadView";
+import { greenCardKindName, nowStepLabel, ownRoadShortName } from "./lib/road/caseRoadView";
 import { h1bSteps } from "./lib/road/h1bSteps";
 import { easternDay } from "./lib/time";
 import { readUserCases } from "./lib/userCases";
@@ -65,6 +65,15 @@ function stepOf(c: Doc<"cases">): string | null {
   const steps = h1bSteps(c as unknown as Record<string, unknown>, easternDay());
   const at = steps.find((s) => s.state === "now") ?? steps[steps.length - 1]!;
   return `H-1B, ${at.name}: ${at.note}`;
+}
+
+/** A case that names nobody, told from the others by its kind: "DACA case", "H-1B case", "Green card through family". */
+function kindOf(c: Doc<"cases">): string {
+  const type = caseTypeOf(c);
+  if (type !== "green-card") return `${CASE_TYPE_LABELS[type]} case`;
+  const short = ownRoadShortName(c.caseBasis);
+  if (short) return `${short.charAt(0).toUpperCase()}${short.slice(1)} case`;
+  return c.caseBasis ? greenCardKindName(c.caseBasis) : "A case";
 }
 
 /** What a household row shows: who, where the case stands, and its numbers. */
@@ -128,7 +137,7 @@ export const forCase = query({
       if (caseTypeOf(main) === "h1b" && (o.ownRoad || o.ownVisa || o.ownCase)) continue;
       // A person's own road takes the app's one name for it ("Your green card through family"); a managed case keeps the
       // person and employer it's filed for.
-      candidates.push({ caseId: o._id, name: whoseCaseTitle(o) ?? (o.beneficiaryIdentifier || o.employerName || "A case") });
+      candidates.push({ caseId: o._id, name: whoseCaseTitle(o) ?? (o.beneficiaryIdentifier || o.employerName || kindOf(o)) });
       if (candidates.length >= 50) break;
     }
     return {

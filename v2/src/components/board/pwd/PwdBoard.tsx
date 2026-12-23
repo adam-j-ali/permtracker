@@ -11,6 +11,7 @@ import { PwdWaitSection } from "@/components/board/pwd/WaitSection";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { PageBasics } from "@/components/data/PageBasics";
+import ShareButtons from "@/components/content/ShareButtons";
 import { StepPage } from "@/components/board/step/StepPage";
 import { StepPickPanel, StepPicturesBoundary } from "@/components/board/step/StepPick";
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
@@ -332,7 +333,10 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
               { href: "/tools/perm-deadline-calculator", label: "My recruitment and filing windows" },
               { href: "/perm-queue", label: "The step after: where the PERM backlog stands" },
             ]}
-          />
+          />{" "}
+          <div className="mt-8">
+            <ShareButtons title="Prevailing wage requests at DOL" url="/pwd-cases" />
+          </div>
         </>
       }
       how={

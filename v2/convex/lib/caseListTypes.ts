@@ -7,6 +7,7 @@ import type { FilingInHand } from "./filingInHand";
 import type { Id } from "../_generated/dataModel";
 import type { CaseStatus, ProgressStatus } from "./dashboardTypes";
 import type { CaseType } from "./perm/workVisa";
+import type { PetitionForm } from "./perm/greenCard";
 
 // ============================================================================
 // ENUMS
@@ -253,6 +254,8 @@ export interface CaseCardData {
   /** The case's own numbers (DOL, internal, PWD, ETA 9089, I-140 receipt), for search. */
   readonly searchNumbers?: string;
   readonly dates: CaseCardDates;
+  /** The petition's own form where it isn't the I-140 (an EB-4's I-360, an EB-5's I-526). */
+  readonly petitionForm?: PetitionForm;
   // Closed case fields
   readonly closedReason?: ClosedReason;
   readonly closedAt?: string; // ISO date string (YYYY-MM-DD)
@@ -307,6 +310,7 @@ export function createCaseCardData(params: {
   // I-140 dates
   i140FilingDate?: string;
   i140ApprovalDate?: string;
+  petitionForm?: PetitionForm;
   // Closed case fields
   closedReason?: ClosedReason;
   closedAt?: string;
@@ -343,6 +347,7 @@ export function createCaseCardData(params: {
     showOnTimeline: params.showOnTimeline,
     notes: params.notes,
     searchNumbers: params.searchNumbers,
+    ...(params.petitionForm && params.petitionForm !== "I-140" ? { petitionForm: params.petitionForm } : {}),
     dates: {
       // PWD
       pwdFiled: params.pwdFilingDate,
