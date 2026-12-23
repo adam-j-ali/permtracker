@@ -55,7 +55,8 @@ import {
   type RawDeadlineData,
   type RawCaseUpdateData,
 } from "./lib/digestHelpers";
-import { digestRoadRowsOf, employerWeekLines, roadDecisionLine, withDecisionLine, type DigestRoadRow , type WeekNotice } from "./lib/digestRoads";
+import { estimateMovedLine, estimateMovedOpen, type EmailedEstimate } from "./lib/emailedEstimate";
+import { digestRoadRowsOf, employerWeekLines, roadDecisionLine, roadDecisionWindow, withDecisionLine, type DigestRoadRow , type WeekNotice } from "./lib/digestRoads";
 import { one, placeholders, rows } from "./lib/publicMirror";
 import { inquiryPostingOf, inquiryPostingValidator, readUscisPosted } from "./lib/uscisPosting";
 import { finalActionValidator, parseFinalActionChart, readFinalActionJson } from "./lib/road/finalActionRead";
@@ -720,6 +721,7 @@ export const sendWeeklyDigest = internalAction({
         // Someone waiting on their own green card gets their roads first (convex/lib/digestRoads.ts); a case
         // manager's summary, or a waiting account with no green card road, goes exactly as before.
         let content: DigestContent = digestContent;
+        const told: (EmailedEstimate & { caseId: Id<"cases"> })[] = [];
         if (sideOf(profile) === "waiting") {
           step = "fetching roads";
           const today = easternDay();
@@ -749,7 +751,22 @@ export const sendWeeklyDigest = internalAction({
               roadRows.map(async ({ decision }) => {
                 if (!decision) return null;
                 try {
-                  return roadDecisionLine(await stepFiguresOf(decision.case as unknown as Record<string, unknown>), decision, today);
+                  const figures = await stepFiguresOf(decision.case as unknown as Record<string, unknown>);
+                  const line = roadDecisionLine(figures, decision, today);
+                  const now = line && estimateMovedOpen() ? roadDecisionWindow(figures, decision, today) : null;
+                  if (!line || !now) return line ? { line, moved: null } : null;
+                  // The move is an extra: a read that fails leaves the line as it was, and the last range as kept.
+                  const caseId = decision.case._id as Id<"cases">;
+                  try {
+                    const was = await ctx.runQuery(internal.emailedEstimates.lastFor, { userId, caseId });
+                    const moved = estimateMovedLine(was, now);
+                    // A range inside the rounding keeps the older one, so a slow drift is said once it adds up.
+                    if (!was || moved || was.step !== now.step) told.push({ caseId, ...now, on: today });
+                    return { line, moved };
+                  } catch (error) {
+                    log.warn("Weekly digest: the last emailed estimate is unreadable, the move left out", { error: error instanceof Error ? error.message : String(error) });
+                    return { line, moved: null };
+                  }
                 } catch (error) {
                   log.warn("Weekly digest: a road's decision line failed, left out", { error: error instanceof Error ? error.message : String(error) });
                   return null;
@@ -759,7 +776,7 @@ export const sendWeeklyDigest = internalAction({
             const roads: DigestRoad[] = roadRows.map(({ caseNumber, decision: _decision, ...road }, i) => {
               const slug = caseNumber ? slugs.get(caseNumber) : undefined;
               const employer = slug ? employerWeekLines(employerMovesBySlug.get(slug), today) : [];
-              const dated = withDecisionLine(road, decisionLines[i] ?? null);
+              const dated = withDecisionLine(road, decisionLines[i]?.line ?? null, decisionLines[i]?.moved ?? null);
               return employer.length > 0 ? { ...dated, employer } : dated;
             });
             content = { ...digestContent, roads };
@@ -782,6 +799,13 @@ export const sendWeeklyDigest = internalAction({
 
         emailIndex++;
         sent++;
+
+        // The ranges this email gives, for the next one. A failed write costs only that comparison.
+        if (told.length > 0) {
+          await ctx.runMutation(internal.emailedEstimates.keep, { userId, told }).catch((error: unknown) => {
+            log.warn("Weekly digest: the emailed estimates weren't kept", { resourceId: userId, error: error instanceof Error ? error.message : String(error) });
+          });
+        }
 
         // A summary that carried news holds this week's check-in note back a week (convex/checkInEmail.ts). A failed
         // mark never costs the summary: at worst the note goes the same week.

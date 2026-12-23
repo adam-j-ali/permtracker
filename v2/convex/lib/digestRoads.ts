@@ -12,11 +12,12 @@
  * (roadDecisionLine). Pure, so the cron and its test share it.
  */
 import { canAskNow, cutoffsFrom, inquiryAsks, inquirySentence, stepInquiry } from "../../src/lib/caseInquiry";
-import { needsStepFigures, roadStepLines } from "../../src/lib/caseRoadView";
+import { needsStepFigures, roadStepLines, roadStepWindow } from "../../src/lib/caseRoadView";
 import type { EstimateCaseDates, StepFiguresPayload } from "../../src/lib/caseStepEstimates";
 import type { UscisPosted } from "../../src/lib/uscisPosted";
 import type { DigestRoad } from "./digestHelpers";
 import { familyRoads, ownRoadsInOrder, type OwnRoadCandidate } from "./ownRoad";
+import type { EmailedEstimate } from "./emailedEstimate";
 import { h1bSteps } from "./road/h1bSteps";
 import { caseRoadView, greenCardKindName, nowStepLabel, ownRoadShortName, roadNameOf, stepAt, type CaseRoadStepId, type RoadCase } from "./road/caseRoadView";
 import { shortDate } from "./months";
@@ -93,6 +94,12 @@ const decisionDay = (iso: string) => shortDate(iso) ?? iso;
  */
 export function roadDecisionLine(figures: StepFiguresPayload | null, decision: RoadDecision, today: string): string | null {
   return roadStepLines(figures, decision.case as unknown as EstimateCaseDates, decisionDay, today)[decision.step] ?? null;
+}
+
+/** The range that sentence is drawn from, for the next email to be held against (./emailedEstimate.ts). */
+export function roadDecisionWindow(figures: StepFiguresPayload | null, decision: RoadDecision, today: string): Omit<EmailedEstimate, "on"> | null {
+  const w = roadStepWindow(figures, decision.case as unknown as EstimateCaseDates, decision.step, today);
+  return w ? { step: decision.step, basis: w.basis, from: w.from, to: w.to } : null;
 }
 
 /** The road's step now, when it's one the app dates; nothing for any other step, or a case with none pending. */
@@ -185,10 +192,10 @@ export function digestRoadsOf<T extends DigestRoadCase>(
 
 /**
  * A road's decision line, first among its notes: it's about the step the road is on, which the card names just above.
- * The road as it was without one.
+ * How the estimate moved since the last email goes right under it. The road as it was without one.
  */
-export function withDecisionLine(road: DigestRoad, line: string | null): DigestRoad {
-  return line ? { ...road, notes: [line, ...(road.notes ?? [])] } : road;
+export function withDecisionLine(road: DigestRoad, line: string | null, moved: string | null = null): DigestRoad {
+  return line ? { ...road, notes: [line, ...(moved ? [moved] : []), ...(road.notes ?? [])] } : road;
 }
 
 /** The most employer moves one road's email lists. */
