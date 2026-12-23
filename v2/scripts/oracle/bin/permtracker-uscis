@@ -1,5 +1,5 @@
 #!/bin/bash
-# permtracker-uscis <i485|search-catchup|search-nightly|search-receipts|i140|uscis-typed|uscis-blocks|uscis-history|quarterly|community-sheets|quarter-report|h1b-hub|sevp|sevp-schools|eoir-courts|eoir-hearing-links|ice-detention|cbp-encounters|seasonal-jobs|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|browser-check <name> [note]>: the USCIS fetches that ran on the
+# permtracker-uscis <i485|search-catchup|search-nightly|search-receipts|i140|uscis-typed|uscis-blocks|uscis-history|quarterly|community-sheets|quarter-report|h1b-hub|sevp|sevp-schools|eoir-courts|eoir-appeals|eoir-hearing-links|ice-detention|cbp-encounters|seasonal-jobs|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|browser-check <name> [note]>: the USCIS fetches that ran on the
 # owner's Mac until Sep 28 2026, moved here because www.uscis.gov answers this server.
 # Same scripts, same failure recording.
 set -uo pipefail
@@ -386,6 +386,9 @@ case "$job" in
   # (systemd/dropins/eoir-courts-limit.conf), over the template's two.
   eoir-courts)
     timeout 3h nice -n 10 python3 scripts/ingest_eoir_courts.py || { rc=1; fail ingest_eoir_courts.py "exited non-zero or ran past 3h"; } ;;
+  # Appeals to the Board of Immigration Appeals (Dec 23 2026), from the same monthly file: one table of about 37 MB, into
+  # perm_docs['eoir_appeals']. It writes its own run row, and nothing when its yearly counts stray over 5% from EOIR's.
+  eoir-appeals) timeout 20m nice -n 10 python3 scripts/ingest_eoir_appeals.py || { rc=1; fail ingest_eoir_appeals.py "exited non-zero or ran past 20m"; } ;;
   # EOIR's hearing directory (Dec 21 2026): each judge's Webex room and phone access code, court by court, from the page
   # EOIR's home page links, into perm_docs['eoir_hearing_links'] for the court pages. Two requests ten seconds apart
   # (justice.gov's crawl delay). It writes its own run row; a page that no longer reads as the directory writes nothing.

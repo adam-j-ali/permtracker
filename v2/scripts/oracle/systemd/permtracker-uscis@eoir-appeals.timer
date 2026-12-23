@@ -1,0 +1,13 @@
+[Unit]
+Description=Schedule for permtracker-uscis@eoir-appeals
+# Appeals to the Board of Immigration Appeals (ingest_eoir_appeals.py, Dec 23 2026), from the same monthly EOIR file as
+# the court figures, an hour after them (permtracker-uscis@eoir-courts.timer, the 12th at 11:40 PM Eastern). It reads
+# about 43 MB in under a minute; a file unchanged since the last load stops after a few kilobytes. Persistent: a month
+# the server was down runs when it's back.
+[Timer]
+OnCalendar=*-*-13 00:40:00 America/New_York
+Persistent=true
+Unit=permtracker-uscis@eoir-appeals.service
+
+[Install]
+WantedBy=timers.target
