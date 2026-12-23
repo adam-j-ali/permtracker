@@ -11,7 +11,9 @@ import { AsPrinted, SevpEmployerTable } from "@/components/data/SevpEmployerTabl
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { formatInt } from "@/lib/format";
-import { getSevpLists, type SevpList } from "@/lib/db/sevpEmployers";
+import { getSevpLists, getSevpSchoolCount, type SevpList } from "@/lib/db/sevpEmployers";
+import { searchRows } from "@/lib/search/rowsHref";
+import { searchOn } from "@/lib/search/switch";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { optPostedTime } from "@/lib/caseStepFigures";
 import { softFail } from "@/lib/softRead";
@@ -100,7 +102,11 @@ function LeaderBar({ list }: { list: SevpList }) {
 }
 
 export default async function OptEmployersPage() {
-  const [lists, posted] = await Promise.all([getSevpLists(), getUscisPosted().catch(softFail("opt-employers.getUscisPosted", null))]);
+  const [lists, posted, schools] = await Promise.all([
+    getSevpLists(),
+    getUscisPosted().catch(softFail("opt-employers.getUscisPosted", null)),
+    getSevpSchoolCount().catch(softFail("opt-employers.getSevpSchoolCount", null)),
+  ]);
   // The first thing a student on this page waits on: USCIS's posted time for the OPT work permit, (c)(3).
   const optTime = optPostedTime(posted, easternDay());
   const newest = lists[0]?.year ?? null;
@@ -226,6 +232,16 @@ export default async function OptEmployersPage() {
             </NewTabLink>{" "}
             shows whether one is.
           </p>{" "}
+          {schools && searchOn() ? (
+            <p>
+              DHS&apos;s list of {longDate(schools.listedOn)} names {formatInt(schools.campuses)} campuses certified to enrol F-1
+              or M-1 students.{" "}
+              <Link href={searchRows("sevp-schools", {})} className="link">
+                Search the certified schools
+              </Link>
+              .
+            </p>
+          ) : null}{" "}
           <p>
             Planning the next step?{" "}
             <Link href="/tools/h1b-lottery-odds-calculator" className="link">
@@ -235,7 +251,7 @@ export default async function OptEmployersPage() {
           </p>
         </div>
       </section>
-      <DataProvenance datasets={["sevp-top-employers"]} />
+      <DataProvenance datasets={["sevp-top-employers", "sevp-schools"]} />
     </div>
   );
 }

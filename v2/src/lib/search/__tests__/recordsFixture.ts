@@ -4,7 +4,7 @@
  * uscis_h2a_employers: scripts/ingest_uscis_h2a_hub.py;
  * employer_page_map and employer_other_index: scripts/build_employer_map.py; h1b_lottery_employers:
  * scripts/ingest_h1b_lottery_foia.py; cap_exempt_employers: scripts/build_cap_exempt.py; sevp_top_employers:
- * scripts/ingest_sevp_top_employers.py; visa_bulletins: scripts/ingest_visa_bulletin.py; uscis_chart_months: scripts/ingest_uscis_charts.py; ice_detention_months and
+ * scripts/ingest_sevp_top_employers.py; sevp_schools: scripts/ingest_sevp_schools.py; visa_bulletins: scripts/ingest_visa_bulletin.py; uscis_chart_months: scripts/ingest_uscis_charts.py; ice_detention_months and
  * ice_facilities: scripts/ingest_ice_detention.py; cbp_encounters: scripts/ingest_cbp_encounters.py; reported_cases and
  * reported_steps: scripts/build_reported_cases.py), from a few rows
  * worked out by hand below.
@@ -125,6 +125,14 @@ export function makeRecords(db: DatabaseSync): void {
       (2024, 'opt', 2, 'Acme', 900, 600, 400, NULL, 'a.pdf'),
       (2024, 'cpt', 1, 'Amazon', 3000, NULL, NULL, 3000, 'b.pdf'),
       (2019, 'opt', 1, 'Amazon', 7000, 4000, 3500, NULL, 'c.pdf');
+
+    CREATE TABLE sevp_schools (campus_code TEXT PRIMARY KEY, school TEXT NOT NULL, campus TEXT NOT NULL, f1 INTEGER NOT NULL,
+      m1 INTEGER NOT NULL, city TEXT NOT NULL, state TEXT NOT NULL, listed_on TEXT NOT NULL, first_seen TEXT NOT NULL,
+      dropped INTEGER NOT NULL DEFAULT 0);
+    INSERT INTO sevp_schools VALUES
+      ('DAL214F00000001', 'Acme College', 'Main', 1, 0, 'Allen', 'TX', '2026-12-16', '2026-12-16', 0),
+      ('DAL214F00000002', 'Acme College', 'Annex', 1, 1, 'Allen', 'TX', '2026-12-16', '2026-12-16', 0),
+      ('NYC214F00000003', 'Zenith School', 'Zenith School', 1, 0, 'Albany', 'NY', '2026-09-01', '2026-09-01', 1);
 
     CREATE TABLE visa_bulletins (bulletin_month TEXT PRIMARY KEY, source_url TEXT, archived_at TEXT, final_action TEXT,
       dates_for_filing TEXT, computed_at INTEGER NOT NULL, family_final_action TEXT, family_dates_for_filing TEXT);
