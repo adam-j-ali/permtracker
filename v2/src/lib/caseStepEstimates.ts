@@ -33,7 +33,7 @@ import type { SourceKind } from "@/lib/sourceKind";
  * case's field office (`n400` below), an O-1 road's I-129 (`o1` below), an OPT road's I-765 (`opt` below), and an
  * I-751 road's petition (`i751` below).
  */
-export type EstimateStep = "i485" | "ead" | "ap" | "i130" | "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt" | "i751" | "h4" | "k1";
+export type EstimateStep = "i485" | "ead" | "ap" | "i130" | "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt" | "i751" | "h4" | "h4Stay" | "k1";
 
 export interface OfficialTime {
   /** USCIS's posted months, the shortest and the longest across the offices it posts the step under. */
@@ -168,6 +168,8 @@ export interface StepFiguresPayload {
   i751?: OfficialTime | null;
   /** USCIS's posted times for an H-4 spouse's work permit, filed with the H-4 extension or on its own. */
   h4?: OfficialTime | null;
+  /** USCIS's posted times for an I-539 to H-4 status, extending it or changing to it. */
+  h4Stay?: OfficialTime | null;
   /** USCIS's posted time for a K-1's I-129F. */
   k1?: OfficialTime | null;
   /**
@@ -290,6 +292,10 @@ export interface EstimateCaseDates {
   h4DenialDate?: string | null;
   h4CardReceivedDate?: string | null;
   h4CardEndDate?: string | null;
+  // An H-4 status case's I-539 (convex/lib/h4Status.ts).
+  i539FilingDate?: string | null;
+  i539ApprovalDate?: string | null;
+  i539DenialDate?: string | null;
   // A K-1 road's I-129F (convex/lib/k1Road.ts): its filing and decision, and what can't come without one.
   k1FilingDate?: string | null;
   k1ApprovalDate?: string | null;
@@ -411,6 +417,12 @@ const WORDS: Record<EstimateStep, { posted: string; sample: string; reported: st
     reported: "from filing to decision",
     done: "decided",
   },
+  h4Stay: {
+    posted: "an I-539 to extend or change to H-4 status",
+    sample: "online I-539s, every status",
+    reported: "from filing to decision",
+    done: "decided",
+  },
   h4: {
     posted: "a work permit for an H-4 spouse (category (c)(26))",
     sample: "online work permit applications (I-765, every category)",
@@ -451,6 +463,7 @@ function caseClock(step: EstimateStep, c: EstimateCaseDates) {
   if (step === "h4") {
     return { filed: day(c.h4FilingDate), reportedFrom: null, decided: Boolean(c.h4ApprovalDate || c.h4DenialDate || c.h4CardReceivedDate || c.h4CardEndDate) };
   }
+  if (step === "h4Stay") return { filed: day(c.i539FilingDate), reportedFrom: null, decided: Boolean(c.i539ApprovalDate || c.i539DenialDate) };
   // And a K-1 road's I-129F: the visa and everything after it can't come without its approval.
   if (step === "k1") {
     return {
@@ -543,6 +556,7 @@ export function officialTimeFor(step: EstimateStep, figures: StepFiguresPayload,
   if (step === "opt") return figures.opt ?? null;
   if (step === "i751") return figures.i751 ?? null;
   if (step === "h4") return figures.h4 ?? null;
+  if (step === "h4Stay") return figures.h4Stay ?? null;
   if (step === "k1") return figures.k1 ?? null;
   return figures.steps[step]?.official ?? null;
 }

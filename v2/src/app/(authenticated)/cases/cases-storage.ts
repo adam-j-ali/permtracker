@@ -196,6 +196,22 @@ export function parseURLPage(searchParams: URLSearchParams): number {
 // ============================================================================
 
 /**
+ * The list's filters as a query sends them, every one of them: the list itself, "Select all" and "Export what's shown"
+ * share this, so a filter can't narrow what a person sees and not what a bulk delete takes.
+ */
+export function caseListFilterArgs(filters: CaseListFilters) {
+  return {
+    status: filters.status,
+    progressStatus: filters.progressStatus,
+    searchQuery: filters.searchQuery,
+    favoritesOnly: filters.favoritesOnly,
+    duplicatesOnly: filters.duplicatesOnly,
+    activeOnly: filters.activeOnly,
+    kind: filters.kind,
+  };
+}
+
+/**
  * The arguments for `api.cases.listFiltered`. One builder for the case list
  * and for WarmAppQueries, which keeps the same query subscribed on every
  * signed-in page: Convex shares a subscription only when the arguments are
@@ -209,13 +225,7 @@ export function caseListQueryArgs(
   pageSize: number,
 ) {
   return {
-    status: filters.status,
-    progressStatus: filters.progressStatus,
-    searchQuery: filters.searchQuery,
-    favoritesOnly: filters.favoritesOnly,
-    duplicatesOnly: filters.duplicatesOnly,
-    activeOnly: filters.activeOnly,
-    kind: filters.kind,
+    ...caseListFilterArgs(filters),
     sortBy: sort.sortBy,
     sortOrder: sort.sortOrder,
     page,

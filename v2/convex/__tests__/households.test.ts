@@ -167,4 +167,26 @@ describe("the household view", () => {
     expect(made?.derivative).toBeUndefined();
     vi.unstubAllEnvs();
   });
+
+  it("starts a spouse's or child's H-4 status beside an H-1B only with its own switch on, and marks it", async () => {
+    const t = createTestContext();
+    const me = await user(t, "h4status@example.com");
+    const main = await caseFor(t, me, "", { caseType: "h1b", ownVisa: true });
+    const start = (whose: "spouse" | "child") => as(t, me).mutation(api.myRoad.start, { whose, mainCaseId: main, statusOnly: true });
+    // Each of the three it stands on, off in turn: the road, the I-539's fields, its own.
+    for (const off of ["H4_ROAD", "I539_OPEN", "H4_STATUS_OPEN"]) {
+      for (const name of ["H4_ROAD", "I539_OPEN", "H4_STATUS_OPEN"]) vi.stubEnv(name, name === off ? "" : "on");
+      expect(await as(t, me).query(api.myRoad.h4StatusOpen, {})).toBe(false);
+      await expect(start("spouse")).rejects.toThrow(/H-4 status cases aren't open yet/);
+      await expect(start("child")).rejects.toThrow(/Add your child's case from Your cases/);
+    }
+    vi.stubEnv("H4_STATUS_OPEN", "on");
+    for (const whose of ["spouse", "child"] as const) {
+      const { caseId } = await start(whose);
+      const made = await t.run((ctx) => ctx.db.get("cases", caseId));
+      expect(made).toMatchObject({ caseBasis: "h4", h4StatusOnly: true, householdOf: main, householdRole: whose });
+      expect(made?.derivative).toBeUndefined();
+    }
+    vi.unstubAllEnvs();
+  });
 });

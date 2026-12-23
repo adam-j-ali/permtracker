@@ -115,6 +115,7 @@ const KEPT_FROM_CLIENT = [
   "householdOf",
   "householdRole",
   "derivative",
+  "h4StatusOnly",
   "ownRoad",
   "ownVisa",
   "ownCase",

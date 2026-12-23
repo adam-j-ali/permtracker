@@ -4,7 +4,7 @@
  * here for the app's imports. The lines under a step, which read the app's own estimates, stay here.
  */
 import { initialRequestWaiting } from "@convex/lib/daca";
-import { ownRoadStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
+import { isH4StatusOnly, ownRoadStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
 import { bestWindow, estimatePending, i485WaitsForVisa, postedTimeWords, type BestWindow, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload, type WindowBasis } from "./caseStepEstimates";
 import { formatInt } from "./format";
 import { readerToday } from "./readerToday";
@@ -187,10 +187,13 @@ const OWN_ROAD_ESTIMATES: Partial<Record<string, readonly OwnRoadEstimate[]>> = 
   ],
 };
 
-const ownEstimatesOf = (c: object): readonly OwnRoadEstimate[] | null => OWN_ROAD_ESTIMATES[String((c as { caseBasis?: unknown }).caseBasis)] ?? null;
+/** An H-4 status case's one estimate: the I-539's own (convex/lib/h4Status.ts). */
+const H4_STAY_ESTIMATES: readonly OwnRoadEstimate[] = [{ step: "h4StayDecision", estimate: "h4Stay", words: "the decision" }];
+
+const ownEstimatesOf = (c: object): readonly OwnRoadEstimate[] | null => isH4StatusOnly(c) ? H4_STAY_ESTIMATES : OWN_ROAD_ESTIMATES[String((c as { caseBasis?: unknown }).caseBasis)] ?? null;
 
 /** Every step an estimate dates on a road with no green card at its end: the case page shows the window under it. */
-export const OWN_ROAD_ESTIMATED_STEPS: ReadonlySet<CaseRoadStepId> = new Set(Object.values(OWN_ROAD_ESTIMATES).flatMap((list) => (list ?? []).map((e) => e.step)));
+export const OWN_ROAD_ESTIMATED_STEPS: ReadonlySet<CaseRoadStepId> = new Set([...Object.values(OWN_ROAD_ESTIMATES), H4_STAY_ESTIMATES].flatMap((list) => (list ?? []).map((e) => e.step)));
 
 /**
  * Whether a TPS, DACA or naturalization road has a step an estimate dates under way (its work permit or its own form,

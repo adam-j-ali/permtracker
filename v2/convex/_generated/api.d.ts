@@ -230,6 +230,7 @@ import type * as lib_formatDate from "../lib/formatDate.js";
 import type * as lib_fuzzy from "../lib/fuzzy.js";
 import type * as lib_googleHelpers from "../lib/googleHelpers.js";
 import type * as lib_h4Road from "../lib/h4Road.js";
+import type * as lib_h4Status from "../lib/h4Status.js";
 import type * as lib_i140WindowQuestion from "../lib/i140WindowQuestion.js";
 import type * as lib_i485jReceipts from "../lib/i485jReceipts.js";
 import type * as lib_i539 from "../lib/i539.js";
@@ -294,6 +295,7 @@ import type * as lib_perm_calculators_motionDeadline from "../lib/perm/calculato
 import type * as lib_perm_calculators_naturalization from "../lib/perm/calculators/naturalization.js";
 import type * as lib_perm_calculators_naturalizationTrips from "../lib/perm/calculators/naturalizationTrips.js";
 import type * as lib_perm_calculators_premiumClock from "../lib/perm/calculators/premiumClock.js";
+import type * as lib_perm_calculators_pwdReview from "../lib/perm/calculators/pwdReview.js";
 import type * as lib_perm_calculators_priorityDate from "../lib/perm/calculators/priorityDate.js";
 import type * as lib_perm_calculators_priorityDateRetention from "../lib/perm/calculators/priorityDateRetention.js";
 import type * as lib_perm_calculators_pwd from "../lib/perm/calculators/pwd.js";
@@ -782,6 +784,7 @@ declare const fullApi: ApiFromModules<{
   "lib/fuzzy": typeof lib_fuzzy;
   "lib/googleHelpers": typeof lib_googleHelpers;
   "lib/h4Road": typeof lib_h4Road;
+  "lib/h4Status": typeof lib_h4Status;
   "lib/i140WindowQuestion": typeof lib_i140WindowQuestion;
   "lib/i485jReceipts": typeof lib_i485jReceipts;
   "lib/i539": typeof lib_i539;
@@ -846,6 +849,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/calculators/naturalization": typeof lib_perm_calculators_naturalization;
   "lib/perm/calculators/naturalizationTrips": typeof lib_perm_calculators_naturalizationTrips;
   "lib/perm/calculators/premiumClock": typeof lib_perm_calculators_premiumClock;
+  "lib/perm/calculators/pwdReview": typeof lib_perm_calculators_pwdReview;
   "lib/perm/calculators/priorityDate": typeof lib_perm_calculators_priorityDate;
   "lib/perm/calculators/priorityDateRetention": typeof lib_perm_calculators_priorityDateRetention;
   "lib/perm/calculators/pwd": typeof lib_perm_calculators_pwd;

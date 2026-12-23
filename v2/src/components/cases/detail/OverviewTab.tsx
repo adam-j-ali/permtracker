@@ -38,9 +38,11 @@ import { buildEditUrl, buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import type { CaseDetailData } from "./case-detail-types";
 import { fmtISODate, fmtCurrency } from "./case-detail-utils";
 import { PublicNumber } from "./PublicNumber";
+import { PwdReviewNote } from "./PwdReviewNote";
 import { CardEditLink } from "./CardEditLink";
 import { dolCasePageHref } from "@/lib/cases/publicLinks";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { easternDay } from "@/lib/time";
 import { pushWithProgress } from "@/lib/navigationProgress";
 
 export type { JobDescEditProps } from "./JobDescriptionCard";
@@ -267,6 +269,7 @@ export function OverviewTab({
                       </div>
                     </div>
                   </div>
+                  <PwdReviewNote caseData={caseData} today={easternDay()} className="px-5 py-3.5" />
                 </div>
               </CardEditLink>
               )}

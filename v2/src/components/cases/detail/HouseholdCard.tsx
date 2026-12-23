@@ -14,6 +14,7 @@ import { choiceVariants } from "@/components/ui/choice";
 import { keepRowFocus } from "@/components/ui/keep-row-focus";
 import { Label } from "@/components/ui/label";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { useH4StatusOpen } from "@/hooks/useH4StatusOpen";
 import { useOpenRoads } from "@/hooks/useOpenRoads";
 import { plainError } from "@/lib/caseWriteErrors";
 import { pushWithProgress } from "@/lib/navigationProgress";
@@ -149,17 +150,17 @@ function AddFamilyCase({ own, mainCaseId, follows }: { own: boolean; mainCaseId:
 }
 
 /**
- * Starts the one family case a main case can have, linked to it, and opens it to fill in: an H-1B worker's spouse's
- * work permit, or a K-1's child, a K-2.
+ * Starts one kind of family case, linked to the main case, and opens it to fill in: an H-1B worker's spouse's work
+ * permit, a spouse's or child's H-4 status (`statusOnly`), or a K-1's child, a K-2.
  */
-function AddOneCase({ mainCaseId, whose, label }: { mainCaseId: Id<"cases">; whose: HouseholdRole; label: string }) {
+function AddOneCase({ mainCaseId, whose, label, statusOnly = false }: { mainCaseId: Id<"cases">; whose: HouseholdRole; label: string; statusOnly?: boolean }) {
   const start = useMutation(api.myRoad.start);
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const add = async () => {
     setBusy(true);
     try {
-      const { caseId } = await start({ whose, mainCaseId });
+      const { caseId } = await start({ whose, mainCaseId, ...(statusOnly ? { statusOnly } : {}) });
       pushWithProgress(router, `/cases/${caseId}`);
     } catch (e) {
       toast.error(plainError(e, "That case couldn’t be started just now. Try again in a minute."));
@@ -178,7 +179,7 @@ function AddOneCase({ mainCaseId, whose, label }: { mainCaseId: Id<"cases">; who
  * cases linked to it, each with its stage and receipt numbers, a way to link another of your cases or unlink one, and,
  * from the main applicant's case, a way to start a spouse's or child's case. `own`: the person's own side, where that
  * case is made and linked in one tap. `h1b`: the case is an H-1B, whose family is in H-4 status through it; there a
- * person can start only their spouse's work permit case, and only while that kind is open. `k1`: the case is a K-1, whose
+ * person can start their spouse's work permit case and either's H-4 status, each only while that kind is open. `k1`: the case is a K-1, whose
  * children are K-2s on its petition: only a child's case can be started from it.
  * `follows`: false where no spouse or child gets a green card through the case (familyFollowsCase).
  */
@@ -191,6 +192,7 @@ export function HouseholdCard({ caseId, own = false, h1b = false, k1 = false, fo
   const [role, setRole] = useState<HouseholdRole>("spouse");
   const [busy, setBusy] = useState(false);
   const { h4: h4Open, k1: k1Open } = useOpenRoads();
+  const statusOpen = useH4StatusOpen();
   // A K-1 brings children on a K-2 (8 CFR 214.2(k)(3)), never a spouse.
   const roles: readonly HouseholdRole[] = k1 ? ["child"] : ["spouse", "child"];
   const linkRole: HouseholdRole = k1 ? "child" : role;
@@ -337,7 +339,15 @@ export function HouseholdCard({ caseId, own = false, h1b = false, k1 = false, fo
           // From the main applicant's case, with or without a case to link: a spouse's or child's case is one tap away.
           own && (h1b || k1) ? (
             h1b && h4Open ? (
-              <AddOneCase mainCaseId={view.main.caseId} whose="spouse" label="Add your spouse’s H-4 work permit" />
+              <div className="flex flex-wrap gap-3">
+                <AddOneCase mainCaseId={view.main.caseId} whose="spouse" label="Add your spouse’s H-4 work permit" />{" "}
+                {statusOpen ? (
+                  <>
+                    <AddOneCase mainCaseId={view.main.caseId} whose="spouse" statusOnly label="Add your spouse’s H-4 status" />{" "}
+                    <AddOneCase mainCaseId={view.main.caseId} whose="child" statusOnly label="Add your child’s H-4 status" />
+                  </>
+                ) : null}
+              </div>
             ) : k1 && k1Open ? (
               <AddOneCase mainCaseId={view.main.caseId} whose="child" label="Add your child’s K-2 case" />
             ) : null

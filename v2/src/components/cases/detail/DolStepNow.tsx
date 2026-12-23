@@ -2,11 +2,12 @@ import type { ReactNode } from "react";
 
 import { formatShareOf } from "@convex/lib/format";
 import { longDate } from "@convex/lib/months";
+import { holdsPermNumber } from "@convex/lib/dolCaseNumber";
 import type { DenialReviewStep } from "@convex/lib/perm/calculators/denialReview";
 import { daysBetween } from "@convex/lib/time";
 import { useCaseCorpus } from "@/components/app/CaseCorpusProvider";
 import { hasStagePage, stageMeta, stageSlug } from "@/components/rfi/stageMeta";
-import { KeepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { formatDays, formatInt, formatWholeShare } from "@/lib/format";
 import { furthestWatched } from "@/lib/reconsiderationPosted";
@@ -39,6 +40,18 @@ const TITLE: Record<string, string> = {
   [AUDIT]: "Audits waiting for an answer",
 };
 
+/** The steps DOL's own status can put a case at, where its dates say none: the audit, supervised recruitment and each appeal. */
+const BY_STATUS: ReadonlySet<string> = new Set([AUDIT, "SUPERVISED RECRUITMENT", RECON, "NORD ISSUED", "REQUEST FOR REVIEW", BALCA]);
+
+/**
+ * The step DOL's live record shows the case at, for its PERM number: read where the case holds no date of its own for it
+ * (an employer's appeal the person was only told about). Null at any other status, or with no PERM number to ask about.
+ */
+export function dolStepStatus(c: { caseNumber?: unknown; liveStatus?: unknown }): string | null {
+  const status = typeof c.liveStatus === "string" ? c.liveStatus.trim().toUpperCase() : "";
+  return typeof c.caseNumber === "string" && holdsPermNumber({ caseNumber: c.caseNumber }) && BY_STATUS.has(status) ? status : null;
+}
+
 /** The sentences one step's record supports, each only when it holds enough cases; empty when it supports none. */
 export function stageLines(stats: StageStats | null, status: string): string[] {
   if (!stats) return [];
@@ -68,17 +81,20 @@ export function stageLines(stats: StageStats | null, status: string): string[] {
   return out;
 }
 
-export function DolStepNow({ step, since, today }: { step: DenialReviewStep | "audit" | null; since?: string | null; today: string }): ReactNode {
+export function DolStepNow({ step, status = null, since, today }: { step: DenialReviewStep | "audit" | null; status?: string | null; since?: string | null; today: string }): ReactNode {
   const stats = useCaseCorpus()?.stageStats ?? null;
-  if (!step) return null;
-  const parts = STAGES[step].map((status) => ({ status, lines: stageLines(stats, status) })).filter((p) => p.lines.length > 0);
+  // The case's own dates first: DOL's record can trail a request just sent. Its status answers where they name no step,
+  // and an appeal it shows is further along than an audit or a denial with nothing asked yet.
+  const appealed = status !== null && stageMeta(status).group === "appeal" && (step === "request-review" || step === "audit");
+  const at = status && (!step || appealed) ? [status] : step ? STAGES[step] : [];
+  const parts = at.map((status) => ({ status, lines: stageLines(stats, status) })).filter((p) => p.lines.length > 0);
   if (parts.length === 0) return null;
   const waited = since && since <= today ? daysBetween(since, today) : null;
   return (
     <section aria-label="This step at DOL" className="grid grid-cols-1 gap-5 border-2 border-border bg-tint p-4 text-base leading-relaxed [&>*]:min-w-0">
       {parts.map(({ status, lines }) => (
         <div key={status}>
-          <h3 className="font-heading text-lg font-bold">{TITLE[status]}</h3>{" "}
+          <h3 className="font-heading text-lg font-bold">{keepWhole(TITLE[status] ?? stageMeta(status).label)}</h3>{" "}
           {waited !== null ? <p className="mt-1 font-semibold">{`This case has waited ${formatDays(waited)} so far.`}</p> : null}{" "}
           {lines.map((l) => (
             <p key={l} className="mt-1">

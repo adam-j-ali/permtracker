@@ -13,6 +13,9 @@ const I539_ROWS = [
   { subtype: "139AC-H", name: "Change to H-4 filed with a work permit (I-539)" },
 ] as const;
 
+/** Those rows' codes. */
+export const H4_STAY_SUBTYPES: ReadonlySet<string> = new Set(I539_ROWS.map((r) => r.subtype));
+
 export interface H4Row {
   key: string;
   name: string;
