@@ -259,7 +259,7 @@ export const getFiledOnProgram = cache(async (day: string, program: FilingProgra
     keepLinkableSlugs(all.slice(0, DAY_MAX_ROWS)).then((list) => withStatusSince(program, list)),
     sweepDayOf(program),
   ]);
-  // By the name the page prints, which for a masked row isn't the stored one: SQL never orders these by name.
+  // By the name the page prints; SQL never orders these by name.
   const cases = [...listed].sort((a, b) => a.employer.localeCompare(b.employer) || a.caseNumber.localeCompare(b.caseNumber));
   return { cases, capped, ...(checked ? { checked } : {}) };
 });

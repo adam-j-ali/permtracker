@@ -100,7 +100,7 @@ export function planLiveSql(kind: LiveKind, month: string | null | undefined, q?
 
 /**
  * The ORDER BY for a sort key; the direction applies to the leading column, the case number breaks ties. There's no sort by
- * employer: a masked row would sit where its stored name does, not where its label would.
+ * employer: names are put in order as printed, never in SQL.
  */
 export function liveOrderBy(sort: LiveSort | undefined, dir: "ASC" | "DESC"): string {
   if (sort === "status") return `status ${dir}, filing_date ${dir}, case_number ${dir}`;
