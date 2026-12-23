@@ -27,11 +27,19 @@ db.exec(`
   -- In the lottery by its slug, and on ICE's list by its name alone (ICE's lists carry no slug).
   INSERT INTO h1b_lottery_employers VALUES (2024, 'JANE Q EXAMPLE', 'jane-q-example', 5, 5, 5, 5, 0);
   INSERT INTO sevp_top_employers VALUES (2024, 'opt', 3, 'Jane Q Example', 50, 50, NULL, NULL, 'a.pdf');
+  -- On the certified school list as a school, and as another school's campus.
+  INSERT INTO sevp_schools VALUES ('DAL214F00000008', 'Jane Q Example', 'North', 1, 0, 'Allen', 'TX', '2026-12-16', '2026-12-16', 0);
+  INSERT INTO sevp_schools VALUES ('DAL214F00000009', 'Other College', 'JANE Q EXAMPLE', 1, 0, 'Allen', 'TX', '2026-12-16', '2026-12-16', 0);
+  -- A printed variant of it, on the school list in either column.
+  INSERT INTO sevp_schools VALUES ('DAL214F00000010', 'Jane Q. Example, INC', 'South', 1, 0, 'Allen', 'TX', '2026-12-16', '2026-12-16', 0);
+  INSERT INTO sevp_schools VALUES ('DAL214F00000011', 'Third College', 'JANE Q. EXAMPLE, INC.', 1, 0, 'Allen', 'TX', '2026-12-16', '2026-12-16', 0);
   -- A WARN notice under its slug, and one a state printed under the name alone.
   INSERT INTO warn_notices VALUES ('wj1', 'DE', '2026-12-01', NULL, 'Jane Q Example', 'Layoff', 4, 'Kent', NULL, 'jane-q-example', 'u', 0, NULL);
   INSERT INTO warn_notices VALUES ('wj2', 'DE', '2026-12-02', NULL, 'JANE Q EXAMPLE', 'Layoff', 2, 'Kent', NULL, NULL, 'u', 0, NULL);
 `);
-process.env.WITHHELD_EMPLOYERS = "jane-q-example|Jane Q Example|Private household employer|G-100-25001-000001|1||";
+// The school variants as `withhold.py refresh` adds them (lib_withheld.widened).
+process.env.WITHHELD_EMPLOYERS =
+  "jane-q-example|Jane Q Example|Private household employer|G-100-25001-000001|1||Jane Q. Example, INC^JANE Q. EXAMPLE, INC.";
 const missing = { current: false, column: null as string | null };
 
 vi.mock("@/lib/db/client", () => {
@@ -222,6 +230,40 @@ describe("GET /api/search, a list of records", () => {
     vi.mocked(rows).mockClear();
     expect(((await (await GET(get("view=records&programs=opt-employers&q=jane q example"))).json()) as Body).groups).toBe(0);
     expect(vi.mocked(rows)).not.toHaveBeenCalled();
+  });
+
+  it("leaves a withheld school out of the certified schools, by its school or its campus, rows and count alike", async () => {
+    type Counted = Body & { total: { n: number } };
+    const all = (await (await GET(get("view=records&programs=sevp-schools&sevp-schools.state=TX"))).json()) as Counted;
+    expect(all.rows.map((r) => r.values.campus)).toEqual(["Main", "Annex"]);
+    expect(all.total.n).toBe(2);
+    for (const ask of ["sevp-schools.school=jane q example", "sevp-schools.campus=jane q example"]) {
+      const none = (await (await GET(get(`view=records&programs=sevp-schools&${ask}`))).json()) as Counted;
+      expect([none.rows.length, none.total.n, none.groups], ask).toEqual([0, 0, 0]);
+    }
+    const bySchool = (await (await GET(get("view=records&programs=sevp-schools&sevp-schools.by=school"))).json()) as Counted;
+    expect(bySchool.total.n).toBe(2);
+    expect(JSON.stringify(bySchool)).not.toMatch(/jane q|Other College|Third College/i);
+    const csv = await (await GET(get("view=records&format=csv&programs=sevp-schools&sevp-schools.state=TX"))).text();
+    expect(csv.trim().split("\n")).toHaveLength(3);
+    expect(csv).not.toMatch(/jane q|Other College|Third College/i);
+  });
+
+  it("drops a school's printed variant the lists don't hold yet, in either column, and in no other table", async () => {
+    const { makeMasker, parseWithheldEnv } = await import("@convex/lib/withheldNames");
+    const masker = makeMasker(parseWithheldEnv({ WITHHELD_EMPLOYERS: "jane-q-example|Jane Q Example|Private household employer||1||" }));
+    const rows = [
+      { school: "Jane Q. Example, INC", campus: "South" },
+      { school: "Third College", campus: "JANE Q. EXAMPLE, INC." },
+      { school: "Fourth College", campus: "Jane Q Example - North Campus" },
+      { school: "Acme College", campus: "Main" },
+    ];
+    const read = (table: string) => masker.maskIndexed(rows, masker.prepare(`SELECT school, campus FROM ${table}`).ctx, { drop: true }).rows;
+    expect(read("sevp_schools")).toEqual([rows[3]]);
+    expect(read("another_table")).toHaveLength(4);
+    // Read without drop, the longer name is shown with the withheld part replaced.
+    const shown = masker.mask([rows[2]!], masker.prepare("SELECT school, campus FROM sevp_schools").ctx);
+    expect(shown).toEqual([{ school: "Fourth College", campus: "Private household employer 1 - North Campus" }]);
   });
 
   it("links each bulletin cutoff to its month's page, a family chart's to the family page", async () => {

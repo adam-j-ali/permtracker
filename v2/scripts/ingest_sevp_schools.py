@@ -29,8 +29,9 @@ import sys
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from lib_db import Database, record_run, stamp_freshness  # noqa: E402
+from lib_db import Database, query_dicts, record_run, stamp_freshness  # noqa: E402
 from lib_gov_data import discover_links, fetch  # noqa: E402
+from lib_withheld import env_entries, unlisted_school_names  # noqa: E402
 
 HOST = "https://studyinthestates.dhs.gov"
 PAGE = f"{HOST}/school-search"
@@ -182,9 +183,20 @@ def main(argv: list[str] | None = None) -> int:
         written = store(db, day, rows) if newer else 0
         stamp_freshness(db, DATASET, as_of=max(day, held or day), source=PAGE, cadence="Weekly",
                         note="SEVP's certified school list", max_age_days=90)
-        record_run(db, SCRIPT, status="ok", rows_written=written,
-                   note=f"list of {day}" + ("" if newer else " already held"), started_at=started)
-        return 0
+        # A removal hides a school's names by the lists' spellings. Only the owner's `withhold.py refresh` can add
+        # one, so a name it lacks is a failed run someone hears about. Counted, never printed.
+        entries = env_entries()
+        unlisted = unlisted_school_names(lambda s, a: query_dicts(db, s, a), entries or [])
+        said = f"list of {day}" + ("" if newer else " already held")
+        if entries is None:
+            said += "; the withheld lists couldn't be read"
+        if unlisted:
+            said = f"{unlisted} school names of a withheld employer aren't in the lists; run `withhold.py refresh`"
+        failed = bool(unlisted) or entries is None
+        if failed:
+            log(f"::warning::{said}")
+        record_run(db, SCRIPT, status="failed" if failed else "ok", rows_written=written, note=said, started_at=started)
+        return 1 if failed else 0
     except Exception as e:  # any failure is a recorded failed run, never a silent one
         log(f"REFUSED: {e}")
         if db:

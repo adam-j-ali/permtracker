@@ -592,6 +592,8 @@ const SEVP_SCHOOLS: RecordSet = {
   one: "campus",
   many: "campuses",
   shelf: SCHOOLS,
+  // A school can ask for removal as any employer can.
+  family: "employer",
   table: "sevp_schools",
   base: "dropped = 0",
   fields: [
@@ -604,6 +606,7 @@ const SEVP_SCHOOLS: RecordSet = {
     { key: "listed_on", label: "List date", kind: "date", sql: "listed_on" },
   ],
   title: "campus",
+  alsoNamed: ["school"],
   rowLink: { path: "/opt-employers" },
   tie: ["campus_code"],
   sort: { key: "school", dir: "asc" },
