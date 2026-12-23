@@ -12,7 +12,7 @@ import { MONTH_NAMES, WEEKDAY_NAMES } from "@convex/lib/months";
  * A filing month as a calendar: each day shows how many of its cases DOL hasn't decided, over a bar splitting the day's
  * cases by where they stand in the site's one status code, and opens the day's cases. Weeks start on Monday, as DOL's
  * working week does. A day with nothing filed, or one still to come, isn't a link. Wage requests are held by day as
- * filed and waiting only, so their bar splits into waiting and decided.
+ * filed and waiting only, so their bar splits into waiting and closed (issued, denied, withdrawn or returned).
  */
 const PARTS = [
   { key: "waiting", word: "Waiting", fill: CASE_STATUS_MARK.wait },
@@ -23,7 +23,7 @@ const PARTS = [
 
 const WAGE_PARTS = [
   PARTS[0],
-  { key: "decided", word: "Decided", fill: "bg-foreground/60" },
+  { key: "decided", word: "Closed", fill: "bg-foreground/60" },
 ] as const;
 
 /** One day of wage requests: filed, and how many of them DOL still has. */
@@ -97,7 +97,7 @@ export function MonthDays({ month, days, today, program = "perm" }: MonthDaysPro
                 )}
                 <span className="sr-only">
                   {program === "pwd"
-                    ? ` still waiting at DOL, ${formatInt(t.decided!)} decided. Open the day's requests`
+                    ? ` still waiting at DOL, ${formatInt(t.decided!)} closed. Open the day's requests`
                     : ` still waiting at DOL, ${formatInt(t.certified!)} certified, ${formatInt(t.denied!)} denied, ${formatInt(t.withdrawn!)} withdrawn. Open the day's cases`}
                 </span>
               </span>{" "}
