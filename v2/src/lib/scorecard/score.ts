@@ -48,6 +48,8 @@ export interface PredictionRow {
   decidedOn: string | null;
   /** The final status word, when decided. */
   outcome: string | null;
+  /** Whether the case left DOL's line for an RFI, a hold or an appeal after the date was written (leftLineAfter); absent unread. */
+  leftLine?: boolean;
 }
 
 /**
@@ -138,6 +140,18 @@ export function decidedOnFromSeen(ms: number): string {
   const day = easternDay(ms);
   if (Number(easternHour.format(ms)) >= SEEN_NEXT_MORNING_BEFORE_HOUR) return day;
   return new Date(Date.parse(`${day}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+}
+
+/** The daily run writes its dates at this hour, UTC (src/app/api/cron/scorecard). */
+const RECORDED_AT = "T12:00:00Z";
+
+/**
+ * Whether a case left DOL's ordinary line after its date was written and by its decision, from the times its status
+ * changed to a pending one other than analyst review. A date written from the line never allowed for it.
+ */
+export function leftLineAfter(r: Pick<PredictionRow, "recordedOn" | "decidedOn">, times: readonly number[] | undefined): boolean {
+  const written = Date.parse(`${r.recordedOn}${RECORDED_AT}`);
+  return (times ?? []).some((ms) => ms > written && (r.decidedOn === null || easternDay(ms) <= r.decidedOn));
 }
 
 export type Horizon = "0-30" | "31-90" | "91-180" | "181+";
@@ -263,6 +277,15 @@ export interface Summary {
      */
     current?: Cell;
     currentByHorizon?: Record<Horizon, Cell>;
+    /**
+     * Today's PERM methods in three (Dec 23 2026; older docs lack them): the cases that stayed in DOL's line, the ones
+     * dated at an RFI by the RFI's own clock, and the ones that met an RFI, a hold or an appeal after their date was
+     * written, which it couldn't allow for. They add up to `current`; the last two are never pooled, since the clock's
+     * small misses would hide the others' large ones.
+     */
+    normal?: Cell;
+    atRfi?: Cell;
+    exceptions?: Cell;
     /** The PERM dates made without the measured pace (Dec 22 2026); absent when there are none. */
     withoutPace?: Cell;
   }>;
@@ -294,11 +317,17 @@ export function summarise(
       ) as Record<Horizon, Cell>;
     const fallback = program === "perm" ? s.filter((r) => withoutPace(r.model)) : [];
     const now = isCurrent ? s.filter((r) => isCurrent(r.model)) : null;
+    const split = program === "perm" && now?.length && now.every((r) => r.leftLine !== undefined) ? now : null;
+    const branch = (r: PredictionRow) => (r.leftLine ? "exceptions" : caseKindOf(r.model) === "rfi" ? "atRfi" : "normal");
+    const cellOf = (b: ReturnType<typeof branch>) => summariseCell(split!.filter((r) => branch(r) === b), today);
     bySource[src] = {
       all: summariseCell(s, today),
       byModel,
       byHorizon,
       ...(now ? { current: summariseCell(now, today), currentByHorizon: horizonCells(now) } : {}),
+      ...(split
+        ? { normal: cellOf("normal"), atRfi: cellOf("atRfi"), exceptions: cellOf("exceptions") }
+        : {}),
       ...(fallback.length ? { withoutPace: summariseCell(fallback, today) } : {}),
     };
   }

@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAuthenticatedContext, createTestContext, finishScheduledFunctions, setupSchedulerTests } from "../../test-utils/convex";
 import { api } from "../_generated/api";
-import { offeredWageShort, offeredWageWarning } from "../lib/offeredWage";
+import { offeredWageShort, offeredWageWarning, wagesBeside } from "../lib/offeredWage";
 
 setupSchedulerTests();
 afterEach(() => vi.unstubAllEnvs());
@@ -65,5 +65,14 @@ describe("the offered wage", () => {
     expect(offeredWageShort({ offeredWageAmount: 120000, pwdWageAmount: 120000 })).toBeNull();
     expect(offeredWageShort({ offeredWageAmount: 90000 })).toBeNull();
     expect(offeredWageWarning({ offeredWageAmount: 115000, pwdWageAmount: 120000 })).toBe("$5,000 a year under the prevailing wage. A PERM's offered wage has to equal or exceed it.");
+  });
+
+  it("sets the offer beside the wage DOL's determination allows, and says nothing with either one missing", () => {
+    const words = (offeredWageAmount?: number | null, pwdWageAmount?: number | null) => wagesBeside({ offeredWageAmount, pwdWageAmount });
+    expect(words(130000, 120000)).toMatchObject({ under: false, verdict: "The offer is $10,000 a year above DOL's wage." });
+    expect(words(120000, 120000)).toMatchObject({ under: false, verdict: "The offer equals DOL's wage." });
+    expect(words(119999.99, 120000)).toMatchObject({ under: true, verdict: "The offer is $0.01 a year under DOL's wage." });
+    expect(words(98500.5, 120000)).toEqual({ offered: "$98,500.50", prevailing: "$120,000", under: true, verdict: "The offer is $21,499.50 a year under DOL's wage." });
+    for (const [a, b] of [[undefined, 120000], [130000, undefined], [null, 120000], [130000, null], [0, 120000], [130000, 0], [Number.NaN, 120000], [-1, 120000]] as const) expect(words(a, b)).toBeNull();
   });
 });

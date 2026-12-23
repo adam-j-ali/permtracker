@@ -44,6 +44,32 @@ describe("cleaning a typed value for its field", () => {
   });
 });
 
+describe("the offered wage beside DOL's, on a person's own PERM case", () => {
+  const WAGES = { caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", pwdCaseNumber: "P-100-26152-966538", pwdFilingDate: "2025-06-01", pwdDeterminationDate: "2026-01-21" };
+  const show = (more: object) => render(<MyCaseDetails caseId={ID} caseData={{ ...WAGES, ...more }} />);
+
+  it("reads a typed yearly wage, and refuses what isn't one", () => {
+    const clean = (raw: string) => cleanValue({ field: "pwdWageAmount", kind: "money" }, raw);
+    expect(clean("$95,000.50")).toEqual({ ok: true, value: "95000.5" });
+    expect(clean("120000")).toEqual({ ok: true, value: "120000" });
+    for (const bad of ["0", "-5", "95,00", "95.000", "60/hr", "1e9", "100000000"]) expect(clean(bad), bad).toMatchObject({ ok: false });
+  });
+
+  it("shows both with the gap and the rule, under a finished wage request too", () => {
+    show({ pwdWageAmount: 120000, offeredWageAmount: 115000 });
+    expect(screen.getByText("The offer is $5,000 a year under DOL's wage.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /656\.10\(c\)\(1\)/ })).toHaveAttribute("href", expect.stringContaining("section-656.10"));
+  });
+
+  it("says nothing with either one missing, or on a road with no PERM", () => {
+    for (const more of [{ pwdWageAmount: 120000 }, { offeredWageAmount: 115000 }, {}, { caseBasis: "family", pwdWageAmount: 120000, offeredWageAmount: 115000 }]) {
+      const { unmount } = show(more);
+      expect(screen.queryByText(/The offer /)).toBeNull();
+      unmount();
+    }
+  });
+});
+
 describe("a person's own case, edited as their road", () => {
   const PERM_NOW = { caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", pwdDeterminationDate: "2026-01-21" };
 

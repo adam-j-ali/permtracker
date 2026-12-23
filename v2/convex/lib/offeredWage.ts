@@ -46,10 +46,28 @@ export function offeredWageShort(c: Held & { pwdWageAmount?: number | null }): n
   return short > 0 ? short : null;
 }
 
-const dollars = (n: number) => `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+/** "$98,500.50", and no cents on a whole dollar. */
+export const dollars = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
 
 /** The warning beside an offer that's under the prevailing wage, or null. */
 export function offeredWageWarning(c: Held & { pwdWageAmount?: number | null }): string | null {
   const short = offeredWageShort(c);
   return short === null ? null : `${dollars(short)} a year under the prevailing wage. A PERM's offered wage has to equal or exceed it.`;
+}
+
+/**
+ * The two wages side by side for a person's own case: each a year, and how far the offer is above or under the
+ * prevailing wage. Null unless both are real amounts, so nothing is said of one alone.
+ */
+export function wagesBeside(c: object): { offered: string; prevailing: string; under: boolean; verdict: string } | null {
+  const { offeredWageAmount: offered, pwdWageAmount: prevailing } = c as { offeredWageAmount?: unknown; pwdWageAmount?: unknown };
+  const real = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
+  if (!real(offered) || !real(prevailing)) return null;
+  const gap = Math.round((offered - prevailing) * 100) / 100;
+  return {
+    offered: dollars(offered),
+    prevailing: dollars(prevailing),
+    under: gap < 0,
+    verdict: gap === 0 ? "The offer equals DOL's wage." : `The offer is ${dollars(Math.abs(gap))} a year ${gap > 0 ? "above" : "under"} DOL's wage.`,
+  };
 }
