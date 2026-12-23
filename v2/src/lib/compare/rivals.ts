@@ -119,6 +119,9 @@ import type { Tracker } from "./trackers";
  * plain GET requests, robots.txt first, nothing submitted. Every quote they cite was matched, the stamps that had moved
  * were replaced, and each row is dated that day; the marks that rest on something being absent were looked for again across each site's own pages. Lawfully's trends page
  * answered with a server error and H1BGrader with Cloudflare's check, so those two keep their earlier days.
+ *
+ * December 23: Lawfully's homepage, case tracker, business and terms pages were read again and every quote on them
+ * matched, so those marks are dated that day. Its trends page still answers with a server error.
  */
 
 const PU ="https://permupdate.com";
@@ -175,6 +178,7 @@ const STORE = {
 /** The day the questions added on December 14 were read on every site (Cell.checkedOn). */
 const D14 = "2026-12-14";
 const D22 = "2026-12-22";
+const D23 = "2026-12-23";
 
 export const RIVALS: readonly Tracker[] = [
   {
@@ -904,22 +908,22 @@ export const RIVALS: readonly Tracker[] = [
       evidence: { url: `${LW}/data/trends`, quote: "Last updated: 2026-11-02 (updated daily)" },
     },
     cells: {
-      lookup: { mark: "partial", note: "USCIS, NVC and EOIR cases in its phone app. It names DOL too, but PERM isn't in its list of forms", evidence: { url: LW, quote: "Track all USCIS, NVC, DOL, and EOIR case statuses with a detailed update history and visa trends visualizations" } },
+      lookup: { mark: "partial", note: "USCIS, NVC and EOIR cases in its phone app. It names DOL too, but PERM isn't in its list of forms", evidence: { url: LW, quote: "Track all USCIS, NVC, DOL, and EOIR case statuses with a detailed update history and visa trends visualizations" }, checkedOn: D23 },
       pending: { mark: "partial", note: "USCIS cases its users track, by filing month and step. Nothing on PERM", evidence: { url: `${LW}/data/trends`, quote: "Cases in each step by filing month" } },
-      source: { mark: "partial", note: "USCIS case status. DOL updates are named only for its business plan", evidence: { url: `${LW}/pro`, quote: "Real-time USCIS, NVC, DOL, and EOIR update" } },
+      source: { mark: "partial", note: "USCIS case status. DOL updates are named only for its business plan", evidence: { url: `${LW}/pro`, quote: "Real-time USCIS, NVC, DOL, and EOIR update" }, checkedOn: D23 },
       wage: { mark: "no", note: "Not found on the pages read", evidence: { url: `${LW}/case-tracker` } },
-      lca: { mark: "no", note: "It tracks USCIS's H-1B petitions. DOL's LCAs aren't in it", evidence: { url: `${LW}/case-tracker`, quote: "H-1B, H-1C, H-2A, H-2B, H-3, TN" } },
-      seasonal: { mark: "partial", note: "USCIS's H-2A and H-2B petitions in its app. DOL's applications aren't in it", evidence: { url: `${LW}/case-tracker`, quote: "H-1B, H-1C, H-2A, H-2B, H-3, TN" } },
-      alerts: { mark: "partial", note: "Phone alerts for USCIS cases in its app, and email alerts on the business plan. Nothing on PERM", evidence: { url: `${LW}/case-tracker`, quote: "push notification whenever there is an update to your USCIS case status" } },
+      lca: { mark: "no", note: "It tracks USCIS's H-1B petitions. DOL's LCAs aren't in it", evidence: { url: `${LW}/case-tracker`, quote: "H-1B, H-1C, H-2A, H-2B, H-3, TN" }, checkedOn: D23 },
+      seasonal: { mark: "partial", note: "USCIS's H-2A and H-2B petitions in its app. DOL's applications aren't in it", evidence: { url: `${LW}/case-tracker`, quote: "H-1B, H-1C, H-2A, H-2B, H-3, TN" }, checkedOn: D23 },
+      alerts: { mark: "partial", note: "Phone alerts for USCIS cases in its app, and email alerts on the business plan. Nothing on PERM", evidence: { url: `${LW}/case-tracker`, quote: "push notification whenever there is an update to your USCIS case status" }, checkedOn: D23 },
       employers: { mark: "no", note: "No employer pages found", evidence: { url: LW } },
-      bulletin: { mark: "partial", note: "Bulletin history in its app. The website's bulletin page is a picture", evidence: { url: `${LW}/case-tracker`, quote: "Browse customized history of final action dates and dates for filing for your visa type." } },
-      attorney: { mark: "partial", note: "A paid case-tracking portal for law firms. No PERM deadlines seen", evidence: { url: `${LW}/pro`, quote: "Stay ahead of every case you handle for your clients and employees" } },
-      firmLink: { mark: "partial", note: "A law firm's paid portal shares its cases with its clients. No way for a person to add their own firm", evidence: { url: LW, quote: "communicate with clients through a custom portal" } },
-      noAccount: { mark: "unknown", note: "Lookups are in its phone app. We didn't check whether the app needs an account", evidence: { url: `${LW}/case-tracker`, quote: "Download App" } },
-      free: { mark: "partial", note: "Free basics, and paid one-time, monthly or quarterly services", evidence: { url: `${LW}/terms-of-service`, quote: "In addition to the basic, free of charge features, Lawfully also offers services subject to one-time payment, monthly, or tri-monthly" } },
+      bulletin: { mark: "partial", note: "Bulletin history in its app. The website's bulletin page is a picture", evidence: { url: `${LW}/case-tracker`, quote: "Browse customized history of final action dates and dates for filing for your visa type." }, checkedOn: D23 },
+      attorney: { mark: "partial", note: "A paid case-tracking portal for law firms. No PERM deadlines seen", evidence: { url: `${LW}/pro`, quote: "Stay ahead of every case you handle for your clients and employees" }, checkedOn: D23 },
+      firmLink: { mark: "partial", note: "A law firm's paid portal shares its cases with its clients. No way for a person to add their own firm", evidence: { url: LW, quote: "communicate with clients through a custom portal" }, checkedOn: D23 },
+      noAccount: { mark: "unknown", note: "Lookups are in its phone app. We didn't check whether the app needs an account", evidence: { url: `${LW}/case-tracker`, quote: "Download App" }, checkedOn: D23 },
+      free: { mark: "partial", note: "Free basics, and paid one-time, monthly or quarterly services", evidence: { url: `${LW}/terms-of-service`, quote: "In addition to the basic, free of charge features, Lawfully also offers services subject to one-time payment, monthly, or tri-monthly" }, checkedOn: D23 },
       noAds: { mark: "no", note: "Google Ad Manager ad slots on its processing-time pages", evidence: { url: `${LW}/data/trends`, quote: "securepubads.g.doubleclick.net/tag/js/gpt.js" } },
       openData: { mark: "no", note: "No download or API offered on the pages read", evidence: { url: LW } },
-      uscis: { mark: "yes", note: "USCIS, NVC and EOIR cases, in its phone app", evidence: { url: LW, quote: "Track all USCIS, NVC, DOL, and EOIR case statuses" } },
+      uscis: { mark: "yes", note: "USCIS, NVC and EOIR cases, in its phone app", evidence: { url: LW, quote: "Track all USCIS, NVC, DOL, and EOIR case statuses" }, checkedOn: D23 },
       blocks: {
         mark: "partial",
         note: "Your case ranked against similar cases in its app, and a public explorer of others' statuses. Not by receipt block on the pages read",
@@ -939,13 +943,13 @@ export const RIVALS: readonly Tracker[] = [
         evidence: { url: `${LW}/case-tracker`, quote: "USCIS Case Processing Times & Trends" },
         checkedOn: D14,
       },
-      nvc: { mark: "yes", note: "NVC cases in its phone app, with their update history", evidence: { url: LW, quote: "Track all USCIS, NVC, DOL, and EOIR case statuses" } },
-      court: { mark: "yes", note: "Immigration court (EOIR) cases in its phone app", evidence: { url: LW, quote: "Track all USCIS, NVC, DOL, and EOIR case statuses" } },
-      push: { mark: "yes", note: "Phone notifications for USCIS case changes", evidence: { url: `${LW}/case-tracker`, quote: "push notification whenever there is an update to your USCIS case status" } },
+      nvc: { mark: "yes", note: "NVC cases in its phone app, with their update history", evidence: { url: LW, quote: "Track all USCIS, NVC, DOL, and EOIR case statuses" }, checkedOn: D23 },
+      court: { mark: "yes", note: "Immigration court (EOIR) cases in its phone app", evidence: { url: LW, quote: "Track all USCIS, NVC, DOL, and EOIR case statuses" }, checkedOn: D23 },
+      push: { mark: "yes", note: "Phone notifications for USCIS case changes", evidence: { url: `${LW}/case-tracker`, quote: "push notification whenever there is an update to your USCIS case status" }, checkedOn: D23 },
       bulletinAlerts: { mark: "no", note: "Bulletin history in its app. No bulletin alert on the pages read", evidence: { url: `${LW}/case-tracker` } },
-      community: { mark: "yes", note: "A community section of its users' posts, linked from every page", evidence: { url: `${LW}/case-tracker`, quote: "Find a Lawyer Mock Interview Community" } },
-      app: { mark: "yes", note: "iOS and Android", evidence: { url: `${LW}/case-tracker`, quote: "Case Tracker iOS Android" } },
-      languages: { mark: "partial", note: "English and Spanish (we didn't check page by page)", evidence: { url: `${LW}/case-tracker`, quote: "Español" } },
+      community: { mark: "yes", note: "A community section of its users' posts, linked from every page", evidence: { url: `${LW}/case-tracker`, quote: "Find a Lawyer Mock Interview Community" }, checkedOn: D23 },
+      app: { mark: "yes", note: "iOS and Android", evidence: { url: `${LW}/case-tracker`, quote: "Case Tracker iOS Android" }, checkedOn: D23 },
+      languages: { mark: "partial", note: "English and Spanish (we didn't check page by page)", evidence: { url: `${LW}/case-tracker`, quote: "Español" }, checkedOn: D23 },
     },
     bestFor: "Tracking USCIS, NVC and immigration court cases in a phone app",
     dataFrom: "USCIS's case status and its users' own cases",
