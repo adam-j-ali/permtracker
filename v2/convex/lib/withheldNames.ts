@@ -420,6 +420,7 @@ const IN_LIST = /([a-z_][a-z0-9_]*(?:\.[a-z_][a-z0-9_]*)?)\s+(?:not\s+)?in\s*\((
 /* eslint-enable security/detect-unsafe-regex */
 /** A name read with its punctuation taken out (`replace(... lower(name) ...) LIKE ?`): the column inside the call. */
 const LIKE_OVER_CALL = /\)\s*(like|glob)\s*$/i;
+// eslint-disable-next-line security/detect-unsafe-regex -- reads our own SQL, and the optional `table.` prefix ends at a required dot
 const LOWERED = /\blower\(\s*(?:[a-z_][a-z0-9_]*\.)?([a-z_][a-z0-9_]*)\s*\)/gi;
 const BETWEEN = /\bbetween\s*$|\bbetween\s+\?\s+and\s*$/i;
 
@@ -442,7 +443,7 @@ function scan(sql: string): Scanned {
     m = COMPARE.exec(before) ?? COMPARE_CALL.exec(before);
     if (m) return { col: strip(m[1]!), op: m[2]!.toLowerCase(), list: null };
     m = LIKE_OVER_CALL.exec(before);
-    if (m) return { col: [...before.matchAll(LOWERED)].at(-1)?.[1]?.toLowerCase() ?? null, op: m[1]!.toLowerCase(), list: null };
+    if (m) return { col: [...before.matchAll(LOWERED)].pop()?.[1]?.toLowerCase() ?? null, op: m[1]!.toLowerCase(), list: null };
     return { col: null, op: null, list: null };
   });
   const tables = new Set<string>();
@@ -1172,8 +1173,13 @@ export function makeMasker(entries: readonly WithheldEntry[]): Masker {
         for (const e of named) if (ctx.byReal.has(e)) return;
         // Asked for by part of its name: the label would answer whose page it is.
         for (const e of named) {
-          const printed = hits.filter((h) => h.hit.entry === e).map((h) => String(r[h.col]));
           const mine = parts.filter((p) => KIND_BIT[e.kind] & p.kinds);
+          if (!mine.length) continue;
+          // Every cell that could be its name, the ones no list holds too: a row withheld by its case number prints any.
+          const printed = Object.entries(r).flatMap(([col, v]) => {
+            const role = roleIn(col, ctx.tables);
+            return typeof v === "string" && role.kind !== "case" && role.kind !== "other" && kindsFor(role, rowKind) & KIND_BIT[e.kind] ? [v] : [];
+          });
           if (mine.some((p) => [...e.names, ...e.slugs, ...printed].some((n) => holdsPart(n, p)))) return;
         }
         if (dropUnlessNeutral) for (const e of named) if (!ctx.byNeutral.has(e)) return;
