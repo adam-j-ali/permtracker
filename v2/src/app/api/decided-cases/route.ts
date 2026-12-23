@@ -17,7 +17,7 @@ import { DECIDED_SPEC } from "@/lib/lists/activityList";
 import { olderPageRefusal, serveListPage } from "@/lib/lists/serveList";
 import { readListAsk } from "@/lib/lists/serverList";
 import { wholeDecidedFeed } from "@/lib/lists/wholeLists";
-import { easternDay, MS_PER_DAY } from "@/lib/time";
+import { MS_PER_DAY } from "@/lib/time";
 import { isWithheldQuery } from "@/lib/privacy/withheld";
 
 /**
@@ -107,7 +107,8 @@ export async function GET(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: "to is before from" }, { status: 400 });
   }
 
-  const today = easternDay();
+  // The latest day a caller may ask for, by the UTC date on purpose: a reader east of New York can already be on tomorrow.
+  const today = new Date().toISOString().slice(0, 10);
   if (from < FLOOR || to > today) {
     return NextResponse.json(
       { error: `dates must be between ${FLOOR} and ${today}` },
