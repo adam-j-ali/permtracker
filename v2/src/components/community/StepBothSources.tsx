@@ -22,6 +22,9 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
 import reportedSteps from "../../../scripts/data/reported_steps.json";
 
+/** The rows that travel with a step page; the link under them leads to all of them. */
+const SHOWN_ROWS = 10;
+
 /**
  * Both sources for a step, on every page about it: the step's headline figure (the agency's own, or our daily count
  * of its records, each marked with its kind and dated and linked to its page) beside how long people's own cases
@@ -220,7 +223,7 @@ export async function StepBothSources({
           {newest.length ? (
             <div data-source-kind="community">
               <Days gate={gate}>
-                <ReportedStepRows rows={newest} name={groups.map((g) => STEP_GROUP_NAMES[g]).join(", ")} all={forms.length === 1 && forms[0] ? { form: forms[0] } : {}} />
+                <ReportedStepRows rows={newest.slice(0, SHOWN_ROWS)} name={groups.map((g) => STEP_GROUP_NAMES[g]).join(", ")} all={forms.length === 1 && forms[0] ? { form: forms[0] } : {}} />
               </Days>
             </div>
           ) : null}{" "}
