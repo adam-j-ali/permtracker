@@ -464,6 +464,11 @@ export default async function UscisRfeRatesPage() {
         <h2 className="font-heading text-2xl font-bold">Read next</h2>{" "}
         <ul className="mt-4 space-y-2">
           <li>
+            <Link href="/guides/uscis-request-for-evidence" className="link inline-flex min-h-11 items-center">
+              <KeepWhole>{"Requests for evidence (RFE) and the day to answer by"}</KeepWhole>
+            </Link>
+          </li>{" "}
+          <li>
             <Link href="/uscis-processing-times" className="link inline-flex min-h-11 items-center">
               USCIS processing times, the median, by form
             </Link>
