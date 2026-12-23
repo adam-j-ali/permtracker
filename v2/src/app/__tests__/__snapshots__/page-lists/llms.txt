@@ -69,9 +69,9 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [How much is premium processing, and which forms have it?](https://permtracker.app/premium-processing)
 - [Can I add premium processing to an I-140 that's already filed?](https://permtracker.app/guides/i140-processing-times-and-premium#who-files-it-and-how)
 - [Did the I-140 processing time go up or down?](https://permtracker.app/uscis-processing-times/i-140#went-up-or-down)
+- [How long does an EB-1 I-140 take?](https://permtracker.app/eb-1-green-card)
 - [How long does an I-140 take without premium?](https://permtracker.app/uscis-processing-times/i-140)
 - [How long does an NIW take?](https://permtracker.app/niw-processing-time)
-- [How long does an EB-1 I-140 take?](https://permtracker.app/eb-1-green-card)
 - [What happens if my employer withdraws my approved I-140?](https://permtracker.app/guides/i140-revoked-before-after-180-days)
 - [Can I file for a green card myself, with an NIW or an EB-1A?](https://permtracker.app/self-petition)
 - [How soon is an I-140 decided without premium?](https://permtracker.app/uscis-processing-times/i-140#how-soon)
@@ -147,8 +147,8 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 
 ### H-1B and H-4
 
-- [How long does an H-4 EAD take?](https://permtracker.app/h-4-visa)
 - [My H-1B ends while my I-140 or green card case is pending. What happens?](https://permtracker.app/guides/h1b-six-year-limit-with-perm-pending#if-your-h-1b-ends-while-the-i-140-is-pending)
+- [How long does an H-4 EAD take?](https://permtracker.app/h-4-visa)
 - [Does the H-4 EAD wait for the H-1B extension?](https://permtracker.app/uscis-processing-times/i-765#waits)
 - [Can I keep working during the cap gap?](https://permtracker.app/tools/cap-gap-calculator#when)
 - [Can I extend my H-1B past six years?](https://permtracker.app/guides/h1b-six-year-limit-with-perm-pending)
