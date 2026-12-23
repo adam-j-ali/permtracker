@@ -7,6 +7,7 @@
  */
 
 import { differenceInDays, parseISO, format } from "date-fns";
+import { eta9089Filed, type FiledInput } from "@convex/lib/perm/filed";
 import { daysBetween, easternDay } from "@convex/lib/time";
 import { getLastRecruitmentDate, calculateFilingWindowFromCase, countBusinessDays, additionalStepsTaken, isProfessionalRecruitmentComplete, secondAdInJournal } from "../perm";
 
@@ -124,8 +125,10 @@ export interface RecruitmentCaseData {
   pwdExpirationDate?: string;
   pwdDeterminationDate?: string;
 
-  // Once the ETA 9089 is filed, the window no longer runs out on the case
+  // Once the ETA 9089 is filed, by its day or its number, the window no longer runs out on the case
   eta9089FilingDate?: string;
+  eta9089CaseNumber?: string;
+  caseNumber?: string;
 }
 
 // ============================================================================
@@ -321,6 +324,7 @@ export function calculateRecruitmentStatus(
   // -------------------------------------------------------------------------
 
   const determineStatus = (): { status: RecruitmentStatusType; message: string } => {
+    if (!data.eta9089FilingDate && eta9089Filed(data as FiledInput)) return { status: "filed", message: "ETA 9089 filed" };
     if (data.eta9089FilingDate) {
       const filed = data.eta9089FilingDate;
       const inside = filed >= windowOpensStr && filed <= windowClosesStr;

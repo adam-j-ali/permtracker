@@ -46,6 +46,16 @@ export function filingNumbersOf(c: Partial<Record<FilingNumberField, string | nu
   return out;
 }
 
+/** The case without a filing day still ahead of `today`: a day someone plans to file on, which isn't a filing yet. */
+export function withoutPlannedFilings<T extends object>(c: T, today: string): T {
+  const out = { ...c } as Record<string, unknown>;
+  for (const field of ["pwdFilingDate", "eta9089FilingDate", "i140FilingDate", "i485FilingDate"]) {
+    const day = out[field];
+    if (typeof day === "string" && day > today) out[field] = undefined;
+  }
+  return out as T;
+}
+
 const begun = (c: FiledInput) => stepsBegun(c as StepsBegunInput);
 
 /** The ETA 9089 is filed. A wage request's number or an office's own reference in the DOL case number box isn't one. */
