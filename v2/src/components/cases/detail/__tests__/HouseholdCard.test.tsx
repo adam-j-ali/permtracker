@@ -19,6 +19,7 @@ vi.mock("convex/react", async () => {
 });
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
+import { familyFollowsCase } from "@convex/lib/perm/greenCard";
 import { HouseholdCard } from "../HouseholdCard";
 
 const main = { caseId: "c1", name: "Main", employerName: "Acme", caseStatus: "i485", role: null, receipts: [{ form: "I-485", receipt: "IOE0000000012" }] };
@@ -122,5 +123,26 @@ describe("HouseholdCard", () => {
     view.value = { isMain: true, main, members: [], candidates: [] };
     const { container } = render(<HouseholdCard caseId={"c1" as never} own h1b />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  const COMES_THROUGH = /get their green cards through your case/;
+  it.each([
+    ["DACA", { caseBasis: "daca" }],
+    ["TPS", { caseBasis: "tps" }],
+    ["an immediate relative's", { caseBasis: "family", familyCategory: "IR" }],
+  ] as const)("never says a family gets a green card through %s case", (_, c) => {
+    view.value = { isMain: true, main, members: [], candidates: [] };
+    render(<HouseholdCard caseId={"c1" as never} own follows={familyFollowsCase(c)} />);
+    expect(screen.queryByText(COMES_THROUGH)).not.toBeInTheDocument();
+    expect(screen.getByText(/own case to follow it here beside yours/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ["an F2A", { caseBasis: "family", familyCategory: "F2A" }],
+    ["an employment", { caseBasis: "employment" }],
+  ] as const)("says a family usually gets green cards through %s case", (_, c) => {
+    view.value = { isMain: true, main, members: [], candidates: [] };
+    render(<HouseholdCard caseId={"c1" as never} own follows={familyFollowsCase(c)} />);
+    expect(screen.getByText(COMES_THROUGH)).toBeInTheDocument();
   });
 });

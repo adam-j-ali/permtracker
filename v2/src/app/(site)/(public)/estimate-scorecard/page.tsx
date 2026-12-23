@@ -363,6 +363,12 @@ export default async function EstimateScorecardPage() {
                 }))}
               />
             ) : null}
+            {tooEarly(permNowByHorizon["91-180"].graded) && tooEarly(permNowByHorizon["181+"].graded) ? (
+              <p className="mt-3 max-w-2xl text-base text-soft">
+                Dates more than three months out aren&apos;t tested yet: too few of those estimates have been graded to
+                say how far they miss.
+              </p>
+            ) : null}{" "}
             {sample && sample.recent.length > 0 ? (
               <ScrollBox cue label="Newest graded estimates" className="mt-6">
                 <table className="w-full min-w-[40rem] border-collapse text-left text-base">
