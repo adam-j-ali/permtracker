@@ -2,7 +2,7 @@
  * The two explainer films, as the site serves them (public/videos/).
  *
  * Web copies of ~/money/video/hyperframes/permtracker-campaign renders
- * (the v2 cuts, ben-explainer-v2 and att-explainer-v2, since Oct 7 2026; re-cut Oct 21 2026):
+ * (the v2 cuts, ben-explainer-v2 and att-explainer-v2, since Oct 7 2026; re-cut Oct 21 2026, the attorneys' again Dec 22 2026):
  * 1280x720 H.264, CRF 27, AAC 96k, faststart (about 4 MB each). The
  * captions are burned into the picture; `transcript` is the voice script
  * verbatim (src/script.json), so the words are on the page for anyone who
@@ -52,11 +52,11 @@ export const FILM_ATTORNEYS: Film = {
   poster: "/videos/explainer-attorneys-thumb.webp",
   title: "PERM Tracker for attorneys and HR teams",
   description: "How PERM Tracker works out every PERM deadline from the dates you enter, recalculates when one changes and reminds you before each one, free.",
-  duration: 97,
+  duration: 93,
   published: "2026-10-01",
   transcript: [
     "A PERM case runs on dates. Miss the filing window, and recruitment starts over.",
-    "PERM Tracker is a free case manager built for exactly that. It's run by an immigration attorney who files these cases.",
+    "PERM Tracker is a free case manager built for exactly that.",
     "Add a case, or import your whole caseload. Client data is encrypted at rest, and kept separate for every account.",
     "Put in the dates you have, and it works out the rest: the job order's thirty days, the recruitment window, the filing window, when the wage determination expires, and the I-140 deadline.",
     "Change one date, and everything after it moves with it.",
