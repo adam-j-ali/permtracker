@@ -41,6 +41,24 @@ describe("a person's cases, a line per form", () => {
     expect([gone.status, gone.tone]).toEqual(["Withdrawal Acknowledgement Notice Was Sent", "ended"]);
   });
 
+  it("holds every kind of case, each under its own form", () => {
+    const kinds = [
+      { _id: "a", caseBasis: "asylum", i589FilingDate: "2026-07-28" },
+      { _id: "b", caseBasis: "asylum", i589FilingDate: "2025-07-28", asylumDecisionDate: "2026-07-28" },
+      { _id: "c", ebCategory: "EB-5", i140FilingDate: "2026-07-01" },
+      { _id: "d", caseType: "h2b", h2ApplicationDate: "2026-06-01" },
+      { _id: "e", caseType: "cw1", h2PetitionFilingDate: "2026-05-01" },
+    ];
+    expect(caseCards(kinds, TODAY).map((c) => [c.form, c.status, c.tone, c.days])).toEqual([
+      ["I-589", "Waiting", "waiting", 147],
+      ["I-526", "Waiting", "waiting", 174],
+      ["ETA 9142", "Waiting", "waiting", 204],
+      ["I-129CW", "Waiting", "waiting", 235],
+      // The day alone doesn't say which way it went, so the card doesn't either.
+      ["I-589", "Decided", "ended", 365],
+    ]);
+  });
+
   it("leaves out the sample, a duplicate, and a filing dated ahead", () => {
     expect(caseCards([{ ...CASE, isSample: true }, { ...CASE, duplicateOf: "x" }, { _id: "c2", i140FilingDate: "2027-01-05" }], TODAY)).toEqual([]);
   });
