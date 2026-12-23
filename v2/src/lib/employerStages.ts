@@ -17,7 +17,7 @@
  */
 
 import { formatDays, formatInt } from "../../convex/lib/format";
-import { longDate as formatLongDate } from "../../convex/lib/months";
+import { longDate as formatLongDate, monthYear } from "../../convex/lib/months";
 import { daysBetween, MS_PER_DAY } from "../../convex/lib/time";
 
 export const QUEUE_STATUS = "ANALYST REVIEW";
@@ -421,6 +421,17 @@ export function holdAnswer(pick: { slug: string | null; name: string }, lookup: 
 
 /** Said beside every hold answer, on the page and its picture: DOL gives none, so neither does the site. */
 export const HOLD_NO_REASON = "DOL gives no reason with a hold.";
+
+/**
+ * Whether one employer's cases are among those moving slowest (behind_month in ingest_case_status_direct.py): its
+ * line, or null. The doc lists the slowest alone, so an employer it leaves out gets no line, never "on pace".
+ */
+export function behindLine(slug: string | null, behind: BehindMonths | null): string | null {
+  const row = slug ? behind?.employers.find((r) => r.slug === slug) : undefined;
+  if (!row || !behind) return null;
+  const usual = row.expected < 1 ? "fewer than 1" : `about ${formatInt(Math.round(row.expected))}`;
+  return `Its cases are also moving slower than others filed when they were: ${formatInt(row.waiting)} of the ${formatInt(row.filed)} it filed in the year before ${monthYear(behind.front) ?? behind.front}, the month DOL is deciding, are still in analyst review, where ${usual} would be at the usual pace. DOL doesn't say why.`;
+}
 
 /** What the check can't see: DOL prints an on-hold status for PERM cases alone. */
 export const HOLD_PERM_ONLY = "This covers PERM only: DOL shows no hold status for wage requests or LCAs.";

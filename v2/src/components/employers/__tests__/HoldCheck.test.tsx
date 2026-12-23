@@ -58,6 +58,15 @@ afterEach(() => {
 });
 
 describe("HoldCheck", () => {
+  it("says an employer's cases are slower than others filed when they were, and nothing about one the list leaves out", async () => {
+    const { behindLine } = await import("@/lib/employerStages");
+    const behind = { front: "2026-05", from: "2025-05", filed: 1000, waiting: 10, employers: [{ name: "Clean Co", slug: "clean-co", filed: 40, waiting: 12, expected: 0.4 }] };
+    expect(behindLine("clean-co", behind)).toContain("12 of the 40 it filed in the year before May 2026");
+    expect(behindLine("clean-co", behind)).toContain("fewer than 1 would be");
+    expect(behindLine("the-kroger-co", behind)).toBeNull();
+    expect(behindLine("clean-co", null)).toBeNull();
+  });
+
   it("answers a held employer with its count and the day the hold began, and offers to follow it", async () => {
     // Arrange
     searchEntities.mockResolvedValue({ rows: [published("the-kroger-co", "The Kroger Co.")], live: [] });

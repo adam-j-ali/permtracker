@@ -269,7 +269,7 @@ export default async function EmployersUnderReviewPage() {
           <h2 id="hold-check" className="font-heading text-xl font-bold sm:text-2xl">
             Is your employer suspended from PERM?
           </h2>{" "}
-          <HoldCheck employers={doc.employers} alsoHeld={doc.alsoHeld} asOf={doc.asOf} logFrom={doc.logFrom} />
+          <HoldCheck employers={doc.employers} alsoHeld={doc.alsoHeld} asOf={doc.asOf} logFrom={doc.logFrom} behind={doc.behind} />
         </section>
       ) : null}{" "}
       <p className="mt-5 max-w-3xl text-lg leading-relaxed text-soft">

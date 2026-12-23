@@ -21,6 +21,7 @@ import {
   isGpcEnabled,
   releaseHeld,
 } from "@/lib/analytics";
+import { restoreReferrer } from "@/lib/cameFrom";
 import { edgeCountryOnce } from "@/lib/edgeCountry";
 import { chunkDiagnostics, isMissingModule } from "@/components/error/recovery";
 import {
@@ -192,6 +193,8 @@ function startPostHog(key: string, country: string | null): void {
         tagSampleRate(event);
 
         redactEventAddresses(event);
+        // Past Cloudflare's browser check the browser names us as the place the visit came from.
+        restoreReferrer(event.properties);
         // A click's own text and attributes: none from the signed-in app (it can show
         // a client's name), and no case or receipt numbers or addresses from anywhere.
         scrubClickEvent(event.properties);

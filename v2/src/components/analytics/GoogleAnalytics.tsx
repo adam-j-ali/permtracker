@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { analyticsOffHere } from "@/lib/analytics";
 import { isPrivatePath } from "@/lib/analyticsRedact";
+import { trueReferrer } from "@/lib/cameFrom";
 import { edgeCountryOnce } from "@/lib/edgeCountry";
 import { isLocalDevHost } from "@/lib/localHost";
 import { dropWaitingCounts, sendWaitingCounts } from "@/lib/ga4Counts";
@@ -81,7 +82,7 @@ export function GoogleAnalytics() {
     (window as unknown as Record<string, boolean>)[`ga-disable-${GA4_ID}`] = off;
     const address = gaAddress(window.location.href);
     if (off || sent.current === address) return;
-    const referrer = sent.current ?? (document.referrer ? gaAddress(document.referrer) : undefined);
+    const referrer = sent.current ?? (document.referrer ? gaAddress(trueReferrer(document.referrer)) : undefined);
     sent.current = address;
     // Every later event (a scroll, an outbound click) carries this cleaned address too.
     w.gtag?.("set", { page_location: address, page_referrer: referrer });
