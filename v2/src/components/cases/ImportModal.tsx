@@ -435,7 +435,7 @@ export function ImportModal({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="!max-w-4xl w-[95vw] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="!max-w-4xl w-[95vw] max-h-[90vh] overflow-y-auto grid-cols-1 [&>*]:min-w-0">
         <DialogHeader>
           <DialogTitle>
             {showSuccessStep
