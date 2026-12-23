@@ -74,6 +74,26 @@ describe("cases counted in the public figures", () => {
     }
   });
 
+  it("leaves out a date an account reading filled, and keeps the same date when the person entered it", async () => {
+    vi.stubEnv("WATCHED_CASES_SECRET", SECRET);
+    const t = createTestContext();
+    await t.run(async (ctx) => {
+      const a = await ctx.db.insert("users", { email: "read@example.com", policyAcceptedVersion: LATER_DATES_VERSION });
+      await ctx.db.insert("userProfiles", { ...buildDefaultProfile(a), countCaseDates: true, countCaseDatesAt: 1 });
+      const read = await ctx.db.insert("cases", caseRow(a, { i485FilingDate: "2026-08-01", i485ReceiptDate: "2026-08-05" }));
+      const typed = await ctx.db.insert("cases", caseRow(a, { i485FilingDate: "2026-08-02", i485ReceiptDate: "2026-08-06" }));
+      const base = { userId: a, form: "I-485", updates: [], firstReadAt: 1, readAt: 1 };
+      await ctx.db.insert("uscisAccountReads", { ...base, receipt: "IOE0000000011", receivedOn: "2026-08-05", caseId: read, filled: ["i485ReceiptNumber", "i485ReceiptDate"] });
+      await ctx.db.insert("uscisAccountReads", { ...base, receipt: "IOE0000000012", receivedOn: "2026-08-06", caseId: typed });
+    });
+    const res = await t.fetch("/reported-export", { headers: { "x-watched-secret": SECRET } });
+    const { cases } = (await res.json()) as { cases: Record<string, unknown>[] };
+    expect(cases).toHaveLength(2);
+    const by = new Map(cases.map((c) => [c.i485FilingDate, c]));
+    expect(by.get("2026-08-01")).not.toHaveProperty("i485ReceiptDate");
+    expect(by.get("2026-08-02")).toMatchObject({ i485ReceiptDate: "2026-08-06" });
+  });
+
   it("never hands over a family-based case: these rows feed employment figures", async () => {
     vi.stubEnv("WATCHED_CASES_SECRET", SECRET);
     const t = createTestContext();

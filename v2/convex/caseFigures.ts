@@ -1,4 +1,5 @@
-import { internalQuery } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import { internalQuery, type QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { countsLaterDates, laterDates } from "./lib/countedCaseDates";
 import { caseBasisOf, i140CategoryFor, isFamilyBased, needsLaborCertification, PERSONAL_ONLY_BASES } from "./lib/perm/greenCard";
@@ -17,11 +18,26 @@ import { caseBasisOf, i140CategoryFor, isFamilyBased, needsLaborCertification, P
  * a PERM figure, even with PERM dates kept from before its category changed. Its I-140 counts by its own category,
  * which the merge already reads (EB-2 with a national interest waiver apart from EB-2, and EB-1's three kinds apart). An EB-4 or EB-5 case has no
  * I-140 category, because its petition is the I-360 or the I-526: it sends no I-140 date either.
+ *
+ * A date the person didn't enter, which reading their USCIS account filled in (convex/uscisAccountReads.ts), stays
+ * out: the Privacy Policy says a reading is used to show their cases and alert them to changes, and names no figure.
  */
 
 /** Accounts read per build, and cases. Far above today's use; a build past them counts the newest it reached. */
 const PROFILES_CAP = 2_000;
 const CASES_CAP = 4_000;
+/** Account readings looked at for one person: a reading is one receipt. */
+const READS_CAP = 500;
+
+/** The fields each case holds because an account reading filled them, by case. */
+async function filledByReading(ctx: QueryCtx, userId: Id<"users">): Promise<Map<Id<"cases">, Set<string>>> {
+  const reads = await ctx.db.query("uscisAccountReads").withIndex("by_user", (q) => q.eq("userId", userId)).take(READS_CAP);
+  const out = new Map<Id<"cases">, Set<string>>();
+  for (const r of reads) {
+    if (r.caseId && r.filled) out.set(r.caseId, new Set([...(out.get(r.caseId) ?? []), ...r.filled]));
+  }
+  return out;
+}
 
 export const caseFigureRowV = v.object({
   id: v.string(),
@@ -66,6 +82,7 @@ export const exportForMerge = internalQuery({
         .query("cases")
         .withIndex("by_user_and_deleted", (q) => q.eq("userId", p.userId).eq("deletedAt", undefined))
         .take(CASES_CAP - out.length);
+      const filled = await filledByReading(ctx, p.userId);
       for (const c of cases) {
         // The onboarding sample isn't anyone's case, and a duplicate would count one case twice. A family case
         // never counts in an employment figure, and an asylum, TPS or DACA case in no public figure at all (the Privacy
@@ -73,7 +90,7 @@ export const exportForMerge = internalQuery({
         if (c.isSample || c.duplicateOf !== undefined || isFamilyBased(c) || PERSONAL_ONLY_BASES.has(caseBasisOf(c))) continue;
         const perm = needsLaborCertification(c);
         const i140 = !c.ebCategory || i140CategoryFor(c.ebCategory) !== undefined;
-        out.push({
+        const row: typeof caseFigureRowV.type = {
           id: c._id,
           updatedAt: c.updatedAt,
           ...(perm
@@ -97,7 +114,9 @@ export const exportForMerge = internalQuery({
               }
             : {}),
           ...(later ? laterDates(c) : {}),
-        });
+        };
+        const read = filled.get(c._id);
+        out.push(read ? (Object.fromEntries(Object.entries(row).filter(([field]) => !read.has(field))) as typeof row) : row);
       }
       if (out.length >= CASES_CAP) break;
     }
