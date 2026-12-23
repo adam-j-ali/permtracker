@@ -451,6 +451,16 @@
    "rule": "rebuilt from other tables on each run",
    "by": "scripts/build_reported_cases.py"
   },
+  "main:sponsor_cities": {
+   "kind": "derived",
+   "rule": "rebuilt from other tables on each run",
+   "by": "scripts/build_sponsor_index.py"
+  },
+  "main:reported_steps": {
+   "kind": "derived",
+   "rule": "rebuilt from other tables on each run",
+   "by": "scripts/lib_reported_steps.py"
+  },
   "main:reported_summary": {
    "kind": "derived",
    "rule": "rebuilt from other tables on each run",

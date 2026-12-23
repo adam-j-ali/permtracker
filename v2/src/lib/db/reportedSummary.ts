@@ -4,6 +4,7 @@ import { cache } from "react";
 import { parseReportView, reportView, type BusiestPost, type PostReportMonths, type ReportView } from "../consularReportView";
 import { parsePriorityDateView, type PriorityDateView } from "../priorityDateCohorts";
 import { parseSincePause, parseSummary, reportedSummaryKey, type PlaceSummary, type ReportedSummary, type SincePause, type StepFigure } from "../reportedSummary";
+import { parseStepPlaces, type StepPlaces } from "../stepPlaces";
 import { STEP_GROUP_NAMES } from "../stepSources";
 import { parseStepDays, stepTimes, type CountedBy, type PlaceFigure, type StepBasis, type StepChoice, type StepTimes } from "../stepTimes";
 import { timeFrameDays, type TimeFrame } from "../timeFrame";
@@ -124,6 +125,9 @@ export async function getStepChoices(): Promise<{ today: string; steps: StepChoi
   const names: Readonly<Record<string, string>> = STEP_GROUP_NAMES;
   return { today: d.today, steps: (d.steps as StepChoice[]).map((s) => ({ ...s, group: names[s.group] ?? "Other steps" })) };
 }
+
+/** Every step place by place (the build's "stepplaces"); null before the build makes it. */
+export const getStepPlaces = async (): Promise<StepPlaces | null> => parseStepPlaces(await read("stepplaces"));
 
 /** A field office or service center ("office:SFV", "center:NSC"). */
 export const PLACE = /^(office|center):[A-Z]{3}$/;

@@ -1,3 +1,5 @@
+import { StepPlacesSection } from "@/components/community/StepPlacesSection";
+import { packStepPlaces } from "@/lib/stepPlaces";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { queryStatic } from "@/lib/convexStatic";
@@ -43,7 +45,7 @@ import { waitPapers } from "@/lib/uscisPosted";
 import { formatAsOf } from "@/lib/dolFormat";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { STAGE_GROUPS, StepsByStage } from "@/components/community/StepFigures";
-import { getFamilySummary, getReportedSummary, getStepChoices } from "@/lib/db/reportedSummary";
+import { getFamilySummary, getReportedSummary, getStepChoices, getStepPlaces } from "@/lib/db/reportedSummary";
 import { formatInt } from "@/lib/format";
 import { howSoonFigure, stepTrend, windowText, type ReportedSummary } from "@/lib/reportedSummary";
 import { ShareFirstGate } from "@/components/community/ShareFirst";
@@ -188,7 +190,7 @@ function Headline({ summary, pickable }: { summary: ReportedSummary; pickable: R
 const FAMILY_STAGES = STAGE_GROUPS.map((s) => ({ ...s, title: `${s.title}, family-based` }));
 
 export default async function GreenCardTimelinesPage() {
-  const [board, posted, reported, summary, stepTimes, family, marks, stepChoices] = await Promise.all([
+  const [board, posted, reported, summary, stepTimes, family, marks, stepChoices, stepPlaces] = await Promise.all([
     fetchBoard().catch(softFail<Board | null>("green-card-timelines/page.fetchBoard", null)),
     // USCIS's own posted times for the work permit and advance parole, beside people's reports. A failed read loses only that line.
     getUscisPosted().catch(softFail("green-card-timelines/page.getUscisPosted", null)),
@@ -203,6 +205,7 @@ export default async function GreenCardTimelinesPage() {
     // The agencies' own figures and ours for the same spans, drawn on the employment-based steps' bars.
     getStepMarks(["pwd", "perm", "i140", "i485", "h1b"]),
     getStepChoices().catch(softFail("green-card-timelines/page.getStepChoices", null)),
+    getStepPlaces().catch(softFail("green-card-timelines/page.getStepPlaces", null)),
   ]);
   const soonStep = summary?.steps.find((s) => s.id === "i485-gc" && s.within);
   // The steps "how soon" can be opened on: none until it's drawn.
@@ -396,6 +399,7 @@ export default async function GreenCardTimelinesPage() {
             </section>
           ) : null}
 
+          <StepPlacesSection data={stepPlaces ? packStepPlaces(stepPlaces) : null} start="employment:i485-gc" />{" "}
           <SampleStepTimes doc={stepTimes} reported={summary?.steps ?? []} />{" "}
           {/* People with your priority date (N27 Q.2): asked in the groups as "PD Nov 2024, has anyone got their EAD?" */}
           <PriorityDateCohorts />{" "}

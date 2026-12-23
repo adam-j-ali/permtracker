@@ -46,7 +46,8 @@ export function RecordFilters({
   const pre = `${idPrefix}-rec-${set.key}`;
   const page = set.fields.find((f) => f.kind === "page");
   const texts = set.fields.filter((f) => f.kind === "text");
-  const choices = set.fields.filter((f) => f.kind === "choice");
+  // A choice with no list of values (the month a step finished) is only a way to group: its dates have a range of their own.
+  const choices = set.fields.filter((f) => f.kind === "choice" && (f.firstYear || f.choices));
   const dates = set.fields.filter((f) => f.kind === "date");
   const numbers = set.fields.filter((f) => f.kind === "number");
   const figuresOn = numbers.some((f) => values(f).length > 0);

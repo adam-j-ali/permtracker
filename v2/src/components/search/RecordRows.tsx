@@ -17,6 +17,7 @@ import {
   columnsOf,
   fieldOf,
   groupable,
+  measuresOf,
   sortOf,
   valueWords,
   type RecordAsk,
@@ -59,16 +60,23 @@ const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? `${s.charAt(0).toLowe
 /** A column's name in a view: a group's or a field's label, a sum's with "(total)", "Employers" for each group's rows. */
 function columnLabel(set: RecordSet, key: string, group: readonly string[]): string {
   if (key === "n") return capital(set.many);
-  const f = fieldOf(set, key)!;
-  return group.length && !group.includes(key) && f.kind === "number" ? `${f.label} (total)` : f.label;
+  const m = group.length && !group.includes(key) ? measure(set, key) : null;
+  return m ? m.label : fieldOf(set, key)!.label;
 }
+
+const waitWords = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
+
+/** A counts view's figure by its key. */
+const measure = (set: RecordSet, key: string) => measuresOf(set).find((m) => m.key === key) ?? null;
 
 /** A sort's words for the phone's sort list. */
 function sortWords(set: RecordSet, key: string, dir: "asc" | "desc", group: readonly string[]): string {
-  const f = fieldOf(set, key);
+  const m = group.length && !group.includes(key) ? measure(set, key) : null;
+  const f = m?.field ?? fieldOf(set, key);
   if (key === "n") return dir === "desc" ? `Most ${set.many} first` : `Fewest ${set.many} first`;
   if (!f) return key;
-  const label = group.length && !group.includes(key) ? `${f.label} (total)` : f.label;
+  const label = m?.label ?? f.label;
+  if (m?.thin) return `${label}, ${dir === "desc" ? "longest" : "shortest"} first`;
   if (f.kind === "text") return `${label}, ${dir === "asc" ? "A to Z" : "Z to A"}`;
   if (f.firstYear) return dir === "desc" ? "Newest year first" : "Oldest year first";
   if (f.kind === "date") return `${label}, ${dir === "desc" ? "newest" : "oldest"} first`;
@@ -80,7 +88,7 @@ function sortWords(set: RecordSet, key: string, dir: "asc" | "desc", group: read
 /** The keys a view can sort by: its columns as listed. */
 function sortKeys(set: RecordSet, group: readonly string[]): string[] {
   if (!group.length) return columnsOf(set).map((f) => f.key);
-  return [...group, "n", ...set.fields.filter((f) => f.kind === "number" && f.sum && !group.includes(f.key)).map((f) => f.key)];
+  return [...group, "n", ...measuresOf(set).filter((m) => !group.includes(m.key)).map((m) => m.key)];
 }
 
 export function RecordRows({
@@ -250,6 +258,15 @@ function AnswerLine({ set, answer }: { set: RecordSet; answer: RecordWire | unde
       {answer.group.length && answer.groups > 1 ? `, in ${formatInt(answer.groups)} rows` : ""}
       {sums.length ? keepWhole(`, with ${sums.join(" and ")} between them`) : ""}
       {"."}
+      {answer.total.wait ? (
+        <>
+          {" The middle wait is "}
+          <strong className="font-mono tabular-nums">{waitWords(answer.total.wait.middle)}</strong>
+          {", and 9 in 10 took "}
+          <strong className="font-mono tabular-nums">{waitWords(answer.total.wait.p90)}</strong>
+          {" or less."}
+        </>
+      ) : null}
     </p>
   );
 }
@@ -281,13 +298,22 @@ function Rows({
   onSort: (key: string) => void;
 }) {
   const grouped = group.length > 0;
-  const keys = sortKeys(set, group);
-  const numeric = (key: string) => key === "n" || (fieldOf(set, key)?.kind === "number" && !group.includes(key));
-  const valueOf = (r: RecordRow, key: string) => (grouped && key !== "n" && !group.includes(key) ? r.values[`sum_${key}`] : r.values[key]);
+  const filled = (key: string) => rows.some((r) => r.values[key] !== null && r.values[key] !== undefined && r.values[key] !== "");
+  const keys = sortKeys(set, group).filter((k) => grouped || !set.sparse || k === set.title || k === sort.key || filled(k));
+  const figure = (key: string) => (grouped && !group.includes(key) ? measure(set, key) : null);
+  const numeric = (key: string) => key === "n" || !!figure(key) || (fieldOf(set, key)?.kind === "number" && !group.includes(key));
   const display = (r: RecordRow, key: string) => {
     if (key === "n") return <span className="font-mono tabular-nums">{formatInt(Number(r.values.n ?? 0))}</span>;
-    const f = fieldOf(set, key)!;
-    const v = valueOf(r, key);
+    const m = figure(key);
+    const f = m?.field ?? fieldOf(set, key)!;
+    const v = r.values[m?.value ?? key];
+    if (m?.thin) {
+      return v === null || v === undefined ? (
+        <span className="text-soft">{m.thin}</span>
+      ) : (
+        <span className="font-mono whitespace-nowrap tabular-nums">{waitWords(Number(v))}</span>
+      );
+    }
     const words = <Cell f={f} v={v} grouped={grouped && group.includes(key)} />;
     if (!grouped && key === set.title && r.href) {
       return (
@@ -321,7 +347,7 @@ function Rows({
       ? group.map((k) => String(r.values[k] ?? "")).join("|") || "all"
       : `${set.link ? String(r.values[set.link.slug] ?? "") : set.tie.map((c) => String(r.values[c] ?? "")).join("|")}-${i}`;
   // A phone's card: the name (or the groups), then the set's lead figures.
-  const cardKeys = grouped ? ["n", ...set.lead.filter((k) => fieldOf(set, k)?.sum && !group.includes(k))] : set.lead;
+  const cardKeys = grouped ? ["n", ...measuresOf(set).filter((m) => (m.thin || set.lead.includes(m.key)) && !group.includes(m.key)).map((m) => m.key)] : set.lead;
   return (
     <div aria-busy={busy || undefined} className={cn("transition-opacity duration-150 motion-reduce:transition-none", busy && "opacity-50")}>
       <ul className="divide-y-2 divide-border border-b-2 border-border sm:hidden">
