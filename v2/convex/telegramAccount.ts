@@ -44,7 +44,7 @@ import { subscriptionRows } from "./lib/mailKinds";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { heldNumbersOf, type HeldNumber } from "./lib/roadNumbers";
 import { lineName } from "./lib/bulletinLineNames";
-import { bulletinCategoryOf, bulletinCountryOf, chargeabilityOf } from "./lib/perm/greenCard";
+import { bulletinCategoryOf, bulletinCountryOf, chargeabilityOf, isK1 } from "./lib/perm/greenCard";
 import { ACCOUNT_CODE_SCOPE, ACCOUNT_CODE_TTL_MS, ACCOUNT_START_PREFIX, newAccountCode, shownAccountCode, telegramAccountLinkOn } from "./lib/telegramAccount";
 import { botUsername, chatIdOk, telegramToken } from "./lib/telegramDelivery";
 import { ipHash } from "./lib/ipHash";
@@ -226,11 +226,12 @@ export const unlinkFromChat = internalMutation({
 
 /**
  * The account's roads as /mine shows them, each with the numbers it holds and its visa bulletin line, then the
- * person's own H-1B; and each of those as /mine follow would follow it.
+ * person's own H-1B; and each of those as /mine follow would follow it. A K-1 case is never among them: it says someone
+ * is engaged, and the Privacy Policy's words for it don't name Telegram.
  */
 function roadsOf(cases: readonly Doc<"cases">[], chart: FinalActionChart | null): { roads: MineRoad[]; numbers: Followable[] } {
   // The visa step read from the newest Final Action chart, as the Monday email reads it; unread, it stays open.
-  const live = withFinalAction(cases.filter((c) => c.isSample !== true), chart);
+  const live = withFinalAction(cases.filter((c) => c.isSample !== true && !isK1(c)), chart);
   const roads: MineRoad[] = [];
   const numbers: Followable[] = [];
   const add = (held: readonly HeldNumber[]) =>
