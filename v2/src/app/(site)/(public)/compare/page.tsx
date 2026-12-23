@@ -199,7 +199,10 @@ export default async function ComparePage() {
       {/* Who made the page and how each mark is backed: right under the answer and the box, never above them. */}
       <p className="mt-6 max-w-3xl text-base leading-relaxed text-soft">
         Each tracks PERM cases or the green card steps around them, and the table says who each one suits. PERM
-        Tracker made this page, picked its questions and is one of the sites on it. Every mark on another
+        Tracker made this page, picked its questions and is one of the sites on it.
+      </p>{" "}
+      <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
+        Every mark on another
         site rests on that site&apos;s own page, quoted at the end, as read on {checked}. Where another site does
         something we don&apos;t, its entry says so.
       </p>{" "}
