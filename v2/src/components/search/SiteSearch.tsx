@@ -104,6 +104,8 @@ export function SiteSearch({ className }: { className?: string }) {
           enterKeyHint="search"
           placeholder={SEARCH_PLACEHOLDER}
           onFocus={(e) => openPalette("button", e.currentTarget.value)}
+          // The palette loads on first open: what's typed here meanwhile goes into its box.
+          onChange={(e) => setInitialQuery(e.currentTarget.value)}
           className="h-10 w-full min-w-0 text-ellipsis border border-input bg-card pl-10 pr-3 text-base placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring min-[1440px]:pr-12"
         />
         <kbd className="pointer-events-none absolute right-3 hidden font-mono text-sm text-muted-foreground min-[1440px]:inline">
