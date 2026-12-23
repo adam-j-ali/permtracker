@@ -99,14 +99,15 @@ export function ClouderaTrack({ lastPerm, today }: { lastPerm: string | null; to
           ))}
           <div className="grid grid-cols-1 sm:grid-cols-[8.5rem_1fr]" aria-hidden="true">
             <span className="hidden sm:block" />
-            <div className="relative h-8">
+            <div className="relative h-14">
               {years.map((y) => (
                 <span key={y} className="absolute top-1 text-sm tabular-nums text-muted-foreground" style={{ left: `${x(y)}%` }}>
                   {y.slice(0, 4)}{" "}
                 </span>
               ))}
-              <span className="absolute -top-[10.5rem] hidden h-[10.5rem] border-l-2 border-foreground sm:block" style={{ left: `${x(today)}%` }} />
-              <span className="absolute top-1 -translate-x-1/2 bg-foreground px-1.5 text-sm font-bold text-background" style={{ left: `${x(today)}%` }}>
+              <span className="absolute -top-[10.5rem] hidden h-[12.25rem] border-l-2 border-foreground sm:block" style={{ left: `${x(today)}%` }} />
+              {/* Under the years, so it never covers one. */}
+              <span className="absolute top-7 -translate-x-1/2 bg-foreground px-1.5 text-sm font-bold text-background" style={{ left: `${x(today)}%` }}>
                 Today{" "}
               </span>
             </div>
