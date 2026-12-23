@@ -383,6 +383,10 @@ export function MasterSearch({
       <div className={cn(heading || between ? "mt-6" : "mt-10", "grid grid-cols-1 gap-8 [&>*]:min-w-0", !inColumn && "lg:grid-cols-[14rem_minmax(0,1fr)]")}>
         {inColumn ? null : (
         <aside aria-labelledby="filters-heading" className="hidden lg:block">
+          {/* The filters stay in view beside the rows and scroll on their own: many programs' worth of them ran thousands
+              of pixels past the results. The padding keeps a focus ring inside the box, and the second top clears the
+              "On this page" bar where a page has one. */}
+          <div data-filters-box className="sticky top-[calc(var(--site-header-h)_+_0.5rem)] -m-1 max-h-[calc(100dvh_-_var(--site-header-h)_-_var(--bottom-bar-h,0px)_-_1rem)] overflow-y-auto overscroll-contain p-1 [html:has(.chapter-ground)_&]:top-[calc(var(--site-header-h)_+_60px_+_0.5rem)] [html:has(.chapter-ground)_&]:max-h-[calc(100dvh_-_var(--site-header-h)_-_var(--bottom-bar-h,0px)_-_60px_-_1rem)]">
           <a href="#matching-cases" className="sr-only focus:not-sr-only focus:mb-3 focus:inline-flex focus:min-h-11 focus:items-center focus:bg-card focus:px-3 focus:underline">
             Skip the filters to the cases
           </a>{" "}
@@ -391,6 +395,7 @@ export function MasterSearch({
           </h2>{" "}
           <div className="mt-4">
             <FilterPanel query={query} onChange={(q) => show(q)} facets={counts.facets} onNeed={counts.need} socNames={socNames} names={names} idPrefix="side" />
+          </div>
           </div>
         </aside>
         )}{" "}
