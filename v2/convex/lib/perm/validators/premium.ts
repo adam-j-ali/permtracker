@@ -1,7 +1,7 @@
 import { premiumDecidedOn, premiumFiledOn, premiumKindOf, type CasePremiumFacts } from '../calculators/casePremium';
 import type { ValidationIssue, ValidationResult } from '../types';
 import { createValidationResult } from '../types';
-import { error } from '../utils/validation';
+import { error, inWords } from '../utils/validation';
 import { isCalendarDay } from './dates';
 
 /**
@@ -26,8 +26,8 @@ export function validatePremiumStart(c: CasePremiumFacts | null | undefined, tod
   const filed = premiumFiledOn(kind, c);
   const decided = premiumDecidedOn(kind, c);
   const what = kind === 'opt' ? 'application' : 'petition';
-  if (today && value > today) issue(`Premium processing can't have started on a day that hasn't come yet (${value}). Check the date on the notice.`);
-  if (filed && value < filed) issue(`Premium processing can't start before the ${what} was filed (${filed})`);
-  if (decided && value > decided) issue(`Premium processing can't start after USCIS decided the ${what} (${decided})`);
+  if (today && value > today) issue(`Premium processing can't have started on a day that hasn't come yet (${inWords(value)}). Check the date on the notice.`);
+  if (filed && value < filed) issue(`Premium processing can't start before the ${what} was filed (${inWords(filed)})`);
+  if (decided && value > decided) issue(`Premium processing can't start after USCIS decided the ${what} (${inWords(decided)})`);
   return createValidationResult(errors, []);
 }

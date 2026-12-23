@@ -1,6 +1,6 @@
 import type { ValidationIssue, ValidationResult } from '../types';
 import { createValidationResult } from '../types';
-import { error } from '../utils/validation';
+import { error, inWords } from '../utils/validation';
 import { isCalendarDay, PERM_STEP_YEARS_AHEAD, tooFarAhead } from './dates';
 
 /**
@@ -61,7 +61,7 @@ export function validateWorkVisa(dates: WorkVisaDates | null | undefined, today?
     }
     real.set(field, value);
     if (today && DECIDED.has(field) && value > today) {
-      errors.push(error('V-WV-03', field, `This happened on a day that hasn't come yet (${value}). Check the date on your notice.`));
+      errors.push(error('V-WV-03', field, `This happened on a day that hasn't come yet (${inWords(value)}). Check the date on your notice.`));
     } else if (today) {
       const far = tooFarAhead(value, today, PERM_STEP_YEARS_AHEAD);
       if (far) errors.push(error('V-WV-05', field, far));
@@ -74,7 +74,7 @@ export function validateWorkVisa(dates: WorkVisaDates | null | undefined, today?
       if (!at) continue;
       // The denial's chain repeats the filing's steps: only the denial itself is judged on it.
       const judged = chain !== H1B_DENIAL_CHAIN || field === 'h1bDenialDate';
-      if (judged && before && at < before.at) errors.push(error('V-WV-04', field, `This date can't be before ${before.name} (${before.at})`));
+      if (judged && before && at < before.at) errors.push(error('V-WV-04', field, `This date can't be before ${before.name} (${inWords(before.at)})`));
       if (!before || at > before.at) before = { at, name };
     }
   }

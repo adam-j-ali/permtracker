@@ -42,22 +42,22 @@ export function validateDenialReview(input: DenialReviewValidationInput): Valida
   if (!denial) return createValidationResult(errors, warnings);
 
   if (filing && denial < filing) {
-    errors.push(error('V-DEN-01', 'eta9089_denial_date', `The denial (${denial}) can't come before the ETA 9089 filing (${filing}).`));
+    errors.push(error('V-DEN-01', 'eta9089_denial_date', `The denial (${inWords(denial)}) can't come before the ETA 9089 filing (${inWords(filing)}).`));
   }
 
   if (reconsideration && reconsideration < denial) {
-    errors.push(error('V-DEN-02', 'eta9089_reconsideration_date', `Reconsideration (${reconsideration}) can't be requested before the denial (${denial}).`));
+    errors.push(error('V-DEN-02', 'eta9089_reconsideration_date', `Reconsideration (${inWords(reconsideration)}) can't be requested before the denial (${inWords(denial)}).`));
   }
   if (upheld && reconsideration && upheld < reconsideration) {
-    errors.push(error('V-DEN-02', 'eta9089_reconsideration_denied_date', `The reconsideration decision (${upheld}) can't come before the request (${reconsideration}).`));
+    errors.push(error('V-DEN-02', 'eta9089_reconsideration_denied_date', `The reconsideration decision (${inWords(upheld)}) can't come before the request (${inWords(reconsideration)}).`));
   }
   if (balca && balca < (upheld || denial)) {
     errors.push(error(
       'V-DEN-02',
       'eta9089_balca_request_date',
       upheld
-        ? `BALCA review (${balca}) can't be requested before the reconsideration decision (${upheld}).`
-        : `BALCA review (${balca}) can't be requested before the denial (${denial}).`,
+        ? `BALCA review (${inWords(balca)}) can't be requested before the reconsideration decision (${inWords(upheld)}).`
+        : `BALCA review (${inWords(balca)}) can't be requested before the denial (${inWords(denial)}).`,
     ));
   }
 
