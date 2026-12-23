@@ -870,7 +870,7 @@ def court_places(zf: zipfile.ZipFile, paths: dict[str, str], counts: Counter) ->
             "BASE_CITY_CODE", "BASE_CITY", "BASE_STATE", "BASE_ST_ADDRESS", "BASE_ZIP_1", "BASE_ZIP_2",
             "BASE_PHONE_NO"], counts):
         out[code] = {"name": places.get(code) or f"{city}, {state}", "city": city or None, "state": state or None,
-                     "street": street or None, "zip": f"{zip5}-{zip4}" if zip5 and zip4 else zip5 or None,
+                     "street": street or None, "zip": f"{zip5}-{zip4}" if zip5 and re.fullmatch(r"\d{4}", zip4 or "") else zip5 or None,
                      "phone": phone or None}
     return out
 
