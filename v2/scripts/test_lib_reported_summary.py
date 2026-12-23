@@ -303,6 +303,16 @@ def main() -> int:
           f"a line's total less its shown steps leaves the listed people alone: {line}")
     check(here["heard"] == 9 == sum(s_["count"] for s_ in here["byStage"]) and here["unlisted"] == 0,
           f"and the place's totals add up from the same counts: {here['heard']}")
+    # A bar of the chart at one place is a count too: a private case far out on its own never draws a bar of one.
+    gc = step("i485-gc")
+    near = [{"i485_receipt": ago(110 + k), "i485_decided": ago(10), "i485_decision": "approved"} for k in range(6)]
+    far = {"i485_receipt": ago(600), "i485_decided": ago(10), "i485_decision": "approved"}
+    with_private = rs.place_figure(near + [far], near, gc, TODAY)
+    public = rs.place_figure(near + [far], near + [far], gc, TODAY)
+    check(with_private["n"] == 7 and sum(with_private["bins"]["counts"]) == 6 and sum(public["bins"]["counts"]) == 7,
+          f"a private case's own bar isn't drawn, a public one's is: {with_private['bins']}, {public['bins']}")
+    lone = rs.place_figure([dict(near[0])] * 5 + [dict(far, i485_receipt=ago(40))], [dict(near[0])] * 5, gc, TODAY)
+    check(lone["within"][0][1] == 0, f"nor is a private case the one who had it within a month: {lone['within']}")
     check(rs.stage({"pwd_issued": ago(30)}) == "pwd" and rs.stage({"pwd_filed": ago(90), "perm_filed": ago(10)}) == "perm",
           "a wage request is the step until PERM is filed")
     check(rs.stage({"post": "mumbai", "nvc_complete": ago(30)}) == "consular"

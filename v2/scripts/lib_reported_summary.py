@@ -379,10 +379,14 @@ def histogram(vals: list[int]) -> dict:
     hi = s[int(0.9 * (len(s) - 1))] + 1
     width = next((w for w in BIN_WIDTHS if -(-hi // w) <= BINS_MAX), BIN_WIDTHS[-1])
     n = max(1, -(-hi // width))
+    return {"width": width, "top": n * width, "counts": _in_bins(s, width, n)}
+
+
+def _in_bins(vals: list[int], width: int, n: int) -> list[int]:
     counts = [0] * (n + 1)
-    for d in s:
+    for d in vals:
         counts[min(d // width, n)] += 1
-    return {"width": width, "top": n * width, "counts": counts}
+    return counts
 
 
 def _month_key(d: dt.date) -> str:
@@ -724,6 +728,13 @@ def place_figure(group: list[dict], listed: list[dict], step: dict, today: dt.da
     for month, own in zip(fig["months"], seen["months"]):
         if month["n"] < FLOOR:
             month["n"] = min(month["n"], own["n"])
+    # So does each bar of the chart, and each "had it within 2 months" count, over the figure's own window.
+    if fig["bins"]:
+        vals = [d for e, d in spans(listed, step) if e <= today and (today - e).days < fig["windowDays"]]
+        bins = fig["bins"]
+        bins["counts"] = [c if c >= FLOOR else min(c, own) for c, own in
+                          zip(bins["counts"], _in_bins(vals, bins["width"], len(bins["counts"]) - 1))]
+        fig["within"] = [[m, c if c >= FLOOR else min(c, own)] for (m, c), (_, own) in zip(fig["within"], within(vals))]
     return fig
 
 
