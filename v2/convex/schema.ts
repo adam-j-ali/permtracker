@@ -3128,6 +3128,11 @@ export default defineSchema({
      * NOTE_KEYS_KEPT (a double send gets its own). Absent on reviews stored before Nov 4 2026: they take no note.
      */
     noteKeys: v.optional(v.array(v.string())),
+    /** The keys, made the same way, of the tokens that let this review's own browser change its words (REVIEW_EDIT_OPEN). */
+    editKeys: v.optional(v.array(v.string())),
+    /** New words for a review already shown: they wait for approval here while the approved ones stay in `text`. */
+    editText: v.optional(v.string()),
+    editAt: v.optional(v.number()),
     /**
      * On a waiting rating from an alert email: the same person's written review, which takes its place in the
      * queue (Nov 2 2026). Approving that review deletes this row; declining or deleting it clears the field, so
@@ -3139,6 +3144,7 @@ export default defineSchema({
     .index("by_created", ["createdAt"])
     .index("by_senja_id", ["senjaId"])
     .index("by_note_at", ["privateNoteAt"])
+    .index("by_edit_at", ["editAt"])
     .index("by_rater_key", ["raterKey"]),
 
   /**

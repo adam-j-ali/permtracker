@@ -12,6 +12,9 @@ import { SUPPORT_EMAIL_ADDRESS } from "@/lib/constants/externalLinks";
 import { convexSiteUrl } from "@/lib/convexSite";
 import { formText } from "@/lib/forms/formText";
 import { forgetLink, keepLink, keptLink } from "@/lib/reviews/keptLink";
+import { keepSentReview, type SentReview } from "@/lib/reviews/sentReview";
+import { EditReview, SentBefore } from "@/components/reviews/EditReview";
+import { REVIEW_EDIT_OPEN } from "@convex/lib/reviewEdit";
 import { useFormDomSync } from "@/hooks/useFormDomSync";
 import { cn } from "@/lib/utils";
 import { NOTE_MAX, REVIEW_NAME_MAX, REVIEW_TEXT_MAX, type ReviewField } from "@convex/lib/siteReview";
@@ -105,9 +108,14 @@ export function ReviewForm() {
   const formRef = useFormDomSync({ name: setName, email: setEmail });
   const [prefilled, setPrefilled] = useState(false);
   // The review just posted, and the token that lets this browser add its private note (convex/lib/reviewNoteKey.ts).
-  const [sent, setSent] = useState<{ name: string; rating: number; reviewId: string | null; noteToken: string | null } | null>(
-    null,
-  );
+  const [sent, setSent] = useState<{
+    name: string;
+    rating: number;
+    reviewId: string | null;
+    noteToken: string | null;
+    /** What lets this browser change the words later; null while REVIEW_EDIT_OPEN is off. */
+    edit: SentReview | null;
+  } | null>(null);
   /** Bumped to replay the stars' wiggle when someone sends without picking one. */
   const [nudge, setNudge] = useState(0);
   const [fromLink] = useQueryParam("rating");
@@ -263,14 +271,19 @@ export function ReviewForm() {
         field?: ReviewField;
         reviewId?: string;
         noteToken?: string;
+        editToken?: string;
       } | null;
       if (body?.ok) {
         forgetLink();
+        const edit =
+          typeof body.reviewId === "string" && typeof body.editToken === "string" ? { reviewId: body.reviewId, editToken: body.editToken } : null;
+        if (edit) keepSentReview(edit);
         setSent({
           name: theName,
           rating: stars,
           reviewId: typeof body.reviewId === "string" ? body.reviewId : null,
           noteToken: typeof body.noteToken === "string" ? body.noteToken : null,
+          edit,
         });
         setPhase("sent");
         analytics.capture("review_submitted", { rating: stars, prefilled, hasText: String(data.get("text") ?? "").trim().length > 0 });
@@ -313,10 +326,17 @@ export function ReviewForm() {
         {words.ask && sent.reviewId && sent.noteToken ? (
           <NoteBox reviewId={sent.reviewId} noteToken={sent.noteToken} ask={words.ask} rating={sent.rating} />
         ) : null}{" "}
+        {sent.edit ? (
+          <div className="mt-8 flex justify-center [&>*]:min-w-0">
+            <EditReview sent={sent.edit} />
+          </div>
+        ) : null}{" "}
         <p className="mt-6 text-base text-muted-foreground">
           {words.ask && !(sent.reviewId && sent.noteToken)
             ? `${words.ask} Write to `
-            : "To say more, or to change or remove your review later, write to "}
+            : sent.edit
+              ? "To say more, or to change the stars or remove your review later, write to "
+              : "To say more, or to change or remove your review later, write to "}
           <a href={`mailto:${SUPPORT_EMAIL_ADDRESS}`} className="link">
             {SUPPORT_EMAIL_ADDRESS}
           </a>
@@ -350,6 +370,8 @@ export function ReviewForm() {
   };
 
   return (
+    <>
+    {REVIEW_EDIT_OPEN ? <SentBefore /> : null}{" "}
     <form ref={formRef} method="post" noValidate onSubmit={onSubmit} onFocus={() => setArmed(true)} aria-label="Leave a review" className="relative mx-auto max-w-lg">
       <fieldset disabled={sending} className="min-w-0">
         {/* Read out once, politely, whatever went wrong; the page itself stays calm. */}
@@ -484,6 +506,7 @@ export function ReviewForm() {
         </button>
       </fieldset>
     </form>
+    </>
   );
 }
 

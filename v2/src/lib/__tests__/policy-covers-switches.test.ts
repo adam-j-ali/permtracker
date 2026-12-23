@@ -12,6 +12,7 @@ import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
 import { BIOMETRICS_OUTCOME_OPEN, MORE_PAPERS_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
+import { REVIEW_EDIT_OPEN } from "@convex/lib/reviewEdit";
 import { HOUSEHOLD_OPEN } from "@convex/households";
 import { TELEGRAM_DAILY_ON } from "@convex/lib/telegramDailyParts";
 import { telegramAccountLinkOn } from "@convex/lib/telegramAccount";
@@ -92,6 +93,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: CASE_CONSULATE_STEPS_OPEN,
     heading: "Case Data",
     says: phrase("and to show you how long people there reported each step took"),
+  },
+  {
+    name: "REVIEW_EDIT_OPEN (changing the words of a review already sent)",
+    on: REVIEW_EDIT_OPEN,
+    heading: "Reviews",
+    says: phrase("This browser keeps a key for the last review you sent from it, so you can change its words later."),
   },
   {
     name: "SEARCH_MISS_ON",

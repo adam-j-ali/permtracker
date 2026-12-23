@@ -34,6 +34,7 @@ import { checkForm, FORM_CHECK_ACTIONS, FORM_CHECK_FAILED, formCheckOpen } from 
 import { checkNote, checkReview, isHoneypot, isQuick, REVIEW_BODY_MAX } from "./lib/siteReview";
 import { openEmail } from "./lib/sealedEmail";
 import { newNoteToken, noteKeyOf } from "./lib/reviewNoteKey";
+import { REVIEW_EDIT_OPEN } from "./lib/reviewEdit";
 import { reviewLinkFor, THANKS as SITE_REVIEW_THANKS } from "./siteReviews";
 import { programOf } from "../src/lib/flagCaseNumber";
 import { LIST_ENTRIES_MAX } from "../src/lib/caseList";
@@ -1327,6 +1328,7 @@ http.route({
     const linkEmail = secret && typeof fields.t === "string" ? await openEmail(fields.t, secret, Date.now()) : null;
     // The private note's token, for this browser alone; only its key is stored (convex/lib/reviewNoteKey.ts).
     const noteToken = newNoteToken();
+    const editToken = REVIEW_EDIT_OPEN ? newNoteToken() : null;
     const result = await ctx.runMutation(internal.siteReviews.submit, {
       ...checked.review,
       ip,
@@ -1335,9 +1337,12 @@ http.route({
       ...(linkEmail ? { linkEmail } : {}),
       ...(reviewViaOf(fields.via) ? { via: reviewViaOf(fields.via) } : {}),
       noteKey: await noteKeyOf(noteToken),
+      ...(editToken ? { editKey: await noteKeyOf(editToken) } : {}),
     });
     const reply: Record<string, unknown> = { ...result };
     delete reply.noteAllowed;
+    delete reply.editAllowed;
+    if (editToken && "editAllowed" in result && result.editAllowed === true) reply.editToken = editToken;
     if ("noteAllowed" in result && result.noteAllowed === true) reply.noteToken = noteToken;
     return json(reply, result.ok ? 200 : result.throttled ? 429 : 400);
   }),
@@ -1389,6 +1394,45 @@ http.route({
       noteKey: await noteKeyOf(noteToken),
     });
     return json(result, result.ok ? 200 : 409);
+  }),
+});
+
+/**
+ * The words of a review already sent, for the browser that sent it (siteReviews.readMine, editWords): with no `text`
+ * it answers the review as it stands, with one it changes the words. The token the review's own reply carried is
+ * what opens it. A POST both ways, so the token is never in an address.
+ */
+http.route({
+  path: "/review/edit",
+  method: "OPTIONS",
+  handler: httpAction(async (_ctx, req) => {
+    return new Response(null, { status: 204, headers: corsHeaders(req.headers.get("Origin")) });
+  }),
+});
+
+http.route({
+  path: "/review/edit",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const cors = corsHeaders(req.headers.get("Origin"));
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    const parsed = await smallJson(req);
+    if (!parsed.ok) return json({ ok: false, message: parsed.message }, parsed.status);
+    const { reviewId, editToken, text } = parsed.body;
+    if (typeof reviewId !== "string" || reviewId.length === 0 || reviewId.length > 64 || typeof editToken !== "string" || editToken.length < 16 || editToken.length > 128) {
+      return json({ ok: false, message: "That review couldn't be opened. Write to support@permtracker.app instead." }, 400);
+    }
+    const editKey = await noteKeyOf(editToken);
+    if (text === undefined) {
+      const review = await ctx.runQuery(internal.siteReviews.readMine, { reviewId, editKey });
+      return review ? json({ ok: true, review }) : json({ ok: false, message: "That review can't be changed here any more." }, 404);
+    }
+    // Only the words are checked here: the stars stay what they were.
+    const checked = checkReview({ rating: 5, text });
+    if (!checked.ok) return json({ ok: false, message: checked.message }, 400);
+    const result = await ctx.runMutation(internal.siteReviews.editWords, { reviewId, editKey, text: checked.review.text });
+    return json(result, result.ok ? 200 : result.throttled ? 429 : 409);
   }),
 });
 
