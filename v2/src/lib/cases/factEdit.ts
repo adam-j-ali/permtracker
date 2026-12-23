@@ -51,7 +51,9 @@ export function planFactEdit(caseData: Record<string, unknown>, field: FactField
   if (waits?.disabled) return { payload, also, doubt: null, problem: `${waits.reason}.` };
 
   const errors = validateCaseForm(stripIncompleteRecruitmentEntries(after)).errors;
-  const first = errors.find((e) => e.field === field) ?? errors[0];
-  const problem = first ? (first.field === field ? first.message : `${getFieldLabel(first.field, after)}: ${first.message}`) : null;
+  // The edited date's own trouble comes first: its own error, then its place among the other dates, then what it upsets.
+  const own = errors.find((e) => e.field === field);
+  const first = errors[0];
+  const problem = own ? own.message : first ? (doubt ?? `${getFieldLabel(first.field, after)}: ${first.message}`) : null;
   return { payload, also, doubt: problem ? null : doubt, problem };
 }
