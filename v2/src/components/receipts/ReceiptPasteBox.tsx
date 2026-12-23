@@ -14,6 +14,7 @@ import { MAX_PASTED_RECEIPTS, MAX_RECEIPTS_A_PASTE, receiptsInText } from "@conv
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { caseWriteErrorMessage } from "@/lib/caseWriteErrors";
+import { EXAMPLE_ONLINE_RECEIPT, EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 
 type Room = NonNullable<FunctionReturnType<typeof api.receiptPaste.room>>;
 type Reply = FunctionReturnType<typeof api.receiptPaste.add>;
@@ -80,7 +81,7 @@ export function ReceiptPasteBox({ room }: { room: Room }) {
             autoComplete="off"
             spellCheck={false}
             aria-describedby={hintId}
-            placeholder={"IOE0000000001\nIOE0000000002"}
+            placeholder={`${EXAMPLE_ONLINE_RECEIPT}\n${EXAMPLE_RECEIPT}`}
             data-private
             className="mt-2 block w-full min-w-0 border-2 border-input bg-card p-3 font-mono text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />{" "}

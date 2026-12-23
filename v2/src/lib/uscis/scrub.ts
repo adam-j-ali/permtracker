@@ -151,6 +151,14 @@ export function scrubAccount(value: unknown): unknown {
 }
 
 /**
+ * Whether an answer holds nothing the allowlist would drop or change. The browser scrubs before it sends, so on the
+ * site this is false only for an answer that never went through the scrub, or went through an older, wider one.
+ */
+export function onlyAllowed(value: unknown): boolean {
+  return JSON.stringify(scrubAccount(value)) === JSON.stringify(value);
+}
+
+/**
  * The part of a USCIS account answer worth handing on: scrubbed, holding at least one receipt (so a page's other data,
  * like its settings, never goes), and under the size cap. Null otherwise.
  */

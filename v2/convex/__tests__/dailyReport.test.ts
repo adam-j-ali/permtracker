@@ -64,7 +64,7 @@ describe("dailyReport.facts", () => {
   it("reads when the server last posted block counts and receipt results", async () => {
     const t = createTestContext();
     const now = Date.now();
-    expect((await t.query(internal.dailyReport.facts, {})).feeds).toEqual({ blockDayAt: null, receiptResultsAt: null, receiptsWatched: 0, passes: [] });
+    expect((await t.query(internal.dailyReport.facts, {})).feeds).toEqual({ blockDayAt: null, receiptResultsAt: null, receiptsWatched: 0, receiptLag: null, passes: [] });
     await t.run(async (ctx) => {
       await ctx.db.insert("blockDayMoves", { day: "2026-11-29", total: 5, blocks: 1, top: [], createdAt: now - 50 * 3_600_000 });
       await ctx.db.insert("blockDayMoves", { day: "2026-11-30", total: 9, blocks: 2, top: [], createdAt: now - 2 * 3_600_000 });
@@ -73,8 +73,29 @@ describe("dailyReport.facts", () => {
     expect((await t.query(internal.dailyReport.facts, {})).feeds).toEqual({
       blockDayAt: now - 2 * 3_600_000,
       receiptResultsAt: now - 3_600_000,
-      receiptsWatched: 7, passes: [],
+      receiptsWatched: 7, receiptLag: null, passes: [],
     });
+  });
+
+  it("measures how long after the checker read a change its email went, over the week's alerts", async () => {
+    const t = createTestContext();
+    const now = Date.now();
+    const MIN = 60_000;
+    await t.run(async (ctx) => {
+      const add = async (i: number, changedAt: number, lastAlertedAt: number | undefined, told = "Case Was Approved") => {
+        const receipt = `LIN590000000${i}`;
+        await ctx.db.insert("uscisReceipts", { receipt, watchers: 1, status: "Case Was Approved", group: "approved", changedAt, checkedAt: now });
+        await ctx.db.insert("uscisWatches", { email: `a${i}@example.com`, receipt, createdAt: 1, confirmedAt: 1, lastAlertedAt, lastAlertedStatus: told });
+      };
+      await add(1, now - 100 * MIN, now - 98 * MIN);
+      await add(2, now - 100 * MIN, now - 90 * MIN);
+      await add(3, now - 100 * MIN, now - 40 * MIN);
+      // Left out: a week old, never told, and one whose status moved again after its email.
+      await add(4, now - 9 * 86_400_000, now - 8 * 86_400_000);
+      await add(5, now - 100 * MIN, undefined);
+      await add(6, now - 5 * MIN, now - 50 * MIN, "Case Was Received");
+    });
+    expect((await t.query(internal.dailyReport.facts, {})).feeds.receiptLag).toEqual({ alerts: 3, medianMs: 10 * MIN, longestMs: 60 * MIN });
   });
 
   it("counts held mail by subject and domain, never an address", async () => {

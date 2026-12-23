@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { caseBody } from "@/lib/uscis/scrub";
+
 import { USCIS_BODY_MAX, capReads, leftOverLine, noticesIn, officeCode, parseUscisRequest, readsFromCapture } from "../uscisRequest";
 
 const read = { receipt: "IOE0000000000", form: "I-485", status: "Case Was Received", receivedOn: "2026-03-01", updates: [{ on: "2026-03-04", code: "IAF" }] };
@@ -21,6 +23,8 @@ describe("parseUscisRequest", () => {
       { do: "save", reads: [{ ...read, receipt: "x".repeat(30) }] },
       { do: "save", reads: [{ ...read, status: "s".repeat(200) }] },
       { do: "save", reads: [{ ...read, updates: [{ on: 20260304 }] }] },
+      { do: "save", reads: [{ ...read, applicantName: "Example" }] },
+      { do: "save", reads: [{ ...read, updates: [{ on: "2026-03-04", note: "Example" }] }] },
       { do: "off" },
       { do: "consent" },
       { do: "sign-in" },
@@ -31,26 +35,49 @@ describe("parseUscisRequest", () => {
 });
 
 describe("a capture from the extension", () => {
+  const sent = (body: unknown) => parseUscisRequest(JSON.stringify({ do: "capture", items: [{ body }] }));
   // Made-up account data: every person and number is invented; the receipt is the site's own example.
   const page = {
     applicant: { firstName: "Jane", aNumber: "A123456789" },
     cases: [{ receiptNumber: "IOE0000000000", formType: "I-485", status: "Case Was Received", updatedAt: "2026-12-08T15:12:00.000Z", events: [{ eventCode: "IAF", eventDateTime: "2026-03-04T15:00:00Z" }] }],
   };
 
+  /** What the extension sends of it: scrubbed in the browser first. */
+  const scrubbed = caseBody(page);
+
+  it("refuses an answer holding any field the allowlist drops, and says neither the field nor its value", () => {
+    expect(sent(scrubbed).ok).toBe(true);
+    const cases = (extra: object) => ({ cases: [{ receiptNumber: "IOE0000000000", ...extra }] });
+    for (const body of [
+      page,
+      cases({ applicantName: "EXAMPLE, JANE" }),
+      cases({ aNumber: "A123456789" }),
+      cases({ status: "Sent to Jane Example" }),
+      cases({ note: "anything" }),
+      cases({ documents: [{ fileName: "Jane.pdf" }] }),
+      cases({ formType: "I-485", address: { state: "TX" } }),
+    ]) {
+      const parsed = sent(body);
+      expect(parsed.ok, JSON.stringify(body)).toBe(false);
+      expect(JSON.stringify(parsed)).not.toMatch(/jane|A123456789|applicantName|TX/i);
+    }
+    // One bad answer refuses the request whole; a field beside an answer's body does too.
+    expect(parseUscisRequest(JSON.stringify({ do: "capture", items: [{ body: scrubbed }, { body: page }] })).ok).toBe(false);
+    expect(parseUscisRequest(JSON.stringify({ do: "capture", items: [{ body: scrubbed, title: "x" }] })).ok).toBe(false);
+  });
+
   it("reads up to eight answers, each its body alone: the address it came from stays in the browser", () => {
-    expect(parseUscisRequest(JSON.stringify({ do: "capture", items: [{ body: page }] }))).toEqual({ ok: true, value: { do: "capture", items: [{ body: page }] } });
+    expect(parseUscisRequest(JSON.stringify({ do: "capture", items: [{ body: scrubbed }] }))).toEqual({ ok: true, value: { do: "capture", items: [{ body: scrubbed }] } });
     // An older extension still sends the address with its query: it's read past, never kept.
-    const older = parseUscisRequest(JSON.stringify({ do: "capture", items: [{ url: "/account/case-service/api/cases?receipt=IOE0000000000", body: page }] }));
-    expect(older).toEqual({ ok: true, value: { do: "capture", items: [{ body: page }] } });
-    expect(parseUscisRequest(JSON.stringify({ do: "capture", items: Array.from({ length: 9 }, () => ({ body: page })) })).ok).toBe(false);
-    expect(parseUscisRequest(JSON.stringify({ do: "capture", items: [{ url: "https://evil.example/", body: page }] })).ok).toBe(false);
+    const older = parseUscisRequest(JSON.stringify({ do: "capture", items: [{ url: "/account/case-service/api/cases?receipt=IOE0000000000", body: scrubbed }] }));
+    expect(older).toEqual({ ok: true, value: { do: "capture", items: [{ body: scrubbed }] } });
+    expect(parseUscisRequest(JSON.stringify({ do: "capture", items: Array.from({ length: 9 }, () => ({ body: scrubbed })) })).ok).toBe(false);
+    expect(parseUscisRequest(JSON.stringify({ do: "capture", items: [{ url: "https://evil.example/", body: scrubbed }] })).ok).toBe(false);
     expect(parseUscisRequest(JSON.stringify({ do: "capture", items: [] })).ok).toBe(false);
   });
 
   it("scrubs each answer again and reads its cases, with no identifier", () => {
-    const parsed = parseUscisRequest(JSON.stringify({ do: "capture", items: [{ body: page }] }));
-    if (!parsed.ok || parsed.value.do !== "capture") throw new Error("not a capture");
-    const reads = readsFromCapture(parsed.value.items);
+    const reads = readsFromCapture([{ body: page }]);
     expect(reads).toEqual([{ receipt: "IOE0000000000", form: "I-485", status: "Case Was Received", receivedOn: null, updates: [{ on: "2026-03-04", code: "IAF" }], stamp: null }]);
     expect(JSON.stringify(reads)).not.toMatch(/Jane|A123456789/);
   });
