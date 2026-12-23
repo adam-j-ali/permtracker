@@ -167,6 +167,8 @@ export function WeeklyDigest({
 
       <DeadlineSections digestContent={digestContent} baseUrl={baseUrl} reminders={reminders} />
 
+      <EmployersWeek lines={digestContent.employers} />
+
       {/* Recent Activity */}
       {recentCaseUpdates.length > 0 && (
         <>
@@ -298,6 +300,8 @@ function JourneyWeek({
           <DeadlineSections digestContent={digestContent} baseUrl={baseUrl} reminders={reminders} />
         </>
       ) : null}
+
+      <EmployersWeek lines={digestContent.employers} />
 
       <Section style={styles.ctaSection}>
         <Link href={`${baseUrl}/dashboard`} className="em-button-primary" style={styles.ctaButton}>
@@ -440,6 +444,23 @@ function DeadlineSections({ digestContent, baseUrl, reminders }: { digestContent
         ),
       )}
     </>
+  );
+}
+
+/** What DOL did this week with the employers they follow or manage cases for (convex/lib/employerWeek.ts). */
+function EmployersWeek({ lines }: { lines?: string[] }) {
+  if (!lines?.length) return null;
+  return (
+    <Section>
+      <Text className="em-text" style={styles.sectionHeader}>
+        Your employers this week
+      </Text>
+      {lines.map((line) => (
+        <Text key={line} className="em-text" style={styles.roadMove}>
+          <EmailKeepWhole>{line}</EmailKeepWhole>
+        </Text>
+      ))}
+    </Section>
   );
 }
 

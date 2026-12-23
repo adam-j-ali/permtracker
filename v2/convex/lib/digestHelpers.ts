@@ -122,6 +122,8 @@ export interface DigestContent {
    * drops the case manager's tiles. Absent, the email is the case manager's, exactly as before.
    */
   roads?: DigestRoad[];
+  /** What DOL did this week with the employers the person follows or manages cases for (employerWeek.ts); left out when none moved. */
+  employers?: string[];
 }
 
 /**
