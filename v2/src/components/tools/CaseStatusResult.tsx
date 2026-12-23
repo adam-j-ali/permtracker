@@ -74,7 +74,7 @@ import { daysPastBar, type LateBar } from "@/lib/lateCases";
 import { HOLD_STATUS } from "@/lib/employerStages";
 import { estimateProgress, type EstimateProgress } from "@/lib/estimateProgress";
 import { caseStatusTint } from "@/lib/statusTone";
-import type { StatusCount } from "@/lib/liveQueue";
+import { FRONT_DONE_PCT, type StatusCount } from "@/lib/liveQueue";
 import { getStatusMeaning, KIND_LABEL } from "@/lib/permStatus";
 import { statusAnchor } from "@/lib/statusDictionary";
 import { hasStagePage, stageSlug } from "@/components/rfi/stageMeta";
@@ -151,7 +151,7 @@ export interface CaseStatusResultProps {
   estimator: Parameters<typeof CaseEstimate>[0]["estimator"];
   /** Undecided cases filed before this one, or null when uncountable. */
   casesAhead?: number | null;
-  /** The whole percent of DOL's normal queue filed after this case (percentBehindDay). */
+  /** The whole percent of DOL's line filed after this case (percentBehindDay). */
   percentBehind?: number | null;
   /** The same line split by filing month (lineAheadByMonth); drawn for a case in analyst review. */
   lineAhead?: LineAheadRow[] | null;
@@ -448,7 +448,7 @@ export function CaseStatusResult({
 
       <FoldList>
         {!isFinal && wall ? (
-          <Fold title="Where it sits in the queue" hint="Undecided cases by filing month, and DOL's work front">
+          <Fold title="Where it sits in DOL's line" hint="Undecided cases by filing month, and how far back DOL still is">
             <Position wall={wall} cohort={cohort} publishedFront={publishedFront} publishedAsOf={publishedAsOf} />
           </Fold>
         ) : null}
@@ -593,7 +593,7 @@ function Answer({
 }) {
   const verdict = meaning ? KIND_LABEL[meaning.kind] : isFinal ? "Decided" : "Pending";
   // Only a case in the line has a share of it behind it.
-  const after = percentBehind !== null && status?.trim().toUpperCase() === "ANALYST REVIEW" ? ` ${percentBehind}% of that queue was filed after it.` : "";
+  const after = percentBehind !== null && status?.trim().toUpperCase() === "ANALYST REVIEW" ? `, and ${percentBehind}% of the line was filed after it.` : ".";
 
   /*
    * A DENIAL IS NOT GOOD NEWS.
@@ -713,28 +713,22 @@ function Answer({
         <SeenDecision status={status ?? ""} seen={seenFinalOn ? { day: seenFinalOn, from: seenFinalFrom } : null} filedOn={filingDate} />
       ) : wall && !wall.isPastFront ? (
         <>
-          {/* Our own daily check leads, the month every other page names; DOL's table, which can sit weeks old,
-              follows with its own date; the oldest month not substantially decided is its own fact after. */}
-          {deciding && deciding.month !== wall.frontMonth ? (
+          {/* Our own daily check leads, the month every other page names; DOL's table, which can sit weeks old, stands
+              in only without it. */}
+          {deciding ? (
             <>
-              DOL is deciding cases filed in {formatMonth(deciding.month)}, by our check of {formatAsOf(deciding.asOf)}, and{" "}
-              <b className="font-semibold">{formatInt(casesAhead ?? wall.ahead)}</b> cases in DOL&apos;s normal queue were
-              filed before this one.{after} The oldest month DOL hasn&apos;t substantially decided is {formatMonth(wall.frontMonth)}.
+              DOL is deciding cases filed in {formatMonth(deciding.month)}, by our check of {formatAsOf(deciding.asOf)}.{" "}
             </>
-          ) : (
+          ) : publishedFront ? (
             <>
-              The oldest month still open is {formatMonth(wall.frontMonth)}
-              {publishedFront && publishedFront !== wall.frontMonth ? (
-                <>
-                  {" "}
-                  (DOL&apos;s own table says {formatMonth(publishedFront)}
-                  {publishedAsOf ? <>, as of {formatAsOf(publishedAsOf)}</> : null})
-                </>
-              ) : null}
-              , and <b className="font-semibold">{formatInt(casesAhead ?? wall.ahead)}</b> cases in DOL&apos;s normal
-              queue were filed before this one.{after}
+              DOL&apos;s own table says it&apos;s deciding cases filed in {formatMonth(publishedFront)}
+              {publishedAsOf ? <>, as of {formatAsOf(publishedAsOf)}</> : null}.{" "}
             </>
-          )}
+          ) : null}
+          <b className="font-semibold">{formatInt(casesAhead ?? wall.ahead)}</b>{" "}
+          {(casesAhead ?? wall.ahead) === 1 ? "case filed before this one is" : "cases filed before this one are"} still
+          waiting in DOL&apos;s line{after} The line leaves out cases on hold, at an RFI (a request for information) or on
+          appeal.
         </>
       ) : wall ? (
         <>DOL has already moved past this filing month, so filing order isn&apos;t what it&apos;s waiting on.</>
@@ -881,6 +875,9 @@ function Position({
       <p className="max-w-2xl text-base leading-relaxed text-soft">
         Counts from DOL&apos;s live status of every pending case, by filing month.
       </p>{" "}
+      <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
+        The oldest month where more than {100 - FRONT_DONE_PCT}% of the cases are still open is {formatMonth(wall.frontMonth)}.
+      </p>{" "}
 
       {/* The one drawing that carries the whole mental model: DOL's tape of
           filing months with its work front, and this case's month marked on
@@ -901,7 +898,7 @@ function Position({
           label="Filed in earlier months"
           icon={<QueueIcon weight="bold" />}
           value={formatInt(wall.ahead)}
-          note="at least this many are still open ahead of yours"
+          note="in DOL's line, from months before this one"
         />
         <Figure kind="measured"
           label="Filed the same month"
@@ -915,17 +912,17 @@ function Position({
           note="still waiting, this case among them"
         />
         <Figure kind="measured"
-          label="Behind the work front"
+          label={wall.isPastFront ? "Older than that month" : "Behind that month"}
           icon={<FlagPennantIcon weight="bold" className="text-primary-text" />}
           value={
             wall.isPastFront
-              ? `${Math.abs(wall.monthsBehindFront)} ahead`
+              ? `${Math.abs(wall.monthsBehindFront)} ${Math.abs(wall.monthsBehindFront) === 1 ? "month" : "months"}`
               : `${wall.monthsBehindFront} ${wall.monthsBehindFront === 1 ? "month" : "months"}`
           }
           note={
             wall.isPastFront
-              ? `oldest month still open: ${formatMonth(wall.frontMonth)}, newer than this case`
-              : `oldest month still open: ${formatMonth(wall.frontMonth)}`
+              ? `than ${formatMonth(wall.frontMonth)}, the oldest month with many cases still open`
+              : `${formatMonth(wall.frontMonth)}, the oldest month with many cases still open`
           }
         />
       </FigureRow>
@@ -936,13 +933,13 @@ function Position({
         </div>
       ) : (
         <FigurePlate
-          title="The wall in front of this case"
+          title="Cases still open ahead of this one"
           subject="Undecided cases by filing month"
           className="mt-6"
           caption={
             <>
               The wait isn&apos;t spread evenly. Two months carry most of it, which
-              is why the queue can look stalled for a while and then move
+              is why the line can look stalled for a while and then move
               several months at once.
             </>
           }
@@ -1296,8 +1293,8 @@ function CohortQueues({
     <div>
       <p className="max-w-2xl text-base leading-relaxed text-soft">
         <b className="font-semibold text-foreground">{formatInt(split.ordinary)}</b> of the{" "}
-        {formatInt(split.pending)} still open are in analyst review, which moves in filing order. A hold, an RFI, an
-        audit or an appeal takes a case out of that order.
+        {formatInt(split.pending)} still open are in DOL&apos;s line (analyst review), which moves in filing order. A hold, an RFI, an
+        audit or an appeal takes a case out of it.
       </p>
       {/* The same drawing the month pages use, on the same data, so a reader
           arriving from /perm-queue/<month> isn't asked to learn a second chart. */}
