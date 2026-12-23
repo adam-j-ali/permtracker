@@ -2032,6 +2032,15 @@
     "credit": "Screenshot of permtracker.app, December 21, 2026",
     "alt": "The ICE detention page: people held on an average day each month, as columns, with the newest month marked"
   },
+  "changelog/what-uscis-charges-form-by-form": {
+    "capture": {
+      "url": "/uscis-filing-fees",
+      "scroll": "#green-card",
+      "wait": 6000
+    },
+    "credit": "Screenshot of permtracker.app, December 22, 2026",
+    "alt": "PERM Tracker's table of USCIS filing fees, with each form's fee on paper beside its fee online"
+  },
   "changelog/every-step-at-every-office": {
     "capture": {
       "url": "/green-card-timelines",
