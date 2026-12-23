@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from lib_sqlite_shim import SqliteTurso
 import ingest_case_status_direct as core
 from backtest_queue import (rfi_followups, ET, HORIZON_BUCKETS, MAX_BAND_DAYS, ATTORNEY_SLOW_DAYS, bound_range, rfi_clock, rfi_dates, survival_pct, RANGE_MIN_DECIDED, RANGE_ORIGINS_KEPT, Record, band, coverage,
-                            days_in_month, is_final_status, near_set, passed_section, predict, range_model,
+                            days_in_month, is_final_status, near_set, passed_section, predict, printed, range_model,
                             range_samples, rival_c, score, score_floor, served_coverage, served_range,
                             straggler_rate)
 
@@ -274,6 +274,18 @@ check(since == date(2026, 8, 30), f"the clock says the day it watches from: {sin
 bare = SqliteTurso()
 bare.conn.execute("""CREATE TABLE perm_case_events (case_number TEXT, changed_at INTEGER, from_status TEXT, to_status TEXT, to_final INTEGER, source TEXT)""")
 check(rfi_followups(bare) == ([], None), "no RFI on record: nothing followed, and no day to watch from")
+
+# The date the test grades is the one the site prints: the same day either way in September, later across late December.
+queue = [{"cn": f"q{i}", "fd": "2025-10-10", "m": "2025-10", "st0": "ANALYST REVIEW"} for i in range(620)]
+queue += [{"cn": "me", "fd": "2025-11-01", "m": "2025-11", "st0": "ANALYST REVIEW"}]
+sept, sept_ahead = printed(queue, date(2026, 9, 13), 100.0, True, False)
+check(sept["me"] == predict(queue, date(2026, 9, 13), 100.0, True)["me"] and sept_ahead["me"] == 620, "in September the printed date is the flat one")
+DEC = date(2026, 12, 14)
+flat_dec = predict(queue, DEC, 100.0, True)
+dec, _ = printed(queue, DEC, 100.0, True, False)
+check(dec["me"] == flat_dec["me"], "a date before the slowdown isn't moved")
+slow = predict(queue, DEC, 40.0, True)["me"], printed(queue, DEC, 40.0, True, False)[0]["me"]
+check(slow[1] > slow[0] >= date(2026, 12, 29), f"a date past late December comes out later: {slow}")
 
 print(f"\n{len(fails)} failure(s)")
 sys.exit(1 if fails else 0)
