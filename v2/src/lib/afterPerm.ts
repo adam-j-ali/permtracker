@@ -11,22 +11,22 @@ export const UPDATE_PAGES: readonly { href: string; title: string; line: string 
   {
     href: "/uscis-account-reader",
     title: "A silent update, or a code like FTA0",
-    line: "Paste what your USCIS account shows to see each update by date and what its code is known to mean.",
+    line: "What your account's updates and codes mean.",
   },
   {
     href: "/uscis-receipt-blocks",
     title: "Cases filed near yours",
-    line: "Type your receipt or its block to see how the cases around it are moving.",
+    line: "How the cases around yours are moving.",
   },
   {
     href: "/uscis-case-statuses",
     title: "What a status means",
-    line: "USCIS's case statuses in ten kinds, each with what to do next.",
+    line: "Ten kinds, each with what to do next.",
   },
   {
     href: "/green-card-timelines",
     title: "How long each step took others",
-    line: "Each step's days, from the cases people reported.",
+    line: "Each step's days, as people report them.",
   },
 ];
 
