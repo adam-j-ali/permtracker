@@ -233,7 +233,7 @@ export default async function VisaBulletinPage() {
       const finalAction = board.finalAction.find((c) => c.category === cat.key && c.country === country);
       const filing = board.datesForFiling.find((c) => c.category === cat.key && c.country === country);
       return finalAction || filing
-        ? [{ category: cat.key, country, finalAction: cutoffLabel(finalAction?.latest ?? null), datesForFiling: cutoffLabel(filing?.latest ?? null) }]
+        ? [{ category: cat.key, country, finalAction: cutoffLabel(finalAction?.latest ?? null), datesForFiling: cutoffLabel(filing?.latest ?? null), cutoff: finalAction?.latest ?? null }]
         : [];
     }),
   );
