@@ -79,7 +79,7 @@ def seeded() -> SplitSqlite:
             from_status TEXT, to_status TEXT NOT NULL, PRIMARY KEY (receipt, on_day, to_status));
         CREATE TABLE uscis_sample_history (receipt TEXT NOT NULL, first_seen TEXT NOT NULL, status TEXT NOT NULL,
             form TEXT, grp TEXT, usc_on TEXT, last_seen TEXT, office TEXT, PRIMARY KEY (receipt, first_seen, status));
-        CREATE TABLE reported_cases (case_id TEXT PRIMARY KEY, shows INTEGER, category TEXT, chargeability TEXT,
+        CREATE TABLE reported_cases (case_id TEXT PRIMARY KEY, shows INTEGER, listed INTEGER, category TEXT, chargeability TEXT,
             perm_filed TEXT, perm_decided TEXT, perm_decision TEXT, i140_receipt TEXT, i140_decided TEXT,
             i140_decision TEXT, i485_receipt TEXT, i485_decided TEXT, i485_decision TEXT, nvc_complete TEXT,
             consular_scheduled TEXT, consular_interview TEXT, visa_issued TEXT, consular_outcome TEXT);
@@ -146,9 +146,10 @@ def seeded() -> SplitSqlite:
         # The sample's first look at a receipt: no status before it, so no move.
         ("IOE0000000021", "2026-04-02", None, "waiting", None, "Case Was Received"),
     ])
-    ins(m, "reported_cases(case_id, shows, category, chargeability, i140_receipt, i140_decided, i140_decision)", [
-        ("sheet:1", 1, "EB-2", "India", "2024-02-01", "2024-03-01", "approved"),
-        ("private:1", 0, "EB-3", None, "2024-02-01", None, None),
+    ins(m, "reported_cases(case_id, shows, listed, category, chargeability, i140_receipt, i140_decided, i140_decision)", [
+        ("sheet:1", 1, 1, "EB-2", "India", "2024-02-01", "2024-03-01", "approved"),
+        ("private:1", 0, 0, "EB-3", None, "2024-02-01", None, None),
+        ("timeline:1", 1, 0, "EB-3", None, "2024-02-01", None, None),  # shared on this site: figures only
     ])
     ins(m, "employer_page_map", [("acme-llc", "acme"), ("acme-inc", "acme"), ("zeta-farms", "zeta-farms"),
                                  ("zeta-inc", "zeta"), ("island-co", "island-co")])
@@ -234,8 +235,8 @@ def check_first_build() -> SplitSqlite:
     check("a first sighting is no move; the block and how the number came in are kept",
           (u3["moved_on"], u3["since_on"], u3["block"], u3["kind"], u3["filed_on"]),
           (None, "2026-04-02", "IOE00000", "typed", "2026-04-01"))
-    check("a report that doesn't show is never listed",
-          (("report", "report:sheet:1") in main_rows, ("report", "report:private:1") in main_rows), (True, False))
+    check("a report that doesn't show, or was shared on this site, is never listed",
+          [k[1] for k in main_rows if k[0] == "report"], ["report:sheet:1"])
     check("the run is recorded with what it wrote", plain_run, ("ok", plain_written))
     check("and the sample's own run with its receipts", last_run(db), ("ok", len(receipts)))
     check("its note counts each family", all(f in out for f in ("perm 5 built", "lca 2 built", "report 1 built")),

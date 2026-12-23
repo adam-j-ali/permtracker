@@ -182,7 +182,7 @@ def check_reports() -> None:
 
 
 def check_report_rows() -> None:
-    base = {"case_id": "sheet:7", "shows": "1", "category": "EB-2", "chargeability": "India"}
+    base = {"case_id": "sheet:7", "shows": "1", "listed": "1", "category": "EB-2", "chargeability": "India"}
     r = ci.report_row({**base, "i140_receipt": "2024-02-01", "i140_decided": "2024-03-01", "i140_decision": "approved",
                        "i485_receipt": "2024-06-01", "i485_decided": "2025-01-10", "i485_decision": "approved"})
     check("a report without a number is its own row at its furthest step",
@@ -210,8 +210,11 @@ def check_report_rows() -> None:
     check("an I-130 on its own", pick(r, "status", "form", "decided_on"), ("DENIED", "I-130", "2025-02-01"))
     r = ci.report_row({**base, "opt_filed": "2026-03-01", "i140_receipt": "2024-02-01"})
     check("the road's own step stands before a filing beside it", pick(r, "status", "form"), ("PENDING", "I-140"))
-    check("a report that doesn't show is never listed", ci.report_row({**base, "shows": "0"}), None)
-    check("a report with no id is never listed", ci.report_row({"shows": "1"}), None)
+    check("a report that isn't listed is never a row", ci.report_row({**base, "listed": "0"}), None)
+    check("a report with no id is never listed", ci.report_row({"shows": "1", "listed": "1"}), None)
+    check("a timeline or a consulate report shared on this site is never a row: the policy says a list never shows its "
+          "exact dates", (ci.report_row({**base, "case_id": "timeline:1", "listed": "0", "i485_receipt": "2025-05-01"}),
+                          ci.report_row({**base, "listed": None, "i485_receipt": "2025-05-01"})), (None, None))
     r = ci.report_row(base)
     check("a report with no step yet", pick(r, "status", "status_group", "is_final"), (None, "other", 0))
 
