@@ -1,0 +1,338 @@
+/**
+ * The site's small colour pictures. `node scripts/bold-pictures/build.mjs` writes one SVG a picture under
+ * public/images/bold/ and their sizes and ground colours to src/lib/boldPictures.ts.
+ *
+ * The rules: one clear object a picture, whole at 112 pixels; full colour with a dark ink edge; one lime part; a quiet
+ * tinted ground, set by the page so it follows the theme. One part answers the mouse (src/components/ui/picture-motion.tsx).
+ */
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import {
+  AMBER, BLUE, GREEN, INK, LIME, PAPER, STONE, TEAL, WHITE, YELLOW,
+  at, box, dial, disc, drawnPoints, drum, faceX, faceY, line, mix, num, outline, place, poly, reach, shadow, startFrame, wheel,
+} from "./draw.mjs";
+
+const V2 = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+/** A wall calendar of twelve months; the lime one stands out from the page. */
+function month() {
+  let s = shadow(-6, -2, 72, 30) + box(0, 6, 0, 60, 16, 5, STONE) + box(3, 8, 5, 54, 9, 50, PAPER);
+  s += faceY(17, 3, 57, 43, 55, AMBER, 1.6) + poly([[3, 8, 55], [57, 8, 55], [57, 17, 55], [3, 17, 55]], mix(AMBER, WHITE, 0.35));
+  s += faceX(57, 8, 17, 43, 55, mix(AMBER, INK, 0.26), 1.6);
+  for (const x of [15, 30, 45]) s += line([[x, 12.5, 55], [x, 12.5, 60], [x, 17, 60], [x, 17, 51]], 2.2);
+  const cells = [];
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 4; col++) {
+      const [x, z] = [7 + col * 12, 31 - row * 11.2];
+      const decided = row * 4 + col < 5;
+      s += faceY(17, x, x + 9.5, z, z + 8.6, decided ? mix(LIME, WHITE, 0.55) : mix(YELLOW, WHITE, 0.45), 0.9);
+      cells.push([x, z]);
+    }
+  }
+  return s + cells.map(([x, z], i) => place(box(x - 1.2, 17, z - 1.2, 12, 5, 11, LIME, 1.5), i === 6)).join("");
+}
+
+/** A standing clock, most of its face passed; the hand points at the pointer. */
+function wait() {
+  const [cx, cz, front] = [30, 36, 20];
+  const f = (a, r) => [cx + r * Math.sin((a * Math.PI) / 180), front, cz + r * Math.cos((a * Math.PI) / 180)];
+  let s = shadow(2, 6, 54, 22) + box(8, 8, 0, 44, 14, 6, STONE) + box(26.5, 11.5, 60, 7, 6, 8, STONE) + box(23, 10, 67, 14, 9, 6, LIME);
+  const rim = outline([...dial(cx, 9, cz, 27), ...dial(cx, front, cz, 27)]);
+  s += `<path d="M${rim.map((p) => p.map(num).join(" ")).join("L")}Z" fill="${mix(AMBER, INK, 0.22)}" stroke="${INK}" stroke-width="1.6"/>`;
+  s += poly(dial(cx, front, cz, 27), AMBER) + poly(dial(cx, front, cz, 21.5), WHITE, 1.4);
+  s += poly([[cx, front, cz], ...dial(cx, front, cz, 18.5, 0, 225)], YELLOW, 1.1);
+  for (let a = 0; a < 360; a += 30) s += line([f(a, 18.8), f(a, 21)], a % 90 ? 1 : 2);
+  const [px, py] = at([cx, front, cz]).map(num);
+  // Drawn flat, then laid on the clock's face by the matrix, so turning the hand turns it on the face.
+  return (
+    s +
+    `<g transform="matrix(.866 .5 0 1 ${px} ${py})"><g data-spot-aim="225" transform="rotate(225)"><path d="M-2.3 5L-1.5 -17.5H1.5L2.3 5Z" fill="${INK}" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/></g><circle r="3.4" fill="${LIME}" stroke="${INK}" stroke-width="1.4"/></g>`
+  );
+}
+
+/** A ruler in four parts with a flag on it; the flag slides to the pointer. */
+function date() {
+  const parts = [BLUE, AMBER, GREEN, TEAL];
+  let s = shadow(-34, -2, 96, 26) + parts.map((c, i) => box(-32 + i * 23, 2, 0, 23, 18, 9, c)).join("");
+  parts.forEach((_, i) => {
+    for (let k = 1; k < 4; k++) s += line([[-32 + i * 23 + k * 5.75, 20, 9], [-32 + i * 23 + k * 5.75, k === 2 ? 12 : 15, 9]], 1);
+  });
+  const x = 26;
+  const [ex, ey] = at([x, 9, 9]).map(num);
+  const step = (dx) => at([dx, 0, 0]).map(num).join(" ");
+  return (
+    s +
+    `<g data-spot-slide="${step(-51)};${step(27)}"><ellipse cx="${ex}" cy="${ey}" rx="8" ry="4.4" fill="${WHITE}" stroke="${INK}" stroke-width="1.6"/>` +
+    line([[x, 9, 9], [x, 9, 54]], 3.4) +
+    poly([[x, 9, 54], [x - 26, 9, 54], [x - 19, 9, 45.5], [x - 26, 9, 37], [x, 9, 37]], LIME) +
+    "</g>"
+  );
+}
+
+/** An open envelope with a bell on it; the letter rises as the pointer comes near. */
+function email() {
+  const dark = (share) => mix(BLUE, INK, share);
+  let s = shadow(-4, 0, 70, 26) + box(0, 4, 0, 62, 14, 5, STONE);
+  s += box(3, 6, 5, 56, 10, 38, { top: dark(0.35), left: dark(0.2), right: dark(0.4) });
+  s += `<g data-spot-lift="0 -7">${box(9, 9, 12, 44, 3, 46, PAPER)}${faceY(12, 14, 30, 48, 52, LIME, 1)}${faceY(12, 40, 49, 43.5, 52, AMBER, 1)}${line([[14, 12, 42], [36, 12, 42]])}${line([[14, 12, 36], [42, 12, 36]])}</g>`;
+  s += poly([[3, 16, 5], [59, 16, 5], [59, 16, 43], [31, 16, 21], [3, 16, 43]], BLUE) + poly([[59, 6, 5], [59, 16, 5], [59, 16, 43], [59, 6, 43]], dark(0.28));
+  s += line([[3, 16, 5], [25, 16, 25.5]]) + line([[59, 16, 5], [37, 16, 25.5]]);
+  const [x, y] = at([59, 16, 45]);
+  return (
+    s +
+    `<circle cx="${num(x)}" cy="${num(y)}" r="9" fill="${LIME}" stroke="${INK}" stroke-width="1.8"/>` +
+    `<path d="M${num(x - 4)} ${num(y + 2.6)}h8c-1.4-1.2-1.3-2.6-1.3-4.2a2.7 2.7 0 0 0-5.4 0c0 1.6.1 3-1.3 4.2zM${num(x - 1)} ${num(y + 4.4)}h2" fill="${INK}" stroke="${INK}" stroke-width="1" stroke-linejoin="round"/>`
+  );
+}
+
+/** Two office towers under a magnifying glass; the glass follows the pointer. */
+function employer() {
+  let s = shadow(-8, -6, 58, 50) + box(-6, -4, 0, 52, 44, 4, STONE) + box(0, 2, 4, 22, 22, 62, mix(BLUE, WHITE, 0.12)) + box(18, 6, 4, 24, 28, 40, mix(BLUE, WHITE, 0.55));
+  for (let r = 0; r < 5; r++) for (const x of [3, 12.5]) s += faceY(24, x, x + 6.5, 14 + r * 10, 20 + r * 10, r === 3 ? YELLOW : WHITE, 1);
+  for (let r = 0; r < 3; r++) for (const x of [21, 31.5]) s += faceY(34, x, x + 7, 14 + r * 10, 20 + r * 10, (r + x) % 2 ? YELLOW : WHITE, 1);
+  for (let r = 0; r < 3; r++) for (const y of [9, 17.5, 26]) s += faceX(42, y, y + 5.5, 14 + r * 10, 20 + r * 10, (r * 3 + y) % 4 ? WHITE : YELLOW, 1);
+  s += faceY(34, 26, 34, 4, 12, LIME, 1.4);
+  const [x, y] = at([10, 34, 40]);
+  const c = `cx="${num(x)}" cy="${num(y)}" r="13.5"`;
+  return (
+    s +
+    `<g data-spot-follow="9 7"><path d="M${num(x + 9.5)} ${num(y + 9.5)}l12 12" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path d="M${num(x + 11)} ${num(y + 11)}l10.5 10.5" stroke="${LIME}" stroke-width="5" stroke-linecap="round"/>` +
+    `<circle ${c} fill="#fff" fill-opacity=".38" stroke="${INK}" stroke-width="6"/><circle ${c} fill="none" stroke="#fff" stroke-width="2.4"/></g>`
+  );
+}
+
+/** Three steps up to a green card; the pin stands on the step nearest the pointer. */
+function after() {
+  let s = shadow(-6, -4, 74, 40);
+  for (const [x, colour, h] of [[0, TEAL, 36], [21, GREEN, 24], [42, AMBER, 12]]) {
+    s += box(x, 0, 0, 21, 30, h, colour) + poly([[x + 17.5, 0, h], [x + 21, 0, h], [x + 21, 30, h], [x + 17.5, 30, h]], mix(colour, WHITE, 0.62), 1);
+  }
+  s += box(1, 6, 36, 17, 9, 3.5, STONE) + box(0, 9, 39.5, 20, 3.2, 24, LIME) + faceY(12.2, 2.5, 8.5, 48, 58.5, WHITE, 1.2);
+  s += line([[11, 12.2, 57], [17, 12.2, 57]], 1.8) + line([[11, 12.2, 52.5], [17, 12.2, 52.5]], 1.8) + line([[2.8, 12.2, 44.5], [17, 12.2, 44.5]], 1.8);
+  const pin = ([x, h], i) => {
+    const [a, b] = at([x, 16, h]);
+    return place(
+      `<ellipse cx="${num(a)}" cy="${num(b)}" rx="6" ry="3.2" fill="${INK}" opacity=".25"/><path d="M${num(a)} ${num(b - 1)}c-9-10-7.5-19 0-19s9 9 0 19z" fill="${YELLOW}" stroke="${INK}" stroke-width="1.7"/><circle cx="${num(a)}" cy="${num(b - 12.6)}" r="2.9" fill="${WHITE}" stroke="${INK}" stroke-width="1.3"/>`,
+      i === 0,
+    );
+  };
+  return s + [[50.5, 12], [29.5, 24]].map(pin).join("");
+}
+
+const RED = "#DC2626";
+const LEATHER = "#B4632A";
+/** Laid on a standing face (the plane y) or on a flat top (the height z), so what's drawn flat turns on that face. */
+const onFace = (p, svg) => `<g transform="matrix(.866 .5 0 1 ${at(p).map(num).join(" ")})">${svg}</g>`;
+const onTop = (p, svg) => `<g transform="matrix(.866 .5 -.866 .5 ${at(p).map(num).join(" ")})">${svg}</g>`;
+
+/** A compass lying open; its needle points at the pointer. */
+function compass() {
+  let s = shadow(0, 0, 60, 60) + drum(28, 28, 0, 29, 11, AMBER) + disc(28, 28, 11, 23.5, WHITE, 1.4);
+  for (let a = 0; a < 360; a += 45) {
+    const p = (r) => [28 + r * Math.cos((a * Math.PI) / 180), 28 + r * Math.sin((a * Math.PI) / 180), 11];
+    s += line([p(18), p(21.5)], a % 90 ? 1.2 : 2.6);
+  }
+  const needle = `<g data-spot-aim="315" transform="rotate(315)"><path d="M-5 0L0 -18L5 0Z" fill="${RED}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/><path d="M-5 0L0 18L5 0Z" fill="${WHITE}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/><circle r="3" fill="${LIME}" stroke="${INK}" stroke-width="1.4"/></g>`;
+  return s + onTop([28, 28, 11.6], needle);
+}
+
+/** A rubber stamp over a stamped letter; the stamp lifts as the pointer comes near. */
+function stamp() {
+  let s = shadow(-8, -4, 76, 62) + box(-6, -2, 0, 72, 56, 4, PAPER);
+  for (const y of [6, 13, 20]) s += line([[2, y, 4], [y === 20 ? 26 : 44, y, 4]], 2, "#9AA39A");
+  s += poly([[26, 24, 4], [58, 24, 4], [58, 46, 4], [26, 46, 4]], mix(LIME, WHITE, 0.62), 1.6) + line([[33, 35, 4], [39, 41, 4], [51, 29, 4]], 3, mix(GREEN, INK, 0.2));
+  return s + `<g data-spot-lift="0 -9">${box(24, 22, 17, 34, 24, 6, INK)}${box(22, 20, 23, 38, 28, 9, LIME)}${drum(41, 34, 32, 5.5, 14, AMBER)}${drum(41, 34, 46, 10, 9, AMBER)}</g>`;
+}
+
+/** Four case files on a moving belt; the lime one is the file nearest the pointer. */
+function line4() {
+  let s = shadow(-12, 2, 112, 34) + box(-8, 4, 0, 104, 26, 5, STONE) + box(-10, 2, 5, 108, 30, 6, mix(INK, WHITE, 0.22));
+  for (let i = 0; i < 9; i++) s += line([[-2 + i * 12, 2, 11], [-2 + i * 12, 32, 11]], 1, "#8b918a");
+  const file = (i, colour) => box(-3 + i * 25, 6, 11, 17, 22, 26, colour) + faceY(28, 0.5 + i * 25, 10.5 + i * 25, 25, 32, WHITE, 1.1);
+  const each = [0, 1, 2, 3].map((i) => file(i, i < 2 ? mix(YELLOW, WHITE, 0.1) : mix(YELLOW, WHITE, 0.1)));
+  return s + each.map((svg, i) => svg + place(file(i, LIME), i === 1)).join("");
+}
+
+/** Four stacks of coins, each higher; the stack nearest the pointer gets the lime coin. */
+function coins() {
+  const s = shadow(-8, 0, 104, 34) + box(-6, 2, 0, 98, 30, 5, STONE);
+  return (
+    s +
+    [2, 4, 6, 8]
+      .map((count, i) => {
+        const [x, y] = [7 + i * 24, 17];
+        let stack = "";
+        for (let k = 0; k < count; k++) stack += drum(x, y, 5 + k * 5, 10.5, 5, mix(AMBER, YELLOW, 0.55), 1.3);
+        const z = 5 + count * 5;
+        return stack + place(drum(x, y, z, 10.5, 5, LIME, 1.5), i === 3);
+      })
+      .join("")
+  );
+}
+
+/** A green card standing in its holder; it rises as the pointer comes near. */
+function card() {
+  let s = shadow(-8, 0, 92, 34) + box(-6, 4, 0, 86, 26, 7, STONE);
+  s += `<g data-spot-lift="0 -6">${box(0, 13, 7, 74, 5, 50, LIME)}${faceY(18, 5, 25, 24, 50, WHITE, 1.5)}${wheel(15, 18.2, 41, 5, 0.1, mix(TEAL, WHITE, 0.35))}`;
+  s += poly([[7, 18, 24], [8, 18, 31], [12, 18, 34], [18, 18, 34], [22, 18, 31], [23, 18, 24]], mix(TEAL, WHITE, 0.35), 1.4);
+  s += `${line([[32, 18, 48], [66, 18, 48]], 3)}${line([[32, 18, 40], [58, 18, 40]], 2.2)}${line([[32, 18, 33], [62, 18, 33]], 2.2)}${faceY(18, 5, 68, 11, 18, mix(LIME, INK, 0.3), 1.3)}</g>`;
+  return s + poly([[-6, 22, 0], [80, 22, 0], [80, 22, 9], [-6, 22, 9]], WHITE) + poly([[-6, 18, 9], [80, 18, 9], [80, 22, 9], [-6, 22, 9]], WHITE) + poly([[80, 18, 0], [80, 22, 0], [80, 22, 9], [80, 18, 9]], "#c9cfc6");
+}
+
+/** A picker's crate of apples; the one nearest the pointer is the lime one. */
+function crate() {
+  const wood = "#C98A4B";
+  let s = shadow(-6, -4, 78, 60) + box(0, 0, 0, 66, 4, 26, wood) + box(0, 4, 0, 4, 44, 26, wood);
+  s += poly([[4, 4, 20], [62, 4, 20], [62, 48, 20], [4, 48, 20]], mix(wood, INK, 0.45));
+  const apple = (x, y, colour) => {
+    const [a, b] = at([x, y, 25]);
+    return `<circle cx="${num(a)}" cy="${num(b)}" r="9.4" fill="${colour}" stroke="${INK}" stroke-width="1.6"/><path d="M${num(a)} ${num(b - 6)}q1-5 5-6" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/><circle cx="${num(a - 3.4)}" cy="${num(b - 2.6)}" r="2" fill="#fff" opacity=".7"/>`;
+  };
+  const spots = [[12, 12], [28, 11], [45, 12], [13, 28], [30, 27], [47, 28], [20, 42], [38, 42], [54, 42]];
+  s += spots.map(([x, y], i) => apple(x, y, i % 3 === 1 ? "#F87171" : RED) + place(apple(x, y, LIME), i === 4)).join("");
+  for (const z of [0, 14]) s += box(0, 48, z, 66, 4, 11, wood) + box(66, 0, z, 4, 52, 11, wood);
+  return s;
+}
+
+/** A bar chart standing on a plate; the bar nearest the pointer turns lime. */
+function bars() {
+  const s = shadow(-8, 0, 104, 34) + box(-6, 2, 0, 98, 30, 5, STONE);
+  return s + [18, 30, 24, 44, 56].map((h, i) => box(-1 + i * 18, 9, 5, 14, 15, h, BLUE) + place(box(-1 + i * 18, 9, 5, 14, 15, h, LIME), i === 4)).join("");
+}
+
+/** A stack of three books, the top one with a ribbon; it lifts as the pointer comes near. */
+function books() {
+  const book = (x, y, z, w, d, h, c) => box(x, y, z, w, d, 2, c) + box(x + 1, y + 1, z + 2, w - 3, d - 3, h - 4, PAPER, 1.2) + faceY(y + d - 2, x + 1, x + w - 2, z + h / 2, z + h / 2 + 0.2, INK, 0.7) + box(x, y, z + h - 2, w, d, 2, c);
+  const s = shadow(-6, -4, 78, 60) + book(0, 0, 0, 66, 50, 13, TEAL) + book(5, 2, 13, 58, 44, 12, AMBER);
+  return s + `<g data-spot-lift="0 -8">${book(1, 4, 25, 60, 42, 13, BLUE)}${poly([[40, 4, 38], [48, 4, 38], [48, 46, 38], [40, 46, 38]], LIME, 1.4)}${poly([[40, 46, 38], [48, 46, 38], [48, 46, 20], [44, 46, 24], [40, 46, 20]], LIME, 1.4)}</g>`;
+}
+
+/** A briefcase of case files; a file rises from it as the pointer comes near. */
+function practice() {
+  let s = shadow(-6, 0, 82, 40) + box(0, 6, 0, 70, 26, 44, { top: mix(LEATHER, INK, 0.45), left: mix(LEATHER, INK, 0.2), right: mix(LEATHER, INK, 0.35) });
+  s += `<g data-spot-lift="0 -8">${box(8, 13, 14, 54, 3, 46, PAPER)}${box(12, 18, 14, 50, 3, 40, YELLOW)}${faceY(21, 16, 34, 47, 51, WHITE, 1)}</g>`;
+  s += poly([[0, 32, 0], [70, 32, 0], [70, 32, 42], [0, 32, 42]], LEATHER) + poly([[70, 6, 0], [70, 32, 0], [70, 32, 42], [70, 6, 42]], mix(LEATHER, INK, 0.28));
+  s += line([[25, 32, 34], [25, 32, 25], [45, 32, 25], [45, 32, 34]], 5.4) + line([[25, 32, 34], [25, 32, 25], [45, 32, 25], [45, 32, 34]], 2.2, mix(LEATHER, WHITE, 0.4));
+  for (const x of [9, 53]) s += faceY(32, x, x + 8, 32, 40, LIME, 1.4);
+  return s;
+}
+
+/** A safe with its dial; the dial's mark points at the pointer. */
+function safe() {
+  let s = shadow(-6, -2, 78, 60) + box(4, 6, 0, 8, 40, 5, INK) + box(54, 6, 0, 8, 40, 5, INK) + box(0, 2, 5, 66, 48, 62, mix(BLUE, INK, 0.12));
+  s += faceY(50, 6, 60, 12, 61, mix(BLUE, WHITE, 0.28), 1.8) + faceY(50, 10, 56, 16, 57, mix(BLUE, WHITE, 0.45), 1.4);
+  for (const z of [22, 44]) s += box(56, 50, z, 5, 3, 9, STONE, 1.3);
+  s += wheel(29, 54, 37, 14.5, 4, WHITE, STONE);
+  let marks = "";
+  for (let a = 0; a < 360; a += 30) marks += `<path d="M0 -12.6V-9.8" stroke="${INK}" stroke-width="1.5" transform="rotate(${a})"/>`;
+  return s + onFace([29, 54, 37], `${marks}<g data-spot-aim="60" transform="rotate(60)"><circle r="7.4" fill="${LIME}" stroke="${INK}" stroke-width="1.6"/><path d="M0 0V-9.4" stroke="${INK}" stroke-width="3" stroke-linecap="round"/></g>`);
+}
+
+/** An open case folder with a page in it; the page rises as the pointer comes near. */
+function folder() {
+  let s = shadow(-6, 0, 86, 34) + box(0, 6, 0, 74, 3, 50, mix(AMBER, INK, 0.1)) + box(4, 6, 50, 24, 3, 7, LIME);
+  s += `<g data-spot-lift="0 -7">${box(7, 11, 4, 60, 2, 48, PAPER)}${line([[14, 13, 46], [44, 13, 46]], 2.6)}${line([[14, 13, 39], [58, 13, 39]], 2, "#9AA39A")}${line([[14, 13, 33], [52, 13, 33]], 2, "#9AA39A")}</g>`;
+  return s + box(0, 16, 0, 74, 3, 31, AMBER) + faceY(19, 8, 32, 14, 23, WHITE, 1.3);
+}
+
+/** A reception bell; it leans toward the pointer. */
+function bell() {
+  let s = shadow(-4, 0, 66, 60) + drum(28, 28, 0, 31, 6, mix(INK, WHITE, 0.18));
+  reach([28, 28, 53]);
+  const [x, y] = at([28, 28, 6]);
+  const p = (dx, dy) => `${num(x + dx)} ${num(y + dy)}`;
+  s += `<g data-spot-follow="2.5 1.5"><path d="M${p(-32, 0)}C${p(-32, -42)} ${p(32, -42)} ${p(32, 0)}C${p(32, 17)} ${p(-32, 17)} ${p(-32, 0)}Z" fill="${YELLOW}" stroke="${INK}" stroke-width="1.8"/>`;
+  s += `<path d="M${p(31, 1)}C${p(30, -38)} ${p(5, -33)} ${p(4, -31)}C${p(17, -22)} ${p(20, -4)} ${p(14, 11.6)}C${p(26, 9)} ${p(31, 5)} ${p(31, 1)}Z" fill="${mix(YELLOW, AMBER, 0.7)}"/><path d="M${p(-23, -9)}C${p(-21, -18)} ${p(-15, -24)} ${p(-9, -26)}" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>`;
+  s += `<path d="M${p(-32, 0)}C${p(-32, 17)} ${p(32, 17)} ${p(32, 0)}" fill="none" stroke="${INK}" stroke-width="1.8"/>`;
+  return s + `<path d="M${p(-3.4, -31)}V${num(y - 39)}H${num(x + 3.4)}V${num(y - 31)}Z" fill="${STONE}" stroke="${INK}" stroke-width="1.6"/><ellipse cx="${num(x)}" cy="${num(y - 40)}" rx="8.4" ry="5" fill="${LIME}" stroke="${INK}" stroke-width="1.8"/></g>`;
+}
+
+/** A signpost with three arms; the arm nearest the pointer is the lime one. */
+function signpost() {
+  const s = shadow(4, 4, 44, 40) + drum(26, 26, 0, 18, 6, STONE) + drum(26, 26, 6, 3.6, 72, mix(LEATHER, WHITE, 0.2));
+  const right = (z, c) => poly([[14, 30, z], [54, 30, z], [62, 30, z + 6.5], [54, 30, z + 13], [14, 30, z + 13]], c) + poly([[14, 27, z + 13], [54, 27, z + 13], [54, 30, z + 13], [14, 30, z + 13]], mix(c, WHITE, 0.4), 1.3);
+  const left = (z, c) => poly([[30, 12, z], [30, 50, z], [30, 58, z + 6.5], [30, 50, z + 13], [30, 12, z + 13]], c) + poly([[27, 12, z + 13], [30, 12, z + 13], [30, 50, z + 13], [27, 50, z + 13]], mix(c, WHITE, 0.4), 1.3);
+  const arms = [[right, 58, BLUE], [left, 40, AMBER], [right, 22, TEAL]];
+  return s + arms.map(([arm, z, c], i) => arm(z, c) + place(arm(z, LIME), i === 1)).join("");
+}
+
+/** A plug and its socket; the plug slides home as the pointer comes to it. */
+function plug() {
+  let s = shadow(-8, 0, 60, 96) + box(-4, 0, 0, 52, 22, 50, BLUE) + faceY(22, 3, 41, 9, 43, mix(BLUE, WHITE, 0.72), 1.5);
+  for (const x of [12, 26]) s += faceY(22, x, x + 6, 22, 32, INK, 1);
+  const cable = [[22, 74, 23], [22, 82, 22], [22, 90, 12], [22, 96, 3], [30, 104, 3]];
+  s += `<g data-spot-slide="${at([0, 4, 0]).map(num).join(" ")};${at([0, -16, 0]).map(num).join(" ")}">${line(cable, 7.6)}${line(cable, 4, mix(INK, WHITE, 0.4))}`;
+  for (const x of [13, 27]) s += box(x, 30, 25, 4, 16, 4, STONE, 1.4);
+  return s + box(5, 46, 9, 34, 26, 30, LIME) + faceY(72, 12, 32, 20, 28, WHITE, 1.3) + "</g>";
+}
+
+/** `ground`: the tint the page puts behind a picture, light theme then dark. */
+const AMBER_GROUND = ["#FCEBCB", "#3A2E17"];
+const YELLOW_GROUND = ["#FFF3CC", "#38321A"];
+const SKY_GROUND = ["#DDEBFF", "#1B2A40"];
+const BLUE_GROUND = ["#D9E6FF", "#1A2744"];
+const GREEN_GROUND = ["#DDF2E8", "#17322A"];
+
+/** `act` and `pivot`: how the marked part answers the mouse (PictureMotion). */
+const PICTURES = [
+  { name: "month", act: "show-near", body: month, ground: AMBER_GROUND },
+  { name: "wait", act: "aim", body: wait, ground: YELLOW_GROUND },
+  { name: "date", act: "slide", pivot: at([26, 9, 9]), body: date, ground: SKY_GROUND },
+  { name: "email", act: "lift", body: email, ground: BLUE_GROUND },
+  { name: "employer", act: "follow", body: employer, ground: SKY_GROUND },
+  { name: "after", act: "show-near", body: after, ground: GREEN_GROUND },
+  { name: "compass", act: "aim", body: compass, ground: SKY_GROUND },
+  { name: "stamp", act: "lift", body: stamp, ground: GREEN_GROUND },
+  { name: "queue", act: "show-near", body: line4, ground: YELLOW_GROUND },
+  { name: "coins", act: "show-near", body: coins, ground: AMBER_GROUND },
+  { name: "card", act: "lift", body: card, ground: GREEN_GROUND },
+  { name: "crate", act: "show-near", body: crate, ground: YELLOW_GROUND },
+  { name: "bars", act: "show-near", body: bars, ground: BLUE_GROUND },
+  { name: "books", act: "lift", body: books, ground: SKY_GROUND },
+  { name: "practice", act: "lift", body: practice, ground: AMBER_GROUND },
+  { name: "safe", act: "aim", body: safe, ground: BLUE_GROUND },
+  { name: "folder", act: "lift", body: folder, ground: AMBER_GROUND },
+  { name: "bell", act: "follow", body: bell, ground: YELLOW_GROUND },
+  { name: "signpost", act: "show-near", body: signpost, ground: GREEN_GROUND },
+  { name: "plug", act: "slide", pivot: at([22, 59, 24]), body: plug, ground: BLUE_GROUND },
+];
+
+/** Every picture is one shape, so any two sit side by side; the object fills it. */
+const [WIDTH, HEIGHT] = [276, 200];
+/** The part of the drawing shown: everything drawn, with room for the line around it. */
+function frame() {
+  const xs = drawnPoints().map(([x]) => x);
+  const ys = drawnPoints().map(([, y]) => y);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  let [w, h] = [x1 - x0 + 6, y1 - y0 + 6];
+  if (w / h < WIDTH / HEIGHT) w = (h * WIDTH) / HEIGHT;
+  else h = (w * HEIGHT) / WIDTH;
+  return [(x0 + x1) / 2 - w / 2, (y0 + y1) / 2 - h / 2, w, h].map((v) => v.toFixed(1)).join(" ");
+}
+
+const dir = join(V2, "public", "images", "bold");
+mkdirSync(dir, { recursive: true });
+const rows = PICTURES.map(({ name, act, pivot, body, ground }) => {
+  startFrame();
+  const drawing = body();
+  const from = pivot ? ` data-pivot="${pivot.map(num).join(" ")}"` : "";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" id="bold-${name}" width="${WIDTH}" height="${HEIGHT}" viewBox="${frame()}" data-spot-act="${act}"${from}>${drawing}</svg>\n`;
+  writeFileSync(join(dir, `${name}.svg`), svg);
+  console.log(name, `${(svg.length / 1024).toFixed(1)} KB`);
+  return `  ${name}: { width: ${WIDTH}, height: ${HEIGHT}, src: "/images/bold/${name}.svg", ground: ["${ground[0]}", "${ground[1]}"] },`;
+});
+writeFileSync(
+  join(V2, "src", "lib", "boldPictures.ts"),
+  `/**
+ * The site's small colour pictures. Written by scripts/bold-pictures/build.mjs, with the SVGs under public/images/bold/:
+ * change the drawing there. \`ground\` is the tint the page puts behind a picture, light theme then dark.
+ */
+export const BOLD_PICTURES = {
+${rows.join("\n")}
+} as const satisfies Record<string, { width: number; height: number; src: string; ground: readonly [string, string] }>;
+
+export type BoldPictureName = keyof typeof BOLD_PICTURES;
+`,
+);

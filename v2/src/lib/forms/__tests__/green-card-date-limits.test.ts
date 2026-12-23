@@ -62,7 +62,8 @@ describe("the green card dates", () => {
       }
     }
     expect(off).toEqual([]);
-  });
+    // thousands of whole-case checks a road: a second here, over five on a busy runner
+  }, 60_000);
 
   it("holds the I-485 to each road's own step before it", () => {
     const min = (c: Record<string, string>) => getAllDateConstraints(c as Partial<CaseFormData>).i485FilingDate?.min;

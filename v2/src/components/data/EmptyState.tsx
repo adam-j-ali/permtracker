@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 
-import { SpotPicture } from "@/components/ui/spot-picture";
-import type { SpotPictureName } from "@/lib/spotPictures";
+import { BoldPicture } from "@/components/ui/bold-picture";
+import type { BoldPictureName } from "@/lib/boldPictures";
 import { cn } from "@/lib/utils";
 
 /**
@@ -16,7 +16,7 @@ export function EmptyState({
   title,
   children,
   action,
-  spot,
+  picture,
   icon,
   heading = "h2",
   className,
@@ -28,7 +28,7 @@ export function EmptyState({
   /** The one next step. */
   action?: { href: string; label: string } | null;
   /** A drawn picture beside the words, where one helps. */
-  spot?: SpotPictureName;
+  picture?: BoldPictureName;
   /** A Phosphor icon, where no picture fits. */
   icon?: ReactNode;
   /** The title's level, so the page's outline stays in order. */
@@ -39,8 +39,8 @@ export function EmptyState({
   return (
     <section className={cn("border-2 border-border bg-tint p-5 shadow-hard-sm sm:p-6", className)}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
-        {spot ? (
-          <SpotPicture name={spot} alt="" className="w-24 shrink-0 sm:w-28" />
+        {picture ? (
+          <BoldPicture name={picture} framed className="w-28 shrink-0 sm:w-36" />
         ) : icon ? (
           <span
             aria-hidden="true"

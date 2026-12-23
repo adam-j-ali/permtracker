@@ -26,7 +26,7 @@ import { ListPages } from "@/components/ui/list-pages";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { ChapterFold } from "@/components/entities/ChapterFold";
 import { OpenOnHash } from "@/components/legal/OpenOnHash";
-import { SpotPicture } from "@/components/ui/spot-picture";
+import { BoldPicture } from "@/components/ui/bold-picture";
 import { CodeWindow } from "@/components/marketing/CodeWindow";
 import { StageBand } from "@/components/scroll/StageBand";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -393,8 +393,8 @@ export default function DevelopersPage() {
               isn&rsquo;t counted. Writing to your cases is reserved for the firm tools and can&rsquo;t be granted yet.
             </p>
           </div>{" "}
-          {/* A key cabinet, decorative beside the section that describes keys. */}
-          <SpotPicture name="developers-keys" alt="" className="w-24 shrink-0 sm:w-36" />
+          {/* A plug at its socket, decorative beside the section that describes keys. */}
+          <BoldPicture name="plug" framed className="w-28 shrink-0 sm:w-40" />
         </div>{" "}
         <ul className="mt-4 grid grid-cols-1 gap-3 [&>*]:min-w-0 sm:grid-cols-2">
           {GRANTABLE_SCOPES.map((sc) => (

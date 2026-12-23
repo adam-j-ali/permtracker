@@ -431,7 +431,7 @@ export async function FirmRankingsPage({ state }: { state: string }) {
         ) : (
           <EmptyState
             title="The rankings will show here"
-            spot="topic-practice"
+            picture="practice"
             action={{ href: "/perm-attorneys", label: "See every PERM law firm" }}
             className="mt-8"
           >

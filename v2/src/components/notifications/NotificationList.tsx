@@ -32,7 +32,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Pager } from "@/components/ui/pager";
 import { RowsPerPage, useListSize } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SpotPicture } from "@/components/ui/spot-picture";
+import { BoldPicture } from "@/components/ui/bold-picture";
 import { handleOperationError } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 import { safeFormatDistanceToNow } from "@/lib/utils/date";
@@ -313,7 +313,7 @@ export function EmptyState({ activeTab }: { activeTab: NotificationTabType }) {
   return (
     <div className="bg-tint px-4 py-12 text-center">
       {/* A quiet desk bell, decorative beside the words that say there's nothing new. */}
-      <SpotPicture name="empty-notifications" alt="" className="mx-auto mb-3 w-28" />{" "}
+      <BoldPicture name="bell" framed className="mx-auto mb-3 w-36" />{" "}
       <p className="font-heading text-lg font-bold text-foreground">{title}</p>{" "}
       <p className="mx-auto mt-2 max-w-xs text-sm text-muted-foreground">{description}</p>
     </div>

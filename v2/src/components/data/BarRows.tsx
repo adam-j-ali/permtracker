@@ -231,7 +231,7 @@ export function StackedBar({
 /** The empty state every USCIS quarterly page shares: the file has not arrived. The site's one empty box. */
 export function QuarterlyEmpty({ file, children }: { file: string; children?: ReactNode }) {
   return (
-    <EmptyState title="USCIS's quarterly figures will show here" spot="topic-data-notes" className="mt-8">
+    <EmptyState title="USCIS's quarterly figures will show here" picture="bars" className="mt-8">
       <p>
         USCIS&apos;s quarterly file ({file}) hasn&apos;t been read into this site&apos;s record yet. The file itself is on{" "}
         <a
