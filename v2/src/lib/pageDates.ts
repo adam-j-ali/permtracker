@@ -214,6 +214,7 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/uscis-processing-times/[form]": "uscisSample",
   "/green-card-timelines": "reported",
   "/eb-1-green-card": "reported",
+  "/h-4-visa": "reported",
   "/niw-processing-time": "reported",
   "/uscis-account-reader": "reported",
   "/i485-by-field-office": "reported",

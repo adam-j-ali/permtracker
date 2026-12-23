@@ -26,6 +26,7 @@ export const LIST_PAGES: readonly string[] = [
   "/consular-posts",
   // The NIW page sets the reported NIW approvals beside USCIS's posted time.
   "/eb-1-green-card",
+  "/h-4-visa",
   "/niw-processing-time",
 ];
 

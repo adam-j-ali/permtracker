@@ -119,6 +119,7 @@ export type DataSection =
   | "fees"
   | "ead-extension"
   | "eb1"
+  | "h4"
   | "job-change"
   | "i485-time"
   | "ead-time"
@@ -311,6 +312,7 @@ export const SECTIONS: DataNavSection[] = [
   // Addressed as visa classes are on this site (h1b-employers, h1b-lottery-odds): the class without its hyphen.
   s("o1-time", "Other visas", "O-1 visa processing time", "/o1-visa-processing-time"),
   s("seasonal-cases", "Other visas", "H-2A, H-2B or CW-1 filings", "/seasonal-cases"),
+  s("h4", "Other visas", "H-4 visa and work permit", "/h-4-visa"),
   // Protection and the courts in a group of their own (Dec 14 2026): immigration court, asylum, Temporary Protected
   // Status and DACA, the roads that don't start with an employer or a relative.
   s("immigration-courts", "Asylum, TPS and DACA", "Immigration court backlog", "/immigration-courts"),
