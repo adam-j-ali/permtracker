@@ -43,6 +43,14 @@ const SENSITIVE_FIELDS = new Set([
 ]);
 
 /**
+ * What a person wrote in these tables never goes into the change log: a change to one of these fields is logged by the
+ * field's name alone. The log is kept while the account is open, so words in it would outlive the row they came from.
+ */
+const NAMED_ONLY: Readonly<Record<string, readonly string[]>> = {
+  jobDescriptionTemplates: ["name", "description"],
+};
+
+/**
  * Helper to serialize values for comparison, handling BigInt
  * Redacts sensitive fields to prevent PII exposure in logs
  */
@@ -192,7 +200,10 @@ export async function logAudit(
 ): Promise<void> {
   try {
     const userId = params.userId ?? await getCurrentUserId(ctx);
-    const changes = calculateChanges(params.oldDoc ?? null, params.newDoc ?? null);
+    const namedOnly = NAMED_ONLY[params.tableName] ?? [];
+    const changes = calculateChanges(params.oldDoc ?? null, params.newDoc ?? null).map((c) =>
+      namedOnly.includes(c.field) ? { field: c.field } : c,
+    );
 
     await ctx.db.insert("auditLogs", {
       userId: userId,

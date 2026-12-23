@@ -236,8 +236,8 @@ export const update = mutation({
       }
     }
 
-    // Capture old state for audit
-    const oldDoc = { ...template };
+    // Capture old state for audit, without the use count: the log then notes the count beside whatever changed
+    const { usageCount: _usageCount, ...oldDoc } = template;
 
     // Update template
     const now = Date.now();
