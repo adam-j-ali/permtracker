@@ -168,6 +168,7 @@ export default async function I485ByFieldOfficePage() {
     const delta = before !== undefined && before !== null && o.empPending !== null ? o.empPending - before : null;
     return {
       key: o.code,
+      href: officeHref(o.code) ?? undefined,
       label: `${o.office}, ${o.state}`,
       sub: delta === null
         ? `${fmt(o.empApproved)} approved, ${fmt(o.empDenied)} denied in the quarter`
@@ -188,6 +189,7 @@ export default async function I485ByFieldOfficePage() {
     .slice(0, 15)
     .map(({ o, q }) => ({
       key: o.code,
+      href: officeHref(o.code) ?? undefined,
       label: `${o.office}, ${o.state}`,
       sub: `${fmt(o.empPending)} pending against ${((o.empApproved ?? 0) + (o.empDenied ?? 0)).toLocaleString("en-US")} decided in the quarter`,
       value: q,
@@ -201,6 +203,7 @@ export default async function I485ByFieldOfficePage() {
     const q = quartersOfWork(o, "fam");
     return {
       key: `fam-${o.code}`,
+      href: officeHref(o.code) ?? undefined,
       label: `${o.office}, ${o.state}`,
       sub: `${fmt(o.famApproved)} approved, ${fmt(o.famDenied)} denied in the quarter${q !== null ? `, about ${q.toFixed(1)} quarters of work` : ""}`,
       value: o.famPending,
@@ -213,6 +216,7 @@ export default async function I485ByFieldOfficePage() {
     .sort((a, b) => (b.empApproved ?? 0) - (a.empApproved ?? 0))
     .map((o) => ({
       key: o.code,
+      href: officeHref(o.code) ?? undefined,
       label: `${o.office} (${o.code})`,
       sub: `${fmt(o.empDenied)} denied, ${fmt(o.empPending)} pending`,
       value: o.empApproved,
@@ -457,7 +461,7 @@ export default async function I485ByFieldOfficePage() {
             Received is new applications entered in the quarter; approved and denied
             are decisions issued in the quarter; pending is what awaited a decision
             on its last day. USCIS notes that transfers between offices and
-            administrative closures aren't in the report, so a pending count can't
+            administrative closures aren&apos;t in the report, so a pending count can&apos;t
             be computed from earlier periods. The office location is where the case
             sits, not the whole area the office covers. Employment-based
             applications are received at a service center and routed from there.

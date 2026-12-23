@@ -4,3 +4,12 @@ export function searchRows(set: string, filters: Readonly<Record<string, string>
   for (const [k, v] of Object.entries(filters)) params.set(`${set}.${k}`, v);
   return `/case-search?${params}`;
 }
+
+/**
+ * Whether filtering a list by this name brings back that name alone. A text filter matches each word anywhere inside a
+ * value, so "Niger" also brings Nigeria's rows: a mark for such a name opens nothing, its rows wouldn't add up to it.
+ */
+export function onlyName(name: string, names: readonly string[]): boolean {
+  const words = name.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  return !names.some((o) => o.toLowerCase() !== name.toLowerCase() && words.every((w) => o.toLowerCase().includes(w)));
+}
