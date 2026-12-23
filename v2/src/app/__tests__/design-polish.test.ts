@@ -12,7 +12,7 @@ const SRC = resolve(__dirname, "..", "..");
 const read = (rel: string) => readFileSync(join(SRC, rel), "utf8");
 const stripCssComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "");
 
-const STYLESHEETS = ["app/globals.css", "app/calendar.css", "components/iso/iso.css"];
+const STYLESHEETS = ["app/globals.css", "app/calendar.css", "components/iso/iso.css", "components/onboarding/tour.css"];
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
