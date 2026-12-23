@@ -32,7 +32,7 @@ export default function CasesPage() {
     <>
       <PastedReadsSaver />
       {/* Crossfades between the list and a case. */}
-      <ViewTransition>
+      <ViewTransition update="none">
         <CasesPageClient />
       </ViewTransition>
     </>

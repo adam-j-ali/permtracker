@@ -646,6 +646,18 @@ describe("dashboard.getRecentActivity", () => {
     expect(result[2].beneficiaryIdentifier).toBe("SECOND");
   });
 
+  test("says a case was added until something on it changes, and never the bare word Updated", async () => {
+    const t = createTestContext();
+    const auth = await createAuthenticatedContext(t, "User A");
+    const id = await auth.mutation(api.cases.create, fixtures.pwd.pwdWorking());
+    await finishScheduledFunctions(t);
+    expect((await auth.query(api.dashboard.getRecentActivity, {}))[0]).toMatchObject({ id, action: "Added" });
+    advanceTime(1000);
+    await auth.mutation(api.cases.update, { id, isFavorite: true });
+    await finishScheduledFunctions(t);
+    expect((await auth.query(api.dashboard.getRecentActivity, {}))[0]).not.toHaveProperty("action");
+  });
+
   test("excludes soft-deleted cases", async () => {
     const t = createTestContext();
     const auth = await createAuthenticatedContext(t, "User A");

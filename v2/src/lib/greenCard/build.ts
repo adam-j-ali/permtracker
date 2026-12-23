@@ -1,6 +1,6 @@
 import { holdsWageRequest } from "@convex/lib/dolCaseNumber";
 import { roadShownOf, type OwnRoadCandidate } from "@convex/lib/ownRoad";
-import { caseRoadView, stepAt, type RoadCase, type RoadViewStep } from "@/lib/caseRoadView";
+import { asylumNextStep, caseRoadView, stepAt, type RoadCase, type RoadViewStep } from "@/lib/caseRoadView";
 import { programNoun, programOf } from "@/lib/flagCaseNumber";
 import { reachedLine, shownStatus, type ReceiptFigures, type ReceiptWatchReading } from "@/lib/myReceipts";
 import type { ReceiptVisits } from "@/lib/db/uscisSample";
@@ -473,6 +473,9 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
   // A road stopped by a denial goes no further until the denial is undone: no step after it is next, dated or not.
   const stopped = road.some((s) => s.state === "stopped");
   const labelsOnly = road.filter((s) => s.state === "ahead").slice(0, 3).map((s): HomeNextStep => ({ label: s.name, window: null }));
+  // An undecided asylum claim's own next step comes before the I-485, which can't be filed until it's granted.
+  const asylumNext = main ? asylumNextStep(main.c, input.today) : null;
+  const ahead = [...(asylumNext ? [{ label: asylumNext, window: null }] : []), ...(forecast?.next ?? labelsOnly)].slice(0, 3);
   return {
     firstName: input.firstName ?? null,
     now: { stepName: nowStep ? inSentence(nowStep) : "the end of the road", days: days !== null && days >= 0 ? days : null },
@@ -492,7 +495,7 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
       (main && !sample && nowStep?.id === "pwd" ? pwdPeers(main.c, input.corpus ?? null, input.today) : null) ??
       (main && !sample && nowStep && days !== null ? reportedPeers(main.c, nowStep, days, stepFigures) : null) ??
       (main && !sample && nowStep ? postedPeers(main.c, nowStep, stepFigures, input.today) : null),
-    next: stopped ? [] : (forecast?.next ?? labelsOnly),
+    next: stopped ? [] : ahead,
     employer: main && !sample ? employerWeek(main.c, input.employerMoves ?? null, input.today) : null,
     doNow: main && !sample ? doNowOf(main.c as unknown as DoNowCase, input.today, input.inquiries ?? [], forecast?.lineCurrent ?? false) : null,
     alerts: [...input.alerts],

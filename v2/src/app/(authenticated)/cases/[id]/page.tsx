@@ -23,7 +23,7 @@ export default async function CaseDetailPage({ params }: Props) {
   const corpus = await getAppCaseCorpus().catch(softFail("cases/[id]/page.getAppCaseCorpus", null));
   return (
     <CaseCorpusProvider corpus={corpus}>
-      <ViewTransition>
+      <ViewTransition update="none">
         <CaseDetailPageClient params={params} />
       </ViewTransition>
     </CaseCorpusProvider>
