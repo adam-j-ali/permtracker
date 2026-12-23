@@ -49,8 +49,8 @@
  * waits). Approving publishes and emails the firm; declining keeps the page as
  * it was and emails the firm the reason. Taking a profile down never waits.
  * `FIRM_PROFILE_REVIEW` (Convex env) picks the reviewer: "manual" (the
- * default) or "auto", whose check (`autoReview`) isn't built yet and so holds
- * everything for the admin. The page is refreshed through
+ * default) or "auto", whose check (`autoReview`) holds everything for the
+ * admin, so nothing publishes unreviewed. The page is refreshed through
  * `/api/revalidate-firm` whenever what it shows changes.
  *
  * @module convex/firmClaims
@@ -121,17 +121,14 @@ export function firmReviewMode(): "manual" | "auto" {
 }
 
 /**
- * The automatic check, not built yet: until it is, it holds everything for the
- * admin, so switching to "auto" can't publish unreviewed words.
+ * The automatic check holds everything for the admin, so switching to "auto"
+ * can't publish unreviewed words.
  *
- * What it should check before saying "publish": plain text only (no link,
- * phone number, address or person's name: `checkProfile` already refuses the
- * obvious forms), 600 characters, facts about the firm rather than promotion
- * ("the best", rankings, guarantees of outcome), nothing about a named client
- * or case, and a website on the verified domain. The likely build is an LLM
- * check through the app's provider fallback (src/lib/ai/providers.ts) from an
- * action, or a Claude routine that reads the admin list; either answers
- * "publish" or "hold" with a reason the admin sees.
+ * A check may answer "publish" only for plain text (no link, phone number,
+ * address or person's name; `checkProfile` refuses the obvious forms), up to
+ * 600 characters of facts about the firm rather than promotion ("the best",
+ * rankings, guarantees of outcome), nothing about a named client or case, and a
+ * website on the verified domain.
  */
 export function autoReview(_profile: FirmProfile, _domain: string): { decision: "publish" | "hold"; reason: string } {
   return { decision: "hold", reason: "The automatic check isn't built yet." };
