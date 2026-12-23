@@ -57,7 +57,7 @@ export const CaseListRow = memo(function CaseListRow({
   const isClosed = c.caseStatus === "closed";
   const open = !isClosed && c.nextDeadline;
   // A person's own case may carry no employer or job title: the heading falls back (convex/lib/caseLabel.ts).
-  const title = caseTitle(c);
+  const title = c.ownTitle ?? caseTitle(c);
   const subtitle = c.positionTitle;
   const role = c.employerName.trim() ? c.positionTitle || c.beneficiaryIdentifier : c.positionTitle;
   const caseName = role ? `${title} - ${role}` : title;

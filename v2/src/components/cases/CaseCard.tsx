@@ -48,7 +48,7 @@ export const CaseCard = memo(function CaseCard({
 }: CaseCardProps) {
   const isClosed = c.caseStatus === "closed";
   // A person's own case may carry no employer or job title: the heading falls back (convex/lib/caseLabel.ts).
-  const title = caseTitle(c);
+  const title = c.ownTitle ?? caseTitle(c);
   const role = c.employerName.trim() ? c.positionTitle || c.beneficiaryIdentifier : c.positionTitle;
   const caseName = role ? `${title} - ${role}` : title;
   const actions = useCardMutations(c._id, c.petitionForm);

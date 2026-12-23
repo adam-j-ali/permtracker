@@ -226,6 +226,8 @@ export interface CaseCardData {
   readonly beneficiaryIdentifier: string;
   /** The name its owner gave the case (lib/caseLabel.ts). */
   readonly roadName?: string;
+  /** What a case with no name and no employer is called (lib/caseWhose.ts), for the signed-in cards and list only. */
+  readonly ownTitle?: string;
   readonly positionTitle: string;
   /** The job's SOC code (seven characters), shown beside the position title. */
   readonly socCode?: string;
