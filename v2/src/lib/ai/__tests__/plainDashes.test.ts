@@ -36,4 +36,22 @@ describe("plainDashes", () => {
     const whole = "One — two—three 4 – 5 `x — y` end";
     expect(await streamed([...whole])).toBe(plainDashes(whole));
   });
+
+  it("comes out the same as cleaning the whole, however it's cut", async () => {
+    const whole = "May – June, 50% — 60%. `a — b` and ```\nx — y\n``` then [p](https://x.test/a—b) https://x.test/c—d — end — `z` — 3 – 4";
+    for (const size of [1, 2, 3, 5, 7, 11]) {
+      const chunks = whole.match(new RegExp(`[\\s\\S]{1,${size}}`, "g"))!;
+      expect(await streamed(chunks)).toBe(plainDashes(whole));
+    }
+  });
+
+  it("stays quick on a very long reply", async () => {
+    const whole = "It takes 3–6 months — maybe more. `a — b` ".repeat(2500) + "```\n" + "x — y\n".repeat(16000);
+    expect(whole.length).toBeGreaterThan(200_000);
+    const chunks = whole.match(/[\s\S]{1,20}/g)!;
+    const started = performance.now();
+    const out = await streamed(chunks);
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect(out).toBe(plainDashes(whole));
+  });
 });
