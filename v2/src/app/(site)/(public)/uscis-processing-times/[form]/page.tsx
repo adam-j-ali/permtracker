@@ -158,6 +158,8 @@ import { K1ReportedWaits } from "@/components/consular/K1ReportedWaits";
 import { FamilyParoleEnded, FAMILY_PAROLE_ANSWER, FAMILY_PAROLE_ID, FAMILY_PAROLE_QUESTION } from "@/components/uscis/FamilyParoleEnded";
 import { I130Moved } from "@/components/uscis/I130Moved";
 import { I130Offices } from "@/components/uscis/I130Offices";
+import { AsylumCourts } from "@/components/uscis/AsylumCourts";
+import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { I130_MOVED_ID, I130_MOVED_QUESTION, i130Move, i130MovedAnswer } from "@/lib/i130Moved";
 import { I130CategoryNote, IR_F2A_ANCHOR, IR_F2A_FAQ, IrOrF2a } from "@/components/uscis/I130Categories";
 import { FormFacts } from "@/components/uscis/FormFacts";
@@ -549,6 +551,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           getSampleCenters().catch(softFail("uscis-processing-times/[form]/page.sampleCenters", null)),
         ])
       : [null, null];
+  // Asylum in immigration court, for the one form USCIS posts no time for. A failed read loses only its section.
+  const courtDoc = page.form === "I-589" ? await getEoirCourts().catch(softFail("uscis-processing-times/[form]/page.eoirCourts", null)) : null;
   // Which way USCIS's newest posting moved this form's times. The hand-read I-140 figures aren't a posting we hold.
   const moves = i140Read ? null : postedMoves(await getPostedPair(page.form).catch(softFail("uscis-processing-times/[form]/page.postedPair", null)));
   // Where the waiting I-130s are held, and the quarter they left the service centers.
@@ -768,6 +772,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ...(month && monthly && monthRows.length > 0 ? [{ id: "monthly", label: "Each month" }] : []),
     ...(i130Moved ? [{ id: I130_MOVED_ID, label: "Moved to a field office" }] : []),
     ...(officeCounts ? [{ id: "offices", label: "Each office" }] : []),
+    ...(courtDoc ? [{ id: "courts", label: "In immigration court" }] : []),
     ...(page.form === "I-130" ? [{ id: FAMILY_PAROLE_ID, label: "Family reunification parole" }] : []),
     ...(optNow ? [{ id: "opt", label: "OPT and STEM OPT" }] : []),
     { id: "next", label: "Where to go next" },
@@ -1414,6 +1419,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       {waiverForm ? <WaiverFigures form={waiverForm} data={waivers} /> : null}{" "}
       {eb5Form ? <Eb5Figures form={eb5Form} data={eb5} /> : null}{" "}
       {i130Moved ? <I130Moved move={i130Moved} /> : null}{" "}
+      {courtDoc ? <AsylumCourts doc={courtDoc} /> : null}{" "}
       {officeCounts ? <I130Offices data={officeCounts} form={page.form === "N-400" ? "N-400" : "I-130"} /> : null}{" "}
       {page.form === "I-130" ? <FamilyParoleEnded /> : null}{" "}
       {page.form === "I-129F" ? <K1ReportedWaits /> : null}{" "}
