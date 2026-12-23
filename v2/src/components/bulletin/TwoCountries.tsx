@@ -2,11 +2,14 @@
 
 import { useId, useState } from "react";
 
+import { FinePrint } from "@/components/data/FinePrint";
 import { CATEGORY_LABEL, COUNTRY_LABEL } from "@/lib/bulletinNext";
 import type { CountryKey } from "@/lib/perm";
 
-/** State's rules of chargeability, 22 CFR 42.12, read Dec 23 2026. The two exceptions are quoted word for word. */
+/** State's rules of chargeability, 22 CFR 42.12, read Dec 23 2026. The two exceptions are quoted word for word. A
+ * parent not using a child's country is USCIS's Policy Manual, volume 7, part A, chapter 6, read the same day. */
 const RULE_URL = "https://www.ecfr.gov/current/title-22/chapter-I/subchapter-E/part-42/subpart-B/section-42.12";
+const USCIS_URL = "https://www.uscis.gov/policy-manual/volume-7-part-a-chapter-6";
 const SPOUSE_RULE =
   "If necessary to prevent the separation of husband and wife, an immigrant spouse, including a spouse born in a dependent area, may be charged to a foreign state to which a spouse is chargeable if accompanying or following to join the spouse, in accordance with INA 202(b)(2).";
 const CHILD_RULE =
@@ -91,17 +94,31 @@ export function TwoCountries({ rows, month }: { rows: readonly TwoCountriesRow[]
           ))}
         </tbody>
       </table>{" "}
-      <p className="mt-4 text-base leading-relaxed text-soft">
-        A visa number normally counts against the country you were born in. State&apos;s rule makes two family exceptions, in
-        these words:
+      <p className="mt-4 text-base leading-relaxed">
+        A husband or wife may use the other&apos;s country of birth when they immigrate together or one follows the other.
       </p>{" "}
-      <blockquote className="mt-3 border-l-2 border-border pl-4 text-base leading-relaxed">{SPOUSE_RULE}</blockquote>{" "}
-      <blockquote className="mt-3 border-l-2 border-border pl-4 text-base leading-relaxed">{CHILD_RULE}</blockquote>{" "}
-      <p className="mt-1">
-        <a href={RULE_URL} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center">
-          22 CFR 42.12, rules of chargeability (opens in a new tab)
+      <p className="mt-2 text-base leading-relaxed">
+        A child may use a parent&apos;s country of birth, but a parent can&apos;t use a child&apos;s (
+        <a href={USCIS_URL} target="_blank" rel="noopener noreferrer" className="link">
+          USCIS Policy Manual, opens in a new tab
         </a>
-      </p>
+        ).
+      </p>{" "}
+      <p className="mt-2 text-base leading-relaxed text-soft">
+        Other exceptions exist.{" "}
+        <a href={RULE_URL} target="_blank" rel="noopener noreferrer" className="link">
+          22 CFR 42.12, all the rules (opens in a new tab)
+        </a>
+      </p>{" "}
+      <FinePrint summary="The rule in State's words" className="mt-2">
+        <blockquote>{SPOUSE_RULE}</blockquote>{" "}
+        <blockquote className="mt-3">{CHILD_RULE}</blockquote>{" "}
+        <p className="mt-3">
+          <a href={RULE_URL} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center">
+            22 CFR 42.12, rules of chargeability (opens in a new tab)
+          </a>
+        </p>
+      </FinePrint>
     </div>
   );
 }
