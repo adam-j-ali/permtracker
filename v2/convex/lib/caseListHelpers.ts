@@ -5,6 +5,7 @@
  * All functions are testable without database dependencies.
  */
 
+import { eta9089Filed } from "./perm/filed";
 import { filingInHand } from "./filingInHand";
 import { FUZZY_MATCH_MIN, everyWordScore } from "./fuzzy";
 import type { CaseCardData, CaseListSortField, SortOrder, ClosedReason } from "./caseListTypes";
@@ -257,7 +258,7 @@ export function projectCaseForCard(caseData: CaseDataForProjection, todayISO: st
   // The day the ETA 9089 window opens
   // Only show when ALL basic recruitment steps are complete (not just end dates)
   let eta9089WindowOpens: string | undefined;
-  if (caseData.recruitmentEndDate && isRecruitmentComplete(caseData) && !caseData.eta9089FilingDate) {
+  if (caseData.recruitmentEndDate && isRecruitmentComplete(caseData) && !eta9089Filed(caseData)) {
     // The one window rule, so the card and the case page never name two days.
     eta9089WindowOpens = calculateFilingWindowFromCase(caseData)?.opens;
   }
@@ -274,6 +275,8 @@ export function projectCaseForCard(caseData: CaseDataForProjection, todayISO: st
     petitionForm: petitionFormOf(caseData),
     caseBasis: caseData.caseBasis,
     i485FilingDate: caseData.i485FilingDate,
+    i485ReceiptDate: caseData.i485ReceiptDate,
+    i485ReceiptNumber: caseData.i485ReceiptNumber,
     progressStatus: progress.progressStatus,
     waitingDaysLeft: progress.waitingDaysLeft,
     underAudit: progress.underAudit,
@@ -302,7 +305,7 @@ export function projectCaseForCard(caseData: CaseDataForProjection, todayISO: st
     // Recruitment dates (derived: MIN of starts, MAX of ends)
     recruitmentStartDate: caseData.recruitmentStartDate,
     // Once the ETA 9089 is filed the recruitment has done its job, so its expiry stops mattering.
-    recruitmentExpires: caseData.eta9089FilingDate
+    recruitmentExpires: eta9089Filed(caseData)
       ? undefined
       : (calculateRecruitmentExpiration(caseData.recruitmentStartDate) ?? undefined),
     recruitmentEndDate: caseData.recruitmentEndDate,

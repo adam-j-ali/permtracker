@@ -6,7 +6,9 @@
  * under convex/lib so the server reads the same road the pages draw; src/lib/caseRoadView.ts re-exports it.
  */
 import { bulletinCategoryOf, caseRoadShown, chargeabilityOf, greenCardPathOf, hasNoGreenCard, isEbCategory, petitionFormOf, workPermitOnAsylum, type CaseRoad } from "../perm/greenCard";
+import { eta9089Filed, i485Filed, type FiledInput } from "../perm/filed";
 import { casePriorityDate } from "../perm/calculators/priorityDate";
+import { holdsPermNumber, holdsWageRequest } from "../dolCaseNumber";
 import { noticeLabel, noticeStep, type AccountNotice } from "../../../src/lib/uscis/accountNotices";
 import { USCIS_STATUS_GROUPS } from "../../../src/lib/uscis/statusGroups";
 import type { CaseStatus, ProgressStatus } from "../perm/statusTypes";
@@ -324,12 +326,14 @@ const ROADS: Record<CaseRoad, readonly CaseRoadStepId[]> = {
 
 /**
  * A green card step's own facts: anything of it on the case means it's under way (filed, received, a number, a date of
- * its own). A work permit or travel document receipt rides on a pending I-485, so it says the I-485 was filed.
+ * its own). A work permit or travel document receipt rides on a pending I-485, so it says the I-485 was filed. The DOL
+ * case number box can hold a wage request's number or an office's own reference, so the wage request and the PERM read
+ * it by what it is (`startedByNumber`), never by being filled in.
  */
 const STARTS: Partial<Record<CaseRoadStepId, readonly string[]>> = {
   pwd: ["pwdFilingDate", "pwdCaseNumber", "pwdDeterminationDate"],
   recruitment: ["jobOrderStartDate", "sundayAdFirstDate", "noticeOfFilingStartDate"],
-  perm: ["eta9089FilingDate", "caseNumber", "eta9089CertificationDate", "eta9089DenialDate"],
+  perm: ["eta9089FilingDate", "eta9089CertificationDate", "eta9089DenialDate"],
   i130: ["i130FilingDate", "i130ReceiptDate", "i130ReceiptNumber", "i130ApprovalDate", "i130DenialDate"],
   asylum: ["i589FilingDate", "i589ReceiptNumber", "asylumInterviewDate", "asylumDecisionDate"],
   i140: ["i140FilingDate", "i140ReceiptDate", "i140ReceiptNumber", "i140ApprovalDate", "i140DenialDate"],
@@ -344,6 +348,10 @@ const STARTS: Partial<Record<CaseRoadStepId, readonly string[]>> = {
   ],
   card: ["cardProducedDate", "cardReceivedDate"],
 };
+
+/** Whether a DOL number on the case says the step was filed: the wage request's, or the PERM's in either of its boxes. */
+const startedByNumber = (c: RoadCase, id: CaseRoadStepId): boolean =>
+  id === "pwd" ? holdsWageRequest({ caseNumber: c.caseNumber }) : id === "perm" && eta9089Filed(c as FiledInput);
 
 /**
  * A step's own decision: its approval day, or, for the steps with a receipt, an approved status USCIS's record shows
@@ -394,8 +402,8 @@ function approvedOnReceipt(c: RoadCase, id: CaseRoadStepId): boolean {
  */
 function certifiedOnDol(c: RoadCase, id: CaseRoadStepId): boolean {
   if (id !== "perm") return false;
-  const number = typeof c.caseNumber === "string" ? c.caseNumber.trim().toUpperCase() : "";
-  return /^G-\d{3}-\d{5}-\d+$/.test(number) && typeof c.liveStatus === "string" && c.liveStatus.trim().toUpperCase() === "CERTIFIED";
+  // The live status is the DOL case number box's own, so only a PERM number in that box counts.
+  return holdsPermNumber({ caseNumber: c.caseNumber as string | null | undefined }) && typeof c.liveStatus === "string" && c.liveStatus.trim().toUpperCase() === "CERTIFIED";
 }
 
 /** A fact a proof rests on: a step under way or decided, a field on the case, or the case's stored stage. */
@@ -553,7 +561,7 @@ function greenCardStepStates(c: RoadCase, steps: readonly CaseRoadStepId[], road
   };
   // An asylum applicant's work permit is filed on the I-589, so it never says an I-485 was filed.
   const onAsylum = workPermitOnAsylum(c);
-  const own = (id: CaseRoadStepId) => (STARTS[id] ?? []).some((f) => has(f) && !(onAsylum && id === "i485" && isWorkPermitField(f))) || noticeEvents(c, id).length > 0;
+  const own = (id: CaseRoadStepId) => (STARTS[id] ?? []).some((f) => has(f) && !(onAsylum && id === "i485" && isWorkPermitField(f))) || startedByNumber(c, id) || noticeEvents(c, id).length > 0;
   const consular = c.greenCardPath === "consular";
   const decided = new Set<CaseRoadStepId>();
   const filed = new Set<CaseRoadStepId>();
@@ -1256,8 +1264,8 @@ export function ownRoadShortName(caseBasis: unknown): string | null {
  * The word a case's tag says in place of a green card stage: its own kind for a road with no green card at its end,
  * and for an asylum case with no I-485 filed yet. Null where the stage is the right word.
  */
-export function ownKindTag(c: { caseBasis?: unknown; i485FilingDate?: string | null }): string | null {
-  if (!hasNoGreenCard(c) && !(c.caseBasis === "asylum" && !c.i485FilingDate)) return null;
+export function ownKindTag(c: { caseBasis?: unknown } & Omit<FiledInput, "caseBasis">): string | null {
+  if (!hasNoGreenCard(c) && !(c.caseBasis === "asylum" && !i485Filed(c as FiledInput))) return null;
   const name = ownRoadShortName(c.caseBasis) ?? greenCardKindName(c.caseBasis);
   return name.charAt(0).toUpperCase() + name.slice(1);
 }

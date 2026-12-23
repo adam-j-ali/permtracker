@@ -7,6 +7,7 @@
 import { caseRoadShown, GREEN_CARD_FIELD_LABELS, petitionFormOf } from "@/lib/perm";
 import { holdsWageRequest } from "@convex/lib/dolCaseNumber";
 import { hasNoGreenCard, workPermitOnAsylum, type CaseBasis, type NoGreenCardBasis } from "@convex/lib/perm/greenCard";
+import { eta9089Filed, i140Filed, type FiledInput } from "@convex/lib/perm/filed";
 import { greenCardStepStatesOf, ownRoadStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
 import {
   DACA_ROAD,
@@ -271,7 +272,7 @@ export function myCaseRoad(
     // The last day of the determination's validity (20 CFR 656.40(c)), shown while it's known and the PERM isn't filed:
     // recruitment has to begin, or the PERM be filed, by it. A PERM number or a decision says it was filed too. It's a
     // fact on the step, never a deadline here: which act it still limits is the central list's to say (pwdValidity.ts).
-    const permFiled = ["eta9089FilingDate", "caseNumber", "eta9089CertificationDate", "eta9089DenialDate"].some((f) => val(f));
+    const permFiled = eta9089Filed(c as FiledInput);
     steps.push({
       key: "pwd",
       title: "Wage request",
@@ -402,7 +403,7 @@ export function myCaseRoad(
     placed.some((s) => s.key === "perm" && s.state === "done") &&
     !petitionDone &&
     !c.eta9089CertificationDate &&
-    !c.i140FilingDate;
+    !i140Filed(c as FiledInput);
   const ask = nextAsk({ about, now, needsPath: !path && petitionDone, form, skip, needsGoal, needsCertified, waitsInLine, w: whoseOf(c) });
   // Counted: what moves an estimate. Facts about the person, each finished step's closing day, and the step they're
   // on, its number and the day it was filed. The country of citizenship moves none.

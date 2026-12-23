@@ -18,6 +18,7 @@
 
 import { WORKER_PLACEHOLDER } from "@convex/lib/caseLabel";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
+import { i140Filed, type FiledInput } from "@convex/lib/perm/filed";
 import { I140_CATEGORIES, isCaseBasis, isFamilyCategory, isGreenCardPath, N400_TEXT_FIELDS, NATURALIZATION_PATHS, PERSONAL_ONLY_DATE_FIELDS } from "@convex/lib/perm/greenCard";
 import { CASE_TYPE_LABELS, isCaseType, WORK_VISA_DATE_FIELDS } from "@convex/lib/perm/workVisa";
 import { officeCodeFor } from "@/lib/uscisOffices";
@@ -804,7 +805,7 @@ export function fillMissingExpiration(c: Record<string, unknown>, row: number): 
     employerName: typeof c.employerName === "string" ? c.employerName : undefined,
     certificationDate: cert,
     expirationDate,
-    alreadyPassed: expirationDate < todayLocal && !c.i140FilingDate && c.caseStatus !== "closed",
+    alreadyPassed: expirationDate < todayLocal && !i140Filed(c as FiledInput) && c.caseStatus !== "closed",
   };
 }
 

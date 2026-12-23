@@ -37,6 +37,7 @@ import { programOf } from "@/lib/flagCaseNumber";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
 import { easternDay } from "@convex/lib/time";
 import { isFinalDolStatus } from "@convex/lib/dolFinal";
+import { eta9089Filed, i140Filed, i485Filed, type FiledInput } from "@convex/lib/perm/filed";
 
 export interface CaseStepInput {
   corpus: AppCaseCorpus | null;
@@ -81,7 +82,7 @@ export type CaseStepResult =
   | { step: null };
 
 /** The saved case's fields the estimate reads. */
-export interface CaseStepCase {
+export interface CaseStepCase extends Omit<FiledInput, "caseBasis"> {
   caseStatus?: string | null;
   caseNumber?: string | null;
   pwdCaseNumber?: string | null;
@@ -95,16 +96,12 @@ export interface CaseStepCase {
   liveStatusIsFinal?: boolean | null;
   /** ms: when the sweep saw the case move into its live status (never a first look); the RFI clock's start at RFI. */
   liveStatusChangedAt?: number | null;
-  i140FilingDate?: string | null;
-  i140ReceiptNumber?: string | null;
-  i140ApprovalDate?: string | null;
-  i485FilingDate?: string | null;
-  i485ReceiptNumber?: string | null;
   nvcReceivedDate?: string | null;
+  nvcCaseNumber?: string | null;
 }
 
-/** A step after DOL's, held on the case: an I-140 or I-485 filed or received, an I-140 approved, NVC's case made. */
-const PAST_DOL = ["i140FilingDate", "i140ReceiptNumber", "i140ApprovalDate", "i485FilingDate", "i485ReceiptNumber", "nvcReceivedDate"] as const;
+/** A step after DOL's, held on the case: an I-140 or I-485 filed, by its day, its number or a decision, or NVC's case made. */
+const pastDol = (c: CaseStepCase): boolean => i140Filed(c) || i485Filed(c) || !!c.nvcReceivedDate || !!c.nvcCaseNumber;
 
 /**
  * The day a case at RFI ISSUED entered it, Eastern: the day the sweep saw it move there (`liveStatusChangedAt`), the
@@ -138,7 +135,7 @@ export function caseStepInputOf(c: CaseStepCase, corpus: AppCaseCorpus | null, t
     liveStatus: c.liveStatus,
     liveStatusIsFinal: c.liveStatusIsFinal,
     rfiEnteredOn: rfiDayOf(c),
-    pastDol: PAST_DOL.some((f) => typeof c[f] === "string" && (c[f] as string).trim() !== ""),
+    pastDol: pastDol(c),
     today,
   };
 }
@@ -200,8 +197,9 @@ export function caseStepEstimate(input: CaseStepInput): CaseStepResult {
 
   // The PWD step: the wage request is filed, not yet determined, and the PERM
   // has not been filed (so the wage determination is what the case waits on).
+  // A decided PERM, or one whose number gives no day, was filed too.
   const pwdDetermined = !!input.pwdDeterminationDate;
-  if (!permFilingDate && pwdFilingDate && !pwdDetermined && corpus.pwdDay) {
+  if (!permFilingDate && !eta9089Filed(input) && pwdFilingDate && !pwdDetermined && corpus.pwdDay) {
     const pwd = estimatePwdDay({
       filingDate: pwdFilingDate,
       today,

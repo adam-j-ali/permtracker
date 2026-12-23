@@ -63,6 +63,20 @@ describe("a person's cases, a line per form", () => {
     expect(caseCards([{ ...CASE, isSample: true }, { ...CASE, duplicateOf: "x" }, { _id: "c2", i140FilingDate: "2027-01-05" }], TODAY)).toEqual([]);
   });
 
+  it("lists a DOL filing held only by its number, and ends one by DOL's status or the filing after it", () => {
+    const dol = (c: object) => caseCards([{ _id: "c4", ...c }], TODAY).filter((x) => x.form === "PWD" || x.form === "PERM").map((x) => [x.form, x.status, x.tone, x.days]);
+    expect(dol({ caseNumber: "P-100-26005-123456" })).toEqual([["PWD", "Waiting", "waiting", null]]);
+    expect(dol({ caseNumber: "G-100-26142-123456" })).toEqual([["PERM", "Waiting", "waiting", null]]);
+    expect(dol({ caseNumber: "ACME-14" })).toEqual([]);
+    const filed = { caseNumber: "G-100-26142-123456", eta9089FilingDate: "2026-05-22" };
+    expect(dol({ ...filed, liveStatus: "ANALYST REVIEW" })).toEqual([["PERM", "Waiting", "waiting", 214]]);
+    expect(dol({ ...filed, liveStatus: "CERTIFIED" })).toEqual([["PERM", "Certified", "good", null]]);
+    expect(dol({ ...filed, liveStatus: "WITHDRAWN" })).toEqual([["PERM", "Withdrawn", "ended", null]]);
+    expect(dol({ ...filed, i140ReceiptNumber: "IOE0000000013" })).toEqual([["PERM", "Certified", "good", null]]);
+    expect(dol({ pwdFilingDate: "2026-01-05", ...filed })).toEqual([["PERM", "Waiting", "waiting", 214], ["PWD", "Issued", "good", null]]);
+    expect(dol({ pwdFilingDate: "2026-01-05", eta9089FilingDate: "2027-02-01" })).toEqual([["PWD", "Waiting", "waiting", 351]]);
+  });
+
   it("says a PERM denial only while it stands", () => {
     const denied = { _id: "c3", eta9089FilingDate: "2025-01-10", eta9089DenialDate: "2026-06-01" };
     expect(caseCards([denied], TODAY)[0]!.status).toBe("Denied");

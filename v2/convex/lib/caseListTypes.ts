@@ -264,6 +264,8 @@ export interface CaseCardData {
   /** What the tag needs to name a road with no I-485 (caseStageVisual). */
   readonly caseBasis?: CaseBasis;
   readonly i485FilingDate?: string;
+  readonly i485ReceiptDate?: string;
+  readonly i485ReceiptNumber?: string;
   // Closed case fields
   readonly closedReason?: ClosedReason;
   readonly closedAt?: string; // ISO date string (YYYY-MM-DD)
@@ -322,6 +324,8 @@ export function createCaseCardData(params: {
   petitionForm?: PetitionForm;
   caseBasis?: CaseBasis;
   i485FilingDate?: string;
+  i485ReceiptDate?: string;
+  i485ReceiptNumber?: string;
   // Closed case fields
   closedReason?: ClosedReason;
   closedAt?: string;
@@ -362,6 +366,8 @@ export function createCaseCardData(params: {
     ...(params.petitionForm && params.petitionForm !== "I-140" ? { petitionForm: params.petitionForm } : {}),
     ...(params.caseBasis ? { caseBasis: params.caseBasis } : {}),
     ...(params.i485FilingDate ? { i485FilingDate: params.i485FilingDate } : {}),
+    ...(params.i485ReceiptDate ? { i485ReceiptDate: params.i485ReceiptDate } : {}),
+    ...(params.i485ReceiptNumber ? { i485ReceiptNumber: params.i485ReceiptNumber } : {}),
     dates: {
       // PWD
       pwdFiled: params.pwdFilingDate,

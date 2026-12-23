@@ -59,6 +59,7 @@ import { usePageContextUpdater } from "@/lib/ai/page-context";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { usePremiumFormsOpen } from "@/hooks/usePremiumFormsOpen";
 import { useH2AppealOpen, useWorkVisaDetailsOpen } from "@/hooks/useWorkVisaDetailsOpen";
+import { eta9089Filed } from "@convex/lib/perm/filed";
 import { familyFollowsCase, PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
 import { caseBasisOf, caseRoadOf, caseTypeOf, greenCardPathOf, isRecruitmentComplete, petitionFormOf, shownProgress } from "@/lib/perm";
 import { CaseReceiptsCard } from "@/components/cases/detail/CaseReceiptsCard";
@@ -216,7 +217,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
 
   // Gate filing window: only show when recruitment is actually complete (or ETA already filed)
   const recruitDone = isRecruitmentComplete(caseData);
-  const etaFiled = !!caseData.eta9089FilingDate;
+  const etaFiled = eta9089Filed(caseData);
   const gatedFilingWindowOpens = (recruitDone || etaFiled) ? derivedDates.filingWindowOpens : undefined;
   const gatedFilingWindowCloses = (recruitDone || etaFiled) ? derivedDates.filingWindowCloses : undefined;
 

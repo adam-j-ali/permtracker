@@ -468,8 +468,6 @@ describe("timezoneRule on extracted deadlines", () => {
       filingWindowOpens: "2025-03-01",
       filingWindowCloses: "2025-06-15",
       recruitmentWindowCloses: "2025-04-01",
-      eta9089CertificationDate: "2024-06-01",
-      eta9089ExpirationDate: "2024-11-28",
       rfiEntries: [
         {
           id: "rfi-1",

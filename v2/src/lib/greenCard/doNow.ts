@@ -9,6 +9,7 @@
  */
 import { i539AnswerDue } from "@convex/lib/i539";
 import { calculateI140FilingDeadline, daysBetween, denialReviewDeadline, greenCardPathOf, RFE_FORM_WORDS, rfeFormOf } from "@convex/lib/perm";
+import { i140Filed, i485Filed, type FiledInput } from "@convex/lib/perm/filed";
 import { auditAsOne, openAudit } from "@convex/lib/perm/deadlines/auditAnswer";
 import { longDate } from "@convex/lib/months";
 
@@ -24,7 +25,7 @@ export interface DoNow {
 type Entry = { form?: string | null; responseDueDate?: string | null; responseSubmittedDate?: string | null };
 
 /** The parts of the person's own case the action reads. */
-export interface DoNowCase {
+export interface DoNowCase extends Omit<FiledInput, "caseBasis"> {
   _id: string;
   eta9089AuditDate?: string | null;
   eta9089AuditDueDate?: string | null;
@@ -34,9 +35,6 @@ export interface DoNowCase {
   eta9089ReconsiderationDate?: string | null;
   eta9089ReconsiderationDeniedDate?: string | null;
   eta9089BalcaRequestDate?: string | null;
-  i140FilingDate?: string | null;
-  i485FilingDate?: string | null;
-  i485ReceiptDate?: string | null;
   greenCardPath?: "adjustment" | "consular" | null;
   rfiEntries?: readonly Entry[] | null;
   rfeEntries?: readonly Entry[] | null;
@@ -81,7 +79,7 @@ export function roadDeadlines(c: Omit<DoNowCase, "_id">, today: string): RoadDea
   const i539Due = iso(i539AnswerDue(c));
   if (i539Due && i539Due >= today) deadlines.push({ due: i539Due, what: "Answer USCIS's request for evidence on your I-539" });
   const certified = iso(c.eta9089CertificationDate);
-  if (certified && !iso(c.i140FilingDate)) {
+  if (certified && !i140Filed(c)) {
     const due = calculateI140FilingDeadline(certified);
     if (due >= today) deadlines.push({ due, what: "File your I-140" });
   }
@@ -119,7 +117,7 @@ export function doNowOf(c: DoNowCase, today: string, inquiries: readonly StepInq
   if (askable) return { label: `You can ask USCIS about your ${askable.form} now`, href: "/tools/uscis-case-inquiry" };
 
   // A consular case never files an I-485: its documents go to NVC, and the consulate issues the visa.
-  if (lineCurrent && greenCardPathOf(c as never) !== "consular" && !iso(c.i485FilingDate) && !iso(c.i485ReceiptDate)) {
+  if (lineCurrent && greenCardPathOf(c as never) !== "consular" && !i485Filed(c)) {
     return { label: "Your priority date is current: you can file your I-485", href };
   }
   return null;

@@ -220,9 +220,24 @@ it("a case holding DOL's application number has no window left to file in", () =
   expect(workVisaDeadlines({ caseType: "h2b", h2DateOfNeed: "2027-10-01", h2CaseNumber: "H-400-27190-123456" }, "2027-07-15")).toEqual([]);
 });
 
+it("an LCA number or an H-1B receipt says its filing was made", () => {
+  const opens = (held: object) =>
+    workVisaDeadlines({ caseType: "h1b", lcaStartDate: "2027-10-01", h1bStartDate: "2027-10-01", ...held }, "2027-01-15").map((d) => d.type);
+  expect(opens({})).toEqual(["lca_filing_opens", "h1b_petition_filing_opens"]);
+  expect(opens({ lcaCaseNumber: "I-200-27090-123456" })).toEqual(["h1b_petition_filing_opens"]);
+  expect(opens({ lcaCaseNumber: "our file 14" })).toContain("lca_filing_opens");
+  expect(opens({ h1bReceiptNumber: "IOE0123456789" })).toEqual(["lca_filing_opens"]);
+});
+
 describe("an H-1B that ends while the I-140 waits (8 CFR 214.1(c)(4))", () => {
   const i140 = { i140FilingDate: "2026-06-01" };
   const at = (h1b: Record<string, string>, today = "2026-12-22", petition: Record<string, string> = i140) => h1bEndsWhileI140Waits({ h1bEndDate: "2027-03-31", ...h1b }, petition, today);
+
+  it("speaks for an I-140 held by its receipt alone", () => {
+    expect(at({}, "2026-12-22", { i140ReceiptNumber: "IOE0123456789" })).toEqual({ ends: "2027-03-31", ended: false });
+    expect(at({}, "2026-12-22", { i140ReceiptDate: "2026-06-03" })).toEqual({ ends: "2027-03-31", ended: false });
+    expect(at({}, "2026-12-22", { i140ReceiptNumber: "IOE0123456789", i140ApprovalDate: "2026-11-01" })).toBeNull();
+  });
 
   it("speaks from the day the extension's window opens, and says when the stay is already over", () => {
     expect(at({})).toEqual({ ends: "2027-03-31", ended: false });

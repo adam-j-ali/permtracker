@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
-import { GreenCardTab } from "../GreenCardTab";
+import { GreenCardTab, I130Card } from "../GreenCardTab";
 import { StageProgress } from "../StageProgress";
 import { QuickStatsPanel } from "../QuickStatsPanel";
 import { CaseRoadView } from "../CaseRoadView";
@@ -44,6 +44,13 @@ const FAMILY_LINE = {
 
 /** Text that KeepWhole splits into pieces, matched whole. */
 const whole = (text: string) => screen.getAllByText((_, el) => el?.textContent === text)[0]!;
+
+it("says a petition held only by its receipt is filed", () => {
+  const { rerender } = render(<I130Card caseData={family({ i130FilingDate: undefined })} />);
+  expect(screen.getByText("Filed", { selector: ".head-badge" })).toBeInTheDocument();
+  rerender(<I130Card caseData={family({ i130FilingDate: undefined, i130ReceiptNumber: undefined })} />);
+  expect(screen.getByText("Not filed", { selector: ".head-badge" })).toBeInTheDocument();
+});
 
 let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {

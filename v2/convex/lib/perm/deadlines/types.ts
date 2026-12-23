@@ -10,6 +10,7 @@
 import type { Id } from "../../../_generated/dataModel";
 import type { TimezoneRule } from "./timezones";
 import type { CaseStatus, ProgressStatus } from "../statusTypes";
+import type { FilingNumbers } from "../filed";
 import type { CaseBasis, EbCategory } from "../greenCard";
 import type { CaseType, WorkVisaTextField } from "../workVisa";
 import type { RfeEntryForm } from "../rfeForms";
@@ -151,10 +152,11 @@ export interface CaseDataForDeadlines
     Partial<Record<I751InputField, string>>,
     N400Dates,
     Partial<Record<OptInputField, string>>,
-    PremiumFormDates {
+    PremiumFormDates,
+    // The numbers that say a filing was made when its day isn't typed (filed.ts)
+    FilingNumbers {
   // Identification
   _id?: Id<"cases">;
-  caseNumber?: string;
   employerName?: string;
   beneficiaryIdentifier?: string;
 

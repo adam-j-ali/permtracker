@@ -47,6 +47,7 @@ import {
 } from "./perm/recruitment/isRecruitmentComplete";
 import { pwdBearingFromCase, type PwdBearing } from "./perm/dates/pwdValidity";
 import { needsLaborCertification, type CaseBasis, type EbCategory } from "./perm/greenCard";
+import { eta9089Filed, filingNumbersOf, i140Filed, i485Filed, type FiledInput } from "./perm/filed";
 
 // ============================================================================
 // CONSTANTS
@@ -122,9 +123,10 @@ export interface DeadlineViolation {
 
 /**
  * Case data required for deadline enforcement checks.
- * Subset of full case data focused on relevant fields.
+ * Subset of full case data focused on relevant fields. What says a filing was made (perm/filed.ts) comes with it: a
+ * case is never closed as unfiled while it holds the filing's number, receipt or decision.
  */
-export interface CaseDataForEnforcement {
+export interface CaseDataForEnforcement extends FiledInput {
   caseStatus: string;
   deletedAt?: number;
 
@@ -192,7 +194,16 @@ export function mapCaseToEnforcementData(
     eta9089FilingDate: caseDoc.eta9089FilingDate,
     eta9089CertificationDate: caseDoc.eta9089CertificationDate,
     eta9089ExpirationDate: caseDoc.eta9089ExpirationDate,
+    eta9089DenialDate: caseDoc.eta9089DenialDate,
     i140FilingDate: caseDoc.i140FilingDate,
+    i140ReceiptDate: caseDoc.i140ReceiptDate,
+    i140ApprovalDate: caseDoc.i140ApprovalDate,
+    i140DenialDate: caseDoc.i140DenialDate,
+    i485FilingDate: caseDoc.i485FilingDate,
+    i485ReceiptDate: caseDoc.i485ReceiptDate,
+    i485ApprovalDate: caseDoc.i485ApprovalDate,
+    i485DenialDate: caseDoc.i485DenialDate,
+    ...filingNumbersOf(caseDoc),
   };
 }
 
@@ -292,7 +303,7 @@ function checkPwdExpiration(
 ): DeadlineViolation | null {
   // Only check if we have PWD expiration and ETA 9089 is NOT filed
   if (!isValidISODate(caseData.pwdExpirationDate)) return null;
-  if (caseData.eta9089FilingDate) return null; // ETA 9089 already filed, PWD expiration doesn't matter
+  if (eta9089Filed(caseData)) return null; // ETA 9089 already filed, PWD expiration doesn't matter
   if (caseData.pwdBearing === "began-inside") return null; // the filing window governs
 
   const daysUntil = daysBetweenOrNull(todayISO, caseData.pwdExpirationDate);
@@ -343,7 +354,7 @@ function checkRecruitmentWindow(
   dolTodayISO?: string
 ): DeadlineViolation | null {
   // Only check if ETA 9089 is NOT filed and we have recruitment data
-  if (caseData.eta9089FilingDate) return null;
+  if (eta9089Filed(caseData)) return null;
   if (!caseData.recruitmentStartDate) return null; // No recruitment started yet
 
   // Use stored recruitmentWindowCloses if available, fall back to filingWindowCloses.
@@ -420,7 +431,7 @@ function checkFilingWindow(
   todayISO: string
 ): DeadlineViolation | null {
   // Only check if ETA 9089 is NOT filed
-  if (caseData.eta9089FilingDate) return null;
+  if (eta9089Filed(caseData)) return null;
 
   if (!isValidISODate(caseData.filingWindowCloses)) return null;
 
@@ -463,7 +474,8 @@ function checkEta9089Expiration(
 ): DeadlineViolation | null {
   // Only check if ETA 9089 is certified AND I-140 is NOT filed
   if (!caseData.eta9089CertificationDate) return null;
-  if (caseData.i140FilingDate) return null;
+  // An I-485 goes in with its I-140 or after it (8 CFR 245.2(a)(2)), so one on the case says the I-140 is in too.
+  if (i140Filed(caseData) || i485Filed(caseData)) return null;
 
   // The stored expiration when it is a valid date, otherwise the central rule
   // (certification + 179 days, the date DOL prints).
