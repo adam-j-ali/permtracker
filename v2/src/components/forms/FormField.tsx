@@ -91,9 +91,12 @@ export function FormField({
   const showErrorIcon = validationState === 'error' || !!error;
   const showWarningIcon = (validationState === 'warning' || !!warning) && !showErrorIcon;
 
+  // An error that states the field's earliest or latest day says the limit the hint says too: one limit, one line.
+  const shownHint = error && /must be (on or )?(before|after)\b/i.test(error) ? undefined : hint;
+
   // Build aria-describedby for the input
   const describedByIds: string[] = [];
-  if (hint) describedByIds.push(`${name}-hint`);
+  if (shownHint) describedByIds.push(`${name}-hint`);
   if (error) describedByIds.push(`${name}-error`);
   if (warning && !error) describedByIds.push(`${name}-warning`);
   const ariaDescribedBy = describedByIds.length > 0 ? describedByIds.join(" ") : undefined;
@@ -170,7 +173,7 @@ export function FormField({
       </div>
 
       {/* Hint text, under the box so a long hint can't push the box down. */}
-      {hint && (
+      {shownHint && (
         <p
           id={`${name}-hint`}
           data-slot="hint"
@@ -183,7 +186,7 @@ export function FormField({
               : "text-muted-foreground"
           )}
         >
-          {hint}
+          {shownHint}
         </p>
       )}
 
