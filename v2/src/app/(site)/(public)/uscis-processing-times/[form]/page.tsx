@@ -193,8 +193,15 @@ export async function generateStaticParams() {
 // their own dates for says so in its title: the page holds both USCIS's median and theirs.
 // A form USCIS gives no quarterly row has no backlog count: its page holds the posted time alone.
 // The I-765 is searched as the EAD, so its title says both.
+// Two forms are searched by other words than their number: an I-129 by H-1B, an I-90 by its case status.
+const OWN_TITLES: Partial<Record<string, { title: string; h1: string }>> = {
+  "I-90": { title: "I-90 Processing Time and Case Status", h1: "I-90 processing time and case status" },
+  "I-129": { title: "H-1B (I-129) Processing Time and Case Status", h1: "H-1B (I-129) processing time and case status" },
+};
 const titleOf = (p: FormPage) =>
-  p.form === "I-765"
+  OWN_TITLES[p.form]
+    ? OWN_TITLES[p.form]!.title
+    : p.form === "I-765"
     ? "I-765 (EAD) Processing Time and Backlog"
     : FORM_STEPS[p.form]
     ? `${p.form} Processing Time, Backlog and Real Cases`
@@ -405,7 +412,7 @@ const monthCount = (n: number | null) => (n === null ? "Not given" : formatInt(n
 const ANSWER_STEP: Partial<Record<string, StepGroup>> = { "I-140": "i140", "I-485": "i485", "I-129": "h1b" };
 
 /** The forms whose receipt box starts below a phone's first screen, so a button above the figures jumps to it. */
-const RECEIPT_JUMP = new Set(["I-140", "I-485", "I-129"]);
+const RECEIPT_JUMP = new Set(["I-140", "I-485", "I-129", "I-90"]);
 
 /** A form's backlog lines in one sentence: a form with several lines names each by what sets it apart (its title's own brackets). */
 function backlogWords(rows: readonly { title: string; value: number | null }[]): string {
@@ -945,14 +952,14 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   return (
     <StepPage
       answer={
-        answerStep ? (
+        answerStep || RECEIPT_JUMP.has(page.form) ? (
           <>
             {RECEIPT_JUMP.has(page.form) ? (
               <a href="#your-receipt" className={`${buttonVariants()} justify-self-start lg:col-span-2`}>
                 Check my receipt
               </a>
             ) : null}{" "}
-            <StepAnswer step={answerStep} h={heads[answerStep]} />{" "}
+            {answerStep ? <StepAnswer step={answerStep} h={heads[answerStep]} /> : null}{" "}
             {byMonth && sample ? (
               <div className="object p-4 sm:p-5">
                 <p className="text-base leading-relaxed">
@@ -973,7 +980,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {premiumDataset ? <JsonLdScript schema={premiumDataset} /> : null}
         </>
       }
-      title={`${page.form} processing time`}
+      title={keepWhole(OWN_TITLES[page.form]?.h1 ?? `${page.form} processing time`)}
       lead={
         lead && leadNow?.row?.medianMonths != null
           ? keepWhole(medianSentence(lead.line, monthsPhrase(leadNow.row.medianMonths), quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)))

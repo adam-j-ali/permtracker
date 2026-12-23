@@ -1,5 +1,6 @@
 "use client";
 
+import { ShareViewButton } from "@/components/data/ShareViewButton";
 import { TimeFrameBoxes } from "@/components/ui/time-frame";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { parseTimeFrame, timeFrameDays, timeFrameKey, timeFrameMonths, type TimeFrame } from "@/lib/timeFrame";
@@ -35,6 +36,8 @@ export function MonthFrameBoxes({
   return (
     <div role="group" aria-label={label} className="flex flex-wrap items-end gap-3">
       <TimeFrameBoxes<TimeFrame | null> value={pick} onChange={set} today={day(newest, "to")} earliest={day(first, "from")} usual={usual} monthsOnly />
+      {/* A picked time is a view of its own, so it can be sent; the standing one is just the page. */}
+      {pick ? <ShareViewButton /> : null}
     </div>
   );
 }

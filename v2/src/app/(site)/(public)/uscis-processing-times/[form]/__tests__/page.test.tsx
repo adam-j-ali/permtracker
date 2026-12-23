@@ -363,7 +363,7 @@ describe("our USCIS sample's share approved, on the form pages", () => {
     getSampleMonths.mockRejectedValue(new Error("db down"));
     const { container } = render(await UscisFormPage({ params: Promise.resolve({ form: "i-129" }) }));
     expect(container.querySelector("#sample")).toBeNull();
-    expect(container.querySelector("h1")?.textContent).toBe("I-129 processing time");
+    expect(container.querySelector("h1")?.textContent).toBe("H-1B (I-129) processing time and case status");
   });
 
   it("gives each ended month a Share button and a row a link can land on, and marks none on the plain page", async () => {
