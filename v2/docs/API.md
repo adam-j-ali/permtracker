@@ -80,8 +80,10 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > **Every list of records (1.17.0).** `/v1/records` lists the master search's lists and fields, and
 > `/v1/records/{list}` reads one with the search's own parser and reader (`parseSearch`, `readRecords`): each field as
 > an argument (or several in `filters`), `by` up to four fields, `sort`, `q`, `page`, `per` (100 at most). What can't
-> be read is in `refused`; withheld names stay out. A call costs one page of the site's search; a key's pages aren't
-> counted against the site's per-address paging allowance, only its plan's calls. At /mcp: `search_records`.
+> be read is in `refused`; withheld names stay out. An answer stops at its 1,000th row, and the
+> rows are counted before the read: 10,000 an hour and 25,000 a day an account, and one shared pool for the assistants
+> connected without a key (`apiRecords`, `openRecords` in `lib/net/deepPaging.ts`; 429 `rows_used`). At /mcp:
+> `search_records`.
 >
 > **USCIS's posted times and filing charts (1.4.0).** `/v1/uscis/processing-times` reads perm_docs
 > `uscis_posted_times` (the newest posting) and, with `office=`, each row's postings since March 2022 from the

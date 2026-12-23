@@ -133,7 +133,7 @@ const str = (v: string | number | undefined): string | null => (v === undefined 
  * What each tool runs: the same function its /v1 endpoint calls, keyed by the operation's id. A read operation
  * in the registry with no runner here fails `buildMcpServer`, and the tests with it.
  */
-const RUNNERS: Record<string, (a: ToolArgs) => Promise<ReadResult<unknown>>> = {
+const RUNNERS: Record<string, (a: ToolArgs, caller: ApiCaller) => Promise<ReadResult<unknown>>> = {
   getCase: (a) => readCase(String(a.caseNumber ?? "")),
   findCases: (a) =>
     findCases({
@@ -187,10 +187,11 @@ const RUNNERS: Record<string, (a: ToolArgs) => Promise<ReadResult<unknown>>> = {
   getUscisQuarterlyFigures: (a) => readUscisQuarterlyFigures(str(a.family)),
   getUscisProcessingTimes: (a) => readUscisProcessingTimes({ form: str(a.form), office: str(a.office) }),
   listRecordLists: () => readRecordLists(),
-  searchRecords: (a) =>
+  searchRecords: (a, caller) =>
     searchRecordList(
       String(a.list ?? ""),
       new URLSearchParams(["filters", "by", "sort", "q", "page"].flatMap((k) => (str(a[k]) === null ? [] : [[k, str(a[k])!]]))),
+      caller.kind === "key" ? caller.account : null,
     ),
   getTimelines: (a) => readTimelines({ office: str(a.office), consulate: str(a.consulate), center: str(a.center), view: str(a.view), basis: str(a.basis), step: str(a.step), time: str(a.time), countedBy: str(a.countedBy) }),
   getAccuracy: () => readAccuracy(),
@@ -296,7 +297,7 @@ export function buildMcpServer(caller: ApiCaller): McpServer {
         // A tool that answers several operations can't mark what only one of them needs, so the call is told.
         const missing = (e.params ?? []).filter((p) => p.required && !p.apiOnly && !str(args[p.name])).map((p) => p.name);
         if (missing.length > 0) return text(`This call needs ${missing.join(" and ")} too.`, true);
-        return answer(caller, e, () => RUNNERS[id]!(args));
+        return answer(caller, e, () => RUNNERS[id]!(args, caller));
       },
     );
   }
