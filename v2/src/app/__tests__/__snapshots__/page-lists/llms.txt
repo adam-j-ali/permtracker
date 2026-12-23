@@ -64,6 +64,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [What does my USCIS case status mean?](https://permtracker.app/uscis-case-statuses)
 - [My case is past the normal time. Who do I ask?](https://permtracker.app/guides/uscis-congressional-inquiry)
 - [How many I-485s has USCIS approved this month?](https://permtracker.app/uscis-decisions/i-485)
+- [Which receipt month has USCIS reached?](https://permtracker.app/uscis-receipt-blocks#where-now)
 - [Which I-485 filing months is USCIS approving now?](https://permtracker.app/uscis-decisions/i-485#whose-turn)
 - [How many I-140s has USCIS approved this month?](https://permtracker.app/uscis-decisions/i-140)
 - [Is USCIS approving more cases this week?](https://permtracker.app/uscis-decisions#this-week)
