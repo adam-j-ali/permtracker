@@ -15,7 +15,9 @@
  * can go a few calls past its allowance in that window, never far.
  *
  * Counting never blocks an answer: if the database can't be written, the
- * counts are kept and retried, and the call is still served.
+ * counts are kept and retried, and the call is still served. A refused token
+ * (403: a dev server on the read-only one) won't change while the process runs,
+ * so that copy stops writing, says so once, and counts in memory alone.
  */
 import "server-only";
 
@@ -64,6 +66,8 @@ const pendingLast = new Map<string, number>();
 const totals = new Map<string, Totals>();
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 let tableReady: Promise<void> | null = null;
+/** The database refused this copy's token: no more writes until it restarts. */
+let refused = false;
 
 function ensureTable(): Promise<void> {
   if (!tableReady) {
@@ -86,7 +90,7 @@ function ensureTable(): Promise<void> {
 
 async function flush(): Promise<void> {
   flushTimer = null;
-  if (pending.size === 0) return;
+  if (refused || pending.size === 0) return;
   const batch = [...pending.entries()].map(([k, n]) => [k, n, pendingLast.get(k) ?? null] as const);
   pending.clear();
   pendingLast.clear();
@@ -117,13 +121,18 @@ async function flush(): Promise<void> {
       pending.set(k, (pending.get(k) ?? 0) + n);
       if (last !== null) pendingLast.set(k, Math.max(pendingLast.get(k) ?? 0, last));
     }
+    if (/\b403\b/.test(String(err))) {
+      refused = true;
+      console.error("[apiUsage] the database refused this token (403): calls aren't written until a restart");
+      return;
+    }
     console.error("[apiUsage] flush failed", err instanceof Error ? err.message : err);
     schedule(FLUSH_MS * 6);
   }
 }
 
 function schedule(ms = FLUSH_MS): void {
-  if (flushTimer) return;
+  if (refused || flushTimer) return;
   flushTimer = setTimeout(() => void flush(), ms);
   flushTimer.unref?.();
 }
@@ -279,6 +288,7 @@ export function resetUsageMemoryForTests(): void {
   if (flushTimer) clearTimeout(flushTimer);
   flushTimer = null;
   tableReady = null;
+  refused = false;
 }
 
 /** Test seam: write what's pending now. */
