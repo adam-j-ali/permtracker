@@ -53,6 +53,9 @@ export function I130Moved({ move }: { move: I130Move }) {
         </li>{" "}
         <li>
           <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center">Get an email when your case changes</Link>{" "}
+        </li>{" "}
+        <li>
+          <Link href="/guides/uscis-congressional-inquiry#after-congress-the-ombudsman-then-a-lawyer" className="link inline-flex min-h-11 items-center">Waited too long? Where a demand letter goes</Link>{" "}
         </li>
       </ul>
     </section>
