@@ -92,7 +92,7 @@ describe('validateI140', () => {
         severity: 'error',
         field: 'i140_filing_date',
       });
-      expect(result.errors[0].message).toContain('on or before the ETA 9089 expiration date (2027-05-13)');
+      expect(result.errors[0].message).toContain('on or before the ETA 9089 expiration date (May 13, 2027)');
       expect(result.errors[0].message).toContain('2027-05-14');
     });
 

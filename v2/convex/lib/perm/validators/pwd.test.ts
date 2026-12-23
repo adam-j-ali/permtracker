@@ -202,7 +202,7 @@ describe('PWD Validators', () => {
         ruleId: 'V-PWD-03',
         severity: 'warning',
         field: 'pwd_expiration_date',
-        message: expect.stringContaining('2026-08-13'),
+        message: expect.stringContaining('Aug 13, 2026'),
       });
     });
 

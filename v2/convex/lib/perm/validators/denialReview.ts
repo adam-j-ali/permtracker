@@ -1,6 +1,6 @@
 import type { ValidationResult, ValidationIssue } from '../types';
 import { createValidationResult } from '../types';
-import { error, warning } from '../utils/validation';
+import { error, warning, inWords } from '../utils/validation';
 import { calculateBalcaRequestDeadline, calculateDenialReviewDeadline } from '../calculators/denialReview';
 import { DENIAL_REVIEW_DAYS } from '../constants';
 
@@ -67,7 +67,7 @@ export function validateDenialReview(input: DenialReviewValidationInput): Valida
     warnings.push(warning(
       'V-DEN-03',
       firstRequest === reconsideration ? 'eta9089_reconsideration_date' : 'eta9089_balca_request_date',
-      `Requested ${firstRequest}, after ${reviewDue}: DOL takes a request within ${DENIAL_REVIEW_DAYS} days of the denial letter's date.`,
+      `Requested ${inWords(firstRequest)}, after ${inWords(reviewDue)}: DOL takes a request within ${DENIAL_REVIEW_DAYS} days of the denial letter's date.`,
       '20 CFR 656.24(g)(1), 656.26(a)(2)(i)',
     ));
   }

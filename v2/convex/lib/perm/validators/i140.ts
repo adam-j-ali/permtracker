@@ -3,7 +3,7 @@ import type { ValidationResult, ValidationIssue } from '../types';
 import { createValidationResult } from '../types';
 import { calculateI140FilingDeadline } from '../calculators/i140';
 import type { PetitionForm } from '../greenCard';
-import { error } from '../utils/validation';
+import { error, inWords } from '../utils/validation';
 
 /**
  * Input data for I-140 validation.
@@ -92,7 +92,7 @@ export function validateI140(input: I140ValidationInput): ValidationResult {
         errors.push(error(
           'V-I140-02',
           'i140_filing_date',
-          `${form} must be filed on or before the ETA 9089 expiration date (${lastDay}). Filed: ${i140_filing_date}`
+          `${form} must be filed on or before the ETA 9089 expiration date (${inWords(lastDay)}). Filed: ${inWords(i140_filing_date)}`
         ));
       }
     }

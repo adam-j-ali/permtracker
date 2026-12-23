@@ -71,8 +71,8 @@ describe.each([
     expect(got.average).toBe("2026-04-01");
     // The recruitment validator names the last allowed day, the same day everywhere.
     expect(got.pastWindow).toEqual([
-      "Method end date must be on or before 2024-07-30 (extended deadline)",
-      "Entry date must be on or before 2024-06-30 (recruitment window closes)",
+      "Method end date must be on or before Jul 30, 2024 (extended deadline)",
+      "Entry date must be on or before Jun 30, 2024 (recruitment window closes)",
     ]);
   });
 });

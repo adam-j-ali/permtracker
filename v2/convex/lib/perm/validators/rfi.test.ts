@@ -76,7 +76,7 @@ describe('RFI Validator', () => {
       expect(result.errors[0].message).toContain(
         'RFI due date must be exactly 30 days after received date'
       );
-      expect(result.errors[0].message).toContain('2026-02-14');
+      expect(result.errors[0].message).toContain('Feb 14, 2026');
     });
 
     it('should skip validation when dates are null', () => {
