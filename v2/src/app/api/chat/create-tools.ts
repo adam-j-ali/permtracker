@@ -39,6 +39,11 @@ import {
   AddCasesByNumberInputSchema,
   SetRoadGoalInputSchema,
   LabelDocumentInputSchema,
+  FollowCaseInputSchema,
+  FollowReceiptInputSchema,
+  ExportCasesInputSchema,
+  InviteInputSchema,
+  RemoveReminderRecipientInputSchema,
   GetSettingsInputSchema,
   BulkUpdateStatusInputSchema,
   BulkArchiveCasesInputSchema,
@@ -282,7 +287,7 @@ Parameter: query (search query, include "PERM" for relevance).`;
 
 const NAVIGATE_DESCRIPTION = `Navigate to a specific page in the PERM Tracker application.
 Use for: going to dashboard, cases list, calendar, settings, or creating a new case.
-To import cases from a file, or export (download) them: path "/cases" with list.open "import" or "export". The person picks the file or presses the download: say so, never that it's done. An export holds the cases the list shows, so add the filter they asked for.
+To import cases from a file, or export (download) them: path "/cases" with list.open "import" or "export". The person picks the file or presses the download: say so, never that it's done. An export holds the cases the list shows, so add the filter they asked for. When exportCases is offered, use it for an export instead.
 Parameters: path (required), list (with "/cases" only: sort or filter it when they ask), reason (optional).`;
 
 const VIEW_CASE_DESCRIPTION = `Navigate to view a specific PERM case's detail page.
@@ -328,6 +333,18 @@ const SET_ROAD_GOAL_DESCRIPTION = `Set what the person's own green card case is 
 
 const LABEL_DOCUMENT_DESCRIPTION = `File a document already on a case under a category, or under the recruitment step it proves. The file isn't changed.
 documentName is its name in the case's documents (queryCases). Send category or step.`;
+
+const FOLLOW_CASE_DESCRIPTION = `Follow one saved case at DOL, or stop: a notification, and an email to the person's own address, when DOL's status changes. The case needs its DOL number.`;
+
+const FOLLOW_RECEIPT_DESCRIPTION = `Follow a USCIS receipt saved on a case by email to the person's own address, or stop.`;
+
+const EXPORT_CASES_DESCRIPTION = `Make a CSV or JSON file of the person's cases, on the filters they name, and give a download link. The rows never come into the chat.`;
+
+const ADD_REMINDER_RECIPIENT_DESCRIPTION = `Invite one more person (a paralegal, an HR contact) to get one case's deadline reminders. It emails them, so the address must be one the person typed in this chat.`;
+
+const REMOVE_REMINDER_RECIPIENT_DESCRIPTION = `Take the second person off one case's deadline reminders.`;
+
+const INVITE_CLIENT_DESCRIPTION = `Invite a client, or on the person's own case someone they choose, to read one case in their own account. It emails them, so the address must be one the person typed in this chat.`;
 
 const UPDATE_SETTINGS_DESCRIPTION = `Update user settings and preferences.
 Use for: changing notification settings, calendar settings, UI preferences.
@@ -429,7 +446,7 @@ export function createTools(
 
     let prepared: Prepared;
     try {
-      prepared = await prepareAction(toolName, params, token);
+      prepared = await prepareAction(toolName, params, token, said);
     } catch (error) {
       captureError(error);
       return buildToolError(toolName, error);
@@ -953,6 +970,12 @@ AUTONOMOUS: No confirmation needed.`,
     ...(side === 'waiting' ? {} : { addCasesByNumber: actionTool('addCasesByNumber', ADD_CASES_BY_NUMBER_DESCRIPTION, AddCasesByNumberInputSchema) }),
     setRoadGoal: actionTool('setRoadGoal', SET_ROAD_GOAL_DESCRIPTION, SetRoadGoalInputSchema),
     labelDocument: actionTool('labelDocument', LABEL_DOCUMENT_DESCRIPTION, LabelDocumentInputSchema),
+    followCase: actionTool('followCase', FOLLOW_CASE_DESCRIPTION, FollowCaseInputSchema),
+    followReceipt: actionTool('followReceipt', FOLLOW_RECEIPT_DESCRIPTION, FollowReceiptInputSchema),
+    exportCases: actionTool('exportCases', EXPORT_CASES_DESCRIPTION, ExportCasesInputSchema),
+    addReminderRecipient: actionTool('addReminderRecipient', ADD_REMINDER_RECIPIENT_DESCRIPTION, InviteInputSchema),
+    removeReminderRecipient: actionTool('removeReminderRecipient', REMOVE_REMINDER_RECIPIENT_DESCRIPTION, RemoveReminderRecipientInputSchema),
+    inviteClient: actionTool('inviteClient', INVITE_CLIENT_DESCRIPTION, InviteInputSchema),
 
     // =========================================================================
     // CALENDAR, NOTIFICATIONS, SETTINGS

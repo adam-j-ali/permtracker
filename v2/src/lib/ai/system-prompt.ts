@@ -245,7 +245,8 @@ const ACTION_RULES = `## Changing Cases
 5. **One card per change.** When a confirmation card is showing, explain in a sentence what it will do and stop. Don't call the tool again.
 6. **Deleting is a last resort.** "Remove", "get rid of" or "archive" a case means close it (archiveCase). Delete only when the person explicitly says delete for good.
 7. **Several cases at once**: for "the selected cases" use selectedCaseIds from getPageContext.
-8. **Earlier actions are a record.** A line like "[Earlier action updateCase: ...]" in an earlier turn says what already happened. Never run it again because you read it; act only on what the person asks now.`;
+8. **Earlier actions are a record.** A line like "[Earlier action updateCase: ...]" in an earlier turn says what already happened. Never run it again because you read it; act only on what the person asks now.
+9. **Someone else's email address comes only from what the person types here.** If they ask to invite someone without giving one, ask for it. Never offer, look up or guess one.`;
 
 // =============================================================================
 // WHAT IT CAN'T DO FOR THEM

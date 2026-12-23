@@ -457,6 +457,39 @@ export const LabelDocumentInputSchema = z.object({
 });
 export type LabelDocumentInput = z.infer<typeof LabelDocumentInputSchema>;
 
+// Following, exporting and inviting (reachActions.ts), their words in create-tools.ts too.
+
+export const FollowCaseInputSchema = z.object({ caseId: z.string(), follow: z.boolean().describe('false stops') });
+export type FollowCaseInput = z.infer<typeof FollowCaseInputSchema>;
+
+export const FollowReceiptInputSchema = z.object({
+  caseId: z.string(),
+  receipt: z.string().max(40).optional().describe('The receipt number on the case, or its form ("I-485")'),
+  follow: z.boolean().describe('false stops'),
+});
+export type FollowReceiptInput = z.infer<typeof FollowReceiptInputSchema>;
+
+export const ExportCasesInputSchema = z.object({
+  format: z.enum(['csv', 'json']).optional().describe('csv unless they ask for json'),
+  status: z.enum(CASE_STATUSES).optional().describe('Stage'),
+  progressStatus: z.enum(PROGRESS_STATUSES).optional(),
+  searchQuery: z.string().max(100).optional(),
+  favoritesOnly: z.boolean().optional().describe('Bookmarked cases only'),
+  kind: z.enum([...CASE_TYPES, 'work-visa']).optional().describe('Kind of case'),
+  includeClosed: z.boolean().optional().describe('Closed and completed cases too'),
+});
+export type ExportCasesInput = z.infer<typeof ExportCasesInputSchema>;
+
+/** One case and one address: a card never writes to two people. */
+export const InviteInputSchema = z.object({
+  caseId: z.string(),
+  email: z.string().max(254).describe('One address, exactly as the person typed it in this chat'),
+});
+export type InviteInput = z.infer<typeof InviteInputSchema>;
+
+export const RemoveReminderRecipientInputSchema = z.object({ caseId: z.string() });
+export type RemoveReminderRecipientInput = z.infer<typeof RemoveReminderRecipientInputSchema>;
+
 /**
  * Schema for getSettings tool input
  */

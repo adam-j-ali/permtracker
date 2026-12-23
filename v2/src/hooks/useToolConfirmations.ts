@@ -18,6 +18,7 @@ import type {
   PermissionRequestResult,
 } from '@/lib/ai/tool-confirmation-types';
 import { extractPermissionRequest } from '@/lib/ai/tool-confirmation-types';
+import { downloadIn, type DownloadLink } from '@/lib/cases/exportLink';
 import { plainError } from "@/lib/caseWriteErrors";
 
 // ============================================================================
@@ -221,7 +222,7 @@ export function useToolConfirmations(
     (
       toolCallId: string,
       status: ConfirmationStatus,
-      extra?: { error?: string; endTime?: number; startTime?: number; resultMessage?: string }
+      extra?: { error?: string; endTime?: number; startTime?: number; resultMessage?: string; download?: DownloadLink | null }
     ): void => {
       setConfirmations((prev) => {
         const existing = prev.get(toolCallId);
@@ -318,7 +319,7 @@ export function useToolConfirmations(
 
           onExecutionError?.(toolCallId, errorMsg);
         } else {
-          updateStatus(toolCallId, 'done', { startTime, endTime: Date.now(), resultMessage: result.message });
+          updateStatus(toolCallId, 'done', { startTime, endTime: Date.now(), resultMessage: result.message, download: downloadIn(result) });
 
           // Persist success result to database - await to ensure it's saved before any refresh
           try {
