@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { CASE_CONSULATE_STEPS_OPEN } from "@/lib/stepPlaces";
+import { FIRM_ROAD_ESTIMATES_OPEN } from "@/lib/firmRoadFigures";
 import { SEARCH_MISS_ON } from "@/lib/funnelEvents";
 import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
 import { EMPLOYER_CHANNELS_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON, TELEGRAM_RATINGS_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
@@ -46,6 +47,12 @@ function passage(first: string, second: string, gap = 1200): RegExp {
 }
 
 const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] = [
+  {
+    name: "FIRM_ROAD_ESTIMATES_OPEN (an estimate on a firm's client's asylum, TPS or other such case)",
+    on: FIRM_ROAD_ESTIMATES_OPEN,
+    heading: "Case Data",
+    says: phrase("and when each step may be decided"),
+  },
   {
     name: "TELEGRAM_MONTH_OPEN (a form and filing month followed in Telegram)",
     // A Convex setting, so the text stays whatever it says (convex/lib/monthAlerts.ts telegramMonthOpen).
