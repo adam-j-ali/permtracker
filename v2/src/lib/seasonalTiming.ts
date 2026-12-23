@@ -79,9 +79,9 @@ export function seasonLabel(key: string): string {
   return `${QUARTER_MONTHS[q - 1] ?? key} ${key.slice(0, 4)}`;
 }
 const isInt = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v);
-const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v);
+export const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v);
 
-function pcts(v: unknown): TimingPercentiles | null {
+export function pcts(v: unknown): TimingPercentiles | null {
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
   const keys = ["n", "p10", "p25", "p50", "p75", "p90"] as const;
@@ -188,7 +188,7 @@ export interface TimingView {
 export const H2A_FAR_FIRST_DAY_DAYS = 75;
 
 
-function addDays(day: string, n: number): string {
+export function addDays(day: string, n: number): string {
   const d = new Date(`${day.slice(0, 10)}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);

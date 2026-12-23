@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
+import { parseJobOrderTiming, type JobOrderTiming } from "@/lib/jobOrderTiming";
 import { parseSeasonalCheck, parseSeasonalTiming, type SeasonalCheck, type SeasonalTiming } from "@/lib/seasonalTiming";
 import { one } from "./client";
 import { softFail } from "@/lib/softRead";
@@ -14,6 +15,12 @@ import { softFail } from "@/lib/softRead";
 export const getSeasonalTiming = cache(async (): Promise<SeasonalTiming | null> => {
   const r = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'seasonal_timing'").catch(softFail("seasonalTiming.one", null));
   return r ? parseSeasonalTiming(String(r.json)) : null;
+});
+
+/** perm_docs['job_order_timing'], written each day by scripts/build_job_order_timing.py. Null when missing or unreadable. */
+export const getJobOrderTiming = cache(async (): Promise<JobOrderTiming | null> => {
+  const r = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'job_order_timing'").catch(softFail("jobOrderTiming.one", null));
+  return r ? parseJobOrderTiming(String(r.json)) : null;
 });
 
 /**
