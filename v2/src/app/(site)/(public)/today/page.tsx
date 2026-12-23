@@ -602,6 +602,11 @@ export default async function TodayPage() {
           </div>
         </div>
       </section>{" "}
+      <p className="mt-6 text-base">
+        <Link href="/perm-by-the-numbers" className="link inline-flex min-h-11 items-center">
+          <KeepWhole>{"PERM by the numbers: the totals DOL's case records add up to"}</KeepWhole>
+        </Link>
+      </p>{" "}
       <DataProvenance
         datasets={["perm-case-status", "decisions-observed", "pwd-status", "processing-times", "visa-bulletin", "uscis-form-quarters"]}
       />
