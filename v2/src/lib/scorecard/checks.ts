@@ -141,7 +141,7 @@ export function estimateChecks(input: ChecksInput): CheckRow[] {
       result: `${days(m.typicalMiss, "working day")} off typically, within one on ${formatInt(m.withinOne)} of ${formatInt(m.readings)} days`,
       basis:
         `The date given on each working day of the two weeks before a start, for the months begun since the method was set on ${day(COUNT_RULE_SET)}: ` +
-        m.starts.map((s) => `${monthYear(s.month)} on ${day(s.day)}`).join(", "),
+        m.starts.map((s) => `${monthYear(s.month)} (begun ${day(s.day)})`).join(", "),
     });
   }
 

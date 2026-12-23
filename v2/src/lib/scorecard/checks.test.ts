@@ -26,7 +26,7 @@ describe("estimateChecks", () => {
     const start = { month: "2026-04", day: "2026-12-01", previous: "2026-03", previousShare: 0.7, previousDecided: 1, previousWorkable: 2, previousInLine: 2096 };
     const [row] = estimateChecks({ monthStart: { starts: [start], readings: 14, typicalMiss: 2, withinOne: 6 } });
     expect(row).toMatchObject({ key: "perm-month-start", result: "2 working days off typically, within one on 6 of 14 days" });
-    expect(row!.basis).toMatch(/set on November 20, 2026: April 2026 on December 1, 2026$/);
+    expect(row!.basis).toMatch(/set on November 20, 2026: April 2026 \(begun December 1, 2026\)$/);
   });
 
   it("gives a row for every check that has something to quote, in reading order", () => {
