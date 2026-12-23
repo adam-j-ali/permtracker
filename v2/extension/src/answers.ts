@@ -7,7 +7,7 @@
  * say), bulletin cells by `parseCutoff` and `cutoffLabel`, shares by `formatShare`.
  */
 import { nextStepsFor, type NextStep } from "../../convex/lib/alertNextSteps";
-import { LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "../../convex/lib/bulletinLineNames";
+import { ALERT_CATEGORIES, LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "../../convex/lib/bulletinLineNames";
 import { formatInt, formatShare } from "../../convex/lib/format";
 import { MONTH_NAMES, shortDate } from "../../convex/lib/months";
 import { parseCutoff, type Cutoff } from "../../convex/lib/perm/calculators/priorityDate";
@@ -430,7 +430,7 @@ export function courtView(c: CourtData, meta: Meta): View {
 }
 
 /** The bulletin lines the popup offers, in the site's own names and order. */
-export const BULLETIN_CATEGORIES = ["EB1", "EB2", "EB3", "EW3", "EB4", "EB5"] as const;
+export const BULLETIN_CATEGORIES = ALERT_CATEGORIES;
 export const BULLETIN_COUNTRIES = ["india", "china", "philippines", "mexico", "worldwide"] as const;
 export const categoryName = (c: string) => LINE_CATEGORY_SHORT[c] ?? c;
 export const countryName = (c: string) => LINE_COUNTRY_SHORT[c as keyof typeof LINE_COUNTRY_SHORT] ?? c;

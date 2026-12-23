@@ -192,8 +192,11 @@ export async function generateStaticParams() {
 // Every form page answers how long and how many are waiting (the backlog people search for), and a form people report
 // their own dates for says so in its title: the page holds both USCIS's median and theirs.
 // A form USCIS gives no quarterly row has no backlog count: its page holds the posted time alone.
+// The I-765 is searched as the EAD, so its title says both.
 const titleOf = (p: FormPage) =>
-  FORM_STEPS[p.form]
+  p.form === "I-765"
+    ? "I-765 (EAD) Processing Time and Backlog"
+    : FORM_STEPS[p.form]
     ? `${p.form} Processing Time, Backlog and Real Cases`
     : p.postedOnly
       ? `${p.form} Processing Time`

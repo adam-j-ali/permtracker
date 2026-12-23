@@ -29,7 +29,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
  */
 export const revalidate = 21600;
 
-const TITLE = "Green Card Timeline and Planner";
+const TITLE = "Green Card Timeline Calculator and Planner";
 const DESCRIPTION =
   "Enter your case's dates. See every step to an employment-based green card as a date range from today's DOL and USCIS figures, with every cost.";
 

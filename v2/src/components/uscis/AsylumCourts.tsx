@@ -59,7 +59,7 @@ export function AsylumCourts({ doc }: { doc: EoirDoc }) {
       </ScrollBox>
       <p className="mt-4 max-w-3xl text-sm leading-relaxed text-soft">
         {`Waiting counts court cases of every kind, not asylum alone. Asylum granted is the share of asylum applications judges decided in FY${doc.fy}; withdrawn and abandoned ones aren't counted. `}
-        <Link href={COURTS_PATH} className="link inline-flex min-h-11 items-center font-bold">
+        <Link href={COURTS_PATH} className="link -my-3 inline-flex min-h-11 items-center font-bold">
           Every immigration court
         </Link>
       </p>

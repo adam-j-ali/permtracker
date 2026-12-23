@@ -25,7 +25,17 @@ import { calculateDerivedDates, resolveEta9089ExpirationDate, resolvePwdExpirati
 import { addsRefusals } from "./lib/fillGuard";
 import { validateCase, mapToValidatorFormat, calculateAutoStatus, firstStageOf, isCaseOpen } from "./lib/perm";
 import {
+  ASYLUM_TEXT_FIELDS,
+  CASE_DETAIL_TEXT_FIELDS,
+  DACA_TEXT_FIELDS,
   GREEN_CARD_TEXT_FIELDS,
+  H4_TEXT_FIELDS,
+  I751_TEXT_FIELDS,
+  K1_TEXT_FIELDS,
+  N400_TEXT_FIELDS,
+  O1_TEXT_FIELDS,
+  OPT_TEXT_FIELDS,
+  TPS_TEXT_FIELDS,
   basisChangeRefused,
   PERSONAL_ONLY_FIELDS,
   i140CategoryFor,
@@ -523,6 +533,35 @@ function greenCardFieldsForCreate(args: GreenCardStored): GreenCardStored {
   return out;
 }
 
+/** The details of the person's own kind of case that `create` stores as they came: the kinds no function below handles. */
+const OWN_KIND_FIELDS = [
+  ...ASYLUM_TEXT_FIELDS,
+  ...TPS_TEXT_FIELDS,
+  ...DACA_TEXT_FIELDS,
+  ...N400_TEXT_FIELDS,
+  ...O1_TEXT_FIELDS,
+  ...OPT_TEXT_FIELDS,
+  ...I751_TEXT_FIELDS,
+  ...H4_TEXT_FIELDS,
+  ...K1_TEXT_FIELDS,
+  ...CASE_DETAIL_TEXT_FIELDS,
+] as const;
+type OwnKindStored = Partial<Pick<StoredCase, (typeof OWN_KIND_FIELDS)[number]>>;
+
+/**
+ * An asylum, TPS, DACA, naturalization, O-1, OPT, I-751, H-4 or K-1 case's own details, and the field office, NVC number
+ * and name of any case, as a new case stores them: empty text is no value, and the name is cleaned as an edit cleans it.
+ * planCaseCreate refused any whose switch is off.
+ */
+function ownKindFieldsForCreate(args: OwnKindStored): OwnKindStored {
+  const out: OwnKindStored = {};
+  for (const f of OWN_KIND_FIELDS) {
+    const value = f === "roadName" && args.roadName ? cleanRoadName(args.roadName) : args[f];
+    if (value) out[f] = value;
+  }
+  return out;
+}
+
 /**
  * The older I-140 category, kept in step with the preference category: what the caller sent when it sent one,
  * otherwise the one the subclass belongs to (none for EB-4 and EB-5). `keep` is what the case holds now.
@@ -673,6 +712,8 @@ export function planCaseCreate(args: CaseCreateArgs) {
     additionalRecruitmentEndDate: args.additionalRecruitmentEndDate,
     // Past the I-140
     ...greenCardFieldsForCreate(args),
+    // The person's own kind of case
+    ...ownKindFieldsForCreate(args),
   });
 
   // Use auto-calculated status unless progressStatusOverride is explicitly true
@@ -837,6 +878,7 @@ export async function insertCaseByCreateRules(
     i140ServiceCenter: args.i140ServiceCenter,
     // Past the I-140: the path, the category, the countries, the I-485 or consulate, the card
     ...greenCardFieldsForCreate(args),
+    ...ownKindFieldsForCreate(args),
     ...pickWorkVisaFields(args),
     // The days the person's passport, I-94 and visa stamp end (planCaseCreate refused them while their switch is off).
     ...personalDocDatesOf(args),
@@ -1560,7 +1602,7 @@ export const update = mutation({
         await noticeOwnChange(ctx, {
           ...notice,
           type: "status_change",
-          title: "Case status updated",
+          title: "Stage updated",
           message: `${sentenceStart(caseLabel)} moved from ${formatCaseStatus(oldDoc!.caseStatus)} to ${formatCaseStatus(actualNewCaseStatus)}.`,
           priority: "normal",
         });
@@ -2177,7 +2219,7 @@ export const bulkUpdateStatus = mutation({
               userId: oldDoc.userId,
               caseId: id,
               type: "status_change",
-              title: "Case status updated",
+              title: "Stage updated",
               message: `${caseInSentence(oldDoc, "Your case")} moved from ${formatCaseStatus(oldDoc.caseStatus)} to ${formatCaseStatus(newStatus.caseStatus)}.`,
               priority: "normal",
             });

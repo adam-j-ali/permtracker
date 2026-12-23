@@ -60,7 +60,7 @@ function CaseSummary({ event }: { event: CalendarEventType }) {
         </div>
         {event.progress ? (
           <div className="flex items-center justify-between gap-3">
-            <dt className="text-muted-foreground">Status</dt>{" "}
+            <dt className="text-muted-foreground">Progress status</dt>{" "}
             <dd>
               <ProgressStatusBadge
                 status={event.progress.progressStatus}

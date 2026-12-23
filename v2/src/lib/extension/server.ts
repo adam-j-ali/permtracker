@@ -19,7 +19,7 @@ import { fetchQuery } from "convex/nextjs";
 
 import { api } from "@convex/_generated/api";
 import { hashApiKey } from "@convex/lib/apiKeyFormat";
-import { lineSlug, LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "@convex/lib/bulletinLineNames";
+import { isFamilyLine, LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT, linePath } from "@convex/lib/bulletinLineNames";
 import { SESSION_TOKEN_RE } from "@convex/lib/extensionIds";
 import { takeMinute } from "@/lib/api/usage";
 import { apiError } from "@/lib/api/route";
@@ -30,7 +30,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { courtRows, matchCourt, type CourtRow } from "@/lib/courtAnswer";
 import { categoriesIn } from "@/lib/db/bulletin";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
-import { getVisaBulletinSeries } from "@/lib/db/publicData";
+import { getFamilyBulletinSeries, getVisaBulletinSeries } from "@/lib/db/publicData";
 import { getReceiptLastStatus, getSampleMonths, type ReceiptLastStatus } from "@/lib/db/uscisSample";
 import { courtHeading, courtHref } from "@/lib/eoirCourts";
 import type { CountryKey } from "@/lib/perm";
@@ -103,18 +103,19 @@ export interface BulletinLineAnswer {
   previous: { month: string; finalAction: string | null; datesForFiling: string | null } | null;
 }
 
-/** One employment line in the newest bulletin and the one before, as State printed each cell. */
+/** One employment or family line in the newest bulletin and the one before, as State printed each cell. */
 export async function readBulletinLine(category: string, country: string): Promise<ReadResult<BulletinLineAnswer>> {
   const cat = category.trim().toUpperCase();
   const where = country.trim().toLowerCase() as CountryKey;
   if (!/^[A-Z0-9]{2,6}$/.test(cat) || !LINE_COUNTRIES.includes(where)) {
     return { ok: false, status: 400, code: "bad_request", message: "Send a category such as EB2 and a country: worldwide, china, india, mexico or philippines." };
   }
-  const series = await getVisaBulletinSeries();
+  const set = isFamilyLine(cat) ? "family" : "employment";
+  const series = await (set === "family" ? getFamilyBulletinSeries() : getVisaBulletinSeries());
   if (!categoriesIn(series).includes(cat)) {
     return { ok: false, status: 404, code: "not_found", message: `The bulletin archive holds no ${cat} line.` };
   }
-  const months = lineOf("employment", cat, where, series).months;
+  const months = lineOf(set, cat, where, series).months;
   const newest = months[months.length - 1];
   if (!newest) return { ok: false, status: 404, code: "not_found", message: "The bulletin archive is empty." };
   const before = months[months.length - 2] ?? null;
@@ -129,7 +130,7 @@ export async function readBulletinLine(category: string, country: string): Promi
       datesForFiling: newest.datesForFiling,
       previous: before ? { month: before.month, finalAction: before.finalAction, datesForFiling: before.datesForFiling } : null,
     },
-    meta: { source: STATE_SOURCE, asOf: `${newest.month}-01`, url: `${SITE_URL}/visa-bulletin/categories/${lineSlug(cat, where)}` },
+    meta: { source: STATE_SOURCE, asOf: `${newest.month}-01`, url: `${SITE_URL}${linePath(cat, where)}` },
   };
 }
 

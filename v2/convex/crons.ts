@@ -419,12 +419,12 @@ crons.daily(
   {}
 );
 
-// And twenty minutes after each weekday hourly read of State's page (the
-// quick pass at :05 in processing-times-ingest.yml), so a bulletin that lands
-// mid-morning is mailed that hour. On a quiet hour this is one row read.
+// And every hour, twenty minutes after the hourly read of State's page (the
+// quick pass at :05 in processing-times-ingest.yml): a bulletin is mailed the
+// hour it's stored, evenings and weekends too. On a quiet hour this is one row read.
 crons.cron(
   "bulletin-alerts-hourly",
-  "25 12-22 * * 1-5",
+  "25 * * * *",
   internal.bulletinAlerts.sweep,
   {}
 );
