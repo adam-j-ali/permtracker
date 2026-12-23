@@ -375,6 +375,11 @@ export const casesTable = defineTable({
   // court sent it back. Kept only while ASYLUM_COURT_CLOCK_OPEN is on and the Privacy Policy names them.
   asylumJudgeDecisionDate: v.optional(v.string()),
   asylumRemandDate: v.optional(v.string()),
+  // How a case was decided where a day alone doesn't say, and the date on the Notice to Appear (convex/lib/caseOutcomes.ts).
+  // Kept only while CASE_OUTCOMES_OPEN is on and the Privacy Policy names them; the judge's day is the one above.
+  asylumOfficeOutcome: v.optional(v.string()),
+  noticeToAppearDate: v.optional(v.string()),
+  judgeOutcome: v.optional(v.string()),
   // A Temporary Protected Status case (convex/lib/perm/greenCard.ts TPS_TEXT_FIELDS): the country (its two-letter
   // code), the I-821's receipt and filing day, its biometrics, its decision, and the day the person re-registered.
   // Kept only while TPS_ROAD is on and the Privacy Policy names them (convex/lib/tps.ts). No field holds an A-number.

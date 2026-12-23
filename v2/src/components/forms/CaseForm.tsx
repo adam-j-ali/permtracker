@@ -64,6 +64,7 @@ import { TrashIcon as Trash2, WarningIcon as AlertTriangle, XCircleIcon } from "
 import { toast } from "@/lib/toast";
 import type { Id } from "@convex/_generated/dataModel";
 import { ASYLUM_COURT_FIELDS } from "@convex/lib/asylumCourt";
+import { CASE_OUTCOME_FIELDS } from "@convex/lib/caseOutcomes";
 import { COURT_FORM_BASES, HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -87,6 +88,7 @@ import { useFocusNext } from "@/components/ui/use-focus-next";
 import { useFirmRoads } from "@/hooks/useFirmRoads";
 import { useCw1CasesOpen } from "@/hooks/useCw1CasesOpen";
 import { useAsylumCourtClockOpen } from "@/hooks/useAsylumCourtClockOpen";
+import { useCaseOutcomesOpen } from "@/hooks/useCaseOutcomesOpen";
 import { AsylumCourtSection } from "./sections/AsylumCourtSection";
 import { CaseKindChoice } from "./sections/CaseKindChoice";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -225,7 +227,7 @@ const FIRST_SECTION: Record<CaseRoad, SectionName> = {
 const I130_FORM_FIELDS: ReadonlySet<string> = new Set([...I130_DATE_FIELDS, "i130ReceiptNumber", "familyCategory"]);
 
 /** The green card section's fields, so an error on one opens it. */
-const GREEN_CARD_FORM_FIELDS: ReadonlySet<string> = new Set([...GREEN_CARD_TEXT_FIELDS, "greenCardPath", "citizenshipCountry", ...ASYLUM_COURT_FIELDS]);
+const GREEN_CARD_FORM_FIELDS: ReadonlySet<string> = new Set([...GREEN_CARD_TEXT_FIELDS, "greenCardPath", "citizenshipCountry", ...ASYLUM_COURT_FIELDS, ...CASE_OUTCOME_FIELDS]);
 
 export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initialField, initialSection }: CaseFormProps) {
   const router = useRouter();
@@ -645,6 +647,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   const offeredOpen = useOfferedWageOpen();
   const cw1Open = useCw1CasesOpen();
   const asylumClockOpen = useAsylumCourtClockOpen();
+  const outcomesOpen = useCaseOutcomesOpen();
   const firmRoads = useFirmRoads();
 
   const handleDeleteConfirm = useCallback(async () => {
@@ -818,7 +821,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
             {/* Its court and hearings are a list, edited here: the court card on the case's page links to this block. */}
             {COURT_FORM_BASES.has(caseBasisOf(formData)) && mode === "edit" && HEARING_DATES_OPEN ? (
               <section data-section="greenCard" aria-label="Immigration court" className="border-2 border-border bg-card p-4 md:p-6">
-                <AsylumCourtSection clockOpen={asylumClockOpen && road === "asylum"} />
+                <AsylumCourtSection clockOpen={asylumClockOpen && road === "asylum"} outcomesOpen={outcomesOpen} />
               </section>
             ) : null}
           </>
@@ -865,7 +868,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         {/* Green card Section: the I-485 or the consulate, and the card */}
         {workVisa || ownSteps || later.includes("greenCard") ? null : (
         <CollapsibleSection name="greenCard" title="Green card (I-485 or consulate)" state={shownState("greenCard")} onToggle={() => toggleSection("greenCard")} description={HEARING_DATES_OPEN ? "The path to the card, its dates and receipts, the visa bulletin line, and any immigration court hearings" : "The path to the card, its dates and receipts, and the visa bulletin line"}>
-          <GreenCardSection i485jOpen={i485jOpen} citizenshipOpen={citizenshipOpen} />
+          <GreenCardSection i485jOpen={i485jOpen} citizenshipOpen={citizenshipOpen} outcomesOpen={outcomesOpen} />
         </CollapsibleSection>
         )}
 

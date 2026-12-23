@@ -1,4 +1,5 @@
 import { ASYLUM_OFFICES, asylumOfficeLabel } from "@/lib/asylumOffices";
+import { OFFICE_OUTCOMES } from "@convex/lib/caseOutcomes";
 import { TPS_COUNTRY_CHOICES } from "@convex/lib/tps";
 import { FAMILY_CATEGORIES, FAMILY_CATEGORY_LABELS } from "@convex/lib/perm/greenCard";
 import { SERVICE_CENTER_CHOICES, WAGE_LEVEL_CHOICES } from "@/lib/caseChoices";
@@ -8,6 +9,8 @@ export const MY_CASE_CHOICES: Record<string, readonly { value: string; label: st
   i140ServiceCenter: SERVICE_CENTER_CHOICES,
   pwdWageLevel: WAGE_LEVEL_CHOICES,
   asylumOffice: ASYLUM_OFFICES.map((o) => ({ value: o.id, label: asylumOfficeLabel(o) })),
+  // What the asylum office decided (convex/lib/caseOutcomes.ts).
+  asylumOfficeOutcome: OFFICE_OUTCOMES,
   // The countries with a TPS designation since 2025, by the Federal Register's names (convex/lib/tps.ts).
   tpsCountry: TPS_COUNTRY_CHOICES,
   // A family case's line in the visa bulletin, as the case form names it (convex/lib/perm/greenCard.ts).

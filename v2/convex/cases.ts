@@ -65,6 +65,7 @@ import { formatCaseStatus, formatProgressStatus } from "./lib/notificationHelper
 import { openRoads, SWITCHED, SWITCHED_ROADS, switchedDetailsRefused } from "./lib/roadSwitches";
 import { PERSONAL_DOC_DATE_FIELDS, personalDocDatesOf, personalDocDatesOpen, personalDocDatesRefused } from "./lib/personalDocDates";
 import { ASYLUM_COURT_FIELDS, asylumCourtClockOpen, asylumCourtOf, asylumCourtProblems, asylumCourtRefused } from "./lib/asylumCourt";
+import { CASE_OUTCOME_FIELDS, caseOutcomeProblems, caseOutcomesOf, caseOutcomesOpen, caseOutcomesRefused } from "./lib/caseOutcomes";
 import { CITIZENSHIP_FIELDS, citizenshipOf, citizenshipOpen, citizenshipRefused } from "./lib/citizenship";
 import { offeredWageOf, offeredWageOpen, offeredWageRefused } from "./lib/offeredWage";
 import { premiumFormsOpen, premiumStartOf, premiumStartRefused } from "./lib/premiumForms";
@@ -622,9 +623,12 @@ function switchedDetailsForImport(c: Infer<typeof importedCase>, today: string):
   const heard = court ? { ...c, courtHearings: undefined } : c;
   take(
     "V-CT-02",
-    asylumCourtRefused(heard, asylumCourtClockOpen(), c.caseBasis === "asylum") ?? asylumCourtProblems(heard, today)[0]?.message,
+    asylumCourtRefused(heard, asylumCourtClockOpen(), c.caseBasis === "asylum", {}, caseOutcomesOpen()) ?? asylumCourtProblems(heard, today)[0]?.message,
     asylumCourtOf(c),
   );
+  // Judged with the day of the judge's decision as this file leaves it.
+  const outcomes = { ...c, asylumJudgeDecisionDate: kept.asylumJudgeDecisionDate };
+  take("V-OUT-01", caseOutcomesRefused(outcomes, caseOutcomesOpen(), c.caseBasis === "asylum") ?? caseOutcomeProblems(outcomes, today)[0]?.message, caseOutcomesOf(c));
   take("V-DOC-01", personalDocDatesRefused(c, personalDocDatesOpen()), personalDocDatesOf(c));
   take("V-CIT-01", citizenshipRefused(c, citizenshipOpen()), citizenshipOf(c));
   take("V-PRM-01", premiumStartRefused(c, premiumFormsOpen(), hasOtherPremiumClock(c)), premiumStartOf(c));
@@ -726,9 +730,13 @@ export function planCaseCreate(args: CaseCreateArgs) {
   if (wageRefusal) validationErrors.push(`[V-OFW-01] offered_wage: ${wageRefusal}`);
   // And how each court hearing of an asylum case ended, the judge's decision and a remand (ASYLUM_COURT_CLOCK_OPEN:
   // lib/asylumCourt.ts).
-  const asylumCourtRefusal = asylumCourtRefused(args, asylumCourtClockOpen(), args.caseBasis === "asylum");
+  const asylumCourtRefusal = asylumCourtRefused(args, asylumCourtClockOpen(), args.caseBasis === "asylum", {}, caseOutcomesOpen());
   if (asylumCourtRefusal) validationErrors.push(`[V-CT-02] court_hearings: ${asylumCourtRefusal}`);
   else for (const e of asylumCourtProblems(args, easternDay())) validationErrors.push(`[V-CT-03] ${e.field}: ${e.message}`);
+  // And how a case was decided, and the date on its Notice to Appear (CASE_OUTCOMES_OPEN: lib/caseOutcomes.ts).
+  const outcomeRefusal = caseOutcomesRefused(args, caseOutcomesOpen(), args.caseBasis === "asylum");
+  if (outcomeRefusal) validationErrors.push(`[V-OUT-01] case_outcome: ${outcomeRefusal}`);
+  else for (const e of caseOutcomeProblems(args, easternDay())) validationErrors.push(`[V-OUT-02] ${e.field}: ${e.message}`);
   // And the days a STEM OPT student's reports went to the school (STEM_REPORTS_OPEN: lib/stemReports.ts).
   const stemRefusal = stemReportsRefused(args, stemReportsOpen(), args.caseBasis === "opt" && isStemOpt(args));
   if (stemRefusal) validationErrors.push(`[V-STEM-01] stem_reports: ${stemRefusal}`);
@@ -968,6 +976,8 @@ export async function insertCaseByCreateRules(
     ...offeredWageOf(args),
     // An asylum case's judge's decision and remand (planCaseCreate refused them while their switch is off).
     ...asylumCourtOf(args),
+    // How the case was decided and its Notice to Appear (planCaseCreate refused them while their switch is off).
+    ...caseOutcomesOf(args),
     // The days a STEM OPT student's reports went to the school (planCaseCreate refused them while their switch is off).
     ...stemReportsKept(args),
     // The person's own I-539 (planCaseCreate refused it while its switch is off).
@@ -1312,7 +1322,7 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   if (wageRefusal) validationErrors.push(`[V-OFW-01] offered_wage: ${wageRefusal}`);
   // And how each court hearing of an asylum case ended, the judge's decision and a remand (ASYLUM_COURT_CLOCK_OPEN:
   // lib/asylumCourt.ts); a clear, or what the case already holds, is taken.
-  const asylumCourtRefusal = asylumCourtRefused(args, asylumCourtClockOpen(), caseDoc.caseBasis === "asylum", caseDoc);
+  const asylumCourtRefusal = asylumCourtRefused(args, asylumCourtClockOpen(), caseDoc.caseBasis === "asylum", caseDoc, caseOutcomesOpen());
   if (asylumCourtRefusal) validationErrors.push(`[V-CT-02] court_hearings: ${asylumCourtRefusal}`);
   else if (!isMetadataOnlyUpdate) {
     const facts = {
@@ -1320,6 +1330,13 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
       courtHearings: args.courtHearings ?? caseDoc.courtHearings,
     };
     for (const e of asylumCourtProblems(facts, easternDay())) validationErrors.push(`[V-CT-03] ${e.field}: ${e.message}`);
+  }
+  // And how a case was decided, and the date on its Notice to Appear (lib/caseOutcomes.ts), the same way.
+  const outcomeRefusal = caseOutcomesRefused(args, caseOutcomesOpen(), caseDoc.caseBasis === "asylum", caseDoc);
+  if (outcomeRefusal) validationErrors.push(`[V-OUT-01] case_outcome: ${outcomeRefusal}`);
+  else if (!isMetadataOnlyUpdate) {
+    const facts = Object.fromEntries([...CASE_OUTCOME_FIELDS, "asylumJudgeDecisionDate" as const].map((f) => [f, resolve(args[f], caseDoc[f])]));
+    for (const e of caseOutcomeProblems(facts, easternDay())) validationErrors.push(`[V-OUT-02] ${e.field}: ${e.message}`);
   }
   // And the days a STEM OPT student's reports went to the school (lib/stemReports.ts), judged with the extension's first
   // day as this save leaves it.

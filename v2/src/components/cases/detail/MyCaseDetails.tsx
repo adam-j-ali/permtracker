@@ -105,6 +105,8 @@ import { asylumClock } from "@/lib/asylumClock";
 import { AnnualFeeNote } from "./AnnualFeeNote";
 import { savedCourtClock } from "@/lib/asylumCourtClock";
 import { useAsylumCourtClockOpen } from "@/hooks/useAsylumCourtClockOpen";
+import { useCaseOutcomesOpen } from "@/hooks/useCaseOutcomesOpen";
+import { asylumStanding } from "@convex/lib/caseOutcomes";
 import { COURT_CARD_STEPS } from "@convex/lib/courtHearings";
 import { BASIS_CHOICES } from "@/lib/myCase/choices";
 import { followableOffice, officeRow } from "@convex/lib/postedAlerts";
@@ -493,7 +495,7 @@ export function MyCaseDetails({
   const citizenship = useCitizenshipOpen();
   // The day premium processing started on an O-1 or an OPT work permit, once a case may keep it (convex/lib/premiumForms.ts),
   // and the days a STEM OPT student's reports went to the school, the same way (convex/lib/stemReports.ts).
-  const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship, premium: usePremiumFormsOpen(), stemReports: useStemReportsOpen() });
+  const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship, premium: usePremiumFormsOpen(), stemReports: useStemReportsOpen(), outcomes: useCaseOutcomesOpen() });
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (field: string) => setOpen((o) => (o === field ? null : field));
   const nowStep = road.steps.find((s) => s.state === "now") ?? null;
@@ -970,7 +972,9 @@ function CaughtUp({ nowStep, filled, total }: { nowStep: MyRoadStep | null; fill
   const next =
     nowStep && nowStep.key !== "card" && nowStep.key !== "undecided"
       ? nowStep.key === "asylum"
-        ? "We'll remind you before your interview."
+        ? nowStep.dates.some((d) => d.field === "asylumDecisionDate" && d.value)
+          ? "We'll remind you before each court hearing you add."
+          : "We'll remind you before your interview."
         : nowStep.key in OWN_ROAD_NEXT
           ? (OWN_ROAD_NEXT[nowStep.key] ?? null)
           : `We'll email you when your ${nowStep.title} moves.`
@@ -1585,7 +1589,8 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
     const filed = valueOf("i589FilingDate");
     // Once the work permit is filed, the day it can be filed has nothing left to say.
     const applied = ["eadReceiptNumber", "eadFilingDate", "eadApprovalDate"].some(valueOf);
-    const clock = filed && !applied && !valueOf("asylumDecisionDate") ? asylumClock({ filedOn: filed, today: easternDay() }) : null;
+    // Referred to a judge, the claim is still undecided and its clock still counts.
+    const clock = filed && !applied && asylumStanding({ asylumDecisionDate: valueOf("asylumDecisionDate"), ...caseData }) === "open" ? asylumClock({ filedOn: filed, today: easternDay() }) : null;
     if (!clock || clock.error || !clock.applyOn) return court ? <div className="mt-3">{court}</div> : null;
     return (
       <>

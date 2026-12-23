@@ -20,6 +20,7 @@ import { k1MarryEvents } from "../k1Road";
 import { n400EligibilityEvents } from "../naturalization";
 import { o1ExtensionInTime, o1RfeEvents } from "../o1Road";
 import { designationEvents, reregisteredForCurrentPeriod } from "../tps";
+import { asylumStanding, judgeOutcomeLabel, standingJudgeOutcome, type CaseOutcomeFacts } from "../caseOutcomes";
 import { isDerivative } from "../derivative";
 import {
   DACA_ROAD,
@@ -84,7 +85,7 @@ export interface RoadViewStep {
 }
 
 /** The case fields the road reads, as the case page holds them: every date "YYYY-MM-DD" or missing, the rest ignored. */
-export interface RoadCase {
+export interface RoadCase extends CaseOutcomeFacts {
   caseStatus: CaseStatus;
   caseBasis?: "employment" | "family" | "asylum" | "tps" | "daca" | "n400" | "o1" | "opt" | "i751" | "h4" | "k1" | null;
   ebCategory?: string | null;
@@ -233,10 +234,24 @@ const ASYLUM_WORK_PERMIT: readonly (readonly [field: string, label: string])[] =
 ];
 const isWorkPermitField = (field: string): boolean => field.startsWith("ead");
 
+/** How the asylum office's decision reads once the case says which way it went (convex/lib/caseOutcomes.ts). */
+const OFFICE_DECIDED: Record<string, string> = { granted: "Asylum granted", referred: "Referred to an immigration judge", denied: "Asylum denied" };
+
+/** The asylum step's days, in the words of its decision, and the judge's own day once its outcome is on the case. */
+function asylumEvents(c: RoadCase): readonly (readonly [field: string, label: string])[] {
+  const office = OFFICE_DECIDED[String(c.asylumOfficeOutcome ?? "")];
+  const judge = judgeOutcomeLabel(standingJudgeOutcome(c));
+  return [
+    ...EVENTS.asylum.map(([field, label]) => [field, field === "asylumDecisionDate" && office ? office : label] as const),
+    ...(judge ? [["asylumJudgeDecisionDate", `Judge's decision: ${judge}`] as const] : []),
+  ];
+}
+
 /** A step's dates on this case: an asylum case's work permit sits on the I-589 it was filed with, never the I-485. */
 function eventsOf(c: RoadCase, id: CaseRoadStepId): readonly (readonly [field: string, label: string])[] {
-  if ((id !== "asylum" && id !== "i485") || !workPermitOnAsylum(c)) return EVENTS[id];
-  return id === "asylum" ? [...EVENTS.asylum, ...ASYLUM_WORK_PERMIT] : EVENTS.i485.filter(([field]) => !isWorkPermitField(field));
+  const asylum = id === "asylum" ? asylumEvents(c) : [];
+  if ((id !== "asylum" && id !== "i485") || !workPermitOnAsylum(c)) return id === "asylum" ? asylum : EVENTS[id];
+  return id === "asylum" ? [...asylum, ...ASYLUM_WORK_PERMIT] : EVENTS.i485.filter(([field]) => !isWorkPermitField(field));
 }
 
 /** A denial on these fields stops the road at its step (PERM's only with no reconsideration or appeal after it). */
@@ -244,6 +259,7 @@ const DENIED: Partial<Record<CaseRoadStepId, string>> = { perm: "eta9089DenialDa
 
 /** What a step's denial is still waiting on: a reconsideration or a BALCA appeal keeps a PERM denial open. */
 export function denialStands(c: RoadCase, id: CaseRoadStepId): boolean {
+  if (id === "asylum") return asylumStanding(c) === "denied";
   const denied = DENIED[id] ? dateOf(c, DENIED[id]!) : null;
   if (!denied) return false;
   if (id === "i140" && dateOf(c, "i140ApprovalDate")) return false;
@@ -579,9 +595,11 @@ function greenCardStepStates(c: RoadCase, steps: readonly CaseRoadStepId[], road
   const ownDecision = (id: CaseRoadStepId) =>
     id === "visa"
       ? visaStepDecided(c)
-      : id === "recruitment"
-        ? recruitmentRan
-        : (DECIDES[id] ?? []).some((f) => dateOf(c, f) !== null) || approvedOnReceipt(c, id) || certifiedOnDol(c, id);
+      : id === "asylum"
+        ? ["granted", "decided"].includes(asylumStanding(c))
+        : id === "recruitment"
+          ? recruitmentRan
+          : (DECIDES[id] ?? []).some((f) => dateOf(c, f) !== null) || approvedOnReceipt(c, id) || certifiedOnDol(c, id);
   // A proof can rest on another (an I-485 files the I-140, which proves the PERM): read the table until nothing changes.
   for (let changed = true; changed; ) {
     const before = decided.size + filed.size;
@@ -1113,7 +1131,7 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
       events,
       started: own[0]?.date ?? null,
       // An asylum step ends at its decision: a work permit filed on the I-589 can be approved after it.
-      ended: state === "done" || state === "stopped" ? (id === "asylum" ? dateOf(c, "asylumDecisionDate") : null) ?? own[own.length - 1]?.date ?? null : null,
+      ended: state === "done" || state === "stopped" ? (id === "asylum" ? dateOf(c, standingJudgeOutcome(c) ? "asylumJudgeDecisionDate" : "asylumDecisionDate") : null) ?? own[own.length - 1]?.date ?? null : null,
       // The visa step, undecided, says what it needs before the bulletin can be read for it.
       ...(id === "visa" && state !== "done" && missing ? { note: missing } : {}),
     };

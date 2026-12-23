@@ -24,6 +24,7 @@ import { useI140Section } from "@/components/forms/useCaseFormSection";
 import type { CaseFormData, CourtHearingEntry } from "@/lib/forms/case-form-schema";
 import { useFormSectionContextOptional } from "@/components/forms/useCaseFormSection";
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
+import { easternDay } from "@convex/lib/time";
 import { CITIZENSHIP_LABEL } from "@convex/lib/citizenship";
 import type { DateConstraint } from "@/lib/forms/date-constraints";
 import { COUNTRY_OPTIONS } from "@/lib/countries";
@@ -85,6 +86,11 @@ export interface GreenCardSectionProps {
    * Closed, the form doesn't offer it.
    */
   citizenshipOpen?: boolean;
+  /**
+   * Whether a case may keep its Notice to Appear and what a judge decided yet (CASE_OUTCOMES_OPEN,
+   * convex/lib/caseOutcomes.ts). Closed, the court's fields ask for neither.
+   */
+  outcomesOpen?: boolean;
 }
 
 /** The adjustment-or-consulate choice, as the two paths' steps side by side. */
@@ -349,6 +355,17 @@ export function GreenCardSection(props: GreenCardSectionProps) {
           errors={errors}
           onCourtChange={(court) => onChange("immigrationCourt", court)}
           onHearingsChange={onHearingsChange}
+          outcome={
+            props.outcomesOpen
+              ? {
+                  today: easternDay(),
+                  notice: values.noticeToAppearDate,
+                  decided: values.asylumJudgeDecisionDate,
+                  judged: values.judgeOutcome,
+                  onChange: (field, value) => onChange(field, value),
+                }
+              : undefined
+          }
         />
       ) : null}
     </div>

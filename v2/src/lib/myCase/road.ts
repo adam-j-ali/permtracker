@@ -32,6 +32,7 @@ import {
 import { O_PREMIUM } from "@/lib/o1Posted";
 import type { MyCaseField, MyCaseFieldKind } from "./fields";
 import { isDerivative } from "@convex/lib/derivative";
+import { CASE_OUTCOME_LABELS } from "@convex/lib/caseOutcomes";
 import { STEM_REPORT_FIELDS, STEM_REPORT_LABELS, type StemReportField } from "@convex/lib/stemReports";
 import { PREMIUM_START_LABELS } from "@convex/lib/premiumForms";
 
@@ -198,6 +199,8 @@ const CONSULAR_FIELDS = [
  * convex/lib/premiumForms.ts). Closed, its step shows the day only when the case already holds one.
  * `stemReports`: whether a STEM OPT case may keep the days its reports went to the school yet (STEM_REPORTS_OPEN,
  * convex/lib/stemReports.ts). Closed, only the ones the case already holds show.
+ * `outcomes`: whether an asylum case may keep which way it was decided yet (CASE_OUTCOMES_OPEN, convex/lib/caseOutcomes.ts).
+ * Offered once the decision's day is in; closed, it shows only when the case already holds one.
  */
 export function myCaseRoad(
   c: CaseLike,
@@ -207,7 +210,8 @@ export function myCaseRoad(
     citizenship = false,
     premium = false,
     stemReports = false,
-  }: { skip?: ReadonlySet<string>; i485j?: boolean; citizenship?: boolean; premium?: boolean; stemReports?: boolean } = {},
+    outcomes = false,
+  }: { skip?: ReadonlySet<string>; i485j?: boolean; citizenship?: boolean; premium?: boolean; stemReports?: boolean; outcomes?: boolean } = {},
 ): MyRoad {
   const val = (f: string): string | null => {
     // A wage request the watch follows sits in the case number box until the PERM is filed: it's no PERM number.
@@ -273,7 +277,7 @@ export function myCaseRoad(
     steps.push({
       key: "asylum",
       title: "Asylum (I-589)",
-      numbers: [one("i589ReceiptNumber", "number", "I-589 receipt number"), one("asylumOffice", "choice", "Asylum office"), ...(eadOnAsylum ? [eadReceipt] : [])],
+      numbers: [one("i589ReceiptNumber", "number", "I-589 receipt number"), one("asylumOffice", "choice", "Asylum office"), ...(val("asylumOfficeOutcome") || (outcomes && val("asylumDecisionDate")) ? [one("asylumOfficeOutcome", "choice", CASE_OUTCOME_LABELS.asylumOfficeOutcome)] : []), ...(eadOnAsylum ? [eadReceipt] : [])],
       dates: [one("i589FilingDate", "date", "Filed"), one("asylumInterviewDate", "date", "Interview"), one("asylumDecisionDate", "date", "Decided"), ...(eadOnAsylum ? eadDates : [])],
       ...(eadOnAsylum ? { folds: [eadFold] } : {}),
     });

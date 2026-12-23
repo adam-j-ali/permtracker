@@ -30,6 +30,7 @@ import { H4_STATUS_CLOSED, h4StatusOpen as h4StatusSwitch } from "./lib/h4Status
 import { i539Open as i539Switch } from "./lib/i539";
 import { stemReportsOpen as stemReportsSwitch } from "./lib/stemReports";
 import { asylumCourtClockOpen as asylumCourtClockSwitch } from "./lib/asylumCourt";
+import { caseOutcomesOpen as caseOutcomesSwitch } from "./lib/caseOutcomes";
 import { h2AppealOpen as h2AppealSwitch, workVisaDetailsOpen as workVisaDetailsSwitch } from "./lib/workVisaDetails";
 import { greenCardDay, n400RemindersFor } from "./lib/naturalization";
 import { CW1_CLOSED, cw1CasesOpen as cw1Switch } from "./lib/cw1Cases";
@@ -128,6 +129,16 @@ export const asylumCourtClockOpen = query({
   args: {},
   returns: v.boolean(),
   handler: async () => asylumCourtClockSwitch(),
+});
+
+/**
+ * For the pages: whether a case may keep how it was decided and the date on its Notice to Appear yet
+ * (CASE_OUTCOMES_OPEN, lib/caseOutcomes.ts). False until the switch is on.
+ */
+export const caseOutcomesOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => caseOutcomesSwitch(),
 });
 
 /**

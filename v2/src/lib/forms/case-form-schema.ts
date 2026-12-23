@@ -373,6 +373,10 @@ export const caseFormSchema = z
     // An asylum case's judge's decision and a remand (ASYLUM_COURT_CLOCK_OPEN, convex/lib/asylumCourt.ts).
     asylumJudgeDecisionDate: optionalIsoDateSchema,
     asylumRemandDate: optionalIsoDateSchema,
+    // How a case was decided and its Notice to Appear (CASE_OUTCOMES_OPEN, convex/lib/caseOutcomes.ts); the save holds each to its list.
+    asylumOfficeOutcome: z.string().optional(),
+    noticeToAppearDate: optionalIsoDateSchema,
+    judgeOutcome: z.string().optional(),
     courtHearings: z.array(courtHearingSchema).max(HEARINGS_MAX, `A case keeps at most ${HEARINGS_MAX} hearings`).optional(),
     // An H-1B or H-2 case (convex/lib/perm/workVisa.ts): the form offers them only while WORK_VISA_CASES_OPEN is on.
     caseType: z.enum(CASE_TYPES).optional(),

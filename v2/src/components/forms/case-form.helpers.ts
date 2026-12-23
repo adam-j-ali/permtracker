@@ -82,6 +82,10 @@ export function initializeFormData(
     // An asylum case's judge's decision and a remand (convex/lib/asylumCourt.ts), so a save never clears one it didn't show
     asylumJudgeDecisionDate: base.asylumJudgeDecisionDate,
     asylumRemandDate: base.asylumRemandDate,
+    // How the case was decided and its Notice to Appear (convex/lib/caseOutcomes.ts), the same way
+    asylumOfficeOutcome: base.asylumOfficeOutcome,
+    noticeToAppearDate: base.noticeToAppearDate,
+    judgeOutcome: base.judgeOutcome,
 
     // All other optional fields
     caseNumber: base.caseNumber,
