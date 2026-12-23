@@ -23,7 +23,7 @@ THE PWD RULE (corrected Oct 16 2026, confirmed by the attorney). 20 CFR 656.40(c
 
 Case Status (its own tag box)
 	1.	PWD —> filing date - pwd determination (blue)
-	2.	Recruitment —> pwd determination - 30 days after one of the 3 methods (job order, Sunday ads, notice of filing), pwd expiration (whichever comes first) —> window for recruitment is from 30 days before pwd determine to expire (purple)
+	2.	Recruitment —> pwd determination - 30 days after one of the 3 methods (job order, Sunday ads, notice of filing), pwd expiration (whichever comes first) —> recruitment runs from the day after pwddd, and has to begin by pwded (purple)
 	⁃	Has special progress status for waiting period, shows countdown 
 	3.	ETA 9089 —> 30 days after last recruitment - pwd expires/ 180 days within the first recruitment (orange, yellow when working on it)
 	4.	I-140 —> ETA 9089 cert - expiration (green)
@@ -58,8 +58,8 @@ Extra tags:
 	⁃	RFI after filed while waiting
 	⁃	due 30 days from issue date (rn editable, needs to be strict
 	⁃	rfi received date must be after filing date
-	⁃	response due auto 30 days not editable
-	⁃	response submitted must be after receive date, before response due
+	⁃	response due auto 30 days not editable (20 CFR 656.20(d) names no number of days; DOL's letter names the day, 30 days in practice)
+	⁃	response submitted must be on or after the receive date, before response due
 	⁃	only add one until submitted date then can another (only one active one at a time)
 	⁃	red with active or gone if not (how it is now)
 	⁃	audit letter date is the date on DOL's audit letter; the answer is due 30 calendar days from it, or on the day the letter or an extension names (20 CFR 656.20)
@@ -103,7 +103,7 @@ Date Validation:
 	⁃	Job order end date must be at least 30 days after job order start (auto calculated dependent on job order start date with live realtime update/change but can be manually override for longer not less, should only recalculate if within the 30 days, if not can stay)
 	⁃	1st Sunday ad must be Sunday, has to be before the last Sunday (including it) that is still at least 143 days after first recruitment or 37 days before pwded whatever comes first (auto recalculates with first recruitment date and pwded date auto update realtime live)
 	⁃	2nd Sunday ad must be on Sunday, before the last Sunday (including) that is at least 150 days after first recruitment or 30 days before pwded whatever comes first (auto recalculates with first recruitment date and pwded date auto update realtime live)
-	5.	eta 9089 filing date must be after 30 days after last recruitment step and before 180 days passes from first recruitment step, and before pwded only while pwded still limits the case (see THE PWD RULE)
+	5.	eta 9089 filing date must be at least 30 days after last recruitment step and before 180 days passes from first recruitment step (the 30th day and the 180th day both count), and before pwded only while pwded still limits the case (see THE PWD RULE)
 	6.	Eta 9089 cert date must be after filing date
 	7.	i-140 filing must be after cert date and before exp
 	8.	i-140 approval must be after filing
@@ -218,4 +218,8 @@ CHECKED AGAINST THE CODE (Dec 22 2026: every date rule above, read beside convex
 	3.	Where the code is looser than the text above, on purpose
 	⁃	the case form's calendar stops at today for the PWD filing date, but a save accepts a planned one
 	⁃	an RFI or RFE answered after its due day is saved with a warning, since it records what happened
-	⁃	the case form's calendar starts the day after pwddd for every recruitment step, but a save accepts an earlier step, and the PWD rule then holds the ETA 9089 to pwded
+	⁃	the case form's calendar starts the day after pwddd for every recruitment step, but a save accepts an earlier job order, Sunday ad or notice, and the PWD rule then holds the ETA 9089 to pwded. A website, agency, radio or TV step that starts on or before pwddd is refused
+	4.	Where the code is stricter than the regulation (read Dec 23 2026)
+	⁃	20 CFR 656.17(e)(1)(ii) lets only one additional step consist SOLELY of activity in the 30 days before filing. The code lets only one END in those 30 days, so a second website posting that began earlier and is still running moves the filing window later
+	⁃	656.17(e)(1)(i)(B)(2) and (e)(2)(ii)(B) let a rural area with no Sunday paper use the edition with the widest circulation. The code takes Sundays only
+	⁃	656.40(c) lets any step begin before pwddd when the ETA 9089 is filed by pwded. The code refuses that for a website, agency, radio or TV step

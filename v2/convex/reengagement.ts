@@ -26,7 +26,7 @@ import {
 import type { QueryCtx, MutationCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { countLiveCases } from "./lib/liveCases";
 import { loggers } from "./lib/logging";
@@ -47,136 +47,129 @@ const INACTIVE_DAYS = 60;
 /** Days after the nudge, still inactive, before the weekly digest is paused. */
 const SUPPRESS_GRACE_DAYS = 14;
 
+/** Profiles read at once, and pages one run reads before it hands the rest to the next. */
+const PAGE_SIZE = 200;
+const PAGES_A_RUN = 25;
+
+/** What a profile's own row says is owed: the nudge, the pause, or nothing. */
+function owed(profile: Doc<"userProfiles">, now: number): "nudge" | "pause" | null {
+  // Digest is ON unless explicitly false (matches getUsersForWeeklyDigest's
+  // `!== false`), so legacy profiles with `undefined` are covered, not skipped.
+  if (profile.emailWeeklyDigest === false) return null; // nothing to pause
+  // The master switch in Settings: an account with email off gets none of this.
+  if (profile.emailNotificationsEnabled === false) return null;
+  if (profile.deletedAt !== undefined) return null;
+  const lastSeen = profile.lastActiveAt ?? profile.lastLoginAt ?? profile._creationTime;
+  if (lastSeen >= now - INACTIVE_DAYS * MS_PER_DAY) return null; // still active
+  const nudgedAt = profile.reengagementNudgeSentAt;
+  if (nudgedAt === undefined) return "nudge";
+  const unanswered =
+    now - nudgedAt > SUPPRESS_GRACE_DAYS * MS_PER_DAY &&
+    lastSeen < nudgedAt && // no activity since the nudge
+    profile.weeklyDigestSuppressedAt === undefined;
+  return unanswered ? "pause" : null;
+}
+
+/** One page of profiles, with those on it that look owed something. The claim checks each again. */
+export const candidatePage = internalQuery({
+  args: { cursor: v.union(v.string(), v.null()), now: v.number(), pageSize: v.number() },
+  returns: v.object({ ids: v.array(v.id("userProfiles")), continueCursor: v.string(), isDone: v.boolean() }),
+  handler: async (ctx, { cursor, now, pageSize }) => {
+    const page = await ctx.db.query("userProfiles").paginate({ numItems: pageSize, cursor });
+    return {
+      ids: page.page.filter((p) => owed(p, now) !== null).map((p) => p._id),
+      continueCursor: page.continueCursor,
+      isDone: page.isDone,
+    };
+  },
+});
+
 /**
- * Verified users who have the weekly digest ON but have been inactive past the
- * nudge threshold. Returns the state the cron needs to decide nudge vs suppress.
+ * One account's nudge or pause, in one transaction: the rules read again, the stamp written and the email scheduled
+ * together. An account met twice (a page read again, two runs at once) finds the stamp and is skipped.
+ *
+ * NOTE: the nudge is stamped here even though the send is best-effort and won't throw back. If Resend is broadly down
+ * during a run, accounts are stamped without an email arriving, and the pause 14 days later could still come. Each
+ * failed send is recordError'd, so the outage is visible; gating the pause on a confirmed delivery was judged not worth
+ * the extra state for this low-stakes path.
  */
-export const getReengagementCandidates = internalQuery({
-  args: {},
-  handler: async (ctx) => {
-    const cutoff = Date.now() - INACTIVE_DAYS * MS_PER_DAY;
-    const profiles = await ctx.db.query("userProfiles").collect();
+export const claimFor = internalMutation({
+  args: { profileId: v.id("userProfiles"), now: v.number(), delayMs: v.number() },
+  returns: v.union(v.literal("nudged"), v.literal("paused"), v.literal("skipped")),
+  handler: async (ctx, { profileId, now, delayMs }) => {
+    const profile = await ctx.db.get(profileId);
+    const due = profile && owed(profile, now);
+    if (!profile || !due) return "skipped";
 
-    const candidates: Array<{
-      profileId: typeof profiles[number]["_id"];
-      email: string;
-      userName: string;
-      lastSeen: number;
-      reengagementNudgeSentAt: number | undefined;
-      weeklyDigestSuppressedAt: number | undefined;
-      liveCases: number;
-    }> = [];
+    const user = await ctx.db.get(profile.userId);
+    if (!user || user.deletedAt || !user.email) return "skipped";
 
-    for (const profile of profiles) {
-      // Digest is ON unless explicitly false (matches getUsersForWeeklyDigest's
-      // `!== false`), so legacy profiles with `undefined` are covered, not skipped.
-      if (profile.emailWeeklyDigest === false) continue; // nothing to pause
-      // The master switch in Settings: an account with email off gets none of this.
-      if (profile.emailNotificationsEnabled === false) continue;
-      if (profile.deletedAt !== undefined) continue;
-      const lastSeen =
-        profile.lastActiveAt ?? profile.lastLoginAt ?? profile._creationTime;
-      if (lastSeen >= cutoff) continue; // still active
+    // The email says "your N cases are still being tracked" and warns that the weekly
+    // case summary will pause. Neither is true of an account with no case of its own
+    // (none, or only the sample), which never gets a summary.
+    const liveCases = await countLiveCases(ctx, profile.userId);
+    if (liveCases === 0) return "skipped";
 
-      const user = await ctx.db.get(profile.userId);
-      if (!user || user.deletedAt || !user.email) continue;
-
-      // The email says "your N cases are still being tracked" and warns that the weekly
-      // case summary will pause. Neither is true of an account with no case of its own
-      // (none, or only the sample), which never gets a summary. Read last: only the
-      // few accounts quiet this long reach it.
-      const liveCases = await countLiveCases(ctx, profile.userId);
-      if (liveCases === 0) continue;
-
-      candidates.push({
-        profileId: profile._id,
-        email: user.email,
-        userName:
-          profile.fullName || user.name || user.email.split("@")[0] || "there",
-        lastSeen,
-        reengagementNudgeSentAt: profile.reengagementNudgeSentAt,
-        weeklyDigestSuppressedAt: profile.weeklyDigestSuppressedAt,
-        liveCases,
-      });
+    if (due === "pause") {
+      await ctx.db.patch(profileId, { emailWeeklyDigest: false, weeklyDigestSuppressedAt: now, updatedAt: now });
+      return "paused";
     }
-
-    return candidates;
-  },
-});
-
-/** Stamp that the nudge email was sent. */
-export const markNudged = internalMutation({
-  args: { profileId: v.id("userProfiles"), at: v.number() },
-  handler: async (ctx, args) => {
-    await ctx.db.patch(args.profileId, {
-      reengagementNudgeSentAt: args.at,
-      updatedAt: Date.now(),
+    await ctx.db.patch(profileId, { reengagementNudgeSentAt: now, updatedAt: now });
+    await ctx.scheduler.runAfter(delayMs, internal.notificationActions.sendReengagementNudge, {
+      to: user.email,
+      userName: profile.fullName || user.name || user.email.split("@")[0] || "there",
+      activeCaseCount: liveCases,
     });
-  },
-});
-
-/** Pause the weekly digest after an unanswered nudge. */
-export const suppressWeeklyDigest = internalMutation({
-  args: { profileId: v.id("userProfiles"), at: v.number() },
-  handler: async (ctx, args) => {
-    await ctx.db.patch(args.profileId, {
-      emailWeeklyDigest: false,
-      weeklyDigestSuppressedAt: args.at,
-      updatedAt: Date.now(),
-    });
+    return "nudged";
   },
 });
 
 /**
  * Daily: nudge newly-inactive users, and pause the weekly digest for those whose
- * nudge went unanswered through the grace period.
+ * nudge went unanswered through the grace period. Reads the profiles a page at a
+ * time, and past PAGES_A_RUN pages schedules itself from where it stopped, with
+ * the counts so far.
  */
 export const runReengagementCheck = internalAction({
-  args: {},
-  handler: async (ctx): Promise<{ nudged: number; suppressed: number }> => {
-    const candidates = await ctx.runQuery(
-      internal.reengagement.getReengagementCandidates
-    );
+  args: {
+    cursor: v.optional(v.string()),
+    nudged: v.optional(v.number()),
+    suppressed: v.optional(v.number()),
+    /** Smaller in tests. */
+    pageSize: v.optional(v.number()),
+    pagesARun: v.optional(v.number()),
+  },
+  handler: async (ctx, args): Promise<{ nudged: number; suppressed: number }> => {
     const now = Date.now();
-    let nudged = 0;
-    let suppressed = 0;
-    let emailIndex = 0;
+    let cursor: string | null = args.cursor ?? null;
+    let nudged = args.nudged ?? 0;
+    let suppressed = args.suppressed ?? 0;
+    let sentNow = 0;
 
-    for (const c of candidates) {
-      if (c.reengagementNudgeSentAt === undefined) {
-        // First nudge for this inactivity spell. NOTE: we stamp the nudge time
-        // here even though the email send (scheduled below) is best-effort and
-        // won't throw back. Trade-off: if Resend is broadly down during this run,
-        // users get stamped without an email arriving, and the suppress pass 14
-        // days later could auto-pause their digest. Each failed send is
-        // recordError'd, so the outage is visible; gating suppression on a
-        // confirmed delivery was judged not worth the extra state for this
-        // low-stakes path.
-        await ctx.scheduler.runAfter(
-          emailIndex * 1000,
-          internal.notificationActions.sendReengagementNudge,
-          { to: c.email, userName: c.userName, activeCaseCount: c.liveCases }
-        );
-        await ctx.runMutation(internal.reengagement.markNudged, {
-          profileId: c.profileId,
-          at: now,
-        });
-        nudged++;
-        emailIndex++;
-      } else if (
-        now - c.reengagementNudgeSentAt > SUPPRESS_GRACE_DAYS * MS_PER_DAY &&
-        c.lastSeen < c.reengagementNudgeSentAt && // no activity since the nudge
-        c.weeklyDigestSuppressedAt === undefined
-      ) {
-        await ctx.runMutation(internal.reengagement.suppressWeeklyDigest, {
-          profileId: c.profileId,
-          at: now,
-        });
-        suppressed++;
+    for (let page = 0; page < (args.pagesARun ?? PAGES_A_RUN); page++) {
+      const { ids, continueCursor, isDone }: { ids: Id<"userProfiles">[]; continueCursor: string; isDone: boolean } =
+        await ctx.runQuery(internal.reengagement.candidatePage, { cursor, now, pageSize: args.pageSize ?? PAGE_SIZE });
+      for (const profileId of ids) {
+        const did = await ctx.runMutation(internal.reengagement.claimFor, { profileId, now, delayMs: sentNow * 1000 });
+        if (did === "nudged") {
+          nudged++;
+          sentNow++; // one email a second
+        } else if (did === "paused") suppressed++;
       }
+      if (isDone) {
+        log.info("Reengagement check complete", { nudged, suppressed });
+        return { nudged, suppressed };
+      }
+      cursor = continueCursor;
     }
 
-    log.info("Reengagement check complete", { nudged, suppressed });
+    // Starts after this run's last email, so the two never send in the same second.
+    await ctx.scheduler.runAfter(sentNow * 1000, internal.reengagement.runReengagementCheck, {
+      ...args,
+      cursor: cursor ?? undefined,
+      nudged,
+      suppressed,
+    });
     return { nudged, suppressed };
   },
 });

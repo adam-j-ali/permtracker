@@ -242,6 +242,76 @@ describe("runReengagementCheck", () => {
   });
 });
 
+describe("runReengagementCheck, a page at a time", () => {
+  /** Every nudge email scheduled so far, by address. */
+  const nudges = (t: ReturnType<typeof createTestContext>) =>
+    t.run(async (ctx) =>
+      (await ctx.db.system.query("_scheduled_functions").collect())
+        .filter((job) => job.name.includes("sendReengagementNudge"))
+        .map((job) => (job.args[0] as { to: string }).to)
+        .sort(),
+    );
+
+  it("reaches everyone across pages and hand-offs, and emails each account once", async () => {
+    const t = createTestContext();
+    const quiet = [];
+    for (const n of ["One", "Two", "Three", "Four", "Five"]) {
+      quiet.push(await makeUser(t, `Quiet ${n}`, { emailWeeklyDigest: true, lastActiveDaysAgo: 90 }));
+    }
+    const small = { pageSize: 2, pagesARun: 1 };
+    let args: Record<string, unknown> | undefined = small;
+    let last = { nudged: 0, suppressed: 0 };
+    let runs = 0;
+    // The scheduled hand-offs, followed by hand: each is the next run's arguments.
+    while (args && runs < 10) {
+      last = await t.action(internal.reengagement.runReengagementCheck, args);
+      runs++;
+      const handed: Record<string, unknown>[] = await t.run(async (ctx) =>
+        (await ctx.db.system.query("_scheduled_functions").collect())
+          .filter((job) => job.name.includes("runReengagementCheck"))
+          .map((job) => job.args[0] as Record<string, unknown>),
+      );
+      args = handed[runs - 1];
+    }
+    expect(runs).toBeGreaterThan(2);
+    expect(last).toEqual({ nudged: 5, suppressed: 0 });
+    expect(await nudges(t)).toEqual(quiet.map((u) => u.email).sort());
+
+    // The whole job again, and the first page again: nobody hears twice.
+    expect(await t.action(internal.reengagement.runReengagementCheck, {})).toEqual({ nudged: 0, suppressed: 0 });
+    await t.action(internal.reengagement.runReengagementCheck, small);
+    expect(await nudges(t)).toHaveLength(5);
+  });
+
+  it("claims an account once when two runs hold it on their page", async () => {
+    const t = createTestContext();
+    const u = await makeUser(t, "Twice Theo", { emailWeeklyDigest: true, lastActiveDaysAgo: 90 });
+    const claim = { profileId: u.profileId, now: Date.now(), delayMs: 0 };
+    expect(await t.mutation(internal.reengagement.claimFor, claim)).toBe("nudged");
+    expect(await t.mutation(internal.reengagement.claimFor, claim)).toBe("skipped");
+    expect(await nudges(t)).toEqual([u.email]);
+  });
+});
+
+describe("cleanupOrphanedProfiles", () => {
+  it("deletes only the profile with no user, across pages", async () => {
+    const t = createTestContext();
+    const kept = await makeUser(t, "Kept Kim", { emailWeeklyDigest: true, liveCases: 0 });
+    const gone = await makeUser(t, "Gone Gil", { emailWeeklyDigest: true, liveCases: 0 });
+    await t.run(async (ctx) => ctx.db.delete(gone.userId));
+    const first = await t.mutation(internal.admin.cleanupOrphanedProfiles, { pageSize: 1 });
+    expect(first).toEqual({ deleted: 0, totalChecked: 1 });
+    const [next] = await t.run(async (ctx) =>
+      (await ctx.db.system.query("_scheduled_functions").collect())
+        .filter((job) => job.name.includes("cleanupOrphanedProfiles"))
+        .map((job) => job.args[0] as { cursor: string; deleted: number; totalChecked: number; pageSize: number }),
+    );
+    expect(await t.mutation(internal.admin.cleanupOrphanedProfiles, next!)).toEqual({ deleted: 1, totalChecked: 2 });
+    expect(await getProfile(kept.authT, kept.profileId)).not.toBeNull();
+    expect(await getProfile(kept.authT, gone.profileId)).toBeNull();
+  });
+});
+
 describe("reengagement state mutations + loop-closers", () => {
   it("reactivateWeeklyDigest re-enables the digest and clears both markers", async () => {
     const t = createTestContext();
