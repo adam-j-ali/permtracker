@@ -131,7 +131,7 @@ export function ETA9089Tab({
                 <div className={`fc-val num ${!caseData.eta9089FilingDate ? "dim" : ""}`}>{fmtISODate(caseData.eta9089FilingDate)}</div>
               </Fact>
               <Fact caseData={caseData} field="eta9089CaseNumber" label="Case number" kind="number">
-                <div className={`fc-val fc-val-text mono ${!caseData.eta9089CaseNumber ? "dim" : ""}`} title={caseData.eta9089CaseNumber || undefined} data-private><PublicNumber isPrivate value={caseData.eta9089CaseNumber} href={dolCasePageHref(caseData.eta9089CaseNumber)} /></div>
+                <div className={`fc-val mono ${!caseData.eta9089CaseNumber ? "dim" : ""}`} title={caseData.eta9089CaseNumber || undefined} data-private><PublicNumber isPrivate value={caseData.eta9089CaseNumber} href={dolCasePageHref(caseData.eta9089CaseNumber)} /></div>
               </Fact>
               <Fact caseData={caseData} field="eta9089AuditDate" label="Audit letter date">
                 <div className={`fc-val num ${!caseData.eta9089AuditDate ? "dim" : ""}`}>{fmtISODate(caseData.eta9089AuditDate)}</div>
