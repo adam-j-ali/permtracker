@@ -191,6 +191,7 @@ export function permWindowStart(req: { status: string | null; decided: string | 
 export function mergePermCases(
   live: readonly { caseNumber: string; status: string | null; filed: string | null }[],
   file: readonly { caseNumber: string; status: string | null; filed: string | null; decided: string | null }[],
+  limit: number = WAGE_REQUESTS_SHOWN,
 ): EmployerPermCases {
   const byCase = new Map<string, EmployerPermCase>();
   for (const f of file) {
@@ -208,5 +209,5 @@ export function mergePermCases(
   const all = [...byCase.values()].sort(
     (a, b) => (b.filed ?? "").localeCompare(a.filed ?? "") || b.caseNumber.localeCompare(a.caseNumber),
   );
-  return { rows: all.slice(0, WAGE_REQUESTS_SHOWN), more: all.length > WAGE_REQUESTS_SHOWN };
+  return { rows: all.slice(0, limit), more: all.length > limit };
 }

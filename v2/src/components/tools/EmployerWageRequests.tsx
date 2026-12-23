@@ -9,6 +9,7 @@ import {
   type EmployerPermCases as FoundPerm,
   type EmployerWageRequests as Found,
 } from "@/lib/employerWageRequests";
+import { RELATED_MONTHS, RELATED_SHOWN, type RelatedFilings } from "@/lib/relatedFilings";
 import { formatWage } from "@/lib/wageFormat";
 import { MEASURED, RECRUITMENT_SLACK_DAYS, topRightRate, TYPICAL_GAP_DAYS } from "@/lib/wageLink";
 
@@ -136,6 +137,51 @@ export function EmployerPermCasesForWage({
           {more ? ` There were more than ${WAGE_REQUESTS_SHOWN}, so these are the newest.` : ""}
         </p>{" "}
         <p>A PERM case is filed on a wage DOL has already issued, so nothing filed before that day is listed.</p>
+      </FinePrint>
+    </PageSection>
+  );
+}
+
+/**
+ * On an LCA's page: the employer's PERM cases and PERM wage requests for the same job title, filed near it. DOL ties
+ * none of them to the LCA and names no worker on any, so the words stay at "may be related" and nothing is ranked as
+ * likelier than the rest (lib/relatedFilings.ts).
+ */
+export function FilingsNearLca({
+  found,
+  employerName,
+  jobTitle,
+}: {
+  found: RelatedFilings | null;
+  employerName: string | null;
+  jobTitle: string | null;
+}) {
+  if (!found) return null;
+  const who = employerName?.trim() || "the employer";
+  const job = jobTitle?.trim() ? `“${jobTitle.trim()}”` : "this job";
+  const groups = [
+    { key: "perm", title: "PERM cases", rows: found.perms, more: found.morePerms },
+    { key: "pwd", title: "Wage requests for a PERM case", rows: found.wageRequests, more: found.moreWageRequests },
+  ].filter((g) => g.rows.length > 0);
+  if (groups.length === 0) return null;
+  return (
+    <PageSection
+      title="Filings that may be related"
+      id="related-filings"
+      lede="The same employer filed these for the same job title around the same time. DOL doesn’t say who a filing is for, so any of them may be for someone else."
+    >
+      {groups.map((g) => (
+        <div key={g.key} className="mt-6 first:mt-0">
+          <h3 className="font-heading text-lg font-semibold">{g.title}</h3>{" "}
+          <FilingRows className="mt-3" rows={g.rows.map((r) => ({ caseNumber: r.caseNumber, job: jobTitle, date: r.filed, status: r.status }))} />{" "}
+          {g.more ? <p className="mt-2 text-sm text-muted-foreground">There are more than {RELATED_SHOWN}, so these are the nearest in time.</p> : null}{" "}
+        </div>
+      ))}{" "}
+      <FinePrint summary="Why these" className="mt-3">
+        <p>
+          These are filings by {who} for {job} that DOL received within {RELATED_MONTHS} months of this LCA, before or after,
+          nearest first. DOL’s records don’t connect an LCA to a PERM case.
+        </p>
       </FinePrint>
     </PageSection>
   );

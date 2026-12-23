@@ -7,7 +7,7 @@ import { textContent } from "../../../../test-utils/text-content";
  * An LCA's page prints DOL's decided record, and on the few LCAs whose file cites a wage request, a link to that
  * request's own page. The record never waits on that link: a read that fails leaves the row out and nothing else.
  */
-const reads = vi.hoisted(() => ({ wageRequest: null as string | null, failWageRequest: false, soft: [] as string[], detail: {} as Record<string, unknown>, disclosed: {} as Record<string, unknown> }));
+const reads = vi.hoisted(() => ({ wageRequest: null as string | null, failWageRequest: false, soft: [] as string[], detail: {} as Record<string, unknown>, disclosed: {} as Record<string, unknown>, related: null as null | Record<string, unknown> }));
 
 const DISCLOSED = {
   caseNumber: "I-200-25340-123456",
@@ -50,6 +50,8 @@ vi.mock("@/lib/softRead", () => ({
   },
 }));
 
+vi.mock("@/lib/db/relatedFilings", () => ({ getFilingsNearLca: vi.fn(async () => reads.related) }));
+
 const { LcaLookup } = await import("../LcaStatusResult");
 
 beforeEach(() => {
@@ -58,6 +60,7 @@ beforeEach(() => {
   reads.soft = [];
   reads.detail = {};
   reads.disclosed = {};
+  reads.related = null;
 });
 
 describe("an LCA's page and the wage request it cites", () => {
@@ -126,5 +129,23 @@ describe("what a certified LCA leads to", () => {
     const { container } = await show({ caseNumber: "I-203-25340-123456", visaClass: "E-3 Australian" }, { begins: "2026-06-15" });
     expect(container.textContent).toContain("The E-3 visa");
     expect(container.textContent).not.toContain("USCIS takes the petition from");
+  });
+});
+
+describe("the filings that may be related", () => {
+  const filing = (caseNumber: string) => ({ caseNumber, status: "CERTIFIED", filed: "2025-11-20", decided: null });
+
+  it("says they may be for someone else, and never calls one the match", async () => {
+    reads.related = { perms: [filing("G-100-25324-111111")], morePerms: false, wageRequests: [filing("P-100-25324-222222")], moreWageRequests: false };
+    const { container } = render((await LcaLookup({ caseNumber: "I-200-25340-123456" })) as ReactElement);
+    expect(screen.getByRole("heading", { name: "Filings that may be related" })).toBeInTheDocument();
+    const words = container.textContent ?? "";
+    expect(words).toContain("any of them may be for someone else");
+    expect(words).not.toMatch(/most likely|very likely|match/i);
+  });
+
+  it("leaves the section out when nothing is near", async () => {
+    render((await LcaLookup({ caseNumber: "I-200-25340-123456" })) as ReactElement);
+    expect(screen.queryByText("Filings that may be related")).toBeNull();
   });
 });
