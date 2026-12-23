@@ -113,7 +113,8 @@ export function fromRow(r: Row): ReportedCase {
     id: String(r.case_id),
     sources,
     category: text(r.category),
-    chargeability: text(r.chargeability),
+    // Some sources write "None" where the person gave no country.
+    chargeability: text(r.chargeability) === "None" ? null : text(r.chargeability),
     priorityDate: text(r.priority_date),
     priorityNote: text(r.priority_note),
     receiptDate: text(r.i485_receipt),
