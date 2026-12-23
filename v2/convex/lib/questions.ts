@@ -64,8 +64,15 @@ function officeIn(text: string): UscisOffice | null {
   return named.length === 1 ? named[0]!.office : null;
 }
 
-/** The questions a named field office answers with its own figures: how long its I-485s take, and after a move there. */
-const OFFICE_ANSWERS: ReadonlySet<string> = new Set(["i485-wait", "transferred", "i130-moved", "i130-wait"]);
+/** The questions a named field office answers with its own figures: how long its I-485s, their interviews and its N-400s take, and after a move there. */
+const OFFICE_ANSWERS: ReadonlySet<string> = new Set(["i485-wait", "interview-wait", "transferred", "i130-moved", "i130-wait", "n400-wait"]);
+/** Those answered in one part of the office's page, with the question as that office's own. */
+const OFFICE_PARTS: Readonly<Record<string, { hash: string; question: (office: string) => string }>> = {
+  "i130-moved": { hash: "#i130", question: (o) => `My I-130 moved to the ${o} field office. How fast does it decide them?` },
+  "i130-wait": { hash: "#i130", question: (o) => `How fast does the ${o} field office decide I-130s?` },
+  "n400-wait": { hash: "#n400", question: (o) => `How long does the N-400 take at the ${o} field office?` },
+  "interview-wait": { hash: "#reported-figures", question: (o) => `How long after filing the I-485 is the interview at the ${o} field office?` },
+};
 const HOW_LONG = /\b(how long|how many|how much time|processing time|wait|take|takes|taking|when|timeline|usually|average|fast|slow)\b/;
 
 /** Every consulate with a page, by the words a line names it with, the longest first ("new delhi" before "delhi"). */
@@ -161,11 +168,11 @@ export function questionFor(line: string, now: Date = new Date()): TypedQuestion
   const office = forOffice && HOW_LONG.test(text) ? officeIn(text) : null;
   if (!office) return (!asked || WAIT_ANSWERS.test(asked.id) ? monthQuestion(text, now) : null) ?? asked;
   const base = asked ?? TYPED_QUESTIONS.find((q) => q.id === "i485-wait")!;
-  const petition = base.id === "i130-moved" || base.id === "i130-wait";
+  const part = OFFICE_PARTS[base.id];
   return {
     ...base,
-    question: base.id === "i130-wait" ? `How fast does the ${office.name} field office decide I-130s?` : petition ? `My I-130 moved to the ${office.name} field office. How fast does it decide them?` : `How long does the I-485 take at the ${office.name} field office?`,
-    page: `/i485-by-field-office/${office.slug}${petition ? "#i130" : ""}`,
+    question: part ? part.question(office.name) : `How long does the I-485 take at the ${office.name} field office?`,
+    page: `/i485-by-field-office/${office.slug}${part?.hash ?? ""}`,
   };
 }
 
