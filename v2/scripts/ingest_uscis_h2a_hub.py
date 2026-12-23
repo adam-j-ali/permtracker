@@ -52,7 +52,6 @@ FIRST_FY = 2015
 DATASET = "uscis-h2a-hub"
 LOADS_DOC = "uscis_h2a_hub_loads"
 TABLE = "uscis_h2a_employers"
-STAGE = "uscis_h2a_employers_stage"
 PAUSE_S = 10
 # A year may come in this far below what it is compared with.
 FLOOR = 0.98
@@ -182,26 +181,9 @@ def newest_year(cache: pathlib.Path, *, refresh: bool) -> tuple[int, int]:
 
 
 def store(db: Database, fy: int, rows: list[dict]) -> int:
-    """Stage the year, count it back, then swap it in under one transaction."""
-    for ddl in DDL:
-        db.execute(ddl)
-    db.execute(f"DROP TABLE IF EXISTS {STAGE}")
-    db.execute(DDL[0].replace(f"IF NOT EXISTS {TABLE}", STAGE))
-    cols = ["fy", "employer", "employer_slug", *KEPT[1:], *COLUMNS]
-    holes = "(" + ",".join("?" * len(cols)) + ")"
-    for i in range(0, len(rows), 200):
-        chunk = rows[i:i + 200]
-        db.execute(f"INSERT INTO {STAGE} ({', '.join(cols)}) VALUES " + ",".join([holes] * len(chunk)),
-                   [r[c] for r in chunk for c in cols])
-    staged = int(db.scalar(f"SELECT count(*) FROM {STAGE}") or 0)
-    if staged != len(rows):
-        raise hub.Refusal(f"parsed {len(rows):,} rows for FY{fy} but staged {staged:,}")
-    db.script(["BEGIN", f"DELETE FROM {TABLE} WHERE fy = {int(fy)}", f"INSERT INTO {TABLE} SELECT * FROM {STAGE}", "COMMIT"])
-    db.execute(f"DROP TABLE IF EXISTS {STAGE}")
-    held = int(db.scalar(f"SELECT count(*) FROM {TABLE} WHERE fy = ?", [int(fy)]) or 0)
-    if held != len(rows):
-        raise hub.Refusal(f"FY{fy}: {held:,} rows held after the swap, {len(rows):,} parsed")
-    return held
+    """The year's rows, written where they differ from what's held (the H-1B hub's sync_year)."""
+    keys = ["fy", *KEPT]
+    return hub.sync_year(db, TABLE, DDL, keys, [*keys, "employer_slug", *COLUMNS], fy, rows)
 
 
 def held_by_slug(db: Database, fy: int) -> dict[str, tuple[int, ...]]:

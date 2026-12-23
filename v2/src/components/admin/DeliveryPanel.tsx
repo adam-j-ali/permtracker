@@ -310,7 +310,7 @@ export function DeliveryPanel({ data }: { data: Delivery }) {
         {data.follows.top.length > 0 ? (
           <PagedList as="ol" listClassName="mt-4 divide-y divide-border border-y-2 border-border" items={data.follows.top} noun="employers" label="Most followed employers" render={(f) => (
               <li key={f.slug} className="flex items-baseline justify-between gap-3 py-2 text-sm">
-                <Link href={entityHref(followKind(f.slug) === "firm" ? "attorney" : "employer", followedSlug(f.slug))} className="link min-w-0 [overflow-wrap:anywhere]">
+                <Link href={followKind(f.slug) === "court" ? `/immigration-courts/${followedSlug(f.slug)}` : entityHref(followKind(f.slug) === "firm" ? "attorney" : "employer", followedSlug(f.slug))} className="link min-w-0 [overflow-wrap:anywhere]">
                   {keepWhole(followKind(f.slug) === "h1b" ? `${f.name}, H-1B filings` : f.name)}
                 </Link>{" "}
                 {/* The count keeps its line; a long employer name is what wraps. */}

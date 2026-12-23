@@ -11,6 +11,8 @@
  * Plain module, pure functions.
  */
 
+import type { PlanFigures } from "@/lib/perm";
+
 export interface GapResult {
   readers: number;
   reached: number;
@@ -40,14 +42,16 @@ function readMarks(v: unknown): WaitMarks | undefined {
 /** Keyed by days past the cutoff, as tested: 90, 180, 365 and 730. */
 export type BulletinCheck = Record<number, GapResult>;
 
-export function parseBulletinCheck(json: string): BulletinCheck | null {
+/** The employment lines' test, or with `part` "family" the family lines' own, kept in the same stored result. */
+export function parseBulletinCheck(json: string, part?: "family"): BulletinCheck | null {
   let d: unknown;
   try {
     d = JSON.parse(json);
   } catch {
     return null;
   }
-  const by = (d as { byGap?: Record<string, Record<string, unknown>> } | null)?.byGap;
+  type Tested = { byGap?: Record<string, Record<string, unknown>> } | null | undefined;
+  const by = (part ? (d as { family?: Tested } | null)?.family : (d as Tested))?.byGap;
   if (!by || typeof by !== "object") return null;
   const out: BulletinCheck = {};
   for (const [gap, r] of Object.entries(by)) {
@@ -72,6 +76,15 @@ export function nearestGap(check: BulletinCheck, gapDays: number): number | null
   const gaps = Object.keys(check).map(Number);
   if (gaps.length === 0 || !(gapDays > 0)) return null;
   return gaps.reduce((best, g) => (Math.abs(Math.log(g / gapDays)) < Math.abs(Math.log(best / gapDays)) ? g : best));
+}
+
+/** How far off the cutoff's pace has been at a distance past the cutoff, from the bulletin backtest. */
+export function missFrom(check: BulletinCheck | null): PlanFigures["missMonthsAt"] {
+  if (!check) return null;
+  return (gapDays) => {
+    const g = nearestGap(check, gapDays);
+    return g === null ? null : (check[g]?.typicalMissMonths ?? null);
+  };
 }
 
 const DISTANCE: Record<number, string> = {

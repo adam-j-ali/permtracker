@@ -167,6 +167,11 @@ describe("bestWindow: a pending I-140", () => {
     expect(niw!.to > eb2!.to).toBe(true);
   });
 
+  it("never dates an EB-4's I-360 or an EB-5's I-526 by premium's clock, which 8 CFR 106.4(c) doesn't give them", () => {
+    const c = { i140FilingDate: "2026-12-01", i140PremiumProcessing: true };
+    for (const ebCategory of ["EB-4", "EB-5"]) expect(bestWindow("i140", figures, { ...c, ebCategory }, "2026-12-05")?.basis, ebCategory).not.toBe("premium");
+  });
+
   it("says nothing once premium's day has passed, since an upgrade after filing restarts the clock unseen", () => {
     expect(bestWindow("i140", figures, { i140FilingDate: "2026-03-01", i140PremiumProcessing: true }, "2026-12-05")).toBeNull();
   });

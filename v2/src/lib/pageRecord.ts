@@ -406,7 +406,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "visa-bulletin-categories",
     llms: "data",
     about:
-      "The visa bulletin, one page per employment-based line (EB-1 to EB-5, Other Workers, the EB-5 set-asides) for India, China, Mexico, the Philippines and the rest of the world: both charts this month, the final action cutoff a fiscal year at a time, and USCIS's own counts behind the line. No forecast.",
+      "The visa bulletin, one page per line, employment-based (EB-1 to EB-5, Other Workers, the EB-5 set-asides) and family-sponsored (F1 to F4), for India, China, Mexico, the Philippines and the rest of the world: both charts this month, the final action cutoff a fiscal year at a time, and USCIS's own counts behind the line.",
   },
   {
     path: "/visa-bulletin/family",
@@ -414,7 +414,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "visa-bulletin-family",
     llms: "data",
     about:
-      "Every family-sponsored cutoff (F1, F2A, F2B, F3, F4) from the visa bulletin archive by country: the latest final action and dates-for-filing cutoffs, how far each moved, and every retrogression. No queue position, because USCIS publishes no family inventory.",
+      "Every family-sponsored cutoff (F1, F2A, F2B, F3, F4) from the visa bulletin archive by country: the latest final action and dates-for-filing cutoffs, how far each moved, and every retrogression, with a check of your own date. No queue position, because USCIS publishes no family inventory.",
   },
   {
     path: "/layoffs",

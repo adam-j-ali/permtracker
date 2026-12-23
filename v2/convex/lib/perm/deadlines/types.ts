@@ -21,6 +21,8 @@ import { RENEWAL_DEADLINE_LABELS, type RenewalDeadlineType, type RenewalInputFie
 import { PERSONAL_DOC_DEADLINE_LABELS, type PersonalDocDeadlineType, type PersonalDocInputField } from "./personalDocDeadlines";
 import { I751_DEADLINE_LABELS, type I751DeadlineType, type I751InputField } from "./i751Deadlines";
 import { N400_DEADLINE_LABELS, type N400DeadlineType, type N400Dates } from "./n400Deadlines";
+import { DOL_REVIEW_DEADLINE_LABELS, type DolReviewDeadlineType } from "./dolReviewDeadlines";
+import type { DolReviewDayField } from "../../dolReviewSteps";
 import { OPT_DEADLINE_LABELS, type OptDeadlineType, type OptInputField } from "./optDeadlines";
 
 // ============================================================================
@@ -31,13 +33,13 @@ import { OPT_DEADLINE_LABELS, type OptDeadlineType, type OptInputField } from ".
  * Every deadline the central list carries: a green card case's (the PERM process, the I-140, an RFI or RFE, and a
  * pending I-485's work permit and travel document, renewalDeadlines.ts, and the person's own passport, I-94 and visa
  * stamp, personalDocDeadlines.ts), an I-751 case's (its 90 days to file and the conditional card's end,
- * i751Deadlines.ts), a naturalization case's (the first day to file the N-400, n400Deadlines.ts), an OPT case's
+ * i751Deadlines.ts), a PERM's wage review and supervised recruitment (dolReviewDeadlines.ts), a naturalization case's (the first day to file the N-400, n400Deadlines.ts), an OPT case's
  * (the card's end, the unemployment limit, a STEM extension's reports, optDeadlines.ts) and an H-1B or H-2 case's
  * (workVisaDeadlines.ts).
  *
  * Uses snake_case naming convention per Convex/database conventions.
  */
-export type DeadlineType = PermDeadlineType | RenewalDeadlineType | PersonalDocDeadlineType | I751DeadlineType | N400DeadlineType | OptDeadlineType | WorkVisaDeadlineType;
+export type DeadlineType = PermDeadlineType | DolReviewDeadlineType | RenewalDeadlineType | PersonalDocDeadlineType | I751DeadlineType | N400DeadlineType | OptDeadlineType | WorkVisaDeadlineType;
 
 /** A green card case's deadlines: the PERM process, the I-140, and an open RFI or RFE. */
 export type PermDeadlineType =
@@ -109,6 +111,7 @@ export const DEADLINE_LABELS: Record<DeadlineType, string> = {
   ...I751_DEADLINE_LABELS,
   ...N400_DEADLINE_LABELS,
   ...OPT_DEADLINE_LABELS,
+  ...DOL_REVIEW_DEADLINE_LABELS,
   ...WORK_VISA_DEADLINE_LABELS,
 };
 
@@ -153,6 +156,8 @@ export interface CaseDataForDeadlines
     N400Dates,
     Partial<Record<OptInputField, string>>,
     PremiumFormDates,
+    // A PERM's wage review and supervised recruitment (dolReviewDeadlines.ts)
+    Partial<Record<DolReviewDayField, string>>,
     // The numbers that say a filing was made when its day isn't typed (filed.ts)
     FilingNumbers {
   // Identification
@@ -344,6 +349,7 @@ export const SUPERSESSION_REASONS = {
   REVIEW_REQUESTED: "Reconsideration or BALCA review has been requested",
   RECONSIDERATION_PENDING: "Reconsideration has not been decided",
   BALCA_REQUESTED: "BALCA review has been requested",
+  DOL_REVIEW_MET: "Nothing on this is waiting for the employer",
   PREMIUM_NOT_RUNNING: "No premium processing clock is running on the case",
 } as const;
 

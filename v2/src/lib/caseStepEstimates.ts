@@ -16,7 +16,7 @@ import { addDays, format, parseISO } from "date-fns";
 
 import { MONTH_NAMES } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
-import { casePremium, i140PremiumClock, petitionFormOf, rfeFormOf, type CasePremium, type PremiumCountedFrom, type RfeEntryForm } from "@convex/lib/perm";
+import { casePremium, i140PremiumClock, i140PremiumCounts, petitionFormOf, rfeFormOf, type CasePremium, type PremiumCountedFrom, type RfeEntryForm } from "@convex/lib/perm";
 import { i485PostedKey, i485PostedRow, petitionPostedKey, petitionPostedRow, postedAtOffice, type I485PostedRow } from "@/lib/caseInquiry";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatWholeShare } from "@/lib/format";
@@ -650,7 +650,7 @@ export function bestWindow(
   // and so does an OPT work permit with premium processing.
   const premium = step === "opt" ? premiumOn("opt", c, today) : null;
   if (premium) return premiumWindow(premium);
-  const rfeForm = step === "i140" && c.i140PremiumProcessing ? undefined : RFE_STEP_FORM[step];
+  const rfeForm = step === "i140" && i140PremiumCounts(c) ? undefined : RFE_STEP_FORM[step];
   const rfe = rfeForm ? rfeSince(c, rfeForm, filed, today) : null;
   if (rfe) return rfe.answered && (step === "i140" || step === "i485") ? rfeWindow(step === "i140" ? figures.rfeDecision : figures.i485RfeDecision, rfe.answered) : null;
   if (step === "i140") return i140Window(figures, c, filed, today);
@@ -730,7 +730,7 @@ function rfeWindow(r: ReportedStep | null | undefined, answered: string): BestWi
  * the case's own category (an EB-1 kind, the waiver, an investor's I-526), the order the I-485 is dated in.
  */
 function i140Window(figures: StepFiguresPayload, c: EstimateCaseDates, filed: string, today: string): BestWindow | null {
-  if (c.i140PremiumProcessing) {
+  if (i140PremiumCounts(c)) {
     // The one premium clock (convex/lib/perm i140PremiumClock): from the day USCIS received the I-907 when premium was
     // asked for after filing, else the receipt (the filing while there's none), 45 business days for EB-1C or a waiver,
     // stopped by an I-140 request and started again from the answer. A petition upgraded after filing whose I-907 day

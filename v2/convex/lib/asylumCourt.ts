@@ -147,12 +147,13 @@ type Facts = Partial<Record<AsylumCourtField, string | null | undefined>> & {
 
 /**
  * Why a save can't keep what it sends, or null: a new value while the switch is off, or on a case that isn't asylum. A
- * clear, an absent field and what the case already holds are always taken: the form sends every field back.
+ * clear, an absent field and what the case already holds are always taken: the form sends every field back. `outcomes`:
+ * whether any case in court may keep the day the judge decided it (CASE_OUTCOMES_OPEN, caseOutcomes.ts).
  */
-export function asylumCourtRefused(sent: Facts, open: boolean, asylum: boolean, kept: Facts = {}): string | null {
+export function asylumCourtRefused(sent: Facts, open: boolean, asylum: boolean, kept: Facts = {}, outcomes = false): string | null {
   const codes = new Map((kept.courtHearings ?? []).map((h) => [h.id, h.adjournment]));
   const added =
-    ASYLUM_COURT_FIELDS.some((f) => !!sent[f] && sent[f] !== kept[f]) ||
+    ASYLUM_COURT_FIELDS.some((f) => !!sent[f] && sent[f] !== kept[f] && !(outcomes && f === "asylumJudgeDecisionDate")) ||
     (sent.courtHearings ?? []).some((h) => !!h.adjournment && h.adjournment !== codes.get(h.id));
   if (!added) return null;
   return !open ? ASYLUM_COURT_CLOSED : !asylum ? ASYLUM_COURT_KIND : null;

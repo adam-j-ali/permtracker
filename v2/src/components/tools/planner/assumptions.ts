@@ -1,5 +1,4 @@
-import type { BulletinCheck } from "@/lib/bulletinCheck";
-import { nearestGap } from "@/lib/bulletinCheck";
+import { missFrom, type BulletinCheck } from "@/lib/bulletinCheck";
 import type { PlanBase } from "@/lib/db/planFigures";
 import type { BulletinMethod, PlanFigures, Span } from "@/lib/perm";
 import type { PlanAnswer, PlanCategory } from "@/lib/planQuery";
@@ -41,15 +40,6 @@ export function changedCount(o: Overrides): number {
     (o.byQueue.pwd ? 0 : 1) +
     (o.byQueue.perm ? 0 : 1)
   );
-}
-
-/** How far off the cutoff's pace has been at a distance past the cutoff, from the bulletin backtest. */
-export function missFrom(check: BulletinCheck | null): PlanFigures["missMonthsAt"] {
-  if (!check) return null;
-  return (gapDays) => {
-    const g = nearestGap(check, gapDays);
-    return g === null ? null : (check[g]?.typicalMissMonths ?? null);
-  };
 }
 
 /** The base figures with the reader's own in place, and the queue answer folded in. */

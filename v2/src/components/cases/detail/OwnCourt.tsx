@@ -7,6 +7,7 @@ import { PlusIcon } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { asylumCourtProblems } from "@convex/lib/asylumCourt";
+import { caseOutcomeProblems } from "@convex/lib/caseOutcomes";
 import { HEARING_DATES_OPEN, type CourtHearing } from "@convex/lib/courtHearings";
 import { isValidISODate } from "@convex/lib/dateValidation";
 import { easternDay } from "@convex/lib/time";
@@ -14,6 +15,7 @@ import { CourtHearingsField } from "@/components/forms/sections/CourtHearingsFie
 import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { useAsylumCourtClockOpen } from "@/hooks/useAsylumCourtClockOpen";
+import { useCaseOutcomesOpen } from "@/hooks/useCaseOutcomesOpen";
 import { plainError } from "@/lib/caseWriteErrors";
 import { toast } from "@/lib/toast";
 
@@ -25,6 +27,9 @@ interface Draft {
   hearings: CourtHearing[];
   decided: string | undefined;
   remanded: string | undefined;
+  /** The date on the Notice to Appear, and what the judge decided (convex/lib/caseOutcomes.ts). */
+  notice?: string;
+  judged?: string;
 }
 
 type CourtFacts = {
@@ -35,18 +40,20 @@ type CourtFacts = {
   courtHearings?: CourtHearing[];
   asylumJudgeDecisionDate?: string;
   asylumRemandDate?: string;
+  noticeToAppearDate?: string;
+  judgeOutcome?: string;
 };
 
-/** Whether a case keeps a court or a hearing, so its card shows. */
+/** Whether a case keeps a court, a hearing or what goes with them, so its card shows. */
 export function hasCourt(c: Record<string, unknown>): boolean {
-  return !!c.immigrationCourt || (Array.isArray(c.courtHearings) && c.courtHearings.length > 0);
+  return !!c.immigrationCourt || (Array.isArray(c.courtHearings) && c.courtHearings.length > 0) || !!c.noticeToAppearDate || !!c.judgeOutcome;
 }
 
 /** The box a refused day is said at, by the name the save's rules give it. */
-const FIELD_OF: Record<string, string> = { asylum_judge_decision_date: "asylumJudgeDecisionDate", asylum_remand_date: "asylumRemandDate" };
+const FIELD_OF: Record<string, string> = { asylum_judge_decision_date: "asylumJudgeDecisionDate", asylum_remand_date: "asylumRemandDate", notice_to_appear_date: "noticeToAppearDate", judge_outcome: "judgeOutcome" };
 
 /** What's wrong with a draft, by box: a hearing with no day, or a day the case form would refuse too. */
-export function courtDraftErrors(draft: Draft, c: CourtFacts, asylumClock: boolean, today: string): Record<string, string> {
+export function courtDraftErrors(draft: Draft, c: CourtFacts, asylumClock: boolean, today: string, outcomes = false): Record<string, string> {
   const out: Record<string, string> = {};
   draft.hearings.forEach((h, i) => {
     if (!isValidISODate(h.date)) out[`courtHearings.${i}.date`] = "Pick the day of the hearing.";
@@ -54,6 +61,10 @@ export function courtDraftErrors(draft: Draft, c: CourtFacts, asylumClock: boole
   if (asylumClock) {
     const facts = { i589FilingDate: c.i589FilingDate, asylumJudgeDecisionDate: draft.decided, asylumRemandDate: draft.remanded, courtHearings: draft.hearings };
     for (const p of asylumCourtProblems(facts, today)) out[FIELD_OF[p.field] ?? "immigrationCourt"] ??= p.message;
+  }
+  if (outcomes) {
+    const facts = { noticeToAppearDate: draft.notice, judgeOutcome: draft.judged, asylumJudgeDecisionDate: draft.decided };
+    for (const p of caseOutcomeProblems(facts, today)) out[FIELD_OF[p.field] ?? "immigrationCourt"] ??= p.message;
   }
   return out;
 }
@@ -108,6 +119,7 @@ function CourtEditor({ caseId, c, onDone }: { caseId: Id<"cases">; c: CourtFacts
   const update = useMutation(api.cases.update);
   // Only an asylum case keeps how each hearing ended, the judge's decision and a remand (convex/lib/asylumCourt.ts).
   const asylumClock = useAsylumCourtClockOpen() && c.caseBasis === "asylum";
+  const outcomes = useCaseOutcomesOpen();
   const today = easternDay();
   const noteId = useId();
   const [draft, setDraft] = useState<Draft>({
@@ -115,6 +127,8 @@ function CourtEditor({ caseId, c, onDone }: { caseId: Id<"cases">; c: CourtFacts
     hearings: c.courtHearings ?? [],
     decided: c.asylumJudgeDecisionDate,
     remanded: c.asylumRemandDate,
+    notice: c.noticeToAppearDate,
+    judged: c.judgeOutcome,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [note, setNote] = useState<string | null>(null);
@@ -126,7 +140,7 @@ function CourtEditor({ caseId, c, onDone }: { caseId: Id<"cases">; c: CourtFacts
   };
 
   const submit = async () => {
-    const found = courtDraftErrors(draft, c, asylumClock, today);
+    const found = courtDraftErrors(draft, c, asylumClock, today, outcomes);
     setErrors(found);
     if (Object.keys(found).length > 0) {
       setNote("Check the days marked above.");
@@ -139,6 +153,7 @@ function CourtEditor({ caseId, c, onDone }: { caseId: Id<"cases">; c: CourtFacts
         immigrationCourt: draft.court ?? null,
         courtHearings: draft.hearings,
         ...(asylumClock ? { asylumJudgeDecisionDate: draft.decided ?? null, asylumRemandDate: draft.remanded ?? null } : {}),
+        ...(outcomes ? { asylumJudgeDecisionDate: draft.decided ?? null, noticeToAppearDate: draft.notice ?? null, judgeOutcome: draft.judged ?? null } : {}),
       });
       toast.success("Saved.");
       onDone();
@@ -174,6 +189,17 @@ function CourtEditor({ caseId, c, onDone }: { caseId: Id<"cases">; c: CourtFacts
                 decided: draft.decided,
                 remanded: draft.remanded,
                 onDayChange: (field, day) => change(field === "asylumRemandDate" ? { remanded: day } : { decided: day }),
+              }
+            : undefined
+        }
+        outcome={
+          outcomes
+            ? {
+                today,
+                notice: draft.notice,
+                decided: draft.decided,
+                judged: draft.judged,
+                onChange: (field, value) => change(field === "noticeToAppearDate" ? { notice: value } : field === "judgeOutcome" ? { judged: value } : { decided: value }),
               }
             : undefined
         }

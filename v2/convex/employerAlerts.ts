@@ -26,7 +26,8 @@
  *
  * A law firm is a third kind of follow in the same table, off until the Privacy Policy names it: one email when DOL's
  * quarterly file adds cases it filed (convex/lib/firmFollow.ts, whose key marks its rows). An employer's H-1B filings
- * are a fourth, off the same way: one email for each week it filed new LCAs (convex/lib/h1bFollow.ts).
+ * are a fourth, off the same way: one email for each week it filed new LCAs (convex/lib/h1bFollow.ts). An immigration
+ * court is a fifth: one email a month when EOIR's file moved its figures (convex/lib/courtFollow.ts).
  *
  * ## Consent and budgets
  *
@@ -121,7 +122,9 @@ import { MS_PER_DAY, MS_PER_HOUR, easternDay } from "./lib/time";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import type { PushMessage } from "./lib/uscisPushWords";
-import { COUNT_CLOSING, followKind, followedSlug, promiseOf, type FollowKind } from "./lib/followKinds";
+import { COUNT_CLOSING, followKind, followedSlug, promiseOf, stopWords, type FollowKind } from "./lib/followKinds";
+import { courtFollowOpen, courtMonthKey, courtMoveSentence, courtOfFollow, courtSubject, lastToldCourt, type CourtFigures } from "./lib/courtFollow";
+import { courtHeading, shownCourts, type EoirDoc } from "../src/lib/eoirCourts";
 import {
   filingWeek,
   h1bFollowOpen,
@@ -180,15 +183,20 @@ export function employerUrl(slug: string): string {
   return `${SITE_URL}/perm-employers/${slug}`;
 }
 
-/** The page of whatever a follow row follows: an employer, or a law firm (convex/lib/firmFollow.ts). */
+/** The page of whatever a follow row follows (convex/lib/followKinds.ts). */
 const followUrl = (key: string): string =>
-  followKind(key) === "firm" ? `${SITE_URL}/perm-attorneys/${followedSlug(key)}` : employerUrl(followedSlug(key));
+  followKind(key) === "firm" ? `${SITE_URL}/perm-attorneys/${followedSlug(key)}`
+  : followKind(key) === "court" ? `${SITE_URL}/immigration-courts/${followedSlug(key)}`
+  : employerUrl(followedSlug(key));
 
 /** For the law firm pages: whether a firm can be followed yet (FIRM_FOLLOW_OPEN). */
 export const firmOpen = publicQuery({ args: {}, returns: v.boolean(), handler: async () => firmFollowOpen() });
 
 /** For the employer pages: whether an employer's H-1B filings can be followed yet (H1B_FOLLOW_OPEN). */
 export const h1bOpen = publicQuery({ args: {}, returns: v.boolean(), handler: async () => h1bFollowOpen() });
+
+/** For the court pages: whether an immigration court can be followed yet (COURT_FOLLOW_OPEN). */
+export const courtOpen = publicQuery({ args: {}, returns: v.boolean(), handler: async () => courtFollowOpen() });
 
 function caseUrl(caseNumber: string): string {
   return `${SITE_URL}/perm-case-status?case=${encodeURIComponent(caseNumber)}`;
@@ -275,8 +283,9 @@ export const subscribe = internalMutation({
     const kind = followKind(args.slug);
     if (kind === "firm" && !firmFollowOpen()) return { ok: false, message: "Law firms can't be followed yet." };
     if (kind === "h1b" && !h1bFollowOpen()) return { ok: false, message: "H-1B filings can't be followed yet." };
+    if (kind === "court" && !courtFollowOpen()) return { ok: false, message: "Courts can't be followed yet." };
     if (!SLUG_RE.test(followedSlug(args.slug))) {
-      return { ok: false, message: "We don't know that employer." };
+      return { ok: false, message: `We don't know that ${kind === "court" ? "court" : "employer"}.` };
     }
 
     const ip = args.ip?.trim();
@@ -501,6 +510,8 @@ export const sendConfirmation = internalAction({
         text: [
           kind === "h1b"
             ? `You asked to follow H-1B filings by ${args.employerName} on PERM Tracker.`
+            : kind === "court"
+            ? `You asked to follow the ${args.employerName} on PERM Tracker.`
             : scope === "each"
             ? `You asked to follow ${args.employerName} on PERM Tracker, case by case.`
             : `You asked to follow ${args.employerName} on PERM Tracker.`,
@@ -570,9 +581,10 @@ export const confirmByToken = internalMutation({
       everyCase: v.array(v.string()),
       /** Which of `employers` are law firms. */
       firms: v.array(v.string()),
-      /** Which are followed as a group, and which for their H-1B filings: one name can be in both. */
+      /** Which are followed as a group, which for their H-1B filings (one name can be in both), and which are courts. */
       groups: v.array(v.string()),
       h1b: v.array(v.string()),
+      courts: v.array(v.string()),
       already: v.optional(v.boolean()),
     }),
     v.null(),
@@ -580,13 +592,13 @@ export const confirmByToken = internalMutation({
   handler: async (ctx, args) => {
     const all = await rowsForToken(ctx, args.token, "employer-confirm");
     // Kept apart, because one name can be confirmed for its H-1B filings while its PERM cases were followed before.
-    const lists = () => ({ employers: [] as string[], everyCase: [] as string[], groups: [] as string[], firms: [] as string[], h1b: [] as string[] });
+    const lists = () => ({ employers: [] as string[], everyCase: [] as string[], groups: [] as string[], firms: [] as string[], h1b: [] as string[], courts: [] as string[] });
     const confirmed = lists();
     const active = lists();
     const add = (to: ReturnType<typeof lists>, name: string, key: string, scope: FollowScope) => {
       const kind = followKind(key);
       to.employers.push(name);
-      (kind === "firm" ? to.firms : kind === "h1b" ? to.h1b : scope === "each" ? to.everyCase : to.groups).push(name);
+      (kind === "firm" ? to.firms : kind === "h1b" ? to.h1b : kind === "court" ? to.courts : scope === "each" ? to.everyCase : to.groups).push(name);
     };
     const now = Date.now();
     for (const row of all) {
@@ -632,11 +644,11 @@ export const confirmByToken = internalMutation({
 
 /**
  * What a confirm link would make live, for the page that asks before it acts: the sizes staged for the token's
- * address, "firm" for a law firm and "h1b" for H-1B filings. Reads only; the GET that shows the page must not change anything.
+ * address, "firm" for a law firm, "h1b" for H-1B filings and "court" for a court. Reads only; the GET that shows the page must not change anything.
  */
 export const pendingForToken = internalQuery({
   args: { token: v.string() },
-  returns: v.array(v.union(scopeValidator, v.literal("firm"), v.literal("h1b"))),
+  returns: v.array(v.union(scopeValidator, v.literal("firm"), v.literal("h1b"), v.literal("court"))),
   handler: async (ctx, args) => {
     const email = await verifyUnsubscribeToken(args.token, unsubscribeSecret(), "employer-confirm");
     if (!email) return [];
@@ -806,6 +818,14 @@ async function h1bJobs(slugs: string[], week: FilingWeek): Promise<Map<string, J
   return out;
 }
 
+/** Each court's figures in EOIR's newest file, with its name, by its page's slug (perm_docs['eoir_courts']). */
+export async function courtFigures(): Promise<Map<string, CourtFigures & { name: string }>> {
+  const row = await one("SELECT json FROM perm_docs WHERE key = 'eoir_courts'", []);
+  if (typeof row?.json !== "string") return new Map();
+  const doc = JSON.parse(row.json) as EoirDoc;
+  return new Map(shownCourts(doc).map((c) => [c.slug, { name: courtHeading(c), asOf: doc.as_of, pending: c.pending, median: c.median_days, fy: doc.fy }]));
+}
+
 /** Mark every current move told for a newly confirmed follow. */
 export const seedTold = internalAction({
   args: { email: v.string() },
@@ -815,13 +835,16 @@ export const seedTold = internalAction({
       const followed = await ctx.runQuery(internal.employerAlerts.forSeeding, { email: args.email });
       const file = followed.some((r) => firmOfFollow(r.slug) !== null) ? await permFile() : null;
       const week = followed.some((r) => h1bOfFollow(r.slug) !== null) ? await h1bWeek() : null;
+      const courts = followed.some((r) => courtOfFollow(r.slug) !== null) ? await courtFigures() : null;
       const doc = followed.some((r) => followKind(r.slug) === "employer") ? await readDoc() : null;
       const all = doc ? employerMoves(doc) : [];
       for (const row of followed) {
         const kind = followKind(row.slug);
+        const court = kind === "court" ? courts?.get(followedSlug(row.slug)) : undefined;
         const keys =
           kind === "firm" ? (file ? [firmQuarterKey(file.end)] : [])
           : kind === "h1b" ? (week ? [h1bWeekKey(week.end)] : [])
+          : kind === "court" ? (court ? [courtMonthKey(court)] : [])
           : all.filter((m) => m.slug === row.slug).map((m) => m.key);
         if (keys.length > 0) {
           await ctx.runMutation(internal.employerAlerts.recordTold, { id: row._id, keys, sent: false });
@@ -1174,8 +1197,17 @@ export const sweep = internalAction({
       }
     }
 
+    // The followed courts' figures in EOIR's newest file. The same rule.
+    let courts: Awaited<ReturnType<typeof courtFigures>> | null = null;
+    if (courtFollowOpen() && batch.some((b) => courtOfFollow(b.slug) !== null)) {
+      courts = await courtFigures().catch(async (error: unknown) => {
+        await recordError(ctx, "action", "employerAlerts.sweep.courts", error);
+        return null;
+      });
+    }
+
     type Due = (typeof batch)[number];
-    const notices: { sub: Due; rows: AlertRow[]; keys: string[]; through?: number }[] = [];
+    const notices: { sub: Due; rows: AlertRow[]; keys: string[]; through?: number; subject?: string }[] = [];
     for (const sub of batch) {
       const firm = firmOfFollow(sub.slug);
       if (firm !== null) {
@@ -1200,6 +1232,19 @@ export const sweep = internalAction({
           await ctx.runMutation(internal.employerAlerts.recordTold, { id: sub._id, keys: [key], sent: false });
         } else if (sentence && !sub.toldMoves!.includes(key)) {
           notices.push({ sub, rows: [{ dateLabel: weekWords(week), sentence, tone: "neutral" }], keys: [key] });
+        }
+        continue;
+      }
+      const court = courtOfFollow(sub.slug);
+      if (court !== null) {
+        const newest = courts?.get(court);
+        if (!newest) continue;
+        const was = lastToldCourt(sub.toldMoves);
+        const sentence = was ? courtMoveSentence(was, newest) : null;
+        if (!was) {
+          await ctx.runMutation(internal.employerAlerts.recordTold, { id: sub._id, keys: [courtMonthKey(newest)], sent: false });
+        } else if (sentence) {
+          notices.push({ sub, rows: [{ dateLabel: longDate(newest.asOf), sentence, tone: "neutral" }], keys: [courtMonthKey(newest)], subject: courtSubject(sub.employerName, was, newest) });
         }
         continue;
       }
@@ -1237,7 +1282,7 @@ export const sweep = internalAction({
     let queued = 0;
     let failed = 0;
     const asOf = longDate(doc.asOf);
-    for (const { sub, rows, keys, through } of notices.slice(0, granted)) {
+    for (const { sub, rows, keys, through, subject } of notices.slice(0, granted)) {
       try {
         const token = await makeUnsubscribeToken(sub.email, unsubscribeSecret(), "employer-unsubscribe");
         const unsubUrl = actionUrl("/employer-alert/unsubscribe", token);
@@ -1265,12 +1310,12 @@ export const sweep = internalAction({
           email: sub.email,
           kind: "employer",
           ref: `employer:${sub._id}`,
-          subject: followSubject(kind, sub.employerName, rows, h1bTotal(jobs.get(h1bOfFollow(sub.slug) ?? "") ?? [])),
+          subject: subject ?? followSubject(kind, sub.employerName, rows, h1bTotal(jobs.get(h1bOfFollow(sub.slug) ?? "") ?? [])),
           html,
           text: [
-            `${sub.employerName}, ${kind === "firm" ? "a law firm" : "an employer"} you follow on PERM Tracker:`,
+            `${sub.employerName}, ${kind === "firm" ? "a law firm" : kind === "court" ? "a court" : "an employer"} you follow on PERM Tracker:`,
             "",
-            ...(kind === "firm" ? [`  ${first.sentence}.`] : kind === "h1b" ? [`  Filed ${first.dateLabel}: ${first.sentence}.`] : rows.flatMap(rowText)),
+            ...(kind === "firm" ? [`  ${first.sentence}.`] : kind === "h1b" ? [`  Filed ${first.dateLabel}: ${first.sentence}.`] : kind === "court" ? [`  EOIR's file dated ${first.dateLabel}: ${first.sentence}.`] : rows.flatMap(rowText)),
             "",
             ...(mix
               ? [
@@ -1280,9 +1325,9 @@ export const sweep = internalAction({
               : []),
             closing,
             "",
-            `Every figure for ${sub.employerName}: ${url}`,
+            `Every figure for ${kind === "court" ? "the " : ""}${sub.employerName}: ${url}`,
             "",
-            `Stop employer and law firm alerts: ${unsubUrl}`,
+            `Stop ${stopWords("and")} alerts: ${unsubUrl}`,
             "",
             "PERM Tracker",
             TEXT_LEGAL_LINE,

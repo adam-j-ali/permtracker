@@ -23,6 +23,7 @@ import { HEARING_REMINDER_LABEL } from "./courtHearings";
 import type { CaseStatus } from "./perm/statusTypes";
 import type { WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
 import type { RenewalDeadlineType } from "./perm/deadlines/renewalDeadlines";
+import type { DolReviewDeadlineType } from "./perm/deadlines/dolReviewDeadlines";
 import { PERSONAL_DOC_DEADLINE_NOTES, isPersonalDocDeadlineType, type PersonalDocDeadlineType } from "./perm/deadlines/personalDocDeadlines";
 import { I751_DEADLINE_NOTES, isI751DeadlineType, type I751DeadlineType } from "./perm/deadlines/i751Deadlines";
 import { QUIET_PERIOD_NOTE } from "./perm/constants";
@@ -88,6 +89,8 @@ export type DeadlineNotificationType =
   | RenewalDeadlineType
   // The person's own passport, I-94 and visa stamp (perm/deadlines/personalDocDeadlines.ts)
   | PersonalDocDeadlineType
+  // A PERM's next wage review and supervised recruitment (perm/deadlines/dolReviewDeadlines.ts)
+  | DolReviewDeadlineType
   // An I-751 case's 90 days to file and its conditional card's end (perm/deadlines/i751Deadlines.ts)
   | I751DeadlineType
   // A naturalization case's first day to file the N-400 (perm/deadlines/n400Deadlines.ts)
@@ -169,6 +172,8 @@ export interface UserNotificationPrefs {
   emailDeadlineReminderN400?: boolean;
   /** An OPT case's days: the card's end, the unemployment limit, a STEM extension's reports. */
   emailDeadlineReminderOpt?: boolean;
+  /** An immigration court hearing and an asylum interview: days the person has to appear. */
+  emailDeadlineReminderCourt?: boolean;
   /** Settings' "Urgent deadline threshold": days before a deadline it's urgent, 1 to 30, 7 when unset. */
   urgentDeadlineDays?: number;
 }
@@ -183,16 +188,16 @@ export type DeadlineReminderSwitch =
   | "emailDeadlineReminderEadAp"
   | "emailDeadlineReminderI751"
   | "emailDeadlineReminderN400"
-  | "emailDeadlineReminderOpt";
+  | "emailDeadlineReminderOpt"
+  | "emailDeadlineReminderCourt";
 
 /**
  * Which of Settings' deadline switches covers each reminder, by the name the reminder is shown under
  * (formatDeadlineType): the certification's expiry reads "ETA 9089 expiration", so it's the ETA 9089 switch's. An RFE
  * answers the I-140, so its response reminder is the I-140 switch's (owner, Dec 1 2026; perm_flow.md takes RFE out of
- * the notification types): the RFE switch Settings showed until then is no longer read. A court hearing has no switch
- * of its own: its reminder follows the email switch and "Deadline reminders".
+ * the notification types): the RFE switch Settings showed until then is no longer read.
  */
-export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, "court_hearing" | "asylum_interview" | RoadDayType>, DeadlineReminderSwitch> = {
+export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, RoadDayType>, DeadlineReminderSwitch> = {
   pwd_expiration: "emailDeadlineReminderPwd",
   recruitment_window: "emailDeadlineReminderRecruitment",
   recruitment_window_closes: "emailDeadlineReminderRecruitment",
@@ -206,6 +211,9 @@ export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, 
   audit_answer_due: "emailDeadlineReminderEta9089",
   denial_review_due: "emailDeadlineReminderEta9089",
   balca_request_due: "emailDeadlineReminderEta9089",
+  pwd_review_due: "emailDeadlineReminderPwd",
+  supervised_ad_due: "emailDeadlineReminderEta9089",
+  supervised_report_due: "emailDeadlineReminderEta9089",
   i140_filing_deadline: "emailDeadlineReminderI140",
   rfi_due: "emailDeadlineReminderRfi",
   pwd_rfi_due: "emailDeadlineReminderRfi",
@@ -249,6 +257,9 @@ export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, 
   opt_unemployment_limit: "emailDeadlineReminderOpt",
   stem_validation_due: "emailDeadlineReminderOpt",
   stem_evaluation_due: "emailDeadlineReminderOpt",
+  // The days the person has to appear, one switch for both.
+  court_hearing: "emailDeadlineReminderCourt",
+  asylum_interview: "emailDeadlineReminderCourt",
 };
 
 /** False only when the person switched off the deadline switch that covers this reminder. */
@@ -358,6 +369,7 @@ export function buildUserNotificationPrefs(
     emailDeadlineReminderI751: userProfile?.emailDeadlineReminderI751,
     emailDeadlineReminderN400: userProfile?.emailDeadlineReminderN400,
     emailDeadlineReminderOpt: userProfile?.emailDeadlineReminderOpt,
+    emailDeadlineReminderCourt: userProfile?.emailDeadlineReminderCourt,
     urgentDeadlineDays: userProfile?.urgentDeadlineDays,
   };
 }
@@ -659,6 +671,9 @@ const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: k
   audit_answer_due: { noun: "Audit answer", verb: "due" },
   denial_review_due: { noun: "Reconsideration or BALCA request", verb: "due" },
   balca_request_due: { noun: "BALCA request", verb: "due" },
+  pwd_review_due: { noun: "Request for the next wage review", verb: "due" },
+  supervised_ad_due: { noun: "Supervised recruitment draft ad", verb: "due" },
+  supervised_report_due: { noun: "Supervised recruitment report", verb: "due" },
   court_hearing: { noun: "Immigration court hearing", verb: "is" },
   asylum_interview: { noun: ASYLUM_INTERVIEW_LABEL, verb: "is" },
   daca_renewal_opens: { noun: "Recommended DACA renewal window", verb: "opens" },

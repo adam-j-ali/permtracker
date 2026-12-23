@@ -76,12 +76,15 @@ def check(name: str, ok: bool, detail: str = "") -> None:
         failures.append(name)
 
 
-def run(root: pathlib.Path, job: str, fail: str, *, change: str = "", curl_code: str = "200") -> tuple[int, str, list[str], list[str]]:
+def run(root: pathlib.Path, job: str, fail: str, *, change: str = "", curl_code: str = "200",
+        clock: dict[str, str] | None = None) -> tuple[int, str, list[str], list[str]]:
     for f in ("ran", "failures", "curl"):
         (root / f).unlink(missing_ok=True)
     env = {**os.environ, "PATH": f"{root / 'bin'}:/usr/bin:/bin", "RUN_ROOT": str(root), "FAIL_SCRIPTS": fail,
            "CHANGE_SCRIPTS": change, "CURL_CODE": curl_code}
     env.pop("PAGES_CHANGED", None)
+    env.pop("HUB_ANY_HOUR", None)
+    env.update(clock or {"PT_NOW_MIN": "150"})  # 2:30 AM Eastern, inside every night window
     r = subprocess.run(["bash", str(root / "permtracker-uscis"), job], capture_output=True, text=True, env=env, timeout=60)
     read = lambda f: (root / f).read_text().splitlines() if (root / f).exists() else []  # noqa: E731
     return r.returncode, r.stdout + r.stderr, read("ran"), read("failures")
@@ -223,6 +226,20 @@ def main() -> int:
             rc, out, ran, recorded = run(root, job, "", change=script, curl_code="403")
             check(f"{job}: a refused refresh fails the unit and records why",
                   rc == 1 and any("refused the refresh (403)" in r for r in recorded), f"{rc} {recorded}")
+
+        print("the H-1B hub's night window")
+        loaders = ["ingest_uscis_h1b_hub.py", "ingest_uscis_h2a_hub.py", "build_h1b_ranks.py"]
+        for label, at, loads in (("12:59 AM", 59, False), ("1:00 AM", 60, True), ("4:59 AM", 299, True), ("5:00 AM", 300, False),
+                                 ("9:27 AM", 567, False)):
+            rc, out, ran, recorded = run(root, "h1b-hub", "", clock={"PT_NOW_MIN": str(at)})
+            check(f"at {label} it {'loads' if loads else 'loads nothing, says so and exits 0'}",
+                  rc == 0 and not recorded and ran == (loaders if loads else []) and ("outside the 1 to 5 AM window" in out) != loads,
+                  f"{rc} {ran} {out[-200:]}")
+        rc, out, ran, recorded = run(root, "h1b-hub", "", clock={"PT_NOW_MIN": "567", "HUB_ANY_HOUR": "1"})
+        check("at 9:27 AM with HUB_ANY_HOUR=1 it loads", rc == 0 and ran == loaders, f"{rc} {ran}")
+        slot = re.search(r"^OnCalendar=\S+ (\d\d):(\d\d):00 America/New_York$",
+                         (HERE / "systemd" / "permtracker-uscis@h1b-hub.timer").read_text(), re.M)
+        check("its own timer starts inside the window", slot is not None and 60 <= int(slot[1]) * 60 + int(slot[2]) < 300)
     finally:
         shutil.rmtree(root, ignore_errors=True)
     if failures:

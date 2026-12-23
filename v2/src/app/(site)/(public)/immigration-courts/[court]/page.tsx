@@ -12,6 +12,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon, GavelIcon, HourglassMediumIcon, ScalesIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 
+import { CourtFollow } from "@/components/courts/CourtFollow";
 import { CourtContact } from "@/components/courts/CourtContact";
 import { CourtClock } from "@/components/courts/CourtClock";
 import { HearingLinks } from "@/components/courts/HearingLinks";
@@ -193,6 +194,7 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
           />
         ) : null}
       </FigureRow>{" "}
+      <CourtFollow slug={c.slug} revalidate={revalidate} />{" "}
       {c.median_days !== null ? (
         <section aria-labelledby="clock-title" className="mt-10 max-w-3xl">
           <h2 id="clock-title" className="font-heading text-2xl font-bold">

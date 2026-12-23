@@ -188,6 +188,7 @@ const HELD_FIELDS: readonly { field: string; kind: "case" | "receipt"; label?: s
   { field: "i485jReceiptNumber", kind: "receipt", form: "I-485J" },
   { field: "eadReceiptNumber", kind: "receipt", form: "I-765" },
   { field: "apReceiptNumber", kind: "receipt", form: "I-131" },
+  { field: "i730ReceiptNumber", kind: "receipt", form: "I-730" },
   { field: "i539ReceiptNumber", kind: "receipt", form: "I-539" },
   { field: "lcaCaseNumber", kind: "case", label: "LCA" },
   { field: "h1bReceiptNumber", kind: "receipt", form: "I-129" },

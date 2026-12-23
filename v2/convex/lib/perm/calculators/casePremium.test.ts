@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { i140PremiumClock, i140PremiumCounts } from './premiumClock';
 import { casePremium, premiumFieldsOf, premiumKindOf, premiumReceiptField, type CasePremiumFacts } from './casePremium';
 
 /**
@@ -32,7 +33,11 @@ describe('which cases can have premium processing (8 CFR 106.4(c))', () => {
   it("never an EB-4's I-360 or an EB-5's I-526", () => {
     for (const ebCategory of ['EB-4', 'EB-5']) {
       expect(casePremium({ ebCategory, i140PremiumProcessing: true, i140FilingDate: '2026-11-23' }, '2026-12-01')).toBeNull();
+      expect(i140PremiumClock({ ebCategory, i140PremiumProcessing: true, i140FilingDate: '2026-11-23' }, '2026-12-01')).toBeNull();
+      expect(i140PremiumCounts({ ebCategory, i140PremiumProcessing: true })).toBe(false);
     }
+    for (const ebCategory of ['EB-1A', 'EB-1C', 'EB-2-NIW', 'EB-3-other', undefined]) expect(i140PremiumCounts({ ebCategory, i140PremiumProcessing: true })).toBe(true);
+    expect(i140PremiumCounts({ ebCategory: 'EB-2' })).toBe(false);
   });
 });
 

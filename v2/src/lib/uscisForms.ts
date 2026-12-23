@@ -65,6 +65,11 @@ export interface FormPage {
    */
   noTime?: true;
   /**
+   * What the workbook's Approved and Denied columns hold, where the form's own footnote says they aren't plain approvals
+   * and denials. Absent: "approved" and "denied".
+   */
+  outcomeWords?: { granted: string; refused: string };
+  /**
    * Other codes USCIS posts this form's times under, listed beside its own: a supplement filed on an approved form is
    * posted as a form of its own ("I-600A3", Supplement 3 to the I-600A, on USCIS's I-600A page).
    */
@@ -365,6 +370,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     slug: "i-589",
     form: "I-589",
     noTime: true,
+    outcomeWords: { granted: "granted", refused: "denied or sent to a judge" },
     name: "Application for Asylum and for Withholding of Removal",
     who: "Filed to ask for asylum in the United States, or for protection from removal.",
     lines: [{ key: "all", label: "Every I-589", inSentence: "I-589s", titles: ["Application for Asylum and for Withholding of Removal"] }],
@@ -373,7 +379,7 @@ export const FORM_PAGES: readonly FormPage[] = [
       { href: "/immigration-courts", label: "Asylum cases in immigration court" },
       HUB,
     ],
-    terms: "i-589 i589 asylum withholding of removal backlog pending waiting how many uscis",
+    terms: "i-589 i589 asylum withholding of removal backlog pending waiting how many uscis grant rate approval rate asylum office",
   },
   {
     slug: "i-129f",

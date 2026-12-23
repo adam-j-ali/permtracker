@@ -288,6 +288,15 @@ describe("I140Section - Premium Processing", () => {
     expect(screen.getByLabelText(/Premium processing/i)).toBeInTheDocument();
   });
 
+  it("doesn't offer premium processing on an EB-4's or an EB-5's petition, saved or not", () => {
+    for (const ebCategory of ["EB-4", "EB-5"] as const) {
+      const { unmount } = renderI140Section({ ebCategory, i140PremiumProcessing: true, i140I907ReceivedDate: "2024-02-01" });
+      expect(screen.queryByRole("checkbox", { name: /premium processing/i })).toBeNull();
+      expect(screen.queryByLabelText(/I-907/)).toBeNull();
+      unmount();
+    }
+  });
+
   it("should call onChange when premium processing is toggled", () => {
     const values = createMockValues({ i140PremiumProcessing: false });
 

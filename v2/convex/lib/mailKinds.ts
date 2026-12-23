@@ -251,7 +251,7 @@ export interface SubscriptionState {
     notFound: boolean;
   }[];
   bulletinAlerts: { id: string; category: string; country: string; chart?: AlertChart; active: boolean }[];
-  /** Employers followed, law firms and employers' H-1B filings (a `slug` under its kind's key, followKinds.ts). */
+  /** Employers followed, law firms, employers' H-1B filings and immigration courts (a `slug` under its kind's key, followKinds.ts). */
   employerAlerts: { id: string; slug?: string; employerName: string; active: boolean; scope?: "group" | "each" }[];
   /** USCIS receipt blocks followed; absent from callers built before block follows. */
   blockAlerts?: { id: string; block: string; form?: string; active: boolean }[];
@@ -362,6 +362,8 @@ export function subscriptionRows(state: SubscriptionState): {
             ? `${a.employerName}, a law firm: DOL's quarterly results`
             : followKind(a.slug ?? "") === "h1b"
               ? `${a.employerName}, new H-1B filings`
+            : followKind(a.slug ?? "") === "court"
+              ? `${a.employerName}, its cases waiting and median wait`
             : a.scope === "each"
               ? `${a.employerName}, every case`
               : `${a.employerName}, group moves`,

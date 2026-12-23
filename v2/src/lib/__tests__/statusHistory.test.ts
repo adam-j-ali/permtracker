@@ -3,11 +3,29 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { HISTORY_FROM, statusHistory, type StatusEvent, seenInStatusSince } from "../statusHistory";
+import { HISTORY_FROM, appealSpan, statusHistory, type StatusEvent, seenInStatusSince } from "../statusHistory";
 
 // An instant at a given Eastern hour (EDT, UTC-4, in the autumn days these use).
 const at = (day: string, hourEt: number) => Date.parse(`${day}T${String(hourEt + 4).padStart(2, "0")}:00:00Z`);
 const ev = (day: string, hour: number, from: string, to: string): StatusEvent => ({ at: at(day, hour), from, to });
+
+describe("how long an appeal has run", () => {
+  const step = (status: string, since: string | null) => ({ status, since, days: null });
+
+  it("counts from its first step through its last, a refusal between them included", () => {
+    const steps = [step("DENIED", null), step("RECONSIDERATION APPEALS", "2026-09-01"), step("NORD ISSUED", "2026-10-01"), step("BALCA APPEALS", "2026-10-20")];
+    expect(appealSpan(steps, "2026-12-23")).toEqual({ since: "2026-09-01", until: null, days: 113 });
+    expect(appealSpan([...steps, step("DENIED - BALCA DISMISSED", "2026-12-01")], "2026-12-23")).toEqual({ since: "2026-09-01", until: "2026-12-01", days: 91 });
+  });
+
+  it("ends at a refusal nothing followed, and says no start for one already open", () => {
+    expect(appealSpan([step("RECONSIDERATION APPEALS", null), step("NORD ISSUED", "2026-09-23")], "2026-12-23")).toEqual({ since: null, until: "2026-09-23", days: 25 });
+  });
+
+  it("says nothing of a case that was never at one", () => {
+    expect(appealSpan([step("ANALYST REVIEW", null), step("CERTIFIED", "2026-11-10")], "2026-12-23")).toBeNull();
+  });
+});
 
 describe("a case's status history", () => {
   it("lists the status it held when our record began, then each change on DOL's day, with how long each held", () => {

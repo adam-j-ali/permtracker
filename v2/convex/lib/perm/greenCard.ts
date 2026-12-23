@@ -20,6 +20,10 @@ import { PERSONAL_DOC_DATE_FIELDS } from "../personalDocDates";
 import { STEM_REPORT_FIELDS } from "../stemReports";
 import { H2_APPEAL_FIELDS, WORK_VISA_DETAIL_FIELDS } from "../workVisaDetails";
 import { ASYLUM_COURT_FIELDS } from "../asylumCourt";
+import { CASE_OUTCOME_FIELDS } from "../caseOutcomes";
+import { ASYLEE_RELATIVE_FIELDS } from "../asyleeRelative";
+import { DOL_REVIEW_FIELDS } from "../dolReviewSteps";
+import { VISA_REFUSAL_FIELDS } from "../visaRefusal";
 import { CITIZENSHIP_FIELDS } from "../citizenship";
 import { OFFERED_WAGE_FIELDS } from "../offeredWage";
 import { PREMIUM_START_FIELDS } from "../premiumForms";
@@ -435,13 +439,19 @@ export type PermitDetailDateField = (typeof PERMIT_DETAIL_DATE_FIELDS)[number];
  * started on a form other than the I-140 (../premiumForms.ts), and the days a STEM OPT student's reports went to the
  * school (../stemReports.ts), and an H-1B or H-2 case's switched facts (../workVisaDetails.ts), and the person's own I-539 (../i539.ts), and the
  * wage the employer offers (../offeredWage.ts), and the day a judge decided an asylum case and the day it was sent back
- * (../asylumCourt.ts). And two details of the later
+ * (../asylumCourt.ts), how a case was decided with the date on its Notice to Appear (../caseOutcomes.ts), a visa refused at the
+ * consulate with its ground (../visaRefusal.ts), an asylee's I-730 (../asyleeRelative.ts), and a PERM's wage
+ * review and supervised recruitment (../dolReviewSteps.ts). And two details of the later
  * steps the person keeps for themself: the work permit's and the travel document's biometrics day and arrival.
  */
 export const PERSONAL_ONLY_FIELDS = [
   ...PERMIT_DETAIL_DATE_FIELDS,
   ...ASYLUM_TEXT_FIELDS,
   ...ASYLUM_COURT_FIELDS,
+  ...CASE_OUTCOME_FIELDS,
+  ...VISA_REFUSAL_FIELDS,
+  ...ASYLEE_RELATIVE_FIELDS,
+  ...DOL_REVIEW_FIELDS,
   ...TPS_TEXT_FIELDS,
   ...DACA_TEXT_FIELDS,
   ...N400_TEXT_FIELDS,

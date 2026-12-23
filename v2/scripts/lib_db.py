@@ -12,6 +12,7 @@ import datetime
 import hashlib
 import http.client
 import json
+import math
 import os
 import pathlib
 import re
@@ -595,6 +596,8 @@ def canon(v) -> str:
     try:
         f = float(v)
     except (TypeError, ValueError):
+        return str(v)
+    if not math.isfinite(f):  # an employer named INFINITY or NAN is text, and int() of either raises
         return str(v)
     return str(int(f)) if f == int(f) else repr(f)
 

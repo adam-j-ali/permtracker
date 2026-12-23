@@ -30,11 +30,15 @@ import { H4_STATUS_CLOSED, h4StatusOpen as h4StatusSwitch } from "./lib/h4Status
 import { i539Open as i539Switch } from "./lib/i539";
 import { stemReportsOpen as stemReportsSwitch } from "./lib/stemReports";
 import { asylumCourtClockOpen as asylumCourtClockSwitch } from "./lib/asylumCourt";
+import { caseOutcomesOpen as caseOutcomesSwitch } from "./lib/caseOutcomes";
+import { asyleeRelativeOpen as asyleeRelativeSwitch } from "./lib/asyleeRelative";
+import { visaRefusalOpen as visaRefusalSwitch } from "./lib/visaRefusal";
 import { h2AppealOpen as h2AppealSwitch, workVisaDetailsOpen as workVisaDetailsSwitch } from "./lib/workVisaDetails";
 import { greenCardDay, n400RemindersFor } from "./lib/naturalization";
 import { CW1_CLOSED, cw1CasesOpen as cw1Switch } from "./lib/cw1Cases";
 import { caseTypeOf, CASE_TYPE_LABELS } from "./lib/perm/workVisa";
 import { caseDraftsOpen as caseDraftsSwitch } from "./lib/caseDrafts";
+import { dolReviewStepsOpen as dolReviewStepsSwitch } from "./lib/dolReviewSteps";
 import { offeredWageOpen as offeredWageSwitch } from "./lib/offeredWage";
 import { premiumFormsOpen as premiumFormsSwitch } from "./lib/premiumForms";
 import { I485J_FORM, I485J_RECEIPTS_CLOSED, i485jReceiptsOpen } from "./lib/i485jReceipts";
@@ -131,6 +135,30 @@ export const asylumCourtClockOpen = query({
 });
 
 /**
+ * For the pages: whether a case may keep how it was decided and the date on its Notice to Appear yet
+ * (CASE_OUTCOMES_OPEN, lib/caseOutcomes.ts). False until the switch is on.
+ */
+export const caseOutcomesOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => caseOutcomesSwitch(),
+});
+
+/** For the pages: whether a case may keep a visa refusal and its ground yet (VISA_REFUSAL_OPEN, lib/visaRefusal.ts). */
+export const visaRefusalOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => visaRefusalSwitch(),
+});
+
+/** For the pages: whether an asylum case may keep an I-730 yet (ASYLEE_RELATIVE_OPEN, lib/asyleeRelative.ts). */
+export const asyleeRelativeOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => asyleeRelativeSwitch(),
+});
+
+/**
  * For the pages: whether a STEM OPT case may keep the days its reports went to the school yet (STEM_REPORTS_OPEN,
  * lib/stemReports.ts). False until the switch is on; the days they're due show either way.
  */
@@ -162,6 +190,13 @@ export const offeredWageOpen = query({
   args: {},
   returns: v.boolean(),
   handler: async () => offeredWageSwitch(),
+});
+
+/** For the pages: whether a case may keep a wage review and supervised recruitment yet (DOL_REVIEW_STEPS_OPEN, lib/dolReviewSteps.ts). */
+export const dolReviewStepsOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => dolReviewStepsSwitch(),
 });
 
 /** For the case form: whether it may keep a half-entered case in the browser tab yet (CASE_DRAFTS_OPEN, lib/caseDrafts.ts). */

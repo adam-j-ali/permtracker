@@ -193,6 +193,11 @@ export function summarizeToolResult(tool: string, result?: string): string {
         return `${r.action === 'bulk_calendar_sync_enabled' ? 'Synced' : 'Unsynced'} ${n} case${n === 1 ? '' : 's'}`;
       }
 
+      case 'bulkMarkCases': {
+        const n = (parsed as { successCount?: number }).successCount || 0;
+        return `Updated ${n} case${n === 1 ? '' : 's'}`;
+      }
+
       default:
         // Generic handling for unknown tools
         if (typeof parsed === 'object') {
@@ -315,6 +320,8 @@ function getToolPriorityKeys(tool: string): string[] {
       return ['caseIds'];
     case 'bulkCalendarSync':
       return ['caseIds', 'enabled'];
+    case 'bulkMarkCases':
+      return ['bookmarked', 'onTimeline'];
     default:
       return [];
   }

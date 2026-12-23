@@ -12,6 +12,8 @@ import { CharLimit } from "@/components/ui/char-limit";
 import { DolNumberFinder } from "@/components/forms/DolNumberFinder";
 import { DolRecordFill } from "@/components/forms/DolRecordFill";
 import { WAGE_LEVEL_CHOICES } from "@/lib/caseChoices";
+import { PwdReviewFields } from "./DolReviewFields";
+import type { DolReviewField } from "@convex/lib/dolReviewSteps";
 import { offeredWageWarning } from "@convex/lib/offeredWage";
 import { easternDay } from "@/lib/time";
 import { PWD_RFI_FIELDS, PWD_RFI_LABELS, type PwdRfiField } from "@convex/lib/perm/deadlines/pwdRfi";
@@ -23,6 +25,8 @@ import { PWD_RFI_FIELDS, PWD_RFI_LABELS, type PwdRfiField } from "@convex/lib/pe
 export interface PWDSectionProps {
   /** Whether a case may keep the wage the employer offers yet (OFFERED_WAGE_OPEN); one already held always shows. */
   offeredWageOpen?: boolean;
+  /** Whether a case may keep a wage review yet (DOL_REVIEW_STEPS_OPEN); one already held always shows. */
+  reviewOpen?: boolean;
   /**
    * Form field values (optional when using FormSectionProvider context)
    */
@@ -37,7 +41,7 @@ export interface PWDSectionProps {
     pwdWageAmount?: number;
     offeredWageAmount?: number;
     pwdWageLevel?: string;
-  };
+  } & Partial<Record<DolReviewField, string>>;
 
   /**
    * Validation errors keyed by field name (optional when using context)
@@ -391,6 +395,14 @@ export function PWDSection(props: PWDSectionProps) {
           />
         </FormField>
       </div>
+
+      <PwdReviewFields
+        open={props.reviewOpen ?? false}
+        determined={!!values.pwdDeterminationDate}
+        values={values}
+        errors={errors}
+        onChange={onChange as (field: DolReviewField, value: string | undefined) => void}
+      />
     </div>
   );
 }

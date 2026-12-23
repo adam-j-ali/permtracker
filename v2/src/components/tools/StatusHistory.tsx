@@ -1,9 +1,18 @@
 import { PageSection } from "@/components/data/PageSection";
 import { formatInt } from "@/lib/format";
-import { shortDate } from "@convex/lib/months";
-import { HISTORY_FROM, statusHistory, type StatusEvent } from "@/lib/statusHistory";
+import { longDate, shortDate } from "@convex/lib/months";
+import { easternDay } from "@convex/lib/time";
+import { HISTORY_FROM, appealSpan, statusHistory, type AppealSpan, type StatusEvent } from "@/lib/statusHistory";
 import { CASE_STATUS_FILL, caseStatusTint, prettyStatus } from "@/lib/statusTone";
 import { cn } from "@/lib/utils";
+
+/** How long the appeal has run in all, its steps taken together. */
+function appealLine({ since, until, days }: AppealSpan): string {
+  const long = (d: string) => longDate(d) ?? d;
+  const n = `${since ? "" : "at least "}${formatInt(days)} ${days === 1 ? "day" : "days"}`;
+  const from = since ? `began ${long(since)}` : `was already open on ${long(HISTORY_FROM)}`;
+  return until ? `The appeal ${from} and ended ${long(until)}: ${n}.` : `The appeal ${from}: ${n} so far.`;
+}
 
 /**
  * Every status DOL's record showed for this case, oldest first, each with the day it changed and how long it
@@ -13,20 +22,24 @@ import { cn } from "@/lib/utils";
 export function StatusHistory({
   events,
   filedOn = null,
+  today = easternDay(),
 }: {
   events: readonly StatusEvent[] | null;
   filedOn?: string | null;
+  today?: string;
 }) {
   const steps = events ? statusHistory(events, filedOn) : [];
   if (steps.length === 0) return null;
   const day = (d: string) => shortDate(d) ?? d;
   const now = steps.length - 1;
+  const appeal = appealSpan(steps, today);
   return (
     <PageSection
       title="Every status DOL has shown"
       lede={`Each change dated to the day DOL made it, as our checks saw it. Our dated record runs from ${day(HISTORY_FROM)}.`}
       id="history"
     >
+      {appeal ? <p className="mb-5 max-w-3xl text-base font-semibold">{appealLine(appeal)}</p> : null}{" "}
       <ol className="relative max-w-3xl before:absolute before:top-2 before:bottom-2 before:left-[7px] before:w-0.5 before:bg-border">
         {steps.map((s, i) => (
           <li

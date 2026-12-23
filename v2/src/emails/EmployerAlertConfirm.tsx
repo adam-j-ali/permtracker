@@ -18,7 +18,7 @@ export interface EmployerAlertConfirmProps {
   confirmUrl: string;
   /** Which size of follow the click confirms: bulk moves, or every case. The email must say which. */
   scope?: "group" | "each";
-  /** What the click follows: an employer's PERM cases, a law firm, or an employer's H-1B filings. */
+  /** What the click follows: an employer's PERM cases, a law firm, an employer's H-1B filings, or a court. */
   kind?: FollowKind;
   /**
    * Other employers the same click confirms, as they should read ("Acme Corp (every case)"): the ones asked for
@@ -53,6 +53,7 @@ export function EmployerAlertConfirm({
   const each = scope === "each";
   const firm = kind === "firm";
   const h1b = kind === "h1b";
+  const court = kind === "court";
   return (
     <EmailLayout
       previewText={
@@ -60,15 +61,17 @@ export function EmployerAlertConfirm({
           ? `Confirm to follow ${employerName}, and we’ll email you when DOL’s quarterly file adds PERM cases it filed.`
           : h1b
           ? `Confirm to follow H-1B filings by ${employerName}, and we’ll email you after a week it files new ones.`
+          : court
+          ? `Confirm to follow the ${employerName}, and we’ll email you when its cases waiting or its median wait move.`
           : each
           ? `Confirm to follow ${employerName}, and we’ll email you each time the status of one of its PERM cases changes.`
           : `Confirm to follow ${employerName}, and we’ll email you when DOL moves its PERM cases as a group.`
       }
       hideSettingsLink
-      footerText={`This address was entered to follow ${employerName} on PERM Tracker. It isn’t confirmed yet.`}
+      footerText={`This address was entered to follow ${kind === "court" ? "the " : ""}${employerName} on PERM Tracker. It isn’t confirmed yet.`}
     >
       <Section style={styles.stamp}>
-        <Text className="em-text-secondary" style={styles.stampEyebrow}>{firm ? "Law firm to follow" : "Employer to follow"}</Text>
+        <Text className="em-text-secondary" style={styles.stampEyebrow}>{firm ? "Law firm to follow" : court ? "Court to follow" : "Employer to follow"}</Text>
         <Text className="em-text" style={styles.stampValue}>{employerName}</Text>
       </Section>
 
@@ -79,6 +82,10 @@ export function EmployerAlertConfirm({
       ) : h1b ? (
         <Text className="em-text-body" style={styles.body}>
           {`You asked to follow this employer’s H-1B filings. ${promiseOf("h1b", scope)}`}
+        </Text>
+      ) : court ? (
+        <Text className="em-text-body" style={styles.body}>
+          {`You asked to follow this court. ${promiseOf("court", scope)}`}
         </Text>
       ) : each ? (
         <Text className="em-text-body" style={styles.body}>
@@ -118,7 +125,7 @@ export function EmployerAlertConfirm({
 
       <Section style={styles.cta}>
         <EmailButton href={confirmUrl} variant="primary">
-          {firm ? "Follow this law firm" : h1b ? "Follow its H-1B filings" : "Follow this employer"}
+          {firm ? "Follow this law firm" : h1b ? "Follow its H-1B filings" : court ? "Follow this court" : "Follow this employer"}
         </EmailButton>
       </Section>
 

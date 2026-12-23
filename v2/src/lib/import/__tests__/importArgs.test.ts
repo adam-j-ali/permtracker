@@ -232,7 +232,7 @@ describe("an export read back through the import", () => {
     const text: Record<string, string> = {
       asylumOffice: "ZHN", tpsCountry: "LB", dacaRequestType: "renewal", naturalizationPath: "five", o1Premium: "yes", o1StatusPath: "change",
       optCategory: "c3c", optUnemploymentDaysBefore: "12", h4Basis: "i140", i485FieldOffice: "HOU", nvcCaseNumber: "BMB2026123456", roadName: "Mom's case",
-      citizenshipCountry: "LB",
+      citizenshipCountry: "LB", pwdRedeterminationOutcome: "affirmed", pwdDirectorOutcome: "modified", pwdBalcaOutcome: "dismissed",
     };
     const own: Record<string, unknown> = Object.fromEntries(
       PERSONAL_ONLY_FIELDS.map((f, i) => [f, f === "offeredWageAmount" ? 120000 : f.endsWith("Date") ? addDaysToISO("2026-01-05", i) : text[f] ?? `IOE00000000${10 + i}`.slice(0, 13)]),

@@ -44,6 +44,8 @@ export const CASE_RECEIPT_FIELDS = [
   { field: "h4ReceiptNumber", form: "I-765" },
   // A K-1's petition, on its own road (greenCard.ts K1_TEXT_FIELDS).
   { field: "k1ReceiptNumber", form: "I-129F" },
+  // An asylee's petition for a spouse or child (convex/lib/asyleeRelative.ts), on their asylum case: watched once saved.
+  { field: "i730ReceiptNumber", form: "I-730" },
   // The person's own I-539 (convex/lib/i539.ts), beside whatever the case is: watched once it's saved.
   { field: "i539ReceiptNumber", form: "I-539" },
   // An H-1B or H-2 case's petition (convex/lib/perm/workVisa.ts), filed on Form I-129 as well; last, so a road's own
@@ -67,6 +69,7 @@ export const RECEIPT_DECIDED_FIELDS: Record<CaseReceiptField, { approved?: strin
   optReceiptNumber: { approved: "optApprovalDate", denied: "optDenialDate" },
   i751ReceiptNumber: { approved: "i751ApprovalDate", denied: "i751DenialDate" },
   h4ReceiptNumber: { approved: "h4ApprovalDate", denied: "h4DenialDate" },
+  i730ReceiptNumber: { approved: "i730ApprovalDate", denied: "i730DenialDate" },
   i539ReceiptNumber: { approved: "i539ApprovalDate", denied: "i539DenialDate" },
   h1bReceiptNumber: { approved: "h1bApprovalDate", denied: "h1bDenialDate" },
   h2ReceiptNumber: { approved: "h2PetitionApprovalDate" },

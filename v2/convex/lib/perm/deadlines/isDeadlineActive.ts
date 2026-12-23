@@ -28,6 +28,7 @@ import { rfeEntriesOn, rfeFormsFor } from "../rfeForms";
 import { casePremium } from "../calculators/casePremium";
 import { eta9089Filed, i140Filed } from "../filed";
 import { needsLaborCertification } from "../greenCard";
+import { DOL_REVIEW_DEADLINE_TYPES, dolReviewDeadlineDate, isDolReviewDeadlineType, type DolReviewDeadlineType } from "./dolReviewDeadlines";
 import { auditAsOne } from "./auditAnswer";
 import { caseTypeOf } from "../workVisa";
 import { isWorkVisaDeadlineType } from "./workVisaDeadlines";
@@ -58,6 +59,9 @@ import { OPT_DEADLINE_TYPES, isOptDeadlineType, optDeadlineDate, type OptDeadlin
  * - RFI due: Inactive when response submitted
  * - Wage request RFI due: Inactive when answered, or once the wage determination is in
  * - Audit answer due: Active from DOL's audit letter until it's answered or the case is decided
+ * - The next wage review: Active from DOL's answer to the last one until it's
+ *   asked for or the PERM is filed; supervised recruitment's draft ad and
+ *   report until each is sent or the case is decided (dolReviewDeadlines.ts)
  * - RFE due: Inactive when response submitted
  * - Denial review due: Active from an ETA 9089 denial until a request is filed
  * - BALCA request due: Active from a reconsideration that upheld the denial
@@ -157,6 +161,11 @@ export function isDeadlineActive(
     return { isActive: false, supersededReason: SUPERSESSION_REASONS.NO_LABOR_CERTIFICATION };
   }
 
+  // A PERM's wage review and supervised recruitment (dolReviewDeadlines.ts).
+  if (isDolReviewDeadlineType(deadlineType)) {
+    return checkDolReviewActive(deadlineType, caseData);
+  }
+
   // Type-specific supersession rules
   switch (deadlineType) {
     case "pwd_expiration":
@@ -225,6 +234,17 @@ function checkPremiumActive(caseData: CaseDataForDeadlines): DeadlineActiveStatu
   return casePremium(caseData, null)?.clock.phase === "running"
     ? { isActive: true }
     : { isActive: false, supersededReason: SUPERSESSION_REASONS.PREMIUM_NOT_RUNNING };
+}
+
+/** A wage review is the employer's to ask for until the PERM is filed; supervised recruitment ends when DOL decides the case. */
+function checkDolReviewActive(deadlineType: DolReviewDeadlineType, caseData: CaseDataForDeadlines): DeadlineActiveStatus {
+  if (!dolReviewDeadlineDate(deadlineType, caseData)) return { isActive: false, supersededReason: SUPERSESSION_REASONS.DOL_REVIEW_MET };
+  if (deadlineType === "pwd_review_due") {
+    return eta9089Filed(caseData) ? { isActive: false, supersededReason: SUPERSESSION_REASONS.ETA9089_FILED } : { isActive: true };
+  }
+  if (caseData.eta9089CertificationDate) return { isActive: false, supersededReason: SUPERSESSION_REASONS.ETA9089_CERTIFIED };
+  if (caseData.eta9089DenialDate) return { isActive: false, supersededReason: SUPERSESSION_REASONS.ETA9089_DENIED };
+  return { isActive: true };
 }
 
 /** An audit letter's answer is due until it's sent or DOL decides the case (auditAnswer.ts). */
@@ -561,7 +581,7 @@ export function hasAnyActiveDeadline(caseData: CaseDataForDeadlines): boolean {
     return false;
   }
 
-  return [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES, ...I751_DEADLINE_TYPES, ...N400_DEADLINE_TYPES, ...OPT_DEADLINE_TYPES].some(
+  return [...ALL_DEADLINE_TYPES, ...DOL_REVIEW_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES, ...I751_DEADLINE_TYPES, ...N400_DEADLINE_TYPES, ...OPT_DEADLINE_TYPES].some(
     (type) => isDeadlineActive(type, caseData).isActive
   );
 }

@@ -4,6 +4,7 @@ import { PREMIUM_I140_BUSINESS_DAYS, PREMIUM_I140_E13_E21_BUSINESS_DAYS } from '
 import { addBusinessDays } from '../dates/businessDays';
 import { isBusinessDay } from '../dates/holidays';
 import { validateISODate } from '../dates';
+import { petitionFormOf, type EbCategory } from '../greenCard';
 
 /**
  * The premium processing clock: the site's one rule for it, read by the public pages, the waiting side's road and case
@@ -150,6 +151,16 @@ export interface PremiumI140Dates {
 }
 
 /**
+ * Whether the case's petition counts as premium: marked so, and an I-140. 8 CFR 106.4(c) and (e) (eCFR as of Dec 1 2026)
+ * list INA 203(b)(1), (2) and (3) and no paragraph for 203(b)(4) or (5), and USCIS's I-907 page (updated Dec 1 2026) names
+ * the I-129, I-140, I-765 and I-539: an EB-4's I-360 and an EB-5's I-526 or I-526E can't have it. A mark saved on one of
+ * those is kept and never counted. Everything that dates, shows or asks by premium reads this, never the field alone.
+ */
+export function i140PremiumCounts(c: { i140PremiumProcessing?: unknown; ebCategory?: unknown }): boolean {
+  return c.i140PremiumProcessing === true && petitionFormOf({ ebCategory: c.ebCategory as EbCategory | undefined }) === 'I-140';
+}
+
+/**
  * A premium I-140's events from the case's own dates: its period from the day USCIS received the I-907 when premium
  * was asked for after filing (106.4(f)(2)), else from the receipt date (the filing day when there's none), each request
  * for evidence on the I-140 a stop and the day the answer went back a restart, and the approval or denial. Every place
@@ -159,7 +170,7 @@ export interface PremiumI140Dates {
  * still waiting for its answer, it holds the clock from its first day until the answer goes back (106.4(f)(3)).
  */
 export function premiumEventsFromCase(c: PremiumI140Dates): PremiumEvent[] {
-  if (!c.i140PremiumProcessing) return [];
+  if (!i140PremiumCounts(c)) return [];
   return premiumEvents(
     day(c.i140I907ReceivedDate) ?? day(c.i140ReceiptDate) ?? day(c.i140FilingDate),
     premiumRequestsOn((c.rfeEntries ?? []).filter((r) => (r.form ?? 'I-140') === 'I-140')),

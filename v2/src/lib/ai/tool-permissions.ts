@@ -119,6 +119,7 @@ export const TOOL_PERMISSIONS: Partial<Record<ChatToolName, PermissionLevel>> = 
   clearAllNotifications: 'destructive',
 
   // Bulk case operations (DESTRUCTIVE - always require confirmation)
+  bulkMarkCases: 'confirm', // Bookmarks and the timeline: undone the same way
   bulkUpdateStatus: 'destructive',
   bulkArchiveCases: 'destructive',
   bulkDeleteCases: 'destructive',

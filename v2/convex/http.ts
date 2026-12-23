@@ -51,9 +51,10 @@ import { REMINDER_CONFIRM_PATH, REMINDER_DECLINE_PATH, REMINDER_STOP_PATH } from
 
 const isWaitingKind = (k: string): k is WaitingKind => (SUBSCRIBER_KINDS as readonly string[]).includes(k);
 const isPrefsKind = (k: string): k is PrefsKind => (PREFS_KINDS as readonly string[]).includes(k);
-import { SLUG_RE as EMPLOYER_SLUG_RE, employerNameFor, h1bEmployerNameFor } from "./employerAlerts";
+import { SLUG_RE as EMPLOYER_SLUG_RE, courtFigures, employerNameFor, h1bEmployerNameFor } from "./employerAlerts";
 import { firmFollowKey, firmFollowOpen } from "./lib/firmFollow";
-import { promiseOf } from "./lib/followKinds";
+import { courtFollowKey, courtFollowOpen } from "./lib/courtFollow";
+import { promiseOf, stopWords, type FollowKind } from "./lib/followKinds";
 import { h1bFollowKey, h1bFollowOpen } from "./lib/h1bFollow";
 import { followPromise, followScope, type FollowScope } from "../src/lib/employerCaseMoves";
 import { FIRM_SLUG_RE, firmNameFor, verdictFor } from "./firmClaims";
@@ -1830,15 +1831,17 @@ http.route({
       return json({ ok: false, message: "Malformed request." }, 400);
     }
     const { email, slug, source, news, newsletter, scope, kind } = body as Record<string, unknown>;
-    // A law firm (convex/lib/firmFollow.ts) and an employer's H-1B filings (convex/lib/h1bFollow.ts) are the same follow,
-    // each under its own key; anything else is an employer's PERM cases.
+    // A law firm (convex/lib/firmFollow.ts), an employer's H-1B filings (convex/lib/h1bFollow.ts) and a court
+    // (convex/lib/courtFollow.ts) are the same follow, each under its own key; anything else is an employer's PERM cases.
     const firm = kind === "firm";
     if (firm && !firmFollowOpen()) return json({ ok: false, message: "Law firms can't be followed yet." }, 400);
     const h1b = kind === "h1b";
     if (h1b && !h1bFollowOpen()) return json({ ok: false, message: "H-1B filings can't be followed yet." }, 400);
-    const thing = firm ? "law firm" : "employer";
+    const court = kind === "court";
+    if (court && !courtFollowOpen()) return json({ ok: false, message: "Courts can't be followed yet." }, 400);
+    const thing = firm ? "law firm" : court ? "court" : "employer";
     if (typeof email !== "string" || typeof slug !== "string") {
-      return json({ ok: false, message: `An email address and ${firm ? "a law firm" : "an employer"} are both required.` }, 400);
+      return json({ ok: false, message: `An email address and ${firm ? "a law firm" : court ? "a court" : "an employer"} are both required.` }, 400);
     }
     const cleanSlug = slug.slice(0, 120);
     if (!EMPLOYER_SLUG_RE.test(cleanSlug)) {
@@ -1846,7 +1849,7 @@ http.route({
     }
     let employerName: string | null;
     try {
-      employerName = await (firm ? firmNameFor(cleanSlug) : h1b ? h1bEmployerNameFor(cleanSlug) : employerNameFor(cleanSlug));
+      employerName = await (firm ? firmNameFor(cleanSlug) : h1b ? h1bEmployerNameFor(cleanSlug) : court ? courtFigures().then((all) => all.get(cleanSlug)?.name ?? null) : employerNameFor(cleanSlug));
     } catch (error) {
       await recordError(ctx, "webhook", "http.employerAlert.lookup", error);
       return json({ ok: false, message: `We can't check that ${thing} right now. Please try again shortly.`, throttled: true }, 503);
@@ -1857,11 +1860,11 @@ http.route({
 
     const result = await ctx.runMutation(internal.employerAlerts.subscribe, {
       email: email.slice(0, 320),
-      slug: firm ? firmFollowKey(cleanSlug) : h1b ? h1bFollowKey(cleanSlug) : cleanSlug,
+      slug: firm ? firmFollowKey(cleanSlug) : h1b ? h1bFollowKey(cleanSlug) : court ? courtFollowKey(cleanSlug) : cleanSlug,
       employerName: employerName.slice(0, 200),
       source: typeof source === "string" ? source.slice(0, 64) : undefined,
       // Two sizes and nothing else: any other value is the group follow.
-      scope: firm || h1b ? "group" : followScope(scope),
+      scope: firm || h1b || court ? "group" : followScope(scope),
       news: news === true,
       newsletter: newsletter === true,
       ip: callerIp(req),
@@ -1878,10 +1881,14 @@ http.route({
     if (!token) return badLinkPage();
     // A read, never a write: the page says which size of follow the button confirms.
     const staged = await ctx.runQuery(internal.employerAlerts.pendingForToken, { token });
-    const sizes: (FollowScope | "firm" | "h1b")[] = staged.length > 0 ? [...new Set(staged)] : ["group"];
+    const sizes: (FollowScope | Exclude<FollowKind, "employer">)[] = staged.length > 0 ? [...new Set(staged)] : ["group"];
+    const only = (k: FollowKind) => sizes.every((s) => s === k);
     return messagePage(
-      sizes.every((s) => s === "firm") ? "Follow this law firm?" : sizes.includes("firm") ? "Confirm these follows?" : "Follow this employer?",
-      sizes.map((s) => (s === "firm" || s === "h1b" ? promiseOf(s, "group") : followPromise(s))).join(" "),
+      only("firm") ? "Follow this law firm?"
+      : only("court") ? "Follow this court?"
+      : sizes.includes("firm") || sizes.includes("court") ? "Confirm these follows?"
+      : "Follow this employer?",
+      sizes.map((s) => (s === "group" || s === "each" ? followPromise(s) : promiseOf(s, "group"))).join(" "),
       {
         post: `/employer-alert/confirm?token=${encodeURIComponent(token)}`,
         label: "Confirm",
@@ -1908,22 +1915,25 @@ http.route({
       result.groups.length > 0 ? `we'll write when DOL moves PERM cases at ${at(result.groups)} as a group` : "",
       result.firms.length > 0 ? `we'll write when DOL's quarterly file adds PERM cases filed by ${at(result.firms)}` : "",
       result.h1b.length > 0 ? `we'll write after a week with new H-1B applications from ${at(result.h1b)}` : "",
+      result.courts.length > 0 ? `we'll write in a month when the figures move at the ${at(result.courts)}` : "",
     ]
       .filter(Boolean)
       .join(", and ");
+    // Someone following only a court has no PERM case to be offered a watch on.
+    const offers = result.courts.length === result.employers.length ? undefined : confirmOffers("employer");
     if (result.already) {
       return messagePage(
         "You're already following",
         `Nothing more to do: ${promise}.`,
         undefined,
-        confirmOffers("employer"),
+        offers,
       );
     }
     return messagePage(
       "You're following",
       `${promise.charAt(0).toUpperCase()}${promise.slice(1)}.${result.groups.length + result.everyCase.length > 0 ? " Every figure is on permtracker.app/perm-employers/under-review." : ""}`,
       undefined,
-      confirmOffers("employer"),
+      offers,
     );
   }),
 });
@@ -1938,7 +1948,7 @@ http.route({
     if (!ok) return badLinkPage("This link has expired or was changed.");
     return messagePage(
       "You're unsubscribed",
-      "You won't receive employer or law firm alerts from us. That covers every employer and law firm this address was following.",
+      `You won't receive ${stopWords("or")} alerts from us. That covers every ${stopWords("and")} this address was following.`,
     );
   }),
 });
@@ -1951,7 +1961,7 @@ http.route({
     if (!token) return badLinkPage();
     return messagePage(
       "Stop your employer alerts?",
-      "You'll stop receiving alerts for every employer and law firm this address follows.",
+      `You'll stop receiving alerts for every ${stopWords("and")} this address follows.`,
       { post: `/employer-alert/unsubscribe?token=${encodeURIComponent(token)}` },
     );
   }),

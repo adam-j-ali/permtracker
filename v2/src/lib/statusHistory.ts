@@ -86,6 +86,36 @@ export function statusHistory(events: readonly StatusEvent[], filedOn?: string |
   return steps.length > 1 ? steps : [];
 }
 
+/** DOL's statuses while an appeal is with DOL or BALCA. A NORD is DOL's refusal, so it ends one unless another step follows. */
+const AT_APPEAL: ReadonlySet<string> = new Set([
+  "RECONSIDERATION APPEALS",
+  "RECONSIDERATION APPEALS - RFI ISSUED",
+  "REQUEST FOR REVIEW",
+  "BALCA APPEALS",
+]);
+
+export interface AppealSpan {
+  /** The DOL day it began, or null when it was already open as our record began (by `HISTORY_FROM`). */
+  since: string | null;
+  /** The day it left its last appeal step, or null while it's still at one. */
+  until: string | null;
+  /** Whole days between them, to today while it's open: with no start on record, the fewest it can be. */
+  days: number;
+}
+
+/**
+ * How long a case's appeal has run, from its first appeal step to the end of its last, whatever came between them
+ * (a refusal, then BALCA, is one appeal). Null for a case our record never saw at one.
+ */
+export function appealSpan(steps: readonly HistoryStep[], today: string): AppealSpan | null {
+  const first = steps.findIndex((s) => AT_APPEAL.has(s.status));
+  if (first < 0) return null;
+  const last = steps.findLastIndex((s) => AT_APPEAL.has(s.status));
+  const { since } = steps[first]!;
+  const until = steps[last + 1]?.since ?? null;
+  return { since, until, days: Math.max(0, daysBetween(since ?? HISTORY_FROM, until ?? today)) };
+}
+
 /**
  * The DOL day our checks first saw a case in the status it holds now, "YYYY-MM-DD", or null when the record can't
  * date it (no change on record, or one seen during the record's catch-up, which says where the case stood and

@@ -33,6 +33,7 @@ import {
   getEntitySlugWindow,
   getFreshness,
   getLiveOnlySlugWindow,
+  getFamilyBulletinSeries,
   getVisaBulletins,
 } from "@/lib/db/publicData";
 import { MIRROR_COMPLETE } from "@/lib/liveQueueGate";
@@ -179,6 +180,12 @@ export async function pagesEntries(): Promise<Entry[]> {
   } catch {
     bulletinMonths = [];
     bulletinLines = [];
+  }
+  // The family lines, from their own charts; a read that fails lists none of them and keeps the employment ones.
+  try {
+    bulletinLines = [...bulletinLines, ...lineSlugs(categoriesIn(await getFamilyBulletinSeries()))];
+  } catch {
+    // Left out until the next build of the sitemap.
   }
   // A page per consulate, from the read the consulate index makes; a read that fails lists none
   // and keeps the rest of the file.

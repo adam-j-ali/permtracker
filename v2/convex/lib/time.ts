@@ -133,3 +133,8 @@ export function formatWeekdayDay(value: string | null | undefined): string | nul
   if (Number.isNaN(at.getTime())) return null;
   return at.toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" });
 }
+
+/** The same day of the year `years` on ("YYYY-MM-DD"); February 28 for a February 29, the earlier of the two readings. */
+export function sameDayYearsOn(day: string, years: number): string {
+  return `${Number(day.slice(0, 4)) + years}-${day.slice(5) === "02-29" ? "02-28" : day.slice(5)}`;
+}
