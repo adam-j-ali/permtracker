@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { getFunctionName } from "convex/server";
 
 /**
  * Settings' Telegram row (TelegramAccountRow): nothing while linking is off and no chat is linked; Connect shows the
@@ -11,7 +12,7 @@ let state: State;
 const connect = vi.fn();
 const disconnect = vi.fn(() => Promise.resolve({ ok: true, message: "Telegram is disconnected from your account." }));
 vi.mock("convex/react", () => ({
-  useQuery: () => state,
+  useQuery: (ref: Parameters<typeof getFunctionName>[0]) => (getFunctionName(ref) === "savedFactUses:mine" ? [] : state),
   useAction: () => connect,
   useMutation: () => disconnect,
 }));

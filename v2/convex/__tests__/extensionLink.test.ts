@@ -120,6 +120,13 @@ describe("what a signed-in extension sees", () => {
     });
     expect(got?.alerts?.email).toBe("a@example.com");
 
+    // The priority date goes to the extension only once the switch is on and the account said yes.
+    await t.run((ctx) => ctx.db.patch(id, { eta9089FilingDate: "2024-05-01" }));
+    vi.stubEnv("PRIORITY_DATE_OUTSIDE_OPEN", "on");
+    expect((await t.query(api.extensionLink.account, { tokenHash: hash }))?.cases[0]).not.toHaveProperty("priorityDate");
+    await t.run((ctx) => ctx.db.patch(a, { savedFactUses: { priorityOutside: { yes: true, at: 1, version: "2026-12-24" } } }));
+    expect((await t.query(api.extensionLink.account, { tokenHash: hash }))?.cases[0]?.priorityDate).toContain("May 1, 2024");
+
     expect(await t.query(api.extensionLink.account, { tokenHash: "f".repeat(64) })).toBeNull();
     expect(await t.query(api.extensionLink.account, { tokenHash: "not a hash" })).toBeNull();
   });

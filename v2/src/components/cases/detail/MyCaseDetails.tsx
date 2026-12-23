@@ -19,7 +19,7 @@ import { isPermanentResident } from "@convex/lib/perm/deadlines/personalDocDeadl
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
 import { caseRoadView, isH4StatusOnly, OWN_ROAD_ESTIMATED_STEPS, type CaseRoadStepId, stepAt } from "@/lib/caseRoadView";
 import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCard";
-import type { CaseBasis } from "@convex/lib/perm/greenCard";
+import type { CaseBasis, GreenCardFields } from "@convex/lib/perm/greenCard";
 import { DacaInitialNote, DacaRenewalNote } from "./DacaNote";
 import { H4RenewalNote } from "./H4Note";
 import { I485DeniedNote } from "./I485DeniedNote";
@@ -95,7 +95,7 @@ import { EB_CATEGORIES, EB_CATEGORY_LABELS, GREEN_CARD_PATH_LABELS, GREEN_CARD_P
 import { cn } from "@/lib/utils";
 import { MY_CASE_CHOICES, choiceLabel } from "@/lib/myCase/choices";
 import { postNameFromSlug, useConsularPosts } from "@/lib/consular/useConsularPosts";
-import { isNvcCaseNumber } from "@convex/lib/perm/greenCard";
+import { greenCardPathOf, isNvcCaseNumber } from "@convex/lib/perm/greenCard";
 import { daysBetween, easternDay } from "@convex/lib/time";
 import { WindowBar } from "@/components/data/WindowBar";
 import { useRoadWindow } from "@/components/cases/useRoadWindow";
@@ -108,6 +108,8 @@ import { useAsylumCourtClockOpen } from "@/hooks/useAsylumCourtClockOpen";
 import { useCaseOutcomesOpen } from "@/hooks/useCaseOutcomesOpen";
 import { useVisaRefusalOpen } from "@/hooks/useVisaRefusalOpen";
 import { useAsyleeRelativeOpen } from "@/hooks/useAsyleeRelativeOpen";
+import { useSavedFactUse } from "@/hooks/useSavedFactUse";
+import { asyleeRelativeFiled, asyleeRelativeWindow, holdsAsyleeRelative } from "@convex/lib/asyleeRelative";
 import { useStepDetailsOpen } from "@/hooks/useStepDetailsOpen";
 import { AsyleeRelativeNote } from "./AsyleeRelativeNote";
 import { asylumStanding } from "@convex/lib/caseOutcomes";
@@ -1572,11 +1574,15 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   const basis = COURT_CARD_STEPS[step.key];
   const [editingCourt, setEditingCourt] = useState(false);
   const relativeOpen = useAsyleeRelativeOpen();
+  const relative = useSavedFactUse("relativeWindow");
+  const asksRelative =
+    step.key === "asylum" && relativeOpen && relative.ask && !!caseData && holdsAsyleeRelative(caseData) && !asyleeRelativeFiled(caseData) && asyleeRelativeWindow(caseData) !== null;
   return (
     <>
       <StepFacts step={step} caseData={caseData} />{" "}
       {step.key === "asylum" && caseData ? <AnnualFeeNote caseData={caseData} today={easternDay()} className="mt-3 text-base leading-relaxed" /> : null}{" "}
-      {step.key === "asylum" && caseData ? <AsyleeRelativeNote caseData={caseData} today={easternDay()} open={relativeOpen} className="mt-3 text-base leading-relaxed" /> : null}{" "}
+      {step.key === "asylum" && caseData ? <AsyleeRelativeNote caseData={caseData} today={easternDay()} open={relativeOpen && relative.on} className="mt-3 text-base leading-relaxed" /> : null}{" "}
+      {asksRelative ? <SavedFactAsk uses={["relativeWindow"]} className="mt-3" /> : null}{" "}
       {basis && caseData ? (
         <div className="mt-3 empty:hidden">
           <OwnCourt caseData={caseData} ask={basis !== "opt"} editing={editingCourt} onEditing={setEditingCourt} />
@@ -1805,10 +1811,13 @@ function aboutHeading(c: { householdRole?: unknown }): string {
   return c.householdRole === "spouse" ? "About your spouse" : c.householdRole === "child" ? "About your child" : "About you";
 }
 
-/** The visa count reads the case's country only once the Privacy Policy names that use (PAUSE_COUNT_OPEN). */
+/** The visa count reads the case's country only once the account allows that use (convex/lib/savedFactUses.ts). */
 function SwitchedPausedCountNote({ caseData }: { caseData: Record<string, unknown> }) {
-  const open = useQuery(api.myRoad.pauseCountOpen, {}) === true;
-  return open ? <PausedCountNote caseData={caseData} className="mt-3" /> : null;
+  const use = useSavedFactUse("visaCount");
+  if (use.on) return <PausedCountNote caseData={caseData} className="mt-3" />;
+  // Asked on any case through a consulate with a country saved, so the question itself says nothing about the country.
+  const asks = use.ask && greenCardPathOf(caseData as GreenCardFields) === "consular" && !!(caseData.chargeabilityCountry || caseData.countryOfBirth);
+  return asks ? <SavedFactAsk uses={["visaCount"]} className="mt-3" /> : null;
 }
 
 /** The caution reads the country of citizenship only while a case may keep it (CITIZENSHIP_OPEN). */

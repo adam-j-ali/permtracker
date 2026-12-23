@@ -15,7 +15,7 @@ const TELLS = /asyl|removal|deport|daca|\btps\b|immigration court|master calenda
 const LABELS = { employerName: "", positionTitle: "", beneficiaryIdentifier: "", isProfessionalOccupation: false, additionalRecruitmentMethods: [] };
 const textOf = (over: Record<string, unknown>) => {
   const doc = { _id: "case123", ...LABELS, caseStatus: "i485", progressStatus: "working", calendarSyncEnabled: true, ...over } as unknown as Doc<"cases">;
-  return extractCalendarEvents(calendarSyncCase(doc), getDefaultCalendarPreferences(), TODAY).events.map(formatCalendarEvent);
+  return extractCalendarEvents(calendarSyncCase(doc), { ...getDefaultCalendarPreferences(), uscisAppointments: true }, TODAY).events.map(formatCalendarEvent);
 };
 const said = (events: { summary: string; description: string }[]) => events.map((e) => `${e.summary}\n${e.description}`).join("\n");
 

@@ -14,6 +14,7 @@
  */
 import { ConvexError, v } from "convex/values";
 import { openIdentity } from "./lib/accountLock";
+import { savedFactUseFor } from "./lib/savedFactUses";
 
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -185,7 +186,8 @@ export const account = query({
     ]);
     const today = easternDay();
     const watchOn = profile?.watchSavedCases !== false;
-    const all = orderSummaries(read.cases.map((c) => summarizeCase(c, today, watchOn)));
+    const priorityAllowed = savedFactUseFor(await ctx.db.get("users", userId), "priorityOutside");
+    const all = orderSummaries(read.cases.map((c) => summarizeCase(c, today, watchOn, priorityAllowed)));
     return {
       email,
       audience: audienceOf(profile?.jobTitle),
