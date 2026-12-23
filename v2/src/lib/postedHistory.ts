@@ -127,7 +127,8 @@ export function postedLine(
   const at = choice.offices.find((o) => o.code === office);
   if (!first || !last || !at) return null;
   const several = choices.length > 1;
-  const what = several ? `${choice.form}s (${choice.label})` : `the ${choice.form}`;
+  // Commas, not brackets: a category's own name often ends in its code in brackets.
+  const what = several ? `${choice.form}s, ${choice.label},` : `the ${choice.form}`;
   const since = monthYear(first[0].slice(0, 7)) ?? first[0];
   const row = doc.newest.find((r) => r.form === choice.form && r.subtype === choice.subtype && r.office === office);
   const figure = row && row.posted === last[1] && doc.published === last[0] ? postedWords(row.postedText, last[1]) : monthsPhrase(last[1]);

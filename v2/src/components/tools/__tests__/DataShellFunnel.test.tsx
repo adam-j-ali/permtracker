@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
 const { DataShell } = await import("../DataShell");
 const { SECTIONS, CALCULATOR_PAGES } = await import("@/lib/siteMap");
 
-const OWN_BOX = ["/perm-case-status", "/perm-case-alerts", "/case-search", "/uscis-case-status", "/visa-bulletin", "/tools/i485-queue-position"];
+const OWN_BOX = ["/perm-case-status", "/perm-case-alerts", "/case-search", "/uscis-case-status", "/visa-bulletin", "/tools/i485-queue-position", "/eb-1-green-card", "/h-4-visa"];
 const BOXES = ["Check your case", "Check a USCIS receipt", "Visa bulletin alert", "Consulates and the National Visa Center"];
 const endsWithCaseBlock = (path: string) => {
   nav.path = path;
