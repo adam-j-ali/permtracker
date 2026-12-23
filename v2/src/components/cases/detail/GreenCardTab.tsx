@@ -442,7 +442,7 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
       {(["I-130", "I-129F", "I-485", ...PERMIT_RFE_FORMS] as const).map((form) => {
         const entries = rfeEntriesOn(caseData.rfeEntries, form);
         return entries.length > 0 ? (
-          <CardEditLink key={form} href={buildEditSectionUrl(caseData._id, form === "I-130" || form === "I-129F" ? "i130" : "greenCard")}>
+          <CardEditLink key={form} href={buildEditSectionUrl(caseData._id, form === "I-130" || form === "I-129F" ? "i130" : "greenCard")} label={`Edit the ${form} requests for evidence`}>
             <ResponseEntryGrid
               type="RFE"
               form={form}

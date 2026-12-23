@@ -200,7 +200,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
       <div>
         <div className="recruit-grid">
           {/* Job Order */}
-          <CardEditLink href={buildEditUrl(caseData._id, "jobOrderStartDate")}>
+          <CardEditLink href={buildEditUrl(caseData._id, "jobOrderStartDate")} label="Edit the job order">
             <div className="detail-card">
               <div className="detail-card-head ch-rec">
                 <h2 className="flex items-center gap-1.5">
@@ -253,7 +253,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
           </CardEditLink>
 
           {/* Sunday Ads */}
-          <CardEditLink href={buildEditUrl(caseData._id, "sundayAdFirstDate")}>
+          <CardEditLink href={buildEditUrl(caseData._id, "sundayAdFirstDate")} label="Edit the Sunday ads">
             <div className="detail-card">
               <div className="detail-card-head ch-rec">
                 <h2 className="flex items-center gap-1.5">
@@ -301,7 +301,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
           </CardEditLink>
 
           {/* Notice of Filing */}
-          <CardEditLink href={buildEditUrl(caseData._id, "noticeOfFilingStartDate")}>
+          <CardEditLink href={buildEditUrl(caseData._id, "noticeOfFilingStartDate")} label="Edit the notice of filing">
             <div className="detail-card">
               <div className="detail-card-head ch-rec">
                 <h2 className="flex items-center gap-1.5">

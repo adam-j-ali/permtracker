@@ -83,7 +83,7 @@ export function I140Tab({ caseData }: I140TabProps) {
       ) : null}{" "}
 
       {/* RFE Section */}
-      <CardEditLink href={buildEditSectionUrl(caseData._id, "i140")}>
+      <CardEditLink href={buildEditSectionUrl(caseData._id, "i140")} label="Edit the I-140 requests for evidence">
         <ResponseEntryGrid
           type="RFE"
           form={form}
@@ -111,7 +111,7 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
   const certified = needsLaborCertification(caseData);
   return (
     <div>
-      <CardEditLink href={buildEditUrl(caseData._id, "i140FilingDate")}>
+      <CardEditLink href={buildEditUrl(caseData._id, "i140FilingDate")} label={`Edit the ${form} petition`}>
         <div className="detail-card">
           <div className="detail-card-head ch-i140">
             <h2 className="flex items-center gap-1.5">

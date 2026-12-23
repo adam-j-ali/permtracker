@@ -197,7 +197,7 @@ export function OverviewTab({
               ) : road === "petition" ? (
                 <I140PetitionCard caseData={caseData} />
               ) : (
-              <CardEditLink href={buildEditUrl(caseData._id, "pwdFilingDate")}>
+              <CardEditLink href={buildEditUrl(caseData._id, "pwdFilingDate")} label="Edit the wage request">
                 <div className="detail-card">
                   <div className="detail-card-head ch-pwd">
                     <h2 className="flex items-center gap-1.5">

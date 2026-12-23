@@ -1028,6 +1028,8 @@ html:has(.chapter-ground) {
 .detail-card-link .detail-card { transition: border-color 150ms; }
 .detail-card-link:hover .detail-card { border-color: var(--input); }
 .detail-card-link:has(> a:focus-visible) .detail-card { outline: 2px solid var(--ring); outline-offset: 2px; }
+/* The edit link lies over the card (CardEditLink): what answers a hover or a press of its own sits above it. */
+.detail-card-link > :not(a) :is(a, button, summary, [data-tooltip], [title]) { position: relative; z-index: 20; }
 
 /* Requirements list */
 .req-item { display: flex; gap: 8px; font-size: 1rem; overflow-wrap: break-word; word-break: break-word; min-width: 0; }

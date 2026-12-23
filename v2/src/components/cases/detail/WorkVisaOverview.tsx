@@ -214,7 +214,7 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
       </section>{" "}
       <PremiumNote caseData={visaCase as Record<string, unknown>} startOpen={premiumOpen} className="object p-4 sm:p-6" />{" "}
       {requests.length > 0 ? (
-        <CardEditLink href={buildEditUrl(caseId, kind === "h1b" ? "h1bFilingDate" : "h2PetitionFilingDate")}>
+        <CardEditLink href={buildEditUrl(caseId, kind === "h1b" ? "h1bFilingDate" : "h2PetitionFilingDate")} label="Edit the I-129 requests for evidence">
           <ResponseEntryGrid type="RFE" form="I-129" subtitle="USCIS" entries={[...requests]} emptyDescription="" />
         </CardEditLink>
       ) : null}{requests.length > 0 ? " " : null}

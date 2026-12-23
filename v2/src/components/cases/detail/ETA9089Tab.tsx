@@ -98,7 +98,7 @@ export function ETA9089Tab({
 
       {/* ETA Form 9089 Card */}
       <div>
-        <CardEditLink href={buildEditUrl(caseData._id, "eta9089FilingDate")}>
+        <CardEditLink href={buildEditUrl(caseData._id, "eta9089FilingDate")} label="Edit the ETA 9089">
           <div className="detail-card">
             <div className="detail-card-head ch-eta">
               <h2 className="flex items-center gap-1.5">
@@ -200,7 +200,7 @@ export function ETA9089Tab({
       />{" "}
 
       {/* RFI Section */}
-      <CardEditLink href={buildEditSectionUrl(caseData._id, "eta9089")}>
+      <CardEditLink href={buildEditSectionUrl(caseData._id, "eta9089")} label="Edit the ETA 9089 requests for information">
         <ResponseEntryGrid
           type="RFI"
           subtitle="DOL Audit"
