@@ -10,6 +10,7 @@
  * @module
  */
 
+import { petitionFormOf } from "./perm/greenCard";
 import { isFutureDate } from "./calendarHelpers";
 import { buildDeadlineInput } from "./perm/deadlines/buildDeadlineInput";
 import { extractActiveDeadlines } from "./perm/deadlines/extractActiveDeadlines";
@@ -141,6 +142,7 @@ function createEventInput(
     entryId,
     ...(hearingKind ? { hearingKind } : {}),
     ...(journalAd ? { journalAd } : {}),
+    ...(petitionFormOf(caseData) !== "I-140" ? { petitionForm: petitionFormOf(caseData) } : {}),
   };
 }
 
