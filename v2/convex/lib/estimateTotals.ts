@@ -98,6 +98,12 @@ export interface PublicTotal {
   readableOn: string | null;
 }
 
+/** A share to the whole percent, never 0% or 100% unless it's exactly that. */
+function wholeShare(k: number, n: number): number {
+  const pct = Math.round((k / n) * 100);
+  return (k === 0 || k === n ? pct : Math.min(99, Math.max(1, pct))) / 100;
+}
+
 /** What the page may print, one row per group with anything recorded. */
 export function publicTotals(t: Totals): PublicTotal[] {
   const count = (n: number) => (n > 0 && n < SMALL ? null : n);
@@ -112,7 +118,7 @@ export function publicTotals(t: Totals): PublicTotal[] {
         recorded: count(graded + g.exceptions + g.ahead),
         graded: count(graded),
         exceptions: count(g.exceptions),
-        inside: !enough ? null : count(g.inside) === null ? "few" : count(graded - g.inside) === null ? "all but few" : Math.round((g.inside / graded) * 100) / 100,
+        inside: !enough ? null : count(g.inside) === null ? "few" : count(graded - g.inside) === null ? "all but few" : wholeShare(g.inside, graded),
         readableOn: enough ? null : (g.next[MIN_GRADED - graded - 1] ?? null),
       },
     ];

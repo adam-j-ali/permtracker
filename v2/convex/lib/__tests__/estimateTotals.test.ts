@@ -74,6 +74,9 @@ describe("the totals the page prints", () => {
       expect(of(small, 30).inside, `${small} inside`).toBe("few");
     }
     expect(of(30, 10)).toEqual({ group: "i140", recorded: 40, graded: 40, exceptions: 0, inside: 0.75, readableOn: null });
+    // A few outside among thousands is never rounded up to all of them.
+    expect(of(4990, 10).inside).toBe(0.99);
+    expect(of(10, 4990).inside).toBe(0.01);
     expect(of(30, 0).inside).toBe(1);
     expect(of(0, 30).inside).toBe(0);
   });
