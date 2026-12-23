@@ -259,10 +259,11 @@ describe("parseSearch: a list of case numbers (Dec 2 2026)", () => {
 
 describe("words that are punctuation alone", () => {
   it("are left out and said, never searched", () => {
-    for (const typed of ["%%%", "…", "--"]) {
+    // A letter past the text the planner keeps, and a mark that is no letter once normalised, are no words either.
+    for (const typed of ["%%%", "…", "--", `${"%".repeat(200)}a`, "\uFF9E"]) {
       const { query, refused } = parseSearch(new URLSearchParams({ q: typed }));
       expect(query.text).toBeNull();
-      expect(refused).toContain(`"${typed}" has no words to search for, so it was left out`);
+      expect(refused).toContain(`"${typed.slice(0, 40)}" has no words to search for, so it was left out`);
     }
   });
 });

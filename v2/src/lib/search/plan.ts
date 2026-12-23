@@ -16,7 +16,7 @@ import { dayFromNumber, dayNumber, daysBetweenOrNull } from "@convex/lib/time";
 import { watchableReceipt } from "@convex/lib/uscisWatch";
 import { normaliseRecordCaseNumber, programOf } from "@/lib/flagCaseNumber";
 import { bucketSql, type Grain } from "./periods";
-import { SORTS, type Program, type SearchQuery, type Sort } from "./query";
+import { searchWords, SORTS, type Program, type SearchQuery, type Sort } from "./query";
 import { statusSpellings } from "./statusWords";
 import { LIKE_ESCAPE, likeContains } from "@/lib/db/like";
 
@@ -172,7 +172,7 @@ const MAX_WORDS = 8;
  * each word matches only itself. Null when none.
  */
 function wordQuery(text: string, exact = false): string | null {
-  const words = (text.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).slice(0, MAX_WORDS);
+  const words = searchWords(text).slice(0, MAX_WORDS);
   return words.length ? words.map((w) => (exact ? `"${w}"` : `"${w}"*`)).join(" ") : null;
 }
 

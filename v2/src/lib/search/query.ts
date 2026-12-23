@@ -408,6 +408,10 @@ function rangeOf(
   return [from, to];
 }
 
+/** The words a search looks up: letters and digits alone, from the text the planner keeps (TEXT_MAX). */
+export const searchWords = (text: string): string[] =>
+  text.slice(0, TEXT_MAX).normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+
 /** Read a search from an address. What can't be read is listed in words and left out; the rest still searches. */
 export function parseSearch(params: URLSearchParams): { query: SearchQuery; refused: string[] } {
   const refused: string[] = [];
@@ -417,13 +421,14 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
   };
 
   const typed = get("q") ?? get("text");
-  // Punctuation alone names no case: searched as words it read every table and timed out.
-  const wordless = typed !== null && !/[\p{L}\p{N}]/u.test(typed);
-  if (wordless) refused.push(`"${typed.slice(0, 40)}" has no words to search for, so it was left out`);
-  const text = wordless ? null : typed;
   // Words holding two or more case numbers are that list (a box sent before its page's code loaded, an old link),
   // read whole before the words' cap; a list given as `numbers` wins.
-  const listed = text && !params.has("numbers") ? batchParam(text) : null;
+  const listed = typed && !params.has("numbers") ? batchParam(typed) : null;
+  // Punctuation alone names no case: searched as words it read every table and timed out. Read as the planner reads
+  // it, so nothing past the cap can stand in for a word.
+  const wordless = typed !== null && !listed && searchWords(typed).length === 0;
+  if (wordless) refused.push(`"${typed.slice(0, 40)}" has no words to search for, so it was left out`);
+  const text = wordless ? null : typed;
   // The courts and the lists of records are picked in the same list as DOL's programs, and read apart (courts.ts,
   // records.ts).
   const programParts = (get("programs") ?? "").split(",").map((s) => s.trim());
