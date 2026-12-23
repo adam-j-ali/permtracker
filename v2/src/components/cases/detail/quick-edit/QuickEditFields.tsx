@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { handleOperationError } from "@/lib/errors";
 import { DateInput, isValidDateString } from "@/components/forms/DateInput";
 import { getAllDateConstraints } from "@/lib/forms/date-constraints";
+import { eta9089Filed } from "@convex/lib/perm/filed";
 import { useFormCalculations } from "@/hooks/useFormCalculations";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import type { ISODateString } from "@/lib/perm";
@@ -447,6 +448,8 @@ export function QuickEditFields({
           const isAutoCalculated = autoCalculatedFields.has(field.name as keyof CaseFormData);
 
           const fieldError = fieldErrors[field.name];
+          // A case known by its number is filed, so asking for the filing date first would read as if it weren't
+          const hint = field.name === "eta9089CertificationDate" && !formData.eta9089FilingDate && !formData.eta9089AuditDate && eta9089Filed(caseData) ? undefined : constraint?.hint;
           // The case form is where a professional journal ad is chosen; here its date is named for what it is
           const journalAd = field.name === "sundayAdSecondDate" && secondAdInJournal(formData);
 
@@ -457,7 +460,7 @@ export function QuickEditFields({
               </label>
               <DateInput
                 id={`${formId}-${field.name}`}
-                aria-describedby={fieldError || constraint?.hint ? `${formId}-${field.name}-says` : undefined}
+                aria-describedby={fieldError || hint ? `${formId}-${field.name}-says` : undefined}
                 value={value}
                 onChange={(e) => handleFieldChange(field.name, e.target.value)}
                 disabled={field.autoCalculated || submitStatus === "saving"}
@@ -471,8 +474,8 @@ export function QuickEditFields({
               />
               {fieldError ? (
                 <p id={`${formId}-${field.name}-says`} className="text-sm text-destructive">{fieldError}</p>
-              ) : constraint?.hint ? (
-                <p id={`${formId}-${field.name}-says`} className="text-sm text-muted-foreground">{constraint.hint}</p>
+              ) : hint ? (
+                <p id={`${formId}-${field.name}-says`} className="text-sm text-muted-foreground">{hint}</p>
               ) : null}
             </div>
           );
