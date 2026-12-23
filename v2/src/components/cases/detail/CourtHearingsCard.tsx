@@ -47,9 +47,10 @@ function HearingRow({ hearing, today, ahead }: { hearing: CourtHearing; today: s
 /**
  * A saved case's immigration court and its hearings (convex/lib/courtHearings.ts): the court, linked to its page's
  * public figures, the hearings ahead soonest first, then the ones past. Shown only to the case's owner, and only once
- * the case has a court or a hearing, while the Privacy Policy names them (HEARING_DATES_OPEN).
+ * the case has a court or a hearing, while the Privacy Policy names them (HEARING_DATES_OPEN). `onEdit` edits it in
+ * place on the person's own page (OwnCourt), which never opens the case form.
  */
-export function CourtHearingsCard({ caseData }: { caseData: CaseDetailData }) {
+export function CourtHearingsCard({ caseData, onEdit }: { caseData: CaseDetailData; onEdit?: () => void }) {
   const court = caseData.immigrationCourt;
   const hearings = caseData.courtHearings ?? [];
   const show = HEARING_DATES_OPEN && (!!court || hearings.length > 0);
@@ -73,13 +74,20 @@ export function CourtHearingsCard({ caseData }: { caseData: CaseDetailData }) {
           <GavelIcon className="h-3.5 w-3.5" aria-hidden="true" />
           Immigration court
         </h2>{" "}
-        <Link
-          href={buildEditSectionUrl(caseData._id, "greenCard")}
-          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline underline-offset-4"
-        >
-          <PencilSimpleIcon aria-hidden="true" className="size-4" />
-          Edit
-        </Link>
+        {onEdit ? (
+          <button type="button" onClick={onEdit} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline underline-offset-4">
+            <PencilSimpleIcon aria-hidden="true" className="size-4" />
+            Edit<span className="sr-only"> the court and hearings</span>
+          </button>
+        ) : (
+          <Link
+            href={buildEditSectionUrl(caseData._id, "greenCard")}
+            className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline underline-offset-4"
+          >
+            <PencilSimpleIcon aria-hidden="true" className="size-4" />
+            Edit
+          </Link>
+        )}
       </div>
       <div className="space-y-3 p-4 text-sm">
         <p>
@@ -97,7 +105,7 @@ export function CourtHearingsCard({ caseData }: { caseData: CaseDetailData }) {
         {courtRef ? (
           <p>
             <Link href={`${COURTS_PATH}/explore?court=${court}&group_by=outcome`} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
-              How cases at this court ended, by any mix <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+              How cases at this court ended <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
             </Link>
           </p>
         ) : null}{" "}

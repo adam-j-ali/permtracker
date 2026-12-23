@@ -5,7 +5,7 @@ import { getFamilyBulletinSeries, getVisaBulletinSeries } from "@/lib/db/publicD
 import type { CountryKey } from "@/lib/perm";
 
 import { LINE_COUNTRIES, lineOf, type LineChartSet } from "@/lib/bulletinLineHistory";
-import { getUscisCharts } from "@/lib/uscisChartsFetch";
+import { getUscisChartMonths } from "@/lib/uscisChartsFetch";
 
 /**
  * GET /api/bulletin-line?set=employment&category=EB2&country=india
@@ -42,10 +42,11 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: false, message: `The archive holds no ${category} line. It holds ${held.join(", ")}.` }, { status: 404 });
   }
   // The chart USCIS accepts for an I-485 this month, from its own notice (never fatal: null when it can't be read).
-  const charts = await getUscisCharts();
-  const uscisChart = charts ? { month: charts.month, chart: set === "family" ? charts.family : charts.employment } : null;
+  const months = await getUscisChartMonths();
+  const uscisCharts = months?.map((m) => ({ month: m.month, chart: set === "family" ? m.family : m.employment })) ?? null;
   return NextResponse.json(
-    { ok: true, line: lineOf(set, category, country, series), uscisChart },
+    // `uscisChart` is the newest month alone, for a tab opened before every month was sent.
+    { ok: true, line: lineOf(set, category, country, series), uscisChart: uscisCharts?.[0] ?? null, uscisCharts },
     // A new bulletin lands once a month; an hour behind it is the most a reader sees.
     { headers: { "Cache-Control": "public, max-age=600, s-maxage=3600" } },
   );

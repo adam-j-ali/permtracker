@@ -139,7 +139,7 @@ describe("whether a pending USCIS step can be asked about yet, on the step it be
 });
 
 describe("an own road's immigration court", () => {
-  const add = () => screen.queryByRole("link", { name: "Add the court and hearings" });
+  const add = () => screen.queryByRole("button", { name: "Add the court and hearings" });
 
   it("is offered on a TPS or DACA case, shown once kept, and never asked of an OPT or naturalization case", () => {
     for (const [caseBasis, asked] of [["tps", true], ["daca", true], ["opt", false], ["n400", false]] as const) {

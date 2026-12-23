@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
  * read in a DESCENDANT of the `<Link>`, which is why the dot is its own
  * component.
  *
- * THE DOT NEVER MOVES THE LAYOUT AND NEVER PULSES. It is always in the DOM at a
+ * THE DOT TAKES NO ROOM AND NEVER PULSES: its margins cancel its width, so a comma after the link sits against it. It is always in the DOM at a
  * fixed size, so its appearance shifts nothing, and it is the lime queue accent
  * the rest of the site uses. It reveals only after 150ms of pending, so a fast
  * navigation (a prefetched or warm route) never flashes it — the delay is on
@@ -43,7 +43,7 @@ function PendingDot() {
       aria-hidden="true"
       data-pending={pending || undefined}
       className={cn(
-        "ml-1.5 inline-block size-2 shrink-0 translate-y-px bg-primary align-baseline",
+        "ml-1.5 -mr-3.5 inline-block size-2 shrink-0 translate-y-px bg-primary align-baseline",
         "opacity-0 transition-opacity duration-150",
         "data-[pending]:opacity-100 data-[pending]:[transition-delay:150ms]",
       )}

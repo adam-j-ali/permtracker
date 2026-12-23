@@ -5,7 +5,6 @@ import { CourtCountNote } from "@/components/tools/CourtCountNote";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ASYLUM_RULES } from "@/lib/asylumClock";
 import type { CourtClock } from "@/lib/asylumCourtClock";
-import { buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import { longDate, weekdayName } from "@convex/lib/months";
 import { formatDays } from "@/lib/format";
 
@@ -60,12 +59,13 @@ function wordsFor(c: CourtClock): { answer: string; detail: string; rest?: strin
  */
 export function AsylumCourtClockNote({
   clock,
-  caseId,
+  onAddCodes,
   className,
   onCalculator = false,
 }: {
   clock: CourtClock;
-  caseId?: string;
+  /** Opens the court and hearings where the codes go. */
+  onAddCodes?: () => void;
   className?: string;
   /** Drawn on /tools/asylum-clock itself, which the link would only reload and which says whose count matters for every court case. */
   onCalculator?: boolean;
@@ -91,10 +91,10 @@ export function AsylumCourtClockNote({
           </ul>
         </details>
       ) : null}{" "}
-      {clock.state === "missing" && caseId ? (
-        <Link href={buildEditSectionUrl(caseId, "greenCard")} className="link mr-4 inline-flex min-h-11 items-center gap-1 font-semibold">
-          Add the codes <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
-        </Link>
+      {clock.state === "missing" && onAddCodes ? (
+        <button type="button" onClick={onAddCodes} className="link mr-4 inline-flex min-h-11 items-center font-semibold">
+          Add the codes
+        </button>
       ) : null}{" "}
       {clock.state === "counted" ? (
         <p className="mt-2 text-sm leading-relaxed text-soft">

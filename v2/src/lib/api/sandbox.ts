@@ -11,6 +11,7 @@
  *
  * Pure and synchronous: no database, no Convex, no network.
  */
+import { lotteryByLevel } from "@/lib/h1bLottery";
 import { recordCatalogue } from "./recordCatalogue";
 import { TIME_WORDS } from "./timeAsked";
 import { parseTimeFrame, timeFrameKey } from "@/lib/timeFrame";
@@ -429,6 +430,7 @@ const SAMPLE_WAGE_LEVELS = {
   state: "TX",
   wageYear: 2026,
   areas: [{ area: "12420", name: "Sample area, TX", level1: 80_000, level2: 100_000, level3: 120_000, level4: 140_000, note: null }],
+  h1bLottery: lotteryByLevel(),
 };
 
 const SAMPLE_MONTH_SO_FAR = {

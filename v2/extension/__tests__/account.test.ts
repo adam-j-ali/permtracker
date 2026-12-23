@@ -92,7 +92,7 @@ describe("the account", () => {
     expect(card.receipts[0]!.detail).toBe(
       "Case Was Received, since Jun 2, 2026; checked Nov 28, 2026. Received May 2026: 12% of that month's I-485 cases approved, 74% waiting",
     );
-    expect(card.bulletin).toBe("EB-2, India: final action Feb 1, 2013 in the December 2026 bulletin");
+    expect(card.bulletin).toBe("EB-2, India: final action Feb 1, 2013, dates for filing Current in the December 2026 bulletin");
     expect(card.link.href).toBe("https://permtracker.app/cases/c1");
     expect(v.alerts?.map((a) => a.label)).toEqual(["Case G-100-26001-654321", "Receipt IOE0000000012"]);
   });

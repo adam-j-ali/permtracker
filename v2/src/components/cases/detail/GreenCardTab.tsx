@@ -19,6 +19,7 @@ import { receiptPageHref } from "@/lib/cases/publicLinks";
 import { bulletinsOf } from "@/lib/bulletinLineHistory";
 import { lineName } from "@/lib/bulletinLines";
 import { countryName } from "@/lib/countries";
+import { easternDay } from "@/lib/time";
 import { officeByCode, officePlace } from "@/lib/uscisOffices";
 import { I485_FOLD_TITLES } from "@/lib/myCase/road";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -52,7 +53,7 @@ import { PublicNumber } from "./PublicNumber";
 import { ResponseEntryGrid } from "./ResponseEntryGrid";
 import { BulletinAlertSwitch } from "./BulletinAlertSwitch";
 import { useBulletinLine } from "./useBulletinLine";
-import { bulletinSentence } from "@/lib/visaAvailability";
+import { bulletinSentence, i485FilingSentence } from "@/lib/visaAvailability";
 import { PlaceStepsForCase } from "./PlaceStepsForCase";
 import { StepEstimatesCard } from "./StepEstimatesCard";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
@@ -222,7 +223,7 @@ export function BulletinLineCard({ caseData, where = "in the case form" }: { cas
   const category = bulletin?.category;
   const column = bulletin?.country;
   const priority = casePriorityDate(caseData);
-  const { line, failed, uscisChart } = useBulletinLine(set, category, column);
+  const { line, failed, uscisCharts } = useBulletinLine(set, category, column);
 
   const reading = (chart: ChartKind) =>
     line && priority && category && column
@@ -236,16 +237,18 @@ export function BulletinLineCard({ caseData, where = "in the case form" }: { cas
   const consular = path === "consular";
   const i485Filed = !!(caseData.i485FilingDate || caseData.i485ReceiptDate || caseData.i485ReceiptNumber);
   const sentence =
-    finalAction && datesForFiling
-      ? bulletinSentence({
-          path,
-          i485Filed,
-          // USCIS's chart is for the month it names; State's charts are the bulletin's own.
-          month: bulletinMonthWords(consular || i485Filed ? finalAction.asOfBulletin : (uscisChart?.month ?? null)),
-          current: { finalAction: finalAction.isCurrent, datesForFiling: datesForFiling.isCurrent },
-          uscisChart: uscisChart?.chart ?? null,
-        })
-      : null;
+    !finalAction || !datesForFiling
+      ? null
+      : consular || i485Filed
+        ? bulletinSentence({
+            path,
+            i485Filed,
+            month: bulletinMonthWords(finalAction.asOfBulletin),
+            current: { finalAction: finalAction.isCurrent, datesForFiling: datesForFiling.isCurrent },
+          })
+        : line && priority && category && column
+          ? i485FilingSentence({ bulletins: bulletinsOf(line), charts: uscisCharts, category, country: column, priorityDate: priority.date, today: easternDay() })
+          : null;
 
   return (
     <section aria-label="Visa bulletin line" className="detail-card">
@@ -284,7 +287,7 @@ export function BulletinLineCard({ caseData, where = "in the case form" }: { cas
                   {keepWhole(
                     consular
                       ? `From the State Department's ${bulletinMonthWords(finalAction.asOfBulletin)} visa bulletin. NVC accepts visa applications by the Dates for Filing chart, and the State Department issues visas by the Final Action chart.`
-                      : `From the State Department's ${bulletinMonthWords(finalAction.asOfBulletin)} visa bulletin. The Final Action chart determines when a green card can be approved. ${uscisChart?.chart ? "USCIS names the chart for filing an I-485 each month." : "Each month USCIS says which chart decides when an I-485 can be filed."}`,
+                      : `From the State Department's ${bulletinMonthWords(finalAction.asOfBulletin)} visa bulletin. The Final Action chart determines when a green card can be approved. ${uscisCharts?.some((c) => c.chart) ? "USCIS names the chart for filing an I-485 each month." : "Each month USCIS says which chart decides when an I-485 can be filed."}`,
                   )}
                 </li>
               </ul>

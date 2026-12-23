@@ -1,5 +1,5 @@
-import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import { asylumCourtClock } from "@/lib/asylumCourtClock";
 import { AsylumCourtClockNote } from "../AsylumCourtClockNote";
@@ -8,15 +8,17 @@ const TODAY = "2026-12-22";
 const at = (date: string, adjournment?: string) => ({ id: `hearing-1-${date}`, date, kind: "master" as const, ...(adjournment ? { adjournment } : {}) });
 const text = (input: Partial<Parameters<typeof asylumCourtClock>[0]>) => {
   const clock = asylumCourtClock({ filedOn: "2026-01-10", today: TODAY, hearings: [], ...input })!;
-  const { container } = render(<AsylumCourtClockNote clock={clock} caseId="case1" />);
-  return { said: container.textContent!.replace(/[\u00a0\u2060]/g, (c) => (c === "\u00a0" ? " " : "")).replace(/\u2011/g, "-"), container };
+  const onAddCodes = vi.fn();
+  const { container } = render(<AsylumCourtClockNote clock={clock} onAddCodes={onAddCodes} />);
+  return { onAddCodes, said: container.textContent!.replace(/[\u00a0\u2060]/g, (c) => (c === "\u00a0" ? " " : "")).replace(/\u2011/g, "-"), container };
 };
 
 describe("the court clock, in words", () => {
-  it("names the hearings it needs a code for, and links to them", () => {
-    const { said, container } = text({ hearings: [at("2026-03-02")] });
+  it("names the hearings it needs a code for, and opens them", () => {
+    const { said, onAddCodes } = text({ hearings: [at("2026-03-02")] });
     expect(said).toContain("We can't count your work permit days yet. Add the adjournment code for the hearing on March 2, 2026.");
-    expect(container.querySelector('a[href="/cases/case1/edit?section=greenCard"]')).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add the codes" }));
+    expect(onAddCodes).toHaveBeenCalledOnce();
   });
 
   it("says where it stopped and what's left, with no day to promise", () => {

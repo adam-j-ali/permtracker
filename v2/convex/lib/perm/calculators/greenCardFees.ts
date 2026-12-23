@@ -156,12 +156,17 @@ export const FEE_SCHEDULE = {
   g325aWithWorkPermit: 520,
 } as const;
 
-/** The State Department's fee for a green card through a consulate, from its own schedule. */
+/** The State Department's fees for a green card through a consulate, from its own schedule. */
 export const STATE_FEES = {
   citation: "22 CFR 22.1, item 32(b)",
   source: "https://www.ecfr.gov/current/title-22/chapter-I/subchapter-C/part-22/section-22.1",
-  readIso: "2026-10-28",
+  readIso: "2026-12-23",
   ivEmployment: 345,
+  /** Item 32(a): an immediate relative or family preference applicant. */
+  ivFamily: 325,
+  familyCitation: "22 CFR 22.1, items 32(a) and 34",
+  /** Item 34: the affidavit of support review, charged only when it's reviewed in the US (the National Visa Center). */
+  affidavitReview: 120,
 } as const;
 
 export type PetitionerKind = keyof typeof FEE_SCHEDULE.asylumProgramFee;
@@ -173,7 +178,14 @@ export type PetitionerKind = keyof typeof FEE_SCHEDULE.asylumProgramFee;
 export type GreenCardRoute = "aos" | "cp";
 export const GREEN_CARD_ROUTES: readonly GreenCardRoute[] = ["aos", "cp"];
 
+/** What the green card is through: a job (Form I-140) or a relative (Form I-130). */
+export type FeeBasis = "job" | "family";
+
 export interface FeeInput {
+  /** A job (the default) or a relative. A relative's case has no asylum program fee and no premium processing. */
+  basis?: FeeBasis;
+  /** I-130s filed, for a relative's case (one by default): a citizen files one for each immediate relative. */
+  petitions?: number;
   /** Regular petitioner, small employer / self-petitioner, or nonprofit. */
   petitioner: PetitionerKind;
   /** Whether the forms that can be filed online are (the I-140, I-485 and I-131); paper otherwise. */
@@ -206,7 +218,7 @@ export interface FeeLine {
 
 export interface FeeResult {
   lines: FeeLine[];
-  /** The petition stage (I-140 with its asylum program fee and any premium). */
+  /** The petition stage (I-140 with its asylum program fee and any premium, or the I-130). */
   petitionTotal: number;
   /** The green card itself: the I-485 and its optional I-765 and I-131, or the consular fees. */
   applicationTotal: number;
@@ -222,7 +234,7 @@ const count = (n: number | undefined, name: string): number => {
 };
 
 /**
- * Sum the USCIS fees for one employment-based case. Per-person lines are
+ * Sum the government fees for one case, through a job or a relative. Per-person lines are
  * capped at the number of adults for the work permit and travel document,
  * because those forms ride a pending I-485 and each adult files their own.
  */
@@ -238,7 +250,9 @@ export function calculateGreenCardFees(input: FeeInput): FeeResult {
     form, agency, label, count: c, each, total: c * each,
   });
   const how = online ? "filed online" : "filed on paper";
-  const petition: FeeLine[] = [
+  const family = input.basis === "family";
+  const petitions = family ? Math.max(count(input.petitions ?? 1, "petitions"), 1) : 1;
+  const petition: FeeLine[] = family ? [line("I-130", `Petition for a relative, ${how}`, petitions, online ? S.i130Online : S.i130Paper)] : [
     line("I-140", `Immigrant petition, ${how}`, 1, online ? S.i140Online : S.i140Paper),
     line(
       "Asylum Program Fee",
@@ -247,7 +261,7 @@ export function calculateGreenCardFees(input: FeeInput): FeeResult {
       S.asylumProgramFee[input.petitioner],
     ),
   ];
-  if (input.premium) petition.push(line("I-907", "Premium processing for the I-140", 1, S.i907I140));
+  if (input.premium && !family) petition.push(line("I-907", "Premium processing for the I-140", 1, S.i907I140));
 
   const application: FeeLine[] = [];
   if (input.route === "cp") {
@@ -255,7 +269,12 @@ export function calculateGreenCardFees(input: FeeInput): FeeResult {
     // State's visa fee at the National Visa Center and USCIS's immigrant fee before travelling.
     const people = adults + children;
     if (people > 0) {
-      application.push(line("DS-260", "Immigrant visa application, employment-based", people, STATE_FEES.ivEmployment, "State"));
+      application.push(
+        family
+          ? line("DS-260", "Immigrant visa application, family-based", people, STATE_FEES.ivFamily, "State")
+          : line("DS-260", "Immigrant visa application, employment-based", people, STATE_FEES.ivEmployment, "State"),
+      );
+      if (family) application.push(line("I-864 review", "Affidavit of support review at the National Visa Center, counted once for each I-130", petitions, STATE_FEES.affidavitReview, "State"));
       application.push(line("USCIS Immigrant Fee", "USCIS immigrant fee, before travelling", people, S.immigrantFee));
     }
   } else {

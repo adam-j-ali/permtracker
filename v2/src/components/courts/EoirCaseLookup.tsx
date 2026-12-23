@@ -13,7 +13,7 @@ export function EoirCaseLookup({ className }: { className?: string }) {
       <a href="tel:+18008987180" className="link whitespace-nowrap">
         1-800-898-7180
       </a>
-      . Have your A-number ready.
+      . Have your <span className="whitespace-nowrap">A-number</span> ready.
     </p>
   );
 }

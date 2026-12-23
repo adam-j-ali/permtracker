@@ -34,6 +34,8 @@ export interface CourtHearingsFieldProps {
     remanded: string | undefined;
     onDayChange: (field: AsylumCourtField, day: string | undefined) => void;
   };
+  /** Open from the start: the person already asked to add a court. */
+  startOpen?: boolean;
 }
 
 /** What the judge's decision and the remand mean, under their boxes. */
@@ -50,8 +52,8 @@ const CLOCK_HINTS: Record<AsylumCourtField, string> = {
  * Most cases are never in court, so the block opens on the person's word (or on a case that already has a court or a
  * hearing), and only then reads the list of courts.
  */
-export function CourtHearingsField({ court, hearings, errors, onCourtChange, onHearingsChange, clock }: CourtHearingsFieldProps) {
-  const [asked, setAsked] = React.useState(false);
+export function CourtHearingsField({ court, hearings, errors, onCourtChange, onHearingsChange, clock, startOpen = false }: CourtHearingsFieldProps) {
+  const [asked, setAsked] = React.useState(startOpen);
   const open = asked || !!court || hearings.length > 0 || !!clock?.decided;
   const { list, failed, ready } = useCourts(open);
   const kept = court && !list.some((c) => c.slug === court) ? court : null;

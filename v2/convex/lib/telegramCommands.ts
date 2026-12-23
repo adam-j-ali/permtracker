@@ -21,7 +21,7 @@ export const BOT_COMMANDS = [
   { command: "month", menu: "Hear when USCIS reaches the month you filed: /month I-485 2025-11", filingMonth: true },
   { command: "today", menu: "The day's figures now. Add parts: /today uscis perm" },
   { command: "daily", menu: "The day's figures each evening. /daily off, /daily +lca, /daily -pwd" },
-  { command: "office", menu: "A USCIS office's I-485 and citizenship times: /office Hartford, or its code" },
+  { command: "office", menu: "A USCIS office's times: /office Hartford. A form's posted time: /office I-130" },
   { command: "nvc", menu: "Where the National Visa Center is this week" },
   { command: "consulate", menu: "Where NVC is scheduling interviews at a consulate: /consulate Mumbai" },
   { command: "wages", menu: "DOL's four wage levels: /wages software developer in Austin" },

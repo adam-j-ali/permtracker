@@ -37,7 +37,26 @@ export interface EoirCourt extends EoirFigures {
 /** A court's address on one line, only when it has a street: a city alone would point the map at the city. */
 export function courtAddress(c: Pick<EoirCourt, "street" | "city" | "state" | "zip">): string | null {
   if (!c.street || !c.city || !c.state) return null;
-  return `${courtTitle(c.street)}, ${courtTitle(c.city)}, ${c.state}${c.zip ? ` ${c.zip}` : ""}`;
+  // EOIR fills a missing ZIP+4 with a zero ("22003-0", "75242-0000").
+  const zip = c.zip?.replace(/-0*$/, "");
+  return `${streetTitle(c.street)}, ${courtTitle(c.city)}, ${c.state}${zip ? ` ${zip}` : ""}`;
+}
+
+/** Words of a street that stay as EOIR prints them: a compass point, a PO box, initials, a room's letter and number. */
+const STREET_KEPT = /^([NSEW]|N[EW]|S[EW]|PO|CCA|JFK|[A-Z]?\d+[A-Z]?)$/;
+
+/** EOIR's capitals as a street: "7619 LITTLE RIVER TPK., 4TH FL" to "7619 Little River Tpk., 4th Fl". */
+export function streetTitle(street: string): string {
+  return street
+    .replace(/\bPOBOX\b/g, "PO BOX")
+    .replace(/\s+/g, " ")
+    .replace(/[A-Za-z0-9]+/g, (w) => {
+      if (STREET_KEPT.test(w)) return w;
+      const mc = /^Mc([A-Z]+)$/.exec(w);
+      if (mc) return `Mc${mc[1]!.charAt(0)}${mc[1]!.slice(1).toLowerCase()}`;
+      if (/[a-z]/.test(w)) return w;
+      return /^\d/.test(w) ? w.toLowerCase() : w.charAt(0) + w.slice(1).toLowerCase();
+    });
 }
 
 /** Directions to a court: a map search on its address alone, so nothing about a reader goes with it. */
@@ -97,12 +116,19 @@ export const OUTCOMES: readonly { key: OutcomeKey; label: string; tone: string }
 const STATE_CODE = /^[A-Z]{2}$/;
 const NOT_A_COURT = new Set(["", "TST"]);
 
-/** EOIR's capitals as a name: "MIAMI, FLORIDA" to "Miami, Florida"; a state's two letters stay ("Batavia, NY"). */
+const KEPT = new Map([["DHS", "DHS"], ["ICE", "ICE"], ["LASALLE", "LaSalle"], ["OF", "of"], ["AND", "and"], ["THE", "the"]]);
+
+/**
+ * EOIR's capitals as a name: "MIAMI, FLORIDA" to "Miami, Florida". Two letters stay capitals only after a comma, where
+ * they're a state ("Batavia, NY"); anywhere else they're a word ("El Paso", "Bureau of Prisons").
+ */
 export function courtTitle(name: string): string {
-  return name
-    .split(/(\s+|,)/)
-    .map((w) => (STATE_CODE.test(w) || !/[A-Za-z]/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()))
-    .join("");
+  return name.replace(/[A-Za-z]+/g, (w, at: number) => {
+    if (STATE_CODE.test(w) && /,\s*$/.test(name.slice(0, at))) return w;
+    const kept = KEPT.get(w.toUpperCase());
+    // "The", "of" and "and" are small only inside a name.
+    return kept && (at > 0 || kept !== kept.toLowerCase()) ? kept : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+  });
 }
 
 /**

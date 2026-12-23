@@ -6,10 +6,10 @@ import { bulletinsOf } from "@/lib/bulletinLineHistory";
 
 const getVisaBulletinSeries = vi.fn();
 const getFamilyBulletinSeries = vi.fn();
-const getUscisCharts = vi.fn();
+const getUscisChartMonths = vi.fn();
 vi.mock("@/lib/db/publicData", () => ({ getVisaBulletinSeries, getFamilyBulletinSeries }));
 // USCIS's own page: a test never asks it.
-vi.mock("@/lib/uscisChartsFetch", () => ({ getUscisCharts }));
+vi.mock("@/lib/uscisChartsFetch", () => ({ getUscisChartMonths }));
 
 const { GET } = await import("../route");
 const get = (q: string) => GET(new Request(`https://permtracker.app/api/bulletin-line?${q}`));
@@ -23,7 +23,10 @@ describe("GET /api/bulletin-line", () => {
   beforeEach(() => {
     getVisaBulletinSeries.mockReset();
     getFamilyBulletinSeries.mockReset();
-    getUscisCharts.mockReset().mockResolvedValue({ month: "2026-12", employment: "Final Action Dates", family: "Dates for Filing" });
+    getUscisChartMonths.mockReset().mockResolvedValue([
+      { month: "2026-12", employment: "Final Action Dates", family: "Dates for Filing" },
+      { month: "2026-11", employment: "Dates for Filing", family: "Dates for Filing" },
+    ]);
   });
 
   it("refuses a bad set, category or country with 400 and reads nothing", async () => {
@@ -43,6 +46,7 @@ describe("GET /api/bulletin-line", () => {
       { month: "2026-11", finalAction: "01JAN14", datesForFiling: "15JUL14" },
     ]);
     expect(body.uscisChart).toEqual({ month: "2026-12", chart: "Final Action Dates" });
+    expect(body.uscisCharts).toEqual([{ month: "2026-12", chart: "Final Action Dates" }, { month: "2026-11", chart: "Dates for Filing" }]);
     expect(res.headers.get("cache-control")).toMatch(/s-maxage=3600/);
     // And back into the calculators' shape, cell for cell.
     expect(bulletinsOf(body.line)[1]).toEqual({
@@ -62,7 +66,7 @@ describe("GET /api/bulletin-line", () => {
 
   it("still answers the line when USCIS's chart choice can't be read", async () => {
     getVisaBulletinSeries.mockResolvedValue(series);
-    getUscisCharts.mockResolvedValue(null);
+    getUscisChartMonths.mockResolvedValue(null);
     const res = await get("category=EB2&country=india");
     expect(res.status).toBe(200);
     const body = await res.json();

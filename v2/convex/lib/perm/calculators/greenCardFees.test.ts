@@ -54,6 +54,23 @@ describe("calculateGreenCardFees", () => {
     expect(r.petitionTotal).toBe(1315);
   });
 
+  it("a relative's case through a consulate: the I-130, State's family visa fee and the affidavit of support review", () => {
+    const r = calculateGreenCardFees({ basis: "family", petitioner: "regular", route: "cp", premium: true, adults: 1, children: 1, petitions: 2 });
+    // G-1055 (10/26/26): I-130 $675 on paper. 22 CFR 22.1, read Dec 23 2026: item 32(a) $325, item 34 $120.
+    expect(r.lines.map((l) => [l.form, l.count, l.each, l.agency])).toEqual([
+      ["I-130", 2, 675, "USCIS"],
+      ["DS-260", 2, 325, "State"],
+      ["I-864 review", 2, 120, "State"],
+      ["USCIS Immigrant Fee", 2, 235, "USCIS"],
+    ]);
+    expect([r.petitionTotal, r.applicationTotal, r.total]).toEqual([1350, 650 + 240 + 470, 2710]);
+  });
+
+  it("a relative's case inside the US: one I-130 unless more are said, online at its online fee, no asylum fee or premium", () => {
+    const r = calculateGreenCardFees({ basis: "family", petitioner: "regular", online: true, premium: true, adults: 1, workPermits: 1 });
+    expect(r.lines.map((l) => [l.form, l.total])).toEqual([["I-130", 625], ["I-485", 1390], ["I-765", 260]]);
+  });
+
   it("refuses counts that are not small whole numbers", () => {
     expect(() => calculateGreenCardFees({ petitioner: "regular", adults: -1 })).toThrow();
     expect(() => calculateGreenCardFees({ petitioner: "regular", adults: 1.5 })).toThrow();

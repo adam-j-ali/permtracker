@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { courtTitle, outcomeRows, shownCourts, type EoirCourt, type EoirDoc } from "../eoirCourts";
+import { courtAddress, courtTitle, outcomeRows, shownCourts, type EoirCourt, type EoirDoc } from "../eoirCourts";
 
 const court = (code: string, name: string, pending: number, done = 10): EoirCourt => ({
   code,
@@ -41,6 +41,19 @@ describe("courtTitle", () => {
     expect(courtTitle("BATAVIA, NY")).toBe("Batavia, NY");
     expect(courtTitle("500 JEFFERSON STREET IMMIGRATION COURT")).toBe("500 Jefferson Street Immigration Court");
     expect(courtTitle("ATLANTA DETAINED LOCATION")).toBe("Atlanta Detained Location");
+    expect(courtTitle("EL PASO, TEXAS")).toBe("El Paso, Texas");
+    expect(courtTitle("ELOY BUREAU OF PRISONS FACILITY")).toBe("Eloy Bureau of Prisons Facility");
+    expect(courtTitle("DHS/ICE-ENFORCEMENT REMOVAL OFFICE")).toBe("DHS/ICE-Enforcement Removal Office");
+    expect(courtTitle("LASALLE DETENTION FACILITY")).toBe("LaSalle Detention Facility");
+  });
+
+  it("writes an address with its ordinals small, its compass points whole and no made-up ZIP+4", () => {
+    const at = (street: string, city: string, state: string, zip: string) => courtAddress({ street, city, state, zip });
+    expect(at("7619 LITTLE RIVER TPK., 4TH FL", "ANNANDALE", "VA", "22003-0")).toBe("7619 Little River Tpk., 4th Fl, Annandale, VA 22003");
+    expect(at("1220 SW 3RD AVENUE, SUITE 500", "PORTLAND", "OR", "97204-0")).toBe("1220 SW 3rd Avenue, Suite 500, Portland, OR 97204");
+    expect(at("1900 E. WHATLEY RD. POBOX 750", "OAKDALE", "LA", "71463-0")).toBe("1900 E. Whatley Rd. PO Box 750, Oakdale, LA 71463");
+    expect(at("26 McGREGOR RANGE RD - DOOR 1", "OTERO", "NM", "88081")).toBe("26 McGregor Range Rd - Door 1, Otero, NM 88081");
+    expect(at("100 MONTGOMERY ST., SUITE 800", "SAN FRANCISCO", "CA", "94104-1234")).toBe("100 Montgomery St., Suite 800, San Francisco, CA 94104-1234");
   });
 });
 

@@ -111,6 +111,7 @@ import {
   type FormFigure,
   longWaits,
 } from "@/lib/uscisSample";
+import { lotteryByLevel } from "@/lib/h1bLottery";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { reportability } from "@/lib/wageStats";
 
@@ -1035,6 +1036,7 @@ export async function readWageLevels(q: { soc?: string | null; state?: string | 
         state,
         wageYear: got.wageYear,
         areas: areas.map((a) => ({ area: a.area, name: a.name, level1: a.yearly[0] ?? null, level2: a.yearly[1] ?? null, level3: a.yearly[2] ?? null, level4: a.yearly[3] ?? null, note: a.label })),
+        h1bLottery: lotteryByLevel(),
       },
       meta: {
         source: "U.S. Department of Labor, OFLC prevailing wage files, all industries. Yearly amounts; where DOL publishes an hourly wage, times 2,080.",

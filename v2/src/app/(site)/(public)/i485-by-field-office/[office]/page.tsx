@@ -433,6 +433,10 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   // USCIS's posted time for citizenship applications at this field office, its civilian one first.
   const n400PostedHere = center ? [] : officeForms.filter((r) => r.form === "N-400");
   const n400Now = n400PostedHere.find((r) => r.label === "Application for Naturalization") ?? n400PostedHere[0] ?? null;
+  // A few offices (three of 93 on Dec 23 2026) are missing from USCIS's family-based times: their page says so.
+  // Read from the posting itself, never from an empty history, which can also be a failed read.
+  const famPosted = posted?.newest.filter((r) => r.form === "I-485" && r.subtype === "131A-FAM" && r.posted !== null) ?? [];
+  const noOwnPosted = !center && famPosted.length > 0 && !famPosted.some((r) => r.office === office.code);
   const ownYear = yearChange(ownPosted);
   const ownPlace = officeStanding(posted, "I-485", "131A-FAM", office.code);
   const ownPlaceText = ownPlace
@@ -725,6 +729,13 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                     <KeepWhole>{`The one time USCIS posts for ${office.name} alone is for family-based I-485s: ${ownNow[1]} months, as of its ${formatAsOf(ownNow[0])} posting${ownYear ? `, ${changeWords(ownYear)}` : ""}.${ownPlaceText} That's the time within which it decided 8 cases in 10.`}</KeepWhole>
                   </p>
                 </FinePrint>
+              </OfficeGroupPanel>
+            ) : null}{" "}
+            {noOwnPosted && posted ? (
+              <OfficeGroupPanel groups={["family"]}>
+                <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+                  <KeepWhole>{`USCIS posts no time for family-based I-485s at ${office.name}, as of its ${formatAsOf(posted.published)} posting. It posts one for most other field offices.`}</KeepWhole>
+                </p>
               </OfficeGroupPanel>
             ) : null}{" "}
             {n400Now && n400Now.posted !== null && posted ? (

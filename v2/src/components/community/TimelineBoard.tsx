@@ -83,7 +83,7 @@ const shape = (id: string) => (id === "greenCardOn" ? "rotate-45" : id === "biom
  */
 export function BesideTheCase({
   side,
-  title = "Beside the case: RFEs, Supplement J, H-4 and student papers",
+  title = "Beside the case: RFEs, Supplement J, H-4 and student papers, the I-140 window, denials",
 }: {
   side: readonly SideFigure[] | undefined;
   /** The heading, where only some of the figures are drawn. */

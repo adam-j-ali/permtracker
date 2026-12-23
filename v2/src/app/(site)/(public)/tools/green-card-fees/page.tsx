@@ -61,6 +61,10 @@ const FAQS = [
     a: `No I-485, work permit or travel document. Each person immigrating pays the State Department's employment-based visa fee, ${usd(STATE_FEES.ivEmployment)} (${STATE_FEES.citation}), at the National Visa Center, and USCIS's immigrant fee, ${usd(FEE_SCHEDULE.immigrantFee)}, once the visa is issued and before travelling. The I-140 and its asylum program fee are the same either way.`,
   },
   {
+    q: "What does a green card through a relative cost at a consulate?",
+    a: `The I-130 is ${usd(FEE_SCHEDULE.i130Paper)} on paper or ${usd(FEE_SCHEDULE.i130Online)} online. Each person immigrating then pays the State Department ${usd(STATE_FEES.ivFamily)} for the visa and USCIS ${usd(FEE_SCHEDULE.immigrantFee)} before travelling, and State charges ${usd(STATE_FEES.affidavitReview)} to review the affidavit of support in the US (${STATE_FEES.familyCitation}). For one person that's ${usd(calculateGreenCardFees({ basis: "family", petitioner: "regular", route: "cp", adults: 1 }).total)} on paper.`,
+  },
+  {
     q: "Is it cheaper to file online?",
     a: `For the forms USCIS takes online, yes: on the ${FEE_SCHEDULE.edition} schedule the I-140 is ${usd(FEE_SCHEDULE.i140Online)} online against ${usd(FEE_SCHEDULE.i140Paper)} on paper, and the I-485 ${usd(FEE_SCHEDULE.i485AdultOnline)} against ${usd(FEE_SCHEDULE.i485Adult)}. The work permit with a pending I-485 is ${usd(FEE_SCHEDULE.i765WithPendingI485)} either way.`,
   },
@@ -93,7 +97,7 @@ export default function GreenCardFeesPage() {
           it&apos;s {usd(FEE_SCHEDULE.i485ChildWithParent)} on paper and {usd(FEE_SCHEDULE.i485ChildWithParentOnline)} online.
         </p>{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          Below is what USCIS charges for the employment-based green card, line by line, from its own fee schedule
+          Below is what the government charges for a green card through a job or a relative, line by line. USCIS&apos;s fees are from its own schedule
           (Form <KeepWhole>G-1055</KeepWhole>), edition {FEE_SCHEDULE.edition}.
         </p>{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
