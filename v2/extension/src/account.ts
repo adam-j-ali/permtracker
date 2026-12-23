@@ -322,7 +322,8 @@ function receiptLine(r: { form: string; receipt: string }, saved: SavedReceipt |
 function bulletinWords(line: BulletinData | null | undefined): string | null {
   if (!line) return null;
   const fa = cutoffLabel(parseCutoff(line.finalAction ?? undefined));
-  return `${line.name}: final action ${fa} in the ${monthWords(line.month)} bulletin`;
+  const df = line.datesForFiling === null ? "" : `, dates for filing ${cutoffLabel(parseCutoff(line.datesForFiling))}`;
+  return `${line.name}: final action ${fa}${df} in the ${monthWords(line.month)} bulletin`;
 }
 
 export function accountView(a: Account): AccountView {
