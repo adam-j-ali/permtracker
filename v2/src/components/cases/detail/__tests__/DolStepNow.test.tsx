@@ -5,7 +5,7 @@ import { CaseCorpusProvider } from "@/components/app/CaseCorpusProvider";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
 import type { StageStats } from "@/lib/stageStatsShape";
 
-import { DolStepNow } from "../DolStepNow";
+import { DolStepNow, dolStepStatus } from "../DolStepNow";
 
 /** An audited or denied case's step, as DOL's live record shows it: measured figures, and never a day for this case. */
 const STATS: StageStats = {
@@ -48,6 +48,24 @@ describe("DolStepNow", () => {
     expect(box.textContent).toContain("This case has waited 22 days so far.");
     expect(box.textContent).not.toContain("Reconsideration at DOL");
     expect([...box.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["/perm-rfi-audit/balca-appeals"]);
+  });
+
+  it("reads DOL's own status where the case's dates name no step, and never over a date the case holds", () => {
+    const only = (props: Parameters<typeof DolStepNow>[0]) => [...show(props).querySelectorAll("h3")].map((h) => h.textContent);
+    expect(only({ step: null, status: "BALCA APPEALS", today: "2026-12-23" })).toEqual(["Review by BALCA"]);
+    expect(only({ step: "request-review", status: "RECONSIDERATION APPEALS", today: "2026-12-23" })).toEqual(["Reconsideration at DOL"]);
+    expect(only({ step: "at-balca", status: "RECONSIDERATION APPEALS", today: "2026-12-23" })).toEqual(["Review by BALCA"]);
+    // An audit status DOL's record still shows says nothing about a case already denied.
+    expect(only({ step: "request-review", status: "PENDING AUDIT RESPONSE", today: "2026-12-23" })).toEqual(["Reconsideration at DOL", "Review by BALCA"]);
+  });
+
+  it("takes a step from DOL's status only for a PERM number, and only an audit's, a supervised recruitment's or an appeal's", () => {
+    const perm = "G-100-25200-000002";
+    expect(dolStepStatus({ caseNumber: perm, liveStatus: "NORD ISSUED" })).toBe("NORD ISSUED");
+    expect(dolStepStatus({ caseNumber: perm, liveStatus: "SUPERVISED RECRUITMENT" })).toBe("SUPERVISED RECRUITMENT");
+    for (const liveStatus of ["ANALYST REVIEW", "CERTIFIED", "DENIED", null]) expect(dolStepStatus({ caseNumber: perm, liveStatus })).toBeNull();
+    // A wage request's appeal is another chain, with its own words.
+    expect(dolStepStatus({ caseNumber: "P-100-25200-000002", liveStatus: "BALCA APPEALS" })).toBeNull();
   });
 
   it("is absent with no step, no record or no measured figure", () => {

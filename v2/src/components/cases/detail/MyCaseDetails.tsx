@@ -4,6 +4,9 @@ import { pushWithProgress } from "@/lib/navigationProgress";
 import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
 import { useOpenRoads, withOpenRoads } from "@/hooks/useOpenRoads";
 import { useCitizenshipOpen } from "@/hooks/useCitizenshipOpen";
+import { denialReviewStep, type DenialReviewInput } from "@convex/lib/perm/calculators/denialReview";
+import type { PwdReviewInput } from "@convex/lib/perm/calculators/pwdReview";
+import { openAudit } from "@convex/lib/perm/deadlines/auditAnswer";
 import { useI539Open } from "@/hooks/useI539Open";
 import { usePersonalDocDatesOpen } from "@/hooks/usePersonalDocDatesOpen";
 import { useI485jReceiptsOpen } from "@/hooks/useI485jReceiptsOpen";
@@ -35,6 +38,8 @@ import { PlaceStepsForCase } from "./PlaceStepsForCase";
 import { StepEstimatesCard } from "./StepEstimatesCard";
 import { AfterVisaNote } from "./AfterVisaNote";
 import { CardMailNote } from "./CardMailNote";
+import { DolStepNow, dolStepStatus } from "./DolStepNow";
+import { PwdReviewNote } from "./PwdReviewNote";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
 import { AsylumCourtClockNote } from "./AsylumCourtClockNote";
 import { OwnCourt } from "./OwnCourt";
@@ -1655,6 +1660,22 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
       </>
     );
   }
+  // How long the employer can ask DOL to look at the wage again.
+  if (step.key === "pwd" && caseData) return <PwdReviewNote own caseData={caseData as PwdReviewInput} today={easternDay()} className="mt-3" />;
+  // An audited, denied or appealed PERM: what DOL's record shows of that step, as the case manager's page shows it.
+  if (step.key === "perm" && step.state !== "done" && caseData) {
+    const denial = denialReviewStep(caseData as DenialReviewInput);
+    return (
+      <div className="mt-3 empty:hidden">
+        <DolStepNow
+          step={denial ?? (openAudit(caseData as never, easternDay()) ? "audit" : null)}
+          status={dolStepStatus(caseData)}
+          since={denial === "at-balca" ? valueIn(caseData, "eta9089BalcaRequestDate") : denial === "reconsidering" ? valueIn(caseData, "eta9089ReconsiderationDate") : null}
+          today={easternDay()}
+        />
+      </div>
+    );
+  }
   // A green card road's pending petition (a family road's I-130, else the I-140): when it's likely decided, by the one
   // rule the home and the timeline read.
   if (step.key === "petition" && step.state === "now" && caseData) {
@@ -1745,6 +1766,8 @@ export function Tile({ f, onOpen, mono = false, short = false, waiting = false }
     </button>
   );
 }
+
+const valueIn = (c: Record<string, unknown>, field: string): string | null => (typeof c[field] === "string" ? (c[field] as string) : null);
 
 /** "About you", or about the spouse or child whose case this is. */
 function aboutHeading(c: { householdRole?: unknown }): string {

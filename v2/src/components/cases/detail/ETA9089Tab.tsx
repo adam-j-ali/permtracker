@@ -7,7 +7,7 @@ import { ClockIcon, FileTextIcon } from "@phosphor-icons/react";
 import { easternDay } from "@/lib/time";
 import { FILING_WINDOW_WAIT_DAYS, denialReviewDeadline, denialReviewStep, isRecruitmentComplete, pwdFilingLimitFromCase } from "@/lib/perm";
 import { FILING_WINDOW_RULE, FILING_WINDOW_RULE_LIMITED } from "@/lib/cases/dateRules";
-import { DolStepNow } from "./DolStepNow";
+import { DolStepNow, dolStepStatus } from "./DolStepNow";
 import { RuleHint } from "./RuleHint";
 import { buildEditUrl, buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import type { CaseDetailData } from "./case-detail-types";
@@ -196,6 +196,7 @@ export function ETA9089Tab({
       {/* The step an audited or denied case is at, as DOL's live record shows it. */}
       <DolStepNow
         step={denialStep ?? (audit ? "audit" : null)}
+        status={isCertified ? null : dolStepStatus(caseData)}
         since={denialStep === "at-balca" ? caseData.eta9089BalcaRequestDate : denialStep === "reconsidering" ? caseData.eta9089ReconsiderationDate : null}
         today={easternDay()}
       />{" "}

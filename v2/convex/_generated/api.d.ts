@@ -294,6 +294,7 @@ import type * as lib_perm_calculators_motionDeadline from "../lib/perm/calculato
 import type * as lib_perm_calculators_naturalization from "../lib/perm/calculators/naturalization.js";
 import type * as lib_perm_calculators_naturalizationTrips from "../lib/perm/calculators/naturalizationTrips.js";
 import type * as lib_perm_calculators_premiumClock from "../lib/perm/calculators/premiumClock.js";
+import type * as lib_perm_calculators_pwdReview from "../lib/perm/calculators/pwdReview.js";
 import type * as lib_perm_calculators_priorityDate from "../lib/perm/calculators/priorityDate.js";
 import type * as lib_perm_calculators_priorityDateRetention from "../lib/perm/calculators/priorityDateRetention.js";
 import type * as lib_perm_calculators_pwd from "../lib/perm/calculators/pwd.js";
@@ -846,6 +847,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/calculators/naturalization": typeof lib_perm_calculators_naturalization;
   "lib/perm/calculators/naturalizationTrips": typeof lib_perm_calculators_naturalizationTrips;
   "lib/perm/calculators/premiumClock": typeof lib_perm_calculators_premiumClock;
+  "lib/perm/calculators/pwdReview": typeof lib_perm_calculators_pwdReview;
   "lib/perm/calculators/priorityDate": typeof lib_perm_calculators_priorityDate;
   "lib/perm/calculators/priorityDateRetention": typeof lib_perm_calculators_priorityDateRetention;
   "lib/perm/calculators/pwd": typeof lib_perm_calculators_pwd;
