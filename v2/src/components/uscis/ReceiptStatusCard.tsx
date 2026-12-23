@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowSquareOutIcon, ClockIcon } from "@phosphor-icons/react/ssr";
 
 import { keepWhole } from "@/components/ui/keep-whole";
+import { ReceiptCadenceLine } from "@/components/uscis/ReceiptCadenceLine";
 import { ReceiptQueuedRefresh } from "@/components/uscis/ReceiptQueuedRefresh";
 import type { ReceiptLastStatus } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -111,13 +112,7 @@ export function ReceiptStatusCard({
           <dd className="mt-1 font-mono text-base font-bold">{since}</dd>
         </div>
       </dl>{" "}
-      <p className="mt-4 max-w-2xl text-base leading-relaxed">
-        We check each receipt about every 3 days, so USCIS may have shown this status a little before we saw it.{" "}
-        <Link href="#watch" className="font-bold underline underline-offset-2 hover:text-primary">
-          Follow this receipt
-        </Link>{" "}
-        and we check it every hour and email you when it changes.
-      </p>{" "}
+      <ReceiptCadenceLine followHref="#watch" followWords="Follow this receipt" className="mt-4 max-w-2xl text-base leading-relaxed" />{" "}
       <SilentUpdateLine className="mt-2 max-w-2xl text-base leading-relaxed" />{" "}
       <p className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-1">
         <Link

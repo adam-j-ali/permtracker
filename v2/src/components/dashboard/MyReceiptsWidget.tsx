@@ -26,6 +26,7 @@ import {
   type AppReceipt,
   type FiguresState,
 } from "@/components/receipts/ReceiptParts";
+import { ReceiptCadenceLine } from "@/components/uscis/ReceiptCadenceLine";
 import { useReceiptFigures } from "@/components/receipts/useReceiptFigures";
 import { receiptPageHref } from "@/lib/cases/publicLinks";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -202,6 +203,7 @@ export default function MyReceiptsWidget(): ReactNode {
           )} />
       ) : null}
       {followed.length > 0 ? <FollowedByEmail followed={followed} /> : null}{" "}
+      <ReceiptCadenceLine className="border-t border-border px-5 py-2 text-sm" />{" "}
       {/* Several numbers at once: the search box takes a pasted list. */}
       <p className="border-t border-border px-5 py-1 text-sm">
         <Link href="/case-search" className="link inline-flex min-h-11 items-center">
