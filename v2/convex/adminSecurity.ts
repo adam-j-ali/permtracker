@@ -8,7 +8,7 @@
 import { v } from "convex/values";
 import { query, mutation } from "./_generated/server";
 import { getAdminEmail, requireAdmin } from "./lib/admin";
-import { endSessions } from "./lib/accountLock";
+import { endSessions, recheckKeys } from "./lib/accountLock";
 import { AUTO_REASON, getUserSuspension, setSuspension, clearSuspension } from "./lib/suspension";
 import { MS_PER_DAY, MS_PER_HOUR } from "./lib/time";
 
@@ -210,8 +210,8 @@ export const adminUnsuspendUser = mutation({
 /**
  * Admin: suspend the account an email address belongs to, for the days given or until lifted. The security page's
  * form, for an account the automatic checks never flagged. The address is matched trimmed and lower-cased, as accounts
- * store it; an address with no account says so and suspends nobody. Its open sessions end, and no way of signing in
- * opens it until it's lifted (convex/lib/accountLock.ts).
+ * store it; an address with no account says so and suspends nobody. Its open sessions end, its API keys, webhooks
+ * and calendar addresses stop, and no way of signing in opens it until it's lifted (convex/lib/accountLock.ts).
  */
 export const adminSuspendByEmail = mutation({
   args: { email: v.string(), reason: v.string(), days: v.optional(v.number()) },
@@ -236,6 +236,7 @@ export const adminSuspendByEmail = mutation({
       setSuspension({ atMs: now, reason: why, untilMs: days && days > 0 ? now + days * MS_PER_DAY : undefined }),
     );
     await endSessions(ctx, user._id);
+    await recheckKeys(ctx, user._id);
     return { ok: true };
   },
 });

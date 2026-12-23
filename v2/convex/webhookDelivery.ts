@@ -39,6 +39,7 @@ import { internalAction, internalMutation, type QueryCtx } from "./_generated/se
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
+import { lockedByAdmin } from "./lib/accountLock";
 import { NO_WEBHOOKS_MESSAGE, entitlement } from "./lib/apiPlans";
 import { BUDGETS, noteRefusal, windowFor } from "./lib/alertBudgets";
 import { decryptToken } from "./lib/crypto";
@@ -113,7 +114,8 @@ export const claimDue = internalMutation({
   returns: v.array(claimed),
   handler: async (ctx, args) => {
     const out: Claimed[] = [];
-    const allowed = new Map<string, boolean>();
+    /** Why an account's deliveries aren't sent, or null when they are. */
+    const refusals = new Map<string, string | null>();
     const due = ctx.db
       .query("webhookDeliveries")
       .withIndex("by_status_and_next", (q) => q.eq("status", "pending").lte("nextAttemptAt", args.now));
@@ -131,18 +133,24 @@ export const claimDue = internalMutation({
         continue;
       }
       // The plan as it applies now: once the paywall is on, what was queued
-      // for an account whose plan has no webhooks is never sent.
-      let ok = allowed.get(endpoint.account);
-      if (ok === undefined) {
+      // for an account whose plan has no webhooks is never sent. Nor is what
+      // comes due while the account is locked by hand.
+      let refusal = refusals.get(endpoint.account);
+      if (refusal === undefined) {
         const acct = await ctx.db
           .query("apiAccounts")
           .withIndex("by_account", (q) => q.eq("account", endpoint.account))
           .unique();
-        ok = entitlement(acct?.plan).plan.webhookEndpoints > 0;
-        allowed.set(endpoint.account, ok);
+        refusal =
+          entitlement(acct?.plan).plan.webhookEndpoints === 0
+            ? NO_WEBHOOKS_MESSAGE
+            : (await lockedByAdmin(ctx, endpoint.userId))
+              ? "skipped: the account was locked"
+              : null;
+        refusals.set(endpoint.account, refusal);
       }
-      if (!ok) {
-        await ctx.db.patch(d._id, { status: "failed", lastError: NO_WEBHOOKS_MESSAGE, leaseUntil: undefined });
+      if (refusal !== null) {
+        await ctx.db.patch(d._id, { status: "failed", lastError: refusal, leaseUntil: undefined });
         continue;
       }
       // A row whose 24 hours ran out without an answer being recorded (a run

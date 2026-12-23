@@ -364,7 +364,6 @@ async function dayRows(
   lo: number,
   hi: number,
   bulkStamps: number[],
-  limit: number,
 ): Promise<Record<string, unknown>[]> {
   const t = TABLES[program];
   // The bulk timestamps come from the roll-up rather than from a subquery, so
@@ -389,9 +388,9 @@ async function dayRows(
        LEFT JOIN ${t.status} s ON s.case_number = e.case_number${slugJoins}
       WHERE e.changed_at >= ? AND e.changed_at < ?
         AND NOT (${expiryClause("e.")})${drop}
-      ORDER BY s.employer_name IS NULL, s.employer_name, e.case_number
+      ORDER BY e.case_number
       LIMIT ?`,
-    [lo, hi, ...EXPIRY_ARGS, ...bulkStamps, limit],
+    [lo, hi, ...EXPIRY_ARGS, ...bulkStamps, DAY_ROW_CAP],
   );
 }
 
@@ -474,7 +473,7 @@ export async function getChangeDay(
         return { program, rows: [] as Record<string, unknown>[], transitions: [] };
       }
       const [r, t] = await Promise.all([
-        dayRows(program, lo, hi, bulk[program], cap),
+        dayRows(program, lo, hi, bulk[program]),
         dayTransitions(program, lo, hi, bulk[program]),
       ]);
       return { program, rows: r, transitions: t };
@@ -487,8 +486,9 @@ export async function getChangeDay(
   // program the pair showed twice (two chips, one filter, a duplicate key).
   const byPair = new Map<string, TransitionCount>();
   for (const part of parts) {
+    const seen: CaseChange[] = [];
     for (const row of part.rows) {
-      changes.push({
+      seen.push({
         caseNumber: String(row.case_number ?? ""),
         program: part.program,
         observedOn: date,
@@ -504,6 +504,9 @@ export async function getChangeDay(
         filingDate: text(row.filing_date),
       });
     }
+    // By the name the page prints, blanks last, before the cap: a masked row's place never comes from its stored name.
+    seen.sort((a, b) => Number(!a.employerName) - Number(!b.employerName) || (a.employerName ?? "").localeCompare(b.employerName ?? "") || a.caseNumber.localeCompare(b.caseNumber));
+    changes.push(...seen);
     for (const t of part.transitions) {
       const key = `${t.fromStatus}>${t.toStatus}`;
       const held = byPair.get(key);

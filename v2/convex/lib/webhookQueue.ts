@@ -11,10 +11,11 @@
 import type { MutationCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
+import { lockedByAdmin } from "./accountLock";
 import { entitlement } from "./apiPlans";
 import { WEBHOOK_PAYLOAD_VERSION, type WebhookEvent } from "./webhookSign";
 
-/** The endpoints whose account's plan, as it applies now, carries webhooks. */
+/** The endpoints whose account's plan, as it applies now, carries webhooks, and whose account isn't locked by hand. */
 async function withWebhooks(ctx: MutationCtx, endpoints: Doc<"webhookEndpoints">[]): Promise<Doc<"webhookEndpoints">[]> {
   const allowed = new Map<string, boolean>();
   const out: Doc<"webhookEndpoints">[] = [];
@@ -25,7 +26,7 @@ async function withWebhooks(ctx: MutationCtx, endpoints: Doc<"webhookEndpoints">
         .query("apiAccounts")
         .withIndex("by_account", (q) => q.eq("account", e.account))
         .unique();
-      ok = entitlement(acct?.plan).plan.webhookEndpoints > 0;
+      ok = entitlement(acct?.plan).plan.webhookEndpoints > 0 && !(await lockedByAdmin(ctx, e.userId));
       allowed.set(e.account, ok);
     }
     if (ok) out.push(e);
@@ -92,7 +93,8 @@ export async function enqueueEvent(
   }
   // Only accounts whose plan carries webhooks are told: once the paywall is
   // on, a Free account's endpoints stay listed (so Settings can show and
-  // delete them) and receive nothing.
+  // delete them) and receive nothing. A locked account's are skipped the same
+  // way, never kept for later, so lifting the lock sends no backlog.
   targets = await withWebhooks(ctx, targets);
   if (targets.length === 0 && !args.onlyEndpoint) {
     // Nobody to tell: keep no event, so the table holds only what was sent.

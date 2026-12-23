@@ -104,8 +104,8 @@ export const recordAuthFailure = internalMutation({
       .unique();
     if (!profile) return { suspended: false };
 
-    // Skip if already suspended
-    if (profile.suspendedAt) return { suspended: false, alreadySuspended: true };
+    // A lock still in force stays as it is: one made by hand is never replaced or shortened. One that ran out is no lock.
+    if (getUserSuspension(profile)) return { suspended: false, alreadySuspended: true };
 
     await ctx.db.patch(
       profile._id,

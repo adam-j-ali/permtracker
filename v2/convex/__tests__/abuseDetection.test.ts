@@ -231,6 +231,38 @@ describe("recordAuthFailure — corroboration-gated auto-suspend", () => {
     expect(result.alreadySuspended).toBe(true);
   });
 
+  async function failWithLock(lock: { suspendedAt: number; suspendedReason: string; suspendedUntil?: number }) {
+    const t = createTestContext();
+    const userId = await seedUserWithProfile(t, "again@example.com");
+    const profile = () => t.run((ctx) => ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", userId)).unique());
+    const before = (await profile())!;
+    await t.run((ctx) => ctx.db.patch(before._id, lock));
+    await seedAuthFailures(t, "again@example.com", FAIL_THRESHOLD - 1);
+    await seedIpStrike(t);
+    const result = await t.mutation(internal.abuseDetection.recordAuthFailure, { email: "again@example.com", action: "login" });
+    await finishScheduledFunctions(t);
+    return { result, after: (await profile())! };
+  }
+
+  it("locks again once an earlier lock has run out, whoever made it", async () => {
+    const hours = 3_600_000;
+    for (const suspendedReason of ["auto: earlier", "spam"]) {
+      const { result, after } = await failWithLock({ suspendedAt: Date.now() - 2 * hours, suspendedReason, suspendedUntil: Date.now() - hours });
+      expect(result.suspended).toBe(true);
+      expect(after.suspendedUntil).toBeGreaterThan(Date.now());
+      expect(after.suspendedReason).toMatch(/^auto: /);
+    }
+  });
+
+  it("never replaces or shortens a lock made by hand", async () => {
+    for (const suspendedUntil of [undefined, Date.now() + 600_000, Date.now() + 30 * 86_400_000]) {
+      const lock = { suspendedAt: Date.now() - 1000, suspendedReason: "spam", ...(suspendedUntil ? { suspendedUntil } : {}) };
+      const { result, after } = await failWithLock(lock);
+      expect(result).toMatchObject({ suspended: false, alreadySuspended: true });
+      expect([after.suspendedAt, after.suspendedReason, after.suspendedUntil]).toEqual([lock.suspendedAt, "spam", suspendedUntil]);
+    }
+  });
+
   it("ignores ip_strikes OUTSIDE the rolling window (no corroboration)", async () => {
     const t = createTestContext();
     await seedUserWithProfile(t, "stale-ip@example.com");
@@ -273,5 +305,20 @@ describe("recordAuthFailure — corroboration-gated auto-suspend", () => {
     );
     expect(rows.length).toBe(1);
     expect(rows[0]!.identifier).toBe("logged@example.com");
+  });
+});
+
+describe("the service notice's list", () => {
+  it("leaves out an account that's locked now, and keeps one whose lock has run out", async () => {
+    const t = createTestContext();
+    for (const [email, until] of [["locked@example.com", Date.now() + 60_000], ["over@example.com", Date.now() - 60_000]] as const) {
+      const userId = await seedUserWithProfile(t, email);
+      await t.run(async (ctx) => {
+        await ctx.db.insert("authAccounts", { userId, provider: "password", providerAccountId: email });
+        const p = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", userId)).unique();
+        await ctx.db.patch(p!._id, { suspendedAt: Date.now() - 120_000, suspendedReason: "auto: earlier", suspendedUntil: until });
+      });
+    }
+    expect((await t.query(internal.admin.passwordAccountRecipients, {})).map((r) => r.email)).toEqual(["over@example.com"]);
   });
 });
