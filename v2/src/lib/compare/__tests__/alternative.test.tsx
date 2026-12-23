@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { alternativeAnswer, alternativeFaq, alternativeTitle, oursAlone, pairRows } from "../alternative";
+import { alternativeAnswer, alternativeDescription, alternativeFaq, alternativeTitle, oursAlone, pairRows } from "../alternative";
 import { androidAnswer, phoneKind, storesOf } from "../phones";
 import { RIVALS } from "../rivals";
 
@@ -28,6 +28,7 @@ describe("a tracker's own page", () => {
     const titles = RIVALS.map(alternativeTitle);
     expect(new Set(titles).size).toBe(titles.length);
     for (const t of RIVALS) {
+      expect(alternativeDescription(t).length, t.slug).toBeLessThanOrEqual(155);
       expect(alternativeTitle(t).length, t.slug).toBeLessThanOrEqual(60);
       for (const text of [alternativeAnswer(t), ...alternativeFaq(t).map((f) => f.a)]) expect(text, t.slug).not.toMatch(/\.\.|undefined|\. ;|;\./);
     }
