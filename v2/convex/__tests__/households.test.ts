@@ -47,7 +47,7 @@ describe("the household view", () => {
   it("tells cases that name nobody apart by their kind", async () => {
     const t = createTestContext();
     const me = await user(t, "kinds@example.com");
-    const nobody = { employerName: undefined, beneficiaryIdentifier: undefined };
+    const nobody = { employerName: "", beneficiaryIdentifier: "" };
     const main = await caseFor(t, me, "Main");
     await caseFor(t, me, "", { ...nobody, caseBasis: "daca" });
     await caseFor(t, me, "", { ...nobody, caseBasis: "n400" });
