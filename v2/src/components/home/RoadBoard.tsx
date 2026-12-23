@@ -69,6 +69,8 @@ function RoadRow({ card, at, half, last }: { card: RoadCard; at: number; half: n
   const mark = MARK[card.key] ?? { Icon: FileTextIcon, tile: "bg-foreground text-background" };
   const answer = answerOf(card.key, card.h);
   const moved = answer.trend ? readTrend(answer.trend) : null;
+  // "12 of 15 moved forward": the count is the figure, its words sit small under it.
+  const [, figure = answer.value, tail] = /^([\d,.]+ of [\d,.]+) (.+)$/.exec(answer.value) ?? [];
   const whose = card.h.kind === "official" ? "the agency's figure" : "our daily count";
   return (
     <li
@@ -82,7 +84,7 @@ function RoadRow({ card, at, half, last }: { card: RoadCard; at: number; half: n
     >
       <Link
         href={card.h.href}
-        className="group grid h-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-start gap-x-3 px-3 py-4 outline-offset-[-3px] hover:bg-tint sm:px-5 lg:grid-cols-[2.75rem_minmax(0,1fr)_8.5rem_auto_1.25rem] lg:gap-x-4"
+        className="group grid h-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-start gap-x-3 px-3 py-4 outline-offset-[-3px] hover:bg-tint sm:px-5 lg:grid-cols-[2.75rem_minmax(0,1fr)_auto_1.25rem] lg:gap-x-4 lg:py-5"
       >
         <span aria-hidden="true" className={cn("row-span-3 grid size-10 place-items-center border-2 border-foreground lg:size-11", mark.tile)}>
           <mark.Icon weight="bold" className="size-5 lg:size-6" />
@@ -90,23 +92,24 @@ function RoadRow({ card, at, half, last }: { card: RoadCard; at: number; half: n
         <span className="self-center font-heading text-lg font-bold leading-tight group-hover:underline lg:text-xl">
           <KeepWhole>{stop.name}</KeepWhole>
         </span>{" "}
-        <span className="max-w-[9rem] text-balance text-right font-mono text-xl font-bold leading-tight tabular-nums lg:col-start-4 lg:max-w-[10rem] lg:text-2xl">
-          {answer.value}
+        <span className="max-w-[9rem] text-right font-mono text-xl font-bold leading-tight tabular-nums lg:max-w-none lg:text-2xl">
+          {figure}
+          {tail ? <span className="block font-sans text-sm font-semibold">{tail}</span> : null}
         </span>{" "}
-        {/* On a phone the words run the row's whole width under the name and the figure, so a row stays short. */}
-        <span className="col-span-2 col-start-2 mt-1 text-sm leading-snug text-soft lg:col-span-1">
+        {/* The words run the row's whole width under the name and the figure, so a row stays short. */}
+        <span className="col-span-2 col-start-2 mt-1 text-sm leading-snug text-soft">
           <KeepWhole>{answer.label}</KeepWhole>{" "}
           <span className="text-muted-foreground">
             <KeepWhole>{`(${lowerFirst(card.h.when)}, ${whose})`}</KeepWhole>
           </span>
         </span>{" "}
         {answer.trend && moved ? (
-          <span className="col-span-2 col-start-2 mt-2 flex items-center gap-3 lg:col-span-1 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:flex-col lg:items-stretch lg:gap-1">
-            <Sparkline points={answer.trend.points} tone={moved.tone} className="h-6 w-20 shrink-0 lg:h-8 lg:w-full" />{" "}
+          <span className="col-span-2 col-start-2 mt-2 flex items-center gap-3">
+            <Sparkline points={answer.trend.points} tone={moved.tone} className="h-6 w-20 shrink-0 lg:h-8 lg:w-32" />{" "}
             <span className={cn("text-sm font-semibold leading-snug", TONE[moved.tone])}>{moved.text}</span>
           </span>
         ) : null}{" "}
-        <CaretRightIcon aria-hidden="true" weight="bold" className="mt-1 hidden size-5 lg:col-start-5 lg:row-start-1 lg:block" />
+        <CaretRightIcon aria-hidden="true" weight="bold" className="mt-1 hidden size-5 lg:col-start-4 lg:row-start-1 lg:block" />
       </Link>
     </li>
   );
