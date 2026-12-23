@@ -440,6 +440,9 @@ export interface CalendarEventInput {
   petitionForm?: string;
 }
 
+/** An event passed on whole: every field named, so one added above can't be dropped on the way to Google. */
+export type WholeCalendarEventInput = { [K in keyof Required<CalendarEventInput>]: CalendarEventInput[K] };
+
 /**
  * Result of formatting a calendar event for Google Calendar API.
  *

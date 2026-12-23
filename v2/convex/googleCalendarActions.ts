@@ -242,7 +242,7 @@ import {
 } from "./lib/calendarHelpers";
 import type {
   CalendarEventType,
-  CalendarEventInput,
+  WholeCalendarEventInput,
 } from "./lib/calendarTypes";
 import { CALENDAR_EVENT_SLOTS, slotsForEvents } from "./lib/calendarTypes";
 
@@ -287,6 +287,7 @@ export const createCalendarEvent = internalAction({
       internalCaseNumber: v.optional(v.string()),
       entryId: v.optional(v.string()),
       journalAd: v.optional(v.boolean()),
+      petitionForm: v.optional(v.string()),
     }),
   },
   handler: async (ctx, args): Promise<CalendarEventOperationResult> => {
@@ -321,7 +322,7 @@ export const createCalendarEvent = internalAction({
       }
 
       // Format the event for Google Calendar
-      const eventInput: CalendarEventInput = {
+      const eventInput: WholeCalendarEventInput = {
         eventType,
         date: event.date,
         caseId: event.caseId,
@@ -332,6 +333,7 @@ export const createCalendarEvent = internalAction({
         internalCaseNumber: event.internalCaseNumber,
         entryId: event.entryId,
         journalAd: event.journalAd,
+        petitionForm: event.petitionForm,
       };
       const formattedEvent = formatCalendarEvent(eventInput);
 
@@ -870,7 +872,8 @@ export const syncCaseCalendarEvents = internalAction({
               internalCaseNumber: event.internalCaseNumber,
               entryId: event.entryId,
               journalAd: event.journalAd,
-            },
+              petitionForm: event.petitionForm,
+            } satisfies WholeCalendarEventInput,
           }
         );
 

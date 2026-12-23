@@ -73,4 +73,11 @@ describe("a calendar outside the app", () => {
     const firm = textOf({ caseBasis: "asylum", beneficiaryIdentifier: "J.D.", asylumInterviewDate: "2027-03-01" });
     expect(firm[0]!.summary).toBe("USCIS interview: J.D.");
   });
+
+  it("names an EB-5 case's own petition, the I-526", () => {
+    const request = { id: "rfe-1", receivedDate: "2026-12-01", responseDueDate: "2027-02-22" };
+    const events = textOf({ caseBasis: "employment", ebCategory: "EB-5", caseStatus: "i140", employerName: "Example Co", i140FilingDate: "2026-06-01", rfeEntries: [request] });
+    expect(said(events)).not.toMatch(/I-140/);
+    expect(events.length).toBeGreaterThan(0);
+  });
 });
