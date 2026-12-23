@@ -6,6 +6,8 @@ import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { getPostBySlug } from "@/lib/content";
 import { getNewestQuarterKey, getQuarterReport } from "@/lib/db/quarterReport";
 import { formatDollars, formatInt, formatShare } from "@/lib/format";
+import { searchRows } from "@/lib/search/rowsHref";
+import { searchOn } from "@/lib/search/switch";
 import {
   changeWords,
   quarterMonths,
@@ -90,6 +92,8 @@ function Outcomes({ r }: { r: QuarterReport }) {
       value: f.total,
       text: formatInt(f.total),
       tone: (k === "this" ? "primary" : "blue") as "primary" | "blue",
+      // DOL's file, day by day: the quarter's days add up to these counts.
+      href: searchOn() ? searchRows("daily-decisions", { source: "dol-disclosure", date: `${ref.from}..${ref.to}` }) : undefined,
     };
   });
   return <BarRows label="PERM decisions by quarter" rows={rows} className="not-prose prose-reset my-8" />;
