@@ -152,7 +152,7 @@ describe("readPartialReceipt: a receipt read as it's typed (RT1, Nov 25 2026)", 
     expect(readPartialReceipt("LIN26").series).toBeNull();
     expect(readPartialReceipt("EAC219").series).toBe("lockbox");
     expect(readPartialReceipt("LIN260").series).toBe("day");
-    const d = readPartialReceipt("LIN26042");
+    const d = readPartialReceipt("LIN35042");
     expect(d.series).toBe("day");
     expect(d.day).toBe(42);
     expect(d.remaining).toBe(5);
@@ -165,36 +165,36 @@ describe("readPartialReceipt: a receipt read as it's typed (RT1, Nov 25 2026)", 
   });
 
   it("decodes in full at thirteen characters, the same way decodeReceipt does", () => {
-    const r = readPartialReceipt("lin-2604-214850");
+    const r = readPartialReceipt("lin-3504-214850");
     expect(r.remaining).toBe(0);
-    expect(r.full).toEqual(decodeReceipt("LIN2604214850"));
+    expect(r.full).toEqual(decodeReceipt("LIN3504214850"));
   });
 
   it("names the first character that can't belong, by its position", () => {
     expect(readPartialReceipt("LI1").problem).toEqual({ position: 3, expected: "letter", got: "1" });
     expect(readPartialReceipt("LIN26A").problem).toEqual({ position: 6, expected: "digit", got: "A" });
-    expect(readPartialReceipt("LIN26042148500").problem).toEqual({ position: 14, expected: "end", got: "0" });
+    expect(readPartialReceipt("LIN35042148500").problem).toEqual({ position: 14, expected: "end", got: "0" });
   });
 
   it("offers the one-character fix for the usual typos, only when it makes a clean number", () => {
-    expect(readPartialReceipt("LIN26O4214850").suggestion).toBe("LIN2604214850"); // O for zero
-    expect(readPartialReceipt("LIN26042I4850").suggestion).toBe("LIN2604214850"); // I for one
-    expect(readPartialReceipt("LIN26042l4850").suggestion).toBe("LIN2604214850"); // l for one
-    expect(readPartialReceipt("L1N2604214850").suggestion).toBe("LIN2604214850"); // 1 for I in the letters
+    expect(readPartialReceipt("LIN35O4214850").suggestion).toBe("LIN3504214850"); // O for zero
+    expect(readPartialReceipt("LIN35042I4850").suggestion).toBe("LIN3504214850"); // I for one
+    expect(readPartialReceipt("LIN35042l4850").suggestion).toBe("LIN3504214850"); // l for one
+    expect(readPartialReceipt("L1N3504214850").suggestion).toBe("LIN3504214850"); // 1 for I in the letters
     expect(readPartialReceipt("I0E0000000000").suggestion).toBe("IOE0000000000"); // 0 for O in the letters
-    expect(readPartialReceipt("LIN2604214850").suggestion).toBeNull();
-    expect(readPartialReceipt("LIN26XX214850").suggestion).toBeNull(); // two wrong characters: no guess
+    expect(readPartialReceipt("LIN3504214850").suggestion).toBeNull();
+    expect(readPartialReceipt("LIN35XX214850").suggestion).toBeNull(); // two wrong characters: no guess
   });
 
   it("recognises an A-number, which is a different number", () => {
     expect(readPartialReceipt("A123456789").otherKind).toBe("a-number");
     expect(readPartialReceipt("A-123-456-789").otherKind).toBe("a-number");
     expect(readPartialReceipt("A12345678").otherKind).toBe("a-number");
-    expect(readPartialReceipt("LIN2604214850").otherKind).toBeNull();
+    expect(readPartialReceipt("LIN3504214850").otherKind).toBeNull();
   });
 
   it("says a three-letter start USCIS doesn't list is unknown, without refusing it", () => {
-    const r = readPartialReceipt("XYZ2604214850");
+    const r = readPartialReceipt("XYZ3504214850");
     expect(r.office).toBeNull();
     expect(r.unknownPrefix).toBe(true);
     expect(r.full?.prefix).toBe("XYZ");
