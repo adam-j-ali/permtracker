@@ -13,8 +13,11 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
 
-/** The width from which every group stands open (Tailwind's `sm`). */
-const WIDE = "(min-width: 640px)";
+/** The width from which a group stands open (Tailwind's `sm`, or `md` for a wide table), with the classes that go with it. */
+const WIDE = {
+  sm: { query: "(min-width: 640px)", summary: "sm:pointer-events-none sm:min-h-0 sm:cursor-default", hide: "sm:hidden" },
+  md: { query: "(min-width: 768px)", summary: "md:pointer-events-none md:min-h-0 md:cursor-default", hide: "md:hidden" },
+} as const;
 
 export function PhoneFold({
   title,
@@ -22,6 +25,7 @@ export function PhoneFold({
   className,
   phoneOnly = false,
   anchored = false,
+  until = "sm",
 }: {
   title: ReactNode;
   children: ReactNode;
@@ -30,10 +34,12 @@ export function PhoneFold({
   phoneOnly?: boolean;
   /** A link to the part this fold sits in opens it too. */
   anchored?: boolean;
+  /** The width from which the group stands open. */
+  until?: keyof typeof WIDE;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    const wide = window.matchMedia(WIDE);
+    const wide = window.matchMedia(WIDE[until].query);
     const follow = () => {
       const fold = ref.current;
       if (!fold) return;
@@ -67,21 +73,22 @@ export function PhoneFold({
       window.removeEventListener("hashchange", reveal);
       document.removeEventListener("click", clicked);
     };
-  }, [anchored]);
+  }, [anchored, until]);
 
   return (
     <details ref={ref} open className={cn("group/phonefold", className)}>
       <summary
         className={cn(
-          "flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:pointer-events-none sm:min-h-0 sm:cursor-default [&::-webkit-details-marker]:hidden",
-          phoneOnly && "sm:hidden",
+          "flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden",
+          WIDE[until].summary,
+          phoneOnly && WIDE[until].hide,
         )}
       >
         {title}{" "}
         <CaretDownIcon
           weight="bold"
           aria-hidden="true"
-          className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-open/phonefold:rotate-180 motion-reduce:transition-none sm:hidden"
+          className={cn("size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-open/phonefold:rotate-180 motion-reduce:transition-none", WIDE[until].hide)}
         />
       </summary>{" "}
       {children}
