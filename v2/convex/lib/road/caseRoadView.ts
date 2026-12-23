@@ -5,7 +5,7 @@
  * case); where the case stands is the case's own computed stage (caseStatus), never worked out again here. Pure, and
  * under convex/lib so the server reads the same road the pages draw; src/lib/caseRoadView.ts re-exports it.
  */
-import { bulletinCategoryOf, caseRoadShown, chargeabilityOf, greenCardPathOf, isEbCategory, petitionFormOf, type CaseRoad } from "../perm/greenCard";
+import { bulletinCategoryOf, caseRoadShown, chargeabilityOf, greenCardPathOf, isEbCategory, petitionFormOf, workPermitOnAsylum, type CaseRoad } from "../perm/greenCard";
 import { casePriorityDate } from "../perm/calculators/priorityDate";
 import { noticeLabel, noticeStep, type AccountNotice } from "../../../src/lib/uscis/accountNotices";
 import { USCIS_STATUS_GROUPS } from "../../../src/lib/uscis/statusGroups";
@@ -189,6 +189,21 @@ const EVENTS: Record<CaseRoadStepId, readonly (readonly [field: string, label: s
   i751Decision: [["i751ApprovalDate", "I-751 approved"], ["i751DenialDate", "I-751 denied"]],
 };
 
+/** The work permit's own days, moved from the I-485's step to the asylum step while it's filed on the I-589. */
+const ASYLUM_WORK_PERMIT: readonly (readonly [field: string, label: string])[] = [
+  ["eadFilingDate", "Work permit filed"],
+  ["eadBiometricsDate", "Work permit biometrics"],
+  ["eadApprovalDate", "Work permit approved"],
+  ["eadReceivedDate", "Work permit card received"],
+];
+const isWorkPermitField = (field: string): boolean => field.startsWith("ead");
+
+/** A step's dates on this case: an asylum case's work permit sits on the I-589 it was filed with, never the I-485. */
+function eventsOf(c: RoadCase, id: CaseRoadStepId): readonly (readonly [field: string, label: string])[] {
+  if ((id !== "asylum" && id !== "i485") || !workPermitOnAsylum(c)) return EVENTS[id];
+  return id === "asylum" ? [...EVENTS.asylum, ...ASYLUM_WORK_PERMIT] : EVENTS.i485.filter(([field]) => !isWorkPermitField(field));
+}
+
 /** A denial on these fields stops the road at its step (PERM's only with no reconsideration or appeal after it). */
 const DENIED: Partial<Record<CaseRoadStepId, string>> = { perm: "eta9089DenialDate", i130: "i130DenialDate", i140: "i140DenialDate", i485: "i485DenialDate" };
 
@@ -223,10 +238,13 @@ function noticeEvents(c: RoadCase, id: CaseRoadStepId): { label: string; date: s
     if (e.responseSubmittedDate) out.push({ label: `${word} answered`, date: e.responseSubmittedDate });
   };
   if (id === "perm") entries(c.rfiEntries).forEach((e) => push(e, "RFI"));
+  const onAsylum = workPermitOnAsylum(c);
+  if (id === "asylum" && onAsylum) rfeEntriesOn(entries(c.rfeEntries), "I-765").forEach((e) => push(e, "Work permit RFE"));
   if (id === "i140" || id === "i130" || id === "i485") {
     const i485 = dateOf(c, "i485FilingDate");
     for (const e of entries(c.rfeEntries)) {
       const named = namedRfeForm(e);
+      if (onAsylum && named === "I-765") continue;
       const onI485 = named ? !PETITION_RFE_FORMS.has(named) : !!i485 && !!e.receivedDate && e.receivedDate >= i485;
       if ((id === "i485") === onI485) push(e, named === "I-765" ? "Work permit RFE" : named === "I-131" ? "Travel document RFE" : named === "I-129F" ? "Fiancé(e) petition RFE" : "RFE");
     }
@@ -499,7 +517,9 @@ function greenCardStepStates(c: RoadCase, steps: readonly CaseRoadStepId[], road
     const v = c[field];
     return typeof v === "string" && v.trim() !== "";
   };
-  const own = (id: CaseRoadStepId) => (STARTS[id] ?? []).some(has) || noticeEvents(c, id).length > 0;
+  // An asylum applicant's work permit is filed on the I-589, so it never says an I-485 was filed.
+  const onAsylum = workPermitOnAsylum(c);
+  const own = (id: CaseRoadStepId) => (STARTS[id] ?? []).some((f) => has(f) && !(onAsylum && id === "i485" && isWorkPermitField(f))) || noticeEvents(c, id).length > 0;
   const consular = c.greenCardPath === "consular";
   const decided = new Set<CaseRoadStepId>();
   const filed = new Set<CaseRoadStepId>();
@@ -951,7 +971,7 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
   const missing = visaStepMissing(c);
   return steps.map((id, i) => {
     const own = [
-      ...EVENTS[id].flatMap(([field, label]) => {
+      ...eventsOf(c, id).flatMap(([field, label]) => {
         const date = dateOf(c, field);
         return date ? [{ label: named(id, label), date }] : [];
       }),
@@ -968,7 +988,8 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
       state,
       events,
       started: own[0]?.date ?? null,
-      ended: state === "done" || state === "stopped" ? own[own.length - 1]?.date ?? null : null,
+      // An asylum step ends at its decision: a work permit filed on the I-589 can be approved after it.
+      ended: state === "done" || state === "stopped" ? (id === "asylum" ? dateOf(c, "asylumDecisionDate") : null) ?? own[own.length - 1]?.date ?? null : null,
       // The visa step, undecided, says what it needs before the bulletin can be read for it.
       ...(id === "visa" && state !== "done" && missing ? { note: missing } : {}),
     };

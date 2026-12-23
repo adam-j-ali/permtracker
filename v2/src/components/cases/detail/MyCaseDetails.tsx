@@ -1552,7 +1552,9 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
       );
     }
     const filed = valueOf("i589FilingDate");
-    const clock = filed && !valueOf("asylumDecisionDate") ? asylumClock({ filedOn: filed, today: easternDay() }) : null;
+    // Once the work permit is filed, the day it can be filed has nothing left to say.
+    const applied = ["eadReceiptNumber", "eadFilingDate", "eadApprovalDate"].some(valueOf);
+    const clock = filed && !applied && !valueOf("asylumDecisionDate") ? asylumClock({ filedOn: filed, today: easternDay() }) : null;
     if (!clock || clock.error || !clock.applyOn) return court ? <div className="mt-3">{court}</div> : null;
     return (
       <>

@@ -75,6 +75,24 @@ export function isAsylum(c: { caseBasis?: CaseBasis | null }): boolean {
   return caseBasisOf(c) === "asylum";
 }
 
+/** What says an I-485 of its own is on a case; the work permit and travel document fields never do. */
+const I485_OWN_FIELDS = ["i485FilingDate", "i485ReceiptDate", "i485ReceiptNumber", "i485BiometricsDate", "i485InterviewDate", "i485ApprovalDate", "i485DenialDate"] as const;
+
+/**
+ * Whether an asylum case's work permit (Form I-765) belongs to its I-589: filed while asylum is pending, category
+ * (c)(8), or on the grant, before any I-485 (8 CFR 274a.12(a)(5), (c)(8)). It does until the case holds an I-485; after
+ * that, one filed before the I-485 still does. Any other kind of case answers false: its I-765 rides on its I-485.
+ */
+export function workPermitOnAsylum(c: object): boolean {
+  const f = c as Record<string, unknown>;
+  if (f.caseBasis !== "asylum") return false;
+  const day = (field: string) => (typeof f[field] === "string" && f[field] !== "" ? (f[field] as string) : null);
+  if (!I485_OWN_FIELDS.some((field) => day(field))) return true;
+  const filed = day("eadFilingDate");
+  const i485 = day("i485FilingDate") ?? day("i485ReceiptDate");
+  return filed !== null && i485 !== null && filed < i485;
+}
+
 /**
  * A Temporary Protected Status case (the I-821, its work permit and re-registration): no green card road at all. Its
  * country, receipts and dates are kept only as its Privacy Policy line says, and only while TPS_ROAD is on

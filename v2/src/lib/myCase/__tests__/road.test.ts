@@ -122,6 +122,26 @@ describe("an asylum road", () => {
     expect(r.steps.find((s) => s.key === "adjustment")?.numbers.map((n) => n.field)).toContain("i485FieldOffice");
   });
 
+  it("keeps the work permit filed on the I-589 on the asylum step, and never lights the I-485 for it", () => {
+    const r = myCaseRoad({ caseBasis: "asylum", i589FilingDate: "2026-03-01", eadReceiptNumber: "IOE0000000012", eadFilingDate: "2026-08-02", eadApprovalDate: "2026-10-01" });
+    const [asylum, adjustment] = [r.steps[0]!, r.steps[1]!];
+    expect(asylum.state).toBe("now");
+    expect(asylum.numbers.map((n) => n.field)).toContain("eadReceiptNumber");
+    expect(asylum.folds?.[0]).toMatchObject({ key: "ead", title: "Work permit (I-765)" });
+    expect(adjustment.state).toBe("ahead");
+    expect([...adjustment.numbers, ...adjustment.dates].filter((f) => f.field.startsWith("ead"))).toEqual([]);
+    expect(adjustment.folds?.map((f) => f.key)).toEqual(["ap", "more"]);
+  });
+
+  it("puts the work permit on the I-485 once the case holds one, unless it was filed before it", () => {
+    const base = { caseBasis: "asylum", i589FilingDate: "2023-03-01", asylumDecisionDate: "2025-01-10", i485FilingDate: "2026-02-01" };
+    const on = (c: Record<string, unknown>) => myCaseRoad(c).steps.filter((s) => s.numbers.some((n) => n.field === "eadReceiptNumber")).map((s) => s.key);
+    expect(on({ ...base, eadFilingDate: "2026-02-01" })).toEqual(["adjustment"]);
+    expect(on(base)).toEqual(["adjustment"]);
+    expect(on({ ...base, eadFilingDate: "2023-08-01" })).toEqual(["asylum"]);
+    expect(on({ caseBasis: "employment", ebCategory: "EB-2", greenCardPath: "adjustment", eadFilingDate: "2023-08-01" })).toEqual(["adjustment"]);
+  });
+
   it("asks for the I-589's receipt without promising a USCIS alert it doesn't run", () => {
     const r = myCaseRoad({ caseBasis: "asylum", countryOfBirth: "VE" });
     expect(r.ask).toMatchObject({ field: "i589ReceiptNumber" });
