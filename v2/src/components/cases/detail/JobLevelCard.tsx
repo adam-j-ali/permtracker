@@ -12,6 +12,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { WAGE_LEVEL_CHOICES } from "@/lib/caseChoices";
 import { plainError } from "@/lib/caseWriteErrors";
 import { JOB_LEVEL_QUESTIONS_OPEN } from "@/lib/myCase/jobLevelQuestions";
+import { SOC_CODE_RE } from "@/lib/socCode";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { JobStateWages } from "./JobStateWages";
 
@@ -140,19 +141,21 @@ function Question({
   const update = useMutation(api.cases.update);
   const id = useId();
   const [draft, setDraft] = useState(value);
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const save = async () => {
     // Words typed in the job box aren't a code: only a picked one is saved.
-    if (!draft || (field === "socCode" && !/^\d{2}-\d{4}/.test(draft))) {
+    if (!draft || (field === "socCode" && !SOC_CODE_RE.test(draft))) {
       setNote(field === "socCode" ? "Pick a job from the list, or type a code such as 15-1252." : "Choose one first.");
       return;
     }
     setBusy(true);
     setNote("");
     try {
-      await update({ id: caseId, [field]: draft, ...(field === "socCode" ? { socTitle: title } : {}) } as Parameters<typeof update>[0]);
+      // The title goes with its code: a new code typed by hand has none, and the same code keeps the one it has.
+      const titled = field === "socCode" && draft !== value ? { socTitle: title } : {};
+      await update({ id: caseId, [field]: draft, ...titled } as Parameters<typeof update>[0]);
       onDone();
     } catch (e) {
       setNote(plainError(e, "That couldn't be saved just now. Try again in a minute."));
@@ -176,7 +179,10 @@ function Question({
           <SocPicker
             id={id}
             value={draft}
-            onChange={setDraft}
+            onChange={(v) => {
+              setDraft(v);
+              setTitle(null);
+            }}
             onPick={(o) => {
               setDraft(o.soc);
               setTitle(o.title);

@@ -50,6 +50,26 @@ describe("the job and wage level questions on a person's own case", () => {
     expect(calls.update).not.toHaveBeenCalled();
   });
 
+  it("keeps the saved title when the same code is saved again, and clears it when a new code is typed", async () => {
+    const change = (to?: string) => {
+      const { unmount } = show({ socCode: "15-1252", socTitle: "Software developers", jobOrderState: "TX", pwdWageLevel: "Level II" });
+      fireEvent.click(screen.getByRole("button", { name: "Change: Your job" }));
+      if (to) fireEvent.change(screen.getByLabelText("Your job"), { target: { value: to } });
+      fireEvent.click(screen.getByRole("button", { name: "Save: Your job" }));
+      return unmount;
+    };
+    const first = change();
+    await waitFor(() => expect(calls.update).toHaveBeenCalledWith({ id: ID, socCode: "15-1252" }));
+    first();
+    calls.update.mockClear();
+    const second = change("15-1253");
+    await waitFor(() => expect(calls.update).toHaveBeenCalledWith({ id: ID, socCode: "15-1253", socTitle: null }));
+    second();
+    calls.update.mockClear();
+    change("15-1252 software");
+    expect(calls.update).not.toHaveBeenCalled();
+  });
+
   it("shows DOL's wages for the saved job and state, and offers the estimate only with no level saved", () => {
     show({ socCode: "15-1252", jobOrderState: "TX" });
     expect(screen.getByText("wages 15-1252 TX")).toBeInTheDocument();
