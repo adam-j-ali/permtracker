@@ -4,7 +4,7 @@ import { readBulletinLine } from "@/lib/extension/server";
 export const dynamic = "force-dynamic";
 
 /**
- * GET /api/extension/bulletin?category=EB2&country=india: one employment line of the visa bulletin, this month's and
+ * GET /api/extension/bulletin?category=EB2&country=india: one employment or family line of the visa bulletin, this month's and
  * last month's cells as State printed them, and the line's page. No key, under the extension's shared limits.
  */
 export const GET = keylessGet(
