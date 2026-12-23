@@ -30,7 +30,9 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
 import { HowSoon } from "@/components/community/HowSoon";
-import { getCenterSummaries, getFamilySummary, getReportedSummary, getStepChoices } from "@/lib/db/reportedSummary";
+import { getCenterSummaries, getFamilySummary, getReportedSummary, getStepChoices, getStepPlaces } from "@/lib/db/reportedSummary";
+import { STEP_PLACES_ID, StepPlacesSection } from "@/components/community/StepPlacesSection";
+import { packStepPlaces } from "@/lib/stepPlaces";
 import { howSoonFigure, withinRows } from "@/lib/reportedSummary";
 import { getStepMarks } from "@/lib/db/stepMarks";
 import { StepFigures, waitingLine, WaitingSteps } from "@/components/community/StepFigures";
@@ -52,6 +54,16 @@ const FORM_SIDE: Readonly<Partial<Record<string, readonly string[]>>> = {
   "I-485": ["i485j"],
   "I-765": ["opt-premium", "opt-regular", "opt-card", "stem-premium", "stem-regular", "stem-card", "h4-ead-together", "h4-ead-alone"],
   "I-539": ["i539-visitor", "i539-student-premium", "i539-student-regular", "i539-l2", "h4-i539"],
+};
+
+/** Steps a form's page lists place by place beside those above: an I-140 kind of premium, and each form's evidence requests. */
+const FORM_PLACE_STEPS: Readonly<Partial<Record<string, readonly string[]>>> = {
+  "I-140": [
+    ...["perm", "niw"].flatMap((k) => ["with", "after", "yes", "none"].map((t) => `i140-${t}-${k}`)),
+    "rfe-answer",
+    "rfe-decision",
+  ],
+  "I-485": ["i485-rfe-answer", "i485-rfe-decision"],
 };
 
 /** The step that answers "how soon do people get it?" on each form's page, and what it brings, as a reader calls it. */
@@ -556,6 +568,12 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       : [null, null];
   // Asylum in immigration court, for the one form USCIS posts no time for. A failed read loses only its section.
   const courtDoc = page.form === "I-589" ? await getEoirCourts().catch(softFail("uscis-processing-times/[form]/page.eoirCourts", null)) : null;
+  // This form's steps, place by place. A failed read loses only that section.
+  const placeIds = [...(FORM_STEPS[page.form] ?? []), ...(FORM_SIDE[page.form] ?? []), ...(FORM_PLACE_STEPS[page.form] ?? [])];
+  const stepPlaces = placeIds.length
+    ? await getStepPlaces().catch(softFail("uscis-processing-times/[form]/page.stepPlaces", null))
+    : null;
+  const places = stepPlaces ? packStepPlaces(stepPlaces, placeIds, FAMILY_FORMS.has(page.form) ? "family" : "employment") : null;
   // Which way USCIS's newest posting moved this form's times. The hand-read I-140 figures aren't a posting we hold.
   const moves = i140Read ? null : postedMoves(await getPostedPair(page.form).catch(softFail("uscis-processing-times/[form]/page.postedPair", null)));
   // Where the waiting I-130s are held, and the quarter they left the service centers.
@@ -743,6 +761,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           ) : null}
         </PageSection>
       ) : null}
+      <StepPlacesSection data={places} />{" "}
       {page.form === "I-140" ? <ServiceCenters reports={centerReports} checks={centerChecks} /> : null}{" "}
       {(page.form === "I-140" && summary) || reportedSteps.some((st) => st.median !== null) ? shareYours : null}
     </>
@@ -781,6 +800,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ...(month && monthly && monthRows.length > 0 ? [{ id: "monthly", label: "Each month" }] : []),
     ...(i130Moved ? [{ id: I130_MOVED_ID, label: "Moved to a field office" }] : []),
     ...(officeCounts ? [{ id: "offices", label: "Each office" }] : []),
+    ...(places ? [{ id: STEP_PLACES_ID, label: "Each step by place" }] : []),
     ...(courtDoc ? [{ id: "courts", label: "In immigration court" }] : []),
     ...(page.form === "I-130" ? [{ id: FAMILY_PAROLE_ID, label: "Family reunification parole" }] : []),
     ...(optNow ? [{ id: "opt", label: "OPT and STEM OPT" }] : []),
