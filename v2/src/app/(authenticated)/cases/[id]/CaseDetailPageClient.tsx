@@ -787,7 +787,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
           <GreenCardTab caseData={caseData} />
         </TabPanel>
         <TabPanel id="documents" activeTab={activeTab}>
-          <DocumentsTab documents={caseData.documents || []} onUpload={handleUploadDocument} onDelete={handleDeleteDocument} onCategory={handleDocumentCategory} />
+          <DocumentsTab documents={caseData.documents || []} onUpload={handleUploadDocument} onDelete={handleDeleteDocument} onCategory={handleDocumentCategory} petitionForm={petitionFormOf(caseData)} />
         </TabPanel>
         <TabPanel id="notes" activeTab={activeTab}>
           <NotesTab notes={caseData.notes || []} onUpdateNotes={handleUpdateNotes} />

@@ -406,7 +406,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   const atStageName = formStages[atStage];
   const where =
     !workVisa && formStages.length > 1 && atStageName
-      ? { at: atStage + 1, total: formStages.length, name: STAGE_NAMES[atStageName] ?? atStageName }
+      ? { at: atStage + 1, total: formStages.length, name: atStageName === "i140" ? petitionFormOf(formData) : (STAGE_NAMES[atStageName] ?? atStageName) }
       : null;
 
   /**
@@ -870,7 +870,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         )}
 
         <LaterSections
-          sections={later.map((name) => ({ name, title: LATER_TITLE[name] ?? name }))}
+          sections={later.map((name) => ({ name, title: name === "i140" ? petitionFormOf(formData) : (LATER_TITLE[name] ?? name) }))}
           onOpen={(name) => {
             focusNext(() => document.querySelector<HTMLElement>(`[data-section="${name}"] h2 button`));
             openSection(name);
