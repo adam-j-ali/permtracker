@@ -16,6 +16,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { CaseDataForCalendar } from "./calendarTypes";
 import { givenNameOf } from "./caseLabel";
 import { calendarCaseNamesOpen } from "./calendarNames";
+import { FILING_NUMBER_FIELDS, filingNumbersOf, type FilingNumberField } from "./perm/filed";
 import { GREEN_CARD_DATE_FIELDS, needsLaborCertification, type GreenCardDateField } from "./perm/greenCard";
 import { workVisaFieldsOf, type WorkVisaStored } from "./perm/workVisa";
 import { I539_DATE_FIELDS, i539Open, type I539DateField } from "./i539";
@@ -136,6 +137,7 @@ export type CaseDeadlineDates = Pick<
   | "filingWindowOpens"
   | "filingWindowCloses"
   | "recruitmentWindowCloses"
+  | FilingNumberField
 >;
 
 /**
@@ -150,6 +152,7 @@ export function caseDeadlineDates(caseDoc: Doc<"cases">): CaseDeadlineDates {
       i140ReceiptDate: caseDoc.i140ReceiptDate,
       i140ApprovalDate: caseDoc.i140ApprovalDate,
       i140DenialDate: caseDoc.i140DenialDate,
+      ...filingNumbersOf({ ...caseDoc, caseNumber: undefined, eta9089CaseNumber: undefined }),
       // A PERM's recruitment facts, hidden with its dates.
       isProfessionalOccupation: false,
       additionalRecruitmentMethods: [],
@@ -187,6 +190,8 @@ export function caseDeadlineDates(caseDoc: Doc<"cases">): CaseDeadlineDates {
     i140ReceiptDate: caseDoc.i140ReceiptDate,
     i140ApprovalDate: caseDoc.i140ApprovalDate,
     i140DenialDate: caseDoc.i140DenialDate,
+    // The numbers that say a filing was made when its day isn't typed (perm/filed.ts), each only when the case has it
+    ...filingNumbersOf(caseDoc),
     // What the rules need besides the dates
     isProfessionalOccupation: caseDoc.isProfessionalOccupation,
     additionalRecruitmentMethods: caseDoc.additionalRecruitmentMethods,

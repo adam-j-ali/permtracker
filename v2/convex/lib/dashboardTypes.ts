@@ -5,6 +5,7 @@
 
 import type { Id } from "../_generated/dataModel";
 import type { CaseStatus, ProgressStatus } from "./perm/statusTypes";
+import type { FilingNumbers } from "./perm/filed";
 import type { CaseBasis, EbCategory } from "./perm/greenCard";
 import type { CaseType, WorkVisaTextField } from "./perm/workVisa";
 import type { WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
@@ -93,14 +94,15 @@ export interface CaseDataForDeadlines
     // What a naturalization case's first day to file is counted from (perm/deadlines/n400Deadlines.ts)
     N400Dates,
     // What an OPT case's days are drawn from (perm/deadlines/optDeadlines.ts)
-    Partial<Record<OptInputField, string>> {
+    Partial<Record<OptInputField, string>>,
+    // The numbers that say a filing was made when its day isn't typed (perm/filed.ts)
+    FilingNumbers {
   /** The case's kind (perm/workVisa.ts): an H-1B or H-2 case's deadlines are its own, from the fields above. */
   caseType?: CaseType;
   h1bRecapturedDays?: number;
 
   // Identification (optional - only used when building full DeadlineItem)
   _id?: string;
-  caseNumber?: string;
   employerName: string;
   beneficiaryIdentifier?: string; // Optional - falls back to positionTitle for display
 

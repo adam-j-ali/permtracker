@@ -1,0 +1,68 @@
+/**
+ * Whether a filing has been made, for every rule that stops, starts or counts on it: the deadlines, the closing of a
+ * case past one, the lists and the case page's windows. A filing is on the case by its day, by the number the agency
+ * gave it (`stepsBegun`), by its receipt day, or by a decision on it: nothing is decided that wasn't filed.
+ *
+ * Each reads its own step's facts and no other's: a later step says more on the road (road/caseRoadView.ts PROOFS), but
+ * a deadline dropped on a guess is one missed.
+ */
+import { workPermitOnAsylum } from "./greenCard";
+import { stepsBegun, type StepsBegunInput } from "./statusCalculation";
+
+/** What the filings are read from, as a case or a page holds it: an empty string or a null says nothing. */
+export type FiledInput = { [K in keyof StepsBegunInput]?: string | null } & {
+  caseBasis?: string | null;
+  eta9089CertificationDate?: string | null;
+  eta9089DenialDate?: string | null;
+  i140ReceiptDate?: string | null;
+  i140ApprovalDate?: string | null;
+  i140DenialDate?: string | null;
+  i485FilingDate?: string | null;
+  i485ReceiptDate?: string | null;
+  i485ApprovalDate?: string | null;
+  i485DenialDate?: string | null;
+};
+
+/** The numbers these read, which whatever hands a case on to a deadline rule has to carry beside its dates. */
+export const FILING_NUMBER_FIELDS = [
+  "caseNumber",
+  "eta9089CaseNumber",
+  "i140ReceiptNumber",
+  "i485ReceiptNumber",
+  "i485jReceiptNumber",
+  "eadReceiptNumber",
+  "apReceiptNumber",
+] as const;
+export type FilingNumberField = (typeof FILING_NUMBER_FIELDS)[number];
+export type FilingNumbers = Partial<Record<FilingNumberField, string>>;
+
+/** Each of those numbers the case holds, and nothing else: a case with none adds no key. */
+export function filingNumbersOf(c: Partial<Record<FilingNumberField, string | null>>): FilingNumbers {
+  const out: FilingNumbers = {};
+  for (const field of FILING_NUMBER_FIELDS) {
+    const value = c[field];
+    if (value) out[field] = value;
+  }
+  return out;
+}
+
+const begun = (c: FiledInput) => stepsBegun(c as StepsBegunInput);
+
+/** The ETA 9089 is filed. A wage request's number or an office's own reference in the DOL case number box isn't one. */
+export function eta9089Filed(c: FiledInput): boolean {
+  return begun(c).eta9089 || !!c.eta9089CertificationDate || !!c.eta9089DenialDate;
+}
+
+/** The I-140 is filed. */
+export function i140Filed(c: FiledInput): boolean {
+  return begun(c).i140 || !!c.i140ReceiptDate || !!c.i140ApprovalDate || !!c.i140DenialDate;
+}
+
+/**
+ * The I-485 is filed. Its Supplement J, or a work permit or travel document filed on it, says so too; an asylum
+ * applicant's work permit rides on the I-589, so it doesn't.
+ */
+export function i485Filed(c: FiledInput): boolean {
+  const own = workPermitOnAsylum(c) ? { ...c, eadReceiptNumber: undefined, apReceiptNumber: undefined } : c;
+  return begun(own).i485 || !!c.i485FilingDate || !!c.i485ReceiptDate || !!c.i485ApprovalDate || !!c.i485DenialDate;
+}

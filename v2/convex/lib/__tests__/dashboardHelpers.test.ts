@@ -124,7 +124,7 @@ describe("sortByUrgency", () => {
 
 describe("extractDeadlines", () => {
   it("lists no PERM deadline for a case whose category needs no labor certification, whatever PERM dates it kept", () => {
-    const fields = { pwdDeterminationDate: "2024-12-01", pwdExpirationDate: "2099-06-30", eta9089CertificationDate: "2099-01-02" };
+    const fields = { pwdDeterminationDate: "2024-12-01", pwdExpirationDate: "2099-06-30" };
     expect(extractDeadlines(createMinimalCase(fields), TODAY_ISO).length).toBeGreaterThan(0);
     expect(extractDeadlines(createMinimalCase({ ...fields, ebCategory: "EB-2-NIW" }), TODAY_ISO)).toEqual([]);
   });

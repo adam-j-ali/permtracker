@@ -324,6 +324,7 @@ import type * as lib_perm_deadlines_renewalDeadlines from "../lib/perm/deadlines
 import type * as lib_perm_deadlines_timezones from "../lib/perm/deadlines/timezones.js";
 import type * as lib_perm_deadlines_types from "../lib/perm/deadlines/types.js";
 import type * as lib_perm_deadlines_workVisaDeadlines from "../lib/perm/deadlines/workVisaDeadlines.js";
+import type * as lib_perm_filed from "../lib/perm/filed.js";
 import type * as lib_perm_greenCard from "../lib/perm/greenCard.js";
 import type * as lib_perm_index from "../lib/perm/index.js";
 import type * as lib_perm_recruitment_applicantReport from "../lib/perm/recruitment/applicantReport.js";
@@ -873,6 +874,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/deadlines/timezones": typeof lib_perm_deadlines_timezones;
   "lib/perm/deadlines/types": typeof lib_perm_deadlines_types;
   "lib/perm/deadlines/workVisaDeadlines": typeof lib_perm_deadlines_workVisaDeadlines;
+  "lib/perm/filed": typeof lib_perm_filed;
   "lib/perm/greenCard": typeof lib_perm_greenCard;
   "lib/perm/index": typeof lib_perm_index;
   "lib/perm/recruitment/applicantReport": typeof lib_perm_recruitment_applicantReport;

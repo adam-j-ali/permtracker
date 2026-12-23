@@ -19,6 +19,7 @@ import {
   getFirstRecruitmentDate,
 } from "../dates/filingWindow";
 import { pwdFilingLimitFromCase } from "../dates/pwdValidity";
+import { filingNumbersOf } from "../filed";
 import { workVisaFieldsOf } from "../workVisa";
 import { auditFieldsOf } from "./auditAnswer";
 import { pwdRfiFieldsOf } from "./pwdRfi";
@@ -78,7 +79,8 @@ export function buildDeadlineInput(c: LooseDeadlineCaseData): CaseDataForDeadlin
 
   return {
     _id: c._id || undefined,
-    caseNumber: c.caseNumber || undefined,
+    // The numbers that say a filing was made when its day isn't typed (filed.ts), each only when the case has it.
+    ...filingNumbersOf(c),
     employerName: c.employerName || undefined,
     beneficiaryIdentifier: c.beneficiaryIdentifier || undefined,
     caseBasis: c.caseBasis || undefined,

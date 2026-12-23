@@ -7,6 +7,8 @@
  * Per perm_flow.md (deadline supersession section):
  * "A deadline becomes inactive/met once the field has a value"
  *
+ * A filing counts by its day, its number, its receipt or a decision on it (filed.ts).
+ *
  * @module
  */
 
@@ -24,6 +26,7 @@ import { pwdBearingFromCase } from "../dates/pwdValidity";
 import { denialReviewStep } from "../calculators/denialReview";
 import { rfeEntriesOn, rfeFormsFor } from "../rfeForms";
 import { casePremium } from "../calculators/casePremium";
+import { eta9089Filed, i140Filed } from "../filed";
 import { needsLaborCertification } from "../greenCard";
 import { auditAsOne } from "./auditAnswer";
 import { caseTypeOf } from "../workVisa";
@@ -238,7 +241,7 @@ function checkPwdRfiActive(caseData: CaseDataForDeadlines): DeadlineActiveStatus
   if (!caseData.pwdRfiDueDate) return { isActive: false, supersededReason: SUPERSESSION_REASONS.NO_DATE };
   if (caseData.pwdRfiSubmittedDate) return { isActive: false, supersededReason: SUPERSESSION_REASONS.RFI_RESPONDED };
   if (caseData.pwdDeterminationDate) return { isActive: false, supersededReason: SUPERSESSION_REASONS.PWD_ISSUED };
-  if (caseData.eta9089FilingDate) return { isActive: false, supersededReason: SUPERSESSION_REASONS.ETA9089_FILED };
+  if (eta9089Filed(caseData)) return { isActive: false, supersededReason: SUPERSESSION_REASONS.ETA9089_FILED };
   return { isActive: true };
 }
 
@@ -257,7 +260,7 @@ function checkPwdExpirationActive(
   }
 
   // Superseded when ETA 9089 filed
-  if (caseData.eta9089FilingDate) {
+  if (eta9089Filed(caseData)) {
     return { isActive: false, supersededReason: SUPERSESSION_REASONS.ETA9089_FILED };
   }
 
@@ -284,7 +287,7 @@ function checkFilingWindowActive(
   caseData: CaseDataForDeadlines
 ): DeadlineActiveStatus {
   // Superseded when ETA 9089 filed
-  if (caseData.eta9089FilingDate) {
+  if (eta9089Filed(caseData)) {
     return { isActive: false, supersededReason: SUPERSESSION_REASONS.ETA9089_FILED };
   }
 
@@ -303,7 +306,7 @@ function checkFilingWindowActive(
 function checkRecruitmentWindowActive(
   caseData: CaseDataForDeadlines
 ): DeadlineActiveStatus {
-  if (caseData.eta9089FilingDate) {
+  if (eta9089Filed(caseData)) {
     return { isActive: false, supersededReason: SUPERSESSION_REASONS.ETA9089_FILED };
   }
 
@@ -328,7 +331,7 @@ function checkPerStepActive(
   completionReason: SupersessionReason
 ): DeadlineActiveStatus {
   // Superseded when ETA 9089 filed
-  if (caseData.eta9089FilingDate) {
+  if (eta9089Filed(caseData)) {
     return { isActive: false, supersededReason: SUPERSESSION_REASONS.ETA9089_FILED };
   }
 
@@ -355,7 +358,7 @@ function checkI140DeadlineActive(
   }
 
   // Superseded when I-140 filed
-  if (caseData.i140FilingDate) {
+  if (i140Filed(caseData)) {
     return { isActive: false, supersededReason: SUPERSESSION_REASONS.I140_FILED };
   }
 

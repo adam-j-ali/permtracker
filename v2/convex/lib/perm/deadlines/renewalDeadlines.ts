@@ -18,6 +18,7 @@
  */
 
 import { isValidISODate } from "../dates";
+import { i485Filed, type FiledInput } from "../filed";
 import { EAD_RENEWAL_NOTE, eadRenewalOpens } from "../calculators/eadRenewal";
 
 export const RENEWAL_DEADLINE_TYPES = ["ead_renewal_opens", "ead_expiration", "ap_expiration"] as const;
@@ -76,13 +77,16 @@ export function renewalFieldsOf(c: RenewalDeadlineCase): Partial<Record<RenewalI
   return out;
 }
 
-/** Where the I-485 stands, as these dates read it: an approval wins over a denial, as it does for the stage. */
+/**
+ * Where the I-485 stands, as these dates read it: an approval wins over a denial, as it does for the stage. Filed is by
+ * its day, its receipt or a receipt that rides on it (filed.ts), so a case holding only a number is reminded too.
+ */
 export type I485Standing = "not-filed" | "pending" | "approved" | "denied";
 
-export function i485Standing(c: RenewalDeadlineCase): I485Standing {
+export function i485Standing(c: RenewalDeadlineCase & FiledInput): I485Standing {
   if (c.i485ApprovalDate) return "approved";
   if (c.i485DenialDate) return "denied";
-  if (c.i485FilingDate || c.i485ReceiptDate) return "pending";
+  if (i485Filed(c)) return "pending";
   return "not-filed";
 }
 
