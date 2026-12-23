@@ -22,6 +22,7 @@ const { internal } = await import("../_generated/api");
 const { webhookSecret } = await import("../lib/telegramDelivery");
 const { ANSWERED_COMMANDS, readUpdate } = await import("../lib/telegramRoutes");
 const { BOT_COMMANDS, MENU_COMMANDS, menuCommands } = await import("../lib/telegramCommands");
+const ALL_ON = { account: true, month: true };
 const { FOLLOW_HOW, HELP_REPLY, helpReply, LIST_FOOT } = await import("../lib/telegramWords");
 const { SITE_URL } = await import("../lib/links");
 
@@ -99,21 +100,22 @@ describe("one list of commands for the reader and the menu", () => {
   });
 
   it("stays inside Telegram's limits: 1 to 32 lowercase letters, digits or underscores, 1 to 256 characters a description, 100 commands", () => {
-    expect(menuCommands(true).length).toBeLessThanOrEqual(100);
+    expect(menuCommands(ALL_ON).length).toBeLessThanOrEqual(100);
     for (const c of BOT_COMMANDS) expect(c.command).toMatch(/^[a-z0-9_]{1,32}$/);
-    for (const c of menuCommands(true)) {
+    for (const c of menuCommands(ALL_ON)) {
       expect(c.description.length, c.command).toBeGreaterThanOrEqual(1);
       expect(c.description.length, c.command).toBeLessThanOrEqual(256);
       expect(c.description, c.command).not.toMatch(/[—!]/);
     }
   });
 
-  it("names each menu command in the help, the account's only while linking is on", () => {
+  it("names each menu command in the help, the account's and /month only while their switches are on", () => {
     for (const { command } of MENU_COMMANDS) if (command !== "help") expect(HELP_REPLY, command).toContain(`/${command}`);
     expect(HELP_REPLY).toContain("/daily now");
     expect(HELP_REPLY).not.toContain("/mine");
-    for (const { command } of menuCommands(true)) if (command !== "help") expect(helpReply(true), command).toContain(`/${command}`);
-    expect(menuCommands(true).map((c) => c.command)).toEqual(["case", "uscis", "block", "bulletin", "queue", "today", "daily", "office", "nvc", "consulate", "wages", "premium", "approvals", "court", "list", "mine", "link", "unlink", "help", "stop"]);
+    expect(HELP_REPLY).not.toContain("/month");
+    for (const { command } of menuCommands(ALL_ON)) if (command !== "help") expect(helpReply(ALL_ON), command).toContain(`/${command}`);
+    expect(menuCommands(ALL_ON).map((c) => c.command)).toEqual(["case", "uscis", "block", "bulletin", "queue", "month", "today", "daily", "office", "nvc", "consulate", "wages", "premium", "approvals", "court", "list", "mine", "link", "unlink", "help", "stop"]);
   });
 
   it("keeps the old forms: /start with a code, a bot's name after a command, and the help for a command with words it takes none of", () => {

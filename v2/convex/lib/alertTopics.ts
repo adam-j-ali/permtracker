@@ -37,9 +37,9 @@ export const ALERT_TOPICS = {
   // (convex/employerPushAlerts.ts).
   queue: { email: "queue", push: "queuePushAlerts", telegram: "queue" },
   employer: { email: "employer", push: "employerPushAlerts", telegram: "employer" },
-  // USCIS reaching a form's filing month, for someone with no receipt number (convex/monthAlerts.ts). Email only: its
-  // one email answers it, and a browser or a chat follow would need a table and a kind of its own first.
-  month: { email: "month", push: null, telegram: null },
+  // USCIS reaching a form's filing month, for someone with no receipt number (convex/monthAlerts.ts), by email or in
+  // Telegram (behind TELEGRAM_MONTH_OPEN). A browser follow would need a table of its own first.
+  month: { email: "month", push: null, telegram: "month" },
   // USCIS posting a new processing time for a form or a field office (convex/postedAlerts.ts). Email only for now: a
   // browser or a chat follow would need a table and a kind of its own first.
   posted: { email: "posted", push: null, telegram: null },

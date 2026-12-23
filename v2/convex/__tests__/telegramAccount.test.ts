@@ -142,7 +142,7 @@ describe("the switch", () => {
     await t.action(internal.telegramSetup.connect, {});
     const menu = calls.find((c) => c.method === "setMyCommands")?.body.commands as { command: string }[];
     expect(menu.map((c) => c.command)).not.toContain("mine");
-    expect(menu).toEqual(menuCommands(false));
+    expect(menu).toEqual(menuCommands({ account: false, month: false }));
   });
 
   it("puts the account commands in the menu once on", async () => {

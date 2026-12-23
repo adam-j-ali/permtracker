@@ -24,6 +24,7 @@ const KIND_LABEL: Record<TelegramData["follows"][number]["kind"], string> = {
   block: "Receipt block",
   bulletin: "Bulletin line",
   queue: "DOL's queue",
+  month: "USCIS filing month",
   employer: "Employer",
 };
 
@@ -52,7 +53,7 @@ function Figure({ label, value, note }: { label: string; value: string; note?: s
 
 export function TelegramPanel({ data }: { data: TelegramData | undefined }) {
   if (!data) return <Skeleton className="h-64" />;
-  const openTotal = data.open.case + data.open.receipt + data.open.block + data.open.bulletin + data.open.queue + data.open.employer;
+  const openTotal = data.open.case + data.open.receipt + data.open.block + data.open.bulletin + data.open.queue + data.open.month + data.open.employer;
   const status = !data.botReady
     ? { tone: "border-data-bad", text: "The bot's token isn't set on this deployment: nothing is sent." }
     : data.failedLast24h > 0
@@ -76,6 +77,7 @@ export function TelegramPanel({ data }: { data: TelegramData | undefined }) {
             count(data.open.block, "block", "blocks"),
             count(data.open.bulletin, "bulletin line", "bulletin lines"),
             count(data.open.queue, "queue month", "queue months"),
+            count(data.open.month, "USCIS month", "USCIS months"),
             count(data.open.employer, "employer", "employers"),
           ].join(", ")}
         />

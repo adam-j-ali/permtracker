@@ -131,6 +131,7 @@ const COMMAND_READS: Record<BotCommandName, (rest: string) => Ask | null> = {
   block: (rest) => ({ act: "follow", kind: "block", text: rest }),
   bulletin: (rest) => ({ act: "follow", kind: "bulletin", text: rest }),
   queue: (rest) => ({ act: "follow", kind: "queue", text: rest }),
+  month: (rest) => ({ act: "follow", kind: "month", text: rest }),
   employer: (rest) => ({ act: "follow", kind: "employer", text: rest }),
   // /today is /daily now (convex/lib/telegramDailyParts.ts): the day's figures at once, nothing changed.
   today: (rest) => ({ act: "daily", text: rest ? `now ${rest}` : "now" }),
