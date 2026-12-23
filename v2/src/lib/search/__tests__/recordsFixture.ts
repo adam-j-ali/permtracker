@@ -661,5 +661,10 @@ function makeUscisFigures(db: DatabaseSync): void {
       ('a', '2026-01-05', '2026-04-15', '2022-03', 'approved', 'with filing', 1, 'H1B', '2026-04-15', 1, 'employment', 'eb2', 'India', 'San Jose, California', NULL, 'Telegram'),
       ('h', NULL, NULL, '2021-08-02', NULL, 'none', NULL, NULL, '2026-03-09', 1, 'employment', 'eb2', 'India', NULL, 'Mumbai', 'Community sheet'),
       ('own', '2026-02-01', '2026-08-01', NULL, 'approved', NULL, NULL, NULL, '2026-08-01', 0, 'employment', 'eb3', NULL, 'Houston, Texas', NULL, '');
+    INSERT INTO reported_cases (case_id, nvc_complete, consular_scheduled, consular_interview, visa_issued, consular_outcome, as_of, listed, kind, category_code, country, post_name, found_in) VALUES
+      ('m1', '2026-01-10', '2026-02-01', '2026-03-11', '2026-03-20', 'issued', '2026-03-20', 1, 'family', 'family-ir', 'India', 'Mumbai', 'Community sheet'),
+      ('m2', '2026-01-10', NULL, '2026-04-10', NULL, '221g', '2026-04-10', 1, 'employment', 'eb3', 'India', 'Mumbai', 'Reddit'),
+      ('m3', '2026-02', NULL, '2026-04-20', NULL, 'refused', '2026-04-20', 1, 'family', 'family-f2a', NULL, NULL, 'Discord'),
+      ('ownpost', '2026-01-10', NULL, '2026-05-01', '2026-05-09', 'issued', '2026-05-09', 0, 'family', 'family-ir', NULL, 'Mumbai', '');
   `);
 }
