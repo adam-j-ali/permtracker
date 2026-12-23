@@ -531,7 +531,8 @@ def check_words_and_indexes() -> None:
     check("with its own statistics", ix.execute("SELECT count(*) FROM sqlite_stat1 WHERE idx = ?", [one]).fetchone()[0], 1)
     plan = " ".join(str(r[-1]) for r in ix.execute(by_state))
     check("it's read by program, status and state, in filing order",
-          ("program=? AND status_group=? AND state=?" in plan, "LAST TERM OF ORDER BY" in plan), (True, True))
+          # Only the case number's tie is left to sort; each SQLite words that part its own way, and a whole sort one way.
+          ("program=? AND status_group=? AND state=?" in plan, "TEMP B-TREE FOR ORDER BY" in plan), (True, False))
     check("a name no index has is refused", run(db, "--index", "case_search_nothing")[0], 2)
     run(db, "--indexes")
     # Dec 8 2026, live: a search filtered to one DOL status ("status = ?" beside its programs) counted by reading every

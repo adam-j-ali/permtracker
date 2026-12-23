@@ -78,6 +78,8 @@ vi.mock("convex/react", async () => {
       if (getFunctionName(ref) === "uscisAccountReads:updatesMine") return undefined;
       // By name, never by call order: a slow run renders in another order and gave the case the profile's answer.
       if (getFunctionName(ref) === "users:currentUserProfile") return mockUserProfile();
+      // Every other part's own query is still loading here: the case's record answers for the case alone.
+      if (!getFunctionName(ref).startsWith("cases:")) return undefined;
       mutationPositionInRender = 0;
       return mockCaseData();
     },
