@@ -65,7 +65,7 @@ import { dolNow, howLongSentence, queueLine, waitLead } from "@/lib/dolNow";
 import { getPermBoard } from "@/lib/db/board";
 import { getPermWaitTrend, getPwdLine } from "@/lib/db/pwdDayQueue";
 import { WaitTrendChart } from "@/components/numbers/WaitTrendChart";
-import { speedVerdict, yearOnYear } from "@/lib/pwdNow";
+import { speedVerdict, yearChangeSentence, yearOnYear } from "@/lib/pwdNow";
 import { longDate, monthYear } from "@convex/lib/months";
 import { formatInt } from "@/lib/format";
 import { REPORTED_PLACES } from "@/lib/reportedCases";
@@ -318,6 +318,8 @@ export async function WaitSection() {
   // The newest whole month of decisions against the same month a year before.
   const waitNewest = waitTrend ? [...waitTrend.months].reverse().find((m) => !m.partial) : undefined;
   const waitYoy = waitTrend ? yearOnYear(waitTrend) : null;
+  // The change from a year before, in words, for the section's first lines.
+  const waitChange = waitYoy ? yearChangeSentence(waitYoy) : null;
   return (
     <section id="wait" aria-labelledby="wait-h" className="mt-16 scroll-mt-24 border-t-2 border-border pt-10">
       <JsonLdScript schema={datasetSchema} />
@@ -334,6 +336,7 @@ export async function WaitSection() {
             <p className="mt-4 font-heading text-4xl font-bold leading-tight tabular-nums sm:text-5xl">
               {lead.headline.replace(/^about /, "About ")}
             </p>{" "}
+            {waitChange ? <p className="mt-3 max-w-2xl text-lg font-semibold leading-relaxed">{waitChange}</p> : null}{" "}
             <p className="mt-3 max-w-2xl text-lg leading-relaxed">{lead.measuredSentence}</p>{" "}
             {lead.dolSentence ? <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">{lead.dolSentence}</p> : null}
           </>

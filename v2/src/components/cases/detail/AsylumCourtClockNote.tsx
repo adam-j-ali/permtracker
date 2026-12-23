@@ -16,13 +16,14 @@ const days = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
 const CODE_SOURCE = "The immigration court's online portal for respondents lists your codes, or your attorney can look them up.";
 
 /** The answer first, then what it was counted from. */
-function wordsFor(c: CourtClock): { answer: string; detail: string } {
+function wordsFor(c: CourtClock): { answer: string; detail: string; rest?: string[] } {
   if (c.state === "missing") {
     const list = c.days.map((d) => longDate(d) ?? d);
     const named = list.length > 3 ? `${list.slice(0, 3).join("; ")} and ${list.length - 3} more` : list.length > 1 ? `${list.slice(0, -1).join("; ")} and ${list.at(-1)}` : list[0];
     return {
       answer: "We can't count your work permit days yet.",
       detail: `Add the adjournment code for the ${list.length === 1 ? "hearing" : "hearings"} on ${named}. ${CODE_SOURCE}`,
+      rest: list.slice(3),
     };
   }
   if (c.state === "decided") {
@@ -70,7 +71,7 @@ export function AsylumCourtClockNote({
   /** Drawn on /tools/asylum-clock itself, which the link would only reload and which says whose count matters for every court case. */
   onCalculator?: boolean;
 }) {
-  const { answer, detail } = wordsFor(clock);
+  const { answer, detail, rest } = wordsFor(clock);
   return (
     <div className={className}>
       <p className="text-base leading-relaxed">
@@ -79,6 +80,18 @@ export function AsylumCourtClockNote({
         </b>{" "}
         <KeepWhole>{detail}</KeepWhole>
       </p>{" "}
+      {rest?.length ? (
+        <details>
+          <summary className="link inline-flex min-h-11 cursor-pointer items-center font-semibold">
+            {rest.length === 1 ? "Show the other hearing" : `Show the other ${rest.length} hearings`}
+          </summary>{" "}
+          <ul className="mb-2 list-disc pl-5 text-base">
+            {rest.map((d) => (
+              <li key={d}>{d}{" "}</li>
+            ))}
+          </ul>
+        </details>
+      ) : null}{" "}
       {clock.state === "missing" && caseId ? (
         <Link href={buildEditSectionUrl(caseId, "greenCard")} className="link mr-4 inline-flex min-h-11 items-center gap-1 font-semibold">
           Add the codes <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
