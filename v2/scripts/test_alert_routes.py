@@ -29,7 +29,7 @@ LIST = HERE / "data" / "alert_routes.json"
 FILES: dict[str, list[str]] = {
     "alarm": ["scripts/oracle/bin/permtracker-alarm"],
     "defense": ["scripts/oracle/bin/permtracker-defend"],
-    "watch": ["convex/serverWatch.ts", "convex/lib/serverWatch.ts"],
+    "watch": ["convex/serverWatch.ts", "convex/lib/serverWatch.ts", "convex/lib/receiptWatch.ts"],
     "errors": ["convex/systemErrors.ts", "convex/lib/errorRecording.ts"],
     "notices": [],      # every Convex file that calls sendAdminNotificationEmail (found below)
     "mail": [],         # every sendOwnerMail kind (found below)

@@ -31,6 +31,7 @@ import {
   reportSubject,
   reportText,
   worstStatus,
+  type ReceiptGap,
   type ReceiptLag,
 } from "./lib/dailyReportCompose";
 import { getResend } from "./lib/email";
@@ -89,6 +90,19 @@ async function receiptLag(ctx: QueryCtx, now: number): Promise<ReceiptLag | null
     alerts: lags.length,
     medianMs: lags.length % 2 === 1 ? lags[mid]! : (lags[mid - 1]! + lags[mid]!) / 2,
     longestMs: lags[lags.length - 1]!,
+  };
+}
+
+/** How long a change could have waited for us, over the last seven days' moves (uscisWatchMeta.moveGaps); null with none. */
+function receiptGap(moveGaps: readonly { day: string; minutes: number }[] | undefined, now: number): ReceiptGap | null {
+  const from = easternDay(now - 7 * MS_PER_DAY);
+  const gaps = (moveGaps ?? []).filter((g) => g.day > from).map((g) => g.minutes).sort((a, b) => a - b);
+  if (gaps.length === 0) return null;
+  const mid = gaps.length >> 1;
+  return {
+    changes: gaps.length,
+    medianMinutes: gaps.length % 2 === 1 ? gaps[mid]! : Math.round((gaps[mid - 1]! + gaps[mid]!) / 2),
+    longestMinutes: gaps[gaps.length - 1]!,
   };
 }
 
@@ -153,6 +167,7 @@ export const facts = internalQuery({
       receiptResultsAt: receiptMeta?.lastResultsAt ?? null,
       receiptsWatched: receiptMeta?.receipts ?? 0,
       receiptLag: await receiptLag(ctx, now),
+      receiptGap: receiptGap(receiptMeta?.moveGaps, now),
       passes: (await ctx.db.query("newsPasses").take(10)).map((r) => ({ pass: r.pass, askedAt: r.askedAt, ranAt: r.ranAt ?? null })),
     };
     // Browser notifications and Telegram messages since yesterday (convex/channelSends.ts): counts only.
