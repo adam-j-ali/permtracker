@@ -44,6 +44,7 @@ import { PERSONAL_DOC_DEADLINE_TYPES, personalDocDeadlineDate } from "./personal
 import { I751_DEADLINE_TYPES, I751_OPENINGS, i751DeadlineDate, isI751DeadlineType } from "./i751Deadlines";
 import { N400_DEADLINE_TYPES, N400_OPENINGS, isN400DeadlineType, n400DeadlineDate } from "./n400Deadlines";
 import { OPT_DEADLINE_TYPES, optDeadlineDate } from "./optDeadlines";
+import { DOL_REVIEW_DEADLINE_TYPES, dolReviewDeadlineDate, dolReviewLapsed } from "./dolReviewDeadlines";
 import { caseTypeOf } from "../workVisa";
 import { rfeEntriesOn, rfeFormsFor } from "../rfeForms";
 import { getFirstRecruitmentDate, pwdStepLimitFromCase, subtractBusinessDays } from "../dates";
@@ -141,6 +142,12 @@ export function extractActiveDeadlines(
       continue;
     }
     if (deadline) deadlines.push(deadline);
+  }
+
+  // A PERM's wage review and supervised recruitment (dolReviewDeadlines.ts).
+  for (const type of DOL_REVIEW_DEADLINE_TYPES) {
+    const deadline = extractSingleDeadline(type, dolReviewDeadlineDate(type, caseData), caseData, resolveToday(type));
+    if (deadline && !dolReviewLapsed(type, caseData, deadline.daysUntil)) deadlines.push(deadline);
   }
 
   // A pending I-485's work permit and travel document (renewalDeadlines.ts). The renewal's first day, once passed, is
@@ -352,7 +359,7 @@ export { isDeadlineActive } from "./isDeadlineActive";
 export function getActiveDeadlineTypes(
   caseData: CaseDataForDeadlines
 ): DeadlineType[] {
-  return [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES, ...I751_DEADLINE_TYPES, ...N400_DEADLINE_TYPES, ...OPT_DEADLINE_TYPES].filter(
+  return [...ALL_DEADLINE_TYPES, ...DOL_REVIEW_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...PERSONAL_DOC_DEADLINE_TYPES, ...I751_DEADLINE_TYPES, ...N400_DEADLINE_TYPES, ...OPT_DEADLINE_TYPES].filter(
     (type) => isDeadlineActive(type, caseData).isActive
   );
 }
@@ -464,6 +471,10 @@ export function shouldRemindForDeadline(
       return !!caseData.eta9089DenialDate;
     case "balca_request_due":
       return !!caseData.eta9089ReconsiderationDeniedDate;
+    case "pwd_review_due":
+    case "supervised_ad_due":
+    case "supervised_report_due":
+      return !!dolReviewDeadlineDate(deadlineType, caseData);
     case "ead_renewal_opens":
     case "ead_expiration":
     case "ap_expiration":

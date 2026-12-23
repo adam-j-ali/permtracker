@@ -204,6 +204,7 @@ import type * as lib_documents from "../lib/documents.js";
 import type * as lib_dolCaseNumber from "../lib/dolCaseNumber.js";
 import type * as lib_dolFinal from "../lib/dolFinal.js";
 import type * as lib_dolProcessingTimes from "../lib/dolProcessingTimes.js";
+import type * as lib_dolReviewSteps from "../lib/dolReviewSteps.js";
 import type * as lib_dolQueueValidator from "../lib/dolQueueValidator.js";
 import type * as lib_email from "../lib/email.js";
 import type * as lib_emailAllowance from "../lib/emailAllowance.js";
@@ -318,6 +319,7 @@ import type * as lib_perm_dates_monthUtils from "../lib/perm/dates/monthUtils.js
 import type * as lib_perm_dates_pwdValidity from "../lib/perm/dates/pwdValidity.js";
 import type * as lib_perm_deadlines_auditAnswer from "../lib/perm/deadlines/auditAnswer.js";
 import type * as lib_perm_deadlines_buildDeadlineInput from "../lib/perm/deadlines/buildDeadlineInput.js";
+import type * as lib_perm_deadlines_dolReviewDeadlines from "../lib/perm/deadlines/dolReviewDeadlines.js";
 import type * as lib_perm_deadlines_extractActiveDeadlines from "../lib/perm/deadlines/extractActiveDeadlines.js";
 import type * as lib_perm_deadlines_i751Deadlines from "../lib/perm/deadlines/i751Deadlines.js";
 import type * as lib_perm_deadlines_index from "../lib/perm/deadlines/index.js";
@@ -762,6 +764,7 @@ declare const fullApi: ApiFromModules<{
   "lib/dolCaseNumber": typeof lib_dolCaseNumber;
   "lib/dolFinal": typeof lib_dolFinal;
   "lib/dolProcessingTimes": typeof lib_dolProcessingTimes;
+  "lib/dolReviewSteps": typeof lib_dolReviewSteps;
   "lib/dolQueueValidator": typeof lib_dolQueueValidator;
   "lib/email": typeof lib_email;
   "lib/emailAllowance": typeof lib_emailAllowance;
@@ -876,6 +879,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/dates/pwdValidity": typeof lib_perm_dates_pwdValidity;
   "lib/perm/deadlines/auditAnswer": typeof lib_perm_deadlines_auditAnswer;
   "lib/perm/deadlines/buildDeadlineInput": typeof lib_perm_deadlines_buildDeadlineInput;
+  "lib/perm/deadlines/dolReviewDeadlines": typeof lib_perm_deadlines_dolReviewDeadlines;
   "lib/perm/deadlines/extractActiveDeadlines": typeof lib_perm_deadlines_extractActiveDeadlines;
   "lib/perm/deadlines/i751Deadlines": typeof lib_perm_deadlines_i751Deadlines;
   "lib/perm/deadlines/index": typeof lib_perm_deadlines_index;

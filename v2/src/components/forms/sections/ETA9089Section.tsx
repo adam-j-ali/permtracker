@@ -26,6 +26,7 @@ import type { ValidationState } from "@/hooks/useDateFieldValidation";
 import { CharLimit } from "@/components/ui/char-limit";
 import { DolNumberFinder } from "@/components/forms/DolNumberFinder";
 import { DolRecordFill } from "@/components/forms/DolRecordFill";
+import { SupervisedRecruitmentFields } from "./DolReviewFields";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 // ============================================================================
@@ -33,6 +34,8 @@ import { keepWhole } from "@/components/ui/keep-whole";
 // ============================================================================
 
 export interface ETA9089SectionProps {
+  /** Whether a case may keep supervised recruitment yet (DOL_REVIEW_STEPS_OPEN); one already held always shows. */
+  reviewOpen?: boolean;
   /**
    * Form field values (optional when using FormSectionProvider context)
    */
@@ -454,6 +457,8 @@ export function ETA9089Section(props: ETA9089SectionProps) {
             <p>{warnings.eta9089FilingDate}</p>
           </div>
         )}
+
+        <SupervisedRecruitmentFields open={props.reviewOpen ?? false} filed={!!values.eta9089FilingDate} values={values} errors={errors} onChange={onChange} />
 
         {/* ========== DENIAL SUBSECTION ========== */}
         <div className="space-y-3 pt-2">

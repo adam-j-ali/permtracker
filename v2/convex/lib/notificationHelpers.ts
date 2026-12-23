@@ -23,6 +23,7 @@ import { HEARING_REMINDER_LABEL } from "./courtHearings";
 import type { CaseStatus } from "./perm/statusTypes";
 import type { WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
 import type { RenewalDeadlineType } from "./perm/deadlines/renewalDeadlines";
+import type { DolReviewDeadlineType } from "./perm/deadlines/dolReviewDeadlines";
 import { PERSONAL_DOC_DEADLINE_NOTES, isPersonalDocDeadlineType, type PersonalDocDeadlineType } from "./perm/deadlines/personalDocDeadlines";
 import { I751_DEADLINE_NOTES, isI751DeadlineType, type I751DeadlineType } from "./perm/deadlines/i751Deadlines";
 import { QUIET_PERIOD_NOTE } from "./perm/constants";
@@ -88,6 +89,8 @@ export type DeadlineNotificationType =
   | RenewalDeadlineType
   // The person's own passport, I-94 and visa stamp (perm/deadlines/personalDocDeadlines.ts)
   | PersonalDocDeadlineType
+  // A PERM's next wage review and supervised recruitment (perm/deadlines/dolReviewDeadlines.ts)
+  | DolReviewDeadlineType
   // An I-751 case's 90 days to file and its conditional card's end (perm/deadlines/i751Deadlines.ts)
   | I751DeadlineType
   // A naturalization case's first day to file the N-400 (perm/deadlines/n400Deadlines.ts)
@@ -208,6 +211,9 @@ export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, 
   audit_answer_due: "emailDeadlineReminderEta9089",
   denial_review_due: "emailDeadlineReminderEta9089",
   balca_request_due: "emailDeadlineReminderEta9089",
+  pwd_review_due: "emailDeadlineReminderPwd",
+  supervised_ad_due: "emailDeadlineReminderEta9089",
+  supervised_report_due: "emailDeadlineReminderEta9089",
   i140_filing_deadline: "emailDeadlineReminderI140",
   rfi_due: "emailDeadlineReminderRfi",
   pwd_rfi_due: "emailDeadlineReminderRfi",
@@ -665,6 +671,9 @@ const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: k
   audit_answer_due: { noun: "Audit answer", verb: "due" },
   denial_review_due: { noun: "Reconsideration or BALCA request", verb: "due" },
   balca_request_due: { noun: "BALCA request", verb: "due" },
+  pwd_review_due: { noun: "Request for the next wage review", verb: "due" },
+  supervised_ad_due: { noun: "Supervised recruitment draft ad", verb: "due" },
+  supervised_report_due: { noun: "Supervised recruitment report", verb: "due" },
   court_hearing: { noun: "Immigration court hearing", verb: "is" },
   asylum_interview: { noun: ASYLUM_INTERVIEW_LABEL, verb: "is" },
   daca_renewal_opens: { noun: "Recommended DACA renewal window", verb: "opens" },

@@ -67,6 +67,9 @@ export const DEADLINE_TIMEZONE_RULES = {
   audit_answer_due: "dol", // Sent to DOL in FLAG
   denial_review_due: "dol", // Requested in DOL FLAG
   balca_request_due: "dol", // Requested in DOL FLAG ("Continue to BALCA")
+  pwd_review_due: "dol", // Requested in DOL FLAG
+  supervised_ad_due: "dol", // Sent to the Certifying Officer
+  supervised_report_due: "dol",
   premium_action_due: "local", // USCIS's premium clock, counted in business days from the case's own days
   // An H-1B or H-2 case (workVisaDeadlines.ts): the filings DOL's FLAG takes run on Eastern time, the rest on the
   // person's own day.

@@ -107,6 +107,7 @@ import { useFormErrors } from "@/hooks/useFormErrors";
 import { useFormSubmission } from "@/hooks/useFormSubmission";
 import { useSectionState, type SectionName } from "@/hooks/useSectionState";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
+import { useDolReviewStepsOpen } from "@/hooks/useDolReviewStepsOpen";
 import { useOfferedWageOpen } from "@/hooks/useOfferedWageOpen";
 import { DraftOffer } from "./DraftOffer";
 import { useCaseDraft } from "./useCaseDraft";
@@ -647,6 +648,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   const workVisaDetailsOpen = useWorkVisaDetailsOpen();
   const h2AppealOpen = useH2AppealOpen();
   const offeredOpen = useOfferedWageOpen();
+  const reviewOpen = useDolReviewStepsOpen();
   const cw1Open = useCw1CasesOpen();
   const asylumClockOpen = useAsylumCourtClockOpen();
   const outcomesOpen = useCaseOutcomesOpen();
@@ -842,7 +844,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
           <>
             {/* PWD Section */}
             <CollapsibleSection name="pwd" title="PWD (Prevailing Wage Determination)" state={shownState("pwd")} onToggle={() => toggleSection("pwd")} description="Prevailing wage filing and determination dates">
-              <PWDSection offeredWageOpen={offeredOpen} />
+              <PWDSection offeredWageOpen={offeredOpen} reviewOpen={reviewOpen} />
             </CollapsibleSection>
 
             {/* Recruitment Section */}
@@ -855,7 +857,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
             {/* ETA 9089 Section */}
             {later.includes("eta9089") ? null : (
             <CollapsibleSection name="eta9089" title="ETA 9089 (PERM Application)" state={shownState("eta9089")} onToggle={() => toggleSection("eta9089")} description="PERM application filing, audit, and certification">
-              <ETA9089Section />
+              <ETA9089Section reviewOpen={reviewOpen} />
             </CollapsibleSection>
             )}
 

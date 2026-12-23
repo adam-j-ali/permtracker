@@ -153,6 +153,22 @@ const KEPT_FROM_CLIENT = [
   // A visa refused at the consulate (convex/lib/visaRefusal.ts), the same.
   "visaRefusalDate",
   "visaRefusalGround",
+  // A wage review and supervised recruitment (convex/lib/dolReviewSteps.ts), the same.
+  "pwdRedeterminationAskedDate",
+  "pwdRedeterminationAnsweredDate",
+  "pwdRedeterminationOutcome",
+  "pwdDirectorAskedDate",
+  "pwdDirectorAnsweredDate",
+  "pwdDirectorOutcome",
+  "pwdBalcaAskedDate",
+  "pwdBalcaAnsweredDate",
+  "pwdBalcaOutcome",
+  "supervisedNoticeDate",
+  "supervisedAdDueDate",
+  "supervisedAdSentDate",
+  "supervisedReportAskedDate",
+  "supervisedReportDueDate",
+  "supervisedReportSentDate",
   // An asylee's I-730 (convex/lib/asyleeRelative.ts), the same.
   "i730ReceiptNumber",
   "i730FilingDate",

@@ -28,6 +28,7 @@ import { personalDocFieldsOf } from "./personalDocDeadlines";
 import { i751FieldsOf } from "./i751Deadlines";
 import { n400FieldsOf } from "./n400Deadlines";
 import { optFieldsOf } from "./optDeadlines";
+import { dolReviewDaysOf } from "../../dolReviewSteps";
 import { premiumFieldsOf } from "../calculators/casePremium";
 
 /** Every field optional and nullable, the way case data arrives from a page. */
@@ -134,5 +135,7 @@ export function buildDeadlineInput(c: LooseDeadlineCaseData): CaseDataForDeadlin
     ...optFieldsOf(c),
     // What an O-1's, an H-1B's, an H-2B's or an OPT case's premium clock is drawn from (calculators/casePremium.ts).
     ...premiumFieldsOf(c),
+    // A PERM's wage review and supervised recruitment (dolReviewDeadlines.ts), each day only when the case has it.
+    ...dolReviewDaysOf(c),
   };
 }

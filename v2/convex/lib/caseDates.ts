@@ -19,6 +19,7 @@ import { calendarCaseNamesOpen } from "./calendarNames";
 import { filingNumbersOf, type FilingNumberField } from "./perm/filed";
 import { GREEN_CARD_DATE_FIELDS, needsLaborCertification, type GreenCardDateField } from "./perm/greenCard";
 import { workVisaFieldsOf, type WorkVisaStored } from "./perm/workVisa";
+import { dolReviewDaysOf, dolReviewStepsOpen, type DolReviewDayField } from "./dolReviewSteps";
 import { I539_DATE_FIELDS, i539Open, type I539DateField } from "./i539";
 import { PERSONAL_DOC_DATE_FIELDS, personalDocDatesOpen, type PersonalDocDateField } from "./personalDocDates";
 import { i751FieldsOf, type I751InputField } from "./perm/deadlines/i751Deadlines";
@@ -138,6 +139,7 @@ export type CaseDeadlineDates = Pick<
   | "filingWindowCloses"
   | "recruitmentWindowCloses"
   | FilingNumberField
+  | DolReviewDayField
 >;
 
 /**
@@ -179,6 +181,8 @@ export function caseDeadlineDates(caseDoc: Doc<"cases">): CaseDeadlineDates {
     eta9089FilingDate: caseDoc.eta9089FilingDate,
     // DOL's audit letter and its answer, each day only when the case has it (perm/deadlines/auditAnswer.ts)
     ...auditFieldsOf(caseDoc),
+    // The wage review and supervised recruitment, while their switch is on (lib/dolReviewSteps.ts)
+    ...(dolReviewStepsOpen() ? dolReviewDaysOf(caseDoc) : {}),
     eta9089CertificationDate: caseDoc.eta9089CertificationDate,
     eta9089ExpirationDate: caseDoc.eta9089ExpirationDate,
     eta9089DenialDate: caseDoc.eta9089DenialDate,

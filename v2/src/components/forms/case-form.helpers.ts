@@ -89,6 +89,22 @@ export function initializeFormData(
     // A visa refused at the consulate (convex/lib/visaRefusal.ts), the same way
     visaRefusalDate: base.visaRefusalDate,
     visaRefusalGround: base.visaRefusalGround,
+    // A wage review and supervised recruitment (convex/lib/dolReviewSteps.ts), the same way
+    pwdRedeterminationAskedDate: base.pwdRedeterminationAskedDate,
+    pwdRedeterminationAnsweredDate: base.pwdRedeterminationAnsweredDate,
+    pwdRedeterminationOutcome: base.pwdRedeterminationOutcome,
+    pwdDirectorAskedDate: base.pwdDirectorAskedDate,
+    pwdDirectorAnsweredDate: base.pwdDirectorAnsweredDate,
+    pwdDirectorOutcome: base.pwdDirectorOutcome,
+    pwdBalcaAskedDate: base.pwdBalcaAskedDate,
+    pwdBalcaAnsweredDate: base.pwdBalcaAnsweredDate,
+    pwdBalcaOutcome: base.pwdBalcaOutcome,
+    supervisedNoticeDate: base.supervisedNoticeDate,
+    supervisedAdDueDate: base.supervisedAdDueDate,
+    supervisedAdSentDate: base.supervisedAdSentDate,
+    supervisedReportAskedDate: base.supervisedReportAskedDate,
+    supervisedReportDueDate: base.supervisedReportDueDate,
+    supervisedReportSentDate: base.supervisedReportSentDate,
 
     // All other optional fields
     caseNumber: base.caseNumber,

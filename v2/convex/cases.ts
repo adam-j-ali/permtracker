@@ -54,6 +54,7 @@ import {
   basisChangeRefused,
   PERSONAL_ONLY_FIELDS,
   i140CategoryFor,
+  needsLaborCertification,
   type CaseBasis,
   type EbCategory,
   type FamilyCategory,
@@ -67,6 +68,7 @@ import { PERSONAL_DOC_DATE_FIELDS, personalDocDatesOf, personalDocDatesOpen, per
 import { ASYLUM_COURT_FIELDS, asylumCourtClockOpen, asylumCourtOf, asylumCourtProblems, asylumCourtRefused } from "./lib/asylumCourt";
 import { CASE_OUTCOME_FIELDS, caseOutcomeProblems, caseOutcomesOf, caseOutcomesOpen, caseOutcomesRefused } from "./lib/caseOutcomes";
 import { ASYLEE_RELATIVE_FIELDS, asyleeRelativeOf, asyleeRelativeOpen, asyleeRelativeProblems, asyleeRelativeRefused, holdsAsyleeRelative } from "./lib/asyleeRelative";
+import { DOL_REVIEW_FIELDS, dolReviewFieldsOf, dolReviewProblems, dolReviewRefused, dolReviewStepsOpen } from "./lib/dolReviewSteps";
 import { VISA_REFUSAL_FIELDS, visaRefusalOf, visaRefusalOpen, visaRefusalProblems, visaRefusalRefused } from "./lib/visaRefusal";
 import { CITIZENSHIP_FIELDS, citizenshipOf, citizenshipOpen, citizenshipRefused } from "./lib/citizenship";
 import { offeredWageOf, offeredWageOpen, offeredWageRefused } from "./lib/offeredWage";
@@ -599,6 +601,11 @@ function ownKindFieldsForCreate(args: OwnKindStored): OwnKindStored {
   return out;
 }
 
+/** Whether a case has a PERM to hold a wage review or supervised recruitment: a green card case that needs a labor certification. */
+function hasPermRoad(c: { caseType?: unknown; caseBasis?: CaseBasis | null; ebCategory?: string | null }): boolean {
+  return (!c.caseType || c.caseType === "green-card") && needsLaborCertification({ caseBasis: c.caseBasis, ebCategory: c.ebCategory as EbCategory | undefined });
+}
+
 /** The court and its hearings as a new case stores them, read only by the reminders and the person's calendar. */
 function courtOf(c: Pick<StoredCase, "immigrationCourt" | "courtHearings">): Pick<StoredCase, "immigrationCourt" | "courtHearings"> {
   return {
@@ -633,6 +640,7 @@ function switchedDetailsForImport(c: Infer<typeof importedCase>, today: string):
   take("V-OUT-01", caseOutcomesRefused(outcomes, caseOutcomesOpen(), c.caseBasis === "asylum") ?? caseOutcomeProblems(outcomes, today)[0]?.message, caseOutcomesOf(c));
   take("V-VR-01", visaRefusalRefused(c, visaRefusalOpen(), !hasNoGreenCard(c)) ?? visaRefusalProblems(c, today)[0]?.message, visaRefusalOf(c));
   take("V-I730-01", asyleeRelativeRefused(c, asyleeRelativeOpen(), holdsAsyleeRelative(c)) ?? asyleeRelativeProblems(c, today)[0]?.message, asyleeRelativeOf(c));
+  take("V-DRS-01", dolReviewRefused(c, dolReviewStepsOpen(), hasPermRoad(c)) ?? dolReviewProblems(c, today)[0]?.message, dolReviewFieldsOf(c));
   take("V-DOC-01", personalDocDatesRefused(c, personalDocDatesOpen()), personalDocDatesOf(c));
   take("V-CIT-01", citizenshipRefused(c, citizenshipOpen()), citizenshipOf(c));
   take("V-PRM-01", premiumStartRefused(c, premiumFormsOpen(), hasOtherPremiumClock(c)), premiumStartOf(c));
@@ -749,6 +757,10 @@ export function planCaseCreate(args: CaseCreateArgs) {
   const relativeRefusal = asyleeRelativeRefused(args, asyleeRelativeOpen(), holdsAsyleeRelative(args));
   if (relativeRefusal) validationErrors.push(`[V-I730-01] i730: ${relativeRefusal}`);
   else for (const e of asyleeRelativeProblems(args, easternDay())) validationErrors.push(`[V-I730-02] ${e.field}: ${e.message}`);
+  // And a wage review and supervised recruitment (DOL_REVIEW_STEPS_OPEN: lib/dolReviewSteps.ts).
+  const reviewRefusal = dolReviewRefused(args, dolReviewStepsOpen(), hasPermRoad(args));
+  if (reviewRefusal) validationErrors.push(`[V-DRS-01] dol_review: ${reviewRefusal}`);
+  else for (const e of dolReviewProblems(args, easternDay())) validationErrors.push(`[V-DRS-02] ${e.field}: ${e.message}`);
   // And the days a STEM OPT student's reports went to the school (STEM_REPORTS_OPEN: lib/stemReports.ts).
   const stemRefusal = stemReportsRefused(args, stemReportsOpen(), args.caseBasis === "opt" && isStemOpt(args));
   if (stemRefusal) validationErrors.push(`[V-STEM-01] stem_reports: ${stemRefusal}`);
@@ -994,6 +1006,8 @@ export async function insertCaseByCreateRules(
     ...visaRefusalOf(args),
     // And an asylee's I-730, the same.
     ...asyleeRelativeOf(args),
+    // A wage review and supervised recruitment, the same.
+    ...dolReviewFieldsOf(args),
     // The days a STEM OPT student's reports went to the school (planCaseCreate refused them while their switch is off).
     ...stemReportsKept(args),
     // The person's own I-539 (planCaseCreate refused it while its switch is off).
@@ -1367,6 +1381,13 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   else if (!isMetadataOnlyUpdate) {
     const facts = Object.fromEntries(ASYLEE_RELATIVE_FIELDS.map((f) => [f, resolve(args[f], caseDoc[f])]));
     for (const e of asyleeRelativeProblems(facts, easternDay())) validationErrors.push(`[V-I730-02] ${e.field}: ${e.message}`);
+  }
+  // And a wage review and supervised recruitment (lib/dolReviewSteps.ts), the same way.
+  const reviewRefusal = dolReviewRefused(args, dolReviewStepsOpen(), hasPermRoad({ ...caseDoc, ebCategory: resolve(args.ebCategory, caseDoc.ebCategory) }), caseDoc);
+  if (reviewRefusal) validationErrors.push(`[V-DRS-01] dol_review: ${reviewRefusal}`);
+  else if (!isMetadataOnlyUpdate) {
+    const facts = Object.fromEntries(DOL_REVIEW_FIELDS.map((f) => [f, resolve(args[f], caseDoc[f])]));
+    for (const e of dolReviewProblems(facts, easternDay())) validationErrors.push(`[V-DRS-02] ${e.field}: ${e.message}`);
   }
   // And the days a STEM OPT student's reports went to the school (lib/stemReports.ts), judged with the extension's first
   // day as this save leaves it.
