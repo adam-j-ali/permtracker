@@ -44,7 +44,9 @@ import { afterSignIn, authPageHref } from "@/lib/auth/returnTo";
 import { useAuthPageHref } from "@/hooks/useAuthPageHref";
 import { AuthAudienceLine } from "@/components/auth/AuthAudienceLine";
 import { pushWithProgress } from "@/lib/navigationProgress";
-import { GOOGLE_UNFINISHED_TEXT, googleDidNotFinish, markGoogleStarted, onReturnFromGoogle } from "@/lib/auth/googleAttempt";
+import { GOOGLE_UNFINISHED_TEXT, googleDidNotFinish, onReturnFromGoogle } from "@/lib/auth/googleAttempt";
+import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
+import { GoogleWindowNote } from "@/components/auth/GoogleWindowNote";
 
 type LoginStep = "login" | "verification";
 
@@ -63,7 +65,8 @@ export function LoginPageClient() {
   // An autofilled email or password must enable the button: see useFormDomSync.
   const credentialsFormRef = useFormDomSync({ email: setEmail, password: setPassword });
   const [isLoading, setIsLoading] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const google = useGoogleSignIn("login");
+  const { connecting: isGoogleLoading, setConnecting: setIsGoogleLoading } = google;
   const [showExpiredBanner, setShowExpiredBanner] = useState(false);
   // Google opened nothing because the account is locked (src/lib/auth/lockedGoogle.ts).
   const lockedOut = searchParams.get("locked") === "1";
@@ -89,7 +92,7 @@ export function LoginPageClient() {
       setIsGoogleLoading(false);
       say();
     });
-  }, [lockedOut]);
+  }, [lockedOut, setIsGoogleLoading]);
 
   useEffect(() => {
     completeSignOut();
@@ -273,19 +276,16 @@ export function LoginPageClient() {
     }
   };
 
-  const handleGoogleSignIn = async () => {
-    setIsGoogleLoading(true);
+  const handleGoogleSignIn = async (here = false) => {
     authBreadcrumb("login_google_initiated");
     try {
-      markGoogleStarted();
-      await signIn("google", { redirectTo: afterSignIn("login") });
+      await google.start({ here });
     } catch (error) {
       if (handleStaleDeployment(error)) return;
 
       const message = error instanceof Error ? error.message : String(error);
       if (isBlockedResponseError(message)) {
         toast.error(blockedResponseMessage(message));
-        setIsGoogleLoading(false);
         return;
       }
       captureError(error, { operation: "googleSignIn" });
@@ -298,7 +298,6 @@ export function LoginPageClient() {
         console.warn("[Google Sign In] Unhandled error type:", message);
         toast.error("Couldn’t sign in with Google. Try again, or contact support.");
       }
-      setIsGoogleLoading(false);
     }
   };
 
@@ -471,7 +470,7 @@ export function LoginPageClient() {
           type="button"
           variant="outline"
           className="w-full"
-          onClick={handleGoogleSignIn}
+          onClick={() => handleGoogleSignIn()}
           loading={isGoogleLoading}
           loadingText="Connecting..."
           disabled={isLoading}
@@ -496,6 +495,7 @@ export function LoginPageClient() {
           </svg>
           Sign in with Google
         </Button>{" "}
+        <GoogleWindowNote waiting={google.waiting} onHere={() => handleGoogleSignIn(true)} />{" "}
 
         {/* Passive consent — terms acceptance via sign-in wrap */}
         <p className="text-center text-sm leading-relaxed text-muted-foreground">

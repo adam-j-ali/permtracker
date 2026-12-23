@@ -7,6 +7,7 @@ import type { NextFetchEvent, NextRequest } from "next/server";
 import { refuseAuthPost } from "@/lib/auth/authGate";
 import { afterSignIn, loginHrefFor } from "@/lib/auth/returnTo";
 import { isGoogleSignInCode } from "@/lib/auth/googleCode";
+import { googleWindowReturn } from "@/lib/auth/googleWindowReturn";
 import { lockedGoogleAnswer } from "@/lib/auth/lockedGoogle";
 import { SIGNED_IN_SECTIONS } from "@/lib/auth/signedInSections";
 
@@ -105,7 +106,8 @@ async function handler(request: NextRequest, event: NextFetchEvent) {
     if (refused) return refused;
   }
   const answer = await auth(request, event);
-  return (await lockedGoogleAnswer(request, answer)) ?? answer;
+  const locked = await lockedGoogleAnswer(request, answer);
+  return googleWindowReturn(request, locked ?? answer, locked !== null);
 }
 
 export default handler;

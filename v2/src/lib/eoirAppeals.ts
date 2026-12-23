@@ -91,6 +91,23 @@ const OUTCOMES: readonly { key: AppealOutcome; tone: string; label: string }[] =
   { key: "other", tone: "bg-chart-yellow", label: "Case closed, or another result" },
 ];
 
+/** The list of appeals in the master search (src/lib/search/recordSets.ts), and each outcome in its words, whatever was appealed. */
+export const APPEALS_SET = "immigration-appeals";
+export const APPEAL_OUTCOME_WORDS: Record<AppealOutcome | "waiting", string> = {
+  waiting: "Still waiting",
+  dismissed: "Dismissed, so the earlier decision stands",
+  summary: "Dismissed without a full review",
+  denied: "Motion denied",
+  remanded: "Sent back for a new decision",
+  returned: "Sent back to complete the record",
+  sustained: "Granted by the Board itself",
+  withdrawn: "Withdrawn",
+  ended: "Case closed or ended",
+  other: "Another result",
+};
+export const APPEAL_FILERS = { person: "The person", government: "The government", petitioner: "The visa petitioner", other: "Not recorded" };
+export const APPEAL_CUSTODY = { detained: "Detained", not_detained: "Not detained", unknown: "Not recorded" };
+
 /** A visa petition is USCIS's decision, so nothing in it was a judge's. */
 const PETITION_LABELS: Partial<Record<AppealOutcome, string>> = {
   dismissed: "USCIS's denial stands",
@@ -102,8 +119,9 @@ export function appealOutcomes(group: AppealGroup, kind: "court" | "petition" = 
   const rest: AppealOutcome[] = kind === "petition" ? ["ended", "denied", "other"] : ["ended", "other"];
   return OUTCOMES.flatMap((o) => {
     if (o.key !== "other" && rest.includes(o.key)) return [];
-    const value = (o.key === "other" ? rest : [o.key]).reduce((a, k) => a + (group.outcomes[k] ?? 0), 0);
-    return value > 0 ? [{ key: o.key, tone: o.tone, label: (kind === "petition" && PETITION_LABELS[o.key]) || o.label, value }] : [];
+    const keys = o.key === "other" ? rest : [o.key];
+    const value = keys.reduce((a, k) => a + (group.outcomes[k] ?? 0), 0);
+    return value > 0 ? [{ key: o.key, keys, tone: o.tone, label: (kind === "petition" && PETITION_LABELS[o.key]) || o.label, value }] : [];
   });
 }
 

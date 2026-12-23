@@ -7,6 +7,7 @@ import type { RatingFields } from "@/lib/structuredData";
 
 import { RecordStrip } from "./RecordStrip";
 import { ReviewsLine } from "./ReviewsLine";
+import { PhonePart } from "@/components/ui/phone-part";
 import { HOME_WIDTH } from "./homeWidth";
 
 /**
@@ -49,7 +50,10 @@ export function AboutSection({
         <div className="mt-12">
           <ReviewsLine rating={rating} reviews={reviews} />
         </div>{" "}
-        <RecordStrip record={record} className="mt-12" />{" "}
+        {/* Ten rows of counts: a phone folds them, and the fold's own title stands in for the ledger's band. */}
+        <PhonePart title="Data stored on PERM Tracker" className="mt-12">
+          <RecordStrip record={record} className="mt-0" foldedOnPhone />
+        </PhonePart>{" "}
         <p className="mt-4 max-w-3xl text-base leading-relaxed text-soft">
           You can also ask Claude or ChatGPT with our data, for example &ldquo;Which PERM filing month is DOL reviewing
           now?&rdquo;{" "}

@@ -1,0 +1,24 @@
+{
+  "note": "The day a PERM counts as filed, one rule in two languages: queue_date (scripts/lib_flag_serials.py) and permFilingDay (convex/lib/filingDay.ts). `file` is DOL's quarterly file's received day; only the Python rule reads it.",
+  "cases": [
+    { "why": "filed at 8:02 PM Eastern in summer", "number": "G-100-25274-350755", "submitted": "2025-10-01T00:02:03", "file": null, "day": "2025-09-30" },
+    { "why": "filed at 7:59 PM Eastern in summer", "number": "G-100-25273-350754", "submitted": "2025-09-30T23:59:10", "file": null, "day": "2025-09-30" },
+    { "why": "a time with a fraction and a Z", "number": "G-100-26289-000101", "submitted": "2026-10-16T02:30:00.10Z", "file": null, "day": "2026-10-15" },
+    { "why": "11:30 PM Eastern in winter", "number": "G-100-26010-000101", "submitted": "2026-01-10T04:30:00", "file": null, "day": "2026-01-09" },
+    { "why": "12:30 AM Eastern in summer", "number": "G-100-26191-000101", "submitted": "2026-07-10T04:30:00", "file": null, "day": "2026-07-10" },
+    { "why": "the evening of New Year's Eve", "number": "G-100-26001-000101", "submitted": "2026-01-01T01:00:00", "file": null, "day": "2025-12-31" },
+    { "why": "a time of exactly midnight is a date alone", "number": "G-100-24060-000101", "submitted": "2024-02-29T00:00:00", "file": null, "day": "2024-02-29" },
+    { "why": "a date with no time", "number": "G-100-24060-000102", "submitted": "2024-02-29", "file": null, "day": "2024-02-29" },
+    { "why": "re-entered by DOL: its earlier date leads over the number", "number": "G-300-26138-923577", "submitted": "2025-11-03T05:00:00", "file": null, "day": "2025-11-03" },
+    { "why": "re-entered, and the file says months later: DOL's earlier date is kept", "number": "G-300-26138-923577", "submitted": "2025-11-03T05:00:00", "file": "2026-05-18", "day": "2025-11-03" },
+    { "why": "the file agrees with the evening", "number": "G-100-25274-350755", "submitted": "2025-10-01T00:02:03", "file": "2025-09-30", "day": "2025-09-30" },
+    { "why": "the file keeps the printed day", "number": "G-100-25274-350755", "submitted": "2025-10-01T00:02:03", "file": "2025-10-01", "day": "2025-10-01" },
+    { "why": "a date alone, and the file is one day before", "number": "G-100-23170-000101", "submitted": "2023-06-19T00:00:00", "file": "2023-06-18", "day": "2023-06-18" },
+    { "why": "the file is a day later: never taken", "number": "G-100-26191-000101", "submitted": "2026-07-10T04:00:00", "file": "2026-07-11", "day": "2026-07-10" },
+    { "why": "the file is two days before: never taken", "number": "G-100-26191-000101", "submitted": "2026-07-10T14:00:00", "file": "2026-07-08", "day": "2026-07-10" },
+    { "why": "no submitted date: the number's own day", "number": "G-100-26240-000101", "submitted": null, "file": null, "day": "2026-08-28" },
+    { "why": "no submitted date, and the file is one day before", "number": "G-100-26240-000101", "submitted": null, "file": "2026-08-27", "day": "2026-08-27" },
+    { "why": "an impossible day falls back to the number", "number": "G-100-26240-000101", "submitted": "2026-02-30T00:00:00", "file": null, "day": "2026-08-28" },
+    { "why": "words fall back to the number", "number": "G-100-26240-000101", "submitted": "not a date", "file": null, "day": "2026-08-28" }
+  ]
+}

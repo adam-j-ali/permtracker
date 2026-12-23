@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import datetime
 import re
+from zoneinfo import ZoneInfo
 
 SERIAL_MOD = 1_000_000
 SERIAL_WIDTH = 6
@@ -73,26 +74,45 @@ def code_to_date(code: str) -> datetime.date | None:
     return d if d.year == year else None
 
 
-def queue_date(case_number: str, submitted: str | None) -> str | None:
-    """The day DOL queues a PERM case by: its submittedDate's own date, else the number's.
+EASTERN = ZoneInfo("America/New_York")
 
-    DOL prints submittedDate with no zone, and its first ten characters are
-    the day the number carries too (439,118 of 443,997 cases, Oct 27 2026);
-    read as UTC and turned Eastern, 22,428 cases landed a day before their
-    number ("2026-08-19T01:53:42" on a number dated Aug 19), so the printed
-    day is taken as it stands.
-    It leads because it is the date DOL works by: 429 cases carry a number
-    from May or June 2026 and a submittedDate of October or November 2025
-    (re-entered by DOL), and DOL decided them in August to October 2026 with
-    the autumn 2025 filings, not with May's (measured Oct 27 2026). For new
-    cases the two agree; the number is the fallback when DOL gives no date.
+
+def queue_date(case_number: str, submitted: str | None, received: str | None = None) -> str | None:
+    """The day a PERM counts as filed, which is the day DOL queues it by. `received` is DOL's quarterly file's day.
+
+    DOL prints submittedDate as a time in UTC, often with no zone, so a case filed after 8 PM Eastern (7 PM in winter)
+    carries the next day, in the time and in its number. The filing day is the priority date, so the time is read as an
+    Eastern day: on Dec 23 2026 that equalled the quarterly file's day for 149,482 cases. A time of exactly 00:00:00
+    (most rows up to mid-2024) is a date with no time and stands as printed.
+
+    The quarterly file wins when it gives the printed day or the day before it, and never otherwise: about 1,120 cases
+    numbered in 2026 keep a submittedDate of late 2025 (re-entered by DOL) while the file gives a later day, and DOL
+    decided them with the 2025 filings (measured Oct 27 2026), so the earlier date is kept.
+
+    The number's own day is the fallback when DOL gives no date. The site's half of this rule is
+    convex/lib/filingDay.ts; scripts/data/filing_day_cases.json holds the two together.
     """
+    printed = None
     if submitted and len(submitted) >= 10:
         try:
-            return datetime.date.fromisoformat(submitted[:10]).isoformat()
+            printed = datetime.date.fromisoformat(submitted[:10])
         except ValueError:
             pass
-    return decode_filing_date(case_number)
+    clock = submitted[11:19] if printed and submitted else ""
+    if printed is None:
+        own = decode_filing_date(case_number)
+        if own is None:
+            return None
+        printed = datetime.date.fromisoformat(own)
+    if received and received[:10] in (printed.isoformat(), (printed - datetime.timedelta(days=1)).isoformat()):
+        return received[:10]
+    if clock and clock != "00:00:00":
+        try:
+            at = datetime.datetime.fromisoformat(f"{printed.isoformat()}T{clock}+00:00")
+        except ValueError:
+            return printed.isoformat()
+        return at.astimezone(EASTERN).date().isoformat()
+    return printed.isoformat()
 
 
 def decode_filing_date(case_number: str) -> str | None:

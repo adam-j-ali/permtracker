@@ -63,6 +63,8 @@ import { MonthShareBlock } from "@/components/queue/MonthShareBlock";
 import { censusDayOf, getLiveCensus } from "@/lib/db/liveCensus";
 import { dolDecisions, weekOnWeek, type MonthDetail } from "@/lib/monthDetail";
 import { getMonthDetail } from "@/lib/db/monthDetail";
+import { getNumberMonths } from "@/lib/db/numberMonths";
+import { NumberMonthLine } from "@/components/queue/NumberMonthLine";
 import { keepLinkableSlugs } from "@/lib/db/entityLinks";
 import { MonthEmployers } from "@/components/queue/MonthEmployers";
 import { getMonthDays } from "@/lib/db/filingDay";
@@ -203,7 +205,7 @@ export default async function CohortPage({
   // review" living on this page, and the day those two disagree the queue
   // board and the calculator start quoting different frontiers for one thing.
   // The extra reads are three indexed lookups an hour per month page.
-  const [backlog, ahead, adjacent, estimator, allMonths, pace, sweep, detail, monthDays, rangeCoverage, pastDay, dolHistory, nextStart, reading, duration] = await Promise.all([
+  const [backlog, ahead, adjacent, estimator, allMonths, pace, sweep, detail, monthDays, rangeCoverage, pastDay, dolHistory, nextStart, reading, duration, numberSplit] = await Promise.all([
     getMonthBacklog(month),
     getPendingBefore(month),
     getAdjacentMonths(month),
@@ -234,6 +236,8 @@ export default async function CohortPage({
     getTodaySoFar().catch(softFail("perm-queue/[month]/page.getTodaySoFar", null)),
     // How long the month's decided cases took, from DOL's yearly files (the quartiles the ingest stores).
     getCohortDuration(month).catch(softFail("perm-queue/[month]/page.getCohortDuration", null)),
+    // Cases numbered in this month that DOL dates in another, so their owners know where they're counted.
+    getNumberMonths(month).catch(softFail("perm-queue/[month]/page.getNumberMonths", null)),
   ]);
   if (!backlog || backlog.total === 0) notFound();
   const makeup = monthMakeup(backlog.statuses);
@@ -349,6 +353,8 @@ export default async function CohortPage({
       ) : null}{" "}
 
       {detail?.employers ? <MonthEmployers label={label} top={topEmployers} total={detail.employers.total} /> : null}{" "}
+
+      {numberSplit ? <NumberMonthLine split={numberSplit} label={label} className="mt-6 text-base leading-relaxed text-soft" /> : null}{" "}
 
       {/* What most visitors to a month page want next: their own case, and
           an email when DOL gets to their month. */}

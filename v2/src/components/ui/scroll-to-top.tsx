@@ -28,14 +28,25 @@ import { ArrowUpIcon } from "@phosphor-icons/react";
  * The footer is `z-10` now (see Footer.tsx), which is the real fix; this
  * button keeps `z-[60]` on its own merits, not to escape the footer.
  */
+/** Past this many pixels down the page there's a top worth going back to. */
+const SHOW_PAST = 900;
+/** How far back up counts as turning back, so a thumb's wobble doesn't flash it. */
+const TURN_BACK = 60;
+
 export function ScrollToTop() {
   const [visible, setVisible] = useState(false);
   const visibleRef = useRef(false);
-  const { scrollYProgress } = useScroll();
+  const { scrollY, scrollYProgress } = useScroll();
+  const turnedAt = useRef(0);
+  const lastY = useRef(0);
 
-  // Only setState when threshold actually crosses
-  useMotionValueEvent(scrollYProgress, "change", (v) => {
-    const show = v > 0.05;
+  // It comes up when a reader turns back up the page, and goes while they read down it: standing in the corner the
+  // whole way, it covered words, chevrons and row links on a phone. Only setState when it crosses.
+  useMotionValueEvent(scrollY, "change", (y) => {
+    const up = y < lastY.current;
+    if (!up) turnedAt.current = y;
+    lastY.current = y;
+    const show = y > SHOW_PAST && (up ? visibleRef.current || turnedAt.current - y > TURN_BACK : false);
     if (show !== visibleRef.current) {
       visibleRef.current = show;
       setVisible(show);

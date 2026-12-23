@@ -32,6 +32,15 @@ export function wordsFirst<T extends { text: string }>(reviews: readonly T[]): T
   return [...said, ...reviews.filter((r) => r.text.trim() === "")];
 }
 
+/** A review long enough to tell a reader something; "Nice" is counted in the rating and listed on /reviews. */
+const SENTENCE_LENGTH = 40;
+
+/** The newest reviews that say something, whatever they rated, then the shorter ones, then the ratings alone. */
+export function sentencesFirst<T extends { text: string }>(reviews: readonly T[]): T[] {
+  const long = (r: T) => r.text.trim().length >= SENTENCE_LENGTH;
+  return [...reviews.filter(long), ...wordsFirst(reviews.filter((r) => !long(r)))];
+}
+
 /**
  * Which reviews the rows hold and which the list under them holds, so /reviews shows each one once: the rows take
  * the written ones (newest first, up to IN_ROWS_MAX) and the list takes every other, written ones past the cap

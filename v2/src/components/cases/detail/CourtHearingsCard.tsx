@@ -181,7 +181,7 @@ function JudgeDecision({ caseData, today }: { caseData: CaseDetailData; today: s
             The law on missed hearings, 8 U.S.C. 1229a(b)(5)
           </a>{" "}
           <a href="https://www.justice.gov/eoir/list-pro-bono-legal-service-providers" target="_blank" rel="noopener noreferrer" className="link">
-            Free legal help, from the immigration courtsFree legal help, by the court&apos;s own listapos; own list
+            Free legal help, from the immigration courts
           </a>
         </p>
       ) : null}

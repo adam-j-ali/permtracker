@@ -6,12 +6,17 @@
  * It's served open, so every link is in the HTML, search engines read it and a reader without scripts sees it; on a
  * narrow screen it closes once the page is live, and follows the screen when it turns. From 640px up the summary is a
  * plain heading: no caret, no click, not a tab stop.
+ *
+ * Open on a phone, its title is an ink bar that stays in view and a button closes it from its end, so a reader always
+ * knows which part they're in and where it stops. `plain` leaves both out, for a short list of links (the footer's).
  */
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
+
+import { FoldClose } from "./fold-close";
 
 /** The width from which a group stands open (Tailwind's `sm`, or `md` for a wide table), with the classes that go with it. */
 const WIDE = {
@@ -26,6 +31,7 @@ export function PhoneFold({
   phoneOnly = false,
   anchored = false,
   until = "sm",
+  plain = false,
 }: {
   title: ReactNode;
   children: ReactNode;
@@ -36,6 +42,8 @@ export function PhoneFold({
   anchored?: boolean;
   /** The width from which the group stands open. */
   until?: keyof typeof WIDE;
+  /** A short list of links: no bar, no closing button. */
+  plain?: boolean;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -50,6 +58,8 @@ export function PhoneFold({
       const summary = fold.querySelector("summary");
       if (wide.matches) summary?.setAttribute("tabindex", "-1");
       else summary?.removeAttribute("tabindex");
+      // The bar and the closing button are for a fold that folds: a wide screen, and a page before its scripts, have neither.
+      fold.classList.toggle("fold-live", !wide.matches && !plain);
     };
     // A link to something inside a shut group opens it and lands on it.
     const show = (id: string) => {
@@ -74,7 +84,7 @@ export function PhoneFold({
       window.removeEventListener("hashchange", reveal);
       document.removeEventListener("click", clicked);
     };
-  }, [anchored, until]);
+  }, [anchored, until, plain]);
 
   return (
     <details ref={ref} open className={cn("group/phonefold", className)}>
@@ -93,6 +103,7 @@ export function PhoneFold({
         />
       </summary>{" "}
       {children}
+      {plain ? null : <FoldClose className={WIDE[until].hide} />}
     </details>
   );
 }

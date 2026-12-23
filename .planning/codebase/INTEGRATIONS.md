@@ -62,6 +62,8 @@ tokens (`src/lib/ai/limits.ts`). `scripts/check_chat_models.py` asks each model 
 
 - **Sign-in:** the Google provider in `convex/auth.ts` (`AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`). An address Google hasn't
   verified is refused.
+- **Sign-in window:** with `NEXT_PUBLIC_GOOGLE_WINDOW=on` at build, a computer signs in in a window of its own that ends at
+  `/api/google/window` (`src/lib/auth/googleWindow.ts`); phones, installed apps and a blocked window keep the redirect.
 - **Calendar:** a separate OAuth client. `/api/google/connect`, `/callback` and `/disconnect` handle the connection;
   tokens are encrypted before they're stored (`convex/lib/crypto.ts`).
 

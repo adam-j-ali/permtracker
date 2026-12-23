@@ -31,7 +31,7 @@ import { MoreText } from "@/components/data/MoreText";
  * release, which holds only decided ones. In that release October 2025 has 21
  * determinations AND, coincidentally, 21 receipts, because in a shut month
  * both collapse toward zero. A reader who finds those two 21s while this page
- * cites 1,616 filings could reasonably conclude a figure had been copied into
+ * cites 1,201 filings could reasonably conclude a figure had been copied into
  * the wrong slot, and a future editor could "fix" the coincidence into an
  * error. Naming the corpus beside each number is what closes that.
  *
@@ -40,7 +40,8 @@ import { MoreText } from "@/components/data/MoreText";
  * and a sentence built around a live query would quietly restate itself the
  * first time that query changed. `OctoberNote.test.tsx` pins each one and
  * carries the SQL it came from, so changing a number here is a deliberate act
- * with a way to check it rather than a typo nobody can catch.
+ * with a way to check it rather than a typo nobody can catch. The three filing counts were recounted on Dec 23 2026, when
+ * filings after 8 PM Eastern moved to the day they were made: 473 dated October 1 were September 30's.
  */
 
 /** The month this note is about, and where it sits in the document. */
@@ -92,8 +93,8 @@ export function OctoberNote() {
       </h2>{" "}
 
       <p className="mt-4 text-base leading-relaxed text-soft">
-        1,616 applications carry an October 2025 filing date in the per-case
-        scan, against 13,629 in September and 15,034 in November.
+        1,201 applications carry an October 2025 filing date in the per-case
+        scan, against 14,172 in September and 15,406 in November.
         That&rsquo;s a real event at DOL rather than a hole in the scan.
       </p>{" "}
 
@@ -113,7 +114,7 @@ export function OctoberNote() {
           who couldn&rsquo;t file electronically posted their applications, that
           OFLC entered those by hand once FLAG was back, and that each one
           &ldquo;will be considered to have been filed on the date it was
-          postmarked&rdquo;. So a good part of the 1,616 is mail, backdated into
+          postmarked&rdquo;. So a good part of the 1,201 is mail, backdated into
           a month when the portal was shut.
         </p>
       </MoreText>{" "}
@@ -144,7 +145,7 @@ export function OctoberNote() {
           issued 21 PERM determinations in the whole of October 2025, against
           14,239 in September and 8,890 in November. Nineteen of the 21 landed
           on 31 October. That release holds decided cases only, while the
-          1,616 above is from the per-case scan, which holds every application
+          1,201 above is from the per-case scan, which holds every application
           whether or not it has been decided.
         </p>{" "}
         <p>
