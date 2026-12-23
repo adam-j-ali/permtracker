@@ -56,8 +56,14 @@ describe('ChatPanel limits', () => {
   });
 
   it('keeps the plain message for a failure it cannot read', () => {
-    render(<ChatPanel {...base} status="error" messages={convo({})} error={new Error('Failed to fetch')} />);
+    render(<ChatPanel {...base} status="error" messages={convo({}).slice(0, 1)} error={new Error('Failed to fetch')} />);
     expect(screen.getByText(/AI services didn/)).toBeInTheDocument();
+  });
+
+  it('says an answer that stopped partway is unfinished, since half a rule can mislead', () => {
+    render(<ChatPanel {...base} status="error" messages={convo({})} error={new Error('Failed to fetch')} />);
+    expect(screen.getByText('That answer was cut off')).toBeInTheDocument();
+    expect(screen.queryByText(/AI services didn/)).not.toBeInTheDocument();
   });
 });
 

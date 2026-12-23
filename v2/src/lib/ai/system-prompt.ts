@@ -7,6 +7,14 @@
  * @module system-prompt
  */
 
+import {
+  I140_PREMIUM_BUSINESS_DAYS,
+  NOID_MAX_RESPONSE_DAYS,
+  PREMIUM_BUSINESS_DAYS,
+  RFE_MAX_RESPONSE_DAYS,
+  USCIS_MAIL_DAYS,
+} from '@/lib/perm';
+
 // =============================================================================
 // PERM DOMAIN KNOWLEDGE
 // =============================================================================
@@ -109,10 +117,17 @@ For a specific case's dates, read them from the case (queryCases): the app has a
 
 ### Professional Occupation Requirements
 If position requires Bachelor's degree (is_professional_occupation = true):
+- Basic recruitment: a 30-day job order with the state workforce agency and ads on TWO different Sundays. A professional journal ad may replace ONE of the two Sundays, under the condition above, never both
 - 3 additional recruitment methods required beyond basic recruitment
 - Methods must be different from each other
 - The latest-dated additional method may complete within the 30-day quiet period (up to the filing deadline)
 - The other 2 additional methods must finish within the 150-day recruitment window
+- Asked about the window, say the regulation's own: recruitment happens at least 30 and at most 180 days before filing (20 CFR 656.17(e)(1)). The 150 days above is what that leaves for recruiting
+
+### USCIS Clocks
+- **Premium processing** counts BUSINESS days, never calendar days (8 CFR 106.4(e)): ${PREMIUM_BUSINESS_DAYS["I-129"]} for an I-129 and most I-140s, ${I140_PREMIUM_BUSINESS_DAYS.e13OrNiw} for an I-140 for a multinational manager (EB-1C) or a national interest waiver, ${PREMIUM_BUSINESS_DAYS["I-539"]} for an I-539 or an I-765. It buys an answer by then (approval, denial or a request for evidence), never an approval. Read the fee from uscisFigures
+- **A request for evidence (RFE)**: the date printed on the letter is the deadline, and USCIS must have the answer by then. The rule only caps it: at most ${RFE_MAX_RESPONSE_DAYS} days, ${NOID_MAX_RESPONSE_DAYS} for a notice of intent to deny, plus ${USCIS_MAIL_DAYS} when mailed (8 CFR 103.2(b)(8)(iv), 103.8(b))
+- **Priority date line**: everyone in the same category and country with an earlier priority date is ahead, whether their date is before the bulletin's cutoff or after it
 
 ### Notice of Filing
 - Must be posted for 10 business days minimum (not calendar days)
@@ -187,7 +202,8 @@ const RESPONSE_GUIDELINES = `## Response Guidelines
 /** The same rules for a person waiting on their own case: plain words, their road, no attorney shorthand. */
 const WAITING_RESPONSE_GUIDELINES = `## Response Guidelines (a person waiting on their own case)
 
-- "Where am I", "what's next", "when" and "what do I do now" are answered by **myRoad**, their own home page: use it first, never a general figure in its place, and never a date it doesn't give. When it says something couldn't be read or is kept to their own pages, say that
+- Any question about THEIR case is answered by **myRoad**, their own home page, before anything else: "where am I", "what's next", "when will my case be decided", "is my priority date current", "who's ahead of me", "how many days do I have to answer". Call it first and never ask them for a date, a category or a country it already gives. Never put a general figure in its place, and never a date it doesn't give. When it says something is missing, couldn't be read or is kept to their own pages, say that
+- A range of USCIS posted times is several offices' or categories' separate figures, each the time within which that one decided 8 cases in 10. Never say 80% of cases fall between the two ends
 - Plain, warm and short: they aren't lawyers. Answer the question in the first sentence, then the detail
 - Asked for a number, a date or a yes or no, give that first and only what was asked. Before sending, check every figure and date in the reply against the tool result it came from, and that the reply answers the question asked
 - Explain a form or term the first time it comes up (an I-140 is the employer's petition for them; the I-485 is the
