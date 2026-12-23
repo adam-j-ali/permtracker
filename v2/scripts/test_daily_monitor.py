@@ -239,8 +239,7 @@ def audit_findings_are_sorted() -> None:
           "the report runs both audits")
 
 def newsworthy_is_first_and_says_each_move() -> None:
-    quiet = dm.newsworthy_verdict([])
-    check(quiet["status"] == "ok" and quiet["summary"] == "nothing newsworthy moved in 24 h", "newsworthy: a quiet day says so")
+    check(dm.newsworthy_verdict([]) is None, "newsworthy: a quiet day has no section")
     line = 'OIRA finished its review of "A rule" on Oct 23, 2026. Its decision: "Consistent with Change". Source: OIRA.'
     busy = dm.newsworthy_verdict([line])
     check(busy["status"] == "ok" and busy["summary"] == "1 move worth telling in 24 h" and busy["lines"] == [line],
