@@ -126,6 +126,7 @@ describe("the I-485 by office", () => {
     expect(quartersOfWork(offices[0]!)).toBeCloseTo(5679 / 1175, 6);
     expect(quartersOfWork(offices[1]!)).toBeNull();      // nothing decided: not a wait
     expect(quartersOfWork(offices[2]!)).toBeNull();      // pending withheld
+    expect(quartersOfWork({ ...offices[0]!, empPending: 0 })).toBeNull(); // nothing waiting: never "0.0 quarters"
   });
 
   it("sums a measure and says how many cells USCIS withheld", () => {

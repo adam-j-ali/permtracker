@@ -337,7 +337,10 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   const peers = newest ? splitOffices(Object.values(newest.byCode).filter((r) => r.code !== "ALL")) : null;
   const sameKind: OfficeRow[] = peers ? (center ? peers.serviceCenters : peers.fieldOffices) : [];
   const kindWord = center ? "centers" : "field offices";
-  const pendingPlace = standing(sameKind, office.code, (r) => r.empPending);
+  // A center USCIS's file lists as neither receiving nor holding a case, only deciding them (the National Benefits
+  // Center, every quarter): its zero is said once in words, never as a pile with a rank, a pace or a trend.
+  const decidesOnly = Boolean(current && year.every((p) => p.row.empPending === 0 && p.row.empReceived === 0));
+  const pendingPlace = decidesOnly ? null : standing(sameKind, office.code, (r) => r.empPending);
   const work = current ? quartersOfWork(current.row) : null;
   const decided =
     current && current.row.empApproved !== null && current.row.empDenied !== null
@@ -351,7 +354,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   const famApprovedNow = current ? current.row.famApproved ?? null : null;
   const famDeniedNow = current ? current.row.famDenied ?? null : null;
   const famDecided = famApprovedNow !== null && famDeniedNow !== null ? famApprovedNow + famDeniedNow : null;
-  const famPlace = standing(sameKind, office.code, (r) => r.famPending ?? null);
+  const famPlace = decidesOnly ? null : standing(sameKind, office.code, (r) => r.famPending ?? null);
   const famYear = year.filter((p) => (p.row.famPending ?? null) !== null || (p.row.famApproved ?? null) !== null);
   const famFigures: RecordFigure[] = [];
   if (current) {
@@ -368,7 +371,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         trend: before ? countVs(value, was ?? null, prior, better) : undefined,
       });
     };
-    add(r.famPending, "family-based I-485s pending here", before?.row.famPending, "fewer");
+    if (r.famPending || !decidesOnly) add(r.famPending, "family-based I-485s pending here", before?.row.famPending, "fewer");
     if ((r.famApproved ?? 0) > 0) add(r.famApproved, "family-based approved in the quarter", before?.row.famApproved, "more");
     if ((r.famReceived ?? 0) > 0) add(r.famReceived, "family-based received in the quarter", before?.row.famReceived, null);
   }
@@ -377,7 +380,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   if (current) {
     const r = current.row;
     const prior = before ? slotNamed(before) : "";
-    if (r.empPending !== null) {
+    if (r.empPending !== null && !decidesOnly) {
       figures.push({
         href: "#quarters-table",
         value: r.empPending,
@@ -491,6 +494,14 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
     lead = keepWhole(
       `People whose I-485 was here report a median of ${daysWord(gcStep.median)} from filing to the green card, in ${windowText(gcStep.windowDays)}.`,
     );
+  } else if (decidesOnly && current && decided) {
+    lead = (
+      <>
+        The {office.name} decided <b className="font-bold text-foreground">{formatInt(decided)}</b>
+        <KeepWhole>{" employment-based I-485s"}</KeepWhole> in the three months to {formatAsOf(current.quarterEnd)}, by USCIS&apos;s own
+        count: {count(current.row.empApproved)} approved, {count(current.row.empDenied)} denied.
+      </>
+    );
   } else if (current && current.row.empPending !== null) {
     lead = (
       <>
@@ -511,7 +522,9 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         }, as of ${day(posted.published)}.`
       : gcStep && gcStep.median !== null
         ? `people report a median of ${daysWord(gcStep.median)} from filing to the green card, in ${windowText(gcStep.windowDays)}.`
-        : current && current.row.empPending !== null
+        : decidesOnly && current && decided
+          ? `USCIS counted ${formatInt(decided)} employment-based ones decided in the three months to ${day(current.quarterEnd)}.`
+          : current && current.row.empPending !== null
           ? `USCIS counted ${formatInt(current.row.empPending)} employment-based ones pending on ${day(current.quarterEnd)}.`
           : null;
   const shareText = shareFact ? `I-485s at ${theOffice(office)}: ${shareFact} ${SITE_URL}${path}` : null;
@@ -520,7 +533,9 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   const faqs = [
     {
       q: `How many employment-based I-485s are pending at ${theOffice(office)}?`,
-      a: current
+      a: decidesOnly && current
+        ? `None, by USCIS's file for ${quarterName}: it lists no I-485 as received by or waiting at ${theOffice(office)}, only the ones it decided, ${count(current.row.empApproved)} approved and ${count(current.row.empDenied)} denied during the quarter.`
+        : current
         ? `USCIS's file for ${quarterName} lists ${count(current.row.empPending)} employment-based I-485s pending at ${theOffice(office)} on the quarter's last day, with ${count(current.row.empApproved)} approved and ${count(current.row.empDenied)} denied during the quarter.`
         : `USCIS's newest quarterly file doesn't list ${theOffice(office)}, so this page has no current figure for it.`,
     },
@@ -880,7 +895,12 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                   It&apos;s the {ordinal(pendingPlace.rank)} largest pile of {pendingPlace.of} {kindWord}.
                 </p>
               ) : null}{" "}
-              {pile ? <p className="mt-4 max-w-2xl text-base leading-relaxed">{trendSentence(pile)}</p> : null}{" "}
+              {decidesOnly ? (
+                <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
+                  USCIS&apos;s file lists no <KeepWhole>I-485</KeepWhole> as received by or waiting at this center in any of these quarters, only the ones it decided.
+                </p>
+              ) : null}{" "}
+              {pile && !decidesOnly ? <p className="mt-4 max-w-2xl text-base leading-relaxed">{trendSentence(pile)}</p> : null}{" "}
               <div id="quarters-table" className="scroll-mt-24">
                 <ScrollBox cue label={`I-485s at ${theOffice(office)}, by quarter`} className="mt-4 border-t-2 border-[var(--object-border)]">
                   <table className="w-full border-collapse text-left text-base sm:min-w-[640px]">
