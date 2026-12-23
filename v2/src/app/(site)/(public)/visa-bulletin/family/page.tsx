@@ -13,7 +13,7 @@ import Link from "next/link";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { DataProvenance } from "@/components/data/DataProvenance";
-import { bulletinSearchHref } from "@/lib/bulletinSearch";
+import { bulletinKindSearchHref, bulletinSearchHref } from "@/lib/bulletinSearch";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { COUNTRY_LABEL, cutoffLabel, gapLabel, sameMonthMoves } from "@/lib/bulletinNext";
 import { formatMonth } from "@/lib/dolFormat";
@@ -253,6 +253,11 @@ export default async function FamilyBulletinPage() {
             title={`Final action dates, ${formatMonth(board.lastMonth)}`}
             note="The cutoff a priority date has to be earlier than for the case to be approved."
           />{" "}
+          <p className="mt-1">
+            <Link href={bulletinKindSearchHref("family")} className="link inline-flex min-h-11 items-center font-semibold">
+              Filter, sort and download every family cutoff
+            </Link>
+          </p>{" "}
           {/* The next step for the reader's own line, right under the chart it watches. */}
           <div id="bulletin-alert" className="mt-8 max-w-3xl scroll-mt-24">
             <BulletinAlertForm source="visa-bulletin/family" initialCategory="F2A" initialCountry="worldwide" channels />

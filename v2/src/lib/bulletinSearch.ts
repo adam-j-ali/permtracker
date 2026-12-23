@@ -8,3 +8,10 @@ export function bulletinSearchHref(category: string, country: string, kind: "emp
   const records = { ...start, filters: { ...start.filters, family: [kind], category: [category], country: [country] } };
   return `${SEARCH_PATH}${addressOf({ ...EMPTY_QUERY, records }, DEFAULT_VIEW)}`;
 }
+
+/** Every cutoff of one chart family in the master search, to filter, sort and download. */
+export function bulletinKindSearchHref(kind: "employment" | "family"): string {
+  const start = startRecords("bulletin-cutoffs");
+  const records = { ...start, filters: { ...start.filters, family: [kind] } };
+  return `${SEARCH_PATH}${addressOf({ ...EMPTY_QUERY, records }, DEFAULT_VIEW)}`;
+}
