@@ -2153,6 +2153,7 @@ const POLICY_NOTICES: RecordSet = {
   ],
   title: "title",
   rowLink: { path: "/policy-changes" },
+  sourceUrl: "html_url",
   tie: ["document_number"],
   sort: { key: "published", dir: "desc" },
   lead: ["published", "source", "type"],

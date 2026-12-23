@@ -85,6 +85,11 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > connected without a key (`apiRecords`, `openRecords` in `lib/net/deepPaging.ts`; 429 `rows_used`). At /mcp:
 > `search_records`.
 >
+> **The policy feed (1.21.0).** `/v1/records/policy-notices` is the feed the policy changes page lists: filter by
+> `source` (`federal-register`, `balca`, `congress` and the rest, named by `/v1/records`), `agencies`, `type`, and
+> `published` (a day, a month, or a range like `2026-10-01..2026-12-31`); newest first unless `sort` says otherwise; `by=source` counts it. Each row's
+> `sourceUrl` is the official document (`RecordSet.sourceUrl`). A notice held for review isn't in the table.
+>
 > **USCIS's posted times and filing charts (1.4.0).** `/v1/uscis/processing-times` reads perm_docs
 > `uscis_posted_times` (the newest posting) and, with `office=`, each row's postings since March 2022 from the
 > `uscis_posted_times` table by its key (`getPostedHistory`). `/v1/visa-bulletin/uscis-charts` reads USCIS's chart

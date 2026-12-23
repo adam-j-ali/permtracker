@@ -5,6 +5,7 @@ import { Fragment, type ReactNode, type RefObject } from "react";
 
 import type { RecordWire } from "./searchParts";
 import { IntentLink } from "@/components/ui/intent-link";
+import { NewTabLink } from "@/components/ui/new-tab-link";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { Pagination, PER_PAGE_OPTIONS } from "@/components/ui/pagination";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -329,6 +330,7 @@ function Rows({
     }
     if (m?.field.stock && (v === null || v === undefined)) return <span className="text-soft">{MIXED_REPORTS}</span>;
     const words = <Cell f={f} v={v} grouped={grouped && group.includes(key)} />;
+    if (!grouped && key === set.title && r.sourceUrl) return <NewTabLink href={r.sourceUrl} inline>{words}</NewTabLink>;
     if (!grouped && key === set.title && r.href) {
       return (
         <IntentLink href={r.href} className="link">

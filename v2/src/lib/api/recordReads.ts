@@ -107,6 +107,7 @@ export async function searchRecordList(list: string, given: URLSearchParams, rea
       rows: answer.rows.map((r) => ({
         ...Object.fromEntries(Object.entries(r.values).filter(([k]) => k !== hidden)),
         ...(r.href ? { url: `${SITE_URL}${r.href}` } : {}),
+        ...(r.sourceUrl ? { sourceUrl: r.sourceUrl } : {}),
       })),
       refused: [...refused, ...answer.refused],
     },

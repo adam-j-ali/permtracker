@@ -203,7 +203,7 @@ function makePolicy(db: DatabaseSync): void {
       source TEXT, status TEXT, pi_filed TEXT, signing_date TEXT, superseded_by TEXT, cfr_parts TEXT);
     INSERT INTO policy_notices (document_number, publication_date, type, title, abstract, html_url, agencies, topics, fetched_at, effective_on,
       comments_close_on, citation, action, source, status) VALUES
-      ('2026-25224', '2026-12-11', 'Rule', 'Improving Wage Protections', 'Raises the prevailing wage levels.', 'u',
+      ('2026-25224', '2026-12-11', 'Rule', 'Improving Wage Protections', 'Raises the prevailing wage levels.', 'https://www.federalregister.gov/d/2026-25224',
         '["Employment and Training Administration", "Labor Department"]', '["Wages"]', 0, '2027-02-09', NULL, '91 FR 81505', 'Final rule.', 'federal-register', 'published'),
       ('oflc-1', '2026-11-02', 'OFLC announcement', 'PERM processing update', NULL, 'u', '[]', '[]', 0, NULL, NULL, NULL, NULL, 'oflc', NULL);
 

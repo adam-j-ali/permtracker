@@ -11,6 +11,13 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.21.0",
+    date: "2026-12-23",
+    changes: [
+      "The policy feed's list, /records/policy-notices, gives each notice's official address as sourceUrl. Filter it by source, agencies, type and the day it was published, newest first; the Labor Department appeals board's decisions are in it (source=balca). Assistants have the same in search_records.",
+    ],
+  },
+  {
     version: "1.20.0",
     date: "2026-12-23",
     changes: ["/timelines gains beside, the filings outside the employer's road that people reported: OPT and STEM OPT work permits, H-4 papers, I-539s and evidence requests. Assistants have the same in get_timelines."],
