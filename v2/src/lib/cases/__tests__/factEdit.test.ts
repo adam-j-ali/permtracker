@@ -51,6 +51,13 @@ describe("a fact changed on the case page", () => {
     expect(plan("i140DenialDate", "2026-08-10", over).payload).toEqual({ i140DenialDate: "2026-08-10", i140ApprovalDate: null });
   });
 
+  it("names the order of the edited date itself before what it upsets further on", () => {
+    const p = plan("pwdDeterminationDate", "2025-01-02");
+    expect(p.problem).toBeTruthy();
+    expect(p.problem).not.toMatch(/Recruitment|Sunday|Job Order|Notice/i);
+    expect(p.doubt).toBeNull();
+  });
+
   it("refuses what the form refuses", () => {
     expect(plan("sundayAdFirstDate", "2025-07-21").problem).toMatch(/Sunday/);
     expect(plan("eta9089CertificationDate", "2025-09-01").problem).toBeTruthy();
