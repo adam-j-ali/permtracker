@@ -825,6 +825,19 @@ describe("queryCases", () => {
       expect(getCases(result)[0]!).not.toHaveProperty("positionTitle");
     });
 
+    it("names a filing whose day isn't saved, whichever fields were asked for, and never its number", async () => {
+      const t = createTestContext();
+      const asUser = await createAuthenticatedContext(t, "Test User");
+      await asUser.run(async (ctx) => {
+        await ctx.db.insert("cases", { ...createCaseData({ employerName: "Test Company", caseStatus: "i140", progressStatus: "filed" }), i140ReceiptNumber: "IOE0000000011", userId: asUser.userId });
+      });
+      for (const fields of [undefined, ["i140FilingDate"]]) {
+        const [row] = getCases(await asUser.query(api.chatCaseData.queryCases, fields ? { fields } : {}));
+        expect((row as Record<string, unknown>).filedWithoutDay).toContain("I-140");
+        expect(JSON.stringify(row)).not.toContain("IOE0000000011");
+      }
+    });
+
     it("returnAllFields returns all fields", async () => {
       const t = createTestContext();
       const asUser = await createAuthenticatedContext(t, "Test User");

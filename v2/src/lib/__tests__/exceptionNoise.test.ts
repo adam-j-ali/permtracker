@@ -166,6 +166,7 @@ describe("fromBrowserExtension", () => {
 describe("fromExtensionMessage", () => {
   it("drops errors that name the extension messaging API or the iPhone extension's variables", () => {
     expect(fromExtensionMessage("Invalid call to runtime.sendMessage(). Tab not found.")).toBe(true);
+    expect(fromExtensionMessage("Invalid call to runtime.sendNativeMessage(). The operation couldn’t be completed. (SFErrorDomain error 3.).")).toBe(true);
     expect(fromExtensionMessage("Could not establish connection: runtime.connect failed")).toBe(true);
     expect(fromExtensionMessage("Cannot read properties of undefined (reading 'id') at chrome.runtime")).toBe(true);
     expect(
@@ -197,7 +198,7 @@ describe("fromExtensionMessage", () => {
     walk(join(process.cwd(), "src"));
     expect(files.length).toBeGreaterThan(500);
     const hits = files.filter((f) =>
-      /\b(?:runtime\.(?:sendMessage|connect)|(?:chrome|browser)\.runtime)\b|\b(?:smartRules|curSiteRule|DarkReader)\b/.test(readFileSync(f, "utf8")),
+      /\b(?:runtime\.(?:send(?:Native)?Message|connect)|(?:chrome|browser)\.runtime)\b|\b(?:smartRules|curSiteRule|DarkReader)\b/.test(readFileSync(f, "utf8")),
     );
     expect(hits).toEqual([]);
   });

@@ -2152,5 +2152,17 @@
     "credit": "Photo: Gulbenk / Wikimedia Commons, CC BY-SA 3.0",
     "source": "https://commons.wikimedia.org/wiki/File:U.S._Citizenship_and_Immigration_Service.jpg",
     "alt": "The U.S. Citizenship and Immigration Services sign outside an office in DeKalb County, Georgia"
+  },
+  "guides/waited-over-a-year-for-uscis": {
+    "photo": {
+      "file": "waited-over-a-year-for-uscis.jpg",
+      "focus": [
+        0.5,
+        0.52
+      ]
+    },
+    "credit": "Photo: Wyatt915 / Wikimedia Commons, public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:50yearcalendar.JPG",
+    "alt": "A round brass desk calendar that covers 50 years, with the months around its upper edge and the days of the month below"
   }
 }

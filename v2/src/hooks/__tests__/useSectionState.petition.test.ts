@@ -25,6 +25,14 @@ describe("useSectionState: a case with no PERM", () => {
     expect(pwd.isOpen).toBe(false);
   });
 
+  it("opens the section of a filing held only by its number", () => {
+    const states = (c: Partial<CaseFormData>) => renderHook(() => useSectionState(base({ ebCategory: "EB-3-skilled", ...c }))).result.current.sectionStates;
+    expect(states({}).eta9089.isEnabled).toBe(false);
+    expect(states({ eta9089CaseNumber: "G-100-26142-123456" }).eta9089.isEnabled).toBe(true);
+    const petition = states({ i140ReceiptNumber: "IOE0000000011" });
+    expect([petition.i140.isEnabled, petition.greenCard.isEnabled]).toEqual([true, true]);
+  });
+
   it("keeps a case that needs a labor certification behind its certification, as before", () => {
     const { result } = renderHook(() => useSectionState(base({ ebCategory: "EB-3-skilled", caseStatus: "pwd" })));
     expect(result.current.sectionStates.i140.isEnabled).toBe(false);

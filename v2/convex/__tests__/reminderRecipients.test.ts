@@ -1385,8 +1385,8 @@ describe("the daily reminder run", () => {
       await ctx.db.patch(caseId, {
         caseStatus: "eta9089" as const,
         pwdExpirationDate: daysFromNow(7),
-        eta9089CertificationDate: daysFromNow(-173),
-        eta9089ExpirationDate: daysFromNow(7),
+        // A second deadline of another kind; a certification would end the wage determination's own.
+        rfiEntries: [{ id: "rfi-1", receivedDate: daysFromNow(-23), responseDueDate: daysFromNow(7), createdAt: now }],
       });
     });
     const otherCase = await t.run((ctx) =>

@@ -4,6 +4,8 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
+import { searchRows } from "@/lib/search/rowsHref";
+import { searchOn } from "@/lib/search/switch";
 import { formatInt, formatShare } from "@/lib/format";
 import { uscisMonthRows, uscisMonthTrend, type UscisMonthRow, type UscisMonthTrend } from "@/lib/uscisMonthRows";
 import type { MonthlyPoint } from "@/lib/uscisMonthly";
@@ -104,7 +106,8 @@ function monthWordsAgainst(now: number | null, before: number | null): string | 
   return `${pct}% ${now > before ? "more" : "fewer"} than the month before`;
 }
 
-function TrendChart({ trend, field, title }: { trend: UscisMonthTrend; field: "received" | "approved"; title: string }) {
+function TrendChart({ trend, field, title, basis }: { trend: UscisMonthTrend; field: "received" | "approved"; title: string; basis: string }) {
+  const search = searchOn();
   const last = trend.months.length - 1;
   const what = `${trend.nouns} ${field === "received" ? "filed" : "approved"}`;
   const valueOf = (p: MonthlyPoint | null) => p?.[field] ?? null;
@@ -116,6 +119,8 @@ function TrendChart({ trend, field, title }: { trend: UscisMonthTrend; field: "r
       value: value ?? 0,
       gap: value === null,
       now: i === last,
+      // The month's own line of the report, which holds the count the column draws.
+      href: search && value !== null ? searchRows("uscis-monthly-forms", { form: "I-485", basis, month }) : undefined,
       tip: `${monthWords(month)}\n${value === null ? "USCIS lists no report for this month" : `${formatInt(value)} ${what}`}`,
     };
   });
@@ -146,10 +151,10 @@ const TREND_BASES = [
   { basis: "Family", heading: "Family-based green card applications" },
 ];
 
-function Trend({ trends, month }: { trends: { heading: string; trend: UscisMonthTrend }[]; month: string }) {
+function Trend({ trends, month }: { trends: { basis: string; heading: string; trend: UscisMonthTrend }[]; month: string }) {
   return (
     <div className="not-prose my-6 grid gap-8">
-      {trends.map(({ heading, trend }) => (
+      {trends.map(({ basis, heading, trend }) => (
         <Fragment key={heading}>
           <section aria-label={heading} className="border-t-2 border-[var(--object-border)] pt-4">
             <p className="font-heading text-lg font-bold">{heading}{" "}</p>
@@ -159,8 +164,8 @@ function Trend({ trends, month }: { trends: { heading: string; trend: UscisMonth
               </p>
             ) : null}
             <div className="mt-4 grid grid-cols-1 gap-8 sm:grid-cols-2">
-              <TrendChart trend={trend} field="received" title="Filed" />
-              <TrendChart trend={trend} field="approved" title="Approved" />
+              <TrendChart trend={trend} basis={basis} field="received" title="Filed" />
+              <TrendChart trend={trend} basis={basis} field="approved" title="Approved" />
             </div>
           </section>{" "}
         </Fragment>
@@ -176,7 +181,7 @@ export async function UscisMonthNow({ month, part }: { month: string; part: "hea
   if (part === "trend") {
     const trends = TREND_BASES.flatMap(({ basis, heading }) => {
       const trend = uscisMonthTrend(doc, month, basis);
-      return trend ? [{ heading, trend }] : [];
+      return trend ? [{ basis, heading, trend }] : [];
     });
     return trends.length > 0 ? <Trend trends={trends} month={month} /> : null;
   }

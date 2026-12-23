@@ -13,6 +13,7 @@ import { ChoiceBox } from "@/components/ui/time-frame";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { KIND_WORDS, busiestQuarter, monthShares, type CapExemptDoc, type CapExemptRow } from "@/lib/capExempt";
 import { formatInt, formatShare, formatShareOf } from "@/lib/format";
+import { searchRows } from "@/lib/search/rowsHref";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { MONTH_ABBR, MONTH_NAMES, longDate } from "@convex/lib/months";
 
@@ -106,7 +107,7 @@ function MonthColumns({ doc }: { doc: CapExemptDoc }) {
  * The page's LCA figures for one fiscal year (`?fy=`): the newest finished one until a reader picks another. A year
  * that's still running is named as unfinished, and USCIS's approvals show for the newest finished year alone.
  */
-export function CapExemptByYear({ doc: newest }: { doc: CapExemptDoc }) {
+export function CapExemptByYear({ doc: newest, search = false }: { doc: CapExemptDoc; search?: boolean }) {
   const asked = Number(useUrlSearchParams().get("fy"));
   const years = newest.years ?? [];
   const picked = years.find((y) => y.fy === asked);
@@ -223,6 +224,8 @@ export function CapExemptByYear({ doc: newest }: { doc: CapExemptDoc }) {
               value: s.lcas,
               text: formatInt(s.lcas),
               tone: i === 0 ? "primary" : "blue",
+              // The list holds the newest year's employers, so an earlier year's bar opens nothing.
+              href: search && !picked ? searchRows("cap-exempt", { state: s.state }) : undefined,
             }))}
           />
         </PageSection>

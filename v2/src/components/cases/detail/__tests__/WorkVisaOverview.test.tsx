@@ -14,7 +14,7 @@ describe("an H-1B case's overview", () => {
         caseId="c1"
         kind="h1b"
         today="2027-01-15"
-        caseData={{ lcaStartDate: "2027-10-01", h1bStartDate: "2027-10-01", h1bEndDate: "2030-09-30", lcaCaseNumber: "I-200-26001-123456" }}
+        caseData={{ lcaStartDate: "2027-10-01", h1bStartDate: "2027-10-01", h1bEndDate: "2030-09-30" }}
       />,
     );
     const ahead = screen.getByRole("region", { name: "What's ahead on this H-1B case" });

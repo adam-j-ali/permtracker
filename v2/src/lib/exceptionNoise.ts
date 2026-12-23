@@ -139,7 +139,7 @@ export function fromBrowserExtension(props: Record<string, unknown> | undefined)
  * True when an error's own words name an extension's API or one extension's
  * known variables, for the errors Mobile Safari reports with no stack at all,
  * which `fromBrowserExtension` can't place. The extension messaging API
- * (`runtime.sendMessage`, `runtime.connect`, `chrome.runtime`, `browser.runtime`:
+ * (`runtime.sendMessage`, `runtime.sendNativeMessage`, `runtime.connect`, `chrome.runtime`, `browser.runtime`:
  * 8 visits in the month to Oct 18 2026, "Invalid call to runtime.sendMessage().
  * Tab not found.") is one this site never calls, which exceptionNoise.test.ts
  * holds. `self.smartRules` and `self.curSiteRule` are an iPhone extension's own
@@ -149,7 +149,7 @@ export function fromBrowserExtension(props: Record<string, unknown> | undefined)
  * iPhone, Oct 2026), which this site never names either.
  */
 export function fromExtensionMessage(msg = ""): boolean {
-  return /\b(?:runtime\.(?:sendMessage|connect)|(?:chrome|browser)\.runtime)\b|\bself\.(?:smartRules|curSiteRule)\b|\bvariable: DarkReader\b|\bDarkReader is not defined\b/.test(
+  return /\b(?:runtime\.(?:send(?:Native)?Message|connect)|(?:chrome|browser)\.runtime)\b|\bself\.(?:smartRules|curSiteRule)\b|\bvariable: DarkReader\b|\bDarkReader is not defined\b/.test(
     msg,
   );
 }

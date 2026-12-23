@@ -142,6 +142,7 @@ export default async function UscisCaseInquiryPage() {
       <ToolPageFooter
         currentHref="/tools/uscis-case-inquiry"
         reading={[
+          { href: "/guides/waited-over-a-year-for-uscis", label: "Waited over a year for USCIS", note: "what to try, in order, and where a lawsuit comes in" },
           { href: "/guides/uscis-congressional-inquiry", label: "Congressional inquiry for a USCIS case", note: "when and how an office asks for you, and what comes after" },
           { href: "/uscis-processing-times", label: "USCIS processing times", note: "every posted time, and how each has moved" },
           { href: "/tools/i485-queue-position", label: "Your place in the green card line", note: "whether your date is current this month" },

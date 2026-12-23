@@ -1526,6 +1526,38 @@ const IV_SCHEDULING: RecordSet = {
     "From the State Department's immigrant visa scheduling tool, each update since April 2025: for each consulate and category, the month of documentarily complete cases the National Visa Center is scheduling interviews for. A consulate showing the update's own month is caught up on paper; it says nothing about how many interviews it holds.",
 };
 
+/** The National Visa Center's weekly readings, one row each, from the one document that holds them. */
+const NVC_FROM =
+  "(SELECT json_extract(j.value, '$.asOf') AS as_of, json_extract(j.value, '$.createdThrough') AS created_through, " +
+  "json_extract(j.value, '$.reviewedThrough') AS reviewed_through, json_extract(j.value, '$.creationLagDays') AS creation_lag, " +
+  "json_extract(j.value, '$.reviewLagDays') AS review_lag FROM perm_docs AS d, json_each(d.json, '$.readings') AS j " +
+  "WHERE d.key = 'nvc_timeframes') AS nvc";
+
+/** State's NVC Timeframes page, each week's reading (scripts/ingest_nvc_timeframes.py writes `nvc_timeframes`). */
+const NVC_TIMEFRAMES: RecordSet = {
+  key: "nvc-timeframes",
+  label: "National Visa Center timeframes",
+  one: "reading",
+  many: "readings",
+  shelf: CONSULAR,
+  table: "perm_docs",
+  from: NVC_FROM,
+  fields: [
+    { key: "as_of", label: "State's update", kind: "date", sql: "as_of" },
+    { key: "created_through", label: "Creating cases USCIS sent on", kind: "date", sql: "created_through" },
+    { key: "creation_lag", label: "Days behind on new cases", kind: "number", sql: "creation_lag" },
+    { key: "reviewed_through", label: "Reviewing documents sent on", kind: "date", sql: "reviewed_through" },
+    { key: "review_lag", label: "Days behind on documents", kind: "number", sql: "review_lag" },
+  ],
+  title: "as_of",
+  rowLink: { path: "/nvc-waiting-list" },
+  tie: ["as_of"],
+  sort: { key: "as_of", dir: "desc" },
+  lead: ["created_through", "creation_lag", "reviewed_through", "review_lag"],
+  source:
+    "From the State Department's NVC Timeframes page, read each week (up to a year kept): the day USCIS sent the cases the National Visa Center is creating and the day the documents it is reviewing were sent, each with how many days behind that is.",
+};
+
 /** A wait column's key in an address: State's class and measure, letters and digits only ("h-l-o-p-q-next"). */
 const waitKey = (k: string) => k.replace(/[^A-Za-z0-9]+/g, "-").toLowerCase();
 const WAIT_COLUMN =
@@ -3105,6 +3137,7 @@ export const RECORD_SETS: readonly RecordSet[] = [
   NIV_ISSUED,
   VISA_REFUSALS,
   IV_SCHEDULING,
+  NVC_TIMEFRAMES,
   VISA_WAITS,
   WARN_NOTICES,
   DEBARMENTS,

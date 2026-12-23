@@ -14,6 +14,7 @@
 import Link from "next/link";
 import { AirplaneTiltIcon, IdentificationCardIcon, CalendarCheckIcon, CaretRightIcon, PencilSimpleIcon, ShieldIcon, UsersThreeIcon } from "@phosphor-icons/react";
 
+import { i130Filed } from "@convex/lib/perm/filed";
 import { buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import { receiptPageHref } from "@/lib/cases/publicLinks";
 import { bulletinsOf } from "@/lib/bulletinLineHistory";
@@ -311,7 +312,7 @@ export function BulletinLineCard({ caseData, where = "in the case form" }: { cas
 
 /** A family case's petition: its category and the I-130's dates and receipt. The Overview shows it too. */
 export function I130Card({ caseData }: { caseData: CaseDetailData }) {
-  const decided = caseData.i130ApprovalDate ? "Approved" : caseData.i130DenialDate ? "Denied" : caseData.i130FilingDate ? "Filed" : "Not filed";
+  const decided = caseData.i130ApprovalDate ? "Approved" : caseData.i130DenialDate ? "Denied" : i130Filed(caseData) ? "Filed" : "Not filed";
   return (
     <div className="detail-card">
       <div className="detail-card-head ch-i130">

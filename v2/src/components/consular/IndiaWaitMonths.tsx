@@ -10,7 +10,7 @@ import { monthYear } from "@convex/lib/months";
 export interface IndiaPost {
   post: string;
   now: string;
-  months: { month: string; days: number | null; words: string }[];
+  months: { month: string; days: number | null; words: string; href?: string }[];
 }
 
 /** India's consulates month by month, over every month held or the ones the reader picks. */
@@ -31,7 +31,7 @@ export function IndiaWaitMonths({ posts }: { posts: IndiaPost[] }) {
             .filter((m) => inside(m.month))
             .map((m) => {
               const label = monthYear(m.month) ?? m.month;
-              return { key: m.month, value: m.days ?? 0, gap: m.days === null, label, now: m.month === newest, tip: `${label}\n${m.words}` };
+              return { key: m.month, value: m.days ?? 0, gap: m.days === null, label, now: m.month === newest, tip: `${label}\n${m.words}`, href: m.href };
             });
           return (
             <Fragment key={p.post}>

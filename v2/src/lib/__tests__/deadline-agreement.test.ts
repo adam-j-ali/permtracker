@@ -148,6 +148,24 @@ const CASES: Record<string, Record<string, unknown>> = {
   "closed case whose dates have all passed": saved({
     caseStatus: "closed", pwdExpirationDate: "2024-12-31", ...recruitment("2024-05-05", "2024-05-12", "2024-06-10"),
   }),
+  // A filing held only by the agency's number (convex/lib/perm/filed.ts): every surface's own copy of the case has to
+  // carry the number, or it alone keeps showing the deadline.
+  "the ETA 9089 held only by its number, the PWD and the window past": saved({
+    caseStatus: "eta9089", pwdExpirationDate: "2024-12-31", ...recruitment("2024-07-07", "2024-07-14", "2024-08-08"),
+    eta9089CaseNumber: "G-100-24200-123456",
+  }),
+  "a wage request's number in the DOL case number box, the ETA 9089 not filed": saved({
+    caseStatus: "eta9089", pwdExpirationDate: "2025-06-30", ...recruitment("2024-09-01", "2024-09-08", "2024-10-08"),
+    caseNumber: "P-100-24100-123456",
+  }),
+  "certified, the I-140 held only by its receipt": saved({
+    caseStatus: "i140", eta9089FilingDate: "2024-03-01", eta9089CertificationDate: "2024-06-01",
+    eta9089ExpirationDate: "2024-11-28", i140ReceiptNumber: "IOE0000000011",
+  }),
+  "the I-485 held only by its receipt: the work permit and travel document dates": saved({
+    caseStatus: "i485", progressStatus: "filed", eta9089FilingDate: "2023-08-01", eta9089CertificationDate: "2024-05-01",
+    i140FilingDate: "2024-06-01", i485ReceiptNumber: "IOE0000000012", eadExpirationDate: "2025-08-01", apExpirationDate: "2025-03-15",
+  }),
   // An H-1B or H-2 case's own dates (workVisaDeadlines.ts): an LCA and a petition six months before the start
   // (20 CFR 655.730(b), 8 CFR 214.2(h)(2)(i)(J)), an H-2B application 90 to 75 days before the date of need
   // (20 CFR 655.15(b)), an H-2A job order 75 to 60 days and its application 45 (20 CFR 655.121(b), 655.130(b)).
@@ -330,6 +348,12 @@ describe("what each state should say", () => {
   });
   it("an I-140 filed in time leaves no expiry deadline", () => {
     expect(types("certified, I-140 filed, certification since expired")).toEqual([]);
+  });
+  it("a filing held only by its number ends the deadlines before it, and a wage request's number doesn't", () => {
+    expect(types("the ETA 9089 held only by its number, the PWD and the window past")).toEqual([]);
+    expect(types("certified, the I-140 held only by its receipt")).toEqual([]);
+    expect(types("a wage request's number in the DOL case number box, the ETA 9089 not filed")).toContainEqual(["filing_window_closes", false]);
+    expect(types("the I-485 held only by its receipt: the work permit and travel document dates").length).toBe(3);
   });
   it("an answered RFI is gone; an unanswered one past due is a miss", () => {
     expect(types("RFI answered").map(([t]) => t)).not.toContain("rfi_due");

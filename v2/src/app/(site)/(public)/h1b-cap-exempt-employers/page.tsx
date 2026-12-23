@@ -25,6 +25,7 @@ import { pageDate } from "@/lib/pageDates";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
+import { searchOn } from "@/lib/search/switch";
 import { softFail } from "@/lib/softRead";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -138,7 +139,7 @@ export default async function Page() {
               </FigureRow>{" "}
             </section>{" "}
             <SearchParamsBoundary>
-              <CapExemptByYear doc={doc} />
+              <CapExemptByYear doc={doc} search={searchOn()} />
             </SearchParamsBoundary>
           </>
         ) : (

@@ -236,6 +236,8 @@ const RESPONSIVE_STYLES = [
   // sibling spacer cannot size it to its longest word; below 600px the widest
   // status genuinely does not fit and must break rather than overflow.
   "  .cs-block-value { white-space: normal !important; }",
+  // With the pin released, a full-width spacer would squeeze the status to a word a line.
+  "  .cs-spacer { width: auto !important; }",
   "}",
 ].join("\n");
 
@@ -309,7 +311,8 @@ export function EmailLayout({
                 Terms
               </Link>
             </Text>
-            {footerExtra}
+            {/* An email's own stop link is its own row, clear of the address under it. */}
+            {footerExtra ? <Section style={{ marginBottom: "24px" }}>{footerExtra}</Section> : null}
             <Text className="em-footer-muted" style={styles.copyright}>
               {`PERM Tracker, ${POSTAL_ADDRESS}`}
             </Text>

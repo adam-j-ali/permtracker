@@ -12,6 +12,7 @@
 
 import type { Id } from "../_generated/dataModel";
 import type { CaseDataForDeadlines } from "./perm/deadlines/types";
+import type { FilingNumbers } from "./perm/filed";
 import type { CaseBasis, EbCategory } from "./perm/greenCard";
 import type { RfeEntryForm } from "./perm/rfeForms";
 import type { CourtHearing, HearingKind } from "./courtHearings";
@@ -480,14 +481,15 @@ export interface CaseDataForCalendar
     // What a naturalization case's first day to file is counted from (perm/deadlines/n400Deadlines.ts)
     N400Dates,
     // What an OPT case's days are drawn from (perm/deadlines/optDeadlines.ts)
-    Partial<Record<OptInputField, string>> {
+    Partial<Record<OptInputField, string>>,
+    // The numbers that say a filing was made when its day isn't typed (perm/filed.ts)
+    FilingNumbers {
   /** The case's kind (perm/workVisa.ts): an H-1B or H-2 case's events are its own dates, from the fields above. */
   caseType?: CaseType;
   h1bRecapturedDays?: number;
 
   // Identification
   _id: Id<"cases">;
-  caseNumber?: string;
   internalCaseNumber?: string;
   employerName: string;
   beneficiaryIdentifier: string;

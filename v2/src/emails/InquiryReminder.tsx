@@ -71,7 +71,7 @@ export function InquiryReminder({
         </Link>
       </Section>
       {only ? (
-        <Section>
+        <Section style={styles.ctaSection}>
           <Text className="em-text-body" style={styles.body}>
             <Link href={`${baseUrl}${only.href}`} className="em-link" style={styles.itemLink}>
               Open this case

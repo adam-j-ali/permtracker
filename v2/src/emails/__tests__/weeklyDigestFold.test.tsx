@@ -63,14 +63,14 @@ describe("the Monday summary with the week's digest folded in", () => {
     expect(at("The week in PERM and the visa bulletin")).toBeGreaterThan(at("PWD expiration"));
     expect(at("G-100-26001-000001")).toBeGreaterThan(at("The week in PERM and the visa bulletin"));
     expect(at("A proposed rule")).toBeGreaterThan(at("G-100-26001-000001"));
-    expect(at("Analyst review is deciding cases filed in")).toBeGreaterThan(at("A proposed rule"));
-    expect(at("The January 2027 visa bulletin")).toBeGreaterThan(at("Analyst review is deciding cases filed in"));
+    expect(at("DOL's analysts are deciding cases filed in")).toBeGreaterThan(at("A proposed rule"));
+    expect(at("The January 2027 visa bulletin")).toBeGreaterThan(at("DOL's analysts are deciding cases filed in"));
   });
 
   it("follows the waiting side's road the same way", async () => {
     const out = await text(waiting, week);
     expect(out.indexOf("Now: I-140")).toBeLessThan(out.indexOf("The week in PERM and the visa bulletin"));
-    expect(out).toContain("Analyst review is deciding cases filed in");
+    expect(out).toContain("DOL's analysts are deciding cases filed in");
   });
 
   it("says nothing about a bulletin the digest already reported", async () => {

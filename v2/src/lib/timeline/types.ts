@@ -267,6 +267,11 @@ export interface CaseWithDates {
   eta9089ReconsiderationDeniedDate?: string | null;
   eta9089BalcaRequestDate?: string | null;
 
+  // The numbers that say a filing was made when its day isn't typed (convex/lib/perm/filed.ts)
+  caseNumber?: string | null;
+  eta9089CaseNumber?: string | null;
+  i140ReceiptNumber?: string | null;
+
   // I-140 phase
   i140FilingDate?: string | null;
   i140ReceiptDate?: string | null;

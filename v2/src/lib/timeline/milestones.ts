@@ -9,6 +9,7 @@
 
 import { addDays, parseISO } from "date-fns";
 import { format } from "date-fns";
+import { eta9089Filed, filingNumbersOf, i140Filed } from "@convex/lib/perm/filed";
 import { petitionFormOf } from "@convex/lib/perm/greenCard";
 import { daysBetween } from "@convex/lib/time";
 import {
@@ -83,7 +84,9 @@ function toCaseDataForDeadlines(caseData: CaseWithDates): CaseDataForDeadlines {
     eta9089FilingDate: caseData.eta9089FilingDate || undefined,
     eta9089CertificationDate: caseData.eta9089CertificationDate || undefined,
     eta9089ExpirationDate: caseData.eta9089ExpirationDate || undefined,
+    eta9089DenialDate: caseData.eta9089DenialDate || undefined,
     i140FilingDate: caseData.i140FilingDate || undefined,
+    ...filingNumbersOf(caseData),
     // Recruitment fields needed for isRecruitmentComplete check (filing window gate)
     sundayAdFirstDate: caseData.sundayAdFirstDate || undefined,
     sundayAdSecondDate: caseData.sundayAdSecondDate || undefined,
@@ -290,9 +293,11 @@ const STEPS: readonly {
   to: readonly (keyof CaseWithDates)[];
   /** A date that can only follow this step: with one entered, the step is over even with no decision entered. */
   after: readonly (keyof CaseWithDates)[];
+  /** The next filing is made, by its day or by its number (convex/lib/perm/filed.ts): the step is over too. */
+  passed?: (c: CaseWithDates) => boolean;
 }[] = [
-  { stage: "pwd", name: "Wage request", from: ["pwdFilingDate"], to: ["pwdDeterminationDate"], after: ["eta9089FilingDate"] },
-  { stage: "eta9089", name: "PERM", from: ["eta9089FilingDate"], to: ["eta9089CertificationDate", "eta9089DenialDate"], after: ["i140FilingDate"] },
+  { stage: "pwd", name: "Wage request", from: ["pwdFilingDate"], to: ["pwdDeterminationDate"], after: [], passed: eta9089Filed },
+  { stage: "eta9089", name: "PERM", from: ["eta9089FilingDate"], to: ["eta9089CertificationDate", "eta9089DenialDate"], after: [], passed: i140Filed },
   { stage: "i130", name: "I-130", from: ["i130FilingDate", "i130ReceiptDate"], to: ["i130ApprovalDate", "i130DenialDate"], after: ["i485ApprovalDate", "nvcReceivedDate"] },
   { stage: "i140", name: "I-140", from: ["i140FilingDate", "i140ReceiptDate"], to: ["i140ApprovalDate", "i140DenialDate"], after: ["i485ApprovalDate", "nvcReceivedDate"] },
   { stage: "i485", name: "I-485", from: ["i485FilingDate", "i485ReceiptDate"], to: ["i485ApprovalDate", "i485DenialDate"], after: ["cardProducedDate", "cardReceivedDate"] },
@@ -321,7 +326,7 @@ export function extractStepSpans(caseData: CaseWithDates & { caseStatus?: string
     const start = first(s.from);
     if (!start) continue;
     const decided = first(s.to);
-    if (!decided && (caseData.caseStatus === "closed" || first(s.after))) continue;
+    if (!decided && (caseData.caseStatus === "closed" || first(s.after) || s.passed?.(caseData))) continue;
     const end = decided ?? today;
     const n = daysBetween(start, end);
     if (n < 0) continue;

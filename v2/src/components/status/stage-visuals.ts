@@ -141,6 +141,8 @@ export function caseStageVisual(c: {
   caseType?: CaseType | null;
   caseBasis?: unknown;
   i485FilingDate?: string | null;
+  i485ReceiptDate?: string | null;
+  i485ReceiptNumber?: string | null;
 }): StageVisual {
   const kind = caseTypeOf({ caseType: c.caseType ?? undefined });
   if (c.caseStatus === "closed") return STAGE_VISUALS[c.caseStatus];

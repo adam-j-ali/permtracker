@@ -137,13 +137,15 @@ function extensionWorkEnds(filed: string | null, stayEnds: string | null): strin
  */
 export function h1bEndsWhileI140Waits(
   h1b: { h1bEndDate?: string | null; h1bExtensionFilingDate?: string | null; h1bApprovalDate?: string | null; h1bDenialDate?: string | null },
-  i140: { i140FilingDate?: string | null; i140ApprovalDate?: string | null; i140DenialDate?: string | null },
+  i140: { i140FilingDate?: string | null; i140ReceiptDate?: string | null; i140ReceiptNumber?: string | null; i140ApprovalDate?: string | null; i140DenialDate?: string | null },
   today: string,
 ): { ends: string; ended: boolean } | null {
   const real = (date: string | null | undefined) => (date ? ruled(() => (calendarDay(date, "date"), date)) : null);
   const ends = real(h1b.h1bEndDate);
-  const filed = real(i140.i140FilingDate);
-  if (!ends || !filed || filed > today || i140.i140ApprovalDate || i140.i140DenialDate || h1bDeniedOn(h1b) !== null) return null;
+  const filed = real(i140.i140FilingDate) ?? real(i140.i140ReceiptDate);
+  // USCIS gives the receipt number once the petition is in, so one with no day typed waits too.
+  const waits = filed ? filed <= today : !!i140.i140ReceiptNumber;
+  if (!ends || !waits || i140.i140ApprovalDate || i140.i140DenialDate || h1bDeniedOn(h1b) !== null) return null;
   if (today < extensionFilingOpens(ends) || extensionWorkEnds(real(h1b.h1bExtensionFilingDate), ends)) return null;
   return { ends, ended: ends < today };
 }
@@ -175,8 +177,11 @@ export function workVisaDeadlines(c: WorkVisaDeadlineCase, today: string): WorkV
     const start = c.h1bStartDate;
     const end = c.h1bEndDate;
     const first = c.h1bFirstStatusDate;
-    put("lca_filing_opens", lcaStart ? ruled(() => lcaFilingOpens(lcaStart)) : null, !c.lcaFilingDate);
-    put("h1b_petition_filing_opens", start ? ruled(() => h1bPetitionFilingOpens(start)) : null, !c.h1bFilingDate && !denied);
+    // DOL and USCIS each give a filing its number once it's in, so a case holding one has nothing left to open.
+    const petitionFiled = !!c.h1bFilingDate || !!c.h1bApprovalDate || !!c.h1bReceiptNumber;
+    const lcaFiled = !!c.lcaFilingDate || /^I-\d/i.test(c.lcaCaseNumber ?? "");
+    put("lca_filing_opens", lcaStart ? ruled(() => lcaFilingOpens(lcaStart)) : null, !lcaFiled);
+    put("h1b_petition_filing_opens", start ? ruled(() => h1bPetitionFilingOpens(start)) : null, !petitionFiled && !denied);
     const endDay = held(end, "h1bEndDate");
     const workEnds = extensionWorkEnds(held(c.h1bExtensionFilingDate, "h1bExtensionFilingDate"), endDay);
     put("h1b_extension_filing_opens", end ? ruled(() => extensionFilingOpens(end)) : null, notPast(endDay) && !denied && !workEnds);
