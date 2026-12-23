@@ -109,6 +109,7 @@ import {
   readUscisQuarterlyFigures,
 } from '@/lib/api/figureReads';
 import { readTimesAtPlace } from '@/lib/api/placeAnswer';
+import { chatRecordWords } from '@/lib/api/readWords';
 import type { ActionMode } from '@/lib/ai/tool-permissions';
 import { executeWithCache, createCacheStats, type CacheableToolName } from '@/lib/ai/cache';
 import { captureError } from '@/lib/sentry';
@@ -686,14 +687,13 @@ AUTONOMOUS: No confirmation needed.`,
     // =========================================================================
 
     lookupDolCase: {
-      description: 'Any DOL case by number, in DOL\'s own record: status, filing date, employer, job, and the decision once decided.',
+      description: chatRecordWords.lookupDolCase,
       inputSchema: LookupDolCaseInputSchema,
       execute: async ({ caseNumber }: { caseNumber: string }) => publicRecord(() => readCase(caseNumber)),
     },
 
     findDolCase: {
-      description:
-        "Find a DOL case without its number, from what the person knows: any of the employer's name, the job title and the law firm, with one filing day, a range of days or no date; or the worksite's state (and city with another ask), the days DOL decided it, the yearly wage or an order, in any program, each seasonal one alone too. One ask is enough.",
+      description: chatRecordWords.findDolCase,
       inputSchema: FindDolCaseInputSchema,
       execute: async (a: z.infer<typeof FindDolCaseInputSchema>) =>
         publicRecord(() =>
@@ -717,93 +717,93 @@ AUTONOMOUS: No confirmation needed.`,
     },
 
     estimateDecision: {
-      description: 'When a pending PERM case is likely to be decided, with a range and caveats. Pass a PERM case number, or a filing date.',
+      description: chatRecordWords.estimateDecision,
       inputSchema: EstimateDecisionInputSchema,
       execute: async ({ caseNumber, filed }: { caseNumber?: string; filed?: string }) =>
         publicRecord(() => readEstimate({ caseNumber: caseNumber ?? null, filed: filed ?? null })),
     },
 
     dolQueue: {
-      description: "DOL's processing times today: average days, the filing month DOL is deciding by our daily check of case statuses (perm.decidingNow), the oldest month still open, and pending PERM cases by filing month.",
+      description: chatRecordWords.dolQueue,
       inputSchema: DolQueueInputSchema,
       execute: async () => publicRecord(() => readQueue()),
     },
 
     visaBulletin: {
-      description: "A visa bulletin's employment and family charts as State printed them. The newest by default.",
+      description: chatRecordWords.visaBulletin,
       inputSchema: VisaBulletinInputSchema,
       execute: async ({ month }: { month?: string }) => publicRecord(() => readBulletin(month ?? null)),
     },
 
     searchSponsors: {
-      description: "Search DOL's PERM records for an employer, law firm or occupation by name; returns the slug sponsorProfile takes.",
+      description: chatRecordWords.searchSponsors,
       inputSchema: SearchSponsorsInputSchema,
       execute: async ({ kind, name }: { kind: keyof typeof SPONSOR_KIND; name: string }) =>
         publicRecord(() => searchEntities(SPONSOR_KIND[kind], name, 10)),
     },
 
     sponsorProfile: {
-      description: "An employer's, law firm's or occupation's PERM record and its cases pending at DOL now. Find the slug with searchSponsors.",
+      description: chatRecordWords.sponsorProfile,
       inputSchema: SponsorProfileInputSchema,
       execute: async ({ kind, slug, time }: { kind: keyof typeof SPONSOR_KIND; slug: string; time?: string }) =>
         publicRecord(() => readEntity(SPONSOR_KIND[kind], slug, time)),
     },
 
     findSocCode: {
-      description: "The SOC codes a job title is filed under in DOL's files, with each code's share; or a code's title.",
+      description: chatRecordWords.findSocCode,
       inputSchema: FindSocCodeInputSchema,
       execute: async ({ query }: { query: string }) => publicRecord(() => lookupSoc(query)),
     },
 
     uscisFigures: {
-      description: "USCIS's own I-140 or I-485 figures: counts by quarter, processing times, and what's waiting for a visa number. For the I-130, where the waiting petitions are held and each field office's pace. For the I-129, how often it sent a request for evidence, by visa. With premium, premium processing's clock, fee and record. With thisMonth, a form's approvals this month by day, this week against last, and the filing months being approved. With time, how many were approved and denied over that time. With family, USCIS's own DACA, TPS, U, T, VAWA, juvenile, waiver or EB-5 figures.",
+      description: chatRecordWords.uscisFigures,
       inputSchema: UscisFiguresInputSchema,
       execute: async ({ form, visa, premium, thisMonth, time, family }: { form?: 'I-130' | 'I-140' | 'I-485' | 'I-129'; visa?: string; premium?: boolean; thisMonth?: boolean; time?: string; family?: string }) =>
         publicRecord(() => (family ? readUscisQuarterlyFigures(family) : time && form === 'I-129' ? readUscisRfeRates(visa ?? null, time) : time ? readUscisDecisions(form ?? null, time) : premium ? readUscisPremium(null) : thisMonth ? readUscisMonthSoFar(form ?? null) : form === 'I-129' ? readUscisRfeRates(visa ?? null) : form === 'I-130' ? readUscisI130() : form === 'I-485' ? readUscisI485() : readUscisI140())),
     },
 
     receiptSample: {
-      description: "Sampled USCIS cases' approval shares by receipt block or receipt month, with margins. One block with block.",
+      description: chatRecordWords.receiptSample,
       inputSchema: ReceiptSampleInputSchema,
       execute: async ({ block, form, byMonth }: { block?: string; form?: string; byMonth?: boolean }) =>
         publicRecord(() => (block ? readReceiptBlock(block) : byMonth ? readReceiptMonths(form ?? null) : readReceiptBlocks(form ?? null))),
     },
 
     uscisStepTimes: {
-      description: 'How long each USCIS step takes, from the receipts the sample watched move, by form and by office.',
+      description: chatRecordWords.uscisStepTimes,
       inputSchema: UscisStepTimesInputSchema,
       execute: async ({ form, office }: { form?: string; office?: string }) =>
         publicRecord(() => readStepTimes({ form: form ?? null, office: office ?? null })),
     },
 
     uscisProcessingTimes: {
-      description: "USCIS's posted processing times by form and office; with an office, each time's history since March 2022.",
+      description: chatRecordWords.uscisProcessingTimes,
       inputSchema: UscisProcessingTimesInputSchema,
       execute: async ({ form, office }: { form?: string; office?: string }) =>
         publicRecord(() => readUscisProcessingTimes({ form: form ?? null, office: office ?? null })),
     },
 
     lcaWages: {
-      description: "What employers offered in certified H-1B LCAs for one SOC code: the median, the middle half and the ends, by state and fiscal year. With levels, DOL's four prevailing wage levels in a state.",
+      description: chatRecordWords.lcaWages,
       inputSchema: LcaWagesInputSchema,
       execute: async ({ soc, state, fiscalYear, levels }: { soc: string; state?: string; fiscalYear?: string; levels?: boolean }) =>
         publicRecord(() => (levels ? readWageLevels({ soc, state }) : readLcaWages({ soc, state, fiscalYear }))),
     },
 
     uscisFilingCharts: {
-      description: 'Which visa bulletin chart USCIS accepts I-485 filings by, employment and family, for each month its notice states.',
+      description: chatRecordWords.uscisFilingCharts,
       inputSchema: UscisFilingChartsInputSchema,
       execute: async () => publicRecord(() => readUscisFilingCharts()),
     },
 
     consulates: {
-      description: "Each consulate's immigrant visa interview line and issuances. Send a slug for one consulate's history.",
+      description: chatRecordWords.consulates,
       inputSchema: ConsulatesInputSchema,
       execute: async ({ slug }: { slug?: string }) => publicRecord(() => (slug ? readConsulate(slug) : readConsulates())),
     },
 
     immigrationCourts: {
-      description: "Immigration courts and judges, from EOIR's records. Send a court's slug, a judge's slug, or judgesAt with a court's slug for its judges.",
+      description: chatRecordWords.immigrationCourts,
       inputSchema: ImmigrationCourtsInputSchema,
       execute: async ({ court, judge, judgesAt }: { court?: string; judge?: string; judgesAt?: string }) =>
         publicRecord(() => (judge ? readJudge(judge) : court ? readCourt(court) : judgesAt ? readJudges(judgesAt) : readCourts())),
@@ -817,14 +817,14 @@ AUTONOMOUS: No confirmation needed.`,
     },
 
     reportedTimelines: {
-      description: 'How long each step took for the people who reported their cases, for everyone, one USCIS office or one consulate, or step by step across places (view places).',
+      description: chatRecordWords.reportedTimelines,
       inputSchema: ReportedTimelinesInputSchema,
       execute: async ({ office, consulate, basis, view, step, center }: { office?: string; consulate?: string; basis?: 'employment' | 'family'; view?: 'places'; step?: string; center?: string }) =>
         publicRecord(() => readTimelines({ office: office ?? null, consulate: consulate ?? null, basis: basis ?? null, view: view ?? null, step: view ? (step ?? null) : null, center: center ?? null })),
     },
 
     estimateAccuracy: {
-      description: "How close PERM Tracker's own estimates land, graded against real decisions.",
+      description: chatRecordWords.estimateAccuracy,
       inputSchema: EstimateAccuracyInputSchema,
       execute: async () => publicRecord(() => readAccuracy()),
     },

@@ -1,0 +1,71 @@
+/**
+ * What each public read answers, in words. The assistant tools at /mcp (mcpTools.ts) and the site's own assistant
+ * (`chatRecordWords`, for src/app/api/chat/create-tools.ts and src/lib/ai/tools.ts) both describe their tools from
+ * these, so a read that changes is described again in one place. Keyed by the operation's id (openapi.ts); a phrase
+ * with no capital and no full stop goes inside a sentence of either. Which chat tool answers which read is
+ * PUBLIC_RECORD_TOOLS in create-tools.ts.
+ *
+ * Kept short: the whole list of tools is read before every question, and paid for each time.
+ */
+export const READ_WORDS = {
+  getCase: "One DOL case by its number: status, filing date, employer and, once decided, DOL's record. PERM, prevailing wage, H-1B LCA, H-2A, H-2B and CW-1.",
+  findCases:
+    "DOL cases by any of employer, job title, law firm, place, wage, filing day or decision day. One is enough. Each comes with its number, status, job and filing day.",
+  estimateDecision:
+    "When a pending PERM case, PERM wage request or H-2A, H-2B or CW-1 application is likely to be decided, with the range and caveats. An estimate from DOL's measured pace, never a promise: show the caveats with the date.",
+  getQueue:
+    "DOL only (PERM, prevailing wage, H-2A, H-2B, CW-1): processing times, the PERM filing month it's deciding now (perm.decidingNow, from our daily check: DOL stopped printing one on Oct 31 2026), and cases still waiting by filing month.",
+  getVisaBulletin: "The State Department's visa bulletin: employment and family charts, final action dates and dates for filing.",
+  searchNames: "Finds employers, law firms or occupations whose name matches, best first, each with its PERM record and the slug",
+  permRecord:
+    "certified and denied counts, median days to decision, filings in the last 12 months and cases pending at DOL now, by stage. An occupation adds its SOC code and median offered wage.",
+  lookupSoc: "the SOC codes for a job title, or a code's own details",
+  getLcaWages: "what employers offered in certified H-1B LCAs, with the median and spread (an offer, never what a person was paid)",
+  getWageLevels: "DOL's Level I to IV prevailing wages in each wage area of a state",
+  receiptSample: "Shares approved among the receipt numbers PERM Tracker checks on USCIS's Case Status page: estimates with a 95% margin.",
+  noWholeReceipt: "Never send a whole receipt number.",
+  getUscisProcessingTimes: "what USCIS posts by form and office, and whether it went up or down",
+  getUscisStepTimes: "how long each step took in our receipt sample",
+  getUscisMonthSoFar: "a form's approvals this month by day, its pace, this week against last, and which filing months are being approved",
+  getUscisDecisions: "a form's approvals and denials over any time, our daily count and USCIS's own report kept apart",
+  getUscisRelatives: "where USCIS holds the waiting petitions, and each field office's pace",
+  getUscisFilingCharts: "which visa bulletin chart USCIS accepts for an I-485",
+  uscisCounts: "receipts, approvals, denials and pending",
+  getUscisPremium: "each filing's premium clock, fee and how often USCIS met it",
+  getUscisRfeRates: "evidence requests on I-129 petitions",
+  getUscisQuarterlyFigures: "DACA, TPS, U, T, VAWA, juvenile, waiver or EB-5 figures",
+  consulates:
+    "State's immigrant visa interview lines: every consulate, or one with its history and the visas it issued each month (K-1 too) when slug is sent. interviewPause: the worldwide interview pause. The list also has the National Visa Center (nationalVisaCenter) and the travel ban's countries (entryProclamation).",
+  getCourt: "cases waiting, decisions, median days and how they ended",
+  getJudge: "decisions and shares by year, shares only from 10 decisions; they follow the cases assigned and predict nothing",
+  getTimelines:
+    "How long each green card, OPT, H-4 or I-539 step took for people who reported their own cases, each counted once: median and quartile days by month, and who's still waiting. Employment-based unless basis is family; the two are never mixed.",
+  selfReported: "Self-reported: say so when quoting it.",
+  getAccuracy:
+    "How close PERM Tracker's estimates land: each one's check, the nightly PERM backtest on real decisions and the daily graded sample. Quote a figure with its basis.",
+} as const;
+
+const W = READ_WORDS;
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** The site's assistant's public-record tools, each from the words above plus what only its own arguments need. */
+export const chatRecordWords = {
+  lookupDolCase: W.getCase,
+  findDolCase: `${W.findCases} For someone without their case number.`,
+  estimateDecision: `${W.estimateDecision} Pass a case number, or a PERM filing date.`,
+  dolQueue: W.getQueue,
+  visaBulletin: `${W.getVisaBulletin} The newest by default. Which chart USCIS accepts: uscisFilingCharts.`,
+  searchSponsors: `${W.searchNames} sponsorProfile takes.`,
+  sponsorProfile: `One employer, law firm or occupation, by its slug from searchSponsors: ${W.permRecord}`,
+  findSocCode: `From DOL's files, ${W.lookupSoc}, with each code's share.`,
+  uscisFigures: `USCIS's own figures. form I-140 or I-485: ${W.uscisCounts}, and what's waiting for a visa number. I-130: ${W.getUscisRelatives}. I-129: ${W.getUscisRfeRates}, by visa. premium: ${W.getUscisPremium}. thisMonth, from our receipt sample: ${W.getUscisMonthSoFar}. time: ${W.getUscisDecisions}. family: ${W.getUscisQuarterlyFigures}.`,
+  receiptSample: `${W.receiptSample} By receipt block, or by receipt month with byMonth; one block with block. ${W.noWholeReceipt}`,
+  uscisStepTimes: `${cap(W.getUscisStepTimes)}, by form and by office. People's own reports: reportedTimelines.`,
+  uscisProcessingTimes: `${cap(W.getUscisProcessingTimes)}. With an office, each time's history since March 2022.`,
+  lcaWages: `For one SOC code, in dollars a year: ${W.getLcaWages}, by state and fiscal year. With levels, ${W.getWageLevels}.`,
+  uscisFilingCharts: `${cap(W.getUscisFilingCharts)}, employment and family, for each month its notice states.`,
+  consulates: W.consulates,
+  immigrationCourts: `From EOIR's case file. court: one court's ${W.getCourt}. judge: one judge's ${W.getJudge}. judgesAt: a court's judges. With none, every court.`,
+  reportedTimelines: `${W.getTimelines} For everyone, one USCIS office or one consulate; view places compares places. ${W.selfReported}`,
+  estimateAccuracy: W.getAccuracy,
+} as const;

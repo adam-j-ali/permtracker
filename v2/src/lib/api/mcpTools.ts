@@ -11,6 +11,7 @@
 import { RECORD_SETS } from "@/lib/search/recordSets";
 
 import { QUARTERLY_FAMILIES } from "./quarterlyFamilies";
+import { READ_WORDS as W } from "./readWords";
 import type { EndpointDoc, ParamDoc } from "./openapi";
 
 export type ToolArgs = Record<string, string | number | undefined>;
@@ -61,7 +62,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_case",
     title: "Get a case by its number",
     description:
-      "One DOL case by its number: status, filing date, employer and, once decided, DOL's record. PERM, prevailing wage, H-1B LCA, H-2A, H-2B and CW-1. A pending PERM case adds its place in the queue. Not for USCIS receipt numbers.",
+      `${W.getCase} A pending PERM case adds its place in the queue. Not for USCIS receipt numbers.`,
     ops: { getCase: {} },
     example: { caseNumber: "G-100-26045-123456" },
   },
@@ -69,7 +70,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "find_cases",
     title: "Find cases without a case number",
     description:
-      "DOL cases by any of employer, job title, law firm, place, wage, filing day or decision day. One is enough. Each comes with its number, status, job and filing day.",
+      W.findCases,
     ops: { findCases: {} },
     words: {
       employer: "The employer's name. Inc, LLC and punctuation don't matter.",
@@ -93,7 +94,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "estimate_decision",
     title: "Estimate a decision date",
     description:
-      "When a pending PERM case, PERM wage request or H-2A, H-2B or CW-1 application is likely to be decided, with the range and caveats. An estimate from DOL's measured pace, never a promise: show the caveats with the date. DOL cases only; for a USCIS form, get_timelines.",
+      `${W.estimateDecision} DOL cases only; for a USCIS form, get_timelines.`,
     ops: { estimateDecision: {} },
     words: {
       case: "The case's number: G-100-, P-100-, H-300-, H-400- or C-500-.",
@@ -105,7 +106,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_queue",
     title: "Get DOL processing times and the pending queue",
     description:
-      "DOL only (PERM, prevailing wage, H-2A, H-2B, CW-1): processing times, the PERM filing month it's deciding now (perm.decidingNow, from our daily check: DOL stopped printing one on Oct 31 2026), and cases still waiting by filing month. For a USCIS form, use get_uscis_figures.",
+      `${W.getQueue} For a USCIS form, use get_uscis_figures.`,
     ops: { getQueue: {} },
     example: {},
   },
@@ -113,7 +114,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_visa_bulletin",
     title: "Get a visa bulletin",
     description:
-      "The State Department's visa bulletin: employment and family charts, final action dates and dates for filing. Which of the two USCIS accepts is get_uscis_figures with about: filing_charts.",
+      `${W.getVisaBulletin} Which of the two USCIS accepts is get_uscis_figures with about: filing_charts.`,
     ops: { getVisaBulletin: {} },
     words: { month: "YYYY-MM, back to 2005-06. The newest when left out." },
     example: { month: "2026-10" },
@@ -122,7 +123,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "search_perm_records",
     title: "Search employers, law firms or occupations by name",
     description:
-      "Finds employers, law firms or occupations whose name matches, best first, each with its PERM record and the slug get_perm_record takes. SOC codes: look_up.",
+      `${W.searchNames} get_perm_record takes. SOC codes: look_up.`,
     ops: { searchEmployers: { kind: "employer" }, searchLawFirms: { kind: "law_firm" }, searchOccupations: { kind: "occupation" } },
     pick: (a) => `search${kindOf(a)}s`,
     selector: PERM_KIND,
@@ -133,7 +134,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_perm_record",
     title: "Get one employer's, law firm's or occupation's PERM record",
     description:
-      "One employer, law firm or occupation, by its slug from search_perm_records: certified and denied counts, median days to decision, filings in the last 12 months and cases pending at DOL now, by stage. An occupation adds its SOC code and median offered wage. To rank or filter many, use search_records.",
+      `One employer, law firm or occupation, by its slug from search_perm_records: ${W.permRecord} To rank or filter many, use search_records.`,
     ops: { getEmployer: { kind: "employer" }, getLawFirm: { kind: "law_firm" }, getOccupation: { kind: "occupation" } },
     pick: (a) => `get${kindOf(a)}`,
     selector: PERM_KIND,
@@ -147,7 +148,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_wages",
     title: "Get H-1B wage offers or DOL's four wage levels",
     description:
-      "For one occupation, in dollars a year. source lca: what employers offered in certified H-1B LCAs, with the median and spread (an offer, never what a person was paid). source levels: DOL's Level I to IV prevailing wages in each wage area of a state.",
+      `For one occupation, in dollars a year. source lca: ${W.getLcaWages}. source levels: ${W.getWageLevels}.`,
     ops: { getLcaWages: { source: "lca" }, getWageLevels: { source: "levels" } },
     pick: (a) => (a.source === "levels" ? "getWageLevels" : "getLcaWages"),
     selector: { name: "source", required: true, description: "Which wages.", enum: ["lca", "levels"] },
@@ -163,7 +164,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_receipt_sample",
     title: "Get approval shares from our USCIS receipt sample",
     description:
-      "Shares approved among the receipt numbers PERM Tracker checks on USCIS's Case Status page: estimates with a 95% margin. For USCIS's own counts, use get_uscis_figures. by block: every online receipt block for a form, or one block's status counts when block is sent. by month: the same by the month USCIS received the cases, with evidence requests and cases still waiting. Never send a whole receipt number.",
+      `${W.receiptSample} For USCIS's own counts, use get_uscis_figures. by block: every online receipt block for a form, or one block's status counts when block is sent. by month: the same by the month USCIS received the cases, with evidence requests and cases still waiting. ${W.noWholeReceipt}`,
     ops: { getReceiptBlocks: { by: "block" }, getReceiptBlock: { by: "block" }, getReceiptMonths: { by: "month" } },
     pick: (a) => (a.block ? "getReceiptBlock" : a.by === "month" ? "getReceiptMonths" : "getReceiptBlocks"),
     selector: { name: "by", required: false, description: "block when left out.", enum: ["block", "month"] },
@@ -178,7 +179,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_uscis_figures",
     title: "Get USCIS processing times and form figures",
     description:
-      "USCIS only; DOL's PERM and wage times are get_queue. about picks the figures. processing_times: what USCIS posts by form and office, and whether it went up or down. step_times: how long each step took in our receipt sample (people's own reports: get_timelines). month_so_far: a form's approvals this month by day, its pace, this week against last, and which filing months are being approved. decisions: a form's approvals and denials over any time, our daily count and USCIS's own report kept apart. i130: where USCIS holds the waiting petitions, and each field office's pace. filing_charts: which visa bulletin chart USCIS accepts for an I-485. i140 and i485: receipts, approvals, denials and pending. premium: each filing's premium clock, fee and how often USCIS met it. rfe_rates: evidence requests on I-129 petitions. quarterly: DACA, TPS, U, T, VAWA, juvenile, waiver or EB-5 figures, by family. Each part carries its own date.",
+      `USCIS only; DOL's PERM and wage times are get_queue. about picks the figures. processing_times: ${W.getUscisProcessingTimes}. step_times: ${W.getUscisStepTimes} (people's own reports: get_timelines). month_so_far: ${W.getUscisMonthSoFar}. decisions: ${W.getUscisDecisions}. i130: ${W.getUscisRelatives}. filing_charts: ${W.getUscisFilingCharts}. i140 and i485: ${W.uscisCounts}. premium: ${W.getUscisPremium}. rfe_rates: ${W.getUscisRfeRates}. quarterly: ${W.getUscisQuarterlyFigures}, by family. Each part carries its own date.`,
     ops: byValue("about", USCIS_ABOUT),
     pick: (a) => USCIS_ABOUT[String(a.about) as keyof typeof USCIS_ABOUT] ?? "getUscisProcessingTimes",
     selector: { name: "about", required: true, description: "Which figures.", enum: Object.keys(USCIS_ABOUT) },
@@ -195,7 +196,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_consulates",
     title: "Get the consulates' interview lines",
     description:
-      "State's immigrant visa interview lines: every consulate, or one with its history and the visas it issued each month (K-1 too) when slug is sent. interviewPause: the worldwide interview pause. The list also has the National Visa Center (nationalVisaCenter) and the travel ban's countries (entryProclamation).",
+      W.consulates,
     ops: { listConsulates: {}, getConsulate: {} },
     pick: (a) => (a.slug ? "getConsulate" : "listConsulates"),
     words: { slug: "One consulate, by its slug in the list." },
@@ -205,7 +206,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_courts",
     title: "Get immigration courts and judges",
     description:
-      "From EOIR's case file. kind court: cases waiting, decisions, median days and how they ended. kind judge: decisions and shares by year, shares only from 10 decisions; they follow the cases assigned and predict nothing. Without slug, the list.",
+      `From EOIR's case file. kind court: ${W.getCourt}. kind judge: ${W.getJudge}. Without slug, the list.`,
     ops: { listCourts: { kind: "court" }, getCourt: { kind: "court" }, listJudges: { kind: "judge" }, getJudge: { kind: "judge" } },
     pick: (a) => `${a.slug ? "get" : "list"}${a.kind === "judge" ? "Judge" : "Court"}${a.slug ? "" : "s"}`,
     selector: { name: "kind", required: true, description: "Courts or judges.", enum: ["court", "judge"] },
@@ -232,7 +233,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_timelines",
     title: "Get the timelines people reported",
     description:
-      "How long each green card, OPT, H-4 or I-539 step took for people who reported their own cases, each counted once: median and quartile days by month, and who's still waiting. Employment-based unless basis is family; the two are never mixed. view places: by office, center and consulate. Self-reported: say so when quoting it. USCIS's own posted times are get_uscis_figures.",
+      `${W.getTimelines} view places: by office, center and consulate. ${W.selfReported} USCIS's own posted times are get_uscis_figures.`,
     ops: { getTimelines: {} },
     words: {
       office: "A USCIS office's three-letter code.",
@@ -249,7 +250,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
   {
     name: "get_accuracy",
     title: "Get the estimates' own record",
-    description: "How close PERM Tracker's estimates land: each one's check, the nightly PERM backtest on real decisions and the daily graded sample. Quote a figure with its basis.",
+    description: W.getAccuracy,
     ops: { getAccuracy: {} },
     example: {},
   },
@@ -257,7 +258,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "look_up",
     title: "Look up an employer's page, a SOC code or an answer",
     description:
-      "what employer: the one page a printed company name belongs to, marked exact or possible, with its PERM and H-1B counts. what soc_code: the SOC codes for a job title, or a code's own details. what answer: the page and section that answers a question in plain words. Leave out people's names, case numbers and receipt numbers.",
+      `what employer: the one page a printed company name belongs to, marked exact or possible, with its PERM and H-1B counts. what soc_code: ${W.lookupSoc}. what answer: the page and section that answers a question in plain words. Leave out people's names, case numbers and receipt numbers.`,
     ops: byValue("what", LOOK_UP),
     pick: (a) => LOOK_UP[String(a.what) as keyof typeof LOOK_UP] ?? "lookupAnswer",
     selector: { name: "what", required: true, description: "What q is.", enum: Object.keys(LOOK_UP) },

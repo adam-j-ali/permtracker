@@ -44,6 +44,7 @@ vi.mock("@/lib/api/figureReads", () => figures);
 const { createTools, PUBLIC_RECORD_TOOLS } = await import("../create-tools");
 const { CHAT_TOOL_NAMES } = await import("@convex/lib/chatTools");
 const { TOOL_ENDPOINTS, toolName } = await import("@/lib/api/openapi");
+const { chatRecordWords } = await import("@/lib/api/readWords");
 const { chatTools } = await import("@/lib/ai/tools");
 const { getToolPermission } = await import("@/lib/ai/tool-permissions");
 
@@ -86,6 +87,8 @@ describe("the chat's public-record tools", () => {
       expect(Object.keys(chatTools), name).toContain(name);
       expect(tools[name], name).toBeDefined();
       expect(getToolPermission(name), name).toBe("autonomous");
+      // One description, from the words /mcp uses (src/lib/api/readWords.ts), never typed again here.
+      expect(tools[name]?.description, name).toBe(chatRecordWords[name]);
     }
   });
 
