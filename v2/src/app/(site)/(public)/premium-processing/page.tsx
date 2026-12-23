@@ -143,7 +143,10 @@ export default async function PremiumProcessingPage() {
         <a href={FEE_SCHEDULE.source} {...outside} className="link">
           USCIS&apos;s fee schedule
         </a>
-        {`, edition ${FEE_SCHEDULE.edition}, read ${formatAsOf(FEE_SCHEDULE.i907ReadIso)}. The premium fee comes on top of the form's own fee, and USCIS can pause the service for a form, so check its page before you pay.${anyMeasured && sample ? ` How long a decision usually takes is from our sample of USCIS's case status page, read ${longDate(sample.as_of)}, and counts every premium petition on that form together.` : ""}`}
+        {`, edition ${FEE_SCHEDULE.edition}, read ${formatAsOf(FEE_SCHEDULE.i907ReadIso)}.`}
+      </p>{" "}
+      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-soft">
+        {`The premium fee comes on top of the form's own fee, and USCIS can pause the service for a form, so check its page before you pay.${anyMeasured && sample ? ` How long a decision usually takes is from our sample of USCIS's case status page, read ${longDate(sample.as_of)}, and counts every premium petition on that form together.` : ""}`}
       </p>{" "}
       <ShareLine
         quiet
