@@ -24,6 +24,7 @@ import {
   H1B_REGISTRATION_READ,
   H1B_REGISTRATION_REVISED,
   H1B_REGISTRATION_SOURCE,
+  H1B_SEASON,
   WEIGHTED_ESTIMATE,
   WEIGHTED_FROM,
   perRegistrationRate,
@@ -351,6 +352,41 @@ export default function H1bLotteryOddsPage() {
           USCIS&apos;s total for the year.
         </p>
       </section>
+
+      <section className="mt-12" aria-labelledby="after-registration">
+        <h2 id="after-registration" className="font-heading text-2xl font-bold">
+          After your employer registers you
+        </h2>{" "}
+        <p className="mt-2 max-w-2xl text-base text-soft">
+          <KeepWhole>
+            {`The FY${H1B_SEASON.fy} season, step by step. A registration that isn't picked stays "Submitted", because ` +
+              "USCIS can pick more later. It tells the rest only once the cap is reached."}
+          </KeepWhole>
+        </p>{" "}
+        <ol className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
+          {H1B_SEASON.steps.map((st) => (
+            <li key={st.when} className="object p-4">
+              <p className="font-mono text-sm font-bold">{st.when}</p>{" "}
+              <h3 className="mt-1 font-bold">{st.what}</h3>{" "}
+              <p className="mt-1 text-base text-soft">{st.detail}</p>{" "}
+            </li>
+          ))}
+        </ol>{" "}
+        <p className="mt-3 max-w-3xl text-base leading-relaxed">
+          <KeepWhole>
+            {`USCIS has since reached the FY${H1B_SEASON.fy} cap. On ${longDate(H1B_SEASON.read)} its page gave no ` +
+              `dates for FY${H1B_SEASON.fy + 1} yet. An H-1B petition can't be filed more than six months before the job ` +
+              "starts, so a job starting October 1 can't have one before April 1 in any year."}
+          </KeepWhole>
+        </p>{" "}
+        <p className="mt-2 text-base text-soft">
+          Read on {longDate(H1B_SEASON.read)} from{" "}
+          <a href={H1B_REGISTRATION_SOURCE} className="link" rel="noopener" target="_blank"><KeepWhole>{"USCIS\u2019s H-1B registration page"}</KeepWhole></a>
+          ,{" "}
+          <a href={H1B_SEASON.capSeasonPage} className="link" rel="noopener" target="_blank">its cap season page</a>{" "}and{" "}
+          <a href={H1B_SEASON.rule} className="link" rel="noopener" target="_blank">8 CFR 214.2(h)</a>.
+        </p>
+      </section>{" "}
 
       {/* What the reader can do if the lottery passes them by: each road outside it, side by side, with who it's
           for, its yearly cap and who files. Who and how are from USCIS's own pages; the caps are the statute's: 8 U.S.C.
