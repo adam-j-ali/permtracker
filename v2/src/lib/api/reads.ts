@@ -239,6 +239,7 @@ export async function readCase(input: string): Promise<ReadResult<CaseRecord>> {
               receivedDate: extra.receivedDate,
               decisionDate: extra.decisionDate,
               occupation: extra.socTitle,
+              occupationCode: extra.socCode,
               wage: extra.wage,
               wageUnit: extra.wageUnit,
               worksiteState: extra.worksiteState,
@@ -252,6 +253,8 @@ export async function readCase(input: string): Promise<ReadResult<CaseRecord>> {
               ? {
                   acceptedDate: posting.acceptedDate,
                   submittedDate: posting.submittedDate,
+                  occupation: posting.socTitle,
+                  occupationCode: posting.socCode,
                   wage: posting.wage,
                   wageUnit: posting.wageUnit,
                   workersForeign: posting.workersForeign,

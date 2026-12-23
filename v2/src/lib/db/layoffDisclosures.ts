@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { one, rows } from "./client";
+import { beforeFirstLoad } from "./firstLoad";
 import { isWithheldQuery, withheldBySlug } from "../privacy/withheld";
 import { newestAnswer, parseLayoffDoc, type EmployerLayoffAnswer, type LayoffDoc } from "@/lib/layoffDisclosures";
 
@@ -27,16 +28,20 @@ export const getLayoffDisclosures = cache(async (): Promise<LayoffDoc | null> =>
 /**
  * One employer's answers on its newest decided fiscal year, from its own cases
  * (the employer index, a few thousand rows at most), for the line on its page.
+ * An employer with no case since FY2024 is read in DOL's older files, which asked the same question from FY2015.
  * Null when it said no there, never answered, or the column isn't loaded yet;
  * any other failure throws, like the page's other DOL records.
  */
 export const getEmployerLayoffAnswer = cache(async (slug: string): Promise<EmployerLayoffAnswer | null> => {
   try {
-    const got = await rows<{ fy: unknown; layoff: string | null; n: unknown; lo: unknown; hi: unknown }>(
-      "SELECT fiscal_year AS fy, layoff, COUNT(*) AS n, MIN(decision_date) AS lo, MAX(decision_date) AS hi " +
-        "FROM perm_cases WHERE employer_slug = ? GROUP BY fiscal_year, layoff",
-      [slug],
-    );
+    const answers = (table: "perm_cases" | "perm_cases_history") =>
+      rows<{ fy: unknown; layoff: string | null; n: unknown; lo: unknown; hi: unknown }>(
+        "SELECT fiscal_year AS fy, layoff, COUNT(*) AS n, MIN(decision_date) AS lo, MAX(decision_date) AS hi " +
+          `FROM ${table} WHERE employer_slug = ? GROUP BY fiscal_year, layoff`,
+        [slug],
+      );
+    const current = await answers("perm_cases");
+    const got = current.length ? current : await answers("perm_cases_history").catch(beforeFirstLoad([]));
     return newestAnswer(
       got.map((r) => ({
         fy: Number(r.fy),
