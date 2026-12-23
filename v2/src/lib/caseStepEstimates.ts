@@ -544,6 +544,15 @@ export function officialTimeFor(step: EstimateStep, figures: StepFiguresPayload,
   return figures.steps[step]?.official ?? null;
 }
 
+/** A pending step's days since its filing beside USCIS's posted time for it; null when it's decided, undated or not posted. */
+export function postedStanding(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates, today: string): { days: number; time: OfficialTime } | null {
+  const { filed, decided } = caseClock(step, c);
+  const time = officialTimeFor(step, figures, c);
+  if (!time || !filed || decided) return null;
+  const days = daysBetween(filed, today);
+  return days < 0 ? null : { days, time };
+}
+
 /** The fewest people a field office's figure needs before it dates a case, and the fewest for the national figure. */
 export const OFFICE_MIN_PEOPLE = 8;
 export const REPORTED_MIN_PEOPLE = 20;

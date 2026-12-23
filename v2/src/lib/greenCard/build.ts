@@ -8,12 +8,13 @@ import { easternDay } from "@/lib/time";
 import { daysBetween, estimatePwdDay } from "@convex/lib/perm";
 import { FILING_CHART, type AlertChart } from "@convex/lib/bulletinChartWords";
 import { LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "@convex/lib/bulletinLineNames";
-import { monthYear } from "@convex/lib/months";
+import { longDate, monthYear } from "@convex/lib/months";
 import type { CountryKey } from "@/lib/perm";
 import { formatInt } from "@/lib/format";
+import { formatMonthRange } from "@/lib/processing-times/i140ProcessingTimes";
 import { windowText } from "@/lib/reportedSummary";
 import { progressShare } from "@/lib/uscisSample";
-import { reportedGroupOf, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
+import { postedStanding, reportedGroupOf, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload } from "@/lib/caseStepEstimates";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
 import type { EmployerMove } from "@/lib/employerStages";
 import { entityKey } from "@convex/lib/entityKey";
@@ -387,6 +388,39 @@ function reportedPeers(c: HomeCaseInput, step: RoadViewStep, days: number, figur
   };
 }
 
+/** The form USCIS is deciding at each step, for its posted time. A step of the road after the decision has none. */
+const POSTED_STEP: Readonly<Record<string, EstimateStep>> = {
+  i130: "i130", i140: "i140", i485: "i485",
+  tpsBiometrics: "i821", tpsDecision: "i821", tpsWorkPermit: "tpsEad",
+  dacaBiometrics: "i821d", dacaDecision: "i821d", dacaWorkPermit: "dacaEad",
+  n400Biometrics: "n400", n400Interview: "n400", n400Decision: "n400",
+  i751Biometrics: "i751", i751Interview: "i751", i751Decision: "i751",
+  o1Decision: "o1", optDecision: "opt", h4Decision: "h4", k1Decision: "k1",
+};
+
+/**
+ * With too few people's reports to compare a case with (an EB-1 or EB-5 petition, a thin lane, a naturalization), the
+ * time USCIS posts for the case's own form and category, named as USCIS's: every pending filing gets an answer. Not for
+ * a premium petition, which its own clock dates.
+ */
+function postedPeers(c: HomeCaseInput, step: RoadViewStep, figures: StepFiguresPayload | null, today: string): HomePeers | null {
+  const premium = c as { i140PremiumProcessing?: unknown; o1Premium?: unknown };
+  if ((step.id === "i140" && premium.i140PremiumProcessing) || (step.id === "o1Decision" && premium.o1Premium === "yes")) return null;
+  const posted = POSTED_STEP[step.id];
+  const at = figures && posted ? postedStanding(posted, figures, c as unknown as EstimateCaseDates, today) : null;
+  if (!at) return null;
+  const { min, max, where, postedOn } = at.time;
+  const time = `${formatMonthRange(min, max)} or less${min === max ? "" : ", by the office"}`;
+  return {
+    line: `Yours is at day ${formatInt(at.days)}. USCIS posts its own time for cases like it: 80% of the ones it finished took ${time}.`,
+    share: null,
+    standing: "waiting",
+    rows: [{ kind: "official", text: `Posted ${longDate(postedOn) ?? postedOn} (${where}).` }],
+    source: "USCIS's processing times page",
+    href: "/uscis-processing-times",
+  };
+}
+
 /**
  * The account's own road (roadShownOf, the one rule every page uses): the case the home's road, its windows and its
  * place in line are read from. Null for an account with no case of its own (receipts alone, only the sample, or only
@@ -454,7 +488,8 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
     peers:
       peersFrom(speaking, input.figures, sample ? null : main, input.corpus ?? null) ??
       (main && !sample && nowStep?.id === "pwd" ? pwdPeers(main.c, input.corpus ?? null, input.today) : null) ??
-      (main && !sample && nowStep && days !== null ? reportedPeers(main.c, nowStep, days, stepFigures) : null),
+      (main && !sample && nowStep && days !== null ? reportedPeers(main.c, nowStep, days, stepFigures) : null) ??
+      (main && !sample && nowStep ? postedPeers(main.c, nowStep, stepFigures, input.today) : null),
     next: stopped ? [] : (forecast?.next ?? labelsOnly),
     employer: main && !sample ? employerWeek(main.c, input.employerMoves ?? null, input.today) : null,
     doNow: main && !sample ? doNowOf(main.c as unknown as DoNowCase, input.today, input.inquiries ?? [], forecast?.lineCurrent ?? false) : null,

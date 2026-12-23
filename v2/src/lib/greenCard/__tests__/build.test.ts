@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { petitionPostedKey, petitionPostedRow } from "@/lib/caseInquiry";
+
 import { buildGreenCardHome, homeAlertsFrom, mainCaseOf, type HomeReceiptInput } from "../build";
 import type { ReceiptFigures } from "@/lib/myReceipts";
 import { stepAt } from "@/lib/caseRoadView";
@@ -272,6 +274,29 @@ describe("people like you, from the PERM filing month", () => {
     expect(home([pending], null).peers).toBeNull();
     expect(home([{ ...pending, eta9089FilingDate: undefined, caseBasis: "niw" }]).peers).toBeNull();
     expect(home([{ ...pending, isSample: true }]).peers).toBeNull();
+  });
+});
+
+describe("people like you, when too few people reported a case like it", () => {
+  const time = (months: number, max = months) => ({ min: months, max, postedOn: "2026-12-15", where: "all offices" });
+  const figures = (more: object) => ({ steps: { i485: { official: null, measured: null, community: null }, ead: { official: null, measured: null, community: null } }, unreadable: [], ...more }) as never;
+  const home = (c: object, more: object) => buildGreenCardHome({ cases: [c] as never, receipts: [], figures: {}, alerts: [], stepFigures: figures(more), today: TODAY })!.peers;
+  const eb1 = { ...permCase, caseStatus: "i140" as const, caseBasis: "eb1", ebCategory: "EB-1A", eta9089FilingDate: undefined, eta9089CertificationDate: undefined, i140FilingDate: "2026-06-01" };
+
+  it("answers with USCIS's posted time for the case's own category, from its own filing", () => {
+    const key = petitionPostedKey(petitionPostedRow(eb1)!);
+    expect(home(eb1, { petitions: { [key]: time(20.5) } })).toMatchObject({
+      line: expect.stringMatching(/^Yours is at day \d+\. USCIS posts its own time for cases like it: 80% of the ones it finished took 20\.5 months or less\.$/),
+      share: null,
+      rows: [{ kind: "official", text: "Posted December 15, 2026 (all offices)." }],
+    });
+    expect(home(eb1, { petitions: { [key]: time(6, 20.5) } })!.line).toContain("took 6 to 20.5 months or less, by the office.");
+  });
+
+  it("leaves a premium petition to its own clock, and says nothing when nothing is posted", () => {
+    const key = petitionPostedKey(petitionPostedRow(eb1)!);
+    expect(home({ ...eb1, i140PremiumProcessing: true }, { petitions: { [key]: time(20.5) } })).toBeNull();
+    expect(home(eb1, { petitions: null })).toBeNull();
   });
 });
 
