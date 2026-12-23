@@ -28,6 +28,7 @@ vi.mock("@/lib/db/uscisQuarterly", () => ({
   getHistoricalMedians,
   getOfficesByPending,
   getI130Offices: async () => null,
+  getN400Offices: async () => null,
   getI130Where: async () => [],
   getNetBacklog: async () => [],
   getPendingWorkPermitDays: async () => [],
@@ -42,7 +43,7 @@ vi.mock("@/components/uscis/PremiumSample", () => ({ PremiumSample: () => null }
 const getUscisMonthly = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly }));
 const getReportedSummary = vi.fn(async () => null as unknown);
-vi.mock("@/lib/db/reportedSummary", () => ({ getStepChoices: vi.fn(async () => null), getCenterSummaries: async () => null, getReportedSummary, getFamilySummary: getReportedSummary }));
+vi.mock("@/lib/db/reportedSummary", () => ({ getStepChoices: vi.fn(async () => null), getCenterSummaries: async () => null, getStepPlaces: async () => null, getReportedSummary, getFamilySummary: getReportedSummary }));
 const getSampleMonths = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/uscisSample", () => ({ getSampleMonths, getSamplePremium: async () => null, getSampleSteps: async () => null, getSampleCenters: async () => null }));
 
@@ -252,7 +253,7 @@ describe("what people reported, on the pages of the forms they report", () => {
     expect(text).not.toContain("I-140 filed to decided, premium");
   });
 
-  it("draws the papers beside a case on their form's page, only those with enough cases for a figure", async () => {
+  it("draws the papers beside a case on their form's page, a thin one named with its count", async () => {
     const side = [
       step("opt-regular", "OPT work permit without premium, filed to approved", "side", 91),
       { ...step("opt-card", "OPT work permit approved to the card in hand", "side", 5), median: null },
@@ -261,7 +262,8 @@ describe("what people reported, on the pages of the forms they report", () => {
     getReportedSummary.mockResolvedValue({ ...SUMMARY, side });
     const work = await page("i-765");
     expect(work).toContain("OPT work permit without premium, filed to approved");
-    expect(work).not.toContain("the card in hand");
+    expect(work).toContain("Too few cases yet for a figure: 1 step");
+    expect(work).toContain("the card in hand");
     expect(work).not.toContain("Visitor I-539");
     const stay = await page("i-539");
     expect(stay).toContain("Visitor I-539, filed to approved");

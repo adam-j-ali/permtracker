@@ -8,7 +8,7 @@ import { formatInt, formatShare } from "@/lib/format";
 import { REPORTED_COMMUNITY_PLACES } from "@/lib/reportedCases";
 import { PREMIUM_LABELS } from "@/lib/reportedI140";
 import type { I140Summary, StepFigure } from "@/lib/reportedSummary";
-import { StepFigures, type AgencyMark } from "./StepFigures";
+import { StepFigures, waitingLine, WaitingSteps, type AgencyMark } from "./StepFigures";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
 
@@ -32,6 +32,7 @@ export function ReportedI140({
   marks,
   share = true,
   soon,
+  nameThin = false,
 }: {
   figures: readonly I140Summary[];
   steps: readonly StepFigure[];
@@ -41,8 +42,11 @@ export function ReportedI140({
   share?: boolean;
   /** "How soon?" for any step over any time (HowSoon), first in the section. */
   soon?: { title: string; body: ReactNode };
+  /** Name each step with too few reports, with its count (the form pages). */
+  nameThin?: boolean;
 }) {
   if (figures.length === 0 && steps.length === 0) return null;
+  const thin = steps.filter((s) => s.median === null);
   const reported = figures.reduce((n, f) => n + f.reported, 0);
   const decided = figures.reduce((n, f) => n + f.decided, 0);
   const wide = figures.some((f) => f.decided > 0 && f.windowDays > 200);
@@ -70,6 +74,11 @@ export function ReportedI140({
         </div>
       ) : null}{" "}
       {steps.length ? <StepFigures steps={steps} marks={marks} className="mb-6" /> : null}{" "}
+      {nameThin && thin.length ? (
+        <div className="mb-6">
+          <WaitingSteps steps={thin} open={thin.length === steps.length} summary={waitingLine(thin.length, thin.length < steps.length)} />
+        </div>
+      ) : null}{" "}
       {/* That nothing is checked changes how every figure reads, so it stays open; the sources and thresholds fold below. */}
       <p className="max-w-3xl text-base leading-relaxed text-muted-foreground">
         Nothing here is checked, and people with a fast approval or a denial are likelier to report one.

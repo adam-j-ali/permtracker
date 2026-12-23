@@ -348,7 +348,7 @@ def main() -> int:
           "and every side figure, with ids of its own")
     posts = [dict(nvc_complete=ago(100 + k), consular_interview=ago(40 + k), post="mumbai") for k in range(25)]
     keys = set(rs.all_summaries(posts + office, TODAY))
-    check(keys == {"all", "family", "priority-dates", "centers", "office:SFV", "post:mumbai"},
+    check(keys == {"all", "family", "priority-dates", "centers", "stepplaces", "office:SFV", "post:mumbai"},
           "one summary for all (employment-based), one for family cases, the priority date lines, each busy office and each busy consulate")
 
     # A self-petition's priority date is its I-140's filing day; an employer's petition's isn't.
@@ -599,6 +599,37 @@ def main() -> int:
           and len(view["days"]) == rs.SILENT_DAYS and view["days"][-1]["day"] == TODAY.isoformat(),
           f"people per day, each once, the window ending today: {view and (view['people'], by_day.get(ago(2)))}")
     check(rs.silent_update_view(sil[:4], TODAY) is None, "under the floor in all, no figure")
+
+    # Every step, place by place: the same figure as the place's own page, and small counts from listed cases alone.
+    pending = lambda office: [{"i485_receipt": ago(60), "office": office, "category": "EB-2", "as_of": ago(1)}
+                              for _ in range(4)]
+    nyc_cases = [i485(100 + k, 40 + k, office="NYC", category="EB-2") for k in range(6)]
+    two = [i485(100, 50 + k, office="BOS", category="EB-2") for k in range(2)]
+    alone = i485(100, 50, office="BOS", category="EB-2")
+    hidden = i485(100, 50, office="MIA", category="EB-2")
+    fam = i485(90, 30, office="NYC", category="Family")
+    listed = nyc_cases[:2] + two + pending("BOS") + pending("MIA") + [fam]
+    at = nyc_cases + two + [alone, hidden, fam] + pending("BOS") + pending("MIA") + pending("MIA")[:1]
+    at += [{**c, "category": "Family"} for c in pending("NYC")]
+    sp = rs.step_places(at, TODAY, listed)
+    rows = {r["code"]: r for r in next(s for s in sp["employment"] if s["id"] == "i485-gc")["places"]}
+    own = rs.office_summaries(at, TODAY, listed=listed)
+    gc = lambda code: next(s for s in own[code]["steps"] if s["id"] == "i485-gc")
+    nyc = rows["NYC"]
+    check(nyc["n"] == 6 and (nyc["n"], nyc["median"], nyc["p90"], nyc["windowDays"])
+          == (gc("NYC")["n"], gc("NYC")["median"], gc("NYC")["p90"], gc("NYC")["windowDays"]),
+          f"five or more is unchanged and equals its own page's: {nyc}")
+    bos = rows["BOS"]
+    check(bos["n"] == 2 and bos["median"] is None and gc("BOS")["n"] == 2 and gc("BOS")["allTime"] == 2
+          and sum(m["n"] for m in gc("BOS")["months"]) == 2, f"one private and two listed count 2: {bos} {gc('BOS')}")
+    check("MIA" not in rows and (gc("MIA")["n"], gc("MIA")["allTime"]) == (0, 0),
+          f"a private case alone gives no row and no count: {rows.keys()}")
+    check(rs.all_summaries(at, TODAY)["office:BOS"]["steps"] and
+          next(s for s in rs.all_summaries(at, TODAY)["office:BOS"]["steps"] if s["id"] == "i485-gc")["n"] == 0,
+          "without the listed cases a small count is 0")
+    fams = next(s for s in sp["family"] if s["id"] == "i485-gc")["places"]
+    check([(r["code"], r["n"]) for r in fams] == [("NYC", 1)], f"family kept apart: {fams}")
+    check(all(s["group"] != "perm" for s in sp["employment"]), "no PERM step is timed by a place")
 
     print(f"{failures} failed")
     return 1 if failures else 0

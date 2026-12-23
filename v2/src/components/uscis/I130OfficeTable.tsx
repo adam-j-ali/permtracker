@@ -10,7 +10,7 @@ import { SERVICE_CENTER_STATE } from "@/lib/uscisQuarterlyShape";
 /** USCIS withholds a small cell; it prints as "withheld", never as 0. */
 const count = (n: number | null) => (n === null ? "withheld" : formatInt(n));
 
-const COLUMNS: StatColumn<I130OfficeRow>[] = [
+const columnsFor = (group: string): StatColumn<I130OfficeRow>[] => [
   {
     key: "office",
     label: "Office",
@@ -18,7 +18,7 @@ const COLUMNS: StatColumn<I130OfficeRow>[] = [
     render: (r) => {
       const href = officeHref(r.code);
       return href ? (
-        <IntentLink href={`${href}?group=petition`} className="link font-semibold max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
+        <IntentLink href={`${href}?group=${group}`} className="link font-semibold max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
           {r.office}
         </IntentLink>
       ) : (
@@ -40,25 +40,31 @@ const FACETS: Facet<I130OfficeRow>[] = [
   { key: "state", label: "State", value: (r) => (r.state === SERVICE_CENTER_STATE ? null : r.state) },
 ];
 
-/** Every office and service center's I-130s in one quarter: search, filter, sort on any column, download. */
-export function I130OfficeTable({ rows }: { rows: I130OfficeRow[] }) {
+/** The I-130's two groups of relatives: the other forms' files don't split them. */
+const RELATIVE_COLUMNS = new Set(["immediate", "other"]);
+const COLUMNS = columnsFor("petition");
+const PLAIN_COLUMNS = columnsFor("citizenship").filter((c) => !RELATIVE_COLUMNS.has(c.key));
+
+/** Every office and service center's cases of one form in one quarter: search, filter, sort on any column, download. */
+export function I130OfficeTable({ rows, form = "I-130" }: { rows: I130OfficeRow[]; form?: "I-130" | "N-400" }) {
+  const split = form === "I-130";
   return (
     <FilterableStatTable
       rows={rows}
-      columns={COLUMNS}
+      columns={split ? COLUMNS : PLAIN_COLUMNS}
       searchText={(r) => `${r.office} ${r.state} ${r.code}`}
       suggestText={(r) => r.office}
       searchPlaceholder="Office, state or code"
       initialSort="pending"
       address=""
-      caption="Every USCIS field office and service center, I-130 counts for the quarter"
+      caption={`Every USCIS office listed, ${form} counts for the quarter`}
       noun="offices"
       facets={FACETS}
       pageSize={10}
       csv={{
-        filename: "i130-by-office.csv",
-        header: ["office", "state", "code", "pending", "immediate_relatives_pending", "family_preference_pending", "received", "approved", "denied"],
-        row: (r) => [r.office, r.state, r.code, r.pending, r.immediatePending, r.otherPending, r.received, r.approved, r.denied],
+        filename: `${form.toLowerCase().replace("-", "")}-by-office.csv`,
+        header: ["office", "state", "code", "pending", ...(split ? ["immediate_relatives_pending", "family_preference_pending"] : []), "received", "approved", "denied"],
+        row: (r) => [r.office, r.state, r.code, r.pending, ...(split ? [r.immediatePending, r.otherPending] : []), r.received, r.approved, r.denied],
       }}
     />
   );
