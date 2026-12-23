@@ -90,6 +90,9 @@ export const TOOL_PERMISSIONS: Partial<Record<ChatToolName, PermissionLevel>> = 
   updateCase: 'confirm',
   archiveCase: 'confirm', // Closes case
   reopenCase: 'confirm',
+  addCasesByNumber: 'confirm',
+  setRoadGoal: 'confirm', // Only a road with no step filled in
+  labelDocument: 'confirm', // A label; the file isn't touched
 
   // Calendar tools (reversible)
   syncToCalendar: 'confirm',

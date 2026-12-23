@@ -48,8 +48,17 @@ const APPROVED: readonly (readonly [line: number, heading: string, text: string]
   [49, "id=\"email-alerts\"", "If you follow an immigration court, we keep your email address, the court and the figures we last sent you for it, to email you when the immigration courts' monthly file shows its cases waiting or its median wait has moved. You can stop it from any email or your email settings"],
   [50, "Case Data", "For an immigrant visa refused at a consulate, if you enter them: the day it was refused and the ground of the law, such as public charge, unlawful presence or a crime. We use them only to show them on your case, the last day to send the consulate new evidence without a new fee, and whether the law allows a waiver of that ground. They're never in our public figures, a firm's client page or the assistant"],
   [52, "Case Data", "For a PERM case, if you enter them: the days a redetermination, a Center Director review or a BALCA review of the wage was asked for and answered, and what the answer was; and for supervised recruitment, the days DOL asked for the draft ad and the recruitment report, the days they're due and the days they were sent. We use them to show them on your case, and to put the last day for each next step in your deadlines, your calendars if you connect them, and the reminder emails you and anyone you chose for that case already get. They're never in our public figures, a firm's client page or the assistant"],
+  [51, "Case Data", "On your own asylum case, if you enter them for a spouse or child you ask to join you: the receipt number of your Form I-730 and the days it was filed, approved or denied. We use them to show them on your case and to check the receipt with USCIS the way we check your other receipts, and we use the day asylum was granted to show the last day to file one. They're never in our public figures, a firm's client page or the assistant"],
+  [53, "Case Data", "If you enter them: the day of your fingerprint appointment on an asylum case, the day of an I-130 interview on a family case, and the receipt number of a Form I-907 (premium processing). We use them only to show them on your case. If you connect a calendar and turn on Biometrics appointments or Interviews in Settings, the fingerprint appointment, your asylum interview and your I-130 interview go on that calendar too, until the case is decided. They're never in our public figures, a firm's client page or the assistant, and we don't check the I-907's number with USCIS"],
+  [53, "id=\"google-calendar-integration\"", ", an asylum case's fingerprint appointment and interview, and an I-130 interview"],
   [53, "id=\"google-calendar-integration\"", ", except on an asylum, TPS or DACA case, or when the name itself mentions one of those or a removal case"],
   [54, "Telegram Messages", ", with the priority date you're waiting on"],
+  [55, "Timelines You Share", "a work permit that rests on a pending asylum case, on TPS or on parole (the days it was filed and approved and the card arrived, and whether it was a first card or a renewal), which we count only in a median over at least five people and never list or show by office, each with its dates"],
+  [56, "Case Data", "We use them only to show your case's steps, to work out your work permit clock and the day your annual asylum fee is due, to remind you before your interview, to show the last day to file a Form I-730 after a grant, and, if you connect a calendar and turn on Interviews in Settings, to put your interview on it."],
+  [57, "Case Data", "to show the case's steps and when each step may be decided, and remind you of its dates"],
+  [58, "Case Data", "Your Monday email can also say what DOL did that week with the cases of the employers you follow by email and, if you manage cases for others, of the employers on your cases, which we find from their DOL case numbers. You can turn the Monday email off in Settings"],
+  [59, "Case Data", "We use a receipt number only to show it on your case, to link it to the public status page you ask for, and to check its status with USCIS if you turn on its alerts (Section 18)"],
+  [60, "Case Data", "For a PERM case: the job's code and the state where the job is, if you enter them, and the wage level and prevailing wage on DOL's wage determination, which you can enter or we can fill in from DOL's public file. We use them to show them on your case, with DOL's wage levels for that job in that state and the level it's likely to get. They're never on a firm's client page"],
 ];
 
 describe("the privacy lines approved on December 23 2026", () => {
@@ -61,6 +70,12 @@ describe("the privacy lines approved on December 23 2026", () => {
     expect(EXTENSION_PRIORITY_PRIVACY_LINE).toBe("When you sign in to the extension, a saved case also shows the priority date its visa bulletin line is counted from.");
     expect(under(PAGE, 'id="chrome-extension"')).toContain("{EXTENSION_PRIORITY_PRIVACY_LINE}");
     expect(read("extension")).toContain("${EXTENSION_PRIORITY_PRIVACY_LINE}");
+  });
+
+  it("replaced the two sentences the rest of the policy contradicted (line 59), leaving neither beside the new one", () => {
+    expect(PAGE).toContain("Enabling Global Privacy Control in your browser opts you out of PostHog analytics (and replay, whenever it is on) and of Google Analytics. The only analytics left is Ahrefs Web Analytics (Section 13),");
+    expect(PAGE).not.toContain("only to show it on your case and to link it");
+    expect(PAGE).not.toContain("The only other analytics on the site");
   });
 
   it("names the visa count among the country of birth's uses, before the last one", () => {

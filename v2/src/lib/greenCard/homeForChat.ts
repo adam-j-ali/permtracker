@@ -7,8 +7,10 @@ import { lineName } from "@convex/lib/bulletinLineNames";
 import { withoutCourtDetails } from "@convex/lib/courtHearings";
 import { longDate, monthYear } from "@convex/lib/months";
 import { greenCardPathOf } from "@convex/lib/perm";
+import { i539AnswerDue } from "@convex/lib/i539";
 import { i485Filed } from "@convex/lib/perm/filed";
-import { bulletinLineOf, hasNoGreenCard, isCaseBasis, PERSONAL_ONLY_BASES, PERSONAL_ONLY_FIELDS, withoutPersonalOnlyDetails } from "@convex/lib/perm/greenCard";
+import { bulletinLineOf, hasNoGreenCard, isCaseBasis, isFamilyBased, PERSONAL_ONLY_BASES, PERSONAL_ONLY_FIELDS, petitionFormOf, withoutPersonalOnlyDetails } from "@convex/lib/perm/greenCard";
+import { rfeFormOf, rfeFormWords, type RfeEntryForm } from "@convex/lib/perm/rfeForms";
 import { GET as bulletinLine } from "@/app/api/bulletin-line/route";
 import { GET as consularScheduling } from "@/app/api/consular-scheduling/route";
 import { GET as myReceipts } from "@/app/api/my-receipts/route";
@@ -33,7 +35,7 @@ import { easternDay } from "@/lib/time";
 import { bulletinSentence, i485FilingSentence, lineKeyOf, withVisaCurrent, type LineReading } from "@/lib/visaAvailability";
 
 import { buildGreenCardHome, mainCaseOf, type HomeCaseInput, type HomeInput, type HomeReceiptInput } from "./build";
-import { deadlineLine, roadDeadlines, type DoNowCase } from "./doNow";
+import { deadlineLine, inDays, roadDeadlines, type DoNowCase } from "./doNow";
 import { consulateAsk, lineAsk } from "./forecast";
 import type { GreenCardHomeData } from "./home";
 
@@ -68,11 +70,38 @@ export function roadForChat(cases: readonly HomeCaseInput[], followsReceipts: bo
   return { kind: "case", main: forChat(main), every: cases.map(forChat), detailLeftOut: !!main.i485FieldOffice };
 }
 
-/** Whether the case holds a request for evidence or a notice of intent to deny, answered or not. */
-const holdsRequest = (c: HomeCaseInput): boolean => {
-  const { rfeEntries, i539RfeDueDate } = c as { rfeEntries?: readonly unknown[] | null; i539RfeDueDate?: string | null };
-  return (rfeEntries?.length ?? 0) > 0 || !!i539RfeDueDate;
-};
+interface SavedRequest {
+  form?: RfeEntryForm | null;
+  responseDueDate?: string | null;
+  responseSubmittedDate?: string | null;
+}
+
+/**
+ * What the case holds of a request for evidence, in the words an answer about "how long do I have" opens with: the
+ * letter's own last day while one is open, or that none is saved.
+ */
+export function requestWords(c: HomeCaseInput, today: string): string {
+  const entries = (c as { rfeEntries?: readonly SavedRequest[] | null }).rfeEntries ?? [];
+  // The person's own I-539 keeps its request apart from the case's (convex/lib/i539.ts).
+  const own = i539AnswerDue(c as never);
+  if (own && own >= today && !entries.some((e) => !e.responseSubmittedDate)) {
+    return `Request for evidence on file: your I-539, answer by ${longDate(own) ?? own}, ${inDays(own, today)}. The day on the letter is the one that counts.`;
+  }
+  if (entries.length === 0) {
+    return "No request for evidence is saved on this case. If one came, its letter names the last day: offer to add it, then give the general rule.";
+  }
+  const ahead = entries
+    .filter((e) => !e.responseSubmittedDate && !!e.responseDueDate && e.responseDueDate >= today)
+    .sort((x, y) => x.responseDueDate!.localeCompare(y.responseDueDate!))
+    .map((e) => `Request for evidence on file: your ${rfeFormWords(rfeFormOf(e), petitionFormOf(c as never))}, answer by ${longDate(e.responseDueDate) ?? e.responseDueDate}, ${inDays(e.responseDueDate!, today)}.`);
+  if (ahead.length > 0) return `${ahead.join(" ")} The day on the letter is the one that counts.`;
+  const open = entries.filter((e) => !e.responseSubmittedDate);
+  if (open.some((e) => !e.responseDueDate)) return "This case holds a request with no answer saved, and its last day isn't saved: the letter names it.";
+  const late = open.map((e) => e.responseDueDate!).sort().at(-1);
+  if (late) return `This case holds a request with no answer saved, and its last day, ${longDate(late) ?? late}, has passed. If it was answered, that day can be added.`;
+  const answered = entries.map((e) => e.responseSubmittedDate!).sort().at(-1)!;
+  return `This case's request was answered on ${longDate(answered) ?? answered}. No other is saved.`;
+}
 
 /** The home's answers in the shape the assistant reads: words and dates, no case or receipt number. */
 export function homeWords(home: GreenCardHomeData) {
@@ -88,15 +117,53 @@ export function homeWords(home: GreenCardHomeData) {
   };
 }
 
+/** An immediate relative of a US citizen: no yearly limit, so no priority date to wait for (INA 201(b)(2)(A)(i)). */
+const immediateRelative = (c: HomeCaseInput): boolean =>
+  isFamilyBased(c as never) && (c as { familyCategory?: string | null }).familyCategory === "IR";
+
+/**
+ * The home's answers, opening with what decides the case next as a ready sentence. A filed I-485 can't be approved
+ * before its priority date is current, so until it's known to be, the times that don't count that wait (USCIS's posted
+ * ones, how long others took) are left out: read beside it, they were given as the person's own.
+ */
+export function withWhatDecides(words: ReturnType<typeof homeWords>, c: HomeCaseInput, priority: Record<string, unknown> | null) {
+  const next = (what: string, then: string) => ({ whatDecidesThisCaseNext: `What decides this case next: ${what}. ${then}` });
+  if (!i485Filed(c as never)) return { ...next(words.whereYouAre, words.whenItShouldEnd ?? "No honest date can be given for it yet."), ...words };
+  if (immediateRelative(c)) {
+    return {
+      ...next("USCIS's review of the I-485", `An immediate relative of a US citizen doesn't wait for a priority date.${words.whenItShouldEnd ? ` ${words.whenItShouldEnd}` : ""}`),
+      ...words,
+    };
+  }
+  if (priority?.currentForApproval === true) {
+    return {
+      ...next("USCIS's review of the I-485", `Its priority date, ${priority.yours}, is current, so USCIS can approve it.${words.whenItShouldEnd ? ` ${words.whenItShouldEnd}` : ""}`),
+      ...words,
+    };
+  }
+  const why = !priority
+    ? "USCIS can't approve the I-485 until its priority date is current, and no priority date is saved on this case."
+    : priority.currentForApproval === false
+      ? `USCIS can't approve the I-485 until that date is current, and it isn't yet: it's ${priority.yours}, and the ${priority.bulletin} visa bulletin's Final Action cutoff for ${priority.line} is ${priority.finalActionCutoff}.`
+      : `USCIS can't approve the I-485 until that date is current. It's ${priority.yours}, and whether it's current can't be said: ${priority.missing}`;
+  return {
+    ...next("its priority date", `${why} USCIS's processing times are every office's and don't count that wait, so they aren't this case's.`),
+    ...words,
+    whenItShouldEnd: null,
+    next: words.next.map(({ step }) => ({ step })),
+    othersLikeYou: null,
+  };
+}
+
 /**
  * The case's priority date against the newest bulletin's two charts, in words: what "is my priority date current?" and
- * "who's ahead of me?" are answered from. Null when the case holds no priority date; without a category or a country of
+ * "who's ahead of me?" are answered from. Null when the case holds no priority date or waits for none; without a category or a country of
  * birth, or a bulletin that could be read, it says which is missing instead of a verdict.
  */
 export function priorityDateWords(c: HomeCaseInput, reading: LineReading | null, today: string): Record<string, unknown> | null {
   const f = c as unknown as Parameters<typeof bulletinLineOf>[0] & Parameters<typeof casePriorityDate>[0];
   const own = casePriorityDate(f);
-  if (!own) return null;
+  if (!own || immediateRelative(c)) return null;
   const yours = longDate(own.date) ?? own.date;
   const line = bulletinLineOf(f);
   if (!line) return { yours, missing: "The case doesn't hold both the green card category and the country of birth, so its line in the visa bulletin isn't known." };
@@ -200,19 +267,19 @@ export async function readHomeForChat(token: string): Promise<Record<string, unk
     today,
   });
   if (!home || home.road.length === 0) return { page: PAGE, note: "Nothing saved draws a road yet. Link the home page, where a case or receipt number can be added." };
+  const priority = main ? priorityDateWords(main, visa, today) : null;
   return {
     source: "Their home page on PERM Tracker",
     asOf: today,
     page: PAGE,
     data: {
-      ...homeWords(home),
+      ...(main ? { requestForEvidence: requestWords(main, today) } : {}),
+      ...(main ? withWhatDecides(homeWords(home), main, priority) : homeWords(home)),
       ...(main
         ? {
-            priorityDate: priorityDateWords(main, visa, today),
+            priorityDate: priority,
             // Every dated thing still to do, the letter's own day for a request for evidence among them.
             deadlines: roadDeadlines(main as unknown as DoNowCase, today).map((d) => deadlineLine(d, today)),
-            // Said outright when there's none, so a question about "my request" isn't answered as if one were open.
-            ...(holdsRequest(main) ? {} : { requestsForEvidence: "None is saved on this case. If one came, its letter names the last day: offer to add it, and give the general rule." }),
           }
         : {}),
     },

@@ -3,8 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { CASE_CONSULATE_STEPS_OPEN } from "@/lib/stepPlaces";
-import { FIRM_ROAD_ESTIMATES_OPEN } from "@/lib/firmRoadFigures";
+import { JOB_LEVEL_QUESTIONS_OPEN } from "@/lib/myCase/jobLevelQuestions";
 import { SEARCH_MISS_ON } from "@/lib/funnelEvents";
 import { UPDATES_SEEN_ON } from "@/lib/uscis/updatesSeen";
 import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
@@ -48,6 +47,40 @@ function passage(first: string, second: string, gap = 1200): RegExp {
 }
 
 const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] = [
+  {
+    name: "JOB_LEVEL_QUESTIONS_OPEN (the job's code and state asked on a person's own PERM case)",
+    on: JOB_LEVEL_QUESTIONS_OPEN,
+    heading: "Case Data",
+    says: passage("For a PERM case: the job's code and the state where the job is, if you enter them", "and the level it's likely to get"),
+  },
+  {
+    name: "EMPLOYER_WEEK_OPEN (the employers someone follows, and those on their cases, in the Monday email)",
+    // A Convex setting (convex/lib/savedFactUses.ts employerWeek), so the text stays whatever it says.
+    on: true,
+    heading: "Case Data",
+    says: passage("Your Monday email can also say what DOL did that week", "which we find from their DOL case numbers"),
+  },
+  {
+    name: "ASYLUM_USES_TEXT_LIVE (new accounts agree to the I-730's last day and the interview on a calendar)",
+    // A Convex setting (convex/lib/policyConsent.ts signupPolicyVersion), so the text stays whatever it says.
+    on: true,
+    heading: "Case Data",
+    says: passage("to show the last day to file a Form I-730 after a grant", "to put your interview on it", 200),
+  },
+  {
+    name: "ASYLEE_RELATIVE_OPEN (an asylee's petition for a spouse or child)",
+    // A Convex setting (convex/lib/asyleeRelative.ts asyleeRelativeOpen), so the text stays whatever it says.
+    on: true,
+    heading: "Case Data",
+    says: passage("On your own asylum case, if you enter them for a spouse or child", "to show the last day to file one"),
+  },
+  {
+    name: "STEP_DETAILS_OPEN (fingerprints, an I-130 interview and an I-907's number)",
+    // A Convex setting (convex/lib/stepDetails.ts stepDetailsOpen), so the text stays whatever it says.
+    on: true,
+    heading: "11. Google Calendar Integration",
+    says: phrase("fingerprint appointment and interview, and an I-130 interview"),
+  },
   {
     name: "UPDATES_SEEN_ON (which USCIS updates this browser has shown)",
     on: UPDATES_SEEN_ON,
@@ -112,7 +145,8 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
   },
   {
     name: "FIRM_ROAD_ESTIMATES_OPEN (an estimate on a firm's client's asylum, TPS or other such case)",
-    on: FIRM_ROAD_ESTIMATES_OPEN,
+    // A Convex setting (convex/lib/savedFactUses.ts clientEstimates), so the text stays whatever it says.
+    on: true,
     heading: "Case Data",
     says: phrase("and when each step may be decided"),
   },
@@ -160,7 +194,8 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
   },
   {
     name: "CASE_CONSULATE_STEPS_OPEN (people's reported times at a case's own consulate)",
-    on: CASE_CONSULATE_STEPS_OPEN,
+    // A Convex setting (convex/lib/savedFactUses.ts consulateTimes), so the text stays whatever it says.
+    on: true,
     heading: "Case Data",
     says: phrase("and to show you how long people there reported each step took"),
   },
@@ -339,7 +374,7 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: APPOINTMENT_SYNC_OPEN,
     heading: "11. Google Calendar Integration",
     says: passage(
-      "case's, or an H-1B or H-2 case's), and the green card appointments you enter, as calendar",
+      "case's, or an H-1B or H-2 case's), and the green card appointments you enter",
       "the dates of appointments you enter (the I-485 fingerprints and interview,",
       900,
     ),

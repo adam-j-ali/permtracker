@@ -566,6 +566,8 @@ PRECOMPUTED_DOCS = {
     # Rebuilt after every PERM sweep; the month pages hide its section without it.
     "month_detail": (3, "the filing-month pages' decisions per day and initials grid"),
     # Rebuilt after each monthly H-2A, H-2B and CW-1 load (the 10th).
+    # Rebuilt by ingest_seasonal_jobs.py after each day's load.
+    "job_order_timing": (4, "how long an H-2A job order's approval takes, on its lookup"),
     "seasonal_timing": (45, "the seasonal case page's decision-timing panel"),
     # Rebuilt twice a day by ingest_uscis_posted_times.py; the pages fall back to the typed I-140 figures without it.
     "uscis_posted_times": (3, "USCIS's posted processing times and their history on /uscis-processing-times"),

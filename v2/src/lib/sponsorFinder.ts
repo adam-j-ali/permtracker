@@ -19,6 +19,7 @@
  * sponsor will sponsor a particular person, and the page says so.
  */
 
+import { namelessTie } from "./db/tieOrder";
 import { MIN_DECIDED_FOR_MEDIAN, MIN_DECIDED_FOR_RATE } from "@/lib/entityPayload";
 import { sectorGroup } from "@/lib/naicsSectors";
 import { SUGGEST_MAX_LENGTH } from "@/lib/search/limits";
@@ -251,7 +252,7 @@ export function finderSql(
   const { where, args } = finderWhere(f, soc);
   return {
     count: `SELECT COUNT(*) AS n ${FROM} WHERE ${where}`,
-    page: `SELECT ${COLUMNS} ${FROM} WHERE ${where} ORDER BY ${SORTS[f.sort].order}, s.slug LIMIT ? OFFSET ?`,
+    page: `SELECT ${COLUMNS} ${FROM} WHERE ${where} ORDER BY ${SORTS[f.sort].order}, ${namelessTie("s")} LIMIT ? OFFSET ?`,
     args,
     pageArgs: [...args, pageSize(f), (f.page - 1) * pageSize(f)],
   };

@@ -22,6 +22,8 @@ import { getAllPosts, latestPostDate } from "@/lib/content";
 import type { ContentType } from "@/lib/content/types";
 import { CONTENT_TYPE_CONFIG } from "@/lib/content/types";
 import { getDisclosureStats } from "@/lib/db/publicData";
+import { foldBacklogRows } from "@/lib/db/backlog";
+import { getLiveCensus, type LiveCensus } from "@/lib/db/liveCensus";
 import { getPermLine } from "@/lib/db/permLine";
 import { getSamplePremium } from "@/lib/db/uscisSample";
 import { premiumLlmsLines } from "@/lib/premiumDataset";
@@ -29,8 +31,9 @@ import type { PremiumClocksDoc } from "@/lib/premiumSample";
 import { DISAMBIGUATION, LIVE_SINCE, NOT_LEGAL_SERVICES, PRESS_EMAIL, SABRINA } from "@/lib/constants/about";
 import { SITE_URL } from "@/lib/constants/site";
 import { formatInt } from "@/lib/format";
-import { longDate, MONTH_NAMES, monthYear } from "@convex/lib/months";
+import { longDate, MONTH_NAMES, monthFromIndex, monthIndex, monthYear } from "@convex/lib/months";
 import { queryStatic } from "@/lib/convexStatic";
+import { monthMakeup } from "@/lib/monthMakeup";
 import { llmsList, type PageRecord } from "@/lib/pageRecord";
 import { softFail } from "@/lib/softRead";
 import { questionsByStep } from "@/lib/search/questions";
@@ -87,14 +90,26 @@ function fmtMonth(iso: string | null): string {
   return name ? `${name} ${m[1]}` : iso;
 }
 
+/** The PERM filing months a reader asks about: from two before the one DOL is deciding to the newest. */
+function permMonthLines(census: LiveCensus | null, dolMonth: string | null): string[] {
+  if (!census || !dolMonth) return [];
+  const from = monthFromIndex(monthIndex(dolMonth) - 2);
+  return foldBacklogRows(census.matrix).filter((b) => b.month >= from).map(({ month, statuses }) => {
+    const m = monthMakeup(statuses);
+    return `- [PERM cases filed in ${fmtMonth(month)}](${BASE_URL}/perm-queue/${month}): ${formatInt(m.certified)} approved, ${formatInt(m.denied)} denied, ${formatInt(m.withdrawn)} withdrawn by the employer and ${formatInt(m.inLine + m.outside)} still waiting, of ${formatInt(m.total)} (as of ${longDate(census.asOf)}).`;
+  });
+}
+
 export async function GET() {
   const allPosts = getAllPosts();
 
-  const [disclosure, dol, line, premium] = await Promise.all([
+  const [disclosure, dol, line, census, premium] = await Promise.all([
     getDisclosureStats().catch(softFail("llms.txt/route.getDisclosureStats", null)),
     queryStatic(api.dolProcessingTimes.getLatest, {}, revalidate).catch(softFail("llms.txt/route.queryStatic", null)),
     // Where DOL is by our own daily check: the month once DOL's page stopped printing one (Oct 31 2026).
     getPermLine().catch(softFail("llms.txt/route.getPermLine", null)),
+    // Each PERM filing month's count, for "has anyone from August been approved".
+    getLiveCensus().catch(softFail("llms.txt/route.getLiveCensus", null)),
     // Premium processing in our USCIS sample, each form's lead figures with the window they cover.
     getSamplePremium().catch(softFail<PremiumClocksDoc | null>("llms.txt/route.getSamplePremium", null)),
   ]);
@@ -182,6 +197,7 @@ export async function GET() {
       );
     }
   }
+  figures.push(...permMonthLines(census, line?.month ?? null));
   const premiumLines = premium ? premiumLlmsLines(premium, BASE_URL) : [];
   figures.push(...premiumLines);
   if (figures.length > 0) {

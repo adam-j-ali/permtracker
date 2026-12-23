@@ -38,7 +38,7 @@ import { format, parseISO } from 'date-fns';
 import { fetchMutation, fetchQuery } from 'convex/nextjs';
 import { api } from '@convex/_generated/api';
 import type { Doc, Id } from '@convex/_generated/dataModel';
-import { calculateRFIDueDate, firstStageOf, petitionFormOf } from '@/lib/perm';
+import { calculateRFIDueDate, RFI_DUE_DAYS, firstStageOf, petitionFormOf } from '@/lib/perm';
 import { rfeEntriesOn, rfeFormsFor, rfeFormWords, type RfeEntryForm } from '@convex/lib/perm/rfeForms';
 import { isValidISODate } from '@convex/lib/dateValidation';
 import { captureError } from '@/lib/sentry';
@@ -46,6 +46,12 @@ import { caseDeleteWarning, caseRestoreLine } from '@/lib/cases/deleteWarning';
 import { DATE_RANGE_METHODS } from '@convex/lib/perm/recruitment/methodCategories';
 import { formatCaseStatus, formatProgressStatus } from '@convex/lib/notificationHelpers';
 import { caseTypeOf, CASE_TYPE_LABELS, fieldsOutsideKind, WORK_VISA_DATE_FIELDS, WORK_VISA_FIELD_LABELS, workVisaFieldLabel, type CaseType } from '@convex/lib/perm/workVisa';
+import { DOCUMENT_CATEGORY_LABELS } from '@convex/lib/documents';
+import { ROAD_KIND_FIXED, roadUnderWay } from '@convex/lib/ownRoad';
+import { caseRecruitmentSteps, recruitmentStep } from '@convex/lib/perm/recruitment/steps';
+import { numbersIn } from '@/lib/cases/caseNumbersIn';
+import { readDolRecord } from '@/lib/db/dolRecord';
+import { dolCarriedFields, workVisaCaseFor } from '@/lib/dolCarried';
 import type { PermissionLevel } from './tool-permissions';
 import type {
   ArchiveCaseInput,
@@ -66,6 +72,9 @@ import type {
   UpdateCaseInput,
   UpdateJobDescriptionTemplateInput,
   UpdateSettingsInput,
+  AddCasesByNumberInput,
+  SetRoadGoalInput,
+  LabelDocumentInput,
 } from './tools';
 
 type CaseDoc = Doc<'cases'>;
@@ -490,6 +499,10 @@ export function toStoredMethod(m: { method: string; date: string; endDate?: stri
 
 const methodStart = (x: { date: string; startDate?: string }) => x.startDate || x.date;
 
+/** Said beside an RFI's due day past the usual 30 days, so a mistyped one is caught before it's saved. */
+const lateNote = (received: string, due: string) =>
+  due > calculateRFIDueDate(received) ? ` (more than ${RFI_DUE_DAYS} days after it was received: check it against DOL's letter)` : '';
+
 /**
  * The mutation arguments and plain-words changes for an update, before the
  * stage and rule checks. Exported for tests; `prepareUpdateCase` is the entry.
@@ -557,9 +570,18 @@ export function buildCaseUpdate(
     if (changed) args.additionalRecruitmentMethods = list;
   }
 
-  // RFI: answer the open one, then add a new one. One open RFI at a time.
-  if (params.addRfi || params.rfiResponseSubmittedDate) {
+  // RFI: set the open one's due day, answer it, then add a new one. One open RFI at a time.
+  if (params.addRfi || params.rfiResponseDueDate || params.rfiResponseSubmittedDate) {
     const list = (current.rfiEntries ?? []).map((e) => ({ ...e }));
+    if (params.rfiResponseDueDate) {
+      const open = list.filter((e) => !e.responseSubmittedDate).sort((a, b) => b.receivedDate.localeCompare(a.receivedDate))[0];
+      if (!open) return ask('This case has no open RFI to set a due date on.');
+      if (params.rfiResponseDueDate <= open.receivedDate) return ask(`The RFI's due date has to be after the day it was received, ${day(open.receivedDate)}.`);
+      if (params.rfiResponseDueDate !== open.responseDueDate) {
+        changes.push(`RFI received ${day(open.receivedDate)}: response due ${day(open.responseDueDate)} to ${day(params.rfiResponseDueDate)}${lateNote(open.receivedDate, params.rfiResponseDueDate)}`);
+        open.responseDueDate = params.rfiResponseDueDate;
+      }
+    }
     if (params.rfiResponseSubmittedDate) {
       const open = list.filter((e) => !e.responseSubmittedDate).sort((a, b) => b.receivedDate.localeCompare(a.receivedDate))[0];
       if (!open) return ask('This case has no open RFI to mark answered.');
@@ -572,7 +594,8 @@ export function buildCaseUpdate(
       if (stillOpen) {
         return ask(`This case already has an open RFI, received ${day(stillOpen.receivedDate)}. Ask whether it was answered (rfiResponseSubmittedDate) before adding another.`);
       }
-      const due = calculateRFIDueDate(params.addRfi.receivedDate);
+      const due = params.addRfi.responseDueDate ?? calculateRFIDueDate(params.addRfi.receivedDate);
+      if (due <= params.addRfi.receivedDate) return ask("The RFI's due date has to be after the day it was received.");
       list.push({
         id: newEntryId('rfi'),
         receivedDate: params.addRfi.receivedDate,
@@ -581,7 +604,7 @@ export function buildCaseUpdate(
         ...(params.addRfi.description ? { description: params.addRfi.description } : {}),
         createdAt: now,
       });
-      changes.push(`Add RFI received ${day(params.addRfi.receivedDate)}, response due ${day(due)}`);
+      changes.push(`Add RFI received ${day(params.addRfi.receivedDate)}, response due ${day(due)}${lateNote(params.addRfi.receivedDate, due)}`);
     }
     args.rfiEntries = list;
   }
@@ -1054,6 +1077,9 @@ async function prepareDeleteCase(params: DeleteCaseInput, token: string): Promis
 // Calendar
 // =============================================================================
 
+const NOT_CONNECTED = "Google Calendar isn't connected, so there's nothing to sync to. Connect it in Settings, under Calendar sync.";
+const SYNC_OFF = 'Calendar sync is switched off for the whole account (Settings, Calendar sync). Turn it on there first.';
+
 async function prepareCalendar(caseId: string, enable: boolean, token: string): Promise<Prepared> {
   if (!CONVEX_ID.test(caseId)) return badId('case');
   const c = await readCaseOrUnreadable(caseId, token);
@@ -1064,13 +1090,13 @@ async function prepareCalendar(caseId: string, enable: boolean, token: string): 
     if (profile && !profile.googleCalendarConnected) {
       return {
         kind: 'answer',
-        response: { changed: false, message: "Google Calendar isn't connected, so there's nothing to sync to. Connect it in Settings, under Calendar sync." },
+        response: { changed: false, message: NOT_CONNECTED },
       };
     }
     if (profile && profile.calendarSyncEnabled === false) {
       return {
         kind: 'answer',
-        response: { changed: false, message: 'Calendar sync is switched off for the whole account (Settings, Calendar sync). Turn it on there first.' },
+        response: { changed: false, message: SYNC_OFF },
       };
     }
     if (c.calendarSyncEnabled) {
@@ -1255,6 +1281,16 @@ const SETTING_WORDS: Record<string, string> = {
   calendarSyncEnabled: 'Calendar sync for the account',
   calendarSyncPwd: 'Calendar: PWD deadlines',
   calendarSyncEta9089: 'Calendar: ETA 9089 deadlines',
+  calendarSyncI140: 'Calendar: I-140 filing deadline',
+  calendarSyncRfe: 'Calendar: RFE response deadline',
+  calendarSyncRfi: 'Calendar: RFI response deadline',
+  calendarSyncRecruitment: 'Calendar: recruitment deadlines',
+  calendarSyncFilingWindow: 'Calendar: ETA 9089 filing window',
+  calendarSyncBiometrics: 'Calendar: biometrics appointments',
+  calendarSyncInterviews: 'Calendar: interviews',
+  calendarSyncWorkVisa: 'Calendar: H-1B and H-2 dates',
+  calendarSyncEadAp: 'Calendar: work permit and travel document',
+  privacyModeEnabled: 'Screen sharing mask',
   darkModeEnabled: 'Dark mode',
   urgentDeadlineDays: 'Days that count as urgent',
   reminderDaysBefore: 'Reminder days before a deadline',
@@ -1269,11 +1305,21 @@ function settingWords(v: unknown): string {
   return String(v);
 }
 
-function prepareSettings(params: UpdateSettingsInput): Prepared {
+async function prepareSettings(params: UpdateSettingsInput, token: string): Promise<Prepared> {
   const settings = Object.fromEntries(Object.entries(params.settings).filter(([, v]) => v !== undefined));
   if (Object.keys(settings).length === 0) return { kind: 'answer', response: { changed: false, message: 'No setting named.' } };
   if (settings.reminderDaysBefore) {
     settings.reminderDaysBefore = [...new Set(settings.reminderDaysBefore as number[])].sort((a, b) => b - a);
+  }
+  // A kind of date goes on only with a calendar to send it to, as in Settings.
+  if (Object.entries(settings).some(([k, v]) => k !== 'calendarSyncEnabled' && k.startsWith('calendarSync') && v === true)) {
+    const profile = await fetchQuery(api.users.currentUserProfile, {}, { token }).catch(orNull('currentUserProfile'));
+    if (profile && !profile.googleCalendarConnected) {
+      return { kind: 'answer', response: { changed: false, message: NOT_CONNECTED } };
+    }
+    if (profile && profile.calendarSyncEnabled === false && settings.calendarSyncEnabled !== true) {
+      return { kind: 'answer', response: { changed: false, message: SYNC_OFF } };
+    }
   }
   return {
     kind: 'plan',
@@ -1282,6 +1328,189 @@ function prepareSettings(params: UpdateSettingsInput): Prepared {
     description: 'Change settings',
     changes: Object.entries(settings).map(([k, v]) => `${SETTING_WORDS[k] ?? k}: ${settingWords(v)}`),
   };
+}
+
+// =============================================================================
+// Cases from DOL numbers
+// =============================================================================
+
+/** Most numbers one card adds; the case list's own box takes 50. */
+const ADD_BY_NUMBER_MAX = 10;
+
+type NumberRead = { number: string; args: Args; stage: string } | { number: string; left: string };
+
+/** One number's case, filled from DOL's record and checked by create's own rules, or why it's left out. */
+async function caseFromNumber(number: string, token: string): Promise<NumberRead> {
+  try {
+    const { record, fromDol } = await readDolRecord(number);
+    const { employerName, positionTitle, ...rest } = dolCarriedFields(record);
+    if (!fromDol || !employerName) return { number, left: "DOL hasn't listed this number yet" };
+    const args: Args = { ...rest, ...workVisaCaseFor(number), employerName, positionTitle: positionTitle ?? '' };
+    const preview = await fetchQuery(api.cases.previewCreate, args as Parameters<typeof fetchQuery<typeof api.cases.previewCreate>>[1], { token });
+    if (!preview.valid) return { number, left: `its dates break a rule: ${plainProblems(preview.errors).join(' ')}` };
+    return { number, args, stage: args.caseType ? '' : stageWords(preview.caseStatus, preview.progressStatus) };
+  } catch (error) {
+    captureError(error, { operation: 'ai.caseActions.caseFromNumber' });
+    return { number, left: "DOL's record couldn't be read just now" };
+  }
+}
+
+async function prepareAddByNumber(params: AddCasesByNumberInput, token: string): Promise<Prepared> {
+  const cw1 = await fetchQuery(api.myRoad.cw1CasesOpen, {}, { token }).catch(orNull('cw1CasesOpen'));
+  const { all } = numbersIn(params.text, cw1 === true);
+  if (all.length === 0) {
+    return { kind: 'answer', response: { needsInfo: true, changed: false, message: 'No DOL case number a case can start from was in that. Ask for a PERM, wage request, H-1B LCA or H-2 number.' } };
+  }
+  if (all.length > ADD_BY_NUMBER_MAX) {
+    return { kind: 'answer', response: { changed: false, message: `That's ${all.length} numbers, and the chat adds up to ${ADD_BY_NUMBER_MAX} at once. The "add by number" box on the Cases page takes 50.` } };
+  }
+  const held = new Set(await fetchQuery(api.cases.numbersHeld, {}, { token }));
+  const reads = await Promise.all(all.map((n): NumberRead | Promise<NumberRead> => (held.has(n) ? { number: n, left: 'already in your cases' } : caseFromNumber(n, token))));
+  const ready = reads.filter((r) => 'args' in r);
+  const left = reads.filter((r) => 'left' in r).map((r) => `${r.number}: ${r.left}`);
+  if (ready.length === 0) return { kind: 'answer', response: { changed: false, message: 'Nothing to add.', leftOut: left } };
+  return {
+    kind: 'plan',
+    toolName: 'addCasesByNumber',
+    args: { cases: ready.map((r) => r.args) },
+    description: `Add ${ready.length} case${ready.length === 1 ? '' : 's'} from DOL's records`,
+    changes: [
+      ...ready.map((r) => `${r.number}: ${[r.args.employerName, r.args.positionTitle, r.stage].filter(Boolean).join(', ')}`),
+      ...left.map((l) => `Left out, ${l}`),
+    ],
+  };
+}
+
+/** The DOL number a case made from one holds. */
+const numberOf = (a: Args): string => String(a.caseNumber ?? a.pwdCaseNumber ?? a.lcaCaseNumber ?? a.h2CaseNumber ?? '');
+
+async function runAddByNumber(args: Args, token: string): Promise<ActionOutcome> {
+  const cases = args.cases as Args[];
+  // Read again: the card may have waited while a number landed on a case another way.
+  const held = new Set(await fetchQuery(api.cases.numbersHeld, {}, { token }));
+  const caseIds: string[] = [];
+  const already: string[] = [];
+  const refused: string[] = [];
+  for (const c of cases) {
+    if (held.has(numberOf(c))) {
+      already.push(numberOf(c));
+      continue;
+    }
+    try {
+      caseIds.push(await fetchMutation(api.cases.create, c as Parameters<typeof fetchMutation<typeof api.cases.create>>[1], { token }));
+    } catch (error) {
+      captureError(error, { operation: 'ai.caseActions.addCasesByNumber' });
+      refused.push(numberOf(c));
+    }
+  }
+  const message = [
+    `Added ${caseIds.length} of ${cases.length} case${cases.length === 1 ? '' : 's'}.`,
+    already.length ? `Already in your cases: ${already.join(', ')}.` : '',
+    refused.length ? `Couldn't be added: ${refused.join(', ')}.` : '',
+  ].filter(Boolean).join(' ');
+  return outcome(caseIds.length > 0 && refused.length === 0, message, { action: 'cases_added_by_number', successCount: caseIds.length, caseIds });
+}
+
+// =============================================================================
+// The person's own green card road
+// =============================================================================
+
+const GOAL_WORDS: Record<SetRoadGoalInput['goal'], string> = {
+  perm: 'a green card through a job, with PERM',
+  niw: 'a National Interest Waiver (EB-2 NIW)',
+  eb1a: 'an EB-1A for extraordinary ability',
+  family: 'a green card through family',
+};
+
+async function prepareRoadGoal(params: SetRoadGoalInput, token: string): Promise<Prepared> {
+  if (!CONVEX_ID.test(params.caseId)) return badId('case');
+  const c = await readCaseOrUnreadable(params.caseId, token);
+  if (c === UNREADABLE) return unreadable();
+  if (!c) return notFound();
+  if (c.ownRoad !== true && c.ownCase !== true) {
+    return { kind: 'answer', response: { changed: false, message: "That case isn't the person's own green card road, so it has no goal to set." } };
+  }
+  if (roadUnderWay(c)) return { kind: 'answer', response: { changed: false, message: ROAD_KIND_FIXED } };
+  return {
+    kind: 'plan',
+    toolName: 'setRoadGoal',
+    args: { goal: params.goal, caseId: c._id },
+    description: `Set your road toward ${GOAL_WORDS[params.goal]}`,
+    changes: ["The road shows that path's steps, from the first one."],
+    caseId: c._id,
+    caseUpdatedAt: c.updatedAt,
+  };
+}
+
+// =============================================================================
+// Documents: labels only
+// =============================================================================
+
+async function prepareLabelDocument(params: LabelDocumentInput, token: string): Promise<Prepared> {
+  if (!CONVEX_ID.test(params.caseId)) return badId('case');
+  const c = await readCaseOrUnreadable(params.caseId, token);
+  if (c === UNREADABLE) return unreadable();
+  if (!c) return notFound();
+  const say = (message: string, more: Record<string, unknown> = {}): Answer => ({ kind: 'answer', response: { changed: false, message, ...more } });
+  if (!params.category && !params.step) return say('Send a category or a recruitment step.');
+  if (params.category && params.step && params.step !== 'none' && params.category !== 'recruitment') {
+    return say('A document that proves a recruitment step is filed under Recruitment. Send one or the other.');
+  }
+
+  const docs = c.documents ?? [];
+  const asked = params.documentName.trim().toLowerCase();
+  const exact = docs.filter((d) => d.name.toLowerCase() === asked);
+  const named = exact.length > 0 ? exact : docs.filter((d) => asked !== '' && d.name.toLowerCase().includes(asked));
+  if (named.length === 0) return say("No document by that name is on this case.", { documents: docs.map((d) => d.name) });
+  if (named.length > 1) {
+    return say('More than one document has that name. Ask which one; two with the same name are told apart on the case page, under Documents.', {
+      documents: named.map((d) => ({ name: d.name, category: d.category, uploadedAt: d.uploadedAt })),
+    });
+  }
+  const doc = named[0]!;
+
+  if (params.step) {
+    const step = params.step === 'none' ? null : params.step;
+    if (step !== null && !caseRecruitmentSteps(c).some((s) => s.key === step)) {
+      return say("This case doesn't have that recruitment step yet. Add the step's date first.", { steps: caseRecruitmentSteps(c).map((s) => s.label) });
+    }
+    if ((doc.step ?? null) === step) return say('That document is already filed that way.');
+    return {
+      kind: 'plan',
+      toolName: 'labelDocument',
+      args: { caseId: c._id, documentId: doc.id, step },
+      description: `File ${doc.name} on ${caseLabel(c)}`,
+      changes: [step === null ? 'Proves: no recruitment step' : `Proves: ${recruitmentStep(step)!.label}`],
+      caseId: c._id,
+      caseUpdatedAt: c.updatedAt,
+    };
+  }
+  const category = params.category!;
+  if (doc.category === category) return say('That document is already filed there.');
+  return {
+    kind: 'plan',
+    toolName: 'labelDocument',
+    args: { caseId: c._id, documentId: doc.id, category },
+    description: `File ${doc.name} on ${caseLabel(c)}`,
+    changes: [
+      `Category: ${category === 'i140' ? petitionFormOf(c) : DOCUMENT_CATEGORY_LABELS[category]}`,
+      ...(doc.step && category !== 'recruitment' ? ['It stops proving the recruitment step it was filed under.'] : []),
+    ],
+    caseId: c._id,
+    caseUpdatedAt: c.updatedAt,
+  };
+}
+
+async function runLabelDocument(args: Args, token: string): Promise<ActionOutcome> {
+  const at = { caseId: args.caseId as Id<'cases'>, documentId: String(args.documentId) };
+  if ('step' in args) await fetchMutation(api.documents.setDocumentStep, { ...at, step: args.step as string | null }, { token });
+  else await fetchMutation(api.documents.setDocumentCategory, { ...at, category: args.category as 'general' }, { token });
+  const after = await readCaseOrUnreadable(at.caseId, token);
+  const extra = { caseId: at.caseId, action: 'document_labelled' };
+  if (after === UNREADABLE) return outcome(true, `The document was filed, ${NOT_CONFIRMED}`, extra);
+  const doc = after?.documents?.find((d) => d.id === at.documentId);
+  const ok = doc !== undefined && ('step' in args ? (doc.step ?? null) === args.step : doc.category === args.category);
+  return outcome(ok, ok ? `Filed ${doc!.name}.` : "The document wasn't filed. Open the case's documents to check.", extra);
 }
 
 // =============================================================================
@@ -1302,6 +1531,9 @@ export const ACTION_TOOLS = [
   'deleteNotification',
   'clearAllNotifications',
   'updateSettings',
+  'addCasesByNumber',
+  'setRoadGoal',
+  'labelDocument',
   'bulkUpdateStatus',
   'bulkArchiveCases',
   'bulkDeleteCases',
@@ -1353,7 +1585,13 @@ export async function prepareAction(toolName: ActionTool, params: unknown, token
         permissionType: 'destructive',
       };
     case 'updateSettings':
-      return prepareSettings(params as UpdateSettingsInput);
+      return prepareSettings(params as UpdateSettingsInput, token);
+    case 'addCasesByNumber':
+      return prepareAddByNumber(params as AddCasesByNumberInput, token);
+    case 'setRoadGoal':
+      return prepareRoadGoal(params as SetRoadGoalInput, token);
+    case 'labelDocument':
+      return prepareLabelDocument(params as LabelDocumentInput, token);
     case 'bulkUpdateStatus':
       return prepareBulkStatus(params as BulkUpdateStatusInput, token);
     case 'bulkArchiveCases':
@@ -1557,6 +1795,15 @@ export async function runAction(toolName: string, args: Args, token: string): Pr
       const r = await fetchMutation(api.notifications.deleteAllRead, {}, { token });
       return outcome(true, `Deleted ${r.count} read notification${r.count === 1 ? '' : 's'}.`, { action: 'all_read_notifications_cleared', count: r.count });
     }
+    case 'addCasesByNumber':
+      return runAddByNumber(args, token);
+    case 'setRoadGoal': {
+      const goal = args.goal as SetRoadGoalInput['goal'];
+      const r = await fetchMutation(api.myRoad.setGoal, { goal, caseId: args.caseId as Id<'cases'> }, { token });
+      return outcome(r.ok, r.ok ? `Your road is set toward ${GOAL_WORDS[goal]}.` : r.message, { caseId: args.caseId, action: 'road_goal_set' });
+    }
+    case 'labelDocument':
+      return runLabelDocument(args, token);
     case 'updateSettings': {
       await fetchMutation(api.users.updateUserProfile, args as Parameters<typeof fetchMutation<typeof api.users.updateUserProfile>>[1], { token });
       const profile = (await fetchQuery(api.users.currentUserProfile, {}, { token }).catch(orNull('currentUserProfile'))) as Args | null;

@@ -46,8 +46,17 @@ const sharedConfig = {
 // module registry (the cause of historical CI-only flakiness under shuffle).
 // They run in the "unit-isolated" project; the "unit" project excludes them.
 const ISOLATED_UNIT_FILES = [
+  // The assistant's newest actions, Convex and DOL's record mocked (Dec 23 2026).
+  "src/lib/ai/__tests__/moreActions.test.ts",
+  // A locked account at the page guard, Convex mocked (Dec 23 2026).
+  "src/lib/auth/__tests__/lockedGoogle.test.ts",
+  // Names ordered as printed, and every way into a withheld row, the database client mocked (Dec 23 2026).
+  "src/lib/db/__tests__/nameOrderWithheld.test.ts",
+  "src/lib/db/__tests__/withheldWaysIn.test.ts",
   // A search by part of a withheld name, its database client mocked (Dec 23 2026).
   "src/lib/db/__tests__/partialNameWithheld.test.ts",
+  // An employer's newest filings, the statement read through a mocked client (Dec 23 2026).
+  "src/lib/db/__tests__/newestRows.test.ts",
   // The filing charts held by month, their table read through a mocked client (Dec 23 2026).
   "src/lib/__tests__/uscisChartMonths.test.ts",
   // The page guard's rule for a ?code= in an address, its sign-in library mocked (Dec 23 2026).

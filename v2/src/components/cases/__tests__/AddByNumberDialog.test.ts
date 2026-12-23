@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { MAX_NUMBERS, createPaced, numbersIn } from "../AddByNumberDialog";
+import { MAX_NUMBERS, numbersIn } from "@/lib/cases/caseNumbersIn";
+import { createPaced } from "../AddByNumberDialog";
 
 // A paste of case numbers becomes each PERM and wage request number once, the first 50, and says what it left out:
 // a number read twice would add the same case twice.

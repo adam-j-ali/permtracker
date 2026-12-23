@@ -48,4 +48,19 @@ describe("the tools a message brings", () => {
     expect(toolsAskedFor(latestWords(talk))).toContain("bulkMarkCases");
     expect(toolsAskedFor(latestWords(talk))).not.toContain("deleteJobDescriptionTemplate");
   });
+
+  it("brings cases by number, the road's goal and document labels only once asked, so a plain message stays the size it was", () => {
+    const more = ["addCasesByNumber", "setRoadGoal", "labelDocument"];
+    for (const t of more) expect(onDashboard("How long is the PERM queue?"), t).not.toContain(t);
+    expect(onDashboard("Add G-100-25324-425560 to my cases")).toContain("addCasesByNumber");
+    expect(onDashboard("I'm going for an NIW now")).toContain("setRoadGoal");
+    expect(onDashboard("File the Sunday ad document under recruitment")).toContain("labelDocument");
+    expect(onDashboard("Stop sending I-140 dates to my calendar")).toContain("updateSettings");
+  });
+
+  it("offers cases by number to the managing side alone, as the page does", () => {
+    const tools = (side: "waiting" | "managing") => Object.keys(createTools("token", null, undefined, "confirm", undefined, side, "Add G-100-25324-425560"));
+    expect(tools("managing")).toContain("addCasesByNumber");
+    expect(tools("waiting")).not.toContain("addCasesByNumber");
+  });
 });

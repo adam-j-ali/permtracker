@@ -50,7 +50,7 @@ import { SettingsCard } from "./SettingsCard";
 import { ArrowsClockwiseIcon as RefreshCw, TrashIcon as Trash2, XIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "@/lib/toast";
 import { APPOINTMENT_SYNC_OPEN, calendarPreferencesOf } from "@convex/lib/calendarTypes";
-import { useStepDetailsOpen } from "@/hooks/useStepDetailsOpen";
+import { useSavedFactUse } from "@/hooks/useSavedFactUse";
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
 import { captureError } from "@/lib/sentry";
@@ -342,8 +342,8 @@ export default function CalendarSyncSection({
   const connectedEmail = profile.googleEmail;
 
   // Query case counts for progress UX
-  // Which appointments the two switches carry (convex/lib/stepDetails.ts).
-  const detailsOpen = useStepDetailsOpen();
+  // Which appointments the two switches carry: an asylum case's and an I-130's only for an account that allows it.
+  const detailsOpen = useSavedFactUse("appointments").on;
   const syncEligibleRaw = useQuery(api.cases.getSyncEligibleCaseCount);
   const casesWithEventsRaw = useQuery(api.cases.getCasesWithEventsCount);
   // Until the counts load, each row says it's counting (and its button waits) instead of a zero.

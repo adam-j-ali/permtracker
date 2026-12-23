@@ -925,11 +925,12 @@ def main() -> int:
         for st, why in OFFLINE.items():
             note_offline(db, f"{DATASET}-{st}", why)
     if not parsed:
-        if quiet and not failed:
-            # Every state asked answered that it has nothing new: a clean run with nothing to write.
-            note = f"nothing new: {', '.join(STATES[st]['name'] for st in quiet)}"
-            if unreachable:
-                note += f"; site down or refusing: {', '.join(STATES[st]['name'] for st in unreachable)}"
+        if not failed and (quiet or unreachable):
+            # Nothing to write and nothing of ours broke: states with nothing new, or sites that were down or refusing
+            # (each state's own freshness row is the alarm for those).
+            note = "; ".join(p for p in (
+                f"nothing new: {', '.join(STATES[st]['name'] for st in quiet)}" if quiet else "",
+                f"site down or refusing: {', '.join(STATES[st]['name'] for st in unreachable)}" if unreachable else "") if p)
             record_run(db, script, status="ok", rows_written=0, note=note, started_at=started)
             log(note)
             return 0

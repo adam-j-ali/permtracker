@@ -20,6 +20,7 @@
  */
 
 import { sendOwnerMail } from "./lib/ownerMail";
+import { openIdentity } from "./lib/accountLock";
 import { isSentNow } from "./lib/alertRoutes";
 import { action, internalAction, type ActionCtx } from "./_generated/server";
 import { v } from "convex/values";
@@ -450,6 +451,8 @@ export const sendWeeklyDigestEmail = internalAction({
     fold: v.optional(foldValidator),
     /** The email holding this Monday's reminders (convex/deadlineDigest.ts), carried here instead when it hasn't gone. */
     remindersJob: v.optional(v.id("_scheduled_functions")),
+    /** Whose employers' week the content carries: their answer is read again before it goes (convex/employerWeek.ts). */
+    employersFor: v.optional(v.id("users")),
   },
   handler: async (ctx, args) => {
     // Guard: verify user still exists before sending digest
@@ -468,7 +471,18 @@ export const sendWeeklyDigestEmail = internalAction({
     const unsubscribeUrl = await buildUnsubscribeUrl(args.to);
 
     // Cast to DigestContent type (validators ensure correct shape)
-    const digestContent = args.digestContent as DigestContent;
+    const digestContent = { ...(args.digestContent as DigestContent) };
+
+    // The employers' week goes only on the person's answer as it stands now; one that can't be read leaves it out.
+    if (digestContent.employers) {
+      const allowed = args.employersFor
+        ? await ctx.runQuery(internal.employerWeek.allowed, { userId: args.employersFor }).catch(async (error: unknown) => {
+            await recordError(ctx, "action", "notificationActions.sendWeeklyDigestEmail.employers", error);
+            return false;
+          })
+        : false;
+      if (!allowed) delete digestContent.employers;
+    }
 
     // The week's bulletin digest, while it's still the issue going out on Tuesday. An issue that can't be read, or
     // has gone already, leaves the summary as it was, and Tuesday's send still reaches this person.
@@ -652,7 +666,7 @@ export const sendTestEmail = action({
     email: v.string(),
   },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await openIdentity(ctx);
     if (!identity) throw new Error("Not authenticated");
 
     // Gate: only send to the caller's OWN verified email (no arbitrary recipients).

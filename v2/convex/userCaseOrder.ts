@@ -12,7 +12,7 @@
 import { v } from "convex/values";
 import { casesTable } from "./lib/casesTable";
 import { mutation, query } from "./_generated/server";
-import { getAuthUserId } from "./lib/authUserId";
+import { getCurrentUserIdOrNull } from "./lib/auth";
 import { rateLimiter } from "./rateLimitConfig";
 
 /** More than any account holds: the order list is refused past this. */
@@ -43,7 +43,7 @@ export const saveCaseOrder = mutation({
     baseSortOrder: v.union(v.literal("asc"), v.literal("desc")),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getCurrentUserIdOrNull(ctx);
     if (!userId) {
       throw new Error("Unauthorized");
     }
@@ -106,7 +106,7 @@ export const saveCaseOrder = mutation({
 export const getCaseOrder = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getCurrentUserIdOrNull(ctx);
     if (!userId) {
       return null; // Graceful handling for auth transitions
     }

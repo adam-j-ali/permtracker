@@ -29,6 +29,11 @@ describe('summarizeToolResult and limits', () => {
     expect(summarizeToolResult('timesAtPlace', r)).toBe('2 places by that name');
   });
 
+  it('says a read found nothing as a plain line, not a failure', () => {
+    const r = JSON.stringify({ found: false, message: "USCIS's newest posting has no time for I-485. The forms it posts: I-130.", suggestion: 'Tell the person what was not found, and link the page.' });
+    expect(summarizeToolResult('uscisProcessingTimes', r)).toBe("USCIS's newest posting has no time for I-485");
+  });
+
   it('shows "showing N of M" for a capped case list', () => {
     const r = JSON.stringify({ cases: [], count: 340, note: 'Showing 100 of 340 matching cases.' });
     expect(summarizeToolResult('queryCases', r)).toBe('Showing 100 of 340 matching cases.');

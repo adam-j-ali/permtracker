@@ -94,6 +94,7 @@ export function summarizeToolResult(tool: string, result?: string): string {
       case 'myRoad': {
         // The read's own words when it found nothing; otherwise its source and the date it's true for.
         if (typeof parsed.error === 'string') return truncate(parsed.error, 60);
+        if (parsed.found === false) return truncate(String(parsed.message).split('. ')[0]!, 60);
         if (Array.isArray(parsed.choices)) return `${parsed.choices.length} places by that name`;
         return parsed.asOf ? `From ${parsed.source ? String(parsed.source).split(',')[0] : 'the record'}, ${parsed.asOf}` : 'Read';
       }
@@ -108,6 +109,14 @@ export function summarizeToolResult(tool: string, result?: string): string {
         if (parsed.error) return 'Not created';
         return parsed.stage ? `Case created, ${parsed.stage}` : 'Case created';
       }
+
+      case 'addCasesByNumber': {
+        const n = (parsed as { successCount?: number }).successCount || 0;
+        return n ? `Added ${n} case${n === 1 ? '' : 's'}` : 'Not added';
+      }
+      case 'setRoadGoal':
+      case 'labelDocument':
+        return parsed.success ? 'Saved' : 'Not saved';
 
       case 'updateCase': {
         if (parsed.error) return 'Not saved';
@@ -278,6 +287,10 @@ function getToolPriorityKeys(tool: string): string[] {
       return ['caseId', 'updates'];
     case 'archiveCase':
       return ['caseId', 'reason'];
+    case 'setRoadGoal':
+      return ['goal'];
+    case 'labelDocument':
+      return ['documentName', 'category', 'step'];
     case 'reopenCase':
       return ['caseId', 'reason'];
     case 'deleteCase':

@@ -17,6 +17,7 @@
 "use node";
 
 import { action, internalAction } from "./_generated/server";
+import { openIdentity } from "./lib/accountLock";
 import { v, ConvexError } from "convex/values";
 import { internal } from "./_generated/api";
 import { OAuth2Client } from "google-auth-library";
@@ -1151,7 +1152,7 @@ export const clearAllEvents = action({
     error?: string;
   }> => {
     // Get authenticated user
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await openIdentity(ctx);
     if (!identity) {
       return {
         success: false,
@@ -1193,7 +1194,7 @@ export const syncAllCases = action({
   args: {},
   handler: async (ctx): Promise<SyncAllCasesResult> => {
     // 1. Get authenticated user
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await openIdentity(ctx);
     if (!identity) {
       return {
         success: false,

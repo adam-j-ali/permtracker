@@ -435,8 +435,8 @@ def check_words_and_indexes() -> None:
     code, out = run(db, "--indexes")
     m, ix = db.main.conn, db.search.conn
     idx = {r[0] for r in ix.execute("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'case_search'")}
-    check("--indexes builds the contract's eighteen and the ten sorts' own",
-          (code, len([i for i in idx if not i.startswith("sqlite_")])), (0, 28))
+    check("--indexes builds the contract's nineteen and the ten sorts' own",
+          (code, len([i for i in idx if not i.startswith("sqlite_")])), (0, 29))
     check("each sort's index by its name in search_sort_indexes.json",
           {f"case_search_{s['name']}" for s in bci.SORT_INDEXES["dol"]} <= idx, True)
     lca_idx = db.search.conn.execute("SELECT count(*) FROM sqlite_master WHERE type = 'index' AND tbl_name = 'lca_search' "
@@ -515,7 +515,25 @@ def check_words_and_indexes() -> None:
     check("a partial index still serves a query naming its field", "case_search_emp_filed" in plan, True)
     partial = ix.execute("SELECT count(*) FROM sqlite_master WHERE type = 'index' AND tbl_name = 'case_search' "
                         "AND sql LIKE '% WHERE % IS NOT NULL'").fetchone()[0]
-    check("the eleven field-led indexes are partial, and the nine sorts' on a column a case can lack", partial, 20)
+    check("the twelve indexes on a field a case can lack are partial, and nine of the sorts'", partial, 21)
+    # Dec 23 2026: approved PERM in one state, newest filing first, walked every newer case (over 0.7 s live).
+    one = "case_search_prog_grp_state_filed"
+    by_state = ("EXPLAIN QUERY PLAN SELECT * FROM case_search INDEXED BY " + one + " WHERE program IN ('perm') AND "
+                "status_group IN ('approved') AND state IN ('CA') ORDER BY filed_on DESC, case_number DESC LIMIT 25")
+    def built() -> list[str]:
+        return [r[0] for r in ix.execute("SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE '%_prog_grp_state_filed'")]
+    check("one state's list has an index, on DOL's own table alone", built(), [one])
+    with ix:
+        ix.execute(f"DROP INDEX {one}")
+        ix.execute("DROP INDEX case_search_prog_wage")
+    check("--index builds the one it names", (run(db, "--index", one)[0], built()), (0, [one]))
+    check("and no other", ix.execute("SELECT count(*) FROM sqlite_master WHERE name = 'case_search_prog_wage'").fetchone()[0], 0)
+    check("with its own statistics", ix.execute("SELECT count(*) FROM sqlite_stat1 WHERE idx = ?", [one]).fetchone()[0], 1)
+    plan = " ".join(str(r[-1]) for r in ix.execute(by_state))
+    check("it's read by program, status and state, in filing order",
+          ("program=? AND status_group=? AND state=?" in plan, "LAST TERM OF ORDER BY" in plan), (True, True))
+    check("a name no index has is refused", run(db, "--index", "case_search_nothing")[0], 2)
+    run(db, "--indexes")
     # Dec 8 2026, live: a search filtered to one DOL status ("status = ?" beside its programs) counted by reading every
     # row, 20 s each, and queued the searches behind it. Its own covering index counts it from the index alone.
     for what, sql in (

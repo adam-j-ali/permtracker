@@ -7,6 +7,7 @@ import type { NextFetchEvent, NextRequest } from "next/server";
 import { refuseAuthPost } from "@/lib/auth/authGate";
 import { afterSignIn, loginHrefFor } from "@/lib/auth/returnTo";
 import { isGoogleSignInCode } from "@/lib/auth/googleCode";
+import { lockedGoogleAnswer } from "@/lib/auth/lockedGoogle";
 import { SIGNED_IN_SECTIONS } from "@/lib/auth/signedInSections";
 
 // Protected routes (auth required) — unknown routes fall through to Next.js (404 naturally)
@@ -103,7 +104,8 @@ async function handler(request: NextRequest, event: NextFetchEvent) {
     const refused = await refuseAuthPost(request);
     if (refused) return refused;
   }
-  return auth(request, event);
+  const answer = await auth(request, event);
+  return (await lockedGoogleAnswer(request, answer)) ?? answer;
 }
 
 export default handler;

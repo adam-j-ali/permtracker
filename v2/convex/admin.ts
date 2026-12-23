@@ -26,6 +26,7 @@ import { buildDefaultProfile } from "./lib/userDefaults";
 import { render } from "react-email";
 import { AdminEmail } from "../src/emails/AdminEmail";
 import { POLICY_CONSENT_VERSION, signupPolicyVersion } from "./lib/policyConsent";
+import { isUserSuspended } from "./lib/suspension";
 
 /**
  * Copy all data from one user to another.
@@ -861,8 +862,8 @@ export const sendAdminEmail = action({
 
 
 /**
- * Every live password account's address and name, for a one-time service notice (sendPasswordNotice). Deleted and
- * suspended accounts are left out, and each address once.
+ * Every live password account's address and name, for a one-time service notice (sendPasswordNotice). Deleted
+ * accounts and ones locked now are left out, and each address appears once.
  */
 export const passwordAccountRecipients = internalQuery({
   args: {},
@@ -879,7 +880,7 @@ export const passwordAccountRecipients = internalQuery({
         .query("userProfiles")
         .withIndex("by_user_id", (q) => q.eq("userId", user._id))
         .first();
-      if (profile?.suspendedAt) continue;
+      if (isUserSuspended(profile)) continue;
       seen.add(email);
       out.push({ email, ...(user.name ? { name: user.name } : {}) });
     }

@@ -165,6 +165,16 @@ def main() -> int:
           and whd[0]["violation"] == "Willful violator" and whd[1]["violation"] is None, str(whd))
     check("WHD: the header row is not an entry", all(r["entity"] != "Employer Name" for r in whd), "")
 
+    # A debarment still in force that DOL's list no longer carries is named for a person; one that has ended is history.
+    row = {"end_date": "2028-01-01", "entity_slug": "x"}
+    kept = {("perm", "Lifted Co", "2025-01-01"): row, ("perm", "Listed Co", "2025-01-01"): row,
+            ("perm", "Ended Co", "2020-01-01"): {**row, "end_date": "2026-12-22"},
+            ("h2a", "Last Day Co", "2023-12-23"): {**row, "end_date": "2026-12-23"}}
+    listed = [{"program": "perm", "entity": "Listed Co", "start_date": "2025-01-01"}]
+    gone = deb.gone_rows(kept, listed, deb.dt.date(2026, 12, 23))
+    check("a debarment in force and off DOL's list is found, an ended one isn't",
+          gone == [("h2a", "Last Day Co", "2023-12-23"), ("perm", "Lifted Co", "2025-01-01")], str(gone))
+
     # A row DOL publishes that we cannot parse must be counted and named, not
     # absorbed: a date-format change would otherwise shrink the list while the
     # run still logs "N rows" and reads as healthy.

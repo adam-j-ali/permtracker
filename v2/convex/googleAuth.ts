@@ -16,6 +16,7 @@ import {
   internalQuery,
   type MutationCtx,
 } from "./_generated/server";
+import { openIdentity } from "./lib/accountLock";
 import type { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
@@ -348,7 +349,7 @@ export const disconnectWithRevocation = action({
   args: {},
   handler: async (ctx): Promise<{ success: boolean; revoked: boolean; error?: string }> => {
     // Get authenticated user
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await openIdentity(ctx);
     if (!identity) {
       return { success: false, revoked: false, error: "Not authenticated" };
     }

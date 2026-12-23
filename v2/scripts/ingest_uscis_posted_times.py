@@ -410,6 +410,12 @@ def main() -> int:
             print(f"::warning::typed I-140 figures differ from USCIS's newest posting: "
                   f"{'; '.join(doc['handCheck']['differs'])}", flush=True)
             notes.append("typed I-140 figures differ: " + "; ".join(doc["handCheck"]["differs"]))
+        # A comparison with nothing on one side finds no difference, so what wasn't compared is said.
+        if not doc["handCheck"]["compared"] or doc["handCheck"]["missing"]:
+            unread = ("no typed I-140 figure could be read" if not doc["handCheck"]["compared"]
+                      else f"the newest posting has no figure for {', '.join(doc['handCheck']['missing'])}")
+            print(f"::warning::typed I-140 figures weren't all compared: {unread}", flush=True)
+            notes.append(f"typed I-140 figures weren't all compared: {unread}")
         note = "; ".join(notes)
         # USCIS's own gaps between postings, measured (the longest since 2022), with room: past it, the page or the
         # project has stopped.

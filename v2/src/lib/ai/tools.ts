@@ -21,6 +21,8 @@ import {
   isCountryCode,
 } from '@convex/lib/perm/greenCard';
 import { RFE_ENTRY_FORMS } from '@convex/lib/perm/rfeForms';
+import { DOCUMENT_CATEGORIES } from '@convex/lib/documents';
+import { RECRUITMENT_STEPS } from '@convex/lib/perm/recruitment/steps';
 import { isSocCode } from '@convex/lib/socCode';
 import { CASE_TYPES, WORK_VISA_TEXT_FIELDS, type CaseType, type WorkVisaTextField } from '@convex/lib/perm/workVisa';
 import { LIST_PANELS, LIST_SORTS } from '@/lib/cases/caseListAddress';
@@ -410,9 +412,19 @@ export const UpdateSettingsInputSchema = z.object({
       calendarSyncEnabled: z.boolean().optional(),
       calendarSyncPwd: z.boolean().optional(),
       calendarSyncEta9089: z.boolean().optional(),
+      calendarSyncI140: z.boolean().optional(),
+      calendarSyncRfe: z.boolean().optional(),
+      calendarSyncRfi: z.boolean().optional(),
+      calendarSyncRecruitment: z.boolean().optional(),
+      calendarSyncFilingWindow: z.boolean().optional(),
+      calendarSyncBiometrics: z.boolean().optional(),
+      calendarSyncInterviews: z.boolean().optional(),
+      calendarSyncWorkVisa: z.boolean().optional().describe('H-1B and H-2 dates'),
+      calendarSyncEadAp: z.boolean().optional().describe('Work permit and travel document'),
 
       // Preference settings
       darkModeEnabled: z.boolean().optional(),
+      privacyModeEnabled: z.boolean().optional().describe('Blur names and numbers while sharing the screen'),
       urgentDeadlineDays: z.number().int().min(1).max(30).optional(),
       reminderDaysBefore: z.array(z.number().int().min(1).max(90)).min(1).max(10).optional()
         .describe('Days before each deadline to send a reminder, e.g. [30, 14, 7, 1]'),
@@ -424,6 +436,26 @@ export const UpdateSettingsInputSchema = z.object({
 });
 
 export type UpdateSettingsInput = z.infer<typeof UpdateSettingsInputSchema>;
+
+// Three changes whose words are in create-tools.ts.
+
+export const AddCasesByNumberInputSchema = z.object({ text: z.string().max(4000).describe('The case numbers, as pasted') });
+export type AddCasesByNumberInput = z.infer<typeof AddCasesByNumberInputSchema>;
+
+/** Never a kind the assistant doesn't read (PERSONAL_ONLY_BASES), nor "h1b", which removes an empty road. */
+export const SetRoadGoalInputSchema = z.object({
+  caseId: z.string(),
+  goal: z.enum(['perm', 'niw', 'eb1a', 'family']),
+});
+export type SetRoadGoalInput = z.infer<typeof SetRoadGoalInputSchema>;
+
+export const LabelDocumentInputSchema = z.object({
+  caseId: z.string(),
+  documentName: z.string(),
+  category: z.enum(DOCUMENT_CATEGORIES).optional(),
+  step: z.enum(['none', ...RECRUITMENT_STEPS.map((s) => s.key)]).optional().describe('The recruitment step it proves; none clears it'),
+});
+export type LabelDocumentInput = z.infer<typeof LabelDocumentInputSchema>;
 
 /**
  * Schema for getSettings tool input
@@ -1031,11 +1063,13 @@ export const UpdateCaseInputSchema = z.object({
   addRfi: z
     .object({
       receivedDate: ISODateString,
+      responseDueDate: ISODateString.optional().describe("The due day printed on DOL's letter, when the person gives it"),
       title: z.string().max(200).optional(),
       description: z.string().max(2000).optional(),
     })
     .optional()
-    .describe('A new RFI from DOL. Its due date is worked out (received + 30 days). Only one open RFI at a time.'),
+    .describe('A new RFI from DOL. Its due date is filled in as received + 30 days unless the letter\'s own day is given. Only one open RFI at a time.'),
+  rfiResponseDueDate: ISODateString.optional().describe('Sets the open RFI\'s due date to the day printed on DOL\'s letter'),
   rfiResponseSubmittedDate: ISODateString.optional().describe('Marks the open RFI as answered on this date'),
   addRfe: z
     .object({
@@ -1187,10 +1221,10 @@ The case's stage (caseStatus, progressStatus) is worked out from its dates. To m
 If you send only a stage, the tool answers with the date it needs; ask the person for it. Set setStageByHand only when they explicitly want the stage set without the date. To close a case use archiveCase.
 
 ## LISTS ARE CHANGED, NEVER REPLACED
-addRecruitmentMethods / removeRecruitmentMethods, addRfi / rfiResponseSubmittedDate, addRfe / rfeResponseSubmittedDate, addNote / noteChanges, addTags / removeTags. Everything already on the case stays.
+addRecruitmentMethods / removeRecruitmentMethods, addRfi / rfiResponseDueDate / rfiResponseSubmittedDate, addRfe / rfeResponseSubmittedDate, addNote / noteChanges, addTags / removeTags. Everything already on the case stays.
 
 ## WHAT IT DOES FOR YOU
-- PWD expiration from the determination date; ETA 9089 expiration (certification + 179 days); RFI due date (received + 30 days).
+- PWD expiration from the determination date; ETA 9089 expiration (certification + 179 days); RFI due date (received + 30 days, unless the day on DOL's letter is given).
 - Checks the change against the PERM rules first and tells you what's wrong instead of saving something else.
 
 ## THE RESULT
@@ -1452,7 +1486,7 @@ export const UscisProcessingTimesInputSchema = z.object({
     .string()
     .max(6)
     .optional()
-    .describe('The code USCIS posts an office\'s times under, like NBC or SCD. With it, each time\'s history since March 2022 comes too.'),
+    .describe('The code USCIS posts an office\'s times under, like NBC or SCD. Never guess one: for a field office by its name, use timesAtPlace. With it, each time\'s history since March 2022 comes too.'),
 });
 export const LcaWagesInputSchema = z.object({
   soc: z.string().max(10).describe("The occupation's SOC code, like 15-1252. Find it with findSocCode first."),

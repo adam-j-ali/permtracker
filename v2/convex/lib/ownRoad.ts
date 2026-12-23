@@ -83,6 +83,9 @@ export function roadUnderWay(c: object): boolean {
   return UNDER_WAY.some((f) => typeof row[f] === "string" && (row[f] as string).length > 0);
 }
 
+/** Why a road under way keeps its kind. */
+export const ROAD_KIND_FIXED = "This case already has a step filled in, so its kind can't change. Remove those numbers and dates first.";
+
 /** The person's answer to "Is this the case you're waiting on?", kept on their profile (userProfiles.roadAsk). */
 export interface RoadAskAnswer {
   answer: "chosen" | "later" | "none";

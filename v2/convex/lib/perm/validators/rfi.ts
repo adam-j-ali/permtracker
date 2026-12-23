@@ -20,7 +20,8 @@ export interface RFIValidationInput {
  *
  * Rules:
  * - V-RFI-01: Received date must be after ETA 9089 filing date
- * - V-RFI-02: Due date must be exactly received + 30 days (strict)
+ * - V-RFI-02: Due date must be after received date: the day DOL's letter prints (20 CFR 656.20(d) names no number of
+ *   days). Warning if it's more than 30 days after, the time DOL gives in practice
  * - V-RFI-03: Submitted date must be after received date
  * - V-RFI-04: Warning if submitted after due date
  * - V-RFI-05: Warning if due date approaching and not submitted
@@ -44,14 +45,16 @@ export function validateRFI(input: RFIValidationInput): ValidationResult {
     }
   }
 
-  // V-RFI-02: Due date must be exactly received + 30 days
+  // V-RFI-02: The letter's own day, after the request came; one past the usual 30 days is worth a second look
   if (rfi_received_date && rfi_due_date) {
     const expected = calculateRFIDueDate(rfi_received_date);
-    if (expected !== rfi_due_date) {
-      errors.push(error(
+    if (rfi_due_date <= rfi_received_date) {
+      errors.push(error('V-RFI-02', 'rfi_due_date', 'RFI due date must be after received date'));
+    } else if (rfi_due_date > expected) {
+      warnings.push(warning(
         'V-RFI-02',
         'rfi_due_date',
-        `RFI due date must be exactly ${RFI_DUE_DAYS} days after received date. Expected: ${inWords(expected)}, Current: ${inWords(rfi_due_date)}`
+        `The RFI's due day is more than ${RFI_DUE_DAYS} days after it was received (${inWords(expected)}). Check the day on DOL's letter.`
       ));
     }
   }

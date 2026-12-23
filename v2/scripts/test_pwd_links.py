@@ -51,4 +51,12 @@ quick = [case(400 + i, filed="2024-05-15") for i in range(10)]
 row = {(r[0], r[1]): dict(zip(B.COLS, r)) for r in B.plan(quick, START, END)}[("employer", "acme")]
 check("within two weeks counted", row["quiet_within"] == 10 and row["quiet_to_file_p50"] == 0)
 
+# The first filing month whose decided PERMs carry the wage request's number, and every month after it.
+MONTHS = [("2022-01", 0.4, 900), ("2022-02", 0.97, 900), ("2022-03", 0.99, 900)]
+check("the numbered months begin at the first one that holds", B.numbered_month(MONTHS) == "2022-02-01")
+check("a full month that drops below the share starts them again",
+      B.numbered_month([*MONTHS, ("2022-04", 0.5, 900), ("2022-05", 0.99, 900)]) == "2022-05-01")
+check("a newest month with a handful of cases never moves the start",
+      B.numbered_month([*MONTHS, ("2022-04", 0.5, 2), ("2022-05", 1.0, 3)]) == "2022-02-01")
+
 sys.exit(1 if failures else 0)

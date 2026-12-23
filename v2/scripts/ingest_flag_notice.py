@@ -32,6 +32,8 @@ from lib_gov_data import fetch, log  # noqa: E402
 
 URL = "https://flag.dol.gov/"
 KEY = "flag_notice"
+# A region every FLAG page carries, notice or none (read Dec 23 2026).
+PAGE_MARK = re.compile(r'class="region region-(?:header|header-top|primary-menu)"')
 SCRIPT = "ingest_flag_notice.py"
 # The job runs every 15 minutes under a 3-minute limit, so it asks twice at
 # most: robots.txt (30 s), the page (30 s), a 20-second wait, the page again
@@ -67,6 +69,12 @@ def parse_notice(page: str) -> dict | None:
     return {"heading": head, "body": body}
 
 
+def is_flag_page(page: str) -> bool:
+    """Whether this is FLAG's own homepage in the layout the notice is read from. FLAG leaves the header area out when it
+    has no notice, so an answer that isn't the page (a maintenance page, a new layout) reads the same as "no notice"."""
+    return PAGE_MARK.search(page) is not None
+
+
 def next_doc(previous: dict | None, notice: dict | None, now_ms: int) -> dict:
     """The document to store: the notice, when it was first seen, and when it was checked."""
     if notice is None:
@@ -85,6 +93,12 @@ def run(db: Database | None, *, from_file: str | None = None) -> int:
         log(f"::warning::couldn't read {URL}: {exc}")
         if db is not None:
             record_run(db, SCRIPT, status="partial", rows_written=0, note=f"couldn't read FLAG: {str(exc)[:160]}", started_at=started)
+        return 0
+    if not is_flag_page(page):
+        log(f"::warning::{URL} answered with a page that isn't FLAG's homepage as we read it")
+        if db is not None:
+            record_run(db, SCRIPT, status="partial", rows_written=0, started_at=started,
+                       note="FLAG answered with a page that isn't its homepage as we read it: no notice read, the last reading ages out")
         return 0
     notice = parse_notice(page)
     previous = read_doc(db, KEY) if db is not None else None

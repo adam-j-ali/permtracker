@@ -13,9 +13,15 @@ import type { EmployerMove } from "../../src/lib/employerStages";
  * reaches the email.
  */
 
+const sent = vi.hoisted(() => [] as string[]);
 vi.mock("resend", () => ({
   Resend: class {
-    emails = { send: async () => ({ data: { id: "sent" }, error: null, headers: null }) };
+    emails = {
+      send: async (mail: { html: string }) => {
+        sent.push(mail.html);
+        return { data: { id: "sent" }, error: null, headers: null };
+      },
+    };
   },
 }));
 
@@ -64,6 +70,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(MONDAY);
   mirror.broken = false;
+  sent.length = 0;
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -142,6 +149,13 @@ describe("the Monday email's employer line", () => {
 
 describe("your employers this week", () => {
   const FIRM = "Immigration Attorney";
+  /** The person's answer to the question about this use. */
+  const answered = (t: Ctx, yes: boolean) =>
+    t.run(async (ctx) => {
+      const user = (await ctx.db.query("users").first())!;
+      await ctx.db.patch(user._id, { savedFactUses: { employerWeek: { yes, at: 1, version: "2026-12-25" } } });
+      return user._id;
+    });
   const follow = (t: Ctx, over: Record<string, unknown> = {}) =>
     t.run((ctx) => ctx.db.insert("employerAlerts", { email: "waiting@example.com", slug: "acme-corp", employerName: "Acme Corp", confirmedAt: 1, createdAt: 1, ...over }));
 
@@ -159,6 +173,7 @@ describe("your employers this week", () => {
     vi.stubEnv("EMPLOYER_WEEK_OPEN", "on");
     const t = createTestContext();
     await waiting(t, FIRM);
+    await answered(t, true);
     await t.action(internal.scheduledJobs.sendWeeklyDigest, {});
     const [email] = await scheduled(t);
     expect(email!.roads).toBeUndefined();
@@ -166,10 +181,41 @@ describe("your employers this week", () => {
     expect(JSON.stringify(email)).not.toContain(CASE);
   });
 
+  it("leaves it out of the email for an account that hasn't answered, or said no", async () => {
+    vi.stubEnv("EMPLOYER_WEEK_OPEN", "on");
+    for (const no of [false, true]) {
+      const t = createTestContext();
+      await waiting(t, FIRM);
+      await follow(t);
+      if (no) await answered(t, false);
+      await t.action(internal.scheduledJobs.sendWeeklyDigest, {});
+      const [email] = await scheduled(t);
+      expect(email).toBeDefined();
+      expect(email).not.toHaveProperty("employers");
+    }
+  });
+
+  it("reads the answer again as the email goes, so a no given after it was built is kept", async () => {
+    vi.stubEnv("EMPLOYER_WEEK_OPEN", "on");
+    const t = createTestContext();
+    await waiting(t, FIRM);
+    const userId = await answered(t, true);
+    await t.action(internal.scheduledJobs.sendWeeklyDigest, {});
+    const args = await t.run(async (ctx) => (await ctx.db.system.query("_scheduled_functions").collect()).find((job) => job.name.includes("sendWeeklyDigestEmail"))!.args[0] as never);
+    await t.action(internal.notificationActions.sendWeeklyDigestEmail, args);
+    expect(sent[0]).toContain("DOL certified 44");
+    await answered(t, false);
+    await t.action(internal.notificationActions.sendWeeklyDigestEmail, args);
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).not.toContain("DOL certified 44");
+    expect(await t.query(internal.employerWeek.allowed, { userId })).toBe(false);
+  });
+
   it("doesn't repeat the employer already under a waiting person's road", async () => {
     vi.stubEnv("EMPLOYER_WEEK_OPEN", "on");
     const t = createTestContext();
     await waiting(t);
+    await answered(t, true);
     await follow(t);
     await t.action(internal.scheduledJobs.sendWeeklyDigest, {});
     const [email] = await scheduled(t);
@@ -178,13 +224,14 @@ describe("your employers this week", () => {
   });
 
   it("reads only this address's confirmed, running follows of an employer", async () => {
+    vi.stubEnv("EMPLOYER_WEEK_OPEN", "on");
     const t = createTestContext();
     await waiting(t);
+    const userId = await answered(t, true);
     await follow(t);
     await follow(t, { slug: "never-confirmed", confirmedAt: undefined });
     await follow(t, { slug: "stopped", unsubscribedAt: 2 });
     await follow(t, { slug: "someone-elses", email: "other@example.com" });
-    const userId = await t.run(async (ctx) => (await ctx.db.query("users").first())!._id);
     const got = await t.query(internal.employerWeek.sourcesFor, { userId, email: "Waiting@example.com", withCases: false });
     expect(got).toEqual({ followed: ["acme-corp"], caseNumbers: [] });
   });

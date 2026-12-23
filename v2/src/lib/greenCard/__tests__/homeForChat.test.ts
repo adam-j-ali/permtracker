@@ -23,7 +23,7 @@ vi.mock("@/app/api/step-estimates/route", () => ({ GET: (r: Request) => reply(nu
 vi.mock("@/app/api/uscis-inquiry/route", () => ({ GET: (r: Request) => reply(null)(r) }));
 vi.mock("@/lib/db/homeFigures", () => ({ readHomeFigures: async () => ({ corpus: null, plan: null, employerMoves: null }) }));
 
-const { priorityDateWords, readHomeForChat, roadForChat } = await import("../homeForChat");
+const { priorityDateWords, readHomeForChat, requestWords, roadForChat, withWhatDecides } = await import("../homeForChat");
 type Case = Parameters<typeof roadForChat>[0][number];
 
 const mine = {
@@ -108,6 +108,60 @@ describe("the priority date it reads", () => {
   });
 });
 
+describe("when a filed I-485 will be decided", () => {
+  const words = {
+    whereYouAre: "the I-485",
+    daysAtThisStep: 142,
+    whenItShouldEnd: "USCIS's posted time puts it between July 2027 and July 2030.",
+    next: [{ step: "Your green card", when: "July 2027 to July 2030", basis: "USCIS's posted time" }],
+    placeInLine: [],
+    othersLikeYou: { line: "80% of the ones it finished took 11 to 47.5 months or less, by the office.", source: "USCIS" },
+    toDoNow: null,
+  };
+  const pd = { yours: "August 12, 2026", line: "EB-2 India", bulletin: "January 2027", finalActionCutoff: "March 1, 2014", currentForApproval: false };
+  const filed = mine;
+
+  it("opens with the priority date and its cutoff, and holds back every general time, while the date isn't current", () => {
+    const w = withWhatDecides(words, filed, pd);
+    expect(Object.keys(w)[0]).toBe("whatDecidesThisCaseNext");
+    expect(w.whatDecidesThisCaseNext).toMatch(/^What decides this case next: its priority date\. .*August 12, 2026.*March 1, 2014/);
+    expect(JSON.stringify(w)).not.toMatch(/47\.5|2030|80%/);
+  });
+
+  it("says USCIS's own review once the date is current, with the home's window kept", () => {
+    const w = withWhatDecides(words, filed, { ...pd, currentForApproval: true });
+    expect(w.whatDecidesThisCaseNext).toMatch(/^What decides this case next: USCIS's review of the I-485\. .*is current.*July 2027/);
+    expect(w).toMatchObject(words);
+  });
+
+  it("never puts an immediate relative of a US citizen behind a priority date, saved or not", () => {
+    const spouse = { ...mine, caseBasis: "family", familyCategory: "IR" } as unknown as Case;
+    for (const p of [null, { yours: "August 12, 2026", missing: "no line" }]) {
+      const w = withWhatDecides(words, spouse, p);
+      expect(w.whatDecidesThisCaseNext).toMatch(/^What decides this case next: USCIS's review of the I-485\. An immediate relative of a US citizen doesn't wait for a priority date\./);
+      expect(w).toMatchObject(words);
+    }
+    expect(priorityDateWords({ ...spouse, i130FilingDate: "2025-03-01" } as unknown as Case, null, "2026-12-23")).toBeNull();
+    const sibling = { ...spouse, familyCategory: "F4" } as unknown as Case;
+    expect(withWhatDecides(words, sibling, null).whatDecidesThisCaseNext).toMatch(/its priority date\./);
+  });
+
+  it("says which fact is missing when the date or its line can't be read, never a posted time in its place", () => {
+    for (const p of [null, { yours: "August 12, 2026", missing: "The visa bulletin couldn't be read just now." }]) {
+      const w = withWhatDecides(words, filed, p);
+      expect(w.whatDecidesThisCaseNext).toMatch(p ? /couldn't be read just now/ : /no priority date is saved/);
+      expect(JSON.stringify(w)).not.toMatch(/47\.5|2030|80%/);
+    }
+  });
+
+  it("names the step they're at before the I-485 is filed, with that step's own window or none", () => {
+    const early = { ...mine, i485FilingDate: undefined, i485ReceiptNumber: undefined } as unknown as Case;
+    const at = (whenItShouldEnd: string | null) => withWhatDecides({ ...words, whereYouAre: "DOL's review", whenItShouldEnd }, early, pd).whatDecidesThisCaseNext;
+    expect(at("Likely decided by March 2027.")).toBe("What decides this case next: DOL's review. Likely decided by March 2027.");
+    expect(at(null)).toBe("What decides this case next: DOL's review. No honest date can be given for it yet.");
+  });
+});
+
 describe("the answer", () => {
   it("gives a request for evidence's own last day, as the letter has it", async () => {
     answers["cases:list"] = [{ ...mine, rfeEntries: [{ id: "r1", form: "I-485", receivedDate: "2090-01-02", responseDueDate: "2090-03-15" }] }];
@@ -115,11 +169,35 @@ describe("the answer", () => {
     expect(data.deadlines).toEqual([expect.stringMatching(/^Answer USCIS's request for evidence on your I-485 by March 15, 2090/)]);
   });
 
-  it("says when no request for evidence is saved, and says nothing about it when one is", async () => {
-    answers["cases:list"] = [{ ...mine, rfeEntries: [] }];
-    expect((await readHomeForChat("token")).data).toMatchObject({ requestsForEvidence: expect.stringMatching(/^None is saved/) });
-    answers["cases:list"] = [{ ...mine, rfeEntries: [{ id: "r1", form: "I-485", receivedDate: "2090-01-02", responseDueDate: "2090-03-15" }] }];
-    expect((await readHomeForChat("token")).data).not.toHaveProperty("requestsForEvidence");
+  it("says first whether the case holds a request for evidence, and its own last day when it does", async () => {
+    const first = async (rfeEntries: unknown[]) => {
+      answers["cases:list"] = [{ ...mine, rfeEntries }];
+      return (await readHomeForChat("token")).data as { requestForEvidence: string };
+    };
+    expect((await first([])).requestForEvidence).toMatch(/^No request for evidence is saved on this case\./);
+    const open = await first([{ id: "r1", form: "I-485", receivedDate: "2090-01-02", responseDueDate: "2090-03-15" }]);
+    expect(open.requestForEvidence).toMatch(/^Request for evidence on file: your I-485, answer by March 15, 2090, in /);
+    const petition = await first([{ id: "r1", form: "I-140", responseDueDate: "2090-03-15" }]);
+    expect(petition.requestForEvidence).toMatch(/^Request for evidence on file: your I-140, answer by March 15, 2090/);
+    expect(open.requestForEvidence).not.toMatch(/84|No request/);
+    // Ahead of everything else in the answer.
+    expect(Object.keys(open)[0]).toBe("requestForEvidence");
+  });
+
+  it("never calls an answered, late or undated request open, or a saved one missing", () => {
+    const say = (e: object) => requestWords({ ...mine, rfeEntries: [e] } as Case, "2026-12-23");
+    expect(say({ responseDueDate: "2026-12-01", responseSubmittedDate: "2026-11-20" })).toMatch(/answered on November 20, 2026/);
+    expect(say({ responseDueDate: "2026-12-01" })).toMatch(/December 1, 2026.*passed/);
+    expect(say({ receivedDate: "2026-12-01" })).toMatch(/last day isn't saved/);
+    expect(say({ responseDueDate: "2026-12-23" })).toMatch(/by December 23, 2026, today/);
+    // One answered, one still open: the open one is the answer.
+    const two = requestWords({ ...mine, rfeEntries: [{ responseDueDate: "2026-06-01", responseSubmittedDate: "2026-05-20" }, { form: "I-485", responseDueDate: "2027-01-11" }] } as Case, "2026-12-23");
+    expect(two).toMatch(/your I-485, answer by January 11, 2027/);
+    for (const e of [{ responseDueDate: "2026-12-01" }, { receivedDate: "2026-12-01" }]) expect(say(e)).not.toMatch(/^No request/);
+    // The person's own I-539 keeps its request apart from the case's.
+    const i539 = (e: object[]) => requestWords({ ...mine, rfeEntries: e, i539RfeDueDate: "2027-01-20" } as Case, "2026-12-23");
+    expect(i539([])).toMatch(/^Request for evidence on file: your I-539, answer by January 20, 2027/);
+    expect(i539([{ form: "I-485", responseDueDate: "2027-01-11" }])).toMatch(/your I-485, answer by January 11, 2027/);
   });
 
 

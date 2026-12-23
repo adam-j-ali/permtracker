@@ -26,7 +26,6 @@ describe("planLiveSql with a search needle", () => {
 describe("liveOrderBy", () => {
   it("leads with the chosen column and always breaks ties on the case number", () => {
     expect(liveOrderBy("filed", "DESC")).toBe("filing_date DESC, case_number DESC");
-    expect(liveOrderBy("employer", "ASC")).toBe("employer_name ASC, filing_date ASC, case_number ASC");
     expect(liveOrderBy("status", "DESC")).toBe("status DESC, filing_date DESC, case_number DESC");
     expect(liveOrderBy(undefined, "ASC")).toBe("filing_date ASC, case_number ASC");
   });

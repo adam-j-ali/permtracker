@@ -98,9 +98,11 @@ export function planLiveSql(kind: LiveKind, month: string | null | undefined, q?
   return { where: conds.length ? conds.join(" AND ") : "1", params };
 }
 
-/** The ORDER BY for a sort key; the direction applies to the leading column, the case number breaks ties. */
+/**
+ * The ORDER BY for a sort key; the direction applies to the leading column, the case number breaks ties. There's no sort by
+ * employer: names are put in order as printed, never in SQL.
+ */
 export function liveOrderBy(sort: LiveSort | undefined, dir: "ASC" | "DESC"): string {
-  if (sort === "employer") return `employer_name ${dir}, filing_date ${dir}, case_number ${dir}`;
   if (sort === "status") return `status ${dir}, filing_date ${dir}, case_number ${dir}`;
   return `filing_date ${dir}, case_number ${dir}`;
 }
@@ -128,7 +130,7 @@ interface LiveListDbRow {
   decided_seen: string | null;
 }
 
-export type LiveSort = "filed" | "employer" | "status";
+export type LiveSort = "filed" | "status";
 
 export interface LiveListArgs {
   kind: LiveKind;

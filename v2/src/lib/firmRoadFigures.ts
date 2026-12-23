@@ -1,17 +1,17 @@
 /**
  * What a firm sees beside the steps of a client's asylum, TPS, DACA, naturalization, O-1, OPT, I-751, H-4 or K-1 case.
  *
- * Always: a link to the time USCIS posts for the step's form, which reads nothing the case holds.
+ * Always: a link to the page for the step's form, which reads nothing the case holds. It names a posted time only where
+ * USCIS posts one: it posts none for the I-589.
  *
- * Behind FIRM_ROAD_ESTIMATES_OPEN: when the step is likely decided and whether USCIS can be asked about it, counted
- * from the client's own filing day and field office. The Privacy Policy says a client's dates on these kinds of case
- * show the steps and send reminders, and doesn't name an estimate, so it's off until its line is live.
+ * When the step is likely decided and whether USCIS can be asked about it, counted from the client's own filing day and
+ * field office, is a new use of dates already saved: ClientRoad shows it only to an account that allows it
+ * (convex/lib/savedFactUses.ts `clientEstimates`, off until FIRM_ROAD_ESTIMATES_OPEN is on).
  */
 import type { MyRoadStep } from "./myCase/road";
+import { FORM_PAGES } from "./uscisForms";
 
-export const FIRM_ROAD_ESTIMATES_OPEN = false;
-
-const STEP_FORM: Partial<Record<MyRoadStep["key"], string>> = {
+export const STEP_FORM: Partial<Record<MyRoadStep["key"], string>> = {
   asylum: "I-589",
   adjustment: "I-485",
   tpsWorkPermit: "I-765",
@@ -29,8 +29,14 @@ const STEP_FORM: Partial<Record<MyRoadStep["key"], string>> = {
   i751Interview: "I-751",
 };
 
-/** The form whose posted time stands beside a step USCIS hasn't finished; null for a step it doesn't decide. */
-export function postedFormOf(step: Pick<MyRoadStep, "key" | "state">): { form: string; href: string } | null {
+/** What the form's page holds, in the words of the link to it. */
+export function formPageWords(form: string): string {
+  if (form === "I-589") return "Asylum office decisions and what's waiting";
+  return FORM_PAGES.some((p) => p.form === form && !p.noTime) ? `How long USCIS says an ${form} takes` : `What USCIS reports about the ${form}`;
+}
+
+/** The page for the form of a step USCIS hasn't finished; null for a step it doesn't decide. */
+export function postedFormOf(step: Pick<MyRoadStep, "key" | "state">): { words: string; href: string } | null {
   const form = STEP_FORM[step.key];
-  return form && (step.state === "now" || step.state === "ahead") ? { form, href: `/uscis-processing-times/${form.toLowerCase()}` } : null;
+  return form && (step.state === "now" || step.state === "ahead") ? { words: formPageWords(form), href: `/uscis-processing-times/${form.toLowerCase()}` } : null;
 }

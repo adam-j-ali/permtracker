@@ -10,6 +10,7 @@
  * @module
  */
 
+import { USCIS_APPOINTMENTS } from "./savedFactUses";
 import { petitionFormOf } from "./perm/greenCard";
 import { isFutureDate } from "./calendarHelpers";
 import { buildDeadlineInput } from "./perm/deadlines/buildDeadlineInput";
@@ -271,13 +272,11 @@ export function extractCalendarEvents(
       tryAddEvent("consular_interview", caseData.consularInterviewDate);
     }
     // An asylum case's, until the asylum office decides, and an I-130's, until USCIS does. The case carries these days
-    // only while their switch is on (lib/caseDates.ts calendarSyncCase).
-    if (caseData.caseBasis === "asylum" && !caseData.asylumDecisionDate) {
-      tryAddEvent("asylum_biometrics", caseData.asylumBiometricsDate);
-      tryAddEvent("asylum_interview", caseData.asylumInterviewDate);
-    }
-    if (caseData.caseBasis === "family" && !caseData.i130ApprovalDate && !caseData.i130DenialDate) {
-      tryAddEvent("i130_interview", caseData.i130InterviewDate);
+    // only while their switch is on (lib/caseDates.ts calendarSyncCase), and they go only for an account that allows it.
+    if (preferences.uscisAppointments) {
+      for (const a of USCIS_APPOINTMENTS) {
+        if (caseData.caseBasis === a.basis && !a.decided.some((f) => !!caseData[f])) tryAddEvent(a.slot, caseData[a.field]);
+      }
     }
   }
 

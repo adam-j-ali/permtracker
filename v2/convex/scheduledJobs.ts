@@ -813,6 +813,7 @@ export const sendWeeklyDigest = internalAction({
         await ctx.scheduler.runAfter(delayMs, internal.notificationActions.sendWeeklyDigestEmail, {
           to: email,
           digestContent: content,
+          ...(content.employers ? { employersFor: userId } : {}),
           ...(fold ? { fold } : {}),
           ...(profile.mondayRemindersJob ? { remindersJob: profile.mondayRemindersJob } : {}),
         });

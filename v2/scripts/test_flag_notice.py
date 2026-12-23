@@ -9,7 +9,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ingest_flag_notice import next_doc, parse_notice  # noqa: E402
+from ingest_flag_notice import is_flag_page, next_doc, parse_notice  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WITH = os.path.join(HERE, "fixtures", "flag_home_maintenance_2026-10-27.html")
@@ -37,6 +37,11 @@ def main() -> int:
     check(changed["firstSeenAt"] == 9000, "a changed notice is a new sighting", f)
     gone = next_doc(first, None, 9000)
     check(not gone["active"] and gone["checkedAt"] == 9000, "no notice reads inactive, with its check time", f)
+    # A page that isn't FLAG's homepage reads the same as "no notice", so it's told apart before the answer is stored.
+    check(is_flag_page(open(WITH, encoding="utf8").read()) and is_flag_page(open(WITHOUT, encoding="utf8").read()),
+          "both saved homepages are FLAG's", f)
+    check(is_flag_page('<div class="region region-header">'), "the homepage with no notice carries no header-top area at all", f)
+    check(not is_flag_page("<html><body><h1>We'll be back soon</h1></body></html>"), "a maintenance page isn't the homepage", f)
     print("\nALL PASS" if not f else f"\n{len(f)} FAILURE(S)")
     return 1 if f else 0
 
