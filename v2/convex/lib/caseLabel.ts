@@ -87,6 +87,25 @@ export function caseGonePhrase(c: CaseNameParts & { householdRole?: unknown; own
   return whose ? lowerFirst(whose) : `the case for ${caseInSentence(c, "you")}`;
 }
 
+/** A kind whose full name is a program's legal one is called by what people call it. */
+const SPOKEN_KINDS: Readonly<Record<string, string>> = {
+  asylum: "asylum case",
+  tps: "TPS case",
+  daca: "DACA case",
+  n400: "naturalization case",
+  o1: "O-1 case",
+  opt: "OPT case",
+  i751: "I-751 case",
+  h4: "H-4 work permit",
+  k1: "K-1 fiancé(e) visa",
+};
+
+/** The person's own case by its kind: "Your green card through family", "Your DACA case". */
+export function yourCaseOfKind(caseBasis: unknown): string {
+  const spoken = typeof caseBasis === "string" && Object.prototype.hasOwnProperty.call(SPOKEN_KINDS, caseBasis) ? SPOKEN_KINDS[caseBasis] : undefined;
+  return `Your ${spoken ?? lowerFirst(greenCardKindName(caseBasis))}`;
+}
+
 /**
  * A family member's case or the person's own, named by whose it is; null for a firm's case. A second case of the
  * person's own beside their road is named by its kind ("Your green card through family"), as its card names it, and a
@@ -98,8 +117,7 @@ export function whoseCaseTitle(c: { householdRole?: unknown; ownRoad?: unknown; 
   if (c.ownRoad === true) return roadNameOf(c, "Your case");
   if (c.ownCase === true) {
     if (isCaseType(c.caseType) && c.caseType !== "green-card") return roadNameOf(c, `Your ${CASE_TYPE_LABELS[c.caseType]}`);
-    const kind = greenCardKindName(c.caseBasis);
-    return roadNameOf(c, `Your ${lowerFirst(kind)}`);
+    return roadNameOf(c, yourCaseOfKind(c.caseBasis));
   }
   return null;
 }
