@@ -79,7 +79,7 @@ const DATE_FIELDS = [
 /**
  * Validate a single date field
  */
-function validateDateField(
+export function validateDateField(
   field: string,
   value: string | undefined,
   constraint: DateConstraint | undefined,
@@ -142,7 +142,7 @@ function deriveValidationState(result: FieldValidation): ValidationState {
   return undefined;
 }
 
-function checkFieldDisabled(
+export function checkFieldDisabled(
   field: string,
   formValues: Partial<CaseFormData>
 ): { disabled: boolean; reason?: string } {

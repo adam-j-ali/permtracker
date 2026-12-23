@@ -40,14 +40,14 @@ const caseOf = (courtHearings: CourtHearing[], over: Partial<CaseDataForCalendar
 });
 
 const events = (r: ReturnType<typeof extractCalendarEvents>) =>
-  r.events.filter((e) => e.eventType === "court_hearing").map((e) => [e.date, e.hearingKind, e.entryId]);
+  r.events.filter((e) => e.eventType === "court_hearing").map((e) => [e.date, e.entryId]);
 
 describe("hearings on the calendar", () => {
-  it("adds each hearing still ahead, soonest first, with its kind and its own id", () => {
+  it("adds each hearing still ahead, soonest first, with its own id", () => {
     const list = [hearing("2027-03-02", "individual"), hearing("2026-12-01"), hearing("2027-01-10", "other")];
     expect(events(extractCalendarEvents(caseOf(list), getDefaultCalendarPreferences(), TODAY, ON))).toEqual([
-      ["2027-01-10", "other", "hearing-1765000000000-20270110"],
-      ["2027-03-02", "individual", "hearing-1765000000000-20270302"],
+      ["2027-01-10", "hearing-1765000000000-20270110"],
+      ["2027-03-02", "hearing-1765000000000-20270302"],
     ]);
   });
 
@@ -71,13 +71,11 @@ describe("hearings on the calendar", () => {
     expect(events(extractCalendarEvents(caseOf([hearing("2027-02-01")], { caseStatus: "closed" }), getDefaultCalendarPreferences(), TODAY, ON))).toEqual([]);
   });
 
-  it("names each event by the hearing's kind and the case", () => {
-    const base = { date: "2027-02-01", caseId: "case123" as Id<"cases">, employerName: "Acme", beneficiaryIdentifier: "J.D." };
-    expect(formatCalendarEvent({ ...base, eventType: "court_hearing", hearingKind: "master" }).summary).toBe("Master calendar hearing: Acme");
-    expect(formatCalendarEvent({ ...base, eventType: "court_hearing", hearingKind: "individual" }).summary).toBe("Individual hearing: Acme");
-    const other = formatCalendarEvent({ ...base, eventType: "court_hearing", hearingKind: "other" });
-    expect(other.summary).toBe("Immigration court hearing: Acme");
-    expect(other.description.split("\n")[0]).toBe("Immigration court hearing");
+  it("titles every kind of hearing the same, without the immigration court", () => {
+    const list = [hearing("2027-02-01"), hearing("2027-03-01", "individual"), hearing("2027-04-01", "other")];
+    const out = extractCalendarEvents(caseOf(list), getDefaultCalendarPreferences(), TODAY, ON).events.map(formatCalendarEvent);
+    expect(out.map((e) => e.summary)).toEqual(Array(3).fill("Court hearing: Acme"));
+    expect(out.map((e) => e.description).join(" ")).not.toMatch(/immigration|master|individual/i);
   });
 });
 

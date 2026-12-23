@@ -194,6 +194,88 @@ export interface ClearedFieldInfo {
   reason: string;
 }
 
+/**
+ * What changing one field changes with it: the dates worked out from it, and the ones it clears, a step further down for
+ * each cleared one. The case form and a fact edited on the case page (src/lib/cases/factEdit.ts) both use it.
+ */
+export function cascadeFieldChange(
+  before: CaseFormData,
+  after: CaseFormData,
+  fieldName: keyof CaseFormData,
+  auto: ReadonlySet<keyof CaseFormData> = new Set(),
+  manual: ReadonlySet<keyof CaseFormData> = new Set(),
+): { updates: Partial<CaseFormData>; autoFields: Set<keyof CaseFormData>; clearedFields: ClearedFieldInfo[] } {
+  const dependentFields = FIELD_DEPENDENCIES[fieldName] ?? [];
+  const updates: Partial<CaseFormData> = {};
+  const autoFields = new Set(auto);
+  const clearedFields: ClearedFieldInfo[] = [];
+
+  // Process dependents and collect fields that were cleared for recursive cascade
+  const fieldsToRecurse: (keyof CaseFormData)[] = [];
+
+  for (const dependentField of dependentFields) {
+    if (manual.has(dependentField)) continue;
+
+    const oldValue = before[dependentField];
+    const newValue = calculateDependentValue(fieldName, dependentField, after);
+    (updates as Record<string, unknown>)[dependentField] = newValue;
+
+    if (newValue !== undefined) {
+      // A value the rule kept as it was (a determination still after the filing, a longer end) is the
+      // person's own, so it's marked auto-calculated only when the rule changed it or it already was.
+      if (newValue !== oldValue || auto.has(dependentField)) autoFields.add(dependentField);
+    } else {
+      autoFields.delete(dependentField);
+      if (oldValue) {
+        // Track for recursive cascade (e.g., filing→determination→expiration)
+        fieldsToRecurse.push(dependentField);
+        // Say why a date the person entered went away
+        const clearReasons: Record<string, string> = {
+          "i140ApprovalDate:i140DenialDate":
+            "I-140 Denial date cleared because approval date was entered",
+          "i140DenialDate:i140ApprovalDate":
+            "I-140 Approval date cleared because denial date was entered",
+        };
+        if (after.pwdFilingDate) {
+          clearReasons["pwdFilingDate:pwdDeterminationDate"] =
+            "PWD determination date cleared: it has to come after the filing date";
+        }
+        const key = `${fieldName}:${dependentField}`;
+        if (clearReasons[key]) {
+          clearedFields.push({ field: dependentField, reason: clearReasons[key] });
+        }
+      }
+    }
+  }
+
+  // Recursive cascade: process dependents of cleared fields
+  // e.g., clearing pwdFilingDate clears pwdDeterminationDate, which then clears pwdExpirationDate
+  const cascaded = { ...after, ...updates };
+  for (const clearedField of fieldsToRecurse) {
+    const childDeps = FIELD_DEPENDENCIES[clearedField] ?? [];
+    for (const childDep of childDeps) {
+      if (manual.has(childDep)) continue;
+      if (childDep in updates) continue; // Already processed
+
+      const oldChildValue = before[childDep];
+      const newChildValue = calculateDependentValue(clearedField, childDep, cascaded);
+      (updates as Record<string, unknown>)[childDep] = newChildValue;
+
+      if (newChildValue !== undefined) {
+        autoFields.add(childDep);
+      } else {
+        autoFields.delete(childDep);
+      }
+
+      if (newChildValue !== oldChildValue) {
+        (cascaded as Record<string, unknown>)[childDep] = newChildValue;
+      }
+    }
+  }
+
+  return { updates, autoFields, clearedFields };
+}
+
 export interface UseFormCalculationsResult {
   autoCalculatedFields: Set<keyof CaseFormData>;
   triggerCalculation: (fieldName: keyof CaseFormData, updatedValue?: string) => ClearedFieldInfo[];
@@ -250,79 +332,8 @@ export function useFormCalculations(
 
   const triggerCalculation = useCallback(
     (fieldName: keyof CaseFormData, updatedValue?: string): ClearedFieldInfo[] => {
-      const dependentFields = FIELD_DEPENDENCIES[fieldName] ?? [];
-      if (dependentFields.length === 0) return [];
-
-      const effectiveFormData =
-        updatedValue !== undefined ? { ...formData, [fieldName]: updatedValue } : formData;
-
-      const updates: Partial<CaseFormData> = {};
-      const newAutoFields = new Set(autoCalculatedFields);
-      const clearedFields: ClearedFieldInfo[] = [];
-
-      // Process dependents and collect fields that were cleared for recursive cascade
-      const fieldsToRecurse: (keyof CaseFormData)[] = [];
-
-      for (const dependentField of dependentFields) {
-        if (manualOverrides.has(dependentField)) continue;
-
-        const oldValue = formData[dependentField];
-        const newValue = calculateDependentValue(fieldName, dependentField, effectiveFormData);
-        (updates as Record<string, unknown>)[dependentField] = newValue;
-
-        if (newValue !== undefined) {
-          // A value the rule kept as it was (a determination still after the filing, a longer end) is the
-          // person's own, so it's marked auto-calculated only when the rule changed it or it already was.
-          if (newValue !== oldValue || autoCalculatedFields.has(dependentField)) newAutoFields.add(dependentField);
-        } else {
-          newAutoFields.delete(dependentField);
-          if (oldValue) {
-            // Track for recursive cascade (e.g., filing→determination→expiration)
-            fieldsToRecurse.push(dependentField);
-            // Say why a date the person entered went away
-            const clearReasons: Record<string, string> = {
-              "i140ApprovalDate:i140DenialDate":
-                "I-140 Denial date cleared because approval date was entered",
-              "i140DenialDate:i140ApprovalDate":
-                "I-140 Approval date cleared because denial date was entered",
-            };
-            if (effectiveFormData.pwdFilingDate) {
-              clearReasons["pwdFilingDate:pwdDeterminationDate"] =
-                "PWD determination date cleared: it has to come after the filing date";
-            }
-            const key = `${fieldName}:${dependentField}`;
-            if (clearReasons[key]) {
-              clearedFields.push({ field: dependentField, reason: clearReasons[key] });
-            }
-          }
-        }
-      }
-
-      // Recursive cascade: process dependents of cleared fields
-      // e.g., clearing pwdFilingDate clears pwdDeterminationDate, which then clears pwdExpirationDate
-      const cascadedFormData = { ...effectiveFormData, ...updates };
-      for (const clearedField of fieldsToRecurse) {
-        const childDeps = FIELD_DEPENDENCIES[clearedField] ?? [];
-        for (const childDep of childDeps) {
-          if (manualOverrides.has(childDep)) continue;
-          if (childDep in updates) continue; // Already processed
-
-          const oldChildValue = formData[childDep];
-          const newChildValue = calculateDependentValue(clearedField, childDep, cascadedFormData);
-          (updates as Record<string, unknown>)[childDep] = newChildValue;
-
-          if (newChildValue !== undefined) {
-            newAutoFields.add(childDep);
-          } else {
-            newAutoFields.delete(childDep);
-          }
-
-          if (newChildValue !== oldChildValue) {
-            (cascadedFormData as Record<string, unknown>)[childDep] = newChildValue;
-          }
-        }
-      }
-
+      const effective = updatedValue !== undefined ? { ...formData, [fieldName]: updatedValue } : formData;
+      const { updates, autoFields, clearedFields } = cascadeFieldChange(formData, effective, fieldName, autoCalculatedFields, manualOverrides);
       if (Object.keys(updates).length > 0) {
         // Convert undefined → "" so cleared values persist through save.
         // Convex strips undefined from mutation args, causing ?? fallback to old DB value.
@@ -331,10 +342,9 @@ export function useFormCalculations(
         for (const [key, value] of Object.entries(updates)) {
           persistableUpdates[key] = value === undefined ? "" : value;
         }
-        setFormData({ ...effectiveFormData, ...persistableUpdates } as CaseFormData);
-        setAutoCalculatedFields(newAutoFields);
+        setFormData({ ...effective, ...persistableUpdates } as CaseFormData);
+        setAutoCalculatedFields(autoFields);
       }
-
       return clearedFields;
     },
     [formData, setFormData, autoCalculatedFields, manualOverrides]

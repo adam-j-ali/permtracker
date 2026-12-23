@@ -2,8 +2,9 @@ import { daysBetween } from "./time";
 
 /**
  * An asylum case's interview, reminded like a court hearing (lib/courtHearings.ts): a day the asylum office set, a
- * reminder each reminder day before it and on its day, to the account alone, never on a calendar. The Privacy Policy
- * (Dec 9 2026) names the reminder as the interview date's one use beyond the person's own case page.
+ * reminder each reminder day before it and on its day, to the account alone. The Privacy Policy (Dec 9 2026) names the
+ * reminder as the interview date's one use beyond the person's own case page, so a connected calendar gets it only while
+ * STEP_DETAILS_OPEN is on (lib/stepDetails.ts).
  */
 export const ASYLUM_INTERVIEW_REMINDER_TYPE = "asylum_interview";
 export const ASYLUM_INTERVIEW_LABEL = "Asylum interview";

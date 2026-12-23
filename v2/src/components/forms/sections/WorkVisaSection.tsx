@@ -51,6 +51,8 @@ export interface WorkVisaSectionProps {
   detailsOpen?: boolean;
   /** Whether the case may keep DOL's decision against the application and its appeal (the same file). */
   appealOpen?: boolean;
+  /** Whether the case may keep the I-907's own receipt number yet (convex/lib/stepDetails.ts). */
+  stepDetailsOpen?: boolean;
   values?: Partial<CaseFormData>;
   errors?: Record<string, string>;
   dateConstraints?: Record<string, DateConstraint>;
@@ -89,7 +91,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false, appealOpen = false, ...props }: WorkVisaSectionProps) {
+export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false, appealOpen = false, stepDetailsOpen = false, ...props }: WorkVisaSectionProps) {
   const section = useI140Section(props);
   const { values: v, errors, onChange } = section;
   const { dateField, receiptField, dolNumberField } = caseFieldRenderers(section, kind);
@@ -97,6 +99,10 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
   const premiumDay =
     kind !== "h2a" && kind !== "cw1" && (premiumOpen || v.premiumStartDate)
       ? dateField("premiumStartDate", `Only with premium processing: USCIS's ${premiumBusinessDays("I-129")} business days count from this day`)
+      : null;
+  const premiumReceipt =
+    kind !== "h2a" && kind !== "cw1" && (v.i907ReceiptNumber || (stepDetailsOpen && v.premiumStartDate))
+      ? receiptField("i907ReceiptNumber", "Only if the I-907 has a receipt notice with its own number")
       : null;
 
   /** The last day at the job, and the grace period's end it sets: 60 days (a CW-1's is 30), or the end of the stay if that's sooner. */
@@ -150,6 +156,7 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
           )}
           {dateField("h1bFilingDate", "When USCIS received the petition")}
           {premiumDay}
+          {premiumReceipt}
           {dateField("h1bApprovalDate", "The date on the approval notice")}
           {dateField("h1bDenialDate", "Only if USCIS denied it: the date on the denial")}
         </Group>{" "}
@@ -253,6 +260,7 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
         {receiptField("h2ReceiptNumber")}
         {dateField("h2PetitionFilingDate", "When USCIS received the petition")}
         {premiumDay}
+        {premiumReceipt}
         {dateField("h2PetitionApprovalDate", "The date on the approval notice")}
         {kind === "cw1" ? null : dateField("h2FirstStatusDate", hintOf([threeYears && `Three years in H-2 status end ${threeYears}.`], "The first day in H-2 status"))}
         {jobEnded("h2JobEndedDate", v.h2EndDate)}

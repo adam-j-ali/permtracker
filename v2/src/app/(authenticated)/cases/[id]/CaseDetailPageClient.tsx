@@ -58,6 +58,7 @@ import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { usePageContextUpdater } from "@/lib/ai/page-context";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { usePremiumFormsOpen } from "@/hooks/usePremiumFormsOpen";
+import { useStepDetailsOpen } from "@/hooks/useStepDetailsOpen";
 import { useH2AppealOpen, useWorkVisaDetailsOpen } from "@/hooks/useWorkVisaDetailsOpen";
 import { eta9089Filed } from "@convex/lib/perm/filed";
 import { familyFollowsCase, PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
@@ -188,6 +189,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   // Get user profile to check Google Calendar connection status
   const userProfile = useQuery(api.users.currentUserProfile);
   const premiumOpen = usePremiumFormsOpen();
+  const stepDetailsOpen = useStepDetailsOpen();
   const workVisaDetailsOpen = useWorkVisaDetailsOpen();
   const h2AppealOpen = useH2AppealOpen();
   const isGoogleConnected = userProfile?.googleCalendarConnected ?? false;
@@ -707,7 +709,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
         <TabPanel id="overview" activeTab={activeTab}>
           {kind !== "green-card" ? (
             <div className="space-y-6">
-              <WorkVisaOverview caseId={caseId} kind={kind} caseData={caseData} today={readerToday()} premiumOpen={premiumOpen} detailsOpen={workVisaDetailsOpen} appealOpen={h2AppealOpen}>
+              <WorkVisaOverview caseId={caseId} kind={kind} caseData={caseData} today={readerToday()} premiumOpen={premiumOpen} detailsOpen={workVisaDetailsOpen} appealOpen={h2AppealOpen} stepDetailsOpen={stepDetailsOpen}>
                 {kind === "h1b" ? <Ac21Card caseId={caseId} today={readerToday()} h1b={caseData} /> : null}
               </WorkVisaOverview>{" "}
               {/* The petition's receipt, once it's saved: its status, its email alert and its block. */}

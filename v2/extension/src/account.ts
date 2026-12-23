@@ -76,6 +76,8 @@ export interface SavedCase {
   nextDeadline: { label: string; date: string; daysUntil: number } | null;
   receipts: { form: string; receipt: string }[];
   bulletinLine: { category: string; country: string } | null;
+  /** The priority date the line is counted from, in words; null when our server doesn't send one. */
+  priorityDate: string | null;
 }
 
 export interface SavedReceipt {
@@ -147,6 +149,7 @@ function parseCase(c: unknown): SavedCase | null {
     nextDeadline: d,
     receipts,
     bulletinLine: line,
+    priorityDate: strOrNull(c.priorityDate),
   };
 }
 
@@ -258,6 +261,8 @@ export interface CaseCard {
   next: { text: string; urgent: boolean } | null;
   receipts: ReceiptLine[];
   bulletin: string | null;
+  /** "Priority date Mar 3, 2019, kept from an earlier approved I-140" */
+  priority: string | null;
   watch: { watching: boolean } | null;
   link: Link;
 }
@@ -340,6 +345,7 @@ export function accountView(a: Account): AccountView {
       next: c.open ? nextFor(c) : null,
       receipts: c.receipts.map((r) => receiptLine(r, byReceipt.get(r.receipt))),
       bulletin: c.bulletinLine ? bulletinWords(a.bulletin[`${c.bulletinLine.category}:${c.bulletinLine.country}`]) : null,
+      priority: c.priorityDate ? `Priority date ${c.priorityDate}` : null,
       watch: c.watchable ? { watching: c.watching } : null,
       link: { href: `${API_ORIGIN}/cases/${encodeURIComponent(c.id)}`, text: "Open in PERM Tracker" },
     };

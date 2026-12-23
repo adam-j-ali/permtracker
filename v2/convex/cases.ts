@@ -68,12 +68,13 @@ import { PERSONAL_DOC_DATE_FIELDS, personalDocDatesOf, personalDocDatesOpen, per
 import { ASYLUM_COURT_FIELDS, asylumCourtClockOpen, asylumCourtOf, asylumCourtProblems, asylumCourtRefused } from "./lib/asylumCourt";
 import { CASE_OUTCOME_FIELDS, caseOutcomeProblems, caseOutcomesOf, caseOutcomesOpen, caseOutcomesRefused } from "./lib/caseOutcomes";
 import { ASYLEE_RELATIVE_FIELDS, asyleeRelativeOf, asyleeRelativeOpen, asyleeRelativeProblems, asyleeRelativeRefused, holdsAsyleeRelative } from "./lib/asyleeRelative";
+import { STEP_DETAIL_FIELDS, stepDetailsOf, stepDetailsOpen, stepDetailsProblems, stepDetailsRefused, type StepDetailField } from "./lib/stepDetails";
 import { DOL_REVIEW_FIELDS, dolReviewFieldsOf, dolReviewProblems, dolReviewRefused, dolReviewStepsOpen } from "./lib/dolReviewSteps";
 import { VISA_REFUSAL_FIELDS, visaRefusalOf, visaRefusalOpen, visaRefusalProblems, visaRefusalRefused } from "./lib/visaRefusal";
 import { CITIZENSHIP_FIELDS, citizenshipOf, citizenshipOpen, citizenshipRefused } from "./lib/citizenship";
 import { offeredWageOf, offeredWageOpen, offeredWageRefused } from "./lib/offeredWage";
 import { premiumFormsOpen, premiumStartOf, premiumStartRefused } from "./lib/premiumForms";
-import { hasOtherPremiumClock, PREMIUM_CHECK_FIELDS, type CasePremiumFacts } from "./lib/perm/calculators/casePremium";
+import { hasOtherPremiumClock, premiumKindOf, PREMIUM_CHECK_FIELDS, type CasePremiumFacts } from "./lib/perm/calculators/casePremium";
 import { validatePremiumStart } from "./lib/perm/validators/premium";
 import { cw1CasesOpen, cw1Refused } from "./lib/cw1Cases";
 import { workVisaDetailsOpen, workVisaDetailsRefused } from "./lib/workVisaDetails";
@@ -606,6 +607,16 @@ function hasPermRoad(c: { caseType?: unknown; caseBasis?: CaseBasis | null; ebCa
   return (!c.caseType || c.caseType === "green-card") && needsLaborCertification({ caseBasis: c.caseBasis, ebCategory: c.ebCategory as EbCategory | undefined });
 }
 
+/** Which of lib/stepDetails.ts's facts a case of this kind has a step for. */
+function stepDetailFits(c: Pick<CasePremiumFacts, "caseType" | "caseBasis" | "ebCategory">): Record<StepDetailField, boolean> {
+  const greenCard = !c.caseType || c.caseType === "green-card";
+  return {
+    asylumBiometricsDate: greenCard && c.caseBasis === "asylum",
+    i130InterviewDate: greenCard && c.caseBasis === "family",
+    i907ReceiptNumber: premiumKindOf(c) !== null,
+  };
+}
+
 /** The court and its hearings as a new case stores them, read only by the reminders and the person's calendar. */
 function courtOf(c: Pick<StoredCase, "immigrationCourt" | "courtHearings">): Pick<StoredCase, "immigrationCourt" | "courtHearings"> {
   return {
@@ -640,6 +651,7 @@ function switchedDetailsForImport(c: Infer<typeof importedCase>, today: string):
   take("V-OUT-01", caseOutcomesRefused(outcomes, caseOutcomesOpen(), c.caseBasis === "asylum") ?? caseOutcomeProblems(outcomes, today)[0]?.message, caseOutcomesOf(c));
   take("V-VR-01", visaRefusalRefused(c, visaRefusalOpen(), !hasNoGreenCard(c)) ?? visaRefusalProblems(c, today)[0]?.message, visaRefusalOf(c));
   take("V-I730-01", asyleeRelativeRefused(c, asyleeRelativeOpen(), holdsAsyleeRelative(c)) ?? asyleeRelativeProblems(c, today)[0]?.message, asyleeRelativeOf(c));
+  take("V-STD-01", stepDetailsRefused(c, stepDetailsOpen(), stepDetailFits(c)) ?? stepDetailsProblems(c)[0]?.message, stepDetailsOf(c));
   take("V-DRS-01", dolReviewRefused(c, dolReviewStepsOpen(), hasPermRoad(c)) ?? dolReviewProblems(c, today)[0]?.message, dolReviewFieldsOf(c));
   take("V-DOC-01", personalDocDatesRefused(c, personalDocDatesOpen()), personalDocDatesOf(c));
   take("V-CIT-01", citizenshipRefused(c, citizenshipOpen()), citizenshipOf(c));
@@ -757,6 +769,10 @@ export function planCaseCreate(args: CaseCreateArgs) {
   const relativeRefusal = asyleeRelativeRefused(args, asyleeRelativeOpen(), holdsAsyleeRelative(args));
   if (relativeRefusal) validationErrors.push(`[V-I730-01] i730: ${relativeRefusal}`);
   else for (const e of asyleeRelativeProblems(args, easternDay())) validationErrors.push(`[V-I730-02] ${e.field}: ${e.message}`);
+  // And an asylum case's fingerprints, an I-130's interview and an I-907's receipt (STEP_DETAILS_OPEN: lib/stepDetails.ts).
+  const detailRefusal = stepDetailsRefused(args, stepDetailsOpen(), stepDetailFits(args));
+  if (detailRefusal) validationErrors.push(`[V-STD-01] step_details: ${detailRefusal}`);
+  else for (const e of stepDetailsProblems(args)) validationErrors.push(`[V-STD-02] ${e.field}: ${e.message}`);
   // And a wage review and supervised recruitment (DOL_REVIEW_STEPS_OPEN: lib/dolReviewSteps.ts).
   const reviewRefusal = dolReviewRefused(args, dolReviewStepsOpen(), hasPermRoad(args));
   if (reviewRefusal) validationErrors.push(`[V-DRS-01] dol_review: ${reviewRefusal}`);
@@ -1006,6 +1022,8 @@ export async function insertCaseByCreateRules(
     ...visaRefusalOf(args),
     // And an asylee's I-730, the same.
     ...asyleeRelativeOf(args),
+    // An asylum case's fingerprints, an I-130's interview and an I-907's receipt, the same.
+    ...stepDetailsOf(args),
     // A wage review and supervised recruitment, the same.
     ...dolReviewFieldsOf(args),
     // The days a STEM OPT student's reports went to the school (planCaseCreate refused them while their switch is off).
@@ -1381,6 +1399,13 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   else if (!isMetadataOnlyUpdate) {
     const facts = Object.fromEntries(ASYLEE_RELATIVE_FIELDS.map((f) => [f, resolve(args[f], caseDoc[f])]));
     for (const e of asyleeRelativeProblems(facts, easternDay())) validationErrors.push(`[V-I730-02] ${e.field}: ${e.message}`);
+  }
+  // And an asylum case's fingerprints, an I-130's interview and an I-907's receipt (lib/stepDetails.ts), the same way.
+  const detailRefusal = stepDetailsRefused(args, stepDetailsOpen(), stepDetailFits({ ...premiumFacts, ebCategory: resolve(args.ebCategory, caseDoc.ebCategory) }), caseDoc);
+  if (detailRefusal) validationErrors.push(`[V-STD-01] step_details: ${detailRefusal}`);
+  else if (!isMetadataOnlyUpdate) {
+    const facts = Object.fromEntries([...STEP_DETAIL_FIELDS, "i589FilingDate" as const, "i130FilingDate" as const].map((f) => [f, resolve(args[f], caseDoc[f])]));
+    for (const e of stepDetailsProblems(facts)) validationErrors.push(`[V-STD-02] ${e.field}: ${e.message}`);
   }
   // And a wage review and supervised recruitment (lib/dolReviewSteps.ts), the same way.
   const reviewRefusal = dolReviewRefused(args, dolReviewStepsOpen(), hasPermRoad({ ...caseDoc, ebCategory: resolve(args.ebCategory, caseDoc.ebCategory) }), caseDoc);

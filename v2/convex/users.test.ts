@@ -102,6 +102,8 @@ describe("User Profile", () => {
       expect((jobs[0]!.args[0] as { eventSchemaFields: string[] }).eventSchemaFields).toEqual([
         "i485_interview",
         "consular_interview",
+        "asylum_interview",
+        "i130_interview",
       ]);
       await finishScheduledFunctions(t);
     });

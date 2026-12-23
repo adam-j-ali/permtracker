@@ -32,6 +32,7 @@ import { stemReportsOpen as stemReportsSwitch } from "./lib/stemReports";
 import { asylumCourtClockOpen as asylumCourtClockSwitch } from "./lib/asylumCourt";
 import { caseOutcomesOpen as caseOutcomesSwitch } from "./lib/caseOutcomes";
 import { asyleeRelativeOpen as asyleeRelativeSwitch } from "./lib/asyleeRelative";
+import { stepDetailsOpen as stepDetailsSwitch } from "./lib/stepDetails";
 import { visaRefusalOpen as visaRefusalSwitch } from "./lib/visaRefusal";
 import { h2AppealOpen as h2AppealSwitch, workVisaDetailsOpen as workVisaDetailsSwitch } from "./lib/workVisaDetails";
 import { greenCardDay, n400RemindersFor } from "./lib/naturalization";
@@ -156,6 +157,13 @@ export const asyleeRelativeOpen = query({
   args: {},
   returns: v.boolean(),
   handler: async () => asyleeRelativeSwitch(),
+});
+
+/** For the pages: whether a case may keep the three facts of lib/stepDetails.ts yet (STEP_DETAILS_OPEN). */
+export const stepDetailsOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => stepDetailsSwitch(),
 });
 
 /**

@@ -32,6 +32,11 @@ describe("the green card appointments on the calendar", () => {
     expect(events.find((e) => e.deadlineType === "i485Biometrics")?.urgency).toBe("done");
   });
 
+  it("puts a family case's I-130 interview on the calendar", () => {
+    const events = caseToCalendarEvents(gc({ caseBasis: "family", caseStatus: "i130", i130InterviewDate: "2027-02-10" }));
+    expect(events.find((e) => e.deadlineType === "i130Interview")).toMatchObject({ title: "I-130 interview: Acme Corp", stage: "i130", urgency: "normal" });
+  });
+
   it("puts the consular interview on the calendar too", () => {
     const events = caseToCalendarEvents(gc({ greenCardPath: "consular", consularInterviewDate: "2027-01-15" }));
     expect(events.find((e) => e.deadlineType === "consularInterview")).toMatchObject({

@@ -16,7 +16,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { readUserCases } from "./lib/userCases";
-import { caseDeadlineDates, caseGreenCardDates, type CaseDeadlineDates, type CaseGreenCardDates } from "./lib/caseDates";
+import { caseDeadlineDates, caseGreenCardDates, caseI130Interview, type CaseDeadlineDates, type CaseGreenCardDates, type CaseI130Interview } from "./lib/caseDates";
 import type { CaseStatus, ProgressStatus } from "./lib/perm/statusTypes";
 import { onTimeline, timelineSwitchFor } from "./lib/timelineShow";
 import { timeRangeValidator, type TimeRange } from "./lib/timelineRange";
@@ -183,7 +183,7 @@ interface TimelineRfiRfeEntry {
 /**
  * Timeline case data type
  */
-interface TimelineCaseData extends CaseDeadlineDates, CaseGreenCardDates {
+interface TimelineCaseData extends CaseDeadlineDates, CaseGreenCardDates, CaseI130Interview {
   id: Id<"cases">;
   employerName: string;
   /** The name its owner gave the case (lib/caseLabel.ts). */
@@ -251,6 +251,7 @@ export const getCasesForTimeline = query({
       progressStatus: caseDoc.progressStatus,
       ...caseDeadlineDates(caseDoc),
       ...caseGreenCardDates(caseDoc),
+      ...caseI130Interview(caseDoc),
       ...ownDatesField(caseDoc, today),
       // RFI/RFE entries - default to empty arrays
       rfiEntries: (caseDoc.rfiEntries ?? []) as TimelineRfiRfeEntry[],

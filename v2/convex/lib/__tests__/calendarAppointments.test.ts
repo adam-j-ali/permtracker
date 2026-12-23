@@ -91,6 +91,24 @@ describe("appointments on Google Calendar", () => {
   });
 });
 
+describe("an asylum case's appointments and an I-130's interview", () => {
+  const none = { i485BiometricsDate: undefined, i485InterviewDate: undefined };
+  const synced = (over: Partial<CaseDataForCalendar>) => types(extractCalendarEvents(caseOf({ ...none, ...over }), getDefaultCalendarPreferences(), TODAY, ON));
+  const asylum = { caseBasis: "asylum", asylumBiometricsDate: "2026-07-01", asylumInterviewDate: "2026-08-01" } as const;
+
+  it("go on while they're ahead, and come off once decided", () => {
+    expect(synced(asylum)).toEqual([["asylum_biometrics", "2026-07-01"], ["asylum_interview", "2026-08-01"]]);
+    expect(synced({ ...asylum, asylumDecisionDate: "2026-06-10" })).toEqual([]);
+    expect(synced({ caseBasis: "family", i130InterviewDate: "2026-08-01" })).toEqual([["i130_interview", "2026-08-01"]]);
+    expect(synced({ caseBasis: "family", i130InterviewDate: "2026-08-01", i130ApprovalDate: "2026-06-10" })).toEqual([]);
+    expect(synced({ caseBasis: "family", i130InterviewDate: "2026-08-01", i130DenialDate: "2026-06-10" })).toEqual([]);
+  });
+
+  it("go on their own kind of case alone", () => {
+    expect(synced({ ...asylum, caseBasis: "employment", i130InterviewDate: "2026-08-01" })).toEqual([]);
+  });
+});
+
 describe("the appointment types' switches and slots", () => {
   it("has a switch per type, each with its own slots, so turning one off deletes only its events", () => {
     expect(CALENDAR_SYNC_PREFERENCES).toContain("calendarSyncBiometrics");
@@ -98,9 +116,9 @@ describe("the appointment types' switches and slots", () => {
     expect(EVENT_TYPE_TO_PREF.biometrics_appointment).toBe("calendarSyncBiometrics");
     expect(EVENT_TYPE_TO_PREF.i485_interview).toBe("calendarSyncInterviews");
     expect(EVENT_TYPE_TO_PREF.consular_interview).toBe("calendarSyncInterviews");
-    expect(slotsForPreference("calendarSyncBiometrics")).toEqual(["biometrics_appointment"]);
-    expect(slotsForPreference("calendarSyncInterviews")).toEqual(["i485_interview", "consular_interview"]);
-    for (const type of ["biometrics_appointment", "i485_interview", "consular_interview"] as const) {
+    expect(slotsForPreference("calendarSyncBiometrics")).toEqual(["biometrics_appointment", "asylum_biometrics"]);
+    expect(slotsForPreference("calendarSyncInterviews")).toEqual(["i485_interview", "consular_interview", "asylum_interview", "i130_interview"]);
+    for (const type of ["biometrics_appointment", "i485_interview", "consular_interview", "asylum_biometrics", "asylum_interview", "i130_interview"] as const) {
       expect(ALL_CALENDAR_EVENT_TYPES).toContain(type);
       expect(CALENDAR_EVENT_SLOTS).toContain(EVENT_TYPE_TO_SLOT[type]);
     }

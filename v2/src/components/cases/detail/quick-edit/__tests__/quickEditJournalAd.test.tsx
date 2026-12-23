@@ -39,6 +39,12 @@ describe("quick edit of the second ad", () => {
     expect(screen.queryByText("Second Sunday ad")).toBeNull();
     expect(screen.getByText(/^Any day after/)).toBeInTheDocument();
   });
+  it("empties a date that others hang on, and what hung on it", () => {
+    open(base);
+    fireEvent.change(screen.getByLabelText(/First Sunday ad/), { target: { value: "" } });
+    expect(screen.getByLabelText(/First Sunday ad/)).toHaveValue("");
+    expect(screen.getByLabelText(/Second Sunday ad/)).toHaveValue("");
+  });
   it("stays the second Sunday ad without the choice", () => {
     open(base);
     expect(screen.getByText("Second Sunday ad")).toBeInTheDocument();

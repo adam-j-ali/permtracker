@@ -109,6 +109,7 @@ function caseCardEl(doc: Document, c: CaseCard, h: AccountHandlers): HTMLElement
     card.append(ul);
   }
   if (c.bulletin) card.append(el(doc, "p", "status-line", c.bulletin));
+  if (c.priority) card.append(el(doc, "p", "status-line", c.priority));
   const links = el(doc, "div", "links");
   links.append(linkEl(doc, c.link));
   const status = el(doc, "p", "status-line");

@@ -25,6 +25,7 @@ import { DataClearance } from "@/components/security/DataClearance";
 import { PrivacyMask } from "@/components/security/PrivacyMask";
 import { PendingTermsHandler } from "@/components/auth/PendingTermsHandler";
 import { LoginTracker } from "@/components/auth/LoginTracker";
+import { SignedOutElsewhere } from "@/components/auth/SignedOutElsewhere";
 import { ReplayWindow } from "@/components/analytics/ReplayWindow";
 import { WarmAppQueries } from "@/components/app/WarmAppQueries";
 import { OnboardingProvider } from "@/components/onboarding/OnboardingProvider";
@@ -70,6 +71,9 @@ export default function AuthenticatedLayout({
 
       {/* Record login once per browser session (covers all auth flows) */}
       <LoginTracker />
+
+      {/* A session ended in another tab or on another device: this tab goes to sign-in and back */}
+      <SignedOutElsewhere />
       <ReplayWindow />
 
       {/* The main pages' data, kept subscribed so moving between them is instant. */}

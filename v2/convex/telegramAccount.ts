@@ -44,6 +44,7 @@ import { subscriptionRows } from "./lib/mailKinds";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { heldNumbersOf, type HeldNumber } from "./lib/roadNumbers";
 import { lineName } from "./lib/bulletinLineNames";
+import { savedPriorityDate } from "./lib/savedPriorityDate";
 import { bulletinCategoryOf, bulletinCountryOf, chargeabilityOf, isK1 } from "./lib/perm/greenCard";
 import { ACCOUNT_CODE_SCOPE, ACCOUNT_CODE_TTL_MS, ACCOUNT_START_PREFIX, newAccountCode, shownAccountCode, telegramAccountLinkOn } from "./lib/telegramAccount";
 import { botUsername, chatIdOk, telegramToken } from "./lib/telegramDelivery";
@@ -251,7 +252,10 @@ function roadsOf(cases: readonly Doc<"cases">[], chart: FinalActionChart | null)
     const country = c ? bulletinCountryOf(chargeabilityOf(c)) : null;
     const line = category && country ? { label: "Visa bulletin line", value: lineName(category, country) } : null;
     if (line && category && country) numbers.push({ ...line, target: { kind: "bulletin", category, country } });
-    roads.push({ title: r.title, step: r.step, numbers: line ? [...held, line] : held, url: `${SITE_URL}${r.href}` });
+    // And the priority date it's counted from, while its switch is on.
+    const priority = c && line ? savedPriorityDate(c) : null;
+    const inLine = line ? [line, ...(priority ? [{ label: "Priority date", value: priority }] : [])] : [];
+    roads.push({ title: r.title, step: r.step, numbers: [...held, ...inLine], url: `${SITE_URL}${r.href}` });
   }
   const visa = live.find((c) => c.ownVisa === true && c.caseStatus !== "closed");
   if (visa) {

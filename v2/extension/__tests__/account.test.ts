@@ -94,6 +94,10 @@ describe("the account", () => {
     );
     expect(card.bulletin).toBe("EB-2, India: final action Feb 1, 2013, dates for filing Current in the December 2026 bulletin");
     expect(card.link.href).toBe("https://permtracker.app/cases/c1");
+    // The priority date only when the server sends one.
+    expect(card.priority).toBeNull();
+    const kept = accountView(parseAccount({ ...ACCOUNT, cases: [{ ...CASE, priorityDate: "Mar 3, 2019, kept from an earlier approved I-140" }] })!);
+    expect(kept.cards[0]!.priority).toBe("Priority date Mar 3, 2019, kept from an earlier approved I-140");
     expect(v.alerts?.map((a) => a.label)).toEqual(["Case G-100-26001-654321", "Receipt IOE0000000012"]);
   });
 

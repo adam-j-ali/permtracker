@@ -16,8 +16,8 @@
  *
  * Counting never blocks an answer: if the database can't be written, the
  * counts are kept and retried, and the call is still served. A refused token
- * (403: a dev server on the read-only one) won't change while the process runs,
- * so that copy stops writing, says so once, and counts in memory alone.
+ * (403: a dev server on the read-only one, or a token being replaced) is tried
+ * again once an hour, said once until it's taken, and counted in memory between.
  */
 import "server-only";
 
@@ -27,6 +27,8 @@ import type { ApiPlan } from "@convex/lib/apiPlans";
 export const ANONYMOUS_ACCOUNT = "anonymous";
 const FLUSH_MS = 5_000;
 const REFRESH_MS = 30_000;
+/** How long a copy waits after the database refuses its token. */
+const REFUSED_MS = 60 * 60_000;
 const MAX_TRACKED = 20_000;
 
 const CREATE = `CREATE TABLE IF NOT EXISTS api_usage (
@@ -66,7 +68,7 @@ const pendingLast = new Map<string, number>();
 const totals = new Map<string, Totals>();
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 let tableReady: Promise<void> | null = null;
-/** The database refused this copy's token: no more writes until it restarts. */
+/** The database refused this copy's token: one try an hour until it takes it. */
 let refused = false;
 
 function ensureTable(): Promise<void> {
@@ -90,7 +92,7 @@ function ensureTable(): Promise<void> {
 
 async function flush(): Promise<void> {
   flushTimer = null;
-  if (refused || pending.size === 0) return;
+  if (pending.size === 0) return;
   const batch = [...pending.entries()].map(([k, n]) => [k, n, pendingLast.get(k) ?? null] as const);
   pending.clear();
   pendingLast.clear();
@@ -104,6 +106,9 @@ async function flush(): Promise<void> {
          last_at = max(coalesce(last_at, 0), coalesce(excluded.last_at, 0))`,
       values,
     );
+    refused = false;
+    // Calls that came in while an hourly try was out waited for its answer.
+    if (pending.size > 0) schedule();
     // The written calls are now in the database; carry them into the cached
     // totals so they aren't missed until the next re-read.
     for (const [k, n] of batch) {
@@ -122,8 +127,11 @@ async function flush(): Promise<void> {
       if (last !== null) pendingLast.set(k, Math.max(pendingLast.get(k) ?? 0, last));
     }
     if (/\b403\b/.test(String(err))) {
+      if (!refused) console.error("[apiUsage] the database refused this token (403): trying again once an hour");
       refused = true;
-      console.error("[apiUsage] the database refused this token (403): calls aren't written until a restart");
+      if (flushTimer) clearTimeout(flushTimer);
+      flushTimer = null;
+      schedule(REFUSED_MS);
       return;
     }
     console.error("[apiUsage] flush failed", err instanceof Error ? err.message : err);
@@ -132,7 +140,7 @@ async function flush(): Promise<void> {
 }
 
 function schedule(ms = FLUSH_MS): void {
-  if (refused || flushTimer) return;
+  if (flushTimer) return;
   flushTimer = setTimeout(() => void flush(), ms);
   flushTimer.unref?.();
 }

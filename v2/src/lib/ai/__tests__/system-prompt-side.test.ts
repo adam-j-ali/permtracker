@@ -18,3 +18,14 @@ describe("the assistant knows which side the person is on", () => {
     expect(managing).not.toMatch(/waiting on their own case \(or/);
   });
 });
+
+describe("the additional recruitment steps it's told", () => {
+  it("names the regulation's ten, radio and television as one, newspapers apart from them", () => {
+    const said = getSystemPrompt().match(/one of the rule's (\d+) \(20 CFR 656\.17\(e\)\(1\)\(ii\)\(A\) to \(J\)\): (.+?)\. When you list/);
+    expect(said?.[1]).toBe("10");
+    const steps = said![2]!.split("; ");
+    expect(steps).toHaveLength(10);
+    expect(steps).toContain("local or ethnic newspaper");
+    expect(steps).toContain("radio ad or television ad");
+  });
+});

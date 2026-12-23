@@ -149,6 +149,7 @@ const DEADLINE_TYPE_GROUPS: {
     color: STAGE_COLORS.i130,
     types: [
       { value: "i130Filed", label: "I-130 filed" },
+      { value: "i130Interview", label: "I-130 interview" },
       { value: "i130Approved", label: "I-130 approved" },
     ],
   },

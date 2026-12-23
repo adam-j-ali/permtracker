@@ -1,11 +1,13 @@
-import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { textContent } from "../../../../../test-utils/text-content";
 import { tabsHiddenFor } from "../CaseDetailTabs";
 import { WorkVisaOverview, whenInWords } from "../WorkVisaOverview";
 
 // Dates worked by hand from calculators/h1b.ts and h2.ts (the same cases as workVisaDeadlines.test.ts).
+
+vi.mock("convex/react", async (original) => ({ ...(await original<typeof import("convex/react")>()), useMutation: () => vi.fn() }));
 
 describe("an H-1B case's overview", () => {
   it("puts what's ahead first, soonest first, with the day and how far off it is", () => {
@@ -24,10 +26,11 @@ describe("an H-1B case's overview", () => {
     expect(rows[3]).toContain("Sep 30 2030 H-1B stay ends");
   });
 
-  it("shows what the case holds, each line a link to its box in the form", () => {
+  it("shows what the case holds, each line changed in place", () => {
     render(<WorkVisaOverview caseId="c1" kind="h1b" today="2027-01-15" caseData={{ lcaCaseNumber: "I-200-26001-123456" }} />);
-    expect(screen.getByRole("link", { name: /^I-200-26001-123456\b.*change LCA case number$/ })).toHaveAttribute("href", "/cases/c1/edit?field=lcaCaseNumber");
-    expect(screen.getByRole("link", { name: "Add H-1B start" })).toHaveAttribute("href", "/cases/c1/edit?field=h1bStartDate");
+    expect(screen.getByRole("button", { name: /^I-200-26001-123456\b.*change LCA case number$/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add H-1B start" }));
+    expect(screen.getByLabelText("H-1B start")).toHaveFocus();
   });
 
   it("ties the LCA to the petition on the same case, or asks for its receipt", () => {

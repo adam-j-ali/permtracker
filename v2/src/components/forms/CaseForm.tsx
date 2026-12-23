@@ -108,6 +108,7 @@ import { useFormSubmission } from "@/hooks/useFormSubmission";
 import { useSectionState, type SectionName } from "@/hooks/useSectionState";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useDolReviewStepsOpen } from "@/hooks/useDolReviewStepsOpen";
+import { useStepDetailsOpen } from "@/hooks/useStepDetailsOpen";
 import { useOfferedWageOpen } from "@/hooks/useOfferedWageOpen";
 import { DraftOffer } from "./DraftOffer";
 import { useCaseDraft } from "./useCaseDraft";
@@ -227,7 +228,7 @@ const FIRST_SECTION: Record<CaseRoad, SectionName> = {
 };
 
 /** The I-130 section's fields, so an error on one opens it. */
-const I130_FORM_FIELDS: ReadonlySet<string> = new Set([...I130_DATE_FIELDS, "i130ReceiptNumber", "familyCategory"]);
+const I130_FORM_FIELDS: ReadonlySet<string> = new Set([...I130_DATE_FIELDS, "i130InterviewDate", "i130ReceiptNumber", "familyCategory"]);
 
 /** The green card section's fields, so an error on one opens it. */
 const GREEN_CARD_FORM_FIELDS: ReadonlySet<string> = new Set([...GREEN_CARD_TEXT_FIELDS, "greenCardPath", "citizenshipCountry", ...ASYLUM_COURT_FIELDS, ...CASE_OUTCOME_FIELDS, ...VISA_REFUSAL_FIELDS]);
@@ -454,8 +455,9 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
       }
       setValue("rfiEntries", [], { shouldDirty: true });
       setValue("rfeEntries", [], { shouldDirty: true });
-      // The premium day belongs to the kind it was typed on: an H-2A or a green card case can't keep it.
+      // The premium day and its I-907's receipt belong to the kind they were typed on: an H-2A can't have either.
       setValue("premiumStartDate", undefined, { shouldDirty: true });
+      setValue("i907ReceiptNumber", undefined, { shouldDirty: true });
       rhfClearErrors();
       clearAllErrors();
     },
@@ -649,6 +651,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   const h2AppealOpen = useH2AppealOpen();
   const offeredOpen = useOfferedWageOpen();
   const reviewOpen = useDolReviewStepsOpen();
+  const detailsOpen = useStepDetailsOpen();
   const cw1Open = useCw1CasesOpen();
   const asylumClockOpen = useAsylumCourtClockOpen();
   const outcomesOpen = useCaseOutcomesOpen();
@@ -686,7 +689,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
     const rfeForm = rfeAt ? rfeFormOf(getValues().rfeEntries?.[Number(rfeAt[1])]) : null;
     if (rfeForm === "I-129") return null;
     if (rfeForm && rfeForm !== "I-140") return "greenCard";
-    if (fieldName.startsWith("i140") || fieldName.startsWith("rfe") || fieldName === "ebCategory") return "i140";
+    if (fieldName.startsWith("i140") || fieldName.startsWith("rfe") || fieldName === "ebCategory" || fieldName === "i907ReceiptNumber") return "i140";
     if (GREEN_CARD_FORM_FIELDS.has(fieldName)) return "greenCard";
     // An immigration court case's court and hearings sit in the green card section (CourtHearingsField).
     if (fieldName === "immigrationCourt" || fieldName.startsWith("courtHearings")) return "greenCard";
@@ -816,7 +819,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
             <h2 id="work-visa-heading" className="font-heading text-lg font-semibold">
               {keepWhole(`The ${CASE_TYPE_LABELS[kind]} case`)}
             </h2>{" "}
-            <WorkVisaSection kind={kind} premiumOpen={premiumOpen} detailsOpen={workVisaDetailsOpen} appealOpen={h2AppealOpen} />
+            <WorkVisaSection kind={kind} premiumOpen={premiumOpen} detailsOpen={workVisaDetailsOpen} appealOpen={h2AppealOpen} stepDetailsOpen={detailsOpen} />
           </section>
         ) : ownSteps ? (
           <>
@@ -833,12 +836,12 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         ) : family ? (
           /* A family case's petition: the relative's I-130 */
           <CollapsibleSection name="i130" title="I-130 (Petition for Alien Relative)" state={shownState("i130")} onToggle={() => toggleSection("i130")} description="The family category, and the petition's filing, receipt, and decision">
-            <I130Section />
+            <I130Section detailsOpen={detailsOpen} />
           </CollapsibleSection>
         ) : road === "petition" ? (
           /* A category that needs no labor certification: the petition is the case's first step */
           <CollapsibleSection name="i140" title={`${petitionFormOf(formData)} (Immigrant Petition)`} state={shownState("i140")} onToggle={() => toggleSection("i140")} description={`${petitionFormOf(formData)} petition filing, receipt, and approval`}>
-            <I140Section />
+            <I140Section detailsOpen={detailsOpen} />
           </CollapsibleSection>
         ) : (
           <>
@@ -864,7 +867,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
             {/* I-140 Section */}
             {later.includes("i140") ? null : (
             <CollapsibleSection name="i140" title="I-140 (Immigrant Petition)" state={shownState("i140")} onToggle={() => toggleSection("i140")} description="I-140 petition filing, receipt, and approval">
-              <I140Section />
+              <I140Section detailsOpen={detailsOpen} />
             </CollapsibleSection>
             )}
           </>

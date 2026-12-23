@@ -20,6 +20,7 @@ import { PublicNumber } from "./PublicNumber";
 import { dolCasePageHref } from "@/lib/cases/publicLinks";
 import { LayoffCheckCard } from "./LayoffCheckCard";
 import { CardEditLink } from "./CardEditLink";
+import { Fact } from "./Fact";
 import type { LookupEmployer } from "@/lib/api/employerLookup";
 
 /**
@@ -126,18 +127,15 @@ export function ETA9089Tab({
               </span>
             </div>
             <div className="field-grid">
-              <div className="field-cell">
-                <div className="fc-label">Filing date</div>
+              <Fact caseData={caseData} field="eta9089FilingDate" label="Filing date">
                 <div className={`fc-val num ${!caseData.eta9089FilingDate ? "dim" : ""}`}>{fmtISODate(caseData.eta9089FilingDate)}</div>
-              </div>
-              <div className="field-cell">
-                <div className="fc-label">Case number</div>
+              </Fact>
+              <Fact caseData={caseData} field="eta9089CaseNumber" label="Case number" kind="number">
                 <div className={`fc-val fc-val-text mono ${!caseData.eta9089CaseNumber ? "dim" : ""}`} title={caseData.eta9089CaseNumber || undefined} data-private><PublicNumber isPrivate value={caseData.eta9089CaseNumber} href={dolCasePageHref(caseData.eta9089CaseNumber)} /></div>
-              </div>
-              <div className="field-cell">
-                <div className="fc-label">Audit letter date</div>
+              </Fact>
+              <Fact caseData={caseData} field="eta9089AuditDate" label="Audit letter date">
                 <div className={`fc-val num ${!caseData.eta9089AuditDate ? "dim" : ""}`}>{fmtISODate(caseData.eta9089AuditDate)}</div>
-              </div>
+              </Fact>
               {audited.eta9089AuditResponseDate || (auditAnswerDue(audited) && !isCertified && !isDenied) ? (
                 <div className="field-cell">
                   <div className="fc-label">{audited.eta9089AuditResponseDate ? "Audit answered" : "Audit answer due"}</div>{" "}
@@ -145,10 +143,9 @@ export function ETA9089Tab({
                 </div>
               ) : null}
               {caseData.supervisedNoticeDate ? (
-                <div className="field-cell">
-                  <div className="fc-label">{SUPERVISED_LABELS.supervisedNoticeDate}</div>{" "}
+                <Fact caseData={caseData} field="supervisedNoticeDate" label={SUPERVISED_LABELS.supervisedNoticeDate}>
                   <div className="fc-val num">{fmtISODate(caseData.supervisedNoticeDate)}</div>
-                </div>
+                </Fact>
               ) : null}
               {supervised.map((s) => (
                 <div key={s.label} className="field-cell">
@@ -156,10 +153,9 @@ export function ETA9089Tab({
                   <div className="fc-val num">{fmtISODate(s.day)}</div>
                 </div>
               ))}
-              <div className="field-cell">
-                <div className="fc-label">Certification date</div>
+              <Fact caseData={caseData} field="eta9089CertificationDate" label="Certification date">
                 <div className={`fc-val num ${!isCertified ? "dim" : ""}`}>{fmtISODate(caseData.eta9089CertificationDate)}</div>
-              </div>
+              </Fact>
               <div className="field-cell">
                 <div className="fc-label">Expiration date</div>
                 <div className={`fc-val num ${!caseData.eta9089ExpirationDate ? "dim" : ""}`}>
@@ -170,22 +166,18 @@ export function ETA9089Tab({
               </div>
               {caseData.eta9089DenialDate ? (
                 <>
-                  <div className="field-cell">
-                    <div className="fc-label">Denial date</div>
+                  <Fact caseData={caseData} field="eta9089DenialDate" label="Denial date">
                     <div className="fc-val num">{fmtISODate(caseData.eta9089DenialDate)}</div>
-                  </div>
-                  <div className="field-cell">
-                    <div className="fc-label">Reconsideration requested</div>
+                  </Fact>
+                  <Fact caseData={caseData} field="eta9089ReconsiderationDate" label="Reconsideration requested">
                     <div className={`fc-val num ${!caseData.eta9089ReconsiderationDate ? "dim" : ""}`}>{fmtISODate(caseData.eta9089ReconsiderationDate)}</div>
-                  </div>
-                  <div className="field-cell">
-                    <div className="fc-label">Reconsideration denied</div>
+                  </Fact>
+                  <Fact caseData={caseData} field="eta9089ReconsiderationDeniedDate" label="Reconsideration denied">
                     <div className={`fc-val num ${!caseData.eta9089ReconsiderationDeniedDate ? "dim" : ""}`}>{fmtISODate(caseData.eta9089ReconsiderationDeniedDate)}</div>
-                  </div>
-                  <div className="field-cell">
-                    <div className="fc-label">BALCA review requested</div>
+                  </Fact>
+                  <Fact caseData={caseData} field="eta9089BalcaRequestDate" label="BALCA review requested">
                     <div className={`fc-val num ${!caseData.eta9089BalcaRequestDate ? "dim" : ""}`}>{fmtISODate(caseData.eta9089BalcaRequestDate)}</div>
-                  </div>
+                  </Fact>
                 </>
               ) : null}
               <div className="field-cell">

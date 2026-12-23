@@ -22,8 +22,9 @@ import { ChoiceRow } from "@/components/ui/choice-row";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ReceiptRecordOffer } from "@/components/forms/ReceiptRecordOffer";
 import { describeTypedReceipt } from "@/lib/uscis/receipt";
-import { i140PremiumCounts, needsLaborCertification, petitionFormOf } from "@/lib/perm";
+import { i140PremiumClassOf, i140PremiumCounts, needsLaborCertification, petitionFormOf, premiumBusinessDays } from "@/lib/perm";
 import { SERVICE_CENTER_CHOICES } from "@/lib/caseChoices";
+import { caseFieldRenderers } from "./caseFieldRenderers";
 
 type ServiceCenter = "" | "Texas" | "Nebraska" | "California" | "Vermont" | "SCOPS";
 const SERVICE_CENTERS: readonly { value: ServiceCenter; label: string }[] = [{ value: "", label: "Not set" }, ...SERVICE_CENTER_CHOICES];
@@ -33,6 +34,9 @@ const SERVICE_CENTERS: readonly { value: ServiceCenter; label: string }[] = [{ v
 // ============================================================================
 
 export interface I140SectionProps {
+  /** Whether the case may keep the I-907's own receipt number yet (convex/lib/stepDetails.ts). */
+  detailsOpen?: boolean;
+
   /**
    * Form field values (includes RFE fields) (optional when using context)
    */
@@ -193,8 +197,9 @@ function receiptNumberHint(value: string | undefined): React.ReactNode {
  * />
  * ```
  */
-export function I140Section(props: I140SectionProps) {
+export function I140Section({ detailsOpen = false, ...props }: I140SectionProps) {
   // Use hook to get values from context OR props (backward compatible)
+  const section = useI140Section(props);
   const {
     values,
     errors,
@@ -206,7 +211,7 @@ export function I140Section(props: I140SectionProps) {
     onDateChange,
     onBlur,
     autoCalculatedFields: _autoCalculatedFields,
-  } = useI140Section(props);
+  } = section;
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = event.target;
     onChange(name as keyof CaseFormData, value || undefined);
@@ -467,7 +472,7 @@ export function I140Section(props: I140SectionProps) {
                   Premium processing
                 </Label>
                 <p className="text-sm text-muted-foreground">
-                  Expedited processing (15 business days guaranteed review). Additional fee required.
+                  {`USCIS acts within ${premiumBusinessDays("I-140", i140PremiumClassOf(values))} business days, for an extra fee.`}
                 </p>
               </div>
             </div>
@@ -496,6 +501,12 @@ export function I140Section(props: I140SectionProps) {
                 validationState={validationStates?.i140I907ReceivedDate}
               />
             </FormField>
+          ) : null}
+
+          {form === "I-140" && (values.i907ReceiptNumber || (detailsOpen && (values.i140PremiumProcessing || values.i140I907ReceivedDate))) ? (
+            <div className="md:col-span-2">
+              {caseFieldRenderers(section).receiptField("i907ReceiptNumber", "Only if the I-907 has a receipt notice with its own number")}
+            </div>
           ) : null}
 
           {/* Processing Time Estimate (Full Width) */}

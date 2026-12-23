@@ -242,10 +242,9 @@ import {
 } from "./lib/calendarHelpers";
 import type {
   CalendarEventType,
-  CalendarEventInput,
+  WholeCalendarEventInput,
 } from "./lib/calendarTypes";
 import { CALENDAR_EVENT_SLOTS, slotsForEvents } from "./lib/calendarTypes";
-import { hearingKindValidator } from "./lib/courtHearings";
 
 /** Google Calendar API base URL */
 const GOOGLE_CALENDAR_API_BASE = "https://www.googleapis.com/calendar/v3";
@@ -287,7 +286,8 @@ export const createCalendarEvent = internalAction({
       caseNumber: v.optional(v.string()),
       internalCaseNumber: v.optional(v.string()),
       entryId: v.optional(v.string()),
-      hearingKind: v.optional(hearingKindValidator),
+      journalAd: v.optional(v.boolean()),
+      petitionForm: v.optional(v.string()),
     }),
   },
   handler: async (ctx, args): Promise<CalendarEventOperationResult> => {
@@ -322,7 +322,7 @@ export const createCalendarEvent = internalAction({
       }
 
       // Format the event for Google Calendar
-      const eventInput: CalendarEventInput = {
+      const eventInput: WholeCalendarEventInput = {
         eventType,
         date: event.date,
         caseId: event.caseId,
@@ -332,7 +332,8 @@ export const createCalendarEvent = internalAction({
         caseNumber: event.caseNumber,
         internalCaseNumber: event.internalCaseNumber,
         entryId: event.entryId,
-        hearingKind: event.hearingKind,
+        journalAd: event.journalAd,
+        petitionForm: event.petitionForm,
       };
       const formattedEvent = formatCalendarEvent(eventInput);
 
@@ -870,8 +871,9 @@ export const syncCaseCalendarEvents = internalAction({
               caseNumber: event.caseNumber,
               internalCaseNumber: event.internalCaseNumber,
               entryId: event.entryId,
-              hearingKind: event.hearingKind,
-            },
+              journalAd: event.journalAd,
+              petitionForm: event.petitionForm,
+            } satisfies WholeCalendarEventInput,
           }
         );
 

@@ -50,18 +50,38 @@ describe("call counting", () => {
     err.mockRestore();
   });
 
-  it("stops writing once the database refuses the token, and still counts in memory", async () => {
+  it("tries a refused token once an hour, says so once, and writes every kept call when it's taken again", async () => {
+    vi.useFakeTimers();
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
-    exec.mockRejectedValue(new Error("SERVER_ERROR: Server returned HTTP status 403"));
-    countCall("acct_a", "KEY00001", NOW);
-    await flushUsageForTests();
-    const tries = exec.mock.calls.length;
-    countCall("acct_a", "KEY00001", NOW);
-    await flushUsageForTests();
-    expect(exec.mock.calls.length).toBe(tries);
-    expect(err).toHaveBeenCalledTimes(1);
-    expect(await usageFor("acct_a", NOW)).toEqual({ today: 2, month: 2 });
-    err.mockRestore();
+    const HOUR = 60 * 60_000;
+    try {
+      exec.mockRejectedValue(new Error("SERVER_ERROR: Server returned HTTP status 403"));
+      countCall("acct_a", "KEY00001", NOW);
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(exec).toHaveBeenCalledTimes(1);
+      countCall("acct_a", "KEY00001", NOW);
+      await vi.advanceTimersByTimeAsync(HOUR - 1_000);
+      expect(exec).toHaveBeenCalledTimes(1);
+      expect(await usageFor("acct_a", NOW)).toEqual({ today: 2, month: 2 });
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(exec).toHaveBeenCalledTimes(2);
+      expect(err).toHaveBeenCalledTimes(1);
+
+      exec.mockReset().mockResolvedValue(1);
+      await vi.advanceTimersByTimeAsync(HOUR);
+      const upsert = exec.mock.calls.find((c) => String(c[0]).startsWith("INSERT INTO api_usage"));
+      expect(upsert![1]).toEqual(["acct_a", "KEY00001", "2026-10-02", 2, NOW.getTime()]);
+
+      // Back to every few seconds, and a later refusal is a new one to say.
+      exec.mockReset().mockRejectedValue(new Error("SERVER_ERROR: Server returned HTTP status 403"));
+      countCall("acct_a", "KEY00001", NOW);
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(exec).toHaveBeenCalledTimes(1);
+      expect(err).toHaveBeenCalledTimes(2);
+    } finally {
+      err.mockRestore();
+      vi.useRealTimers();
+    }
   });
 
   it("adds the last-used column to a table made before it, once, and tolerates it being there", async () => {

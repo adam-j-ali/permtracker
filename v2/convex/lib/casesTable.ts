@@ -407,6 +407,11 @@ export const casesTable = defineTable({
   i730FilingDate: v.optional(v.string()),
   i730ApprovalDate: v.optional(v.string()),
   i730DenialDate: v.optional(v.string()),
+  // An asylum case's fingerprint appointment, an I-130's interview and an I-907's own receipt (convex/lib/stepDetails.ts).
+  // Kept only while STEP_DETAILS_OPEN is on and the Privacy Policy names them.
+  asylumBiometricsDate: v.optional(v.string()),
+  i130InterviewDate: v.optional(v.string()),
+  i907ReceiptNumber: v.optional(v.string()),
   // A Temporary Protected Status case (convex/lib/perm/greenCard.ts TPS_TEXT_FIELDS): the country (its two-letter
   // code), the I-821's receipt and filing day, its biometrics, its decision, and the day the person re-registered.
   // Kept only while TPS_ROAD is on and the Privacy Policy names them (convex/lib/tps.ts). No field holds an A-number.
@@ -639,6 +644,10 @@ export const casesTable = defineTable({
       biometrics_appointment: v.optional(v.string()),
       i485_interview: v.optional(v.string()),
       consular_interview: v.optional(v.string()),
+      // An asylum case's appointments and an I-130's interview (lib/stepDetails.ts)
+      asylum_biometrics: v.optional(v.string()),
+      asylum_interview: v.optional(v.string()),
+      i130_interview: v.optional(v.string()),
       // Immigration court hearings, one slot each for the nearest six ahead (lib/calendarTypes.ts HEARING_SLOTS)
       court_hearing_1: v.optional(v.string()),
       court_hearing_2: v.optional(v.string()),

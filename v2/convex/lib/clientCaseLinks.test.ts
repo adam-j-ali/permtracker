@@ -174,6 +174,10 @@ const KEPT_FROM_CLIENT = [
   "i730FilingDate",
   "i730ApprovalDate",
   "i730DenialDate",
+  // An asylum case's fingerprints, an I-130's interview and an I-907's receipt (convex/lib/stepDetails.ts), the same.
+  "asylumBiometricsDate",
+  "i130InterviewDate",
+  "i907ReceiptNumber",
   // A TPS case (convex/lib/tps.ts): its Privacy Policy line names the person's own use alone.
   "tpsCountry",
   "i821ReceiptNumber",

@@ -29,6 +29,8 @@ import { FormRfes } from "./FormRfes";
 import { SELECT_CLASS, caseFieldRenderers } from "./caseFieldRenderers";
 
 export interface I130SectionProps {
+  /** Whether the case may keep the I-130's interview yet (convex/lib/stepDetails.ts). */
+  detailsOpen?: boolean;
   values?: Partial<CaseFormData>;
   errors?: Record<string, string>;
   dateConstraints?: Record<string, DateConstraint>;
@@ -46,7 +48,7 @@ function categoryNote(category: CaseFormData["familyCategory"]): string {
   return `The case waits in the ${category} line of the family visa bulletin, from the priority date.`;
 }
 
-export function I130Section(props: I130SectionProps) {
+export function I130Section({ detailsOpen = false, ...props }: I130SectionProps) {
   const section = useI140Section(props);
   const { values, errors, onChange } = section;
   const { dateField, receiptField } = caseFieldRenderers(section);
@@ -80,6 +82,7 @@ export function I130Section(props: I130SectionProps) {
         {dateField("i130FilingDate", "When USCIS received the I-130. This is the priority date.")}
         {dateField("i130ReceiptDate", "The date on the receipt notice (optional)")}
         {receiptField("i130ReceiptNumber")}
+        {detailsOpen || values.i130InterviewDate ? dateField("i130InterviewDate", "Only if USCIS set one: the day on the interview notice") : null}
         {dateField("i130ApprovalDate", "The date on the approval notice")}
         {dateField("i130DenialDate", "Only if USCIS denied it: the date on the denial notice")}
       </div>
