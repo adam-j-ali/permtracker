@@ -62,27 +62,35 @@ export function caseKindOf(c: WhoseRow, cases: readonly WhoseRow[]): string | nu
 
 const ownEmployment = (c: WhoseRow): boolean => !c.householdRole && !workVisa(c) && caseBasisOf(c as { caseBasis?: CaseBasis | null }) === "employment";
 
+const categoryName = (c: WhoseRow): string | null =>
+  ownEmployment(c) && isEbCategory(c.ebCategory) ? `Your ${c.ebCategory === "EB-2-NIW" ? "NIW" : c.ebCategory} green card` : null;
+
 /** "Your EB-5 green card" where the person keeps another employment case to tell this one from; else null. */
 function byCategory(c: WhoseRow, cases: readonly WhoseRow[]): string | null {
-  if (!ownEmployment(c) || !isEbCategory(c.ebCategory) || heldCases(cases).filter(ownEmployment).length < 2) return null;
-  return `Your ${c.ebCategory === "EB-2-NIW" ? "NIW" : c.ebCategory} green card`;
+  return heldCases(cases).filter(ownEmployment).length < 2 ? null : categoryName(c);
+}
+
+/** The name the person gave the case, else a family member's, a work visa's, or the person's own road's (`road`). */
+function named(c: WhoseRow, road: string): CaseName {
+  const visa = workVisa(c);
+  const generated =
+    c.householdRole === "spouse" ? "Your spouse's case" : c.householdRole === "child" ? "Your child's case" : visa ? `Your ${CASE_TYPE_LABELS[visa]}` : road;
+  const title = roadNameOf(c, generated);
+  return { title, named: title !== generated };
 }
 
 /** A case's name among the account's cases, by the rule at the top of this file. */
 export function caseNameOf(c: WhoseRow, cases: readonly WhoseRow[]): CaseName {
-  const visa = workVisa(c);
-  const kind = caseKindOf(c, cases);
-  const generated =
-    c.householdRole === "spouse"
-      ? "Your spouse's case"
-      : c.householdRole === "child"
-        ? "Your child's case"
-        : visa
-          ? `Your ${CASE_TYPE_LABELS[visa]}`
-          : byCategory(c, cases) ??
-            (kind ? yourCaseOfKind(c.caseBasis) : "Your case");
-  const title = roadNameOf(c, generated);
-  return { title, named: title !== generated };
+  return named(c, byCategory(c, cases) ?? (caseKindOf(c, cases) ? yourCaseOfKind(c.caseBasis) : "Your case"));
+}
+
+/**
+ * A case's name on its own page, which can't see the account's other cases: the kind is always said ("Your DACA case",
+ * "Your EB-2 green card"), so the page and the card that opened it never read as two things. "Your case" only until a
+ * kind is picked.
+ */
+export function caseNameAlone(c: WhoseRow): CaseName {
+  return named(c, c.caseBasis ? categoryName(c) ?? yourCaseOfKind(c.caseBasis) : "Your case");
 }
 
 /** A line's case, said under it: "For your green card through a job". A name the person gave stays as typed. */
