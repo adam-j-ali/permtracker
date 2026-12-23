@@ -71,3 +71,15 @@ export const WEIGHTED_ESTIMATE = {
     { level: "IV", entries: 4, percent: 61.16 },
   ],
 } as const;
+
+/** What a wage level means in the H-1B cap lottery, for the API and the assistants: DHS's own estimate, named as one. */
+export const lotteryByLevel = () => ({
+  estimateBy: `DHS, ${WEIGHTED_ESTIMATE.citation}`,
+  firstFiscalYear: WEIGHTED_FROM,
+  everyonePercent: WEIGHTED_ESTIMATE.randomPercent,
+  levels: WEIGHTED_ESTIMATE.levels.map((l) => ({ level: l.level, entries: l.entries, chancePercent: l.percent })),
+});
+
+/** The same in one line, for a chat message. */
+export const lotteryLine = (): string =>
+  `In the H-1B lottery, DHS estimated these chances of selection when it set the weighting: ${WEIGHTED_ESTIMATE.levels.map((l) => `level ${l.level} ${Math.round(l.percent)}%`).join(", ")}.`;

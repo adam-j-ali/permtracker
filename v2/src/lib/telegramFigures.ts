@@ -13,6 +13,7 @@ import { premiumDeadline } from "@convex/lib/perm";
 import { isValidISODate } from "@convex/lib/perm/dates";
 import { longDate } from "@convex/lib/months";
 import type { LookupAnswer, LookupFound } from "@convex/lib/telegramLookup";
+import { lotteryLine } from "@/lib/h1bLottery";
 import { PREMIUM_ROWS, type PremiumRow } from "@/lib/premiumPage";
 import { premiumFigures, premiumLead, premiumLeadSentences, type PremiumClocksDoc } from "@/lib/premiumSample";
 import { choicesAnswer, pickPlace, type Place } from "@/lib/telegramLookup";
@@ -82,6 +83,7 @@ export async function lookUpWages(
     lines: [
       ...levels.map((l) => `Level ${l.level}: ${formatDollars(Math.round(l.yearly))} a year, ${`$${l.hourly.toFixed(2)}`} an hour`),
       `DOL's wage file for July ${read.seriesYear} to June ${read.seriesYear + 1}. DOL picks the code and the level for each request.`,
+      lotteryLine(),
     ],
     link: WAGES_LINK,
   };

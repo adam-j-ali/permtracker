@@ -89,7 +89,7 @@ import {
 import { ASSISTANT_TOOLS, toolFor } from "./mcpTools";
 
 /** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
-export const API_VERSION = "1.17.0";
+export const API_VERSION = "1.18.0";
 
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
 
@@ -643,7 +643,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/wages/levels",
     summary: "Get DOL's four prevailing wage levels",
     description:
-      "The Level I to IV prevailing wages DOL publishes for one occupation in every wage area of a state, for the newest wage year, in dollars a year. Send area for one area. These are the all-industries wages; colleges and research organizations have their own. DOL's determination for a job sets its wage; this table is what it reads from.",
+      "The Level I to IV prevailing wages DOL publishes for one occupation in every wage area of a state, for the newest wage year, in dollars a year. Send area for one area. These are the all-industries wages; colleges and research organizations have their own. DOL's determination for a job sets its wage; this table is what it reads from. h1bLottery gives DHS's estimated chance of H-1B selection at each level.",
     example: "/wages/levels?soc=15-1252&state=TX",
     params: [
       { name: "soc", in: "query", required: true, description: "The occupation's SOC code. Find it with /lookup/soc.", example: "15-1252", minLength: 7, maxLength: 10 },
