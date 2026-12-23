@@ -133,7 +133,7 @@ function nameList(names: readonly string[]): string {
   return tail.length === 1 ? tail[0]! : `${tail.slice(0, -1).join(", ")} and ${tail.at(-1)}`;
 }
 
-/** good: none late; wait: none late, some waiting on their source; late: one or more overdue; unknown: no rows read. */
+/** good: none late; wait: none late, a source's own site offline; late: one or more overdue; unknown: no rows read. */
 export type VerdictTone = "good" | "wait" | "late" | "unknown";
 
 export interface StatusVerdict {
@@ -146,8 +146,9 @@ export interface StatusVerdict {
 
 /**
  * The status page's first line (/status): whether any source is late, by the same states as the table under it.
- * Late is overdue only: a quiet or offline source is the agency's pause, named apart, never called late or current. "All current"
- * only when every row is; a source with no schedule to check makes it "no source is late". No rows means the registry
+ * Late is overdue only: a quiet or offline source is the agency's pause, named apart, never called late or current. An
+ * offline source takes the warning mark and the headline says so, so the mark and the words agree; a source that has
+ * only posted nothing newer doesn't. "All current" only when every row is; otherwise "no source is late". No rows means the registry
  * couldn't be read, which is said, never read as nothing late.
  */
 export function statusVerdict(rows: readonly SourceStatusRow[]): StatusVerdict {
@@ -169,7 +170,10 @@ export function statusVerdict(rows: readonly SourceStatusRow[]): StatusVerdict {
   if (late.length > 0) {
     return { tone: "late", headline: `${late.length} of ${rows.length} sources ${late.length === 1 ? "is" : "are"} late: ${nameList(late)}.`, detail };
   }
-  if (detail) return { tone: "wait", headline: "No source is late.", detail };
+  if (down.length > 0) {
+    const sites = down.length === 1 ? "One source's own site is offline" : `${down.length} sources' own sites are offline`;
+    return { tone: "wait", headline: `${sites}; none of ours is late.`, detail };
+  }
   const allCurrent = rows.every((r) => r.state === "current");
-  return { tone: "good", headline: allCurrent ? `All ${rows.length} sources are current.` : "No source is late.", detail: null };
+  return { tone: "good", headline: allCurrent ? `All ${rows.length} sources are current.` : "No source is late.", detail };
 }

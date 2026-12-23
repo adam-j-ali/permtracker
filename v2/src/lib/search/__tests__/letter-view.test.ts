@@ -101,7 +101,7 @@ function makeLive(withEmployerIndex: boolean): DatabaseSync {
   const db = new DatabaseSync(":memory:");
   makeIndex(db, [{ table: "case_search", rows: [...ROWS, ...EXTRA] }]);
   for (const [name, cols, where] of LIVE_INDEXES) {
-    db.exec(`CREATE INDEX case_search_${name} ON case_search (${cols})${where ? ` WHERE ${where}` : ""}`);
+    db.exec(`CREATE INDEX IF NOT EXISTS case_search_${name} ON case_search (${cols})${where ? ` WHERE ${where}` : ""}`);
   }
   if (withEmployerIndex) makeSortIndexes(db, "case_search");
   db.exec("ANALYZE sqlite_schema");

@@ -8,8 +8,8 @@ import { one, rows } from "./client";
 
 /**
  * One decided case's own dates from DOL's current published file, joined to the wage request it
- * names. perm_cases only: the older FY2016 to FY2023 history table carries neither the recruitment
- * columns nor the wage request's number, and the shared lookup that reads both is left alone.
+ * names. perm_cases only: DOL's older files print the recruitment dates under other column names, and
+ * scripts/ingest_perm_history.py hasn't loaded them; an older case's wage request is `olderPwd` (permCaseDetail.ts).
  * Null when the file doesn't hold the case.
  */
 export interface DecidedTimelineRead {

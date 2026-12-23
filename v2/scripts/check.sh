@@ -5,8 +5,8 @@
 #   pnpm check HEAD~3     # against any other commit
 #
 # It runs both typecheckers, the data scripts' lint and tests (in parallel), the source audits, eslint on the
-# files changed since the base, and the whole vitest suite, shuffled. CI runs the suite again on every push and the
-# deploy waits for it (test.yml, oracle-deploy.yml).
+# files changed since the base, and the tests that read the tree or belong to a changed file. The whole vitest suite runs on GitHub on every push, and
+# the deploy waits for it (test.yml, oracle-deploy.yml); FULL=1 pnpm check runs it here too.
 set -eu
 cd "$(dirname "$0")/.."
 base=${1:-origin/main}
@@ -81,13 +81,25 @@ else
 fi
 took
 
-echo "== 6/6 vitest: the whole suite, shuffled"
-# The whole suite, every push (Nov 24 2026): on the new Mac it takes about a minute, less than the four targeted runs
-# it replaced (tests affected since the base, tests naming a changed file, the tree-walking gates, the article tests:
-# 77 s), and it can't miss a test that reads a file as text. Shuffled, as GitHub's run is (vitest.config.ts shuffles
-# only when CI is set): Nov 10 2026, a test that passed in its written order here failed there. A failure prints its
-# seed: rerun that file with --sequence.shuffle --sequence.seed=<seed> to see the same order.
-# --bail=0: every failure in one run (the config stops a local run at the first).
-pnpm exec vitest run --bail=0 --sequence.shuffle
+# The whole suite runs on GitHub, on every push, and the site and Convex both wait for it (Dec 23 2026: a whole run here
+# takes the processor from the other work on this machine; a release's changed files reach 1,324 test files through their
+# imports, so "the tests they touch" is nearly the whole suite). Here run the tests that read the tree as text (every
+# page, every name, every rule), the tests changed since the base, and the test named after each changed file.
+# FULL=1 runs the whole suite here. Shuffled either way, as GitHub's is: a failure prints its seed, and that file run with
+# --sequence.shuffle --sequence.seed=<seed> shows the same order. --bail=0: every failure in one run.
+if [ "${FULL:-}" = 1 ]; then
+  echo "== 6/6 vitest: the whole suite, shuffled"
+  pnpm exec vitest run --bail=0 --sequence.shuffle
+else
+  echo "== 6/6 vitest: the tests that read the tree, and the changed files' own (the whole suite runs on GitHub)"
+  own=$( { git diff --name-only --relative "$base"; git ls-files --others --exclude-standard; } | sort -u | grep -E '^(src|convex|emails|extension|sdk)/.*\.(ts|tsx)$' | while read -r f; do
+    case "$f" in
+      (*.test.ts | *.test.tsx) [ -f "$f" ] && echo "$f" ;;
+      (*) b=${f##*/}; b=${b%.*}; for t in "${f%/*}/__tests__/$b.test.ts" "${f%/*}/__tests__/$b.test.tsx" "${f%/*}/$b.test.ts" "${f%/*}/$b.test.tsx"; do [ -f "$t" ] && echo "$t"; done ;;
+    esac
+  done | sort -u || true)
+  # shellcheck disable=SC2086
+  pnpm exec vitest run --bail=0 --sequence.shuffle --maxWorkers="${VITEST_MAX_WORKERS:-4}" src/app/__tests__ convex/__tests__/validatorNames.test.ts $own
+fi
 took
 echo "== passed in $(( $(date +%s) - t0 ))s"

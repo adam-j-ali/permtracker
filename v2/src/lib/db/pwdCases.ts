@@ -66,6 +66,7 @@ export const pwd = makeFlagProgram({
   disclosureTable: "pwd_cases",
   disclosureDocKey: "flag_disclosure_summary_pw",
   defaultVisaClass: PWD_VISA_CLASS,
+  byKindIndex: { live: "pwd_case_status_emp_kind", disclosed: "pwd_cases_emp_kind" },
   // The file's H-2B and CW-1 wage requests are the seasonal programs', even when every visa is asked for.
   disclosureOwn: pwdOwnSql,
 });

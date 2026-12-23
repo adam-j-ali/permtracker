@@ -150,7 +150,13 @@ export interface SeasonalPosting {
   caseNumber: string;
   feed: string;
   employerName: string | null;
+  /** Where the employer is, which its published file's row doesn't keep. */
+  employerCity: string | null;
+  employerState: string | null;
   jobTitle: string | null;
+  socCode: string | null;
+  socTitle: string | null;
+  naics: string | null;
   workers: number | null;
   workersForeign: number | null;
   beginDate: string | null;
@@ -170,7 +176,8 @@ export async function lookupSeasonalPosting(caseNumber: string): Promise<Seasona
   const cn = normaliseSeasonalCaseNumber(caseNumber);
   if (!cn || !/^(?:H-300|H-400|JO-A-300)-/.test(cn)) return null;
   const r = await one<RecordRow>(
-    "SELECT case_number, feed, employer_name, job_title, workers, workers_foreign, begin_date, end_date, wage, wage_unit, " +
+    "SELECT case_number, feed, employer_name, employer_city, employer_state, job_title, soc_code, soc_title, naics, " +
+      "workers, workers_foreign, begin_date, end_date, wage, wage_unit, " +
       "worksite_city, worksite_county, worksite_state, job_order_number, pwd_number, submitted_date, accepted_date " +
       "FROM seasonal_postings WHERE case_number = ?",
     [cn],
@@ -180,7 +187,12 @@ export async function lookupSeasonalPosting(caseNumber: string): Promise<Seasona
     caseNumber: String(r.case_number),
     feed: String(r.feed ?? ""),
     employerName: str(r.employer_name),
+    employerCity: str(r.employer_city),
+    employerState: str(r.employer_state),
     jobTitle: str(r.job_title),
+    socCode: str(r.soc_code),
+    socTitle: str(r.soc_title),
+    naics: str(r.naics),
     workers: num(r.workers),
     workersForeign: num(r.workers_foreign),
     beginDate: str(r.begin_date),

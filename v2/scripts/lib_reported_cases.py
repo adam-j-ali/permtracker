@@ -32,6 +32,13 @@ import datetime as dt
 import re
 from collections import Counter, defaultdict
 
+# The work permits that rest on asylum, TPS or parole: shared here only once the Privacy Policy names them
+# (convex/lib/communityTimeline.ts STATUS_PAPERS_OPEN), each a first card or a renewal.
+STATUS_EADS = ("ead_asylum", "ead_tps", "ead_parole")
+STATUS_DATES = tuple(f"{k}_{d}" for k in STATUS_EADS for d in ("filed", "approved", "card"))
+STATUS_ROUNDS = tuple(f"{k}_round" for k in STATUS_EADS)
+EAD_ROUNDS = ("first", "renewal")
+
 # The dates a case can hold. Every one is "YYYY-MM-DD", or "YYYY-MM" when only the month was given.
 DATE_FIELDS = (
     # Before PERM: the H-1B and its LCA, then the wage request. An H-1B's evidence request, issued and answered,
@@ -59,13 +66,15 @@ DATE_FIELDS = (
     "i130_rfe_issued", "i130_rfe_answered", "i129f_filed", "i129f_approved", "o1_filed", "o1_approved",
     # After the green card: the conditions removed, and citizenship to the oath.
     "i751_filed", "i751_approved", "n400_filed", "n400_oath",
+    # A work permit that rests on a pending asylum case, TPS or parole (its first card or a renewal in `<kind>_round`).
+    *STATUS_DATES,
 )
 # Papers beside a green card case, never a step of it: the I-485's Supplement J, a student's OPT and STEM OPT work
 # permits, and an I-539 that isn't an H-4's (its kind in `i539_kind`). A person who gave only these has no green card
 # case to list or count (`on_the_road`).
 PAPER_DATES = ("i485j_filed", "i485j_approved", "opt_filed", "opt_approved", "opt_card", "stem_filed", "stem_approved",
                "stem_card", "i539_filed", "i539_approved", "i129f_filed", "i129f_approved", "o1_filed", "o1_approved",
-               "i751_filed", "i751_approved", "n400_filed", "n400_oath")
+               "i751_filed", "i751_approved", "n400_filed", "n400_oath", *STATUS_DATES)
 I539_KINDS = ("visitor", "student", "l2")
 # What a case is, compared for contradictions and never counted toward a match.
 IDENTITY_FIELDS = ("category", "office", "center", "post", "chargeability")
@@ -84,7 +93,8 @@ OTHER_FIELDS = ("premium", "i140_rfe", "visa_available", "nonimmigrant_status", 
                 "h1b_premium",
                 # The premium of each paper that can have it (8 CFR 106.4: a change to student or exchange status on
                 # the I-539, and an OPT or STEM OPT work permit), and which kind of I-539 it was.
-                "opt_premium", "stem_premium", "i539_premium", "o1_premium", "i539_kind")
+                "opt_premium", "stem_premium", "i539_premium", "o1_premium", "i539_kind",
+                *STATUS_ROUNDS)
 PREMIUM_FIELDS = ("premium", "h1b_premium", "opt_premium", "stem_premium", "i539_premium", "o1_premium")
 META_FIELDS = ("source", "key", "person", "as_of", "checked", "shows")
 FIELDS = DATE_FIELDS + IDENTITY_FIELDS + DECISION_FIELDS + OTHER_FIELDS
@@ -185,6 +195,9 @@ def check_record(r: dict) -> None:
         raise ValueError(f"h4_ead_route must be one of {H4_EAD_ROUTES}, got {r['h4_ead_route']!r}")
     if r.get("i539_kind") is not None and r["i539_kind"] not in I539_KINDS:
         raise ValueError(f"i539_kind must be one of {I539_KINDS}, got {r['i539_kind']!r}")
+    for f in STATUS_ROUNDS:
+        if r.get(f) is not None and r[f] not in EAD_ROUNDS:
+            raise ValueError(f"{f} must be one of {EAD_ROUNDS}, got {r[f]!r}")
     if r.get("family_line") is not None and r["family_line"] not in FAMILY_LINES:
         raise ValueError(f"family_line must be one of {FAMILY_LINES}, got {r['family_line']!r}")
     if r.get("basis") is not None and r["basis"] not in BASES:

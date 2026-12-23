@@ -79,6 +79,12 @@ export interface FlagProgramConfig {
    */
   disclosureHistoryByTitleIndex?: string;
   /**
+   * The indexes of the live and the published table on (employer_slug, the kind of request, the filing day, the case
+   * number), read for an employer's own spellings when the kind is asked for: in order as they stand, and a filer with
+   * thousands of another kind isn't walked to find five of this one. Only the wage requests' tables have them.
+   */
+  byKindIndex?: { live: string; disclosed: string };
+  /**
    * The rows of `disclosureTable` that are this program's own, as SQL, when the file holds another program's too:
    * DOL's prevailing wage file holds the H-2B and CW-1 wage requests, which are the seasonal programs'
    * (src/lib/wageRequestRanges.ts). Applied to every search of the file.
@@ -243,6 +249,43 @@ export function employerScope(args: Pick<SearchFlagArgs, "text" | "match">): { w
   if (args.match) return args.match;
   const range = slugRange(args.text);
   return range ? { where: "employer_slug >= ? AND employer_slug < ?", args: [range.lo, range.hi] } : null;
+}
+
+/** Past this many spellings one read over them all is asked for instead: SQLite joins at most 500 reads in one. */
+const MAX_ARMS = 60;
+/** Whether a scope is a list of spellings (slugListMatch, employerSlugs.ts), each read on its own. */
+const readBySlug = (scope: { where: string; args: string[] }): boolean =>
+  scope.where === `employer_slug IN (${scope.args.map(() => "?").join(", ")})` && scope.args.length > 0 && new Set(scope.args).size <= MAX_ARMS;
+
+/**
+ * The newest `take` rows under one employer, as SQL. The employer index holds each spelling's rows in date order, but
+ * not the spellings' together: asked for a list of them, SQLite opened every row under every spelling and sorted them
+ * to keep five (a big filer's page read 10,000 wage requests in 1.6 s, and 7,500 live ones in 0.7 s, on Dec 23 2026).
+ * So each spelling is read on its own, newest first, stopping at the limit, and the few rows left are put in order.
+ */
+export function newestRowsSql(read: {
+  cols: string;
+  table: string;
+  index: string;
+  date: "filing_date" | "received_date";
+  scope: { where: string; args: string[] };
+  conds: readonly string[];
+  params: readonly (string | number)[];
+  take: number;
+}): { sql: string; args: (string | number)[] } {
+  const { scope, params, take } = read;
+  const from = `SELECT ${read.cols} FROM ${read.table} INDEXED BY ${read.index} `;
+  const order = `ORDER BY ${read.date} DESC, case_number DESC LIMIT ?`;
+  const slugs = [...new Set(scope.args)];
+  if (!readBySlug(scope)) {
+    return { sql: `${from}WHERE ${[scope.where, ...read.conds].join(" AND ")} ${order}`, args: [...scope.args, ...params, take] };
+  }
+  const one = `${from}WHERE ${["employer_slug = ?", ...read.conds].join(" AND ")} ${order}`;
+  if (slugs.length === 1) return { sql: one, args: [slugs[0]!, ...params, take] };
+  return {
+    sql: `${slugs.map(() => `SELECT * FROM (${one})`).join(" UNION ALL ")} ${order}`,
+    args: [...slugs.flatMap((s) => [s, ...params, take]), take],
+  };
 }
 
 export interface FlagCaseRow {
@@ -633,8 +676,8 @@ export function makeFlagProgram(config: FlagProgramConfig): FlagProgram {
     if (!scope) return [];
     const take = Math.min(Math.max(1, Math.floor(args.limit ?? LIVE_SEARCH_MAX)), LIVE_SEARCH_MAX);
     const narrow = narrowingClauses("filing_date", args);
-    const conds = [scope.where, ...narrow.conds];
-    const params: (string | number)[] = [...scope.args, ...narrow.params];
+    const conds = [...narrow.conds];
+    const params: (string | number)[] = [...narrow.params];
     const visa = visaClause(args.visa);
     if (visa.cond && visa.param) {
       conds.push(visa.cond);
@@ -644,12 +687,9 @@ export function makeFlagProgram(config: FlagProgramConfig): FlagProgram {
     // or month narrowing moved the plan onto `<table>_stage (current_status=?)`
     // or `<table>_filed (filing_date>?)`, both of which read the whole slice
     // for every employer in the country. Measured.
-    const found = await rows<FlagDbRow>(
-      `SELECT ${FLAG_COLS} FROM ${table} INDEXED BY ${table}_emp ` +
-        `WHERE ${conds.join(" AND ")} ` +
-        "ORDER BY filing_date DESC, case_number DESC LIMIT ?",
-      [...params, take],
-    );
+    const byKind = visa.cond && visa.param && readBySlug(scope) ? config.byKindIndex?.live : undefined;
+    const read = newestRowsSql({ cols: FLAG_COLS, table, index: byKind ?? `${table}_emp`, date: "filing_date", scope, conds, params, take });
+    const found = await rows<FlagDbRow>(read.sql, read.args);
     return datedBySweep(found.map(toFlagRow));
   };
 
@@ -742,15 +782,21 @@ export function makeFlagProgram(config: FlagProgramConfig): FlagProgram {
     // ingest's (employer_slug, received_date) index, so the month narrowing
     // and the ordering both ride the same range read.
     const narrow = narrowingClauses("received_date", args);
-    const conds = [scope.where, ...narrow.conds, ...(config.disclosureOwn ? [config.disclosureOwn()] : [])];
-    const params: (string | number)[] = [...scope.args, ...narrow.params];
-    if ((args.visa ?? "default") === "default" && config.defaultVisaClass) {
+    const conds = [...narrow.conds, ...(config.disclosureOwn ? [config.disclosureOwn()] : [])];
+    const params: (string | number)[] = [...narrow.params];
+    const kindAsked = (args.visa ?? "default") === "default" && !!config.defaultVisaClass;
+    if (kindAsked && config.defaultVisaClass) {
       conds.push("visa_class = ?");
       params.push(config.defaultVisaClass);
     }
     let index = `${disclosureTable}_emp`;
     const titled = narrowingClauses("received_date", { title: args.title });
-    if (titled.conds.length && config.disclosureByTitleIndex) {
+    // An employer's own spellings are each read newest first and stop at the limit (newestRowsSql), so nothing is counted
+    // to choose an index: the title's own one tests a job title without opening the filing.
+    if (readBySlug(scope)) {
+      if (titled.conds.length && config.disclosureByTitleIndex) index = config.disclosureByTitleIndex;
+      else if (kindAsked && config.byKindIndex) index = config.byKindIndex.disclosed;
+    } else if (titled.conds.length && config.disclosureByTitleIndex) {
       // A JOB TITLE COUNTS ITS MATCHES, NOT THE NAME'S FILINGS. EMC holds 2,204 LCAs, past the line, so the name
       // alone sent the read newest-first, and with only 37 of them matching the title it walked every LCA in the
       // file: 15 to 20 s under load, twice past the deadline (Sentry 59, Nov 1 2026). The title index holds the
@@ -771,23 +817,17 @@ export function makeFlagProgram(config: FlagProgramConfig): FlagProgram {
       );
       if (Number(counted?.n) > BROAD_NAME_ROWS) index = config.disclosureByDateIndex;
     }
-    const main = await rows<DisclosedDbRow>(
-      `SELECT ${DISCLOSED_COLS} FROM ${disclosureTable} INDEXED BY ${index} ` +
-        `WHERE ${conds.join(" AND ")} ` +
-        "ORDER BY received_date DESC, case_number DESC LIMIT ?",
-      [...params, take],
-    );
+    const newest = (from: string, on: string, extraConds: readonly string[], extraParams: readonly (string | number)[], limit: number) => {
+      const read = newestRowsSql({ cols: DISCLOSED_COLS, table: from, index: on, date: "received_date", scope, conds: extraConds, params: extraParams, take: limit });
+      return rows<DisclosedDbRow>(read.sql, read.args);
+    };
+    const main = await newest(disclosureTable, index, conds, params, take);
     // The program's rows in its other file, on that file's employer index, merged newest first into one page.
     const extra = config.disclosureExtra;
     const found = extra
       ? [
           ...main,
-          ...(await rows<DisclosedDbRow>(
-            `SELECT ${DISCLOSED_COLS} FROM ${extra.table} INDEXED BY ${extra.table}_emp ` +
-              `WHERE ${[scope.where, ...narrow.conds, extra.own()].join(" AND ")} ` +
-              "ORDER BY received_date DESC, case_number DESC LIMIT ?",
-            [...scope.args, ...narrow.params, take],
-          )),
+          ...(await newest(extra.table, `${extra.table}_emp`, [...narrow.conds, extra.own()], narrow.params, take)),
         ]
           .sort((a, b) =>
             String(b.received_date ?? "").localeCompare(String(a.received_date ?? "")) ||
@@ -801,13 +841,7 @@ export function makeFlagProgram(config: FlagProgramConfig): FlagProgram {
     // the sort is bounded by that employer's older filings.
     if (!historyTable || found.length >= take) return withFirmPages(found.map(toDisclosed));
     const seen = new Set(found.map((r) => String(r.case_number)));
-    const readOlder = (onIndex: string) =>
-      rows<DisclosedDbRow>(
-        `SELECT ${DISCLOSED_COLS} FROM ${historyTable} INDEXED BY ${onIndex} ` +
-          `WHERE ${conds.join(" AND ")} ` +
-          "ORDER BY received_date DESC, case_number DESC LIMIT ?",
-        [...params, take - found.length],
-      );
+    const readOlder = (onIndex: string) => newest(historyTable, onIndex, conds, params, take - found.length);
     // A JOB TITLE IS TESTED ON THE OLDER FILES' TITLE INDEX TOO. On the employer index alone, "Deloitte" and
     // "Security Engineer" opened each of Deloitte's 97,155 FY2008 to FY2019 LCAs and passed the 20 s deadline
     // (Sentry 61, Nov 19 2026). Until that index is built, the employer index still answers.

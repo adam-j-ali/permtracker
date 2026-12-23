@@ -118,9 +118,9 @@ describe("statusVerdict", () => {
     expect(v.detail).toBe("Nothing newer at the source, though we've read it lately: Wage request statuses.");
   });
 
-  it("calls a source past its schedule but read in the last day waiting, never late or current", () => {
+  it("calls a source past its schedule but read in the last day not late, under the good mark, and names it", () => {
     const v = statusVerdict(sourceStatusRows({ "visa-bulletin": row("visa-bulletin"), "pwd-status": row("pwd-status", quiet) }));
-    expect(v.tone).toBe("wait");
+    expect(v.tone).toBe("good");
     expect(v.headline).toBe("No source is late.");
     expect(v.detail).toContain("Wage request statuses");
   });
@@ -131,7 +131,7 @@ describe("statusVerdict", () => {
     const v = statusVerdict(sourceStatusRows({ "visa-bulletin": row("visa-bulletin"), "pwd-status": offline }));
     expect(v).toEqual({
       tone: "wait",
-      headline: "No source is late.",
+      headline: "One source's own site is offline; none of ours is late.",
       detail: "The source's own site is offline, so there's nothing to read: Wage request statuses.",
     });
   });

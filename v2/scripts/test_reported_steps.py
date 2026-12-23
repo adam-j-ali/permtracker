@@ -26,14 +26,16 @@ def case(cid: str = "c1", source: str = "reddit", shows: bool = True, adds_nothi
 
 
 # Every pair of dates the figures time is a step here, and no step here is one they don't.
-theirs = {(d["from"], d["to"]) for d in (*rs.STEPS, *rs.SIDE_STEPS)}
+theirs = {(d["from"], d["to"]) for d in (*rs.STEPS, *rs.PLACED_SIDE)}
 ours = {(s["from"], s["to"]) for s in st.STEPS}
 check(theirs == ours, f"the same steps as the figures: missing {sorted(theirs - ours)}, extra {sorted(ours - theirs)}")
+check(len(rs.STATUS_STEPS) == 9 and not ours & {(d["from"], d["to"]) for d in rs.STATUS_STEPS},
+      "a work permit from asylum, TPS or parole is no step of the search")
 check(len({s["id"] for s in st.STEPS}) == len(st.STEPS), "each step has its own id")
 
 # A figure's own name for a kind of a step ("i140-none-niw") finds that step and kind in the search.
 by_id = {s["id"]: s for s in st.STEPS}
-for d in (*rs.STEPS, *rs.SIDE_STEPS, *rs.CENTER_STEPS):
+for d in (*rs.STEPS, *rs.PLACED_SIDE, *rs.CENTER_STEPS):
     also = st.ALSO_CALLED.get(d["id"], {"step": d["id"]})
     step = by_id.get(also["step"])
     check(bool(step) and (step["from"], step["to"]) == (d["from"], d["to"])

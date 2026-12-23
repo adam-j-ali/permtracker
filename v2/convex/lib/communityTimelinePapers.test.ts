@@ -50,6 +50,19 @@ describe("papers beside the case", () => {
     expect(paperKindsFor(false, true).map((k) => k.id)).not.toContain("i751");
   });
 
+  it("holds a work permit from asylum, TPS or parole behind a switch of its own, one of each kind", () => {
+    const ead = [{ kind: "ead-tps-renewal", filedOn: "2026-01-02", decidedOn: "2026-05-02", cardOn: "2026-05-12" }];
+    const open = (papers: unknown) => validateTimeline({ ...base, papers } as never, TODAY, true, false, true, false, true);
+    expect(save(ead)).toMatchObject({ ok: false, code: "papers-held" });
+    // The later papers' own switch never lets one through.
+    expect(validateTimeline({ ...base, papers: ead } as never, TODAY, true, false, true, true, false)).toMatchObject({ ok: false, code: "papers-held" });
+    expect(paperKindsFor(false, true).some((k) => k.status)).toBe(false);
+    expect(paperKindsFor(true, false, true).filter((k) => k.status)).toHaveLength(6);
+    expect(open(ead)).toMatchObject({ ok: true, value: { papers: ead } });
+    expect(open([...ead, { kind: "ead-asylum-first", filedOn: "2026-01-02" }])).toMatchObject({ ok: true });
+    expect(open([...ead, { kind: "ead-tps-first", filedOn: "2025-01-02" }])).toMatchObject({ ok: false, code: "paper-many" });
+  });
+
   it("need a green card date beside them, and leave out an employment case's papers on a family case", () => {
     expect(save([{ kind: "opt", filedOn: "2026-01-02" }], { i140FiledOn: undefined })).toMatchObject({ ok: false, code: "no-dates" });
     const family = { category: "family-ir", i140FiledOn: undefined, i130FiledOn: "2025-10-01" };

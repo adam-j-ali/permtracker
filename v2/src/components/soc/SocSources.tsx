@@ -23,7 +23,7 @@ export function SocSources({ codes }: { codes: SocCodesDoc | null }) {
       <p className="mt-10 max-w-3xl text-sm leading-relaxed text-muted-foreground">
         The titles employers typed come from DOL&apos;s PERM, prevailing wage and LCA disclosure files{spanText(codes?.spans)}.
       </p>{" "}
-      <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
         This page also includes information from the{" "}
         <a target="_blank" href="https://www.onetcenter.org/database.html" className="link" rel="noopener">
           {`O*NET${codes?.onetRelease ? ` ${codes.onetRelease}` : ""} Database`}
