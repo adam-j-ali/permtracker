@@ -818,6 +818,49 @@ const interviewPause = z
   })
   .describe("The worldwide pause on immigrant visa interviews, from the record the site's consulate pages show.");
 
+const entryProclamation = z
+  .looseObject({
+    name: z.string().describe("The proclamation."),
+    citation: z.string().describe("Its Federal Register citation."),
+    effective: day("The day it took effect"),
+    checkedOn: day("The day the list was last checked against the Federal Register"),
+    source: z.string().describe("Its text."),
+    countries: z
+      .array(
+        z
+          .looseObject({
+            code: z.string().describe("The country's two-letter code."),
+            name: z.string().describe("The country, as the proclamation names it."),
+            listed: z.enum(["full", "partial"]).describe("full: immigrant and nonimmigrant visas. partial: immigrant visas and B, F, M and J visas (Turkmenistan: immigrant visas alone)."),
+            section: z.string().describe("The section that lists it."),
+          })
+          .describe("One country."),
+      )
+      .describe("Every country it lists. By nationality, not by where the consulate is, and with exceptions the text names."),
+  })
+  .describe("The proclamation that restricts visas and entry by nationality.");
+
+const seventyFiveCountries = z
+  .looseObject({
+    refusedFrom: day("The day consular officers began refusing immigrant visas to nationals of the 75 countries"),
+    courtEndedOn: day("The day a federal court struck the policy down"),
+    months: z
+      .array(
+        z
+          .looseObject({
+            month: month("The month"),
+            issued: z.number().describe("Immigrant visas issued to nationals of the 75 countries."),
+            employment: z.number().describe("Of those, the employment-based ones."),
+            everyoneElseIssued: z.number().describe("Immigrant visas issued to everyone else."),
+            everyoneElseEmployment: z.number().describe("Of those, the employment-based ones."),
+          })
+          .describe("One month, oldest first."),
+      )
+      .describe("Every month State has published since the comparison starts."),
+    url: z.string().describe("The page on permtracker.app."),
+  })
+  .describe("Immigrant visas issued to nationals of the 75 countries State refused from January 2026, beside everyone else.");
+
 const holdTimes = z
   .looseObject({
     basis: z.literal("self-reported").describe("What people reported about their own visas, never State's figure."),
@@ -835,6 +878,8 @@ const holdTimes = z
 export const ConsulatesSchema = z
   .looseObject({
     interviewPause: interviewPause.nullable().describe("Null once interviews have resumed."),
+    entryProclamation,
+    seventyFiveCountries: seventyFiveCountries.nullable().describe("Null when State's issuance tables couldn't be read or aren't loaded."),
     refusalsWorldwide: refusals.nullable().describe("Refusals by ground worldwide, not by consulate. Null when State's table couldn't be read or isn't loaded."),
     unreadable,
     asOf: day("State's newest update to its scheduling tool").nullable(),

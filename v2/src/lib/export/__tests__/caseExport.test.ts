@@ -3,6 +3,7 @@ import {
   exportCasesCSV,
   exportCasesJSON,
   exportFullCasesJSON,
+  buildFullCasesJSON,
   exportFullCasesCSV,
   EXPORT_VERSION,
 } from "../caseExport";
@@ -608,6 +609,18 @@ describe("exportFullCasesCSV", () => {
     expect(cells[columns.indexOf("socTitle")]).toBe("Software Developers");
     // One cell per heading: the header and the row read one list.
     expect(cells).toHaveLength(columns.length);
+  });
+
+  it("adds another kind of case's fields at the end, only when a case in the file holds them", async () => {
+    exportFullCasesCSV([mockFullCaseData]);
+    exportFullCasesCSV([mockFullCaseData, { ...mockFullCaseData, n400FilingDate: "2026-02-03" } as typeof mockFullCaseData]);
+    const files = (URL.createObjectURL as any).mock.calls.map((c: [Blob]) => c[0].text());
+    const [plain, both] = (await Promise.all(files)).map((t: string) => t.split("\n").map((l) => l.split(",")));
+    expect(plain![0]).not.toContain("n400FilingDate");
+    const at = both![0]!.indexOf("n400FilingDate");
+    expect(at).toBe(both![0]!.length - 1);
+    expect([both![1]![at], both![2]![at]]).toEqual(["", "2026-02-03"]);
+    expect(JSON.parse(buildFullCasesJSON([{ ...mockFullCaseData, n400FilingDate: "2026-02-03" } as typeof mockFullCaseData])).cases[0].n400FilingDate).toBe("2026-02-03");
   });
 
   it("keeps every older column where it was and adds the green card's after them", async () => {

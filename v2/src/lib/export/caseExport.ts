@@ -20,8 +20,8 @@
  */
 
 import type { Id } from "@convex/_generated/dataModel";
-import type { CaseBasis, EbCategory, FamilyCategory, GreenCardPath } from "@convex/lib/perm/greenCard";
-import { pickWorkVisaFields, type WorkVisaStored } from "@convex/lib/perm/workVisa";
+import { PERSONAL_ONLY_FIELDS, type CaseBasis, type EbCategory, type FamilyCategory, type GreenCardPath } from "@convex/lib/perm/greenCard";
+import { pickWorkVisaFields, WORK_VISA_TEXT_FIELDS, type WorkVisaStored } from "@convex/lib/perm/workVisa";
 import type { RfeEntryForm } from "@convex/lib/perm/rfeForms";
 import { captureError } from "@/lib/sentry";
 import { officeByCode, officePlace } from "@/lib/uscisOffices";
@@ -38,9 +38,17 @@ import { officeByCode, officePlace } from "@/lib/uscisOffices";
  * CONSULAR_DETAILS_OPEN). Each version keeps every older field by the same name and meaning, and the CSV adds its new
  * columns after the old ones. The work permit card's and the travel document's end dates (Dec 9 2026) and the I-485's
  * Supplement J receipt (Dec 14 2026) joined v5 at its end, as the I-485 denial joined v3: no older field moved, so the
- * version stays. An H-1B, H-2 or CW-1 case's own fields joined the JSON on Dec 22 2026 the same way.
+ * version stays. An H-1B, H-2 or CW-1 case's own fields joined the JSON on Dec 22 2026 the same way,
+ * and the fields of an N-400, TPS, DACA, asylum, OPT, I-751, O-1, H-4 or K-1 case on Dec 23 2026. The CSV carries both
+ * sets as columns at its end, each only when a case in the file holds it.
  */
 export const EXPORT_VERSION = "v5";
+
+/** What the assistant and a firm's client page never read: in the account holder's own file it belongs. */
+function pickOwnRoadFields(c: object): Partial<ExportedCase> {
+  const held = c as Readonly<Record<string, unknown>>;
+  return Object.fromEntries(PERSONAL_ONLY_FIELDS.filter((f) => held[f] !== undefined && held[f] !== "").map((f) => [f, held[f]]));
+}
 
 // ============================================================================
 // JSON EXPORT TYPES - FULL CASE DATA
@@ -629,6 +637,8 @@ function transformFullCaseForExport(caseData: FullCaseData): ExportedCase {
 
     // An H-1B, H-2 or CW-1 case (Dec 22 2026): its kind, dates and numbers
     ...pickWorkVisaFields(caseData),
+    // What a case of another kind holds (an N-400's, a TPS case's, an OPT permit's): the account holder's own download
+    ...pickOwnRoadFields(caseData),
 
     // Organization & Metadata
     priorityLevel: caseData.priorityLevel,
@@ -815,14 +825,20 @@ const FULL_CSV_COLUMNS = [
   "sundayAdJournalName",
 ] as const satisfies readonly (keyof ExportedCase)[];
 
-/** The CSV header row for the full export. */
-function buildFullCSVHeader(): string {
-  return FULL_CSV_COLUMNS.join(",");
+/** The columns of a file of these cases: the fixed ones, then each other kind of case's fields at least one of them holds. */
+function columnsFor(cases: readonly ExportedCase[]): readonly string[] {
+  const fixed: ReadonlySet<string> = new Set(FULL_CSV_COLUMNS);
+  const others = new Set<string>(["caseType", ...WORK_VISA_TEXT_FIELDS, "h1bRecapturedDays", ...PERSONAL_ONLY_FIELDS]);
+  const held = [...others].filter((f) => !fixed.has(f) && cases.some((c) => cellOf(c, f) !== ""));
+  return [...FULL_CSV_COLUMNS, ...held];
 }
 
+const cellOf = (c: ExportedCase, column: string): string =>
+  escapeCSVField((c as unknown as Readonly<Record<string, string | number | boolean | undefined>>)[column]);
+
 /** One CSV data row from a full case. */
-function buildFullCSVRow(caseData: ExportedCase): string {
-  return FULL_CSV_COLUMNS.map((column) => escapeCSVField(caseData[column])).join(",");
+function buildFullCSVRow(caseData: ExportedCase, columns: readonly string[]): string {
+  return columns.map((column) => cellOf(caseData, column)).join(",");
 }
 
 // ============================================================================
@@ -897,9 +913,9 @@ export function exportFullCasesCSV(cases: readonly FullCaseData[]): void {
   const exportedCases = cases.map(transformFullCaseForExport);
 
   // Build CSV content
-  const header = buildFullCSVHeader();
-  const rows = exportedCases.map(buildFullCSVRow);
-  const csvContent = [header, ...rows].join("\n");
+  const columns = columnsFor(exportedCases);
+  const rows = exportedCases.map((c) => buildFullCSVRow(c, columns));
+  const csvContent = [columns.join(","), ...rows].join("\n");
 
   // Create Blob
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" });
@@ -961,13 +977,12 @@ function transformCaseCardForExport(caseData: CaseCardData): Partial<ExportedCas
 export function exportCasesCSV(cases: readonly CaseCardData[]): void {
   console.warn("[Export] exportCasesCSV is deprecated. Use exportFullCasesCSV with listByIds query for complete data.");
 
-  const header = buildFullCSVHeader();
   const rows = cases.map((c) => {
     const partial = transformCaseCardForExport(c);
     // Build row with undefined values for missing fields
-    return buildFullCSVRow(partial as ExportedCase);
+    return buildFullCSVRow(partial as ExportedCase, FULL_CSV_COLUMNS);
   });
-  const csvContent = [header, ...rows].join("\n");
+  const csvContent = [FULL_CSV_COLUMNS.join(","), ...rows].join("\n");
 
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" });
 

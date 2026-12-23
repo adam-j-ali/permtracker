@@ -1,6 +1,11 @@
 {
   "steps": [
     { "id": "i130", "form": "I-130", "from": "i130_receipt", "to": "i130_decided", "label": "I-130 filed to approved" },
+    { "id": "i130-rfe-answer", "form": "I-130", "from": "i130_rfe_issued", "to": "i130_rfe_answered", "label": "I-130 RFE issued to answered" },
+    { "id": "i129f", "form": "I-129F", "from": "i129f_filed", "to": "i129f_approved", "label": "I-129F for a fiancé(e) filed to approved" },
+    { "id": "o1", "form": "I-129", "from": "o1_filed", "to": "o1_approved", "label": "O-1 petition filed to approved" },
+    { "id": "i751", "form": "I-751", "from": "i751_filed", "to": "i751_approved", "label": "I-751 filed to approved" },
+    { "id": "n400", "form": "N-400", "from": "n400_filed", "to": "n400_oath", "label": "N-400 filed to the oath" },
     { "id": "i130-nvc", "form": "NVC", "from": "i130_decided", "to": "nvc_complete", "label": "I-130 approved to NVC documents accepted" },
     { "id": "lca-h1b", "form": "I-129", "from": "lca_certified", "to": "h1b_filed", "label": "LCA certified to H-1B filed" },
     { "id": "h1b", "form": "I-129", "from": "h1b_filed", "to": "h1b_decided", "label": "H-1B filed to approved" },
@@ -62,6 +67,8 @@
     "rfe-decision": {"step": "i140-rfe-decision"},
     "i539-student-premium": {"step": "i539-student", "premium": "premium"},
     "i539-student-regular": {"step": "i539-student", "premium": "regular"},
+    "o1-premium": {"step": "o1", "premium": "premium"},
+    "o1-regular": {"step": "o1", "premium": "regular"},
     "opt-premium": {"step": "opt", "premium": "premium"},
     "opt-regular": {"step": "opt", "premium": "regular"},
     "stem-premium": {"step": "stem", "premium": "premium"},

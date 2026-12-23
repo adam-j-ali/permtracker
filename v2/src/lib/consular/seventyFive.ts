@@ -1,6 +1,9 @@
 import type { FigureTrend } from "@/components/data/FigureRow";
 import { shiftMonth } from "@convex/lib/months";
 
+/** The 75-country chart starts a year before the pause, so a month of it has its year-earlier month. */
+export const PAUSE_CHART_FROM = "2024-10";
+
 /** One month's immigrant visas abroad, split between nationals of the 75 paused countries and everyone else. */
 export interface SeventyFiveMonth {
   month: string;

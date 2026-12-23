@@ -195,7 +195,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_consulates",
     title: "Get the consulates' interview lines",
     description:
-      "Immigrant visa interview lines from the State Department: every consulate, or one with its history and the visas it issued each month (K-1 too) when slug is sent. interviewPause is the worldwide pause on immigrant visa interviews. The list also says how far behind the National Visa Center is (nationalVisaCenter).",
+      "State's immigrant visa interview lines: every consulate, or one with its history and the visas it issued each month (K-1 too) when slug is sent. interviewPause: the worldwide interview pause. The list also has the National Visa Center (nationalVisaCenter) and the travel ban's countries (entryProclamation).",
     ops: { listConsulates: {}, getConsulate: {} },
     pick: (a) => (a.slug ? "getConsulate" : "listConsulates"),
     words: { slug: "One consulate, by its slug in the list." },

@@ -38,6 +38,7 @@ import { weekPair, weekSentence, type TwoWeeksDoc } from "@/lib/uscisWeeks";
 import { officeFormHere, type OfficeFormRows } from "@/lib/officeFormCounts";
 import type { PlaceSummary } from "@/lib/reportedSummary";
 import { windowText } from "@/lib/reportedSummary";
+import { TRAVEL_BAN, travelBanCountryNamed } from "@/lib/travelBan";
 import { formatAsOf } from "@/lib/dolFormat";
 import { keyRow, postedAtOffices, postedCategoryWords, postedLead } from "@/lib/postedOffices";
 import { i140Figures, i140ReadIsNewer, isCurrent, leadRowsWords, postedByCategory, waitPapers, type UscisPosted } from "@/lib/uscisPosted";
@@ -500,6 +501,10 @@ export function consulateAnswer(
     lines.push(status.goTo ? `${headline} State sends immigrant visa cases from there to ${status.goTo}.` : headline);
   } else if (pauseActive(pause)) {
     lines.push(`Consulate interviews are paused at most posts: State postponed immigrant visa interviews worldwide from ${pause.sinceLabel} and has named no end date.`);
+  }
+  const listed = travelBanCountryNamed(POST_COUNTRY[p.slug] ?? "");
+  if (listed) {
+    lines.push(`${TRAVEL_BAN.name} also restricts immigrant visas for ${listed.nationals}, whichever consulate they apply at, with exceptions. In effect since ${longDate(TRAVEL_BAN.effective)}.`);
   }
   const k1 = k1Months(extras.niv ?? null)?.at(-1);
   if (k1) lines.push(`K-1 fiancé(e) visas issued here in ${monthYear(k1.month)}: ${formatInt(k1.issued)}, from State's monthly table.`);

@@ -33,7 +33,7 @@ import { easternDay } from "@/lib/time";
 import { rememberReceipt } from "@/lib/yourReceipt";
 import { formName, shownStatus, type ReceiptBlockView, type ReceiptFigures, type ReceiptWatchReading } from "@/lib/myReceipts";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
-import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, QUEUED_READ_MINUTES } from "@/lib/uscisSample";
+import { numberOrderNote, SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, QUEUED_READ_MINUTES } from "@/lib/uscisSample";
 import { toast } from "@/lib/toast";
 
 /** One receipt as caseReceipts.forCase and caseReceipts.mine list it: the query's own type, so the two can't drift. */
@@ -303,7 +303,8 @@ export function ReceiptPanel({
           <div>
             <h4 className="text-sm font-bold text-muted-foreground">The numbers around yours</h4>{" "}
             <div className="mt-2">
-              <AroundNumbers counts={around} checked={around.reduce((n, g) => n + g.n, 0)} />
+              <AroundNumbers counts={around} checked={around.reduce((n, g) => n + g.n, 0)} />{" "}
+              {numberOrderNote(item.receipt) ? <p className="mt-2 text-base leading-relaxed">{numberOrderNote(item.receipt)}</p> : null}
             </div>
           </div>
         ) : null}{" "}

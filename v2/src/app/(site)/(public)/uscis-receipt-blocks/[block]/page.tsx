@@ -70,6 +70,7 @@ import {
   countedExactly,
   neighbours,
   neighboursIn,
+  numberOrderNote,
   paperBlockWords,
   parseBlock,
   topForms,
@@ -155,6 +156,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   }
   const online = parsed.series === "online";
   const paper = online ? null : paperBlockWords(block);
+  const orderNote = numberOrderNote(block);
   const around = blockRange(block, 2);
   const slice = parseSlice(block);
   const [meta, doc, moves, mixRows, aroundMixes, eb, runTotals, paperFigs, approvalDays, reported] = await Promise.all([
@@ -237,9 +239,9 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
             : `How the cases among the 100,000 online receipt numbers that start ${block} are moving${meta ? `, ${formatAsOf(meta.as_of)}` : ""}.`}
         </p>
       </header>{" "}
-      {paper ? (
+      {paper || orderNote ? (
         <div className="mt-6 max-w-3xl border-l-4 border-chart-blue bg-card p-4 text-base leading-relaxed">
-          <p>{paper.reading}</p>
+          <p>{paper?.reading ?? orderNote}</p>
         </div>
       ) : null}{" "}
       <div className="mt-6 max-w-3xl border-2 border-border bg-tint p-4 sm:p-5">

@@ -8,7 +8,7 @@
  * Security of the United States", 90 FR 59717 (December 19, 2025), in effect from 12:01 a.m. Eastern on January 1, 2026.
  * It continues Proclamation 10949 (June 4, 2025) for the countries in its sections 2 and 3, adds those in sections 4
  * and 5, and narrows the old exceptions (section 6(b): no broad exception for a relative's immigrant visa any more).
- * The Federal Register's list of proclamations published from Dec 19 2025 to Dec 14 2026 holds none that changes the
+ * The Federal Register's list of proclamations published from Dec 19 2025 to Dec 23 2026 holds none that changes the
  * list (its API, searched for "entry nationals" and for "10998": two delegations of authority and refugee
  * determinations only). Section 7 asks for a review every 180 days, so read the Federal Register again before relying
  * on this after a new proclamation.
@@ -30,7 +30,7 @@ export const TRAVEL_BAN = {
   citation: "90 FR 59717",
   url: "https://www.federalregister.gov/documents/2025/12/19/2025-23570/restricting-and-limiting-the-entry-of-foreign-nationals-to-protect-the-security-of-the-united-states",
   /** The day the list was last checked against the Federal Register. */
-  checked: "2026-12-14",
+  checked: "2026-12-23",
 } as const;
 
 /** "full": immigrants and every visitor; "partial": immigrants and B, F, M and J visitors (Turkmenistan: immigrants only). */
@@ -110,6 +110,15 @@ const BY_CODE: ReadonlyMap<string, TravelBanCountry> = new Map(TRAVEL_BAN_COUNTR
 export function travelBanCountry(code: string | null | undefined): TravelBanCountry | null {
   if (typeof code !== "string") return null;
   return BY_CODE.get(code.trim().toUpperCase()) ?? null;
+}
+
+/** A country's name without its article or accents, for matching two lists that spell it their own way. */
+const plainName = (name: string) => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/^the /i, "").trim().toLowerCase();
+const BY_NAME: ReadonlyMap<string, TravelBanCountry> = new Map(TRAVEL_BAN_COUNTRIES.map((c) => [plainName(c.name), c]));
+
+/** The listed country for a name, or for several names of one country with commas between ("Burma, Myanmar"); else null. */
+export function travelBanCountryNamed(names: string): TravelBanCountry | null {
+  return names.split(",").map((n) => BY_NAME.get(plainName(n))).find((c) => c !== undefined) ?? null;
 }
 
 /** Which of the case's countries the caution read: the country of citizenship, or the country of birth. */

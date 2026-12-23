@@ -1551,7 +1551,8 @@ CONSULAR_FACTS = pathlib.Path(__file__).resolve().parent / "data" / "consular_fa
 
 
 #: The hand-kept records in consular_facts.json that go stale only by nobody re-reading them.
-CONSULAR_RECORDS = {"pause": "consular pause", "familyParole": "family reunification parole"}
+CONSULAR_RECORDS = {"pause": "consular pause", "familyParole": "family reunification parole",
+                    "entryProclamation": "entry proclamation (countries listed)"}
 
 
 def check_consular_facts(today: datetime.date | None = None, path: pathlib.Path = CONSULAR_FACTS) -> int:

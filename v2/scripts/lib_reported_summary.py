@@ -148,6 +148,15 @@ SIDE_STEPS = (
     _s("stem-regular", "STEM OPT work permit, filed to approved, regular", "stem_filed", "stem_approved", "side", "regular",
        premium_field="stem_premium", premium_since=None, infer_regular="paper", note=PAPER_REGULAR_NOTE),
     _s("stem-card", "STEM OPT work permit approved to the card in hand", "stem_approved", "stem_card", "side"),
+    # From timelines shared here (MORE_PAPERS_OPEN in convex/lib/communityTimeline.ts).
+    _s("i130-rfe-answer", "I-130 RFE issued to answered", "i130_rfe_issued", "i130_rfe_answered", "side"),
+    _s("i129f", "I-129F for a fiancé(e), filed to approved", "i129f_filed", "i129f_approved", "side"),
+    _s("o1-premium", "O-1 petition, filed to approved, premium", "o1_filed", "o1_approved", "side", "premium",
+       premium_field="o1_premium", premium_since=None),
+    _s("o1-regular", "O-1 petition, filed to approved, regular", "o1_filed", "o1_approved", "side", "regular",
+       premium_field="o1_premium", premium_since=None),
+    _s("i751", "I-751, filed to approved", "i751_filed", "i751_approved", "side"),
+    _s("n400", "N-400, filed to the oath", "n400_filed", "n400_oath", "side"),
     # The filing window by category, for the reports that name one (the step itself counts every report).
     _s("cert-to-i140-eb2", "PERM certified to I-140 filed, EB-2", "perm_decided", "i140_receipt", "side", categories=("EB-2",)),
     _s("cert-to-i140-eb3", "PERM certified to I-140 filed, EB-3", "perm_decided", "i140_receipt", "side", categories=("EB-3", "EB-3 EW")),

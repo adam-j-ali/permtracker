@@ -160,6 +160,11 @@ PAPER_COLUMNS = {
     "i539-l2": ("i539_filed", "i539_approved", None, None),
     "i485j": ("i485j_filed", None, None, None),
     "perm-rfi": ("perm_rfi", "perm_rfi_answered", None, None),
+    "i130-rfe": ("i130_rfe_issued", "i130_rfe_answered", None, None),
+    "i129f": ("i129f_filed", "i129f_approved", None, None),
+    "o1": ("o1_filed", "o1_approved", None, "o1_premium"),
+    "i751": ("i751_filed", "i751_approved", None, None),
+    "n400": ("n400_filed", "n400_oath", None, None),
 }
 
 
