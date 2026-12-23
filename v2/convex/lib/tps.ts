@@ -123,7 +123,8 @@ export function workPermitLine(d: TpsDesignation, today: string, day: (iso: stri
   if (!w || w.through < today) return null;
   const cards = w.cardDates.map(day);
   if (w.cardRange) cards.splice(1, 0, `any date from ${day(w.cardRange.from)} up to ${day(w.cardRange.before)}`);
-  const list = cards.length === 1 ? cards[0]! : `${cards.slice(0, -1).join("; ")}; or ${cards[cards.length - 1]}`;
+  const last = cards[cards.length - 1]!;
+  const list = cards.length === 1 ? last : cards.length === 2 ? `${cards[0]} or ${last}` : `${cards.slice(0, -1).join("; ")}; or ${last}`;
   return `A TPS work permit (category A-12 or C-19) works through ${day(w.through)} if its “Card Expires” date is ${list}.`;
 }
 

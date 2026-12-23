@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { dacaRenewalFiled, dacaRenewalWindow, dacaWeekLines, initialRequestWaiting } from "@convex/lib/daca";
+import { dacaRenewalFiled, dacaRenewalLines, dacaRenewalWindow, dacaWeekLines, initialRequestWaiting } from "@convex/lib/daca";
 import { withoutPersonalOnlyDetails } from "@convex/lib/perm/greenCard";
 import { caseRoadView, dacaStepStates, nowStepLabel } from "@convex/lib/road/caseRoadView";
 import { DACA_ROAD } from "@convex/lib/road/steps";
+import { roadDays } from "@convex/lib/roadDays";
 import { switchedDetailsRefused } from "@convex/lib/roadSwitches";
 import { officialWindow, type StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { dacaPostedTimes } from "@/lib/caseStepFigures";
@@ -76,6 +77,21 @@ describe("the renewal USCIS recommends", () => {
     expect(states(approved)[4]).toBe("now");
     expect(states({ ...approved, dacaRenewalFilingDate: "2027-02-10" })[4]).toBe("done");
     expect(nowStepLabel(daca({ ...approved, dacaRenewalFilingDate: "2027-02-10" }))).toBe("Renewal filed");
+  });
+
+  it("never tells someone whose renewal is with USCIS to file one, until it's decided", () => {
+    const renewing = daca({ ...ends, dacaRequestType: "renewal", i821dFilingDate: "2027-02-10" });
+    const day = (iso: string) => iso;
+    expect(dacaRenewalLines(renewing, "2027-03-20", day)).toEqual([]);
+    expect(dacaWeekLines(renewing, "2027-02-20", day)).toEqual([]);
+    expect(roadDays(renewing, "2027-01-02")).toEqual([]);
+    // The renewal is the decision being waited on: the road's own renewal step isn't ticked by it.
+    expect(dacaStepStates(renewing).dacaRenewal).toBe("ahead");
+    // A first request says nothing about renewing the period in force, and a denied renewal is no renewal.
+    expect(dacaRenewalLines({ ...renewing, dacaRequestType: "initial" }, "2027-03-20", day)).toHaveLength(1);
+    expect(dacaRenewalLines({ ...renewing, i821dDenialDate: "2027-03-01" }, "2027-03-20", day)).toHaveLength(1);
+    // Once approved, the end date is the new period's and its own window is told.
+    expect(dacaRenewalLines({ ...renewing, i821dApprovalDate: "2027-05-01", dacaExpirationDate: "2029-04-30" }, "2028-12-05", day)).toHaveLength(1);
   });
 
   it("tells the Monday email while the window is near, open or just past, and nothing once it's filed or over", () => {

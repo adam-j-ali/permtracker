@@ -13,7 +13,7 @@
 import { asylumClock, ASYLUM_RULES, type AsylumClockResult } from "../../src/lib/asylumClock";
 import { savedCourtClock } from "../../src/lib/asylumCourtClock";
 import { asylumCourtClockOpen } from "./asylumCourt";
-import { dacaRenewalFiled, dacaRenewalWindow } from "./daca";
+import { dacaRenewalIn, dacaRenewalWindow } from "./daca";
 import { WEEK_NOTE_LEAD_DAYS } from "./digestHelpers";
 import type { RoadDayType } from "./roadDayWords";
 import { allowsUse, savedFactUseOpen, type SavedFactAccount } from "./savedFactUses";
@@ -55,7 +55,7 @@ const workPermitFiled = (c: Facts) => held(c, "eadReceiptNumber") || held(c, "ea
 export function roadDays(c: Facts, today: string, courtOpen?: boolean): { type: RoadDayType; date: string }[] {
   const out: { type: RoadDayType; date: string }[] = [];
   const basis = get(c, "caseBasis");
-  if (basis === "daca" && !held(c, "i821dDenialDate") && !dacaRenewalFiled(c)) {
+  if (basis === "daca" && !held(c, "i821dDenialDate") && !dacaRenewalIn(c)) {
     const w = dacaRenewalWindow(c, today);
     if (w) out.push({ type: "daca_renewal_opens", date: w.opens }, { type: "daca_ends", date: w.ends });
   }

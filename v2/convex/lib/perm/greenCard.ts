@@ -1026,6 +1026,15 @@ export function bulletinCategoryOf(
 export const FAMILY_CATEGORIES = ["IR", "F1", "F2A", "F2B", "F3", "F4"] as const;
 export type FamilyCategory = (typeof FAMILY_CATEGORIES)[number];
 
+/**
+ * Whether a spouse and unmarried children under 21 can get their green cards through this case (INA 203(d)): an
+ * employment case, or a family one in a preference category. An immediate relative's can't, and no other kind here can.
+ */
+export function familyFollowsCase(c: { caseBasis?: CaseBasis | null; familyCategory?: FamilyCategory | null }): boolean {
+  const basis = caseBasisOf(c);
+  return basis === "employment" || (basis === "family" && !!c.familyCategory && c.familyCategory !== "IR");
+}
+
 export const FAMILY_CATEGORY_LABELS: Record<FamilyCategory, string> = {
   IR: "Immediate relative: spouse, parent or child under 21 of a US citizen",
   F1: "F1, unmarried son or daughter of a US citizen",
