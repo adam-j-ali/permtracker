@@ -94,7 +94,7 @@ const ENTRIES: Record<Stage, Entry> = {
   road: { name: "Your whole road", box: "perm", before: null, next: ["/pwd-cases"], tool: "/tools/green-card-timeline", alert: ALERT.perm, also: ["/tools/which-green-card"] },
   pwd: { name: "Wage request", box: "wage", before: null, next: ["/perm-recruitment"], tool: "/tools/pwd-calculator", alert: ALERT.wage, also: ["/tools/wage-levels"] },
   recruitment: { name: "Recruitment", box: "perm", before: "/pwd-cases", next: ["/perm-queue"], tool: "/tools/perm-deadline-calculator", alert: ALERT.perm },
-  perm: { name: "PERM", box: "perm", before: "/perm-recruitment", next: ["/uscis-processing-times/i-140"], tool: "/tools/perm-timeline-calculator", alert: ALERT.perm, also: ["/perm-queue"] },
+  perm: { name: "PERM", box: "perm", before: "/perm-recruitment", next: ["/uscis-processing-times/i-140"], tool: "/tools/perm-timeline-calculator", alert: ALERT.perm, also: ["/perm-queue", "/perm-cases"] },
   employers: { name: "Sponsors and firms", box: "perm", before: null, next: ["/perm-queue"], tool: "/sponsor-finder", alert: ALERT.employer },
   wages: { name: "Wages", box: "wage", before: null, next: ["/pwd-cases"], tool: "/tools/compare-my-offer", alert: ALERT.wage, also: ["/tools/wage-levels", "/perm-recruitment"] },
   i140: { name: "I-140", box: "receipt", before: null, next: ["/visa-bulletin"], tool: "/tools/uscis-case-inquiry", alert: ALERT.receipt, also: ["/uscis-case-status"] },
@@ -107,7 +107,7 @@ const ENTRIES: Record<Stage, Entry> = {
   // A family line waits after its I-130, never an I-140; the page carries its own alert form, so its closing box is the receipt's.
   familyVisa: { name: "Visa availability", box: "receipt", before: "/uscis-processing-times/i-130", next: ["/uscis-processing-times/i-485", "/consular-posts"], tool: "/tools/cspa-age-calculator", alert: ALERT.familyBulletin, also: ["/nvc-waiting-list", "/green-card-timelines"] },
   nonimmigrant: { name: "Work visa at USCIS", box: "receipt", before: null, next: ["/tools/which-green-card"], tool: "/tools/h1b-six-year-limit", alert: ALERT.receipt, also: ["/uscis-case-status"] },
-  dol: { name: "Other DOL filings", box: "dol", before: null, next: ["/tools/which-green-card"], tool: "/tools/h1b-six-year-limit", alert: ALERT.perm, also: ["/lca-wages"] },
+  dol: { name: "Other DOL filings", box: "dol", before: null, next: ["/tools/which-green-card"], tool: "/tools/h1b-six-year-limit", alert: ALERT.perm, also: ["/lca-wages", "/pwd-cases"] },
   students: { name: "Students and OPT", box: "receipt", before: null, next: ["/h1b-lottery-odds"], tool: "/tools/cap-gap-calculator", alert: ALERT.receipt },
   protected: { name: "Asylum, TPS and DACA", box: "receipt", before: null, next: ["/uscis-processing-times"], tool: "/uscis-case-status", alert: ALERT.receipt, also: ["/tps", "/daca"] },
 };
