@@ -24,6 +24,7 @@ import { toast } from "@/lib/toast";
 import { MAIL_KINDS, NOTIFICATION_SETTINGS_PATH, subscriptionRows, type SubscriptionRow } from "@/lib/mailKinds";
 import { WIDGET_CONTAINER_CLASSES, WidgetHeader, WidgetLink } from "./widget-primitives";
 import { PagedList } from "@/components/ui/paged-list";
+import { SavedFactAsk } from "@/components/cases/detail/SavedFactAsk";
 
 const rowKey = (row: SubscriptionRow) => `${row.kind}:${row.id ?? ""}`;
 
@@ -32,11 +33,14 @@ export function MyWatchesView({
   rows,
   busy,
   onStop,
+  children,
 }: {
   rows: readonly SubscriptionRow[];
   /** The row whose stop is saving, by rowKey. */
   busy: string | null;
   onStop: (row: SubscriptionRow) => void;
+  /** Under the list. */
+  children?: ReactNode;
 }): ReactNode {
   return (
     <section id="my-alerts" aria-labelledby="my-alerts-title" className={WIDGET_CONTAINER_CLASSES}>
@@ -76,6 +80,7 @@ export function MyWatchesView({
             </li>
           );
         }} />
+      {children}
     </section>
   );
 }
@@ -101,5 +106,10 @@ export default function MyWatchesWidget(): ReactNode {
     }
   };
 
-  return <MyWatchesView rows={rows} busy={busy} onStop={stop} />;
+  return (
+    <MyWatchesView rows={rows} busy={busy} onStop={stop}>
+      {/* Asked only where the answer would show: someone who follows an employer and takes the Monday email. */}
+      {state.weeklyDigest && rows.some((r) => r.kind === "employer") ? <SavedFactAsk uses={["employerWeek"]} className="mx-5 mb-5" /> : null}
+    </MyWatchesView>
+  );
 }

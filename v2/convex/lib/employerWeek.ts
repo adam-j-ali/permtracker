@@ -4,13 +4,16 @@
  * words, as the line under a waiting person's road (digestRoads.ts employerWeekLines), which already has its own
  * employer and isn't repeated here. Part of an email the person already gets, never a send of its own.
  *
- * Off until its Privacy Policy line is live: EMPLOYER_WEEK_OPEN=on. Off, no follow or case number is read for it.
+ * Off until its Privacy Policy line is live: EMPLOYER_WEEK_OPEN=on. Off, no follow or case number is read for it; on, only
+ * for an account that allows it (savedFactUses.ts `employerWeek`), read as the email is built and again as it goes. The
+ * email never asks: with no answer it's left out.
  */
 import type { EmployerMove } from "../../src/lib/employerStages";
 import { employerWeekLines } from "./digestRoads";
+import { savedFactUseOpen } from "./savedFactUses";
 
 export function employerWeekOpen(): boolean {
-  return process.env.EMPLOYER_WEEK_OPEN === "on";
+  return savedFactUseOpen("employerWeek");
 }
 
 /** The employers one email names; past it the newest moves win. */

@@ -16,6 +16,7 @@ import { MAIL_KINDS } from "@/lib/mailKinds";
 import { SettingsCard } from "./SettingsCard";
 import { ToneBadge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { SavedFactAsk } from "@/components/cases/detail/SavedFactAsk";
 import { MailSubscriptionsCard } from "./MailSubscriptionsCard";
 import { PageBrowserAlertsRow } from "./PageBrowserAlertsRow";
 import { TelegramAccountRow } from "./TelegramAccountRow";
@@ -632,7 +633,9 @@ export default function NotificationPreferencesSection({
               onCheckedChange={handleWeeklyDigestToggle}
               disabled={!emailEnabled}
               indented
-            />
+            />{" "}
+            {/* A waiting person is asked beside the employers they follow (MyWatchesWidget). */}
+            {!waitingSide && emailEnabled && weeklyDigest ? <SavedFactAsk uses={["employerWeek"]} className="ml-6" /> : null}
           </div>
         </div>
 

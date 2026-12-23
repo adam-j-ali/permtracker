@@ -8,13 +8,15 @@ import type { Id } from "@convex/_generated/dataModel";
 import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { useCaseInquiries } from "@/hooks/useCaseInquiries";
+import { useSavedFactUse } from "@/hooks/useSavedFactUse";
 import { MY_ROAD_STEP } from "@/lib/caseInquiry";
 import { OWN_ROAD_ESTIMATED_STEPS } from "@/lib/caseRoadView";
-import { FIRM_ROAD_ESTIMATES_OPEN, postedFormOf } from "@/lib/firmRoadFigures";
+import { postedFormOf } from "@/lib/firmRoadFigures";
 import { myCaseRoad, type MyRoadStep } from "@/lib/myCase/road";
 import { cn } from "@/lib/utils";
 import { FieldEditor, Tile } from "./MyCaseDetails";
 import { RoadStepEstimate } from "./RoadStepEstimate";
+import { SavedFactAsk } from "./SavedFactAsk";
 import { StepInquiryLines } from "./StepInquiryLines";
 
 const STATE: Record<MyRoadStep["state"], { words: string; cls: string }> = {
@@ -28,15 +30,21 @@ const STATE: Record<MyRoadStep["state"], { words: string; cls: string }> = {
 const estimatedStep = (s: MyRoadStep): CaseRoadStepId | null =>
   s.state !== "now" ? null : s.key === "adjustment" ? "i485" : (OWN_ROAD_ESTIMATED_STEPS as ReadonlySet<string>).has(s.key) ? (s.key as CaseRoadStepId) : null;
 
+/** The steps USCIS can be asked about once they run past its posted time. */
+const INQUIRY_STEPS: ReadonlySet<string> = new Set(Object.values(MY_ROAD_STEP));
+
 /**
  * A client's asylum, TPS, DACA, naturalization, O-1, OPT, I-751 or H-4 case on the managing side: its steps in order,
  * each with its receipt number and dates as tiles that open in place. The steps, their fields and their states are the
  * road a person's own case shows (src/lib/myCase/road.ts), without the questions and alerts written to the person. Beside
- * each step USCIS decides, its posted time (src/lib/firmRoadFigures.ts, with what waits for its Privacy Policy line).
+ * each step USCIS decides, its posted time (src/lib/firmRoadFigures.ts) and, once the account allows it, when it may be decided.
  */
-export function ClientRoad({ caseId, caseData, estimates = FIRM_ROAD_ESTIMATES_OPEN }: { caseId: Id<"cases">; caseData: Record<string, unknown>; estimates?: boolean }): ReactNode {
+export function ClientRoad({ caseId, caseData }: { caseId: Id<"cases">; caseData: Record<string, unknown> }): ReactNode {
   const [open, setOpen] = useState<string | null>(null);
+  const { on: estimates, ask } = useSavedFactUse("clientEstimates");
   const road = myCaseRoad(caseData);
+  // Asked once, under the first step it would say something about.
+  const askAt = ask ? road.steps.find((s) => estimatedStep(s) ?? (s.state === "now" && INQUIRY_STEPS.has(s.key)))?.key : undefined;
   const inquiries = useCaseInquiries(estimates ? caseData : null);
   const about = road.about.filter((f) => f.field !== "caseBasis" && f.kind !== "path");
   const field = (f: (typeof about)[number]) =>
@@ -69,6 +77,7 @@ export function ClientRoad({ caseId, caseData, estimates = FIRM_ROAD_ESTIMATES_O
               </h3>{" "}
               {s.numbers.length + s.dates.length > 0 ? <div className={grid}>{[...s.numbers, ...s.dates].map(field)}</div> : null}{" "}
               {estimated ? <RoadStepEstimate caseData={caseData} step={estimated} client className="mt-3" /> : null}{" "}
+              {askAt === s.key ? <SavedFactAsk uses={["clientEstimates"]} className="mt-3" /> : null}{" "}
               <StepInquiryLines inquiries={inquiries.filter((q) => MY_ROAD_STEP[q.step] === s.key)} whose="this" markPrivate className="mt-3" />{" "}
               {posted ? (
                 <Link href={posted.href} className="link mt-2 inline-flex min-h-11 items-center gap-1 text-base font-semibold">

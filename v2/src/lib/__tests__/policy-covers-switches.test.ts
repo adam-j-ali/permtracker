@@ -3,7 +3,6 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { FIRM_ROAD_ESTIMATES_OPEN } from "@/lib/firmRoadFigures";
 import { JOB_LEVEL_QUESTIONS_OPEN } from "@/lib/myCase/jobLevelQuestions";
 import { SEARCH_MISS_ON } from "@/lib/funnelEvents";
 import { UPDATES_SEEN_ON } from "@/lib/uscis/updatesSeen";
@@ -56,7 +55,7 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
   },
   {
     name: "EMPLOYER_WEEK_OPEN (the employers someone follows, and those on their cases, in the Monday email)",
-    // A Convex setting (convex/lib/employerWeek.ts employerWeekOpen), so the text stays whatever it says.
+    // A Convex setting (convex/lib/savedFactUses.ts employerWeek), so the text stays whatever it says.
     on: true,
     heading: "Case Data",
     says: passage("Your Monday email can also say what DOL did that week", "which we find from their DOL case numbers"),
@@ -146,7 +145,8 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
   },
   {
     name: "FIRM_ROAD_ESTIMATES_OPEN (an estimate on a firm's client's asylum, TPS or other such case)",
-    on: FIRM_ROAD_ESTIMATES_OPEN,
+    // A Convex setting (convex/lib/savedFactUses.ts clientEstimates), so the text stays whatever it says.
+    on: true,
     heading: "Case Data",
     says: phrase("and when each step may be decided"),
   },

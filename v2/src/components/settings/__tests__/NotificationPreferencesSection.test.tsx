@@ -71,6 +71,8 @@ const mockUnsubscribeFromPush = vi.fn(() => Promise.resolve());
 vi.mock("../MailSubscriptionsCard", () => ({
   MailSubscriptionsCard: () => <div data-testid="mail-subscriptions" />,
 }));
+// So does the question about the Monday email's employers (SavedFactAsk.test.tsx).
+vi.mock("@/components/cases/detail/SavedFactAsk", () => ({ SavedFactAsk: ({ uses }: { uses: string[] }) => <div data-testid={`ask-${uses[0]}`} /> }));
 // So does the Telegram account row (TelegramAccountRow.test.tsx).
 vi.mock("../TelegramAccountRow", () => ({
   TelegramAccountRow: () => <div data-testid="telegram-account" />,

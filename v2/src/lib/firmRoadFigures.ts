@@ -4,14 +4,12 @@
  * Always: a link to the page for the step's form, which reads nothing the case holds. It names a posted time only where
  * USCIS posts one: it posts none for the I-589.
  *
- * Behind FIRM_ROAD_ESTIMATES_OPEN: when the step is likely decided and whether USCIS can be asked about it, counted
- * from the client's own filing day and field office. The Privacy Policy says a client's dates on these kinds of case
- * show the steps and send reminders, and doesn't name an estimate, so it's off until its line is live.
+ * When the step is likely decided and whether USCIS can be asked about it, counted from the client's own filing day and
+ * field office, is a new use of dates already saved: ClientRoad shows it only to an account that allows it
+ * (convex/lib/savedFactUses.ts `clientEstimates`, off until FIRM_ROAD_ESTIMATES_OPEN is on).
  */
 import type { MyRoadStep } from "./myCase/road";
 import { FORM_PAGES } from "./uscisForms";
-
-export const FIRM_ROAD_ESTIMATES_OPEN = false;
 
 export const STEP_FORM: Partial<Record<MyRoadStep["key"], string>> = {
   asylum: "I-589",
