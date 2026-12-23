@@ -77,7 +77,7 @@ export function BulletinWeekly(d: DigestData) {
                   Check a case
                 </EmailButton>
                 <Text className="em-text-secondary" style={styles.doorNote}>
-                  Any PERM, wage-request, LCA, H-2A or H-2B number, live from DOL.
+                  Any PERM, wage-request, LCA (the wage filing an H-1B needs), H-2A or H-2B number, live from DOL.
                 </Text>
               </td>
               <td style={styles.doorLast}>

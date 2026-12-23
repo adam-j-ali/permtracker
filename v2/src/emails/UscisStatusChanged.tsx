@@ -27,6 +27,8 @@ import { EmailButton, EmailLayout, EmailLinkList, NextStepsBlock, StatusRail } f
 import { MONO_STACK, SANS_STACK } from "./components/QueueStamp";
 import { RatingRow } from "./components/RatingRow";
 import type { NextSteps } from "../../convex/lib/alertNextSteps";
+import { TermNotes } from "./components/TermNotes";
+import { stepTexts } from "../lib/emailTerms";
 
 export interface UscisChangedItem {
   receipt: string;
@@ -128,6 +130,8 @@ export function UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next = nul
           </EmailButton>
         </Section>
       ) : null}
+
+      <TermNotes texts={stepTexts(next)} />
 
       {next ? (
         <Section style={styles.next}>
