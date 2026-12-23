@@ -37,7 +37,7 @@ import { slotNamed } from "@/lib/uscisForms";
 import type { RecordFigure } from "@/lib/recordCounts";
 import { OfficeQuartersPick, type NationalQuarter, type OfficeQuarterCounts } from "@/components/uscis/OfficeQuartersPick";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
-import { officeHref } from "@/lib/uscisOffices";
+import { officeHref, POSTED_PLACES } from "@/lib/uscisOffices";
 import { getI485OfficeQuarters, getI485Offices } from "@/lib/db/uscisQuarterly";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -262,6 +262,18 @@ export default async function I485ByFieldOfficePage() {
               <Link href="/guides/which-uscis-office-has-your-case" className="link">
                 how to check which office has your case
               </Link>
+              .
+            </p>{" "}
+            <p className="mt-2 max-w-2xl text-base leading-relaxed">
+              <KeepWhole>{"Places USCIS posts times for that aren't in that file: "}</KeepWhole>
+              {POSTED_PLACES.map((o, i) => (
+                <span key={o.code}>
+                  {i > 0 ? ", " : ""}
+                  <Link href={`/i485-by-field-office/${o.slug}`} className="link inline-flex min-h-11 items-center">
+                    {o.name}
+                  </Link>
+                </span>
+              ))}
               .
             </p>{" "}
             <div className="mt-4">

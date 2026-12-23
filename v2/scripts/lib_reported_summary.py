@@ -149,7 +149,7 @@ SIDE_STEPS = (
     _s("stem-card", "STEM OPT work permit approved to the card in hand", "stem_approved", "stem_card", "side"),
 )
 # The steps an office's own summary carries (the I-485's), and a consulate's (its own two).
-OFFICE_STEPS = tuple(x["id"] for x in STEPS if x["group"] == "i485")
+OFFICE_STEPS = tuple(x["id"] for x in STEPS if x["group"] == "i485" or x["id"] in ("i485-rfe-answer", "i485-rfe-decision", "i485j"))
 POST_STEPS = tuple(x["id"] for x in STEPS if x["group"] == "consular")
 # The I-140 on its own, for an office's page and each service center's: filed to approved, one kind of premium and one
 # kind of petition a row, never one blended median (the NIW's premium clock is 45 business days, a PERM-based case's 15).

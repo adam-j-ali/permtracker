@@ -60,7 +60,12 @@ import { I130_MOVED_ID, officePace } from "@/lib/i130Moved";
 import { OfficeGroupPanel, OfficeGroupProvider, OfficeGroupSwitch } from "@/components/uscis/OfficeGroups";
 import { defaultOfficeGroup, OFFICE_GROUPS, type OfficeGroupId } from "@/lib/officeGroups";
 import { basisOf } from "@/lib/communityTimeline";
-import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
+import { PostedFormsTable } from "@/components/uscis/PostedFormsTable";
+import { PostedPlacePage, POSTED_PLACE_WORDS } from "@/components/uscis/PostedPlacePage";
+import { ServiceCenters } from "@/components/uscis/ServiceCenters";
+import { getCenterSummaries } from "@/lib/db/reportedSummary";
+import { getSampleCenters } from "@/lib/db/uscisSample";
+import { getLastPosted, getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { changeWords, officeStanding, waitPapers, yearChange, type YearChange } from "@/lib/uscisPosted";
 import { PostedHistory } from "@/components/uscis/PostedHistory";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
@@ -79,7 +84,7 @@ import {
   standing,
   type OfficeRow,
 } from "@/lib/uscisQuarterlyShape";
-import { USCIS_OFFICES, isCenter, officeBySlug, officePlace, theOffice, type UscisOffice } from "@/lib/uscisOffices";
+import { officeKey, placeHref, postedPlaceBySlug, POSTED_PLACES, sourceCodes, USCIS_OFFICES, isCenter, officeBySlug, officePlace, theOffice, type UscisOffice } from "@/lib/uscisOffices";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { formatInt } from "@/lib/format";
@@ -107,7 +112,7 @@ export const revalidate = 604800;
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return USCIS_OFFICES.map((o) => ({ office: o.slug }));
+  return [...USCIS_OFFICES, ...POSTED_PLACES].map((o) => ({ office: o.slug }));
 }
 
 /** The searched phrase first ("Hartford USCIS field office"), then what the page holds; short enough to keep the site's name. */
@@ -133,7 +138,17 @@ const descriptionOf = (o: UscisOffice) =>
     : `How long each I-485 step took at USCIS's ${officePlace(o)} field office, from cases people reported, beside USCIS's quarterly counts.`;
 
 export async function generateMetadata({ params }: { params: Promise<{ office: string }> }): Promise<Metadata> {
-  const office = officeBySlug((await params).office);
+  const slug = (await params).office;
+  const place = postedPlaceBySlug(slug);
+  if (place) {
+    const { title, description } = POSTED_PLACE_WORDS[place.code]!;
+    const url = `${INDEX}/${place.slug}`;
+    return withSocialCard(
+      { title, description, alternates: { canonical: url }, openGraph: { ...openGraphBase, title: `${title} | PERM Tracker`, description, url } },
+      "i485-by-field-office",
+    );
+  }
+  const office = officeBySlug(slug);
   if (!office) notFound();
   const path = `${INDEX}/${office.slug}`;
   return withSocialCard(
@@ -233,9 +248,20 @@ function spanWords(quarters: number): string {
 }
 
 export default async function UscisOfficePage({ params }: { params: Promise<{ office: string }> }) {
-  const office = officeBySlug((await params).office);
+  const slug = (await params).office;
+  const postedPlace = postedPlaceBySlug(slug);
+  if (postedPlace) return <PostedPlacePage place={postedPlace} />;
+  const office = officeBySlug(slug);
   if (!office) notFound();
 
+  // A service center's I-140 parts, and the code the sources write it under (TSC for Texas).
+  const centerSource = sourceCodes(office.code).find((c) => c === "NSC" || c === "TSC");
+  const [centerReports, centerChecks] = centerSource
+    ? await Promise.all([
+        getCenterSummaries().catch(softFail("i485-by-field-office/[office].centers", null)),
+        getSampleCenters().catch(softFail("i485-by-field-office/[office].sampleCenters", null)),
+      ])
+    : [null, null];
   const [quarters, posted, shared, ownPosted, reported, reportedAt, summary, sample, n400Rows, i130Rows] = await Promise.all([
     getI485OfficeQuarters(),
     getUscisPosted(),
@@ -388,9 +414,16 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
   // Every form USCIS times at this office (the N-400, a family-based I-485 and the rest), not only the I-485.
   const officeForms = posted
     ? posted.newest
-        .filter((r) => r.office === office.code && r.posted !== null)
+        .filter((r) => officeKey(r.office) === office.code && r.posted !== null)
         .sort((a, b) => a.form.localeCompare(b.form) || a.subtype.localeCompare(b.subtype))
     : [];
+  // A service center with nothing in the newest posting: the last figures it did post, dated, under the ones SCOPS
+  // posts for all centers now.
+  const lastPosted =
+    isCenter(office) && officeForms.length === 0 && posted
+      ? await getLastPosted(sourceCodes(office.code).join(",")).catch(softFail("i485-by-field-office/[office].lastPosted", null))
+      : null;
+  const scopsNow = lastPosted && posted ? posted.newest.filter((r) => r.office === "SCD") : [];
   const postedMonths = postedRow && postedRow.posted !== null ? postedRow.posted : null;
   // USCIS's one posted I-751 time, for every field office together: it posts none for one office.
   const i751 = !center && posted ? posted.newest.find((r) => r.form === "I-751" && r.office === ALL_FIELD_OFFICES) : undefined;
@@ -1084,38 +1117,37 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
               USCIS&apos;s posted time at {office.name} for each form it lists here, posted {formatAsOf(posted.published)}: the time
               within which it finished 8 cases in 10.
             </p>{" "}
-            <ScrollBox className="mt-4 max-w-3xl" label={`Every form USCIS times at ${office.name}`}>
-              <table className="w-full text-left text-base">
-                <thead>
-                  <tr>
-                    <th scope="col" className="py-2 pr-4 font-semibold">
-                      Form{" "}
-                    </th>
-                    <th scope="col" className="py-2 pr-4 font-semibold">
-                      What it is{" "}
-                    </th>
-                    <th scope="col" className="py-2 font-semibold">
-                      Posted time{" "}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {officeForms.map((r) => (
-                    <tr key={`${r.form}-${r.subtype}`} className="border-t-2 border-border">
-                      <td className="py-2 pr-4 font-mono">
-                        <KeepWhole>{r.form}</KeepWhole>{" "}
-                      </td>
-                      <td className="py-2 pr-4">{r.label ?? r.subtype}{" "}</td>
-                      <td className="py-2 font-mono">
-                        {r.posted} {r.posted === 1 ? "month" : "months"}{" "}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </ScrollBox>
+            <PostedFormsTable rows={officeForms} label={`Every form USCIS times at ${office.name}`} />
           </section>
         ) : null}{" "}
+
+        {lastPosted && posted ? (
+          <section id="every-form" className="mt-12 scroll-mt-24" aria-labelledby="every-form-h">
+            <h2 id="every-form-h" className="font-heading text-2xl font-bold">
+              Posted times for this center
+            </h2>{" "}
+            {scopsNow.length > 0 ? (
+              <>
+                <h3 className="mt-4 font-heading text-xl font-bold">Now, for all service centers together</h3>{" "}
+                <p className="mt-2 max-w-3xl text-base text-muted-foreground">
+                  <KeepWhole>{`USCIS's ${day(posted.published)} posting, under `}</KeepWhole>
+                  <Link href={placeHref("SCD")!} className="link">
+                    Service Center Operations (SCOPS)
+                  </Link>
+                  .
+                </p>{" "}
+                <PostedFormsTable rows={scopsNow} label="Posted times for all service centers together" />
+              </>
+            ) : null}{" "}
+            <h3 className="mt-8 font-heading text-xl font-bold">{`Last posted for this center, ${day(lastPosted.published)}`}</h3>{" "}
+            <p className="mt-2 max-w-3xl text-base text-muted-foreground">
+              <KeepWhole>{`These are old figures, from ${day(lastPosted.published)}. USCIS hasn't posted a time for this center on its own since.`}</KeepWhole>
+            </p>{" "}
+            <PostedFormsTable rows={lastPosted.rows} label={`Times last posted for the ${office.name} on ${day(lastPosted.published)}`} />
+          </section>
+        ) : null}{" "}
+
+        {centerSource ? <ServiceCenters reports={centerReports} checks={centerChecks} only={centerSource} /> : null}{" "}
 
         {i751 && i751.posted !== null && posted ? (
           <p className="mt-6 max-w-3xl text-base leading-relaxed">

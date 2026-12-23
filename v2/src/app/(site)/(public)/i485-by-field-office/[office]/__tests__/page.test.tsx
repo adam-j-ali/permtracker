@@ -27,7 +27,7 @@ const getN400OfficeQuarters = vi.fn(async () => ({ newest: null, rows: [] }) as 
 const getI130OfficeQuarters = vi.fn(async () => ({ newest: null, rows: [] }) as unknown);
 vi.mock("@/lib/db/uscisQuarterly", () => ({ getI485OfficeQuarters, getN400OfficeQuarters, getI130OfficeQuarters }));
 const getPostedHistory = vi.fn(async () => [] as [string, number][]);
-vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted, getPostedHistory }));
+vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted, getPostedHistory, getLastPosted: async () => null }));
 vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => null }));
 const queryStatic = vi.fn();
 vi.mock("@/lib/convexStatic", () => ({ queryStatic }));
@@ -35,11 +35,11 @@ const getOfficeReportedCases = vi.fn();
 const getReportedCasesBuiltAt = vi.fn(async () => Date.UTC(2026, 10, 19, 18, 16));
 vi.mock("@/lib/db/communityReports", () => ({ getOfficeReportedCases, getReportedCasesBuiltAt }));
 const getSampleMonths = vi.fn(async () => null as unknown);
-vi.mock("@/lib/db/uscisSample", () => ({ getSampleMonths }));
+vi.mock("@/lib/db/uscisSample", () => ({ getSampleMonths, getSampleCenters: async () => null }));
 // The office's figures over every source, the shared timelines among them (the hourly build's summary, D7).
 const getOfficeSummary = vi.fn(async () => null as PlaceSummary | null);
 const getOfficeFamilySummary = vi.fn(async () => null as PlaceSummary | null);
-vi.mock("@/lib/db/reportedSummary", () => ({ getOfficeSummary, getOfficeFamilySummary }));
+vi.mock("@/lib/db/reportedSummary", () => ({ getOfficeSummary, getOfficeFamilySummary, getCenterSummaries: async () => null }));
 
 const { default: UscisOfficePage, generateStaticParams, generateMetadata } = await import("../page");
 
@@ -420,7 +420,7 @@ describe("a USCIS office's page", () => {
   });
 
   it("is a page for every office in the list and for nothing else", async () => {
-    expect(generateStaticParams()).toHaveLength(99);
+    expect(generateStaticParams()).toHaveLength(103);
     await expect(UscisOfficePage({ params: Promise.resolve({ office: "not-an-office" }) })).rejects.toThrow("NOT_FOUND");
     await expect(generateMetadata({ params: Promise.resolve({ office: "not-an-office" }) })).rejects.toThrow("NOT_FOUND");
   });

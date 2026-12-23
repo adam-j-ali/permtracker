@@ -15,7 +15,7 @@ import {
 import { MONTH_FORMS } from "@convex/lib/monthAlerts";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { offersPremium } from "@/lib/uscisPremium";
-import { USCIS_OFFICES, isCenter } from "@/lib/uscisOffices";
+import { POSTED_PLACES, USCIS_OFFICES, isCenter } from "@/lib/uscisOffices";
 import { reviewStages, stageInSentence } from "@/components/rfi/stageMeta";
 import questionMap from "../../../scripts/data/question_map.json";
 
@@ -221,6 +221,10 @@ export function staticIndex(): SiteIndexEntry[] {
       "USCIS offices",
       `${o.code} ${o.state} uscis ${center ? "service center" : "field office fo"} i-485 i485 pending approved timeline timelines biometrics interview how long`,
     );
+  }
+  // The places USCIS posts times for outside the quarterly file ("scops processing time", "ipo eb-5").
+  for (const o of POSTED_PLACES) {
+    add({ href: `/i485-by-field-office/${o.slug}`, name: `${o.name}: posted times` }, "USCIS offices", `${o.code} uscis processing time posted forms how long`);
   }
   // One page per review stage, under the words people type ("perm reconsideration how long", "rfi issued wait").
   for (const s of reviewStages()) {
