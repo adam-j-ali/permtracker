@@ -25,7 +25,7 @@ describe("every live case of the account on one calendar", () => {
       ["h1b", "2027-09-30", "In H-1B status: status ends"],
     ]);
     expect(ahead.map((r) => r.of?.title)).toEqual([
-      "Your green card after asylum", "Your green card through a job", "Your child's case", "Your K-1 fiancé(e) visa", "Your H-1B",
+      "Your asylum case", "Your green card through a job", "Your child's case", "Your K-1 fiancé(e) visa", "Your H-1B",
     ]);
   });
 

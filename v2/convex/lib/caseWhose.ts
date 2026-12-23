@@ -12,6 +12,7 @@
  * employment case of their own, one that holds its category is named by it ("Your EB-5 green card"), so two never
  * read the same.
  */
+import { yourCaseOfKind } from "./caseLabel";
 import { greenCardKindName, roadNameOf } from "./road/caseRoadView";
 import { caseBasisOf, hasNoGreenCard, isEbCategory, type CaseBasis } from "./perm/greenCard";
 import { CASE_TYPE_LABELS, caseTypeOf, type CaseType } from "./perm/workVisa";
@@ -79,9 +80,7 @@ export function caseNameOf(c: WhoseRow, cases: readonly WhoseRow[]): CaseName {
         : visa
           ? `Your ${CASE_TYPE_LABELS[visa]}`
           : byCategory(c, cases) ??
-            (kind
-            ? `Your ${/^Green card/.test(kind) ? `g${kind.slice(1)}` : kind}`
-            : "Your case");
+            (kind ? yourCaseOfKind(c.caseBasis) : "Your case");
   const title = roadNameOf(c, generated);
   return { title, named: title !== generated };
 }
