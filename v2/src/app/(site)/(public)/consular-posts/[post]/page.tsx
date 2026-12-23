@@ -29,7 +29,7 @@ import { EmptyState } from "@/components/data/EmptyState";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { InterviewEstimate } from "@/components/consular/InterviewEstimate";
 import { searchOn } from "@/lib/search/switch";
-import { onlyName } from "@/lib/search/rowsHref";
+import { onlyName, searchRows } from "@/lib/search/rowsHref";
 import { schedulingReadings } from "@/lib/consular/interviewEstimate";
 import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -366,6 +366,14 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
           />
         </SearchParamsBoundary>
       ) : null}
+
+      {charted && searchOn() && post.listed && onlyName(post.listed, index.posts.flatMap((p) => (p.listed ? [p.listed] : []))) ? (
+        <p className="mt-3">
+          <Link href={searchRows("iv-scheduling", { post: post.listed })} prefetch={false} className="link inline-flex min-h-11 items-center text-base font-semibold">
+            {`See rows: every scheduling update for ${post.name}`}
+          </Link>
+        </p>
+      ) : null}{" "}
 
       {issued.length ? (
         <SearchParamsBoundary>
