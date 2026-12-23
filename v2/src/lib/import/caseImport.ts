@@ -480,6 +480,9 @@ const V2_DATE_FIELDS = [
   "closedAt",
 ];
 
+/** The same dates for the import screen's row editor (rowEdit.ts); the day a case was closed isn't one it edits. */
+export const IMPORT_DATE_FIELDS: readonly string[] = V2_DATE_FIELDS.filter((f) => f !== "closedAt");
+
 // ============================================================================
 // RFE/RFI CONVERSION
 // ============================================================================
@@ -789,7 +792,7 @@ export async function parseCaseImportFile(file: File): Promise<ImportResult> {
  * Give a certified case without an expiration date the one the server would
  * store (certification + 179 days, the date DOL prints), and report it.
  */
-function fillMissingExpiration(c: Record<string, unknown>, row: number): FilledExpiration | null {
+export function fillMissingExpiration(c: Record<string, unknown>, row: number): FilledExpiration | null {
   // The normalized case carries the case document's field names.
   const cert = c.eta9089CertificationDate;
   if (typeof cert !== "string" || !cert || c.eta9089ExpirationDate) return null;
