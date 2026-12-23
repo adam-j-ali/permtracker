@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { caseRoadView, nowStepLabel, PROOFS, type RoadCase } from "../caseRoadView";
 import { myCaseRoad } from "../myCase/road";
-import { bulletinSentence, visaCurrentOf, type LineReading } from "../visaAvailability";
+import { bulletinSentence, i485FilingSentence, visaCurrentOf, type LineReading } from "../visaAvailability";
 
 // A step is ticked done only with evidence: its own decision (an approval date, or an approved status read from its
 // receipt), or a later recorded step that can't exist without it. Filed or received is under way; nothing is ahead.
@@ -152,18 +152,16 @@ describe("what the month's bulletin means for the case", () => {
   const neither = { finalAction: false, datesForFiling: false };
 
   it("reads a consular case in State's frame, and never as an I-485, whatever chart USCIS names", () => {
-    const at = (current: typeof both) => bulletinSentence({ path: "consular", i485Filed: false, month, current, uscisChart: "Dates for Filing" })!;
+    const at = (current: typeof both) => bulletinSentence({ path: "consular", i485Filed: false, month, current })!;
     expect(at(both)).toMatch(/^For December 2026, your priority date is current on the Final Action chart\. A visa is ready for issuance, subject to your assigned post's scheduling times and your eligibility\.$/);
     expect(at(filing)).toMatch(/current on the Dates for Filing chart, so your case is ready for the National Visa Center \(NVC\): NVC issues its welcome letter and begins accepting your visa application\. A visa can be issued once your priority date is current on the Final Action chart too\.$/);
     expect(at(neither)).toMatch(/isn't current on either chart yet/);
     for (const c of [both, filing, neither]) expect(at(c)).not.toMatch(/I-485/);
   });
 
-  it("tells an adjustment whether it can file, by USCIS's chart, and once filed whether it can be approved", () => {
-    expect(bulletinSentence({ path: "adjustment", i485Filed: false, month, current: filing, uscisChart: "Dates for Filing" })).toMatch(/^You can file your I-485 now/);
-    expect(bulletinSentence({ path: "adjustment", i485Filed: false, month, current: filing, uscisChart: "Final Action Dates" })).toMatch(/^Not yet for the I-485/);
-    expect(bulletinSentence({ path: "adjustment", i485Filed: false, month, current: both, uscisChart: null })).toBeNull();
-    expect(bulletinSentence({ path: "adjustment", i485Filed: true, month, current: filing, uscisChart: "Dates for Filing" })).toMatch(/^Your I-485 is filed\. .*isn't current on the Final Action chart, the one USCIS approves I-485s by/);
+  it("tells a filed I-485 whether it can be approved, and leaves an unfiled one to the filing sentence", () => {
+    expect(bulletinSentence({ path: "adjustment", i485Filed: true, month, current: filing })).toMatch(/^Your I-485 is filed\. .*isn't current on the Final Action chart/);
+    expect(bulletinSentence({ path: "adjustment", i485Filed: false, month, current: both })).toBeNull();
   });
 });
 
@@ -225,5 +223,39 @@ describe("a spouse or child on the main applicant's petition (a derivative)", ()
 
   it("keeps every step for a spouse with a case of their own", () => {
     expect(Object.keys(stateOf({ ...derivative, derivative: undefined }))).toContain("i140");
+  });
+});
+
+describe("whether an unfiled I-485 can be filed, once State has printed next month's bulletin", () => {
+  // December's Dates for Filing cutoff is before this priority date; January's is past it.
+  const cell = (iso: string) => ({ EB2: { india: iso } });
+  const bulletins = [
+    { bulletinMonth: "2026-12", finalAction: cell("01JAN14"), datesForFiling: cell("01JAN15") },
+    { bulletinMonth: "2027-01", finalAction: cell("01MAY14"), datesForFiling: cell("01JUN15") },
+  ] as never;
+  const ask = (charts: { month: string; chart: "Dates for Filing" | "Final Action Dates" | null }[] | null, today: string, priorityDate = "2015-03-01") =>
+    i485FilingSentence({ bulletins, charts, category: "EB2", country: "india" as never, priorityDate, today });
+  const DEC = { month: "2026-12", chart: "Dates for Filing" as const };
+  const JAN = { month: "2027-01", chart: "Dates for Filing" as const };
+
+  it("reads December's chart against December's cutoff, never January's", () => {
+    expect(ask([DEC], "2026-12-23")).toBe(
+      "Not yet for the I-485: for December 2026, USCIS accepts filings by the Dates for Filing chart, and your priority date isn't current on it. USCIS hasn't named its chart for January 2027 yet.",
+    );
+  });
+
+  it("opens filing on the first of a month that hasn't begun", () => {
+    expect(ask([JAN, DEC], "2026-12-30")).toMatch(/^You can file your I-485 from January 1, 2027: for January 2027, /);
+    expect(ask([JAN, DEC], "2027-01-01")).toMatch(/^You can file your I-485 now: for January 2027, /);
+  });
+
+  it("says now when this month's own chart already reaches the date", () => {
+    expect(ask([JAN, DEC], "2026-12-30", "2014-06-01")).toMatch(/^You can file your I-485 now: for December 2026, /);
+  });
+
+  it("claims nothing from a notice that's a month old, or one that couldn't be read", () => {
+    expect(ask([DEC], "2027-01-02")).toBeNull();
+    expect(ask([{ month: "2026-12", chart: null }], "2026-12-23")).toBeNull();
+    expect(ask(null, "2026-12-23")).toBeNull();
   });
 });

@@ -11,9 +11,11 @@
  * (convex/lib/road/visaFinalAction.ts).
  */
 import { bulletinsOf, type BulletinLine } from "@/lib/bulletinLineHistory";
-import { bulletinLineOf, casePriorityDate, estimatePriorityDate, type ChartKind, type GreenCardFields } from "@/lib/perm";
+import { bulletinLineOf, casePriorityDate, estimatePriorityDate, type BulletinMonth, type ChartKind, type CountryKey, type GreenCardFields } from "@/lib/perm";
+import { filingVerdict } from "@/lib/placeInLine";
 import type { UscisChart } from "@/lib/uscisCharts";
 import type { FinalActionReading } from "@/lib/greenCard/pictures";
+import { longDate, monthYear } from "@convex/lib/months";
 
 /** One line read from /api/bulletin-line: every month it holds, and the chart USCIS names for I-485s this month. */
 export interface LineReading {
@@ -64,8 +66,7 @@ export function lineKeyOf(c: object): string | null {
  *   chart when NVC takes the documents ("may assemble and submit required documents to the Department of State's
  *   National Visa Center, following receipt of notification from the National Visa Center"). Never the I-485.
  * - an I-485 already filed: whether USCIS can approve it, which takes a visa number, so the Final Action chart.
- * - an I-485 not yet filed: whether it can be filed now, by the chart USCIS takes filings by this month; null when
- *   USCIS's notice couldn't be read.
+ * - an I-485 not yet filed: null, since that turns on the chart and the month USCIS names (i485FilingSentence).
  *
  * `month` is the bulletin month in words ("November 2026"); `current` each chart's reading of the priority date.
  */
@@ -74,13 +75,11 @@ export function bulletinSentence({
   i485Filed,
   month,
   current,
-  uscisChart,
 }: {
   path: "adjustment" | "consular" | undefined;
   i485Filed: boolean;
   month: string;
   current: Record<ChartKind, boolean>;
-  uscisChart: UscisChart | null;
 }): string | null {
   if (path === "consular") {
     if (current.finalAction) {
@@ -96,11 +95,50 @@ export function bulletinSentence({
       ? `Your I-485 is filed, and for ${month} your priority date is current on the Final Action chart, the one USCIS approves I-485s by.`
       : `Your I-485 is filed. For ${month}, your priority date isn't current on the Final Action chart, the one USCIS approves I-485s by, so it can't be approved until it is.`;
   }
-  if (!uscisChart) return null;
-  const on = uscisChart === "Dates for Filing" ? current.datesForFiling : current.finalAction;
-  return on
-    ? `You can file your I-485 now: for ${month}, USCIS accepts filings by the ${uscisChart} chart, and your priority date is current on it.`
-    : `Not yet for the I-485: for ${month}, USCIS accepts filings by the ${uscisChart} chart, and your priority date isn't current on it.`;
+  return null;
+}
+
+/** One month of USCIS's notice, and the chart it takes this kind of filing by. */
+export interface ChartMonth {
+  month: string;
+  chart: UscisChart | null;
+}
+
+/**
+ * Whether an I-485 not yet filed can be, each month read against its own bulletin and the chart USCIS named for that
+ * month. State prints the next month's bulletin weeks early, so the newest cutoffs are never set against this month's
+ * chart, and a month that hasn't begun is said as the day filing opens. Null when USCIS's notice couldn't be read.
+ */
+export function i485FilingSentence({
+  bulletins,
+  charts,
+  category,
+  country,
+  priorityDate,
+  today,
+}: {
+  bulletins: readonly BulletinMonth[];
+  charts: readonly ChartMonth[] | null;
+  category: string;
+  country: CountryKey;
+  priorityDate: string;
+  today: string;
+}): string | null {
+  const thisMonth = today.slice(0, 7);
+  const verdicts = (charts ?? [])
+    .filter((c) => c.month >= thisMonth)
+    .sort((a, b) => a.month.localeCompare(b.month))
+    .flatMap((c) => filingVerdict(bulletins, c.month, c.chart, category, country, priorityDate) ?? []);
+  const last = verdicts.at(-1);
+  if (!last) return null;
+  const open = verdicts.find((v) => v.can);
+  if (open) {
+    const when = open.month === thisMonth ? "now" : `from ${longDate(`${open.month}-01`)}`;
+    return `You can file your I-485 ${when}: for ${monthYear(open.month)}, USCIS accepts filings by the ${open.chart} chart, and your priority date is current on it.`;
+  }
+  const newest = bulletins.map((b) => b.bulletinMonth).sort().at(-1);
+  const unnamed = newest && newest > last.month ? ` USCIS hasn't named its chart for ${monthYear(newest)} yet.` : "";
+  return `Not yet for the I-485: for ${monthYear(last.month)}, USCIS accepts filings by the ${last.chart} chart, and your priority date isn't current on it.${unnamed}`;
 }
 
 /**
