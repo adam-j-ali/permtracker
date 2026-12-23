@@ -62,6 +62,24 @@ export interface ReportedBins {
   counts: number[];
 }
 
+/** The fewest people a share is said of. */
+export const SHARE_MIN_PEOPLE = 20;
+
+/**
+ * The whole percent of the bucketed people who took more (or fewer) days than `days`, never overstated: only buckets
+ * wholly past the one `days` falls in are counted, and the percent is rounded down. With the count it's out of; null
+ * under SHARE_MIN_PEOPLE.
+ */
+export function shareBeyond(bins: ReportedBins | null | undefined, days: number, side: "more" | "fewer"): { percent: number; of: number } | null {
+  if (!bins || days < 0) return null;
+  const of = bins.counts.reduce((a, b) => a + b, 0);
+  if (of < SHARE_MIN_PEOPLE) return null;
+  const at = Math.min(Math.floor(days / bins.width), bins.counts.length - 1);
+  const past = side === "more" ? bins.counts.slice(at + 1) : bins.counts.slice(0, at);
+  // Capped at 99: a bucketed share never reads as everyone.
+  return { percent: Math.min(99, Math.floor((100 * past.reduce((a, b) => a + b, 0)) / of)), of };
+}
+
 export interface WaitingSummary {
   open: boolean;
   heardDays: number;
