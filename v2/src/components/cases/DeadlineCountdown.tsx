@@ -53,7 +53,7 @@ export function DeadlineCountdown({ deadline, label, className }: { deadline: st
         <span className="text-xs font-semibold leading-tight">{unit}</span>
       </div>{" "}
       <div className="flex min-w-0 flex-col justify-center">
-        <span className="truncate font-semibold leading-tight" title={label}>
+        <span className="break-words font-semibold leading-tight">
           {label}
         </span>{" "}
         <span className="font-mono text-sm text-soft">{formatDeadlineDate(deadline)}</span>
