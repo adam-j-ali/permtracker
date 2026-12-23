@@ -49,7 +49,7 @@ export const ANNUAL_FEE = { dollars: 105, fiscalYear: 2027, setOn: "2026-10-01" 
  */
 export const FEE_PENALTIES_ON_HOLD =
   "USCIS's rule rejects an application when the fee isn't paid. A federal court put that penalty on hold on August 5, 2026, " +
-  "until it rules on the case. USCIS still charges the fee, so pay it by the date on the notice.";
+  "until it rules on the case. USCIS still charges the fee, so pay it on time.";
 
 /**
  * The immigration courts' own annual fee. A judge set aside their memo and form order for it (Asylum Seeker Advocacy

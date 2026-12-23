@@ -25,7 +25,7 @@ describe("breadcrumbTrail", () => {
     ["/uscis-processing-times", ["Home", "USCIS and visas", "USCIS processing times"]],
     ["/uscis-receipt-blocks", ["Home", "USCIS and visas", "USCIS receipt blocks"]],
     ["/pwd-cases", ["Home", "Where every step stands", "Wage requests"]],
-    ["/tools/perm-timeline-calculator", ["Home", "Where every step stands", "Timeline calculator"]],
+    ["/tools/perm-timeline-calculator", ["Home", "Where every step stands", "PERM timeline calculator"]],
     ["/tools/rfi-deadline", ["Home", "Where every step stands", "RFI and audit deadline"]],
     // A calculator nothing files under a step still has the calculators index above it.
     ["/tools/not-a-real-calculator", ["Home", "Where every step stands", "Calculators"]],

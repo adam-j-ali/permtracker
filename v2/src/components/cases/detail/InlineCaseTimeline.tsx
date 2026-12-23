@@ -23,7 +23,7 @@ import { TimelineLegend } from "@/components/timeline/TimelineLegend";
 import { TodayIndicator } from "@/components/timeline/TimelineGrid";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { localDay } from "@/lib/readerToday";
-import { caseRoadOf } from "@/lib/perm";
+import { caseRoadOf, petitionFormOf } from "@/lib/perm";
 
 // ============================================================================
 // TYPES
@@ -349,7 +349,7 @@ export function InlineCaseTimeline({
                     >
                       <span className="min-w-0">
                         <span className={cn("block truncate text-sm font-bold", row.textClass)}>
-                          {keepWhole(row.label)}
+                          {keepWhole(row.stage === "i140" ? petitionFormOf(caseData) : row.label)}
                         </span>{" "}
                         {row.span ? (
                           <span className="block text-sm tabular-nums text-muted-foreground">{row.span.days}</span>
@@ -412,7 +412,7 @@ export function InlineCaseTimeline({
           </div>
         </div>
 
-        <TimelineLegend stages={legendStages} />
+        <TimelineLegend stages={legendStages} petition={petitionFormOf(caseData)} />
       </div>
     </div>
   );

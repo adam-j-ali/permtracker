@@ -415,6 +415,7 @@ export {
   SIDE_STAGES,
   casePriorityDate,
   PRIORITY_DATE_SOURCE_WORDS,
+  prioritySourceWords,
   estimatePriorityDate,
   parseCutoff,
   monthsToReach,

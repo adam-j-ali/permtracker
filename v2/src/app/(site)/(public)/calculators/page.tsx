@@ -15,9 +15,10 @@ import { ArrowRightIcon, ChartBarIcon, CurrencyDollarIcon, MagnifyingGlassIcon }
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PageBasics } from "@/components/data/PageBasics";
-import { CalculatorTour } from "@/components/tools/CalculatorTour";
+import { AppWindow } from "@/components/marketing/AppWindow";
+import { CalculatorTour, OPENING } from "@/components/tools/CalculatorTour";
 import { SITE_URL } from "@/lib/constants/site";
-import { CALCULATOR_PAGES, pageName } from "@/lib/siteMap";
+import { CALCULATOR_PAGES, SECTIONS, pageName } from "@/lib/siteMap";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
@@ -99,6 +100,14 @@ const EXPLORERS = [
 const EXPLORER_HREFS = new Set(EXPLORERS.map((e) => e.href));
 /** The calculators about the reader's own case: every calculator in the site map but the explorers. */
 const CASE_TOOLS = CALCULATOR_PAGES.filter((p) => !EXPLORER_HREFS.has(p.href));
+/** The five the page opens with: one for each long wait and the dates that must not be missed. */
+const START_WITH = [
+  "/tools/green-card-timeline",
+  "/tools/perm-timeline-calculator",
+  "/tools/perm-deadline-calculator",
+  "/tools/i485-queue-position",
+  "/tools/pwd-calculator",
+].flatMap((href) => SECTIONS.filter((p) => p.href === href));
 /** How many of the explorers the site map counts as calculators: the page's count is the site map's. */
 const EXPLORER_TOOL_COUNT = CALCULATOR_PAGES.length - CASE_TOOLS.length;
 
@@ -131,11 +140,26 @@ export default function CalculatorsPage() {
         </p>
       </header>
     </div>{" "}
-    {/* Every calculator, stretch by stretch, each band showing one of them answered. */}
-    <div className="mt-10" data-answer="">
-      <CalculatorTour />
-    </div>{" "}
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
+      <section className="mt-8" data-answer="">
+        <h2 className="font-heading text-2xl font-bold">Start with these</h2>{" "}
+        <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] [&>*]:min-w-0">
+          <ul className="grid grid-cols-1 content-start gap-3 [&>*]:min-w-0">
+            {START_WITH.map((t) => (
+              <li key={t.href} className="border-2 border-border bg-card">
+                <Link href={t.href} className="group flex h-full min-h-11 items-center gap-3 p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <span className="min-w-0">
+                    <span className="block text-base font-bold leading-snug group-hover:underline">{keepWhole(t.name)}</span>{" "}
+                    <span className="mt-1 block text-sm leading-snug text-muted-foreground">{keepWhole(t.does)}</span>
+                  </span>{" "}
+                  <ArrowRightIcon aria-hidden="true" weight="bold" className="ml-auto size-4 shrink-0 text-primary-text" />
+                </Link>{" "}
+              </li>
+            ))}
+          </ul>{" "}
+          <AppWindow url={OPENING.url} shots={OPENING.picture.shots} alt={OPENING.picture.alt} caption={OPENING.caption} />
+        </div>
+      </section>
 
       {/* The hub's real job: route the reader's situation to the right
           tool, in the order the process happens. */}
@@ -188,7 +212,14 @@ export default function CalculatorsPage() {
         </div>
       </section>
 
-      {/* A different shape from the calculator grid on purpose. These take no
+      <section className="mt-12">
+        <h2 className="font-heading text-2xl font-bold">Every calculator, by step</h2>{" "}
+        <div className="mt-4">
+          <CalculatorTour />
+        </div>
+      </section>
+
+      {/* A different shape from the calculator list on purpose. These take no
           input about you, so they get a row of plain records rather than
           another card with a diagram of a mechanism they do not have. */}
       <section className="mt-12">

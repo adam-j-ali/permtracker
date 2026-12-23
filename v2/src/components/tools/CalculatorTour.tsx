@@ -1,22 +1,18 @@
 import { Fragment } from "react";
 import Link from "next/link";
-import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
+import { ArrowRightIcon, CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 import { AppWindow } from "@/components/marketing/AppWindow";
-import { StageBand } from "@/components/scroll/StageBand";
-import { PhoneFold } from "@/components/ui/phone-fold";
 import type { WindowShots } from "@/components/marketing/AppWindow";
 import { CALCULATOR_SHOTS } from "@/components/tools/calculatorShots";
 import { DATA_SHOTS } from "@/components/tools/dataShots";
 import { GROUPS, SECTIONS, type DataGroup, type DataNavSection } from "@/lib/siteMap";
-import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /**
- * The calculators page as bands in the order a case moves, one after another as the reader scrolls (the attorney
- * page's pinned sideways stage stays that page's alone: owner, Oct 21 2026). Each band is one step of the Data
- * menu, its calculators read from the site map (the same list the menu, the rail and /today draw, so none can
- * drift), beside one of them answered, captured from the site itself with sample inputs.
+ * The calculators page's full list: one fold for each step a case moves through, its calculators read from the site map
+ * (the same list the menu, the rail and /today draw, so none can drift), beside one of them answered, captured from
+ * the site itself with sample inputs. Folded so the page opens on finding one; every link is in the served HTML.
  */
 
 interface BandLook {
@@ -112,30 +108,27 @@ export const LOOK: Partial<Record<DataGroup, BandLook>> = {
 };
 
 /** Every step that has calculators, in the menu's order, with its calculators. */
+/** The step whose picture opens the page, beside the five to start with; its own fold doesn't repeat it. */
+const OPENING_GROUP = "Your case" satisfies DataGroup;
+export const OPENING: BandLook = LOOK[OPENING_GROUP]!;
+
 export const TOOL_BANDS = GROUPS.map((group) => ({ group, tools: SECTIONS.filter((x) => x.group === group && x.tool) })).filter(
   (b) => b.tools.length > 0,
 );
 
-function ToolLinks({ tools, ink }: { tools: readonly DataNavSection[]; ink: boolean }) {
-  const rule = ink ? "border-white/30 dark:border-border" : "border-border";
+function ToolLinks({ tools }: { tools: readonly DataNavSection[] }) {
   return (
-    <ul className={cn("mt-6 border-t-2", rule)}>
+    <ul className="mt-4 border-t-2 border-border">
       {tools.map((t) => (
         <Fragment key={t.href}>
           {" "}
-          <li className={cn("border-b-2", rule)}>
+          <li className="border-b-2 border-border">
             <Link href={t.href} className="group flex min-h-11 items-center gap-3 py-2.5">
               <span className="min-w-0">
                 <span className="block text-base font-bold leading-snug group-hover:underline">{keepWhole(t.name)}</span>{" "}
-                <span className={cn("block text-sm leading-snug", ink ? "text-white/75 dark:text-muted-foreground" : "text-muted-foreground")}>
-                  {keepWhole(t.does)}
-                </span>
+                <span className="block text-sm leading-snug text-muted-foreground">{keepWhole(t.does)}</span>
               </span>{" "}
-              <ArrowRightIcon
-                aria-hidden="true"
-                weight="bold"
-                className={cn("ml-auto size-4 shrink-0", ink ? "text-primary-on-ink dark:text-primary-text" : "text-primary-text")}
-              />
+              <ArrowRightIcon aria-hidden="true" weight="bold" className="ml-auto size-4 shrink-0 text-primary-text" />
             </Link>
           </li>
         </Fragment>
@@ -146,34 +139,29 @@ function ToolLinks({ tools, ink }: { tools: readonly DataNavSection[]; ink: bool
 
 export function CalculatorTour() {
   return (
-    <div>
-      {TOOL_BANDS.map((b, i) => {
+    <div className="border-t-2 border-border">
+      {TOOL_BANDS.map((b) => {
         const look = LOOK[b.group];
         if (!look) throw new Error(`CalculatorTour: the "${b.group}" step has calculators and no band look`);
-        const ink = i % 2 === 1;
         return (
-          <StageBand
-            measure="max-w-7xl px-4 sm:px-6"
-            key={b.group}
-            id={b.group.toLowerCase().replace(/[^a-z0-9]+/g, "-")}
-            index={i}
-            flip={i % 2 === 1}
-            ink={ink}
-            title={b.group}
-            lead={look.lead}
-            picture={
-              // A phone shows the first band's picture and folds the rest under their step's calculators.
-              i === 0 ? (
-                <AppWindow url={look.url} shots={look.picture.shots} alt={look.picture.alt} caption={look.caption} onBand={ink} />
-              ) : (
-                <PhoneFold phoneOnly title={<span className="text-base font-bold">See one answered</span>}>
-                  <AppWindow url={look.url} shots={look.picture.shots} alt={look.picture.alt} caption={look.caption} onBand={ink} />
-                </PhoneFold>
-              )
-            }
-          >
-            <ToolLinks tools={b.tools} ink={ink} />
-          </StageBand>
+          <details key={b.group} id={b.group.toLowerCase().replace(/[^a-z0-9]+/g, "-")} className="group/step border-b-2 border-border">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              <h3 className="min-w-0 font-heading text-xl font-bold leading-tight">{keepWhole(b.group)}</h3>{" "}
+              <span className="text-sm text-muted-foreground">{`${b.tools.length} ${b.tools.length === 1 ? "calculator" : "calculators"}`}</span>{" "}
+              <CaretDownIcon
+                weight="bold"
+                aria-hidden="true"
+                className="ml-auto size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-open/step:rotate-180 motion-reduce:transition-none"
+              />
+            </summary>{" "}
+            <div className="grid grid-cols-1 gap-6 pb-6 lg:grid-cols-2 [&>*]:min-w-0">
+              <div>
+                <p className="text-base leading-relaxed text-muted-foreground">{keepWhole(look.lead)}</p>{" "}
+                <ToolLinks tools={b.tools} />
+              </div>{" "}
+              {b.group === OPENING_GROUP ? null : <AppWindow url={look.url} shots={look.picture.shots} alt={look.picture.alt} caption={look.caption} />}
+            </div>
+          </details>
         );
       })}
     </div>

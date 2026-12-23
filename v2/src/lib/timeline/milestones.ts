@@ -9,6 +9,7 @@
 
 import { addDays, parseISO } from "date-fns";
 import { format } from "date-fns";
+import { petitionFormOf } from "@convex/lib/perm/greenCard";
 import { daysBetween } from "@convex/lib/time";
 import {
   MILESTONE_CONFIG,
@@ -312,7 +313,7 @@ export function extractStepSpans(caseData: CaseWithDates & { caseStatus?: string
     const days = `${n.toLocaleString("en-US")} ${n === 1 ? "day" : "days"}`;
     spans.push({
       field: `${s.stage}Step`,
-      label: `${s.name}, ${days}${decided ? "" : " so far"}`,
+      label: `${s.stage === "i140" ? petitionFormOf(caseData) : s.name}, ${days}${decided ? "" : " so far"}`,
       startDate: start,
       endDate: end,
       stage: s.stage,

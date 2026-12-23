@@ -6,6 +6,7 @@
  * The dates are the case's own. Where the receipt alert has read a newer status from USCIS, its words and day stand
  * beside them, and a decision it read counts as one, without a day: only the case says which day USCIS decided.
  */
+import { petitionFormOf } from "@convex/lib/perm/greenCard";
 import { denialStands } from "@convex/lib/road/caseRoadView";
 import { watchableReceipt } from "@convex/lib/uscisWatch";
 
@@ -55,6 +56,10 @@ interface FormRow {
   word?: string;
   /** The road step whose denial can be reopened or appealed, so a denial is said only while it stands. */
   step?: Parameters<typeof denialStands>[1];
+  /** The decision day is saved without saying which way it went: the card says "Decided" and takes no side. */
+  eitherWay?: true;
+  /** The form's number where the kind of case changes it. */
+  formOf?: (c: Record<string, unknown>) => string;
 }
 
 /** Each form a case can hold dates for, in the order of a road. */
@@ -62,10 +67,11 @@ const FORMS: readonly FormRow[] = [
   { form: "PWD", name: "Wage request", filed: "pwdFilingDate", yes: "pwdDeterminationDate", word: "Issued" },
   { form: "PERM", name: "Labor certification", filed: "eta9089FilingDate", yes: "eta9089CertificationDate", no: "eta9089DenialDate", word: "Certified", step: "perm" },
   { form: "I-130", name: "Family petition", filed: "i130FilingDate", yes: "i130ApprovalDate", no: "i130DenialDate", receipt: "i130ReceiptNumber", step: "i130" },
-  { form: "I-140", name: "Immigrant petition", filed: "i140FilingDate", yes: "i140ApprovalDate", no: "i140DenialDate", receipt: "i140ReceiptNumber", step: "i140" },
+  { form: "I-140", name: "Immigrant petition", filed: "i140FilingDate", yes: "i140ApprovalDate", no: "i140DenialDate", receipt: "i140ReceiptNumber", step: "i140", formOf: (c) => petitionFormOf(c) },
   { form: "I-485", name: "Green card", filed: "i485FilingDate", yes: "i485ApprovalDate", no: "i485DenialDate", receipt: "i485ReceiptNumber", step: "i485" },
   { form: "I-765", name: "Work permit", filed: "eadFilingDate", yes: "eadApprovalDate", receipt: "eadReceiptNumber" },
   { form: "I-131", name: "Travel document", filed: "apFilingDate", yes: "apApprovalDate", receipt: "apReceiptNumber" },
+  { form: "I-589", name: "Asylum", filed: "i589FilingDate", yes: "asylumDecisionDate", receipt: "i589ReceiptNumber", word: "Decided", eitherWay: true },
   { form: "I-821", name: "TPS", filed: "i821FilingDate", yes: "i821ApprovalDate", no: "i821DenialDate", receipt: "i821ReceiptNumber" },
   { form: "I-821D", name: "DACA", filed: "i821dFilingDate", yes: "i821dApprovalDate", no: "i821dDenialDate", receipt: "i821dReceiptNumber" },
   { form: "N-400", name: "Citizenship", filed: "n400FilingDate", yes: "n400ApprovalDate", no: "n400DenialDate", receipt: "n400ReceiptNumber" },
@@ -77,6 +83,8 @@ const FORMS: readonly FormRow[] = [
   { form: "I-539", name: "Change or extension of status", filed: "i539FilingDate", yes: "i539ApprovalDate", no: "i539DenialDate", receipt: "i539ReceiptNumber" },
   { form: "LCA", name: "Labor condition application", filed: "lcaFilingDate", yes: "lcaCertificationDate", word: "Certified" },
   { form: "I-129", name: "H-1B petition", filed: "h1bFilingDate", yes: "h1bApprovalDate", no: "h1bDenialDate", receipt: "h1bReceiptNumber" },
+  { form: "ETA 9142", name: "Temporary labor certification", filed: "h2ApplicationDate", yes: "h2CertificationDate", no: "h2DenialDate", word: "Certified" },
+  { form: "I-129", name: "Temporary worker petition", filed: "h2PetitionFilingDate", yes: "h2PetitionApprovalDate", receipt: "h2ReceiptNumber", formOf: (c) => (c.caseType === "cw1" ? "I-129CW" : "I-129") },
 ];
 
 /** How a status group USCIS's words fall in ends a case; every other group is still waiting. */
@@ -119,11 +127,11 @@ export function caseCards(cases: readonly Row[], today: string, watches: Readonl
       // A final status we read ends the count with no day: `sinceDay` is when a check first saw it, which for a receipt
       // decided before it was followed is years after USCIS decided.
       const decided = approved ?? denied;
-      const tone: CaseCardTone = approved ? "good" : denied ? "bad" : (readEnd ?? "waiting");
+      const tone: CaseCardTone = approved ? (f.eitherWay ? "ended" : "good") : denied ? "bad" : (readEnd ?? "waiting");
       out.push({
         key: `${c._id}-${f.filed}`,
         caseId: c._id,
-        form: f.form,
+        form: f.formOf?.(c) ?? f.form,
         name: f.name,
         whose: WHOSE[String(c.householdRole ?? "")] ?? "own",
         status: approved ? (f.word ?? "Approved") : denied ? "Denied" : readEnd === "good" || readEnd === "bad" ? END_WORDS[readEnd] : (read?.status ?? "Waiting"),

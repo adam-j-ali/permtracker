@@ -185,6 +185,7 @@ export {
 export {
   casePriorityDate,
   PRIORITY_DATE_SOURCE_WORDS,
+  prioritySourceWords,
   estimatePriorityDate,
   parseCutoff,
   monthsToReach,

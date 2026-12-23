@@ -213,7 +213,7 @@ export const SECTIONS: DataNavSection[] = [
   // Three sections of the PERM board (since Dec 1 2026; the old addresses answer 308 to them): each keeps its name in
   // the menu, so a reader who knew it finds it where it was.
   s("processing-times", "PERM", "PERM processing times", "/perm-queue#wait"),
-  t("timeline-calculator", "PERM", "Timeline calculator", "/tools/perm-timeline-calculator", "The likely decision day and its range."),
+  t("timeline-calculator", "PERM", "PERM timeline calculator", "/tools/perm-timeline-calculator", "The likely decision day and its range."),
   s("queue", "PERM", "PERM backlog", "/perm-queue"),
   // One day on one screen, and under it the long record (DOL's pace by week, every day and both sources). The
   // long record was moved to Breakdowns for a day to keep this group at nine, and a reader who knew where it was

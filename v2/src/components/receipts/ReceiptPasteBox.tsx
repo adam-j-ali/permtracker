@@ -5,6 +5,7 @@
  * own address (convex/receiptPaste.ts). Only the numbers read leave the box, never the rest of what was pasted. Folded
  * until opened, and absent while its switch is off.
  */
+import { CaretDownIcon } from "@phosphor-icons/react";
 import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useId, useState } from "react";
@@ -61,8 +62,11 @@ export function ReceiptPasteBox({ room }: { room: Room }) {
   };
 
   return (
-    <details className="border-t border-border px-5 py-1">
-      <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold">Follow many receipts by email</summary>{" "}
+    <details className="group/paste border-t border-border px-5 py-1">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-semibold [&::-webkit-details-marker]:hidden">
+        <span>Follow many receipts by email</span>{" "}
+        <CaretDownIcon weight="bold" aria-hidden="true" className="ml-auto size-4 shrink-0 transition-transform duration-200 group-open/paste:rotate-180 motion-reduce:transition-none" />
+      </summary>{" "}
       {!room.verified ? (
         <p className="pb-4 text-sm">{`Confirm ${room.email} first. Then you can paste your numbers here.`}</p>
       ) : (
