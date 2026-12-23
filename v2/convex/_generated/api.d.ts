@@ -160,6 +160,7 @@ import type * as lib_casePushWords from "../lib/casePushWords.js";
 import type * as lib_caseReceipts from "../lib/caseReceipts.js";
 import type * as lib_caseRestage from "../lib/caseRestage.js";
 import type * as lib_caseWatchRules from "../lib/caseWatchRules.js";
+import type * as lib_caseWhose from "../lib/caseWhose.js";
 import type * as lib_chatLimits from "../lib/chatLimits.js";
 import type * as lib_checkIn from "../lib/checkIn.js";
 import type * as lib_citizenship from "../lib/citizenship.js";
@@ -695,6 +696,7 @@ declare const fullApi: ApiFromModules<{
   "lib/caseReceipts": typeof lib_caseReceipts;
   "lib/caseRestage": typeof lib_caseRestage;
   "lib/caseWatchRules": typeof lib_caseWatchRules;
+  "lib/caseWhose": typeof lib_caseWhose;
   "lib/chatLimits": typeof lib_chatLimits;
   "lib/checkIn": typeof lib_checkIn;
   "lib/citizenship": typeof lib_citizenship;
