@@ -38,7 +38,7 @@ import { format, parseISO } from 'date-fns';
 import { fetchMutation, fetchQuery } from 'convex/nextjs';
 import { api } from '@convex/_generated/api';
 import type { Doc, Id } from '@convex/_generated/dataModel';
-import { calculateRFIDueDate, firstStageOf, petitionFormOf } from '@/lib/perm';
+import { calculateRFIDueDate, RFI_DUE_DAYS, firstStageOf, petitionFormOf } from '@/lib/perm';
 import { rfeEntriesOn, rfeFormsFor, rfeFormWords, type RfeEntryForm } from '@convex/lib/perm/rfeForms';
 import { isValidISODate } from '@convex/lib/dateValidation';
 import { captureError } from '@/lib/sentry';
@@ -490,6 +490,10 @@ export function toStoredMethod(m: { method: string; date: string; endDate?: stri
 
 const methodStart = (x: { date: string; startDate?: string }) => x.startDate || x.date;
 
+/** Said beside an RFI's due day past the usual 30 days, so a mistyped one is caught before it's saved. */
+const lateNote = (received: string, due: string) =>
+  due > calculateRFIDueDate(received) ? ` (more than ${RFI_DUE_DAYS} days after it was received: check it against DOL's letter)` : '';
+
 /**
  * The mutation arguments and plain-words changes for an update, before the
  * stage and rule checks. Exported for tests; `prepareUpdateCase` is the entry.
@@ -557,9 +561,18 @@ export function buildCaseUpdate(
     if (changed) args.additionalRecruitmentMethods = list;
   }
 
-  // RFI: answer the open one, then add a new one. One open RFI at a time.
-  if (params.addRfi || params.rfiResponseSubmittedDate) {
+  // RFI: set the open one's due day, answer it, then add a new one. One open RFI at a time.
+  if (params.addRfi || params.rfiResponseDueDate || params.rfiResponseSubmittedDate) {
     const list = (current.rfiEntries ?? []).map((e) => ({ ...e }));
+    if (params.rfiResponseDueDate) {
+      const open = list.filter((e) => !e.responseSubmittedDate).sort((a, b) => b.receivedDate.localeCompare(a.receivedDate))[0];
+      if (!open) return ask('This case has no open RFI to set a due date on.');
+      if (params.rfiResponseDueDate <= open.receivedDate) return ask(`The RFI's due date has to be after the day it was received, ${day(open.receivedDate)}.`);
+      if (params.rfiResponseDueDate !== open.responseDueDate) {
+        changes.push(`RFI received ${day(open.receivedDate)}: response due ${day(open.responseDueDate)} to ${day(params.rfiResponseDueDate)}${lateNote(open.receivedDate, params.rfiResponseDueDate)}`);
+        open.responseDueDate = params.rfiResponseDueDate;
+      }
+    }
     if (params.rfiResponseSubmittedDate) {
       const open = list.filter((e) => !e.responseSubmittedDate).sort((a, b) => b.receivedDate.localeCompare(a.receivedDate))[0];
       if (!open) return ask('This case has no open RFI to mark answered.');
@@ -572,7 +585,8 @@ export function buildCaseUpdate(
       if (stillOpen) {
         return ask(`This case already has an open RFI, received ${day(stillOpen.receivedDate)}. Ask whether it was answered (rfiResponseSubmittedDate) before adding another.`);
       }
-      const due = calculateRFIDueDate(params.addRfi.receivedDate);
+      const due = params.addRfi.responseDueDate ?? calculateRFIDueDate(params.addRfi.receivedDate);
+      if (due <= params.addRfi.receivedDate) return ask("The RFI's due date has to be after the day it was received.");
       list.push({
         id: newEntryId('rfi'),
         receivedDate: params.addRfi.receivedDate,
@@ -581,7 +595,7 @@ export function buildCaseUpdate(
         ...(params.addRfi.description ? { description: params.addRfi.description } : {}),
         createdAt: now,
       });
-      changes.push(`Add RFI received ${day(params.addRfi.receivedDate)}, response due ${day(due)}`);
+      changes.push(`Add RFI received ${day(params.addRfi.receivedDate)}, response due ${day(due)}${lateNote(params.addRfi.receivedDate, due)}`);
     }
     args.rfiEntries = list;
   }

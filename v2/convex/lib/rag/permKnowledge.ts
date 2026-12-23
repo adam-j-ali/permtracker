@@ -259,15 +259,16 @@ Case Status: I-140 status spans from ETA 9089 certification to expiration. Color
     title: "Request for Information (RFI) Response Rules",
     content: `An RFI (Request for Information) may be issued by the Department of Labor after ETA 9089 is filed, requesting additional documentation or clarification.
 
-RFI Response Rules (20 CFR 656.40(c)):
+RFI Response Rules (20 CFR 656.20(d)):
 - RFI received date must be AFTER ETA 9089 filing date
-- Response due date is STRICTLY 30 calendar days from RFI received date (NOT editable)
-- Response submitted date must be after received date and before due date
+- Response due date is the day DOL's letter prints. The regulation names no number of days; in practice DOL gives 30
+- The app fills in received date + 30 calendar days, and the letter's own day can be typed over it
+- Response submitted date must be on or after received date; one after the due date is saved with a warning
 - Only ONE active RFI allowed at a time - cannot add another until current one is submitted
 
 RFI Lifecycle:
 1. RFI Received: Date DOL issued the RFI
-2. Response Due: Auto-calculated as received date + 30 days (strict, cannot be changed)
+2. Response Due: Filled in as received date + 30 days, or the day printed on DOL's letter
 3. Response Submitted: Date response was filed with DOL
 
 Progress Status:
@@ -276,8 +277,8 @@ Progress Status:
 - Once submitted, tag becomes inactive/hidden
 
 Critical Difference from RFE:
-- RFI due date is STRICT 30 days - no extensions, not editable
-- This is different from RFE where the due date can be manually set/extended
+- An RFI's due date starts filled in as 30 days, and the letter's own day replaces it
+- An RFE's due date is never filled in: it's entered from the USCIS notice
 
 Multiple RFIs:
 - Can have multiple RFIs over the life of a case
@@ -286,7 +287,7 @@ Multiple RFIs:
     metadata: {
       source: "perm_flow.md",
       section: "rfi-rules",
-      cfr: "20 CFR 656.40(c)",
+      cfr: "20 CFR 656.20(d)",
     },
   },
 
@@ -313,7 +314,7 @@ Progress Status:
 
 Key Difference from RFI:
 - RFE due date is EDITABLE and can be set based on the actual RFE notice
-- RFI due date is STRICT 30 days (not editable)
+- RFI due date is filled in as 30 days, and can be replaced with the day on DOL's letter
 - RFE is issued by USCIS during I-140 stage
 - RFI is issued by DOL during ETA 9089 stage
 
@@ -525,7 +526,7 @@ I-140 Stage Validation:
 
 RFI/RFE Validation:
 15. Received date: Must be after parent filing date
-16. Due date: RFI = received + 30 days (strict), RFE = editable
+16. Due date: must be after received. RFI = received + 30 days until the day on DOL's letter is entered, RFE = from the notice
 17. Submitted date: Must be after received, before due
 
 Cascade Logic: When upstream dates change, downstream dates auto-recalculate if affected.`,

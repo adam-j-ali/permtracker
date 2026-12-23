@@ -24,8 +24,8 @@ const STAKES = [
   {
     title: "RFI response",
     severity: "critical",
-    cost: `DOL's request for information gives ${RFI_DUE_DAYS} days. A late answer and the case is denied.`,
-    handled: `Due date set from the RFI date, with reminders ${reminderWords}.`,
+    cost: `DOL's request for information usually gives ${RFI_DUE_DAYS} days. A late answer and the case is denied.`,
+    handled: `Due date filled in from the RFI date, or set to the day on DOL's letter, with reminders ${reminderWords}.`,
   },
   {
     title: "Wage determination expiry",

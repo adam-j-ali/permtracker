@@ -58,7 +58,7 @@ describe("the system prompt's PERM rules match the app's own", () => {
     [`opens ${FILING_WINDOW_WAIT_DAYS} days after the LAST recruitment`],
     [`closes ${FILING_WINDOW_CLOSE_DAYS} days after the FIRST recruitment`],
     [`certification + ${ETA9089_EXPIRATION_DAYS} days`],
-    [`${RFI_DUE_DAYS} calendar days from receipt`],
+    [`${RFI_DUE_DAYS} calendar days from receipt until that day is given`],
     [`within ${DENIAL_REVIEW_DAYS} calendar days of the date on the Final Determination letter`],
     [`within ${DENIAL_REVIEW_DAYS} calendar days of that notice`],
     ['Jan 1 to Apr 1, June 30 of the same year'],

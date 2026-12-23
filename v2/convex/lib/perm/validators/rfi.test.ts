@@ -47,7 +47,7 @@ describe('RFI Validator', () => {
     });
   });
 
-  describe('V-RFI-02: RFI due date must be EXACTLY received + 30 days', () => {
+  describe("V-RFI-02: the due day is the one DOL's letter names, after the received day", () => {
     it('should pass when due date is exactly 30 days after received', () => {
       const result: ValidationResult = validateRFI({
         eta9089_filing_date: null,
@@ -60,23 +60,27 @@ describe('RFI Validator', () => {
       expect(result.errors).toHaveLength(0);
     });
 
-    it('should fail when due date is not exactly 30 days after received', () => {
+    it('takes an earlier day, as a letter dated before it came names, with nothing to say', () => {
+      const result = validateRFI({ eta9089_filing_date: null, rfi_received_date: '2026-03-06', rfi_due_date: '2026-04-01', rfi_submitted_date: '2026-03-20' });
+      expect(result.errors).toEqual([]);
+      expect(result.warnings).toEqual([]);
+    });
+
+    it.each(['2026-03-06', '2026-03-05'])('refuses %s, a day not after it was received', (due) => {
+      const result = validateRFI({ eta9089_filing_date: null, rfi_received_date: '2026-03-06', rfi_due_date: due, rfi_submitted_date: null });
+      expect(result.errors.map((e) => [e.ruleId, e.field])).toEqual([['V-RFI-02', 'rfi_due_date']]);
+    });
+
+    it('warns of a day more than 30 days on, and still takes it', () => {
       const result: ValidationResult = validateRFI({
         eta9089_filing_date: null,
         rfi_received_date: '2026-01-15',
         rfi_due_date: '2026-02-20', // 36 days
-        rfi_submitted_date: null,
+        rfi_submitted_date: '2026-02-01',
       });
 
-      expect(result.valid).toBe(false);
-      expect(result.errors).toHaveLength(1);
-      expect(result.errors[0].ruleId).toBe('V-RFI-02');
-      expect(result.errors[0].severity).toBe('error');
-      expect(result.errors[0].field).toBe('rfi_due_date');
-      expect(result.errors[0].message).toContain(
-        'RFI due date must be exactly 30 days after received date'
-      );
-      expect(result.errors[0].message).toContain('Feb 14, 2026');
+      expect(result.valid).toBe(true);
+      expect(result.warnings.map((w) => [w.ruleId, w.field])).toEqual([['V-RFI-02', 'rfi_due_date']]);
     });
 
     it('should skip validation when dates are null', () => {
@@ -329,7 +333,7 @@ describe('RFI Validator', () => {
       const result: ValidationResult = validateRFI({
         eta9089_filing_date: '2026-03-20',
         rfi_received_date: '2026-01-15', // V-RFI-01: Before ETA filing
-        rfi_due_date: '2026-02-20', // V-RFI-02: Not exactly 30 days (should be 2026-02-14)
+        rfi_due_date: '2026-01-10', // V-RFI-02: Before it was received
         rfi_submitted_date: '2026-02-25', // V-RFI-04: After due date
       });
 

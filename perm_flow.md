@@ -56,9 +56,9 @@ Extra tags:
 	⁃	no add button, just if checked nice cute animation and lotti to open the section, that has all 3, which are required (you can save without having all 3, maybe a warning)
 	⁃	tag that says professional (white/black/grayscale)
 	⁃	RFI after filed while waiting
-	⁃	due 30 days from issue date (rn editable, needs to be strict
+	⁃	due 30 days from issue date (filled in, then replaced by the day on DOL's letter
 	⁃	rfi received date must be after filing date
-	⁃	response due auto 30 days not editable (20 CFR 656.20(d) names no number of days; DOL's letter names the day, 30 days in practice)
+	⁃	response due auto 30 days, editable to the day DOL's letter prints (20 CFR 656.20(d) names no number of days; DOL's letter names the day, 30 days in practice). It must be after the received date, and one more than 30 days after it is saved with a warning. A typed day stays when the received date changes, while it's still after it
 	⁃	response submitted must be on or after the receive date, before response due
 	⁃	only add one until submitted date then can another (only one active one at a time)
 	⁃	red with active or gone if not (how it is now)
@@ -207,7 +207,7 @@ ASK HER ABOUT EMAIL AND NOTIS AND CALENDAR
 
 
 CHECKED AGAINST THE CODE (Dec 22 2026: every date rule above, read beside convex/lib/perm, src/lib/forms/date-constraints.ts and convex/lib/deadlineEnforcementHelpers.ts; convex/lib/perm/permFlowDocument.test.ts holds the numbers)
-	1.	The same in both: the PWD rule, the PWD expiration, every recruitment window and its last day, both Sunday rules, the notice's 10 business days, the job order's 30 days, the ETA 9089 window, the certification's last day, the I-140 dates, the RFI's 30 days, one open RFI or RFE at a time, the audit answer, the denial and BALCA days, and what clears or refills when an earlier date changes
+	1.	The same in both: the PWD rule, the PWD expiration, every recruitment window and its last day, both Sunday rules, the notice's 10 business days, the job order's 30 days, the ETA 9089 window, the certification's last day, the I-140 dates, the RFI's 30 days filled in and the letter's own day in their place, one open RFI or RFE at a time, the audit answer, the denial and BALCA days, and what clears or refills when an earlier date changes
 	2.	Where the code says more than the text above
 	⁃	a professional case's latest additional step may run into the 30-day wait: it only has to end within 180 days of the first step, and by pwded while pwded still limits the case (20 CFR 656.17(e)(1)(ii)). The other two keep the 150-day limit
 	⁃	a professional journal ad may stand in for the 2nd Sunday ad. It can come out on any day, before or after the Sunday ad, and both may run to the end of recruitment
