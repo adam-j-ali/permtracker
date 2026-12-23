@@ -13,6 +13,7 @@ import { SavedReceipts } from "@/components/tools/SavedReceipts";
 import { CaseNumberPost } from "@/components/consular/CaseNumberPost";
 import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
 import { SameMonthStillOpen } from "@/components/uscis/SameMonthStillOpen";
+import { RememberReceipt } from "@/components/uscis/YourReceipt";
 import { ReceiptSampleNote } from "@/components/uscis/ReceiptSampleNote";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import type { StepGroup } from "@/lib/reportedSummary";
@@ -315,6 +316,7 @@ export default async function UscisCaseStatusPage({
         </div>
       ) : null}
       {/* How many cases around it are still open answers the next question, so it sits with the answer. */}
+      {receipt ? <RememberReceipt receipt={receipt} /> : null}
       {receipt ? <ReceiptSampleNote receipt={receipt} form={seen?.form ?? null} /> : null}
       {seen?.form === "I-130" && seen.month ? (
         <>

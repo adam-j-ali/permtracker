@@ -30,6 +30,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { receiptDayCount } from "@/lib/receiptDays";
 import { easternDay } from "@/lib/time";
+import { rememberReceipt } from "@/lib/yourReceipt";
 import { formName, shownStatus, type ReceiptBlockView, type ReceiptFigures, type ReceiptWatchReading } from "@/lib/myReceipts";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, QUEUED_READ_MINUTES } from "@/lib/uscisSample";
@@ -204,7 +205,7 @@ export function blockSentence(b: ReceiptBlockView): string {
 }
 
 /** The receipt's block: its bar and a sentence, the block's full card a tap away, and its page. */
-export function ReceiptBlockSummary({ block }: { block: ReceiptBlockView }) {
+export function ReceiptBlockSummary({ block, receipt }: { block: ReceiptBlockView; receipt: string }) {
   const href = `/uscis-receipt-blocks/${block.block}${block.form ? `#form=${block.form}` : ""}`;
   return (
     <div>
@@ -231,7 +232,7 @@ export function ReceiptBlockSummary({ block }: { block: ReceiptBlockView }) {
           />
         </div>
       </details>{" "}
-      <Link href={href} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+      <Link href={href} onClick={() => rememberReceipt(receipt)} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
         Every case in {block.block}
       </Link>
     </div>
@@ -306,7 +307,7 @@ export function ReceiptPanel({
             </div>
           </div>
         ) : null}{" "}
-        {figures?.block ? <ReceiptBlockSummary block={figures.block} /> : null}{" "}
+        {figures?.block ? <ReceiptBlockSummary block={figures.block} receipt={item.receipt} /> : null}{" "}
         {figures?.reached ? <ReceiptReached reached={figures.reached} /> : null}
       </div>
     </article>

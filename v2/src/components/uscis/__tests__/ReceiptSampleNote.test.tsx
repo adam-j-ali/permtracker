@@ -63,7 +63,9 @@ describe("a typed receipt's note from the sample", () => {
     expect(listed[0]).toBe("IOE0000000015");
     expect(listed[19]).toBe("IOE0000000049");
     const link = container.querySelector('a[href^="/uscis-receipt-blocks/IOE00000/numbers"]');
-    expect(link?.getAttribute("href")).toBe("/uscis-receipt-blocks/IOE00000/numbers?page=3&at=IOE0000000030");
+    // The number goes to the list in this tab's storage, never in the address.
+    expect(link?.getAttribute("href")).toBe("/uscis-receipt-blocks/IOE00000/numbers?page=3");
+    for (const a of container.querySelectorAll("a")) expect(a.getAttribute("href")).not.toContain("IOE0000000030");
   });
 
   it("says how many lower numbers of the same form in the block are still open, of those the sample checked", async () => {
