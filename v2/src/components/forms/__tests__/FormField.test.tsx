@@ -216,4 +216,19 @@ describe('FormField', () => {
   // STYLING
   // ============================================================================
 
+
+  describe('One limit, one line', () => {
+    it("drops the hint when the error states the date's limit, and keeps it for any other error", () => {
+      const field = (error: string) => (
+        <FormField label="Filing date" name="filed" hint="Must be before determination (Jan 5, 2026)" error={error}>
+          <input type="date" />
+        </FormField>
+      );
+      const { rerender } = renderWithProviders(field('Date must be on or before Jan 4, 2026.'));
+      expect(screen.queryByText('Must be before determination (Jan 5, 2026)')).not.toBeInTheDocument();
+      expect(document.querySelector('input')).toHaveAttribute('aria-describedby', 'filed-error');
+      rerender(field('This date must be a Sunday.'));
+      expect(screen.getByText('Must be before determination (Jan 5, 2026)')).toBeInTheDocument();
+    });
+  });
 });
