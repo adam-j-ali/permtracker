@@ -1,6 +1,6 @@
 /**
- * Employers by their PERM cases outside DOL's normal queue: on hold, at RFI or
- * NORD, in supervised recruitment (all DOL's doing), or under appeal (the
+ * Employers by their PERM cases outside DOL's normal queue: on hold, at RFI,
+ * in supervised recruitment (all DOL's doing), or under appeal (the
  * employer's own filing after a denial). The pure half: parsing the document
  * the sweep writes, the two rankings the page prints, and the dated sentences.
  *
@@ -303,7 +303,7 @@ export function holdSinceShort(r: EmployerStageRow, logFrom: string | null): str
   return null;
 }
 
-const APPEAL_STATUSES = ["RECONSIDERATION APPEALS", "BALCA APPEALS", "REQUEST FOR REVIEW"] as const;
+const APPEAL_STATUSES = ["RECONSIDERATION APPEALS", "NORD ISSUED", "BALCA APPEALS", "REQUEST FOR REVIEW"] as const;
 
 /**
  * "216 on hold, 3 at RFI, 26 under appeal": the cases outside the queue,

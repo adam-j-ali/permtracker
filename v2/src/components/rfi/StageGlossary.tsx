@@ -146,12 +146,16 @@ export const ENTRIES: Entry[] = [
   {
     status: "NORD ISSUED",
     gloss:
-      "A deficiency DOL found in the recruitment run before filing.",
+      "DOL kept its denial after a request to reconsider.",
     what:
-      "A notice about a deficiency DOL found in the recruitment the employer ran before filing.",
-    next: "The employer responds and the analyst decides.",
+      "The Notice of Reconsideration Decision. The employer asked the certifying officer to look at a denial again, and the officer kept it.",
+    next:
+      "The employer can ask the appeals board (BALCA) to review the denial. DOL doesn't send the case there by itself. Without a request, DOL lists the case as denied.",
+    deadline:
+      "30 calendar days from the date on the notice to ask the board for a review, in writing.",
+    cite: { label: "20 CFR 656.26", section: "656.26" },
     unsourced:
-      "We couldn't confirm what NORD stands for from any DOL or OFLC publication, so this page doesn't expand the acronym or guess at it. The data does show where these cases sit: every one of them was filed inside a single four-month window. That's the signature of a batch review.",
+      "The name comes from DOL's proposed rule of November 17, 2026 (91 FR 73916), which spells the acronym out. The current rules don't use the word.",
   },
   {
     status: "SUPERVISED RECRUITMENT",

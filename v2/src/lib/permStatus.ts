@@ -117,11 +117,11 @@ const MEANINGS: Record<string, Omit<StatusMeaning, "status" | "label">> = {
   "NORD ISSUED": {
     kind: "action",
     summary:
-      "DOL publishes no expansion of this acronym and no definition of the state, so this page won't put one on it. The data shows only that it's a pending state, and that it holds very few cases.",
+      "DOL looked at the denial again and kept it. NORD is its Notice of Reconsideration Decision, the letter an employer gets when its request for reconsideration is turned down.",
     action:
-      "The notice itself says what DOL wants and by when. The employer's attorney has it.",
-    deadline: null,
-    cite: null,
+      "The employer can ask the Board of Alien Labor Certification Appeals (BALCA) to review the denial. It has to ask in writing, because DOL doesn't send the case on by itself. If it doesn't ask in time, DOL lists the case as denied.",
+    deadline: "30 calendar days from the date on the notice.",
+    cite: { label: "20 CFR 656.26(a)(2)(i)", href: CFR("656.26") },
   },
   "DETERMINATION ISSUED": {
     kind: "queue",

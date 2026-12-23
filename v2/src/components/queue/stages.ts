@@ -43,6 +43,8 @@ export const APPEAL_STATUSES: ReadonlySet<string> = new Set([
   // A reconsideration request at which DOL asked the employer for more: still the appeal, not the ordinary
   // queue (2 cases on Oct 25 2026, which the default had put out of filing order).
   "RECONSIDERATION APPEALS - RFI ISSUED",
+  // The Notice of Reconsideration Decision: DOL kept its denial, and the employer has 30 days to go to the Board.
+  "NORD ISSUED",
   "REQUEST FOR REVIEW",
   "DENIED - BALCA DISMISSED",
 ]);
@@ -141,7 +143,7 @@ export const STAGE_META: Record<QueueStage, StageMeta> = {
   },
   held: {
     label: "Out of filing order",
-    gloss: "on hold, at RFI, NORD, audit or supervised recruitment",
+    gloss: "on hold, at RFI, audit or supervised recruitment",
     fill: "bg-chart-blue",
     ink: "text-data-warn-ink",
   },

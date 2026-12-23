@@ -38,7 +38,7 @@ import { stageEntry } from "@/components/rfi/StageGlossary";
 import { stageBasics } from "@/components/rfi/stageBasics";
 import { MoveBar, MoveKey } from "@/components/rfi/StepByStep";
 import { StageWaitChart, StageWeekBars } from "@/components/rfi/StageWaitCharts";
-import { GROUP_STYLE, reviewStages, stageFromSlug, stageInSentence, stageMeta, stageTitle } from "@/components/rfi/stageMeta";
+import { GROUP_STYLE, reviewStages, stageFromSlug, stageInSentence, stageMeta, stageTitle, startsAtDenial } from "@/components/rfi/stageMeta";
 import { metadataTitle } from "@/lib/pageTitle";
 import { PanelTabs } from "@/components/ui/panel-tabs";
 import { buttonVariants } from "@/components/ui/button";
@@ -50,7 +50,7 @@ import { getFreshness } from "@/lib/db/publicData";
 import { getReviewStages, getStageCohorts, getStageHistory, stageListing } from "@/lib/db/rfi";
 import { getStageStats, stageDurationFor } from "@/lib/db/stageStats";
 import { formatAsOf, formatMonth } from "@/lib/dolFormat";
-import { formatDays, formatInt, formatShareOf } from "@/lib/format";
+import { formatDays, formatInt, formatShareOf, formatWholeShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { furthestWatched, reconsiderationPosted } from "@/lib/reconsiderationPosted";
 import { softFail } from "@/lib/softRead";
@@ -127,6 +127,11 @@ function movesOf(status: string, exits: readonly StageExit[]): Move[] {
   return [...n.entries()].map(([to, count]) => ({ from: status, to, n: count }));
 }
 
+/** "Half", or the share itself where most cases leave on that same day (an RFI's or a NORD's 30th). */
+function stayShare(stay: { share: number }): string {
+  return stay.share >= 0.75 ? formatWholeShare(stay.share) : "Half";
+}
+
 export default async function StagePage({ params }: { params: Promise<{ stage: string }> }) {
   const { stage } = await params;
   const status = stageFromSlug(stage);
@@ -134,7 +139,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
 
   const meta = stageMeta(status);
   const entry = stageEntry(status);
-  const appeal = meta.group === "appeal";
+  const appeal = startsAtDenial(status);
   const isRecon = status === "RECONSIDERATION APPEALS";
 
   const [stages, cohorts, fresh, stats, postedHistory] = await Promise.all([
@@ -208,7 +213,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
       {formatInt(cases)} PERM {cases === 1 ? "case is" : "cases are"} at {stageInSentence(status)} today.
       {summary.median !== null ? ` The typical one we can date has waited ${formatInt(summary.median)} days so far.` : ""}
       {exits.length > 0 ? ` ${formatInt(exits.length)} left this step since August 30.` : ""}
-      {stay ? ` Half leave within ${formatDays(stay.p50)} of arriving.` : ""}
+      {stay ? ` ${stayShare(stay)} leave within ${formatDays(stay.p50)} of arriving.` : ""}
     </>
   );
 
@@ -394,7 +399,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
             {stay ? (
               <p className="mt-6 max-w-3xl text-base leading-relaxed">
                 <b className="font-bold">
-                  Half of the cases that arrive here leave within {formatDays(stay.p50)}.
+                  {stayShare(stay)} of the cases that arrive here leave within {formatDays(stay.p50)}.
                 </b>{" "}
                 It&apos;s from the {formatInt(stay.eligible)} cases our daily check saw arrive and has followed at least that long.
                 {watched && watched.days > stay.p50

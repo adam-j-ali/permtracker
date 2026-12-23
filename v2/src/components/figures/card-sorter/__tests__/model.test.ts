@@ -57,8 +57,8 @@ describe("buildSorterRun", () => {
       ["analyst", 81690],
       ["hold", 2880],
       ["rfi", 581],
-      ["other", 97],
-      ["appeal", 3564],
+      ["other", 7],
+      ["appeal", 3654],
       ["decided", 753],
     ]);
     expect(run.sequence).toHaveLength(BATCH);
@@ -67,14 +67,12 @@ describe("buildSorterRun", () => {
     expect(run.decidedOn).toBe("2026-10-23");
   });
 
-  it("sorts an appeal with an RFI as an appeal, and names NORD as DOL prints it", () => {
+  it("sorts an appeal with an RFI, and a refused reconsideration (a NORD), as appeals", () => {
     expect(pocketOf("RECONSIDERATION APPEALS - RFI ISSUED")).toBe("appeal");
-    expect(pocketOf("NORD ISSUED")).toBe("other");
+    expect(pocketOf("NORD ISSUED")).toBe("appeal");
     const run = buildSorterRun({ statuses: STATUSES, decided: 753, decidedOn: "2026-10-23" })!;
-    const other = run.pockets.find((p) => p.key === "other")!;
-    expect(other.gloss).toContain("NORD");
-    // DOL publishes no expansion of NORD, so the site never spells one out.
-    expect(other.gloss.toLowerCase()).not.toMatch(/notice of/);
+    expect(run.pockets.find((p) => p.key === "appeal")!.count).toBe(2658 + 906 + 90);
+    expect(run.pockets.find((p) => p.key === "other")!.gloss).not.toContain("NORD");
   });
 
   it("draws nothing when no case is waiting", () => {

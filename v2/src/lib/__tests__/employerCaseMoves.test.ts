@@ -147,7 +147,7 @@ describe("the sentence for each kind of change names who acted", () => {
 
   it("quotes a status DOL gives no meaning for, and adds none", () => {
     expect(caseMoveSentence("RECONSIDERATION APPEALS", "NORD ISSUED", 1)).toBe(
-      '1 of its cases moved to "NORD Issued", DOL\'s own name for the status',
+      "DOL turned down the employer's request to reconsider 1 of its cases",
     );
     expect(caseMoveSentence("BALCA APPEALS", "DENIED - BALCA DISMISSED", 1)).toContain('"Denied - BALCA Dismissed"');
   });

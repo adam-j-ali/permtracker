@@ -98,8 +98,7 @@ const META: Record<PocketKey, { label: string; gloss: string }> = {
   analyst: { label: "Analyst review", gloss: "the ordinary line, worked in filing order" },
   hold: { label: "On hold", gloss: "set aside by DOL, often an employer at a time" },
   rfi: { label: "RFI", gloss: "DOL asked the employer for more" },
-  // DOL prints NORD and publishes no expansion of it, so it's never spelled out.
-  other: { label: "Other review", gloss: "a NORD, supervised recruitment or an audit" },
+  other: { label: "Other review", gloss: "supervised recruitment or an audit" },
   appeal: { label: "Appeal", gloss: "after a denial, at reconsideration or the Board" },
   decided: { label: "Decided", gloss: "certified, denied or withdrawn on DOL's last working day" },
 };

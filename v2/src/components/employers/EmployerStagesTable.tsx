@@ -12,7 +12,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 
 /**
  * Every employer with pending PERM cases, by how many sit outside DOL's
- * normal queue (on hold, at RFI or NORD, in supervised recruitment, or under
+ * normal queue (on hold, at RFI, in supervised recruitment, or under
  * the employer's own appeal).
  *
  * The rows are the whole document the sweep wrote (employers with five or

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { DolNow } from "@/components/content/DolNow";
+import { NewTabLink } from "@/components/ui/new-tab-link";
 import { formatInt, formatShareOf } from "@/lib/format";
 
 /**
@@ -91,8 +92,12 @@ export function PermStatusMore({ status, queue }: { status: string; queue: Queue
     case "NORD ISSUED":
       return (
         <p className={P}>
-          No DOL or OFLC publication confirming what NORD stands for could be found. An acronym guessed from its shape is a
-          plausible wrong answer, and those get acted on.
+          DOL spelled the name out in{" "}
+          <NewTabLink inline href="https://www.federalregister.gov/citation/91-FR-73916">
+            a proposed rule on November 17, 2026
+          </NewTabLink>
+          . Every one of the 547 cases our daily check saw reach this status by December 22, 2026 came from a request for
+          reconsideration.
         </p>
       );
     case "CERTIFIED":

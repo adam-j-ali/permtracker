@@ -59,6 +59,7 @@ describe("stageOf", () => {
     for (const status of [
       "BALCA APPEALS",
       "RECONSIDERATION APPEALS",
+      "NORD ISSUED",
       "REQUEST FOR REVIEW",
       "DENIED - BALCA DISMISSED",
     ]) {
@@ -70,7 +71,6 @@ describe("stageOf", () => {
     for (const status of [
       "RFI ISSUED",
       "APPLICATION ON HOLD",
-      "NORD ISSUED",
       "IN PROCESS",
       "DETERMINATION ISSUED",
       "SUPERVISED RECRUITMENT",
@@ -134,13 +134,13 @@ describe("groupByStage", () => {
       counts([
         ["RFI ISSUED", 0, 4],
         ["APPLICATION ON HOLD", 0, 90],
-        ["NORD ISSUED", 0, 17],
+        ["PENDING AUDIT RESPONSE", 0, 17],
       ]),
     );
     const held = split.stages.find((s) => s.stage === "held");
     expect(held?.statuses.map((s) => s.status)).toEqual([
       "APPLICATION ON HOLD",
-      "NORD ISSUED",
+      "PENDING AUDIT RESPONSE",
       "RFI ISSUED",
     ]);
   });

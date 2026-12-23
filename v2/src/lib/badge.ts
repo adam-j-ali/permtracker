@@ -302,9 +302,8 @@ export const BADGE_DEFS: readonly BadgeDef[] = [
     "Denied PERM cases whose reconsideration request is with DOL."),
   stage("stage-balca", "BALCA APPEALS", "At BALCA",
     "PERM cases on appeal to the Board of Alien Labor Certification Appeals."),
-  // DOL publishes no expansion of NORD, so the badge doesn't invent one.
   stage("stage-nord", "NORD ISSUED", "NORD issued",
-    "PERM cases at DOL's NORD ISSUED status. DOL doesn't say what NORD stands for."),
+    "Denied PERM cases whose request for reconsideration DOL turned down (a Notice of Reconsideration Decision)."),
 
   // ---- Visa bulletin ----------------------------------------------------
   ...(["EB1", "EB2", "EB3"] as const).flatMap((cat) =>

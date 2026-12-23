@@ -138,9 +138,9 @@ const STAGE_PLACEMENT: Readonly<Record<string, StagePlacement>> = {
     note: "Cases at a request for information sit in the slower tail of their filing month, and have already waited about twice as long as a case still in analyst review.",
   },
   "NORD ISSUED": {
-    percentile: 95,
+    percentile: null,
     observedAgeDays: 697,
-    note: "A case at NORD ISSUED sits near the far end of its filing month. DOL doesn't say what NORD stands for.",
+    note: "At NORD issued, DOL has already denied the case and turned down a request to reconsider. No percentile of the original filing month describes it.",
   },
   "RECONSIDERATION APPEALS": {
     percentile: null,

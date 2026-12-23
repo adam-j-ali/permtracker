@@ -14,8 +14,8 @@
  * server-only; employerCaseMoves.test.ts holds them to its text.
  *
  * WHO ACTED IS PART OF EVERY SENTENCE, as in employerStages.ts: DOL certifies, denies, holds and asks; the employer
- * withdraws and appeals. Where DOL publishes no meaning for a status (NORD), the sentence quotes the status and
- * adds nothing.
+ * withdraws and appeals. Where DOL publishes no meaning for a status, the sentence quotes the status and adds
+ * nothing.
  *
  * Relative imports only: Convex's bundler loads this file, and it knows no "@/".
  */
@@ -181,6 +181,8 @@ export function caseMoveSentence(from: string, to: string, n: number): string {
       return `${cases} went back to analyst review`;
     case "RECONSIDERATION APPEALS":
       return `The employer asked DOL to reconsider ${cases}`;
+    case "NORD ISSUED":
+      return `DOL turned down the employer's request to reconsider ${cases}`;
     case "REQUEST FOR REVIEW":
       return `The employer asked the appeals board (BALCA) to review ${cases}`;
     case "BALCA APPEALS":
@@ -188,7 +190,7 @@ export function caseMoveSentence(from: string, to: string, n: number): string {
     case "DENIED - BALCA AFFIRMED":
       return `The appeals board (BALCA) affirmed the denial of ${cases}`;
     default:
-      // DOL publishes no meaning for the rest (NORD among them), so the status is quoted and nothing is added.
+      // DOL publishes no meaning for the rest, so the status is quoted and nothing is added.
       return `${cases} moved to "${prettyStatus(to)}", DOL's own name for the status`;
   }
 }

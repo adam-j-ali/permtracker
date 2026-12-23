@@ -8,7 +8,7 @@ import { softFail } from "@/lib/softRead";
  * Who's waiting at each appeal step, inside the appeal guide, read when the page renders: the RFI, audit and appeal
  * page's own table, narrowed to the appeal's steps, so no figure is typed into the article.
  */
-const APPEAL_STAGES = ["RECONSIDERATION APPEALS", "REQUEST FOR REVIEW", "BALCA APPEALS"];
+const APPEAL_STAGES = ["RECONSIDERATION APPEALS", "NORD ISSUED", "REQUEST FOR REVIEW", "BALCA APPEALS"];
 
 export async function AppealWaitingNow() {
   const stages = await getReviewStages().catch(softFail("AppealWaitingNow.getReviewStages", null));

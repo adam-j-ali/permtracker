@@ -80,7 +80,6 @@ describe("statusMeaning", () => {
     // explanation of a government status is worse than none: the reader cannot
     // tell them apart and will act on it.
     for (const status of [
-      "NORD ISSUED",
       "DETERMINATION ISSUED",
       "APPLICATION ON HOLD",
       "IN PROCESS",
@@ -92,14 +91,14 @@ describe("statusMeaning", () => {
   });
 
   it("covers the statuses the docstring claims it covers", () => {
-    // The docstring says the glossed set is 410,884 of 412,865 cases (99.5%).
+    // The docstring says the glossed set is about 99.5% of cases (410,998 of 412,865 here).
     // That is a claim about coverage, and a claim about coverage goes stale the
     // moment a gloss is added or removed. This is the check that notices.
     const glossed = LIVE_STATUSES.filter(([s]) => statusMeaning(s) !== null);
     const covered = glossed.reduce((acc, [, n]) => acc + n, 0);
     const total = LIVE_STATUSES.reduce((acc, [, n]) => acc + n, 0);
     expect(total).toBe(412865);
-    expect(covered).toBe(410888);
+    expect(covered).toBe(410998);
     expect(covered / total).toBeGreaterThan(0.99);
   });
 
@@ -126,21 +125,17 @@ describe("statusMeaning", () => {
 describe("the statuses DOL has not defined", () => {
   /**
    * Pinned deliberately. DOL publishes no glossary of PERM case statuses, and
-   * for these four no definition could be sourced from any DOL document.
+   * for these no definition could be sourced from any DOL document.
    *
-   * The failure mode is specific and documented: for NORD, three separate
-   * search summarisers returned three mutually contradictory expansions
-   * ("Notice of Recruitment Deficiency", "Notice of Recruitment
-   * Determination", "Notice of Recommended Determination"), none quoting a
-   * DOL source. That is exactly the plausible-and-wrong that is hard to walk
-   * back, and it would be wrong in the same direction as the RFI deadline
-   * this file already had to correct.
+   * NORD left this list on Dec 23 2026: DOL's proposed rule of Nov 17 2026
+   * (91 FR 73916) names it. Before that, three search summarisers gave three
+   * contradictory expansions, all wrong, and the site's own guess at what the
+   * letter asks was wrong too. A guess stays out until DOL's own words are in.
    *
    * So the empty set is an assertion, not an omission. Adding a gloss here
    * should require deleting a line of this test, which is the point.
    */
   const UNDEFINED_BY_DOL = [
-    "NORD ISSUED",
     "APPLICATION ON HOLD",
     "IN PROCESS",
     "DETERMINATION ISSUED",
@@ -155,6 +150,12 @@ describe("the statuses DOL has not defined", () => {
 });
 
 describe("deadlines asserted in the glosses", () => {
+  it("gives a NORD's 30 days from the notice's date, and what silence means", () => {
+    const nord = statusMeaning("NORD ISSUED")!;
+    expect(nord).toMatch(/30 calendar days from the date on the notice/);
+    expect(nord).toMatch(/lists the case as denied/);
+  });
+
   it("never states a response window for an RFI", () => {
     // "RFI" is not a term in 20 CFR 656 and no deadline is published for one.
     // The 30 days that circulates is the AUDIT rule (656.20(a)(2)) wearing the
@@ -184,6 +185,7 @@ describe("deadlines asserted in the glosses", () => {
       "PENDING AUDIT RESPONSE", // 656.20(a)(2)
       "RECONSIDERATION APPEALS", // 656.24(g)(1)
       "REQUEST FOR REVIEW", // 656.24(e)(3)
+      "NORD ISSUED", // 656.26(a)(2)(i), DOL FAQ round 14 Q3
       "CERTIFIED", // 656.30(b)
       "CERTIFIED - EXPIRED", // 656.30(b)
     ]);

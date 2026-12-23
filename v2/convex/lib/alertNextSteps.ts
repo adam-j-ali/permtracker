@@ -123,6 +123,7 @@ export const NEXT_PATHS = {
   denialGuide: "/guides/perm-denied-what-happens-next",
   appealGuide: "/guides/perm-appeal-reconsideration-balca",
   rfiSteps: "/perm-rfi-audit#step-by-step",
+  nordGuide: "/guides/perm-nord-issued-meaning",
   shareTimeline: shareTimelineHref(),
   deadlineTool: "/tools/perm-deadline-calculator",
   pwdValidity: "/tools/pwd-validity",
@@ -483,7 +484,10 @@ export function alsoLinksFor(input: Pick<NextStepInput, "program" | "status" | "
   if (input.program === "perm" && status === "RFI ISSUED") {
     out.push({ href: at(NEXT_PATHS.rfiSteps), text: "What happens after an RFI, step by step, from the ones we've followed" });
   }
-  if (!input.isFinal && input.program === "perm") {
+  if (input.program === "perm" && status === "NORD ISSUED") {
+    out.push({ href: at(NEXT_PATHS.nordGuide), text: "What a NORD means, and the 30 days the employer has to appeal" });
+  }
+  if (!input.isFinal && input.program === "perm" && status !== "NORD ISSUED") {
     out.push({ href: at(NEXT_PATHS.processingTimes), text: "The filing month DOL's queue has reached" });
   }
   if (!input.isFinal && input.program === "pwd") {

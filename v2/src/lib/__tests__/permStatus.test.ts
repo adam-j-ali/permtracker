@@ -87,13 +87,23 @@ describe("getStatusMeaning", () => {
   });
 
   it("says plainly that it does not know, for the undocumented states", () => {
-    // These four are FLAG workflow states with no published definition.
+    // These three are FLAG workflow states with no published definition.
     // Each must admit that rather than describing itself confidently.
-    for (const s of ["NORD ISSUED", "APPLICATION ON HOLD", "IN PROCESS", "DETERMINATION ISSUED"]) {
+    for (const s of ["APPLICATION ON HOLD", "IN PROCESS", "DETERMINATION ISSUED"]) {
       const m = getStatusMeaning(s)!;
       expect(m.summary).toMatch(/publishes no|does not publish/i);
       expect(m.cite).toBeNull();
     }
+  });
+
+  it("says a NORD is a refused reconsideration, with the 30 days to go to the Board", () => {
+    // 91 FR 73916 (Nov 17 2026) names it; 656.26(a)(2)(i) and DOL's FAQ round 14 (Q3, Q4) give the clock,
+    // which runs from the date on the notice.
+    const nord = getStatusMeaning("NORD ISSUED")!;
+    expect(nord.summary).toMatch(/Notice of Reconsideration Decision/);
+    expect(nord.action).toMatch(/BALCA/);
+    expect(nord.deadline).toBe("30 calendar days from the date on the notice.");
+    expect(nord.cite?.label).toBe("20 CFR 656.26(a)(2)(i)");
   });
 
   it("carries the two deadlines somebody can actually lose a case to", () => {

@@ -15,7 +15,7 @@ const run = buildSorterRun({
     { status: "ANALYST REVIEW", count: 81690, isFinal: false },
     { status: "APPLICATION ON HOLD", count: 2880, isFinal: false },
     { status: "RFI ISSUED", count: 581, isFinal: false },
-    { status: "NORD ISSUED", count: 97, isFinal: false },
+    { status: "SUPERVISED RECRUITMENT", count: 97, isFinal: false },
     { status: "RECONSIDERATION APPEALS", count: 3564, isFinal: false },
   ],
   decided: 753,

@@ -313,7 +313,7 @@ describe("holdAnswer: one employer, in one line", () => {
       "Acme: not on hold. 380 of its 400 pending PERM cases are in DOL's normal queue; 20 at RFI.",
     );
     expect(holdAnswer({ slug: "appeals-co", name: "Appeals Co" }, lookup).text).toBe(
-      "Appeals Co: not on hold. 24 of its 30 pending PERM cases are in DOL's normal queue; 3 at RFI, 2 under appeal, 1 at another stage.",
+      "Appeals Co: not on hold. 24 of its 30 pending PERM cases are in DOL's normal queue; 3 at RFI, 3 under appeal.",
     );
   });
 

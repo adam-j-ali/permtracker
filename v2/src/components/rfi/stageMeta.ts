@@ -60,7 +60,7 @@ const STAGES: Record<string, StageMeta> = {
     group: "review",
   },
   "RFI ISSUED": { label: "RFI issued", phrase: "open RFIs", group: "review" },
-  "NORD ISSUED": { label: "NORD issued", phrase: "open NORDs", group: "review" },
+  "NORD ISSUED": { label: "NORD issued", phrase: "open NORDs", group: "appeal" },
   "SUPERVISED RECRUITMENT": {
     label: "Supervised recruitment",
     phrase: "cases in supervised recruitment",
@@ -104,6 +104,11 @@ export function stageMeta(status: string): StageMeta {
   if (known) return known;
   const label = sentenceCase(status);
   return { label, phrase: `${label.toLowerCase()} cases`, group: "review" };
+}
+
+/** Whether a stage's wait can be counted from the day DOL denied the case: every appeal but a NORD, which comes months later. */
+export function startsAtDenial(status: string): boolean {
+  return stageMeta(status).group === "appeal" && status !== "NORD ISSUED";
 }
 
 /** The stages this page treats as its subject. */

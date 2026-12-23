@@ -17,7 +17,7 @@
  *
  * Measured against the case-status table, the glossed statuses cover about
  * 99.5% of cases. The unglossed rest are `IN PROCESS`, `APPLICATION ON HOLD`,
- * `NORD ISSUED`, `DETERMINATION ISSUED`, `REQUEST FOR REVIEW` and
+ * `DETERMINATION ISSUED`, `REQUEST FOR REVIEW` and
  * `DENIED - BALCA DISMISSED`. If a primary source turns up for any of them,
  * add it here rather than in a template.
  *
@@ -166,6 +166,18 @@ const MEANING: Record<string, string> = {
     "The application was approved and its 180-day window to be filed with " +
     "USCIS has since passed. If the I-140 went in inside that window it " +
     "isn't affected, because DOL's status doesn't track USCIS filings.",
+  // DOL's proposed rule of Nov 17 2026 (91 FR 73916) lists NORD as "Notice of
+  // Reconsideration Decision", the notice "issued after a request for
+  // reconsideration is denied"; all 547 cases the sweep saw reach it came from
+  // reconsideration. The 30 days are DOL's FAQ round 14 (May 14 2019), Q3 and
+  // Q4: the employer "must affirmatively request review by BALCA, in writing,
+  // no later than thirty (30) calendar days from the date on the Notice", and
+  // without it "the application will be listed as denied". Rule: 656.26(a)(2)(i).
+  "NORD ISSUED":
+    "DOL looked at the denial again and kept it. NORD is its Notice of " +
+    "Reconsideration Decision. The employer has 30 calendar days from the " +
+    "date on the notice to ask the appeals board (BALCA) for a review, in " +
+    "writing. If it doesn't, DOL lists the case as denied.",
   // 656.24(e)(3),(4): the Final Determination must "Advise that failure to
   // request review within 30 days of the date of the determination...
   // constitutes a failure to exhaust administrative remedies" and that the

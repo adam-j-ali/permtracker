@@ -29,7 +29,7 @@ import { wilsonInterval } from "@convex/lib/wilson";
 import { MS_PER_DAY } from "@/lib/time";
 
 import { one, rows } from "./client";
-import { stageMeta } from "@/components/rfi/stageMeta";
+import { startsAtDenial } from "@/components/rfi/stageMeta";
 import {
   joinExits,
   lastArrivals,
@@ -593,9 +593,12 @@ export async function listStageExitsRaw(status: string): Promise<StageExitRaw[]>
   }));
 }
 
-/** Whether a stage is an appeal, so DOL's denial date can stand for its start (`stageWait.startFor`). */
+/**
+ * Whether DOL's denial date can stand for a stage's start (`stageWait.startFor`): true of an appeal, except a NORD,
+ * which begins when DOL refuses the reconsideration, months after the denial.
+ */
 function isAppealStage(status: string): boolean {
-  return stageMeta(status).group === "appeal";
+  return startsAtDenial(status);
 }
 
 /**

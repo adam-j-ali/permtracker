@@ -86,7 +86,7 @@ export function StageWaitChart({
             <tr>
               <th scope="col">Waited so far{" "}</th>
               <th scope="col">Seen arriving{" "}</th>
-              <th scope="col">Timed from the denial date{" "}</th>
+              {appeal ? <th scope="col">Timed from the denial date{" "}</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -94,7 +94,7 @@ export function StageWaitChart({
               <tr key={b.key}>
                 <th scope="row">{keepWhole(b.label)}{" "}</th>
                 <td>{b.seen}{" "}</td>
-                <td>{b.denied}{" "}</td>
+                {appeal ? <td>{b.denied}{" "}</td> : null}
               </tr>
             ))}
           </tbody>

@@ -162,7 +162,7 @@ const NOT_A_DIVERSION = new Set([
 export function stageDurationFor(
   stats: StageStats | null,
   status: string,
-): { p50: number; entered: number; eligible: number; windowDays: number } | null {
+): { p50: number; share: number; entered: number; eligible: number; windowDays: number } | null {
   const key = status.trim().toUpperCase();
   if (NOT_A_DIVERSION.has(key)) return null;
   const row = (stats?.durations ?? []).find((d) => d.stage.toUpperCase() === key);
@@ -172,6 +172,8 @@ export function stageDurationFor(
     if (pt.eligible >= MIN_ENTRANTS && pt.left / pt.eligible >= 0.5) {
       return {
         p50: pt.days,
+        /** The share that had left by that day: half or a little more, or nearly all when a deadline ends the stage. */
+        share: pt.left / pt.eligible,
         entered: row.entered,
         eligible: pt.eligible,
         windowDays: row.observedDays,

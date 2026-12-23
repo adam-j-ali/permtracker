@@ -62,9 +62,9 @@ import { OCTOBER_HOLDS_DAY, SUSPENSION_RULE_URL, suspensionCheckpoint } from "@/
  *
  * EVERY SENTENCE NAMES WHO ACTED. A heading like "Whose PERM cases DOL has
  * pulled aside" over a census that is nearly half appeals the employers
- * filed themselves says DOL did what the employers did. A hold, an RFI, a
- * NORD and supervised recruitment are DOL's doing; an appeal is the
- * employer's; the copy says so.
+ * filed themselves says DOL did what the employers did. A hold, an RFI and
+ * supervised recruitment are DOL's doing; an appeal, a refused
+ * reconsideration (NORD) included, is the employer's; the copy says so.
  *
  * NEVER A REASON DOL HASN'T GIVEN, AND NEVER ONE EMPLOYER'S NEXT TO ANOTHER'S.
  * A public explanation of one employer's hold, printed beside a different
