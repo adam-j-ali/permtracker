@@ -334,7 +334,7 @@ function plainProblems(errors: string[]): string[] {
 }
 
 /** The date that moves a case to a stage, for asking the person. */
-export function dateNeededFor(caseStatus: string, progressStatus?: string): string {
+export function dateNeededFor(caseStatus: string, progressStatus?: string, petitionForm = 'I-140'): string {
   switch (caseStatus) {
     case 'pwd':
       return progressStatus === 'filed' ? 'the PWD filing date' : 'no dates: a case with none starts at PWD';
@@ -347,20 +347,20 @@ export function dateNeededFor(caseStatus: string, progressStatus?: string): stri
       if (progressStatus === 'under_review') return 'the ETA 9089 denial date and the date reconsideration or BALCA review was requested';
       return 'the recruitment dates (recruitment done and the 30-day wait over)';
     case 'i140':
-      if (progressStatus === 'filed') return 'the I-140 filing date';
-      if (progressStatus === 'approved') return 'the I-140 approval date';
+      if (progressStatus === 'filed') return `the ${petitionForm} filing date`;
+      if (progressStatus === 'approved') return `the ${petitionForm} approval date`;
       if (progressStatus === 'rfi_rfe') return 'the date the RFE was received';
       return 'the ETA 9089 certification date';
     case 'i485':
       if (progressStatus === 'approved') return 'the I-485 approval date, or the date the card was produced';
       if (progressStatus === 'under_review') return 'the I-485 interview date';
       if (progressStatus === 'filed') return 'the I-485 filing date';
-      return 'the adjustment path chosen (greenCardPath adjustment) with the I-140 approved';
+      return `the adjustment path chosen (greenCardPath adjustment) with the ${petitionForm} approved`;
     case 'consular':
       if (progressStatus === 'approved') return 'the date the card was produced';
       if (progressStatus === 'under_review') return 'the consular interview date';
       if (progressStatus === 'filed') return 'the DS-260 submitted date';
-      return 'the National Visa Center case date, or the consular path chosen with the I-140 approved';
+      return `the National Visa Center case date, or the consular path chosen with the ${petitionForm} approved`;
     case 'complete':
       return 'the date the green card arrived';
     case 'closed':
@@ -699,6 +699,9 @@ export async function prepareUpdateCase(params: UpdateCaseInput, token: string):
     };
   }
 
+  // The petition's own form once the change is made: the change can set or clear the category that names it.
+  const formAfter = petitionFormOf({ ...current, ...args } as typeof current);
+
   // The stage asked for must be the stage the dates give, unless set by hand.
   if (asksForStage && !params.setStageByHand && preview.stageFollowsDates) {
     const wantCase = params.caseStatus ?? preview.caseStatus;
@@ -710,11 +713,11 @@ export async function prepareUpdateCase(params: UpdateCaseInput, token: string):
           needsInfo: true,
           changed: false,
           stageNow: stageWords(current.caseStatus, current.progressStatus, petitionFormOf(current)),
-          stageTheDatesGive: stageWords(preview.caseStatus, preview.progressStatus),
+          stageTheDatesGive: stageWords(preview.caseStatus, preview.progressStatus, formAfter),
           message:
             `Nothing was changed. The stage follows the case's dates, and with ${changesSomething ? 'this change' : 'its dates'} the case is at ` +
-            `${stageWords(preview.caseStatus, preview.progressStatus)}. To show ${stageWords(wantCase, wantProgress)}, ` +
-            `I need ${dateNeededFor(wantCase, wantProgress)}. Ask the person for it (never assume today). ` +
+            `${stageWords(preview.caseStatus, preview.progressStatus, formAfter)}. To show ${stageWords(wantCase, wantProgress, formAfter)}, ` +
+            `I need ${dateNeededFor(wantCase, wantProgress, formAfter)}. Ask the person for it (never assume today). ` +
             'If they want the stage set by hand without the date, call updateCase again with setStageByHand: true.',
         },
       };
@@ -722,14 +725,14 @@ export async function prepareUpdateCase(params: UpdateCaseInput, token: string):
     if (!changesSomething) {
       return {
         kind: 'answer',
-        response: { changed: false, message: `The case is already at ${stageWords(preview.caseStatus, preview.progressStatus)}.` },
+        response: { changed: false, message: `The case is already at ${stageWords(preview.caseStatus, preview.progressStatus, formAfter)}.` },
       };
     }
   }
 
   if (preview.caseStatus !== current.caseStatus || preview.progressStatus !== current.progressStatus) {
     changes.push(
-      `Stage: ${stageWords(current.caseStatus, current.progressStatus, petitionFormOf(current))} to ${stageWords(preview.caseStatus, preview.progressStatus)}${preview.stageFollowsDates ? '' : ' (set by hand)'}`,
+      `Stage: ${stageWords(current.caseStatus, current.progressStatus, petitionFormOf(current))} to ${stageWords(preview.caseStatus, preview.progressStatus, formAfter)}${preview.stageFollowsDates ? '' : ' (set by hand)'}`,
     );
   }
 
@@ -775,9 +778,9 @@ async function runUpdateCase(args: Args, token: string): Promise<ActionOutcome> 
     }
   }
   if (args.caseStatus !== undefined && (after.caseStatus !== args.caseStatus || after.progressStatus !== args.progressStatus)) {
-    notSaved.push(`Stage (asked for ${stageWords(String(args.caseStatus), String(args.progressStatus))})`);
+    notSaved.push(`Stage (asked for ${stageWords(String(args.caseStatus), String(args.progressStatus), petitionFormOf(after))})`);
   }
-  const stage = stageWords(after.caseStatus, after.progressStatus);
+  const stage = stageWords(after.caseStatus, after.progressStatus, petitionFormOf(after));
   const stageMoved = before ? before.caseStatus !== after.caseStatus || before.progressStatus !== after.progressStatus : false;
   const label = caseLabel(after);
   const message =
@@ -870,6 +873,7 @@ export async function prepareCreateCase(params: CreateCaseInput, token: string):
       },
     };
   }
+  const form = petitionFormOf({ ebCategory: params.ebCategory });
   if ((params.caseStatus || params.progressStatus) && !params.setStageByHand) {
     const wantCase = params.caseStatus ?? preview.caseStatus;
     const wantProgress = params.progressStatus ?? preview.progressStatus;
@@ -880,8 +884,8 @@ export async function prepareCreateCase(params: CreateCaseInput, token: string):
           needsInfo: true,
           changed: false,
           message:
-            `Nothing was created. A new case's stage follows its dates, and with these it starts at ${stageWords(preview.caseStatus, preview.progressStatus)}. ` +
-            `To start at ${stageWords(wantCase, wantProgress)}, I need ${dateNeededFor(wantCase, wantProgress)}. Ask the person for it, or call createCase with setStageByHand: true if they want the stage set without dates.`,
+            `Nothing was created. A new case's stage follows its dates, and with these it starts at ${stageWords(preview.caseStatus, preview.progressStatus, form)}. ` +
+            `To start at ${stageWords(wantCase, wantProgress, form)}, I need ${dateNeededFor(wantCase, wantProgress, form)}. Ask the person for it, or call createCase with setStageByHand: true if they want the stage set without dates.`,
         },
       };
     }
@@ -896,7 +900,7 @@ export async function prepareCreateCase(params: CreateCaseInput, token: string):
     }
     changes.push(`${FIELD_LABELS[field] ?? field}: ${valueWords(field, value)}`);
   }
-  changes.push(`Stage: ${stageWords(preview.caseStatus, preview.progressStatus)}${params.setStageByHand ? ' (set by hand)' : ''}`);
+  changes.push(`Stage: ${stageWords(preview.caseStatus, preview.progressStatus, form)}${params.setStageByHand ? ' (set by hand)' : ''}`);
 
   let warning: string | undefined;
   try {
@@ -927,7 +931,7 @@ async function runCreateCase(args: Args, token: string): Promise<ActionOutcome> 
   const id = await fetchMutation(api.cases.create, args as Parameters<typeof fetchMutation<typeof api.cases.create>>[1], { token });
   const after = await readCaseOrUnreadable(id, token).then((c) => (c === UNREADABLE ? null : c));
   const label = after ? caseLabel(after) : caseLabel({ employerName: typeof args.employerName === 'string' ? args.employerName : '' });
-  const stage = after ? stageWords(after.caseStatus, after.progressStatus) : 'unknown';
+  const stage = after ? stageWords(after.caseStatus, after.progressStatus, petitionFormOf(after)) : 'unknown';
   const message = `Created a case: ${label}. Stage: ${stage}.`;
   return {
     ok: true,
@@ -1380,10 +1384,10 @@ export async function runAction(toolName: string, args: Args, token: string): Pr
         return outcome(ok, ok ? `Closed ${caseLabel(after!)}. It can be reopened.` : "The case wasn't closed. Open it to check.", {
           caseId: ids[0],
           action: 'case_closed',
-          stage: after ? stageWords(after.caseStatus, after.progressStatus) : undefined,
+          stage: after ? stageWords(after.caseStatus, after.progressStatus, petitionFormOf(after)) : undefined,
         });
       }
-      const stages = r.answers.flatMap((x) => x.results ?? []).map((x) => stageWords(x.caseStatus, x.progressStatus));
+      const stages = r.answers.flatMap((x) => x.results ?? []).map((x) => stageWords(x.caseStatus, x.progressStatus, x.petitionForm));
       return outcome(r.failedCount === 0, bulkMessage(verb, r, ids.length), {
         action: toolName === 'bulkArchiveCases' ? 'bulk_closed' : 'bulk_status_updated',
         successCount: r.successCount,
@@ -1396,7 +1400,7 @@ export async function runAction(toolName: string, args: Args, token: string): Pr
     case 'reopenCase': {
       const r = await fetchMutation(api.cases.reopenCase, { id: args.id as Id<'cases'> }, { token });
       const after = await readCase(String(args.id), token).catch(orNull('readCaseLabel'));
-      const stage = stageWords(r.newCaseStatus, r.newProgressStatus);
+      const stage = stageWords(r.newCaseStatus, r.newProgressStatus, after ? petitionFormOf(after) : undefined);
       return outcome(true, `Reopened ${after ? caseLabel(after) : 'the case'} at ${stage}.`, { caseId: args.id, action: 'reopened', stage });
     }
     case 'deleteCase': {

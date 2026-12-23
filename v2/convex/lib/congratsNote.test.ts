@@ -8,6 +8,7 @@ import {
   earnsNote,
   lateAfter,
   noteProgram,
+  recordedApprovals,
 } from "./congratsNote";
 
 /** 2:15 PM EDT, Monday Oct 19 2026. */
@@ -269,5 +270,25 @@ describe("an approval the person typed onto their case", () => {
     expect(body).not.toContain("signed up for alerts");
     expect(body).not.toContain("Did our email reach you");
     expect(body).toContain("Two quick questions, if you have a minute:\n1. How did you find PERM Tracker?\n2. Is there anything you wish");
+  });
+});
+
+describe("an EB-4 or EB-5 petition's approval", () => {
+  const now = Date.parse("2026-12-22T17:00:00Z");
+  const formSaved = (ebCategory?: string) =>
+    recordedApprovals(null, { ebCategory, i140ReceiptNumber: "IOE0000000006", i140ApprovalDate: "2026-12-21" }, now).map((a) => a.form);
+  const line = "Next comes the wait for your priority date.";
+  const body = (form: string, recorded: boolean) =>
+    composeNotes([{ program: "receipt", caseNumber: "IOE0000000006", form, status: "Case Was Approved", recorded }]).body;
+
+  it("is named by its own form when the person types it in", () => {
+    expect([formSaved("EB-5"), formSaved("EB-4"), formSaved("EB-2"), formSaved()]).toEqual([["I-526"], ["I-360"], ["I-140"], ["I-140"]]);
+  });
+
+  it("keeps the priority date line, but not for an I-360 whose kind isn't known", () => {
+    expect(body("I-526", true)).toContain(line);
+    expect(body("I-526E", false)).toContain(line);
+    expect(body("I-360", true)).toContain(line);
+    expect(body("I-360", false)).not.toContain(line);
   });
 });

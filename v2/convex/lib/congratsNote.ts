@@ -17,7 +17,7 @@ import { dayNumber, easternDay } from "./time";
 import { isApproval } from "../../src/lib/caseStatusVocabulary";
 import { isProgramApproval, programOf } from "../../src/lib/flagCaseNumber";
 import { isPermWageRequest } from "./alertNextSteps";
-import { formOfReceiptField, type CaseReceiptField } from "./caseReceipts";
+import { formOfReceiptField, receiptFormOn, type CaseReceiptField } from "./caseReceipts";
 import { watchableReceipt } from "./uscisWatch";
 
 /**
@@ -176,7 +176,8 @@ export function recordedApprovals(before: CaseFields | null, after: CaseFields, 
     if (typeof was === "string" && was.trim() !== "") continue;
     const raw = after[field];
     const receipt = typeof raw === "string" ? watchableReceipt(raw) : null;
-    const form = formOfReceiptField(field);
+    const held = formOfReceiptField(field);
+    const form = held && receiptFormOn(after as { ebCategory?: string }, { field, form: held });
     const decidedAt = dayMoment(day);
     if (!receipt || !form || decidedAt < NOTES_FROM_MS) continue;
     out.push({ form, receipt, day, decidedAt });
@@ -271,7 +272,9 @@ function receiptThing(c: NoteCase): string {
  */
 function receiptNext(c: NoteCase): string | null {
   const form = (c.form ?? "").toUpperCase();
-  if (form === "I-140") {
+  // An EB-5's I-526 and an EB-4's I-360 wait on the bulletin as an I-140 does. An I-360 our alert told of can be a
+  // widow's, which has no such wait, so only one saved on the person's own case is told of it.
+  if (["I-140", "I-526", "I-526E"].includes(form) || (form === "I-360" && c.recorded)) {
     return "Next comes the wait for your priority date. You can get an email when your visa bulletin cutoff moves, at permtracker.app/visa-bulletin.";
   }
   const card = { "I-485": "green card", "I-765": "work permit", "I-131": "travel document" }[form];

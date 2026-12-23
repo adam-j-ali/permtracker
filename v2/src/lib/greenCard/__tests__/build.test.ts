@@ -180,6 +180,20 @@ describe("people like you, from the receipt's own month", () => {
   });
 });
 
+describe("people like you, on an EB-5 case", () => {
+  it("speaks for its I-526, by the form USCIS's record names", () => {
+    const eb5 = { ...permCase, _id: "eb5", caseStatus: "i140" as const, ebCategory: "EB-5", i140FilingDate: "2026-05-05", i140ReceiptNumber: I485 };
+    const h = buildGreenCardHome({
+      cases: [eb5] as never,
+      receipts: [{ ...receipt(I485, "I-526", watched), caseId: "eb5", field: "i140ReceiptNumber" }] as never,
+      figures: { [I485]: { ...figure(I485, "I-526E"), reached: null, cohort: { month: "2026-05", decided: 0.1, counted: 300, full: true } } },
+      alerts: [],
+      today: TODAY,
+    })!;
+    expect(h.peers).toMatchObject({ line: expect.stringContaining("10% of the I-526Es filed online in May 2026"), href: "/uscis-processing-times/i-526e" });
+  });
+});
+
 describe("people like you, from the PERM filing month", () => {
   const month = { month: "2025-09", total: 12000, pending: 4200, decided: 7800, decidedPct: 65, analystReview: 4000 };
   const corpus = { backlog: [{ ...month, month: "2025-08" }, month] } as never;
