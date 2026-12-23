@@ -156,7 +156,7 @@ export function OccupationMix({
         {lead.key ? (
           <IntentLink
             href={entityHref("occupation", lead.key)}
-            className="link"
+            className={ROW_LINK}
           >
             {keepWhole(lead.label)}
           </IntentLink>
