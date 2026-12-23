@@ -20,7 +20,7 @@ import { withoutCourtDetails } from "./lib/courtHearings";
 import { filedWithoutDay } from "./lib/perm/filed";
 import { shownProgress } from "./lib/perm/statusCalculation";
 import { dayInZone } from "./lib/time";
-import { buildDeadlineInput, extractActiveDeadlines, isI751DeadlineType, isN400DeadlineType, isOptDeadlineType, isPersonalDocDeadlineType, type LooseDeadlineCaseData } from "./lib/perm/deadlines";
+import { buildDeadlineInput, extractActiveDeadlines, isDolReviewDeadlineType, isI751DeadlineType, isN400DeadlineType, isOptDeadlineType, isPersonalDocDeadlineType, type LooseDeadlineCaseData } from "./lib/perm/deadlines";
 import { isWorkVisaDetailDeadline } from "./lib/workVisaDetails";
 import { isCaseBasis, PERSONAL_ONLY_BASES, PERSONAL_ONLY_COPIES, PERSONAL_ONLY_FIELDS, requestsInDates, withoutPersonalOnlyDetails } from "./lib/perm/greenCard";
 import { withoutPersonalDocDates } from "./lib/personalDocDates";
@@ -32,13 +32,13 @@ type CaseDoc = Doc<"cases">;
 
 /**
  * The deadlines the assistant's filters may count. It never reads the days a passport, an I-94 or a visa stamp end, an I-539's, an
- * I-751 case's two days, a naturalization case's first day to file, an OPT case's days or USCIS's premium day on a form other than the I-140
+ * I-751 case's two days, a naturalization case's first day to file, an OPT case's days, a PERM's wage review and supervised recruitment or USCIS's premium day on a form other than the I-140
  * (perm/greenCard.ts PERSONAL_ONLY_FIELDS), so no
  * filter counts them either: a count would say a day the assistant isn't given.
  */
 function assistantDeadlines(caseData: CaseDoc, todayISO: string) {
   return extractActiveDeadlines(buildDeadlineInput(withoutPersonalDocDates(caseData) as LooseDeadlineCaseData), todayISO).filter(
-    (d) => !isPersonalDocDeadlineType(d.type) && !isI751DeadlineType(d.type) && !isN400DeadlineType(d.type) && !isOptDeadlineType(d.type) && !isWorkVisaDetailDeadline(d.type) && !d.premiumForm,
+    (d) => !isPersonalDocDeadlineType(d.type) && !isI751DeadlineType(d.type) && !isN400DeadlineType(d.type) && !isOptDeadlineType(d.type) && !isDolReviewDeadlineType(d.type) && !isWorkVisaDetailDeadline(d.type) && !d.premiumForm,
   );
 }
 

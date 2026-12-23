@@ -127,6 +127,18 @@ describe("the details beside a step's number", () => {
     expect(field("consulate", "consularPost")).toMatchObject({ kind: "post", value: "mumbai" });
   });
 
+  it("asks for premium processing on an I-140 alone, never an EB-4's or an EB-5's petition", () => {
+    const fields = (ebCategory: string) => {
+      const step = myCaseRoad({ caseBasis: "employment", ebCategory, i140PremiumProcessing: true, i140I907ReceivedDate: "2026-02-01" }).steps.find((s) => s.key === "petition")!;
+      return [...step.numbers, ...step.dates].map((f) => f.field);
+    };
+    expect(fields("EB-1A")).toEqual(expect.arrayContaining(["i140PremiumProcessing", "i140I907ReceivedDate"]));
+    for (const eb of ["EB-4", "EB-5"]) {
+      expect(fields(eb)).not.toContain("i140PremiumProcessing");
+      expect(fields(eb)).not.toContain("i140I907ReceivedDate");
+    }
+  });
+
   it("never starts a step with a detail alone: a premium no or an employer isn't a filing", () => {
     const r = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-2", employerName: "Acme", i140PremiumProcessing: false });
     expect(r.steps.find((s) => s.key === "pwd")?.state).toBe("now");
@@ -178,6 +190,16 @@ describe("an asylum road", () => {
     expect(r.steps[0]).toMatchObject({ state: "now", title: "Asylum (I-589)" });
     expect(r.about.map((f) => f.field)).toEqual(["caseBasis"]);
     expect(r.steps.find((s) => s.key === "adjustment")?.numbers.map((n) => n.field)).toContain("i485FieldOffice");
+  });
+
+  it("offers an I-730 folded on a decided asylum step, only while it may be kept, and never hides one it holds", () => {
+    const granted = { caseBasis: "asylum", i589FilingDate: "2023-03-01", asylumDecisionDate: "2025-01-10", asylumOfficeOutcome: "granted" };
+    const folds = (c: Record<string, unknown>, relative = true) => (myCaseRoad(c, { relative }).steps[0]!.folds ?? []).map((f) => f.key);
+    expect(folds(granted)).toContain("relative");
+    expect(folds(granted, false)).not.toContain("relative");
+    expect(folds({ ...granted, asylumOfficeOutcome: "denied" })).not.toContain("relative");
+    expect(folds({ caseBasis: "asylum", i589FilingDate: "2023-03-01" })).not.toContain("relative");
+    expect(folds({ ...granted, i730FilingDate: "2025-06-01" }, false)).toContain("relative");
   });
 
   it("keeps the work permit filed on the I-589 on the asylum step, and never lights the I-485 for it", () => {

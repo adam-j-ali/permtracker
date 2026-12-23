@@ -19,6 +19,7 @@ import { CALENDAR_EVENT_LABELS } from "./calendarTypes";
 import { JOURNAL_AD_DEADLINE_LABEL } from "./perm/deadlines/types";
 import { WORK_VISA_DEADLINE_TYPES } from "./perm/deadlines/workVisaDeadlines";
 import { RENEWAL_DEADLINE_NOTES, RENEWAL_DEADLINE_TYPES, isRenewalDeadlineType } from "./perm/deadlines/renewalDeadlines";
+import { DOL_REVIEW_DEADLINE_TYPES } from "./perm/deadlines/dolReviewDeadlines";
 import { PERSONAL_DOC_DEADLINE_NOTES, PERSONAL_DOC_DEADLINE_TYPES, isPersonalDocDeadlineType } from "./perm/deadlines/personalDocDeadlines";
 import { I751_DEADLINE_NOTES, I751_DEADLINE_TYPES, isI751DeadlineType } from "./perm/deadlines/i751Deadlines";
 import { QUIET_PERIOD_NOTE } from "./perm/constants";
@@ -308,6 +309,7 @@ export const ALL_CALENDAR_EVENT_TYPES: CalendarEventType[] = [
   ...RENEWAL_DEADLINE_TYPES,
   ...PERSONAL_DOC_DEADLINE_TYPES,
   ...I751_DEADLINE_TYPES,
+  ...DOL_REVIEW_DEADLINE_TYPES,
   ...N400_DEADLINE_TYPES,
   ...OPT_DEADLINE_TYPES,
 ];

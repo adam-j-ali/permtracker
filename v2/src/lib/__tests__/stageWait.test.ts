@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  exitAges,
   joinExits,
   knownWaitSummary,
   lastArrivals,
@@ -15,6 +16,24 @@ const NOV10 = Date.UTC(2026, 10, 10, 15);
 const DAY = 86_400_000;
 // 2026-08-28 15:00 UTC: the record's catch-up, which says where a case stood, never when it moved.
 const CATCH_UP = Date.UTC(2026, 7, 28, 15);
+
+describe("exitAges", () => {
+  const left = (n: number, to: string, filingDate: string | null = "2026-01-01") => Array.from({ length: n }, () => ({ to, filingDate, leftOn: "2026-11-10" }));
+
+  it("counts from filing, for all and for each place with enough cases", () => {
+    const old = left(10, "CERTIFIED", "2025-11-10");
+    expect(exitAges([...left(12, "DENIED"), ...old, ...left(3, "WITHDRAWN")])).toEqual([
+      { to: null, n: 25, median: 313, low: 313, high: 365 },
+      { to: "DENIED", n: 12, median: 313, low: 313, high: 313 },
+      { to: "CERTIFIED", n: 10, median: 365, low: 365, high: 365 },
+    ]);
+  });
+
+  it("says nothing on too few, and leaves out a case with no filing day or one after it left", () => {
+    expect(exitAges(left(9, "DENIED"))).toEqual([]);
+    expect(exitAges([...left(9, "DENIED"), ...left(5, "DENIED", null), ...left(5, "DENIED", "2026-12-01")])).toEqual([]);
+  });
+});
 
 describe("startFor", () => {
   it("dates a case from the day our check saw it arrive, after the record's catch-up", () => {

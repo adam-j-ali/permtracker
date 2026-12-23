@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { asylumStanding } from "@convex/lib/caseOutcomes";
 import { longDate } from "@convex/lib/months";
 import { ANNUAL_FEE, ASYLUM_RULES, COURT_ANNUAL_FEE, FEE_PENALTIES_ON_HOLD, annualFeeDue } from "@/lib/asylumClock";
 
@@ -14,8 +15,8 @@ const given = (c: Record<string, unknown>, field: string): boolean => typeof c[f
  */
 export function AnnualFeeNote({ caseData, today, className }: { caseData: Record<string, unknown>; today: string; className?: string }) {
   const judgeDecided = given(caseData, "asylumJudgeDecisionDate") && !given(caseData, "asylumRemandDate");
-  if (!given(caseData, "i589FilingDate") || given(caseData, "asylumDecisionDate") || judgeDecided) return null;
-  const inCourt = given(caseData, "immigrationCourt") || (Array.isArray(caseData.courtHearings) && caseData.courtHearings.length > 0);
+  if (!given(caseData, "i589FilingDate") || asylumStanding(caseData) !== "open" || judgeDecided) return null;
+  const inCourt = caseData.asylumOfficeOutcome === "referred" || given(caseData, "immigrationCourt") || (Array.isArray(caseData.courtHearings) && caseData.courtHearings.length > 0);
   if (inCourt) {
     return (
       <p className={className}>

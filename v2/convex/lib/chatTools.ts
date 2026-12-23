@@ -54,6 +54,7 @@ export const CHAT_TOOL_NAMES = [
   "bulkArchiveCases",
   "bulkDeleteCases",
   "bulkCalendarSync",
+  "bulkMarkCases",
 ] as const;
 
 const NAMES: ReadonlySet<string> = new Set(CHAT_TOOL_NAMES);

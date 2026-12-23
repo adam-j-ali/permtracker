@@ -27,6 +27,7 @@ import {
   type FamilyCategory,
   type GreenCardFields,
   type I140Category,
+  petitionFormOf,
 } from "@/lib/perm";
 
 /** The community form's category for each subclass; EB-4 and EB-5 have none there. */
@@ -95,6 +96,8 @@ export function timelineFromCase(c: CaseForTimeline, today: string, nvcOpen: boo
   const route = greenCardPathOf(c);
   const column = bulletinCountryOf(chargeabilityOf(c));
   const family = isFamilyBased(c);
+  // A family case has no I-140, and an EB-4's or an EB-5's petition can't have premium processing.
+  const premiumAsked = !family && petitionFormOf(c) === "I-140";
   const employmentCategory = c.ebCategory ? FROM_EB[c.ebCategory] : c.i140Category ? FROM_I140[c.i140Category] : undefined;
   const basis: Basis = family ? "family" : "employment";
   const path: RouteId = route === "consular" ? "consular" : "adjustment";
@@ -113,10 +116,9 @@ export function timelineFromCase(c: CaseForTimeline, today: string, nvcOpen: boo
     country: column ? (column === "worldwide" ? "row" : column) : undefined,
     route,
     applicant: c.householdRole === "spouse" || c.householdRole === "child" ? "dependent" : undefined,
-    // A family case has no I-140, so neither its dates nor its premium processing.
-    premium: !family && typeof c.i140PremiumProcessing === "boolean" ? c.i140PremiumProcessing : undefined,
+    premium: premiumAsked && typeof c.i140PremiumProcessing === "boolean" ? c.i140PremiumProcessing : undefined,
     // Premium asked for after filing: the day USCIS received the I-907 is the timeline's "requested" day.
-    premiumOn: family || c.i140PremiumProcessing !== true ? undefined : past(c.i140I907ReceivedDate),
+    premiumOn: !premiumAsked || c.i140PremiumProcessing !== true ? undefined : past(c.i140I907ReceivedDate),
     ...(nvcOpen && route === "consular" ? Object.fromEntries(NVC_DATES.map((f) => [f.id, past(c[f.caseField])])) : {}),
   };
   const drop = route ? offRoute(route) : new Set<string>();

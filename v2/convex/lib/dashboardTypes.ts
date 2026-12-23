@@ -10,6 +10,8 @@ import type { CaseBasis, EbCategory } from "./perm/greenCard";
 import type { CaseType, WorkVisaTextField } from "./perm/workVisa";
 import type { WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
 import type { RenewalDeadlineType, RenewalInputField } from "./perm/deadlines/renewalDeadlines";
+import type { DolReviewDayField } from "./dolReviewSteps";
+import type { DolReviewDeadlineType } from "./perm/deadlines/dolReviewDeadlines";
 import type { PersonalDocDeadlineType, PersonalDocInputField } from "./perm/deadlines/personalDocDeadlines";
 import type { I751DeadlineType, I751InputField } from "./perm/deadlines/i751Deadlines";
 import type { N400DeadlineType, N400Dates } from "./perm/deadlines/n400Deadlines";
@@ -65,6 +67,8 @@ export type DeadlineType =
   | RenewalDeadlineType
   // The person's own passport, I-94 and visa stamp (perm/deadlines/personalDocDeadlines.ts)
   | PersonalDocDeadlineType
+  // A PERM's next wage review and supervised recruitment (perm/deadlines/dolReviewDeadlines.ts)
+  | DolReviewDeadlineType
   // An I-751 case's 90 days to file and its conditional card's end (perm/deadlines/i751Deadlines.ts)
   | I751DeadlineType
   // A naturalization case's first day to file the N-400 (perm/deadlines/n400Deadlines.ts)
@@ -91,6 +95,8 @@ export interface CaseDataForDeadlines
     Partial<Record<PersonalDocInputField, string>>,
     // An I-751 case's receipt, filing day and conditional card's end (perm/deadlines/i751Deadlines.ts)
     Partial<Record<I751InputField, string>>,
+    // A PERM's wage review and supervised recruitment (perm/deadlines/dolReviewDeadlines.ts)
+    Partial<Record<DolReviewDayField, string>>,
     // What a naturalization case's first day to file is counted from (perm/deadlines/n400Deadlines.ts)
     N400Dates,
     // What an OPT case's days are drawn from (perm/deadlines/optDeadlines.ts)

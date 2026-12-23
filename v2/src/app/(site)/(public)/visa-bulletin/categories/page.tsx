@@ -1,5 +1,5 @@
 /**
- * Every employment-based line in the visa bulletin, one cell each, linking to
+ * Every employment-based line in the visa bulletin, one cell each, then every family line, linking to
  * the line's own page (`/visa-bulletin/categories/<line>`). The newest
  * bulletin's final action cutoff on top, dates for filing under it.
  */
@@ -12,12 +12,14 @@ import Link from "next/link";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { bulletinMonthLabel, cutoffLabel } from "@/lib/bulletinNext";
-import { CATEGORY_SLUG, LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT, LINE_PAGE_COUNTRIES, lineSlug } from "@/lib/bulletinLines";
+import { CATEGORY_SLUG, FAMILY_WHO, LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT, LINE_PAGE_COUNTRIES, lineSlug } from "@/lib/bulletinLines";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import type { BulletinMonth } from "@/lib/perm";
 import { summariseBulletins } from "@/lib/db/bulletin";
-import { getVisaBulletins } from "@/lib/db/publicData";
+import { getFamilyBulletinSeries, getVisaBulletins } from "@/lib/db/publicData";
+import { softFail } from "@/lib/softRead";
+import { upperFirst } from "@convex/lib/format";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { PAGE_TITLE } from "@/lib/pageTitle";
@@ -26,7 +28,7 @@ export const revalidate = 86400;
 
 const TITLE = "Visa Bulletin by Category and Country";
 const DESCRIPTION =
-  "Every employment-based visa bulletin line, EB-1 to EB-5, for India, China, Mexico, the Philippines and the rest of the world, each with its own history.";
+  "Every visa bulletin line, EB-1 to EB-5 and family F1 to F4, for India, China, Mexico, the Philippines and the rest of the world, each with its own history.";
 const PATH = "/visa-bulletin/categories";
 
 export const metadata: Metadata = withSocialCard({
@@ -51,7 +53,12 @@ const MATRIX_KEY = [
 
 export default async function BulletinCategoriesPage() {
   // A failed read throws, so a refresh during a database blip keeps the last good page.
-  const raw = await getVisaBulletins();
+  const [raw, familySeries] = await Promise.all([
+    getVisaBulletins(),
+    // The family lines are the page's second list: without them it still answers.
+    getFamilyBulletinSeries().catch(softFail("visa-bulletin/categories.family", [])),
+  ]);
+  const family = summariseBulletins(familySeries);
   const board = summariseBulletins(
     raw.map((b) => ({
       bulletinMonth: b.bulletinMonth,
@@ -199,6 +206,42 @@ export default async function BulletinCategoriesPage() {
           ))}
         </div>
       </section>
+
+      {family ? (
+        <section id="family" className="mt-12 scroll-mt-28">
+          <h2 className="font-heading text-2xl font-bold">Family lines</h2>{" "}
+          <p className="mt-2 text-base text-muted-foreground">
+            {`Final action dates in the ${bulletinMonthLabel(family.lastMonth)} bulletin. `}
+            <Link href="/visa-bulletin/family" className="link">
+              Every family cutoff, side by side
+            </Link>
+          </p>{" "}
+          <div className="mt-4 grid grid-cols-1 gap-6 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
+            {family.categories.map((cat) => (
+              <div key={cat}>
+                <h3 className="font-heading text-lg font-bold" translate="no">{`${LINE_CATEGORY_SHORT[cat] ?? cat} visa bulletin`}</h3>{" "}
+                <p className="mt-1 text-sm text-muted-foreground">{upperFirst(FAMILY_WHO[cat] ?? "")}</p>{" "}
+                <ul className="mt-2 space-y-1">
+                  {LINE_PAGE_COUNTRIES.map((country) => {
+                    const fa = cell(family.finalAction, cat, country);
+                    return fa ? (
+                      <Fragment key={country}>
+                        {" "}
+                        <li className="flex flex-wrap items-center gap-x-2">
+                          <Link href={`/visa-bulletin/categories/${lineSlug(cat, country)}`} className="link inline-flex min-h-[44px] items-center">
+                            {`${LINE_CATEGORY_SHORT[cat] ?? cat} ${LINE_COUNTRY_SHORT[country]}`}
+                          </Link>{" "}
+                          <span className="tabular-nums">{cutoffLabel(fa.latest)}</span>
+                        </li>
+                      </Fragment>
+                    ) : null;
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <DataProvenance datasets={["visa-bulletin"]} />
 

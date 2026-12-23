@@ -6,8 +6,10 @@ import { resetCourtList } from "@/lib/courtList";
 
 const update = vi.hoisted(() => vi.fn());
 const clock = vi.hoisted(() => ({ open: true }));
+const outcomes = vi.hoisted(() => ({ open: false }));
 vi.mock("convex/react", () => ({ useMutation: () => update, useQuery: () => undefined }));
 vi.mock("@/hooks/useAsylumCourtClockOpen", () => ({ useAsylumCourtClockOpen: () => clock.open }));
+vi.mock("@/hooks/useCaseOutcomesOpen", () => ({ useCaseOutcomesOpen: () => outcomes.open }));
 
 import { courtDraftErrors, OwnCourt } from "../OwnCourt";
 
@@ -23,6 +25,7 @@ function Page({ c, ask = true }: { c: Record<string, unknown>; ask?: boolean }) 
 beforeEach(() => {
   resetCourtList();
   clock.open = true;
+  outcomes.open = false;
   update.mockReset().mockResolvedValue(null);
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify([{ slug: "miami-florida", name: "Miami, Florida" }]), { status: 200 })));
 });
@@ -73,6 +76,23 @@ describe("a court on the person's own case page", () => {
     const draft = { court: undefined, hearings: [], decided: "2026-05-01", remanded: "2026-04-01" };
     expect(courtDraftErrors(draft, { i589FilingDate: "2025-01-10" }, true, "2026-12-23")).toEqual({ asylumRemandDate: "The case can't be sent back before the judge decided it" });
     expect(courtDraftErrors({ ...draft, remanded: undefined }, { i589FilingDate: "2026-06-01" }, true, "2026-12-23")).toHaveProperty("asylumJudgeDecisionDate");
+  });
+
+  it("keeps a Notice to Appear and the judge's decision once a case may, and asks for neither before", async () => {
+    const c = { caseBasis: "tps", immigrationCourt: "miami-florida", asylumJudgeDecisionDate: "2026-05-01" };
+    const { container, unmount } = render(<Page c={c} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit the court and hearings" }));
+    expect(container.querySelector('[name="noticeToAppearDate"], [name="judgeOutcome"]')).toBeNull();
+    unmount();
+    outcomes.open = true;
+    const open = render(<Page c={c} />).container;
+    fireEvent.click(screen.getByRole("button", { name: "Edit the court and hearings" }));
+    fireEvent.change(open.querySelector('input[name="noticeToAppearDate"]')!, { target: { value: "2025-02-03" } });
+    fireEvent.change(open.querySelector('select[name="judgeOutcome"]')!, { target: { value: "terminated" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(update).toHaveBeenCalledWith({ id: "case1", immigrationCourt: "miami-florida", courtHearings: [], asylumJudgeDecisionDate: "2026-05-01", noticeToAppearDate: "2025-02-03", judgeOutcome: "terminated" }));
+    const draft = { court: undefined, hearings: [], decided: undefined, remanded: undefined, judged: "removal" };
+    expect(courtDraftErrors(draft, {}, false, "2026-12-23", true)).toHaveProperty("asylumJudgeDecisionDate");
   });
 
   it("says why a save was refused, and keeps what was typed", async () => {

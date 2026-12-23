@@ -33,6 +33,7 @@ import { blockOfInput } from "@convex/lib/receiptBlocks";
 import { prettyStatus } from "@/lib/statusTone";
 import { dayFromNumber, dayNumber, easternDay } from "@convex/lib/time";
 import { hasEveryWord } from "@/lib/fuzzy";
+import { CARD_STEPS, cardStepPicked, withCardStep } from "@/lib/search/cardSteps";
 import { statusWordsFor } from "@/lib/search/statusWords";
 
 export type FacetCounts = Partial<Record<FacetField, { value: string; n: number }[]>>;
@@ -475,6 +476,19 @@ export function FilterPanel({
             <p className="mt-2 text-sm text-soft">Known only for a case whose page still said it was received when we checked it.</p>
           </div>
         ) : null}{" "}
+        <div className="mt-4">
+          <Group legend="Where the card is" id={`${idPrefix}-card`}>
+            {CARD_STEPS.map((step) => (
+              <Tick
+                key={step.key}
+                id={`${idPrefix}-card-${step.key}`}
+                label={step.label}
+                checked={cardStepPicked(query.statuses, step)}
+                onChange={() => set(withCardStep(query, step))}
+              />
+            ))}
+          </Group>
+        </div>{" "}
         <div className="mt-4">
           <DateRange
             legend="Status last moved"

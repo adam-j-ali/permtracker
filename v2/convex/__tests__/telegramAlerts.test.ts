@@ -642,7 +642,7 @@ describe("a family line by Telegram", () => {
     one.mockResolvedValue(chart("2026-12", "15DEC06"));
     expect((await t.action(internal.telegramSend.sweepBulletin, {})).sent).toBe(1);
     expect(sent()[0]!.text).toContain("final-action cutoff for F4 India");
-    expect(JSON.stringify(sent())).toContain("/visa-bulletin/family");
+    expect(JSON.stringify(sent())).toContain("/visa-bulletin/categories/f4-india");
   });
 });
 

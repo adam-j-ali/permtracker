@@ -9,6 +9,11 @@ import type { CaseListFilters, CaseListSort, CaseListSortField } from "@convex/l
 /** The full list on a waiting account, beside its own cases (casesView.ts). */
 export const ALL_CASES_PARAM = "all";
 
+/** What the list can open with: the import box, or the menu that exports the cases shown. */
+export const OPEN_PARAM = "open";
+export const LIST_PANELS = ["import", "export"] as const;
+export type ListPanel = (typeof LIST_PANELS)[number];
+
 export const DEFAULT_SORT: CaseListSort = { sortBy: "deadline", sortOrder: "asc" };
 
 /** What the list can be ordered by, for the assistant. "custom" is the order a person dragged, theirs alone to pick. */
@@ -36,6 +41,7 @@ export interface ListView extends Pick<CaseListFilters, "status" | "progressStat
   sortOrder?: CaseListSort["sortOrder"];
   /** Closed and completed cases too; a closed or complete stage asks for them by itself. */
   includeClosed?: boolean;
+  open?: ListPanel;
 }
 
 /**
@@ -43,10 +49,11 @@ export interface ListView extends Pick<CaseListFilters, "status" | "progressStat
  * in it leaves the list on its last view; and it opens the full list, which a waiting account sees only by asking.
  */
 export function caseListHref(view: ListView): string {
-  const { sortBy = DEFAULT_SORT.sortBy, sortOrder = DEFAULT_SORT.sortOrder, includeClosed, ...filters } = view;
+  const { sortBy = DEFAULT_SORT.sortBy, sortOrder = DEFAULT_SORT.sortOrder, includeClosed, open, ...filters } = view;
   const every = includeClosed === true || view.status === "closed" || view.status === "complete";
   const params = caseListParams(filters, { sortBy, sortOrder });
   params.set("activeOnly", every ? "false" : "true");
   params.set(ALL_CASES_PARAM, "1");
+  if (open) params.set(OPEN_PARAM, open);
   return `/cases?${params}`;
 }

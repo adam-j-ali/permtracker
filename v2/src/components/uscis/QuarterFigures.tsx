@@ -2,8 +2,9 @@ import { GavelIcon, HourglassMediumIcon, SealCheckIcon, TrayIcon, UsersIcon } fr
 
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { formatInt, formatShare } from "@/lib/format";
+import { upperFirst } from "@convex/lib/format";
 import { quarterCompare, quarterMoved, type PackedQuarter } from "@/lib/quarterPick";
-import { approvedShare } from "@/lib/uscisForms";
+import { approvedShare, FORM_PAGES } from "@/lib/uscisForms";
 import { monthsPhrase } from "@/lib/uscisQuarterlyShape";
 
 /**
@@ -24,6 +25,7 @@ export function QuarterFigures({
 }) {
   const { picked: q, before, yearAgo } = quarterCompare(quarters, at);
   if (!q) return null;
+  const words = FORM_PAGES.find((p) => p.form === form)?.outcomeWords;
   const share = approvedShare(q);
   const shareOf = (x: PackedQuarter | null) => (x ? approvedShare(x) : null);
   const decided = (x: PackedQuarter | null) => (x && x.approved !== null && x.denied !== null ? x.approved + x.denied : null);
@@ -44,7 +46,7 @@ export function QuarterFigures({
       {decided(q) !== null ? (
         <Figure
           kind="official"
-          label="Approved or denied"
+          label={words ? upperFirst(`${words.granted}, ${words.refused}`) : "Approved or denied"}
           icon={<GavelIcon weight="bold" className="text-primary-text" />}
           value={formatInt(decided(q)!)}
           trend={quarterMoved(decided(q), decided(before), before?.label ?? "", "good")}
@@ -54,7 +56,7 @@ export function QuarterFigures({
       {share !== null ? (
         <Figure
           kind="official"
-          label="Approved, of those decided"
+          label={`${upperFirst(words?.granted ?? "approved")}, of those decided`}
           icon={<SealCheckIcon weight="bold" className="text-primary-text" />}
           value={formatShare(share)}
           trend={quarterMoved(share, shareOf(before), before?.label ?? "", "good", "share")}

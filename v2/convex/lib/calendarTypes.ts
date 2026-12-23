@@ -30,6 +30,8 @@ import {
   type PersonalDocDeadlineType,
   type PersonalDocInputField,
 } from "./perm/deadlines/personalDocDeadlines";
+import type { DolReviewDayField } from "./dolReviewSteps";
+import { DOL_REVIEW_DEADLINE_LABELS, DOL_REVIEW_DEADLINE_TYPES, type DolReviewDeadlineType } from "./perm/deadlines/dolReviewDeadlines";
 import { I751_DEADLINE_LABELS, I751_DEADLINE_TYPES, type I751DeadlineType, type I751InputField } from "./perm/deadlines/i751Deadlines";
 import { N400_DEADLINE_LABELS, type N400DeadlineType, type N400Dates } from "./perm/deadlines/n400Deadlines";
 import { OPT_DEADLINE_LABELS, OPT_DEADLINE_TYPES, type OptDeadlineType, type OptInputField } from "./perm/deadlines/optDeadlines";
@@ -89,6 +91,8 @@ export type CalendarEventType =
   // The person's own passport, I-94 and visa stamp (perm/deadlines/personalDocDeadlines.ts), each its own event type
   // by the central name
   | PersonalDocDeadlineType
+  // A PERM's next wage review and supervised recruitment (perm/deadlines/dolReviewDeadlines.ts), by the central name
+  | DolReviewDeadlineType
   // An I-751 case's 90 days to file and its conditional card's end (perm/deadlines/i751Deadlines.ts), each its own
   // event type by the central name
   | I751DeadlineType
@@ -127,6 +131,7 @@ export const CALENDAR_EVENT_LABELS: Record<CalendarEventType, string> = {
   ...RENEWAL_DEADLINE_LABELS,
   ...PERSONAL_DOC_DEADLINE_LABELS,
   ...I751_DEADLINE_LABELS,
+  ...DOL_REVIEW_DEADLINE_LABELS,
   ...N400_DEADLINE_LABELS,
   ...OPT_DEADLINE_LABELS,
   ...WORK_VISA_DEADLINE_LABELS,
@@ -213,6 +218,9 @@ export const EVENT_TYPE_TO_PREF: Record<CalendarEventType, CalendarSyncPreferenc
   denial_review_due: "calendarSyncEta9089",
   balca_request_due: "calendarSyncEta9089",
   premium_action_due: "calendarSyncI140",
+  pwd_review_due: "calendarSyncPwd",
+  supervised_ad_due: "calendarSyncEta9089",
+  supervised_report_due: "calendarSyncEta9089",
   biometrics_appointment: "calendarSyncBiometrics",
   i485_interview: "calendarSyncInterviews",
   consular_interview: "calendarSyncInterviews",
@@ -251,6 +259,9 @@ export const EVENT_TYPE_TO_SLOT: Record<CalendarEventType, CalendarEventSlot> = 
   denial_review_due: "denial_review_due",
   balca_request_due: "balca_request_due",
   premium_action_due: "premium_action_due",
+  pwd_review_due: "pwd_review_due",
+  supervised_ad_due: "supervised_ad_due",
+  supervised_report_due: "supervised_report_due",
   biometrics_appointment: "biometrics_appointment",
   i485_interview: "i485_interview",
   consular_interview: "consular_interview",
@@ -319,6 +330,8 @@ export const CALENDAR_EVENT_SLOTS = [
   ...PERSONAL_DOC_DEADLINE_TYPES,
   // An I-751 case's 90 days to file and its conditional card's end, one slot each (EVENT_TYPE_TO_SLOT)
   ...I751_DEADLINE_TYPES,
+  // A PERM's next wage review and supervised recruitment (EVENT_TYPE_TO_SLOT)
+  ...DOL_REVIEW_DEADLINE_TYPES,
   // A naturalization case's first day to file (EVENT_TYPE_TO_SLOT)
   "n400_filing_opens",
   // An OPT case's days, one slot each (EVENT_TYPE_TO_SLOT)
@@ -478,6 +491,8 @@ export interface CaseDataForCalendar
     Partial<Record<PersonalDocInputField, string>>,
     // An I-751 case's receipt, filing day and conditional card's end (perm/deadlines/i751Deadlines.ts)
     Partial<Record<I751InputField, string>>,
+    // A PERM's wage review and supervised recruitment (perm/deadlines/dolReviewDeadlines.ts)
+    Partial<Record<DolReviewDayField, string>>,
     // What a naturalization case's first day to file is counted from (perm/deadlines/n400Deadlines.ts)
     N400Dates,
     // What an OPT case's days are drawn from (perm/deadlines/optDeadlines.ts)

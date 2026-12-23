@@ -104,6 +104,14 @@ export {
   type PersonalDocInputField,
 } from "./personalDocDeadlines";
 
+// A PERM's wage review and supervised recruitment, which the central list carries for a case with a PERM
+export {
+  DOL_REVIEW_DEADLINE_TYPES,
+  DOL_REVIEW_DEADLINE_LABELS,
+  isDolReviewDeadlineType,
+  type DolReviewDeadlineType,
+} from "./dolReviewDeadlines";
+
 // An I-751 case's 90 days to file and its conditional card's end, which the central list carries for that kind
 export {
   I751_DEADLINE_TYPES,

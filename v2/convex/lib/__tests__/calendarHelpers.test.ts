@@ -400,6 +400,9 @@ describe("getEventTypeLabel", () => {
     denial_review_due: "Reconsideration or BALCA request due",
     balca_request_due: "BALCA request due",
     premium_action_due: "USCIS acts on the premium I-140 by",
+    pwd_review_due: "Last day to ask for the next wage review",
+    supervised_ad_due: "Supervised recruitment draft ad due",
+    supervised_report_due: "Supervised recruitment report due",
     biometrics_appointment: "Biometrics appointment",
     i485_interview: "I-485 interview",
     consular_interview: "Consular interview",
@@ -751,6 +754,8 @@ describe("calendar event slots", () => {
       "audit_answer_due",
       "denial_review_due",
       "balca_request_due",
+      "supervised_ad_due",
+      "supervised_report_due",
       "eta9089_expiration",
     ]);
     expect(slotsForPreference("calendarSyncFilingWindow")).toEqual(["eta9089_filing_window", "filing_window_closes"]);

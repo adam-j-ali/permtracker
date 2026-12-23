@@ -24,6 +24,8 @@ import { useI140Section } from "@/components/forms/useCaseFormSection";
 import type { CaseFormData, CourtHearingEntry } from "@/lib/forms/case-form-schema";
 import { useFormSectionContextOptional } from "@/components/forms/useCaseFormSection";
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
+import { easternDay } from "@convex/lib/time";
+import { VISA_REFUSAL_GROUNDS, VISA_REFUSAL_LABELS } from "@convex/lib/visaRefusal";
 import { CITIZENSHIP_LABEL } from "@convex/lib/citizenship";
 import type { DateConstraint } from "@/lib/forms/date-constraints";
 import { COUNTRY_OPTIONS } from "@/lib/countries";
@@ -41,6 +43,7 @@ import {
   rfeFormFiledOn,
   type GreenCardPath,
 } from "@/lib/perm";
+import { DateInput } from "@/components/forms/DateInput";
 import { SELECT_CLASS, caseFieldRenderers } from "./caseFieldRenderers";
 import { ConsularPostField } from "./ConsularPostField";
 import { CourtHearingsField } from "./CourtHearingsField";
@@ -85,6 +88,13 @@ export interface GreenCardSectionProps {
    * Closed, the form doesn't offer it.
    */
   citizenshipOpen?: boolean;
+  /**
+   * Whether a case may keep its Notice to Appear and what a judge decided yet (CASE_OUTCOMES_OPEN,
+   * convex/lib/caseOutcomes.ts). Closed, the court's fields ask for neither.
+   */
+  outcomesOpen?: boolean;
+  /** Whether a case may keep a visa refusal and its ground yet (VISA_REFUSAL_OPEN, convex/lib/visaRefusal.ts). */
+  refusalOpen?: boolean;
 }
 
 /** The adjustment-or-consulate choice, as the two paths' steps side by side. */
@@ -319,6 +329,37 @@ export function GreenCardSection(props: GreenCardSectionProps) {
             {dateField("consularInterviewLetterDate", "The date on the letter that set the interview (optional)")}
             {dateField("consularInterviewDate", "The interview at the consulate")}
             {dateField("consularAdminProcessingDate", "Only if the officer refused under 221(g) for more processing")}
+            {props.refusalOpen ? (
+              <FormField label={VISA_REFUSAL_LABELS.visaRefusalDate} name="visaRefusalDate" error={errors?.visaRefusalDate} hint="The day on the refusal letter, when it was for a ground other than 221(g) (optional)">
+                <DateInput
+                  id="visaRefusalDate"
+                  name="visaRefusalDate"
+                  value={values.visaRefusalDate || ""}
+                  onChange={(e) => onChange("visaRefusalDate", e.target.value || undefined)}
+                  maxDate={easternDay()}
+                  error={!!errors?.visaRefusalDate}
+                />
+              </FormField>
+            ) : null}
+            {props.refusalOpen && (values.visaRefusalDate || values.visaRefusalGround) ? (
+              <FormField label={VISA_REFUSAL_LABELS.visaRefusalGround} name="visaRefusalGround" error={errors?.visaRefusalGround} hint="The section of the law named on the letter">
+                <select
+                  id="visaRefusalGround"
+                  name="visaRefusalGround"
+                  value={values.visaRefusalGround || ""}
+                  onChange={(e) => onChange("visaRefusalGround", e.target.value || undefined)}
+                  className={SELECT_CLASS}
+                  aria-invalid={!!errors?.visaRefusalGround}
+                >
+                  <option value="">Not set</option>
+                  {VISA_REFUSAL_GROUNDS.map((g) => (
+                    <option key={g.value} value={g.value}>
+                      {g.label}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+            ) : null}
             {CONSULAR_DETAILS_OPEN ? dateField("visaIssuedDate", "The day the consulate issued the immigrant visa") : null}
             {CONSULAR_DETAILS_OPEN ? dateField("usEntryDate", "The day you entered the US on the immigrant visa") : null}
           </div>
@@ -349,6 +390,17 @@ export function GreenCardSection(props: GreenCardSectionProps) {
           errors={errors}
           onCourtChange={(court) => onChange("immigrationCourt", court)}
           onHearingsChange={onHearingsChange}
+          outcome={
+            props.outcomesOpen
+              ? {
+                  today: easternDay(),
+                  notice: values.noticeToAppearDate,
+                  decided: values.asylumJudgeDecisionDate,
+                  judged: values.judgeOutcome,
+                  onChange: (field, value) => onChange(field, value),
+                }
+              : undefined
+          }
         />
       ) : null}
     </div>

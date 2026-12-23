@@ -687,7 +687,7 @@ const BULLETIN_CUTOFFS: RecordSet = {
       label: "Category",
       kind: "choice",
       sql: "category",
-      choices: { ...LINE_CATEGORY_SHORT, F1: "F1", F2A: "F2A", F2B: "F2B", F3: "F3", F4: "F4" },
+      choices: { ...LINE_CATEGORY_SHORT },
       pattern: /^[A-Z0-9]{2,6}$/,
     },
     { key: "country", label: "Country", kind: "choice", sql: "country", choices: { ...LINE_COUNTRY_SHORT } },

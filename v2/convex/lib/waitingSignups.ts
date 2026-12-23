@@ -54,7 +54,7 @@ export const SIGNUP_WORDS = {
   employer: (r: Doc<"employerAlerts">) => {
     const name = r.pendingName ?? r.employerName;
     const kind = followKind(r.pendingSlug ?? r.slug);
-    return kind === "firm" ? `DOL's quarterly results for ${name}` : kind === "h1b" ? `New H-1B filings by ${name}` : `Case updates at ${name}`;
+    return kind === "firm" ? `DOL's quarterly results for ${name}` : kind === "h1b" ? `New H-1B filings by ${name}` : kind === "court" ? `The cases waiting at the ${name}` : `Case updates at ${name}`;
   },
   block: (r: Doc<"blockAlerts">) => {
     const form = r.pendingBlock !== undefined ? r.pendingForm : r.form;

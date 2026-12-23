@@ -57,6 +57,7 @@ describe("every other function the chat calls", () => {
 
     await tryAs(() => other.mutation(api.cases.bulkUpdateStatus, { ids: [caseId], status: "closed", closureReason: "withdrawn" } as never));
     await tryAs(() => other.mutation(api.cases.bulkUpdateCalendarSync, { ids: [caseId], calendarSyncEnabled: !before?.calendarSyncEnabled }));
+    expect(await other.mutation(api.cases.bulkMark, { ids: [caseId], isFavorite: true, onTimeline: false })).toEqual({ successCount: 0, failedCount: 1 });
     await tryAs(() => other.mutation(api.cases.disableCalendarSync, { id: caseId }));
     await tryAs(() => other.mutation(api.cases.enableCalendarSync, { id: caseId }));
     await tryAs(() => other.mutation(api.cases.bulkRemove, { ids: [caseId] }));
@@ -67,6 +68,10 @@ describe("every other function the chat calls", () => {
     expect(after?.caseStatus).toBe(before?.caseStatus);
     expect(after?.calendarSyncEnabled).toBe(before?.calendarSyncEnabled);
     expect(after?.deletedAt).toBeUndefined();
+    expect(after?.isFavorite).toBe(before?.isFavorite);
+    expect(after?.showOnTimeline).toBeUndefined();
+    expect(await owner.mutation(api.cases.bulkMark, { ids: [caseId], isFavorite: true, onTimeline: false })).toEqual({ successCount: 1, failedCount: 0 });
+    expect(await owner.query(api.cases.get, { id: caseId })).toMatchObject({ isFavorite: true, showOnTimeline: false, updatedAt: after?.updatedAt });
 
     // A closed case can't be reopened by anyone but its owner.
     await owner.mutation(api.cases.bulkUpdateStatus, { ids: [caseId], status: "closed", closureReason: "withdrawn" } as never);

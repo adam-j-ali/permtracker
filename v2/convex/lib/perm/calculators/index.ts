@@ -269,6 +269,7 @@ export {
   businessDaysLeft,
   i140PremiumClassOf,
   i140PremiumClock,
+  i140PremiumCounts,
   isPremiumForm,
   isPremiumTitle,
   premiumActionDeadline,

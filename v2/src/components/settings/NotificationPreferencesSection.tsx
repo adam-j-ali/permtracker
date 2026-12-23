@@ -84,13 +84,19 @@ const DEADLINE_TYPES = [
     label: "OPT and STEM OPT",
     description: "The day your OPT ends, the unemployment limit, and a STEM extension's validation reports and self-evaluations",
   },
+  // The days the person has to appear, one switch for both (DEADLINE_REMINDER_SWITCH).
+  {
+    key: "emailDeadlineReminderCourt",
+    label: "Court hearings and asylum interviews",
+    description: "Each immigration court hearing on a case, and an asylum interview",
+  },
 ] as const;
 
 type DeadlineTypeKey = typeof DEADLINE_TYPES[number]["key"];
 
 /**
  * The deadlines someone waiting on their own case has: the I-140's filing window, their own H-1B's end, the work
- * permit and travel document, the I-751, the first day to file the N-400 and an OPT case's days. The wage request, recruitment, the ETA 9089 and an
+ * permit and travel document, the I-751, the first day to file the N-400, an OPT case's days, and a hearing or an asylum interview. The wage request, recruitment, the ETA 9089 and an
  * RFI are the employer's and the attorney's work, so the waiting side doesn't see those switches (their stored values stay as they are).
  */
 const WAITING_DEADLINE_KEYS: ReadonlySet<DeadlineTypeKey> = new Set([
@@ -100,6 +106,7 @@ const WAITING_DEADLINE_KEYS: ReadonlySet<DeadlineTypeKey> = new Set([
   "emailDeadlineReminderI751",
   "emailDeadlineReminderN400",
   "emailDeadlineReminderOpt",
+  "emailDeadlineReminderCourt",
 ]);
 
 /**
@@ -136,6 +143,7 @@ export interface NotificationPreferencesSectionProps {
     emailDeadlineReminderI751: boolean | undefined;
     emailDeadlineReminderN400: boolean | undefined;
     emailDeadlineReminderOpt: boolean | undefined;
+    emailDeadlineReminderCourt: boolean | undefined;
     emailStatusUpdates: boolean | undefined;
     emailWeeklyDigest: boolean | undefined;
     watchSavedCases: boolean | undefined;
@@ -297,6 +305,7 @@ export default function NotificationPreferencesSection({
     emailDeadlineReminderI751: profile.emailDeadlineReminderI751 ?? true,
     emailDeadlineReminderN400: profile.emailDeadlineReminderN400 ?? true,
     emailDeadlineReminderOpt: profile.emailDeadlineReminderOpt ?? true,
+    emailDeadlineReminderCourt: profile.emailDeadlineReminderCourt ?? true,
   });
 
   // An iPhone or iPad delivers push only to a site opened from the home screen, so its Safari has no push at all.

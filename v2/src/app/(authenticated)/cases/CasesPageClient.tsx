@@ -105,7 +105,7 @@ import {
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { useCw1CasesOpen } from "@/hooks/useCw1CasesOpen";
 import { useCaseDeletedToast } from "@/hooks/useCaseDeletedToast";
-import { ALL_CASES_PARAM, caseListParams } from "@/lib/cases/caseListAddress";
+import { ALL_CASES_PARAM, OPEN_PARAM, caseListParams } from "@/lib/cases/caseListAddress";
 import { rememberCasesView, useListParams } from "@/lib/cases/casesView";
 import { plainError } from "@/lib/caseWriteErrors";
 
@@ -212,6 +212,18 @@ function CaseManagerCases() {
   // ============================================================================
 
   const [importModalOpen, setImportModalOpen] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  // ?open=import or ?open=export, how the assistant brings someone here. Taken out of the address once it's open, so a
+  // reload or Back doesn't open it again. The person still picks the file, or presses the download.
+  const panel = searchParams.get(OPEN_PARAM);
+  useEffect(() => {
+    if (panel !== "import" && panel !== "export") return;
+    if (panel === "import") setImportModalOpen(true);
+    else setExportMenuOpen(true);
+    const rest = new URLSearchParams(window.location.search);
+    rest.delete(OPEN_PARAM);
+    window.history.replaceState(null, "", `/cases${rest.size > 0 ? `?${rest}` : ""}`);
+  }, [panel]);
   // A client's USCIS account, pasted or dropped, saved on the cases picked for it. Offered once a client's case may take it.
   const cw1Open = useCw1CasesOpen();
   const pasteOpen = useQuery(api.uscisAccountReads.pasteClientIsOpen) === true;
@@ -950,15 +962,21 @@ function CaseManagerCases() {
   // LOADING STATE
   // ============================================================================
 
+  // The menu sits at the foot of the list: opened for someone, it's brought into view with it.
+  const listShown = caseListData !== undefined;
+  useEffect(() => {
+    if (exportMenuOpen && listShown) document.getElementById("cases-import-export")?.scrollIntoView({ block: "nearest" });
+  }, [exportMenuOpen, listShown]);
+
   if (caseListData === undefined) {
     return <CasesLoadingSkeleton />;
   }
 
   // Moving cases in and out: at the foot of the list, beside the pager (and under an empty account's panel).
   const importExport = (
-    <DropdownMenu modal={false}>
+    <DropdownMenu modal={false} open={exportMenuOpen} onOpenChange={setExportMenuOpen}>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" className="h-11 w-full md:w-auto" loading={exportLoading} loadingText="Exporting...">
+        <Button id="cases-import-export" variant="outline" className="h-11 w-full md:w-auto" loading={exportLoading} loadingText="Exporting...">
           <ArrowsDownUpIcon className="max-sm:hidden" aria-hidden="true" />
           Import / export
           <CaretDownIcon aria-hidden="true" />

@@ -94,6 +94,7 @@ const DEADLINE_TYPE_GROUPS: {
       { value: "pwdFiled", label: "PWD filed" },
       { value: "pwdDetermined", label: "PWD determined" },
       { value: "pwdExpires", label: "PWD expiration" },
+      { value: "pwdReviewDue", label: "Last day for the next wage review" },
     ],
   },
   {
@@ -129,6 +130,8 @@ const DEADLINE_TYPE_GROUPS: {
       { value: "auditAnswerDue", label: "Audit answer due" },
       { value: "denialReviewDue", label: "Denial review due" },
       { value: "balcaRequestDue", label: "BALCA request due" },
+      { value: "supervisedAdDue", label: "Supervised recruitment draft ad due" },
+      { value: "supervisedReportDue", label: "Supervised recruitment report due" },
     ],
   },
   {

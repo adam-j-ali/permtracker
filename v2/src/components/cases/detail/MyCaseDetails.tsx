@@ -91,7 +91,7 @@ import { COUNTRY_OPTIONS, countryName } from "@/lib/countries";
 import { normaliseFlagCaseNumber } from "@/lib/flagCaseNumber";
 import type { MyCaseField } from "@/lib/myCase/fields";
 import { END, myCaseRoad, type MyRoadAsk, type MyRoadStep } from "@/lib/myCase/road";
-import { EB_CATEGORIES, EB_CATEGORY_LABELS, GREEN_CARD_PATH_LABELS, GREEN_CARD_PATHS } from "@/lib/perm";
+import { EB_CATEGORIES, EB_CATEGORY_LABELS, GREEN_CARD_PATH_LABELS, GREEN_CARD_PATHS, i140PremiumCounts } from "@/lib/perm";
 import { cn } from "@/lib/utils";
 import { MY_CASE_CHOICES, choiceLabel } from "@/lib/myCase/choices";
 import { postNameFromSlug, useConsularPosts } from "@/lib/consular/useConsularPosts";
@@ -105,6 +105,11 @@ import { asylumClock } from "@/lib/asylumClock";
 import { AnnualFeeNote } from "./AnnualFeeNote";
 import { savedCourtClock } from "@/lib/asylumCourtClock";
 import { useAsylumCourtClockOpen } from "@/hooks/useAsylumCourtClockOpen";
+import { useCaseOutcomesOpen } from "@/hooks/useCaseOutcomesOpen";
+import { useVisaRefusalOpen } from "@/hooks/useVisaRefusalOpen";
+import { useAsyleeRelativeOpen } from "@/hooks/useAsyleeRelativeOpen";
+import { AsyleeRelativeNote } from "./AsyleeRelativeNote";
+import { asylumStanding } from "@convex/lib/caseOutcomes";
 import { COURT_CARD_STEPS } from "@convex/lib/courtHearings";
 import { BASIS_CHOICES } from "@/lib/myCase/choices";
 import { followableOffice, officeRow } from "@convex/lib/postedAlerts";
@@ -493,7 +498,7 @@ export function MyCaseDetails({
   const citizenship = useCitizenshipOpen();
   // The day premium processing started on an O-1 or an OPT work permit, once a case may keep it (convex/lib/premiumForms.ts),
   // and the days a STEM OPT student's reports went to the school, the same way (convex/lib/stemReports.ts).
-  const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship, premium: usePremiumFormsOpen(), stemReports: useStemReportsOpen() });
+  const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship, premium: usePremiumFormsOpen(), stemReports: useStemReportsOpen(), outcomes: useCaseOutcomesOpen(), refusal: useVisaRefusalOpen(), relative: useAsyleeRelativeOpen() });
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (field: string) => setOpen((o) => (o === field ? null : field));
   const nowStep = road.steps.find((s) => s.state === "now") ?? null;
@@ -970,7 +975,9 @@ function CaughtUp({ nowStep, filled, total }: { nowStep: MyRoadStep | null; fill
   const next =
     nowStep && nowStep.key !== "card" && nowStep.key !== "undecided"
       ? nowStep.key === "asylum"
-        ? "We'll remind you before your interview."
+        ? nowStep.dates.some((d) => d.field === "asylumDecisionDate" && d.value)
+          ? "We'll remind you before each court hearing you add."
+          : "We'll remind you before your interview."
         : nowStep.key in OWN_ROAD_NEXT
           ? (OWN_ROAD_NEXT[nowStep.key] ?? null)
           : `We'll email you when your ${nowStep.title} moves.`
@@ -1546,10 +1553,12 @@ function ReceiptRecord({ caseId, field, check }: { caseId: Id<"cases">; field: C
 function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<string, unknown> }) {
   const basis = COURT_CARD_STEPS[step.key];
   const [editingCourt, setEditingCourt] = useState(false);
+  const relativeOpen = useAsyleeRelativeOpen();
   return (
     <>
       <StepFacts step={step} caseData={caseData} />{" "}
       {step.key === "asylum" && caseData ? <AnnualFeeNote caseData={caseData} today={easternDay()} className="mt-3 text-base leading-relaxed" /> : null}{" "}
+      {step.key === "asylum" && caseData ? <AsyleeRelativeNote caseData={caseData} today={easternDay()} open={relativeOpen} className="mt-3 text-base leading-relaxed" /> : null}{" "}
       {basis && caseData ? (
         <div className="mt-3 empty:hidden">
           <OwnCourt caseData={caseData} ask={basis !== "opt"} editing={editingCourt} onEditing={setEditingCourt} />
@@ -1585,7 +1594,8 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
     const filed = valueOf("i589FilingDate");
     // Once the work permit is filed, the day it can be filed has nothing left to say.
     const applied = ["eadReceiptNumber", "eadFilingDate", "eadApprovalDate"].some(valueOf);
-    const clock = filed && !applied && !valueOf("asylumDecisionDate") ? asylumClock({ filedOn: filed, today: easternDay() }) : null;
+    // Referred to a judge, the claim is still undecided and its clock still counts.
+    const clock = filed && !applied && asylumStanding({ asylumDecisionDate: valueOf("asylumDecisionDate"), ...caseData }) === "open" ? asylumClock({ filedOn: filed, today: easternDay() }) : null;
     if (!clock || clock.error || !clock.applyOn) return court ? <div className="mt-3">{court}</div> : null;
     return (
       <>
@@ -1620,7 +1630,7 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
     return <PostStatusNote slug={caseData.consularPost} forCase className="mt-3" />;
   }
   // An I-140 marked premium: its clock from the case's own dates (the one rule, convex/lib/perm casePremium).
-  if (step.key === "petition" && caseData && caseData.i140PremiumProcessing === true) {
+  if (step.key === "petition" && caseData && i140PremiumCounts(caseData)) {
     return <PremiumNote caseData={caseData} className="mt-3" />;
   }
   // A TPS road's last step: the country's designation and its re-registration window, from the Federal Register.

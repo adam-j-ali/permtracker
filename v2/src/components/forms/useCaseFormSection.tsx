@@ -23,6 +23,7 @@
 "use client";
 
 import { useMemo, createContext, useContext, type ReactNode } from "react";
+import { dolReviewFieldsOf, type DolReviewField } from "@convex/lib/dolReviewSteps";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import type { DateConstraint } from "@/lib/forms/date-constraints";
 import type { ValidationState } from "@/hooks/useDateFieldValidation";
@@ -394,7 +395,7 @@ export function usePWDSection(props?: {
     pwdWageAmount?: number;
     offeredWageAmount?: number;
     pwdWageLevel?: string;
-  };
+  } & Partial<Record<DolReviewField, string>>;
   errors?: Record<string, string>;
   autoCalculatedFields?: Set<string>;
   dateConstraints?: Record<string, DateConstraint>;
@@ -417,6 +418,7 @@ export function usePWDSection(props?: {
     pwdWageAmount: context?.formData.pwdWageAmount,
     offeredWageAmount: context?.formData.offeredWageAmount,
     pwdWageLevel: context?.formData.pwdWageLevel,
+    ...dolReviewFieldsOf(context?.formData ?? {}),
   };
 
   return {

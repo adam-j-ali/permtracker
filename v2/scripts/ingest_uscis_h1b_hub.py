@@ -49,8 +49,9 @@ HOW A LOAD IS GUARDED:
   carry all twelve, and every count must be a non-negative integer;
 * a year that held N rows before may not come back with under 70% of them, or
   with under 70% of its approvals, without `--accept-drift`;
-* a year is written to a staging table, counted back, and swapped into place
-  in one transaction, so no page reads a half-written year.
+* only the rows that differ from what's held are written, in small commits, new
+  and changed ones before the gone ones are deleted, so no page reads a year
+  half gone; the year is then counted back against what was parsed.
 
 www.uscis.gov 403s GitHub's datacenter runners on some days, so this runs on
 the server's timer (scripts/oracle/bin/permtracker-uscis h1b-hub), which is
@@ -80,6 +81,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib_slugs import slugify  # noqa: E402
 from lib_gov_data import BROWSER_HEADERS, fetch, log, quarter_end  # noqa: E402
 from lib_db import Database, note_pages_changed, query_rows, read_doc, record_run, stamp_freshness, write_doc  # noqa: E402
+from lib_reference import sync_rows  # noqa: E402
 import lib_dol_records as dol  # noqa: E402 - the employer page refresh every loader shares
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 
@@ -96,9 +98,13 @@ FIRST_FY = 2009
 DATASET = "uscis-h1b-hub"
 LOADS_DOC = "uscis_h1b_hub_loads"
 TABLE = "uscis_h1b_employers"
-STAGE = "uscis_h1b_employers_stage"
 DRIFT_FLOOR = 0.70
 PAUSE_S = 15
+# A load writes this many rows to a commit and waits this long between commits, and reads the held year this many rows at
+# a time: beside the site's readers and the other loaders, never one long write.
+WRITE_ROWS = 200
+WRITE_PAUSE_S = 0.25
+READ_PAGE = 5000
 
 # USCIS's twelve measures, as the export spells them, and the column each lands in.
 MEASURES: dict[str, str] = {
@@ -320,35 +326,31 @@ def drift(previous: dict | None, rows: list[dict]) -> list[str]:
 # Storage
 # ---------------------------------------------------------------------------
 
-def store(db: Database, fy: int, rows: list[dict]) -> int:
-    """Stage the year, count it back, then swap it in under one transaction."""
-    for ddl in DDL:
-        db.execute(ddl)
-    db.execute(f"DROP TABLE IF EXISTS {STAGE}")
-    db.execute(DDL[0].replace(f"IF NOT EXISTS {TABLE}", STAGE))
-    cols = ["fy", "employer", "employer_slug", *KEY_COLUMNS[1:], *COUNT_COLUMNS]
-    holes = "(" + ",".join("?" * len(cols)) + ")"
-    for i in range(0, len(rows), 200):
-        chunk = rows[i:i + 200]
-        args: list = []
-        for r in chunk:
-            args += [r[c] for c in cols]
-        db.execute(f"INSERT INTO {STAGE} ({', '.join(cols)}) VALUES " + ",".join([holes] * len(chunk)), args)
-    staged = int(db.scalar(f"SELECT count(*) FROM {STAGE}") or 0)
-    if staged != len(rows):
-        raise Refusal(f"parsed {len(rows):,} rows for FY{fy} but staged {staged:,}")
-    year = int(fy)  # validated above; inlined because a script batch takes no arguments
-    db.script([
-        "BEGIN",
-        f"DELETE FROM {TABLE} WHERE fy = {year}",
-        f"INSERT INTO {TABLE} SELECT * FROM {STAGE}",
-        "COMMIT",
-    ])
-    db.execute(f"DROP TABLE IF EXISTS {STAGE}")
-    held = int(db.scalar(f"SELECT count(*) FROM {TABLE} WHERE fy = ?", [year]) or 0)
+def sync_year(db: Database, table: str, ddl: list[str], keys: list[str], cols: list[str], fy: int, rows: list[dict]) -> int:
+    """Make the table hold exactly this year's rows, writing only what differs: how many rows were written or removed.
+
+    New and changed rows are upserted first, then the rows the hub no longer lists are deleted by key, each in small
+    commits with a pause between them, so a reader never meets a year half gone. A run that stops part way leaves
+    old rows beside new ones and the next run finishes it. The whole year swapped in one transaction (until Dec 23 2026)
+    held the database's one writer for as long as 65,466 deletes and inserts took.
+    """
+    distinct = len({tuple(str(r[k]) for k in keys) for r in rows})
+    if distinct != len(rows):
+        raise Refusal(f"parsed {len(rows):,} rows for FY{fy} but only {distinct:,} keys, so some would overwrite others")
+    for statement in ddl:
+        db.execute(statement)
+    got = sync_rows(db, table, keys, cols, [[r[c] for c in cols] for r in rows], scope_sql="fy = ?", scope_args=[int(fy)],
+                    per_stmt=WRITE_ROWS, per_request=1, pause_s=WRITE_PAUSE_S, read_page=READ_PAGE)
+    held = int(db.scalar(f"SELECT count(*) FROM {table} WHERE fy = ?", [int(fy)]) or 0)
     if held != len(rows):
-        raise Refusal(f"FY{fy}: {held:,} rows held after the swap, {len(rows):,} parsed")
-    return held
+        raise Refusal(f"FY{fy}: {held:,} rows held after the load, {len(rows):,} parsed")
+    return got["written"] + got["deleted"]
+
+
+def store(db: Database, fy: int, rows: list[dict]) -> int:
+    """The year's petitioner rows, written where they differ (sync_year)."""
+    keys = ["fy", *KEY_COLUMNS]
+    return sync_year(db, TABLE, DDL, keys, [*keys, "employer_slug", *COUNT_COLUMNS], fy, rows)
 
 
 # ---------------------------------------------------------------------------
@@ -421,6 +423,7 @@ def load_year(db: Database | None, fy: int, rows: list[dict], loads: dict, quart
         return 0
     before = held_totals(db, fy) if moved is not None else {}
     n = store(db, fy, rows)
+    log(f"  FY{fy}: {n:,} rows written or removed, the rest already held")
     if moved is not None:
         moved.update(moved_slugs(before, slug_totals(rows)))
     loads[str(fy)] = {"rows": len(rows), "approvals": appr, "quarter": quarter,

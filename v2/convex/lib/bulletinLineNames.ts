@@ -21,6 +21,11 @@ export const CATEGORY_SLUG: Record<string, string> = {
   EB5R: "eb5-rural",
   EB5HU: "eb5-high-unemployment",
   EB5I: "eb5-infrastructure",
+  F1: "f1",
+  F2A: "f2a",
+  F2B: "f2b",
+  F3: "f3",
+  F4: "f4",
 };
 
 export const COUNTRY_SLUG: Record<CountryKey, string> = {
@@ -46,6 +51,11 @@ export const LINE_CATEGORY_SHORT: Record<string, string> = {
   EB5R: "EB-5 Rural",
   EB5HU: "EB-5 High Unemployment",
   EB5I: "EB-5 Infrastructure",
+  F1: "F1",
+  F2A: "F2A",
+  F2B: "F2B",
+  F3: "F3",
+  F4: "F4",
 };
 
 export const LINE_COUNTRY_SHORT: Record<CountryKey, string> = {
@@ -87,7 +97,7 @@ export function isFamilyLine(category: string): boolean {
   return (FAMILY_ALERT_CATEGORIES as readonly string[]).includes(category);
 }
 
-/** The page that shows a line: its own page for an employment row, the family cutoffs for a family one. */
+/** The line's own page. */
 export function linePath(category: string, country: CountryKey): string {
-  return isFamilyLine(category) ? "/visa-bulletin/family" : `/visa-bulletin/categories/${lineSlug(category, country)}`;
+  return `/visa-bulletin/categories/${lineSlug(category, country)}`;
 }

@@ -12,6 +12,7 @@
  */
 
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
+import { FamilyDateCheck } from "@/components/bulletin/FamilyDateCheck";
 import { UscisChartNote } from "@/components/bulletin/UscisChartNote";
 import { getUscisCharts } from "@/lib/uscisChartsFetch";
 import type { Metadata } from "next";
@@ -29,9 +30,10 @@ import { BulletinPushAlert } from "@/components/tools/BulletinPushAlert";
 import { BulletinTelegramAlert } from "@/components/tools/TelegramAlert";
 import { PriorityDateEstimator } from "@/components/tools/PriorityDateEstimator";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
-import { isAlertCategory } from "@convex/lib/bulletinLineNames";
+import { isAlertCategory, isFamilyLine } from "@convex/lib/bulletinLineNames";
 import { bulletinMonthLabel, cutoffGap, cutoffLabel, gapLabel } from "@/lib/bulletinNext";
 import {
+  FAMILY_WHO,
   LINE_CATEGORY_SHORT,
   LINE_COUNTRY_SHORT,
   LINE_PAGE_COUNTRIES,
@@ -44,9 +46,9 @@ import { breadcrumbSchema } from "@/lib/breadcrumbs";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import type { BulletinMonth, CountryKey } from "@/lib/perm";
-import { getLineCounts } from "@/lib/db/bulletinLine";
-import { categoriesIn, summariseBulletins, type BoardCell } from "@/lib/db/bulletin";
-import { getVisaBulletins } from "@/lib/db/publicData";
+import { getFamilyLineCounts, getLineCounts } from "@/lib/db/bulletinLine";
+import { categoriesIn, getFamilyLinePace, summariseBulletins, type BoardCell } from "@/lib/db/bulletin";
+import { getFamilyBulletinSeries, getVisaBulletins } from "@/lib/db/publicData";
 import { DAYS_PER_MONTH, easternDay } from "@/lib/time";
 import { BUTTON_WRAPS, buttonVariants } from "@/components/ui/button";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -68,7 +70,8 @@ const GREEN_CARD_LINE = new Set(["EB2", "EB3", "EW3"]);
 // A failed read throws: caught as an empty archive, it made every line "not
 // found", and a refresh during a database blip would store that 404 for a day.
 // Thrown, the refresh fails and the last good page stays.
-async function loadArchive(): Promise<BulletinMonth[]> {
+async function loadArchive(set: "employment" | "family"): Promise<BulletinMonth[]> {
+  if (set === "family") return getFamilyBulletinSeries();
   const raw = await getVisaBulletins();
   return raw
     .map((b) => ({
@@ -82,7 +85,7 @@ async function loadArchive(): Promise<BulletinMonth[]> {
 async function load(slug: string) {
   const line = parseLineSlug(slug);
   if (!line) return null;
-  const bulletins = await loadArchive();
+  const bulletins = await loadArchive(isFamilyLine(line.category) ? "family" : "employment");
   const board = summariseBulletins(bulletins);
   if (!board) return null;
   const pick = (cells: BoardCell[]) => cells.find((c) => c.category === line.category && c.country === line.country) ?? null;
@@ -97,8 +100,10 @@ function names(category: string, country: CountryKey) {
 
 export async function generateStaticParams() {
   // At build, an unreadable archive prerenders nothing; each line renders on its first request.
-  const bulletins = await loadArchive().catch(softFail("visa-bulletin/categories/[line]/page.loadArchive", []));
-  return lineSlugs(categoriesIn(bulletins)).map((line) => ({ line }));
+  const sets = await Promise.all(
+    (["employment", "family"] as const).map((set) => loadArchive(set).catch(softFail("visa-bulletin/categories/[line]/page.loadArchive", []))),
+  );
+  return lineSlugs(sets.flatMap(categoriesIn)).map((line) => ({ line }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ line: string }> }): Promise<Metadata> {
@@ -147,11 +152,15 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
   if (!got) notFound();
   const { category, country, bulletins, board, fa, dff } = got;
   const { cat, where } = names(category, country);
-  const [counts, issued, uscisCharts] = await Promise.all([
-    getLineCounts(category, country),
+  const family = isFamilyLine(category);
+  const who = FAMILY_WHO[category];
+  const [counts, issued, uscisCharts, pace] = await Promise.all([
+    family ? getFamilyLineCounts(category, country) : getLineCounts(category, country),
     lineIssuance(category, country).catch(softFail("visa-bulletin/categories/[line]/page.lineIssuance", null)),
     getUscisCharts(),
+    family ? getFamilyLinePace().catch(softFail("visa-bulletin/categories/[line]/page.pace", null)) : null,
   ]);
+  const newest = bulletins[bulletins.length - 1]!;
   const years = fiscalYearMoves(fa.states);
   // How far the final action cutoff sits behind this bulletin's own month.
   const gap = cutoffGap(fa.latestMonth, fa.latest);
@@ -175,7 +184,7 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
           <span translate="no">{cat}</span>, {where}
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          Where this line&apos;s cutoff stands, how it has moved a fiscal year at a time, and what USCIS counts behind
+          {who ? `For ${who}. ` : null}Where this line&apos;s cutoff stands, how it has moved a fiscal year at a time, and what USCIS counts behind
           it. From the State Department&apos;s bulletins, {bulletinMonthLabel(board.firstMonth)} to{" "}
           {bulletinMonthLabel(board.lastMonth)}.
         </p>
@@ -236,7 +245,7 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
           .
         </p>{" "}
         <p className="mt-1">
-          <Link href={bulletinSearchHref(category, country, "employment")} className="link inline-flex min-h-11 items-center font-bold">
+          <Link href={bulletinSearchHref(category, country, family ? "family" : "employment")} className="link inline-flex min-h-11 items-center font-bold">
             Every month of this line, in the case search
           </Link>
         </p>
@@ -263,26 +272,46 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
             </Link>{" "}
           </li>{" "}
           <li>
-            <Link href={pdHref(category, country)} className="link inline-flex min-h-[44px] items-center font-bold">
-              How far people with your date have got
-            </Link>{" "}
+            {family ? (
+              <Link href="/visa-bulletin/family" className="link inline-flex min-h-[44px] items-center font-bold">
+                Every family cutoff, side by side
+              </Link>
+            ) : (
+              <Link href={pdHref(category, country)} className="link inline-flex min-h-[44px] items-center font-bold">
+                How far people with your date have got
+              </Link>
+            )}{" "}
           </li>
         </ul>
       </section>{" "}
-      <UscisChartNote charts={uscisCharts} month={fa.latestMonth} only="employment" className="mt-8" />
+      <UscisChartNote charts={uscisCharts} month={fa.latestMonth} only={family ? "family" : "employment"} className="mt-8" />
       <ConsularPauseNote className="mt-6" />{" "}
 
-      <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">Check your priority date</h2>{" "}
-        <PriorityDateEstimator
-          bulletins={bulletins}
-          categoryCodes={board.categories}
+      {family ? (
+        <FamilyDateCheck
+          newest={{ bulletinMonth: newest.bulletinMonth, finalAction: newest.finalAction, datesForFiling: newest.datesForFiling }}
+          categories={board.categories.map((code) => ({ code, label: LINE_CATEGORY_SHORT[code] ?? code, who: FAMILY_WHO[code] ?? "" }))}
           today={easternDay()}
+          uscisMonth={uscisCharts?.month ?? null}
+          uscisChart={uscisCharts?.family ?? null}
+          pace={pace}
           initialCategory={category}
           initialCountry={country}
-          className="mt-4"
+          className="mt-12"
         />
-      </section>
+      ) : (
+        <section className="mt-12">
+          <h2 className="font-heading text-2xl font-bold">Check your priority date</h2>{" "}
+          <PriorityDateEstimator
+            bulletins={bulletins}
+            categoryCodes={board.categories}
+            today={easternDay()}
+            initialCategory={category}
+            initialCountry={country}
+            className="mt-4"
+          />
+        </section>
+      )}
 
       <section className="mt-12" aria-labelledby="by-year">
         <h2 id="by-year" className="font-heading text-2xl font-bold">
@@ -373,8 +402,10 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
           </dl>{" "}
           <p className="mt-4 max-w-3xl text-base text-muted-foreground">
             <KeepWhole>
-              {"Approved counts count petitions. They don't count people. I-485 counts are ranges (USCIS " +
-                "withholds cells of 1 to 10) and leave out people getting their visa abroad."}
+              {family
+                ? "It counts approved I-130s. Each one can bring a husband or wife and children, so more people are waiting than this. USCIS publishes no count by priority date for family lines."
+                : "Approved counts count petitions. They don't count people. I-485 counts are ranges (USCIS " +
+                  "withholds cells of 1 to 10) and leave out people getting their visa abroad."}
             </KeepWhole>
           </p>{" "}
           {GREEN_CARD_LINE.has(category) ? (
@@ -453,11 +484,14 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
         <BulletinTelegramAlert category={category} country={country} />
       </section>
 
-      <DataProvenance datasets={["visa-bulletin", "uscis-eb-awaiting-visa", "i485-inventory", "visa-issuances"]} />
+      <DataProvenance
+        datasets={family ? ["visa-bulletin", "uscis-family-awaiting-visa"] : ["visa-bulletin", "uscis-eb-awaiting-visa", "i485-inventory", "visa-issuances"]}
+      />
 
       <ToolPageFooter
         currentHref={path}
         reading={[
+          ...(family ? [{ href: "/visa-bulletin/family", label: "Family-sponsored cutoffs", note: "F1 to F4 by country, how far each moved, and how many approved petitions wait" }] : []),
           { href: `/visa-bulletin/${board.lastMonth}`, label: `The ${bulletinMonthLabel(board.lastMonth)} bulletin`, note: "every line in the newest bulletin, and what moved" },
           { href: "/visa-bulletin", label: "What the next bulletin usually does", note: "every earlier same-month bulletin, and the inventory ahead of each cutoff" },
           { href: "/guides/read-your-priority-date-history", label: "Read your priority date history", note: "how to read a cutoff's past without turning it into a promise" },

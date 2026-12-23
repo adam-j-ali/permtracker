@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { courtClock, courtClockWords, hearingClockStart } from "@/lib/courtClock";
+import { courtClock, courtClockWords, hearingClockStart, savedCaseCourtClock } from "@/lib/courtClock";
 
 describe("courtClock", () => {
   it("counts calendar days from the start to today, daylight saving included", () => {
@@ -56,6 +56,22 @@ describe("courtClockWords", () => {
 
   it("says one day, never one days", () => {
     expect(courtClockWords(clock("2026-12-13", 1), 2026).headline).toBe("Open 1 day. The court's median is 1 day.");
+  });
+});
+
+describe("savedCaseCourtClock", () => {
+  const today = "2026-12-14";
+  const courtHearings = [{ date: "2026-01-05" }, { date: "2027-01-05" }];
+
+  it("counts from the Notice to Appear when the case keeps one, else from the first hearing as a floor", () => {
+    expect(savedCaseCourtClock({ noticeToAppearDate: "2025-12-14", courtHearings }, today, 600)).toMatchObject({ days: 365, atLeast: false, fromNotice: true });
+    expect(savedCaseCourtClock({ courtHearings }, today, 600)).toMatchObject({ days: 343, atLeast: true });
+  });
+
+  it("stops once a judge decided the case, and counts again once it's sent back", () => {
+    const decided = { noticeToAppearDate: "2025-12-14", asylumJudgeDecisionDate: "2026-06-01" };
+    expect(savedCaseCourtClock(decided, today, 600)).toBeNull();
+    expect(savedCaseCourtClock({ ...decided, asylumRemandDate: "2026-09-01" }, today, 600)?.days).toBe(365);
   });
 });
 

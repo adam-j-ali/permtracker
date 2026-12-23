@@ -37,7 +37,7 @@ export function EmployerFollowForm({
   source: string;
   /** Whether the form opens with "every case" ticked (`defaultFollowScope`). */
   defaultScope?: FollowScope;
-  /** A law firm (convex/lib/firmFollow.ts) and an employer's H-1B filings (h1bFollow.ts) are followed one way, by email. */
+  /** A law firm (convex/lib/firmFollow.ts) an employer's H-1B filings (h1bFollow.ts) and a court (courtFollow.ts) are followed one way, by email. */
   kind?: FollowKind;
 }) {
   const oneWay = kind !== "employer";

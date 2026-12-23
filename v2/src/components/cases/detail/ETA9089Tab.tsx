@@ -1,6 +1,8 @@
 "use client";
 
 import { eta9089Filed } from "@convex/lib/perm/filed";
+import { SUPERVISED_LABELS } from "@convex/lib/dolReviewSteps";
+import { dolReviewDeadlineDate } from "@convex/lib/perm/deadlines/dolReviewDeadlines";
 import { auditAnswerDue, auditAsOne, openAudit, requestsWithAuditAnswer } from "@convex/lib/perm/deadlines/auditAnswer";
 import type { ReactNode } from "react";
 import { ClockIcon, FileTextIcon } from "@phosphor-icons/react";
@@ -41,6 +43,9 @@ export function filedLine(auditDue: string | undefined, answered: string | null 
   return "ETA 9089 filed. Awaiting DOL decision.";
 }
 
+/** DOL's own word for the step (DolStepNow). */
+const SUPERVISED = "SUPERVISED RECRUITMENT";
+
 interface ETA9089TabProps {
   caseData: CaseDetailData;
   filingWindowOpens?: string;
@@ -78,6 +83,16 @@ export function ETA9089Tab({
   const denialStep = denialReviewStep(caseData);
   const reviewDue = denialReviewDeadline(caseData);
   const isDenied = !!denialStep;
+  // Supervised recruitment: each request's answer, or the day it's due while DOL hasn't decided.
+  const supervised = ([["supervised_ad_due", "supervisedAdSentDate", "supervisedAdDueDate"], ["supervised_report_due", "supervisedReportSentDate", "supervisedReportDueDate"]] as const).flatMap(
+    ([type, sent, dueField]) => {
+      const due = isCertified || isDenied ? undefined : dolReviewDeadlineDate(type, caseData);
+      return caseData[sent] ? [{ label: SUPERVISED_LABELS[sent], day: caseData[sent] }] : due ? [{ label: SUPERVISED_LABELS[dueField], day: due }] : [];
+    },
+  );
+  const dolStatus = isCertified ? null : dolStepStatus(caseData);
+  // The case's own letter places it at supervised recruitment until DOL's status says otherwise.
+  const underSupervision = !!caseData.supervisedNoticeDate && !isCertified && !isDenied && !audit && (dolStatus ?? SUPERVISED) === SUPERVISED;
 
   return (
     <div className="space-y-6">
@@ -129,6 +144,18 @@ export function ETA9089Tab({
                   <div className="fc-val num">{fmtISODate(audited.eta9089AuditResponseDate || auditAnswerDue(audited))}</div>
                 </div>
               ) : null}
+              {caseData.supervisedNoticeDate ? (
+                <div className="field-cell">
+                  <div className="fc-label">{SUPERVISED_LABELS.supervisedNoticeDate}</div>{" "}
+                  <div className="fc-val num">{fmtISODate(caseData.supervisedNoticeDate)}</div>
+                </div>
+              ) : null}
+              {supervised.map((s) => (
+                <div key={s.label} className="field-cell">
+                  <div className="fc-label">{s.label}</div>{" "}
+                  <div className="fc-val num">{fmtISODate(s.day)}</div>
+                </div>
+              ))}
               <div className="field-cell">
                 <div className="fc-label">Certification date</div>
                 <div className={`fc-val num ${!isCertified ? "dim" : ""}`}>{fmtISODate(caseData.eta9089CertificationDate)}</div>
@@ -196,8 +223,8 @@ export function ETA9089Tab({
       {/* The step an audited or denied case is at, as DOL's live record shows it. */}
       <DolStepNow
         step={denialStep ?? (audit ? "audit" : null)}
-        status={isCertified ? null : dolStepStatus(caseData)}
-        since={denialStep === "at-balca" ? caseData.eta9089BalcaRequestDate : denialStep === "reconsidering" ? caseData.eta9089ReconsiderationDate : null}
+        status={underSupervision ? SUPERVISED : dolStatus}
+        since={denialStep === "at-balca" ? caseData.eta9089BalcaRequestDate : denialStep === "reconsidering" ? caseData.eta9089ReconsiderationDate : underSupervision ? caseData.supervisedNoticeDate : null}
         today={easternDay()}
       />{" "}
 

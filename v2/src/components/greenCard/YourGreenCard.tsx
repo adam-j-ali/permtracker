@@ -671,8 +671,8 @@ function PlaceCard({ p, headingAs: H, said, aheadShown = false }: { p: HomePlace
             ? "Your case's estimate, in full"
             : p.href === "/visa-bulletin"
               ? "The visa bulletin"
-              : p.href === "/visa-bulletin/family"
-                ? "The family visa bulletin"
+              : p.href.startsWith("/visa-bulletin/")
+                ? "This line in the visa bulletin"
                 : "The green card line, in full"}
         </Link>
       </p>
