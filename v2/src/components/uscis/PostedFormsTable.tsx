@@ -35,7 +35,7 @@ export function PostedFormsTable({ rows, label }: { rows: readonly PostedFormRow
         <tbody>
           {rows.map((r) => (
             <tr key={`${r.form}-${r.subtype}`} className="border-t-2 border-border">
-              <td className="py-2 pr-4 font-mono">
+              <td className="whitespace-nowrap py-2 pr-4 font-mono">
                 {formPage(r.form.toLowerCase()) ? (
                   <Link href={`/uscis-processing-times/${r.form.toLowerCase()}`} className="link whitespace-nowrap">
                     {r.form}

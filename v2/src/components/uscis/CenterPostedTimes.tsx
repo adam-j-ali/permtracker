@@ -52,7 +52,7 @@ export function CenterPostedTimes({ rows, published }: { rows: readonly PostedAt
               </th>
               <td className="p-2.5">{keepWhole(r.label)}{" "}</td>
               {byOffice ? <td className="p-2.5">{r.office}{" "}</td> : null}
-              <td className="p-2.5 text-right font-mono font-bold tabular-nums">{r.text ?? "No figure"}{" "}</td>
+              <td className="whitespace-nowrap p-2.5 text-right font-mono font-bold tabular-nums">{r.text ?? "No figure"}{" "}</td>
             </tr>
           );
         })}
