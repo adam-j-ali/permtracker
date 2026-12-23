@@ -23,7 +23,7 @@ import { ReceiptStatusBadge } from "@/components/receipts/ReceiptParts";
 import { BlockMixBar } from "@/components/uscis/BlockMixBar";
 import { StepDaysTable } from "@/components/data/StepDaysTable";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
-import { KeepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { longDate, monthTick, monthYear, shortDate } from "@convex/lib/months";
 import { MiddleHalfBar } from "@/components/community/MiddleHalfBar";
@@ -55,7 +55,7 @@ import { SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 import { cn } from "@/lib/utils";
 import { readFigure } from "@/lib/greenCard/sinceLastLook";
 import { useSinceLastLook } from "@/components/greenCard/useSinceLastLook";
-import { AlertList } from "@/components/greenCard/YourAlerts";
+import { AlertList, alertsLine } from "@/components/greenCard/YourAlerts";
 import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCard";
 import { forCase, onCase, type CaseName } from "@/lib/myCase/whose";
 
@@ -270,7 +270,14 @@ export function YourGreenCard({
             <Sub id="your-alerts" className="font-heading text-xl font-bold">
               Your alerts
             </Sub>{" "}
-            <AlertList alerts={data.alerts} dolRoad={dolRoad} />
+            {data.alerts.length > 0 ? (
+              // The numbers above already say which of them are followed, so the list waits behind its count.
+              <Fold name="alerts" summary={<span data-private>{keepWhole(alertsLine(data.alerts, data.numbers))}</span>}>
+                <AlertList alerts={data.alerts} dolRoad={dolRoad} />
+              </Fold>
+            ) : (
+              <AlertList alerts={data.alerts} dolRoad={dolRoad} />
+            )}
           </section>
         ) : null}
       </div>
@@ -1064,12 +1071,12 @@ function ForCase({ whose, className }: { whose: CaseName | null | undefined; cla
 }
 
 /** A fold that looks like one: a caret that turns when it opens, the whole line a 44px target. */
-function Fold({ summary, name, children }: { summary: string; name: string; children: ReactNode }) {
+function Fold({ summary, name, children }: { summary: ReactNode; name: string; children: ReactNode }) {
   return (
     <details className="group" data-fold={name}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
         <CaretRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 group-open:rotate-90" />
-        <KeepWhole>{summary}</KeepWhole>
+        {keepWhole(summary)}
       </summary>
       {children}
     </details>

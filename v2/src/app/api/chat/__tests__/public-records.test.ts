@@ -42,7 +42,7 @@ const figures = {
 };
 vi.mock("@/lib/api/figureReads", () => figures);
 
-const { createTools, PUBLIC_RECORD_TOOLS } = await import("../create-tools");
+const { createTools, publicRecord, PUBLIC_RECORD_TOOLS } = await import("../create-tools");
 const { CHAT_TOOL_NAMES } = await import("@convex/lib/chatTools");
 const { TOOL_ENDPOINTS, toolName } = await import("@/lib/api/openapi");
 const { chatRecordWords } = await import("@/lib/api/readWords");
@@ -138,6 +138,12 @@ describe("the chat's public-record tools", () => {
     const second = JSON.stringify(model.doGenerateCalls[1]!.prompt);
     expect(second).toContain("No record of this case yet");
     expect(second).toContain("Tell the person what was not found");
+  });
+
+  it("a name that fits several places comes back as a choice to put to the person, not an error", async () => {
+    const r = await publicRecord(async () => ({ ok: false, status: 404, code: "not_found", message: "More than one place fits.", choices: ["Portland, Maine", "Portland, Oregon"] }));
+    expect(r).not.toHaveProperty("error");
+    expect(r).toMatchObject({ choices: ["Portland, Maine", "Portland, Oregon"], suggestion: expect.stringMatching(/ask/i) });
   });
 
   it("says a failed read plainly and never invents a record", async () => {

@@ -306,8 +306,10 @@ describe("RFIEntry", () => {
     it("accepts an answer sent after the due date, with a warning and no error", () => {
       renderRFIEntry({});
       const submitted = screen.getByLabelText(/response submitted/i);
-      expect(submitted).not.toHaveAttribute("max");
+      // The due day caps nothing: only a mistyped year is out of reach, as on Save.
+      expect(submitted).toHaveAttribute("max", "2031-06-15");
       fireEvent.change(submitted, { target: { value: "2024-02-20" } });
+      fireEvent.blur(submitted);
       expect((submitted as HTMLInputElement).value).toBe("2024-02-20");
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
       expect(submitted).not.toHaveAttribute("aria-invalid", "true");

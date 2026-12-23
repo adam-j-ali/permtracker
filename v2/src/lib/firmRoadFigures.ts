@@ -1,0 +1,36 @@
+/**
+ * What a firm sees beside the steps of a client's asylum, TPS, DACA, naturalization, O-1, OPT, I-751, H-4 or K-1 case.
+ *
+ * Always: a link to the time USCIS posts for the step's form, which reads nothing the case holds.
+ *
+ * Behind FIRM_ROAD_ESTIMATES_OPEN: when the step is likely decided and whether USCIS can be asked about it, counted
+ * from the client's own filing day and field office. The Privacy Policy says a client's dates on these kinds of case
+ * show the steps and send reminders, and doesn't name an estimate, so it's off until its line is live.
+ */
+import type { MyRoadStep } from "./myCase/road";
+
+export const FIRM_ROAD_ESTIMATES_OPEN = false;
+
+const STEP_FORM: Partial<Record<MyRoadStep["key"], string>> = {
+  asylum: "I-589",
+  adjustment: "I-485",
+  tpsWorkPermit: "I-765",
+  tpsDecision: "I-821",
+  dacaWorkPermit: "I-765",
+  dacaDecision: "I-821D",
+  n400Biometrics: "N-400",
+  n400Interview: "N-400",
+  o1Decision: "I-129",
+  optDecision: "I-765",
+  k1Decision: "I-129F",
+  h4Decision: "I-765",
+  h4StayDecision: "I-539",
+  i751Biometrics: "I-751",
+  i751Interview: "I-751",
+};
+
+/** The form whose posted time stands beside a step USCIS hasn't finished; null for a step it doesn't decide. */
+export function postedFormOf(step: Pick<MyRoadStep, "key" | "state">): { form: string; href: string } | null {
+  const form = STEP_FORM[step.key];
+  return form && (step.state === "now" || step.state === "ahead") ? { form, href: `/uscis-processing-times/${form.toLowerCase()}` } : null;
+}

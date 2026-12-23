@@ -31,7 +31,7 @@ beforeEach(() => {
   execute.mockReset();
   process.env.DATABASE_URL = "libsql://test";
   process.env.DATABASE_AUTH_TOKEN = "t";
-  process.env.WITHHELD_EMPLOYERS = `${CO[0]}|${CO[1]}|Employer||1||`;
+  process.env.WITHHELD_EMPLOYERS = `${CO[0]}|${CO[1]}|Employer|G-100-26001-000009|1||`;
   process.env.WITHHELD_FIRMS = `${FIRM[0]}|${FIRM[1]}|Law firm||2||`;
 });
 afterAll(() => {
@@ -82,6 +82,15 @@ describe("part of a withheld name", () => {
     execute.mockImplementation(async (q: { sql: string }) =>
       /^SELECT rowid/.test(q.sql) ? answer([{ rowid: 7 }]) : /rowid IN/.test(q.sql) ? answer([row]) : answer([]));
     expect(await searchCases({ field: "employer", text: "marlow" })).toEqual([]);
+  });
+
+  it("finds no case withheld by its number whose spelling is on no list", async () => {
+    const { rows } = await import("../client");
+    execute.mockResolvedValue(answer([live(9, "old-pantry-co", "Old Pantry Co")]));
+    const sql = "SELECT * FROM perm_live_recent WHERE employer_slug >= ? AND employer_slug < ?";
+    expect(await rows(sql, ["old-pan", "old-pao"])).toEqual([]);
+    execute.mockResolvedValue(answer([live(9, "old-pantry-co", "Old Pantry Co")]));
+    expect(await rows("SELECT * FROM perm_live_recent WHERE is_final = ?", [0])).toMatchObject([{ employer_name: "Employer 1" }]);
   });
 
   it("leaves a read by a window of slugs masked, never short", async () => {

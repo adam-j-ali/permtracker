@@ -141,9 +141,10 @@ export default async function DebarmentsPage() {
         <FinePrint summary="The rule, and what this page doesn't count as one" className="mt-3">
         <p className="mt-3 text-base leading-relaxed text-soft">
           <KeepWhole>
-            {"Under 20 CFR 656.31(f), DOL may debar an employer, attorney or agent from PERM for one to three " +
-              "years for conduct the regulation lists, including failing to respond to an audit. During that " +
-              "period OFLC won't accept filings from that party under PERM or the H-1B, H-2A and H-2B programs. A " +
+            {"Under 20 CFR 656.31(f), DOL may debar an employer, attorney or agent from PERM for up to three years " +
+              "for conduct the regulation lists, including a pattern of failing to comply with audits. A bar under " +
+              "the H-2B rules reaches further: for its length DOL takes no labor certification or LCA from that " +
+              "party in any program (20 CFR 655.73(i)). A " +
               "debarment is a decision DOL has made and published. A case on hold or under audit isn't one, and " +
               "this site keeps the two apart. Employer and law-firm pages carry a notice when a name on these " +
               "lists matches theirs."}

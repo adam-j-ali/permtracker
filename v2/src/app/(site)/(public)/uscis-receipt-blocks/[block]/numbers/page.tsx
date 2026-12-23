@@ -19,6 +19,7 @@ import { choiceVariants } from "@/components/ui/choice";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ServerPager } from "@/components/ui/server-pager";
 import { ReceiptCadenceLine } from "@/components/uscis/ReceiptCadenceLine";
+import { BlockFollowForm } from "@/components/uscis/BlockFollowForm";
 import { SampleCaseTable } from "@/components/uscis/SampleCaseTable";
 import { blockNumbersFacets, blockNumbersHref, readBlockNumbersAsk, type BlockNumbersAsk, type BlockNumberSort } from "@/lib/blockNumbers";
 import { getBlockCaseCounts, getBlockCases, getSampleMeta } from "@/lib/db/uscisSample";
@@ -262,6 +263,15 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
           )}
         </section>
       )}{" "}
+      {/* The same follow as the block's own page. A wider range has no follow. */}
+      {isOne ? (
+        <section className="mt-10 max-w-2xl border-2 border-border bg-card p-5 print:hidden">
+          <h2 className="font-heading text-xl font-bold">{`Follow ${block}`}</h2>{" "}
+          <div className="mt-2">
+            <BlockFollowForm block={block} source="uscis-block-numbers" />
+          </div>
+        </section>
+      ) : null}{" "}
       <DataProvenance datasets={["uscis-sample"]} className="mt-10" />
     </div>
   );

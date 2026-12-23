@@ -1,0 +1,82 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import { EXTENSION_PRIORITY_PRIVACY_LINE } from "../../../extension/src/uscis/policy";
+
+/**
+ * The lines approved on December 23 2026, word for word, each under the heading it belongs to. Their features wait for
+ * their switches until this text is live, so a line cut or reworded here has to fail before a switch can go on.
+ */
+const plain = (s: string) =>
+  s
+    // A line break before a full stop isn't a space on the page.
+    .replace(/\s*<\/a>\s+\./g, ".")
+    .replace(/<a [^>]*>|<\/a>|<\/?strong>/g, "")
+    .replace(/\{" "\}/g, " ")
+    .replace(/" \+\s*"/g, "")
+    .replace(/&apos;|&rsquo;|\u2019/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/\s+/g, " ");
+const read = (page: string) => plain(readFileSync(join(process.cwd(), `src/app/(site)/(public)/${page}/page.tsx`), "utf8"));
+const PAGE = read("privacy");
+const TERMS = read("terms");
+
+/** The part of a page under one heading, up to the next. */
+function under(page: string, heading: string): string {
+  const at = heading.startsWith("id=") ? page.indexOf(heading) : page.search(new RegExp(`<h3[^>]*> ?${heading} ?</h3>`));
+  expect(at, heading).toBeGreaterThan(-1);
+  const next = page.slice(at + 4).search(/<h[23] /);
+  return page.slice(at, next < 0 ? undefined : at + 4 + next);
+}
+
+const APPROVED: readonly (readonly [line: number, heading: string, text: string])[] = [
+  [36, "Case Data", "We use the consulate only to estimate when your interview should be scheduled, from the State Department's public scheduling figures for that consulate, and to show you how long people there reported each step took"],
+  [37, "id=\"community-timelines\"", "a request for evidence on the I-130 (the day it was dated and the day you answered), an I-129F for a fiancé(e), an O-1 petition and an I-751 (each filed and approved, and whether premium processing was used for the O-1), and an N-400 (filed, and the day of the oath)"],
+  [39, "Reviews", "This browser keeps a key for the last review you sent from it, so you can change its words later. New words wait until we've read them, and the words we approved before stay on the site until then. If we don't show the new words, we delete them."],
+  [39, "id=\"cookies-local-storage\"", "the keys that let you change a timeline, a consulate report or a review you saved (see Section 2)"],
+  [40, "Case Data", "What we don't collect: your exact location, payment or bank details, and medical records. Our analytics estimate a country or a city from your IP address (Section 7). A wage or a medical exam date is kept only if you add it to your case."],
+  [40, "id=\"cases-you-share\"", "A case can hold details about other people, like a spouse, a child or a client. Sharing it shares their details too, so share it only with someone they'd be comfortable with."],
+  [40, "id=\"thirdparty-services\"", "Two follow their own terms with what they receive: the AI providers that may use chat text to improve their services (Section 6), and Senja, which keeps its own copy of the reviews sent through its form before October 23, 2026."],
+  [40, "id=\"thirdparty-services\"", "No data is sold, for money or anything else."],
+  [42, "Case Data", "to show how many visas the State Department issued for that country in its newest month,"],
+  [44, "id=\"case-numbers\"", "Which USCIS updates you've seen. On a case with updates from your USCIS account, your browser keeps the days and codes it showed you last time, so the next visit can mark the new ones. It never keeps a receipt number there, we never receive the list, and signing out clears it."],
+  [46, "id=\"email-alerts\"", "If you follow an employer's H-1B filings, we keep your email address and the employer, to email you after a week in which it filed new H-1B applications with the Labor Department. You can stop it from any email or your email settings."],
+  [47, "Case Data", "For your spouse's or child's H-4 status, if you add it beside your H-1B: the receipt number of their Form I-539, and the days it was filed, its biometrics, any request for evidence and the answer, and its decision, if you enter them. We use them only to show the case's steps, to estimate its wait from the day it was filed and the times USCIS posts, to check its status with USCIS and to remind you when an answer is due. They're never in our public figures, a firm's client page or the assistant"],
+  [48, "Case Data", "How a case was decided, if you enter it: for an asylum case, whether the asylum office granted it, denied it or referred it to an immigration judge; and for any case in immigration court, the date on the Notice to Appear, the day the judge decided it and what the judge decided. We use them only to show the case's steps, to count how long it has been open and the days toward your work permit, and to show the last day to ask the judge to reopen a case decided at a missed hearing. They're never in our public figures, a firm's client page or the assistant"],
+  [49, "id=\"email-alerts\"", "If you follow an immigration court, we keep your email address, the court and the figures we last sent you for it, to email you when the immigration courts' monthly file shows its cases waiting or its median wait has moved. You can stop it from any email or your email settings"],
+  [50, "Case Data", "For an immigrant visa refused at a consulate, if you enter them: the day it was refused and the ground of the law, such as public charge, unlawful presence or a crime. We use them only to show them on your case, the last day to send the consulate new evidence without a new fee, and whether the law allows a waiver of that ground. They're never in our public figures, a firm's client page or the assistant"],
+  [52, "Case Data", "For a PERM case, if you enter them: the days a redetermination, a Center Director review or a BALCA review of the wage was asked for and answered, and what the answer was; and for supervised recruitment, the days DOL asked for the draft ad and the recruitment report, the days they're due and the days they were sent. We use them to show them on your case, and to put the last day for each next step in your deadlines, your calendars if you connect them, and the reminder emails you and anyone you chose for that case already get. They're never in our public figures, a firm's client page or the assistant"],
+  [53, "id=\"google-calendar-integration\"", ", except on an asylum, TPS or DACA case, or when the name itself mentions one of those or a removal case"],
+  [54, "Telegram Messages", ", with the priority date you're waiting on"],
+];
+
+describe("the privacy lines approved on December 23 2026", () => {
+  it.each(APPROVED)("line %i, %s: %s", (_line, heading, text) => {
+    expect(under(PAGE, heading)).toContain(text);
+  });
+
+  it("prints the extension's line in its part of the policy and on its own page", () => {
+    expect(EXTENSION_PRIORITY_PRIVACY_LINE).toBe("When you sign in to the extension, a saved case also shows the priority date its visa bulletin line is counted from.");
+    expect(under(PAGE, 'id="chrome-extension"')).toContain("{EXTENSION_PRIORITY_PRIVACY_LINE}");
+    expect(read("extension")).toContain("${EXTENSION_PRIORITY_PRIVACY_LINE}");
+  });
+
+  it("names the visa count among the country of birth's uses, before the last one", () => {
+    expect(under(PAGE, "Case Data")).toContain("restricts visas for people from that country, to show how many visas the State Department issued for that country in its newest month, and, on a case you share");
+  });
+
+  it("says in the Terms that the chat asks first, and where each tool is turned off", () => {
+    expect(under(TERMS, "Consent to AI Data Processing")).toContain("The chat asks for your agreement before your first message. Until you choose \"I agree\", nothing you type there goes to an AI provider. What each provider does with it is in our Privacy Policy.");
+    expect(under(TERMS, "Analytics & Session Recording")).toContain("Our Privacy Policy lists what each of these collects and how to turn off the ones you can.");
+    expect(TERMS).not.toMatch(/By using (?:PERM Tracker|the Service), you consent to/);
+  });
+
+  it("is dated for them, or later, on both pages", () => {
+    for (const page of [PAGE, TERMS]) {
+      const m = /Last Updated: ([A-Z][a-z]+ \d{1,2}, \d{4})/.exec(page);
+      expect(Date.parse(m![1]!)).toBeGreaterThanOrEqual(Date.parse("December 23, 2026"));
+    }
+  });
+});

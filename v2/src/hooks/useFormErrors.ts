@@ -12,9 +12,55 @@
 
 "use client";
 
-import { useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import type { FieldErrors } from "react-hook-form";
-import type { CaseFormData } from "@/lib/forms/case-form-schema";
+import { errorsToFieldMap } from "@/components/forms/case-form.helpers";
+import { stripIncompleteRecruitmentEntries, validateCaseForm, type CaseFormData } from "@/lib/forms/case-form-schema";
+
+/** Who refused the save: the form's own check, which can be asked again, or the server. */
+type RefusedBy = "form" | "server";
+
+interface SubmitErrors {
+  errors: Record<string, string>;
+  by: RefusedBy;
+  /** The form as it was refused, as JSON. */
+  at: string;
+}
+
+const NO_ERRORS: SubmitErrors = { errors: {}, by: "form", at: "{}" };
+
+/** The form field an error is about: a request's error, in either spelling, is about its list. */
+function fieldOf(key: string): string {
+  if (/^rfi/i.test(key)) return "rfiEntries";
+  if (/^(rfe|i\d{3}f?Rfe)/.test(key)) return "rfeEntries";
+  return key.split(".")[0]!;
+}
+
+/** The entries of `held` that still stand by `now`, each in the words that fit now; the same object when none changed. */
+function stillHeld(held: Record<string, string>, now: Record<string, string>): Record<string, string> {
+  const next = Object.fromEntries(Object.keys(held).flatMap((f) => (now[f] ? [[f, now[f]] as const] : [])));
+  return JSON.stringify(next) === JSON.stringify(held) ? held : next;
+}
+
+/**
+ * A refused save's errors after the form changed. The form's own check is run again and only what it still refuses
+ * stays, so fixing one date also settles the dates judged against it; nothing the change breaks is added until the
+ * next save. The server's errors, which the form can't judge, go when their own field changes.
+ */
+function settle(submit: SubmitErrors, json: string): SubmitErrors {
+  if (Object.keys(submit.errors).length === 0) return submit;
+  const values = JSON.parse(json) as CaseFormData;
+  let errors: Record<string, string>;
+  if (submit.by === "form") {
+    errors = stillHeld(submit.errors, errorsToFieldMap(validateCaseForm(stripIncompleteRecruitmentEntries(values)).errors));
+  } else {
+    const at = JSON.parse(submit.at) as Record<string, unknown>;
+    const same = (f: string) => JSON.stringify(at[f]) === JSON.stringify((values as unknown as Record<string, unknown>)[f]);
+    errors = Object.fromEntries(Object.entries(submit.errors).filter(([key]) => same(fieldOf(key))));
+    if (Object.keys(errors).length === Object.keys(submit.errors).length) return submit;
+  }
+  return errors === submit.errors ? submit : { ...submit, errors };
+}
 
 export interface UseFormErrorsResult {
   /**
@@ -48,9 +94,9 @@ export interface UseFormErrorsResult {
   setShowErrorSummary: (show: boolean) => void;
 
   /**
-   * Set legacy errors (from validateCaseForm)
+   * Set a refused save's errors: the form's own check's (validateCaseForm), or the server's
    */
-  setLegacyErrors: (errors: Record<string, string>) => void;
+  setLegacyErrors: (errors: Record<string, string>, by?: RefusedBy) => void;
 
   /**
    * Set warnings
@@ -66,11 +112,6 @@ export interface UseFormErrorsResult {
    * Clear all legacy errors
    */
   clearAllErrors: () => void;
-
-  /**
-   * Clear errors matching a prefix (e.g., 'rfiEntries' or 'rfeEntries')
-   */
-  clearErrorsByPrefix: (prefix: string) => void;
 
   /**
    * Clear professional field errors (when isProfessionalOccupation is toggled off)
@@ -107,14 +148,22 @@ function extractRhfErrors(rhfErrors: FieldErrors<CaseFormData>): Record<string, 
  *
  * @param rhfErrors - React Hook Form errors from formState
  * @param dateFieldErrors - Errors from useDateFieldValidation hook
+ * @param formData - The form's values now, which a refused save's errors are checked against again
  */
 export function useFormErrors(
   rhfErrors: FieldErrors<CaseFormData>,
-  dateFieldErrors: Record<string, string | undefined>
+  dateFieldErrors: Record<string, string | undefined>,
+  formData: CaseFormData
 ): UseFormErrorsResult {
-  const [legacyErrors, setLegacyErrorsState] = useState<Record<string, string>>({});
+  const [submitErrors, setSubmitErrors] = useState<SubmitErrors>(NO_ERRORS);
+  const legacyErrors = submitErrors.errors;
+  const formJson = JSON.stringify(formData);
   const [warnings, setWarningsState] = useState<Record<string, string>>({});
   const [showErrorSummary, setShowErrorSummary] = useState(false);
+
+  useEffect(() => {
+    setSubmitErrors((prev) => settle(prev, formJson));
+  }, [formJson]);
 
   // Merge all error sources with priority: RHF > legacy > date field
   const mergedErrors = useMemo(() => {
@@ -139,45 +188,33 @@ export function useFormErrors(
   const errorCount = Object.keys(mergedErrors).length;
   const warningCount = Object.keys(warnings).length;
 
-  const setLegacyErrors = useCallback((errors: Record<string, string>) => {
-    setLegacyErrorsState(errors);
-  }, []);
+  const setLegacyErrors = useCallback(
+    (errors: Record<string, string>, by: RefusedBy = "form") => setSubmitErrors({ errors, by, at: formJson }),
+    [formJson]
+  );
 
   const setWarnings = useCallback((newWarnings: Record<string, string>) => {
     setWarningsState(newWarnings);
   }, []);
 
   const clearFieldError = useCallback((field: string) => {
-    setLegacyErrorsState((prev) => {
-      const next = { ...prev };
-      delete next[field];
-      return next;
+    setSubmitErrors((prev) => {
+      if (!(field in prev.errors)) return prev;
+      const errors = { ...prev.errors };
+      delete errors[field];
+      return { ...prev, errors };
     });
   }, []);
 
   const clearAllErrors = useCallback(() => {
-    setLegacyErrorsState({});
+    setSubmitErrors(NO_ERRORS);
     setWarningsState({});
     setShowErrorSummary(false);
   }, []);
 
-  const clearErrorsByPrefix = useCallback((prefix: string) => {
-    setLegacyErrorsState((prev) => {
-      const next = { ...prev };
-      let changed = false;
-      for (const key of Object.keys(next)) {
-        if (key.startsWith(prefix)) {
-          delete next[key];
-          changed = true;
-        }
-      }
-      return changed ? next : prev;
-    });
-  }, []);
-
   const clearProfessionalErrors = useCallback(() => {
-    setLegacyErrorsState((prev) => {
-      const next = { ...prev };
+    setSubmitErrors((prev) => {
+      const next = { ...prev.errors };
       delete next["additionalRecruitmentStartDate"];
       delete next["additionalRecruitmentEndDate"];
       for (const key of Object.keys(next)) {
@@ -185,7 +222,7 @@ export function useFormErrors(
           delete next[key];
         }
       }
-      return next;
+      return { ...prev, errors: next };
     });
     setWarningsState((prev) => {
       const next = { ...prev };
@@ -211,7 +248,6 @@ export function useFormErrors(
     setWarnings,
     clearFieldError,
     clearAllErrors,
-    clearErrorsByPrefix,
     clearProfessionalErrors,
   };
 }

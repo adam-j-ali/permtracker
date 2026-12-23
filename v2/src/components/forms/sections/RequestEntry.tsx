@@ -1,10 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { memo, useCallback, useMemo } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { FormField } from "@/components/forms/FormField";
 import { DateInput } from "@/components/forms/DateInput";
+import { useFormSectionContextOptional } from "@/components/forms/useCaseFormSection";
+import { validateDateField } from "@/hooks/useDateFieldValidation";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -16,7 +18,10 @@ import { calculateRFIDueDate } from "@/lib/perm";
 import type { ISODateString, RfeEntryForm } from "@/lib/perm";
 import type { RequestKind } from "@/components/forms/CaseFormContext";
 import type { CaseFormData, RFIEntry, RFEEntry } from "@/lib/forms/case-form-schema";
-import { formatDateForDisplay } from "@/lib/forms/date-constraints";
+import { formatDateForDisplay, type DateConstraint } from "@/lib/forms/date-constraints";
+import { addDaysToISOSafe } from "@convex/lib/dateValidation";
+import { latestDayFor } from "@convex/lib/perm/validators/dates";
+import { easternDay } from "@convex/lib/time";
 import { CharLimit } from "@/components/ui/char-limit";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
@@ -99,6 +104,7 @@ export function requestCopy(kind: RequestKind, form?: RfeEntryForm): RequestKind
   };
 }
 
+type EntryDate = "receivedDate" | "responseDueDate" | "responseSubmittedDate";
 type EntryKey = keyof (RFIEntry | RFEEntry);
 type EntryPath<K extends EntryKey> = `${RequestKind}Entries.${number}.${K}`;
 
@@ -223,9 +229,28 @@ function RequestEntryComponent({
     name: `${kind}Entries.${index}.responseSubmittedDate`,
   });
 
-  // The form's own errors for this entry
+  // The days Save takes (validators/rfi.ts, rfe.ts, dates.ts): it came by today, after its form's filing; its answer
+  // is due after it came and is sent from that day on. An RFI's due day is worked out, so it has no limits here.
+  const today = easternDay();
+  const limits: Partial<Record<EntryDate, DateConstraint>> = {
+    receivedDate: { min: minReceivedDate, max: maxReceivedDate ?? latestDayFor(`${kind}_received_date`, today) },
+    responseSubmittedDate: { min: receivedDate || undefined, max: latestDayFor(`${kind}_submitted_date`, today) },
+  };
+  if (REQUEST_KINDS[kind].calculateDueDate === null) {
+    limits.responseDueDate = { min: addDaysToISOSafe(receivedDate, 1) ?? undefined, max: latestDayFor(`${kind}_due_date`, today) };
+  }
+
+  // What's wrong with this entry: a day outside its limits once its box has been left, then a refused Save's errors,
+  // then the form's own.
+  const [left, setLeft] = useState<Partial<Record<EntryDate, boolean>>>({});
+  const saveErrors = useFormSectionContextOptional()?.errors;
   const entryErrors = errors[`${kind}Entries`]?.[index];
   const fieldErrors: Record<string, string> = {};
+  for (const [field, value] of [["receivedDate", receivedDate], ["responseDueDate", responseDueDate], ["responseSubmittedDate", responseSubmittedDate]] as const) {
+    const outside = left[field] ? validateDateField(field, value || undefined, limits[field], {}).error : undefined;
+    const said = saveErrors?.[`${kind}Entries.${index}.${field}`] ?? outside;
+    if (said) fieldErrors[field] = said;
+  }
   if (entryErrors) {
     for (const [key, value] of Object.entries(entryErrors)) {
       if (value && typeof value === "object" && "message" in value) {
@@ -254,8 +279,9 @@ function RequestEntryComponent({
 
   // Stable handler for date input changes. A calculated due date follows the received date.
   const handleDateChange = useCallback(
-    (field: EntryKey) => (event: React.ChangeEvent<HTMLInputElement>) => {
+    (field: EntryDate) => (event: React.ChangeEvent<HTMLInputElement>) => {
       const value = event.target.value;
+      setLeft((prev) => ({ ...prev, [field]: false }));
       setValue(
         `${kind}Entries.${index}.${field}` as EntryPath<EntryKey>,
         value || undefined,
@@ -272,8 +298,10 @@ function RequestEntryComponent({
         );
       }
     },
-    [setValue, kind, index]
+    [setValue, setLeft, kind, index]
   );
+
+  const handleDateBlur = (field: EntryDate) => () => setLeft((prev) => ({ ...prev, [field]: true }));
 
   // Stable handler for remove button
   const handleRemove = useCallback(() => {
@@ -395,8 +423,9 @@ function RequestEntryComponent({
               name={fieldId("receivedDate")}
               value={receivedDate || ""}
               onChange={handleDateChange("receivedDate")}
-              minDate={minReceivedDate}
-              maxDate={maxReceivedDate}
+              onBlur={handleDateBlur("receivedDate")}
+              minDate={limits.receivedDate?.min}
+              maxDate={limits.receivedDate?.max}
               error={!!fieldErrors?.receivedDate}
               disabled={receivedDisabled?.disabled}
             />
@@ -415,7 +444,9 @@ function RequestEntryComponent({
               value={responseDueDate || ""}
               // A calculated due date is read-only
               onChange={dueIsCalculated ? () => {} : handleDateChange("responseDueDate")}
-              minDate={dueIsCalculated ? undefined : receivedDate}
+              onBlur={dueIsCalculated ? undefined : handleDateBlur("responseDueDate")}
+              minDate={limits.responseDueDate?.min}
+              maxDate={limits.responseDueDate?.max}
               error={!!fieldErrors?.responseDueDate}
               disabled={dueIsCalculated}
               autoCalculated={autoCalculatedDueDate}
@@ -434,7 +465,9 @@ function RequestEntryComponent({
               name={fieldId("responseSubmittedDate")}
               value={responseSubmittedDate || ""}
               onChange={handleDateChange("responseSubmittedDate")}
-              minDate={receivedDate}
+              onBlur={handleDateBlur("responseSubmittedDate")}
+              minDate={limits.responseSubmittedDate?.min}
+              maxDate={limits.responseSubmittedDate?.max}
               error={!!fieldErrors?.responseSubmittedDate}
               disabled={!receivedDate || (!dueIsCalculated && !responseDueDate)}
             />

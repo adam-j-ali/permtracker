@@ -433,6 +433,7 @@ const digestContentValidator = v.object({
   // No longer written (a quiet week says nothing about being quiet); optional so a summary scheduled before still runs.
   emptyMessage: v.optional(v.string()),
   roads: v.optional(v.array(digestRoadValidator)),
+  employers: v.optional(v.array(v.string())),
 });
 
 /**

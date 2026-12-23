@@ -25,10 +25,13 @@ const REPORTED_AT: Partial<Record<CaseRoadStepId, readonly ReportedGroupStep[]>>
 export function RoadStepEstimate({
   caseData,
   step,
+  client = false,
   className,
 }: {
   caseData: Record<string, unknown>;
   step: CaseRoadStepId;
+  /** On a firm's page: the days are the client's, never "you". */
+  client?: boolean;
   className?: string;
 }): ReactNode {
   // A naturalization road's posted time is its field office's (the I-485's own field, as on that road).
@@ -40,7 +43,7 @@ export function RoadStepEstimate({
   // Beside it, USCIS's quarterly counts for the step (a field office's N-400s, the I-821D's median): roadStepFacts.
   const fact = roadStepFacts(figures, caseData)[step];
   // The person's days so far beside people's, for a step people report: the I-485 brings its two permits.
-  const theirs = Boolean(caseData.householdRole);
+  const theirs = client || Boolean(caseData.householdRole);
   const rows = stepDayRows(REPORTED_AT[step] ?? [], figures, caseData as EstimateCaseDates, readerToday());
   if (!line && !fact && rows.length === 0) return null;
   return (

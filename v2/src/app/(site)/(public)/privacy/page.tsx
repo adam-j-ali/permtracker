@@ -23,7 +23,7 @@ import { REMINDER_INVITES_PER_ACCOUNT } from "@convex/lib/alertBudgets";
 import { RECENT_SEARCHES_KEPT } from "@/lib/search/recentSearches";
 import { openGraphBase } from "@/lib/openGraphBase";
 import Link from "next/link";
-import { EXTENSION_TOKEN_PRIVACY_LINE, USCIS_READING_PRIVACY_LINE } from "../../../../../extension/src/uscis/policy";
+import { EXTENSION_PRIORITY_PRIVACY_LINE, EXTENSION_TOKEN_PRIVACY_LINE, USCIS_READING_PRIVACY_LINE } from "../../../../../extension/src/uscis/policy";
 import { USCIS_READING_ENABLED } from "../../../../../extension/src/uscis/flags";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
@@ -76,7 +76,7 @@ export default function PrivacyPage() {
       <div>
         <h1 className={PAGE_TITLE}>Privacy policy</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
-          Effective Date: February 17, 2026 | Last Updated: December 22, 2026
+          Effective Date: February 17, 2026 | Last Updated: December 23, 2026
         </p>{" "}
 
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
@@ -153,6 +153,17 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"For a PERM case, if you enter them: the days a redetermination, a Center Director review or a " +
+                    "BALCA review of the wage was asked for and answered, and what the answer was; and for " +
+                    "supervised recruitment, the days DOL asked for the draft ad and the recruitment report, the " +
+                    "days they’re due and the days they were sent. We use them to show them on your case, and to " +
+                    "put the last day for each next step in your deadlines, your calendars if you connect them, and " +
+                    "the reminder emails you and anyone you chose for that case already get. They’re never in our " +
+                    "public figures, a firm’s client page or the assistant"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"If premium processing was used, the day USCIS must act on your I-140 by, to remind you of it and " +
                     "to tell you when a refund is owed"}
                 </KeepWhole>
@@ -224,7 +235,8 @@ export default function PrivacyPage() {
                 The country of birth and, when it differs, the country the case is charged to. We store each as a
                 two-letter country code. We use them to name the visa bulletin line your case is in and, on a case
                 through a consulate, to show a caution when a presidential proclamation restricts visas for people
-                from that country, and, on a case you share, to say whether a visa number is available (see below), and
+                from that country, to show how many visas the State Department issued for that country in its newest
+                month, and, on a case you share, to say whether a visa number is available (see below), and
                 nowhere else. They&apos;re deleted with the case or your account
               </li>{" "}
               <li>
@@ -236,7 +248,17 @@ export default function PrivacyPage() {
               <li>
                 The consulate handling your immigrant visa, the day the visa was issued and the day you entered the
                 US, if you enter them. We use the consulate only to estimate when your interview should be scheduled,
-                from the State Department&apos;s public scheduling figures for that consulate
+                from the State Department&apos;s public scheduling figures for that consulate, and to show you how long
+                people there reported each step took
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"For an immigrant visa refused at a consulate, if you enter them: the day it was refused and " +
+                    "the ground of the law, such as public charge, unlawful presence or a crime. We use them only " +
+                    "to show them on your case, the last day to send the consulate new evidence without a new fee, " +
+                    "and whether the law allows a waiver of that ground. They’re never in our public figures, a " +
+                    "firm’s client page or the assistant"}
+                </KeepWhole>
               </li>{" "}
               <li>
                 If you keep cases for your spouse or children in your account, you can link them into one family view.
@@ -260,6 +282,16 @@ export default function PrivacyPage() {
                 For an asylum case in immigration court, the adjournment code of each hearing, the day a judge decided
                 the case and the day a higher court sent it back, if you enter them, to count the days toward your work
                 permit. They&apos;re never in our public figures, a firm&apos;s client page or the assistant
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"How a case was decided, if you enter it: for an asylum case, whether the asylum office granted " +
+                    "it, denied it or referred it to an immigration judge; and for any case in immigration court, " +
+                    "the date on the Notice to Appear, the day the judge decided it and what the judge decided. We " +
+                    "use them only to show the case’s steps, to count how long it has been open and the days toward " +
+                    "your work permit, and to show the last day to ask the judge to reopen a case decided at a " +
+                    "missed hearing. They’re never in our public figures, a firm’s client page or the assistant"}
+                </KeepWhole>
               </li>{" "}
               <li>
                 <KeepWhole>
@@ -349,6 +381,16 @@ export default function PrivacyPage() {
                     "their H-1B past six years), if you enter them. We use them only to show your case’s steps, to " +
                     "check its status with USCIS and to remind you of the renewal. They’re never in our public figures, " +
                     "a firm’s client page or the assistant"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"For your spouse’s or child’s H-4 status, if you add it beside your H-1B: the receipt number of " +
+                    "their Form I-539, and the days it was filed, its biometrics, any request for evidence and the " +
+                    "answer, and its decision, if you enter them. We use them only to show the case’s steps, to " +
+                    "estimate its wait from the day it was filed and the times USCIS posts, to check its status " +
+                    "with USCIS and to remind you when an answer is due. They’re never in our public figures, a " +
+                    "firm’s client page or the assistant"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -447,6 +489,13 @@ export default function PrivacyPage() {
                     "O-1, OPT, I-751, H-4 work permit or K-1 case: the receipt numbers and dates you enter, to show the " +
                     "case’s steps and remind you of its dates. They’re never in our public figures or the assistant, " +
                     "and the case can’t be shared through a client link"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"What we don’t collect: your exact location, payment or bank details, and medical records. Our " +
+                    "analytics estimate a country or a city from your IP address (Section 7). A wage or a medical " +
+                    "exam date is kept only if you add it to your case."}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -591,6 +640,12 @@ export default function PrivacyPage() {
                   {"The shared page also says whether a visa number is available for the case this month. We work that " +
                     "out from the country of birth on the case, and the page shows only the answer, never the country"}
                 </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"A case can hold details about other people, like a spouse, a child or a client. Sharing it " +
+                    "shares their details too, so share it only with someone they’d be comfortable with."}
+                </KeepWhole>
               </li>
             </ul>{" "}
 
@@ -729,6 +784,20 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"If you follow an immigration court, we keep your email address, the court and the figures we " +
+                    "last sent you for it, to email you when the immigration courts’ monthly file shows its cases " +
+                    "waiting or its median wait has moved. You can stop it from any email or your email settings"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"If you follow an employer’s H-1B filings, we keep your email address and the employer, to " +
+                    "email you after a week in which it filed new H-1B applications with the Labor Department. You " +
+                    "can stop it from any email or your email settings."}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"If you follow the month the National Visa Center is scheduling at a consulate, we keep your email " +
                     "address, the consulate, the kind of case and the month your case was complete, to send you one " +
                     "email when State’s table reaches that month. You can stop it from any email or your email settings"}
@@ -823,6 +892,13 @@ export default function PrivacyPage() {
                 site
               </li>{" "}
               <li>
+                <KeepWhole>
+                  {"This browser keeps a key for the last review you sent from it, so you can change its words " +
+                    "later. New words wait until we’ve read them, and the words we approved before stay on the site " +
+                    "until then. If we don’t show the new words, we delete them."}
+                </KeepWhole>
+              </li>{" "}
+              <li>
                 An email address, if you give one. It&apos;s never shown or
                 shared, and is used only to follow up about your review. If
                 you&apos;re signed in, or arrive from a link in our email, the
@@ -907,8 +983,11 @@ export default function PrivacyPage() {
               <li>
                 <KeepWhole>
                   {"If you add them, the papers beside your case: an OPT or STEM OPT work permit, an I-539 for a visitor, " +
-                    "a student or an L-2 spouse or child, the day a Supplement J was filed, and the Department of Labor's " +
-                    "request for information on a PERM, each with its dates, and whether you asked for premium processing. " +
+                    "a student or an L-2 spouse or child, the day a Supplement J was filed, the Department of Labor's " +
+                    "request for information on a PERM, a request for evidence on the I-130 (the day it was dated and the " +
+                    "day you answered), an I-129F for a fiancé(e), an O-1 petition and an I-751 (each filed and approved, " +
+                    "and whether premium processing was used for the O-1), and an N-400 (filed, and the day of the oath), " +
+                    "each with its dates, and whether you asked for premium processing. " +
                     "They count only toward the anonymous medians"}
                 </KeepWhole>
               </li>{" "}
@@ -1110,6 +1189,11 @@ export default function PrivacyPage() {
                 can offer them again: the case numbers and names you searched for, never a USCIS receipt
                 number. They stay in your browser’s storage, and we never receive them. Clear under any
                 search box removes them, and so does signing out
+              </li>{" "}
+              <li>
+                <strong>Which USCIS updates you’ve seen.</strong> On a case with updates from your USCIS account, your
+                browser keeps the days and codes it showed you last time, so the next visit can mark the new ones. It
+                never keeps a receipt number there, we never receive the list, and signing out clears it.
               </li>
             </ul>{" "}
 
@@ -1175,6 +1259,7 @@ export default function PrivacyPage() {
             </h3>{" "}
             <ul className="list-disc list-inside text-soft space-y-2 ml-4">
               <li>{EXTENSION_TOKEN_PRIVACY_LINE}</li>{" "}
+              <li>{EXTENSION_PRIORITY_PRIVACY_LINE}</li>{" "}
               {USCIS_READING_ENABLED ? (
                 <li>
                   <KeepWhole>{USCIS_READING_PRIVACY_LINE}</KeepWhole>
@@ -1892,7 +1977,8 @@ export default function PrivacyPage() {
               chat to your PERM Tracker account (Connect Telegram in Settings, then the one-time code in the chat), we
               keep which account the chat belongs to and when you linked it. The code is kept only as a keyed hash,
               works once and stops working after 15 minutes. In a linked chat, /mine shows your account&apos;s green
-              card roads, the step each is on, and the case and receipt numbers and visa bulletin line on them. It also
+              card roads, the step each is on, and the case and receipt numbers and visa bulletin line on them, with the
+              priority date you&apos;re waiting on. It also
               shows your <KeepWhole>H-1B</KeepWhole>&apos;s numbers and the alerts we email you, but never your email address. /mine follow
               follows those numbers and lines in the chat. Send /unlink or /stop in the chat, choose Disconnect in
               Settings, or delete your account, and the link is deleted. Telegram
@@ -1956,7 +2042,8 @@ export default function PrivacyPage() {
               <KeepWhole>
                 {"You may optionally connect your Google Calendar to sync your cases' deadlines (a green card " +
                   "case's, or an H-1B or H-2 case's), and the green card appointments you enter, as calendar " +
-                  "events. If you gave a case a name, that name is in the titles of the events we add to your calendar."}
+                  "events. If you gave a case a name, that name is in the titles of the events we add to your calendar, " +
+                  "except on an asylum, TPS or DACA case, or when the name itself mentions one of those or a removal case."}
               </KeepWhole>
             </p>{" "}
             <ul className="list-disc list-inside text-soft space-y-2 ml-4 mt-4">
@@ -2016,8 +2103,8 @@ export default function PrivacyPage() {
                 during OAuth redirects, for one day the sealed review link from
                 our email (see Reviews above), your saved USCIS receipt numbers,
                 the day you asked for a case&apos;s email alert and the days you
-                looked that case up, your recent searches, the keys that let you change a timeline
-                or a consulate report you saved (see Section 2), and a mark that you&apos;re signed in on this
+                looked that case up, your recent searches, the keys that let you change a timeline,
+                a consulate report or a review you saved (see Section 2), and a mark that you&apos;re signed in on this
                 device, so the case, receipt and visa bulletin boxes on our public pages can offer your own
                 numbers; the numbers come from your account each time a box opens and are never kept in your
                 browser, and signing out removes the mark
@@ -2162,7 +2249,9 @@ export default function PrivacyPage() {
               </li>
             </ul>{" "}
             <p className="text-soft leading-relaxed mt-4">
-              Each of these services has their own privacy policies. We recommend
+              Each of these services has their own privacy policies. Two follow their own terms with what they
+              receive: the AI providers that may use chat text to improve their services (Section 6), and Senja, which
+              keeps its own copy of the reviews sent through its form before October 23, 2026. We recommend
               reviewing their policies for additional information. Convex
               maintains a public list of sub-processors at{" "}
               <a
@@ -2181,6 +2270,7 @@ export default function PrivacyPage() {
                 <strong>
                   We don’t sell or share your personal information.
                 </strong>{" "}
+                No data is sold, for money or anything else.{" "}
                 We have never sold your data, and we don’t share it for
                 cross-context behavioral advertising, as those terms are defined
                 under the California Consumer Privacy Act (CCPA). We disclose
