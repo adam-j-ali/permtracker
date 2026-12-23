@@ -547,7 +547,7 @@ export default async function UscisProcessingTimesPage() {
               </p>{" "}
               <div className="mt-4">
                 <SearchParamsBoundary>
-                  <NetBacklog series={backlog} pages={Object.fromEntries(FORM_PAGES.map((f) => [f.form, `/uscis-processing-times/${f.slug}`]))} />
+                  <NetBacklog series={backlog} pages={Object.fromEntries(FORM_PAGES.map((f) => [f.form, `/uscis-processing-times/${f.slug}`]))} search={searchOn()} />
                 </SearchParamsBoundary>
               </div>
             </section>

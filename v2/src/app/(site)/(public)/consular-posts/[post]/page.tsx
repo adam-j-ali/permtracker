@@ -361,7 +361,16 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
       {charted ? (
         <SearchParamsBoundary>
           <BehindByUpdate
-            categories={IV_CATEGORIES.map((c) => ({ name: IV_CATEGORY_LABEL[c], columns: behindColumns(post, c) }))}
+            categories={IV_CATEGORIES.map((c) => ({
+              name: IV_CATEGORY_LABEL[c],
+              columns: behindColumns(post, c).map((col) => ({
+                ...col,
+                href:
+                  !col.gap && searchOn() && post.listed && onlyName(post.listed, index.posts.flatMap((p) => (p.listed ? [p.listed] : [])))
+                    ? searchRows("iv-scheduling", { post: post.listed, category: c, as_of: col.key })
+                    : undefined,
+              })),
+            }))}
             post={post.name}
           />
         </SearchParamsBoundary>
