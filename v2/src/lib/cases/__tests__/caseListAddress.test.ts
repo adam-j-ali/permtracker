@@ -26,6 +26,8 @@ describe("the case list's view as an address", () => {
     const p = read(caseListHref({}));
     expect(parseURLFilters(p).activeOnly).toBe(true);
     expect(p.toString()).not.toBe("");
+    expect(p.has("open")).toBe(false);
+    expect(read(caseListHref({ status: "pwd", open: "export" })).get("open")).toBe("export");
     expect(parseURLSort(read(caseListHref({ sortBy: "etaFiled", sortOrder: "desc" })))).toEqual({ sortBy: "etaFiled", sortOrder: "desc" });
   });
 

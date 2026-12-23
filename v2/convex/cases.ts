@@ -103,7 +103,7 @@ import {
 import { deleteCaseDocumentBlobs } from "./lib/caseDocumentBlobs";
 import { dolCaseNumberOnCreate, dolCaseNumberOnUpdate } from "./lib/dolCaseNumber";
 import { watchedNumberOf } from "./lib/watchedNumber";
-import { timelineSwitchForEdit, timelineSwitchForNewCase } from "./lib/timelineShow";
+import { onTimeline, timelineSwitchFor, timelineSwitchForEdit, timelineSwitchForNewCase } from "./lib/timelineShow";
 import { caseGonePhrase, caseGoneWords, caseInSentence, duplicateKey, personKey } from "./lib/caseLabel";
 import { unnamedRowName } from "./lib/caseWhose";
 import { pickAc21Source } from "./lib/perm/ac21";
@@ -2451,6 +2451,26 @@ export const bulkUpdateCalendarSync = mutation({
       successCount,
       failedCount,
     };
+  },
+});
+
+/** Bookmark several cases, or put them on the timeline or take them off it. A view choice, so no case's "updated" time moves. */
+export const bulkMark = mutation({
+  args: { ids: v.array(v.id("cases")), isFavorite: v.optional(v.boolean()), onTimeline: v.optional(v.boolean()) },
+  returns: v.object({ successCount: v.number(), failedCount: v.number() }),
+  handler: async (ctx, args) => {
+    const userId = await getCurrentUserId(ctx);
+    let successCount = 0;
+    for (const id of args.ids) {
+      const c = await ctx.db.get(id);
+      if (!c || c.userId !== userId || c.deletedAt !== undefined) continue;
+      const patch: Partial<Doc<"cases">> = {};
+      if (args.isFavorite !== undefined && c.isFavorite !== args.isFavorite) patch.isFavorite = args.isFavorite;
+      if (args.onTimeline !== undefined && onTimeline(c) !== args.onTimeline) patch.showOnTimeline = timelineSwitchFor(c, args.onTimeline);
+      if (Object.keys(patch).length > 0) await ctx.db.patch(id, patch);
+      successCount++;
+    }
+    return { successCount, failedCount: args.ids.length - successCount };
   },
 });
 

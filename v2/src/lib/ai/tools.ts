@@ -22,13 +22,14 @@ import {
   FAMILY_CATEGORIES,
   GREEN_CARD_PATHS,
   ASSISTANT_GREEN_CARD_TEXT_FIELDS,
+  PERSONAL_ONLY_FIELDS,
   I140_CATEGORIES,
   isCountryCode,
 } from '@convex/lib/perm/greenCard';
 import { RFE_ENTRY_FORMS } from '@convex/lib/perm/rfeForms';
 import { isSocCode } from '@convex/lib/socCode';
-import { CASE_TYPES } from '@convex/lib/perm/workVisa';
-import { LIST_SORTS } from '@/lib/cases/caseListAddress';
+import { CASE_TYPES, WORK_VISA_TEXT_FIELDS, type CaseType, type WorkVisaTextField } from '@convex/lib/perm/workVisa';
+import { LIST_PANELS, LIST_SORTS } from '@/lib/cases/caseListAddress';
 import { FINDER_PROGRAMS } from '@/lib/caseFinder';
 import { FINDER_SORTS } from '@/lib/finderQuery';
 import { INPUT_LIMITS } from '@convex/lib/validation';
@@ -135,6 +136,7 @@ export const NavigateInputSchema = z.object({
       includeClosed: z.boolean().optional().describe('Closed and completed cases too'),
       sortBy: z.enum(LIST_SORTS).optional(),
       sortOrder: z.enum(['asc', 'desc']).optional(),
+      open: z.enum(LIST_PANELS).optional().describe('"import" opens the box a file of cases goes in; "export" opens the menu that downloads the cases shown'),
     })
     .optional()
     .describe('With path "/cases" only: open the list on this filter and order'),
@@ -499,6 +501,7 @@ export const navigateTool = tool({
 ## EXAMPLES:
 - "Go to dashboard": { path: "/dashboard" }
 - "Sort my cases by filing date, newest first": { path: "/cases", list: { sortBy: "etaFiled", sortOrder: "desc" } }
+- "Export my PWD cases to a spreadsheet": { path: "/cases", list: { status: "pwd", open: "export" } }
 - "I need to add a case": { path: "/cases/new", reason: "Creating new PERM case" }
 - "Show me my notifications": { path: "/notifications" }
 - "Open calendar settings": { path: "/settings?tab=calendar-sync" }
@@ -776,6 +779,16 @@ export const BulkCalendarSyncInputSchema = BulkFilterSchema.extend({
 
 export type BulkCalendarSyncInput = z.infer<typeof BulkCalendarSyncInputSchema>;
 
+/**
+ * Schema for bulkMarkCases tool input
+ */
+export const BulkMarkCasesInputSchema = BulkFilterSchema.extend({
+  bookmarked: z.boolean().optional().describe('true to bookmark (favorite, star) the cases, false to remove the bookmark'),
+  onTimeline: z.boolean().optional().describe('true to show the cases on the timeline, false to take them off it'),
+});
+
+export type BulkMarkCasesInput = z.infer<typeof BulkMarkCasesInputSchema>;
+
 // =============================================================================
 // Case CRUD Tool Schemas
 // =============================================================================
@@ -933,6 +946,20 @@ const DocumentSchema = z.object({
 // Export schemas for use in chat route
 export { RfiEntrySchema, RfeEntrySchema, NoteSchema, DocumentSchema };
 
+/** The kinds of case the assistant can start. A CW-1 case has its own switch (convex/lib/cw1Cases.ts), so it's added by hand. */
+const ASSISTANT_CASE_TYPES = ['green-card', 'h1b', 'h2a', 'h2b'] as const satisfies readonly CaseType[];
+
+/** An H-1B or H-2 case's own fields, without the ones its Privacy Policy line keeps for the person alone. */
+export const ASSISTANT_WORK_VISA_FIELDS = WORK_VISA_TEXT_FIELDS.filter(
+  (f) => !(PERSONAL_ONLY_FIELDS as readonly string[]).includes(f),
+) as [WorkVisaTextField, ...WorkVisaTextField[]];
+
+/** One list in place of a field each: most cases have none, and every field named here travels with every message. */
+const WorkVisaDetails = z
+  .array(z.object({ field: z.enum(ASSISTANT_WORK_VISA_FIELDS), value: z.string().max(50) }))
+  .max(ASSISTANT_WORK_VISA_FIELDS.length)
+  .describe('An H-1B or H-2 case\'s own dates (YYYY-MM-DD) and case or receipt numbers, one entry each');
+
 /**
  * Schema for createCase tool input
  */
@@ -1026,6 +1053,8 @@ export const CreateCaseInputSchema = z.object({
     .boolean()
     .optional()
     .describe('Whether premium processing was requested'),
+  i140I907ReceivedDate: ISODateString.optional().describe('When USCIS received the I-907, if premium was asked for after filing'),
+  retainedPriorityDate: ISODateString.optional().describe('An earlier priority date kept from another approved I-140'),
 
   // A family-based case: a relative's I-130 instead of PERM and the I-140 (convex/lib/perm/greenCard.ts)
   caseBasis: CaseBasisEnum.optional().describe('employment (PERM and the I-140, the default) or family (a relative\'s I-130). Chosen once, when the case is made'),
@@ -1036,6 +1065,11 @@ export const CreateCaseInputSchema = z.object({
   i130DenialDate: ISODateString.optional().describe('When the I-130 was denied (the date on the denial notice)'),
   i130ReceiptNumber: z.string().max(100).optional().describe('USCIS receipt number for the I-130'),
 
+  // An H-1B or H-2 case
+  caseType: z.enum(ASSISTANT_CASE_TYPES).optional().describe('The kind of case: a green card (the default), an H-1B, an H-2A or an H-2B'),
+  workVisaDetails: WorkVisaDetails.optional(),
+  h1bRecapturedDays: z.number().int().min(0).max(2190).optional().describe('An H-1B case: whole days spent outside the US, added back to the six years'),
+
   // Past the I-140: the green card
   greenCardPath: GreenCardPathEnum.optional().describe('adjustment (I-485 in the US) or consular (an immigrant visa abroad)'),
   ebCategory: EbCategoryEnum.optional().describe('Preference category with its subclass, e.g. EB-1A, EB-2-NIW, EB-3-other'),
@@ -1044,6 +1078,7 @@ export const CreateCaseInputSchema = z.object({
   i485FilingDate: ISODateString.optional().describe('When the I-485 (adjustment of status) was filed'),
   i485ReceiptDate: ISODateString.optional().describe('The date on the I-485 receipt notice'),
   i485BiometricsDate: ISODateString.optional().describe('The fingerprints (biometrics) appointment for the I-485'),
+  i485TransferDate: ISODateString.optional().describe('When USCIS moved the I-485 to a field office'),
   i485InterviewDate: ISODateString.optional().describe('The I-485 interview'),
   i485ApprovalDate: ISODateString.optional().describe('When the I-485 was approved'),
   i485DenialDate: ISODateString.optional().describe('When the I-485 was denied (the date on the denial notice)'),
@@ -1120,6 +1155,9 @@ export const CLEARABLE_CASE_FIELDS = [
   'i140DenialDate',
   'i140ServiceCenter',
   'i140Category',
+  'i140I907ReceivedDate',
+  'retainedPriorityDate',
+  ...ASSISTANT_WORK_VISA_FIELDS,
   'employerFein',
   'socCode',
   'socTitle',
@@ -1222,6 +1260,8 @@ export const UpdateCaseInputSchema = z.object({
   i140DenialDate: ISODateString.optional(),
   i140Category: I140CategoryEnum.optional(),
   i140PremiumProcessing: z.boolean().optional(),
+  i140I907ReceivedDate: ISODateString.optional().describe('When USCIS received the I-907, if premium was asked for after filing'),
+  retainedPriorityDate: ISODateString.optional().describe('An earlier priority date kept from another approved I-140'),
   i140ServiceCenter: z.string().max(100).optional(),
 
   // A family case's category and I-130 (its basis is chosen once, when the case is made)
@@ -1232,6 +1272,11 @@ export const UpdateCaseInputSchema = z.object({
   i130DenialDate: ISODateString.optional().describe('When the I-130 was denied (the date on the denial notice)'),
   i130ReceiptNumber: z.string().max(100).optional().describe('USCIS receipt number for the I-130'),
 
+  // An H-1B or H-2 case
+  caseType: z.enum(ASSISTANT_CASE_TYPES).optional().describe('The kind of case: a green card (the default), an H-1B, an H-2A or an H-2B'),
+  workVisaDetails: WorkVisaDetails.optional(),
+  h1bRecapturedDays: z.number().int().min(0).max(2190).optional().describe('An H-1B case: whole days spent outside the US, added back to the six years'),
+
   // Past the I-140: the green card
   greenCardPath: GreenCardPathEnum.optional().describe('adjustment (I-485 in the US) or consular (an immigrant visa abroad)'),
   ebCategory: EbCategoryEnum.optional().describe('Preference category with its subclass, e.g. EB-1A, EB-2-NIW, EB-3-other'),
@@ -1240,6 +1285,7 @@ export const UpdateCaseInputSchema = z.object({
   i485FilingDate: ISODateString.optional().describe('When the I-485 (adjustment of status) was filed'),
   i485ReceiptDate: ISODateString.optional().describe('The date on the I-485 receipt notice'),
   i485BiometricsDate: ISODateString.optional().describe('The fingerprints (biometrics) appointment for the I-485'),
+  i485TransferDate: ISODateString.optional().describe('When USCIS moved the I-485 to a field office'),
   i485InterviewDate: ISODateString.optional().describe('The I-485 interview'),
   i485ApprovalDate: ISODateString.optional().describe('When the I-485 was approved'),
   i485DenialDate: ISODateString.optional().describe('When the I-485 was denied (the date on the denial notice)'),
@@ -1973,6 +2019,24 @@ Use EITHER "all" OR "caseIds", not both:
   inputSchema: BulkCalendarSyncInputSchema,
 });
 
+/**
+ * Bulk Mark Cases Tool
+ *
+ * Bookmarks cases, or shows them on the timeline, several at once. Reversible.
+ */
+export const bulkMarkCasesTool = tool({
+  description: `Bookmark several cases, remove their bookmarks, show them on the timeline or take them off it.
+
+## WHEN TO USE:
+- "Bookmark all my recruitment cases": { all: true, filterByStatus: "recruitment", bookmarked: true }
+- "Take the closed cases off my timeline": { all: true, filterByStatus: "closed", onTimeline: false }
+
+## WHEN NOT TO USE:
+- One case (use updateCase with isFavorite or showOnTimeline)`,
+
+  inputSchema: BulkMarkCasesInputSchema,
+});
+
 // =============================================================================
 // Job Description Template Tool Schemas
 // =============================================================================
@@ -2463,6 +2527,7 @@ export const chatTools = {
   bulkArchiveCases: bulkArchiveCasesTool,
   bulkDeleteCases: bulkDeleteCasesTool,
   bulkCalendarSync: bulkCalendarSyncTool,
+  bulkMarkCases: bulkMarkCasesTool,
 
   // Settings tools
   updateSettings: updateSettingsTool,
