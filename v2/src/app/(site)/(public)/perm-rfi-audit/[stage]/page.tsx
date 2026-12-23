@@ -48,9 +48,9 @@ import { SITE_URL } from "@/lib/constants/site";
 import { getProcessingTimesHistory } from "@/lib/db/processingTimes";
 import { getFreshness } from "@/lib/db/publicData";
 import { getReviewStages, getStageCohorts, getStageHistory, stageListing } from "@/lib/db/rfi";
-import { getStageStats } from "@/lib/db/stageStats";
+import { getStageStats, stageDurationFor } from "@/lib/db/stageStats";
 import { formatAsOf, formatMonth } from "@/lib/dolFormat";
-import { formatInt, formatShareOf } from "@/lib/format";
+import { formatDays, formatInt, formatShareOf } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { furthestWatched, reconsiderationPosted } from "@/lib/reconsiderationPosted";
 import { softFail } from "@/lib/softRead";
@@ -182,6 +182,8 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
   // How many of the arrivals our check followed had left by the furthest day enough of them have been followed to.
   const curve = stats?.since ? stats.durations?.find((d) => d.stage.toUpperCase() === status)?.curve ?? [] : [];
   const watched = furthestWatched(curve);
+  // How long the whole step lasts, once half of the arrivals followed long enough have left; null before that.
+  const stay = stats?.since ? stageDurationFor(stats, status) : null;
   const posted = postedHistory ? reconsiderationPosted(postedHistory) : null;
 
   // Filing months this stage's open cases come from, biggest first.
@@ -206,6 +208,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
       {formatInt(cases)} PERM {cases === 1 ? "case is" : "cases are"} at {stageInSentence(status)} today.
       {summary.median !== null ? ` The typical one we can date has waited ${formatInt(summary.median)} days so far.` : ""}
       {exits.length > 0 ? ` ${formatInt(exits.length)} left this step since August 30.` : ""}
+      {stay ? ` Half leave within ${formatDays(stay.p50)} of arriving.` : ""}
     </>
   );
 
@@ -388,7 +391,17 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
               appeal={appeal}
               label={`PERM cases at ${stageInSentence(status)} by how long they've waited so far`}
             />{" "}
-            {watched && watched.eligible > 0 ? (
+            {stay ? (
+              <p className="mt-6 max-w-3xl text-base leading-relaxed">
+                <b className="font-bold">
+                  Half of the cases that arrive here leave within {formatDays(stay.p50)}.
+                </b>{" "}
+                It&apos;s from the {formatInt(stay.eligible)} cases our daily check saw arrive and has followed at least that long.
+                {watched && watched.days > stay.p50
+                  ? ` By ${formatDays(watched.days)}, ${formatInt(watched.left)} of the ${formatInt(watched.eligible)} followed that long had left.`
+                  : ""}
+              </p>
+            ) : watched && watched.eligible > 0 ? (
               <p className="mt-6 max-w-3xl text-base leading-relaxed">
                 <b className="font-bold">
                   Of the {formatInt(watched.eligible)} cases our daily check saw arrive and has followed for at least{" "}
