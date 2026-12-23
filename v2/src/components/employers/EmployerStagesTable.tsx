@@ -106,6 +106,14 @@ function columns(logFrom: string | null): StatColumn<EmployerStageRow>[] {
       render: (r) => <span className="tabular-nums">{keepWhole(holdCell(r, logFrom).text)}</span>,
       secondary: true,
     },
+    {
+      // For an employer with a case on hold: DOL's own day, or the day our check first saw the certification.
+      key: "lastCertified",
+      label: "Last certified",
+      sortValue: (r) => r.lastCertified ?? "",
+      render: (r) => <span className="tabular-nums">{r.lastCertified ? longDate(r.lastCertified) : ""}</span>,
+      secondary: true,
+    },
   ];
 }
 
@@ -122,7 +130,7 @@ export function EmployerStagesTable({
   const csv: CsvSpec<EmployerStageRow> = useMemo(
     () => ({
       filename: `perm-employers-under-review-${asOf}.csv`,
-      header: ["employer", "pending", "outside_queue", "on_hold", "rfi", "appeals", "other_review", "share_of_pending", "on_hold_since", "permtracker_url"],
+      header: ["employer", "pending", "outside_queue", "on_hold", "rfi", "appeals", "other_review", "share_of_pending", "on_hold_since", "last_certified", "permtracker_url"],
       row: (r) => [
         r.name,
         r.pending,
@@ -133,6 +141,7 @@ export function EmployerStagesTable({
         other(r),
         r.share,
         holdCell(r, logFrom).text || null,
+        r.lastCertified || null,
         r.slug ? `${SITE_URL}/perm-employers/${r.slug}` : null,
       ],
     }),

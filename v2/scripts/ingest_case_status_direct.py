@@ -1131,6 +1131,34 @@ def hold_history(db, employers: list[dict], today: datetime.date) -> dict:
                 today, employers, log_from)}
 
 
+def add_last_certified(db, rows: list[dict]) -> int:
+    """The day DOL last certified a case of each employer with one on hold, on its row: how many rows got one.
+
+    The newest of DOL's own decision day in its published files (through their last quarter) and the day our check
+    first saw a certification since (`decided_seen`, which holds real moves only). `lastCertifiedSeen` marks the second,
+    which the pages word as the day we saw it. The date is stored, never a count of days: a page counts them when read.
+    """
+    held = {r["slug"]: r for r in rows if r.get("slug") and (r.get("byStatus") or {}).get("APPLICATION ON HOLD")}
+    if not held:
+        return 0
+    slugs = sorted(held)
+    marks = ",".join("?" * len(slugs))
+    filed = dict(query_rows(db, f"""SELECT employer_slug, MAX(decision_date) FROM perm_cases
+        WHERE employer_slug IN ({marks}) AND status = 'certified' GROUP BY employer_slug""", slugs))
+    seen = dict(query_rows(db, f"""SELECT employer_slug, MAX(decided_seen) FROM perm_live_recent
+        WHERE employer_slug IN ({marks}) AND status LIKE 'CERTIFIED%' GROUP BY employer_slug""", slugs))
+    dated = 0
+    for slug, row in held.items():
+        day, by_us = str(filed.get(slug) or "")[:10], str(seen.get(slug) or "")[:10]
+        if not (day or by_us):
+            continue
+        row["lastCertified"] = max(day, by_us)
+        if by_us > day:
+            row["lastCertifiedSeen"] = True
+        dated += 1
+    return dated
+
+
 def write_employer_stages(db) -> None:
     """Precompute per-employer pending counts by status into perm_docs['employer_stages'].
 
@@ -1161,6 +1189,11 @@ def write_employer_stages(db) -> None:
     employers = [r for r in everyone
                  if r["pending"] >= EMPLOYER_STAGES_MIN_PENDING][:EMPLOYER_STAGES_CAP]
     today = datetime.datetime.now(ET).date()
+    try:
+        dated = add_last_certified(db, everyone)
+    except Exception as e:  # noqa: BLE001 - logged and named, never silent
+        dated = 0
+        log(f"employer_stages: the last certifications FAILED ({type(e).__name__}: {e}); writing the counts without them")
     # The dates are context, never a reason to withhold the counts: a failure
     # here writes the doc without them, the page hides the dated parts, and
     # the next pass tries again.
@@ -1192,6 +1225,7 @@ def write_employer_stages(db) -> None:
     log(f"wrote     employer_stages ({len(employers)} employers with >= "
         f"{EMPLOYER_STAGES_MIN_PENDING} pending, "
         f"{len(doc['alsoHeld'])} more with a case on hold, "
+        f"{dated} held employers' last certifications, "
         f"{len(history.get('holdMoves') or [])} employer-wide hold moves, "
         f"{len(history.get('decisionMoves') or [])} decision batches, "
         f"{len(payload):,} bytes)")

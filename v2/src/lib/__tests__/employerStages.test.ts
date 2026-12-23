@@ -9,6 +9,8 @@ import {
   movesByDay,
   holdSentence,
   holdSincePhrase,
+  HOLD_STATUS,
+  lastCertifiedLine,
   moveSentence,
   nationalShare,
   parseEmployerStagesDoc,
@@ -356,5 +358,23 @@ describe("employers slower than their filing months", () => {
     const bad = parseEmployerStagesDoc(doc({ behind: more }), 0, 1);
     expect(bad?.behind).toBeNull();
     expect(bad?.pendingTotal).toBeGreaterThan(0);
+  });
+});
+
+describe("how long a held employer has gone without a certification", () => {
+  const held = { name: "Big Hold Inc", slug: "big-hold", pending: 40, review: 40, share: 1, byStatus: { [HOLD_STATUS]: 40 } };
+  it("counts to the record's own day, and words a day our check saw as one we saw", () => {
+    expect(lastCertifiedLine({ ...held, lastCertified: "2026-09-09" }, "2026-12-23")).toBe(
+      "DOL last certified one of its cases on September 9, 2026, 105 days before this record.",
+    );
+    expect(lastCertifiedLine({ ...held, lastCertified: "2026-12-22", lastCertifiedSeen: true }, "2026-12-23")).toBe(
+      "We last saw one of its cases certified on December 22, 2026, 1 day before this record.",
+    );
+    expect(lastCertifiedLine(held, "2026-12-23")).toBeNull();
+  });
+  it("rides on a held answer only", () => {
+    const lookup = { employers: [{ ...held, lastCertified: "2026-09-09" }], alsoHeld: [], logFrom: null, asOf: "2026-12-23" };
+    expect(holdAnswer({ slug: "big-hold", name: "Big Hold Inc" }, lookup).certified).toContain("105 days");
+    expect(holdAnswer({ slug: "other", name: "Other" }, lookup)).not.toHaveProperty("certified");
   });
 });

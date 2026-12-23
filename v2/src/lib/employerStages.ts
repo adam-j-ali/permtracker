@@ -16,9 +16,9 @@
  * The database half is `src/lib/db/employerStages.ts`.
  */
 
-import { formatInt } from "../../convex/lib/format";
+import { formatDays, formatInt } from "../../convex/lib/format";
 import { longDate as formatLongDate } from "../../convex/lib/months";
-import { MS_PER_DAY } from "../../convex/lib/time";
+import { daysBetween, MS_PER_DAY } from "../../convex/lib/time";
 
 export const QUEUE_STATUS = "ANALYST REVIEW";
 export const HOLD_STATUS = "APPLICATION ON HOLD";
@@ -46,6 +46,12 @@ export interface EmployerStageRow {
   holdSinceCases?: number;
   holdUndated?: number;
   holdBeforeLog?: number;
+  /**
+   * The day DOL last certified one of its cases, on an employer with a case on hold: DOL's own decision day, or the day
+   * our check first saw it (`lastCertifiedSeen`) where that's newer than its files. Absent when neither holds one.
+   */
+  lastCertified?: string;
+  lastCertifiedSeen?: boolean;
 }
 
 /** One day DOL moved five or more of one employer's cases into or out of hold. */
@@ -153,6 +159,7 @@ function isRow(v: unknown): v is EmployerStageRow {
     r.byStatus !== null &&
     Object.values(r.byStatus as Record<string, unknown>).every(isInt) &&
     (r.holdSince === undefined || r.holdSince === null || isIso(r.holdSince)) &&
+    (r.lastCertified === undefined || isIso(r.lastCertified)) &&
     optInt(r.holdSinceCases) &&
     optInt(r.holdUndated) &&
     optInt(r.holdBeforeLog)
@@ -326,6 +333,8 @@ export interface HoldLookup {
   /** `EmployerStagesDoc.alsoHeld`: null when the doc can't say who else has a case on hold. */
   alsoHeld: readonly EmployerStageRow[] | null;
   logFrom: string | null;
+  /** The record's day, for how long ago the last certification was. */
+  asOf?: string;
 }
 
 /**
@@ -340,6 +349,22 @@ export interface HoldAnswer {
   figure?: { value: string; words: string };
   /** "clear": what the line says after "not on hold." */
   detail?: string;
+  /** "held": when DOL last certified a case of its, where either record holds one (`lastCertifiedLine`). */
+  certified?: string;
+}
+
+/**
+ * How long a held employer has gone without a certification, counted to the record's own day: "DOL last certified one
+ * of its cases on September 9, 2026, 105 days before this record." A day our check saw is worded as one we saw. The
+ * figure and nothing about why: an employer with nothing due looks the same.
+ */
+export function lastCertifiedLine(row: EmployerStageRow, asOf: string): string | null {
+  if (!row.lastCertified || row.lastCertified > asOf) return null;
+  const n = daysBetween(row.lastCertified, asOf);
+  const ago = n === 0 ? "the day of this record" : `${formatDays(n)} before this record`;
+  return row.lastCertifiedSeen
+    ? `We last saw one of its cases certified on ${longDate(row.lastCertified)}, ${ago}.`
+    : `DOL last certified one of its cases on ${longDate(row.lastCertified)}, ${ago}.`;
 }
 
 const spelling = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
@@ -379,7 +404,8 @@ export function holdAnswer(pick: { slug: string | null; name: string }, lookup: 
     const cases = `pending PERM case${row.pending === 1 ? "" : "s"}`;
     const since = holdSincePhrase(row, lookup.logFrom);
     const words = since && since.startsWith("on hold since") ? `${cases} ${since}` : `${cases} on hold${since ? ` (${since})` : ""}`;
-    return { kind: "held", text: `${name}: ${value} ${words}.`, figure: { value, words } };
+    const certified = lookup.asOf ? lastCertifiedLine(row, lookup.asOf) : null;
+    return { kind: "held", text: `${name}: ${value} ${words}.`, figure: { value, words }, ...(certified ? { certified } : {}) };
   }
   const queue = row.byStatus[QUEUE_STATUS] ?? 0;
   if (queue === row.pending) {

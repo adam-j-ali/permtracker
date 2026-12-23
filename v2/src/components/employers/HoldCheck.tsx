@@ -49,7 +49,7 @@ export function HoldCheck({
   // The picker asks the employer search, which sits behind Cloudflare's browser check.
   useClearanceFor("/api/perm-entities/employer");
   const [picked, setPicked] = useState<PickedEmployer | null>(null);
-  const answer = useMemo(() => (picked ? holdAnswer(picked, { employers, alsoHeld, logFrom }) : null), [picked, employers, alsoHeld, logFrom]);
+  const answer = useMemo(() => (picked ? holdAnswer(picked, { employers, alsoHeld, logFrom, asOf }) : null), [picked, employers, alsoHeld, logFrom, asOf]);
   const line = answer && picked ? holdShareLine(answer, asOf, entityHref("employer", picked.slug)) : null;
 
   return (
@@ -70,6 +70,7 @@ export function HoldCheck({
                 keepWhole(answer.text)
               )}
             </p>{" "}
+            {answer.certified ? <p className="mt-2 text-base leading-relaxed">{keepWhole(answer.certified)}</p> : null}{" "}
             <p className="mt-1.5 text-sm text-muted-foreground">
               {`${holdRecordLine(asOf)}${answer.kind === "held" ? ` ${HOLD_NO_REASON}` : ""} ${HOLD_PERM_ONLY}`}
             </p>

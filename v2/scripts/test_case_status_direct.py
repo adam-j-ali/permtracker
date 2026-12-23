@@ -779,6 +779,28 @@ def main() -> int:
           == (3, 2, 2, "2026-10-08") and "share" in small, str(small))
     check("held_beyond_census writes no private keys",
           all(not k.startswith("_") for r in extra for k in r), str(extra[:1]))
+    # The last certification: the newer of DOL's file and what our check saw, only for an employer with a case on hold.
+    class Docs:
+        def __init__(self) -> None:
+            self.asked: list[tuple[str, list]] = []
+    docs = Docs()
+    real = csd.query_rows
+    def fake(_db, sql, args=None):
+        docs.asked.append((sql, list(args or [])))
+        return ([("big-hold", "2026-09-09"), ("past-cap", "2026-09-30")] if "perm_cases" in sql
+                else [("big-hold", "2026-12-13"), ("past-cap", "2026-09-30")])
+    csd.query_rows = fake
+    try:
+        dated = csd.add_last_certified(docs, all_pending)
+    finally:
+        csd.query_rows = real
+    by = {r["slug"]: r for r in all_pending}
+    check("a held employer's last certification is the newer of the file's day and the day we saw, and says which",
+          (dated, by["big-hold"].get("lastCertified"), by["big-hold"].get("lastCertifiedSeen"),
+           by["past-cap"].get("lastCertified"), "lastCertifiedSeen" in by["past-cap"], "lastCertified" in by["small-held"])
+          == (2, "2026-12-13", True, "2026-09-30", False, False), str(by))
+    check("only employers with a case on hold are asked about",
+          all(a == ["big-hold", "past-cap", "small-held"] for _s, a in docs.asked), str(docs.asked))
     check("the census document carries the held employers it leaves out",
           '"alsoHeld": held_beyond_census(everyone, employers)' in src, "")
 
