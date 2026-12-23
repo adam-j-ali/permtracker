@@ -9,7 +9,7 @@
  * last week says yes, loudly, at the top.
  */
 
-import { firmOfFollow } from "@convex/lib/firmFollow";
+import { followKind, followedSlug } from "@convex/lib/followKinds";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import {
@@ -31,6 +31,7 @@ import { between } from "./elapsed";
 import { entityHref } from "@/lib/entityPayload";
 import { cn } from "@/lib/utils";
 import { PagedList } from "@/components/ui/paged-list";
+import { keepWhole } from "@/components/ui/keep-whole";
 
 export type Delivery = FunctionReturnType<typeof api.adminDelivery.getDelivery>;
 
@@ -309,8 +310,8 @@ export function DeliveryPanel({ data }: { data: Delivery }) {
         {data.follows.top.length > 0 ? (
           <PagedList as="ol" listClassName="mt-4 divide-y divide-border border-y-2 border-border" items={data.follows.top} noun="employers" label="Most followed employers" render={(f) => (
               <li key={f.slug} className="flex items-baseline justify-between gap-3 py-2 text-sm">
-                <Link href={entityHref(firmOfFollow(f.slug) === null ? "employer" : "attorney", firmOfFollow(f.slug) ?? f.slug)} className="link min-w-0 [overflow-wrap:anywhere]">
-                  {f.name}
+                <Link href={entityHref(followKind(f.slug) === "firm" ? "attorney" : "employer", followedSlug(f.slug))} className="link min-w-0 [overflow-wrap:anywhere]">
+                  {keepWhole(followKind(f.slug) === "h1b" ? `${f.name}, H-1B filings` : f.name)}
                 </Link>{" "}
                 {/* The count keeps its line; a long employer name is what wraps. */}
                 <span className="shrink-0 whitespace-nowrap tabular-nums">{`${formatInt(f.followers)} following`}</span>
