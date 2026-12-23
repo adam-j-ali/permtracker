@@ -28,7 +28,17 @@ export function ShowAll({ children, maxHeight = "6em", className }: { children: 
 
   return (
     <div className={cn("min-w-0 break-words", className)}>
-      <div ref={box} id={id} style={open ? undefined : { maxHeight, overflow: "hidden" }}>
+      <div
+        ref={box}
+        id={id}
+        style={open ? undefined : { maxHeight, overflow: "hidden" }}
+        // A keyboard reaching something in the cut-off part opens it: focus is never on what can't be seen.
+        onFocus={() => {
+          if (!cut || open) return;
+          if (box.current) box.current.scrollTop = 0;
+          setOpen(true);
+        }}
+      >
         <div>{children}</div>
       </div>
       {cut ? (
