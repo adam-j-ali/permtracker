@@ -34,6 +34,7 @@ import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { StepPage } from "@/components/board/step/StepPage";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { BlockApprovalChart } from "@/components/uscis/BlockApprovalChart";
+import { ChartTips } from "@/components/data/ChartTips";
 import { BlockMixBar } from "@/components/uscis/BlockMixBar";
 import { BlockSearch } from "@/components/uscis/BlockSearch";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -363,9 +364,9 @@ export default async function UscisReceiptBlocksPage() {
                     movedAt ? `Counted ${checkedLabel(movedAt)}, once the day was whole. ` : ""
                   }Each bar shows what they changed to.`}
                 </p>{" "}
-                <div className="mt-4 max-w-3xl">
+                <ChartTips label={`Every case the sample saw change status on ${movedOn}`} className="mt-4 max-w-3xl">
                   <BlockMixBar mix={moved.mix} label={`Every case the sample saw change status on ${movedOn}`} />
-                </div>{" "}
+                </ChartTips>{" "}
                 <ul id="moved-blocks" className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
                   {movedShown.map(({ block, moves, mix, lead }) => (
                     <li key={block} className="flex flex-col gap-1">
