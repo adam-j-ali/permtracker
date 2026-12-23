@@ -6,6 +6,7 @@ import { DACA_PAGE, dacaRenewalLines, INITIAL_REQUESTS_WORDS, initialRequestWait
 import { longDate } from "@convex/lib/months";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
+import { SavedFactAsk } from "./SavedFactAsk";
 import { readerToday } from "@/lib/readerToday";
 import { cn } from "@/lib/utils";
 
@@ -36,7 +37,8 @@ export function DacaRenewalNote({ caseData, className }: { caseData: Record<stri
       ))}{" "}
       <p>
         <DacaPageLink />
-      </p>
+      </p>{" "}
+      <SavedFactAsk uses={["roadDays"]} />
     </div>
   );
 }

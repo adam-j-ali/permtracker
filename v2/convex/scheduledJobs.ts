@@ -82,6 +82,7 @@ import { MS_PER_DAY, daysBetween, easternDay, emailStamp } from "./lib/time";
 import { countLiveCases } from "./lib/liveCases";
 import { givenNameOf } from "./lib/caseLabel";
 import { ASYLUM_INTERVIEW_REMINDER_TYPE, asylumInterviewReminderDue } from "./lib/asylumInterview";
+import { roadDaysDue, roadDaysFor } from "./lib/roadDays";
 import { personalDocDatesOpen, withPersonalDocDatesWhileOpen } from "./lib/personalDocDates";
 import { savedFactSwitches, whileSwitchesOpen, type SavedFactSwitches } from "./lib/switchedDeadlines";
 
@@ -178,7 +179,7 @@ export const getCasesNeedingReminders = internalQuery({
 
     // An account's address (only when it's live and verified) and its newest
     // live profile, read once per account.
-    const accounts = new Map<Id<"users">, { email: string | undefined; profile: Doc<"userProfiles"> | undefined; switches: SavedFactSwitches }>();
+    const accounts = new Map<Id<"users">, { email: string | undefined; profile: Doc<"userProfiles"> | undefined; switches: SavedFactSwitches; roadDays: boolean }>();
     const accountOf = async (userId: Id<"users">) => {
       const held = accounts.get(userId);
       if (held) return held;
@@ -197,7 +198,7 @@ export const getCasesNeedingReminders = internalQuery({
           break;
         }
       }
-      const account = { email, profile, switches: savedFactSwitches(user) };
+      const account = { email, profile, switches: savedFactSwitches(user), roadDays: roadDaysFor(user) };
       accounts.set(userId, account);
       return account;
     };
@@ -209,7 +210,7 @@ export const getCasesNeedingReminders = internalQuery({
       .withIndex("by_deleted_at", (q) => q.eq("deletedAt", undefined))) {
       if (caseDoc.caseStatus === "closed" || caseDoc.isSample === true) continue;
 
-      const { email: userEmail, profile, switches } = await accountOf(caseDoc.userId);
+      const { email: userEmail, profile, switches, roadDays } = await accountOf(caseDoc.userId);
       // Skip if no email address
       if (!userEmail) continue;
 
@@ -329,6 +330,27 @@ export const getCasesNeedingReminders = internalQuery({
               userPrefs,
             });
           }
+        }
+      }
+
+      // A DACA, TPS or asylum case's days (lib/roadDays.ts), for an account that allows them: keyed by the day too.
+      if (roadDays) {
+        for (const d of roadDaysDue(caseDoc, getTodayInTimezone(userTz), reminderDays.map(Number))) {
+          const key = `${caseDoc._id}:${d.type}:${d.date}:${d.daysUntil}`;
+          if (existingKeys.has(key)) continue;
+          existingKeys.add(key);
+          reminders.push({
+            userId: caseDoc.userId,
+            caseId: caseDoc._id,
+            deadlineType: d.type,
+            deadlineDate: d.date,
+            daysUntilDeadline: d.daysUntil,
+            employerName: caseDoc.employerName,
+            beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
+            ...givenNameOf(caseDoc),
+            userEmail,
+            userPrefs,
+          });
         }
       }
     }
@@ -918,7 +940,9 @@ export const getDigestRoadsForUser = internalQuery({
       .take(DIGEST_ROAD_CASES_CAP);
     // The compact posting holds every field the inquiry rule reads (cutoffsFrom: published and each row's form,
     // subtype, office, label and request date).
-    return digestRoadRowsOf(withFinalAction(cases, parseFinalActionChart(finalAction)), new Set<string>(updatedCaseIds), today, (posting ?? null) as UscisPosted | null, news ?? []);
+    return digestRoadRowsOf(withFinalAction(cases, parseFinalActionChart(finalAction)), new Set<string>(updatedCaseIds), today, (posting ?? null) as UscisPosted | null, news ?? [], {
+      roadDays: roadDaysFor(await ctx.db.get("users", userId)),
+    });
   },
 });
 

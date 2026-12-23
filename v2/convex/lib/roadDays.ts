@@ -1,0 +1,99 @@
+/**
+ * The days on a DACA, TPS or asylum case a person may be reminded of, each from the one rule its case page reads:
+ *  - DACA: the first day USCIS recommends filing the renewal and the day the DACA ends, until it's filed (./daca.ts).
+ *  - TPS: the last day to re-register, while the window is ahead or open and the person hasn't (./tps.ts).
+ *  - Asylum: the first day the (c)(8) work permit may be filed, day 150 on the clock (src/lib/asylumClock.ts), until
+ *    it's filed or the case is decided. In court the count is made from how each hearing ended
+ *    (src/lib/asylumCourtClock.ts); with a hearing held and its outcome unknown there is no day, never a guess.
+ *
+ * Closed until the Privacy Policy names the reminders: ROAD_DAYS_REMINDERS_OPEN, and each account's own answer
+ * (./savedFactUses.ts). To the account alone, like the asylum interview (./asylumInterview.ts): never a second reminder
+ * recipient, and never a calendar outside the app.
+ */
+import { asylumClock, ASYLUM_RULES, type AsylumClockResult } from "../../src/lib/asylumClock";
+import { savedCourtClock } from "../../src/lib/asylumCourtClock";
+import { asylumCourtClockOpen } from "./asylumCourt";
+import { dacaRenewalFiled, dacaRenewalWindow } from "./daca";
+import { WEEK_NOTE_LEAD_DAYS } from "./digestHelpers";
+import type { RoadDayType } from "./roadDayWords";
+import { allowsUse, savedFactUseOpen, type SavedFactAccount } from "./savedFactUses";
+import { dayFromNumber, dayNumber, daysBetween } from "./time";
+import { reregisteredForCurrentPeriod, reregistrationWindow } from "./tps";
+
+type Facts = object;
+const get = (c: Facts, field: string): unknown => (c as Record<string, unknown>)[field];
+const held = (c: Facts, field: string) => typeof get(c, field) === "string" && (get(c, field) as string).trim() !== "";
+
+/** Whether this account's DACA, TPS and asylum days may be emailed. */
+export function roadDaysFor(user: SavedFactAccount | null | undefined): boolean {
+  return savedFactUseOpen("roadDays") && allowsUse(user, "roadDays");
+}
+
+/** The days a running clock reaches 150 and 180, the same day whichever day it's read on. */
+function clockDays(clock: AsylumClockResult, today: string): { applyOn: string; cardOn: string } {
+  const on = (n: number) => dayFromNumber(dayNumber(today) + n - clock.days);
+  return { applyOn: on(ASYLUM_RULES.applyAfterDays), cardOn: on(ASYLUM_RULES.cardAfterDays) };
+}
+
+/** Days on an asylum case's clock, and the days that follow from them; null when they can't be known or don't apply. */
+export function asylumDays(c: Facts, today: string, courtOpen: boolean = asylumCourtClockOpen()): { applyOn: string; cardOn: string } | null {
+  if (get(c, "caseBasis") !== "asylum" || !held(c, "i589FilingDate") || held(c, "asylumDecisionDate")) return null;
+  const hearings = get(c, "courtHearings");
+  const inCourt = held(c, "immigrationCourt") || held(c, "asylumJudgeDecisionDate") || (Array.isArray(hearings) && hearings.length > 0);
+  if (inCourt) {
+    const court = courtOpen ? savedCourtClock(c as Record<string, unknown>, today) : null;
+    return court?.state === "counted" && court.clock.running ? clockDays(court.clock, today) : null;
+  }
+  const clock = asylumClock({ filedOn: get(c, "i589FilingDate") as string, today });
+  return clock.error ? null : clockDays(clock, today);
+}
+
+/** The work permit filed on a pending I-589: its receipt or its filing day is in. */
+const workPermitFiled = (c: Facts) => held(c, "eadReceiptNumber") || held(c, "eadFilingDate") || held(c, "eadApprovalDate");
+
+/** Every day ahead a reminder may name, `today` included. `today` is the person's own day. */
+export function roadDays(c: Facts, today: string, courtOpen?: boolean): { type: RoadDayType; date: string }[] {
+  const out: { type: RoadDayType; date: string }[] = [];
+  const basis = get(c, "caseBasis");
+  if (basis === "daca" && !held(c, "i821dDenialDate") && !dacaRenewalFiled(c)) {
+    const w = dacaRenewalWindow(c, today);
+    if (w) out.push({ type: "daca_renewal_opens", date: w.opens }, { type: "daca_ends", date: w.ends });
+  }
+  if (basis === "tps" && !reregisteredForCurrentPeriod(c)) {
+    const w = reregistrationWindow(get(c, "tpsCountry"), today);
+    if (w) out.push({ type: "tps_reregistration_closes", date: w.closes });
+  }
+  if (basis === "asylum" && !workPermitFiled(c)) {
+    const days = asylumDays(c, today, courtOpen);
+    if (days) out.push({ type: "asylum_work_permit_opens", date: days.applyOn });
+  }
+  return out.filter((d) => d.date >= today);
+}
+
+/** Those falling today or on one of the person's reminder days. */
+export function roadDaysDue(c: Facts, today: string, reminderDays: readonly number[], courtOpen?: boolean): { type: RoadDayType; date: string; daysUntil: number }[] {
+  const on = new Set([0, ...reminderDays]);
+  return roadDays(c, today, courtOpen).flatMap((d) => {
+    const daysUntil = daysBetween(today, d.date);
+    return on.has(daysUntil) ? [{ ...d, daysUntil }] : [];
+  });
+}
+
+/**
+ * What an asylum road says this week, for the Monday email: day 150 while it's close or has just come and the work
+ * permit isn't filed; once it's filed and still undecided, day 180, before which USCIS can't issue the card. `day`
+ * writes a date the way the email does.
+ */
+export function asylumWeekLines(c: Facts, today: string, day: (iso: string) => string, courtOpen?: boolean): string[] {
+  const days = asylumDays(c, today, courtOpen);
+  if (!days) return [];
+  const soon = (date: string) => daysBetween(today, date) <= WEEK_NOTE_LEAD_DAYS;
+  if (!workPermitFiled(c)) {
+    if (days.applyOn > today) {
+      return soon(days.applyOn) ? [`If nothing stops your asylum clock, you can apply for your work permit from ${day(days.applyOn)}, day ${ASYLUM_RULES.applyAfterDays}.`] : [];
+    }
+    return [`Your asylum clock is past day ${ASYLUM_RULES.applyAfterDays} if nothing stopped it. Check your day count before you apply for a work permit.`];
+  }
+  if (held(c, "eadApprovalDate") || days.cardOn <= today || !soon(days.cardOn)) return [];
+  return [`If nothing stops your asylum clock, day ${ASYLUM_RULES.cardAfterDays} is ${day(days.cardOn)}. USCIS can't issue a first work permit before it.`];
+}

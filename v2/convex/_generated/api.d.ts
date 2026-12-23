@@ -390,6 +390,8 @@ import type * as lib_road_h1bSteps from "../lib/road/h1bSteps.js";
 import type * as lib_road_index from "../lib/road/index.js";
 import type * as lib_road_steps from "../lib/road/steps.js";
 import type * as lib_road_visaFinalAction from "../lib/road/visaFinalAction.js";
+import type * as lib_roadDayWords from "../lib/roadDayWords.js";
+import type * as lib_roadDays from "../lib/roadDays.js";
 import type * as lib_roadNumbers from "../lib/roadNumbers.js";
 import type * as lib_roadSwitches from "../lib/roadSwitches.js";
 import type * as lib_ruleSteps from "../lib/ruleSteps.js";
@@ -914,6 +916,8 @@ declare const fullApi: ApiFromModules<{
   "lib/road/index": typeof lib_road_index;
   "lib/road/steps": typeof lib_road_steps;
   "lib/road/visaFinalAction": typeof lib_road_visaFinalAction;
+  "lib/roadDayWords": typeof lib_roadDayWords;
+  "lib/roadDays": typeof lib_roadDays;
   "lib/roadNumbers": typeof lib_roadNumbers;
   "lib/roadSwitches": typeof lib_roadSwitches;
   "lib/ruleSteps": typeof lib_ruleSteps;

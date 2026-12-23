@@ -9,11 +9,12 @@
  */
 import { v, type Infer } from "convex/values";
 
-import { SAVED_FACTS_VERSION } from "./policyConsent";
+import { ROAD_DAYS_VERSION, SAVED_FACTS_VERSION } from "./policyConsent";
 
 /** An OPT case's days and the first day to file the N-400, in reminders and on outside calendars; a pending step's
- * receipt date, for the inquiry reminder; and, on shared cases, the firm's name and the visa number's answer. */
-export const SAVED_FACT_USES = ["opt", "n400", "inquiry", "firmName", "sharedVisa"] as const;
+ * receipt date, for the inquiry reminder; on shared cases, the firm's name and the visa number's answer; and a DACA, TPS
+ * or asylum case's days, in reminders and the Monday email. */
+export const SAVED_FACT_USES = ["opt", "n400", "inquiry", "firmName", "sharedVisa", "roadDays"] as const;
 export type SavedFactUse = (typeof SAVED_FACT_USES)[number];
 
 export const savedFactUseValidator = v.union(
@@ -22,6 +23,7 @@ export const savedFactUseValidator = v.union(
   v.literal("inquiry"),
   v.literal("firmName"),
   v.literal("sharedVisa"),
+  v.literal("roadDays"),
 );
 
 /** One answer: what it was, when, and the policy version that named the use. */
@@ -33,6 +35,7 @@ export const savedFactAnswersValidator = v.object({
   inquiry: v.optional(answerValidator),
   firmName: v.optional(answerValidator),
   sharedVisa: v.optional(answerValidator),
+  roadDays: v.optional(answerValidator),
 });
 
 export interface SavedFactAccount {
@@ -47,7 +50,13 @@ const SWITCH: Readonly<Record<SavedFactUse, string>> = {
   inquiry: "INQUIRY_REMINDER_EMAIL",
   firmName: "CLIENT_FIRM_NAME_OPEN",
   sharedVisa: "SHARED_VISA_STEP_OPEN",
+  roadDays: "ROAD_DAYS_REMINDERS_OPEN",
 };
+
+/** The policy version whose text first names each use: an account that signed up under it, or a later one, agreed there. */
+export function namedIn(use: SavedFactUse): string {
+  return use === "roadDays" ? ROAD_DAYS_VERSION : SAVED_FACTS_VERSION;
+}
 
 export function savedFactUseOpen(use: SavedFactUse): boolean {
   return process.env[SWITCH[use]] === "on";
@@ -57,7 +66,7 @@ export function savedFactUseOpen(use: SavedFactUse): boolean {
 export function allowsUse(user: SavedFactAccount | null | undefined, use: SavedFactUse): boolean {
   if (!user) return false;
   const answer = user.savedFactUses?.[use];
-  return answer ? answer.yes : (user.signupPolicyVersion ?? "") >= SAVED_FACTS_VERSION;
+  return answer ? answer.yes : (user.signupPolicyVersion ?? "") >= namedIn(use);
 }
 
 /** Whether the question may still be put to this account: no answer yet, and not agreed to at sign-up. */

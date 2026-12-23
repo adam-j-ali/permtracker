@@ -28,6 +28,7 @@ import { i751WeekLines } from "./i751Road";
 import { n400WeekLines } from "./naturalization";
 import { o1WeekLines } from "./o1Road";
 import { capGapWeekLines, optWeekLines } from "./optRoad";
+import { asylumWeekLines } from "./roadDays";
 import { tpsWeekLines } from "./tps";
 import { workedLabel, type EmployerMove } from "../../src/lib/employerStages";
 
@@ -108,7 +109,7 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
   today: string,
   posted: UscisPosted | null = null,
   news: readonly WeekNotice[] = [],
-  { ownH1b = true }: { ownH1b?: boolean } = {},
+  { ownH1b = true, roadDays = false }: { ownH1b?: boolean; roadDays?: boolean } = {},
 ): DigestRoadRow[] {
   const live = cases.filter((c) => c.caseStatus !== "closed");
   const own = ownRoadsInOrder(live);
@@ -136,6 +137,8 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
     const ask = inquiryNowLine(c as unknown as Record<string, unknown>, posted, today);
     const notes = [
       ...(OWN_ROAD_WEEK_LINES[String(c.caseBasis)]?.(c, today, day) ?? []),
+      // An asylum clock's days, only for an account that allows them in its emails (roadDays.ts roadDaysFor).
+      ...(roadDays ? asylumWeekLines(c, today, day) : []),
       ...(c.householdRole ? [] : capGapWeekLines(c, visa, today, day)),
       ...(ask ? [ask] : []),
       ...roadNewsLines(c as unknown as Record<string, unknown>, news),

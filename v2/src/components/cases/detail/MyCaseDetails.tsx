@@ -34,6 +34,7 @@ import { StepEstimatesCard } from "./StepEstimatesCard";
 import { CardMailNote } from "./CardMailNote";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
 import { AsylumCourtClockNote } from "./AsylumCourtClockNote";
+import { SavedFactAsk } from "./SavedFactAsk";
 import { CourtHearingsCard } from "./CourtHearingsCard";
 import { TpsDesignationNote } from "./TpsDesignationNote";
 import { TravelBanNote } from "./TravelBanNote";
@@ -1521,6 +1522,7 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
       return (
         <>
           <AsylumCourtClockNote clock={courtClock} caseId={caseId ?? undefined} className="mt-3" />{" "}
+          <SavedFactAsk uses={["roadDays"]} className="mt-3" />{" "}
           {court ? <div className="mt-3">{court}</div> : null}
         </>
       );
@@ -1540,6 +1542,7 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
           How the clock counts <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
         </Link>
       </p>{" "}
+      <SavedFactAsk uses={["roadDays"]} className="mt-3" />{" "}
       {court ? <div className="mt-3">{court}</div> : null}
       </>
     );
