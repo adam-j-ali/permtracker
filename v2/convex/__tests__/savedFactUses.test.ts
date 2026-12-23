@@ -5,13 +5,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAuthenticatedContext, createTestContext, setupSchedulerTests } from "../../test-utils/convex";
 import { api } from "../_generated/api";
-import { allowsUse, SAVED_FACT_USES } from "../lib/savedFactUses";
-import { LATER_DATES_VERSION, POLICY_CONSENT_VERSION, SAVED_FACTS_VERSION, signupPolicyVersion } from "../lib/policyConsent";
+import { allowsUse, namedIn, SAVED_FACT_USES } from "../lib/savedFactUses";
+import { LATER_DATES_VERSION, POLICY_CONSENT_VERSION, ROAD_DAYS_VERSION, SAVED_FACTS_VERSION, signupPolicyVersion } from "../lib/policyConsent";
 
 setupSchedulerTests();
 afterEach(() => vi.unstubAllEnvs());
 
-const SWITCHES = ["OPT_REMINDERS_OPEN", "N400_REMINDERS_OPEN", "INQUIRY_REMINDER_EMAIL", "CLIENT_FIRM_NAME_OPEN", "SHARED_VISA_STEP_OPEN"];
+const SWITCHES = ["OPT_REMINDERS_OPEN", "N400_REMINDERS_OPEN", "INQUIRY_REMINDER_EMAIL", "CLIENT_FIRM_NAME_OPEN", "SHARED_VISA_STEP_OPEN", "ROAD_DAYS_REMINDERS_OPEN"];
 /** What an account with no firm's page sees. */
 const PERSON_USES = SAVED_FACT_USES.filter((use) => use !== "firmName");
 const allOpen = () => SWITCHES.forEach((s) => vi.stubEnv(s, "on"));
@@ -22,7 +22,7 @@ describe("whether an account allows a new use of its saved facts", () => {
       expect(allowsUse(null, use)).toBe(false);
       expect(allowsUse({}, use)).toBe(false);
       expect(allowsUse({ signupPolicyVersion: LATER_DATES_VERSION }, use)).toBe(false);
-      expect(allowsUse({ signupPolicyVersion: SAVED_FACTS_VERSION }, use)).toBe(true);
+      expect(allowsUse({ signupPolicyVersion: namedIn(use) }, use)).toBe(true);
       expect(allowsUse({ savedFactUses: { [use]: { yes: true, at: 1, version: SAVED_FACTS_VERSION } } }, use)).toBe(true);
       expect(allowsUse({ signupPolicyVersion: SAVED_FACTS_VERSION, savedFactUses: { [use]: { yes: false, at: 1, version: SAVED_FACTS_VERSION } } }, use)).toBe(false);
     }
@@ -32,7 +32,10 @@ describe("whether an account allows a new use of its saved facts", () => {
     vi.stubEnv("SAVED_FACTS_TEXT_LIVE", "");
     for (const use of SAVED_FACT_USES) expect(allowsUse({ signupPolicyVersion: signupPolicyVersion() }, use)).toBe(false);
     vi.stubEnv("SAVED_FACTS_TEXT_LIVE", "on");
-    for (const use of SAVED_FACT_USES) expect(allowsUse({ signupPolicyVersion: signupPolicyVersion() }, use)).toBe(true);
+    // The text live first names every use but the DACA, TPS and asylum days, which the next one names.
+    for (const use of SAVED_FACT_USES) expect(allowsUse({ signupPolicyVersion: signupPolicyVersion() }, use), use).toBe(use !== "roadDays");
+    vi.stubEnv("ROAD_DAYS_TEXT_LIVE", "on");
+    for (const use of SAVED_FACT_USES) expect(allowsUse({ signupPolicyVersion: signupPolicyVersion() }, use), use).toBe(true);
     vi.unstubAllEnvs();
   });
 
@@ -62,7 +65,7 @@ describe("the question inside a feature", () => {
     allOpen();
     const t = createTestContext();
     const me = await createAuthenticatedContext(t, "New");
-    await t.run((ctx) => ctx.db.patch(me.userId, { signupPolicyVersion: SAVED_FACTS_VERSION }));
+    await t.run((ctx) => ctx.db.patch(me.userId, { signupPolicyVersion: ROAD_DAYS_VERSION }));
     expect(await me.query(api.savedFactUses.mine, {})).toEqual(PERSON_USES.map((use) => ({ use, on: true, ask: false })));
     await me.mutation(api.savedFactUses.answer, { use: "sharedVisa", yes: false });
     expect((await me.query(api.savedFactUses.mine, {})).find((s) => s.use === "sharedVisa")).toEqual({ use: "sharedVisa", on: false, ask: false });

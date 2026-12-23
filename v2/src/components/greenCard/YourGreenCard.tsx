@@ -21,6 +21,7 @@ import { QueueBar } from "@/components/cases/detail/QueueBar";
 import { StepInquiryLines } from "@/components/cases/detail/StepInquiryLines";
 import { ROAD_VIEW_STEP, type StepInquiry } from "@/lib/caseInquiry";
 import { Badge } from "@/components/ui/badge";
+import { ReceiptCadenceLine } from "@/components/uscis/ReceiptCadenceLine";
 import { ReceiptStatusBadge } from "@/components/receipts/ReceiptParts";
 import { BlockMixBar } from "@/components/uscis/BlockMixBar";
 import { StepDaysTable } from "@/components/data/StepDaysTable";
@@ -198,6 +199,7 @@ export function YourGreenCard({
                 </KeepWhole>
               </p>
             )}{" "}
+            {data.numbers.some((n) => n.kind !== "case") ? <ReceiptCadenceLine className="mt-3 text-base leading-relaxed" /> : null}{" "}
             <p className="mt-4">
               <Link href="/dashboard#add-receipt" className="inline-flex min-h-11 items-center gap-2 font-semibold link">
                 <PlusIcon aria-hidden="true" weight="bold" className="size-4" /> Add a case number

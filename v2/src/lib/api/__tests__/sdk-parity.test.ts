@@ -44,6 +44,8 @@ const METHODS: Record<string, { js: string; py: string }> = {
   getCourt: { js: "court", py: "court" },
   listJudges: { js: "judges", py: "judges" },
   getJudge: { js: "judge", py: "judge" },
+  listRecordLists: { js: "recordLists", py: "record_lists" },
+  searchRecords: { js: "records", py: "records" },
   getTimelines: { js: "timelines", py: "timelines" },
   getUscisStepTimes: { js: "stepTimes", py: "step_times" },
   getUscisProcessingTimes: { js: "processingTimes", py: "processing_times" },

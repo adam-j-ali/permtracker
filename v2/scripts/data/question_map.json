@@ -3,6 +3,7 @@
   "questions": [
     { "question": "Where is my PERM case?", "page": "/perm-case-status", "top": true },
     { "question": "How many cases did DOL decide today?", "page": "/perm-queue#today", "top": true },
+    { "question": "Which cases does the Chicago National Processing Center handle?", "page": "/seasonal-cases" },
     { "question": "How long does PERM take, and which month is DOL working on?", "page": "/perm-queue#wait", "top": true },
     { "question": "How many PERM cases are still waiting?", "page": "/perm-queue" },
     { "question": "How fast is the queue moving?", "page": "/perm-queue#decisions" },
@@ -18,6 +19,7 @@
     { "question": "When must my answer to a USCIS RFE arrive?", "page": "/tools/rfe-response-deadline" },
     { "question": "When can I apply for a work permit after applying for asylum?", "page": "/tools/asylum-clock" },
     { "question": "When do I file the I-751 to remove conditions?", "page": "/tools/i751-filing-window" },
+    { "question": "When can I renew my green card?", "page": "/tools/green-card-renewal" },
     { "question": "When can I apply for citizenship?", "page": "/tools/n400-early-filing" },
     { "question": "What was filed on a given day?", "page": "/perm-queue#filings" },
     { "question": "How long will my wage request take?", "page": "/tools/pwd-calculator" },
@@ -143,6 +145,7 @@
     { "id": "k1-marry-by", "step": "family", "question": "By what day do we have to marry on a K-1?", "page": "/guides/marrying-a-us-citizen#the-day-to-marry-by-on-a-k-1", "asks": ["k1$|fiance + 90 days|what day|how long|deadline|last day|by when|must marry"] },
     { "id": "i751-over-a-year", "step": "family", "question": "How many I-751s have waited over a year, and what can I do?", "page": "/uscis-processing-times/i-751#over-a-year", "asks": ["i751|remove conditions + over|more than|longer than|past|for + year$|12 months|13 months|14 months|15 months|16 months|18 months|year and a half|2 years|two years|3 years|three years + waiting|waited|wait|pending|stuck|open|still|common|how many"] },
     { "id": "remove-conditions", "step": "family", "question": "When do I file the I-751 to remove conditions?", "page": "/tools/i751-filing-window", "asks": ["i751|remove conditions|conditional green card|two year card|2 year green card + when|file|how|window|early|expire", "i751"] },
+    { "id": "renew-green-card", "step": "citizenship", "question": "When can I renew my green card?", "page": "/tools/green-card-renewal", "asks": ["renew|renewal|expires|expiring|expired + green card|i90|permanent resident card", "i90 + when|early|file|months"] },
     { "id": "n400-early", "step": "citizenship", "question": "When can I apply for citizenship?", "page": "/tools/n400-early-filing", "asks": ["citizenship|naturalization|naturalize|n400 + when can|early|90 days|eligible|apply|how soon"] },
     { "id": "posted-moved-n400", "step": "citizenship", "question": "Did the N-400 processing time go up or down?", "page": "/uscis-processing-times/n-400#went-up-or-down", "asks": ["n400|naturalization + process|posted time|time + increase|increased|went up|go up|going up|decrease|decreased|went down|go down|jumped|changed|change|lower|lowered|raise|raised"] },
     { "id": "n400-wait", "step": "citizenship", "question": "How long does the N-400 take?", "page": "/uscis-processing-times/n-400", "asks": ["n400|naturalization|citizenship|oath + how long|wait|take|processing time|timeline|interview|still pending"] },

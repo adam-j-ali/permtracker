@@ -1,8 +1,8 @@
 /**
  * The Telegram bot's lookups: /office (a USCIS office's I-485 and citizenship times), /nvc (where the National Visa
  * Center is this week), /consulate (where NVC is scheduling at one consulate), /wages (DOL's four wage levels for a job
- * in a place), /premium (a form's premium processing clock) and /approvals (how many of a form's cases USCIS approved, and
- * the months they were filed: convex/lib/telegramApprovals.ts). One list for both sides, as the day's figures are
+ * in a place), /premium (a form's premium processing clock), /approvals (how many of a form's cases USCIS approved, and
+ * the months they were filed: convex/lib/telegramApprovals.ts) and /court (an immigration court's cases waiting). One list for both sides, as the day's figures are
  * (convex/lib/telegramDailyParts.ts): the site matches the name and words the answer from the same readings its
  * pages print (src/lib/telegramLookup.ts, /api/telegram-lookup), and Convex checks the words, charges the chat and
  * the day's pool, and sends (convex/telegramLookup.ts, `sendLookup` in convex/telegramSend.ts).
@@ -15,7 +15,7 @@ import { APPROVALS_WORDS_MAX, readApprovalsAsk } from "./telegramApprovals";
 import { escapeHtml, partHtml } from "./telegramDailyParts";
 import { easternDay } from "./time";
 
-export const LOOKUP_KINDS = ["office", "nvc", "consulate", "wages", "premium", "approvals"] as const;
+export const LOOKUP_KINDS = ["office", "nvc", "consulate", "wages", "premium", "approvals", "court"] as const;
 export type LookupKind = (typeof LOOKUP_KINDS)[number];
 
 /** The longest place name a chat may ask for: the longest office or consulate name is under 30 letters. */
@@ -62,10 +62,11 @@ export const LOOKUP_HOW: Record<LookupKind, string> = {
   wages: "Send /wages, a job and a place, such as /wages software developer in Austin.",
   premium: "Send /premium and a form, such as /premium I-140. Add the day the clock began for its last day: /premium I-140 2026-12-01.",
   approvals: "Send /approvals and one form, such as /approvals I-485. Add a month or a range for another time: /approvals I-140 October, or /approvals I-765 2026-10 to 2026-11.",
+  court: "Send /court and an immigration court's city or state, such as /court Miami or /court San Francisco.",
 };
 
 /** What a chat asked about, in a sentence. */
-const NOUN: Record<LookupKind, string> = { office: "USCIS office", nvc: "place", consulate: "consulate", wages: "wage area", premium: "form", approvals: "form" };
+const NOUN: Record<LookupKind, string> = { office: "USCIS office", nvc: "place", consulate: "consulate", wages: "wage area", premium: "form", approvals: "form", court: "immigration court" };
 
 export const LOOKUP_UNREAD_REPLY = "That couldn't be read just now. Ask again in a few minutes.";
 export const LOOKUP_PAUSED_REPLY = "Lookups are paused for today. Try again tomorrow.";

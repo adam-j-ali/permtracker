@@ -51,6 +51,27 @@ export const CASE_RECEIPT_FIELDS = [
   { field: "h2ReceiptNumber", form: "I-129" },
 ] as const;
 
+/** The day a case keeps for each receipt's decision: its approval, and its denial where the case has one. */
+export const RECEIPT_DECIDED_FIELDS: Record<CaseReceiptField, { approved?: string; denied?: string }> = {
+  i130ReceiptNumber: { approved: "i130ApprovalDate", denied: "i130DenialDate" },
+  i140ReceiptNumber: { approved: "i140ApprovalDate", denied: "i140DenialDate" },
+  i485ReceiptNumber: { approved: "i485ApprovalDate", denied: "i485DenialDate" },
+  i485jReceiptNumber: {},
+  eadReceiptNumber: { approved: "eadApprovalDate" },
+  apReceiptNumber: { approved: "apApprovalDate" },
+  i821ReceiptNumber: { approved: "i821ApprovalDate", denied: "i821DenialDate" },
+  i821dReceiptNumber: { approved: "i821dApprovalDate", denied: "i821dDenialDate" },
+  n400ReceiptNumber: { approved: "n400ApprovalDate", denied: "n400DenialDate" },
+  o1ReceiptNumber: { approved: "o1ApprovalDate", denied: "o1DenialDate" },
+  optReceiptNumber: { approved: "optApprovalDate", denied: "optDenialDate" },
+  i751ReceiptNumber: { approved: "i751ApprovalDate", denied: "i751DenialDate" },
+  h4ReceiptNumber: { approved: "h4ApprovalDate", denied: "h4DenialDate" },
+  i539ReceiptNumber: { approved: "i539ApprovalDate", denied: "i539DenialDate" },
+  h1bReceiptNumber: { approved: "h1bApprovalDate", denied: "h1bDenialDate" },
+  h2ReceiptNumber: { approved: "h2PetitionApprovalDate" },
+  k1ReceiptNumber: { approved: "k1ApprovalDate", denied: "k1DenialDate" },
+};
+
 /** The petitions of a case kept for a work visa: no green card road's receipt is ever moved in or out of them. */
 export const WORK_VISA_RECEIPT_FIELDS: ReadonlySet<string> = new Set(["h1bReceiptNumber", "h2ReceiptNumber"]);
 

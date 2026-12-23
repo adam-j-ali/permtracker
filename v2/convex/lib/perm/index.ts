@@ -353,6 +353,10 @@ export {
   I751_FILING_WINDOW_DAYS,
   type I751WindowInput,
   type I751WindowResult,
+  // A ten-year green card's renewal: the first day the I-90 can go in
+  greenCardRenewalWindow,
+  GREEN_CARD_RENEWAL_MONTHS,
+  type GreenCardRenewalResult,
   k1MarriageDeadline,
   K1_MARRIAGE_DAYS,
   type K1MarriageResult,

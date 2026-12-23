@@ -18,6 +18,7 @@ import {
   fieldOf,
   groupable,
   measuresOf,
+  middleOf,
   sortOf,
   valueWords,
   type RecordAsk,
@@ -86,9 +87,10 @@ function sortWords(set: RecordSet, key: string, dir: "asc" | "desc", group: read
 }
 
 /** The keys a view can sort by: its columns as listed. */
-function sortKeys(set: RecordSet, group: readonly string[]): string[] {
+function sortKeys(set: RecordSet, ask: RecordAsk): string[] {
+  const { group } = ask;
   if (!group.length) return columnsOf(set).map((f) => f.key);
-  return [...group, "n", ...measuresOf(set).filter((m) => !group.includes(m.key)).map((m) => m.key)];
+  return [...group, "n", ...measuresOf(set, ask).filter((m) => !group.includes(m.key)).map((m) => m.key)];
 }
 
 export function RecordRows({
@@ -128,7 +130,7 @@ export function RecordRows({
   const pageCount = Math.max(1, Math.min(Math.ceil((answer?.groups ?? 0) / per), PAGE_MAX));
   const csvNote = answer ? csvCapNote(answer.groups) : null;
   const groupFields = set.fields.filter(groupable);
-  const keys = sortKeys(set, ask.group);
+  const keys = sortKeys(set, ask);
   const headingId = `records-${set.key}-heading`;
 
   return (
@@ -137,7 +139,7 @@ export function RecordRows({
         {keepWhole(set.label)}
       </h2>{" "}
       {heading}{" "}
-      <AnswerLine set={set} answer={answer} />{" "}
+      <AnswerLine set={set} answer={answer} ask={ask} />{" "}
       {groupFields.length ? (
         <fieldset className="mt-5">
           <legend className="font-heading text-base font-bold">Group by</legend>{" "}
@@ -218,7 +220,7 @@ export function RecordRows({
           </div>
         ) : (
           <>
-            <Rows set={set} rows={answer.rows} group={ask.group} sort={sort} busy={busy} onSort={(key) => set_({ sort: nextSort(set, key, sort) })} />{" "}
+            <Rows set={set} rows={answer.rows} ask={ask} sort={sort} busy={busy} onSort={(key) => set_({ sort: nextSort(set, key, sort) })} />{" "}
             <Pagination
               className="mt-6"
               page={Math.min(query.page, pageCount)}
@@ -241,10 +243,11 @@ export function RecordRows({
 }
 
 /** How many match and what they add up to, in one sentence, before anything to pick. */
-function AnswerLine({ set, answer }: { set: RecordSet; answer: RecordWire | undefined }) {
+function AnswerLine({ set, answer, ask }: { set: RecordSet; answer: RecordWire | undefined; ask: RecordAsk }) {
   if (!answer) return <p className="mt-3 min-h-7 text-lg text-soft" aria-hidden="true" />;
   const n = answer.total.n;
   if (n === 0) return null;
+  const within = middleOf(set)?.within;
   const sums = set.lead
     .map((k) => fieldOf(set, k))
     .filter((f): f is RecordField => !!f && f.kind === "number" && !!f.sum)
@@ -266,6 +269,8 @@ function AnswerLine({ set, answer }: { set: RecordSet; answer: RecordWire | unde
           <strong className="font-mono tabular-nums">{waitWords(answer.total.wait.p90)}</strong>
           {" or less."}
         </>
+      ) : within && answer.total.wait === undefined && !ask.group.includes(within) ? (
+        ` Pick one ${lowerFirst(fieldOf(set, within)!.label)}, or group by it, for its middle wait.`
       ) : null}
     </p>
   );
@@ -274,9 +279,12 @@ function AnswerLine({ set, answer }: { set: RecordSet; answer: RecordWire | unde
 const TH = "px-2 py-2 text-left align-bottom text-sm font-semibold";
 const TD = "px-2 py-2 align-top";
 
-/** A cell's words: a number by its unit, a choice by its name; an empty one says so to a screen reader only, unless it was held back. */
+/**
+ * A cell's words: a number by its unit, a choice by its name. An empty one says so to a screen reader only, unless it was
+ * held back or it names a group's row.
+ */
 function Cell({ f, v, grouped }: { f: RecordField; v: string | number | null | undefined; grouped: boolean }) {
-  if (!f.held && (v === null || v === undefined || (v === "" && !f.blank)) && !(grouped && f.kind === "number")) {
+  if (!f.held && (v === null || v === undefined || (v === "" && !f.blank)) && !grouped) {
     return <span className="sr-only">{f.kind === "text" ? "No name given" : "None recorded"}</span>;
   }
   return <>{keepWhole(valueWords(f, v, grouped))}</>;
@@ -285,21 +293,23 @@ function Cell({ f, v, grouped }: { f: RecordField; v: string | number | null | u
 function Rows({
   set,
   rows,
-  group,
+  ask,
   sort,
   busy,
   onSort,
 }: {
   set: RecordSet;
   rows: RecordRow[];
-  group: readonly string[];
+  ask: RecordAsk;
   sort: RecordSort;
   busy: boolean;
   onSort: (key: string) => void;
 }) {
+  const { group } = ask;
   const grouped = group.length > 0;
-  const filled = (key: string) => rows.some((r) => r.values[key] !== null && r.values[key] !== undefined && r.values[key] !== "");
-  const keys = sortKeys(set, group).filter((k) => grouped || !set.sparse || k === set.title || k === sort.key || filled(k));
+  const has = (r: RecordRow, key: string) => r.values[key] !== null && r.values[key] !== undefined && r.values[key] !== "";
+  const filled = (key: string) => rows.some((r) => has(r, key));
+  const keys = sortKeys(set, ask).filter((k) => grouped || !set.sparse || k === set.title || k === sort.key || filled(k));
   const figure = (key: string) => (grouped && !group.includes(key) ? measure(set, key) : null);
   const numeric = (key: string) => key === "n" || !!figure(key) || (fieldOf(set, key)?.kind === "number" && !group.includes(key));
   const display = (r: RecordRow, key: string) => {
@@ -347,7 +357,7 @@ function Rows({
       ? group.map((k) => String(r.values[k] ?? "")).join("|") || "all"
       : `${set.link ? String(r.values[set.link.slug] ?? "") : set.tie.map((c) => String(r.values[c] ?? "")).join("|")}-${i}`;
   // A phone's card: the name (or the groups), then the set's lead figures.
-  const cardKeys = grouped ? ["n", ...measuresOf(set).filter((m) => (m.thin || set.lead.includes(m.key)) && !group.includes(m.key)).map((m) => m.key)] : set.lead;
+  const cardKeys = grouped ? ["n", ...measuresOf(set, ask).filter((m) => (m.thin || set.lead.includes(m.key)) && !group.includes(m.key)).map((m) => m.key)] : set.lead;
   return (
     <div aria-busy={busy || undefined} className={cn("transition-opacity duration-150 motion-reduce:transition-none", busy && "opacity-50")}>
       <ul className="divide-y-2 divide-border border-b-2 border-border sm:hidden">
@@ -357,7 +367,7 @@ function Rows({
               {grouped ? group.map((k, j) => <Fragment key={k}>{j > 0 ? ", " : null}{display(r, k)}</Fragment>) : display(r, set.title)}
             </p>{" "}
             <dl className="mt-1 grid grid-cols-1 gap-x-4 text-sm min-[360px]:grid-cols-2 [&>*]:min-w-0">
-              {cardKeys.map((k) => (
+              {cardKeys.filter((k) => grouped || !set.sparse || has(r, k)).map((k) => (
                 <div key={k} className="flex items-baseline justify-between gap-2">
                   <dt className="text-soft">{keepWhole(columnLabel(set, k, group))}</dt>{" "}
                   <dd>{display(r, k)}</dd>{" "}

@@ -38,15 +38,23 @@ export const LATER_DATES_VERSION = "2026-12-02";
  */
 export const SAVED_FACTS_VERSION = "2026-12-22";
 
+/**
+ * The version that first names one more: a DACA, TPS or asylum case's days in emails (lib/roadDays.ts). An account that
+ * signed up under the version before it is asked, like any other from before.
+ */
+export const ROAD_DAYS_VERSION = "2026-12-23";
+
 /** The newest version that needs active consent. Equal to the baseline until a change affects information given. */
 export const POLICY_CONSENT_VERSION = LATER_DATES_VERSION;
 
 /**
  * The text a new account agrees to when it signs up. SAVED_FACTS_TEXT_LIVE is set only once /privacy carries the text
- * naming the new uses, so nobody is recorded as agreeing to words the site doesn't show yet.
+ * naming the new uses, and ROAD_DAYS_TEXT_LIVE once it names the DACA, TPS and asylum days too, so nobody is recorded as
+ * agreeing to words the site doesn't show yet.
  */
 export function signupPolicyVersion(): string {
-  return process.env.SAVED_FACTS_TEXT_LIVE === "on" ? SAVED_FACTS_VERSION : POLICY_CONSENT_VERSION;
+  if (process.env.SAVED_FACTS_TEXT_LIVE !== "on") return POLICY_CONSENT_VERSION;
+  return process.env.ROAD_DAYS_TEXT_LIVE === "on" ? ROAD_DAYS_VERSION : SAVED_FACTS_VERSION;
 }
 
 /**

@@ -209,7 +209,7 @@ describe("/green-card-timelines", () => {
     it("keeps the count of cases in a two-line lede and out of the figures, which are the three step durations", async () => {
       const out = (await html()).replace(/\s+/g, " ");
       expect(out).toContain(
-        "How long each step took, from 23,717 employment-based cases people reported, each person once. Self-reported, because USCIS doesn&#x27;t publish it case by case.",
+        "How long each step from PERM to the green card took, from 23,717 employment-based cases people reported, each person once. Self-reported, because USCIS doesn&#x27;t publish it case by case.",
       );
       expect(out).not.toContain("Cases people reported");
       // Read as words: a label's program name sits in its own span (KeepWhole).
@@ -237,7 +237,7 @@ describe("/green-card-timelines", () => {
 
     it("puts the way to add your dates right under the answer figures", async () => {
       const out = await html();
-      const lede = out.indexOf("How long each step took");
+      const lede = out.indexOf("How long each step from PERM");
       // The form's own fold, drawn by the server so it doesn't push the figures down when the scripts start.
       const form = out.indexOf('id="share"');
       // The fold's own words, after the sentence above it that says them too.

@@ -30,6 +30,10 @@ vi.mock("../reads", () => ({
   readEstimate: (...a: unknown[]) => readEstimate(...a),
   searchEntities: (...a: unknown[]) => searchEntities(...a),
 }));
+vi.mock("../recordReads", () => ({
+  readRecordLists: vi.fn(async () => ({ ok: true, data: { lists: [] }, meta: { source: "PERM Tracker", asOf: null, url: "https://permtracker.app/case-search" } })),
+  searchRecordList: vi.fn(async () => ({ ok: true, data: {}, meta: { source: "PERM Tracker", asOf: null, url: "https://permtracker.app/case-search" } })),
+}));
 vi.mock("../employerLookup", () => ({ lookupEmployer: (...a: unknown[]) => lookupEmployer(...a) }));
 const lookupSoc = vi.fn();
 vi.mock("../socLookup", () => ({ lookupSoc: (...a: unknown[]) => lookupSoc(...a) }));
@@ -256,10 +260,10 @@ describe("the tools are the API's read operations", () => {
   });
 
   it("keeps the whole list small: an assistant reads it before every conversation", async () => {
-    // It had grown to 211 KB over 34 tools.
+    // It had grown to 211 KB over 34 tools. search_records names every record list in its description (about 1 KB).
     const { body } = await rpc("tools/list");
-    expect(JSON.stringify(body.result.tools).length).toBeLessThan(24_000);
-    expect(body.result.tools.length).toBeLessThanOrEqual(15);
+    expect(JSON.stringify(body.result.tools).length).toBeLessThan(25_500);
+    expect(body.result.tools.length).toBeLessThanOrEqual(16);
   });
 
   it("takes its operations' own parameters, and marks required what every one of them needs", async () => {
@@ -400,6 +404,7 @@ describe("a call under a name a tool used to have is still answered", () => {
       "get_uscis_decisions",
       "get_uscis_relatives",
       "get_uscis_quarterly_figures",
+      "list_record_lists",
     ];
     const current = new Set(MCP_TOOLS.map((t) => t.name));
     expect(Object.keys(RETIRED_TOOLS).sort()).toEqual(shipped.filter((n) => !current.has(n)).sort());

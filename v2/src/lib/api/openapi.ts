@@ -15,6 +15,7 @@
  * Pure: no server-only import. Answers' shapes live in ./schemas.ts and the
  * error codes in ./errors.ts.
  */
+import { catalogueMeta, recordCatalogue } from "./recordCatalogue";
 import { QUARTERLY_FAMILIES } from "./quarterlyFamilies";
 import { z } from "zod";
 
@@ -47,6 +48,8 @@ import {
   ReceiptBlocksSchema,
   ReceiptMonthsSchema,
   StepTimesSchema,
+  RecordListsSchema,
+  RecordSearchSchema,
   TimelinesSchema,
   UscisFilingChartsSchema,
   UscisI130Schema,
@@ -100,6 +103,7 @@ export const TAGS = [
   { name: "Consulates", description: "Each consulate's immigrant visa interview line, from the State Department's IV Scheduling Status Tool, and the immigrant visas it issued each month." },
   { name: "Immigration courts", description: "Each immigration court's and judge's figures from the Justice Department's EOIR case file: cases waiting, decisions and how they ended. Counts and shares only, never a case." },
   { name: "Reported timelines", description: "How long each step took for people who reported their own cases, merged across sources and counted once each. Also who's still waiting. Self-reported, and counts only." },
+  { name: "Records", description: "Every list of records the site's search holds, as rows or as counts grouped by up to four fields: the same lists, fields and orders as the search page." },
   { name: "Accuracy", description: "How close PERM Tracker's own estimates land, graded against what DOL and the State Department actually did." },
   { name: "Lookups", description: "Two lookups that need no key, under shared limits: a printed employer name to its page, and a job title to its SOC codes." },
   { name: "Exports", description: "A search's whole answer, past one page, as CSV or JSON. Needs the export scope." },
@@ -923,6 +927,44 @@ export const ENDPOINTS: EndpointDoc[] = [
     counted: true,
     response: { schema: JudgeSchema, schemaName: "Judge", ...sample("/judges/sample-judge", { slug: "sample-judge" }) },
     tool: { title: "Get one immigration judge" },
+  },
+  {
+    id: "listRecordLists",
+    tag: "Records",
+    path: "/records",
+    summary: "List the lists of records",
+    description:
+      "Every list of records the site's search holds, each with its key, name, what a row is, where it comes from, and every field's key, label, kind, unit, choices and whether it groups. Read it before /records/{list}.",
+    example: "/records",
+    counted: true,
+    response: {
+      schema: RecordListsSchema,
+      schemaName: "RecordLists",
+      example: { lists: recordCatalogue().lists.filter((l) => l.list === "reported-steps") },
+      meta: catalogueMeta(),
+    },
+    tool: { title: "Search the records" },
+  },
+  {
+    id: "searchRecords",
+    tag: "Records",
+    path: "/records/{list}",
+    summary: "Read one list of records, as rows or counts",
+    description:
+      "One list's rows, or counts grouped by up to four fields, read as the site's search reads it. Send any field from /records as its own argument to filter (or several in filters), by to count, sort, q for words in the names, page and per. What can't be read is left out and said in refused. 25 rows a page, 100 at most. An answer stops at its 1,000th row: filter it, or count it by a field, to reach the rest. The rows an account reads are counted by the hour and the day, 10,000 and 25,000.",
+    example: "/records/reported-steps?by=step",
+    params: [
+      { name: "list", in: "path", required: true, description: "A list's key from /records.", example: "reported-steps", maxLength: 60 },
+      { name: "filters", in: "query", required: false, description: "Field filters written as a query string (state=CA&fy=2026), for a caller that can't send each field as its own argument, as the API also takes them.", example: "step=i485-ead", maxLength: 2000 },
+      { name: "by", in: "query", required: false, description: "Count by these fields, comma-joined, four at most.", example: "step", maxLength: 120 },
+      { name: "sort", in: "query", required: false, description: "A field and asc or desc (n-desc is the most first in a grouped view). The list's own order when left out.", example: "n-desc", maxLength: 60 },
+      { name: "q", in: "query", required: false, description: "Words to find in the list's name fields.", example: "software", maxLength: 80 },
+      { name: "page", in: "query", required: false, description: "The page of results. One firm's or employer's own rows are filtered by {list}.page, its page's slug.", example: 1, type: "integer", minimum: 1, maximum: 1000 },
+      { name: "per", in: "query", required: false, description: "Rows a page, 100 at most. 25 when left out.", example: 25, type: "integer", minimum: 1, maximum: 100, apiOnly: true },
+    ],
+    counted: true,
+    response: { schema: RecordSearchSchema, schemaName: "RecordSearch", ...sample("/records/reported-steps?by=step", { list: "reported-steps" }) },
+    tool: { title: "Search the records" },
   },
   {
     id: "getTimelines",

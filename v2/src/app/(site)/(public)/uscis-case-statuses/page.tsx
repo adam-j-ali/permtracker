@@ -50,6 +50,13 @@ export const metadata: Metadata = withSocialCard(
 );
 
 
+/** The forms besides the I-130 whose usual road from the receipt is drawn: TPS, asylum and DACA. */
+const OTHER_ROADS = [
+  { form: "I-821", id: "i821-road", title: "The I-821 (TPS) usual road" },
+  { form: "I-589", id: "i589-road", title: "The I-589 (asylum) usual road" },
+  { form: "I-821D", id: "i821d-road", title: "The I-821D (DACA) usual road" },
+] as const;
+
 /** A kind's heading band, by the status colour code; a kind with no colour of its own takes ink. */
 function headingBand(kind: string): string {
   const tint = SAMPLE_GROUP_TINT[kind] ?? "flat";
@@ -78,6 +85,10 @@ export default async function UscisCaseStatusesPage() {
   const total = USCIS_STATUS_GROUPS.reduce((n, g) => n + g.titles.length, 0);
   // The I-130's usual road from its receipt, from the moves the sample watched: asked as a picture, step by step.
   const i130Road = mainPath(nextDoc, "I-130", "Case Was Received and A Receipt Notice Was Sent");
+
+  // The same road for the other forms people follow here, each drawn only where the sample watched enough of it move.
+  const formRoads = OTHER_ROADS.map((r) => ({ ...r, steps: mainPath(nextDoc, r.form, "Case Was Received and A Receipt Notice Was Sent") }))
+    .filter((r) => r.steps.length > 1);
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -142,6 +153,21 @@ export default async function UscisCaseStatusesPage() {
           </p>
         </section>
       ) : null}{" "}
+      {nextDoc
+        ? formRoads.map((r) => (
+            <section key={r.form} id={r.id} className="mt-10 scroll-mt-24" aria-labelledby={`${r.id}-h`}>
+              <h2 id={`${r.id}-h`} className="font-heading text-2xl font-bold">
+                <KeepWhole>{r.title}</KeepWhole>
+              </h2>{" "}
+              <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
+                <KeepWhole>
+                  {`What came next for the ${r.form}s our sample watched, step by step, over the ${formatInt(nextDoc.window)} days to ${formatAsOf(nextDoc.as_of)}.`}
+                </KeepWhole>
+              </p>{" "}
+              <StatusPath steps={r.steps} label={`${r.title}, step by step`} />
+            </section>
+          ))
+        : null}{" "}
       <div className="mt-10 grid grid-cols-1 gap-8">
         {USCIS_STATUS_GROUPS.map((g) => {
           const asking = askingLines(g.titles);
@@ -212,6 +238,19 @@ export default async function UscisCaseStatusesPage() {
               {". At first the I-485 had it for family-based and Afghan special immigrant applicants only. USCIS " +
                 "has since archived both notices, so the list may have changed."}
             </KeepWhole>
+          </p>
+        </Fold>{" "}
+        <Fold id="interview-waiver-cancelled" title="My interview waiver was cancelled" hint="USCIS's Policy Manual, read Dec 22, 2026">
+          <p className="text-base leading-relaxed">
+            <KeepWhole>
+              {"USCIS says every green card applicant filing Form I-485 is interviewed unless it waives the " +
+                "interview, and that it decides that case by case."}
+            </KeepWhole>{" "}
+            <a href="https://www.uscis.gov/policy-manual/volume-7-part-a-chapter-5" target="_blank" rel="noopener noreferrer" className="link">
+              <KeepWhole>{"USCIS's interview guidelines"}</KeepWhole>
+            </a>
+            . So if you&apos;re told a waiver was cancelled, expect to be interviewed. It isn&apos;t a denial, and USCIS
+            publishes no case status with that name. The day and time come in an interview notice.
           </p>
         </Fold>{" "}
         <Fold id="card-in-mail" title="My card was mailed and it isn't here" hint="USCIS's delivery page, read Dec 22, 2026">

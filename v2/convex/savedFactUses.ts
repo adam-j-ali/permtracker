@@ -9,8 +9,7 @@ import { mutation, query } from "./_generated/server";
 import { accountFirm } from "./lib/accountFirm";
 import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { slotsForPreference, type CalendarSyncPreference } from "./lib/calendarTypes";
-import { SAVED_FACTS_VERSION } from "./lib/policyConsent";
-import { allowsUse, asksUse, SAVED_FACT_USES, savedFactUseOpen, savedFactUseValidator, type SavedFactUse } from "./lib/savedFactUses";
+import { allowsUse, asksUse, namedIn, SAVED_FACT_USES, savedFactUseOpen, savedFactUseValidator, type SavedFactUse } from "./lib/savedFactUses";
 
 /** The uses that put days on an outside calendar, by the calendar switch those days follow. */
 const CALENDAR_OF: Partial<Record<SavedFactUse, CalendarSyncPreference>> = { opt: "calendarSyncOpt", n400: "calendarSyncN400" };
@@ -39,7 +38,7 @@ export const answer = mutation({
     if (!user || !savedFactUseOpen(use)) return null;
     const was = allowsUse(user, use);
     await ctx.db.patch("users", userId, {
-      savedFactUses: { ...user.savedFactUses, [use]: { yes, at: Date.now(), version: SAVED_FACTS_VERSION } },
+      savedFactUses: { ...user.savedFactUses, [use]: { yes, at: Date.now(), version: namedIn(use) } },
     });
     const calendar = CALENDAR_OF[use];
     if (was && !yes && calendar) {

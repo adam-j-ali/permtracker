@@ -68,7 +68,7 @@ describe("the 90 days to marry", () => {
 
   it("says the day and the days left, then that it has passed", () => {
     const open = k1MarryLines(k1(entered), "2027-01-30", day);
-    expect(open[0]).toBe("Marry by 2027-01-30: 1 day left.");
+    expect(open[0]).toBe("Marry by 2027-01-30: 1 day left, counting today.");
     expect(open.join(" ")).toContain("If your I-94 ends sooner, go by that day.");
     const late = k1MarryLines(k1(entered), "2027-01-31", day);
     expect(late[0]).toBe("The day to marry by was 2027-01-30.");

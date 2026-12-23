@@ -6,7 +6,7 @@
  */
 import { caseRoadShown, GREEN_CARD_FIELD_LABELS, petitionFormOf } from "@/lib/perm";
 import { holdsWageRequest } from "@convex/lib/dolCaseNumber";
-import { hasNoGreenCard, type CaseBasis, type NoGreenCardBasis } from "@convex/lib/perm/greenCard";
+import { hasNoGreenCard, workPermitOnAsylum, type CaseBasis, type NoGreenCardBasis } from "@convex/lib/perm/greenCard";
 import { greenCardStepStatesOf, ownRoadStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
 import {
   DACA_ROAD,
@@ -242,13 +242,26 @@ export function myCaseRoad(
     ...(asylum ? [] : [one("chargeabilityCountry", "country", "Charged to"), one("greenCardPath", "path", "Path")]),
   ];
 
+  // An asylum applicant's work permit is filed on the I-589, so its receipt and days sit there until an I-485 is on
+  // the case (workPermitOnAsylum); every other road's sit on the I-485.
+  const eadOnAsylum = workPermitOnAsylum(c);
+  const eadReceipt = one("eadReceiptNumber", "number", "Work permit receipt number");
+  const eadDates = [
+    one("eadFilingDate", "date", "Work permit filed"),
+    one("eadBiometricsDate", "date", "Work permit fingerprints"),
+    one("eadApprovalDate", "date", "Work permit approved"),
+    one("eadReceivedDate", "date", "Work permit card received"),
+  ];
+  const eadFold = { key: "ead", title: I485_FOLD_TITLES.ead, fields: ["eadReceiptNumber", ...eadDates.map((d) => d.field)] };
+
   const steps: Omit<MyRoadStep, "state">[] = [];
   if (asylum) {
     steps.push({
       key: "asylum",
       title: "Asylum (I-589)",
-      numbers: [one("i589ReceiptNumber", "number", "I-589 receipt number"), one("asylumOffice", "choice", "Asylum office")],
-      dates: [one("i589FilingDate", "date", "Filed"), one("asylumInterviewDate", "date", "Interview"), one("asylumDecisionDate", "date", "Decided")],
+      numbers: [one("i589ReceiptNumber", "number", "I-589 receipt number"), one("asylumOffice", "choice", "Asylum office"), ...(eadOnAsylum ? [eadReceipt] : [])],
+      dates: [one("i589FilingDate", "date", "Filed"), one("asylumInterviewDate", "date", "Interview"), one("asylumDecisionDate", "date", "Decided"), ...(eadOnAsylum ? eadDates : [])],
+      ...(eadOnAsylum ? { folds: [eadFold] } : {}),
     });
   }
   if (road === "perm" && !derivative) {
@@ -312,7 +325,7 @@ export function myCaseRoad(
       title: "I-485",
       numbers: [
         one("i485ReceiptNumber", "number", "I-485 receipt number"),
-        one("eadReceiptNumber", "number", "Work permit receipt number"),
+        ...(eadOnAsylum ? [] : [eadReceipt]),
         one("apReceiptNumber", "number", "Travel document receipt number"),
         // The I-485's Supplement J, a receipt of its own: after the I-485's, so it's never the step's first question.
         ...(i485j || val("i485jReceiptNumber") ? [one("i485jReceiptNumber", "number", "Supplement J (I-485J) receipt number")] : []),
@@ -326,10 +339,7 @@ export function myCaseRoad(
         one("i485InterviewDate", "date", "Interview"),
         // The work permit (I-765) and travel document (I-131) each have a filing day of their own, filled from their
         // receipts too, so the road and the timeline show them even when no other I-485 date is in.
-        one("eadFilingDate", "date", "Work permit filed"),
-        one("eadBiometricsDate", "date", "Work permit fingerprints"),
-        one("eadApprovalDate", "date", "Work permit approved"),
-        one("eadReceivedDate", "date", "Work permit card received"),
+        ...(eadOnAsylum ? [] : eadDates),
         one("apFilingDate", "date", "Travel document filed"),
         one("apBiometricsDate", "date", "Travel document fingerprints"),
         one("apApprovalDate", "date", "Travel document approved"),
@@ -340,7 +350,7 @@ export function myCaseRoad(
       // The I-485's own filing, receipt, fingerprints and interview first; the rest each under its own heading (the Dec
       // 15 2026 review: "Only show filed date, receipt number, biometrics date, and interview date").
       folds: [
-        { key: "ead", title: I485_FOLD_TITLES.ead, fields: ["eadReceiptNumber", "eadFilingDate", "eadBiometricsDate", "eadApprovalDate", "eadReceivedDate"] },
+        ...(eadOnAsylum ? [] : [eadFold]),
         { key: "ap", title: I485_FOLD_TITLES.ap, fields: ["apReceiptNumber", "apFilingDate", "apBiometricsDate", "apApprovalDate", "apReceivedDate"] },
         { key: "more", title: I485_FOLD_TITLES.more, fields: ["i485FieldOffice", "i485jReceiptNumber", "i485TransferDate"] },
       ],

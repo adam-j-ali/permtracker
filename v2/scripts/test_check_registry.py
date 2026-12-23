@@ -44,6 +44,8 @@ HAND_ONLY = {
     "against data); it has no pass or fail",
     "scripts/oracle/bin/permtracker-db-compact": "the database's offline compaction, run once by hand in the night "
     "window when the data file has shrunk (Oct 21 2026); never on a timer",
+    "scripts/oracle/bin/permtracker-quiet-disk": "a wrapper the receipt sample's upload calls over ssh for its rsync and "
+    "checksum; nothing on the server starts it",
     "scripts/oracle/bin/permtracker-db-stats": "prints the database's costliest statements for a person reading them",
     "run-e2e-tests.sh": "starts a local server and runs the browser flows against it; the same flows run each "
     "morning against the live site (scripts/page_checks.py)",

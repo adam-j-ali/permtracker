@@ -50,7 +50,9 @@ export type PagedList =
   | "stage"
   | "changes"
   | "decidedFeed"
-  | "caseSearch";
+  | "caseSearch"
+  | "apiRecords"
+  | "openRecords";
 
 /**
  * Pages past DEEP_FROM_ROW one address may ask for, per list. The busiest browser measured (Nov 16 to 29 2026), in
@@ -71,6 +73,9 @@ export const DEEP_PAGES: Record<PagedList, { hour: number; day: number }> = {
   changes: { hour: 40, day: 150 },
   decidedFeed: { hour: 40, day: 150 },
   caseSearch: { hour: 40, day: 150 },
+  // The API's record lists stop at their 1,000th row (src/lib/api/recordReads.ts), so no page of them is ever deep.
+  apiRecords: { hour: 0, day: 0 },
+  openRecords: { hour: 0, day: 0 },
 };
 
 /**
@@ -94,6 +99,10 @@ export const LIST_ROWS: Record<PagedList, { hour: number; day: number }> = {
   changes: { hour: 10_000, day: 25_000 },
   decidedFeed: { hour: 10_000, day: 25_000 },
   caseSearch: { hour: 10_000, day: 25_000 },
+  // The same lists over the API: an account's rows as one reader's on the site, and every assistant connected without a
+  // key together, since many people's assistants arrive from the same few addresses.
+  apiRecords: { hour: 10_000, day: 25_000 },
+  openRecords: { hour: 50_000, day: 200_000 },
 };
 
 /** The most addresses the record holds; past it the oldest go first. */
@@ -261,11 +270,14 @@ export function takeListPage(
 ): ListPageAnswer {
   if (request.headers.get("x-pt-verified-bot") === "true") return { ok: true };
   const ip = getClientIp(request);
-  if (!ip) return { ok: true };
+  return ip ? takeRowsFor(list, ip, row, rows, now) : { ok: true };
+}
 
+/** The same charge to a named reader: an API account, or the assistants without a key. */
+export function takeRowsFor(list: PagedList, reader: string, row: number, rows: number, now: number = Date.now()): ListPageAnswer {
   const hour = Math.floor(now / HOUR_MS);
   const day = Math.floor(now / DAY_MS);
-  const key = `${list}:${ip}`;
+  const key = `${list}:${reader}`;
 
   const shared = sharedStore();
   if (shared) {

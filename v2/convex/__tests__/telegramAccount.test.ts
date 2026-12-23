@@ -36,6 +36,7 @@ const SITE = "https://example.convex.site";
 const EMAIL = "waiting@example.com";
 const PERM = "G-100-26059-671463";
 const I140 = "IOE0000000012";
+const K1 = "IOE0000000034";
 const LCA = "I-200-26045-123456";
 
 let calls: { method: string; body: Record<string, unknown> }[] = [];
@@ -287,6 +288,20 @@ describe("/mine", () => {
     expect(text).toContain("Your account has no green card road yet.");
     expect(text).not.toContain("Emailed to you");
     expect(text).toContain("This chat doesn't follow anything yet.");
+  });
+
+  it("never shows a K-1 case or follows its numbers, beside the roads it does show", async () => {
+    const t = createTestContext();
+    const u = await makeUser(t);
+    const k1 = await addCase(t, u, { ownRoad: true, caseBasis: "k1", caseStatus: "i140", k1ReceiptNumber: K1, k1FilingDate: "2026-10-01" });
+    await addCase(t, u, { ownRoad: true, caseNumber: PERM, caseStatus: "i140" });
+    await chatSays(t, `/link ${(await codeFor(t, u)).code}`);
+    await chatSays(t, "/mine");
+    expect(lastTo(CHAT)).toContain(PERM);
+    expect(lastTo(CHAT)).not.toMatch(new RegExp(`${K1}|${k1}|K-1|I-129F|fianc`, "i"));
+    await chatSays(t, "/mine follow");
+    expect(lastTo(CHAT)).not.toContain(K1);
+    expect((await follows(t)).map((r) => r.receipt ?? r.caseNumber)).toEqual([PERM]);
   });
 
   it("shows a case manager no road, since their cases are other people's, and follows none of them", async () => {

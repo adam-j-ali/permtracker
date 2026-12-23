@@ -398,6 +398,37 @@ export function bulletinView(b: BulletinData, meta: Meta): View {
   };
 }
 
+/* ------------------------------------------------------------------ */
+/* An immigration court                                                */
+/* ------------------------------------------------------------------ */
+
+export interface CourtData {
+  name: string;
+  rows: { label: string; value: string; note?: string }[];
+}
+
+/** The most rows a court's card shows, whatever the site sends. */
+const COURT_ROWS_MAX = 8;
+
+export function parseCourt(d: unknown): CourtData | null {
+  if (!isObj(d) || !isStr(d.name) || !Array.isArray(d.rows)) return null;
+  const rows = d.rows.slice(0, COURT_ROWS_MAX).flatMap((r) =>
+    isObj(r) && isStr(r.label) && isStr(r.value) ? [{ label: r.label, value: r.value, ...(isStr(r.note) ? { note: r.note } : {}) }] : [],
+  );
+  return rows.length > 0 ? { name: d.name, rows } : null;
+}
+
+export function courtView(c: CourtData, meta: Meta): View {
+  const day = shortDate(meta.asOf);
+  return {
+    kicker: "Immigration court",
+    title: c.name,
+    rows: c.rows,
+    links: [{ href: meta.url, text: "See this court's page" }],
+    ...(day ? { asOf: `From the Justice Department's case file, as of ${day}` } : {}),
+  };
+}
+
 /** The bulletin lines the popup offers, in the site's own names and order. */
 export const BULLETIN_CATEGORIES = ["EB1", "EB2", "EB3", "EW3", "EB4", "EB5"] as const;
 export const BULLETIN_COUNTRIES = ["india", "china", "philippines", "mexico", "worldwide"] as const;

@@ -53,6 +53,8 @@ const APPROVED: readonly (readonly [heading: string, text: string])[] = [
   ["id=\"cases-you-share\"", "The shared page also says whether a visa number is available for the case this month. We work that out from the country of birth on the case, and the page shows only the answer, never the country"],
   ["id=\"consulate-reports\"", "and, for a K-1, the days your I-129F petition was filed and approved"],
   ["id=\"consulate-reports\"", "and on the I-129F processing time page"],
+  ["Case Data", "On a DACA, TPS or asylum case, the dates you entered, to remind you before your recommended DACA renewal window opens, before your DACA ends, before your country's TPS re-registration closes, and before the day your asylum clock reaches 150 days, and to put your asylum clock's days in your Monday email. Reminders come by email and in your notifications. We send them only to you, never to someone else you've added to your reminders, and never to a calendar you connect"],
+  ["id=\"email-alerts\"", "If you follow one country's TPS, we keep your email address and the country, to email you when a new notice about that country's TPS is recorded, until you stop"],
 ];
 
 describe("the privacy lines approved on December 22 2026", () => {

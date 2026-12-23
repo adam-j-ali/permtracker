@@ -4,18 +4,10 @@
  */
 import { SITE_URL } from "./links";
 import { longDate } from "./months";
+import { isTpsFollow, POLICY_GROUPS, tpsFollow, type PolicyGroup, type TpsFollow } from "./policyGroups";
+import { countriesNamedIn, TPS_COUNTRY_CHOICES } from "./tps";
 
-export const POLICY_GROUPS = [
-  { key: "rules", label: "Rules and presidential orders", words: "rules and presidential orders" },
-  { key: "agencies", label: "Agency announcements", words: "agency announcements" },
-  { key: "bills", label: "Bills in Congress", words: "bills in Congress" },
-  { key: "courts", label: "Court decisions and filings", words: "court decisions and filings" },
-] as const;
-
-export type PolicyGroup = (typeof POLICY_GROUPS)[number]["key"];
-
-/** The two ticked to begin with: about three items a week between them. */
-export const DEFAULT_GROUPS: readonly PolicyGroup[] = ["rules", "agencies"];
+export { DEFAULT_GROUPS, POLICY_GROUPS, type PolicyGroup } from "./policyGroups";
 
 /** Each of the record's document types: its group, and its name in an email. */
 const TYPES: Readonly<Record<string, { group: PolicyGroup; name: string }>> = {
@@ -41,15 +33,44 @@ const TYPES: Readonly<Record<string, { group: PolicyGroup; name: string }>> = {
 
 export const policyGroupOf = (type: string): PolicyGroup | null => TYPES[type]?.group ?? null;
 
-/** The kinds asked for, checked and in the list's own order; null when none is one we offer. */
-export function cleanGroups(asked: readonly unknown[]): PolicyGroup[] | null {
-  const picked = POLICY_GROUPS.map((g) => g.key).filter((k) => asked.includes(k));
+/** Whether one country's TPS can be followed (the Convex setting TPS_FOLLOW_OPEN): off until the live Privacy Policy names it. */
+export function tpsFollowOpen(): boolean {
+  return process.env.TPS_FOLLOW_OPEN === "on";
+}
+
+/** The kinds and countries of a list that we offer, in the list's own order, the countries last. */
+function known(keys: readonly unknown[]): (PolicyGroup | TpsFollow)[] {
+  return [...POLICY_GROUPS.map((g) => g.key), ...TPS_COUNTRY_CHOICES.map((c) => tpsFollow(c.value))].filter((k) => keys.includes(k));
+}
+
+/** The kinds asked for, checked and in the list's own order, the countries last; null when none is one we offer. */
+export function cleanGroups(asked: readonly unknown[]): (PolicyGroup | TpsFollow)[] | null {
+  const picked = known(asked).filter((k) => tpsFollowOpen() || !isTpsFollow(k));
   return picked.length > 0 ? picked : null;
+}
+
+/**
+ * What an address follows once `asked` joins what it already does. An address has one follow and two forms: the policy
+ * page's kinds replace its kinds and leave its countries alone, whatever the switch says; a country picked on /tps
+ * joins the rest. `asked` has been through cleanGroups.
+ */
+export function withFollowed(asked: readonly string[], held: readonly string[]): string[] {
+  const kinds = asked.filter((k) => !isTpsFollow(k));
+  return known([...(kinds.length > 0 ? kinds : held.filter((k) => !isTpsFollow(k))), ...asked.filter(isTpsFollow), ...held.filter(isTpsFollow)]);
+}
+
+/** Whether a change is one these follows hear about: its kind, or a TPS notice naming a country they picked. */
+export function followsItem(groups: readonly string[], item: { type: string; title: string }): boolean {
+  if (groups.includes(policyGroupOf(item.type) ?? "")) return true;
+  const countries = groups.filter(isTpsFollow);
+  if (countries.length === 0 || !/temporary protected status|\bTPS\b/i.test(item.title)) return false;
+  return countriesNamedIn(item.title).some((c) => countries.includes(tpsFollow(c)));
 }
 
 /** "rules and presidential orders, and bills in Congress": what a follow is about, inside a sentence. */
 export function groupWords(groups: readonly string[]): string {
-  const words = POLICY_GROUPS.filter((g) => groups.includes(g.key)).map((g) => g.words);
+  const countries = TPS_COUNTRY_CHOICES.filter((c) => groups.includes(tpsFollow(c.value))).map((c) => `TPS notices for ${c.label}`);
+  const words = [...POLICY_GROUPS.filter((g) => groups.includes(g.key)).map((g) => g.words), ...countries];
   if (words.length <= 1) return words[0] ?? "policy changes";
   return `${words.slice(0, -1).join(", ")}, and ${words[words.length - 1]}`;
 }
@@ -115,6 +136,7 @@ export function policyNews(
     "",
     ...each.slice(0, WRITTEN).flatMap((i) => [`${name(i)}, ${longDate(i.day) ?? i.day}`, i.title, i.url, ""]),
     ...(each.length > WRITTEN ? [`${each.length - WRITTEN} more are on the page below.`, ""] : []),
+    ...(groups.some(isTpsFollow) ? [`Where each country's TPS stands, and its re-registration window: ${SITE_URL}/tps`] : []),
     `Every change, with what it means where we've written it: ${SITE_URL}/policy-changes`,
     "",
     `You follow ${groupWords(groups)}.`,

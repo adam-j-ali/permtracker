@@ -73,6 +73,7 @@ export const PAGE_CARD_ALT = {
   "asylum-clock": "Asylum work permit clock. When you can file Form I-765 after applying for asylum: 150 days on the clock, and a card from 180.",
   "rfe-response-deadline": "USCIS RFE response deadline. The day USCIS must receive the answer to a request for evidence, from the date on the notice, 3 days more when it was mailed.",
   "i751-filing-window": "I-751 filing window. The 90 days to file to remove the conditions on a two-year green card, from the date the card expires.",
+  "green-card-renewal": "Green card renewal window. The first day to file Form I-90, six months before a ten-year green card expires.",
   "n400-early-filing": "N-400 early filing date. The first day a green card holder can apply for citizenship, 90 days before five years, or three married to a U.S. citizen.",
   "visa-bulletin-family": "Family-sponsored visa bulletin history. Every F1, F2A, F2B, F3 and F4 cutoff from the bulletin archive, by country, with every retrogression.",
   "sponsor-finder": "Find a green card sponsor. Employers that file PERM cases for a job, filtered by state, industry, recent filings, approval rate, offered wage and timing.",

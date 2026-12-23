@@ -357,7 +357,7 @@ export const FORM_PAGES: readonly FormPage[] = [
         factsheet: "Initial issuance, replacement or renewal",
       },
     ],
-    links: [HUB],
+    links: [{ href: "/tools/green-card-renewal", label: "The first day you can renew: the renewal window" }, HUB],
     terms: "i-90 i90 renew replace green card processing time backlog pending waiting how many",
   },
   {

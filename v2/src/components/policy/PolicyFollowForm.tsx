@@ -8,7 +8,7 @@
 
 import { Fragment, useId, useState } from "react";
 
-import { DEFAULT_GROUPS, POLICY_GROUPS, type PolicyGroup } from "@convex/lib/policyAlerts";
+import { DEFAULT_GROUPS, POLICY_GROUPS, type PolicyGroup } from "@convex/lib/policyGroups";
 import { AlertDone, AlertNote, EmailField } from "@/components/alerts/AlertParts";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";

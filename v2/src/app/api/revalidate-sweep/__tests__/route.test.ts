@@ -17,6 +17,9 @@ const revalidatePath = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath, revalidateTag: vi.fn() }));
 const writeBoardDoc = vi.fn();
 vi.mock("@/lib/db/board", () => ({ writeBoardDoc: () => writeBoardDoc() }));
+const getFilingsByDay = vi.fn();
+vi.mock("@/lib/db/filingsByDay", () => ({ getFilingsByDay: () => getFilingsByDay() }));
+const wageDay = (day: string, waiting: number) => ({ day, filed: 5, waiting, fileOnly: 0, mismatch: 0 });
 
 // @ts-expect-error a plain .mjs script module with no type declarations
 const { alwaysNoindex, inFamily, pageFiles, routeOf } = await import("../../../../../scripts/lib_page_inputs.mjs");
@@ -34,6 +37,9 @@ const post = (secret: string | null = SECRET) =>
 beforeEach(() => {
   revalidatePath.mockReset();
   writeBoardDoc.mockReset().mockResolvedValue({ perm: null, pwd: null, computedAt: 1 });
+  getFilingsByDay.mockReset().mockResolvedValue({
+    programs: { pwd: { days: [wageDay("2026-08-03", 0), wageDay("2026-10-05", 2), wageDay("2026-10-06", 1), wageDay("2026-11-02", 5)] } },
+  });
   process.env.REVALIDATE_SECRET = SECRET;
 });
 
@@ -74,6 +80,17 @@ describe("POST /api/revalidate-sweep", () => {
     for (const path of stages) expect(revalidatePath).toHaveBeenCalledWith(path);
   });
 
+  it("expires each wage-request month with a request waiting, and carries on when the months can't be read", async () => {
+    const months = async () => ((await (await POST(post())).json()) as { paths: string[] }).paths.filter((p) => p.startsWith("/pwd-cases/"));
+    expect(await months()).toEqual(["/pwd-cases/2026-11", "/pwd-cases/2026-10"]);
+    expect(revalidatePath).toHaveBeenCalledWith("/pwd-cases/2026-10");
+    getFilingsByDay.mockRejectedValue(new Error("database down"));
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await months()).toEqual([]);
+    expect(revalidatePath).toHaveBeenCalledWith("/pwd-cases");
+    errors.mockRestore();
+  });
+
   it("expires every listed literal path on a valid call, and every article using a part", async () => {
     const res = await POST(post());
     expect(res.status).toBe(200);
@@ -83,7 +100,7 @@ describe("POST /api/revalidate-sweep", () => {
     for (const p of [...SWEEP_PAGES, ...SWEEP_UNLISTED]) expect(p).not.toContain("[");
     for (const p of [...SWEEP_PAGES, ...SWEEP_UNLISTED]) expect(revalidatePath).toHaveBeenCalledWith(p);
     // The articles go in `paths` beside the pages (IndexNow, Cloudflare's purge); the embeds and badges don't.
-    const articles = body.paths.filter((p) => !(SWEEP_PAGES as readonly string[]).includes(p));
+    const articles = body.paths.filter((p) => !(SWEEP_PAGES as readonly string[]).includes(p) && !p.startsWith("/pwd-cases/"));
     expect(articles).toContain("/guides/perm-vs-niw");
     for (const a of articles) expect(a).toMatch(/^\/(blog|guides|changelog)\//);
     expect(body.unlisted).toEqual(SWEEP_UNLISTED);
@@ -137,7 +154,7 @@ describe("the list covers every cached page that reads a sweep-written figure", 
   const refresh = {
     pages: [...SWEEP_PAGES, ...SWEEP_UNLISTED],
     // The POST test above verifies every concrete URL in this family.
-    families: ["/perm-rfi-audit/[stage]"],
+    families: ["/perm-rfi-audit/[stage]", "/pwd-cases/[month]"],
     parts: SWEEP_PARTS,
     excused: { ...SHARED_EXCUSES, ...excusedFromSteps("perm"), ...EXCLUDED },
   };

@@ -11,6 +11,7 @@
  *
  * Pure and synchronous: no database, no Convex, no network.
  */
+import { recordCatalogue } from "./recordCatalogue";
 import { TIME_WORDS } from "./timeAsked";
 import { parseTimeFrame, timeFrameKey } from "@/lib/timeFrame";
 import { likeMatches } from "@/lib/db/like";
@@ -788,6 +789,20 @@ function sandboxFigures(head: string | undefined, second: string | undefined, pa
 }
 
 /** A sample answer with a sample `period` when `time` is sent, refused the way the live read refuses it. */
+const SAMPLE_RECORDS = {
+  list: "reported-steps",
+  name: "Sample list",
+  by: ["step"],
+  sort: "n-desc",
+  page: 1,
+  perPage: 25,
+  pages: 1,
+  matches: 1,
+  total: { records: 40, sums: {}, wait: { middle: 90, p90: 210 } },
+  rows: [{ step: "i485-ead", n: 40, mid_days: 90, p90_days: 210 }],
+  refused: [],
+};
+
 function withPeriod(answer: ReadResult<unknown>, url: URL, figures: Record<string, unknown>): ReadResult<unknown> {
   const time = url.searchParams.get("time");
   if (!time || !answer.ok) return answer;
@@ -812,6 +827,10 @@ export function sandboxAnswer(url: URL, params: Record<string, string>): ReadRes
   if (head === "visa-bulletin" && second === "uscis-charts") return { ok: true, data: SAMPLE_FILING_CHARTS, meta: meta("/visa-bulletin", null) };
   if (head === "visa-bulletin") return { ok: true, data: SAMPLE_BULLETIN, meta: meta("/visa-bulletin/2026-10", "2026-10-01") };
   if (head === "estimate") return { ok: true, data: SAMPLE_ESTIMATE, meta: meta("/tools/perm-timeline-calculator") };
+  // The lists and their fields are declarations, not records, so the sandbox answers them as they are.
+  if (head === "records") {
+    return second ? { ok: true, data: SAMPLE_RECORDS, meta: meta("/case-search?programs=reported-steps") } : { ok: true, data: recordCatalogue(), meta: meta("/case-search") };
+  }
   if (head === "timelines" && url.searchParams.get("view") === "places") return { ok: true, data: SAMPLE_PLACES, meta: meta("/green-card-timelines") };
   const figures = sandboxFigures(head, second, params);
   if (figures) return head === "uscis" && second === "rfe-rates" ? withPeriod(figures, url, { visas: [{ visa: "h1b", label: "H-1B", monthsHeld: 3, ...SAMPLE_RFE_COUNTS }] }) : figures;

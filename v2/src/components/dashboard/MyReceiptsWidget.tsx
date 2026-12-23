@@ -22,10 +22,12 @@ import type { ReceiptVisits } from "@/lib/db/uscisSample";
 import { receiptRoad, type StepTimesDoc } from "@/lib/uscisSteps";
 import {
   ReceiptAlertControl,
+  ReceiptDays,
   ReceiptStatusBadge,
   type AppReceipt,
   type FiguresState,
 } from "@/components/receipts/ReceiptParts";
+import { ReceiptCadenceLine } from "@/components/uscis/ReceiptCadenceLine";
 import { useReceiptFigures } from "@/components/receipts/useReceiptFigures";
 import { receiptPageHref } from "@/lib/cases/publicLinks";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -93,6 +95,7 @@ export function MyReceiptRow({
             {item.caseLabel}
           </Link>
         </p>{" "}
+        <ReceiptDays item={item} figures={figures} state={state} className="mb-2" />{" "}
         <p className="flex flex-wrap items-center gap-2 text-sm">
           {shown ? <ReceiptStatusBadge grp={shown.grp} /> : null}{" "}
           <span className={state === "failed" || sampleUnreadable ? "text-data-warn-ink" : ""}>{statusWords}</span>{" "}
@@ -202,6 +205,7 @@ export default function MyReceiptsWidget(): ReactNode {
           )} />
       ) : null}
       {followed.length > 0 ? <FollowedByEmail followed={followed} /> : null}{" "}
+      <ReceiptCadenceLine className="border-t border-border px-5 py-2 text-sm" />{" "}
       {/* Several numbers at once: the search box takes a pasted list. */}
       <p className="border-t border-border px-5 py-1 text-sm">
         <Link href="/case-search" className="link inline-flex min-h-11 items-center">
