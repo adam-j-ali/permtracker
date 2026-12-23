@@ -37,6 +37,7 @@ import { StepBothSources } from "@/components/community/StepBothSources";
 import { MasterSearch } from "@/components/search/MasterSearch";
 import { searchOn } from "@/lib/search/switch";
 import { PERM_CASES } from "@/lib/search/presets";
+import { PendingLink } from "@/components/ui/pending-link";
 
 /*
  * The page's list is the one case search, preset to decided PERM cases, newest decision first (PERM_CASES), so every
@@ -188,9 +189,9 @@ export default async function PermCasesPage() {
               <>
                 Newest decision first, from DOL&apos;s files and its live record. Take Decided off to see cases still
                 waiting, or open{" "}
-                <Link href="/case-search" className="link">
+                <PendingLink href="/case-search" className="link">
                   the search of every case
-                </Link>{" "}
+                </PendingLink>{" "}
                 for every program.
               </>
             }
@@ -230,9 +231,9 @@ export default async function PermCasesPage() {
               processing times page
             </Link>{" "}
             carries the live queue and the{" "}
-            <Link href="/perm-employers" className="link">
+            <PendingLink href="/perm-employers" className="link">
               sponsor table
-            </Link>{" "}
+            </PendingLink>{" "}
             carries the per-employer totals.
           </p>
         </section>
@@ -257,9 +258,9 @@ export default async function PermCasesPage() {
               law firm table
             </Link>{" "}
             and the{" "}
-            <Link href="/perm-employers" className="link">
+            <PendingLink href="/perm-employers" className="link">
               sponsor table
-            </Link>
+            </PendingLink>
             , and each one links straight back into these cases.
           </p>
         </div>

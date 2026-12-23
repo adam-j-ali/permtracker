@@ -29,6 +29,7 @@ import { formatInt } from "@/lib/format";
 import { SITE_URL } from "@/lib/constants/site";
 import { entityHref } from "@/lib/entityPayload";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { PendingLink } from "@/components/ui/pending-link";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases", "entities"] as const;
@@ -114,9 +115,9 @@ export default async function PermAttorneysPage() {
             footer={
               <>
                 Looking for a sponsor instead?{" "}
-                <Link href="/perm-employers" className="link">
+                <PendingLink href="/perm-employers" className="link">
                   Every employer
-                </Link>
+                </PendingLink>
               </>
             }
           />

@@ -13,6 +13,7 @@ import { dayName, soFarLabel, type DayTally, type TodaySoFar } from "@/lib/today
 import { cn } from "@/lib/utils";
 import { easternDay } from "@convex/lib/time";
 import { monthDay, weekdayName } from "@convex/lib/months";
+import { PendingLink } from "@/components/ui/pending-link";
 
 /**
  * The PERM board's own small parts (/perm-queue): the strip of four figures that opens it, and the row of next steps
@@ -82,9 +83,9 @@ export function lastFigure(
 function todayFigure(reading: TodaySoFar, now: number, ownLast = false): { label: string; value: string; note: ReactNode } {
   const last = ownLast ? null : reading.last;
   const lastLink = last ? (
-    <Link href={`/perm-updates/${last.day}`} className="link -my-3 inline-flex min-h-11 items-center">
+    <PendingLink href={`/perm-updates/${last.day}`} className="link -my-3 inline-flex min-h-11 items-center">
       {`${dayName(last.day)}: ${formatInt(last.counts.decided)}`}
-    </Link>
+    </PendingLink>
   ) : null;
   if (reading.today) {
     const t = reading.today.counts;

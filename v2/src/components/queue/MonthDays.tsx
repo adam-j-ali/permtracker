@@ -7,6 +7,7 @@ import { formatCompact, formatInt } from "@/lib/format";
 import { CASE_STATUS_MARK } from "@/lib/statusTone";
 import { cn } from "@/lib/utils";
 import { MONTH_NAMES, WEEKDAY_NAMES } from "@convex/lib/months";
+import { LinkPending } from "@/components/ui/pending-link";
 
 /**
  * A filing month as a calendar: each day shows how many of its cases DOL hasn't decided, over a bar splitting the day's
@@ -117,6 +118,7 @@ export function MonthDays({ month, days, today, program = "perm" }: MonthDaysPro
                   )}
                 >
                   {linked}
+                  <LinkPending />
                 </Link>
               ) : (
                 <span className={cn(CELL, "text-soft")}>{inner}</span>

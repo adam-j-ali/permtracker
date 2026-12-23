@@ -30,6 +30,7 @@ import { checkedLabel, easternDay } from "@/lib/time";
 import { soFarLabel, type TodaySoFar } from "@/lib/todaySoFar";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { longDate, shortDate, weekdayName } from "@convex/lib/months";
+import { PendingLink } from "@/components/ui/pending-link";
 
 /**
  * One DOL day on one screen: how many PERM cases it certified, denied and saw withdrawn, which filing days the
@@ -225,9 +226,9 @@ export function DailyUpdateView({
             return (
               <span key={c.date}>
                 {now_ ? "Today" : `${weekdayName(c.date)}, ${shortDate(c.date)}`} {now_ ? "is" : "was"} {c.name}, a federal holiday: DOL {now_ ? "is" : "was"} closed.{" "}
-                <Link href={dayHref(c.date)} className="link">
+                <PendingLink href={dayHref(c.date)} className="link">
                   What our check still saw {now_ ? "today" : "that day"}
-                </Link>
+                </PendingLink>
                 .{" "}
               </span>
             );
@@ -335,9 +336,9 @@ export function DailyUpdateView({
         {section && perm.total > 0 ? (
           // The board links the day's own page for the list: every case, its filters and its pages.
           <p className="mt-4 text-base">
-            <Link href={dayHref(day)} className="link inline-flex min-h-11 items-center font-semibold">
+            <PendingLink href={dayHref(day)} className="link inline-flex min-h-11 items-center font-semibold">
               {`Every PERM case DOL moved on ${shortDate(day) ?? day} (${formatInt(perm.total)})`}
-            </Link>
+            </PendingLink>
           </p>
         ) : perm.total === 0 ? (
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
@@ -371,14 +372,14 @@ export function DailyUpdateView({
       <nav aria-label="Other days" className="mt-12 border-t-2 border-border pt-6">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           {previous ? (
-            <Link href={dayHref(previous)} className="link inline-flex min-h-11 items-center gap-1.5">
+            <PendingLink href={dayHref(previous)} className="link inline-flex min-h-11 items-center gap-1.5">
               <ArrowLeftIcon aria-hidden="true" className="size-4" weight="bold" /> {longDate(previous)}
-            </Link>
+            </PendingLink>
           ) : null}{" "}
           {nextDay ? (
-            <Link href={dayHref(nextDay)} className="link inline-flex min-h-11 items-center gap-1.5">
+            <PendingLink href={dayHref(nextDay)} className="link inline-flex min-h-11 items-center gap-1.5">
               {longDate(nextDay)} <ArrowRightIcon aria-hidden="true" className="size-4" weight="bold" />
-            </Link>
+            </PendingLink>
           ) : null}{" "}
           <Link href="/perm-queue#decisions" className="link inline-flex min-h-11 items-center sm:ml-auto">
             Every day, and DOL&apos;s pace over time

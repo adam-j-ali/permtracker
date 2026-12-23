@@ -9,6 +9,7 @@ import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Pagination, usePagedRows } from "@/components/ui/pagination";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { LinkPending } from "@/components/ui/pending-link";
 
 /**
  * One of ICE's top-200 lists, a page at a time: 25 rows on a wide screen, 10 on a phone, with the pager and the
@@ -74,6 +75,7 @@ export function SevpRowsTable({
                   <th scope="row" className="px-3 py-2 font-normal">
                     <Link href={`/perm-employers?q=${encodeURIComponent(r.employer)}`} className={ROW_LINK}>
                       {r.employer}
+                      <LinkPending />
                     </Link>{" "}
                     {/* The counts sit to the right, off a phone's screen; the
                         total is printed by the bar there too. */}
