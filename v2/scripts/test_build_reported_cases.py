@@ -145,9 +145,10 @@ def main() -> int:
     check((papers["i485j_filed"], papers["i485j_approved"], papers["perm_rfi"], papers["perm_rfi_answered"]) ==
           ("2026-08-01", "2026-09-01", "2025-11-01", "2025-11-20"), "a Supplement J and DOL's request")
     more = b.timeline_record({**tl, "papers": [{"kind": "i130-rfe", "filedOn": "2026-01-02", "decidedOn": "2026-02-02"},
-                                               {"kind": "i129f", "filedOn": "2025-01-02"}, {"kind": "o1", "filedOn": "2026-03-02", "premium": True}]})
-    check((more["i130_rfe_issued"], more["i130_rfe_answered"], more["i129f_filed"], more["o1_filed"], more["o1_premium"]) ==
-          ("2026-01-02", "2026-02-02", "2025-01-02", "2026-03-02", "yes"), "an I-130's request, an I-129F and an O-1 petition")
+                                               {"kind": "i129f", "filedOn": "2025-01-02"}, {"kind": "o1", "filedOn": "2026-03-02", "premium": True},
+                                               {"kind": "n400", "filedOn": "2026-04-02", "decidedOn": "2026-09-02"}]})
+    check((more["i130_rfe_issued"], more["i130_rfe_answered"], more["i129f_filed"], more["o1_filed"], more["o1_premium"], more["n400_oath"]) ==
+          ("2026-01-02", "2026-02-02", "2025-01-02", "2026-03-02", "yes", "2026-09-02"), "an I-130's request, an I-129F and an O-1 petition")
     b.build_cases({"timelines": [{**tl, "id": "p1", "papers": [{"kind": "stem-opt", "filedOn": "2026-01-02"}]}]})
     private = b.timeline_record({**tl, "public": False})
     check(private["shows"] is False, "a private timeline doesn't show")

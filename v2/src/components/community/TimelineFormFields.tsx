@@ -632,7 +632,7 @@ export function Papers({ uid, form, set, family }: { uid: string; form: Timeline
       <legend className={legendCls}>Other papers (optional)</legend>
       <p className="-mt-1 text-sm leading-relaxed text-muted-foreground">
         <KeepWhole>
-          {`An OPT or STEM OPT work permit, an I-539${family ? "" : ", a Supplement J or DOL's request for information on the PERM"}${MORE_PAPERS_OPEN ? (family ? ", an I-129F or a request for evidence on the I-130" : ", an O-1 petition") : ""}, each with its days.`}
+          {`An OPT or STEM OPT work permit, an I-539${family ? "" : ", a Supplement J or DOL's request for information on the PERM"}${MORE_PAPERS_OPEN ? (family ? ", an I-129F, a request for evidence on the I-130, an I-751 or an N-400" : ", an O-1 petition or an N-400") : ""}, each with its days.`}
         </KeepWhole>
       </p>{" "}
       {list.map((p, i) => {

@@ -163,6 +163,8 @@ PAPER_COLUMNS = {
     "i130-rfe": ("i130_rfe_issued", "i130_rfe_answered", None, None),
     "i129f": ("i129f_filed", "i129f_approved", None, None),
     "o1": ("o1_filed", "o1_approved", None, "o1_premium"),
+    "i751": ("i751_filed", "i751_approved", None, None),
+    "n400": ("n400_filed", "n400_oath", None, None),
 }
 
 

@@ -21,6 +21,8 @@ export const FORM_SIDE: Readonly<Partial<Record<string, readonly string[]>>> = {
   "I-485": ["i485j", "i485-denied"],
   "I-130": ["i130-rfe-answer"],
   "I-129F": ["i129f"],
+  "I-751": ["i751"],
+  "N-400": ["n400"],
   "I-129": ["o1-premium", "o1-regular"],
   "I-765": ["opt-premium", "opt-regular", "opt-card", "stem-premium", "stem-regular", "stem-card", "h4-ead-together", "h4-ead-alone"],
   "I-539": ["i539-visitor", "i539-student-premium", "i539-student-regular", "i539-l2", "h4-i539"],

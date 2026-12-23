@@ -251,6 +251,8 @@ export const PAPER_KINDS: readonly {
   { id: "i130-rfe", label: "USCIS's request for evidence on the I-130", filed: "Request dated", decided: "Answered", family: true, later: true },
   { id: "i129f", label: "I-129F for a fiancé(e) (K-1)", filed: "Filed", decided: "Approved", family: true, later: true },
   { id: "o1", label: "O-1 petition (I-129)", filed: "Filed", decided: "Approved", premium: true, later: true },
+  { id: "i751", label: "I-751, removing the conditions on a two-year card", filed: "Filed", decided: "Approved", family: true, later: true },
+  { id: "n400", label: "N-400, citizenship", filed: "Filed", decided: "Oath taken", later: true },
 ];
 export type PaperKindId = string;
 export interface Paper {
@@ -272,7 +274,7 @@ export const MAX_PAPERS = new Set(PAPER_KINDS.map((k) => paperSlot(k.id))).size;
 export const PAPERS_OPEN = true as boolean;
 
 /**
- * Whether the later kinds (an I-130's evidence request, an I-129F, an O-1 petition) may be kept too. Off until the
+ * Whether the later kinds (an I-130's evidence request, an I-129F, an O-1 petition, an I-751, an N-400) may be kept too. Off until the
  * Privacy Policy's "papers beside your case" names them (policy-covers-switches.test.ts). While off, the form doesn't
  * offer them and every save refuses them.
  */

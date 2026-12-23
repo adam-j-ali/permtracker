@@ -231,10 +231,10 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: /papers[\s"+]+beside[\s"+]+your[\s"+]+case:[\s\S]{0,400}request[\s"+]+for[\s"+]+information[\s\S]{0,200}premium[\s"+]+processing/,
   },
   {
-    name: "MORE_PAPERS_OPEN (an I-130's evidence request, an I-129F and an O-1 petition on a shared timeline)",
+    name: "MORE_PAPERS_OPEN (an I-130's evidence request, an I-129F, an O-1 petition, an I-751 and an N-400 on a shared timeline)",
     on: MORE_PAPERS_OPEN,
     heading: "Timelines You Share",
-    says: /papers[\s"+]+beside[\s"+]+your[\s"+]+case:[\s\S]{0,600}request[\s"+]+for[\s"+]+evidence[\s"+]+on[\s"+]+the[\s"+]+I-130[\s\S]{0,200}I-129F[\s\S]{0,120}O-1/,
+    says: /papers[\s"+]+beside[\s"+]+your[\s"+]+case:[\s\S]{0,600}request[\s"+]+for[\s"+]+evidence[\s"+]+on[\s"+]+the[\s"+]+I-130[\s\S]{0,200}I-129F[\s\S]{0,120}O-1[\s\S]{0,120}I-751[\s\S]{0,120}N-400/,
   },
   {
     name: "HEARING_DATES_OPEN (an immigration court case's court and hearings)",

@@ -155,6 +155,8 @@ SIDE_STEPS = (
        premium_field="o1_premium", premium_since=None),
     _s("o1-regular", "O-1 petition, filed to approved, regular", "o1_filed", "o1_approved", "side", "regular",
        premium_field="o1_premium", premium_since=None),
+    _s("i751", "I-751, filed to approved", "i751_filed", "i751_approved", "side"),
+    _s("n400", "N-400, filed to the oath", "n400_filed", "n400_oath", "side"),
     # The filing window by category, for the reports that name one (the step itself counts every report).
     _s("cert-to-i140-eb2", "PERM certified to I-140 filed, EB-2", "perm_decided", "i140_receipt", "side", categories=("EB-2",)),
     _s("cert-to-i140-eb3", "PERM certified to I-140 filed, EB-3", "perm_decided", "i140_receipt", "side", categories=("EB-3", "EB-3 EW")),

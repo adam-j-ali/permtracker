@@ -39,15 +39,15 @@ describe("papers beside the case", () => {
   });
 
   it("holds the later kinds until their own switch, then keeps each on the case it belongs to", () => {
-    const later = [{ kind: "i130-rfe", filedOn: "2026-01-02", decidedOn: "2026-02-02" }, { kind: "o1", filedOn: "2026-03-02", premium: true }];
+    const later = [{ kind: "i130-rfe", filedOn: "2026-01-02", decidedOn: "2026-02-02" }, { kind: "o1", filedOn: "2026-03-02", premium: true }, { kind: "n400", filedOn: "2026-04-02" }];
     const family = { category: "family-ir", i140FiledOn: undefined, i130FiledOn: "2025-10-01" };
     const more = (over: Record<string, unknown>) => validateTimeline({ ...base, ...over, papers: later } as never, TODAY, true, false, true, true);
     for (const p of later) expect(save([p])).toMatchObject({ ok: false, code: "papers-held" });
-    expect(more({})).toMatchObject({ ok: true, value: { papers: [{ kind: "o1", filedOn: "2026-03-02", premium: true }] } });
-    expect(more(family)).toMatchObject({ ok: true, value: { papers: [{ kind: "i130-rfe", decidedOn: "2026-02-02" }, { kind: "o1" }] } });
+    expect(more({})).toMatchObject({ ok: true, value: { papers: [{ kind: "o1", filedOn: "2026-03-02", premium: true }, { kind: "n400" }] } });
+    expect(more(family)).toMatchObject({ ok: true, value: { papers: [{ kind: "i130-rfe", decidedOn: "2026-02-02" }, { kind: "o1" }, { kind: "n400" }] } });
     expect(paperKindsFor(true, false).some((k) => k.later)).toBe(false);
     expect(paperKindsFor(false, true).map((k) => k.id)).toContain("o1");
-    expect(paperKindsFor(false, true).map((k) => k.id)).not.toContain("i129f");
+    expect(paperKindsFor(false, true).map((k) => k.id)).not.toContain("i751");
   });
 
   it("need a green card date beside them, and leave out an employment case's papers on a family case", () => {
