@@ -53,6 +53,10 @@ import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { formatAsOf } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { softFail } from "@/lib/softRead";
+import { ShareFirstGate } from "@/components/community/ShareFirst";
+import { STAGE_GROUPS, StepsByStage } from "@/components/community/StepFigures";
+import { getReportedSummary } from "@/lib/db/reportedSummary";
+import { stepsIn, type ReportedSummary, type StepGroup } from "@/lib/reportedSummary";
 import { withSocialCard } from "@/lib/socialCard";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import {
@@ -78,6 +82,9 @@ export const revalidate = 3600;
 
 /** The forms a green card timeline has a date for, so only their blocks ask for one. */
 const GREEN_CARD_FORMS = new Set(["I-130", "I-140", "I-485", "I-765", "I-131"]);
+
+/** The reported-timeline stages that are a form's own step. */
+const STAGE_FORM: Partial<Record<StepGroup, string>> = { i140: "I-140", i485: "I-485" };
 
 export async function generateStaticParams(): Promise<{ block: string }[]> {
   // The online blocks the estimate holds are built ahead; a paper block's page is built on its first visit.
@@ -150,7 +157,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   const paper = online ? null : paperBlockWords(block);
   const around = blockRange(block, 2);
   const slice = parseSlice(block);
-  const [meta, doc, moves, mixRows, aroundMixes, eb, runTotals, paperFigs, approvalDays] = await Promise.all([
+  const [meta, doc, moves, mixRows, aroundMixes, eb, runTotals, paperFigs, approvalDays, reported] = await Promise.all([
     getSampleMeta(),
     getSampleBlocks(),
     getBlockMoves(block).catch(softFail("getBlockMoves", [])),
@@ -163,6 +170,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
     // A paper lockbox block's own estimate, kept apart from the online blocks' (Nov 29 2026).
     online ? Promise.resolve(null) : getPaperBlockFigures(block).catch(softFail("getPaperBlockFigures", null)),
     getBlockApprovalDays(block).catch(softFail("getBlockApprovalDays", [])),
+    getReportedSummary().catch(softFail<ReportedSummary | null>("getReportedSummary", null)),
   ]);
   const choices = mixRows ? blockFormChoices(mixRows.byForm) : [];
   const mix = choices[0]?.mix ?? null;
@@ -201,6 +209,13 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
         variableMeasured: ["USCIS case status", "USCIS form"],
       })
     : null;
+
+  // The green card stages this block's forms are steps of, where people's reports have a figure.
+  const reportedStages = STAGE_GROUPS.filter(
+    (st) =>
+      st.groups.some((g) => forms.some((f) => f.form === STAGE_FORM[g])) &&
+      stepsIn(reported?.steps ?? [], ...st.groups).some((s) => s.median !== null),
+  );
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -339,8 +354,16 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
                 </table>
               </ScrollBox>
             </details>
-            {/* An invitation only: every figure above stays open to all. */}
-            {forms.some((f) => GREEN_CARD_FORMS.has(f.form)) ? (
+            {/* The sample's figures above stay open to all. People's reported days sit behind the same ask as the office
+                pages: share or skip. */}
+            {reportedStages.length && reported ? (
+              <div className="mt-8">
+                <h3 className="font-heading text-xl font-bold">How long each step took, as people report it</h3>{" "}
+                <ShareFirstGate shareHref={shareTimelineHref()}>
+                  <StepsByStage steps={reported.steps} stages={reportedStages} headingLevel={4} shareHref={shareTimelineHref()} />
+                </ShareFirstGate>
+              </div>
+            ) : forms.some((f) => GREEN_CARD_FORMS.has(f.form)) ? (
               <p className="mt-4 max-w-2xl text-base leading-relaxed">
                 {keepWhole("Is your case part of a green card? Share your dates, with no account and no case number, so others can see how long each step took.")}{" "}
                 <Link href={shareTimelineHref()} className="link inline-flex min-h-11 items-center">
