@@ -19,7 +19,7 @@ import {
   buildPwdSubtext,
   mapDeadlineType,
 } from "./lib/dashboardHelpers";
-import { dateToISODate } from "./lib/dateTypes";
+import { easternDay } from "./lib/time";
 import { loggers } from "./lib/logging";
 import { hasRecruitmentStep } from "./lib/perm/recruitment/isRecruitmentComplete";
 
@@ -67,7 +67,7 @@ export const getDeadlines = query({
     const activeCases = cases.filter((c) => c.caseStatus !== "closed");
 
     // Extract deadlines from all active cases
-    const todayISO = dateToISODate(new Date());
+    const todayISO = easternDay();
     const allDeadlines: DeadlineItem[] = [];
 
     for (const caseDoc of activeCases) {

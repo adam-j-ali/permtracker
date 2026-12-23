@@ -4,6 +4,7 @@ import { screen } from "@testing-library/react";
 import { renderWithProviders } from "../../../../test-utils/render-utils";
 import { CaseCard } from "../CaseCard";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
+import { addDaysToISO } from "@convex/lib/dateValidation";
 import { easternDay } from "@/lib/time";
 import { localDay } from "@/lib/readerToday";
 
@@ -53,8 +54,7 @@ describe("CaseCard - a case without an employer", () => {
 });
 
 describe("CaseCard - days waited", () => {
-  // From noon of today's Eastern day, so a clock change in between never moves the count.
-  const filed = easternDay(new Date(Date.parse(`${easternDay()}T17:00:00Z`) - 214 * 86_400_000));
+  const filed = addDaysToISO(easternDay(), -214);
   const inHand = { filingInHand: { what: "the ETA 9089", filed } };
 
   it("counts the days since the filing it waits on, and says which", () => {

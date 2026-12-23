@@ -3,8 +3,7 @@ import { Fragment } from "react";
 import { keepWhole } from "@/components/ui/keep-whole";
 import type { BlockMove } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
-
-const int = (n: number) => n.toLocaleString("en-US");
+import { formatInt } from "@/lib/format";
 
 /** What a block's cases changed to, after their count and form ("12 I-485s approved"). */
 const MOVED: Record<string, string> = {
@@ -39,7 +38,7 @@ export function SampleMoves({ moves }: { moves: readonly BlockMove[] }) {
             <Fragment key={`${m.on_day}-${m.form}-${m.to_grp}`}>
               <li className="border-l-4 border-border pl-3">
                 <span className="font-bold">{formatAsOf(m.on_day)}:</span>{" "}
-                {int(m.n)} {keepWhole(m.form ?? "case")}
+                {formatInt(m.n)} {keepWhole(m.form ?? "case")}
                 {m.n === 1 ? "" : "s"} {MOVED[m.to_grp] ?? "changed status"}
               </li>{" "}
             </Fragment>

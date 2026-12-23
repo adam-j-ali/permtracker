@@ -520,7 +520,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     example: "/queue",
     counted: true,
     response: { schema: QueueSchema, schemaName: "Queue", ...sample("/queue") },
-    tool: { title: "Get processing times and the pending queue" },
+    tool: { title: "Get DOL processing times and the pending queue" },
   },
   {
     id: "getVisaBulletin",

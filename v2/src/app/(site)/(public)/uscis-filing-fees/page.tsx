@@ -67,7 +67,7 @@ function FormRows({ row }: { row: FeeRow }) {
   return (
     <Fragment>
       <tr className="border-t-2 border-border align-top">
-        <th scope="row" colSpan={general ? 1 : 3} className="py-2 pr-3 text-left font-normal">
+        <th scope="row" colSpan={general ? 1 : 3} className="pt-2 pr-3 text-left font-normal">
           {row.href ? (
             <Link href={row.href} className="link inline-flex min-h-11 items-center text-lg font-bold">
               <KeepWhole>{row.form}</KeepWhole>
@@ -75,6 +75,12 @@ function FormRows({ row }: { row: FeeRow }) {
           ) : (
             <b className="text-lg">{keepWhole(row.form)}</b>
           )}{" "}
+        </th>
+        {general ? <FeeCells line={general} /> : null}
+      </tr>
+      {/* Its own row the width of the table: beside two price columns a phone squeezed the name and the source. */}
+      <tr>
+        <td colSpan={3} className="pb-2">
           <span className="block">{keepWhole(row.name)}</span>{" "}
           {row.plus ? <span className="mt-1 block text-sm text-soft">{keepWhole(row.plus)}</span> : null}{" "}
           <span className="mt-1 block text-sm text-soft">
@@ -83,8 +89,7 @@ function FormRows({ row }: { row: FeeRow }) {
             </NewTabLink>
             {`, read ${formatAsOf(row.read)}`}
           </span>{" "}
-        </th>
-        {general ? <FeeCells line={general} /> : null}
+        </td>
       </tr>
       {named.map((l) => (
         <tr key={l.what} className="align-top">

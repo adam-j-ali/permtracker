@@ -7,11 +7,11 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { Pagination, usePagedRows } from "@/components/ui/pagination";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { unpackLine, type PackedLine } from "@/lib/uscisMonthBars";
+import { formatInt } from "@/lib/format";
 
 // A year to a page by default, on any screen; two or four years on a pick.
 const SIZES = { wide: 12, narrow: 12, options: [12, 24, 48] } as const;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
-const int = (n: number) => n.toLocaleString("en-US");
 const label = (m: string) =>
   new Date(`${m}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -63,7 +63,7 @@ export function MonthTable({ series, form: picked }: { series: { form: string; r
             {shown.map((r) => (
               <tr key={r.month} className="border-t-2 border-border">
                 <th scope="row" className="px-4 py-2 font-bold">{label(r.month)}{" "}</th>
-                <td className="px-4 py-2 text-right tabular-nums">{int(r.counted)}{" "}</td>
+                <td className="px-4 py-2 text-right tabular-nums">{formatInt(r.counted)}{" "}</td>
                 <td className="px-4 py-2 text-right tabular-nums">
                   <b>{pct(r.approved)}</b>
                   {r.full ? null : (
@@ -100,7 +100,7 @@ export function MonthTable({ series, form: picked }: { series: { form: string; r
       />{" "}
       <p className="mt-3 text-sm text-muted-foreground">
         {keepWhole(`${s.form}: `)}
-        {int(s.rows.reduce((n, r) => n + r.counted, 0))} cases across {s.rows.length} months, each counted at its newest status.
+        {formatInt(s.rows.reduce((n, r) => n + r.counted, 0))} cases across {s.rows.length} months, each counted at its newest status.
         {s.rows.some((r) => r.full) ? " A month we checked number by number is a count, with no margin." : ""}
       </p>
     </div>

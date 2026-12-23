@@ -32,6 +32,9 @@ const OWN_LOOKUP: readonly RegExp[] = [
   // The bulletin's own pages and the place-in-line page carry the bulletin alert already.
   /^\/visa-bulletin/,
   /^\/tools\/i485-queue-position/,
+  /^\/eb-1-green-card$/,
+  // The H-4 page carries its own receipt box.
+  /^\/h-4-visa$/,
   /^\/perm-case-alerts$/,
   /^\/case-search/,
   /^\/perm-employers\/(?!compare$|under-review$|browse$)[^/]+$/,

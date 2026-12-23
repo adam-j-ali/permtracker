@@ -1,10 +1,8 @@
 import { keepWhole } from "@/components/ui/keep-whole";
-import { formatInt } from "@/lib/format";
+import { formatDays } from "@/lib/format";
 import { CASE_STATUS_MARK } from "@/lib/statusTone";
 import { SAMPLE_GROUP_TINT } from "@/lib/uscisSample";
 import { groupOf, nextShare, type PathStep } from "@/lib/uscisNext";
-
-const days = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
 
 /**
  * A form's usual road as a picture (src/lib/uscisNext.ts mainPath): each step a box on one line down the page, with
@@ -32,7 +30,7 @@ export function StatusPath({ steps, label }: { steps: readonly PathStep[]; label
                 <p className="text-sm text-soft">It starts with</p>
               )}{" "}
               <p className="font-heading text-lg font-bold leading-snug">{keepWhole(s.status)}</p>{" "}
-              {s.median !== null ? <p className="text-sm text-soft">{`A median of ${days(s.median)} later.`}</p> : null}{" "}
+              {s.median !== null ? <p className="text-sm text-soft">{`A median of ${formatDays(s.median)} later.`}</p> : null}{" "}
               {s.others.length > 0 && s.of ? (
                 <p className="mt-1 text-sm leading-relaxed text-soft">
                   {`Or: ${s.others

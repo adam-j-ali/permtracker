@@ -9,7 +9,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { analytics } from "@/lib/analytics";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatDays } from "@/lib/format";
 import { periodLabel, periodOf, shiftPeriod, type Period } from "@/lib/search/periods";
 import {
   PICK_GRAINS,
@@ -323,7 +323,6 @@ function ChoiceStrip<T extends string>({
 // ---------------------------------------------------------------------------
 
 const workdayWords = (n: number) => `${formatInt(n)} working ${n === 1 ? "day" : "days"}`;
-const dayCount = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
 
 /** How two periods were set beside each other, in one sentence. */
 function compareSentence(c: Comparison, s: StepSeries): string {
@@ -333,7 +332,7 @@ function compareSentence(c: Comparison, s: StepSeries): string {
   if (c.base.start === c.base.end && c.other.start === c.other.end) {
     return `${weekdayName(c.base.start)}, ${c.base.label} against ${weekdayName(c.other.start)}, ${c.other.label}, each counted whole.`;
   }
-  const size = (x: { workdays: number; days: number }) => (s.workdays ? workdayWords(x.workdays) : dayCount(x.days));
+  const size = (x: { workdays: number; days: number }) => (s.workdays ? workdayWords(x.workdays) : formatDays(x.days));
   const sides = `${c.base.label} (${size(c.base)}) against ${c.other.label} (${size(c.other)})`;
   return c.perUnit ? `${sides}, so each change is ${s.workdays ? "per working day" : "per day"}.` : `${sides}.`;
 }

@@ -3,11 +3,9 @@ import Link from "next/link";
 import { FinePrint } from "@/components/data/FinePrint";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { formatAsOf } from "@/lib/dolFormat";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatDays } from "@/lib/format";
 import { windowText, type StepFigure } from "@/lib/reportedSummary";
 import { STEP_FORMS, STEP_LABEL, isYoung, stepTarget, type StepTime, type StepTimesDoc } from "@/lib/uscisSteps";
-
-const days = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
 
 /** "Received to biometrics", "Biometrics to a decision". */
 export const measureName = (f: Pick<StepTime, "from" | "to">): string => `${STEP_LABEL[f.from]} to ${stepTarget(f.to)}`;
@@ -43,7 +41,7 @@ export function SampleStepTimes({
       {/* A young sample's span changes how its figures read, so it stays open; how a step is timed is folded below. */}
       {isYoung(doc) ? (
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          {`We began on ${formatAsOf(doc.since)}, so this is measured over ${days(doc.days)} so far: a long step shows once enough weeks pass.`}
+          {`We began on ${formatAsOf(doc.since)}, so this is measured over ${formatDays(doc.days)} so far: a long step shows once enough weeks pass.`}
         </p>
       ) : null}{" "}
       {shown.length === 0 ? (
@@ -63,7 +61,7 @@ export function SampleStepTimes({
                   return (
                     <li key={f.id} className="border-2 border-border bg-tint p-4">
                       <p className="text-sm font-semibold text-muted-foreground">{measureName(f)}</p>{" "}
-                      <p className="mt-1 font-heading text-2xl font-bold">{days(f.median ?? 0)}</p>{" "}
+                      <p className="mt-1 font-heading text-2xl font-bold">{formatDays(f.median ?? 0)}</p>{" "}
                       <p className="mt-1 text-sm leading-relaxed">
                         {"Half within this, "}
                         {f.medianLow !== null && f.medianHigh !== null && f.medianLow !== f.medianHigh
@@ -74,7 +72,7 @@ export function SampleStepTimes({
                       </p>{" "}
                       {people && people.median !== null ? (
                         <p className="mt-2 border-t-2 border-border pt-2 text-sm leading-relaxed">
-                          {`People report ${days(people.median)}, the median of ${formatInt(people.n)} in ${windowText(people.windowDays)}.`}
+                          {`People report ${formatDays(people.median)}, the median of ${formatInt(people.n)} in ${windowText(people.windowDays)}.`}
                         </p>
                       ) : null}
                     </li>

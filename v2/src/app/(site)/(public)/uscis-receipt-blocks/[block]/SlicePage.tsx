@@ -39,7 +39,7 @@ import {
   getSliceCases,
 } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
-import { formatShareOf } from "@/lib/format";
+import { formatShareOf, formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { sliceCoverage, sumBlockMixes, type SliceCoverage, type SliceFigures } from "@/lib/receiptSliceFigures";
@@ -54,7 +54,6 @@ import {
   type BlockMix,
 } from "@/lib/uscisSample";
 
-const int = (n: number) => n.toLocaleString("en-US");
 /** A share as the site prints one, an exact none as "0%". */
 const share = (n: number, total: number) => (n <= 0 || total <= 0 ? "0%" : formatShareOf(n, total));
 const groupN = (mix: BlockMix, key: string) => mix.groups.find((g) => g.key === key)?.n ?? 0;
@@ -70,7 +69,7 @@ async function figuresOf(slice: ParsedSlice): Promise<{ figures: SliceFigures; a
 }
 
 function sliceDescription(slice: ParsedSlice): string {
-  return `How the cases among the ${int(slice.size)} USCIS receipt numbers that start ${slice.prefix} are moving: how many are approved, denied or waiting, form by form.`;
+  return `How the cases among the ${formatInt(slice.size)} USCIS receipt numbers that start ${slice.prefix} are moving: how many are approved, denied or waiting, form by form.`;
 }
 
 export async function sliceMetadata(slice: ParsedSlice): Promise<Metadata> {
@@ -167,7 +166,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
           USCIS receipts starting <span className="font-mono">{prefix}</span>
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          {`How the cases among the ${int(slice.size)} ${online ? "online" : "paper"} receipt numbers that start ${prefix} are moving${asOf ? `, ${formatAsOf(asOf)}` : ""}. ${where}`}
+          {`How the cases among the ${formatInt(slice.size)} ${online ? "online" : "paper"} receipt numbers that start ${prefix} are moving${asOf ? `, ${formatAsOf(asOf)}` : ""}. ${where}`}
           {paper ? ` They're ${paper.where}.` : ""}
         </p>
       </header>{" "}
@@ -223,14 +222,14 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
                   {share(groupN(lead.mix, "approved"), lead.mix.total)}
                 </p>{" "}
                 <p className="mt-2 text-base">
-                  {int(groupN(lead.mix, "approved"))} of {int(lead.mix.total)} checked.{" "}
+                  {formatInt(groupN(lead.mix, "approved"))} of {formatInt(lead.mix.total)} checked.{" "}
                   {complete ? "Every number here was checked, so this is an exact count." : "Not every number here was checked, so this describes the cases found so far."}
                 </p>
               </div>
             ) : null}{" "}
             <div className="border-2 border-border bg-card p-5">
               <p className="text-sm font-bold text-muted-foreground">{complete ? "Cases counted" : "Cases checked so far"}</p>{" "}
-              <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{int(figures.total)}</p>{" "}
+              <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{formatInt(figures.total)}</p>{" "}
               <p className="mt-2 text-base">
                 {forms.length
                   ? `Across ${forms.length} ${forms.length === 1 ? "form" : "forms"}, each case counted at its newest status.`
@@ -265,7 +264,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
                 {forms.map((f) => (
                   <tr key={f.form} className="border-t-2 border-border">
                     <th scope="row" className="px-4 py-2 font-mono font-bold">{keepWhole(f.form)}{" "}</th>
-                    <td className="px-4 py-2 text-right tabular-nums">{int(f.mix.total)}{" "}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{formatInt(f.mix.total)}{" "}</td>
                     <td className="px-4 py-2 text-right tabular-nums">{share(groupN(f.mix, "approved"), f.mix.total)}{" "}</td>
                     <td className="px-4 py-2 text-right tabular-nums">{share(groupN(f.mix, "denied"), f.mix.total)}{" "}</td>
                     <td className="px-4 py-2 text-right tabular-nums">{share(groupN(f.mix, "rfe"), f.mix.total)}{" "}</td>

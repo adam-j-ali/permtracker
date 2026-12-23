@@ -21,10 +21,10 @@ export function PostedFormsTable({ rows, label }: { rows: readonly PostedFormRow
       <table className="w-full text-left text-base">
         <thead>
           <tr>
-            <th scope="col" className="py-2 pr-4 font-semibold">
+            <th scope="col" className="py-2 pr-2 font-semibold sm:pr-4">
               Form{" "}
             </th>
-            <th scope="col" className="py-2 pr-4 font-semibold">
+            <th scope="col" className="py-2 pr-2 font-semibold sm:pr-4">
               What it is{" "}
             </th>
             <th scope="col" className="whitespace-nowrap py-2 font-semibold">
@@ -35,7 +35,7 @@ export function PostedFormsTable({ rows, label }: { rows: readonly PostedFormRow
         <tbody>
           {rows.map((r) => (
             <tr key={`${r.form}-${r.subtype}`} className="border-t-2 border-border">
-              <td className="py-2 pr-4 font-mono">
+              <td className="whitespace-nowrap py-2 pr-2 font-mono sm:pr-4">
                 {formPage(r.form.toLowerCase()) ? (
                   <Link href={`/uscis-processing-times/${r.form.toLowerCase()}`} className="link whitespace-nowrap">
                     {r.form}
@@ -44,8 +44,8 @@ export function PostedFormsTable({ rows, label }: { rows: readonly PostedFormRow
                   <KeepWhole>{r.form}</KeepWhole>
                 )}{" "}
               </td>
-              <td className="py-2 pr-4">{keepWhole(r.label ?? r.subtype)}{" "}</td>
-              <td className={cn("py-2 font-mono", r.posted !== null && "whitespace-nowrap")}>
+              <td className="py-2 pr-2 sm:pr-4">{keepWhole(r.label ?? r.subtype)}{" "}</td>
+              <td className={cn("py-2 tabular-nums sm:font-mono", r.posted !== null && "whitespace-nowrap")}>
                 {r.posted === null ? (r.postedText ?? "No figure posted") : `${r.posted} ${r.posted === 1 ? "month" : "months"}`}{" "}
               </td>
             </tr>

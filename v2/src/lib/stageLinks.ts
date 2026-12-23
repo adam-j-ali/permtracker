@@ -156,6 +156,8 @@ const BY_ADDRESS: readonly [RegExp, Stage][] = [
   [/^\/uscis-processing-times\/(i-129|i-539)$/, "nonimmigrant"],
   // An O-1 is an I-129 petition at USCIS, though its menu group (Other visas) reads as DOL's filings.
   [/^\/o1-visa-processing-time$/, "nonimmigrant"],
+  // H-4 is filed at USCIS too, for the same reason.
+  [/^\/h-4-visa$/, "nonimmigrant"],
   [/^\/uscis-processing-times\/i-824$/, "consular"],
   // TPS and DACA's form pages are USCIS processing-time pages, read as the protection stage like the pages themselves.
   [/^\/(tps|daca|uscis-processing-times\/i-821d?)$/, "protected"],

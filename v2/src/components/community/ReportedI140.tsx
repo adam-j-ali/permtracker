@@ -55,7 +55,14 @@ export function ReportedI140({
     .map((f) => ({
       key: `${f.category}-${f.premium}`,
       label: rowLabel(f.category, f.premium),
-      sub: `${formatInt(f.decided)} decided, ${pct(f.approvedShare)} approved, ${pct(f.rfeShare)} got an RFE or a NOID`,
+      // A share too thin to print is left out: "too few got an RFE" reads as a claim that few did.
+      sub: [
+        `${formatInt(f.decided)} decided`,
+        f.approvedShare === null ? null : `${formatShare(f.approvedShare)} approved`,
+        f.rfeShare === null ? null : `${formatShare(f.rfeShare)} got an RFE or a NOID`,
+      ]
+        .filter(Boolean)
+        .join(", "),
       value: f.medianDays,
       text: `${formatInt(f.medianDays!)} days`,
       tone: f.premium === "with filing" ? "primary" : "ink",

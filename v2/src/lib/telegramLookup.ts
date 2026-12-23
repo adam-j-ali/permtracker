@@ -45,6 +45,7 @@ import { FORM_PAGES, type FormPage } from "@/lib/uscisForms";
 import { buildFormMonthShare, formMonthRow, mixNote, monthPartLine } from "@/lib/uscisMonthShare";
 import { monthsPhrase, officeYear, quarterMonths, type OfficeQuarter } from "@/lib/uscisQuarterlyShape";
 import { isCenter, officePlace, theOffice, USCIS_OFFICES, type UscisOffice } from "@/lib/uscisOffices";
+import { formatDays } from "@/lib/format";
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Which place the words name
@@ -246,8 +247,6 @@ function n400Line(o: UscisOffice, r: OfficeReadings): string | null {
   return parts.length ? `Citizenship (N-400) here: ${parts.join(", and ")}.` : null;
 }
 
-const daysWord = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
-
 /**
  * An office's figures, in the order its page leads with them (the line under its heading): USCIS's posted time for
  * every field office, with this office's own family-based time when the same posting carries it; what people whose
@@ -271,7 +270,7 @@ export function officeAnswer(o: UscisOffice, r: OfficeReadings): LookupFound {
     lines.push(`USCIS posts ${monthsPhrase(postedMonths)} for employment-based I-485s at every field office${famHere}, as of ${longDate(r.posted.published) ?? r.posted.published}.`);
   }
   if (gc && gc.median !== null) {
-    lines.push(`People whose I-485 was here report a median of ${daysWord(gc.median)} from filing to the green card, in ${windowText(gc.windowDays)}.`);
+    lines.push(`People whose I-485 was here report a median of ${formatDays(gc.median)} from filing to the green card, in ${windowText(gc.windowDays)}.`);
   }
   if (current && current.row.empPending !== null) {
     const approved = current.row.empApproved !== null ? ` It approved ${formatInt(current.row.empApproved)} in the three months before.` : "";
