@@ -11,9 +11,9 @@ export type UscisTotals = FunctionReturnType<typeof api.estimateRecords.uscisTot
 
 const NAMES: Record<TotalGroup, string> = {
   i140: "I-140, our range",
-  "i140-posted": "I-140, USCIS's posted time",
+  i140Posted: "I-140, USCIS's posted time",
   i485: "I-485, our range",
-  "i485-posted": "I-485, USCIS's posted time",
+  i485Posted: "I-485, USCIS's posted time",
 };
 const people = (n: number | null) => (n === null ? `fewer than ${SMALL}` : formatInt(n));
 

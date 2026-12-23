@@ -31,7 +31,7 @@ describe("grading one shown estimate", () => {
   });
 
   it("keeps USCIS's own posted time out of ours, and leaves premium's clock and DOL's steps out", () => {
-    expect(gradeShown(shown({ basis: "posted" }), EB, TODAY)).toMatchObject({ group: "i140-posted" });
+    expect(gradeShown(shown({ basis: "posted" }), EB, TODAY)).toMatchObject({ group: "i140Posted" });
     expect(gradeShown(shown({ basis: "premium" }), EB, TODAY)).toBeNull();
     expect(gradeShown(shown({ step: "perm", basis: "line" }), EB, TODAY)).toBeNull();
   });

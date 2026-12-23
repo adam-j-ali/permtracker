@@ -22,7 +22,7 @@ export const GRACE_DAYS = 14;
 /** A count of people under this is never printed. */
 export const SMALL = 10;
 
-export const TOTAL_GROUPS = ["i140", "i140-posted", "i485", "i485-posted"] as const;
+export const TOTAL_GROUPS = ["i140", "i140Posted", "i485", "i485Posted"] as const;
 export type TotalGroup = (typeof TOTAL_GROUPS)[number];
 
 export interface ShownEstimate extends EstimateShown {
@@ -49,7 +49,7 @@ export function gradeShown(shown: ShownEstimate, c: Record<string, unknown>, tod
     // Decided before it was shown, or closed with no decision coming.
     if (decided || c.caseStatus === "closed") return null;
   }
-  const group: TotalGroup = shown.basis === "posted" ? `${shown.step}-posted` : shown.step;
+  const group: TotalGroup = shown.basis === "posted" ? `${shown.step}Posted` : shown.step;
   const readable = dayFromNumber(dayNumber(shown.to) + GRACE_DAYS);
   if (readable > today) return { group, result: "ahead", readable };
   if (EXCEPTION_BASES.has(shown.basis) || (score ? score.exception : metException(shown, c, today))) return { group, result: "exception" };
@@ -71,7 +71,7 @@ export type Totals = Partial<Record<TotalGroup, GroupTotals>>;
 const group = v.optional(
   v.object({ inside: v.number(), early: v.number(), late: v.number(), undecided: v.number(), exceptions: v.number(), ahead: v.number(), next: v.array(v.string()) }),
 );
-export const estimateTotalsValidator = v.object({ i140: group, "i140-posted": group, i485: group, "i485-posted": group });
+export const estimateTotalsValidator = v.object({ i140: group, i140Posted: group, i485: group, i485Posted: group });
 
 export const emptyTotals = (): Totals => ({});
 
