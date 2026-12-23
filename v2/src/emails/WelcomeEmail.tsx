@@ -38,7 +38,7 @@ type Feature = { title: string; desc: string };
 const FEATURES: Record<Side, Feature[]> = {
   waiting: [
     { title: "Where you are, and what comes next", desc: "Every step from the wage request to the card, with the likely month of each one still ahead" },
-    { title: "Your own numbers", desc: "DOL's estimate for your PERM, the cases still ahead of yours, and your line in the visa bulletin" },
+    { title: "Your own numbers", desc: "When your PERM is likely decided, the cases still ahead of yours, and your line in the visa bulletin" },
     { title: "People like you", desc: "How many who filed in your month have their answer, from DOL's files and the timelines people share" },
     { title: "An email the day it changes", desc: "When DOL or USCIS changes your case, and when the bulletin moves your priority date" },
   ],
