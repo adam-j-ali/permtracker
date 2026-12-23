@@ -114,3 +114,24 @@ describe("the recruitment stage's time-based progress", () => {
     expect(out.pages).toBeGreaterThan(0);
   });
 });
+
+describe("the numbers pass", () => {
+  setupSchedulerTests();
+
+  it("moves a wage request stored as a filed PERM back, and leaves a stage set by hand", async () => {
+    const t = createTestContext();
+    const number = "P-100-26152-966538";
+    const bare = { pwdDeterminationDate: undefined, jobOrderStartDate: undefined, jobOrderEndDate: undefined, sundayAdFirstDate: undefined, sundayAdSecondDate: undefined, noticeOfFilingStartDate: undefined, noticeOfFilingEndDate: undefined, pwdCaseNumber: number };
+    const wrong = await seed(t, bare);
+    const byHand = await seed(t, bare);
+    await t.run(async (ctx) => {
+      await ctx.db.patch(wrong.caseId, { caseNumber: number, caseStatus: "eta9089", progressStatus: "filed" });
+      await ctx.db.patch(byHand.caseId, { caseNumber: number, caseStatus: "eta9089", progressStatus: "filed", progressStatusOverride: true });
+    });
+
+    expect((await t.mutation(internal.progressRecompute.recomputePage, { scope: "numbers" })).changed).toBe(1);
+    expect((await wrong.read()).caseStatus).toBe("pwd");
+    expect((await wrong.read()).progressStatus).toBe("filed");
+    expect((await byHand.read()).caseStatus).toBe("eta9089");
+  });
+});

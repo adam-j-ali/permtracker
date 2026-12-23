@@ -46,9 +46,11 @@ export const recomputePage = internalMutation({
     numItems: v.optional(v.number()),
     /**
      * "roads": every open own road (ownRoad) whose status is set by its fields, brought up to the rule once, as when
-     * a step's own number came to start the step (statusCalculation.ts). Left out: the daily recruitment pass.
+     * a step's own number came to start the step (statusCalculation.ts). "numbers": every open case with a number in
+     * its DOL case number box, once, as when a wage request's number stopped reading as a filed PERM. Left out: the
+     * daily recruitment pass.
      */
-    scope: v.optional(v.literal("roads")),
+    scope: v.optional(v.union(v.literal("roads"), v.literal("numbers"))),
   },
   returns: pageResult,
   handler: async (ctx, args) => {
@@ -56,7 +58,7 @@ export const recomputePage = internalMutation({
     const page = await ctx.db.query("cases").paginate({ numItems, cursor: args.cursor ?? null });
     let changed = 0;
     for (const c of page.page) {
-      if (args.scope === "roads" ? !roadInScope(c) : !inScope(c)) continue;
+      if (!(args.scope === "roads" ? roadInScope(c) : args.scope === "numbers" ? numberInScope(c) : inScope(c))) continue;
       const want = ruleFor(c);
       if (want.caseStatus === c.caseStatus && want.progressStatus === c.progressStatus) continue;
       changed += 1;
@@ -69,7 +71,7 @@ export const recomputePage = internalMutation({
 
 /** Every page of `recomputePage` in turn, with the totals. A failure part way is safe to run again. */
 export const recomputeAll = internalAction({
-  args: { dryRun: v.optional(v.boolean()), scope: v.optional(v.literal("roads")) },
+  args: { dryRun: v.optional(v.boolean()), scope: v.optional(v.union(v.literal("roads"), v.literal("numbers"))) },
   returns: v.object({ dryRun: v.boolean(), read: v.number(), changed: v.number(), pages: v.number() }),
   handler: async (ctx, args) => {
     const dryRun = args.dryRun ?? false;
@@ -92,8 +94,18 @@ export const recomputeAll = internalAction({
   },
 });
 
-/** A person's own road, open, its status set by its fields: the roads pass's scope. */
+/** An open case whose status is set by its fields: not deleted, not the sample, not set by hand, not ended. */
+function openByRule(c: Doc<"cases">): boolean {
+  return c.deletedAt === undefined && c.isSample !== true && c.progressStatusOverride !== true && c.caseStatus !== "closed" && c.caseStatus !== "complete";
+}
+
+/** A person's own road: the roads pass's scope. */
 function roadInScope(c: Doc<"cases">): boolean {
-  return c.ownRoad === true && c.deletedAt === undefined && c.isSample !== true && c.progressStatusOverride !== true && c.caseStatus !== "closed" && c.caseStatus !== "complete";
+  return c.ownRoad === true && openByRule(c);
+}
+
+/** A green card case, anyone's, with a number in its DOL case number box: the numbers pass's scope. */
+function numberInScope(c: Doc<"cases">): boolean {
+  return !!c.caseNumber && (c.caseType === undefined || c.caseType === "green-card") && openByRule(c);
 }
 
