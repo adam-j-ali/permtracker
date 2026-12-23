@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * A receipt picked from the person's saved ones in the block search box is kept in this tab, so the block's list marks
- * its row, and the address opened carries the block alone.
+ * A receipt picked from the person's saved ones in the block search box is held in the page's memory, so the block's list
+ * marks its row; the browser's storage stays empty and the address opened carries the block alone.
  */
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,15 +15,22 @@ vi.mock("@/components/search/useOwnNumbers", async (actual) => ({
 }));
 
 const { BlockSearch } = await import("../BlockSearch");
+const { rememberedReceipt, rememberReceipt } = await import("@/lib/yourReceipt");
 
 describe("a saved receipt picked in the block search", () => {
-  beforeEach(() => sessionStorage.clear());
+  beforeEach(() => {
+    sessionStorage.clear();
+    localStorage.clear();
+    rememberReceipt("");
+  });
 
   it("is remembered for the block's list, and never put in the address", () => {
     render(<BlockSearch />);
     fireEvent.focus(screen.getByRole("textbox"));
     fireEvent.click(screen.getByRole("link", { name: /IOE0900000001/ }));
-    expect(sessionStorage.getItem("your-receipt")).toBe("IOE0900000001");
+    expect(rememberedReceipt()).toBe("IOE0900000001");
+    expect(sessionStorage.length).toBe(0);
+    expect(localStorage.length).toBe(0);
     expect(push).toHaveBeenCalledWith("/uscis-receipt-blocks/IOE09000");
   });
 });
