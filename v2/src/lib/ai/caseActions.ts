@@ -162,7 +162,6 @@ function workVisaArgs(details: readonly { field: string; value: string }[] | und
   return out;
 }
 
-/** "Acme for J.D. (Engineer)", each part only when the case has it; a case with no employer is "A case". */
 /** Field names in the words the case form uses. */
 export const FIELD_LABELS: Record<string, string> = {
   ...WORK_VISA_FIELD_LABELS,
