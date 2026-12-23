@@ -3111,15 +3111,17 @@ export const importedCase = v.object({
 });
 
 /**
- * The stage an import file's case is stored at. A PERM case keeps the one its file gives. A citizenship, asylum, TPS or
- * other personal case follows its dates as the form's does, since a person's own sheet rarely has a stage column; the
- * file's stage stays when it was set by hand, when the case is closed or complete, or when the dates say nothing yet.
+ * The stage an import file's case is stored at. The file's own stage is kept, and what the file leaves out comes from
+ * the case's dates, by the form's rule. A citizenship, asylum, TPS or other personal case follows its dates even past
+ * the stage its file names, unless that was set by hand, the case is closed or complete, or the dates say nothing yet.
  */
 function importedStage(c: Infer<typeof importedCase>, dated: Omit<CaseCreateArgs, "notes">): Pick<StoredCase, "caseStatus" | "progressStatus"> {
-  const given = { caseStatus: c.caseStatus ?? "pwd", progressStatus: c.progressStatus ?? "working" };
+  const own = stageFromDates(dated);
+  const caseStatus = c.caseStatus ?? own.caseStatus;
+  // The dates' progress belongs to the dates' stage, so a file that names another stage alone starts it at "working".
+  const given = { caseStatus, progressStatus: c.progressStatus ?? (caseStatus === own.caseStatus ? own.progressStatus : "working") };
   const personal = !!c.caseBasis && PERSONAL_ONLY_BASES.has(c.caseBasis);
   if (!personal || c.progressStatusOverride || given.caseStatus === "closed" || given.caseStatus === "complete") return given;
-  const own = stageFromDates(dated);
   return own.progressStatus === "working" ? given : { caseStatus: own.caseStatus, progressStatus: own.progressStatus };
 }
 
