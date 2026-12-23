@@ -149,6 +149,7 @@
     { "id": "rfi-how-long", "step": "perm", "question": "How long does a PERM case stay at RFI?", "page": "/guides/perm-rfi-response-time#how-long-a-case-stays-at-rfi", "asks": ["rfi + how long + stay|stays|sit|sits|take|takes|at rfi"] },
     { "id": "rfi-outcome", "step": "perm", "question": "How do PERM RFIs usually end, certified or denied?", "page": "/guides/perm-rfi-response-time#how-rfis-end", "asks": ["rfi|rfis + end|ends|outcome|certified or denied|approval rate|chance"] },
     { "id": "nord-next", "step": "perm", "question": "What should I do if my PERM shows NORD issued?", "page": "/guides/perm-nord-issued-meaning#what-to-do-if-your-case-shows-it", "asks": ["nord + what should|what to do|do if|next"] },
+    { "id": "nord-odds", "step": "perm", "question": "How many PERM cases are certified after a NORD?", "page": "/perm-rfi-audit/nord-issued#after", "asks": ["nord + odds|chance|chances|certified|approved|approve|percent|success|happens|after"] },
     { "id": "nord-end", "step": "perm", "question": "Is a NORD the end of my PERM case?", "page": "/perm-rfi-audit/nord-issued", "asks": ["nord + end|over|final|dead"] },
     { "id": "h1b-after-denial", "step": "perm", "question": "Can my H-1B be extended after a PERM denial?", "page": "/perm-rfi-audit/nord-issued", "asks": ["h1b|h 1b|h-1b + extension|extend|extended + denial|denied|nord"] },
     { "id": "nord-means", "step": "perm", "question": "What does NORD issued mean on a PERM case?", "page": "/guides/perm-nord-issued-meaning", "asks": ["nord + mean|means|meaning|issued|what"] },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { moveLabel, movesFrom, parseRfiPath, reconsiderationOutcome, type Move } from "../stageMoves";
+import { moveLabel, movesFrom, parseRfiPath, reconsiderationOutcome, standingNow, type Move } from "../stageMoves";
 
 // Counts shaped like the Oct 15 2026 doc.
 const EXITS: Move[] = [
@@ -50,6 +50,43 @@ describe("motions to reconsider", () => {
 
   it("claims no rate from a handful", () => {
     expect(reconsiderationOutcome(EXITS.filter((m) => m.from !== "RECONSIDERATION APPEALS").concat({ from: "RECONSIDERATION APPEALS", to: "CERTIFIED", n: 5 }))).toBeNull();
+  });
+});
+
+describe("where a step's cases stand today", () => {
+  const left = (caseNumber: string, to: string, nowStatus: string | null = to) => ({ caseNumber, to, nowStatus });
+  const many = Array.from({ length: 20 }, (_, i) => left(`d${i}`, "DENIED"));
+
+  it("counts each case once, by the status it holds now, and the ones still there", () => {
+    const got = standingNow("NORD ISSUED", 7, [
+      ...many,
+      left("a", "REQUEST FOR REVIEW", "BALCA APPEALS"),
+      left("b", "REQUEST FOR REVIEW", "DENIED - BALCA DISMISSED"),
+      // DOL took the notice back, then certified it: two moves, one case, one outcome.
+      left("c", "RECONSIDERATION APPEALS", "CERTIFIED"),
+      left("c", "RECONSIDERATION APPEALS", "CERTIFIED"),
+      // Left and came back: it's among the seven still there.
+      left("d", "RECONSIDERATION APPEALS", "NORD ISSUED"),
+      left("e", "DENIED", null),
+    ])!;
+    expect(got.total).toBe(31);
+    expect(Object.fromEntries(got.rows.map((r) => [r.label, r.n]))).toEqual({
+      Certified: 1,
+      "Denied, final": 22,
+      "With BALCA for review": 1,
+      "Still at this step": 7,
+    });
+    expect(got.rows.reduce((sum, r) => sum + r.share, 0)).toBeCloseTo(1);
+  });
+
+  it("never calls a refused reconsideration final while a review is open to it", () => {
+    const got = standingNow("RECONSIDERATION APPEALS", 0, [...many, left("n", "NORD ISSUED")])!;
+    expect(got.rows.find((r) => r.label === "Refused, a review still open")?.n).toBe(1);
+  });
+
+  it("draws nothing from a handful, or before any case has left", () => {
+    expect(standingNow("NORD ISSUED", 3, many.slice(0, 5))).toBeNull();
+    expect(standingNow("NORD ISSUED", 80, [])).toBeNull();
   });
 });
 
