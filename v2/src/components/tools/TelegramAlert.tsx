@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowSquareOutIcon, CaretRightIcon, TelegramLogoIcon, WarningIcon } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, CaretRightIcon, WarningIcon } from "@phosphor-icons/react";
+import { BrandMark } from "@/components/ui/brand-mark";
 
 import { Button } from "@/components/ui/button";
 import { EMPLOYER_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON } from "@/lib/alertChannels";
@@ -72,7 +73,7 @@ export function TelegramAlert({ path, fields, explanation, className }: Telegram
             <>
               <Button asChild variant="outline">
                 <a href={state.url} target="_blank" rel="noopener noreferrer">
-                  <TelegramLogoIcon weight="bold" aria-hidden="true" />{" "}
+                  <BrandMark brand="telegram" />{" "}
                   Open Telegram, tap Start{" "}
                   <ArrowSquareOutIcon weight="bold" aria-hidden="true" />
                   <span className="sr-only"> (opens in a new tab)</span>
@@ -84,7 +85,7 @@ export function TelegramAlert({ path, fields, explanation, className }: Telegram
             </>
           ) : (
             <Button type="button" variant="outline" onClick={makeLink} loading={state.kind === "working"}>
-              <TelegramLogoIcon weight="bold" aria-hidden="true" />{" "}
+              <BrandMark brand="telegram" />{" "}
               Get it on Telegram
             </Button>
           )}{" "}
