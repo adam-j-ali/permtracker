@@ -51,6 +51,7 @@ import {
   type CaseRoad,
   rfeFormOf,
   caseBasisOf,
+  petitionFormOf,
 } from "@/lib/perm";
 import { PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
 import { useCallback, useEffect, useRef, useMemo, useState } from "react";
@@ -824,7 +825,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
           </CollapsibleSection>
         ) : road === "petition" ? (
           /* A category that needs no labor certification: the petition is the case's first step */
-          <CollapsibleSection name="i140" title="I-140 (Immigrant Petition)" state={sectionStates.i140} onToggle={() => toggleSection("i140")} description="I-140 petition filing, receipt, and approval">
+          <CollapsibleSection name="i140" title={`${petitionFormOf(formData)} (Immigrant Petition)`} state={sectionStates.i140} onToggle={() => toggleSection("i140")} description={`${petitionFormOf(formData)} petition filing, receipt, and approval`}>
             <I140Section />
           </CollapsibleSection>
         ) : (

@@ -36,6 +36,7 @@ import {
 } from "./action-config";
 import { caseWriteErrorMessage } from "@/lib/caseWriteErrors";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { petitionFormOf } from "@/lib/perm";
 
 // ============================================================================
 // TYPES
@@ -452,7 +453,7 @@ export function QuickEditFields({
           return (
             <div key={field.name} className="space-y-1">
               <label htmlFor={`${formId}-${field.name}`} className="text-sm font-medium text-muted-foreground">
-                {journalAd ? "Professional journal ad" : keepWhole(field.label)}
+                {journalAd ? "Professional journal ad" : keepWhole(field.label.replace("I-140", petitionFormOf(caseData)))}
               </label>
               <DateInput
                 id={`${formId}-${field.name}`}

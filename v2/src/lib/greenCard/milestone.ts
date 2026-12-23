@@ -88,7 +88,8 @@ function milestoneOf(s: MilestoneRoadStep, steps: readonly MilestoneRoadStep[]):
   const days = s.started && s.ended && s.started < s.ended ? daysBetween(s.started, s.ended) : null;
   return {
     id: s.id,
-    title: MILESTONE_STEPS[s.id]?.done ?? `${s.name} done`,
+    // The petition step carries its own form's name (I-360, I-526).
+    title: s.id === "i140" ? `${s.name} approved` : (MILESTONE_STEPS[s.id]?.done ?? `${s.name} done`),
     name: s.name,
     started: s.started,
     ended: s.ended!,
@@ -109,13 +110,13 @@ export function milestonePicture(m: Milestone): TimelineCard {
   const words = MILESTONE_STEPS[m.id] ?? { done: m.title, word: "Approved", noun: "approval" };
   const marks = [
     ...(m.started ? [{ on: m.started, code: null, label: "Filed", kind: "step" as const }] : []),
-    { on: m.ended, code: null, label: words.done, kind: "decision" as const },
+    { on: m.ended, code: null, label: m.title, kind: "decision" as const },
   ];
   const months = m.days !== null ? Math.round(m.days / 30.44) : null;
   const took = m.days === null ? null : m.days >= 60 ? `about ${months} months` : `${m.days} ${m.days === 1 ? "day" : "days"}`;
   return {
     form: m.name,
-    name: took ? `${words.word} in ${took}` : words.done,
+    name: took ? `${words.word} in ${took}` : m.title,
     office: null,
     start: m.started ? { on: m.started, how: "filed" } : null,
     end: { on: m.ended, decided: true },
