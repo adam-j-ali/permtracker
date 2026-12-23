@@ -156,3 +156,16 @@ describe("an own road's immigration court", () => {
     }
   });
 });
+
+describe("an EB-5 card's conditions", () => {
+  const eb5 = { _id: ID, caseBasis: "employment", ebCategory: "EB-5", greenCardPath: "adjustment", i485ApprovalDate: "2998-06-02" };
+  const link = () => screen.queryByRole("link", { name: "How long an I-829 takes" });
+
+  it("name the I-829's 90 days under the card, received or not, and only on an EB-5", () => {
+    for (const [more, shown] of [[{}, true], [{ cardReceivedDate: "2998-07-01" }, true], [{ ebCategory: "EB-2" }, false]] as const) {
+      const { unmount } = render(<MyCaseDetails caseId={ID} caseData={{ ...eb5, ...more }} />);
+      expect(!!link(), JSON.stringify(more)).toBe(shown);
+      unmount();
+    }
+  });
+});

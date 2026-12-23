@@ -35,6 +35,7 @@ import { CardMailNote } from "./CardMailNote";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
 import { AsylumCourtClockNote } from "./AsylumCourtClockNote";
 import { SavedFactAsk } from "./SavedFactAsk";
+import { InvestorConditionsNote } from "./InvestorConditionsNote";
 import { CourtHearingsCard } from "./CourtHearingsCard";
 import { TpsDesignationNote } from "./TpsDesignationNote";
 import { TravelBanNote } from "./TravelBanNote";
@@ -1616,7 +1617,15 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
     return <RoadStepEstimate caseData={caseData} step={step.key as CaseRoadStepId} className="mt-3" />;
   }
   // An approved I-485 waiting for its card (never a consulate's visa): how long the card took for the people who shared dates.
-  if (step.key === "card" && step.state === "now" && caseData && caseData.i485ApprovalDate) return <CardMailNote caseData={caseData} className="mt-3" />;
+  // An EB-5's card has conditions, so its I-829 comes next, whether the card has arrived or not.
+  if (step.key === "card" && caseData) {
+    return (
+      <>
+        {step.state === "now" && caseData.i485ApprovalDate ? <CardMailNote caseData={caseData} className="mt-3" /> : null}{" "}
+        <InvestorConditionsNote caseData={caseData} className="mt-3" />
+      </>
+    );
+  }
   // A green card road's pending petition (a family road's I-130, else the I-140): when it's likely decided, by the one
   // rule the home and the timeline read.
   if (step.key === "petition" && step.state === "now" && caseData) {
