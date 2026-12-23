@@ -419,7 +419,7 @@ export function LoginPageClient() {
           <div className="flex items-center justify-end">
             <NavLink
               href={resetHref}
-              className="text-sm font-bold hover:text-primary-text hover:underline hover:underline-offset-4 transition-colors"
+              className="inline-flex min-h-11 items-center text-sm font-bold hover:text-primary-text hover:underline hover:underline-offset-4 transition-colors"
               spinnerSize={12}
             >
               Forgot password?
