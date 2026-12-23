@@ -82,6 +82,7 @@ import {
 import { MS_PER_DAY, daysBetween, easternDay, emailStamp } from "./lib/time";
 import { countLiveCases } from "./lib/liveCases";
 import { givenNameOf } from "./lib/caseLabel";
+import { titleForCase } from "./lib/caseNameInTitles";
 import { ASYLUM_INTERVIEW_REMINDER_TYPE, asylumInterviewReminderDue } from "./lib/asylumInterview";
 import { roadDaysDue, roadDaysFor } from "./lib/roadDays";
 import { personalDocDatesOpen, withPersonalDocDatesWhileOpen } from "./lib/personalDocDates";
@@ -1299,7 +1300,7 @@ export const enforceDeadlinesForAllUsers = internalAction({
           if (!violation || violation.suggestedAction !== "close") continue;
 
           step = `closing case ${caseDoc._id}`;
-          const title = generateClosureTitle(violation);
+          const title = titleForCase(generateClosureTitle(violation), caseDoc);
           const message = generateClosureMessage(
             violation,
             caseDoc.employerName,

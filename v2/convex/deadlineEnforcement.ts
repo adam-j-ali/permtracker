@@ -32,6 +32,7 @@ import {
 } from "./lib/deadlineEnforcementHelpers";
 import { noticeOwnChange } from "./lib/caseActivityNotice";
 import { caseInSentence, givenNameOf } from "./lib/caseLabel";
+import { titleForCase } from "./lib/caseNameInTitles";
 import { formatCaseStatus } from "./lib/notificationHelpers";
 import { logUpdate } from "./lib/audit";
 import { scheduleCalendarSync } from "./lib/calendarSyncHelpers";
@@ -157,7 +158,7 @@ export const checkAndEnforceDeadlines = mutation({
         });
 
         // Create notification
-        const title = generateClosureTitle(violation);
+        const title = titleForCase(generateClosureTitle(violation), caseDoc);
         const message = generateClosureMessage(
           violation,
           caseDoc.employerName,
@@ -516,7 +517,7 @@ export const noteClosableCases = internalMutation({
         userId: c.userId,
         caseId: c._id,
         type: "system",
-        title: CLOSURE_HINT_TITLE,
+        title: titleForCase(CLOSURE_HINT_TITLE, c),
         message: closureHintMessage(violation),
         priority: "high",
         deadlineType: violation.type,
@@ -587,9 +588,9 @@ export const closeExpiredCase = mutation({
       });
     }
 
-    // The hint is answered.
+    // The hint is answered, whether or not its title begins with the case's name.
     for await (const n of ctx.db.query("notifications").withIndex("by_case_id", (q) => q.eq("caseId", caseId))) {
-      if (n.title === CLOSURE_HINT_TITLE && !n.isRead) await ctx.db.patch(n._id, { isRead: true, readAt: now, updatedAt: now });
+      if (n.title.endsWith(CLOSURE_HINT_TITLE) && !n.isRead) await ctx.db.patch(n._id, { isRead: true, readAt: now, updatedAt: now });
     }
 
     await noticeOwnChange(ctx, {

@@ -4,7 +4,7 @@
  * the case says it can be closed, and the account gets one notice in the app (never an email), with a way to close it
  * or to turn auto-close on.
  */
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import {
   createTestContext,
   createAuthenticatedContext,
@@ -162,6 +162,9 @@ describe("the closure hint", () => {
 
 describe("closing a case from the hint", () => {
   setupSchedulerTests();
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
 
   it("closes it with the reason the determination gives, and clears its hint", async () => {
     const t = createTestContext();
@@ -175,6 +178,21 @@ describe("closing a case from the hint", () => {
     const c = await t.run((ctx) => ctx.db.get(id));
     expect([c?.caseStatus, c?.closureReason, typeof c?.closedAt]).toEqual(["closed", "pwd_expired", "number"]);
     expect(await hintsOf(t, userId)).toHaveLength(0);
+  });
+
+  it("clears a hint whose title begins with the case's name", async () => {
+    vi.stubEnv("CASE_NAME_IN_TITLES_OPEN", "on");
+    const t = createTestContext();
+    const { authT, userId } = await account(t, "Namer", false);
+    const id = await authT.mutation(api.cases.create, expired());
+    await t.run((ctx) => ctx.db.patch(id, { roadName: "Mom's green card" }));
+    await finishScheduledFunctions(t);
+    await runHintPass(t);
+    const hints = () =>
+      t.run(async (ctx) => (await ctx.db.query("notifications").collect()).filter((n) => n.userId === userId && !n.isRead && n.title.endsWith("This case can be closed")));
+    expect((await hints()).map((n) => n.title)).toEqual(["Mom's green card: This case can be closed"]);
+    await authT.mutation(api.deadlineEnforcement.closeExpiredCase, { caseId: id });
+    expect(await hints()).toHaveLength(0);
   });
 
   it("refuses a case the determination doesn't end, and another account's case", async () => {

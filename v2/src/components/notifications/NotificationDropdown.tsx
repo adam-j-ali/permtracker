@@ -194,6 +194,8 @@ function NotificationItem({
               : "font-bold text-foreground font-heading"
           )}
           title={notification.title}
+          // A case's alert can begin with the name its owner gave it.
+          data-private={notification.caseId ? true : undefined}
         >
           {keepWhole(notification.title)}
         </p>{" "}

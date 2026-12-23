@@ -13,6 +13,8 @@ import { calendarCaseRow, calendarSyncCase } from "../lib/caseDates";
 import { formatEventTitle } from "../lib/calendarHelpers";
 import { extractCalendarEvents } from "../lib/calendarEventExtractor";
 import { calendarPreferencesOf } from "../lib/calendarTypes";
+import { raiseCaseNotice } from "../lib/caseChangeNotice";
+import { titleForCase } from "../lib/caseNameInTitles";
 import { clientCaseView } from "../lib/clientCaseLinks";
 import { reminderConfirmPurpose } from "../lib/reminderRecipients";
 import { easternDay } from "../lib/time";
@@ -98,7 +100,38 @@ describe("a case its owner named", () => {
     expect(list[0]!.caseInfo).toMatchObject({ roadName: NAME });
   });
 
+  it("begins its alerts' titles only while CASE_NAME_IN_TITLES_OPEN is on", async () => {
+    const { t, caseId } = await setup();
+    const titles = async () => {
+      await t.run(async (ctx) => {
+        for (const n of await ctx.db.query("notifications").collect()) await ctx.db.delete(n._id);
+      });
+      await t.action(internal.deadlineDigest.runDeadlineReminders, {});
+      await t.run(async (ctx) => {
+        await raiseCaseNotice(ctx as never, (await ctx.db.get(caseId))!, {
+          title: "DOL updated this case", message: "", previousStatus: "", newStatus: "", isFinal: false, changeType: "stage", email: false,
+        });
+      });
+      return (await t.run((ctx) => ctx.db.query("notifications").collect())).map((n) => n.title);
+    };
+    for (const off of [undefined, "", "off", "true"]) {
+      vi.stubEnv("CASE_NAME_IN_TITLES_OPEN", off as string);
+      expect((await titles()).join(" "), String(off)).not.toContain("Maryam");
+    }
+    const plain = await titles();
+    expect(plain).toHaveLength(2);
+    vi.stubEnv("CASE_NAME_IN_TITLES_OPEN", "on");
+    expect(await titles()).toEqual(plain.map((x) => `${NAME}: ${x}`));
+    await finishScheduledNow(t);
+  });
+
+  it("puts only a given name in a title, never the employer or the person", () => {
+    vi.stubEnv("CASE_NAME_IN_TITLES_OPEN", "on");
+    expect(titleForCase("PWD expires in 7 days", { employerName: "ACME Robotics", beneficiaryIdentifier: "M.A.", roadName: " " })).toBe("PWD expires in 7 days");
+  });
+
   it("never reaches the second person's reminder about the same case", async () => {
+    vi.stubEnv("CASE_NAME_IN_TITLES_OPEN", "on");
     const { t, owner, caseId } = await setup();
     await owner.mutation(api.reminderRecipients.invite, { caseId, email: "para@firm.example" });
     await finishScheduledNow(t);

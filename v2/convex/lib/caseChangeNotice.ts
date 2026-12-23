@@ -10,6 +10,7 @@ import type { MutationCtx } from "../_generated/server";
 import { buildUserNotificationPrefs, shouldSendEmail } from "./notificationHelpers";
 import { emailStamp } from "./time";
 import { givenNameOf } from "./caseLabel";
+import { titleForCase } from "./caseNameInTitles";
 
 export interface CaseNotice {
   title: string;
@@ -32,7 +33,7 @@ export async function raiseCaseNotice(ctx: MutationCtx, caseDoc: Doc<"cases">, n
     userId: caseDoc.userId,
     caseId: caseDoc._id,
     type: "status_change",
-    title: n.title,
+    title: titleForCase(n.title, caseDoc),
     message: n.message,
     priority: n.isFinal ? "high" : "normal",
     isRead: false,
