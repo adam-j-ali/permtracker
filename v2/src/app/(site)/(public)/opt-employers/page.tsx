@@ -234,8 +234,7 @@ export default async function OptEmployersPage() {
           </p>{" "}
           {schools && searchOn() ? (
             <p>
-              DHS&apos;s list of {longDate(schools.listedOn)} names {formatInt(schools.campuses)} campuses certified to enrol F-1
-              or M-1 students.{" "}
+              DHS&apos;s list of {longDate(schools.listedOn)} names {formatInt(schools.campuses)}<KeepWhole>{" campuses certified to enrol F-1 or M-1 students."}</KeepWhole>{" "}
               <Link href={searchRows("sevp-schools", {})} className="link">
                 Search the certified schools
               </Link>
