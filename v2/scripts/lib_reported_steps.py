@@ -19,6 +19,8 @@ with open(os.path.join(HERE, "data", "reported_steps.json"), encoding="utf-8") a
     _WORDS = json.load(_f)
 STEPS: list[dict] = _WORDS["steps"]
 CATEGORIES: dict[str, str] = _WORDS["categories"]
+#: The figures' own names for a kind of a step, as the search's fields (src/lib/stepPlaces.ts stepSearchHref).
+ALSO_CALLED: dict[str, dict] = _WORDS["alsoCalled"]
 with open(os.path.join(HERE, "..", "src", "lib", "uscisOffices.json"), encoding="utf-8") as _f:
     OFFICES = {o["code"]: f"{o['name']}, {o['state']}" if o.get("state") else o["name"] for o in json.load(_f)}
 

@@ -5,6 +5,8 @@
  */
 import { postNameFromSlug } from "@convex/lib/consularReport";
 
+import reported from "../../scripts/data/reported_steps.json";
+import { SEARCH_PATH } from "./search/address";
 import { officeByCode, officeHref } from "./uscisOffices";
 
 export interface PlaceRow {
@@ -45,11 +47,25 @@ export interface PlaceName {
   kind: PlaceRow["kind"];
 }
 
+const ALSO_CALLED: Readonly<Record<string, Readonly<Record<string, string>>>> = reported.alsoCalled;
+
+/** The same step in the master search, by place, where it also takes a category, a country, a month and the rest. */
+export function stepSearchHref(key: string, kind: PlaceRow["kind"]): string {
+  const [basis, id] = key.split(":") as [string, string];
+  const set = "reported-steps";
+  const q = new URLSearchParams({ programs: set, [`${set}.by`]: kind === "post" ? "consulate" : kind });
+  for (const [field, v] of Object.entries(ALSO_CALLED[id] ?? { step: id })) q.set(`${set}.${field}`, v);
+  if (kind !== "post") q.set(`${set}.kind`, basis);
+  return `${SEARCH_PATH}?${q}`;
+}
+
 /** One step's choice: its rows as [place index, people, middle wait, 9 in 10]. */
 export interface PickedStep {
   key: string;
   label: string;
   rows: [number, number, number | null, number | null][];
+  /** The same step in the master search. */
+  search: string;
 }
 
 export interface PackedStepPlaces {
@@ -88,7 +104,7 @@ export function packStepPlaces(data: StepPlaces, ids?: readonly string[], basis?
         }
         return [i, p.n, p.median, p.p90];
       });
-      steps.push({ key: `${b}:${s.id}`, label: b === "family" && !basis ? `${s.label} (family-based)` : s.label, rows });
+      steps.push({ key: `${b}:${s.id}`, label: b === "family" && !basis ? `${s.label} (family-based)` : s.label, rows, search: stepSearchHref(`${b}:${s.id}`, s.places[0]?.kind ?? "office") });
     }
   }
   return steps.length ? { places, steps } : null;

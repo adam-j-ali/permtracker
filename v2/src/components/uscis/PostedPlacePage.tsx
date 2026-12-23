@@ -20,7 +20,7 @@ export const POSTED_PLACE_WORDS: Readonly<Record<string, { title: string; descri
   SCD: {
     title: "USCIS Service Center Processing Times",
     description: "The one processing time USCIS posts for all its service centers together, form by form, with the posting date.",
-    does: "Service Center Operations runs USCIS's service centers, which decide cases on paper, and USCIS posts their times together here.",
+    does: "Service Center Operations is USCIS's name for its service centers together. USCIS posts one time for all of them, form by form.",
   },
   IPO: {
     title: "Immigrant Investor Program Office Times",
@@ -35,7 +35,7 @@ export const POSTED_PLACE_WORDS: Readonly<Record<string, { title: string; descri
   IOP: {
     title: "Refugee and International Operations Times",
     description: "What USCIS posts for Form I-730, the refugee and asylee relative petition, at Refugee and International Operations.",
-    does: "Refugee and International Operations starts Form I-730, a refugee's or asylee's petition for a spouse or child.",
+    does: "Refugee and International Operations handles Form I-730, a refugee's or asylee's petition for a spouse or child.",
   },
 };
 
