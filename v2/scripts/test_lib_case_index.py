@@ -218,6 +218,7 @@ def check_report_rows() -> None:
     check("a consulate's name; premium said and not paid is a no", pick(r, "office", "post", "premium"), (None, "Mumbai", "no"))
     check("premium it never mentions is neither", ci.report_row({**base, "i140_receipt": "2024-02-01"})["premium"], None)
     check("a report that isn't listed is never a row", ci.report_row({**base, "listed": "0"}), None)
+    check("nor is a listed one that doesn't show", ci.report_row({**base, "shows": "0"}), None)
     check("a report with no id is never listed", ci.report_row({"shows": "1", "listed": "1"}), None)
     check("a timeline or a consulate report shared on this site is never a row: the policy says a list never shows its "
           "exact dates", (ci.report_row({**base, "case_id": "timeline:1", "listed": "0", "i485_receipt": "2025-05-01"}),

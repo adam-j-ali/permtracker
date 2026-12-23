@@ -60,6 +60,7 @@ const APPROVED: readonly (readonly [heading: string, text: string])[] = [
   ["id=\"uscis-receipt-alerts\"", "The same is true of receipt numbers you paste into your account's list"],
   ["Case Data", "We use them only to show your case's steps, to show when USCIS recommends filing your renewal, to remind you of them, and to email you when USCIS moves your I-821D"],
   ["Case Data", "We use them only to show your case's steps, to show the re-registration window the Federal Register sets for your country, to remind you of it, and in your Monday email"],
+  ["Case Data", "We use them only to show your case's steps, to work out your work permit clock and the day your annual asylum fee is due, and to remind you before your interview"],
 ];
 
 describe("the privacy lines approved on December 22 2026", () => {

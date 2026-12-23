@@ -252,8 +252,8 @@ export default function PrivacyPage() {
                 <KeepWhole>
                   {"For an asylum case, if you enter them: the day your I-589 was filed and its receipt number, " +
                     "the asylum office, and the dates of your interview and the decision. We use them only to show " +
-                    "your case's steps, to work out your work permit clock, and to remind you before your " +
-                    "interview. We never ask for your A-number, and none of this shows on any public page"}
+                    "your case's steps, to work out your work permit clock and the day your annual asylum fee is due, " +
+                    "and to remind you before your interview. We never ask for your A-number, and none of this shows on any public page"}
                 </KeepWhole>
               </li>{" "}
               <li>

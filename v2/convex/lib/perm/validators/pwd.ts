@@ -2,7 +2,7 @@ import { parseISO, isBefore, isValid } from 'date-fns';
 import type { ValidationResult, ValidationIssue, CaseData } from '../types';
 import { createValidationResult } from '../types';
 import { calculatePWDExpiration } from '../calculators/pwd';
-import { getTodayISO, error, warning } from '../utils/validation';
+import { getTodayISO, error, warning, inWords } from '../utils/validation';
 
 /**
  * Input data for PWD validation.
@@ -76,7 +76,7 @@ export function validatePWD(input: PWDValidationInput): ValidationResult {
       warnings.push(warning(
         'V-PWD-03',
         'pwd_expiration_date',
-        `PWD expiration date should be ${expected} based on determination date. Current value: ${pwd_expiration_date}`,
+        `PWD expiration date should be ${inWords(expected)} based on determination date. Current value: ${inWords(pwd_expiration_date)}`,
         '20 CFR 656.40(c)'
       ));
     }
@@ -89,7 +89,7 @@ export function validatePWD(input: PWDValidationInput): ValidationResult {
       warnings.push(warning(
         'V-PWD-04',
         'pwd_expiration_date',
-        `PWD has expired. Expiration date: ${pwd_expiration_date}`,
+        `PWD has expired. Expiration date: ${inWords(pwd_expiration_date)}`,
         '20 CFR 656.40(c)'
       ));
     }

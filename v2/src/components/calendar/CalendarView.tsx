@@ -52,6 +52,8 @@ export interface CaseDataForList {
   employerName: string;
   /** The name its owner gave the case (convex/lib/caseLabel.ts). */
   roadName?: string;
+  /** What the person's own calendar calls the case (accountCalendar.ts) */
+  ownName?: string;
   beneficiaryIdentifier: string;
   positionTitle: string;
   caseStatus: CaseStatus;

@@ -204,12 +204,12 @@ export function CalendarMobileList({
             {group.events.map((event) => {
               const caseData = caseDataMap?.get(event.caseId as string);
               // Extracted to local variable (React Compiler disabled; kept for SWC safety)
-              const name = caseData ? caseTitle(caseData) : "Unknown case";
+              const name = caseData ? (caseData.ownName ?? caseTitle(caseData)) : "Unknown case";
               // The employer the title ends with is drawn apart, so the privacy mask blurs it alone.
               const { what, employer } = splitEventTitle(event);
               // Under a title that ends with the employer: the job and the person. The employer again only when the
               // title doesn't name it ("Job order end: Atlas" over "Atlas" said it twice).
-              const sub = caseData ? (employer ? caseSubtitle(caseData) : caseOneLine(caseData)) : name;
+              const sub = caseData ? (employer ? caseSubtitle(caseData) : (caseData.ownName ?? caseOneLine(caseData))) : name;
               const stageColor = CALENDAR_STAGE_COLORS[event.stage] ?? "#6B7280";
               return (
                 <li key={event.id} className="relative border-b border-border">

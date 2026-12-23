@@ -1,7 +1,7 @@
 
 "use client";
 
-import { liveCases, type AccountCase } from "@/lib/myCase/accountCalendar";
+import { calendarCaseWords, liveCases, type AccountCase, type CalendarCaseWords } from "@/lib/myCase/accountCalendar";
 import { BackToMine } from "@/components/layout/BackToMine";
 import { caseTypeOf } from "@convex/lib/perm/workVisa";
 import { hasGreenCardDates } from "@convex/lib/perm/greenCard";
@@ -176,7 +176,7 @@ export function CalendarPageClient() {
     return (
       <>
         <BackToMine label="Back to your calendar" onBack={() => setEveryDeadline(false)} />
-        <CaseManagerCalendar />
+        <WaitingEveryDeadline />
       </>
     );
   }
@@ -193,7 +193,14 @@ function WaitingCalendar({ onShowAll }: { onShowAll: () => void }) {
   return <MyCalendar cases={rows} calendarRows={calendarRows} today={readerToday()} onShowAll={onShowAll} />;
 }
 
-function CaseManagerCalendar() {
+/** Every deadline for someone waiting: the same calendar, each case named as their own calendar names it. */
+function WaitingEveryDeadline() {
+  const cases = useQuery(api.cases.list, {});
+  const words = useMemo(() => calendarCaseWords((cases ?? []) as unknown as AccountCase[]), [cases]);
+  return <CaseManagerCalendar words={words} />;
+}
+
+function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCaseWords> }) {
   const router = useRouter();
 
   // State for visibility toggles (control query params)
@@ -260,12 +267,14 @@ function CaseManagerCalendar() {
         beneficiaryIdentifier: caseData.beneficiaryIdentifier,
         positionTitle: caseData.positionTitle,
         caseStatus: caseData.caseStatus,
+        ...(words?.get(String(caseData.id))?.ownName ? { ownName: words.get(String(caseData.id))!.ownName } : {}),
       });
 
       // Every field the row carries, as the event mapper reads it
       const calendarCaseData = toCalendarCaseData(caseData);
 
-      return caseToCalendarEvents(calendarCaseData);
+      const own = words?.get(String(caseData.id));
+      return caseToCalendarEvents(calendarCaseData).map((event) => ({ ...event, ...own }));
     });
 
     // Filter out hidden deadline types
@@ -274,7 +283,7 @@ function CaseManagerCalendar() {
     );
 
     return { events: filteredEvents, caseDataMap: dataMap };
-  }, [calendarCases, preferences]);
+  }, [calendarCases, preferences, words]);
 
   // The header counts deadlines only; recorded dates (a filed PWD, a placed
   // ad) sit on the calendar too but are not something still to meet.

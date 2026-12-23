@@ -63,7 +63,7 @@ describe("the waiting side's calendar", () => {
     const items = within(screen.getByRole("region", { name: "Coming up" })).getAllByRole("listitem");
     expect(items).toHaveLength(3);
     expect(within(items[1]!).getByText("Omar's card").closest("[data-private]")).not.toBeNull();
-    expect(items[2]).toHaveTextContent("Your green card after asylum");
+    expect(items[2]).toHaveTextContent("Your asylum case");
     expect(within(items[2]!).queryByRole("link")).toBeNull();
   });
 

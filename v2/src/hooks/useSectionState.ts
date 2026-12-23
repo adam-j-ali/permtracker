@@ -41,6 +41,8 @@ export interface SectionState {
   statusInfo?: string;
   isComplete: boolean;
   summary?: string;
+  /** An error to fix: said on a phone too, where other status words are hidden. */
+  needsFixing?: boolean;
 }
 
 export interface WindowStatus {

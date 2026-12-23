@@ -3,7 +3,7 @@ import type { ValidationResult, ValidationIssue } from '../types';
 import { createValidationResult } from '../types';
 import { calculateRFIDueDate } from '../calculators/rfi';
 import { RFI_DUE_DAYS, RFI_WARNING_DAYS } from '../constants';
-import { getTodayISO, error, warning } from '../utils/validation';
+import { getTodayISO, error, warning, inWords } from '../utils/validation';
 
 /**
  * Input data for RFI validation.
@@ -51,7 +51,7 @@ export function validateRFI(input: RFIValidationInput): ValidationResult {
       errors.push(error(
         'V-RFI-02',
         'rfi_due_date',
-        `RFI due date must be exactly ${RFI_DUE_DAYS} days after received date. Expected: ${expected}, Current: ${rfi_due_date}`
+        `RFI due date must be exactly ${RFI_DUE_DAYS} days after received date. Expected: ${inWords(expected)}, Current: ${inWords(rfi_due_date)}`
       ));
     }
   }
@@ -79,7 +79,7 @@ export function validateRFI(input: RFIValidationInput): ValidationResult {
       warnings.push(warning(
         'V-RFI-04',
         'rfi_submitted_date',
-        `RFI was submitted after the due date. Due: ${rfi_due_date}, Submitted: ${rfi_submitted_date}`
+        `RFI was submitted after the due date. Due: ${inWords(rfi_due_date)}, Submitted: ${inWords(rfi_submitted_date)}`
       ));
     }
   }
@@ -94,7 +94,7 @@ export function validateRFI(input: RFIValidationInput): ValidationResult {
       warnings.push(warning(
         'V-RFI-05',
         'rfi_due_date',
-        `RFI due date is approaching (${daysUntil} days remaining). Due: ${rfi_due_date}`
+        `RFI due date is approaching (${daysUntil} days remaining). Due: ${inWords(rfi_due_date)}`
       ));
     }
   }

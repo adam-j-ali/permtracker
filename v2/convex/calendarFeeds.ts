@@ -19,8 +19,8 @@ import { action, httpAction, internalMutation, internalQuery, mutation, query, t
 import { hashApiKey, randomBase62 } from "./lib/apiKeyFormat";
 import { extractUserIdFromAction, getCurrentUserId } from "./lib/auth";
 import { calendarSyncCase } from "./lib/caseDates";
-import { caseTitle, whoseCaseTitle } from "./lib/caseLabel";
-import { greenCardRoadTitle, type RoadCase } from "./lib/road/caseRoadView";
+import { caseTitle } from "./lib/caseLabel";
+import { caseNameOf, isOwnRow } from "./lib/caseWhose";
 import { extractCalendarEvents } from "./lib/calendarEventExtractor";
 import { formatCalendarEvent } from "./lib/calendarHelpers";
 import { APPOINTMENT_SYNC_OPEN, CALENDAR_FEED_OPEN, calendarPreferencesOf } from "./lib/calendarTypes";
@@ -62,17 +62,24 @@ export const listMine = query({
       on.set(f.caseId, f.createdAt);
     }
     const out: { caseId: Id<"cases">; name: string; employerName: string; beneficiaryIdentifier: string; onSince: number | null }[] = [];
+    const rows: Doc<"cases">[] = [];
     for await (const c of ctx.db.query("cases").withIndex("by_user_id", (q) => q.eq("userId", userId))) {
       if (c.deletedAt) continue;
+      rows.push(c);
+      if (rows.length >= 200) break;
+    }
+    // Which names say their kind is read over the cases still open, as the calendar page reads it.
+    const open = rows.filter((c) => c.caseStatus !== "closed");
+    for (const c of rows) {
+      const road = caseNameOf(c, open).title;
       out.push({
         caseId: c._id,
         // The app's one name for a case: whose it is first, then the employer, the person or the number.
-        name: whoseCaseTitle(c) ?? caseTitle(c, c.caseType && c.caseType !== "green-card" ? undefined : greenCardRoadTitle(c as unknown as RoadCase) ?? "Your case"),
+        name: isOwnRow(c) ? road : caseTitle(c, road),
         employerName: c.employerName ?? "",
         beneficiaryIdentifier: c.beneficiaryIdentifier ?? "",
         onSince: on.get(c._id) ?? null,
       });
-      if (out.length >= 200) break;
     }
     return out;
   },

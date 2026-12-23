@@ -29,6 +29,7 @@
 import { v } from "convex/values";
 
 import { internal } from "./_generated/api";
+import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation } from "./_generated/server";
 import { DELETED_CASE_DAYS } from "./lib/deletedCases";
 import { loggers } from "./lib/logging";
@@ -282,5 +283,40 @@ export const eraseDeletedCaseCopies = internalMutation({
       await ctx.scheduler.runAfter(0, internal.retention.eraseDeletedCaseCopies, args);
     }
     return out;
+  },
+});
+
+/** The words a person wrote or was sent, by table: what an old deletion row may still hold. */
+const DELETED_WORDS = {
+  notifications: ["title", "message"],
+  conversations: ["title", "summary"],
+  jobDescriptionTemplates: ["name", "description"],
+} as const;
+
+/**
+ * Takes the words out of the change log's older deletion rows. A deletion logs none now, so there's nothing for a
+ * timer to do: it's run by hand. With no `approvedRows` it only counts, and with one it erases only while exactly that
+ * many rows hold words, so what goes is what was approved. The row's who, when and other facts stay.
+ */
+export const eraseDeletedWords = internalMutation({
+  args: { approvedRows: v.optional(v.number()) },
+  handler: async (ctx, { approvedRows }) => {
+    const byTable: Record<string, number> = {};
+    const holding: { id: Id<"auditLogs">; changes: NonNullable<Doc<"auditLogs">["changes"]> }[] = [];
+    for (const [table, words] of Object.entries(DELETED_WORDS)) {
+      byTable[table] = 0;
+      for await (const row of ctx.db
+        .query("auditLogs")
+        .withIndex("by_table_action_erased_and_timestamp", (q) => q.eq("tableName", table).eq("action", "delete"))) {
+        const kept = (row.changes ?? []).filter((c) => !(words as readonly string[]).includes(c.field));
+        if (kept.length === (row.changes ?? []).length) continue;
+        byTable[table]++;
+        holding.push({ id: row._id, changes: kept });
+      }
+    }
+    if (approvedRows === undefined) return { rows: holding.length, erased: 0, byTable };
+    if (approvedRows !== holding.length) throw new Error(`${holding.length} rows hold words, ${approvedRows} were approved: nothing erased`);
+    for (const { id, changes } of holding) await ctx.db.patch(id, { changes });
+    return { rows: holding.length, erased: holding.length, byTable };
   },
 });

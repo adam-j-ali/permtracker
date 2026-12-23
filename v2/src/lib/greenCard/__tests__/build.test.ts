@@ -446,7 +446,7 @@ describe("which case each line is for, when the account holds more than one", ()
     const control = build([{ ...job, eadFilingDate: "2026-06-01" }], [on(R.tps, "I-765", "job", "eadReceiptNumber")], {}, { stepFigures: FIGURES });
     // Assert
     expect(numberOf(h, R.tps)?.compare ?? null).toBeNull();
-    expect(numberOf(h, R.tps)?.whose?.title).toBe("Your Temporary Protected Status");
+    expect(numberOf(h, R.tps)?.whose?.title).toBe("Your TPS case");
     expect(numberOf(control, R.tps)?.compare).toMatch(/work permits for a pending I-485/);
   });
 });

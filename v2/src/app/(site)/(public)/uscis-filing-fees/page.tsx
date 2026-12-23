@@ -83,8 +83,8 @@ function FormRows({ row }: { row: FeeRow }) {
         <td colSpan={3} className="pb-2">
           <span className="block">{keepWhole(row.name)}</span>{" "}
           {row.plus ? <span className="mt-1 block text-sm text-soft">{keepWhole(row.plus)}</span> : null}{" "}
-          <span className="mt-1 block text-sm text-soft">
-            <NewTabLink href={row.source}>
+          <span className="block text-sm text-soft">
+            <NewTabLink href={row.source} className="min-h-11">
               <KeepWhole>{`${row.form} on USCIS's schedule`}</KeepWhole>
             </NewTabLink>
             {`, read ${formatAsOf(row.read)}`}
@@ -120,7 +120,7 @@ export default function UscisFilingFeesPage() {
         </p>{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
           {keepWhole("Every fee below is from USCIS's own ")}
-          <NewTabLink href={S.source}>fee schedule</NewTabLink>
+          <NewTabLink inline href={S.source}>fee schedule</NewTabLink>
           {keepWhole(`, Form G-1055, edition ${S.edition}. USCIS can change a fee, so check its page before you pay.`)}
         </p>
       </header>{" "}

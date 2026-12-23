@@ -21,7 +21,7 @@ import type { CaseStatus, ProgressStatus } from "./lib/perm/statusTypes";
 import { onTimeline, timelineSwitchFor } from "./lib/timelineShow";
 import { timeRangeValidator, type TimeRange } from "./lib/timelineRange";
 import { givenNameOf, whoseCaseTitle } from "./lib/caseLabel";
-import { greenCardRoadTitle, type RoadCase } from "./lib/road/caseRoadView";
+import { unnamedRowName } from "./lib/caseWhose";
 
 
 /**
@@ -196,14 +196,14 @@ interface TimelineCaseData extends CaseDeadlineDates, CaseGreenCardDates {
 }
 
 /**
- * A row's name: the one its owner gave it. A green card case with no employer to go by is named by its road, as its
- * card on the home page is, so two roads never both read "Your case".
+ * A row's name: the one its owner gave it. A case with no employer to go by is named as its own pages name it
+ * (lib/caseWhose.ts), so two roads never both read "Your case".
  */
-function rowNameOf(c: Doc<"cases">): { roadName?: string } {
+function rowNameOf(c: Doc<"cases">, cases: readonly Doc<"cases">[]): { roadName?: string } {
   const given = givenNameOf(c);
-  if (given.roadName || c.employerName || (c.caseType && c.caseType !== "green-card")) return given;
-  const road = greenCardRoadTitle(c as unknown as RoadCase);
-  return road ? { roadName: road } : {};
+  if (given.roadName) return given;
+  const name = unnamedRowName(c, cases);
+  return name ? { roadName: name } : {};
 }
 
 /**
@@ -232,7 +232,7 @@ export const getCasesForTimeline = query({
       id: caseDoc._id,
       employerName: caseDoc.employerName,
       // A family member's case is titled as theirs, by the name it was given or by whose it is.
-      ...(caseDoc.householdRole ? { roadName: whoseCaseTitle(caseDoc) ?? "" } : rowNameOf(caseDoc)),
+      ...(caseDoc.householdRole ? { roadName: whoseCaseTitle(caseDoc) ?? "" } : rowNameOf(caseDoc, allCases.filter((c) => c.caseStatus !== "closed"))),
       ...(caseDoc.caseType ? { caseType: caseDoc.caseType } : {}),
       positionTitle: caseDoc.positionTitle,
       caseStatus: caseDoc.caseStatus,

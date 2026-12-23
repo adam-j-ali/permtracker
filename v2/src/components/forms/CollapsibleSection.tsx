@@ -69,6 +69,8 @@ export function CollapsibleSection({
             </button>
           </h2>
           {description && <p className="mt-0.5 break-words text-sm text-muted-foreground">{description}</p>}
+          {/* A phone has no room beside the title, and an error must still show. */}
+          {state.needsFixing && statusInfo ? <p aria-hidden="true" className="mt-0.5 text-sm font-semibold text-data-warn-ink sm:hidden">{statusInfo}</p> : null}
         </div>
 
         <div className="flex shrink-0 items-center gap-3 text-sm">

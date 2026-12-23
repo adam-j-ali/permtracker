@@ -694,6 +694,10 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
     if (section) held.add(section);
   }
   const later = workVisa || ownSteps ? [] : laterSections([...baseStages, "greenCard"], sectionStates, held);
+  // A section with an error in it never reads as done: no green check, and no summary of what needs fixing.
+  const inError = new Set(Object.keys(mergedErrors).map((f) => getFieldSection(f)));
+  const shownState = (name: SectionName) =>
+    inError.has(name) ? { ...sectionStates[name], isComplete: false, summary: undefined, statusInfo: "Something here needs fixing", needsFixing: true } : sectionStates[name];
   const focusNext = useFocusNext();
 
   const scrollToField = useCallback(
@@ -820,38 +824,38 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
           </>
         ) : family ? (
           /* A family case's petition: the relative's I-130 */
-          <CollapsibleSection name="i130" title="I-130 (Petition for Alien Relative)" state={sectionStates.i130} onToggle={() => toggleSection("i130")} description="The family category, and the petition's filing, receipt, and decision">
+          <CollapsibleSection name="i130" title="I-130 (Petition for Alien Relative)" state={shownState("i130")} onToggle={() => toggleSection("i130")} description="The family category, and the petition's filing, receipt, and decision">
             <I130Section />
           </CollapsibleSection>
         ) : road === "petition" ? (
           /* A category that needs no labor certification: the petition is the case's first step */
-          <CollapsibleSection name="i140" title={`${petitionFormOf(formData)} (Immigrant Petition)`} state={sectionStates.i140} onToggle={() => toggleSection("i140")} description={`${petitionFormOf(formData)} petition filing, receipt, and approval`}>
+          <CollapsibleSection name="i140" title={`${petitionFormOf(formData)} (Immigrant Petition)`} state={shownState("i140")} onToggle={() => toggleSection("i140")} description={`${petitionFormOf(formData)} petition filing, receipt, and approval`}>
             <I140Section />
           </CollapsibleSection>
         ) : (
           <>
             {/* PWD Section */}
-            <CollapsibleSection name="pwd" title="PWD (Prevailing Wage Determination)" state={sectionStates.pwd} onToggle={() => toggleSection("pwd")} description="Prevailing wage filing and determination dates">
+            <CollapsibleSection name="pwd" title="PWD (Prevailing Wage Determination)" state={shownState("pwd")} onToggle={() => toggleSection("pwd")} description="Prevailing wage filing and determination dates">
               <PWDSection offeredWageOpen={offeredOpen} />
             </CollapsibleSection>
 
             {/* Recruitment Section */}
             {later.includes("recruitment") ? null : (
-            <CollapsibleSection name="recruitment" title="Recruitment" state={sectionStates.recruitment} onToggle={() => toggleSection("recruitment")} description="Sunday ads, job order, and notice of filing">
+            <CollapsibleSection name="recruitment" title="Recruitment" state={shownState("recruitment")} onToggle={() => toggleSection("recruitment")} description="Sunday ads, job order, and notice of filing">
               <RecruitmentSection />
             </CollapsibleSection>
             )}
 
             {/* ETA 9089 Section */}
             {later.includes("eta9089") ? null : (
-            <CollapsibleSection name="eta9089" title="ETA 9089 (PERM Application)" state={sectionStates.eta9089} onToggle={() => toggleSection("eta9089")} description="PERM application filing, audit, and certification">
+            <CollapsibleSection name="eta9089" title="ETA 9089 (PERM Application)" state={shownState("eta9089")} onToggle={() => toggleSection("eta9089")} description="PERM application filing, audit, and certification">
               <ETA9089Section />
             </CollapsibleSection>
             )}
 
             {/* I-140 Section */}
             {later.includes("i140") ? null : (
-            <CollapsibleSection name="i140" title="I-140 (Immigrant Petition)" state={sectionStates.i140} onToggle={() => toggleSection("i140")} description="I-140 petition filing, receipt, and approval">
+            <CollapsibleSection name="i140" title="I-140 (Immigrant Petition)" state={shownState("i140")} onToggle={() => toggleSection("i140")} description="I-140 petition filing, receipt, and approval">
               <I140Section />
             </CollapsibleSection>
             )}
@@ -860,7 +864,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
 
         {/* Green card Section: the I-485 or the consulate, and the card */}
         {workVisa || ownSteps || later.includes("greenCard") ? null : (
-        <CollapsibleSection name="greenCard" title="Green card (I-485 or consulate)" state={sectionStates.greenCard} onToggle={() => toggleSection("greenCard")} description={HEARING_DATES_OPEN ? "The path to the card, its dates and receipts, the visa bulletin line, and any immigration court hearings" : "The path to the card, its dates and receipts, and the visa bulletin line"}>
+        <CollapsibleSection name="greenCard" title="Green card (I-485 or consulate)" state={shownState("greenCard")} onToggle={() => toggleSection("greenCard")} description={HEARING_DATES_OPEN ? "The path to the card, its dates and receipts, the visa bulletin line, and any immigration court hearings" : "The path to the card, its dates and receipts, and the visa bulletin line"}>
           <GreenCardSection i485jOpen={i485jOpen} citizenshipOpen={citizenshipOpen} />
         </CollapsibleSection>
         )}

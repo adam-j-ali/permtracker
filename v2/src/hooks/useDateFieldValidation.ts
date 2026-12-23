@@ -7,7 +7,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { differenceInCalendarDays } from "date-fns";
-import { getAllDateConstraints, type DateConstraint } from "@/lib/forms/date-constraints";
+import { formatDateForDisplay, getAllDateConstraints, type DateConstraint } from "@/lib/forms/date-constraints";
 import { isSunday, isISODateString } from "@/lib/forms/case-form-schema";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import { JOB_ORDER_MIN_DAYS, secondAdInJournal } from "@/lib/perm";
@@ -103,14 +103,14 @@ function validateDateField(
   if (constraint?.min) {
     const minDate = new Date(constraint.min + "T00:00:00");
     if (date < minDate) {
-      return { error: `Date must be on or after ${constraint.min}.` };
+      return { error: `Date must be on or after ${formatDateForDisplay(constraint.min)}.` };
     }
   }
 
   if (constraint?.max) {
     const maxDate = new Date(constraint.max + "T00:00:00");
     if (date > maxDate) {
-      return { error: `Date must be on or before ${constraint.max}.` };
+      return { error: `Date must be on or before ${formatDateForDisplay(constraint.max)}.` };
     }
   }
 
