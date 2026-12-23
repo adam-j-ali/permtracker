@@ -433,8 +433,9 @@ const N400_OWN = N400_TEXT_FIELDS.filter((f) => f.startsWith("n400"));
 function readNaturalization(c: Record<string, unknown>): void {
   const word = (v: unknown) => (typeof v === "string" ? v.toLowerCase().replace(/[^a-z0-9]/g, "") : "");
   if (N400_WORDS.has(word(c.caseBasis)) || (!word(c.caseBasis) && !c.caseType && N400_OWN.some((f) => word(c[f])))) c.caseBasis = "n400";
-  const rule = /^(5|five|3|three)(years?)?(rule)?$/.exec(word(c.naturalizationPath))?.[1];
-  if (rule) c.naturalizationPath = rule === "5" || rule === "five" ? "five" : "three";
+  const rule = word(c.naturalizationPath).replace("years", "").replace("year", "").replace("rule", "");
+  if (rule === "5" || rule === "3") c.naturalizationPath = rule === "5" ? "five" : "three";
+  else if (rule === "five" || rule === "three") c.naturalizationPath = rule;
 }
 
 /**
