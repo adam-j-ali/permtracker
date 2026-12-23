@@ -68,3 +68,9 @@ export function countdownParts(daysUntil: number): { value: string; unit: string
 export function countShownDates(dates: object): number {
   return Object.entries(dates).filter(([key, value]) => key !== "created" && key !== "updated" && Boolean(value)).length;
 }
+
+/** A calendar event as one sentence, for its hover title. */
+export function eventSentence(what: string, daysUntil: number): string {
+  const words = countdownWords(daysUntil);
+  return `${what}, ${words.charAt(0).toLowerCase()}${words.slice(1)}.`;
+}
