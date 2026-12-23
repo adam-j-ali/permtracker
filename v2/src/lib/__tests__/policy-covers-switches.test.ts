@@ -272,7 +272,7 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     name: "QUEUE_CHANNELS_ON (a Telegram message when DOL's queue reaches a month)",
     on: QUEUE_CHANNELS_ON,
     heading: "Telegram Messages",
-    says: phrase("one visa bulletin line, the month DOL's queue reaches, or one employer's PERM cases."),
+    says: phrase("one visa bulletin line, the month DOL's queue reaches, a USCIS form and the month you filed it, or one employer's PERM cases."),
   },
   {
     name: "EMPLOYER_CHANNELS_ON (a browser notification when DOL moves one employer's cases)",
@@ -284,7 +284,7 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     name: "EMPLOYER_CHANNELS_ON (a Telegram message when DOL moves one employer's cases)",
     on: EMPLOYER_CHANNELS_ON,
     heading: "Telegram Messages",
-    says: phrase("the month DOL's queue reaches, or one employer's PERM cases."),
+    says: phrase("the month DOL's queue reaches, a USCIS form and the month you filed it, or one employer's PERM cases."),
   },
   {
     name: "TELEGRAM_ON (Telegram among the services)",
