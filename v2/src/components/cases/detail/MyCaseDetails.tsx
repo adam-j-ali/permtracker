@@ -36,9 +36,9 @@ import { StepEstimatesCard } from "./StepEstimatesCard";
 import { CardMailNote } from "./CardMailNote";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
 import { AsylumCourtClockNote } from "./AsylumCourtClockNote";
+import { OwnCourt } from "./OwnCourt";
 import { SavedFactAsk } from "./SavedFactAsk";
 import { InvestorConditionsNote } from "./InvestorConditionsNote";
-import { CourtHearingsCard } from "./CourtHearingsCard";
 import { TpsDesignationNote } from "./TpsDesignationNote";
 import { TravelBanNote } from "./TravelBanNote";
 import { BulletinLineCard } from "./GreenCardTab";
@@ -97,8 +97,7 @@ import { asylumClock } from "@/lib/asylumClock";
 import { AnnualFeeNote } from "./AnnualFeeNote";
 import { savedCourtClock } from "@/lib/asylumCourtClock";
 import { useAsylumCourtClockOpen } from "@/hooks/useAsylumCourtClockOpen";
-import { buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
-import { COURT_CARD_STEPS, HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
+import { COURT_CARD_STEPS } from "@convex/lib/courtHearings";
 import { BASIS_CHOICES } from "@/lib/myCase/choices";
 import { followableOffice, officeRow } from "@convex/lib/postedAlerts";
 import { isCenter, officeByCode, officeHref, officePlace, USCIS_OFFICES } from "@/lib/uscisOffices";
@@ -1509,36 +1508,21 @@ function ReceiptRecord({ caseId, field, check }: { caseId: Id<"cases">; field: C
 }
 
 /**
- * The immigration court a case is before, with its figures and hearing dates (the card the case manager sees too), or,
- * with none kept and `ask`, the way to add it.
- */
-function courtPart(caseData: Record<string, unknown>, ask: boolean): ReactNode {
-  if (caseData.immigrationCourt || (Array.isArray(caseData.courtHearings) && caseData.courtHearings.length > 0)) {
-    return <CourtHearingsCard caseData={caseData as never} />;
-  }
-  if (!ask || !HEARING_DATES_OPEN || typeof caseData._id !== "string") return null;
-  return (
-    <p className="text-base">
-      In immigration court?{" "}
-      <Link href={buildEditSectionUrl(caseData._id, "greenCard")} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
-        Add the court and hearings <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
-      </Link>
-    </p>
-  );
-}
-
-/**
  * What a step adds, and on a TPS, DACA or OPT case's first step the immigration court it's before. An OPT case isn't
  * asked about a court: its card shows once the case form holds one.
  */
 function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<string, unknown> }) {
   const basis = COURT_CARD_STEPS[step.key];
-  const court = basis && caseData ? courtPart(caseData, basis !== "opt") : null;
+  const [editingCourt, setEditingCourt] = useState(false);
   return (
     <>
       <StepFacts step={step} caseData={caseData} />{" "}
       {step.key === "asylum" && caseData ? <AnnualFeeNote caseData={caseData} today={easternDay()} className="mt-3 text-base leading-relaxed" /> : null}{" "}
-      {court ? <div className="mt-3">{court}</div> : null}
+      {basis && caseData ? (
+        <div className="mt-3 empty:hidden">
+          <OwnCourt caseData={caseData} ask={basis !== "opt"} editing={editingCourt} onEditing={setEditingCourt} />
+        </div>
+      ) : null}
     </>
   );
 }
@@ -1551,16 +1535,16 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
 function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<string, unknown> }) {
   const premium = usePremiumFormsOpen();
   const courtClockOpen = useAsylumCourtClockOpen();
+  const [editingCourt, setEditingCourt] = useState(false);
   const valueOf = (field: string) => [...step.numbers, ...step.dates].find((f) => f.field === field)?.value ?? null;
   if (step.key === "asylum") {
-    const caseId = typeof caseData?._id === "string" ? caseData._id : null;
-    const court = caseData ? courtPart(caseData, true) : null;
+    const court = caseData ? <OwnCourt caseData={caseData} ask editing={editingCourt} onEditing={setEditingCourt} /> : null;
     // In court, the count is made from how each hearing ended, never from the filing day alone.
     const courtClock = courtClockOpen && caseData ? savedCourtClock(caseData, easternDay()) : null;
     if (courtClock) {
       return (
         <>
-          <AsylumCourtClockNote clock={courtClock} caseId={caseId ?? undefined} className="mt-3" />{" "}
+          <AsylumCourtClockNote clock={courtClock} onAddCodes={() => setEditingCourt(true)} className="mt-3" />{" "}
           <SavedFactAsk uses={["roadDays"]} className="mt-3" />{" "}
           {court ? <div className="mt-3">{court}</div> : null}
         </>
