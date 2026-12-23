@@ -1,5 +1,9 @@
+import Link from "next/link";
+
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { formPage } from "@/lib/uscisForms";
+import { cn } from "@/lib/utils";
 
 export interface PostedFormRow {
   form: string;
@@ -23,7 +27,7 @@ export function PostedFormsTable({ rows, label }: { rows: readonly PostedFormRow
             <th scope="col" className="py-2 pr-4 font-semibold">
               What it is{" "}
             </th>
-            <th scope="col" className="py-2 font-semibold">
+            <th scope="col" className="whitespace-nowrap py-2 font-semibold">
               Posted time{" "}
             </th>
           </tr>
@@ -32,10 +36,16 @@ export function PostedFormsTable({ rows, label }: { rows: readonly PostedFormRow
           {rows.map((r) => (
             <tr key={`${r.form}-${r.subtype}`} className="border-t-2 border-border">
               <td className="py-2 pr-4 font-mono">
-                <KeepWhole>{r.form}</KeepWhole>{" "}
+                {formPage(r.form.toLowerCase()) ? (
+                  <Link href={`/uscis-processing-times/${r.form.toLowerCase()}`} className="link whitespace-nowrap">
+                    {r.form}
+                  </Link>
+                ) : (
+                  <KeepWhole>{r.form}</KeepWhole>
+                )}{" "}
               </td>
               <td className="py-2 pr-4">{r.label ?? r.subtype}{" "}</td>
-              <td className="py-2 font-mono">
+              <td className={cn("py-2 font-mono", r.posted !== null && "whitespace-nowrap")}>
                 {r.posted === null ? (r.postedText ?? "No figure posted") : `${r.posted} ${r.posted === 1 ? "month" : "months"}`}{" "}
               </td>
             </tr>
