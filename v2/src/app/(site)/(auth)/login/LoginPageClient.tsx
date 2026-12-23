@@ -19,7 +19,7 @@ import { captureError, captureMessage } from "@/lib/sentry";
 import { handleStaleDeployment } from "@/components/error/auth-error";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { AuthField } from "@/components/auth/AuthField";
-import { validateEmailValue, fieldMessage } from "@/lib/auth/signup-validation";
+import { CODE_BOX_LENGTH, validateEmailValue, fieldMessage } from "@/lib/auth/signup-validation";
 import {
   isNetworkError,
   isRateLimitError,
@@ -35,14 +35,14 @@ import {
   trackAbuseEvent,
   authBreadcrumb,
 } from "@/lib/auth/auth-telemetry";
-import { authRateLimitText } from "@/lib/auth/rateLimitText";
+import { authRateLimitText, REFUSED_BEFORE_WAIT, REPEATED_REFUSALS_TEXT } from "@/lib/auth/rateLimitText";
 import { useFormDomSync } from "@/hooks/useFormDomSync";
 import { StorageBlockedNotice } from "@/components/auth/StorageBlockedNotice";
 import { afterSignIn, authPageHref } from "@/lib/auth/returnTo";
 import { useAuthPageHref } from "@/hooks/useAuthPageHref";
 import { AuthAudienceLine } from "@/components/auth/AuthAudienceLine";
 import { pushWithProgress } from "@/lib/navigationProgress";
-import { GOOGLE_UNFINISHED_TEXT, googleDidNotFinish, markGoogleStarted } from "@/lib/auth/googleAttempt";
+import { GOOGLE_UNFINISHED_TEXT, googleDidNotFinish, markGoogleStarted, onReturnFromGoogle } from "@/lib/auth/googleAttempt";
 
 type LoginStep = "login" | "verification";
 
@@ -77,7 +77,14 @@ export function LoginPageClient() {
   // Reset signing-out state when arriving at login (after sign-out completes)
   // A Google attempt from this tab that came back without signing in says so once (src/lib/auth/googleAttempt.ts).
   useEffect(() => {
-    if (googleDidNotFinish()) toast.error(GOOGLE_UNFINISHED_TEXT);
+    const say = () => {
+      if (googleDidNotFinish()) toast.error(GOOGLE_UNFINISHED_TEXT);
+    };
+    say();
+    return onReturnFromGoogle(() => {
+      setIsGoogleLoading(false);
+      say();
+    });
   }, []);
 
   useEffect(() => {
@@ -94,6 +101,8 @@ export function LoginPageClient() {
   }, [searchParams]);
 
   const refusalReported = useRef(false);
+  // Refusals in a row for one address on this visit (REFUSED_BEFORE_WAIT).
+  const refusals = useRef({ email: "", count: 0 });
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -196,8 +205,12 @@ export function LoginPageClient() {
         toast.error("Network error. Please check your connection and try again.");
       } else {
         trackLoginFailed("invalid_credentials");
+        const address = email.trim().toLowerCase();
+        refusals.current = { email: address, count: refusals.current.email === address ? refusals.current.count + 1 : 1 };
         toast.error(
-          "Invalid email or password. If you signed up with Google, use the Google sign-in button.",
+          refusals.current.count >= REFUSED_BEFORE_WAIT
+            ? REPEATED_REFUSALS_TEXT
+            : "Invalid email or password. If you signed up with Google, use the Google sign-in button.",
         );
       }
     } finally {
@@ -304,7 +317,7 @@ export function LoginPageClient() {
                 type="text"
                 autoComplete="one-time-code"
                 placeholder="XXXXXXXXXXXX"
-                maxLength={12}
+                maxLength={CODE_BOX_LENGTH}
                 required
                 disabled={isLoading}
                 className="mono text-lg text-center"

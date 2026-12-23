@@ -308,7 +308,16 @@ function oneAddress(authorize: GuardedPassword["options"]["authorize"]): Guarded
     if (p.flow === "reset" && typeof p.email === "string" && isPlausibleEmail(p.email)) {
       await ctx.runMutation(internal.users.passwordForGoogleReset, { email: p.email });
     }
-    return authorize(p, ctx);
+    const result = await authorize(p, ctx);
+    // Only after the library accepted the code and set the password: it throws otherwise.
+    if (p.flow === "reset-verification" && result && typeof p.email === "string") {
+      try {
+        await ctx.runMutation(internal.users.clearPasswordAttempts, { email: p.email });
+      } catch (error) {
+        console.warn("[auth] the sign-in attempts weren't cleared", error instanceof Error ? error.name : "unknown");
+      }
+    }
+    return result;
   };
 }
 
