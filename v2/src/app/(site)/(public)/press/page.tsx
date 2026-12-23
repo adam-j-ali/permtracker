@@ -28,6 +28,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { getEmployerStages } from "@/lib/db/employerStages";
 import { buttonVariants } from "@/components/ui/button";
 import { softFail } from "@/lib/softRead";
+import { getSampleMeta } from "@/lib/db/uscisSample";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 const TITLE = "Press and Data for Journalists";
@@ -93,7 +94,10 @@ const MORE_DATA: { href: string; name: string; line: string; cite: string }[] = 
 const link = "font-bold underline decoration-primary decoration-2 underline-offset-2 hover:text-primary";
 
 export default async function PressPage() {
-  const doc = await getEmployerStages().catch(softFail("press/page.getEmployerStages", null));
+  const [doc, sample] = await Promise.all([
+    getEmployerStages().catch(softFail("press/page.getEmployerStages", null)),
+    getSampleMeta().catch(softFail("press/page.getSampleMeta", null)),
+  ]);
   const held = doc ? heldRanking(doc.employers, 5, 5) : [];
   const onHold = doc ? doc.nationwide[HOLD_STATUS] ?? 0 : 0;
   const rows: BarRow[] = held.map((r) => ({
@@ -215,6 +219,32 @@ export default async function PressPage() {
           </Link>
         </p>
       </section>{" "}
+
+      <section aria-labelledby="press-sample" className="mt-20">
+        <h2 id="press-sample" className="font-heading text-2xl font-bold sm:text-3xl">
+          The USCIS receipt sample, for a story
+        </h2>{" "}
+        <p className="mt-3 max-w-3xl text-base leading-relaxed">
+          USCIS publishes how many cases it decides, not how far it has got through the cases filed in a given month.
+          Every day we check receipt numbers on its public Case Status page and record the status each one shows.
+          {sample && sample.cases > 0 ? (
+            <>
+              {" "}
+              The sample holds <b className="font-semibold">{formatInt(sample.cases)}</b> cases as of {longDate(sample.as_of)}.
+            </>
+          ) : null}
+        </p>{" "}
+        <p className="mt-3 max-w-3xl text-base leading-relaxed">
+          Every share comes with a 95% margin worked out from the cases behind it, so a small group shows a wide one.
+          The shares cover online filings, not paper ones. Call it PERM Tracker&apos;s sample and give the margin and the
+          date with each share.
+        </p>{" "}
+        <p className="mt-3 text-base">
+          <Link href="/methodology#uscis-sample" className={`${link} inline-flex min-h-11 items-center`}>
+            How the sample works
+          </Link>
+        </p>
+      </section>
 
       <section aria-labelledby="press-stories" className="mt-20">
         <h2 id="press-stories" className="font-heading text-2xl font-bold sm:text-3xl">
