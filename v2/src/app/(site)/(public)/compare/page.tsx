@@ -29,7 +29,7 @@ import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { FinderDock, FinderDockPanel } from "@/components/tools/FinderDock";
 import { HOME_SHOTS } from "@/lib/compare/homeShots";
 import { APPS_NAME, APPS_PATH, dolFirst } from "@/lib/compare/categories";
-import { packRival, ROW_LABELS } from "@/lib/compare/packEvidence";
+import { packRival, ROW_LABELS, shareUrls } from "@/lib/compare/packEvidence";
 import { RIVALS } from "@/lib/compare/rivals";
 import { checkedPhrase, compareFaq, GROUPS, PERM_TRACKER, readingDays, type Tracker } from "@/lib/compare/trackers";
 import { FaqList } from "@/components/tools/FaqList";
@@ -163,7 +163,7 @@ async function ourselfNow(): Promise<Tracker> {
 export default async function ComparePage() {
   const trackers: Tracker[] = [await ourselfNow(), ...RIVALS];
   // One packed copy for the grid and the evidence list: the same objects, so the page's data carries them once.
-  const packed = trackers.map(packRival);
+  const { rivals: packed, urls } = shareUrls(trackers.map(packRival));
   const fresh = freshnessRows(trackers);
   const faq = compareFaq(trackers);
   const faqSchema = getFAQPageSchema(faq);
@@ -381,7 +381,7 @@ export default async function ComparePage() {
         <summary className="cursor-pointer py-2">
           <h2 className="inline font-heading text-xl font-bold">What each mark rests on</h2>
         </summary>{" "}
-        <RivalEvidence rows={ROW_LABELS} rivals={packed.filter((t) => t.slug !== PERM_TRACKER.slug)} />
+        <RivalEvidence rows={ROW_LABELS} rivals={packed.filter((t) => t.slug !== PERM_TRACKER.slug)} urls={urls} />
       </details>{" "}
       <p className="mt-10 max-w-3xl text-sm text-soft">
         Something here wrong or out of date?{" "}

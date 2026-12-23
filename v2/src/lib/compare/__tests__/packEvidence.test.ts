@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { longDate } from "@convex/lib/months";
 
 import { MARK_CODES } from "../markCodes";
-import { packRival, ROW_LABELS } from "../packEvidence";
+import { packRival, ROW_LABELS, shareUrls } from "../packEvidence";
 import { RIVALS } from "../rivals";
 import { ROWS } from "../trackers";
 
@@ -32,5 +32,19 @@ describe("packRival", () => {
 
   it("labels the rows in the grid's order", () => {
     expect(ROW_LABELS).toEqual(ROWS.map((r) => r.label));
+  });
+});
+
+describe("shareUrls", () => {
+  it("names each cell's page by number, and every number gives the page back", () => {
+    const packed = RIVALS.map(packRival);
+    const { rivals, urls } = shareUrls(packed);
+    expect(new Set(urls).size).toBe(urls.length);
+    rivals.forEach((t, r) => {
+      t.cells.forEach((c, i) => {
+        const page = c[3];
+        expect(typeof page === "number" ? urls[page] : (page ?? null)).toBe(packed[r]!.cells[i]![3] ?? null);
+      });
+    });
   });
 });
