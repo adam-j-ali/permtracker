@@ -5,6 +5,7 @@
  * used across all PERM validators.
  */
 
+import { shortDate } from '../../months';
 import { parseISO, isValid, isBefore, isAfter } from 'date-fns';
 import { easternDay } from '../../time';
 import type { ValidationIssue, ValidationResult } from '../types';
@@ -180,4 +181,9 @@ export function result(
   warnings: ValidationIssue[] = []
 ): ValidationResult {
   return createValidationResult(errors, warnings);
+}
+
+/** A stored day as an error message prints it: "2026-12-19" to "Dec 19, 2026". Anything that isn't a day stays as it is. */
+export function inWords(iso: string | null | undefined): string {
+  return shortDate(iso) ?? iso ?? '';
 }

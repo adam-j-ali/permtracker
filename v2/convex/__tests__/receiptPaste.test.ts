@@ -32,6 +32,28 @@ const watches = (t: T) => t.run((ctx) => ctx.db.query("uscisWatches").collect())
 const held = (t: T) => t.run((ctx) => ctx.db.query("uscisReceipts").collect());
 const outgoing = (t: T) => t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
 
+const caseOf = (userId: string, over: Record<string, unknown>) => ({
+  userId,
+  employerName: "Acme",
+  positionTitle: "Engineer",
+  caseStatus: "i140",
+  progressStatus: "filed",
+  priorityLevel: "normal",
+  isProfessionalOccupation: false,
+  isFavorite: false,
+  additionalRecruitmentMethods: [],
+  recruitmentApplicantsCount: 0,
+  tags: [],
+  documents: [],
+  calendarSyncEnabled: false,
+  showOnTimeline: true,
+  rfiEntries: [],
+  rfeEntries: [],
+  createdAt: 1,
+  updatedAt: 1,
+  ...over,
+});
+
 describe("pasting receipt numbers", () => {
   it("does nothing while its switch is off", async () => {
     vi.stubEnv("RECEIPT_PASTE_OPEN", "");
@@ -93,6 +115,25 @@ describe("pasting receipt numbers", () => {
       }
     });
     expect(await user.mutation(api.receiptPaste.add, { receipts: some(3) })).toMatchObject({ added: 1, overLimit: 2 });
+    expect(await user.query(api.receiptPaste.room, {})).toMatchObject({ left: 0 });
+  });
+
+  it("stops counting a pasted number once it's saved on a case, while the total still holds it", async () => {
+    const { t, user, email } = await owner();
+    await user.mutation(api.receiptPaste.add, { receipts: some(3) });
+    expect(await user.query(api.receiptPaste.room, {})).toMatchObject({ left: MAX_PASTED_RECEIPTS - 3 });
+    await t.run(async (ctx) => {
+      await ctx.db.insert("cases", caseOf(user.userId, { i140ReceiptNumber: n(1) }) as never);
+      // Someone else's case holding the same number frees nothing here.
+      const other = await ctx.db.insert("users", { email: "other@example.com" });
+      await ctx.db.insert("cases", caseOf(other, { i140ReceiptNumber: n(2) }) as never);
+    });
+    expect(await user.query(api.receiptPaste.room, {})).toMatchObject({ left: MAX_PASTED_RECEIPTS - 2 });
+    await t.run(async (ctx) => {
+      for (const receipt of some(MAX_RECEIPTS_ON_SAVED_CASES - 3, 1000)) {
+        await ctx.db.insert("uscisWatches", { email, receipt, createdAt: 1, confirmedAt: 1, source: "case" });
+      }
+    });
     expect(await user.query(api.receiptPaste.room, {})).toMatchObject({ left: 0 });
   });
 

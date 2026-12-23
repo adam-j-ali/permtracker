@@ -832,6 +832,20 @@ describe("Cases List Filtered", () => {
       expect(result.cases[0].progressStatus).toBe("filed");
     });
 
+    it("finds a case under audit where its card says it is, whatever progress it stored", async () => {
+      const t = createTestContext();
+      const user = await createAuthenticatedContext(t, "User 1");
+      const caseId = await user.mutation(api.cases.create, { employerName: "Company 1", beneficiaryIdentifier: "Person 1", positionTitle: "Engineer" });
+      await finishScheduledFunctions(t);
+      const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+      await t.run((ctx) =>
+        ctx.db.patch(caseId, { caseStatus: "eta9089", progressStatus: "under_review", progressStatusOverride: true, eta9089FilingDate: day(-60), eta9089AuditDate: day(-5) }),
+      );
+      const shown = async (progressStatus: string) => (await user.query(api.cases.listFiltered, { progressStatus })).cases.map((c) => c.progressStatus);
+      expect(await shown("rfi_rfe")).toEqual(["rfi_rfe"]);
+      expect(await shown("under_review")).toEqual([]);
+    });
+
     it("should filter by favorites only", async () => {
       const t = createTestContext();
       const user = await createAuthenticatedContext(t, "User 1");

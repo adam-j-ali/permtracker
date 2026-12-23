@@ -2,7 +2,8 @@
  * The Telegram bot's lookups: /office (a USCIS office's I-485 and citizenship times), /nvc (where the National Visa
  * Center is this week), /consulate (where NVC is scheduling at one consulate), /wages (DOL's four wage levels for a job
  * in a place), /premium (a form's premium processing clock), /approvals (how many of a form's cases USCIS approved, and
- * the months they were filed: convex/lib/telegramApprovals.ts) and /court (an immigration court's cases waiting). One list for both sides, as the day's figures are
+ * the months they were filed: convex/lib/telegramApprovals.ts) and /court (an immigration court's cases waiting). A form
+ * and a filing month sent with no command ("I-485 November 2025") ask "month": where that month's cases stand. One list for both sides, as the day's figures are
  * (convex/lib/telegramDailyParts.ts): the site matches the name and words the answer from the same readings its
  * pages print (src/lib/telegramLookup.ts, /api/telegram-lookup), and Convex checks the words, charges the chat and
  * the day's pool, and sends (convex/telegramLookup.ts, `sendLookup` in convex/telegramSend.ts).
@@ -11,11 +12,13 @@
  */
 
 import { SITE_URL } from "./links";
+import { isMonthForm } from "./monthAlerts";
+import { ISO_MONTH_RE } from "./months";
 import { APPROVALS_WORDS_MAX, readApprovalsAsk } from "./telegramApprovals";
 import { escapeHtml, partHtml } from "./telegramDailyParts";
 import { easternDay } from "./time";
 
-export const LOOKUP_KINDS = ["office", "nvc", "consulate", "wages", "premium", "approvals", "court"] as const;
+export const LOOKUP_KINDS = ["office", "nvc", "consulate", "wages", "premium", "approvals", "court", "month"] as const;
 export type LookupKind = (typeof LOOKUP_KINDS)[number];
 
 /** The longest place name a chat may ask for: the longest office or consulate name is under 30 letters. */
@@ -63,10 +66,11 @@ export const LOOKUP_HOW: Record<LookupKind, string> = {
   premium: "Send /premium and a form, such as /premium I-140. Add the day the clock began for its last day: /premium I-140 2026-12-01.",
   approvals: "Send /approvals and one form, such as /approvals I-485. Add a month or a range for another time: /approvals I-140 October, or /approvals I-765 2026-10 to 2026-11.",
   court: "Send /court and an immigration court's city or state, such as /court Miami or /court San Francisco.",
+  month: "Send a USCIS form and the month you filed it, such as I-485 November 2025.",
 };
 
 /** What a chat asked about, in a sentence. */
-const NOUN: Record<LookupKind, string> = { office: "USCIS office", nvc: "place", consulate: "consulate", wages: "wage area", premium: "form", approvals: "form", court: "immigration court" };
+const NOUN: Record<LookupKind, string> = { office: "USCIS office", nvc: "place", consulate: "consulate", wages: "wage area", premium: "form", approvals: "form", court: "immigration court", month: "filing month" };
 
 export const LOOKUP_UNREAD_REPLY = "That couldn't be read just now. Ask again in a few minutes.";
 export const LOOKUP_PAUSED_REPLY = "Lookups are paused for today. Try again tomorrow.";
@@ -75,6 +79,12 @@ export const LOOKUP_PAUSED_REPLY = "Lookups are paused for today. Try again tomo
 export function lookupLimitReply(limit: number, resetInMs: number): string {
   const minutes = Math.max(1, Math.ceil(resetInMs / 60_000));
   return `You've looked up ${limit} things in the last hour. You can ask again in ${minutes} minute${minutes === 1 ? "" : "s"}.`;
+}
+
+/** A form and its filing month out of a "month" lookup's words, or null for any other shape. */
+export function readMonthWords(words: string): { form: string; month: string } | null {
+  const [form, month, ...rest] = words.split(" ");
+  return form && month && rest.length === 0 && isMonthForm(form) && ISO_MONTH_RE.test(month) ? { form, month } : null;
 }
 
 /**
@@ -86,6 +96,8 @@ export function readLookupWords(kind: LookupKind, text: string): string | null {
   const words = text.replace(/\s+/g, " ").trim();
   if (!words || words.length > lookupWordsMax(kind) || !/\p{L}/u.test(words)) return null;
   if (kind === "wages" && !/\S in \S/i.test(words)) return null;
+  // The reader made these (convex/telegramAlerts.ts monthAsked): a form and a month, "I-485 2025-11".
+  if (kind === "month" && !readMonthWords(words)) return null;
   // A form must be named, whatever the day is.
   if (kind === "approvals" && !readApprovalsAsk(words, easternDay())) return null;
   return words;

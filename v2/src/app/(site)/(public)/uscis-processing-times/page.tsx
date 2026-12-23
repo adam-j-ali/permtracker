@@ -9,8 +9,6 @@
  * the MEDIAN months it took to decide the cases finished that quarter, beside
  * receipts, completions and the pending count. The first answers "how long
  * before I should ask", the second "how long did it take the typical case".
- * For an I-140 in the third quarter of FY2026 they read 3.9 months against
- * two to thirty-four.
  *
  * This page prints the quarterly median for every form, the two figures side
  * by side for the I-140, and the only history USCIS publishes for medians (a
@@ -129,7 +127,7 @@ const pick = (forms: readonly UscisFormRow[], spec: { form: string; contains?: s
 const FAQS = [
   {
     q: "Is this the same number as the USCIS processing-times page?",
-    a: "No. USCIS's processing-times page publishes, per form and subtype, a figure measured over the slow tail of recently completed cases, and the page itself tells you to wait until that many months have passed before asking about your case. The quarterly performance data publishes the median: the months it took to decide half of the cases finished in the quarter. For an I-140 the two currently read about four months against two to thirty-four, and both are USCIS's own figures.",
+    a: "No. USCIS's processing-times page publishes, per form and subtype, a figure measured over the slow tail of recently completed cases, and the page itself tells you to wait until that many months have passed before asking about your case. The quarterly performance data publishes the median: the months it took to decide half of the cases finished in the quarter. The two can be far apart for one form, and both are USCIS's own figures.",
   },
   {
     q: "Which number should I plan around?",

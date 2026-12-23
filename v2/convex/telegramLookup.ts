@@ -19,8 +19,8 @@ import { TELEGRAM_ON } from "../src/lib/alertChannels";
  * sentence, charged like any reply.
  */
 
-/** The lookups (LOOKUP_KINDS), as a validator. */
-export const lookupKind = v.union(v.literal("office"), v.literal("nvc"), v.literal("consulate"), v.literal("wages"), v.literal("premium"), v.literal("approvals"), v.literal("court"));
+/** The lookups (LOOKUP_KINDS), as a validator. "month" has no command: a form and a filing month sent on their own ask it. */
+export const lookupKind = v.union(v.literal("office"), v.literal("nvc"), v.literal("consulate"), v.literal("wages"), v.literal("premium"), v.literal("approvals"), v.literal("court"), v.literal("month"));
 
 export const lookupChat = internalMutation({
   args: { chatId: v.string(), chatHash: v.string(), kind: lookupKind, text: v.string() },

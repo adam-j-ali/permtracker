@@ -25,7 +25,8 @@ import { readUscisCharts } from "./uscisChartNotice";
 
 import { internal } from "../_generated/api";
 import { httpAction } from "../_generated/server";
-import { checkTarget } from "../telegramAlerts";
+import { checkTarget, monthAsked } from "../telegramAlerts";
+import { telegramMonthOpen } from "./monthAlerts";
 import { employerNameFor } from "../employerAlerts";
 import { recordError } from "./errorRecording";
 import { callerIp } from "./callerIp";
@@ -211,6 +212,9 @@ export function readUpdate(update: unknown): ChatAsk | null {
   if (!trimmed) return null;
   // Which cases USCIS is approving, asked in words: the figures themselves, charged like the command.
   if (approvalQuestion(trimmed, easternDay())) return { chatId, act: "lookup", kind: "approvals", text: trimmed };
+  // A form and the month it was filed: that month's figures, while /month is open.
+  const month = telegramMonthOpen() ? monthAsked(trimmed) : null;
+  if (month) return { chatId, act: "lookup", kind: "month", text: `${month.form} ${month.month}` };
   return { chatId, act: "follow", text: trimmed };
 }
 

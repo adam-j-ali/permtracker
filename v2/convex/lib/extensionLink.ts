@@ -22,6 +22,8 @@
 import { formatCaseStatus, formatProgressStatus } from "./notificationHelpers";
 import { extractDeadlines } from "./dashboardHelpers";
 import { bulletinCategoryOf, bulletinCountryOf, chargeabilityOf, petitionFormOf, type EbCategory } from "./perm/greenCard";
+import { UNDER_AUDIT } from "./perm/deadlines/auditAnswer";
+import { shownProgress } from "./perm/statusCalculation";
 import { isCaseOpen } from "./perm/statusTypes";
 import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
 
@@ -115,6 +117,7 @@ export function summarizeCase(c: CaseForExtension, todayISO: string, accountWatc
   const sample = c.isSample === true;
   const watchable = !!parsed && !sample;
   const open = isCaseOpen(c);
+  const progress = shownProgress(c as Parameters<typeof shownProgress>[0], todayISO);
   let nextDeadline: CaseSummary["nextDeadline"] = null;
   if (open) {
     // The dashboard's own list, soonest first: an overdue one is the most urgent next step.
@@ -136,7 +139,7 @@ export function summarizeCase(c: CaseForExtension, todayISO: string, accountWatc
     beneficiary: c.beneficiaryIdentifier?.trim() || null,
     caseNumber: parsed?.caseNumber ?? null,
     stage: formatCaseStatus(c.caseStatus, petitionFormOf(c as { ebCategory?: EbCategory })),
-    progress: formatProgressStatus(c.progressStatus),
+    progress: progress.underAudit ? UNDER_AUDIT : formatProgressStatus(progress.progressStatus),
     open,
     sample,
     dolStatus: c.liveStatus ?? null,

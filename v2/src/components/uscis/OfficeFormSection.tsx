@@ -34,7 +34,8 @@ function OfficeHistory({ title, office, history }: { title: string; office: stri
       return value === null ? [] : [{ date: q.quarterEnd, value }];
     });
     return { ...l, points, withheld: history.length - points.length };
-  }).filter((l) => l.points.length > 2);
+  // A pile that stood at zero every quarter is an office that only decides: a flat line along the floor says nothing.
+  }).filter((l) => l.points.length > 2 && !(l.key === "pending" && l.points.every((p) => p.value === 0)));
   if (drawn.length === 0) return null;
   return (
     <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-2 [&>*]:min-w-0">

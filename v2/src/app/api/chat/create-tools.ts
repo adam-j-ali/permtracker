@@ -76,6 +76,7 @@ import {
   LcaWagesInputSchema,
   UscisFilingChartsInputSchema,
   EstimateAccuracyInputSchema,
+  MyRoadInputSchema,
 } from '@/lib/ai/tools';
 import { findCases, readBulletin, readCase, readEntity, readEstimate, readQueue, searchEntities, type ReadResult } from '@/lib/api/reads';
 import { lookupSoc } from '@/lib/api/socLookup';
@@ -368,7 +369,9 @@ export function createTools(
   conversationId: Id<'conversations'> | null = null,
   cacheStats?: ReturnType<typeof createCacheStats>,
   actionMode: ActionMode = 'confirm',
-  pageContext?: PageContext
+  pageContext?: PageContext,
+  /** Which side the person is on (convex/lib/audience.ts): only someone waiting on their own case has a home to read. */
+  side?: 'waiting' | 'managing',
 ): Record<string, Tool> {
   chatDebug(`[Chat API] Creating tools with actionMode: ${actionMode}`);
 
@@ -815,6 +818,25 @@ AUTONOMOUS: No confirmation needed.`,
       execute: async () => publicRecord(() => readAccuracy()),
     },
 
+    ...(side === 'waiting'
+      ? {
+          myRoad: {
+            description: "What the person's own home page answers: the step they're at and for how long, when it should end, what's next and when, their place in line, how others like them did, and what to do now.",
+            inputSchema: MyRoadInputSchema,
+            execute: async (): Promise<Record<string, unknown>> => {
+              try {
+                // Loaded when asked for: it brings the home's builder and six routes, which no other tool needs.
+                const { readHomeForChat } = await import('@/lib/greenCard/homeForChat');
+                return await readHomeForChat(token);
+              } catch (error) {
+                captureError(error);
+                return { error: "Their home page couldn't be read just now.", suggestion: 'Tell the person and try again in a moment.' };
+              }
+            },
+          },
+        }
+      : {}),
+
     navigate: {
       description: NAVIGATE_DESCRIPTION,
       inputSchema: NavigateInputSchema,
@@ -1040,7 +1062,7 @@ function selectRelevantTools(
   actionMode?: ActionMode,
 ): Record<string, Tool> {
   // Core tools — always included. The public records are read-only and answer on any page.
-  const coreNames = ['queryCases', 'searchKnowledge', 'searchWeb', 'getPageContext', 'navigate', 'viewCase', ...Object.values(PUBLIC_RECORD_TOOLS)];
+  const coreNames = ['queryCases', 'searchKnowledge', 'searchWeb', 'getPageContext', 'navigate', 'viewCase', 'myRoad', ...Object.values(PUBLIC_RECORD_TOOLS)];
 
   // CRUD tools — included when actions are enabled
   const crudNames = ['createCase', 'updateCase', 'archiveCase', 'reopenCase', 'deleteCase'];

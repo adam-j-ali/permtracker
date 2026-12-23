@@ -4,6 +4,7 @@ import { createValidationResult } from '../types';
 import { calculateETA9089Expiration } from '../calculators/eta9089';
 import { FILING_WINDOW_WAIT_DAYS, FILING_WINDOW_CLOSE_DAYS, ETA9089_EXPIRATION_DAYS } from '../constants';
 import { pwdBearing } from '../dates/pwdValidity';
+import { inWords } from '../utils/validation';
 
 /**
  * Input data for ETA 9089 validation.
@@ -251,7 +252,7 @@ export function validateETA9089(
           ruleId: 'V-ETA-05',
           severity: 'warning',
           field: 'eta9089_expiration_date',
-          message: `ETA 9089 expiration date should be ${expectedExpiration} (${ETA9089_EXPIRATION_DAYS} days after certification). Current value: ${eta9089_expiration_date}`,
+          message: `ETA 9089 expiration date should be ${inWords(expectedExpiration)} (${ETA9089_EXPIRATION_DAYS} days after certification). Current value: ${inWords(eta9089_expiration_date)}`,
         });
       }
     }

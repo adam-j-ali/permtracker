@@ -35,7 +35,7 @@ export function PostedFormsTable({ rows, label }: { rows: readonly PostedFormRow
         <tbody>
           {rows.map((r) => (
             <tr key={`${r.form}-${r.subtype}`} className="border-t-2 border-border">
-              <td className="py-2 pr-2 font-mono sm:pr-4">
+              <td className="whitespace-nowrap py-2 pr-2 font-mono sm:pr-4">
                 {formPage(r.form.toLowerCase()) ? (
                   <Link href={`/uscis-processing-times/${r.form.toLowerCase()}`} className="link whitespace-nowrap">
                     {r.form}
@@ -44,7 +44,8 @@ export function PostedFormsTable({ rows, label }: { rows: readonly PostedFormRow
                   <KeepWhole>{r.form}</KeepWhole>
                 )}{" "}
               </td>
-              <td className="py-2 pr-2 sm:pr-4">{keepWhole(r.label ?? r.subtype)}{" "}</td>
+              {/* USCIS prints some categories as one long word joined by slashes; a break after each slash keeps the time on a phone. */}
+              <td className="py-2 pr-2 sm:pr-4">{keepWhole((r.label ?? r.subtype).replaceAll("/", "/\u200B"))}{" "}</td>
               <td className={cn("py-2 tabular-nums sm:font-mono", r.posted !== null && "whitespace-nowrap")}>
                 {r.posted === null ? (r.postedText ?? "No figure posted") : `${r.posted} ${r.posted === 1 ? "month" : "months"}`}{" "}
               </td>

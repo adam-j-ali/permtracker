@@ -16,7 +16,7 @@ import type {
 } from "./types";
 import { ALL_DEADLINE_TYPES, DEADLINE_LABELS, JOURNAL_AD_DEADLINE_LABEL } from "./types";
 import { secondAdInJournal } from "../recruitment/journalAd";
-import { auditAnswerDue, auditAnswerLapsed } from "./auditAnswer";
+import { auditAnswerDue, auditAnswerLapsed, auditAsOne } from "./auditAnswer";
 import { buildDeadlineInput, type LooseDeadlineCaseData } from "./buildDeadlineInput";
 import {
   isDeadlineActive,
@@ -82,10 +82,12 @@ export { daysBetween, getTodayISO };
  * // Returns: [{ type: "pwd_expiration", date: "2025-06-30", daysUntil: 180, timezoneRule: "local", ... }]
  */
 export function extractActiveDeadlines(
-  caseData: CaseDataForDeadlines,
+  asStored: CaseDataForDeadlines,
   todayISO?: string,
   userTimezone: string = DEFAULT_USER_TIMEZONE
 ): ExtractedDeadline[] {
+  // An audit letter logged again as a request for information is one letter: one deadline, never two.
+  const caseData = auditAsOne(asStored);
   const deadlines: ExtractedDeadline[] = [];
 
   // Helper: resolve "today" for a given deadline type.

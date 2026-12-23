@@ -303,6 +303,15 @@ function queueTarget(text: string): TelegramTarget | null {
 }
 
 /**
+ * A USCIS form and the month it was filed, sent on their own ("I-485 November 2025"): one of the forms whose months our
+ * sample counts, answered with that month's figures (convex/telegramLookup.ts). Null for anything else.
+ */
+export function monthAsked(text: string): { form: string; month: string } | null {
+  const t = monthFollowTarget(text);
+  return t?.form && t.filingMonth && isMonthForm(t.form) ? { form: t.form, month: t.filingMonth } : null;
+}
+
+/**
  * The words after /month: a USCIS form, by its number or a name people use, and the month it was filed, in either
  * order: "I-485 2025-11", "EAD October 2026". Null without exactly one of each. Read only for its shape, as /queue is.
  */

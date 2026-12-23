@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ConsularPause } from "@/lib/consular/facts";
 import type { PlaceSummary } from "@/lib/reportedSummary";
 import {
+  filingMonthAnswer,
   formAsked,
   formLately,
   formTimeAnswer,
@@ -19,6 +20,7 @@ import {
   type Place,
   type OfficeReadings,
 } from "@/lib/telegramLookup";
+import type { SampleMonthsDoc } from "/lib/sampleMonths";
 import type { UscisPosted } from "@/lib/uscisPosted";
 import type { OfficeQuarter, OfficeRow } from "@/lib/uscisQuarterlyShape";
 import { officeByCode, USCIS_OFFICES, type UscisOffice } from "@/lib/uscisOffices";
@@ -330,5 +332,27 @@ describe("a consulate's K-1 visas", () => {
   it("says nothing for a post State's tables don't list", () => {
     const niv = { months: ["2026-11"], held: ["2026-11"], byMonth: new Map() };
     expect(consulateAnswer(post, index, undefined, { niv }).lines.join(" ")).not.toContain("K-1");
+  });
+});
+
+describe("a form's filing month", () => {
+  const g = (count: number) => ({ count, estimated: count, share: count / 100, low: count / 100 - 0.05, high: count / 100 + 0.05 });
+  const none = { count: 0, estimated: 0, share: 0, low: 0, high: 0 };
+  const figure = (approved: number, waiting: number) => ({ counted: 100, walked_cases: 0, drawn_cases: 100, rest_unknown: false, rest_share: null, groups: { approved: g(approved), denied: none, withdrawn: none, closed: none, revoked: none, rfe: none, waiting: g(waiting) } });
+  const sample = { as_of: "2026-12-21", groups: [], by_month: { "2025-10": { "I-485": figure(70, 30) }, "2025-11": { "I-485": figure(40, 60) }, "2026-12": { "I-485": figure(1, 99) } } } as unknown as SampleMonthsDoc;
+
+  it("says where that month's cases stand, from the page's own row, and how to hear when it's reached", () => {
+    const a = filingMonthAnswer("I-485", "2025-11", sample);
+    expect(a.title).toBe("I-485 cases filed online in November 2025");
+    expect(a.lines[0]).toBe("Approved: 40%, likely 35% to 45%");
+    expect(a.lines).toContain("From 100 cases checked on USCIS's Case Status page, a random daily draw, as of December 21, 2026.");
+    expect(a.lines.at(-1)).toBe("Send /month I-485 2025-11 to hear when at least half are decided.");
+    expect(a.link.path).toBe("/uscis-processing-times/i-485/2025-11");
+  });
+
+  it("offers no follow for a month already reached, and never reads a missing or filling month as zero", () => {
+    expect(filingMonthAnswer("I-485", "2025-10", sample).lines.join(" ")).not.toContain("/month");
+    expect(filingMonthAnswer("I-485", "2026-12", sample).lines).toEqual(["December 2026 hadn't ended on December 21, 2026, the day of our newest figures, so there's nothing to count yet."]);
+    expect(filingMonthAnswer("I-485", "2019-01", sample).lines).toEqual(["We don't have figures for I-485s filed in January 2019."]);
   });
 });

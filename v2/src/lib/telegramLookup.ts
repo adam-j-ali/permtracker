@@ -29,7 +29,8 @@ import { POST_COUNTRY } from "@/lib/consular/postCountries";
 import { WORK_POST_COUNTRY } from "@/lib/consular/waitPosts";
 import { postStatusOf } from "@/lib/consular/postStatus";
 import { behindLabel, IV_CATEGORY_LABEL, type IvCategory, type IvCell } from "@/lib/consular/scheduling";
-import { longWaits, type SampleMonthsDoc } from "@convex/lib/sampleMonths";
+import { formMonthPage, isReached } from "@convex/lib/monthAlerts";
+import { formReached, longWaits, type SampleMonthsDoc } from "@convex/lib/sampleMonths";
 import { officePace } from "@/lib/i130Moved";
 import { longWaitsAnswer } from "@/lib/longWaits";
 import { movesSentence, postedMoves, type PostedPair } from "@/lib/postedMoves";
@@ -41,6 +42,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { keyRow, postedAtOffices, postedCategoryWords, postedLead } from "@/lib/postedOffices";
 import { i140Figures, i140ReadIsNewer, isCurrent, leadRowsWords, postedByCategory, waitPapers, type UscisPosted } from "@/lib/uscisPosted";
 import { FORM_PAGES, type FormPage } from "@/lib/uscisForms";
+import { buildFormMonthShare, formMonthRow, mixNote, monthPartLine } from "@/lib/uscisMonthShare";
 import { monthsPhrase, officeYear, quarterMonths, type OfficeQuarter } from "@/lib/uscisQuarterlyShape";
 import { isCenter, officePlace, theOffice, USCIS_OFFICES, type UscisOffice } from "@/lib/uscisOffices";
 import { formatDays } from "@/lib/format";
@@ -359,6 +361,42 @@ export function formTimeAnswer(page: FormPage, posted: UscisPosted, today: strin
 }
 
 const more = (n: number) => (n > 0 ? [`${formatInt(n)} more ${n === 1 ? "category is" : "categories are"} on the page.`] : []);
+
+// ---------------------------------------------------------------------------------------------------------------------
+// A form's filing month
+// ---------------------------------------------------------------------------------------------------------------------
+
+/**
+ * Where one filing month's online cases stand for a form, from the row its page prints and in the words its share text
+ * uses (src/lib/uscisMonthShare.ts), with the way to hear when USCIS reaches it. A month still filling, or one the
+ * sample doesn't hold, says so and never reads as zero.
+ */
+export function filingMonthAnswer(form: string, month: string, sample: SampleMonthsDoc): LookupFound {
+  const page = formAsked(form);
+  if (!page) throw new Error(`no page for ${form}`);
+  const label = monthYear(month) ?? month;
+  const link = { label: `${form}s filed in ${label}`, path: formMonthPage(form, month) };
+  const row = formMonthRow(sample, form, month);
+  if (!row) {
+    const day = formatAsOf(sample.as_of) ?? sample.as_of;
+    const why = month >= sample.as_of.slice(0, 7) ? `${label} hadn't ended on ${day}, the day of our newest figures, so there's nothing to count yet.` : `We don't have figures for ${form}s filed in ${label}.`;
+    return { found: true, title: `${form}s filed in ${label}`, lines: [why], link: { label: `Every month's figures for the ${form}`, path: `/uscis-processing-times/${page.slug}` } };
+  }
+  const share = buildFormMonthShare({ form, slug: page.slug, row, asOf: sample.as_of });
+  const reached = formReached(sample, form)?.reached.month ?? null;
+  const note = mixNote(page);
+  return {
+    found: true,
+    title: share.title,
+    lines: [
+      ...share.parts.map((p) => monthPartLine(p, share.range)),
+      share.basis,
+      ...(note ? [note] : []),
+      ...(isReached(month, reached) ? [] : [`Send /month ${form} ${month} to hear when at least half are decided.`]),
+    ],
+    link,
+  };
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The National Visa Center

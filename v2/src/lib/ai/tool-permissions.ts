@@ -66,6 +66,9 @@ export const TOOL_PERMISSIONS: Partial<Record<ChatToolName, PermissionLevel>> = 
   reportedTimelines: 'autonomous',
   estimateAccuracy: 'autonomous',
 
+  // The waiting side's own home page (read-only)
+  myRoad: 'autonomous',
+
   // Navigation tools (non-destructive)
   navigate: 'autonomous',
   viewCase: 'autonomous',

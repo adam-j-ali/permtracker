@@ -677,7 +677,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
           ) : (
             <>
               <CaseStageBadge stage={caseData.caseStatus} petitionForm={petitionFormOf(caseData)} />
-              <ProgressStatusBadge status={shownStatus.progressStatus} waitingDaysLeft={shownStatus.waitingDaysLeft} />
+              <ProgressStatusBadge status={shownStatus.progressStatus} waitingDaysLeft={shownStatus.waitingDaysLeft} underAudit={shownStatus.underAudit} />
             </>
           )}
           {caseData.liveStatus ? <LiveStatusChip status={caseData.liveStatus} /> : null}

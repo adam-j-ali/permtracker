@@ -166,8 +166,8 @@ export const CaseCard = memo(function CaseCard({
         <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <CaseBadges duplicateOf={c.duplicateOf} hasActiveRfi={c.hasActiveRfi} hasActiveRfe={c.hasActiveRfe} isSample={c.isSample} />
           {c.liveStatus && flaggedLive ? <LiveStatusChip status={c.liveStatus} quiet /> : null}
-          {isClosed || (c.progressStatus === "rfi_rfe" && (c.hasActiveRfi || c.hasActiveRfe)) ? null : (
-            <ProgressStatusBadge status={c.progressStatus} waitingDaysLeft={c.waitingDaysLeft} className="border-transparent" />
+          {isClosed || (c.progressStatus === "rfi_rfe" && !c.underAudit && (c.hasActiveRfi || c.hasActiveRfe)) ? null : (
+            <ProgressStatusBadge status={c.progressStatus} waitingDaysLeft={c.waitingDaysLeft} underAudit={c.underAudit} className="border-transparent" />
           )}
           {c.liveStatus && !flaggedLive ? <LiveStatusChip status={c.liveStatus} quiet /> : null}
         </div>
