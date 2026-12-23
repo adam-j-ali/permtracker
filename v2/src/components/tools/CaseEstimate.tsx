@@ -11,6 +11,7 @@ import {
   type CaseEstimateInput,
 } from "@/lib/caseEstimate";
 import { formatAsOf } from "@/lib/dolFormat";
+import { daysBetween } from "@convex/lib/time";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /**
@@ -50,6 +51,11 @@ export interface EstimateTrack {
   decided: number;
   from: string;
   to: string;
+}
+
+/** Whether a date sits further ahead than the check looked: it only saw cases decided between its own two days. */
+export function pastTrack(date: string, track: Pick<EstimateTrack, "from" | "to">): boolean {
+  return daysBetween(track.to, date) > daysBetween(track.from, track.to);
 }
 
 export function CaseEstimatePanel({
@@ -181,6 +187,7 @@ export function CaseEstimatePanel({
       {track ? (
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
           {`How these dates have done: DOL decided ${formatShareOf(track.within7Share, 1)} of ${track.decided.toLocaleString("en-US")} cases within a week of theirs, between ${fmtDate(track.from)} and ${fmtDate(track.to)}.`}{" "}
+          {pastTrack(est.estimatedDate, track) ? "This date is further ahead than any of those, so that check can't say how close it will be. " : null}
           <Link href="/estimate-scorecard" className="link">
             How we check
           </Link>

@@ -5,6 +5,7 @@ import { countBusinessDays } from "@/lib/perm";
 import {
   estimateNextStart,
   findMonthStarts,
+  gradeNextStarts,
   liveMonthFrom,
   shareDecided,
   type MonthDay,
@@ -177,6 +178,14 @@ describe("estimateNextStart", () => {
     const actual = "2026-11-17";
     const inside = est.from <= actual && actual <= est.to;
     expect(inside || businessDaysApart(est.from, actual) <= 1 || businessDaysApart(est.to, actual) <= 1).toBe(true);
+  });
+
+  it("grades only the starts after a day, over the evenings that gave a date", () => {
+    // March alone: Nov 12 said Nov 20 to 24 (three working days late), Nov 13 said Nov 18 to 23 (one), Nov 16 held it.
+    expect(gradeNextStarts(series, "2026-11-10")).toMatchObject({ readings: 3, typicalMiss: 1, withinOne: 2, starts: [{ month: "2026-03" }] });
+    // Every start in the fixture came before the rule was set, so none tests it.
+    expect(gradeNextStarts(series)).toBeNull();
+    expect(gradeNextStarts([])).toBeNull();
   });
 
   it("says the start is due once the month is down to the count and the next one hasn't begun", () => {

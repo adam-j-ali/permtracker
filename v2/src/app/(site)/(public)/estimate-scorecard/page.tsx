@@ -163,11 +163,6 @@ const UNGRADED: readonly { name: string; href: string; why: string }[] = [
     href: "/tools/green-card-timeline",
     why: "Each step's span comes from a published or reported figure. Grading the whole plan needs cases followed all the way to the card.",
   },
-  {
-    name: "PERM backlog: the month DOL works on next",
-    href: "/perm-queue",
-    why: "DOL stopped printing the month it's working on on October 31, 2026, so there's nothing to grade it against until it prints one again.",
-  },
 ];
 
 export default async function EstimateScorecardPage() {
