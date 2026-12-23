@@ -1047,15 +1047,34 @@ const step = z
 
 export const TimelinesSchema = z
   .looseObject({
-    scope: z.enum(["all", "office", "consulate"]).describe("all: every reported case. office: one USCIS office. consulate: one consulate."),
-    place: z.string().nullable().describe("The office code or consulate slug asked for, or null for all."),
+    scope: z.enum(["all", "office", "consulate", "places"]).describe("all: every reported case. office: one USCIS office. consulate: one consulate. places: the figures by place (view=places)."),
+    place: z.string().nullable().describe("The office code, center code or consulate slug asked for, or null for all."),
     basis: z
       .enum(["employment", "family"])
       .nullable()
       .describe("An office's figures only: employment-based cases, or family-based cases (basis=family), never mixed. Null for all and for a consulate."),
     asOf: day("The day the figures were worked out"),
-    cases: count("Reported cases behind the figures, each person once."),
+    cases: count("Reported cases behind the figures, each person once. Null with view=places, where each row has its own.").nullable(),
     steps: z.array(step).describe("Each step with enough cases for a figure."),
+    places: z
+      .array(
+        z
+          .looseObject({
+            step: z.string().describe("The step's id."),
+            label: z.string().describe("The step in words."),
+            kind: z.enum(["office", "center", "consulate"]).describe("A USCIS office, a service center or a consulate."),
+            code: z.string().describe("The office's or center's code, or the consulate's slug."),
+            name: z.string().describe("The place's name."),
+            url: z.string().nullable().describe("Its page on PERM Tracker."),
+            cases: count("Cases behind the figure; under five, the cases reported there in the last 12 months."),
+            windowDays: z.number().int().nullable().describe("The days the figure covers, 183 or 365. Null under five cases."),
+            medianDays: z.number().nullable().describe("The middle wait in days. Null under five cases."),
+            nineInTenDays: z.number().nullable().describe("Nine in ten took this many days or fewer. Null under five cases."),
+          })
+          .describe("One step at one place."),
+      )
+      .optional()
+      .describe("With view=places only: one row for each step at each place."),
     timeFrame: z
       .looseObject({
         from: day("The first day counted"),

@@ -86,7 +86,7 @@ import {
 import { ASSISTANT_TOOLS, toolFor } from "./mcpTools";
 
 /** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
-export const API_VERSION = "1.16.0";
+export const API_VERSION = "1.17.0";
 
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
 
@@ -930,7 +930,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/timelines",
     summary: "Get the timelines people reported",
     description:
-      "How long each step took for people who reported their own cases, merged across sources and counted once each: the median, quarter and three-quarter days, month by month. Also who's still waiting, as counts, and reported I-140s by category and premium processing. Send office or consulate for one USCIS office or one consulate. An office's figures are its employment-based cases. Send basis=family with office for its family-based cases instead, kept apart and never mixed in. Without office, the figures are employment-based cases, except the consulate steps, which cover every visa category; send basis=family alone for every family-based case. Send step and time for one step's figure over any time frame: how many finished within 1, 2, 3, 6 and 12 months of starting it, among the cases in that time. Self-reported: say so when quoting it.",
+      "How long each step took for people who reported their own cases, merged across sources and counted once each: the median, quarter and three-quarter days, month by month. Also who's still waiting, as counts, and reported I-140s by category and premium processing. Send office or consulate for one USCIS office or one consulate. An office's figures are its employment-based cases. Send basis=family with office for its family-based cases instead, kept apart and never mixed in. Without office, the figures are employment-based cases, except the consulate steps, which cover every visa category; send basis=family alone for every family-based case. Send step and time for one step's figure over any time frame: how many finished within 1, 2, 3, 6 and 12 months of starting it, among the cases in that time. Send view=places with step for that step at every office, service center and consulate, or with office, center or consulate for every step there: the count, the middle wait and the days nine in ten took or less, each null where fewer than five are reported. Self-reported: say so when quoting it.",
     example: "/timelines?office=SFV",
     params: [
       { name: "office", in: "query", required: false, description: "A USCIS office's three-letter code, for that office's figures alone.", example: "SFV", minLength: 3, maxLength: 3 },
@@ -962,6 +962,8 @@ export const ENDPOINTS: EndpointDoc[] = [
         enum: ["finished", "started"],
         default: "finished",
       },
+      { name: "view", in: "query", required: false, description: "places: the figures by place, in places. Send one of step, office, center or consulate with it, and no time.", example: "places", enum: ["places"] },
+      { name: "center", in: "query", required: false, description: "With view=places, a service center's code (NSC, or TSC for Texas): every step reported there.", example: "NSC", minLength: 3, maxLength: 3 },
     ],
     counted: true,
     response: { schema: TimelinesSchema, schemaName: "Timelines", ...sample("/timelines") },

@@ -185,7 +185,7 @@ const RUNNERS: Record<string, (a: ToolArgs) => Promise<ReadResult<unknown>>> = {
   getUscisRfeRates: (a) => readUscisRfeRates(str(a.visa), str(a.time)),
   getUscisQuarterlyFigures: (a) => readUscisQuarterlyFigures(str(a.family)),
   getUscisProcessingTimes: (a) => readUscisProcessingTimes({ form: str(a.form), office: str(a.office) }),
-  getTimelines: (a) => readTimelines({ office: str(a.office), consulate: str(a.consulate), basis: str(a.basis), step: str(a.step), time: str(a.time), countedBy: str(a.countedBy) }),
+  getTimelines: (a) => readTimelines({ office: str(a.office), consulate: str(a.consulate), center: str(a.center), view: str(a.view), basis: str(a.basis), step: str(a.step), time: str(a.time), countedBy: str(a.countedBy) }),
   getAccuracy: () => readAccuracy(),
 };
 

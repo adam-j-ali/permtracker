@@ -803,10 +803,10 @@ AUTONOMOUS: No confirmation needed.`,
     },
 
     reportedTimelines: {
-      description: 'How long each step took for the people who reported their cases, for everyone, one USCIS office or one consulate.',
+      description: 'How long each step took for the people who reported their cases, for everyone, one USCIS office or one consulate, or step by step across places (view places).',
       inputSchema: ReportedTimelinesInputSchema,
-      execute: async ({ office, consulate, basis }: { office?: string; consulate?: string; basis?: 'employment' | 'family' }) =>
-        publicRecord(() => readTimelines({ office: office ?? null, consulate: consulate ?? null, basis: basis ?? null })),
+      execute: async ({ office, consulate, basis, view, step, center }: { office?: string; consulate?: string; basis?: 'employment' | 'family'; view?: 'places'; step?: string; center?: string }) =>
+        publicRecord(() => readTimelines({ office: office ?? null, consulate: consulate ?? null, basis: basis ?? null, view: view ?? null, step: view ? (step ?? null) : null, center: center ?? null })),
     },
 
     estimateAccuracy: {

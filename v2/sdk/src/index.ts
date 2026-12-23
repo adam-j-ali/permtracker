@@ -686,9 +686,10 @@ export class PermTracker {
    * An office's figures are employment-based; `basis: "family"` gives its family-based cases instead. Self-reported.
    * `step` with `time` ("3" months, "2026-10", "2026-07-01..2026-09-30" or "all") adds `timeFrame`, that step over that
    * time, by the day it `finished` (the default) or `started`.
+   * `view: "places"` gives `places`: one `step` at every place, or every step at one office, `center` or consulate.
    */
-  timelines(by: { office?: string; consulate?: string; basis?: "employment" | "family"; step?: string; time?: string; countedBy?: "finished" | "started" } = {}): Promise<Answer<Record<string, unknown>>> {
-    return this.get("/timelines", { office: by.office, consulate: by.consulate, basis: by.basis, step: by.step, time: by.time, countedBy: by.countedBy });
+  timelines(by: { office?: string; consulate?: string; basis?: "employment" | "family"; step?: string; time?: string; countedBy?: "finished" | "started"; view?: "places"; center?: string } = {}): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/timelines", { office: by.office, consulate: by.consulate, basis: by.basis, step: by.step, time: by.time, countedBy: by.countedBy, view: by.view, center: by.center });
   }
 
   /** How close PERM Tracker's own estimates land, graded against what DOL and the State Department did. */
