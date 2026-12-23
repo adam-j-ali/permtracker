@@ -13,6 +13,7 @@
 
 import { CASE_TYPE_LABELS, isCaseType } from "./perm/workVisa";
 import { greenCardKindName, roadNameOf } from "./road/caseRoadView";
+import { lowerFirst } from "./format";
 
 /** The parts of a case its names are built from. Any may be missing, empty or null. */
 export interface CaseNameParts {
@@ -83,7 +84,7 @@ export function caseGoneWords(c: CaseNameParts & { householdRole?: unknown; ownR
 export function caseGonePhrase(c: CaseNameParts & { householdRole?: unknown; ownRoad?: unknown; ownCase?: unknown; caseBasis?: unknown; caseType?: unknown; roadName?: unknown }): string {
   if (given(c)) return given(c);
   const whose = whoseCaseTitle(c);
-  return whose ? whose.charAt(0).toLowerCase() + whose.slice(1) : `the case for ${caseInSentence(c, "you")}`;
+  return whose ? lowerFirst(whose) : `the case for ${caseInSentence(c, "you")}`;
 }
 
 /**
@@ -98,7 +99,7 @@ export function whoseCaseTitle(c: { householdRole?: unknown; ownRoad?: unknown; 
   if (c.ownCase === true) {
     if (isCaseType(c.caseType) && c.caseType !== "green-card") return roadNameOf(c, `Your ${CASE_TYPE_LABELS[c.caseType]}`);
     const kind = greenCardKindName(c.caseBasis);
-    return roadNameOf(c, `Your ${kind.charAt(0).toLowerCase()}${kind.slice(1)}`);
+    return roadNameOf(c, `Your ${lowerFirst(kind)}`);
   }
   return null;
 }

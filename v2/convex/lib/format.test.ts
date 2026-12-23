@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCompact, formatDollars, formatInt, formatPercent, formatShare, formatShareOf } from "./format";
+import { formatCompact, formatDollars, formatInt, formatPercent, formatShare, formatShareOf, lowerFirst } from "./format";
 
 describe("formatInt", () => {
   it("groups digits the US way", () => {
@@ -56,5 +56,13 @@ describe("formatCompact", () => {
     expect(formatCompact(1094)).toBe("1.1K");
     expect(formatCompact(12500)).toBe("12.5K");
     expect(formatCompact(2_400_000)).toBe("2.4M");
+  });
+});
+
+describe("lowerFirst", () => {
+  it("lowers an ordinary opening word, and leaves a form, a visa and an agency as they're written", () => {
+    expect(lowerFirst("Green card through family")).toBe("green card through family");
+    expect(lowerFirst("A job search website")).toBe("a job search website");
+    for (const name of ["K-1 fianc\u00e9(e) visa", "I-485 filed", "USCIS's posted time", "H-1B", "U visa"]) expect(lowerFirst(name)).toBe(name);
   });
 });

@@ -6,6 +6,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import type { SavedReceiptUpdates } from "@/lib/uscis/accountUpdates";
 import { shortDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
+import { lowerFirst } from "@convex/lib/format";
 
 const count = (n: number): string => `${n.toLocaleString("en-US")} ${n === 1 ? "day" : "days"}`;
 const on = (d: string): string => shortDate(d) ?? d;
@@ -36,7 +37,7 @@ export function SavedEstimate({
   const { estimate: e, evidence } = saved;
   if (!e && !evidence) return null;
   // A form's name keeps its capital; "Work permit" reads as words after "your".
-  const its = /^[A-Z]-?\d/.test(thing) ? thing : thing.charAt(0).toLowerCase() + thing.slice(1);
+  const its = lowerFirst(thing);
   const left = e?.decisionOn ? daysBetween(today, e.decisionOn) : null;
   const account = `${whose === "your" ? "Your" : "The"} USCIS account`;
   const answerIn = evidence?.dueOn ? daysBetween(today, evidence.dueOn) : null;

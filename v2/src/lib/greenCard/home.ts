@@ -10,6 +10,7 @@ import type { StepWindow } from "@/lib/greenCard/window";
 import { formatInt } from "@/lib/format";
 import { MONTH_NAMES } from "@convex/lib/months";
 import { DAYS_PER_MONTH_2DP } from "@convex/lib/time";
+import { lowerFirst } from "@convex/lib/format";
 
 /**
  * What "Your green card" shows a person waiting on their own case: the home that answers where they are, how long it
@@ -209,7 +210,7 @@ export function openingLine(now: GreenCardHomeData["now"], { sample = false }: {
 
 /** A step's name inside a sentence: "Your interview" reads "your interview"; "DOL's" and "I-140" keep their case. */
 export function inSentence(label: string): string {
-  return /^[A-Z][a-z]/.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label;
+  return lowerFirst(label);
 }
 
 /** The sentence under the road: the next step and its window. */

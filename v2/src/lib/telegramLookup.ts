@@ -19,7 +19,7 @@
  */
 
 import { FUZZY_MATCH_MIN, normalizeText, rankFuzzy } from "@convex/lib/fuzzy";
-import { formatInt } from "@convex/lib/format";
+import { formatInt, lowerFirst } from "@convex/lib/format";
 import { longDate, monthYear } from "@convex/lib/months";
 import type { LookupAnswer, LookupChoices, LookupFound } from "@convex/lib/telegramLookup";
 import { CONSULAR_PAUSE, pauseActive, type ConsularPause } from "@/lib/consular/facts";
@@ -413,7 +413,7 @@ export interface ConsulateExtras {
 function cellWords(cell: IvCell, asOf: string): string {
   if (!cell.month) return "no month shown";
   const back = behindLabel(cell, asOf);
-  return `${cell.printed || cell.month}, ${back.charAt(0).toLowerCase()}${back.slice(1)}`;
+  return `${cell.printed || cell.month}, ${lowerFirst(back)}`;
 }
 
 /**

@@ -31,6 +31,7 @@
 // them wrong. A second copy here is exactly the drift this repo gates for.
 import { prettyStatus } from "@/components/queue/stages";
 import { formatInt, formatShareOf } from "@/lib/format";
+import { lowerFirst } from "@convex/lib/format";
 
 export type StatusKind = "queue" | "action" | "appeal" | "decided";
 
@@ -254,7 +255,6 @@ export function statusFaq(queue: { n: number; total: number } | null, asOf: stri
     queue && asOf
       ? ` As of ${asOf}, ${formatInt(queue.n)} of the ${formatInt(queue.total)} PERM cases waiting at DOL (${formatShareOf(queue.n, queue.total)}) were in analyst review.`
       : "";
-  const lowerFirst = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
   return [
     { q: "What does analyst review mean for a pending PERM application?", a: `${review.summary}${share}` },
     { q: "What does application on hold mean on a PERM case?", a: [hold.summary, hold.action].filter(Boolean).join(" ") },

@@ -19,6 +19,7 @@ import { h1bRequests } from "@convex/lib/road/h1bSteps";
 
 import { myCaseRoad, type MyRoadStep } from "./road";
 import { seasonalSteps } from "./seasonalSteps";
+import { lowerFirst } from "@convex/lib/format";
 
 export interface TimelineBar {
   start: string;
@@ -330,11 +331,6 @@ export interface TimelinePath {
   to: string;
   years: string[];
   steps: PathStep[];
-}
-
-/** "Filed" to "filed"; an initialism ("NVC case created", "DS-260 sent") keeps its capitals. */
-function lowerFirst(s: string): string {
-  return s.length > 1 && s[1] === s[1]!.toLowerCase() ? s[0]!.toLowerCase() + s.slice(1) : s;
 }
 
 function phraseOf(e: { label: string; step: string; fromAccount?: boolean; phrase?: string }): string {

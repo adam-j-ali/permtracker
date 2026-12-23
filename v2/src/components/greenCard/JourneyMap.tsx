@@ -8,6 +8,7 @@ import { daysBetween } from "@convex/lib/time";
 import { stepAt } from "@convex/lib/road/caseRoadView";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
+import { lowerFirst } from "@convex/lib/format";
 
 export type LaneState = "done" | "now" | "ahead" | "stopped";
 export interface JourneyLane {
@@ -25,7 +26,7 @@ export interface JourneyLane {
 /** A lane's title as it reads after "your": no second "Your", lower case unless it opens with a form or program name. */
 function datesName(title: string): string {
   const bare = title.replace(/^Your /, "");
-  return /^[A-Z]-?\d|^[A-Z]{2}/.test(bare) ? bare : bare.charAt(0).toLowerCase() + bare.slice(1);
+  return lowerFirst(bare);
 }
 
 const WORD: Record<LaneState, string> = { done: "done", now: "where you are", ahead: "ahead", stopped: "stopped here" };

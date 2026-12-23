@@ -4,6 +4,8 @@
  */
 
 
+import { lowerFirst } from "@convex/lib/format";
+
 /**
  * Format closure reason for display.
  * Returns just the reason label (not the date).
@@ -72,5 +74,5 @@ export function countShownDates(dates: object): number {
 /** A calendar event as one sentence, for its hover title. */
 export function eventSentence(what: string, daysUntil: number): string {
   const words = countdownWords(daysUntil);
-  return `${what}, ${words.charAt(0).toLowerCase()}${words.slice(1)}.`;
+  return `${what}, ${lowerFirst(words)}.`;
 }

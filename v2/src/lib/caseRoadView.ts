@@ -9,6 +9,7 @@ import { bestWindow, estimatePending, type BestWindow, type EstimateCaseDates, t
 import { formatInt } from "./format";
 import { readerToday } from "./readerToday";
 import { monthsPhrase, quarterMonths } from "./uscisQuarterlyShape";
+import { lowerFirst } from "@convex/lib/format";
 
 export * from "@convex/lib/road/caseRoadView";
 
@@ -138,14 +139,14 @@ function windowLine(w: BestWindow, day: (iso: string) => string, today: string):
     // The whole window is behind the reader: say so, never as days still to come.
     if (w.basis === "posted") return `By USCIS's posted time, a decision was likely by ${day(w.to)}. That day has passed.`;
     if (w.basis === "premium") return `A decision was likely by ${day(w.to)}. That day has passed. ${w.note}.`;
-    return `Based on ${w.note.charAt(0).toLowerCase()}${w.note.slice(1)}, a decision was likely by ${day(w.to)}. That day has passed.`;
+    return `Based on ${lowerFirst(w.note)}, a decision was likely by ${day(w.to)}. That day has passed.`;
   }
   if (w.basis === "posted") {
     return begun ? `By USCIS's posted time, a decision is likely any day now, and by ${day(w.to)}.` : `USCIS's posted time puts the decision between ${day(w.from)} and ${day(w.to)}.`;
   }
   if (w.basis === "premium") return `Likely decided by ${day(w.to)}. ${w.note}.`;
-  if (begun) return `A decision is likely any day now, and by ${day(w.to)}, based on ${w.note.charAt(0).toLowerCase()}${w.note.slice(1)}.`;
-  return `Likely decided between ${day(w.from)} and ${day(w.to)}, based on ${w.note.charAt(0).toLowerCase()}${w.note.slice(1)}.`;
+  if (begun) return `A decision is likely any day now, and by ${day(w.to)}, based on ${lowerFirst(w.note)}.`;
+  return `Likely decided between ${day(w.from)} and ${day(w.to)}, based on ${lowerFirst(w.note)}.`;
 }
 
 /** A step an estimate dates; `whileNow` shows it only while the step is where the person is. */

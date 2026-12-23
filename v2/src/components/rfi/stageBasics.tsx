@@ -6,6 +6,7 @@ import { formatInt } from "@/lib/format";
 import type { MoveRow } from "@/lib/stageMoves";
 import { stageInSentence } from "@/components/rfi/stageMeta";
 import { formatShareOf } from "@convex/lib/format";
+import { lowerFirst } from "@convex/lib/format";
 
 /**
  * The questions on a review stage's page, answered from the page's own live figures. Phrased the way people search
@@ -40,8 +41,6 @@ const HOW_LONG: Record<string, string> = {
 };
 
 const pct = formatShareOf;
-/** A destination's label inside a sentence: "certified", "back to analyst review", but "NORD issued" as DOL prints it. */
-const phrase = (label: string) => (/^[A-Z]{2,}/.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1));
 
 export function stageBasics(f: StageBasicsFigures): BasicsEntry[] {
   const lower = stageInSentence(f.status);
@@ -73,7 +72,7 @@ export function stageBasics(f: StageBasicsFigures): BasicsEntry[] {
         <>
           Since August 30, 2026, PERM Tracker&apos;s daily check has seen {formatInt(f.moves.total)} cases leave this
           step:{" "}
-          {top.map((r, i) => `${i === 0 ? "" : i === top.length - 1 ? " and " : ", "}${pct(r.n, f.moves!.total)} ${phrase(r.label)}`).join("")}
+          {top.map((r, i) => `${i === 0 ? "" : i === top.length - 1 ? " and " : ", "}${pct(r.n, f.moves!.total)} ${lowerFirst(r.label)}`).join("")}
           . Every one of them is listed on this page, with the day it moved and how long it had waited.
         </>
       ),

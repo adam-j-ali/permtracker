@@ -9,6 +9,7 @@ import { choicesOf, recordSet, type RecordAsk, type RecordField, type RecordSet 
 import { fiscalYearOf } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
 import { cn } from "@/lib/utils";
+import { lowerFirst } from "@convex/lib/format";
 
 /**
  * A list of records' filters in the master search's panel (Dec 14 2026): any one alone, several, or none. Its page (an
@@ -54,7 +55,7 @@ export function RecordFilters({
 
   return (
     <div id={id} className="scroll-mt-4 space-y-6">
-      <p className="text-sm text-soft">{keepWhole(`Filters for ${/^[A-Z][a-z]/.test(set.label) ? set.label.charAt(0).toLowerCase() + set.label.slice(1) : set.label}`)}</p>{" "}
+      <p className="text-sm text-soft">{keepWhole(`Filters for ${lowerFirst(set.label)}`)}</p>{" "}
       {page && set.link ? (
         <Fold title={page.label} active={values(page).length > 0} onOpen={() => {}}>
           <PickNames

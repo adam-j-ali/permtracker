@@ -14,6 +14,7 @@ import { localDay } from "@/lib/readerToday";
 
 import { myTimeline, ownVisaTimeline, seasonalTimeline, type MyTimeline, type TimelineEvent } from "./timeline";
 import { caseNameOf, heldCases, manyCases, type CaseName, type WhoseRow } from "./whose";
+import { lowerFirst } from "@convex/lib/format";
 
 export type AccountCase = Record<string, unknown> & { _creationTime: number };
 
@@ -78,7 +79,7 @@ const COMES_ON_THE_DAY = /^Marry by$|\bdue$|interview|biometrics|\bends$|\bexpir
 function eventWords(e: Pick<TimelineEvent, "label" | "step">): string {
   const form = e.step.split(" ")[0] ?? "";
   if (form && e.label.startsWith(form)) return e.label;
-  const label = /^[A-Z][a-z]/.test(e.label) ? e.label.charAt(0).toLowerCase() + e.label.slice(1) : e.label;
+  const label = lowerFirst(e.label);
   return `${e.step}: ${label}`;
 }
 

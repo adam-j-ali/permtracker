@@ -33,6 +33,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { InstallPanel } from "@/components/pwa/InstallPanel";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { useInstallPrompt } from "@/components/pwa/InstallPrompt";
+import { lowerFirst } from "@convex/lib/format";
 
 // ============================================================================
 // CONSTANTS
@@ -616,7 +617,7 @@ export default function NotificationPreferencesSection({
             <ToggleRow
               id="email-weekly-digest"
               label={MAIL_KINDS.digest.name}
-              description={`On ${MAIL_KINDS.digest.when}, ${MAIL_KINDS.digest.what.charAt(0).toLowerCase()}${MAIL_KINDS.digest.what.slice(1)}`}
+              description={`On ${MAIL_KINDS.digest.when}, ${lowerFirst(MAIL_KINDS.digest.what)}`}
               checked={weeklyDigest}
               onCheckedChange={handleWeeklyDigestToggle}
               disabled={!emailEnabled}
