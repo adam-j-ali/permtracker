@@ -71,6 +71,14 @@ const home = (over: Partial<HomeInput>) =>
   buildGreenCardHome({ cases: [I140_CASE], receipts: [], figures: {}, alerts: [], today: TODAY, ...over })!;
 
 describe("a window for the step the person is at and every step ahead", () => {
+  it("names the two dates that can't go together, and dates nothing until one is fixed", () => {
+    const h = home({ plan: PLAN, cases: [{ ...I140_CASE, i140FilingDate: "2025-08-03" }] });
+    const notes = h.next.map((s) => s.note).join(" ");
+    expect(h.next.every((s) => !s.window)).toBe(true);
+    expect(notes).toContain("Two of the case's dates can't go together:");
+    expect(notes).toMatch(/Aug 3, 2025\) is before .*2025|Aug 3, 2025\) is before .*2026/);
+  });
+
   it("dates each step from the case's own dates with the planner's figures, and says what each rests on", () => {
     const h = home({ plan: PLAN });
     // The I-140, filed Sep 15: 120 to 180 days on.

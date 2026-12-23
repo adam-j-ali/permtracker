@@ -115,6 +115,13 @@ describe("the answer", () => {
     expect(data.deadlines).toEqual([expect.stringMatching(/^Answer USCIS's request for evidence on your I-485 by March 15, 2090/)]);
   });
 
+  it("says when no request for evidence is saved, and says nothing about it when one is", async () => {
+    answers["cases:list"] = [{ ...mine, rfeEntries: [] }];
+    expect((await readHomeForChat("token")).data).toMatchObject({ requestsForEvidence: expect.stringMatching(/^None is saved/) });
+    answers["cases:list"] = [{ ...mine, rfeEntries: [{ id: "r1", form: "I-485", receivedDate: "2090-01-02", responseDueDate: "2090-03-15" }] }];
+    expect((await readHomeForChat("token")).data).not.toHaveProperty("requestsForEvidence");
+  });
+
 
   it("is the home's own words, with no number, office or name the person gave, and says what couldn't be read", async () => {
     const out = await readHomeForChat("token");

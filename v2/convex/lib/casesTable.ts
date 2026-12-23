@@ -467,6 +467,8 @@ export const casesTable = defineTable({
   // rests on ("i140" or "ac21"), the card's last day and its renewal's filing. Kept only while H4_ROAD is on and the
   // Privacy Policy names them (convex/lib/roadSwitches.ts).
   h4ReceiptNumber: v.optional(v.string()),
+  // The status alone, with no work permit: its steps are the I-539's below (convex/lib/h4Status.ts). Set when it's made.
+  h4StatusOnly: v.optional(v.boolean()),
   h4Basis: v.optional(v.string()),
   h4FilingDate: v.optional(v.string()),
   h4ApprovalDate: v.optional(v.string()),

@@ -91,6 +91,11 @@ export interface StatusCalculationInput extends GreenCardFields, AuditFacts {
   h4ReceiptNumber?: string | null;
   h4FilingDate?: string | null;
   h4ApprovalDate?: string | null;
+  // An H-4 case that's the status alone takes its stage from its I-539 (../h4Status.ts).
+  h4StatusOnly?: boolean;
+  i539ReceiptNumber?: string | null;
+  i539FilingDate?: string | null;
+  i539ApprovalDate?: string | null;
 
   // A step's own number: on the case, the step has started, dates or not (stepNumberSays).
   caseNumber?: string | null;
@@ -483,6 +488,7 @@ export function calculateAutoStatus(input: StatusCalculationInput): AutoStatusRe
   if (road === 'o1') return calculateOwnRoadStatus(input.o1ApprovalDate, input.o1FilingDate, input.o1ReceiptNumber);
   if (road === 'opt') return calculateOwnRoadStatus(input.optApprovalDate, input.optFilingDate, input.optReceiptNumber);
   if (road === 'i751') return calculateOwnRoadStatus(input.i751ApprovalDate, input.i751FilingDate, input.i751ReceiptNumber);
+  if (road === 'h4' && input.h4StatusOnly) return calculateOwnRoadStatus(input.i539ApprovalDate, input.i539FilingDate, input.i539ReceiptNumber);
   if (road === 'h4') return calculateOwnRoadStatus(input.h4ApprovalDate, input.h4FilingDate, input.h4ReceiptNumber);
   // A K-1's road ends at its green card, so the card in hand completes it.
   if (road === 'k1') {

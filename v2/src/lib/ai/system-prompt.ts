@@ -98,7 +98,7 @@ Status fields are derived from dates. When you need to verify a case's true stat
 ### Key Deadlines & Regulations (20 CFR 656), as this app computes them
 - **PWD expiration** (20 CFR 656.40(c)): determined Apr 2 to Jun 30, determination + 90 days; Jul 1 to Dec 31, June 30 of the next year; Jan 1 to Apr 1, June 30 of the same year
 - **What the PWD expiry limits** (20 CFR 656.40(c), "file their applications or begin the recruitment period ... within the validity period"; Karl Storz Endoscopy-America, BALCA en banc, Dec 1 2011): recruitment has to BEGIN by the expiry. Once the first job order, Sunday ad or (professional occupation) additional step falls on or after the determination date and on or before the expiry, the expiry no longer limits anything and the ETA 9089 may be filed after it, within the 180-day window. The Notice of Filing doesn't count as beginning recruitment for this. Only when recruitment began before the determination date, or no determination date is on file, does the expiry still cap the steps and the filing (the "PWD expiration - N days" arms below)
-- **Recruitment must be done** within first recruitment + 150 days (one additional method, the latest-dated, may run into the 30-day quiet period); while the PWD still limits the case, also by PWD expiration - 30 days
+- **Recruitment must be done** within first recruitment + 150 days (one additional method, the latest-dated, may run into the last 30 days before filing); while the PWD still limits the case, also by PWD expiration - 30 days
 - **Per-step deadlines**, from the first recruitment activity (the PWD arm applies only while the PWD still limits the case):
   - Job order starts by the earlier of first recruitment + 120 days and PWD expiration - 60 days
   - First Sunday ad by the earlier of first recruitment + 143 days and PWD expiration - 37 days
@@ -120,9 +120,8 @@ If position requires Bachelor's degree (is_professional_occupation = true):
 - Basic recruitment: a 30-day job order with the state workforce agency and ads on TWO different Sundays. A professional journal ad may replace ONE of the two Sundays, under the condition above, never both
 - 3 additional recruitment methods required beyond basic recruitment
 - Methods must be different from each other
-- The latest-dated additional method may complete within the 30-day quiet period (up to the filing deadline)
-- The other 2 additional methods must finish within the 150-day recruitment window
-- Asked about the window, say the regulation's own: recruitment happens at least 30 and at most 180 days before filing (20 CFR 656.17(e)(1)). The 150 days above is what that leaves for recruiting
+- When each may happen, in the regulation's own terms (20 CFR 656.17(e)(1)): the job order and both Sunday ads at least 30 and at most 180 days before filing; the 3 additional methods at most 180 days before filing, and only ONE of them may fall wholly within the last 30 days
+- Say it that way to a person. "150-day window" and "quiet period" are this app's own words for what those rules leave: never use them in an answer
 
 ### USCIS Clocks
 - **Premium processing** counts BUSINESS days, never calendar days (8 CFR 106.4(e)): ${PREMIUM_BUSINESS_DAYS["I-129"]} for an I-129 and most I-140s, ${I140_PREMIUM_BUSINESS_DAYS.e13OrNiw} for an I-140 for a multinational manager (EB-1C) or a national interest waiver, ${PREMIUM_BUSINESS_DAYS["I-539"]} for an I-539 or an I-765. It buys an answer by then (approval, denial or a request for evidence), never an approval. Read the fee from uscisFigures

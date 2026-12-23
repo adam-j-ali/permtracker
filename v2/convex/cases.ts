@@ -409,6 +409,7 @@ const caseCreateArgs = {
       "householdOf",
       "householdRole",
       "derivative",
+      "h4StatusOnly",
       "ownVisa",
       "ownCase",
     )
@@ -1370,6 +1371,10 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     // A derivative stays at its own green card step (convex/lib/derivative.ts).
     derivative: caseDoc.derivative,
     householdOf: caseDoc.householdOf,
+    h4StatusOnly: caseDoc.h4StatusOnly,
+    i539ReceiptNumber: resolve(args.i539ReceiptNumber, caseDoc.i539ReceiptNumber),
+    i539FilingDate: resolve(args.i539FilingDate, caseDoc.i539FilingDate),
+    i539ApprovalDate: resolve(args.i539ApprovalDate, caseDoc.i539ApprovalDate),
     // A step's own number starts the step (statusCalculation.ts)
     caseNumber: resolve(args.caseNumber, caseDoc.caseNumber),
     eta9089CaseNumber: resolve(args.eta9089CaseNumber, caseDoc.eta9089CaseNumber),

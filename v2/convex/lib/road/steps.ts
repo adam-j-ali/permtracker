@@ -145,6 +145,17 @@ export const H4_ROAD = [
 export type H4StepId = (typeof H4_ROAD)[number]["id"];
 
 /**
+ * An H-4 spouse's or child's status with no work permit (../h4Status.ts): the I-539 that extends it or changes to it,
+ * then USCIS's decision. Read from the I-539's own fields (../i539.ts).
+ */
+export const H4_STAY_ROAD = [
+  { id: "h4StayFiled", name: "I-539 for H-4 status" },
+  { id: "h4StayDecision", name: "I-539 decision" },
+] as const;
+
+export type H4StayStepId = (typeof H4_STAY_ROAD)[number]["id"];
+
+/**
  * A K-1 fiancé(e)'s road: the I-129F filed by the citizen (its receipt and day), USCIS's decision, the National Visa
  * Center, the interview and the visa, the entry, the wedding within 90 days of it (convex/lib/k1Road.ts), then the
  * I-485 and the card. A K-2 child walks K2_STEPS of it. One list, in order, read by the same two places.

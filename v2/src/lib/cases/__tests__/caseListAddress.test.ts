@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseURLFilters, parseURLPage, parseURLSort } from "@/app/(authenticated)/cases/cases-storage";
+import { caseListFilterArgs, parseURLFilters, parseURLPage, parseURLSort } from "@/app/(authenticated)/cases/cases-storage";
 
 import { caseListHref, caseListParams, DEFAULT_SORT } from "../caseListAddress";
 
@@ -15,6 +15,11 @@ describe("the case list's view as an address", () => {
     expect(parseURLSort(p)).toEqual(sort);
     expect(parseURLPage(p)).toBe(3);
     expect(caseListParams({ activeOnly: true }, DEFAULT_SORT, 1).toString()).toBe("");
+  });
+
+  it("sends every filter with Select all and Export, so a bulk delete never takes a case the list isn't showing", () => {
+    const filters = { status: "pwd", progressStatus: "filed", searchQuery: "A", favoritesOnly: true, duplicatesOnly: true, activeOnly: true, kind: "h1b" } as const;
+    expect(caseListFilterArgs(filters)).toEqual(filters);
   });
 
   it("opens a view for the assistant, never an empty address", () => {

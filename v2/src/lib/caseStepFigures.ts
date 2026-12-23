@@ -17,6 +17,7 @@ import type {
   StepFiguresPayload,
   TpsStepFigures,
 } from "@/lib/caseStepEstimates";
+import { H4_STAY_SUBTYPES } from "@/lib/h4";
 import { DESIGNATIONS } from "@convex/lib/tpsDesignations";
 import { i485PostedKey, petitionPostedKey } from "@/lib/caseInquiry";
 import { officeByCode } from "@/lib/uscisOffices";
@@ -30,7 +31,7 @@ import { O_POSTED } from "@/lib/o1Posted";
  * The green card steps, whose figures come from all three sources (a family road's I-130 too, its posted time by the
  * case's category in `petitions`); a TPS, DACA, naturalization, O-1, OPT, H-4, K-1 or I-751 road's are USCIS's posted times alone.
  */
-type GreenCardStep = Exclude<EstimateStep, "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt" | "i751" | "h4" | "k1">;
+type GreenCardStep = Exclude<EstimateStep, "i821" | "tpsEad" | "i140" | "i821d" | "dacaEad" | "n400" | "o1" | "opt" | "i751" | "h4" | "h4Stay" | "k1">;
 
 /** The sample's form for each step. The I-765 counts every work permit category: the sample doesn't tell them apart. */
 const SAMPLE_FORM: Record<EstimateStep, string> = {
@@ -50,6 +51,7 @@ const SAMPLE_FORM: Record<EstimateStep, string> = {
   opt: "I-765",
   i751: "I-751",
   h4: "I-765",
+  h4Stay: "I-539",
   k1: "I-129F",
 };
 
@@ -173,6 +175,20 @@ export function h4PostedTime(posted: UscisPosted | null, today: string): Officia
   if (!times) return null;
   const months = times.rows.map((r) => r.months);
   return { min: Math.min(...months), max: Math.max(...months), postedOn: times.published, where: "filed on its own or with the H-4 extension" };
+}
+
+/**
+ * USCIS's posted times for an I-539 to H-4 status, from its newest posting while it's current: the shortest and longest
+ * figure across its four H-4 rows (extending or changing, filed with a work permit or not) and the offices it posts them
+ * under. A case holds neither which of the four it is nor its office, so the span is what can be said of it.
+ */
+export function h4StayPostedTime(posted: UscisPosted | null, today: string): OfficialTime | null {
+  if (!posted || !isCurrent(posted, today)) return null;
+  const rows = postedByCategory(posted, "I-539").filter((r) => H4_STAY_SUBTYPES.has(r.subtype));
+  const min = rows.flatMap((r) => (r.min === null ? [] : [r.min]));
+  const max = rows.flatMap((r) => (r.max === null ? [] : [r.max]));
+  if (min.length === 0 || max.length === 0) return null;
+  return { min: Math.min(...min), max: Math.max(...max), postedOn: posted.published, where: "extending or changing to H-4, at every office" };
 }
 
 /**
@@ -401,6 +417,7 @@ export function buildStepFigures(input: {
       opt: sampled("opt"),
       i751: sampled("i751"),
       h4: sampled("h4"),
+      h4Stay: sampled("h4Stay"),
       k1: sampled("k1"),
     },
     i140: i140Lanes(input.summary),
@@ -416,6 +433,7 @@ export function buildStepFigures(input: {
     opt: optPostedTime(input.posted, input.today),
     i751: i751PostedTime(input.posted, input.today),
     h4: h4PostedTime(input.posted, input.today),
+    h4Stay: h4StayPostedTime(input.posted, input.today),
     k1: k1PostedTime(input.posted, input.today),
     petitions: petitionPostedTimes(input.posted, input.today),
     i485Posted: i485PostedTimes(input.posted, input.today, input.office?.code ?? null),
