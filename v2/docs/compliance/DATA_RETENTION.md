@@ -39,7 +39,7 @@ All cleanup runs via `convex/crons.ts`:
 | `account-deletion-cleanup` | Hourly :45 | `processExpiredDeletions` |
 | `rate-limit-cleanup` | Hourly :15 | `cleanupRateLimits` |
 | `conversation-ttl-cleanup` | Daily 3:00 AM UTC | `cleanupExpiredConversations` |
-| `confirmation-queue-drain` | Every 15 minutes | `confirmationQueue.drain` (sends, and drops requests past 3 days) |
+| `confirmation-queue-drain` | Every 15 minutes | `confirmationQueue.drain` (sends, and drops requests past 7 days) |
 | `operational-log-retention` | Daily 3:20 AM UTC | `retention.pruneOperationalLogs`, which then starts `retention.eraseDeletedCaseCopies` |
 
 ## Account Deletion

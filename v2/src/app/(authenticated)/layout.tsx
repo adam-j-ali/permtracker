@@ -52,9 +52,8 @@ export default function AuthenticatedLayout({
           plain tab title and the note while it's on. The root layout's boot script masks a reload before it paints. */}
       <PrivacyMask />
 
-      {/* Sentry client: explicit captureError() + stale-deploy reload. No session
-          replay, here or in PostHog: the Privacy Policy says it's off
-          (session-replay-off.test.ts). */}
+      {/* Sentry client: explicit captureError() and the stale-deploy reload. It records no replay: PostHog's masked
+          one starts from ReplayWindow, below. */}
       <SentryClientInit />
 
       {/* Sentry user context for the error reports above. */}
