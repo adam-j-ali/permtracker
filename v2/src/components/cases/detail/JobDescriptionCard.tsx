@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { BriefcaseIcon, CheckIcon, CopyIcon, PencilIcon, TrashIcon } from "@phosphor-icons/react";
 
@@ -9,7 +10,6 @@ import { copyToClipboard } from "@/components/job-description/shared";
 import Link from "next/link";
 import { SocCodeCard } from "@/components/soc/SocCodeSummary";
 import { JobStateWages } from "./JobStateWages";
-import { LevelEstimator } from "@/components/tools/LevelEstimator";
 import { RequirementsCheckBox } from "./RequirementsCheckBox";
 import { Button } from "@/components/ui/button";
 import { handleOperationError } from "@/lib/errors";
@@ -20,6 +20,9 @@ import { PublicNumber } from "./PublicNumber";
 import { socWagePageHref } from "@/lib/cases/publicLinks";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ShowAll } from "@/components/ui/show-all";
+
+// Asked for by few, so its questions load only when opened.
+const LevelEstimator = dynamic(() => import("@/components/tools/LevelEstimator").then((m) => m.LevelEstimator));
 
 /** Saving and clearing the case's job description. Each throws when the write fails, so the editor stays open. */
 export interface JobDescEditProps {
