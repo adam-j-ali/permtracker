@@ -20,6 +20,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { HOLD_STATUS, heldRanking, longDate } from "@/lib/employerStages";
 import { formatInt, formatShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
+import { COVERAGE } from "@/lib/press/coverage";
 import { PAGE_CARD_ALT, pageCardUrl, type PageCardSlug } from "@/lib/pageCards";
 import { pressCreditHtml } from "@/lib/pressCredit";
 import { pageName } from "@/lib/siteMap";
@@ -213,6 +214,25 @@ export default async function PressPage() {
             Every dataset with the date it runs to
           </Link>
         </p>
+      </section>{" "}
+
+      <section aria-labelledby="press-stories" className="mt-20">
+        <h2 id="press-stories" className="font-heading text-2xl font-bold sm:text-3xl">
+          Stories that used our figures
+        </h2>{" "}
+        <ul className="mt-4 max-w-3xl divide-y-2 divide-border border-y-2 border-border">
+          {[...COVERAGE].sort((x, y) => y.published.localeCompare(x.published)).map((c) => (
+            <li key={c.href} className="py-3">
+              <p className="text-base text-muted-foreground">
+                {c.outlet}, {longDate(c.published)}
+                {c.byUs ? ", written by our founders" : null}
+              </p>{" "}
+              <a href={c.href} target="_blank" rel="noopener noreferrer" className={`${link} inline-flex min-h-11 items-center text-lg`}>
+                <span>{keepWhole(c.story)}</span>
+              </a>{" "}
+            </li>
+          ))}
+        </ul>
       </section>{" "}
 
       <section aria-labelledby="press-credit" className="mt-20 grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] [&>*]:min-w-0">

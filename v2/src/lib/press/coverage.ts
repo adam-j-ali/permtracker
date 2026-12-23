@@ -13,6 +13,8 @@ export interface Coverage {
    * says so here, so it never reads as an outlet's independent use of the figures.
    */
   about: string;
+  /** Written by the site's own people: a list of stories says so beside the headline. */
+  byUs?: true;
   href: string;
   /** The day it was published, Eastern (YYYY-MM-DD). */
   published: string;
@@ -25,6 +27,7 @@ export const COVERAGE: readonly Coverage[] = [
     outlet: "Immigration Analytics",
     story: "PERM Processing Times: The Wait Is Down to 278 Days. Here’s What Still Slows a Case",
     about: "a guest article by PERM Tracker's founders on how long PERM cases take and what still slows one",
+    byUs: true,
     href: "https://immigration-analytics.com/2026/12/13/perm-processing-times-the-wait-is-down-to-278-days-heres-what-still-slows-a-case/",
     published: "2026-12-13",
     pages: ["/perm-queue", "/perm-rfi-audit", "/perm-employers/under-review"],
