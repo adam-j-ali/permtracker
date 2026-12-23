@@ -266,13 +266,23 @@ export function UscisCaseTimeline({ rows, published, formNames }: { rows: Inquir
             A congressional office can ask USCIS on your behalf, usually once your case is outside normal processing. You&apos;ll sign the
             office&apos;s privacy release, because USCIS answers an office only with one. Find yours at{" "}
             <a href={HOUSE} className="link" target="_blank" rel="noopener noreferrer">house.gov</a> or{" "}
-            <a href={SENATE} className="link" target="_blank" rel="noopener noreferrer">senate.gov</a>. The note below drafts the message.
+            <a href={SENATE} className="link" target="_blank" rel="noopener noreferrer">senate.gov</a>. Their own site has the privacy release form you sign so
+            the office can ask USCIS about your case. The note below drafts the message.
           </Step>{" "}
           <Step n={3} title="Ask the CIS Ombudsman">
             The{" "}
             <a href={OMBUDSMAN_PAGE} className="link" target="_blank" rel="noopener noreferrer">Ombudsman</a>{" "}
             takes a delayed case once you asked USCIS in the last {OMBUDSMAN.contactWithinDays} days and gave it at least {OMBUDSMAN.waitAtLeastDays},
-            and not within {OMBUDSMAN.afterCongressDays} days of a congressional inquiry.
+            and not within {OMBUDSMAN.afterCongressDays} days of a congressional inquiry. It gives no time for an answer, and{" "}
+            <a
+              href="https://www.npr.org/2025/03/21/nx-s1-5336738/homeland-security-rif-cuts-dhs"
+              className="link"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              DHS cut its staff in March 2025
+            </a>
+            .
             {DATE_RE.test(asked) ? ` If you asked USCIS on ${long(asked)}, that's from ${long(ombudsmanFrom(asked, null))}.` : ""}
           </Step>{" "}
           <Step n={4} title="Talk to an immigration attorney about mandamus">
