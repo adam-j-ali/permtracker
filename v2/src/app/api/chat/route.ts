@@ -26,6 +26,7 @@ import { isAuthenticatedNextjs, convexAuthNextjsToken } from '@convex-dev/auth/n
 import { fetchMutation, fetchQuery } from 'convex/nextjs';
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
+import { plainDashesTransform } from '@/lib/ai/plainDashes';
 import {
   summarizeConversation,
   checkNeedsSummarization,
@@ -347,6 +348,7 @@ export async function POST(req: Request) {
         instructions: systemPrompt,
         messages: convertedMessages,
         tools,
+        experimental_transform: plainDashesTransform(),
         // Both caps are said out loud when they end a reply: the finish
         // reason rides the message metadata below, and the panel shows why
         // the reply stopped with a Continue button (src/lib/ai/limits.ts).
