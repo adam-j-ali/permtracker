@@ -15,7 +15,7 @@ export const STEP_HREF: Record<PlanStep["key"], string> = {
   pwd: "/pwd-cases",
   recruitment: "/perm-recruitment",
   perm: "/perm-queue",
-  i140Prep: "/tools/i140-calculator",
+  i140Prep: "/uscis-processing-times/i-140",
   i140: "/uscis-processing-times#green-card-forms",
   visa: "/visa-bulletin",
   i485: "/i485-by-field-office",

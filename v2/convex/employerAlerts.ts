@@ -25,7 +25,8 @@
  * appears, because DOL publishes none.
  *
  * A law firm is a third kind of follow in the same table, off until the Privacy Policy names it: one email when DOL's
- * quarterly file adds cases it filed (convex/lib/firmFollow.ts, whose key marks its rows).
+ * quarterly file adds cases it filed (convex/lib/firmFollow.ts, whose key marks its rows). An employer's H-1B filings
+ * are a fourth, off the same way: one email for each week it filed new LCAs (convex/lib/h1bFollow.ts).
  *
  * ## Consent and budgets
  *
@@ -73,6 +74,7 @@ import {
   recordRateLimitAttempt,
 } from "./lib/rateLimit";
 import { stageNewsFor, stageNewsletterFor } from "./lib/newsConsent";
+import { formatInt } from "./lib/format";
 import { createLogger } from "./lib/logging";
 import {
   CASE_ALERT_KEY,
@@ -103,7 +105,6 @@ import {
   EXPIRY_TO,
   closingLine,
   filedLabel,
-  followPromise,
   followScope,
   groupCaseMoves,
   newestAt,
@@ -120,9 +121,19 @@ import { MS_PER_DAY, MS_PER_HOUR, easternDay } from "./lib/time";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import type { PushMessage } from "./lib/uscisPushWords";
+import { COUNT_CLOSING, followKind, followedSlug, promiseOf, type FollowKind } from "./lib/followKinds";
 import {
-  FIRM_CLOSING,
-  FIRM_FOLLOW_PROMISE,
+  filingWeek,
+  h1bFollowOpen,
+  h1bOfFollow,
+  h1bTotal,
+  h1bWeekKey,
+  h1bWeekSentence,
+  weekWords,
+  type FilingWeek,
+  type JobCount,
+} from "./lib/h1bFollow";
+import {
   firmFollowOpen,
   firmOfFollow,
   firmQuarterKey,
@@ -170,13 +181,14 @@ export function employerUrl(slug: string): string {
 }
 
 /** The page of whatever a follow row follows: an employer, or a law firm (convex/lib/firmFollow.ts). */
-const followUrl = (key: string): string => {
-  const firm = firmOfFollow(key);
-  return firm ? `${SITE_URL}/perm-attorneys/${firm}` : employerUrl(key);
-};
+const followUrl = (key: string): string =>
+  followKind(key) === "firm" ? `${SITE_URL}/perm-attorneys/${followedSlug(key)}` : employerUrl(followedSlug(key));
 
 /** For the law firm pages: whether a firm can be followed yet (FIRM_FOLLOW_OPEN). */
 export const firmOpen = publicQuery({ args: {}, returns: v.boolean(), handler: async () => firmFollowOpen() });
+
+/** For the employer pages: whether an employer's H-1B filings can be followed yet (H1B_FOLLOW_OPEN). */
+export const h1bOpen = publicQuery({ args: {}, returns: v.boolean(), handler: async () => h1bFollowOpen() });
 
 function caseUrl(caseNumber: string): string {
   return `${SITE_URL}/perm-case-status?case=${encodeURIComponent(caseNumber)}`;
@@ -216,6 +228,14 @@ export async function employerNameFor(slug: string): Promise<string | null> {
   return typeof live?.name === "string" && live.name ? live.name : null;
 }
 
+/** The same for a follow of its H-1B filings: an employer with LCAs and no PERM case has its page and name elsewhere. */
+export async function h1bEmployerNameFor(slug: string): Promise<string | null> {
+  const known = await employerNameFor(slug);
+  if (known || !SLUG_RE.test(slug)) return known;
+  const other = await one("SELECT name FROM employer_other_index WHERE slug = ?", [slug]);
+  return typeof other?.name === "string" && other.name ? other.name : null;
+}
+
 // ============================================================================
 // Subscribe
 // ============================================================================
@@ -252,9 +272,10 @@ export const subscribe = internalMutation({
     if (!isPlausibleEmail(email)) {
       return { ok: false, message: "That email address doesn't look right." };
     }
-    const firm = firmOfFollow(args.slug);
-    if (firm !== null && !firmFollowOpen()) return { ok: false, message: "Law firms can't be followed yet." };
-    if (!SLUG_RE.test(firm ?? args.slug)) {
+    const kind = followKind(args.slug);
+    if (kind === "firm" && !firmFollowOpen()) return { ok: false, message: "Law firms can't be followed yet." };
+    if (kind === "h1b" && !h1bFollowOpen()) return { ok: false, message: "H-1B filings can't be followed yet." };
+    if (!SLUG_RE.test(followedSlug(args.slug))) {
       return { ok: false, message: "We don't know that employer." };
     }
 
@@ -448,7 +469,7 @@ export const sendConfirmation = internalAction({
   handler: async (ctx, args) => {
     const also = args.also ?? [];
     /** "Acme Corp (every case)": each of the others, with the size asked for when it's the bigger one. */
-    const alsoNames = also.map((e) => (e.scope === "each" ? `${e.name} (every case)` : e.name));
+    const alsoNames = also.map((e) => (followKind(e.slug) === "h1b" ? `${e.name} (H-1B filings)` : e.scope === "each" ? `${e.name} (every case)` : e.name));
     /** A failed send frees every row this email named, so asking again isn't swallowed. */
     const freeNamed = async () => {
       for (const slug of [args.slug, ...also.map((e) => e.slug)]) {
@@ -457,7 +478,7 @@ export const sendConfirmation = internalAction({
     };
     try {
       const scope = followScope(args.scope);
-      const firm = firmOfFollow(args.slug) !== null;
+      const kind = followKind(args.slug);
       const token = await makeUnsubscribeToken(args.email, unsubscribeSecret(), "employer-confirm");
       const confirmUrl = actionUrl("/employer-alert/confirm", token);
       const html = await renderOrTextOnly(ctx, "employerAlerts.sendConfirmation.render", async () => {
@@ -466,7 +487,7 @@ export const sendConfirmation = internalAction({
           employerName: args.employerName,
           confirmUrl,
           scope,
-          firm,
+          kind,
           alsoEmployers: alsoNames,
           includesNews: args.includesNews === true,
           includesNewsletter: args.includesNewsletter === true,
@@ -478,11 +499,13 @@ export const sendConfirmation = internalAction({
         subject: `Confirm: follow ${args.employerName} on PERM Tracker`,
         html,
         text: [
-          scope === "each"
+          kind === "h1b"
+            ? `You asked to follow H-1B filings by ${args.employerName} on PERM Tracker.`
+            : scope === "each"
             ? `You asked to follow ${args.employerName} on PERM Tracker, case by case.`
             : `You asked to follow ${args.employerName} on PERM Tracker.`,
           "",
-          firm ? FIRM_FOLLOW_PROMISE : followPromise(scope),
+          promiseOf(kind, scope),
           "",
           ...(alsoNames.length > 0 ? [`The same click also confirms your follow of: ${alsoNames.join(", ")}`, ""] : []),
           "Confirm here:",
@@ -547,24 +570,30 @@ export const confirmByToken = internalMutation({
       everyCase: v.array(v.string()),
       /** Which of `employers` are law firms. */
       firms: v.array(v.string()),
+      /** Which are followed as a group, and which for their H-1B filings: one name can be in both. */
+      groups: v.array(v.string()),
+      h1b: v.array(v.string()),
       already: v.optional(v.boolean()),
     }),
     v.null(),
   ),
   handler: async (ctx, args) => {
     const all = await rowsForToken(ctx, args.token, "employer-confirm");
-    const confirmed: string[] = [];
-    const active: string[] = [];
-    const everyCase: string[] = [];
-    const firms: string[] = [];
+    // Kept apart, because one name can be confirmed for its H-1B filings while its PERM cases were followed before.
+    const lists = () => ({ employers: [] as string[], everyCase: [] as string[], groups: [] as string[], firms: [] as string[], h1b: [] as string[] });
+    const confirmed = lists();
+    const active = lists();
+    const add = (to: ReturnType<typeof lists>, name: string, key: string, scope: FollowScope) => {
+      const kind = followKind(key);
+      to.employers.push(name);
+      (kind === "firm" ? to.firms : kind === "h1b" ? to.h1b : scope === "each" ? to.everyCase : to.groups).push(name);
+    };
     const now = Date.now();
     for (const row of all) {
       // Only a fresh request stages a slug; a replayed link finds nothing to do.
       if (row.pendingSlug === undefined) {
         if (row.confirmedAt !== undefined && row.unsubscribedAt === undefined) {
-          active.push(row.employerName);
-          if (firmOfFollow(row.slug) !== null) firms.push(row.employerName);
-          if (followScope(row.scope) === "each") everyCase.push(row.employerName);
+          add(active, row.employerName, row.slug, followScope(row.scope));
         }
         continue;
       }
@@ -587,30 +616,27 @@ export const confirmByToken = internalMutation({
         ...(moved || row.unsubscribedAt !== undefined ? { toldMoves: [] } : {}),
       });
       await recordConsentAtConfirm(ctx, row.email);
-      confirmed.push(name);
-      if (firmOfFollow(row.pendingSlug) !== null) firms.push(name);
-      if (scope === "each") everyCase.push(name);
+      add(confirmed, name, row.pendingSlug, scope);
     }
-    if (confirmed.length === 0) {
-      return active.length > 0 ? { email: all[0]!.email, employers: active, everyCase, firms, already: true } : null;
+    if (confirmed.employers.length === 0) {
+      return active.employers.length > 0 ? { email: all[0]!.email, ...active, already: true as boolean | undefined } : null;
     }
     const email = all[0]!.email;
     // What the page already showed them is not news: mark today's moves told.
     await ctx.scheduler.runAfter(0, internal.employerAlerts.seedTold, { email });
     await ctx.runMutation(internal.emailPrefs.confirmNewsForEmail, { email });
     await ctx.runMutation(internal.emailPrefs.confirmNewsletterForEmail, { email });
-    const among = (names: string[]) => names.filter((n) => confirmed.includes(n));
-    return { email, employers: confirmed, everyCase: among(everyCase), firms: among(firms) };
+    return { email, ...confirmed, already: undefined };
   },
 });
 
 /**
  * What a confirm link would make live, for the page that asks before it acts: the sizes staged for the token's
- * address, and "firm" for a law firm. Reads only; the GET that shows the page must not change anything.
+ * address, "firm" for a law firm and "h1b" for H-1B filings. Reads only; the GET that shows the page must not change anything.
  */
 export const pendingForToken = internalQuery({
   args: { token: v.string() },
-  returns: v.array(v.union(scopeValidator, v.literal("firm"))),
+  returns: v.array(v.union(scopeValidator, v.literal("firm"), v.literal("h1b"))),
   handler: async (ctx, args) => {
     const email = await verifyUnsubscribeToken(args.token, unsubscribeSecret(), "employer-confirm");
     if (!email) return [];
@@ -618,7 +644,10 @@ export const pendingForToken = internalQuery({
       .query("employerAlerts")
       .withIndex("by_email", (q) => q.eq("email", email))
       .take(MAX_EMPLOYERS_PER_ADDRESS);
-    return rows.filter((r) => r.pendingSlug !== undefined).map((r) => (firmOfFollow(r.pendingSlug!) !== null ? ("firm" as const) : followScope(r.pendingScope)));
+    return rows.filter((r) => r.pendingSlug !== undefined).map((r) => {
+      const kind = followKind(r.pendingSlug!);
+      return kind === "employer" ? followScope(r.pendingScope) : kind;
+    });
   },
 });
 
@@ -748,6 +777,35 @@ async function firmQuarters(slugs: string[], file: { start: string; end: string 
   return out;
 }
 
+/** The newest whole week our check of DOL's case service holds. The stamp moves only when a pass over the LCAs finishes. */
+async function h1bWeek(): Promise<FilingWeek | null> {
+  const row = await one("SELECT as_of FROM data_freshness WHERE dataset = 'lca-status'", []);
+  return typeof row?.as_of === "string" ? filingWeek(row.as_of) : null;
+}
+
+/** Each employer's H-1B LCAs filed in the week, by job title: one index range a spelling (lca_case_status_emp). */
+async function h1bJobs(slugs: string[], week: FilingWeek): Promise<Map<string, JobCount[]>> {
+  const marks = placeholders(slugs.length);
+  const out = new Map<string, JobCount[]>();
+  if (!marks) return out;
+  const [rows] = await query([
+    {
+      sql: `SELECT m.page_slug AS slug, COALESCE(s.job_title, '') AS title, COUNT(*) AS n
+              FROM employer_page_map m
+              CROSS JOIN lca_case_status s INDEXED BY lca_case_status_emp ON s.employer_slug = m.source_slug
+             WHERE m.page_slug IN (${marks}) AND s.filing_date BETWEEN ? AND ? AND s.case_number LIKE 'I-200-%'
+             GROUP BY m.page_slug, title`,
+      args: [...slugs, week.start, week.end],
+    },
+  ]);
+  for (const r of rows ?? []) {
+    const list = out.get(String(r.slug)) ?? [];
+    list.push({ title: String(r.title ?? "").trim().slice(0, TITLE_MAX), n: Number(r.n) });
+    out.set(String(r.slug), list);
+  }
+  return out;
+}
+
 /** Mark every current move told for a newly confirmed follow. */
 export const seedTold = internalAction({
   args: { email: v.string() },
@@ -756,11 +814,15 @@ export const seedTold = internalAction({
     try {
       const followed = await ctx.runQuery(internal.employerAlerts.forSeeding, { email: args.email });
       const file = followed.some((r) => firmOfFollow(r.slug) !== null) ? await permFile() : null;
-      const doc = followed.some((r) => firmOfFollow(r.slug) === null) ? await readDoc() : null;
+      const week = followed.some((r) => h1bOfFollow(r.slug) !== null) ? await h1bWeek() : null;
+      const doc = followed.some((r) => followKind(r.slug) === "employer") ? await readDoc() : null;
       const all = doc ? employerMoves(doc) : [];
       for (const row of followed) {
-        const firm = firmOfFollow(row.slug) !== null;
-        const keys = firm ? (file ? [firmQuarterKey(file.end)] : []) : all.filter((m) => m.slug === row.slug).map((m) => m.key);
+        const kind = followKind(row.slug);
+        const keys =
+          kind === "firm" ? (file ? [firmQuarterKey(file.end)] : [])
+          : kind === "h1b" ? (week ? [h1bWeekKey(week.end)] : [])
+          : all.filter((m) => m.slug === row.slug).map((m) => m.key);
         if (keys.length > 0) {
           await ctx.runMutation(internal.employerAlerts.recordTold, { id: row._id, keys, sent: false });
         }
@@ -908,6 +970,13 @@ export function employerSubject(name: string, moves: readonly { sentence: string
   const more = `${lead}, and ${moves.length - 1} more`;
   if (moves.length > 1 && more.length <= 78) return more;
   return `${name}: ${moves.length === 1 ? "a change" : `${moves.length} changes`} to its PERM cases`.slice(0, 78);
+}
+
+/** A follow's subject line. A count's is short whatever its sentence holds, so a long name or job title can't cut it mid-word. */
+function followSubject(kind: FollowKind, name: string, rows: readonly { sentence: string }[], lcas: number): string {
+  if (kind === "firm") return `${name}: its newest PERM results from DOL`.slice(0, 78);
+  if (kind === "h1b") return `${formatInt(lcas)} new H-1B ${lcas === 1 ? "filing" : "filings"} by ${name}`.slice(0, 78);
+  return employerSubject(name, rows);
 }
 
 /** Today's pending mix for one employer, from the census row, or null. */
@@ -1070,7 +1139,7 @@ export const sweep = internalAction({
     const now = Date.now();
     const today = easternDay(now);
     const moves = freshMoves(doc, today);
-    const eachSlugs = [...new Set(batch.filter((b) => b.scope === "each" && firmOfFollow(b.slug) === null).map((b) => b.slug))];
+    const eachSlugs = [...new Set(batch.filter((b) => b.scope === "each" && followKind(b.slug) === "employer").map((b) => b.slug))];
     // A failed read sends nothing and moves no watermark, so the next run asks for the same window again.
     const caseMoves = await readCaseMoves(eachSlugs, now).catch(async (error: unknown) => {
       await recordError(ctx, "action", "employerAlerts.sweep.caseMoves", error);
@@ -1091,6 +1160,20 @@ export const sweep = internalAction({
       }
     }
 
+    // The followed employers' H-1B filings in the newest whole week, for the follows not yet told of it. The same rule.
+    let week: FilingWeek | null = null;
+    let jobs = new Map<string, JobCount[]>();
+    if (h1bFollowOpen() && batch.some((b) => h1bOfFollow(b.slug) !== null)) {
+      try {
+        const newest = await h1bWeek();
+        const owed = newest ? batch.filter((b) => !(b.toldMoves ?? []).includes(h1bWeekKey(newest.end))) : [];
+        if (newest) jobs = await h1bJobs([...new Set(owed.flatMap((b) => h1bOfFollow(b.slug) ?? []))], newest);
+        week = newest;
+      } catch (error) {
+        await recordError(ctx, "action", "employerAlerts.sweep.h1b", error);
+      }
+    }
+
     type Due = (typeof batch)[number];
     const notices: { sub: Due; rows: AlertRow[]; keys: string[]; through?: number }[] = [];
     for (const sub of batch) {
@@ -1105,6 +1188,18 @@ export const sweep = internalAction({
           await ctx.runMutation(internal.employerAlerts.recordTold, { id: sub._id, keys: [key], sent: false });
         } else if (sentence && !sub.toldMoves!.includes(key)) {
           notices.push({ sub, rows: [{ dateLabel: `through ${longDate(file.asOf)}`, sentence, tone: "neutral" }], keys: [key] });
+        }
+        continue;
+      }
+      const h1b = h1bOfFollow(sub.slug);
+      if (h1b !== null) {
+        if (!week) continue;
+        const key = h1bWeekKey(week.end);
+        const sentence = h1bWeekSentence(jobs.get(h1b) ?? []);
+        if (!(sub.toldMoves ?? []).some((k) => k.startsWith("h1b|"))) {
+          await ctx.runMutation(internal.employerAlerts.recordTold, { id: sub._id, keys: [key], sent: false });
+        } else if (sentence && !sub.toldMoves!.includes(key)) {
+          notices.push({ sub, rows: [{ dateLabel: weekWords(week), sentence, tone: "neutral" }], keys: [key] });
         }
         continue;
       }
@@ -1148,9 +1243,9 @@ export const sweep = internalAction({
         const unsubUrl = actionUrl("/employer-alert/unsubscribe", token);
         const prefsUrl = await prefsLink(sub.email, unsubscribeSecret(), `employer:${sub._id}`);
         const url = followUrl(sub.slug);
-        const firm = firmOfFollow(sub.slug) !== null;
-        const mix = firm ? null : mixFor(doc, sub.slug);
-        const closing = firm ? FIRM_CLOSING : closingLine(sub.scope, asOf, mix !== null);
+        const kind = followKind(sub.slug);
+        const mix = kind === "employer" ? mixFor(doc, sub.slug) : null;
+        const closing = COUNT_CLOSING[kind] ?? closingLine(sub.scope, asOf, mix !== null);
         const first = rows[0]!;
         const html = await renderOrTextOnly(ctx, "employerAlerts.sweep.render", async () => {
           const { EmployerMoved } = await import("../src/emails/EmployerMoved");
@@ -1161,7 +1256,7 @@ export const sweep = internalAction({
             mix,
             asOf,
             scope: sub.scope,
-            firm,
+            kind,
             unsubscribeUrl: unsubUrl,
             prefsUrl,
           });
@@ -1170,12 +1265,12 @@ export const sweep = internalAction({
           email: sub.email,
           kind: "employer",
           ref: `employer:${sub._id}`,
-          subject: firm ? `${sub.employerName}: its newest PERM results from DOL`.slice(0, 78) : employerSubject(sub.employerName, rows),
+          subject: followSubject(kind, sub.employerName, rows, h1bTotal(jobs.get(h1bOfFollow(sub.slug) ?? "") ?? [])),
           html,
           text: [
-            `${sub.employerName}, ${firm ? "a law firm" : "an employer"} you follow on PERM Tracker:`,
+            `${sub.employerName}, ${kind === "firm" ? "a law firm" : "an employer"} you follow on PERM Tracker:`,
             "",
-            ...(firm ? [`  ${first.sentence}.`] : rows.flatMap(rowText)),
+            ...(kind === "firm" ? [`  ${first.sentence}.`] : kind === "h1b" ? [`  Filed ${first.dateLabel}: ${first.sentence}.`] : rows.flatMap(rowText)),
             "",
             ...(mix
               ? [

@@ -136,7 +136,7 @@ describe("the I-129's estimate", () => {
   });
 
   it("says the window under the decision while it's where the person is", () => {
-    expect(roadStepLines(figures, o1({ o1FilingDate: "2026-01-05" }), day, "2026-12-22")).toEqual({ o1Decision: "USCIS's posted time puts the decision around 2027-05-07." });
+    expect(roadStepLines(figures, o1({ o1FilingDate: "2026-01-05" }), day, "2026-12-22")).toEqual({ o1Decision: "USCIS's posted time (as of 2026-12-09) puts the decision around 2027-05-07." });
   });
 });
 

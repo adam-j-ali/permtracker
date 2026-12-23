@@ -93,7 +93,7 @@ export interface PostedOffice {
 }
 
 export type StepInquiry =
-  | { step: InquiryStep; form: string; kind: "answer"; answer: InquiryAnswer; offices: PostedOffice[]; published: string; news?: StepNews; overYear?: boolean }
+  | { step: InquiryStep; form: string; kind: "answer"; answer: InquiryAnswer; offices: PostedOffice[]; /** The case's own field office, when USCIS posts no row for it alone. */ insteadOf?: string; published: string; news?: StepNews; overYear?: boolean }
   /** The office isn't known, and the offices USCIS posts the category under don't agree. */
   | { step: InquiryStep; form: string; kind: "byOffice"; parts: { office: PostedOffice; answer: InquiryAnswer }[]; published: string; news?: StepNews; overYear?: boolean }
   /** The posting couldn't be read: said as that, never as "no posting". */
@@ -184,18 +184,27 @@ export interface I485PostedRow {
 
 /**
  * The one rule for which posted row a case's I-485 reads, for the question to USCIS (inquiryAsks) and the I-485's
- * estimate (src/lib/caseStepEstimates.ts). USCIS posts one asylum-based time for every field office; a family-based
- * one at each field office, so a case with none saved names no office; and an employment-based one twice, for all field
- * offices together and for the service centers (11 and 47.5 months in its December 15 2026 posting), so a case with no
- * office saved could sit in either.
+ * estimate (src/lib/caseStepEstimates.ts). A case at a field office names it, and is read at that office's own row,
+ * else at the one for all field offices together (postedAtOffice). USCIS posts one asylum-based time for every field
+ * office; a family-based one at each field office, so a case with none saved names no office; and an employment-based
+ * one twice, for all field offices together and for the service centers (11 and 47.5 months in its December 15 2026
+ * posting), so a case with no office saved could sit in either.
  */
 export function i485PostedRow(c: CaseLike): I485PostedRow {
   const road = caseRoadOf({ caseBasis: c.caseBasis as never, ebCategory: c.ebCategory as never });
-  if (road === "asylum") return { category: "131B", office: null };
   const code = typeof c.i485FieldOffice === "string" ? c.i485FieldOffice.trim() : "";
   const isFieldOffice = code !== "" && !!officeByCode(code)?.state;
+  if (road === "asylum") return { category: "131B", office: isFieldOffice ? code : null };
   if (road === "family") return { category: "131A-FAM", office: isFieldOffice ? code : null };
-  return { category: "131A", office: isFieldOffice ? ALL_FIELD_OFFICES : CENTER_CODES.has(code) ? SERVICE_CENTERS : null };
+  return { category: "131A", office: isFieldOffice ? code : CENTER_CODES.has(code) ? SERVICE_CENTERS : null };
+}
+
+/**
+ * What a category is posted as at the office a case names: that office's own, else for a field office the one USCIS
+ * posts for all field offices together. The question to USCIS and the I-485's estimate both read it.
+ */
+export function postedAtOffice<T>(office: string, at: (office: string) => T | undefined): T | undefined {
+  return at(office) ?? (officeByCode(office)?.state ? at(ALL_FIELD_OFFICES) : undefined);
 }
 
 /** The key a posted I-485 time is kept under in the step figures (src/lib/caseStepFigures.ts i485PostedTimes). */
@@ -258,12 +267,17 @@ export function inquiryAsks(c: CaseLike, today: string): InquiryAsk[] {
 
 /**
  * The posting's date fields for one ask: USCIS's posting day, whether it posts the form at all, and each office's
- * cutoff for the category (the one office asked for, or every office). Null when the category is asked across more
+ * cutoff for the category (the one office asked for, by postedAtOffice, or every office). Null when the category is asked across more
  * offices than a case can sit at: the route sends none of them.
  */
 export function cutoffsFrom(doc: UscisPosted, q: Pick<InquiryAsk, "form" | "category" | "office">): PostedCutoffs | null {
   const ofForm = doc.newest.filter((r) => r.form === q.form);
-  const rows = q.category ? ofForm.filter((r) => r.subtype === q.category && (q.office === null || r.office === q.office)) : [];
+  const ofCategory = q.category ? ofForm.filter((r) => r.subtype === q.category) : [];
+  const at = (office: string) => {
+    const there = ofCategory.filter((r) => r.office === office);
+    return there.length > 0 ? there : undefined;
+  };
+  const rows = q.office === null ? ofCategory : postedAtOffice(q.office, at) ?? [];
   if (rows.length > MAX_OFFICES) return null;
   return {
     ok: true,
@@ -288,8 +302,9 @@ export function stepInquiry(ask: InquiryAsk, got: PostedCutoffs | "unreadable" |
   if (got.rows.length === 0) return null;
   const news = got.news ? { news: got.news, overYear: overAYear(ask.receipt, today) } : {};
   const parts = got.rows.map((r) => ({ office: { office: r.office, label: r.officeLabel }, answer: inquiryAnswer(ask.receipt, r.requestDate, got.published, today) }));
+  const insteadOf = ask.office && ask.office !== ALL_FIELD_OFFICES && got.rows.every((r) => r.office === ALL_FIELD_OFFICES) ? { insteadOf: ask.office } : {};
   if (parts.length === 1 || parts.every((p) => p.answer.kind === "now")) {
-    return { ...base, kind: "answer", answer: parts[0]!.answer, offices: parts.map((p) => p.office), published: got.published, ...news };
+    return { ...base, kind: "answer", answer: parts[0]!.answer, offices: parts.map((p) => p.office), ...insteadOf, published: got.published, ...news };
   }
   return { ...base, kind: "byOffice", parts, published: got.published, ...news };
 }
@@ -353,7 +368,7 @@ function partWords(a: InquiryAnswer): string {
 export function inquirySegments(s: StepInquiry, whose: "your" | "this"): Segment[] {
   const what = stepWords(s, whose);
   if (s.kind === "unreadable") return [{ text: `USCIS's cutoff for asking about ${what} couldn't be read just now.` }];
-  const posted = `, posted ${day(s.published)})`;
+  const posted = `${s.kind === "answer" && s.insteadOf ? ";" : ","} posted ${day(s.published)})`;
   if (s.kind === "byOffice") {
     const parts: Segment[] = [{ text: `When you can ask USCIS about ${what} depends on the office that has it (posted ${day(s.published)}): ` }];
     s.parts.forEach((p, i) => {
@@ -363,7 +378,9 @@ export function inquirySegments(s: StepInquiry, whose: "your" | "this"): Segment
     return parts;
   }
   const a = s.answer;
-  const where = { text: s.offices.map(officeName).join(" and "), private: true };
+  // Which office's time was read: the case's own, or all of them together when USCIS posts none for it alone.
+  const own = s.insteadOf ? officeByCode(s.insteadOf) : undefined;
+  const where = { text: own ? `all field offices together, as USCIS posts no separate time for ${officePlace(own)}` : s.offices.map(officeName).join(" and "), private: true };
   if (a.kind === "now") {
     return [{ text: `You can ask USCIS about ${what} now: it's past the time USCIS takes to finish 93% of similar cases (` }, where, { text: `${posted}.` }];
   }

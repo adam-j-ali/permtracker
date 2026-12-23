@@ -319,13 +319,6 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     about: "PWD queue position and expiration under the OEWS wage-year rule.",
   },
   {
-    path: "/tools/i140-calculator",
-    sitemap: 12,
-    card: "i140-calculator",
-    llms: "data",
-    about: "USCIS I-140 volumes and outcomes by petition subtype.",
-  },
-  {
     path: "/tools/green-card-timeline",
     sitemap: 9,
     card: "green-card-timeline",
@@ -646,15 +639,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "job-change-check",
     llms: "data",
     about:
-      "A few answers about where a green card case stands (wage request, PERM, I-140, I-485, status) and what changing employers or a layoff does to each part: the priority date under 8 CFR 204.5(e), the I-140 under 205.1(a)(3)(iii)(C) and (D), AC21 portability under INA 204(j) and 8 CFR 245.25 (Supplement J), the PERM and wage request, and the 60-day grace period under 8 CFR 214.1(l)(2), each cited with the day it was read.",
-  },
-  {
-    path: "/tools/priority-date-retention",
-    sitemap: 66,
-    card: "priority-date-retention",
-    llms: "data",
-    about:
-      "From an I-140 approval date: when an employer's withdrawal stops revoking it, when a pending I-485 becomes portable under INA 204(j), and whether the priority date is kept.",
+      "A few answers about where a green card case stands (wage request, PERM, I-140, I-485, status) and what changing employers or a layoff does to each part: the priority date under 8 CFR 204.5(e), the I-140 under 205.1(a)(3)(iii)(C) and (D), AC21 portability under INA 204(j) and 8 CFR 245.25 (Supplement J), the PERM and wage request, and the 60-day grace period under 8 CFR 214.1(l)(2), each cited with the day it was read. From an I-140 approval date it also gives the exact day an employer's withdrawal stops revoking it and the day a pending I-485 becomes portable.",
   },
   {
     path: "/tools/wage-levels",

@@ -67,7 +67,7 @@ export const STEP_PAGES: Record<string, StepPage> = {
   // I-140
   "/uscis-processing-times": { groups: ["i140", "i485"], reported: true },
   "/tools/uscis-case-inquiry": { groups: ["i140", "i485"], reported: true },
-  "/tools/i140-calculator": { groups: ["i140"], reported: true },
+  "/uscis-processing-times/i-140": { exempt: "shows USCIS's figures and the steps people reported for the form itself" },
   "/eb-1-green-card": { exempt: "one category's page: USCIS's posted EB-1 times and people's EB-1 reports, each in its own part" },
   "/h-4-visa": { exempt: "one visa's page: USCIS's posted H-4 times and people's H-4 reports, side by side" },
   "/niw-processing-time": { exempt: "one category's page: USCIS's posted NIW time and people's NIW reports, side by side in its own figure row" },
@@ -75,8 +75,8 @@ export const STEP_PAGES: Record<string, StepPage> = {
   "/i140-awaiting-visa": { groups: ["i140"], reported: true },
   "/uscis-rfe-rates": { groups: ["i140"], reported: true },
   "/tools/rfe-response-deadline": { exempt: "a deadline from the date on USCIS's notice" },
-  "/tools/priority-date-retention": { exempt: "a rule about keeping a priority date, not a wait" },
   "/tools/job-change-check": { exempt: "the rules for changing jobs or a layoff, not a wait" },
+  "/tools/job-change-check#exact-days": { exempt: "a section of /tools/job-change-check: a rule about keeping a priority date, not a wait" },
   "/tools/cspa-age-calculator": { exempt: "a child's age under CSPA, from the case's own dates" },
   // Visa availability
   "/visa-bulletin": { groups: ["i485", "consular"], reported: true },

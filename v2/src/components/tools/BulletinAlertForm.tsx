@@ -164,10 +164,10 @@ export function BulletinAlertForm({
       setMessage(body?.message ? String(body.message) : "Something went wrong. Try again in a moment.");
       setQueued(isQueued(body));
       setStatus(res.ok ? "done" : "error");
-      trackAlertSignup("bulletin", res.ok ? "accepted" : "refused", { status: res.status });
+      trackAlertSignup("bulletin", res.ok ? "accepted" : "refused", { source, status: res.status });
       if (res.ok && extraOptIn?.checked) extraOptIn.onSigned?.();
     } catch {
-      trackAlertSignup("bulletin", "error");
+      trackAlertSignup("bulletin", "error", { source });
       setMessage("Couldn't reach the server. Try again in a moment.");
       setStatus("error");
     }

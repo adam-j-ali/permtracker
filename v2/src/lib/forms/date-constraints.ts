@@ -719,7 +719,7 @@ export function getI140DateConstraints(values: Partial<CaseFormData>) {
         ? "The day USCIS received the petition. This category needs no labor certification first."
         : certDate && filingMax
         ? `Must be after ${formatDateForDisplay(certDate)}, on or before ${formatDateForDisplay(filingMax)} (the ETA 9089 expiration)`
-        : "Enter ETA 9089 certification date first. Filing must be after certification.",
+        : "Must be after the ETA 9089 certification. Add the certification date to see the last day to file.",
     },
     i140ReceiptDate: {
       min: i140FilingDate ? addDaysToDateStr(i140FilingDate, 1) : undefined,

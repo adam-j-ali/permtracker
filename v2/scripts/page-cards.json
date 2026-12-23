@@ -329,21 +329,6 @@
   "maxWidth": 1100
  },
  {
-  "slug": "i140-calculator",
-  "path": "/tools/i140-calculator",
-  "title": "I-140 processing time",
-  "label": "USCIS's published times and its receipts by category, for your filing.",
-  "shot": "i140-calculator.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1028
-  ],
-  "from": "Where the backlog sits",
-  "mask": "figures"
- },
- {
   "slug": "i140-trends",
   "path": "/tools/i140-trends",
   "title": "I-140 trends",
@@ -829,31 +814,6 @@
    2016,
    1790
   ]
- },
- {
-  "slug": "priority-date-retention",
-  "path": "/tools/priority-date-retention",
-  "title": "Priority date retention",
-  "label": "Which dates carry to a new petition, under USCIS's own rules.",
-  "shot": "priority-date-retention.png",
-  "crop": [
-   0,
-   0,
-   2200,
-   1504
-  ],
-  "fill": [
-   [
-    "I-140 approval date",
-    "2026-01-20"
-   ],
-   [
-    "I-485 receipt date (optional)",
-    "2026-03-02"
-   ]
-  ],
-  "viewport": 1440,
-  "maxWidth": 1100
  },
  {
   "slug": "pwd-calculator",

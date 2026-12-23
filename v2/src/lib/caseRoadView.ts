@@ -4,8 +4,8 @@
  * here for the app's imports. The lines under a step, which read the app's own estimates, stay here.
  */
 import { initialRequestWaiting } from "@convex/lib/daca";
-import { ownRoadStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
-import { bestWindow, estimatePending, i485WaitsForVisa, type BestWindow, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload, type WindowBasis } from "./caseStepEstimates";
+import { isH4StatusOnly, ownRoadStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
+import { bestWindow, estimatePending, i485WaitsForVisa, postedTimeWords, type BestWindow, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload, type WindowBasis } from "./caseStepEstimates";
 import { formatInt } from "./format";
 import { readerToday } from "./readerToday";
 import { monthsPhrase, quarterMonths } from "./uscisQuarterlyShape";
@@ -128,22 +128,26 @@ function n400QuarterLine(q: NonNullable<StepFiguresPayload["n400Quarter"]>): str
 
 /** A posted time on a road of its own, in a sentence naming what it dates ("the work permit", "the decision"). */
 function ownWindowLine(w: BestWindow, words: string, day: (iso: string) => string, today: string): string {
-  if (w.to < today) return `By USCIS's posted time, ${words} was likely by ${day(w.to)}. That day has passed.`;
-  if (w.from <= today) return `By USCIS's posted time, ${words} is likely any day now${w.from < w.to ? `, and by ${day(w.to)}` : ""}.`;
-  return `USCIS's posted time puts ${words} ${w.from === w.to ? `around ${day(w.from)}` : `between ${day(w.from)} and ${day(w.to)}`}.`;
+  const posted = postedTimeWords(w.postedOn, day);
+  if (w.to < today) return `By ${posted}, ${words} was likely by ${day(w.to)}. That day has passed.`;
+  if (w.from <= today) return `By ${posted}, ${words} is likely any day now${w.from < w.to ? `, and by ${day(w.to)}` : ""}.`;
+  return `${posted} puts ${words} ${w.from === w.to ? `around ${day(w.from)}` : `between ${day(w.from)} and ${day(w.to)}`}.`;
 }
 
 /** A best window in one sentence under its step. Once it has begun, its first day is behind the reader and isn't said. */
 function windowLine(w: BestWindow, day: (iso: string) => string, today: string): string {
   const begun = w.from < w.to && w.from <= today && today <= w.to;
+  const posted = postedTimeWords(w.postedOn, day);
   if (w.to < today) {
     // The whole window is behind the reader: say so, never as days still to come.
-    if (w.basis === "posted") return `By USCIS's posted time, a decision was likely by ${day(w.to)}. That day has passed.`;
+    if (w.basis === "posted") return `By ${posted}, a decision was likely by ${day(w.to)}. That day has passed.`;
     if (w.basis === "premium") return `A decision was likely by ${day(w.to)}. That day has passed. ${w.note}.`;
     return `Based on ${lowerFirst(w.note)}, a decision was likely by ${day(w.to)}. That day has passed.`;
   }
+  // One posted figure is one day, in the words a road of its own uses.
+  if (w.basis === "posted" && w.from === w.to) return ownWindowLine(w, "the decision", day, today);
   if (w.basis === "posted") {
-    return begun ? `By USCIS's posted time, a decision is likely any day now, and by ${day(w.to)}.` : `USCIS's posted time puts the decision between ${day(w.from)} and ${day(w.to)}.`;
+    return begun ? `By ${posted}, a decision is likely any day now, and by ${day(w.to)}.` : `${posted} puts the decision between ${day(w.from)} and ${day(w.to)}.`;
   }
   if (w.basis === "premium") return `Likely decided by ${day(w.to)}. ${w.note}.`;
   if (begun) return `A decision is likely any day now, and by ${day(w.to)}, based on ${lowerFirst(w.note)}.`;
@@ -183,10 +187,13 @@ const OWN_ROAD_ESTIMATES: Partial<Record<string, readonly OwnRoadEstimate[]>> = 
   ],
 };
 
-const ownEstimatesOf = (c: object): readonly OwnRoadEstimate[] | null => OWN_ROAD_ESTIMATES[String((c as { caseBasis?: unknown }).caseBasis)] ?? null;
+/** An H-4 status case's one estimate: the I-539's own (convex/lib/h4Status.ts). */
+const H4_STAY_ESTIMATES: readonly OwnRoadEstimate[] = [{ step: "h4StayDecision", estimate: "h4Stay", words: "the decision" }];
+
+const ownEstimatesOf = (c: object): readonly OwnRoadEstimate[] | null => isH4StatusOnly(c) ? H4_STAY_ESTIMATES : OWN_ROAD_ESTIMATES[String((c as { caseBasis?: unknown }).caseBasis)] ?? null;
 
 /** Every step an estimate dates on a road with no green card at its end: the case page shows the window under it. */
-export const OWN_ROAD_ESTIMATED_STEPS: ReadonlySet<CaseRoadStepId> = new Set(Object.values(OWN_ROAD_ESTIMATES).flatMap((list) => (list ?? []).map((e) => e.step)));
+export const OWN_ROAD_ESTIMATED_STEPS: ReadonlySet<CaseRoadStepId> = new Set([...Object.values(OWN_ROAD_ESTIMATES), H4_STAY_ESTIMATES].flatMap((list) => (list ?? []).map((e) => e.step)));
 
 /**
  * Whether a TPS, DACA or naturalization road has a step an estimate dates under way (its work permit or its own form,
@@ -226,6 +233,17 @@ export interface RoadWindow {
   source: "estimate" | "posted" | "reported";
   /** What dated it exactly, for scoring each kind (convex/estimateRecords.ts): DOL's line model, or bestWindow's basis. */
   basis?: "line" | WindowBasis;
+  /** On a window from USCIS's posted time, the day USCIS posted it. */
+  postedOn?: string;
+}
+
+/**
+ * What a window is called over its days, where it isn't our own estimate: USCIS's posted time with the day it was
+ * posted, or premium processing's own clock. Null for an estimate, which each page names in its own words.
+ */
+export function windowSourceWords(w: RoadWindow, day: (iso: string) => string): string | null {
+  if (w.source !== "posted") return null;
+  return w.basis === "premium" ? "Premium processing's clock" : postedTimeWords(w.postedOn, day);
 }
 
 /**
@@ -245,14 +263,14 @@ export function roadEstimateWindow(e: RoadEstimate, figures: StepFiguresPayload 
     for (const { step, estimate } of own) {
       if (states[step] !== "now") continue;
       const w = figures ? bestWindow(estimate, figures, c) : null;
-      if (w) return { step, from: w.from, to: w.to, source: "posted", basis: w.basis };
+      if (w) return { step, from: w.from, to: w.to, source: "posted", basis: w.basis, postedOn: w.postedOn };
     }
     return null;
   }
   // The later pending step: the I-485 once it's filed, else the petition (the I-140, or a family road's I-130).
   for (const step of ["i485", "i140", "i130"] as const) {
     const w = figures ? bestWindow(step, figures, c) : null;
-    if (w) return { step, from: w.from, to: w.to, source: w.basis === "posted" || w.basis === "premium" ? "posted" : "reported", basis: w.basis };
+    if (w) return { step, from: w.from, to: w.to, source: w.basis === "posted" || w.basis === "premium" ? "posted" : "reported", basis: w.basis, postedOn: w.postedOn };
   }
   return null;
 }

@@ -245,7 +245,7 @@ export function ChatPanel({
   const isProcessing = status === 'submitted' || status === 'streaming';
   const [noticeOpen, setNoticeOpen] = useState(false);
   const noticeId = useId();
-  const errorText = chatErrorText(error ?? undefined);
+  const errorText = chatErrorText(error ?? undefined, lastMessage?.role === 'assistant' && lastMessage.content.trim() !== '');
   // Actions in the interrupted reply already ran; Try again carries on from
   // them (useChatWithPersistence retry) and the panel says so.
   const actionsRan =

@@ -23,7 +23,7 @@ vi.mock("@/app/api/step-estimates/route", () => ({ GET: (r: Request) => reply(nu
 vi.mock("@/app/api/uscis-inquiry/route", () => ({ GET: (r: Request) => reply(null)(r) }));
 vi.mock("@/lib/db/homeFigures", () => ({ readHomeFigures: async () => ({ corpus: null, plan: null, employerMoves: null }) }));
 
-const { readHomeForChat, roadForChat } = await import("../homeForChat");
+const { priorityDateWords, readHomeForChat, roadForChat } = await import("../homeForChat");
 type Case = Parameters<typeof roadForChat>[0][number];
 
 const mine = {
@@ -70,7 +70,59 @@ describe("the case the assistant reads", () => {
   });
 });
 
+describe("the priority date it reads", () => {
+  const india = { ...mine, ebCategory: "EB-2", countryOfBirth: "IN", eta9089FilingDate: "2026-08-12", i485FilingDate: undefined, i485ReceiptNumber: undefined } as unknown as Case;
+  const reading = (finalAction: string, datesForFiling: string) =>
+    ({
+      line: { set: "employment", category: "EB2", country: "india", months: [{ month: "2027-01", finalAction, datesForFiling }] },
+      uscisChart: { month: "2027-01", chart: "Final Action" },
+    }) as unknown as Parameters<typeof priorityDateWords>[1];
+
+  it("says the date, the line and both cutoffs, and counts those past the cutoff as ahead too", () => {
+    const w = priorityDateWords(india, reading("01MAR14", "15JAN15"), "2026-12-23")!;
+    expect(w).toMatchObject({
+      yours: "August 12, 2026",
+      line: "EB-2 India",
+      bulletin: "January 2027",
+      finalActionCutoff: "March 1, 2014",
+      currentForApproval: false,
+      datesForFilingCutoff: "January 15, 2015",
+      currentForFiling: false,
+    });
+    expect(w.whoIsAhead).toBe("Everyone in EB-2 India whose priority date is earlier than August 12, 2026, those after the cutoff included.");
+  });
+
+  it("names nobody ahead once the line is current", () => {
+    const w = priorityDateWords(india, reading("C", "C"), "2026-12-23")!;
+    expect(w).toMatchObject({ finalActionCutoff: "Current (everyone)", currentForApproval: true });
+    expect(w).not.toHaveProperty("whoIsAhead");
+  });
+
+  it("says which fact is missing instead of a verdict, and nothing at all with no priority date", () => {
+    expect(priorityDateWords({ ...india, countryOfBirth: undefined } as Case, reading("C", "C"), "2026-12-23")).toEqual({
+      yours: "August 12, 2026",
+      missing: expect.stringContaining("country of birth"),
+    });
+    expect(priorityDateWords(india, null, "2026-12-23")).toMatchObject({ line: "EB-2 India", missing: expect.stringContaining("couldn't be read") });
+    expect(priorityDateWords({ ...india, eta9089FilingDate: undefined } as Case, reading("C", "C"), "2026-12-23")).toBeNull();
+  });
+});
+
 describe("the answer", () => {
+  it("gives a request for evidence's own last day, as the letter has it", async () => {
+    answers["cases:list"] = [{ ...mine, rfeEntries: [{ id: "r1", form: "I-485", receivedDate: "2090-01-02", responseDueDate: "2090-03-15" }] }];
+    const data = (await readHomeForChat("token")).data as { deadlines: string[] };
+    expect(data.deadlines).toEqual([expect.stringMatching(/^Answer USCIS's request for evidence on your I-485 by March 15, 2090/)]);
+  });
+
+  it("says when no request for evidence is saved, and says nothing about it when one is", async () => {
+    answers["cases:list"] = [{ ...mine, rfeEntries: [] }];
+    expect((await readHomeForChat("token")).data).toMatchObject({ requestsForEvidence: expect.stringMatching(/^None is saved/) });
+    answers["cases:list"] = [{ ...mine, rfeEntries: [{ id: "r1", form: "I-485", receivedDate: "2090-01-02", responseDueDate: "2090-03-15" }] }];
+    expect((await readHomeForChat("token")).data).not.toHaveProperty("requestsForEvidence");
+  });
+
+
   it("is the home's own words, with no number, office or name the person gave, and says what couldn't be read", async () => {
     const out = await readHomeForChat("token");
     const data = out.data as { whereYouAre: string; daysAtThisStep: number };

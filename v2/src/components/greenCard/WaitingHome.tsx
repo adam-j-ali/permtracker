@@ -7,7 +7,7 @@ import { h1bSteps } from "@/lib/myCase/h1bSteps";
 import { isOwnSeasonal, seasonalSteps } from "@/lib/myCase/seasonalSteps";
 import { caseNameOf } from "@/lib/myCase/whose";
 import { SeasonalCard } from "./SeasonalCard";
-import { caseRoadView, greenCardRoadTitle, ownRoadShortName, roadNameOf } from "@/lib/caseRoadView";
+import { caseRoadView, greenCardRoadTitle, ownRoadNameOf, roadNameOf } from "@/lib/caseRoadView";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { JourneyMap, type JourneyLane } from "./JourneyMap";
 import { useState, type ReactNode } from "react";
@@ -126,7 +126,7 @@ export function WaitingHome(): ReactNode {
 /** A spouse's or child's road: its own lane, named for them ("Your spouse's case"), their own name for it first. */
 function familyLaneOf(c: CaseRow): JourneyLane {
   const lane = laneOf(c);
-  const kind = ownRoadShortName(c.caseBasis) ?? "case";
+  const kind = ownRoadNameOf(c as { caseBasis?: unknown; h4StatusOnly?: unknown }) ?? "case";
   const whose = c.householdRole === "spouse" ? `spouse's ${kind}` : `child's ${kind}`;
   return { ...lane, title: roadNameOf(c, `Your ${whose}`), datesOf: whose };
 }
@@ -138,7 +138,7 @@ function familyLaneOf(c: CaseRow): JourneyLane {
  */
 function laneOf(c: CaseRow): JourneyLane {
   const steps = caseRoadView(c as never).map((s) => ({ key: s.id, name: s.name, state: s.state, started: s.started, ended: s.ended }));
-  const short = ownRoadShortName(c.caseBasis);
+  const short = ownRoadNameOf(c as { caseBasis?: unknown; h4StatusOnly?: unknown });
   const title = roadNameOf(c, short ? short.charAt(0).toUpperCase() + short.slice(1) : (greenCardRoadTitle(c as never) ?? "Your case"));
   return { key: String(c._id), title, named: roadNameOf(c, "") !== "", href: `/cases/${c._id}`, steps, ...(short ? {} : { datesOf: "case" }) };
 }

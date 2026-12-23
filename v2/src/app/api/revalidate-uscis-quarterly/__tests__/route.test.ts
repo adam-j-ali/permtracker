@@ -75,7 +75,7 @@ describe("the lists match the pages that print USCIS's quarterly figures", () =>
     const readers = readersOf(READS);
     // Control: the pages the jobs were written for must be found, or the check passes over nothing.
     expect(readers.map((r) => r.route)).toEqual(
-      expect.arrayContaining(["/i140-awaiting-visa", "/uscis-rfe-rates", "/tools/i140-calculator", "/tools/i140-trends", "/h1b-employers"]),
+      expect.arrayContaining(["/i140-awaiting-visa", "/uscis-rfe-rates", "/tools/i140-trends", "/h1b-employers"]),
     );
     const EXCLUDED: Record<string, string> = {
       ...SHARED_EXCUSES,

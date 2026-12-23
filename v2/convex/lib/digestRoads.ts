@@ -21,7 +21,7 @@ import type { DigestRoad } from "./digestHelpers";
 import { familyRoads, ownRoadsInOrder, type OwnRoadCandidate } from "./ownRoad";
 import type { EmailedEstimate } from "./emailedEstimate";
 import { h1bSteps } from "./road/h1bSteps";
-import { caseRoadView, greenCardKindName, nowStepLabel, ownRoadShortName, roadNameOf, stepAt, type CaseRoadStepId, type RoadCase } from "./road/caseRoadView";
+import { caseRoadView, greenCardKindName, nowStepLabel, ownRoadNameOf, roadNameOf, stepAt, type CaseRoadStepId, type RoadCase } from "./road/caseRoadView";
 import { shortDate } from "./months";
 import { daysBetween, formatWeekdayDay } from "./time";
 import { dacaWeekLines } from "./daca";
@@ -126,7 +126,7 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
   const own = ownRoadsInOrder(live);
   // A TPS, DACA, naturalization, O-1 or OPT road is named for itself; the green card roads by their kind only when there's
   // more than one of them.
-  const short = (c: DigestRoadCase) => ownRoadShortName(c.caseBasis);
+  const short = (c: DigestRoadCase) => ownRoadNameOf(c as { caseBasis?: unknown; h4StatusOnly?: unknown });
   const greenCards = own.filter((c) => !short(c)).length;
   const titled = [
     ...own.map((c) => ({ c, title: short(c) ? `Your ${short(c)}` : greenCards > 1 ? `Your ${lowerFirst(greenCardKindName(c.caseBasis))}` : "Your green card" })),

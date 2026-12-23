@@ -384,7 +384,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   // SECTION STATE
   // ============================================================================
 
-  const { sectionStates, toggleSection, openSection, closeSection } = useSectionState(formData);
+  const { sectionStates, toggleSection, openSection, closeSection } = useSectionState(formData, mode === "edit" ? initialData : undefined);
   // The case's road: a PERM, the petition alone (a category that needs no labor certification), or a relative's I-130.
   // A case that changes road keeps what it holds; the sections of the old road are only hidden.
   const road = caseRoadOf(formData);

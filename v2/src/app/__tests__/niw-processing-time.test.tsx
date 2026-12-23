@@ -125,7 +125,7 @@ describe("/niw-processing-time", () => {
 
   it("leads on to the self-petition page, the I-140, the queue and the reader's own receipt", async () => {
     const { out } = await html();
-    for (const href of ["/self-petition", "/uscis-processing-times/i-140", "/uscis-case-status", "/tools/i140-calculator", "/tools/uscis-case-inquiry?form=I-140"]) {
+    for (const href of ["/self-petition", "/uscis-processing-times/i-140", "/uscis-case-status", "/uscis-processing-times/i-140#queue", "/tools/uscis-case-inquiry?form=I-140"]) {
       expect(out).toContain(`href="${href}"`);
     }
   });

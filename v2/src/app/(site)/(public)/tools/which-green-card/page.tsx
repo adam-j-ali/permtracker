@@ -103,7 +103,7 @@ export default async function WhichGreenCardPage() {
         reading={[
           { href: "/guides/eb2-vs-eb3-perm", label: "EB-2 vs EB-3 on a PERM", note: "what decides the category, and what a downgrade keeps" },
           { href: "/guides/perm-vs-niw", label: "PERM vs the national interest waiver", note: "the two EB-2 routes side by side" },
-          { href: "/tools/priority-date-retention", label: "Priority date retention", note: "when an earlier date carries to a new petition" },
+          { href: "/tools/job-change-check#exact-days", label: "Priority date retention", note: "when an earlier date carries to a new petition" },
         ]}
       />
     </div>

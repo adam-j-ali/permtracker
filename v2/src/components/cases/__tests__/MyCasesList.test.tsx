@@ -35,7 +35,7 @@ describe("the waiting side's cases", () => {
   });
 
   it("answers where a road is and how long it's been there, and what's dated around it", () => {
-    windows.value = { step: "i485", from: "2027-03-20", to: "2028-06-03", source: "posted" };
+    windows.value = { step: "i485", from: "2027-03-20", to: "2028-06-03", source: "posted", basis: "posted", postedOn: "2026-12-09" };
     render(
       <MyCasesList
         today={TODAY}
@@ -62,7 +62,7 @@ describe("the waiting side's cases", () => {
     expect(card.querySelector("p.font-heading")?.textContent).toBe("I-485");
     expect(card.textContent).toMatch(/193 days so far\. I-485 filed\s*Jun 3, 2026\./);
     const fact = (term: string) => [...card.querySelectorAll("dt")].find((d) => d.textContent === term)?.closest("div")?.textContent;
-    expect(fact("USCIS's posted time")).toMatch(/Mar 20, 2027 to Jun 3, 2028/);
+    expect(fact("USCIS's posted time (as of Dec 9, 2026)")).toMatch(/Mar 20, 2027 to Jun 3, 2028/);
     expect(fact("Coming up")).toMatch(/Interview.*Jan 21, 2027, in 39 days/);
     expect(fact("Latest")).toMatch(/Work permit approved.*Oct 2, 2026/);
     expect(fact("Next step")).toMatch(/Green card/);

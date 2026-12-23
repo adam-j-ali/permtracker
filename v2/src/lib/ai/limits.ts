@@ -264,12 +264,24 @@ const GENERIC_ERROR = {
   detail: 'The AI services didn’t respond. Try again in a moment.',
 };
 
+/** The service stopped partway: the words above are half an answer, and half a rule can read as the opposite one. */
+const CUT_OFF_ERROR = {
+  title: 'That answer was cut off',
+  detail: 'It isn’t finished, so don’t go by it. Try again in a moment.',
+};
+
 /**
  * What the panel shows for a failed turn. The chat transport throws the
  * response body as the message, so a refusal from the route or from nginx
- * arrives as JSON with its own sentence in it; show that sentence.
+ * arrives as JSON with its own sentence in it; show that sentence. `begun` is
+ * whether some of the reply had already arrived.
  */
-export function chatErrorText(error: Error | undefined): { title: string; detail: string } {
+export function chatErrorText(error: Error | undefined, begun = false): { title: string; detail: string } {
+  const text = refusalText(error);
+  return begun && text === GENERIC_ERROR ? CUT_OFF_ERROR : text;
+}
+
+function refusalText(error: Error | undefined): { title: string; detail: string } {
   if (!error?.message) return GENERIC_ERROR;
   let body: { error?: unknown; message?: unknown } | null = null;
   try {

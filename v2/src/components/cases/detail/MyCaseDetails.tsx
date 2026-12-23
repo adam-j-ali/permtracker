@@ -4,6 +4,9 @@ import { pushWithProgress } from "@/lib/navigationProgress";
 import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
 import { useOpenRoads, withOpenRoads } from "@/hooks/useOpenRoads";
 import { useCitizenshipOpen } from "@/hooks/useCitizenshipOpen";
+import { denialReviewStep, type DenialReviewInput } from "@convex/lib/perm/calculators/denialReview";
+import type { PwdReviewInput } from "@convex/lib/perm/calculators/pwdReview";
+import { openAudit } from "@convex/lib/perm/deadlines/auditAnswer";
 import { useI539Open } from "@/hooks/useI539Open";
 import { usePersonalDocDatesOpen } from "@/hooks/usePersonalDocDatesOpen";
 import { useI485jReceiptsOpen } from "@/hooks/useI485jReceiptsOpen";
@@ -14,7 +17,7 @@ import { ShareYourCaseCard } from "./ClientLinkCard";
 import { holdsI539, I539_LABELS, I539_RECEIPT_FIELD, I539_RFE_DAYS, I539_RFE_MAIL_DAYS, i539Decided, i539Filed, type I539Facts, type I539Field } from "@convex/lib/i539";
 import { isPermanentResident } from "@convex/lib/perm/deadlines/personalDocDeadlines";
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
-import { caseRoadView, OWN_ROAD_ESTIMATED_STEPS, type CaseRoadStepId, stepAt } from "@/lib/caseRoadView";
+import { caseRoadView, isH4StatusOnly, OWN_ROAD_ESTIMATED_STEPS, type CaseRoadStepId, stepAt } from "@/lib/caseRoadView";
 import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCard";
 import type { CaseBasis } from "@convex/lib/perm/greenCard";
 import { DacaInitialNote, DacaRenewalNote } from "./DacaNote";
@@ -35,6 +38,8 @@ import { PlaceStepsForCase } from "./PlaceStepsForCase";
 import { StepEstimatesCard } from "./StepEstimatesCard";
 import { AfterVisaNote } from "./AfterVisaNote";
 import { CardMailNote } from "./CardMailNote";
+import { DolStepNow, dolStepStatus } from "./DolStepNow";
+import { PwdReviewNote } from "./PwdReviewNote";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
 import { AsylumCourtClockNote } from "./AsylumCourtClockNote";
 import { OwnCourt } from "./OwnCourt";
@@ -703,7 +708,8 @@ function YourI539({
   const facts = caseData as I539Facts & { i94ExpirationDate?: string | null };
   const filed = i539Filed(facts);
   const decided = i539Decided(facts);
-  if (!i539Open || !holdsI539(caseData) || (!filed && (isPermanentResident(caseData) || caseData.caseBasis === "k1"))) return null;
+  // An H-4 status case's own road is its I-539.
+  if (!i539Open || isH4StatusOnly(caseData) || !holdsI539(caseData) || (!filed && (isPermanentResident(caseData) || caseData.caseBasis === "k1"))) return null;
   const fields: MyCaseField[] = [...I539_FILING, ...I539_AFTER]
     // Nothing past the filing is asked before it, and a decided one asks only what it already holds.
     .filter((f) => !!facts[f] || f === open || I539_FILING.includes(f) || (filed && !decided))
@@ -939,6 +945,8 @@ const OWN_ROAD_NEXT: Partial<Record<MyRoadStep["key"], string | null>> = {
   optCard: null,
   optJob: null,
   optPeriod: null,
+  h4StayFiled: null,
+  h4StayDecision: "We'll email you when USCIS moves the I-539.",
   h4Filed: null,
   h4Decision: "We'll email you when USCIS moves your I-765.",
   h4Card: null,
@@ -960,7 +968,7 @@ function CaughtUp({ nowStep, filled, total }: { nowStep: MyRoadStep | null; fill
   // Nothing to say, say nothing: once every question is answered, the card says only what comes next (the email when
   // the step moves), and with nothing coming it isn't shown.
   const next =
-    nowStep && nowStep.key !== "card"
+    nowStep && nowStep.key !== "card" && nowStep.key !== "undecided"
       ? nowStep.key === "asylum"
         ? "We'll remind you before your interview."
         : nowStep.key in OWN_ROAD_NEXT
@@ -1655,10 +1663,34 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
       </>
     );
   }
+  // How long the employer can ask DOL to look at the wage again.
+  if (step.key === "pwd" && caseData) return <PwdReviewNote own caseData={caseData as PwdReviewInput} today={easternDay()} className="mt-3" />;
+  // An audited, denied or appealed PERM: what DOL's record shows of that step, as the case manager's page shows it.
+  if (step.key === "perm" && step.state !== "done" && caseData) {
+    const denial = denialReviewStep(caseData as DenialReviewInput);
+    return (
+      <div className="mt-3 empty:hidden">
+        <DolStepNow
+          step={denial ?? (openAudit(caseData as never, easternDay()) ? "audit" : null)}
+          status={dolStepStatus(caseData)}
+          since={denial === "at-balca" ? valueIn(caseData, "eta9089BalcaRequestDate") : denial === "reconsidering" ? valueIn(caseData, "eta9089ReconsiderationDate") : null}
+          today={easternDay()}
+        />
+      </div>
+    );
+  }
   // A green card road's pending petition (a family road's I-130, else the I-140): when it's likely decided, by the one
   // rule the home and the timeline read.
   if (step.key === "petition" && step.state === "now" && caseData) {
     return <RoadStepEstimate caseData={caseData} step={caseData.caseBasis === "family" ? "i130" : "i140"} className="mt-3" />;
+  }
+  // No path picked yet: which one it is stays the person's to say, beside their other facts.
+  if (step.key === "undecided" && step.state === "now") {
+    return (
+      <p className="mt-3 text-base">
+        <KeepWhole>{`Pick the path under ${aboutHeading(caseData ?? {})}: an I-485 in the US, or a visa at a consulate.`}</KeepWhole>
+      </p>
+    );
   }
   if (step.key === "adjustment") {
     const code = valueOf("i485FieldOffice");
@@ -1737,6 +1769,8 @@ export function Tile({ f, onOpen, mono = false, short = false, waiting = false }
     </button>
   );
 }
+
+const valueIn = (c: Record<string, unknown>, field: string): string | null => (typeof c[field] === "string" ? (c[field] as string) : null);
 
 /** "About you", or about the spouse or child whose case this is. */
 function aboutHeading(c: { householdRole?: unknown }): string {

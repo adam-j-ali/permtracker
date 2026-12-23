@@ -3,9 +3,8 @@
  * after a save. The import keeps the case document's own field names (caseImport.ts), and older files keep a few main
  * dates in a nested `dates` object, which the saver reads first (importArgs.ts), so a row is flattened before it's edited.
  */
-import { calculateI140FilingDeadline, GREEN_CARD_FIELD_LABELS } from "@/lib/perm";
-import { WORK_VISA_FIELD_LABELS } from "@convex/lib/perm/workVisa";
-import { BENEFICIARY_PLACEHOLDER, fillMissingExpiration, IMPORT_DATE_FIELDS, type ImportResult } from "./caseImport";
+import { calculateI140FilingDeadline } from "@/lib/perm";
+import { BENEFICIARY_PLACEHOLDER, fillMissingExpiration, IMPORT_DATE_FIELDS, IMPORT_DATE_LABELS as LABELS, type ImportResult } from "./caseImport";
 
 type Row = Record<string, unknown>;
 
@@ -21,40 +20,6 @@ const NESTED: Record<string, string> = {
   i140Filed: "i140FilingDate",
   i140Approved: "i140ApprovalDate",
 };
-
-const PERM_LABELS: Record<string, string> = {
-  pwdFilingDate: "Wage request filed",
-  pwdDeterminationDate: "Wage determination issued",
-  pwdExpirationDate: "Wage determination expires",
-  pwdRfiReceivedDate: "Wage request RFI received",
-  pwdRfiDueDate: "Wage request RFI due",
-  pwdRfiSubmittedDate: "Wage request RFI answered",
-  jobOrderStartDate: "Job order starts",
-  jobOrderEndDate: "Job order ends",
-  sundayAdFirstDate: "First Sunday ad",
-  sundayAdSecondDate: "Second Sunday ad",
-  additionalRecruitmentStartDate: "Additional recruitment starts",
-  additionalRecruitmentEndDate: "Additional recruitment ends",
-  noticeOfFilingStartDate: "Notice of filing posted",
-  noticeOfFilingEndDate: "Notice of filing taken down",
-  eta9089FilingDate: "ETA 9089 filed",
-  eta9089AuditDate: "Audit letter",
-  eta9089AuditDueDate: "Audit answer due",
-  eta9089AuditResponseDate: "Audit answered",
-  eta9089CertificationDate: "ETA 9089 certified",
-  eta9089ExpirationDate: "ETA 9089 expires",
-  eta9089DenialDate: "ETA 9089 denied",
-  eta9089ReconsiderationDate: "Reconsideration requested",
-  eta9089ReconsiderationDeniedDate: "Reconsideration denied",
-  eta9089BalcaRequestDate: "Appeal to BALCA",
-  i140FilingDate: "I-140 filed",
-  i140ReceiptDate: "I-140 receipt date",
-  i140ApprovalDate: "I-140 approved",
-  i140DenialDate: "I-140 denied",
-  i140I907ReceivedDate: "Premium request received",
-};
-
-const LABELS: Record<string, string> = { ...GREEN_CARD_FIELD_LABELS, ...WORK_VISA_FIELD_LABELS, ...PERM_LABELS };
 
 /** Offered on every employment green card row, so a date the file left out can be added. */
 const MAIN = new Set([
@@ -79,10 +44,13 @@ export function editableRow(c: Row): Row {
   return row;
 }
 
-/** The dates a row's editor shows: every one the row holds, and the main ones for an employment green card case. */
-export function rowDateFields(row: Row): { field: string; label: string }[] {
+/**
+ * The dates a row's editor shows: every one the row holds, the ones the file wrote that couldn't be read, and the main
+ * ones for an employment green card case.
+ */
+export function rowDateFields(row: Row, unread: readonly string[] = []): { field: string; label: string }[] {
   const perm = (row.caseType ?? "green-card") === "green-card" && (row.caseBasis ?? "employment") === "employment";
-  return IMPORT_DATE_FIELDS.filter((f) => LABELS[f] && (row[f] || (perm && MAIN.has(f)))).map((field) => ({ field, label: LABELS[field]! }));
+  return IMPORT_DATE_FIELDS.filter((f) => LABELS[f] && (row[f] || unread.includes(f) || (perm && MAIN.has(f)))).map((field) => ({ field, label: LABELS[field]! }));
 }
 
 /** How many dates the row holds that the editor has no box for (a TPS, asylum or other personal road's own days). */
@@ -110,6 +78,8 @@ export function saveRowEdit(result: ImportResult, index: number, edited: Row): I
   return {
     ...result,
     valid,
+    // A date the person has now typed is no longer unread.
+    unreadableDates: result.unreadableDates?.filter((u) => u.index !== index || !row[u.field]),
     filledExpirations: filled ? [...rest, filled].sort((a, b) => a.row - b.row) : rest,
     casesNeedingBeneficiary: valid.filter((c) => c.beneficiaryIdentifier === BENEFICIARY_PLACEHOLDER).length,
   };

@@ -17,6 +17,6 @@ describe("getI140DateConstraints, a case with no PERM", () => {
   it("keeps the certification's bounds on a case that needs one", () => {
     const c = getI140DateConstraints({ ebCategory: "EB-2", eta9089CertificationDate: "2026-01-02" });
     expect(c.i140FilingDate.min).toBe("2026-01-03");
-    expect(getI140DateConstraints({}).i140FilingDate.hint).toMatch(/ETA 9089 certification date first/);
+    expect(getI140DateConstraints({}).i140FilingDate.hint).toMatch(/after the ETA 9089 certification\. Add the certification date/);
   });
 });

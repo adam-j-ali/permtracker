@@ -99,6 +99,7 @@ import {
   parseURLFilters,
   parseURLSort,
   parseURLPage,
+  caseListFilterArgs,
   caseListQueryArgs,
 } from "./cases-storage";
 import { pushWithProgress } from "@/lib/navigationProgress";
@@ -627,14 +628,7 @@ function CaseManagerCases() {
   const handleSelectAll = useCallback(async () => {
     try {
       // Fetch ALL case IDs matching current filters (not just current page)
-      const allIds = await convex.query(api.cases.listFilteredIds, {
-        status: filters.status,
-        progressStatus: filters.progressStatus,
-        searchQuery: filters.searchQuery,
-        favoritesOnly: filters.favoritesOnly,
-        duplicatesOnly: filters.duplicatesOnly,
-        activeOnly: filters.activeOnly,
-      });
+      const allIds = await convex.query(api.cases.listFilteredIds, caseListFilterArgs(filters));
       setSelectedCaseIds(new Set(allIds));
     } catch (error) {
       console.error("Failed to fetch all case IDs:", error);
@@ -694,14 +688,7 @@ function CaseManagerCases() {
   // the current filters and search, not just this page.
   const handleExportShown = useCallback(async (format: "csv" | "json") => {
     try {
-      const ids = await convex.query(api.cases.listFilteredIds, {
-        status: filters.status,
-        progressStatus: filters.progressStatus,
-        searchQuery: filters.searchQuery,
-        favoritesOnly: filters.favoritesOnly,
-        duplicatesOnly: filters.duplicatesOnly,
-        activeOnly: filters.activeOnly,
-      });
+      const ids = await convex.query(api.cases.listFilteredIds, caseListFilterArgs(filters));
       await exportCases(ids, format);
     } catch (error) {
       captureError(error);

@@ -397,7 +397,7 @@ const POSTED_STEP: Readonly<Record<string, EstimateStep>> = {
   dacaBiometrics: "i821d", dacaDecision: "i821d", dacaWorkPermit: "dacaEad",
   n400Biometrics: "n400", n400Interview: "n400", n400Decision: "n400",
   i751Biometrics: "i751", i751Interview: "i751", i751Decision: "i751",
-  o1Decision: "o1", optDecision: "opt", h4Decision: "h4", k1Decision: "k1",
+  o1Decision: "o1", optDecision: "opt", h4Decision: "h4", h4StayDecision: "h4Stay", k1Decision: "k1",
 };
 
 /**

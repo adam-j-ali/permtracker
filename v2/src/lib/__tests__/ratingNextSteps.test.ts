@@ -10,7 +10,7 @@ describe("the rating page's next steps", () => {
     expect(labels).toMatch(/steps after PERM/);
     // The email's own steps, in its order: the I-140, its receipt, the bulletin, the planner.
     expect(links.slice(0, 4).map((l) => new URL(l.href).pathname)).toEqual([
-      "/tools/i140-calculator",
+      "/uscis-processing-times/i-140",
       "/uscis-case-status",
       "/visa-bulletin",
       "/tools/green-card-timeline",

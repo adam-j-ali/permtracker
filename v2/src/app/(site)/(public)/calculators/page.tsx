@@ -184,7 +184,7 @@ export default function CalculatorsPage() {
                 { s: "Wage request filed, nothing since", q: "How many are ahead of mine?", href: "/tools/pwd-calculator", tool: "Wage request wait" },
                 { s: "Determination in hand, planning recruitment", q: "By when must we file?", href: "/tools/perm-deadline-calculator", tool: "Deadline calculator" },
                 { s: "ETA-9089 filed, waiting", q: "When will DOL decide?", href: "/tools/perm-timeline-calculator", tool: "PERM timeline calculator" },
-                { s: "PERM certified, I-140 next or pending", q: "How deep is USCIS's queue?", href: "/tools/i140-calculator", tool: "I-140 queue" },
+                { s: "PERM certified, I-140 next or pending", q: "How deep is USCIS's queue?", href: "/uscis-processing-times/i-140#queue", tool: "I-140 queue" },
                 { s: "A request for evidence from USCIS", q: "When must my answer arrive?", href: "/tools/rfe-response-deadline", tool: "USCIS RFE response deadline" },
                 { s: "I-140 approved, waiting on the bulletin", q: "Is my date current, how many are ahead of me, and when will it come current?", href: "/tools/i485-queue-position", tool: "Your place in the green card line" },
                 { s: "In the US on a K-1 visa", q: "By what day do we have to marry?", href: "/guides/marrying-a-us-citizen#the-day-to-marry-by-on-a-k-1", tool: "K-1 marriage date" },
