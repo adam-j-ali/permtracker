@@ -2,7 +2,7 @@ import { wagesBeside } from "@convex/lib/offeredWage";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { cn } from "@/lib/utils";
 
-const RULE = "https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-B/section-656.10";
+const RULE = "https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.10";
 
 /**
  * On a person's own case: the wage the employer offers beside the prevailing wage DOL's determination gives, how far
