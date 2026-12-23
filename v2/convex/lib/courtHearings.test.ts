@@ -15,7 +15,6 @@ import {
   courtDetailsRefused,
   courtHearingsProblem,
   hearingRemindersDue,
-  hearingTitle,
   upcomingHearings,
   withoutCourtDetails,
   type CourtHearing,
@@ -35,12 +34,6 @@ describe("the kinds of hearing", () => {
       individual: "Individual hearing (merits)",
       other: "Other hearing",
     });
-  });
-
-  it("each titles its calendar event, an other one as a court hearing", () => {
-    expect(hearingTitle("master")).toBe("Master calendar hearing");
-    expect(hearingTitle("individual")).toBe("Individual hearing");
-    expect(hearingTitle("other")).toBe("Immigration court hearing");
   });
 });
 

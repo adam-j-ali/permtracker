@@ -15,7 +15,7 @@ import { pwdRfiFieldsOf } from "./perm/deadlines/pwdRfi";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { CaseDataForCalendar } from "./calendarTypes";
 import { givenNameOf } from "./caseLabel";
-import { calendarCaseNamesOpen } from "./calendarNames";
+import { outsideNamesOf } from "./calendarNames";
 import { filingNumbersOf, type FilingNumberField } from "./perm/filed";
 import { GREEN_CARD_DATE_FIELDS, needsLaborCertification, type GreenCardDateField } from "./perm/greenCard";
 import { workVisaFieldsOf, type WorkVisaStored } from "./perm/workVisa";
@@ -254,11 +254,9 @@ export function calendarSyncCase(caseDoc: Doc<"cases">): CaseDataForCalendar {
   return {
     _id: caseDoc._id as Id<"cases">,
     caseNumber: caseDoc.caseNumber,
-    internalCaseNumber: caseDoc.internalCaseNumber,
-    employerName: caseDoc.employerName,
-    beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
-    // The name its owner gave it leaves for a calendar outside the app only while its switch is on (lib/calendarNames.ts).
-    ...(calendarCaseNamesOpen() ? givenNameOf(caseDoc) : {}),
+    // Its names, without one that would tell whoever shares the calendar about an asylum, court, TPS or DACA case; the
+    // name its owner gave it goes only while its switch is on (lib/calendarNames.ts).
+    ...outsideNamesOf(caseDoc),
     caseStatus: caseDoc.caseStatus,
     progressStatus: caseDoc.progressStatus,
     deletedAt: caseDoc.deletedAt,

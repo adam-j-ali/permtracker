@@ -15,7 +15,7 @@ import type { CaseDataForDeadlines } from "./perm/deadlines/types";
 import type { FilingNumbers } from "./perm/filed";
 import type { CaseBasis, EbCategory } from "./perm/greenCard";
 import type { RfeEntryForm } from "./perm/rfeForms";
-import type { CourtHearing, HearingKind } from "./courtHearings";
+import type { CourtHearing } from "./courtHearings";
 import type { CaseType, WorkVisaTextField } from "./perm/workVisa";
 import { WORK_VISA_DEADLINE_LABELS, WORK_VISA_DEADLINE_TYPES, type WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
 import {
@@ -131,10 +131,12 @@ export const CALENDAR_EVENT_LABELS: Record<CalendarEventType, string> = {
   biometrics_appointment: "Biometrics appointment",
   i485_interview: "I-485 interview",
   consular_interview: "Consular interview",
-  asylum_biometrics: "Asylum biometrics appointment",
-  asylum_interview: "Asylum interview",
+  // Neutral on purpose: whoever shares the calendar reads these titles (lib/calendarNames.ts). The app's own calendar
+  // names each one in full.
+  asylum_biometrics: "USCIS biometrics appointment",
+  asylum_interview: "USCIS interview",
   i130_interview: "I-130 interview",
-  court_hearing: "Immigration court hearing",
+  court_hearing: "Court hearing",
   ...RENEWAL_DEADLINE_LABELS,
   ...PERSONAL_DOC_DEADLINE_LABELS,
   ...I751_DEADLINE_LABELS,
@@ -430,9 +432,6 @@ export interface CalendarEventInput {
 
   /** RFI/RFE entry ID (for rfi_due and rfe_due events), or the hearing's (court_hearing) */
   entryId?: string;
-
-  /** A court_hearing's kind, which names its event */
-  hearingKind?: HearingKind;
 
   /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts), which names its event */
   journalAd?: boolean;

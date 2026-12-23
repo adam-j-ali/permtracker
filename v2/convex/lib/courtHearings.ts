@@ -64,13 +64,6 @@ export const HEARING_REMINDER_LABEL = "Immigration court hearing";
 /** The reminder type a hearing's reminder is filed under (notifications.deadlineType). */
 export const HEARING_REMINDER_TYPE = "court_hearing";
 
-/** A hearing's name on a calendar event: an other one is named for the court. */
-export function hearingTitle(kind: HearingKind | undefined): string {
-  if (kind === "master") return "Master calendar hearing";
-  if (kind === "individual") return "Individual hearing";
-  return HEARING_REMINDER_LABEL;
-}
-
 /** A court page's address segment (src/lib/eoirCourts.ts shownCourts). */
 export const COURT_SLUG = /^[a-z0-9-]{2,80}$/;
 

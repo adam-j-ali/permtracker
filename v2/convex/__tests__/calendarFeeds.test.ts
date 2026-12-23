@@ -122,7 +122,7 @@ describe("calendar addresses", () => {
     const body = (await (await fetchFeed(t, made.url)).text()).replace(/\r\n /g, "");
     expect(body).toContain(`UID:${caseId}-court_hearing-hearing-1765000000000-a1@permtracker.app`);
     expect(body).toContain(`UID:${caseId}-court_hearing-hearing-1765000000000-b2@permtracker.app`);
-    expect(body).toContain("SUMMARY:Master calendar hearing: Acme\\, Inc.");
+    expect(body).toContain("SUMMARY:Court hearing: Acme\\, Inc.");
     expect(body).toContain("DTSTART;VALUE=DATE:20990501");
   });
 
