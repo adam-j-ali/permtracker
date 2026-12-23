@@ -11,8 +11,8 @@ type Row = Record<string, string | number | null>;
  * Every case people reported for one USCIS office, merged across sources (`reported_cases`, built hourly by
  * scripts/build_reported_cases.py), newest transfer first. Each comes back with its exact dates, so only a `listed`
  * case does (scripts/lib_reported_steps.py listed): shown, no repeat, and nothing in it shared on this site, whose exact
- * dates the Privacy Policy says a list never shows. The figures count those. Before the first build the table isn't there, which is the one answer read as
- * "no cases"; any other failure throws, and the page names what it couldn't read.
+ * dates the Privacy Policy says a list never shows. The figures count those. Before the first build the table isn't
+ * there, which is the one answer read as "no cases"; any other failure throws, and the page names what it couldn't read.
  */
 export const getOfficeReportedCases = cache(async (office: string): Promise<ReportedCase[]> => {
   let got: Row[];
@@ -23,7 +23,7 @@ export const getOfficeReportedCases = cache(async (office: string): Promise<Repo
       "SELECT case_id, source_names, possible_dupes, category, chargeability, priority_date, priority_note, " +
         "i485_receipt, biometrics, transfer, i485_decision, i485_decided, card, visa_available, nonimmigrant_status, " +
         notice +
-        "as_of FROM reported_cases WHERE office = ? AND listed = 1 " +
+        "as_of FROM reported_cases WHERE office = ? AND shows = 1 AND listed = 1 " +
         // The office pages are about employment-based I-485s: a family case people reported there stays in the list.
         "AND (category IS NULL OR category <> 'Family') " +
         // A report whose basis is unclear (a family petition and an employment one both named, no category given) counts

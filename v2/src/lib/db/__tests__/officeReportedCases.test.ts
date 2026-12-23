@@ -27,10 +27,11 @@ beforeEach(() => {
   put.run("timeline:1", '["timeline"]', 1, 0, 0);
   put.run("reddit:2", '["reddit", "timeline"]', 1, 0, 0);
   put.run("reddit:3", '["reddit"]', 1, 1, 0);
+  put.run("reddit:4", '["reddit"]', 0, 0, 1);
 });
 
 describe("the cases an office page lists", () => {
-  it("leaves out a timeline shared on this site, alone or joined to a post, and a repeat", async () => {
+  it("leaves out a timeline shared on this site, alone or joined to a post, a repeat, and one that doesn't show", async () => {
     expect((await getOfficeReportedCases("SNJ")).map((c) => c.id)).toEqual(["reddit:1"]);
   });
 });

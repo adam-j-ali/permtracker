@@ -421,9 +421,10 @@ def report_reading(report: Mapping) -> dict:
 def report_row(report: Mapping) -> dict | None:
     """A listed report with no DOL number or receipt, as its own row: "report:<case_id>". `listed`
     (lib_reported_steps.listed) is the one rule for which report may be a row with its dates: shown, no repeat, and
-    nothing in it shared on this site, whose exact dates the Privacy Policy says a list never shows."""
+    nothing in it shared on this site, whose exact dates the Privacy Policy says a list never shows. `shows` as stored
+    also leaves out a public post with no step on a road this search has."""
     case_id = text(report.get("case_id"))
-    if not case_id or not flag(report.get("listed")):
+    if not case_id or not flag(report.get("shows")) or not flag(report.get("listed")):
         return None
     rep = report_reading(report)
     row = empty_row("report", f"report:{case_id}")
