@@ -1,0 +1,158 @@
+/**
+ * "How long at this office for this form?", for the assistant: a place in the person's own words, and every source we
+ * hold for it, each apart under its own name (people's reports, USCIS's posted time, our receipt sample). It counts
+ * nothing: the figures are the stored ones the office's page, the form's page and a case's own card show. A source with
+ * nothing there is named, and so is one that couldn't be read.
+ */
+import "server-only";
+
+import { SITE_URL } from "@/lib/constants/site";
+import { getConsularIndex } from "@/lib/db/consularPosts";
+import { getStepPlaces } from "@/lib/db/reportedSummary";
+import { FAMILY_FORMS, placeStepsOf } from "@/lib/formSteps";
+import { captureError } from "@/lib/sentry";
+import { placeName, stepsAt, type PlaceRow, type StepAt } from "@/lib/stepPlaces";
+import { isCenter, officeCode, officeKey, officePlace, placeHref, sourceCodes, theOffice, USCIS_OFFICES, type UscisOffice } from "@/lib/uscisOffices";
+import { formName, readStepTimes, readUscisProcessingTimes } from "./figureReads";
+import type { ReadResult } from "./reads";
+
+export interface PlaceAsk {
+  place: string;
+  form?: string | null;
+  basis?: "employment" | "family" | null;
+}
+
+type Post = { slug: string; name: string };
+export type FoundPlace = { office: UscisOffice } | { post: Post } | { choices: string[] } | null;
+
+const plain = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+/** The office or consulate a person named: a code, or a name in full or in part. Several that fit come back as choices. */
+export function findPlace(raw: string, posts: readonly Post[], form: string | null): FoundPlace {
+  const typed = raw.slice(0, 80).trim();
+  const consular = /\b(consulate|embassy)\b/i.test(typed);
+  const words = plain(typed.replace(/\b(the|us|u\.s\.|uscis|consulate|embassy|general|field office|office|in|at)\b/gi, " "));
+  if (!words) return null;
+  const code = officeCode(officeKey(typed.toUpperCase()));
+  const offices = consular
+    ? []
+    : code
+      ? USCIS_OFFICES.filter((o) => o.code === code)
+      : (() => {
+          const whole = USCIS_OFFICES.filter((o) => plain(officePlace(o)) === words || plain(o.name) === words);
+          return whole.length ? whole : USCIS_OFFICES.filter((o) => ` ${plain(officePlace(o))} `.includes(` ${words} `));
+        })();
+  const at = form && !consular ? [] : posts.filter((p) => plain(p.name) === words || p.slug === words.replaceAll(" ", "-"));
+  const found = [...offices.map((office) => ({ office })), ...at.map((post) => ({ post }))];
+  if (found.length === 1) return found[0]!;
+  if (found.length === 0) return null;
+  return { choices: found.slice(0, 8).map((f) => ("office" in f ? theOffice(f.office) + (f.office.state ? ` (${f.office.state})` : "") : `the consulate in ${f.post.name}`)) };
+}
+
+const REPORTS = "People's own reports of their cases, counted once each. Self-reported.";
+
+const stepOut = (s: StepAt) => ({ step: s.label, people: s.n, middleDays: s.median, nineInTenDays: s.p90, overDays: s.windowDays });
+
+/** One source's answer, or null when it has nothing for this place; a failed read is named by the caller. */
+type Part = Record<string, unknown> | null;
+
+export async function readTimesAtPlace(ask: PlaceAsk): Promise<ReadResult<Record<string, unknown>>> {
+  const form = ask.form ? formName(ask.form) : null;
+  if (ask.form && !form) return { ok: false, status: 400, code: "bad_request", message: "form must be a USCIS form, like I-485 or I-765." };
+  const unreadable: string[] = [];
+  const part = async <T>(name: string, read: () => Promise<T>): Promise<T | null> => {
+    try {
+      return await read();
+    } catch (error) {
+      captureError(error);
+      unreadable.push(name);
+      return null;
+    }
+  };
+  const posts = (await part("the consulates' names", getConsularIndex))?.posts ?? [];
+  const found = findPlace(ask.place, posts, form);
+  if (!found) {
+    return { ok: false, status: 404, code: "not_found", message: "No USCIS office or consulate by that name. Ask which city it's in.", url: `${SITE_URL}/i485-by-field-office` };
+  }
+  if ("choices" in found) {
+    return { ok: false, status: 404, code: "not_found", message: `More than one place fits. Ask which they mean: ${found.choices.join("; ")}.`, url: `${SITE_URL}/i485-by-field-office` };
+  }
+  const basis = form && FAMILY_FORMS.has(form) ? "family" : (ask.basis ?? "employment");
+  const office = "office" in found ? found.office : null;
+  const kinds: { kind: PlaceRow["kind"]; code: string }[] = office
+    ? sourceCodes(office.code).flatMap((code) => [{ kind: "office" as const, code }, ...(isCenter(office) ? [{ kind: "center" as const, code }] : [])])
+    : [{ kind: "post", code: (found as { post: Post }).post.slug }];
+  const page = office ? placeHref(office.code) : placeName("post", kinds[0]!.code).href;
+
+  let asOf = "";
+  const reported = await part<Part>("people's reports", async () => {
+    const stored = await getStepPlaces();
+    if (!stored) throw new Error("no stored figures by place");
+    asOf = stored.today;
+    const wanted = office && form ? new Set(placeStepsOf(form)) : null;
+    const seen = new Set<string>();
+    const steps = kinds
+      .flatMap((k) => stepsAt(stored, k, basis))
+      .filter((s) => (!wanted || wanted.has(s.id)) && !seen.has(s.id) && seen.add(s.id));
+    if (steps.length === 0) return null;
+    return {
+      source: REPORTS,
+      asOf: stored.today,
+      cases: office ? `${basis}-based` : "every visa category together",
+      timed: steps.filter((s) => s.median !== null).map(stepOut),
+      tooFewToTime: steps.filter((s) => s.median === null).map((s) => ({ step: s.label, people: s.n })),
+    };
+  });
+
+  /** The first of the office's codes a source answers for; its own refusal means it holds nothing there. */
+  const first = async (read: (code: string) => Promise<ReadResult<Record<string, unknown>>>) => {
+    for (const code of office ? sourceCodes(office.code) : []) {
+      const r = await read(code);
+      if (r.ok) return r;
+      if (r.status !== 404) throw new Error(r.message);
+    }
+    return null;
+  };
+  const posted = await part<Part>("USCIS's posted times", async () => {
+    const r = await first((code) => readUscisProcessingTimes({ form, office: code }));
+    if (!r) return null;
+    const times = r.data.times as { form: string; label: string; months: number | null; asPrinted: string | null; inquiryFrom: string | null }[];
+    return { source: r.meta.source, asOf: r.meta.asOf, page: r.meta.url, times: times.map((t) => ({ form: t.form, for: t.label, months: t.months, asPrinted: t.asPrinted, inquiryFrom: t.inquiryFrom })) };
+  });
+  const sample = await part<Part>("our receipt sample", async () => {
+    const r = await first((code) => readStepTimes({ form, office: code }));
+    if (!r) return null;
+    const steps = r.data.steps as { form: string; fromLabel: string; toLabel: string; entered: number; reached: number; medianDays: number | null }[];
+    return {
+      source: r.meta.source,
+      asOf: r.meta.asOf,
+      note: r.data.note,
+      steps: steps.map((s) => ({ form: s.form, step: `${s.fromLabel} to ${s.toLabel}`, receipts: s.entered, reached: s.reached, middleDays: s.medianDays })),
+    };
+  });
+
+  const parts = { reported, uscisPosted: posted, receiptSample: sample };
+  if (!reported && !posted && !sample && unreadable.length) throw new Error(`times at a place: nothing could be read (${unreadable.join(", ")})`);
+  const name = office ? theOffice(office) : `the consulate in ${(found as { post: Post }).post.name}`;
+  return {
+    ok: true,
+    data: {
+      place: name,
+      form,
+      ...parts,
+      nothingFrom: [
+        ...(!reported && !unreadable.includes("people's reports") ? ["people's reports"] : []),
+        ...(office && !posted && !unreadable.includes("USCIS's posted times") ? ["USCIS's posted times"] : []),
+        ...(office && !sample && !unreadable.includes("our receipt sample") ? ["our receipt sample"] : []),
+      ],
+      unreadable,
+    },
+    meta: { source: "PERM Tracker, each figure under its own source", asOf: asOf || String(posted?.asOf ?? sample?.asOf ?? ""), url: `${SITE_URL}${page ?? "/i485-by-field-office"}` },
+  };
+}

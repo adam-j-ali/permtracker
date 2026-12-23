@@ -2253,6 +2253,12 @@ export const ImmigrationCourtsInputSchema = z.object({
   judge: z.string().max(120).optional().describe("One judge's slug, from judgesAt."),
   judgesAt: z.string().max(120).optional().describe("A court's slug, for the list of its judges."),
 });
+export const TIMES_AT_PLACE_DESCRIPTION = `How long at one USCIS office, service center or consulate, for one form or every step: "how long at San Francisco for the I-485?". Takes the place's name as the person said it. Each source comes apart (people's reports, USCIS's posted time, our receipt sample): name each and never average them. A step under tooFewToTime has only a count.`;
+export const TimesAtPlaceInputSchema = z.object({
+  place: z.string().min(2).max(80).describe("The place as the person named it: a city, an office's name or its three-letter code, or 'consulate in Mumbai'."),
+  form: z.string().max(12).optional().describe('The form: I-485 (its biometrics, interview, evidence requests and decision), I-765 for the work permit, I-131 for the travel document, I-140, I-130. Every step when left out.'),
+  basis: z.enum(['employment', 'family']).optional().describe('family for a family-based case; employment-based when left out.'),
+});
 export const ReportedTimelinesInputSchema = z.object({
   office: z.string().max(3).optional().describe("A USCIS office's three-letter code, like SFV."),
   consulate: z.string().max(120).optional().describe("A consulate's slug, from the consulates tool."),
@@ -2361,6 +2367,10 @@ export const immigrationCourtsTool = tool({
   description: `Immigration courts and judges, from the records EOIR publishes: cases waiting, how long they take, and how asylum cases were decided. Every court, one court, one court's judges, or one judge. Past decisions never say how a case will end.`,
   inputSchema: ImmigrationCourtsInputSchema,
 });
+export const timesAtPlaceTool = tool({
+  description: TIMES_AT_PLACE_DESCRIPTION,
+  inputSchema: TimesAtPlaceInputSchema,
+});
 export const reportedTimelinesTool = tool({
   description: `How long each green card step took for the people who reported their own cases, counted once each, and who's still waiting. For everyone, one USCIS office (its family-based cases apart with basis family) or one consulate. Self-reported: say so.`,
   inputSchema: ReportedTimelinesInputSchema,
@@ -2399,6 +2409,7 @@ export const chatTools = {
   consulates: consulatesTool,
   immigrationCourts: immigrationCourtsTool,
   reportedTimelines: reportedTimelinesTool,
+  timesAtPlace: timesAtPlaceTool,
   estimateAccuracy: estimateAccuracyTool,
 
   // The waiting side's own home page (autonomous)

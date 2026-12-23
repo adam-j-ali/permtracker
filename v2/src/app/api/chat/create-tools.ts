@@ -71,6 +71,8 @@ import {
   ConsulatesInputSchema,
   ImmigrationCourtsInputSchema,
   ReportedTimelinesInputSchema,
+  TIMES_AT_PLACE_DESCRIPTION,
+  TimesAtPlaceInputSchema,
   UscisStepTimesInputSchema,
   UscisProcessingTimesInputSchema,
   LcaWagesInputSchema,
@@ -106,6 +108,7 @@ import {
   readUscisRfeRates,
   readUscisQuarterlyFigures,
 } from '@/lib/api/figureReads';
+import { readTimesAtPlace } from '@/lib/api/placeAnswer';
 import type { ActionMode } from '@/lib/ai/tool-permissions';
 import { executeWithCache, createCacheStats, type CacheableToolName } from '@/lib/ai/cache';
 import { captureError } from '@/lib/sentry';
@@ -803,6 +806,13 @@ AUTONOMOUS: No confirmation needed.`,
       inputSchema: ImmigrationCourtsInputSchema,
       execute: async ({ court, judge, judgesAt }: { court?: string; judge?: string; judgesAt?: string }) =>
         publicRecord(() => (judge ? readJudge(judge) : court ? readCourt(court) : judgesAt ? readJudges(judgesAt) : readCourts())),
+    },
+
+    timesAtPlace: {
+      description: TIMES_AT_PLACE_DESCRIPTION,
+      inputSchema: TimesAtPlaceInputSchema,
+      execute: async ({ place, form, basis }: { place: string; form?: string; basis?: 'employment' | 'family' }) =>
+        publicRecord(() => readTimesAtPlace({ place, form: form ?? null, basis: basis ?? null })),
     },
 
     reportedTimelines: {

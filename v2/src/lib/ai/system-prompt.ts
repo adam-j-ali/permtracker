@@ -147,7 +147,8 @@ const TOOL_USAGE_GUIDELINES = `## Tool Selection
 - **uscisFilingCharts**: Which visa bulletin chart USCIS accepts I-485 filings by this month (and next, once posted)
 - **consulates**: A consulate's interview line and visas issued
 - **immigrationCourts**: An immigration court's or judge's waiting cases and past decisions
-- **reportedTimelines**: How long each step took for people who reported their cases (self-reported)
+- **timesAtPlace**: How long at one named USCIS office, service center or consulate, for a form or every step, each source apart
+- **reportedTimelines**: How long each step took for people who reported their cases (self-reported), everywhere together
 - **estimateAccuracy**: How close our own estimates land
 
 Each public-record result carries its source, its date and the page that shows it: name the source and the date, and link the page.

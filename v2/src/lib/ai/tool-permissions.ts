@@ -64,6 +64,7 @@ export const TOOL_PERMISSIONS: Partial<Record<ChatToolName, PermissionLevel>> = 
   consulates: 'autonomous',
   immigrationCourts: 'autonomous',
   reportedTimelines: 'autonomous',
+  timesAtPlace: 'autonomous',
   estimateAccuracy: 'autonomous',
 
   // The waiting side's own home page (read-only)
