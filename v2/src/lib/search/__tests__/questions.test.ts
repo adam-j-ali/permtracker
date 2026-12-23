@@ -48,6 +48,11 @@ describe("questionFor", () => {
     ["how long for perm now", "perm-wait"],
     ["can i travel with pending i-485 on advance parole", "travel-pending"],
     ["NVC documentarily qualified how long for the interview", "visa-interview"],
+    ["is Nigeria on the travel ban", "travel-ban"],
+    ["travel ban countries list", "travel-ban"],
+    ["is my country in the visa pause", "visa-pause"],
+    ["has the consulate resumed interviews", "interviews-restarted"],
+    ["when do i pay the uscis immigrant fee", "immigrant-fee"],
     ["how long does H-4 extension take", "h4-wait"],
     ["mailed to the lockbox on dec 4, still no receipt", "receipt-notice"],
   ])("%s", (line, want) => {

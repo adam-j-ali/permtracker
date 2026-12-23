@@ -399,6 +399,11 @@ export const ACTION_CONFIG: Record<NextActionName, ActionConfig> = {
     fields: [{ name: "consularInterviewDate", label: "Interview date", type: "date", placeholder: "Enter when scheduled" }],
   },
 
+  "Pay the immigrant fee and enter the US": {
+    type: "editable",
+    fields: [{ name: "usEntryDate", label: "Entered the US", type: "date", placeholder: "Enter the day of entry" }],
+  },
+
   "Wait for the card": {
     type: "editable",
     fields: [{ name: "cardReceivedDate", label: "Card received", type: "date", placeholder: "Enter when it arrives" }],
