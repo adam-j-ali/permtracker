@@ -4,7 +4,7 @@
  * this, so none of them can tell a case differently.
  *
  * The dates are the case's own. Where the receipt alert has read a newer status from USCIS, its words and day stand
- * beside them, and a decision it read counts as one.
+ * beside them, and a decision it read counts as one, without a day: only the case says which day USCIS decided.
  */
 import { denialStands } from "@convex/lib/road/caseRoadView";
 import { watchableReceipt } from "@convex/lib/uscisWatch";
@@ -115,8 +115,9 @@ export function caseCards(cases: readonly Row[], today: string, watches: Readonl
       const denied = !approved && no && no <= today && (!f.step || denialStands(c as never, f.step)) ? no : null;
       const read = !approved && !denied && receipt ? shownStatus(watches.get(receipt) ?? null, null) : null;
       const readEnd = read ? (ENDS[read.grp] ?? null) : null;
-      // A decision USCIS's status shows ends the count on the day the status changed, when that day is known.
-      const decided = approved ?? denied ?? (readEnd ? read!.sinceDay : null);
+      // A final status we read ends the count with no day: `sinceDay` is when a check first saw it, which for a receipt
+      // decided before it was followed is years after USCIS decided.
+      const decided = approved ?? denied;
       const tone: CaseCardTone = approved ? "good" : denied ? "bad" : (readEnd ?? "waiting");
       out.push({
         key: `${c._id}-${f.filed}`,
