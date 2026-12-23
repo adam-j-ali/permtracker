@@ -118,6 +118,9 @@ import { isCenter, officeByCode, officeHref, officePlace, USCIS_OFFICES } from "
 import { MY_ROAD_STEP, type StepInquiry, waitsToAsk } from "@/lib/caseInquiry";
 import { useCaseInquiries } from "@/hooks/useCaseInquiries";
 import { StepInquiryLines } from "./StepInquiryLines";
+import { WagesBeside } from "./WagesBeside";
+import { useOfferedWageOpen } from "@/hooks/useOfferedWageOpen";
+import { dollars } from "@convex/lib/offeredWage";
 import { deadlineLine, roadDeadlines } from "@/lib/greenCard/doNow";
 import { CaseTimelineShare } from "@/components/cases/detail/CaseTimelineShare";
 import type { CaseForTimeline } from "@/lib/caseTimelinePrefill";
@@ -151,6 +154,13 @@ export function cleanValue(f: Pick<MyCaseField, "field" | "kind">, raw: string):
   if (f.kind === "text") return typed.length <= 200 ? { ok: true, value: typed } : { ok: false, message: "That's longer than 200 characters." };
   // A count of days: a whole number no OPT exceeds (150 in all with a STEM extension, 8 CFR 214.2(f)(10)(ii)(E)).
   if (f.kind === "days") return /^\d{1,3}$/.test(typed) && Number(typed) <= 150 ? { ok: true, value: String(Number(typed)) } : { ok: false, message: "Type a whole number of days, from 0 to 150." };
+  if (f.kind === "money") {
+    const [whole = "", cents] = typed.replace(/^\$\s*/, "").split(".", 2);
+    const groups = whole.split(",");
+    const grouped = groups.length === 1 ? /^\d+$/.test(whole) : /^\d{1,3}$/.test(groups[0]!) && groups.slice(1).every((g) => /^\d{3}$/.test(g));
+    const amount = grouped && (cents === undefined || /^\d{1,2}$/.test(cents)) && typed.split(".").length <= 2 ? Number(`${groups.join("")}.${cents ?? 0}`) : Number.NaN;
+    return amount > 0 && amount < 100_000_000 ? { ok: true, value: String(amount) } : { ok: false, message: "Type the wage for a year in dollars, like 95,000." };
+  }
   if (f.kind !== "number") return { ok: true, value: typed };
   if (RECEIPT_FIELDS.has(f.field) || f.field.endsWith("ReceiptNumber")) {
     const tight = typed.toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -174,6 +184,7 @@ function shown(f: Pick<MyCaseField, "kind" | "value"> & { field?: string }): str
   if (f.kind === "path") return f.value === "adjustment" ? "In the US (I-485)" : f.value === "consular" ? "At a consulate" : f.value;
   if (f.kind === "yesno") return f.value === "yes" ? "Yes" : "No";
   if (f.kind === "days") return `${f.value} ${f.value === "1" ? "day" : "days"}`;
+  if (f.kind === "money") return dollars(Number(f.value));
   if (f.kind === "basis") return BASIS_CHOICES.find((b) => b.value === f.value)?.label ?? "Employment-based";
   if (f.kind === "office") {
     const office = officeByCode(f.value);
@@ -185,11 +196,12 @@ function shown(f: Pick<MyCaseField, "kind" | "value"> & { field?: string }): str
 }
 
 /**
- * The value the case's own update takes: a yes or no is a boolean; a removed employer or job title is an empty
+ * The value the case's own update takes: a yes or no is a boolean, a wage a number; a removed employer or job title is an empty
  * string, since every case keeps those two fields; anything else removed is null.
  */
-function forUpdate(f: Pick<MyCaseField, "kind">, saved: string | null): string | boolean | null {
+function forUpdate(f: Pick<MyCaseField, "kind">, saved: string | null): string | number | boolean | null {
   if (f.kind === "yesno") return saved === "yes";
+  if (f.kind === "money") return saved === null ? null : Number(saved);
   if (saved === null && f.kind === "text") return "";
   return saved;
 }
@@ -299,6 +311,8 @@ export function FieldInput({
         aria-describedby={describedBy}
       />
     );
+  if (f.kind === "money")
+    return <input id={id} value={value} onChange={(e) => onChange(e.target.value)} className={cls} inputMode="decimal" maxLength={16} placeholder="95,000" autoComplete="off" autoFocus={autoFocus} data-private aria-describedby={describedBy} />;
   if (f.kind === "text")
     return (
       <input
@@ -499,7 +513,7 @@ export function MyCaseDetails({
   const citizenship = useCitizenshipOpen();
   // The day premium processing started on an O-1 or an OPT work permit, once a case may keep it (convex/lib/premiumForms.ts),
   // and the days a STEM OPT student's reports went to the school, the same way (convex/lib/stemReports.ts).
-  const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship, premium: usePremiumFormsOpen(), stemReports: useStemReportsOpen(), outcomes: useCaseOutcomesOpen(), refusal: useVisaRefusalOpen(), relative: useAsyleeRelativeOpen(), details: useStepDetailsOpen() });
+  const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship, premium: usePremiumFormsOpen(), stemReports: useStemReportsOpen(), outcomes: useCaseOutcomesOpen(), refusal: useVisaRefusalOpen(), relative: useAsyleeRelativeOpen(), details: useStepDetailsOpen(), wage: useOfferedWageOpen() });
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (field: string) => setOpen((o) => (o === field ? null : field));
   const nowStep = road.steps.find((s) => s.state === "now") ?? null;
@@ -1239,6 +1253,7 @@ function RoadStep({
         {receipts.map((r) => (r.its ? <SavedEstimate key={`estimate-${r.field}`} thing={r.thing} saved={r.its} today={today} /> : null))}{" "}
         {receipts.map((r) => (r.lines.length > 0 ? <AccountUpdateList key={`updates-${r.field}`} thing={r.thing} lines={r.lines} readAt={r.its?.readAt} place={`${caseId}:${r.field}`} /> : null))}{" "}
         {offer && doors ? <AddAccountUpdates doors={doors} none={receipts.every((r) => r.lines.length === 0)} /> : null}{" "}
+        {step.key === "pwd" && caseData ? <WagesBeside caseData={caseData} className="mt-3" /> : null}{" "}
         <StepExtra step={step} caseData={caseData} />{" "}
         <StepInquiryLines inquiries={inquiries} asks={asksInquiry} className="mt-3" />
       </div>
@@ -1768,8 +1783,8 @@ export function Tile({ f, onOpen, mono = false, short = false, waiting = false }
       {value ? (
         <span
           className={cn("block font-bold", f.kind === "number" || f.kind === "date" ? "font-mono" : "font-heading", f.kind === "date" && short && "whitespace-nowrap", mono ? "text-sm" : "text-base")}
-          // A number or a name (a receipt, an employer) is the person's own: the privacy mask blurs it.
-          data-private={f.kind === "number" || f.kind === "text" || undefined}
+          // A number, a wage or a name (a receipt, an employer) is the person's own: the privacy mask blurs it.
+          data-private={f.kind === "number" || f.kind === "text" || f.kind === "money" || undefined}
         >
           {value}
         </span>
