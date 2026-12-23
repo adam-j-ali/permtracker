@@ -83,7 +83,7 @@ describe("what happens next", () => {
     );
     const body = document.body.textContent ?? "";
     expect(body).toMatch(/91% of the 359 cases/);
-    expect(body).toMatch(/back into the ordinary queue/);
+    expect(body).toMatch(/back into DOL's line/);
     // And it must not imply we know the timing, which we do not: 422 RFI
     // entries watched, 3 exits seen.
     expect(body).toMatch(/can't measure how long that takes yet/);

@@ -120,12 +120,12 @@ const STAGE_PLACEMENT: Readonly<Record<string, StagePlacement>> = {
   "ANALYST REVIEW": {
     percentile: 50,
     observedAgeDays: 170,
-    note: "The ordinary path. The middle of your filing month is the right read.",
+    note: "This case is on the ordinary path, so its date comes from the middle of its filing month.",
   },
   "IN PROCESS": {
     percentile: 50,
     observedAgeDays: 170,
-    note: "The ordinary path. The middle of your filing month is the right read.",
+    note: "This case is on the ordinary path, so its date comes from the middle of its filing month.",
   },
   "APPLICATION ON HOLD": {
     percentile: 75,

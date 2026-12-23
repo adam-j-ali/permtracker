@@ -137,7 +137,7 @@ export function CaseEstimatePanel({
               {est.nextStep.to.toLowerCase()}
             </b>
             {est.nextStep.to.toUpperCase() === "ANALYST REVIEW"
-              ? ", back into the ordinary queue, where the line's position applies again."
+              ? ", back into DOL's line, where its place in line counts again."
               : "."}{" "}
             <span className="text-muted-foreground">
               We can&apos;t measure how long that takes yet.
@@ -168,7 +168,7 @@ export function CaseEstimatePanel({
                 : est.modelId === "rfi-clock"
                   ? "Going by how RFIs have gone, between "
                 : est.modelId === "stragglers"
-                  ? "Half of the cases still in line behind DOL's queue are decided by the date above, and eight in ten between "
+                  ? "DOL has already passed this filing month. At its recent rate for cases like that, half are decided by the date above, and eight in ten between "
                   : "Between "}
             <b>{fmtDate(est.earliestDate)}</b> and <b>{fmtDate(est.latestDate)}</b>.{" "}
           </>
@@ -186,7 +186,7 @@ export function CaseEstimatePanel({
       ) : null}{" "}
       {track ? (
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
-          {`How these dates have done: DOL decided ${formatShareOf(track.within7Share, 1)} of ${track.decided.toLocaleString("en-US")} cases within a week of theirs, between ${fmtDate(track.from)} and ${fmtDate(track.to)}.`}{" "}
+          {`How these dates have done: in a test on ${track.decided.toLocaleString("en-US")} cases DOL decided between ${fmtDate(track.from)} and ${fmtDate(track.to)}, ${formatShareOf(track.within7Share, 1)} were decided within a week of the date this method gave them.`}{" "}
           {pastTrack(est.estimatedDate, track) ? "This date is further ahead than any of those, so that check can't say how close it will be. " : null}
           <Link href="/estimate-scorecard" className="link">
             How we check
@@ -198,7 +198,7 @@ export function CaseEstimatePanel({
           {est.modelLabel}: {est.basis} Source: {est.source}
         </p>{" "}
         {est.stage ? (
-          <p>Adjusted for the case&apos;s stage: the {est.stage.percentile}th percentile of its filing month.</p>
+          <p>Adjusted for the case&apos;s stage: the date follows the case that {est.stage.percentile} in 100 of its filing month were decided before.</p>
         ) : null}{" "}
         {est.caveats.map((c) => (
           <Fragment key={c}>
