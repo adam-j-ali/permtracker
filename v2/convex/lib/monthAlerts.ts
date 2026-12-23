@@ -20,7 +20,7 @@ import { formReached, monthFigures, type BlockFigures, type FormFigure, type Sam
  * (src/lib/uscisBoard.ts BOARD_FORMS; monthAlerts.test.ts holds the two lists the same, and
  * scripts/block_update.py sends these forms' months).
  */
-export const MONTH_FORMS = ["I-485", "I-140", "I-765", "I-131", "I-130", "I-129", "I-539"] as const;
+export const MONTH_FORMS = ["I-485", "I-140", "I-765", "I-131", "I-130", "I-129", "I-539", "I-90"] as const;
 export type MonthForm = (typeof MONTH_FORMS)[number];
 
 export function isMonthForm(form: string): form is MonthForm {
