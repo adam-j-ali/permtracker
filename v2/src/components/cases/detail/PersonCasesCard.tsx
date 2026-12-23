@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
 import { ArrowRightIcon } from "@phosphor-icons/react";
@@ -62,9 +63,11 @@ export function PersonCasesCard({ caseId, caseData }: { caseId: Id<"cases">; cas
       {places.length > 0 ? (
         <div className={matches.length > 0 ? "mt-4 border-t-2 border-border pt-3" : undefined}>
           {places.map((p) => (
-            <Link key={p.href} href={p.href} className="link mr-6 inline-flex min-h-11 items-center gap-1 font-semibold">
-              {p.words} <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
-            </Link>
+            <Fragment key={p.href}>
+              <Link href={p.href} className="link mr-6 inline-flex min-h-11 items-center gap-1 font-semibold">
+                {p.words} <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+              </Link>{" "}
+            </Fragment>
           ))}
         </div>
       ) : null}

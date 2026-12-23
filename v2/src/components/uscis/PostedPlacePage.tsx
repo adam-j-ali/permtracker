@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Fragment } from "react";
 
 import ShareButtons from "@/components/content/ShareButtons";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -85,9 +86,11 @@ export async function PostedPlacePage({ place }: { place: UscisOffice }) {
           <PostedFormsTable rows={rows} label={`Every form USCIS times at ${place.name}`} />{" "}
           <p className="mt-3 text-base">
             {FORM_PAGES.filter((p) => forms.includes(p.form)).map((p) => (
-              <Link key={p.slug} href={`/uscis-processing-times/${p.slug}`} className="link mr-4 inline-flex min-h-11 items-center">
-                <KeepWhole>{`${p.form} times`}</KeepWhole>
-              </Link>
+              <Fragment key={p.slug}>
+                <Link href={`/uscis-processing-times/${p.slug}`} className="link mr-4 inline-flex min-h-11 items-center">
+                  <KeepWhole>{`${p.form} times`}</KeepWhole>
+                </Link>{" "}
+              </Fragment>
             ))}
           </p>
         </section>
@@ -95,10 +98,12 @@ export async function PostedPlacePage({ place }: { place: UscisOffice }) {
       <p className="mt-8 text-base">
         <span className="text-muted-foreground">Other places: </span>
         {POSTED_PLACES.filter((o) => o.code !== place.code).map((o) => (
-          <Link key={o.code} href={`${INDEX}/${o.slug}`} className="link mr-4 inline-flex min-h-11 items-center">
-            {o.name}
-          </Link>
-        ))}{" "}
+          <Fragment key={o.code}>
+            <Link href={`${INDEX}/${o.slug}`} className="link mr-4 inline-flex min-h-11 items-center">
+              {o.name}
+            </Link>{" "}
+          </Fragment>
+        ))}
         <Link href={INDEX} className="link inline-flex min-h-11 items-center font-bold">
           Every office
         </Link>
