@@ -73,7 +73,7 @@ export function CaseStatusHead({
             programs are said under the box, where the number goes. */}
         {withBox ? (
           <p className="mt-3 max-w-2xl text-lg leading-relaxed text-soft">
-            Its status in plain English, its place in DOL&apos;s queue and an estimated decision date, with a free email the moment it changes. No account needed.
+            See its status, place in line and estimated decision date. Free email alerts, no account.
           </p>
         ) : null}
       </header>{" "}

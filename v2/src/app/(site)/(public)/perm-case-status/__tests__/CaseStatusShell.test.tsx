@@ -26,7 +26,7 @@ describe("CaseStatusHead", () => {
     const { container } = render(<CaseStatusHead typed="" />);
     const lede = container.querySelector("header p")!;
     expect(lede.textContent).toBe(
-      "Its status in plain English, its place in DOL's queue and an estimated decision date, with a free email the moment it changes. No account needed.",
+      "See its status, place in line and estimated decision date. Free email alerts, no account.",
     );
     expect(lede.textContent).not.toContain("LCA");
     const box = screen.getByRole("textbox");
