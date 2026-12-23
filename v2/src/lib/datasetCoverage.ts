@@ -376,6 +376,16 @@ export function isNewsFeed(dataset: string): boolean {
   return /^(policy-notices|rule-pipeline)/.test(dataset);
 }
 
+const IN_DIGEST = /^(perm-(?!pwd)|pwd?-|(processing-times|visa-bulletin|live-recent|decisions-observed|review-stages|rfi-funnel|stage-cohorts|daily-decisions|uscis-posted-times|uscis-monthly-forms|i485-inventory)$|policy-|rule-pipeline)/;
+
+/**
+ * Whether the Tuesday digest covers what a dataset holds (DOL's queue, the visa bulletin, USCIS's processing times and
+ * the rules on their way), so a page drawn from it offers the digest and a court's or a consulate's page doesn't.
+ */
+export function inWeeklyDigest(dataset: string): boolean {
+  return IN_DIGEST.test(dataset);
+}
+
 /**
  * Any other WhatsApp group's shared sheet, found among the PDFs its group posts (scripts/ingest_community_posts.py
  * SHEET_PREFIX): one row per sheet, keyed by a salted code, so it's described by its kind, never by the code.

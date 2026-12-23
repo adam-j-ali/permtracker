@@ -6,7 +6,7 @@ import { CiteThis } from "@/components/data/CiteThis";
 import { FinePrint } from "@/components/data/FinePrint";
 import { OnetMark } from "@/components/data/OnetMark";
 import { getFreshness, type DatasetFreshness } from "@/lib/db/publicData";
-import { coverageFor, datasetLabel, isNewsFeed } from "@/lib/datasetCoverage";
+import { coverageFor, datasetLabel, inWeeklyDigest, isNewsFeed } from "@/lib/datasetCoverage";
 import { cn } from "@/lib/utils";
 import { MONTH_ABBR } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
@@ -93,6 +93,15 @@ export async function DataProvenance({
           corrections log
         </Link>
         .
+        {rows.some((r) => inWeeklyDigest(r.dataset)) ? (
+          <>
+            {" "}
+            <Link href="/perm-case-alerts#digest" className="link">
+              Get the weekly digest by email
+            </Link>
+            .
+          </>
+        ) : null}
       </p>{" "}
       {rows.some((r) => r.dataset === "onet") ? <OnetMark className="mt-2" /> : null}{" "}
       {/* The rest folds, side by side: each source by name with its cadence and what it includes, and the citation. */}
