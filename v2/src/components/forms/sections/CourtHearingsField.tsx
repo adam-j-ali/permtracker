@@ -12,6 +12,7 @@ import { useCourts } from "@/lib/courtList";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ASYLUM_COURT_LABELS, type AsylumCourtField } from "@convex/lib/asylumCourt";
+import { CASE_OUTCOME_LABELS, JUDGE_OUTCOMES } from "@convex/lib/caseOutcomes";
 import { HEARINGS_MAX, HEARING_KINDS, HEARING_KIND_LABELS } from "@convex/lib/courtHearings";
 import { newEntryId } from "@convex/lib/ids";
 
@@ -34,6 +35,17 @@ export interface CourtHearingsFieldProps {
     remanded: string | undefined;
     onDayChange: (field: AsylumCourtField, day: string | undefined) => void;
   };
+  /**
+   * The date on the Notice to Appear and what the judge decided, once a case may keep them (convex/lib/caseOutcomes.ts).
+   * Absent, the block asks for neither.
+   */
+  outcome?: {
+    today: string;
+    notice: string | undefined;
+    decided: string | undefined;
+    judged: string | undefined;
+    onChange: (field: "noticeToAppearDate" | "asylumJudgeDecisionDate" | "judgeOutcome", value: string | undefined) => void;
+  };
   /** Open from the start: the person already asked to add a court. */
   startOpen?: boolean;
 }
@@ -52,9 +64,9 @@ const CLOCK_HINTS: Record<AsylumCourtField, string> = {
  * Most cases are never in court, so the block opens on the person's word (or on a case that already has a court or a
  * hearing), and only then reads the list of courts.
  */
-export function CourtHearingsField({ court, hearings, errors, onCourtChange, onHearingsChange, clock, startOpen = false }: CourtHearingsFieldProps) {
+export function CourtHearingsField({ court, hearings, errors, onCourtChange, onHearingsChange, clock, outcome, startOpen = false }: CourtHearingsFieldProps) {
   const [asked, setAsked] = React.useState(startOpen);
-  const open = asked || !!court || hearings.length > 0 || !!clock?.decided;
+  const open = asked || !!court || hearings.length > 0 || !!clock?.decided || !!outcome?.notice || !!outcome?.decided;
   const { list, failed, ready } = useCourts(open);
   const kept = court && !list.some((c) => c.slug === court) ? court : null;
   const courtHint = failed
@@ -107,6 +119,23 @@ export function CourtHearingsField({ court, hearings, errors, onCourtChange, onH
             ))}
           </select>
         </FormField>
+        {outcome ? (
+          <FormField
+            label={CASE_OUTCOME_LABELS.noticeToAppearDate}
+            name="noticeToAppearDate"
+            error={errors?.noticeToAppearDate}
+            hint={keepWhole("Form I-862, the paper that started the case (optional). We count how long the case has been open from it")}
+          >
+            <DateInput
+              id="noticeToAppearDate"
+              name="noticeToAppearDate"
+              value={outcome.notice || ""}
+              onChange={(e) => outcome.onChange("noticeToAppearDate", e.target.value || undefined)}
+              maxDate={outcome.today}
+              error={!!errors?.noticeToAppearDate}
+            />
+          </FormField>
+        ) : null}
       </div>{" "}
 
       {hearings.map((h, i) => {
@@ -200,6 +229,48 @@ export function CourtHearingsField({ court, hearings, errors, onCourtChange, onH
               </FormField>
             );
           })}
+        </div>
+      ) : null}{" "}
+
+      {outcome ? (
+        <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2">
+          {/* An asylum case that counts its clock asks for this day above. */}
+          {clock ? null : (
+            <FormField
+              label={ASYLUM_COURT_LABELS.asylumJudgeDecisionDate}
+              name="asylumJudgeDecisionDate"
+              error={errors?.asylumJudgeDecisionDate}
+              hint="The date on the judge's order (optional)"
+            >
+              <DateInput
+                id="asylumJudgeDecisionDate"
+                name="asylumJudgeDecisionDate"
+                value={outcome.decided || ""}
+                onChange={(e) => outcome.onChange("asylumJudgeDecisionDate", e.target.value || undefined)}
+                maxDate={outcome.today}
+                error={!!errors?.asylumJudgeDecisionDate}
+              />
+            </FormField>
+          )}
+          {outcome.decided || outcome.judged ? (
+            <FormField label={CASE_OUTCOME_LABELS.judgeOutcome} name="judgeOutcome" error={errors?.judgeOutcome}>
+              <select
+                id="judgeOutcome"
+                name="judgeOutcome"
+                value={outcome.judged || ""}
+                onChange={(e) => outcome.onChange("judgeOutcome", e.target.value || undefined)}
+                className={cn(SELECT_CLASS, errors?.judgeOutcome && "border-destructive")}
+                aria-invalid={!!errors?.judgeOutcome}
+              >
+                <option value="">Not set</option>
+                {JUDGE_OUTCOMES.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+          ) : null}
         </div>
       ) : null}
     </div>

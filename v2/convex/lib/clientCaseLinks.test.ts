@@ -146,6 +146,34 @@ const KEPT_FROM_CLIENT = [
   // The same case in court (convex/lib/asylumCourt.ts): its line names the person's own use alone.
   "asylumJudgeDecisionDate",
   "asylumRemandDate",
+  // How the case was decided and its Notice to Appear (convex/lib/caseOutcomes.ts), the same.
+  "asylumOfficeOutcome",
+  "noticeToAppearDate",
+  "judgeOutcome",
+  // A visa refused at the consulate (convex/lib/visaRefusal.ts), the same.
+  "visaRefusalDate",
+  "visaRefusalGround",
+  // A wage review and supervised recruitment (convex/lib/dolReviewSteps.ts), the same.
+  "pwdRedeterminationAskedDate",
+  "pwdRedeterminationAnsweredDate",
+  "pwdRedeterminationOutcome",
+  "pwdDirectorAskedDate",
+  "pwdDirectorAnsweredDate",
+  "pwdDirectorOutcome",
+  "pwdBalcaAskedDate",
+  "pwdBalcaAnsweredDate",
+  "pwdBalcaOutcome",
+  "supervisedNoticeDate",
+  "supervisedAdDueDate",
+  "supervisedAdSentDate",
+  "supervisedReportAskedDate",
+  "supervisedReportDueDate",
+  "supervisedReportSentDate",
+  // An asylee's I-730 (convex/lib/asyleeRelative.ts), the same.
+  "i730ReceiptNumber",
+  "i730FilingDate",
+  "i730ApprovalDate",
+  "i730DenialDate",
   // A TPS case (convex/lib/tps.ts): its Privacy Policy line names the person's own use alone.
   "tpsCountry",
   "i821ReceiptNumber",

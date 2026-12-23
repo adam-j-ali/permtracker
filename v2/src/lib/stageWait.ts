@@ -179,6 +179,43 @@ export function joinExits(exits: readonly StageExitRaw[], arrivals: readonly Arr
   return out.sort((a, b) => (a.leftOn === b.leftOn ? a.caseNumber.localeCompare(b.caseNumber) : a.leftOn < b.leftOn ? 1 : -1));
 }
 
+export interface ExitAge {
+  /** DOL's status the cases moved to, or null for all of them together. */
+  to: string | null;
+  /** Cases that left with a filing day on record. */
+  n: number;
+  /** Days from filing to leaving: the middle case, and the middle half's two ends. */
+  median: number;
+  low: number;
+  high: number;
+}
+
+/** Fewer cases than this and a middle case is one employer's, never an outcome's. */
+export const MIN_EXIT_AGES = 10;
+
+/**
+ * How old the cases were, counted from filing, on the day they left the stage: all of them, then each place they went
+ * with enough cases, most first. Filing is the one day every case has. How long the stage itself took is known only for
+ * arrivals our record saw, and an appeal's denial day for about one case in nine (Dec 23 2026). It's the age of the cases
+ * that did leave, so a page must never offer it as how long a case still waiting will take.
+ */
+export function exitAges(exits: readonly Pick<StageExit, "to" | "filingDate" | "leftOn">[]): ExitAge[] {
+  const age = (to: string | null, days: number[]): ExitAge[] => {
+    if (days.length < MIN_EXIT_AGES) return [];
+    const d = [...days].sort((a, b) => a - b);
+    const at = (q: number) => d[Math.round((d.length - 1) * q)]!;
+    return [{ to, n: d.length, median: at(0.5), low: at(0.25), high: at(0.75) }];
+  };
+  const byTo = new Map<string, number[]>();
+  for (const e of exits) {
+    const filed = e.filingDate?.slice(0, 10);
+    if (!filed || !ISO_DAY.test(filed) || filed > e.leftOn) continue;
+    byTo.set(e.to, [...(byTo.get(e.to) ?? []), daysBetween(filed, e.leftOn)]);
+  }
+  const all = age(null, [...byTo.values()].flat());
+  return all.length === 0 ? [] : [...all, ...[...byTo].flatMap(([to, days]) => age(to, days)).sort((a, b) => b.n - a.n)];
+}
+
 export interface WeekExits {
   /** The week's Monday, "YYYY-MM-DD". */
   weekStart: string;

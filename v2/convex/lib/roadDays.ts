@@ -13,6 +13,7 @@
 import { asylumClock, ASYLUM_RULES, type AsylumClockResult } from "../../src/lib/asylumClock";
 import { savedCourtClock } from "../../src/lib/asylumCourtClock";
 import { asylumCourtClockOpen } from "./asylumCourt";
+import { asylumStanding } from "./caseOutcomes";
 import { dacaRenewalIn, dacaRenewalWindow } from "./daca";
 import { WEEK_NOTE_LEAD_DAYS } from "./digestHelpers";
 import type { CalendarRoadDayType, RoadDayType } from "./roadDayWords";
@@ -35,9 +36,12 @@ function clockDays(clock: AsylumClockResult, today: string): { applyOn: string; 
   return { applyOn: on(ASYLUM_RULES.applyAfterDays), cardOn: on(ASYLUM_RULES.cardAfterDays) };
 }
 
-/** Days on an asylum case's clock, and the days that follow from them; null when they can't be known or don't apply. */
+/**
+ * Days on an asylum case's clock, and the days that follow from them; null when they can't be known or don't apply. A case
+ * the asylum office referred to a judge is still undecided, and its clock still counts.
+ */
 export function asylumDays(c: Facts, today: string, courtOpen: boolean = asylumCourtClockOpen()): { applyOn: string; cardOn: string } | null {
-  if (get(c, "caseBasis") !== "asylum" || !held(c, "i589FilingDate") || held(c, "asylumDecisionDate")) return null;
+  if (get(c, "caseBasis") !== "asylum" || !held(c, "i589FilingDate") || asylumStanding(c) !== "open") return null;
   const hearings = get(c, "courtHearings");
   const inCourt = held(c, "immigrationCourt") || held(c, "asylumJudgeDecisionDate") || (Array.isArray(hearings) && hearings.length > 0);
   if (inCourt) {

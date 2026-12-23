@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import type { PlanBase } from "@/lib/db/planFigures";
 import type { PlanAnswer } from "@/lib/planQuery";
 
-import { baseSpan, changedCount, figuresFor, missFrom, NO_OVERRIDES, withTrack } from "../assumptions";
+import { missFrom } from "@/lib/bulletinCheck";
+
+import { baseSpan, changedCount, figuresFor, NO_OVERRIDES, withTrack } from "../assumptions";
 
 const SPAN = { low: 1, mid: 2, high: 3 };
 const BASE: PlanBase = {

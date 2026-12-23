@@ -28,6 +28,15 @@ export {
   lineSlug,
 } from "@convex/lib/bulletinLineNames";
 
+/** Who each family category is for (INA 203(a)). */
+export const FAMILY_WHO: Record<string, string> = {
+  F1: "unmarried sons and daughters of U.S. citizens",
+  F2A: "spouses and children of permanent residents",
+  F2B: "unmarried sons and daughters (21 or over) of permanent residents",
+  F3: "married sons and daughters of U.S. citizens",
+  F4: "brothers and sisters of adult U.S. citizens",
+};
+
 /** Every line page for the categories the archive holds, in page order. */
 export function lineSlugs(categories: readonly string[]): string[] {
   const out: string[] = [];

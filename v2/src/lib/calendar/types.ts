@@ -11,6 +11,7 @@ import { STAGE_COLORS, type Stage } from "../timeline/types";
 import type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod } from "../shared/types";
 import type { GreenCardDates, WorkVisaDeadlineCase, shownProgress } from "@/lib/perm";
 import type { CalendarRoadDayType } from "@convex/lib/roadDayWords";
+import type { DolReviewDayField } from "@convex/lib/dolReviewSteps";
 import type { I539DateField } from "@convex/lib/i539";
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
 import type { I751InputField } from "@convex/lib/perm/deadlines/i751Deadlines";
@@ -154,6 +155,10 @@ export type DeadlineType =
   | "auditAnswerDue"
   | "denialReviewDue"
   | "balcaRequestDue"
+  // The next wage review and supervised recruitment (convex/lib/perm/deadlines/dolReviewDeadlines.ts)
+  | "pwdReviewDue"
+  | "supervisedAdDue"
+  | "supervisedReportDue"
   // USCIS's premium day on the I-140 (convex/lib/perm/calculators/premiumClock.ts)
   | "premiumActionDue"
   // An H-1B or H-2 case's dates (the central list's, convex/lib/perm/deadlines/workVisaDeadlines.ts)
@@ -275,6 +280,9 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   auditAnswerDue: "Audit answer due",
   denialReviewDue: "Denial review due",
   balcaRequestDue: "BALCA request due",
+  pwdReviewDue: "Next wage review by",
+  supervisedAdDue: "Draft ad due",
+  supervisedReportDue: "Recruitment report due",
   premiumActionDue: "USCIS premium day",
   lcaFilingOpens: "LCA filing opens",
   h1bPetitionFilingOpens: "H-1B filing opens",
@@ -521,6 +529,8 @@ export interface CalendarCaseData
     N400LooseDates,
     // What an OPT case's days are drawn from (convex/lib/perm/deadlines/optDeadlines.ts)
     Partial<Record<OptInputField, string>>,
+    // A PERM's wage review and supervised recruitment (convex/lib/dolReviewSteps.ts)
+    Partial<Record<DolReviewDayField, string>>,
     // What an O-1's, an H-1B's, an H-2B's or an OPT case's premium clock is drawn from (convex/lib/perm casePremium.ts)
     Omit<PremiumFormDates, "premiumStartDate"> {
   _id: Id<"cases">;

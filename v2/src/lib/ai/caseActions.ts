@@ -40,16 +40,19 @@ import { api } from '@convex/_generated/api';
 import type { Doc, Id } from '@convex/_generated/dataModel';
 import { calculateRFIDueDate, firstStageOf, petitionFormOf } from '@/lib/perm';
 import { rfeEntriesOn, rfeFormsFor, rfeFormWords, type RfeEntryForm } from '@convex/lib/perm/rfeForms';
+import { isValidISODate } from '@convex/lib/dateValidation';
 import { captureError } from '@/lib/sentry';
 import { caseDeleteWarning, caseRestoreLine } from '@/lib/cases/deleteWarning';
 import { DATE_RANGE_METHODS } from '@convex/lib/perm/recruitment/methodCategories';
 import { formatCaseStatus, formatProgressStatus } from '@convex/lib/notificationHelpers';
+import { caseTypeOf, CASE_TYPE_LABELS, fieldsOutsideKind, WORK_VISA_DATE_FIELDS, WORK_VISA_FIELD_LABELS, workVisaFieldLabel, type CaseType } from '@convex/lib/perm/workVisa';
 import type { PermissionLevel } from './tool-permissions';
 import type {
   ArchiveCaseInput,
   BulkArchiveCasesInput,
   BulkCalendarSyncInput,
   BulkDeleteCasesInput,
+  BulkMarkCasesInput,
   BulkUpdateStatusInput,
   CreateCaseInput,
   CreateJobDescriptionTemplateInput,
@@ -124,6 +127,29 @@ export function stageWords(caseStatus: string, progressStatus: string, petitionF
   return `${formatCaseStatus(caseStatus, petitionForm)}, ${formatProgressStatus(progressStatus).toLowerCase()}`;
 }
 
+const WORK_VISA_DATES: ReadonlySet<string> = new Set(WORK_VISA_DATE_FIELDS);
+
+/** The stage in words, or null for an H-1B or H-2 case: it has no PERM stage, and its stored one says "PWD". */
+function shownStage(c: { caseStatus: string; progressStatus: string; caseType?: CaseType | null }, petitionForm?: string): string | null {
+  return caseTypeOf(c) === 'green-card' || c.caseStatus === 'closed' ? stageWords(c.caseStatus, c.progressStatus, petitionForm) : null;
+}
+
+/** An H-1B or H-2 case's details as the case stores them, or what to ask when one isn't a day or isn't this kind's. */
+function workVisaArgs(details: readonly { field: string; value: string }[] | undefined, kind: CaseType): Args | Answer {
+  const out: Args = {};
+  const outside = new Set(fieldsOutsideKind(kind));
+  for (const { field, value: said } of details ?? []) {
+    const value = said.trim();
+    const name = workVisaFieldLabel(field as keyof typeof WORK_VISA_FIELD_LABELS, kind);
+    const ask = (message: string): Answer => ({ kind: 'answer', response: { needsInfo: true, changed: false, message } });
+    if (!value) return ask(`What should ${name} be? To empty it, use clearFields.`);
+    if (outside.has(field)) return ask(`${name} isn't kept on a case of this kind (${CASE_TYPE_LABELS[kind]}). Which case did the person mean?`);
+    if (WORK_VISA_DATES.has(field) && !isValidISODate(value)) return ask(`${name} needs a real day, as YYYY-MM-DD.`);
+    out[field] = value;
+  }
+  return out;
+}
+
 /** "Acme for J.D. (Engineer)", each part only when the case has it; a case with no employer is "A case". */
 export function caseLabel(c: { employerName?: string; beneficiaryIdentifier?: string; positionTitle?: string }): string {
   const who = c.beneficiaryIdentifier ? ` for ${shownWorker(c.beneficiaryIdentifier)}` : '';
@@ -133,6 +159,10 @@ export function caseLabel(c: { employerName?: string; beneficiaryIdentifier?: st
 
 /** Field names in the words the case form uses. */
 export const FIELD_LABELS: Record<string, string> = {
+  ...WORK_VISA_FIELD_LABELS,
+  caseType: 'Kind of case',
+  i140I907ReceivedDate: 'Premium request received',
+  retainedPriorityDate: 'Priority date kept from an earlier petition',
   employerName: 'Employer',
   beneficiaryIdentifier: 'Foreign worker',
   positionTitle: 'Position title',
@@ -218,7 +248,8 @@ function valueWords(field: string, value: unknown): string {
   if (field === 'employerFein') return 'a new value';
   if (field === 'jobDescription') return `${String(value).length.toLocaleString('en-US')} characters`;
   if (typeof value === 'boolean') return value ? 'yes' : 'no';
-  if (field.endsWith('Date')) return day(value);
+  if (field.endsWith('Date') || WORK_VISA_DATES.has(field)) return day(value);
+  if (field === 'caseType') return CASE_TYPE_LABELS[value as CaseType] ?? String(value);
   if (field === 'caseStatus') return formatCaseStatus(String(value));
   if (field === 'ebCategory' && isEbCategory(value)) return EB_CATEGORY_LABELS[value];
   if (field === 'greenCardPath' && isGreenCardPath(value)) return GREEN_CARD_PATH_LABELS[value];
@@ -424,6 +455,9 @@ const SCALAR_UPDATE_FIELDS = [
   'i140Category',
   'i140PremiumProcessing',
   'i140ServiceCenter',
+  'i140I907ReceivedDate',
+  'retainedPriorityDate',
+  'h1bRecapturedDays',
   'jobDescription',
   'jobDescriptionPositionTitle',
   'employerFein',
@@ -482,6 +516,14 @@ export function buildCaseUpdate(
   if (params.foreignWorkerId !== undefined && params.foreignWorkerId !== current.beneficiaryIdentifier) {
     args.beneficiaryIdentifier = params.foreignWorkerId;
     changes.push(`Foreign worker: ${valueWords('x', current.beneficiaryIdentifier)} to ${valueWords('x', params.foreignWorkerId)}`);
+  }
+
+  const visa = workVisaArgs(params.workVisaDetails, caseTypeOf(current));
+  if ('kind' in visa) return visa as unknown as Answer;
+  for (const [field, value] of Object.entries(visa)) {
+    if (value === cur[field]) continue;
+    args[field] = value;
+    changes.push(`${FIELD_LABELS[field]}: ${valueWords(field, cur[field])} to ${valueWords(field, value)}`);
   }
 
   for (const field of params.clearFields ?? []) {
@@ -781,13 +823,13 @@ async function runUpdateCase(args: Args, token: string): Promise<ActionOutcome> 
   if (args.caseStatus !== undefined && (after.caseStatus !== args.caseStatus || after.progressStatus !== args.progressStatus)) {
     notSaved.push(`Stage (asked for ${stageWords(String(args.caseStatus), String(args.progressStatus), petitionFormOf(after))})`);
   }
-  const stage = stageWords(after.caseStatus, after.progressStatus, petitionFormOf(after));
+  const stage = shownStage(after, petitionFormOf(after));
   const stageMoved = before ? before.caseStatus !== after.caseStatus || before.progressStatus !== after.progressStatus : false;
   const label = caseLabel(after);
   const message =
     `${notSaved.length === 0 ? 'Saved' : 'Partly saved'} on ${label}. ` +
     (saved.length ? `${saved.join('; ')}. ` : '') +
-    `Stage ${stageMoved ? 'now' : 'still'}: ${stage}${after.progressStatusOverride ? ' (set by hand)' : ''}.` +
+    (stage ? `Stage ${stageMoved ? 'now' : 'still'}: ${stage}${after.progressStatusOverride ? ' (set by hand)' : ''}.` : '').trim() +
     (notSaved.length ? ` Not saved: ${notSaved.join('; ')}.` : '');
   return {
     ok: notSaved.length === 0,
@@ -797,7 +839,7 @@ async function runUpdateCase(args: Args, token: string): Promise<ActionOutcome> 
       action: 'case_updated',
       saved,
       notSaved,
-      stage,
+      ...(stage ? { stage } : {}),
       stageSetByHand: Boolean(after.progressStatusOverride),
       message,
     },
@@ -834,7 +876,8 @@ export async function prepareCreateCase(params: CreateCaseInput, token: string):
     'sundayAdSecondInJournal', 'sundayAdJournalName',
     'noticeOfFilingStartDate', 'noticeOfFilingEndDate',
     'eta9089FilingDate', 'eta9089CertificationDate', 'eta9089CaseNumber',
-    'i140FilingDate', 'i140ReceiptNumber', 'i140Category', 'i140PremiumProcessing',
+    'i140FilingDate', 'i140ReceiptNumber', 'i140Category', 'i140PremiumProcessing', 'i140I907ReceivedDate', 'retainedPriorityDate',
+    'caseType', 'h1bRecapturedDays',
     'internalCaseNumber', 'employerFein', 'socCode', 'socTitle', 'jobOrderState',
     'jobDescriptionPositionTitle', 'jobDescription',
     // A family case's basis, category and I-130, and past the I-140
@@ -842,6 +885,9 @@ export async function prepareCreateCase(params: CreateCaseInput, token: string):
     ...ASSISTANT_GREEN_CARD_TEXT_FIELDS, 'greenCardPath', 'ebCategory',
   ];
   for (const f of copy) if (p[f] !== undefined) args[f] = p[f];
+  const visa = workVisaArgs(params.workVisaDetails, params.caseType ?? 'green-card');
+  if ('kind' in visa) return visa as unknown as Answer;
+  Object.assign(args, visa);
   if (params.additionalRecruitmentMethods?.length) {
     args.additionalRecruitmentMethods = params.additionalRecruitmentMethods.map(toStoredMethod);
   }
@@ -901,7 +947,7 @@ export async function prepareCreateCase(params: CreateCaseInput, token: string):
     }
     changes.push(`${FIELD_LABELS[field] ?? field}: ${valueWords(field, value)}`);
   }
-  changes.push(`Stage: ${stageWords(preview.caseStatus, preview.progressStatus, form)}${params.setStageByHand ? ' (set by hand)' : ''}`);
+  if ((params.caseType ?? 'green-card') === 'green-card') changes.push(`Stage: ${stageWords(preview.caseStatus, preview.progressStatus, form)}${params.setStageByHand ? ' (set by hand)' : ''}`);
 
   let warning: string | undefined;
   try {
@@ -932,11 +978,11 @@ async function runCreateCase(args: Args, token: string): Promise<ActionOutcome> 
   const id = await fetchMutation(api.cases.create, args as Parameters<typeof fetchMutation<typeof api.cases.create>>[1], { token });
   const after = await readCaseOrUnreadable(id, token).then((c) => (c === UNREADABLE ? null : c));
   const label = after ? caseLabel(after) : caseLabel({ employerName: typeof args.employerName === 'string' ? args.employerName : '' });
-  const stage = after ? stageWords(after.caseStatus, after.progressStatus, petitionFormOf(after)) : 'unknown';
-  const message = `Created a case: ${label}. Stage: ${stage}.`;
+  const stage = after ? shownStage(after, petitionFormOf(after)) : 'unknown';
+  const message = `Created a case: ${label}.${stage ? ` Stage: ${stage}.` : ''}`;
   return {
     ok: true,
-    result: { success: true, caseId: id, action: 'case_created', stage, message },
+    result: { success: true, caseId: id, action: 'case_created', ...(stage ? { stage } : {}), message },
     summary: message,
   };
 }
@@ -1178,6 +1224,26 @@ async function prepareBulkCalendar(params: BulkCalendarSyncInput, token: string)
   };
 }
 
+async function prepareBulkMark(params: BulkMarkCasesInput, token: string): Promise<Prepared> {
+  const { bookmarked, onTimeline } = params;
+  if (bookmarked === undefined && onTimeline === undefined) {
+    return { kind: 'answer', response: { needsInfo: true, changed: false, message: 'Bookmark them, or show them on the timeline?' } };
+  }
+  const picked = await resolveBulk(params, token);
+  if (!Array.isArray(picked)) return picked;
+  const does = [
+    ...(bookmarked === undefined ? [] : [bookmarked ? 'Bookmark' : 'Remove the bookmark from']),
+    ...(onTimeline === undefined ? [] : [onTimeline ? 'Show on the timeline:' : 'Take off the timeline:']),
+  ];
+  return {
+    kind: 'plan',
+    toolName: 'bulkMarkCases',
+    args: { ids: picked.map((c) => c._id), ...(bookmarked === undefined ? {} : { isFavorite: bookmarked }), ...(onTimeline === undefined ? {} : { onTimeline }) },
+    description: `${does.join('. ')} ${picked.length} case${picked.length === 1 ? '' : 's'}`,
+    changes: namesPreview(picked),
+  };
+}
+
 // =============================================================================
 // Settings, notifications, templates
 // =============================================================================
@@ -1240,6 +1306,7 @@ export const ACTION_TOOLS = [
   'bulkArchiveCases',
   'bulkDeleteCases',
   'bulkCalendarSync',
+  'bulkMarkCases',
   'createJobDescriptionTemplate',
   'updateJobDescriptionTemplate',
   'deleteJobDescriptionTemplate',
@@ -1295,6 +1362,8 @@ export async function prepareAction(toolName: ActionTool, params: unknown, token
       return prepareBulkDelete(params as BulkDeleteCasesInput, token);
     case 'bulkCalendarSync':
       return prepareBulkCalendar(params as BulkCalendarSyncInput, token);
+    case 'bulkMarkCases':
+      return prepareBulkMark(params as BulkMarkCasesInput, token);
     case 'createJobDescriptionTemplate': {
       const t = params as CreateJobDescriptionTemplateInput;
       return {
@@ -1447,6 +1516,19 @@ export async function runAction(toolName: string, args: Args, token: string): Pr
       const r = await inBatches(ids, BULK_CHANGE_BATCH, (batch) => fetchMutation(api.cases.bulkUpdateCalendarSync, { ids: batch, calendarSyncEnabled: enabled }, { token }));
       return outcome(r.failedCount === 0, bulkMessage(enabled ? 'Turned on calendar sync for' : 'Turned off calendar sync for', r, ids.length), {
         action: enabled ? 'bulk_calendar_sync_enabled' : 'bulk_calendar_sync_disabled',
+        successCount: r.successCount,
+        failedCount: r.failedCount,
+      });
+    }
+    case 'bulkMarkCases': {
+      const ids = args.ids as Id<'cases'>[];
+      const marks = {
+        ...(args.isFavorite === undefined ? {} : { isFavorite: Boolean(args.isFavorite) }),
+        ...(args.onTimeline === undefined ? {} : { onTimeline: Boolean(args.onTimeline) }),
+      };
+      const r = await inBatches(ids, BULK_CHANGE_BATCH, (batch) => fetchMutation(api.cases.bulkMark, { ids: batch, ...marks }, { token }));
+      return outcome(r.failedCount === 0, bulkMessage('Updated', r, ids.length), {
+        action: 'bulk_marked',
         successCount: r.successCount,
         failedCount: r.failedCount,
       });

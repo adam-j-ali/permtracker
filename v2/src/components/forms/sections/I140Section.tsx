@@ -22,7 +22,7 @@ import { ChoiceRow } from "@/components/ui/choice-row";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ReceiptRecordOffer } from "@/components/forms/ReceiptRecordOffer";
 import { describeTypedReceipt } from "@/lib/uscis/receipt";
-import { needsLaborCertification, petitionFormOf } from "@/lib/perm";
+import { i140PremiumCounts, needsLaborCertification, petitionFormOf } from "@/lib/perm";
 import { SERVICE_CENTER_CHOICES } from "@/lib/caseChoices";
 
 type ServiceCenter = "" | "Texas" | "Nebraska" | "California" | "Vermont" | "SCOPS";
@@ -445,8 +445,8 @@ export function I140Section(props: I140SectionProps) {
             ) : null}
           </div>
 
-          {/* Premium Processing (Full Width) */}
-          <FormField
+          {/* Premium processing, on an I-140 alone: an EB-4's I-360 and an EB-5's I-526 can't have it (8 CFR 106.4(c)). */}
+          {form === "I-140" ? <FormField
             label=""
             name="i140PremiumProcessing"
             error={errors?.i140PremiumProcessing}
@@ -471,11 +471,11 @@ export function I140Section(props: I140SectionProps) {
                 </p>
               </div>
             </div>
-          </FormField>
+          </FormField> : null}
 
           {/* Premium asked for after filing: the premium clock counts from the day USCIS received the I-907
               (convex/lib/perm premiumClock). Shown once premium is ticked, or while a day is kept. */}
-          {values.i140PremiumProcessing || values.i140I907ReceivedDate ? (
+          {form === "I-140" && (values.i140PremiumProcessing || values.i140I907ReceivedDate) ? (
             <FormField
               label="I-907 received (optional)"
               name="i140I907ReceivedDate"
@@ -505,7 +505,7 @@ export function I140Section(props: I140SectionProps) {
                 field is still recorded on the case. */}
             <ProcessingTimeEstimate
               category={(values.i140Category || "") as I140Category}
-              isPremiumProcessing={values.i140PremiumProcessing || false}
+              isPremiumProcessing={i140PremiumCounts(values)}
             />
           </div>
         </div>

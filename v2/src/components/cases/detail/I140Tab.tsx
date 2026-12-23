@@ -16,7 +16,7 @@ import { PublicNumber } from "./PublicNumber";
 import { CardEditLink } from "./CardEditLink";
 import { BULLETIN_CATEGORIES_HREF, receiptPageHref } from "@/lib/cases/publicLinks";
 import { i140Filed } from "@convex/lib/perm/filed";
-import { casePriorityDate, needsLaborCertification, petitionFormOf, prioritySourceWords, rfeEntriesOn } from "@/lib/perm";
+import { casePriorityDate, i140PremiumCounts, needsLaborCertification, petitionFormOf, prioritySourceWords, rfeEntriesOn } from "@/lib/perm";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 interface I140TabProps {
@@ -66,7 +66,7 @@ export function I140Tab({ caseData }: I140TabProps) {
 
       {/* A premium I-140's clock: USCIS's last day, stopped and restarted by an evidence request, or the fee owed
           back once the day passes with nothing on the case (PremiumNote, the one rule in convex/lib/perm). */}
-      {caseData.i140PremiumProcessing ? (
+      {i140PremiumCounts(caseData) ? (
         <PremiumNote caseData={caseData as unknown as Record<string, unknown>} className="detail-card p-4 sm:p-5" />
       ) : null}
 
@@ -140,12 +140,14 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
                 {priority ? fmtISODate(priority.date) : "-"}
               </div>
             </div>
-            <div className="field-cell">
-              <div className="fc-label">Premium processing</div>
-              <div className={`fc-val ${!caseData.i140PremiumProcessing ? "dim" : ""}`}>
-                {caseData.i140PremiumProcessing ? "Yes" : "No"}
+            {form === "I-140" ? (
+              <div className="field-cell">
+                <div className="fc-label">Premium processing</div>
+                <div className={`fc-val ${!caseData.i140PremiumProcessing ? "dim" : ""}`}>
+                  {caseData.i140PremiumProcessing ? "Yes" : "No"}
+                </div>
               </div>
-            </div>
+            ) : null}
           </div>
 
           {/* Receipt & Processing */}
@@ -168,7 +170,7 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
               </div>
             </div>
             {/* Premium asked for after filing: the premium clock counts from this day (PremiumNote). */}
-            {caseData.i140PremiumProcessing || caseData.i140I907ReceivedDate ? (
+            {form === "I-140" && (caseData.i140PremiumProcessing || caseData.i140I907ReceivedDate) ? (
               <div className="field-cell">
                 <div className="fc-label">
                   <KeepWhole>I-907 received</KeepWhole>

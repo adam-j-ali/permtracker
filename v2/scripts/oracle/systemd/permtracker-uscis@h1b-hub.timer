@@ -4,7 +4,8 @@ Description=Schedule for permtracker-uscis@h1b-hub
 # USCIS posts a quarter's H-1B Employer Data Hub figures some weeks after the
 # quarter ends (its page: Q1 "will be provided in April"). Monthly catches each
 # posting within a month for one ~80 MB export a run.
-OnCalendar=*-*-20 11:10:00 America/New_York
+# At night, because the job loads nothing outside 1 to 5 AM (bin/permtracker-uscis).
+OnCalendar=*-*-20 04:20:00 America/New_York
 Persistent=true
 Unit=permtracker-uscis@h1b-hub.service
 [Install]

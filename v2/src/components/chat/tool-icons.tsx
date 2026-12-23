@@ -9,7 +9,7 @@
  * - Colors follow semantic meaning
  */
 
-import { ArchiveIcon, BuildingsIcon, ChartBarIcon, GlobeHemisphereWestIcon, PathIcon, TargetIcon, UsersThreeIcon, HourglassMediumIcon, ListNumbersIcon, TagIcon, ArrowCounterClockwiseIcon as RotateCcw, ArrowDownIcon, ArrowsClockwiseIcon as CalendarSync, ArrowsClockwiseIcon as RefreshCw, BellIcon, BellSlashIcon as BellOff, BookOpenIcon, CalendarIcon,
+import { ArchiveIcon, BookmarkSimpleIcon, BuildingsIcon, ChartBarIcon, GlobeHemisphereWestIcon, PathIcon, TargetIcon, UsersThreeIcon, HourglassMediumIcon, ListNumbersIcon, TagIcon, ArrowCounterClockwiseIcon as RotateCcw, ArrowDownIcon, ArrowsClockwiseIcon as CalendarSync, ArrowsClockwiseIcon as RefreshCw, BellIcon, BellSlashIcon as BellOff, BookOpenIcon, CalendarIcon,
   MoneyIcon, CalendarMinusIcon, CalendarPlusIcon, CheckIcon, ChecksIcon as CheckCheck, DatabaseIcon, EyeIcon, FileTextIcon, GearIcon as Settings, GlobeIcon, MagnifyingGlassIcon as Search, NavigationArrowIcon as Navigation2, PencilIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon as Trash2 } from "@phosphor-icons/react/ssr";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
@@ -83,6 +83,7 @@ export const TOOL_ICONS: Record<string, PhosphorIcon> = {
   bulkArchiveCases: ArchiveIcon,
   bulkDeleteCases: Trash2,
   bulkCalendarSync: CalendarSync,
+  bulkMarkCases: BookmarkSimpleIcon,
 } as const;
 
 /**
@@ -139,6 +140,7 @@ export const TOOL_COLORS: Record<string, string> = {
   bulkArchiveCases: 'text-muted-foreground ',
   bulkDeleteCases: 'text-destructive ',
   bulkCalendarSync: 'text-primary ',
+  bulkMarkCases: 'text-primary ',
 } as const;
 
 /**
@@ -210,6 +212,7 @@ export const TOOL_DISPLAY_NAMES: Record<string, string> = {
   bulkArchiveCases: 'Bulk close cases',
   bulkDeleteCases: 'Bulk delete cases',
   bulkCalendarSync: 'Bulk calendar sync',
+  bulkMarkCases: 'Bookmarks and timeline',
 } as const;
 
 /**
@@ -278,6 +281,7 @@ export const TOOL_LOADING_MESSAGES: Record<string, string> = {
   bulkArchiveCases: 'Closing cases...',
   bulkDeleteCases: 'Deleting cases...',
   bulkCalendarSync: 'Updating calendar sync...',
+  bulkMarkCases: 'Updating cases...',
 } as const;
 
 /**

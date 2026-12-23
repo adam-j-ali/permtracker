@@ -50,6 +50,20 @@ describe("call counting", () => {
     err.mockRestore();
   });
 
+  it("stops writing once the database refuses the token, and still counts in memory", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    exec.mockRejectedValue(new Error("SERVER_ERROR: Server returned HTTP status 403"));
+    countCall("acct_a", "KEY00001", NOW);
+    await flushUsageForTests();
+    const tries = exec.mock.calls.length;
+    countCall("acct_a", "KEY00001", NOW);
+    await flushUsageForTests();
+    expect(exec.mock.calls.length).toBe(tries);
+    expect(err).toHaveBeenCalledTimes(1);
+    expect(await usageFor("acct_a", NOW)).toEqual({ today: 2, month: 2 });
+    err.mockRestore();
+  });
+
   it("adds the last-used column to a table made before it, once, and tolerates it being there", async () => {
     exec.mockImplementation((sql: string) =>
       sql.startsWith("ALTER") ? Promise.reject(new Error("SQLITE_ERROR: duplicate column name: last_at")) : Promise.resolve(1),

@@ -20,7 +20,7 @@ import { Link, Section, Text } from "react-email";
 import { EmailLayout } from "./components";
 import { SANS_STACK } from "./components/QueueStamp";
 import { formatInt } from "../../convex/lib/format";
-import { COUNT_CLOSING, footerOf, type FollowKind } from "../../convex/lib/followKinds";
+import { COUNT_CLOSING, footerOf, stopWords, type FollowKind } from "../../convex/lib/followKinds";
 import { closingLine } from "../lib/employerCaseMoves";
 
 export interface EmployerMovedCase {
@@ -48,7 +48,7 @@ export interface EmployerMovedProps {
   asOf: string;
   /** Which size of follow sent this: it decides the footer's "why you got this". */
   scope?: "group" | "each";
-  /** A law firm's follow, or an employer's H-1B filings (convex/lib/followKinds.ts): its own words, and no pending mix. */
+  /** A law firm's follow, an employer's H-1B filings or a court (convex/lib/followKinds.ts): its own words, and no pending mix. */
   kind?: FollowKind;
   unsubscribeUrl: string;
   prefsUrl?: string;
@@ -72,7 +72,7 @@ export function mixSegments(mix: { pending: number; queue: number; review: numbe
 }
 
 /** What the date beside each line is. */
-const LEAD: Record<FollowKind, string> = { employer: "Recorded", firm: "DOL's file", h1b: "Filed" };
+const LEAD: Record<FollowKind, string> = { employer: "Recorded", firm: "DOL's file", h1b: "Filed", court: "EOIR's file dated" };
 
 export function EmployerMoved({
   employerName,
@@ -104,13 +104,13 @@ export function EmployerMoved({
       footerExtra={
         <Text className="em-text-secondary" style={styles.footerExtra}>
           <Link href={unsubscribeUrl} className="em-link" style={styles.footerLink}>
-            Stop employer and law firm alerts
+            {`Stop ${stopWords("and")} alerts`}
           </Link>
         </Text>
       }
     >
       <Section style={styles.stamp}>
-        <Text className="em-text-secondary" style={styles.eyebrow}>{kind === "firm" ? "Law firm you follow" : "Employer you follow"}</Text>
+        <Text className="em-text-secondary" style={styles.eyebrow}>{kind === "firm" ? "Law firm you follow" : kind === "court" ? "Court you follow" : "Employer you follow"}</Text>
         <Text className="em-text" style={styles.name}>{employerName}</Text>
       </Section>
 
@@ -173,7 +173,7 @@ export function EmployerMoved({
         {COUNT_CLOSING[kind] ?? closingLine(scope, asOf, mix !== null)}
       </Text>
       <Link href={employerUrl} className="em-link" style={styles.open}>
-        {`See every figure for ${employerName}`}
+        {`See every figure for ${kind === "court" ? "the " : ""}${employerName}`}
       </Link>
     </EmailLayout>
   );

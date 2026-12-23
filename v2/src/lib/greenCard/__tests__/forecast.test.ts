@@ -282,11 +282,17 @@ describe("the person's place in line", () => {
   it("places a family case in its own family line: its category, its I-130's date, the family chart's pace", () => {
     const place = familyPlace(F2A_CASE)!;
     expect(place.title).toBe("The green card line, F2A Mexico");
-    expect(place.href).toBe("/visa-bulletin/family");
+    expect(place.href).toBe("/visa-bulletin/categories/f2a-mexico");
     // A year past the cutoff at 10 days a month, from the December bulletin; never widened by the employment backtest.
     expect(place.lines).toEqual([
       "At the cutoff's pace in the family bulletins to December 2026, the Final Action date should reach your priority date in December 2029.",
       "That pace hasn't been tested against past family bulletins, so take the month as a rough guide.",
+    ]);
+    // Widened by the family lines' own test once it's there, with the test said beside it.
+    const check = { 365: { readers: 2846, reached: 2670, typicalMissMonths: 7.7, withinQuarterShare: 0.266 } };
+    expect(familyPlace(F2A_CASE, { ...FAMILY, check })!.lines).toEqual([
+      "At the cutoff's pace in the family bulletins to December 2026, the Final Action date should reach your priority date from April 2029 to August 2030.",
+      "Tested on 2,846 past bulletin readings: for a date about a year past the cutoff, this pace was typically 8 months off, and within a quarter of the real wait 1 time in 4.",
     ]);
     // USCIS publishes no family inventory to count the people ahead.
     expect(place.ahead).toBeNull();

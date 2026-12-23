@@ -3,7 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { rows } from "./client";
-import { getEbAwaitingVisa } from "./uscisQuarterly";
+import { getEbAwaitingVisa, getFamilyAwaitingVisa } from "./uscisQuarterly";
 import { inventoryRange, uscisCode } from "@/lib/bulletinLines";
 import { USCIS_COUNTRY } from "@/lib/greenCardLineSnapshot";
 import type { CountryKey } from "@/lib/perm";
@@ -39,6 +39,13 @@ const counts = cache(async () => {
   ]);
   return { awaiting, inv };
 });
+
+/** Approved I-130s waiting in one family line. USCIS publishes no I-485 inventory for family categories. */
+export async function getFamilyLineCounts(category: string, country: CountryKey): Promise<LineCounts> {
+  const awaiting = await getFamilyAwaitingVisa().catch(softFail("bulletinLine.getFamilyAwaitingVisa", null));
+  const cell = awaiting?.cells.find((c) => c.category === category && USCIS_COUNTRY[c.country] === country);
+  return { awaiting: awaiting && cell ? { asOf: awaiting.asOf, count: cell.count } : null, inventory: null };
+}
 
 export async function getLineCounts(category: string, country: CountryKey): Promise<LineCounts> {
   const { awaiting, inv } = await counts();

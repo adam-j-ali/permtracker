@@ -56,6 +56,11 @@ describe("inquiryAsks: the posting each pending step reads", () => {
     expect(eb5()).toEqual([]);
   });
 
+  it("still asks about an EB-5 petition someone marked premium, which it can't have", () => {
+    const c = { ebCategory: "EB-5", i140FilingDate: "2025-02-08", receiptChecks: { i140ReceiptNumber: { receipt: "IOE0000000001", checkedAt: 1, form: "I-526E" } } };
+    expect(inquiryAsks({ ...c, i140PremiumProcessing: true }, TODAY)).toMatchObject([{ step: "i140", form: "I-526E" }]);
+  });
+
   it("leaves out a premium I-140: it runs on its own clock, not the posted time", () => {
     expect(inquiryAsks({ ebCategory: "EB-2", i140FilingDate: "2026-02-08", i140PremiumProcessing: true }, TODAY)).toEqual([]);
   });

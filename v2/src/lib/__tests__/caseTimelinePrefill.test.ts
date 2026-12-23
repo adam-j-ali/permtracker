@@ -5,6 +5,14 @@ import { timelineFromCase, timelineRoadOf } from "@/lib/caseTimelinePrefill";
 const TODAY = "2026-11-29";
 
 describe("timelineFromCase", () => {
+  it("carries no premium for an EB-4 or EB-5 petition, which can't have it", () => {
+    for (const ebCategory of ["EB-4", "EB-5"] as const) {
+      const out = timelineFromCase({ ebCategory, i140PremiumProcessing: true, i140I907ReceivedDate: "2026-02-01" });
+      expect(out).not.toHaveProperty("premium");
+      expect(out).not.toHaveProperty("premiumOn");
+    }
+  });
+
   it("fills the share form from an adjustment case's own dates, category, country and premium", () => {
     expect(
       timelineFromCase(

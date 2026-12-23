@@ -63,6 +63,9 @@ def main() -> int:
     archive = [(m, {"EB2": {"india": c[0] == "date" and c[1].strftime("%d%b%y").upper() or "C"}}) for m, c in steady]
     out = bt.backtest(archive)
     one_year = out["byGap"]["365"]
+    fam = [(m, {"F4": c["EB2"]}) for m, c in archive]
+    check("the family lines are graded by the same arithmetic", bt.backtest(fam, bt.FAMILY_CATEGORIES)["byGap"], out["byGap"])
+    check("and never as an employment line", bt.backtest(fam)["byGap"], {})
     # Bulletins are monthly: 365 days at 30 a month is 12.2 months of
     # arithmetic, and the date is reached on the 13th bulletin.
     check("a steady cutoff is estimated within a bulletin a year out", one_year["typicalMissMonths"] < 1, True)

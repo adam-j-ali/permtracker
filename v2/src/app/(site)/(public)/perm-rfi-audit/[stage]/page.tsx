@@ -55,8 +55,8 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { furthestWatched, reconsiderationPosted } from "@/lib/reconsiderationPosted";
 import { softFail } from "@/lib/softRead";
 import { withSocialCard } from "@/lib/socialCard";
-import { movesFrom, reconsiderationOutcome, type Move } from "@/lib/stageMoves";
-import { knownWaitSummary, waitBuckets, weeklyExits, type StageExit } from "@/lib/stageWait";
+import { moveLabel, movesFrom, reconsiderationOutcome, type Move } from "@/lib/stageMoves";
+import { exitAges, knownWaitSummary, waitBuckets, weeklyExits, type StageExit } from "@/lib/stageWait";
 import { easternDay } from "@convex/lib/time";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -182,6 +182,8 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
   const moves = movesFrom(movesOf(status, exits), status);
   const recon = isRecon ? reconsiderationOutcome(movesOf(status, exits)) : null;
   const weeks = weeklyExits(exits, today, 12);
+  // An appeal comes long after the filing, so how old the case was when it ended is the length a reader can use.
+  const [aged, ...agedBy] = meta.group === "appeal" ? exitAges(exits) : [];
   const newestExit = exits[0]?.leftOn ?? null;
 
   // How many of the arrivals our check followed had left by the furthest day enough of them have been followed to.
@@ -421,6 +423,39 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
                 <ReconsiderationNow part="dol" />
               </div>
             ) : null}
+          </PageSection>
+        ) : null}
+
+        {listing === "list" && aged ? (
+          <PageSection
+            id="how-old"
+            title="How old cases were when they left"
+            lede={
+              <>
+                {formatInt(aged.n)} cases left this step since August 30, 2026. The typical one had been filed{" "}
+                {formatDays(aged.median)} before.
+              </>
+            }
+          >
+            <ul className="grid max-w-3xl gap-3 text-base leading-relaxed">
+              <li>
+                <b className="font-bold">All {formatInt(aged.n)}:</b> the middle half left {formatInt(aged.low)} to {formatInt(aged.high)} days
+                after filing.
+              </li>{" "}
+              {agedBy.map((a) => (
+                <Fragment key={a.to}>
+                  {" "}
+                  <li>
+                    <b className="font-bold">{keepWhole(moveLabel(a.to ?? ""))}:</b> {formatInt(a.n)} cases, typically {formatInt(a.median)} days
+                    after filing.
+                  </li>
+                </Fragment>
+              ))}
+            </ul>{" "}
+            <p className="mt-4 max-w-3xl text-sm text-muted-foreground">
+              Counted from the day each PERM was filed, on our daily check of DOL&apos;s record. These are cases that have left, so a case still
+              waiting can take longer.
+            </p>
           </PageSection>
         ) : null}
 

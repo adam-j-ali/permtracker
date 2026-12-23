@@ -264,7 +264,7 @@ describe("the keyless lookups", () => {
         datesForFiling: "01MAR25",
         uscisChart: "For December 2026, USCIS accepts the dates-for-filing chart for family I-485 filings.",
       },
-      meta: { url: "https://permtracker.app/visa-bulletin/family" },
+      meta: { url: "https://permtracker.app/visa-bulletin/categories/f2a-mexico" },
     });
   });
 

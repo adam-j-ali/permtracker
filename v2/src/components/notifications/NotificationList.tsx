@@ -222,7 +222,7 @@ function NotificationListItem({
         </button>
 
         {/* The message and the case line name the case: the privacy mask blurs them. */}
-        <p className="line-clamp-3 break-words text-sm text-muted-foreground sm:line-clamp-2" title={notification.message} data-private>
+        <p className="break-words text-sm text-muted-foreground sm:line-clamp-2" title={notification.message} data-private>
           {notification.message}
         </p>{" "}
 

@@ -3,9 +3,11 @@
  * the kinds whose switch is off, since the Privacy Policy doesn't say yet that their days leave the app. The app's own
  * pages list them either way.
  */
+import { dolReviewStepsOpen } from "./dolReviewSteps";
 import { i539Open } from "./i539";
 import { n400RemindersFor, whileN400RemindersOpen } from "./naturalization";
 import { optRemindersFor, whileOptRemindersOpen } from "./optRoad";
+import { isDolReviewDeadlineType } from "./perm/deadlines/dolReviewDeadlines";
 import type { SavedFactAccount } from "./savedFactUses";
 import { h2AppealOpen, isWorkVisaDetailDeadline, workVisaDetailsOpen } from "./workVisaDetails";
 
@@ -20,6 +22,8 @@ export interface DeadlineSwitches {
   h2Appeal?: boolean;
   /** An answer due on the person's own I-539 (i539.ts). */
   i539?: boolean;
+  /** A PERM's next wage review and supervised recruitment (dolReviewSteps.ts). */
+  dolReview?: boolean;
 }
 
 export interface SavedFactSwitches {
@@ -39,8 +43,8 @@ export function savedFactCalendars<T extends { calendarSyncN400?: boolean; calen
 }
 
 /** Those deadlines, each switch read from this deployment unless it's given. */
-export function whileSwitchesOpen<T extends { type: string }>(deadlines: readonly T[], { n400, opt, workVisaDetails = workVisaDetailsOpen(), h2Appeal = h2AppealOpen(), i539 = i539Open() }: DeadlineSwitches = {}): T[] {
+export function whileSwitchesOpen<T extends { type: string }>(deadlines: readonly T[], { n400, opt, workVisaDetails = workVisaDetailsOpen(), h2Appeal = h2AppealOpen(), i539 = i539Open(), dolReview = dolReviewStepsOpen() }: DeadlineSwitches = {}): T[] {
   return whileOptRemindersOpen(whileN400RemindersOpen(deadlines, n400), opt).filter(
-    (d) => (d.type === "h2_appeal_due" ? h2Appeal : workVisaDetails || !isWorkVisaDetailDeadline(d.type)) && (i539 || d.type !== "i539_rfe_due"),
+    (d) => (d.type === "h2_appeal_due" ? h2Appeal : workVisaDetails || !isWorkVisaDetailDeadline(d.type)) && (i539 || d.type !== "i539_rfe_due") && (dolReview || !isDolReviewDeadlineType(d.type)),
   );
 }

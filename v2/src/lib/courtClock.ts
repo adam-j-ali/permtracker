@@ -7,9 +7,10 @@
  * clock counts from the same start: the day the court received the case, or the date on the Notice to Appear (EOIR's
  * own fallback when the received day is blank).
  *
- * A SAVED CASE keeps no start day (no field holds one, and none is added): its clock counts from its earliest hearing
- * on or before today, which comes after the court received the case, so the count is a floor ("at least"), and a floor
- * under the median says nothing about which side of it the case is on. It's shown only while a hearing is still ahead,
+ * A SAVED CASE counts from the date on its Notice to Appear when it keeps one (convex/lib/caseOutcomes.ts), until a judge
+ * decides it. Without one its clock counts from its earliest hearing on or before today, which comes after the court
+ * received the case, so the count is a floor ("at least"), and a floor under the median says nothing about which side of
+ * it the case is on. It's shown only while a hearing is still ahead,
  * the record's own sign that the case is open.
  *
  * Days are counted by `daysBetween` (convex/lib/time.ts), the one day difference for the site and Convex.
@@ -24,6 +25,8 @@ export interface CourtClock {
   median: number;
   /** `days` is a floor: counted from a day after the case began (a saved case's first hearing). */
   atLeast: boolean;
+  /** Counted from the date on the Notice to Appear, which can come before the court received the case. */
+  fromNotice?: boolean;
 }
 
 /**
@@ -40,6 +43,24 @@ export function courtClock(
   const days = daysBetween(start, today);
   if (!Number.isFinite(days) || days < 0) return null;
   return { days, median: Math.round(medianDays), atLeast };
+}
+
+/**
+ * A saved case's clock: from its Notice to Appear, else its first hearing (hearingClockStart), and none once a judge has
+ * decided it, until a higher court sends it back.
+ */
+export function savedCaseCourtClock(
+  c: { noticeToAppearDate?: string | null; asylumJudgeDecisionDate?: string | null; asylumRemandDate?: string | null; courtHearings?: readonly HearingDay[] | null },
+  today: string,
+  medianDays: number | null | undefined,
+): CourtClock | null {
+  const decided = c.asylumJudgeDecisionDate;
+  if (decided && !(c.asylumRemandDate && c.asylumRemandDate >= decided)) return null;
+  if (c.noticeToAppearDate) {
+    const clock = courtClock(c.noticeToAppearDate, today, medianDays);
+    return clock && { ...clock, fromNotice: true };
+  }
+  return courtClock(hearingClockStart(c.courtHearings, today), today, medianDays, true);
 }
 
 interface HearingDay {
@@ -72,5 +93,6 @@ export function courtClockWords(clock: CourtClock, fy: number | null): { headlin
   else if (days === median) parts.push(`This case has been open ${atLeast ? "at least" : "exactly"} that long.`);
   else if (!atLeast) parts.push(`This case is ${formatDays(median - days)} short of it.`);
   if (atLeast) parts.push("Counted from the first hearing listed, so the case may have been open longer.");
+  if (clock.fromNotice) parts.push("Counted from the date on the Notice to Appear. The court counts from the day it received the case, which can be later.");
   return { headline, detail: parts.join(" ") };
 }

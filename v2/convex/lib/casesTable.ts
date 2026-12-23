@@ -375,6 +375,38 @@ export const casesTable = defineTable({
   // court sent it back. Kept only while ASYLUM_COURT_CLOCK_OPEN is on and the Privacy Policy names them.
   asylumJudgeDecisionDate: v.optional(v.string()),
   asylumRemandDate: v.optional(v.string()),
+  // How a case was decided where a day alone doesn't say, and the date on the Notice to Appear (convex/lib/caseOutcomes.ts).
+  // Kept only while CASE_OUTCOMES_OPEN is on and the Privacy Policy names them; the judge's day is the one above.
+  asylumOfficeOutcome: v.optional(v.string()),
+  noticeToAppearDate: v.optional(v.string()),
+  judgeOutcome: v.optional(v.string()),
+  // An immigrant visa refused at the consulate, and the ground of the law (convex/lib/visaRefusal.ts). Kept only while
+  // VISA_REFUSAL_OPEN is on and the Privacy Policy names them.
+  visaRefusalDate: v.optional(v.string()),
+  visaRefusalGround: v.optional(v.string()),
+  // A wage determination DOL was asked to look at again, and supervised recruitment (convex/lib/dolReviewSteps.ts). Kept
+  // only while DOL_REVIEW_STEPS_OPEN is on and the Privacy Policy names them.
+  pwdRedeterminationAskedDate: v.optional(v.string()),
+  pwdRedeterminationAnsweredDate: v.optional(v.string()),
+  pwdRedeterminationOutcome: v.optional(v.string()),
+  pwdDirectorAskedDate: v.optional(v.string()),
+  pwdDirectorAnsweredDate: v.optional(v.string()),
+  pwdDirectorOutcome: v.optional(v.string()),
+  pwdBalcaAskedDate: v.optional(v.string()),
+  pwdBalcaAnsweredDate: v.optional(v.string()),
+  pwdBalcaOutcome: v.optional(v.string()),
+  supervisedNoticeDate: v.optional(v.string()),
+  supervisedAdDueDate: v.optional(v.string()),
+  supervisedAdSentDate: v.optional(v.string()),
+  supervisedReportAskedDate: v.optional(v.string()),
+  supervisedReportDueDate: v.optional(v.string()),
+  supervisedReportSentDate: v.optional(v.string()),
+  // An asylee's I-730 for a spouse or child (convex/lib/asyleeRelative.ts). Kept only while ASYLEE_RELATIVE_OPEN is on and
+  // the Privacy Policy names it.
+  i730ReceiptNumber: v.optional(v.string()),
+  i730FilingDate: v.optional(v.string()),
+  i730ApprovalDate: v.optional(v.string()),
+  i730DenialDate: v.optional(v.string()),
   // A Temporary Protected Status case (convex/lib/perm/greenCard.ts TPS_TEXT_FIELDS): the country (its two-letter
   // code), the I-821's receipt and filing day, its biometrics, its decision, and the day the person re-registered.
   // Kept only while TPS_ROAD is on and the Privacy Policy names them (convex/lib/tps.ts). No field holds an A-number.
@@ -597,6 +629,10 @@ export const casesTable = defineTable({
       audit_answer_due: v.optional(v.string()),
       denial_review_due: v.optional(v.string()),
       balca_request_due: v.optional(v.string()),
+      // The next wage review and supervised recruitment (lib/dolReviewSteps.ts)
+      pwd_review_due: v.optional(v.string()),
+      supervised_ad_due: v.optional(v.string()),
+      supervised_report_due: v.optional(v.string()),
       // USCIS's premium day on the I-140 (lib/perm/calculators/premiumClock.ts)
       premium_action_due: v.optional(v.string()),
       // The green card's appointments

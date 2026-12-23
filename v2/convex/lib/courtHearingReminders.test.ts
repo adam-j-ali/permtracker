@@ -57,8 +57,11 @@ describe("whether a hearing's reminder is emailed", () => {
     emailDeadlineReminderRfi: false,
   });
 
-  it("follows the email switch and Deadline reminders, with no deadline's switch of its own", () => {
+  it("follows the email switch, Deadline reminders and its own switch, never another deadline's", () => {
     expect(shouldSendEmail("deadline_reminder", "urgent", prefs, "court_hearing")).toBe(true);
+    const off = buildUserNotificationPrefs({ emailNotificationsEnabled: true, emailDeadlineReminders: true, emailDeadlineReminderCourt: false });
+    for (const kind of ["court_hearing", "asylum_interview"]) expect(shouldSendEmail("deadline_reminder", "urgent", off, kind)).toBe(false);
+    expect(shouldSendEmail("deadline_reminder", "urgent", off, "pwd_expiration")).toBe(true);
     expect(shouldSendEmail("deadline_reminder", "urgent", { ...prefs, emailDeadlineReminders: false }, "court_hearing")).toBe(false);
     expect(shouldSendEmail("deadline_reminder", "urgent", { ...prefs, emailNotificationsEnabled: false }, "court_hearing")).toBe(false);
   });

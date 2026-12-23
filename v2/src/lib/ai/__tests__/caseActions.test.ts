@@ -184,6 +184,16 @@ describe('buildCaseUpdate', () => {
     expect(words).toContain('Adjustment of status in the US (I-485)');
   });
 
+  it("keeps an H-1B case's own dates, asks when the case is another kind, and never takes a day that isn't one", () => {
+    const h1b = caseDoc({ caseType: 'h1b' });
+    const set = (field: string, value: string, c = h1b) => buildCaseUpdate({ caseId: ID, workVisaDetails: [{ field, value }] } as never, c);
+    expect(set('h1bEndDate', '2027-09-30')).toMatchObject({ args: { h1bEndDate: '2027-09-30' }, changes: ['H-1B end: nothing to Sep 30, 2027'] });
+    expect(set('h1bEndDate', 'next fall')).toMatchObject({ kind: 'answer', response: { changed: false } });
+    expect(set('h1bEndDate', '2027-02-30')).toMatchObject({ kind: 'answer' });
+    expect(set('h2EndDate', '2027-09-30')).toMatchObject({ kind: 'answer' });
+    expect(set('h1bEndDate', '2027-09-30', caseDoc())).toMatchObject({ kind: 'answer' });
+  });
+
   it('clears the date the card arrived', () => {
     const out = buildCaseUpdate(params({ clearFields: ['cardReceivedDate'] }), caseDoc({ cardReceivedDate: '2027-04-12' }));
     if ('kind' in out) throw new Error('expected a change');
@@ -370,11 +380,14 @@ describe('a case the assistant makes', () => {
       setStageByHand: true,
       caseBasis: 'employment',
       additionalRecruitmentMethods: [{ method: 'job_fair', date: '2026-03-02', description: 'Campus fair' }],
+      caseType: 'h1b',
+      workVisaDetails: [{ field: 'h1bEndDate', value: '2027-09-30' }],
     });
     const plan = await prepareAction('createCase', said, 't');
     if (plan.kind !== 'plan') throw new Error('expected a plan');
     const sentAs: Record<string, string> = { foreignWorkerId: 'beneficiaryIdentifier', setStageByHand: 'progressStatusOverride' };
-    const dropped = Object.keys(said).filter((f) => JSON.stringify(plan.args[sentAs[f] ?? f]) !== JSON.stringify(said[f]));
+    expect(plan.args.h1bEndDate).toBe('2027-09-30');
+    const dropped = Object.keys(said).filter((f) => f !== 'workVisaDetails' && JSON.stringify(plan.args[sentAs[f] ?? f]) !== JSON.stringify(said[f]));
     expect(dropped).toEqual([]);
   });
 });

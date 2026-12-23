@@ -73,6 +73,19 @@ describe("the immigration court card", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it("says a missed hearing's order, and the last day to ask to reopen it, before and after that day", () => {
+    const missed = (n: number) => caseOf({ judgeOutcome: "absentia", asylumJudgeDecisionDate: day(n), courtHearings: [] });
+    const { rerender } = render(<CourtHearingsCard caseData={missed(-10)} />);
+    expect(screen.getByText(/has to be filed by/)).toHaveTextContent(format(addDays(new Date(), 170), "MMM d, yyyy"));
+    expect(screen.queryByText(/Add the next one/)).toBeNull();
+    rerender(<CourtHearingsCard caseData={missed(-180)} />);
+    expect(screen.getByText(/has to be filed by/)).toHaveTextContent(format(new Date(), "MMM d, yyyy"));
+    rerender(<CourtHearingsCard caseData={missed(-181)} />);
+    expect(screen.getByText(/The 180 days to ask to reopen/)).toHaveTextContent(/no time limit/);
+    rerender(<CourtHearingsCard caseData={caseOf({ judgeOutcome: "removal", asylumJudgeDecisionDate: day(-10) })} />);
+    expect(screen.queryByText(/reopen/)).toBeNull();
+  });
+
   it("shows nothing while the Privacy Policy doesn't name them", () => {
     flag.open = false;
     const { container } = render(

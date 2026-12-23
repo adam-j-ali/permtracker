@@ -40,6 +40,7 @@ import {
   BulkArchiveCasesInputSchema,
   BulkDeleteCasesInputSchema,
   BulkCalendarSyncInputSchema,
+  BulkMarkCasesInputSchema,
   ListJobDescriptionTemplatesInputSchema,
   CreateJobDescriptionTemplateInputSchema,
   UpdateJobDescriptionTemplateInputSchema,
@@ -113,9 +114,10 @@ import {
 } from '@/lib/api/figureReads';
 import { readTimesAtPlace } from '@/lib/api/placeAnswer';
 import { chatRecordWords } from '@/lib/api/readWords';
-import type { ActionMode } from '@/lib/ai/tool-permissions';
+import { getToolPermission, type ActionMode } from '@/lib/ai/tool-permissions';
 import { executeWithCache, createCacheStats, type CacheableToolName } from '@/lib/ai/cache';
 import { captureError } from '@/lib/sentry';
+import { toolsAskedFor } from './asked-tools';
 import { caseListHref } from '@/lib/cases/caseListAddress';
 import { withoutCourtDetails } from '@convex/lib/courtHearings';
 import { withoutPersonalOnlyDetails } from '@convex/lib/perm/greenCard';
@@ -334,6 +336,9 @@ Pass caseIds (for "the selected cases", selectedCaseIds from getPageContext). al
 const BULK_CALENDAR_SYNC_DESCRIPTION = `Turn Google Calendar sync on or off for several cases. Always shows a card.
 Pass caseIds (for "the selected cases", selectedCaseIds from getPageContext). all: true only when the person means every case.`;
 
+const BULK_MARK_CASES_DESCRIPTION = `Bookmark several cases, or show them on the timeline or take them off it. One case: updateCase.
+Pass caseIds (for "the selected cases", selectedCaseIds from getPageContext). all: true only when the person means every case.`;
+
 const LIST_JOB_DESC_TEMPLATES_DESCRIPTION = `List the user's job description templates.
 Use for: showing templates, finding template by name, suggesting templates.
 Parameters: searchQuery (optional, filter by name).`;
@@ -381,6 +386,8 @@ export function createTools(
   pageContext?: PageContext,
   /** Which side the person is on (convex/lib/audience.ts): only someone waiting on their own case has a home to read. */
   side?: 'waiting' | 'managing',
+  /** The person's latest words (asked-tools.ts latestWords): what they ask for brings its tools on any page. */
+  said = '',
 ): Record<string, Tool> {
   chatDebug(`[Chat API] Creating tools with actionMode: ${actionMode}`);
 
@@ -1033,6 +1040,7 @@ AUTONOMOUS: No confirmation needed.`,
     bulkArchiveCases: actionTool('bulkArchiveCases', BULK_ARCHIVE_CASES_DESCRIPTION, BulkArchiveCasesInputSchema),
     bulkDeleteCases: actionTool('bulkDeleteCases', BULK_DELETE_CASES_DESCRIPTION, BulkDeleteCasesInputSchema),
     bulkCalendarSync: actionTool('bulkCalendarSync', BULK_CALENDAR_SYNC_DESCRIPTION, BulkCalendarSyncInputSchema),
+    bulkMarkCases: actionTool('bulkMarkCases', BULK_MARK_CASES_DESCRIPTION, BulkMarkCasesInputSchema),
 
     // =========================================================================
     // JOB DESCRIPTION TEMPLATE TOOLS
@@ -1068,7 +1076,7 @@ AUTONOMOUS: No confirmation needed.`,
   // Context-aware tool selection: only include tools relevant to current page
   // Full set is 29 tools (~4k+ tokens). Reducing to 8-12 saves ~2-3k tokens,
   // critical for fallback models with tight TPM/context limits (Groq 12k, Cerebras 8k).
-  const selectedTools = selectRelevantTools(toolsObj, pageContext, actionMode);
+  const selectedTools = selectRelevantTools(toolsObj, pageContext, actionMode, said);
   chatDebug(`[Chat API] Tools created: ${Object.keys(selectedTools).length} of ${Object.keys(toolsObj).length} (${Object.keys(selectedTools).join(', ')})`);
   return selectedTools;
 }
@@ -1082,6 +1090,7 @@ function selectRelevantTools(
   allTools: Record<string, Tool>,
   pageContext?: PageContext,
   actionMode?: ActionMode,
+  said = '',
 ): Record<string, Tool> {
   // Core tools — always included. The public records are read-only and answer on any page.
   const coreNames = ['queryCases', 'searchKnowledge', 'searchWeb', 'getPageContext', 'navigate', 'viewCase', 'myRoad', ...Object.values(PUBLIC_RECORD_TOOLS)];
@@ -1102,6 +1111,11 @@ function selectRelevantTools(
     }
   }
 
+  // And whatever they asked for, wherever they are
+  for (const name of toolsAskedFor(said)) {
+    if (allTools[name] && (actionMode !== 'off' || getToolPermission(name) === 'autonomous')) selected[name] = allTools[name];
+  }
+
   // Add page-specific tools
   const pageType = pageContext?.pageType;
 
@@ -1114,7 +1128,7 @@ function selectRelevantTools(
   if (pageType === 'cases-list' || pageType === 'cases') {
     // Add bulk ops only when cases are selected
     if (pageContext?.selectedCaseIds && pageContext.selectedCaseIds.length > 0) {
-      for (const name of ['bulkUpdateStatus', 'bulkArchiveCases', 'bulkDeleteCases', 'bulkCalendarSync']) {
+      for (const name of ['bulkUpdateStatus', 'bulkArchiveCases', 'bulkDeleteCases', 'bulkCalendarSync', 'bulkMarkCases']) {
         if (allTools[name]) selected[name] = allTools[name];
       }
     }

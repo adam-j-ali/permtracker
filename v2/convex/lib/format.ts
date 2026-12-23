@@ -76,6 +76,11 @@ export function formatDollars(n: number): string {
   return `$${formatInt(Math.round(n))}`;
 }
 
+/** The words with their first letter as a capital, to start a sentence or stand alone. */
+export function upperFirst(words: string): string {
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /**
  * Words set inside a sentence: the first letter lowercased, unless they open with a name written in capitals. "Green
  * card" becomes "green card" and "A job fair" becomes "a job fair"; "K-1 visa", "I-485" and "USCIS" stay as they are, and so does a lone letter ("U visa").

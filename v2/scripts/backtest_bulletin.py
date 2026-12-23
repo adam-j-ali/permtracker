@@ -48,6 +48,7 @@ from lib_db import Database, query_rows, write_doc  # noqa: E402
 MEASURED_FROM = "2014-10"   # BOARD_MEASURED_FROM in src/lib/db/bulletin.ts
 FIRST_ORIGIN = "2016-10"    # two years of pace behind the first estimate
 CATEGORIES = ("EB1", "EB2", "EB3", "EW3", "EB4", "EB5")
+FAMILY_CATEGORIES = ("F1", "F2A", "F2B", "F3", "F4")
 COUNTRIES = ("worldwide", "china", "india", "mexico", "philippines")
 GAPS = (90, 180, 365, 730)  # days past the cutoff: about 3, 6, 12 and 24 months
 MONTHS = {m: i + 1 for i, m in enumerate(
@@ -157,13 +158,13 @@ def score(pairs: list[tuple[float, int, bool]]) -> dict:
     }
 
 
-def backtest(bulletins: list[tuple[str, dict]]) -> dict:
+def backtest(bulletins: list[tuple[str, dict]], categories: tuple[str, ...] = CATEGORIES) -> dict:
     by_gap: dict[int, list] = {g: [] for g in GAPS}
     by_country: dict[str, list] = {c: [] for c in COUNTRIES}
     # Every window on the same readers: a reader counts only where every
     # window has a pace, so no window is scored on an easier sample.
     by_window: dict[str, dict[int, list]] = {w: {g: [] for g in GAPS} for w in WINDOWS}
-    for cat in CATEGORIES:
+    for cat in categories:
         for country in COUNTRIES:
             series = []
             for month, chart in bulletins:
@@ -466,14 +467,18 @@ def main() -> int:
     ap.add_argument("--write", action="store_true")
     a = ap.parse_args()
     db = Database()
-    rows = query_rows(db, "SELECT bulletin_month, final_action, dates_for_filing FROM visa_bulletins ORDER BY bulletin_month", [])
-    bulletins = [(str(m), json.loads(j) if j else {}) for m, j, _ in rows]
-    filing = {str(m): json.loads(f) for m, _, f in rows if f}
+    rows = query_rows(db, "SELECT bulletin_month, final_action, dates_for_filing, family_final_action FROM visa_bulletins ORDER BY bulletin_month", [])
+    bulletins = [(str(m), json.loads(j) if j else {}) for m, j, _, _ in rows]
+    filing = {str(m): json.loads(f) for m, _, f, _ in rows if f}
+    family = [(str(m), json.loads(j)) for m, _, _, j in rows if j]
     out = {
         "method": "gap past the final-action cutoff over the pace since October 2014, against the months the cutoff took",
         "bulletins": [bulletins[0][0], bulletins[-1][0]] if bulletins else None,
         **backtest(bulletins),
     }
+    # The family lines' own test, kept apart: they move on their own limits, so neither chart's miss speaks for the other.
+    if family:
+        out["family"] = backtest(family, FAMILY_CATEGORIES)
     out["filingChart"] = filing_chart_test(bulletins, filing)
     out["nextCutoff"] = next_cutoff_test(bulletins)
     supply = supply_division(bulletins, read_inventory(db), newest_table_v(db))

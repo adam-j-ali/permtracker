@@ -41,6 +41,7 @@ import type { ActionMode } from '@/lib/ai/tool-permissions';
 import { createCacheStats } from '@/lib/ai/cache';
 import { captureError } from '@/lib/sentry';
 import { getPostHogClient, mayCapture } from '@/lib/posthog-server';
+import { latestWords } from './asked-tools';
 import { chatDebug, createTools, truncateForLog } from './create-tools';
 import { CHAT_MAX_OUTPUT_TOKENS, CHAT_MAX_STEPS, chatIpLimitBody, chatUserLimitBody, cutShortFrom } from '@/lib/ai/limits';
 import { CHAT_LIMITS, CONVERSATION_FULL_MESSAGE } from '@convex/lib/chatLimits';
@@ -326,7 +327,7 @@ export async function POST(req: Request) {
     });
 
     // Create tools for this request (pass pageContext for context-aware tools)
-    const tools = createTools(token, typedConversationId, cacheStats, actionMode, pageContext, side);
+    const tools = createTools(token, typedConversationId, cacheStats, actionMode, pageContext, side, latestWords(messages));
 
     // Track chat message sent (fire-and-forget, non-blocking)
     capture("chat_message_sent", { session_id: sessionId, has_conversation_id: !!conversationId });

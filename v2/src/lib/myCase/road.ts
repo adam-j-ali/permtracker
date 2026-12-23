@@ -32,6 +32,9 @@ import {
 import { O_PREMIUM } from "@/lib/o1Posted";
 import type { MyCaseField, MyCaseFieldKind } from "./fields";
 import { isDerivative } from "@convex/lib/derivative";
+import { CASE_OUTCOME_LABELS } from "@convex/lib/caseOutcomes";
+import { ASYLEE_RELATIVE_LABELS, asyleeRelativeFiled, asyleeRelativeWindow, holdsAsyleeRelative } from "@convex/lib/asyleeRelative";
+import { VISA_REFUSAL_LABELS } from "@convex/lib/visaRefusal";
 import { STEM_REPORT_FIELDS, STEM_REPORT_LABELS, type StemReportField } from "@convex/lib/stemReports";
 import { PREMIUM_START_LABELS } from "@convex/lib/premiumForms";
 
@@ -198,6 +201,12 @@ const CONSULAR_FIELDS = [
  * convex/lib/premiumForms.ts). Closed, its step shows the day only when the case already holds one.
  * `stemReports`: whether a STEM OPT case may keep the days its reports went to the school yet (STEM_REPORTS_OPEN,
  * convex/lib/stemReports.ts). Closed, only the ones the case already holds show.
+ * `outcomes`: whether an asylum case may keep which way it was decided yet (CASE_OUTCOMES_OPEN, convex/lib/caseOutcomes.ts).
+ * Offered once the decision's day is in; closed, it shows only when the case already holds one.
+ * `refusal`: whether a case may keep a visa refusal and its ground yet (VISA_REFUSAL_OPEN, convex/lib/visaRefusal.ts).
+ * Offered once the interview is in and no visa is, the ground once the refusal's day is.
+ * `relative`: whether an asylum case may keep an I-730 yet (ASYLEE_RELATIVE_OPEN, convex/lib/asyleeRelative.ts). Offered
+ * once asylum is decided and not denied, folded on the asylum step.
  */
 export function myCaseRoad(
   c: CaseLike,
@@ -207,7 +216,10 @@ export function myCaseRoad(
     citizenship = false,
     premium = false,
     stemReports = false,
-  }: { skip?: ReadonlySet<string>; i485j?: boolean; citizenship?: boolean; premium?: boolean; stemReports?: boolean } = {},
+    outcomes = false,
+    refusal = false,
+    relative = false,
+  }: { skip?: ReadonlySet<string>; i485j?: boolean; citizenship?: boolean; premium?: boolean; stemReports?: boolean; outcomes?: boolean; refusal?: boolean; relative?: boolean } = {},
 ): MyRoad {
   const val = (f: string): string | null => {
     // A wage request the watch follows sits in the case number box until the PERM is filed: it's no PERM number.
@@ -270,12 +282,19 @@ export function myCaseRoad(
 
   const steps: Omit<MyRoadStep, "state">[] = [];
   if (asylum) {
+    // An I-730 for a spouse or child: optional, so folded, and it stays while the case holds any of it.
+    const showRelative = holdsAsyleeRelative(c) && (asyleeRelativeFiled(c) || (relative && asyleeRelativeWindow(c) !== null));
+    const relativeReceipt = showRelative ? [one("i730ReceiptNumber", "number", ASYLEE_RELATIVE_LABELS.i730ReceiptNumber)] : [];
+    const relativeDates = showRelative
+      ? [one("i730FilingDate", "date", ASYLEE_RELATIVE_LABELS.i730FilingDate), one("i730ApprovalDate", "date", ASYLEE_RELATIVE_LABELS.i730ApprovalDate), ...(val("i730DenialDate") ? [one("i730DenialDate", "date", ASYLEE_RELATIVE_LABELS.i730DenialDate)] : [])]
+      : [];
+    const relativeFold = { key: "relative", title: "Your spouse or child (I-730)", fields: [...relativeReceipt, ...relativeDates].map((f) => f.field) };
     steps.push({
       key: "asylum",
       title: "Asylum (I-589)",
-      numbers: [one("i589ReceiptNumber", "number", "I-589 receipt number"), one("asylumOffice", "choice", "Asylum office"), ...(eadOnAsylum ? [eadReceipt] : [])],
-      dates: [one("i589FilingDate", "date", "Filed"), one("asylumInterviewDate", "date", "Interview"), one("asylumDecisionDate", "date", "Decided"), ...(eadOnAsylum ? eadDates : [])],
-      ...(eadOnAsylum ? { folds: [eadFold] } : {}),
+      numbers: [one("i589ReceiptNumber", "number", "I-589 receipt number"), one("asylumOffice", "choice", "Asylum office"), ...(val("asylumOfficeOutcome") || (outcomes && val("asylumDecisionDate")) ? [one("asylumOfficeOutcome", "choice", CASE_OUTCOME_LABELS.asylumOfficeOutcome)] : []), ...(eadOnAsylum ? [eadReceipt] : []), ...relativeReceipt],
+      dates: [one("i589FilingDate", "date", "Filed"), one("asylumInterviewDate", "date", "Interview"), one("asylumDecisionDate", "date", "Decided"), ...(eadOnAsylum ? eadDates : []), ...relativeDates],
+      ...(eadOnAsylum || showRelative ? { folds: [...(eadOnAsylum ? [eadFold] : []), ...(showRelative ? [relativeFold] : [])] } : {}),
     });
   }
   if (road === "perm" && !derivative) {
@@ -311,13 +330,14 @@ export function myCaseRoad(
           numbers: [
             one("i140ReceiptNumber", "number", `${form} receipt number`),
             one("i140ServiceCenter", "choice", "Service center"),
-            one("i140PremiumProcessing", "yesno", "Premium processing"),
+            // Never on an EB-4's I-360 or an EB-5's I-526, which can't have it (8 CFR 106.4(c)).
+            ...(form === "I-140" ? [one("i140PremiumProcessing", "yesno", "Premium processing")] : []),
           ],
           dates: [
             one("i140FilingDate", "date", "Filed"),
             // Premium asked for after filing: its clock counts from the day USCIS received the I-907. Asked only once
             // premium is a yes, and shown while a day is kept.
-            ...(val("i140PremiumProcessing") === "yes" || val("i140I907ReceivedDate")
+            ...(form === "I-140" && (val("i140PremiumProcessing") === "yes" || val("i140I907ReceivedDate"))
               ? [one("i140I907ReceivedDate", "date", "I-907 received, if premium was asked for after filing")]
               : []),
             one("i140ApprovalDate", "date", "Approved"),
@@ -374,7 +394,7 @@ export function myCaseRoad(
     steps.push({
       key: "consulate",
       title: "Consular processing",
-      numbers: [one("consularPost", "post", "Post (US embassy or consulate)"), one("nvcCaseNumber", "text", "NVC case number")],
+      numbers: [one("consularPost", "post", "Post (US embassy or consulate)"), one("nvcCaseNumber", "text", "NVC case number"), ...(val("visaRefusalGround") || (refusal && val("visaRefusalDate")) ? [one("visaRefusalGround", "choice", VISA_REFUSAL_LABELS.visaRefusalGround)] : [])],
       dates: [
         one("nvcReceivedDate", "date", "NVC case created"),
         one("nvcWelcomeLetterDate", "date", "Welcome letter"),
@@ -384,6 +404,7 @@ export function myCaseRoad(
         one("consularInterviewLetterDate", "date", "Interview letter"),
         one("consularInterviewDate", "date", "Interview"),
         one("consularAdminProcessingDate", "date", "Administrative processing"),
+        ...(val("visaRefusalDate") || (refusal && val("consularInterviewDate") && !val("visaIssuedDate")) ? [one("visaRefusalDate", "date", VISA_REFUSAL_LABELS.visaRefusalDate)] : []),
         one("visaIssuedDate", "date", "Visa issued"),
         one("usEntryDate", "date", "Entered the US"),
       ],
