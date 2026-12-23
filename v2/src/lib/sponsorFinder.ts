@@ -22,6 +22,7 @@
 import { MIN_DECIDED_FOR_MEDIAN, MIN_DECIDED_FOR_RATE } from "@/lib/entityPayload";
 import { sectorGroup } from "@/lib/naicsSectors";
 import { SUGGEST_MAX_LENGTH } from "@/lib/search/limits";
+import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { DAYS_PER_MONTH } from "@/lib/time";
 
 export const PATH = "/sponsor-finder";
@@ -99,6 +100,8 @@ export interface FinderFilters {
   /** The job box as typed: an occupation page's slug, or words to find one by. */
   job: string;
   state: string | null;
+  /** A worksite city, spelled as `sponsor_cities` keys it ("ST LOUIS"), or empty. */
+  city: string;
   /** A Census sector's value (`31`), from SECTOR_GROUPS. */
   sector: string | null;
   minRecent: number;
@@ -124,14 +127,22 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
 const oneOf = <T extends number>(steps: readonly T[], v: number): T | null =>
   (steps as readonly number[]).includes(v) ? (v as T) : null;
 
+/** One spelling per city, the builder's rule (`city_key`): capitals, no full stops, single spaces. */
+export const cityKey = (city: string): string => city.replace(/\./g, " ").toUpperCase().split(/\s+/).filter(Boolean).join(" ");
+
 export function parseFinder(params: Params, states: ReadonlySet<string>): FinderFilters {
-  const state = first(params.state).toUpperCase();
+  // "Austin, TX" names its state too; the State box wins when both do.
+  const typed = first(params.city).slice(0, SUGGEST_MAX_LENGTH);
+  const tail = /,\s*([a-z]{2})\s*$/i.exec(typed);
+  const named = tail && states.has(tail[1]!.toUpperCase()) ? tail[1]!.toUpperCase() : null;
+  const state = first(params.state).toUpperCase() || named || "";
   const sector = first(params.sector);
   const sort = first(params.sort);
   const page = Math.floor(Number(first(params.page)));
   return {
     job: first(params.job).trim().slice(0, SUGGEST_MAX_LENGTH),
     state: states.has(state) ? state : null,
+    city: cityKey(named ? typed.slice(0, tail!.index) : typed),
     sector: sectorGroup(sector) ? sector : null,
     minRecent: oneOf(RECENT_STEPS, Number(first(params.recent))) ?? RECENT_STEPS[0],
     minRate: oneOf(RATE_STEPS, Number(first(params.rate))),
@@ -157,6 +168,7 @@ export function finderHref(f: FinderFilters, page = f.page): string {
   const q = new URLSearchParams();
   if (f.job) q.set("job", f.job);
   if (f.state) q.set("state", f.state);
+  if (f.city) q.set("city", f.city);
   if (f.sector) q.set("sector", f.sector);
   if (f.minRecent !== RECENT_STEPS[0]) q.set("recent", String(f.minRecent));
   if (f.minRate !== null) q.set("rate", String(f.minRate));
@@ -185,6 +197,14 @@ export function finderWhere(f: FinderFilters, soc: string): { where: string; arg
   const guards = new Set<string>();
   const sortNeeds: string | undefined = (SORTS[f.sort] as SortSpec).needs;
   if (sortNeeds) guards.add(sortNeeds);
+  if (f.city) {
+    // A primary-key search of sponsor_cities: with no state picked, one per state.
+    const states = f.state ? [f.state] : Object.keys(US_STATE_NAMES);
+    conds.push(
+      `j.slug IN (SELECT slug FROM sponsor_cities WHERE soc = ? AND state IN (${states.map(() => "?").join(",")}) AND city = ?)`,
+    );
+    args.push(soc, ...states, f.city);
+  }
   if (f.sector) {
     conds.push("s.sector = ?");
     args.push(f.sector);

@@ -18,11 +18,12 @@ const STANDING: TimeFrame = { kind: "last", months: 3 };
 /**
  * How many of a form's cases USCIS approved and denied over any time frame (src/lib/decisionsOverTime.ts): our count by
  * the day and USCIS's own by the month, each under its own name and never added together. The page draws its own form
- * over the last three months in its HTML; the address keeps a pick (`time`, and `of` for the form where one can be picked).
+ * over the last three months in its HTML; the address keeps a pick (`time`, and `of` for the form where one can be
+ * picked). A page whose other sections already read `time` names its own `param`, so one pick doesn't move both.
  */
-export function DecisionsOverTime({ standing, forms }: { standing: FormDecisions; forms?: readonly string[] }) {
+export function DecisionsOverTime({ standing, forms, param = "time" }: { standing: FormDecisions; forms?: readonly string[]; param?: string }) {
   const params = useUrlSearchParams();
-  const pick = parseTimeFrame(params.get("time")) ?? STANDING;
+  const pick = parseTimeFrame(params.get(param)) ?? STANDING;
   const wanted = params.get("of");
   const form = wanted && forms?.includes(wanted) ? wanted : standing.form;
   const got = usePublicQuery<FormDecisions>(form === standing.form ? "skip" : `/api/uscis-decision-counts?${new URLSearchParams({ form })}`);
@@ -46,7 +47,7 @@ export function DecisionsOverTime({ standing, forms }: { standing: FormDecisions
         ) : null}{" "}
         <TimeFrameBoxes
           value={pick}
-          onChange={(next) => patchAddress({ time: timeFrameKey(next) === timeFrameKey(STANDING) ? null : timeFrameKey(next) })}
+          onChange={(next) => patchAddress({ [param]: timeFrameKey(next) === timeFrameKey(STANDING) ? null : timeFrameKey(next) })}
           today={reach.today}
           earliest={reach.earliest}
         />

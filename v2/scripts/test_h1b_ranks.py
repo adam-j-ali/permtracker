@@ -81,6 +81,31 @@ def main() -> int:
     check(f"no more than {b.TOP} ranked", len(ranked) == b.TOP)
     check("a tie goes to the earlier slug", ranked[0] == ("aaa", 1) and ranked[1] == ("e000", 2), str(ranked[:2]))
 
+    # Metros, from the same read: a worksite city is placed in Census's metro, and one the list lacks counts in
+    # the year's total only.
+    class Lca:
+        def execute(self, sql, args=None):
+            if "worksite_city, COUNT(*)" in sql:
+                got = [["big", "BIG CO", "TX", "Austin", 5, 8, 0, 0, 0, 0, 0, 0],
+                       ["big", "BIG CO", "TX", "ROUND ROCK", 2, 2, 0, 0, 0, 0, 0, 0],
+                       ["mid", "MID CO", "TX", "AUSTIN", 4, 4, 0, 0, 0, 0, 0, 0],
+                       ["mid", "MID CO", "TX", "Nowhere", 3, 3, 0, 0, 0, 0, 0, 0]]
+            elif "MAX(decision_date)" in sql:
+                got = [["2025-09-30"]]
+            else:
+                got = []
+            return {"response": {"result": {"rows": [[{"type": "text", "value": str(c)} for c in r] for r in got]}}}
+
+    metro_of = {"AUSTIN|TX": ("12420", "Austin-Round Rock, TX"), "ROUND ROCK|TX": ("12420", "Austin-Round Rock, TX")}
+    metros = b.blank_metros()
+    agg, _spell, _dep, _wil, _through = b.read_lca(Lca(), 2025, {}, metro_of, metros)
+    top = b.top_metros(metros)
+    check("metros fold cities of one area, employers counted once",
+          top == {"lcas": 14, "placed": 11, "metros": [["Austin-Round Rock, TX", 11, 14, 2]]}, str(top))
+    check("the employer totals are unchanged by the city split", agg[("big", "TX")]["lcas"] == 7
+          and agg[("mid", "US")]["lcas"] == 7)
+    check("a year with no placed city has no list", b.top_metros(b.blank_metros()) is None)
+
     print(f"{'FAILED' if FAILURES else 'passed'}: {len(FAILURES)} failure(s)")
     return 1 if FAILURES else 0
 

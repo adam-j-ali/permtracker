@@ -1,5 +1,6 @@
 "use client";
 
+import { CourtContact } from "@/components/courts/CourtContact";
 import { EoirCaseLookup } from "@/components/courts/EoirCaseLookup";
 import Link from "next/link";
 import { format } from "date-fns";
@@ -91,6 +92,7 @@ export function CourtHearingsCard({ caseData }: { caseData: CaseDetailData }) {
             <span className="text-soft">Not set</span>
           )}
         </p>{" "}
+        {courtRef ? <CourtContact address={courtRef.address} phone={courtRef.phone} /> : null}{" "}
         {courtRef ? <CourtFigures court={courtRef} /> : null}{" "}
         {clockWords ? (
           <p>

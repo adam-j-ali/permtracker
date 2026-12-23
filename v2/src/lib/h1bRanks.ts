@@ -272,3 +272,33 @@ export function viewQuery(fy: number, by: H1bBasis, s: H1bSummary, state: string
   const str = q.toString();
   return str ? `?${str}` : "";
 }
+
+export interface H1bMetroYear {
+  fy: number;
+  /** The year's certified H-1B LCAs, and how many were in a city Census places in a metro area. */
+  lcas: number;
+  placed: number;
+  /** The busiest metro areas: title, LCAs, positions, employers. */
+  metros: [string, number, number, number][];
+}
+
+/** perm_docs['h1b_metros'], newest year first, or empty when it can't be read. */
+export function parseH1bMetros(json: string): H1bMetroYear[] {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(json);
+  } catch {
+    return [];
+  }
+  const out: H1bMetroYear[] = [];
+  for (const [key, v] of Object.entries((raw as { years?: Record<string, unknown> } | null)?.years ?? {})) {
+    const fy = Number(key);
+    const y = v as { lcas?: unknown; placed?: unknown; metros?: unknown } | null;
+    if (!Number.isInteger(fy) || !y || !Array.isArray(y.metros)) continue;
+    const metros = y.metros.flatMap((m): [string, number, number, number][] =>
+      Array.isArray(m) && typeof m[0] === "string" ? [[m[0], int(m[1]), int(m[2]), int(m[3])]] : [],
+    );
+    if (metros.length && int(y.lcas) > 0) out.push({ fy, lcas: int(y.lcas), placed: int(y.placed), metros });
+  }
+  return out.sort((a, b) => b.fy - a.fy);
+}

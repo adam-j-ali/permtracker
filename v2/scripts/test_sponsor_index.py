@@ -41,7 +41,7 @@ def seed() -> SqliteTurso:
         "chg_appr INTEGER, chg_den INTEGER, amend_appr INTEGER, amend_den INTEGER)",
         "CREATE TABLE debarments (entity_slug TEXT, program TEXT, start_date TEXT, end_date TEXT)",
         "CREATE TABLE perm_cases (case_number TEXT PRIMARY KEY, employer_slug TEXT, state TEXT, received_date TEXT, "
-        "soc_code TEXT, status TEXT, wage INTEGER, days INTEGER)",
+        "soc_code TEXT, status TEXT, wage INTEGER, days INTEGER, worksite_city TEXT)",
         "CREATE TABLE perm_entity_pending (kind TEXT, slug TEXT, pending INTEGER)",
         "CREATE TABLE perm_live_recent (case_number TEXT PRIMARY KEY, employer_slug TEXT, filing_date TEXT, is_final INTEGER)",
         "CREATE TABLE perm_live_only_index (slug TEXT PRIMARY KEY, name TEXT)",
@@ -62,7 +62,7 @@ def seed() -> SqliteTurso:
     # A sponsor under the facet floor has no state facet; its cases name one.
     db.execute("DELETE FROM perm_entity_facets WHERE slug = 'tiny' AND facet = 'state'")
     for i, st in enumerate(["OR", "OR", "WA"]):
-        db.execute("INSERT INTO perm_cases VALUES (?,?,?,?,?,?,?,?)",
+        db.execute("INSERT INTO perm_cases VALUES (?,?,?,?,?,?,?,?,NULL)",
                    [f"G-{i}", "tiny", st, "2026-01-0" + str(i + 1), "15-1252.00", "certified", 100_000 + i, 400 + i])
     # alpha: two software cases (dotted and bare, one job), one nurse case, in two states.
     for case, soc, st, status, wage, days in [
@@ -70,7 +70,8 @@ def seed() -> SqliteTurso:
         ("A-2", "15-1252", "CA", "denied", 130_000, 500),
         ("A-3", "29-1141.00", "TX", "withdrawn", 80_000, 30),
     ]:
-        db.execute("INSERT INTO perm_cases VALUES (?,?,?,?,?,?,?,?)", [case, "alpha", st, "2025-06-01", soc, status, wage, days])
+        db.execute("INSERT INTO perm_cases VALUES (?,?,?,?,?,?,?,?,?)",
+                   [case, "alpha", st, "2025-06-01", soc, status, wage, days, "St. Louis" if st == "TX" else "san jose"])
     db.execute("INSERT INTO perm_entity_pending VALUES ('employer','alpha',7)")
     db.execute("INSERT INTO perm_live_recent VALUES ('L-1','alpha','2026-09-30',0)")
     # newco: every case still with DOL, so no published record at all.
@@ -120,6 +121,11 @@ def seed() -> SqliteTurso:
 
 def main() -> int:
     db = seed()
+    found: set = set()
+    bsi.read_jobs(db, {"alpha": {}, "tiny": {}}, found)
+    check("cities by job and every job, spelled one way; a case with no city adds none", sorted(found), [
+        ("", "CA", "SAN JOSE", "alpha"), ("", "TX", "ST LOUIS", "alpha"),
+        ("15-1252", "CA", "SAN JOSE", "alpha"), ("29-1141", "TX", "ST LOUIS", "alpha")])
     rows = bsi.plan(bsi.read(db, TODAY), TODAY)
     by = {r[0]: dict(zip(bsi.COLS, r)) for r in rows}
     parts = {s: {p["id"]: p for p in json.loads(by[s]["parts"])} for s in by}
