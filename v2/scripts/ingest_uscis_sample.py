@@ -1493,6 +1493,7 @@ HISTORY_PROBE_EVERY = 20
 HISTORY_PROBE_SLOW_S = 0.5
 HISTORY_BACKOFF_S = 20
 HISTORY_BUSY_TRIES = 6
+CHUNK_PIECES = (1, 5, 25)  # a request the database timed out is sent again in this many parts
 HISTORY_BUDGET_S = 100 * 60
 # A pause after each write request: sustained writes make sqld compact its replication log without end, and then no
 # other write takes the lock (Oct 3 2026, the LCA history loads; Dec 2 2026, this one). 0.2 s keeps the first load's
@@ -1553,12 +1554,27 @@ class Drained:
         self.done = True
 
 
+def write_chunk(db, chunk: list[dict]) -> None:
+    """One request of a guarded load, in one transaction; when the database ends a transaction for taking too long
+    (TRANSACTION_TIMEOUT rolls it back whole), the same statements again in smaller ones after a wait. Every statement
+    here can be run twice. Dec 23 2026: one slow request beside the receipt index's build ended a night's load."""
+    from lib_db import run_stmts
+    for i, pieces in enumerate(CHUNK_PIECES):
+        try:
+            run_stmts(db, chunk, per_request=max(1, -(-len(chunk) // pieces)), one_commit=True)
+            return
+        except RuntimeError as exc:
+            if "TRANSACTION_TIMEOUT" not in str(exc) or i == len(CHUNK_PIECES) - 1:
+                raise
+            print(f"  a request of {len(chunk)} took too long; the same again in {CHUNK_PIECES[i + 1]} parts", flush=True)
+            time.sleep(HISTORY_BACKOFF_S)
+
+
 def run_guarded(db, stmts, started: float, per_request: int = 500, budget_s: float | None = None,
                 pause_s: float | None = None) -> str | None:
     """Write `stmts` a request at a time, each one transaction, minding the database (the guard above). None when all
     were written, else why the load stopped; the statements past that point are never drawn, so the last one drawn is
     the last one written."""
-    from lib_db import run_stmts
     it = iter(stmts)
     sent = 0
     while True:
@@ -1574,7 +1590,7 @@ def run_guarded(db, stmts, started: float, per_request: int = 500, budget_s: flo
         chunk = list(islice(it, per_request))
         if not chunk:
             return None
-        run_stmts(db, chunk, per_request=len(chunk), one_commit=True)
+        write_chunk(db, chunk)
         sent += 1
         time.sleep(HISTORY_PAUSE_S if pause_s is None else pause_s)
 
