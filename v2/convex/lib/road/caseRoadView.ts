@@ -1120,7 +1120,7 @@ export function nowStepLabel(c: RoadCase): string | null {
 const GREEN_CARD_STEP_IDS: ReadonlySet<string> = new Set<string>([
   ...ROAD.map((s) => s.id),
   "i130", "asylum", "card",
-  "petition", "line", "adjustment", "consulate",
+  "petition", "line", "adjustment", "consulate", "undecided",
 ]);
 
 /**

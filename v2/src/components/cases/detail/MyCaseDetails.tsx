@@ -960,7 +960,7 @@ function CaughtUp({ nowStep, filled, total }: { nowStep: MyRoadStep | null; fill
   // Nothing to say, say nothing: once every question is answered, the card says only what comes next (the email when
   // the step moves), and with nothing coming it isn't shown.
   const next =
-    nowStep && nowStep.key !== "card"
+    nowStep && nowStep.key !== "card" && nowStep.key !== "undecided"
       ? nowStep.key === "asylum"
         ? "We'll remind you before your interview."
         : nowStep.key in OWN_ROAD_NEXT
@@ -1659,6 +1659,14 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   // rule the home and the timeline read.
   if (step.key === "petition" && step.state === "now" && caseData) {
     return <RoadStepEstimate caseData={caseData} step={caseData.caseBasis === "family" ? "i130" : "i140"} className="mt-3" />;
+  }
+  // No path picked yet: which one it is stays the person's to say, beside their other facts.
+  if (step.key === "undecided" && step.state === "now") {
+    return (
+      <p className="mt-3 text-base">
+        <KeepWhole>{`Pick the path under ${aboutHeading(caseData ?? {})}: an I-485 in the US, or a visa at a consulate.`}</KeepWhole>
+      </p>
+    );
   }
   if (step.key === "adjustment") {
     const code = valueOf("i485FieldOffice");
