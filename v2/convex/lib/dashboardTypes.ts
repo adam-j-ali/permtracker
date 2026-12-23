@@ -221,6 +221,8 @@ export interface DeadlineItem {
   readonly beneficiaryName: string;
   /** The name its owner gave the case (lib/caseLabel.ts). */
   readonly roadName?: string;
+  /** What the case's own pages call it, when no employer or person names it (lib/caseWhose.ts). */
+  readonly ownTitle?: string;
   readonly positionTitle: string;
   readonly type: DeadlineType;
   readonly label: string;

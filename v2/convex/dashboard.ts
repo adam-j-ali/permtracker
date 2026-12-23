@@ -12,6 +12,7 @@ import { getCurrentUserIdOrNull } from "./lib/auth";
 import { readUserCases } from "./lib/userCases";
 import { caseTypeOf } from "./lib/perm/workVisa";
 import { givenNameOf } from "./lib/caseLabel";
+import { unnamedRowName } from "./lib/caseWhose";
 import {
   extractDeadlines,
   groupDeadlinesByUrgency,
@@ -73,6 +74,7 @@ export const getDeadlines = query({
     for (const caseDoc of activeCases) {
       try {
         const partialDeadlines = extractDeadlines(caseDoc, todayISO);
+        const ownTitle = unnamedRowName(caseDoc, activeCases);
 
         // Build full DeadlineItem objects from extracted deadlines
         for (const extracted of partialDeadlines) {
@@ -82,6 +84,7 @@ export const getDeadlines = query({
             employerName: caseDoc.employerName,
             beneficiaryName: caseDoc.beneficiaryIdentifier ?? "",
             ...givenNameOf(caseDoc),
+            ...(ownTitle ? { ownTitle } : {}),
             positionTitle: caseDoc.positionTitle,
             type: mapDeadlineType(extracted.type, extracted.daysUntil),
             label: extracted.label,
