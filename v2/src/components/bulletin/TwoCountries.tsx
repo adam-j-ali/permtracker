@@ -1,0 +1,107 @@
+"use client";
+
+import { useId, useState } from "react";
+
+import { CATEGORY_LABEL, COUNTRY_LABEL } from "@/lib/bulletinNext";
+import type { CountryKey } from "@/lib/perm";
+
+/** State's rules of chargeability, 22 CFR 42.12, read Dec 23 2026. The two exceptions are quoted word for word. */
+const RULE_URL = "https://www.ecfr.gov/current/title-22/chapter-I/subchapter-E/part-42/subpart-B/section-42.12";
+const SPOUSE_RULE =
+  "If necessary to prevent the separation of husband and wife, an immigrant spouse, including a spouse born in a dependent area, may be charged to a foreign state to which a spouse is chargeable if accompanying or following to join the spouse, in accordance with INA 202(b)(2).";
+const CHILD_RULE =
+  "If necessary to prevent the separation of a child from the alien parent or parents, an immigrant child, including a child born in a dependent area, may be charged to the same foreign state to which a parent is chargeable if the child is accompanying or following to join the parent, in accordance with INA 202(b)(1).";
+
+export interface TwoCountriesRow {
+  category: string;
+  country: CountryKey;
+  /** The newest bulletin's cutoffs, already in words. */
+  finalAction: string;
+  datesForFiling: string;
+}
+
+const CONTROL =
+  "mt-1 block min-h-11 w-full min-w-0 border-2 border-input bg-card px-3 text-base focus-visible:ring-2 focus-visible:ring-primary";
+
+/**
+ * One category's cutoffs for two countries of birth side by side, for a couple or a family who may be able to use
+ * either. It prints what the bulletin prints and picks neither.
+ */
+export function TwoCountries({ rows, month }: { rows: readonly TwoCountriesRow[]; month: string }) {
+  const id = useId();
+  const categories = [...new Set(rows.map((r) => r.category))];
+  const countries = [...new Set(rows.map((r) => r.country))];
+  const [category, setCategory] = useState(categories.includes("EB2") ? "EB2" : categories[0]!);
+  const [mine, setMine] = useState<CountryKey>("india");
+  const [theirs, setTheirs] = useState<CountryKey>("worldwide");
+  const cell = (country: CountryKey) => rows.find((r) => r.category === category && r.country === country);
+
+  const select = (label: string, key: string, value: string, set: (v: string) => void, options: readonly string[], name: (v: string) => string) => (
+    <div>
+      <label htmlFor={`${id}-${key}`} className="text-sm font-semibold">
+        {label}
+      </label>{" "}
+      <select id={`${id}-${key}`} value={value} onChange={(e) => set(e.target.value)} className={CONTROL}>
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {name(o)}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+  const countryName = (c: string) => COUNTRY_LABEL[c as CountryKey];
+
+  return (
+    <div className="max-w-3xl">
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
+        {select("Category", "category", category, setCategory, categories, (c) => CATEGORY_LABEL[c] ?? c)}{" "}
+        {select("Your country of birth", "mine", mine, (v) => setMine(v as CountryKey), countries, countryName)}{" "}
+        {select("Spouse's or parent's birth country", "theirs", theirs, (v) => setTheirs(v as CountryKey), countries, countryName)}
+      </div>{" "}
+      <table className="mt-4 w-full table-fixed border-t-2 border-[var(--object-border)] text-left text-sm" aria-live="polite">
+        <caption className="sr-only">{`${CATEGORY_LABEL[category] ?? category} cutoffs for two countries, ${month} visa bulletin`}</caption>
+        <thead>
+          <tr className="border-b-2 border-border">
+            <th scope="col" className="py-2 pr-3 font-bold">
+              {month}{" "}
+            </th>
+            <th scope="col" className="py-2 pr-3 font-bold">
+              {countryName(mine)}{" "}
+            </th>
+            <th scope="col" className="py-2 font-bold">
+              {countryName(theirs)}{" "}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {(
+            [
+              ["finalAction", "Final action"],
+              ["datesForFiling", "Dates for filing"],
+            ] as const
+          ).map(([chart, label]) => (
+            <tr key={chart} className="border-b border-border">
+              <th scope="row" className="py-3 pr-3 font-semibold">
+                {label}{" "}
+              </th>
+              <td className="py-3 pr-3 font-mono">{cell(mine)?.[chart] ?? "not listed"} </td>
+              <td className="py-3 font-mono">{cell(theirs)?.[chart] ?? "not listed"} </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>{" "}
+      <p className="mt-4 text-base leading-relaxed text-soft">
+        A visa number normally counts against the country you were born in. State&apos;s rule makes two family exceptions, in
+        these words:
+      </p>{" "}
+      <blockquote className="mt-3 border-l-2 border-border pl-4 text-base leading-relaxed">{SPOUSE_RULE}</blockquote>{" "}
+      <blockquote className="mt-3 border-l-2 border-border pl-4 text-base leading-relaxed">{CHILD_RULE}</blockquote>{" "}
+      <p className="mt-1">
+        <a href={RULE_URL} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center">
+          22 CFR 42.12, rules of chargeability (opens in a new tab)
+        </a>
+      </p>
+    </div>
+  );
+}
