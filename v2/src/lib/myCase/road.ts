@@ -215,6 +215,9 @@ export function myCaseRoad(
   const form = road === "family" ? "I-130" : petitionFormOf(pick);
   // An asylee adjusts in the US: the I-485 is the only path, with no visa bulletin wait.
   const asylum = road === "asylum";
+  // Whether the case waits its turn in the visa bulletin, where the country of birth places it. An asylee's adjustment
+  // (INA 209(b)) and an immediate relative (INA 201(b)(2)(A)(i)) are outside the annual limits: INA 201(b)(1)(B) and (b)(2).
+  const waitsInLine = !asylum && !(road === "family" && c.familyCategory === "IR");
   // A spouse or child on the main applicant's petition: its road starts at the line, its category is the main case's.
   const derivative = isDerivative(c as { derivative?: unknown; householdOf?: unknown });
   // The path: stored, else read from what the case already holds (Dec 13 2026: a case started from an I-485 receipt
@@ -235,7 +238,7 @@ export function myCaseRoad(
     // What the green card rests on: picked while the road is still empty (myRoad.setBasis), shown after.
     ...(derivative ? [] : [one("caseBasis", "basis", "Kind of case")]),
     ...(asylum || derivative ? [] : road === "family" ? [one("familyCategory", "choice", "Family category")] : [one("ebCategory", "category", "Category")]),
-    one("countryOfBirth", "country", "Born in"),
+    ...(asylum && !val("countryOfBirth") ? [] : [one("countryOfBirth", "country", "Born in")]),
     // The country of citizenship, read only for the travel caution on a case through a consulate, never the bulletin line.
     ...(citizenship ? [one("citizenshipCountry", "country", "Citizen of")] : []),
     // The country the case is charged to, when it isn't the country of birth (a spouse's, for example).
@@ -400,7 +403,7 @@ export function myCaseRoad(
     !petitionDone &&
     !c.eta9089CertificationDate &&
     !c.i140FilingDate;
-  const ask = nextAsk({ about, now, needsPath: !path && petitionDone, form, skip, needsGoal, needsCertified, w: whoseOf(c) });
+  const ask = nextAsk({ about, now, needsPath: !path && petitionDone, form, skip, needsGoal, needsCertified, waitsInLine, w: whoseOf(c) });
   // Counted: what moves an estimate. Facts about the person, each finished step's closing day, and the step they're
   // on, its number and the day it was filed. The country of citizenship moves none.
   const known = [
@@ -409,6 +412,7 @@ export function myCaseRoad(
         f.field !== "chargeabilityCountry" &&
         f.field !== "citizenshipCountry" &&
         f.field !== "caseBasis" &&
+        (f.field !== "countryOfBirth" || waitsInLine) &&
         (f.field !== "greenCardPath" || petitionDone || !!path),
     ),
     ...placed.flatMap((s) => {
@@ -782,7 +786,7 @@ export function whoseOf(c: { householdRole?: unknown }): Whose {
   return SELF;
 }
 
-function nextAsk({ about, now, needsPath, form, skip, needsGoal, needsCertified = false, w = SELF }: { about: MyCaseField[]; now: MyRoadStep | null; needsPath: boolean; form: string; skip: ReadonlySet<string>; needsGoal: boolean; needsCertified?: boolean; w?: Whose }): MyRoadAsk | null {
+function nextAsk({ about, now, needsPath, form, skip, needsGoal, needsCertified = false, waitsInLine, w = SELF }: { about: MyCaseField[]; now: MyRoadStep | null; needsPath: boolean; form: string; skip: ReadonlySet<string>; needsGoal: boolean; needsCertified?: boolean; waitsInLine: boolean; w?: Whose }): MyRoadAsk | null {
   if (needsGoal && !skip.has("goal")) {
     return { field: "goal", kind: "goal", question: "What is this case for?", help: "It sets your road's steps. Not every case has a wage request or PERM.", step: null };
   }
@@ -816,7 +820,7 @@ function nextAsk({ about, now, needsPath, form, skip, needsGoal, needsCertified 
     };
   }
   const country = about.find((f) => f.field === "countryOfBirth");
-  if (country && !country.value && !skip.has("countryOfBirth")) {
+  if (waitsInLine && country && !country.value && !skip.has("countryOfBirth")) {
     return { field: "countryOfBirth", kind: "country", question: `Where ${w.were} ${w.who} born?`, help: `${w.Their} country of birth sets ${w === SELF ? "your" : "their"} place in the visa bulletin's line.`, step: null };
   }
   if (needsPath && !skip.has("greenCardPath")) {
