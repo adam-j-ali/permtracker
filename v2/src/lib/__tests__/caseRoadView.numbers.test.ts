@@ -10,7 +10,7 @@ import { myCaseRoad } from "@/lib/myCase/road";
 
 const PERM_NUMBER = "G-100-26001-123456";
 const WAGE_NUMBER = "P-100-26001-123456";
-const RECEIPT = "IOE0123456789";
+const RECEIPT = "IOE0000000021";
 
 const states = (c: object) => Object.fromEntries(caseRoadView({ caseStatus: "pwd", progressStatus: "filed", ...c } as never).map((s) => [s.id, s.state]));
 const mine = (c: object) => myCaseRoad({ caseStatus: "pwd", progressStatus: "filed", caseBasis: "employment", ebCategory: "EB-2", ...c } as never);

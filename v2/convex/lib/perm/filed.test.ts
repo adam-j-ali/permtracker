@@ -12,7 +12,7 @@ import { eta9089Filed, filedWithoutDay, i140Filed, i485Filed } from "./filed";
 const TODAY = "2026-12-23";
 const PERM_NUMBER = "G-100-26001-123456";
 const WAGE_NUMBER = "P-100-26001-123456";
-const RECEIPT = "IOE0123456789";
+const RECEIPT = "IOE0000000021";
 
 /** Recruitment done inside the wage determination, the filing window and the determination both past. */
 const PAST = {
