@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: { params: Promise<{ month: st
   const title = `${label} Wage Requests: Where They Stand`;
   return withSocialCard({
     title,
-    description: `Wage requests filed in ${label}, day by day: how many DOL has decided, how many still wait, and each day's list of requests.`,
+    description: `Wage requests filed in ${label}, day by day: how many are closed, how many still wait, and each day's list of requests.`,
     alternates: { canonical: `/pwd-cases/${month}` },
     openGraph: { ...openGraphBase, title: `${title} | PERM Tracker`, url: `/pwd-cases/${month}` },
   }, "pwd-cases");
@@ -78,7 +78,7 @@ export default async function WageMonthPage({ params }: { params: Promise<{ mont
         <h1 className={PAGE_TITLE}>{`Wage requests filed in ${label}`}</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>
-            {`DOL's record holds ${formatInt(filed)} wage requests filed in ${label}. It has decided ${formatInt(filed - waiting)} and still has ${formatInt(waiting)}.`}
+            {`DOL's record holds ${formatInt(filed)} wage requests filed in ${label}. It still has ${formatInt(waiting)}, and the other ${formatInt(filed - waiting)} are closed: issued, denied, withdrawn or returned.`}
           </KeepWhole>
         </p>
       </header>{" "}
