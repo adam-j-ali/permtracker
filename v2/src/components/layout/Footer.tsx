@@ -22,7 +22,6 @@ import {
   ButterflyIcon,
   FacebookLogoIcon,
   InstagramLogoIcon,
-  LinkedinLogoIcon,
   ThreadsLogoIcon,
   TiktokLogoIcon,
   XLogoIcon,
@@ -35,12 +34,14 @@ import { NOT_LEGAL_SERVICES } from "@/lib/constants/about";
 import { SOCIAL_LINKS } from "@/lib/constants/externalLinks";
 import { APP_FOOTER, FOOTER_COLUMNS, FOOTER_LEGAL } from "@/lib/siteMap";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { BrandMark } from "@/components/ui/brand-mark";
 import { OnetMark } from "@/components/data/OnetMark";
 import { PhoneFold } from "@/components/ui/phone-fold";
 
 const SOCIAL_ICONS = {
   twitter: XLogoIcon,
-  linkedin: LinkedinLogoIcon,
+  // Drawn with LinkedIn's own mark below.
+  linkedin: null,
   bluesky: ButterflyIcon,
   youtube: YoutubeLogoIcon,
   facebook: FacebookLogoIcon,
@@ -93,7 +94,8 @@ export default function Footer({ audience = "public" }: { audience?: "public" | 
                     aria-label={label}
                     className="flex size-11 items-center justify-center text-soft transition-colors hover:text-foreground"
                   >
-                    <Icon className="size-5" />
+                    {/* LinkedIn's own mark, as its rules allow for a link to our company page. */}
+                    {Icon ? <Icon className="size-5" /> : <BrandMark brand="linkedin" className="size-6" />}
                   </a>
                 );
               })}

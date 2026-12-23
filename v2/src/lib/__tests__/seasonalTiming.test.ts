@@ -216,3 +216,22 @@ describe("parseSeasonalCheck", () => {
     expect(parseSeasonalCheck(JSON.stringify({ visas: { "H-2A": { page: { middleHalfShare: 2, cases: 5, quarters: 1 } } } }))).toBeNull();
   });
 });
+
+describe("parseSeasonalCheck by filing quarter", () => {
+  it("reads the H-2A page method's share for each quarter and leaves out a quarter it wasn't run on", async () => {
+    const { parseSeasonalCheck } = await import("../seasonalTiming");
+    const doc = {
+      visas: {
+        "H-2A": {
+          pageMethod: "pooled/page",
+          page: { quarters: 1, cases: 100, middleHalfShare: 0.2 },
+          quarters: [
+            { from: "2026-01-01", to: "2026-03-31", methods: { "pooled/page": { cases: 100, middleHalfShare: 0.2 } } },
+            { from: "2026-04-01", to: "2026-06-30", methods: {} },
+          ],
+        },
+      },
+    };
+    expect(parseSeasonalCheck(JSON.stringify(doc))?.h2aQuarters).toEqual([{ from: "2026-01-01", to: "2026-03-31", share: 0.2, cases: 100 }]);
+  });
+});

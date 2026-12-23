@@ -1,3 +1,4 @@
+import { yearChangeSentence } from "@/lib/pwdNow";
 import { describe, expect, it } from "vitest";
 import { catchingUp, flowVerdict, monthSeries, outcomeMix, parsePwdQueueDoc, parseWaitTrend, speedVerdict, waitWindows, yearOnYear } from "../pwdNow";
 
@@ -157,5 +158,14 @@ describe("wait trends", () => {
     ]);
     expect(s.filter((m) => m.gap).length).toBe(17 - 4);
     expect(s[0]).toMatchObject({ m: "2025-06", p50: 118 });
+  });
+});
+
+describe("the wait's change from a year before, in words", () => {
+  const month = (m: string, p50: number) => ({ m, p50 }) as Parameters<typeof yearChangeSentence>[0]["now"];
+  it("says longer when the wait rose, shorter when it fell, and about the same within 5%", () => {
+    expect(yearChangeSentence({ then: month("2025-11", 400), now: month("2026-11", 480) })).toContain("80 days longer than a year before");
+    expect(yearChangeSentence({ then: month("2025-11", 480), now: month("2026-11", 400) })).toContain("80 days shorter than a year before");
+    expect(yearChangeSentence({ then: month("2025-11", 400), now: month("2026-11", 410) })).toContain("about the same as a year before");
   });
 });

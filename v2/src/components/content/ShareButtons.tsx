@@ -8,7 +8,8 @@
  */
 
 import * as React from "react";
-import { CheckIcon, LinkedinLogoIcon, LinkIcon, TelegramLogoIcon, WhatsappLogoIcon, XLogoIcon } from "@phosphor-icons/react";
+import { CheckIcon, LinkedinLogoIcon, LinkIcon, WhatsappLogoIcon, XLogoIcon } from "@phosphor-icons/react";
+import { BrandMark } from "@/components/ui/brand-mark";
 import { SITE_URL } from "@/lib/constants/site";
 interface ShareButtonsProps {
   title: string;
@@ -66,7 +67,7 @@ export default function ShareButtons({ title, url }: ShareButtonsProps) {
         className={buttonClass}
         aria-label="Share on Telegram"
       >
-        <TelegramLogoIcon className="size-4" aria-hidden="true" />
+        <BrandMark brand="telegram" className="size-5" />
       </a>{" "}
 
       <a

@@ -249,6 +249,14 @@ export function speedVerdict(yoy: { now: WaitMonth; then: WaitMonth }): {
     : { tone: "bad", answer: `No: ${n} days slower than a year ago.`, short: `${n} days slower than a year ago` };
 }
 
+/** The newest whole month's median wait against the same month a year before, as a sentence saying up or down. */
+export function yearChangeSentence(yoy: { now: WaitMonth; then: WaitMonth }): string {
+  const days = yoy.now.p50 - yoy.then.p50;
+  const { tone } = speedVerdict(yoy);
+  const change = tone === "flat" ? "about the same as" : `${Math.abs(days).toLocaleString("en-US")} days ${days > 0 ? "longer" : "shorter"} than`;
+  return `Cases DOL decided in ${monthYear(yoy.now.m)} waited a median of ${yoy.now.p50.toLocaleString("en-US")} days, ${change} a year before.`;
+}
+
 export type SeriesMonth = { m: string; gap: true } | (WaitMonth & { gap?: false });
 
 /** Every month from the first to the last, a month with no reading marked as a gap (never drawn as zero). */
@@ -320,3 +328,5 @@ export function waitWindows(series: readonly SeriesMonth[]): WaitWindow[] {
     })
     .reverse();
 }
+import { monthYear } from "@convex/lib/months";
+

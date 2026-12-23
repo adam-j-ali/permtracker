@@ -339,6 +339,8 @@ export function viewEstimate(view: TimingView): { predicted: string; early: stri
 export type SeasonalCheck = Partial<Record<SeasonalVisa, { share: number; cases: number; quarters: number }>> & {
   /** The H-2B assignment-group method on the newest season DOL has finished. */
   groups?: { share: number; cases: number; quarters: number; typicalMissDays: number; season: string };
+  /** The H-2A page method for each quarter of filing days, oldest first: the season the one overall share hides. */
+  h2aQuarters?: { from: string; to: string; share: number; cases: number }[];
 };
 
 /** The backtest's summary per visa, or null when it is missing or unreadable. */
@@ -362,6 +364,18 @@ export function parseSeasonalCheck(json: string): SeasonalCheck | null {
       out[visa] = { share, cases, quarters };
     }
   }
+  const h2a = (visas as Record<string, { pageMethod?: string; quarters?: unknown[] } | undefined>)["H-2A"];
+  const byQuarter: NonNullable<SeasonalCheck["h2aQuarters"]> = [];
+  for (const q of h2a?.quarters ?? []) {
+    const { from, to, methods } = q as { from?: unknown; to?: unknown; methods?: Record<string, { cases?: unknown; middleHalfShare?: unknown }> };
+    const m = methods?.[h2a?.pageMethod ?? ""];
+    const share = m?.middleHalfShare;
+    const cases = m?.cases;
+    if (typeof from === "string" && typeof to === "string" && typeof share === "number" && share >= 0 && share <= 1 && isInt(cases) && cases > 0) {
+      byQuarter.push({ from, to, share, cases });
+    }
+  }
+  if (byQuarter.length) out.h2aQuarters = byQuarter;
   const tests = (d as { h2bGroups?: unknown[] } | null)?.h2bGroups;
   const g = (Array.isArray(tests) ? tests[tests.length - 1] : undefined) as
     | { season?: string; decided?: number; groups?: { middleHalfShare?: number; typicalMissDays?: number } }

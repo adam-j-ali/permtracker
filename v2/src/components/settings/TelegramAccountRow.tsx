@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useAction, useMutation, useQuery } from "convex/react";
-import { ArrowSquareOutIcon, CopyIcon, TelegramLogoIcon, WarningIcon } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, CopyIcon, WarningIcon } from "@phosphor-icons/react";
+import { BrandMark } from "@/components/ui/brand-mark";
 
 import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
@@ -88,7 +89,7 @@ export function TelegramAccountRow() {
             </Button>{" "}
             <Button asChild variant="outline" className="min-h-[44px]">
               <a href={made.url} target="_blank" rel="noopener noreferrer">
-                <TelegramLogoIcon weight="bold" aria-hidden="true" />{" "}
+                <BrandMark brand="telegram" />{" "}
                 Open Telegram{" "}
                 <ArrowSquareOutIcon weight="bold" aria-hidden="true" />
                 <span className="sr-only"> (opens in a new tab)</span>
@@ -102,7 +103,7 @@ export function TelegramAccountRow() {
             Link your Telegram chat with our bot to see your road and your alerts there with /mine.
           </p>{" "}
           <Button type="button" variant="outline" className="min-h-[44px]" onClick={makeCode} loading={busy}>
-            <TelegramLogoIcon weight="bold" aria-hidden="true" />{" "}
+            <BrandMark brand="telegram" />{" "}
             Connect Telegram
           </Button>
         </>

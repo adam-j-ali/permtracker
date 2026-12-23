@@ -19,6 +19,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { formatAsOf, formatDay } from "@/lib/dolFormat";
 import { daysBetween, easternDay } from "@convex/lib/time";
+import { monthYear } from "@convex/lib/months";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { daysToAnchor } from "@/lib/predictionLedger";
 import { HORIZONS, PWD_BEFORE_FIX, TOO_EARLY, tooEarly, withoutPace, type Cell } from "@/lib/scorecard/score";
@@ -454,6 +455,33 @@ export default async function EstimateScorecardPage() {
         ) : (
           <p className="mt-4 text-base text-soft">The first of these are recorded the morning after this section went live.</p>
         )}{" "}
+        {checks?.h2aQuarters ? (
+          <>
+            <h3 className="mt-8 font-heading text-xl font-bold">
+              <KeepWhole>{"The H-2A test, by the quarter the application was filed"}</KeepWhole>
+            </h3>{" "}
+            <ScrollBox cue label="The H-2A test by filing quarter" className="mt-3">
+              <table className="w-full border-collapse text-left text-base">
+                <thead>
+                  <tr className="border-b-2 border-border">
+                    <th scope="col" className="py-2 pr-3 font-bold">Filed{" "}</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-bold">Tested{" "}</th>
+                    <th scope="col" className="py-2 text-right font-bold">Landed in the middle half{" "}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {checks.h2aQuarters.map((q) => (
+                    <tr key={q.from} className="border-b border-border/40">
+                      <td className="py-2 pr-3">{`${monthYear(q.from.slice(0, 7))} to ${monthYear(q.to.slice(0, 7))}`}{" "}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{formatInt(q.cases)}{" "}</td>
+                      <td className="py-2 text-right tabular-nums">{pct(q.share)}{" "}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </ScrollBox>
+          </>
+        ) : null}{" "}
         <FinePrint summary="How these are graded">
           <KeepWhole>
             {"The wage-request estimate names a month, so it’s graded against the middle of the month, and the " +
