@@ -5,7 +5,7 @@ import { recordError } from "./lib/errorRecording";
 import { createLogger } from "./lib/logging";
 import { botUsername, callTelegram, tokenReady, webhookSecret } from "./lib/telegramDelivery";
 import { menuCommands } from "./lib/telegramCommands";
-import { telegramAccountLinkOn } from "./lib/telegramAccount";
+import { helpParts } from "./telegramAlerts";
 import { TELEGRAM_ON } from "../src/lib/alertChannels";
 
 /**
@@ -73,8 +73,8 @@ export const connect = internalAction({
     // every run, so a change to them reaches Telegram by the next day whether or not the webhook moved. A refusal here
     // costs nothing that matters, so it's only logged.
     for (const [method, body] of [
-      // The account commands only while linking is on (convex/lib/telegramCommands.ts).
-      ["setMyCommands", { commands: menuCommands(telegramAccountLinkOn()) }],
+      // The account commands and /month only while their switches are on (convex/lib/telegramCommands.ts).
+      ["setMyCommands", { commands: menuCommands(helpParts()) }],
       ["setMyDescription", { description: DESCRIPTION }],
       ["setMyShortDescription", { short_description: SHORT_DESCRIPTION }],
     ] as const) {

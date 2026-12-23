@@ -46,9 +46,8 @@ describe("alert topics", () => {
   });
 
   it("say which topics each channel doesn't carry yet", () => {
-    // A filing month follow is email only (convex/monthAlerts.ts): its one email answers it. A posted time follow is
-    // email only too (convex/postedAlerts.ts).
-    expect(topicsWithout("telegram")).toEqual(["month", "posted", "policy"]);
+    // A filing month follow has no browser notification; a posted time follow is email only (convex/postedAlerts.ts).
+    expect(topicsWithout("telegram")).toEqual(["posted", "policy"]);
     expect(topicsWithout("push")).toEqual(["month", "posted", "policy"]);
   });
 });

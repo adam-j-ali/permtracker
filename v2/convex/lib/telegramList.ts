@@ -5,7 +5,7 @@
  * /list's words, in any order, each one of:
  * - a kind: cases (or dol) and each program (perm, wage, lca, h-2, h-1b), receipts (or uscis) and each form by its
  *   number or a name people use (i-485, ead, niw: convex/lib/roadNumbers.ts `formOfWords`), blocks, bulletin, queue,
- *   employers. Two kinds keep either.
+ *   month (a USCIS form's filing month), employers. Two kinds keep either.
  * - a status, on the cases and receipts that have one read: approved (or certified), denied, rfe (or rfi), decided,
  *   pending (or open, waiting). Two statuses keep either; a kind and a status keep both.
  * - a sort: newest (the newest news first), oldest (the order followed, the default), number (A to Z).
@@ -37,7 +37,7 @@ export interface ChatFollow {
 }
 
 export type ListSort = "followed" | "newest" | "number";
-type Kind = "case" | FlagProgram | "h1b" | "receipt" | "block" | "bulletin" | "queue" | "employer";
+type Kind = "case" | FlagProgram | "h1b" | "receipt" | "block" | "bulletin" | "queue" | "month" | "employer";
 type State = "approved" | "denied" | "evidence" | "decided" | "open";
 
 export interface ListAsk {
@@ -84,6 +84,8 @@ const KIND_WORDS = new Map<string, Kind>([
   ["lines", "bulletin"],
   ["queue", "queue"],
   ["queues", "queue"],
+  ["month", "month"],
+  ["months", "month"],
   ["employer", "employer"],
   ["employers", "employer"],
 ]);
@@ -182,6 +184,7 @@ function isKind(f: ChatFollow, kind: Kind): boolean {
     case "block":
     case "bulletin":
     case "queue":
+    case "month":
     case "employer":
       return t.kind === kind;
     case "h1b":
@@ -191,8 +194,9 @@ function isKind(f: ChatFollow, kind: Kind): boolean {
   }
 }
 
-/** A receipt follow's form, or a block follow's: the form whose cases it watches. */
-const formOf = (f: ChatFollow): string | null => (f.target.kind === "receipt" ? (f.form ?? null) : f.target.kind === "block" ? (f.target.form ?? null) : null);
+/** A receipt follow's form, or a block's or a filing month's: the form whose cases it watches. */
+const formOf = (f: ChatFollow): string | null =>
+  f.target.kind === "receipt" ? (f.form ?? null) : f.target.kind === "block" || f.target.kind === "month" ? (f.target.form ?? null) : null;
 
 const DENIED_GROUPS = new Set(["denied", "rejected", "revoked"]);
 
