@@ -14,11 +14,14 @@ export function StepAnswer({
   step,
   h,
   also,
+  children,
 }: {
   step: string;
   h: OfficialHeadline | null | undefined;
   /** One more line under the date: the agency's own figure beside ours, where the page's title carries it. */
   also?: string | null;
+  /** A line of the page's own, under the figures and inside their card. */
+  children?: React.ReactNode;
 }) {
   if (!h) return null;
   const answer = answerOf(step, h);
@@ -49,6 +52,7 @@ export function StepAnswer({
         </div>
       ) : null}
       </div>
+      {children}
     </div>
   );
 }
