@@ -39,6 +39,10 @@ check("the load has 25 minutes after its budget to write its figures and its res
       kill_min - budget_min >= 25, f"budget {budget_min}m, killed at {kill_min}m")
 check("a kill is told apart from a refused file", "124" in step and "ran past" in step)
 
+before_load = step[: step.index("ingest_uscis_sample.py load")]
+check("the load waits for the night's backup, which reads the whole database",
+      "is-active permtracker-backup.service" in before_load)
+
 timer = (HERE / "systemd" / "permtracker-uscis@uscis-sample.timer").read_text()
 slots = [(int(h), int(m)) for h, m in re.findall(r"OnCalendar=\*-\*-\* (\d\d):(\d\d):00 America/New_York", timer)]
 full = [s for s in slots if s[0] in night_hours]

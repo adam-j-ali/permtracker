@@ -31,6 +31,7 @@ that keeps failing.
 from __future__ import annotations
 
 import argparse
+import bisect
 import datetime
 import json
 import pathlib
@@ -240,8 +241,8 @@ def active_through(db, today: datetime.date) -> str | None:
                           "ON s.case_number = e.case_number WHERE e.to_status IN ('CERTIFIED', 'DENIED') "
                           "AND e.changed_at >= ?", [int(since.timestamp() * 1000)])
     return active_cutoff([r[0] for r in rows])
-# The full pass starts at one of this many slices, a different one each day, so
-# a pass that runs out of time never leaves the same cases unchecked twice.
+# The full pass starts at one of this many slices, a different one each day, unless the last one stopped partway:
+# then it starts where that one stopped (full_pass_order).
 FULL_PASS_SLICES = 7
 # The note a walk writes when the budget, not the cap, stopped it. Pinned
 # byte-identical by test_ingest_health.py, whose streak check reads it.
@@ -2219,6 +2220,51 @@ def rotated(todo: list[str], day: datetime.date, slices: int = FULL_PASS_SLICES)
     return todo[start:] + todo[:start]
 
 
+# Where a full pass stopped partway: the case the next one starts at. Dec 23 2026: a locked database ended the 4:10 AM
+# pass at 26,000 of 462,209 cases, and the next day's slice would have begun 66,000 cases past the ones it never asked.
+FULL_PASS_PLACE = "full_pass_place"
+
+
+def full_pass_order(todo: list[str], place: str | None, day: datetime.date) -> list[str]:
+    """Every case once, the longest unchecked first: from the place the last full pass stopped at, wrapping round. With
+    no place (the last one finished), the day's slice. `todo` is sorted; a place whose case is gone starts at the next."""
+    if not place or not todo:
+        return rotated(todo, day)
+    start = bisect.bisect_left(todo, place) % len(todo)
+    return todo[start:] + todo[:start]
+
+
+def read_place(db) -> str | None:
+    """The stored place, or None. A place that can't be read costs the order, never the pass."""
+    try:
+        place = (read_doc(db, FULL_PASS_PLACE) or {}).get("next")
+        return place if isinstance(place, str) and place else None
+    except Exception as exc:  # noqa: BLE001
+        log(f"NOT reading the last full pass's place: {exc}")
+        return None
+
+
+def write_place(db, place: str | None) -> None:
+    """Store where a full pass is, None once it has been all the way round. A refused write never fails the pass."""
+    try:
+        write_doc(db, FULL_PASS_PLACE, {"next": place})
+    except Exception as exc:  # noqa: BLE001
+        log(f"NOT storing the full pass's place: {exc}")
+
+
+def flush_or_hold(db, updates: list, events: list) -> bool:
+    """flush() in the middle of a pass. A database still locked after lib_db's own waiting keeps the moves in hand for
+    the next flush, and the pass goes on asking DOL; any other failure is raised. True when nothing is left in hand."""
+    try:
+        flush(db, updates, events)
+        return True
+    except RuntimeError as exc:
+        if "SQLITE_BUSY" not in str(exc):
+            raise
+        log(f"  the database is still locked; {len(updates):,} moves held for the next write")
+        return False
+
+
 def sweep_run_status(*, todo: int, checked: int, truncated: bool, tail_failed: int) -> str:
     """The run row's status. Cases to check and none answered is a failure
     (DOL refused from the first batch, or its answers changed shape); a sweep
@@ -2507,7 +2553,12 @@ def main() -> int:
     rows = {r[0]: r[1:] for r in query_rows(db, sql, sql_args)}
     todo = sorted(rows)
     if args.full and not args.limit and not args.offset:
-        todo = rotated(todo, datetime.date.fromisoformat(et_today()))
+        place = read_place(db)
+        todo = full_pass_order(todo, place, datetime.date.fromisoformat(et_today()))
+        if place:
+            log(f"the last full pass stopped partway; this one starts at {todo[0] if todo else 'nothing'}")
+    keeps_place = bool(args.full and not args.limit and not args.offset)
+    stopped_at: int | None = None     # the first case a pass that stops partway never got an answer for
     pass_mode = "full" if args.full else "pending" if args.pending else "active" if args.active else None
     loop_deadline = t0 + SWEEP_BUDGET_MIN[pass_mode] * 60 if pass_mode else None
     log(f"{len(todo):,} cases to check, {BATCH} per request "
@@ -2533,6 +2584,7 @@ def main() -> int:
     for i in range(0, len(todo), BATCH):
         if loop_deadline is not None and time.monotonic() >= loop_deadline:
             budget_stopped = True
+            stopped_at = i
             log(f"  {BUDGET_NOTE} ({SWEEP_BUDGET_MIN[pass_mode]} minutes) after {i:,} of "
                 f"{len(todo):,}; the rest wait for the next pass")
             break
@@ -2549,8 +2601,8 @@ def main() -> int:
             # DOL publishes maintenance windows. Three failures in a row is the
             # far end being down, and continuing is just noise in their logs.
             if fails >= 3:
-                flush(db, updates, events)
                 truncated = True
+                stopped_at = i - (fails - 1) * BATCH
                 log("  three consecutive failures; stopping cleanly. Re-run to resume.")
                 break
             time.sleep(5)
@@ -2591,12 +2643,16 @@ def main() -> int:
         missing += len(chunk) - len(seen)
 
         if (i // BATCH) % 40 == 0 and i:
-            flush(db, updates, events)
+            # The place moves only past cases whose moves are written, so a pass that's killed is carried on from here.
+            if flush_or_hold(db, updates, events) and keeps_place and i + BATCH < len(todo):
+                write_place(db, todo[i + BATCH])
             log(f"  {i:,}/{len(todo):,}  moved={moved:,}  missing={missing:,}  "
                 f"written={written['u']:,}")
         time.sleep(PACE_S)
 
     flush(db, updates, events)
+    if keeps_place and todo:
+        write_place(db, None if stopped_at is None else todo[stopped_at])
     log("")
     log(f"checked   {checked:,}")
     log(f"moved     {moved:,}")

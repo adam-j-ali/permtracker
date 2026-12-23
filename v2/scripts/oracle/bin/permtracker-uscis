@@ -622,6 +622,13 @@ case "$job" in
       [ "$(systemctl is-active permtracker-db-refresh.service 2>/dev/null)" = activating ] || break
       sleep 30
     done
+    # Then for the night's backup (at most 30 minutes). Its dump is one long read, and rows written beside it pile up in
+    # the database's log until it ends; on Dec 21 and 23 2026 the database was then locked, for two minutes the second
+    # time, which ended this load and the 4:10 AM sweep. The backup alone takes about 30 minutes, 59 beside this load.
+    for _ in $(seq 1 60); do
+      [ "$(systemctl is-active permtracker-backup.service 2>/dev/null)" = activating ] || break
+      sleep 30
+    done
     lrc=0
     timeout 70m nice -n 10 python3 scripts/ingest_uscis_sample.py load "${2:-/srv/permtracker/inbox/uscis-sample}" || lrc=$?
     if [ "$lrc" -eq 0 ]; then
