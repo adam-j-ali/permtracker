@@ -3,6 +3,7 @@
 import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { FigurePlate } from "@/components/tools/FigurePlate";
+import { searchRows } from "@/lib/search/rowsHref";
 import { formatInt } from "@/lib/format";
 import { formatShareOf } from "@convex/lib/format";
 import { monthSpanWords } from "@/lib/timeFrame";
@@ -30,7 +31,7 @@ function column([month, counts]: PostMonth): Column {
 }
 
 /** Visas issued at one post: the total for the months picked in a sentence, then their columns. */
-export function PostVisasByMonth({ post, months }: { post: string; months: PostMonth[] }) {
+export function PostVisasByMonth({ post, months, search = false }: { post: string; months: PostMonth[]; search?: boolean }) {
   const first = months[0]![0];
   const newest = months[months.length - 1]![0];
   const { pick, span, set } = useMonthFrame(first, newest);
@@ -59,7 +60,10 @@ export function PostVisasByMonth({ post, months }: { post: string; months: PostM
         <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual={`Last ${months.length} months`} label="Pick the months of visas issued" />
       </div>{" "}
       <ColumnChart
-        columns={months.map(column)}
+        columns={months.map((m) => ({
+            ...column(m),
+            href: search && m[1] ? searchRows("iv-issued", { dim: "post", place: post, month: m[0] }) : undefined,
+          }))}
         label={`Immigrant visas issued in ${post} each month`}
         first={monthTick(first) ?? ""}
         last={monthTick(newest) ?? ""}

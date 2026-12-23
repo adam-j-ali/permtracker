@@ -21,6 +21,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
 
+import { searchOn } from "@/lib/search/switch";
+import { searchRows } from "@/lib/search/rowsHref";
 import { withSocialCard } from "@/lib/socialCard";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -329,6 +331,7 @@ export default async function I140AwaitingVisaPage() {
                 const all = allYears.find((a) => a.fy === y.fy);
                 return {
                   key: String(y.fy),
+                  href: searchOn() ? searchRows("uscis-i140-class-country", { country: "India", preference: "ALL", fy: String(y.fy) }) : undefined,
                   label: `FY${y.fy}`,
                   sub: `${n(y.approved)} approved, ${n(y.denied)} denied, ${n(y.pending)} pending${y.denialRate !== null ? `, ${(y.denialRate * 100).toFixed(1)}% of decided denied` : ""}`,
                   value: y.total,

@@ -1235,7 +1235,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               lede={`${formatInt(firstCards.all)} first work permit applications were pending on ${longDate(pendingNow.end)}, and ${formatInt(firstCards.long)} of them had waited ${LONG_WAIT_DAYS} days or more.`}
             >
               <SearchParamsBoundary>
-                <PendingWorkPermits quarters={pending} />
+                <PendingWorkPermits quarters={pending} search={searchOn()} />
               </SearchParamsBoundary>
             </PageSection>
           ) : null}{" "}
