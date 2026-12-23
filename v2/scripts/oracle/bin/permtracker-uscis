@@ -347,6 +347,14 @@ case "$job" in
       fi
     else
       rc=1; fail ingest_uscis_posted_times.py "exited non-zero or ran past 20m"
+    fi
+    # The receipts, the bulletin and the consulates, read back from their stored copies and their pages: each has to say
+    # its source's newest day. Twice a day, hours from any of their loads. It records what it found itself (exit 3), so
+    # only a crash or a timeout is recorded here.
+    timeout 5m python3 scripts/check_in_step.py --sources --base http://127.0.0.1:8081; src=$?
+    if [ "$src" -ne 0 ]; then
+      rc=1
+      [ "$src" -eq 3 ] || fail "check_in_step.py:sources" "the read-back of the receipts, the bulletin and the consulates stopped before it finished"
     fi ;;
   # SAM.gov's exclusions of PERM sponsors (Oct 31 2026): one public file a day, no key. Read weekly; pages whose
   # exclusions moved rebuild through nginx.

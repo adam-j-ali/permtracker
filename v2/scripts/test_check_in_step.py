@@ -59,5 +59,47 @@ class Door:
 
 check("a page is read from the answer the audit's fetch gives, and a refusal reads as nothing",
       (cs.page_html(Door(200), "/x"), cs.page_html(Door(404), "/x")) == ("<p>held</p>", ""))
+# The receipts, the bulletin and the consulates: each page names the source's newest day, and each stored copy holds it.
+db.script([
+    "CREATE TABLE perm_docs (key TEXT PRIMARY KEY, json TEXT)",
+    "CREATE TABLE uscis_sample_block_rows (kind TEXT, block TEXT, as_of TEXT, json TEXT)",
+    "CREATE TABLE visa_bulletins (bulletin_month TEXT)", "CREATE TABLE iv_scheduling (as_of TEXT)",
+    "CREATE TABLE visa_issuances (dim TEXT, month TEXT)",
+    "INSERT INTO visa_bulletins VALUES ('2026-12'), ('2027-01')", "INSERT INTO iv_scheduling VALUES ('2026-11-05'), ('2026-12-08')",
+    "INSERT INTO visa_issuances VALUES ('post','2026-02'), ('country','2026-03')",
+    "INSERT INTO uscis_sample_block_rows VALUES ('online','IOE09000','2026-12-22','{}'), ('online','IOE09100','2026-12-22','{}'), ('paper','LIN24','2026-12-22','{}')",
+    *(f"INSERT INTO perm_docs VALUES ('{k}', '{{\"as_of\":\"{d}\"}}')" for k, d in [
+        ("uscis_sample", "2026-12-22"), *((k, "2026-12-22") for k in cs.NIGHTLY), *((k, "2026-12-21") for k in cs.HISTORY)]),
+])
+SITE = {
+    "/visa-bulletin": "<p>The newest bulletin is <!-- -->January 2027<!-- -->&#x27;s, with</p>",
+    "/visa-bulletin/family": "<p>printed in 189 bulletins from April 2011 to January 2027</p>",
+    "/embed/visa-bulletin": "<p>bulletins published between October 2015 and January 2027</p>",
+    "/today": "<p>EB-2, rest of world, in the <b>January 2027</b> bulletin</p>",
+    "/consular-posts": "<script>State's update of November 5, 2026</script><p>State&#x27;s update of December 8, 2026</p>",
+    "/consular-posts/mumbai": "<p>8 months back, State&#x27;s update of December 8, 2026</p>",
+    "/visa-issuances": "<p>consulates issued 26,483 immigrant visas in February 2026</p>",
+    "/uscis-receipt-blocks": "<h2>Where the sample sees approvals, <!-- -->December 22, 2026</h2>",
+    "/uscis-receipt-blocks/IOE09100": "<h2>How receipt numbers that start IOE09100 are moving, December 22, 2026</h2>",
+}
+
+
+def behind(**change: str) -> dict[str, list[str]]:
+    pages = {**SITE, **{k.replace("__", "/").replace("_", "-"): v for k, v in change.items()}}
+    return {k: v for k, v in cs.sources_behind(db, lambda p: pages.get(p, "")).items() if v}
+
+
+check("every copy and page on its source's newest day is in step", behind() == {}, behind())
+got = behind(__visa_bulletin="<p>The newest bulletin is December 2026&#x27;s</p>", __consular_posts="")
+check("a page still on last month's bulletin is named, and one that couldn't be read never passes",
+      got == {"the bulletin pages": ["/visa-bulletin says December 2026, not January 2027"], "the consulate pages": ["/consular-posts couldn't be read"]}, got)
+got = behind(__today="<p>reworded</p>")
+check("a page whose words changed says so instead of passing", got == {"the bulletin pages": ["/today doesn't say its day where this looks for it"]}, got)
+db.script(["UPDATE uscis_sample_block_rows SET as_of = '2026-12-21' WHERE kind = 'paper'",
+           "UPDATE perm_docs SET json = '{\"as_of\":\"2026-12-19\"}' WHERE key IN ('uscis_sample_months', 'uscis_sample_next')"])
+got = behind()
+check("a figure and a block row from an earlier load are named, the history's own two days allowed", got == {"the receipt sample's copies": [
+    "uscis_sample_months is from 2026-12-19, not 2026-12-22", "uscis_sample_next is from 2026-12-19, more than 2 days before 2026-12-22",
+    "1 paper block rows are from before 2026-12-22"]}, got)
 print(f"{len(failures)} failure(s)")
 sys.exit(1 if failures else 0)

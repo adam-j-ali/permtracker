@@ -204,3 +204,18 @@ Design:
 	⁃	delete case at bottom (most is as is)
 
 ASK HER ABOUT EMAIL AND NOTIS AND CALENDAR
+
+
+CHECKED AGAINST THE CODE (Dec 22 2026: every date rule above, read beside convex/lib/perm, src/lib/forms/date-constraints.ts and convex/lib/deadlineEnforcementHelpers.ts; convex/lib/perm/permFlowDocument.test.ts holds the numbers)
+	1.	The same in both: the PWD rule, the PWD expiration, every recruitment window and its last day, both Sunday rules, the notice's 10 business days, the job order's 30 days, the ETA 9089 window, the certification's last day, the I-140 dates, the RFI's 30 days, one open RFI or RFE at a time, the audit answer, the denial and BALCA days, and what clears or refills when an earlier date changes
+	2.	Where the code says more than the text above
+	⁃	a professional case's latest additional step may run into the 30-day wait: it only has to end within 180 days of the first step, and by pwded while pwded still limits the case (20 CFR 656.17(e)(1)(ii)). The other two keep the 150-day limit
+	⁃	a professional journal ad may stand in for the 2nd Sunday ad. It can come out on any day, before or after the Sunday ad, and both may run to the end of recruitment
+	⁃	the job order's start day counts as day 1, so its 30th day is the start + 29
+	⁃	the notice of filing's last start is 10 business days before recruitment has to end, so the posting itself fits
+	⁃	the certification's last day is the certification + 179, the date DOL prints: DOL counts the certification day as day 1
+	⁃	a missed deadline closes a case by itself only when the account has turned that on in Settings. Otherwise it's flagged and nothing is closed
+	3.	Where the code is looser than the text above, on purpose
+	⁃	the case form's calendar stops at today for the PWD filing date, but a save accepts a planned one
+	⁃	an RFI or RFE answered after its due day is saved with a warning, since it records what happened
+	⁃	the case form's calendar starts the day after pwddd for every recruitment step, but a save accepts an earlier step, and the PWD rule then holds the ETA 9089 to pwded

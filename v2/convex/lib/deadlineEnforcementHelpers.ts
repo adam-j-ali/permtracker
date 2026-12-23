@@ -116,7 +116,7 @@ export interface DeadlineViolation {
   reason: string;
   /** Suggested remediation action */
   suggestedAction: SuggestedAction;
-  /** Whether restart is viable (PWD has >60 days remaining) */
+  /** Whether a restart is viable (the PWD is still valid, so recruitment can begin again) */
   canRestart: boolean;
 }
 
