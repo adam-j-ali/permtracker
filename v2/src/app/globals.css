@@ -1027,8 +1027,7 @@ html:has(.chapter-ground) {
 .detail-card-link { display: block; text-decoration: none; color: inherit; }
 .detail-card-link .detail-card { transition: border-color 150ms; }
 .detail-card-link:hover .detail-card { border-color: var(--input); }
-.detail-card-link:focus-visible { outline: none; }
-.detail-card-link:focus-visible .detail-card { outline: 2px solid var(--ring); outline-offset: 2px; }
+.detail-card-link:has(> a:focus-visible) .detail-card { outline: 2px solid var(--ring); outline-offset: 2px; }
 
 /* Requirements list */
 .req-item { display: flex; gap: 8px; font-size: 1rem; overflow-wrap: break-word; word-break: break-word; min-width: 0; }

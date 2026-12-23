@@ -21,6 +21,7 @@ import { RuleHint } from "./RuleHint";
 import type { CaseDetailData } from "./case-detail-types";
 import { fmtISODate, fmtISOShort, computeWindowStatus } from "./case-detail-utils";
 import { WindowCard } from "./WindowCard";
+import { CardEditLink } from "./CardEditLink";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ShowAll } from "@/components/ui/show-all";
 
@@ -199,7 +200,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
       <div>
         <div className="recruit-grid">
           {/* Job Order */}
-          <Link href={buildEditUrl(caseData._id, "jobOrderStartDate")} className="detail-card-link" title="Edit in case form">
+          <CardEditLink href={buildEditUrl(caseData._id, "jobOrderStartDate")}>
             <div className="detail-card">
               <div className="detail-card-head ch-rec">
                 <h2 className="flex items-center gap-1.5">
@@ -249,10 +250,10 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                 )}
               </div>
             </div>
-          </Link>
+          </CardEditLink>
 
           {/* Sunday Ads */}
-          <Link href={buildEditUrl(caseData._id, "sundayAdFirstDate")} className="detail-card-link" title="Edit in case form">
+          <CardEditLink href={buildEditUrl(caseData._id, "sundayAdFirstDate")}>
             <div className="detail-card">
               <div className="detail-card-head ch-rec">
                 <h2 className="flex items-center gap-1.5">
@@ -297,10 +298,10 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                 )}
               </div>
             </div>
-          </Link>
+          </CardEditLink>
 
           {/* Notice of Filing */}
-          <Link href={buildEditUrl(caseData._id, "noticeOfFilingStartDate")} className="detail-card-link" title="Edit in case form">
+          <CardEditLink href={buildEditUrl(caseData._id, "noticeOfFilingStartDate")}>
             <div className="detail-card">
               <div className="detail-card-head ch-rec">
                 <h2 className="flex items-center gap-1.5">
@@ -333,7 +334,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                 )}
               </div>
             </div>
-          </Link>
+          </CardEditLink>
 
           {/* Additional Methods */}
             <div className="detail-card">

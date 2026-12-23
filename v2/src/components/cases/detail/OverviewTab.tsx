@@ -5,7 +5,6 @@ import { getUrgencyLevel } from "@/lib/status/urgency";
 import { useState, type ReactNode } from "react";
 import { offeredWageWarning } from "@convex/lib/offeredWage";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { ArrowCircleRightIcon, ArrowRightIcon, CaretDownIcon, FlagIcon } from "@phosphor-icons/react";
 import type { Id } from "@convex/_generated/dataModel";
 import { calculateNextAction, calculateNextDeadline } from "./next-up-section.utils";
@@ -39,6 +38,7 @@ import { buildEditUrl, buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import type { CaseDetailData } from "./case-detail-types";
 import { fmtISODate, fmtCurrency } from "./case-detail-utils";
 import { PublicNumber } from "./PublicNumber";
+import { CardEditLink } from "./CardEditLink";
 import { dolCasePageHref } from "@/lib/cases/publicLinks";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { pushWithProgress } from "@/lib/navigationProgress";
@@ -197,7 +197,7 @@ export function OverviewTab({
               ) : road === "petition" ? (
                 <I140PetitionCard caseData={caseData} />
               ) : (
-              <Link href={buildEditUrl(caseData._id, "pwdFilingDate")} className="detail-card-link" title="Edit in case form">
+              <CardEditLink href={buildEditUrl(caseData._id, "pwdFilingDate")}>
                 <div className="detail-card">
                   <div className="detail-card-head ch-pwd">
                     <h2 className="flex items-center gap-1.5">
@@ -268,7 +268,7 @@ export function OverviewTab({
                     </div>
                   </div>
                 </div>
-              </Link>
+              </CardEditLink>
               )}
             </div>
 
