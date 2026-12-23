@@ -44,6 +44,10 @@ import { lookupNames, type KindMatches } from "@/lib/search/nameLookup";
 import { namesIn, onPasteLines } from "@/lib/search/nameList";
 import { batchOf, NUMBERS_TEXT_MAX } from "@/lib/search/numbers";
 import { idOf } from "@/lib/search/plan";
+import { FILINGS_FROM } from "@/lib/filingDay";
+import { readQuery } from "@/lib/universalQuery";
+import { easternDay } from "@convex/lib/time";
+import { longDate } from "@convex/lib/months";
 import { recordSearch } from "@/lib/search/recentSearches";
 import { KIND_NOUN } from "@/lib/search/suggestTypes";
 import { understand } from "@/lib/search/understand";
@@ -145,9 +149,15 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
   }, [focused, questions]);
   const asked = !record && !listed && typed.length >= 4 ? (questions?.questionFor(typed) ?? null) : null;
   const asQuestion = asked !== null && questions!.readsAsQuestion(typed);
+  // A whole day the site has a page for ("Jul 16 2026", "7/16/2026").
+  const dayRead = typed ? readQuery(typed, easternDay()) : null;
+  const dayValue = dayRead?.kind === "date" ? dayRead.value : null;
+  const dayHref = dayRead?.kind === "date" ? dayRead.href : null;
+  const filedOn = dayValue && dayHref ? dayValue : null;
+
   // The words a name can be (none in a question): the times, programs and outcomes taken out, any state left in, as the route reads them.
   const read = record || listed || asQuestion ? null : understand(typed, { states: false });
-  const words = read && read.kind === "search" && !receiptish && !namesIn(typed) && nameLike(typed) ? (read.query.text ?? "").slice(0, SEARCH_TEXT_MAX) : "";
+  const words = read && read.kind === "search" && !receiptish && !filedOn && !namesIn(typed) && nameLike(typed) ? (read.query.text ?? "").slice(0, SEARCH_TEXT_MAX) : "";
   const asking = words.length >= 2;
 
   // The name lookup sits behind Cloudflare's browser check: a box in use gets its clearance while the reader types.
@@ -189,6 +199,13 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
       out.push({ id: "action", group: "", label: `Look up ${listed} case numbers`, note: "As one list you can sort and filter", icon: MagnifyingGlassIcon, action: true });
     } else if (asked && asQuestion) {
       out.push({ id: "action", group: "", label: asked.says?.short ?? asked.question, note: "Answered here", href: asked.page, icon: QuestionIcon, action: true });
+    } else if (filedOn) {
+      // A day alone is a filing day, and two kinds of request are filed on one: the reader picks which.
+      const said = longDate(filedOn) ?? filedOn;
+      out.push({ id: "perm-day", group: "", label: `A PERM case filed ${said}`, note: "That day's cases and where they stand", href: dayHref!, icon: FileTextIcon });
+      if (filedOn >= FILINGS_FROM) {
+        out.push({ id: "pwd-day", group: "", label: `A wage request filed ${said}`, note: "That day's requests and where they stand", href: `${dayHref}?kind=pwd`, icon: FileTextIcon });
+      }
     } else {
       out.push({ id: "action", group: "", label: `Search for “${typed}”`, icon: MagnifyingGlassIcon, action: true });
     }
@@ -220,7 +237,7 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
       out.push({ id: `guess ${s.href}`, group: "Did you mean", label: s.name, note: `${KIND_NOUN[s.kind]}, ${filings(s.cases)}`, href: s.href });
     }
     return out;
-  }, [typed, record, recordHref, listed, asked, asQuestion, recents, kinds, guess.suggestions, shown]);
+  }, [typed, record, recordHref, listed, asked, asQuestion, recents, kinds, guess.suggestions, shown, filedOn, dayHref]);
 
   const open = focused && !dismissed && options.length > 0;
   // A new set of rows starts on the first, the row Enter takes anyway.
