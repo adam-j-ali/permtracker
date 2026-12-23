@@ -267,7 +267,7 @@ export default function PrivacyPage() {
                     "receipt number, the days it was filed, its biometrics appointment and its decision, and the day " +
                     "you re-registered, with your work permit’s receipt and dates as on any case. We use them only to" +
                     " show your case’s steps, to show the re-registration window the Federal Register sets for your " +
-                    "country, and in your Monday email; an I-821 receipt you add is checked on USCIS’s Case Status " +
+                    "country, to remind you of it, and in your Monday email; an I-821 receipt you add is checked on USCIS’s Case Status " +
                     "page for its alert, like any receipt you add. We never ask for your A-number, and none of this " +
                     "shows on any public page"}
                 </KeepWhole>
@@ -277,8 +277,8 @@ export default function PrivacyPage() {
                   {"For a DACA case, if you enter them: your I-821D’s receipt number and the day it was filed, " +
                     "whether it’s a first request or a renewal, the dates of your biometrics appointment and the " +
                     "decision, the day your DACA ends, and the day you filed to renew it. We use them only to show " +
-                    "your case’s steps, to show when USCIS recommends filing your renewal, and to email you when " +
-                    "USCIS moves your I-821D. We never ask for your A-number, and none of this shows on any public " +
+                    "your case’s steps, to show when USCIS recommends filing your renewal, to remind you of them, " +
+                    "and to email you when USCIS moves your I-821D. We never ask for your A-number, and none of this shows on any public " +
                     "page"}
                 </KeepWhole>
               </li>{" "}
@@ -420,6 +420,18 @@ export default function PrivacyPage() {
                     " the dates it gave and what it was based on) until the step is decided, then compare it with " +
                     "what happened, to measure how accurate each kind of estimate is. We publish only the totals, " +
                     "never your case"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"We also keep the last estimate your Monday email gave for each case, so the next email can tell you " +
+                    "when it moved"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"If you gave a case a name, that name is in the emails and notifications we send you about it, " +
+                    "including the subject line and a notification’s title, which can show on a locked screen"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -2528,7 +2540,8 @@ export default function PrivacyPage() {
               You can ask us to email you when USCIS changes the status of a receipt. Apart from the one reminder to confirm, nothing else is sent until you
               confirm from the email we send you, and you can stop at any time. If you&apos;re signed in with a
               confirmed address and choose &quot;Email me changes&quot; on a receipt saved on your case, that alert
-              starts at once, with the same link to stop it in every email.
+              starts at once, with the same link to stop it in every email. The same is true of receipt numbers you
+              paste into your account&apos;s list.
             </p>{" "}
             <p className="text-soft leading-relaxed">
               You can also have your browser notified of a receipt&apos;s changes with no email address. We check that
