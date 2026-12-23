@@ -768,6 +768,13 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "Every US immigration judge who decided removal cases in the newest fiscal year, from the Justice Department's monthly EOIR case file: how many each decided, how the decisions ended (ordered removed, protection granted, relief granted, voluntary departure, terminated), removal orders in absentia, the court where each decided most, and each year's count. A judge's outcomes follow the cases the court assigns, so they describe that courtroom, not how a new case will go.",
   },
   {
+    path: "/immigration-appeals",
+    sitemap: 135,
+    llms: "data",
+    about:
+      "How long an appeal to the Board of Immigration Appeals (BIA) takes, from the Justice Department's monthly EOIR case file: the share of appeals decided within 90 days, 180 days and a year, for people detained and not detained and for the person's appeals and the government's, with appeals still waiting counted as waiting; how many of the appeals filed in each quarter are decided so far; how many are waiting, by kind and by the year they were filed; appeals filed and decided each fiscal year; and how they end (the judge's decision stands, sent back to the judge, withdrawn). It also covers bond appeals, motions to reopen and appeals of denied family visa petitions such as the I-130. The median of the decided appeals leaves out the ones still waiting, so it understates the wait. Totals only: no person or case is named.",
+  },
+  {
     path: "/uscis-decisions",
     sitemap: 110,
     card: "uscis-decisions",
