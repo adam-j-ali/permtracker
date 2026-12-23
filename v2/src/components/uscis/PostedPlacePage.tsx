@@ -3,10 +3,9 @@ import { Fragment } from "react";
 
 import ShareButtons from "@/components/content/ShareButtons";
 import { DataProvenance } from "@/components/data/DataProvenance";
-import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { PostedFormsTable } from "@/components/uscis/PostedFormsTable";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import { CrumbData } from "@/components/seo/CrumbData";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
@@ -53,7 +52,7 @@ export async function PostedPlacePage({ place }: { place: UscisOffice }) {
   const words = POSTED_PLACE_WORDS[place.code]!;
   return (
     <div className="mx-auto max-w-[1200px] px-4 pt-6 pb-12 sm:px-6 sm:pb-16">
-      <JsonLdScript schema={breadcrumbSchema(path, place.name)} />
+      <CrumbData path={path} name={place.name} />
       <header>
         <h1 className={PAGE_TITLE}>{place.name}</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">

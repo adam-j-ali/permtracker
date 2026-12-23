@@ -9,6 +9,7 @@
  * sample of USCIS cases" says; the block's own page carries its figures and stays found.
  */
 
+import { CrumbData } from "@/components/seo/CrumbData";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -109,6 +110,7 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
+      <CrumbData path={`/uscis-receipt-blocks/${block}/numbers`} name="Receipt numbers checked" />{" "}
       <p className="text-base">
         <Link href="/uscis-receipt-blocks" className="link">
           USCIS receipt blocks

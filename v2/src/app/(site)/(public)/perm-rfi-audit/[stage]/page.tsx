@@ -42,7 +42,7 @@ import { GROUP_STYLE, reviewStages, stageFromSlug, stageInSentence, stageMeta, s
 import { metadataTitle } from "@/lib/pageTitle";
 import { PanelTabs } from "@/components/ui/panel-tabs";
 import { buttonVariants } from "@/components/ui/button";
-import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import { CrumbData } from "@/components/seo/CrumbData";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { SITE_URL } from "@/lib/constants/site";
 import { getProcessingTimesHistory } from "@/lib/db/processingTimes";
@@ -266,7 +266,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
 
   return (
     <>
-      <JsonLdScript schema={breadcrumbSchema(`/perm-rfi-audit/${stage}`, meta.label)} />{" "}
+      <CrumbData path={`/perm-rfi-audit/${stage}`} name={meta.label} />{" "}
       {listing === "list" ? <JsonLdScript schema={datasetSchema} /> : null}
       <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
         <IndexHeader

@@ -18,6 +18,7 @@
  * a pile and a pace into "months to your decision", and a cell USCIS withholds stays withheld.
  */
 
+import { CrumbData } from "@/components/seo/CrumbData";
 import { LinePicture } from "@/components/tools/LinePicture";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -598,6 +599,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
     <div className="mx-auto max-w-[1200px] px-4 pt-6 pb-12 sm:px-6 sm:pb-16">
       <OfficeGroupProvider groups={groups} defaultGroup={defaultGroup}>
         <JsonLdScript schema={datasetSchema} />
+        <CrumbData path={path} name={`I-485s at ${theOffice(office)}`} />{" "}
         <JsonLdScript schema={faqSchema} />
         <header>
           <h1 className={PAGE_TITLE}>

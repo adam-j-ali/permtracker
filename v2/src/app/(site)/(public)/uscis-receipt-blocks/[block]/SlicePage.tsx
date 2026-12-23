@@ -18,7 +18,6 @@ import { notFound } from "next/navigation";
 import type { ReactElement } from "react";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
-import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { CaveatBox } from "@/components/ui/note";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -30,7 +29,7 @@ import { SliceCheckRequest } from "@/components/uscis/SliceCheckRequest";
 import { SliceSteps } from "@/components/uscis/SliceSteps";
 import { yearNotStarted } from "@convex/lib/receiptBlocks";
 import { sliceTrail, type ParsedSlice } from "@convex/lib/receiptSlices";
-import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import { CrumbData } from "@/components/seo/CrumbData";
 import {
   getBlockMoves,
   getSampleMeta,
@@ -143,7 +142,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
-      <JsonLdScript schema={breadcrumbSchema(path, `USCIS receipts starting ${prefix}`)} />
+      <CrumbData path={path} name={`USCIS receipts starting ${prefix}`} />
       <div className="pt-10 sm:pt-12" />
       <nav aria-label="Wider ranges">
         <ol className="flex flex-wrap items-baseline gap-x-2 text-base">

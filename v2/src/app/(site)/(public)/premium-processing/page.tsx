@@ -12,7 +12,7 @@ import { PremiumClock } from "@/components/tools/PremiumClock";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { PremiumRequests } from "@/components/uscis/PremiumRequests";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import { CrumbData } from "@/components/seo/CrumbData";
 import { getPremiumRequests } from "@/lib/db/uscisQuarterly";
 import { getSamplePremium } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -88,7 +88,7 @@ export default async function PremiumProcessingPage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
-      <JsonLdScript schema={breadcrumbSchema(PATH, NAME)} />
+      <CrumbData path={PATH} name={NAME} />
       <JsonLdScript schema={getFAQPageSchema(faqs)} />
       <header>
         <h1 className={PAGE_TITLE}>{NAME}</h1>{" "}

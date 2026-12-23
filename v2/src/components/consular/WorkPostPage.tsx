@@ -6,11 +6,10 @@ import { HoldsAtPost } from "@/components/consular/HoldsAtPost";
 import { WorkVisasAtPost } from "@/components/consular/WorkVisasAtPost";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
-import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import ShareButtons from "@/components/content/ShareButtons";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import { CrumbData } from "@/components/seo/CrumbData";
 import { workPostHeading } from "@/lib/consular/describe";
 import { queryStatic } from "@/lib/convexStatic";
 import type { WorkPost } from "@/lib/db/consularPosts";
@@ -45,7 +44,7 @@ export async function WorkPostPage({ post, revalidate }: { post: WorkPost; reval
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
-      <JsonLdScript schema={breadcrumbSchema(path, post.name)} />
+      <CrumbData path={path} name={post.name} />
       <div className="pt-10 sm:pt-12" />
       <header>
         <h1 className={PAGE_TITLE}>{heading}</h1>{" "}

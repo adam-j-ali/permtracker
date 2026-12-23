@@ -37,11 +37,10 @@ import type { Column } from "@/components/numbers/ColumnChart";
 import { BehindByUpdate } from "@/components/consular/BehindByUpdate";
 import { PostVisasByMonth, type PostMonth } from "@/components/consular/PostVisasByMonth";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
-import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import ShareButtons from "@/components/content/ShareButtons";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
-import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import { CrumbData } from "@/components/seo/CrumbData";
 import { SITE_URL } from "@/lib/constants/site";
 import { getVisaHolds } from "@/lib/db/visaHolds";
 import { softFail } from "@/lib/softRead";
@@ -235,7 +234,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
-      <JsonLdScript schema={breadcrumbSchema(path, post.name)} />
+      <CrumbData path={path} name={post.name} />
       <div className="pt-10 sm:pt-12" />
       <header>
         <h1 className={PAGE_TITLE}>{post.name} immigrant visa interview wait</h1>{" "}

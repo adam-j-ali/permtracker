@@ -23,7 +23,7 @@ import { CodeCards } from "@/components/soc/CodeCards";
 import { SocSources } from "@/components/soc/SocSources";
 import { CaseNextStep } from "@/components/tools/CaseNextStep";
 import { FaqList } from "@/components/tools/FaqList";
-import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import { CrumbData } from "@/components/seo/CrumbData";
 import { codeSummaries, marketPayNational, onetReference } from "@/lib/db/reference";
 import { PRERENDERED_ENTITY_HEAD } from "@/lib/db/entities";
 import { getSocCodes, getSocTitle, getSocTitlePages } from "@/lib/db/socTitles";
@@ -171,7 +171,7 @@ export default async function SocTitlePage({ params }: { params: Promise<{ title
   const faqSchema = getFAQPageSchema(faqs);
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-10 sm:px-6 sm:pt-12">
-      <JsonLdScript schema={breadcrumbSchema(path, a.title)} />{" "}
+      <CrumbData path={path} name={a.title} />{" "}
       <JsonLdScript schema={faqSchema} />
       {/* The answer and what to do with it side by side on a wide screen: the code, then its wage levels, its
           sponsors and similar titles. On a phone the steps follow the answer, before the figures. */}
