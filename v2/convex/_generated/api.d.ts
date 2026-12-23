@@ -106,6 +106,7 @@ import type * as legacyPassword from "../legacyPassword.js";
 import type * as lib_accountBesideFirm from "../lib/accountBesideFirm.js";
 import type * as lib_accountFirm from "../lib/accountFirm.js";
 import type * as lib_accountLinks from "../lib/accountLinks.js";
+import type * as lib_accountMailWanted from "../lib/accountMailWanted.js";
 import type * as lib_admin from "../lib/admin.js";
 import type * as lib_alertBudgets from "../lib/alertBudgets.js";
 import type * as lib_alertChangeWords from "../lib/alertChangeWords.js";
@@ -647,6 +648,7 @@ declare const fullApi: ApiFromModules<{
   "lib/accountBesideFirm": typeof lib_accountBesideFirm;
   "lib/accountFirm": typeof lib_accountFirm;
   "lib/accountLinks": typeof lib_accountLinks;
+  "lib/accountMailWanted": typeof lib_accountMailWanted;
   "lib/admin": typeof lib_admin;
   "lib/alertBudgets": typeof lib_alertBudgets;
   "lib/alertChangeWords": typeof lib_alertChangeWords;
