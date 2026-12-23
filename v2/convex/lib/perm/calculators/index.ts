@@ -24,7 +24,7 @@ export {
   type RecruitmentDeadlines,
 } from './recruitment';
 export { calculateI140FilingDeadline } from './i140';
-export { calculateRFIDueDate } from './rfi';
+export { calculateRFIDueDate, rfiDueAfterReceivedChange } from './rfi';
 export {
   denialReviewStep,
   denialReviewDeadline,

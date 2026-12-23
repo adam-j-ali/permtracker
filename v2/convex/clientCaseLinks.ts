@@ -55,6 +55,7 @@
  * @module
  */
 import { ConvexError, v, type Infer } from "convex/values";
+import { openIdentity } from "./lib/accountLock";
 
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -559,7 +560,7 @@ async function sendInvitation(ctx: ActionCtx, admitted: Extract<Admitted, { ok: 
 
 /** The signed-in caller of an action, or null. */
 async function actionUser(ctx: ActionCtx): Promise<Id<"users"> | null> {
-  const identity = await ctx.auth.getUserIdentity();
+  const identity = await openIdentity(ctx);
   return identity ? extractUserIdFromAction(identity.subject) : null;
 }
 

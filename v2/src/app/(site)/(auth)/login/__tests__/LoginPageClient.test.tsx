@@ -7,7 +7,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
  * says there's a wait, since the server then refuses the right password in the words it uses for a wrong one.
  */
 
-const { signIn, lockOf, push, toastError } = vi.hoisted(() => ({
+const { signIn, lockOf, push, toastError, search } = vi.hoisted(() => ({
+  search: { value: "" },
   signIn: vi.fn(),
   lockOf: vi.fn(),
   push: vi.fn(),
@@ -22,7 +23,7 @@ vi.mock("convex/react", () => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
   usePathname: () => "/login",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(search.value),
 }));
 vi.mock("@/lib/navigationProgress", () => ({ pushWithProgress: push }));
 vi.mock("@/lib/contexts/AuthContext", () => ({ useAuthContext: () => ({ completeSignOut: vi.fn() }) }));
@@ -35,6 +36,7 @@ vi.mock("@/lib/ga4Counts", () => ({ countNewAccount: vi.fn() }));
 vi.mock("@/lib/sentry", () => ({ captureError: vi.fn(), captureMessage: vi.fn(), addBreadcrumb: vi.fn() }));
 
 import { REFUSED_BEFORE_WAIT, REPEATED_REFUSALS_TEXT } from "@/lib/auth/rateLimitText";
+import { ACCOUNT_LOCKED_TEXT } from "@convex/lib/suspension";
 import { LoginPageClient } from "../LoginPageClient";
 
 const REFUSED = new Error("[Request ID: 1] Server Error");
@@ -53,6 +55,7 @@ const lastSaid = () => toastError.mock.calls.at(-1)?.[0] as string;
 beforeEach(() => {
   vi.clearAllMocks();
   lockOf.mockResolvedValue({ suspended: false, reason: null });
+  search.value = "";
 });
 
 describe("a locked account", () => {
@@ -64,6 +67,29 @@ describe("a locked account", () => {
     expect(lastSaid()).toMatch(/temporarily locked.*support@permtracker\.app/);
     expect(signIn).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("by the admin says it's locked, never that it's temporary", async () => {
+    lockOf.mockResolvedValue({ suspended: true, reason: "admin" });
+    render(<LoginPageClient />);
+    await trySignIn("locked@example.com");
+    expect(lastSaid()).toMatch(/^This account is locked\. Write to support@permtracker\.app/);
+    expect(signIn).not.toHaveBeenCalled();
+  });
+
+  it("refused by the server alone says the same", async () => {
+    signIn.mockRejectedValue(new Error(`ConvexError: ${ACCOUNT_LOCKED_TEXT}`));
+    render(<LoginPageClient />);
+    await trySignIn("locked@example.com");
+    expect(lastSaid()).toBe(ACCOUNT_LOCKED_TEXT);
+  });
+
+  it("sent back from Google finds it said on the page, and not that Google didn't finish", () => {
+    search.value = "locked=1";
+    sessionStorage.setItem("pt-google-started", String(Date.now()));
+    render(<LoginPageClient />);
+    expect(screen.getByRole("alert")).toHaveTextContent(ACCOUNT_LOCKED_TEXT);
+    expect(toastError).not.toHaveBeenCalled();
   });
 
   it("a lock that can't be read keeps nobody out", async () => {

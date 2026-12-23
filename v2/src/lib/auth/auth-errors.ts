@@ -11,6 +11,8 @@
  * keeps the three auth clients from drifting apart.
  */
 
+import { ACCOUNT_LOCKED_TEXT } from "@convex/lib/suspension";
+
 const NETWORK_RE = /network|offline|failed to fetch|load failed/i;
 const RATE_LIMIT_RE = /toomanyfailedattempts|rate limit|too many/i;
 const INVALID_CODE_RE = /invalid|incorrect|could not verify/i;
@@ -36,6 +38,11 @@ export function isNetworkError(message: string): boolean {
 /** True when the user/IP has been rate limited. */
 export function isRateLimitError(message: string): boolean {
   return RATE_LIMIT_RE.test(message);
+}
+
+/** True when the server refused a sign-in because the admin locked the account (convex/lib/accountLock.ts). */
+export function isAccountLockedError(message: string): boolean {
+  return message.includes(ACCOUNT_LOCKED_TEXT);
 }
 
 /** True for a rejected OTP / reset code (wrong or unverifiable). */

@@ -9,12 +9,14 @@
  */
 import { v, type Infer } from "convex/values";
 
-import { ROAD_DAYS_VERSION, SAVED_FACTS_VERSION } from "./policyConsent";
+import { ASYLUM_USES_VERSION, CASE_USES_VERSION, ROAD_DAYS_VERSION, SAVED_FACTS_VERSION } from "./policyConsent";
 
 /** An OPT case's days and the first day to file the N-400, in reminders and on outside calendars; a pending step's
  * receipt date, for the inquiry reminder; on shared cases, the firm's name and the visa number's answer; and a DACA, TPS
- * or asylum case's days, in reminders and the Monday email. */
-export const SAVED_FACT_USES = ["opt", "n400", "inquiry", "firmName", "sharedVisa", "roadDays"] as const;
+ * or asylum case's days, in reminders and the Monday email. Then: people's reported times at a case's own consulate;
+ * State's visa count for its country; the last day to file an I-730, from the grant day; an asylum case's appointments and
+ * an I-130 interview on a connected calendar; and the priority date in Telegram and the Chrome extension. */
+export const SAVED_FACT_USES = ["opt", "n400", "inquiry", "firmName", "sharedVisa", "roadDays", "consulateTimes", "visaCount", "relativeWindow", "appointments", "priorityOutside"] as const;
 export type SavedFactUse = (typeof SAVED_FACT_USES)[number];
 
 export const savedFactUseValidator = v.union(
@@ -24,6 +26,11 @@ export const savedFactUseValidator = v.union(
   v.literal("firmName"),
   v.literal("sharedVisa"),
   v.literal("roadDays"),
+  v.literal("consulateTimes"),
+  v.literal("visaCount"),
+  v.literal("relativeWindow"),
+  v.literal("appointments"),
+  v.literal("priorityOutside"),
 );
 
 /** One answer: what it was, when, and the policy version that named the use. */
@@ -36,6 +43,11 @@ export const savedFactAnswersValidator = v.object({
   firmName: v.optional(answerValidator),
   sharedVisa: v.optional(answerValidator),
   roadDays: v.optional(answerValidator),
+  consulateTimes: v.optional(answerValidator),
+  visaCount: v.optional(answerValidator),
+  relativeWindow: v.optional(answerValidator),
+  appointments: v.optional(answerValidator),
+  priorityOutside: v.optional(answerValidator),
 });
 
 export interface SavedFactAccount {
@@ -51,22 +63,56 @@ const SWITCH: Readonly<Record<SavedFactUse, string>> = {
   firmName: "CLIENT_FIRM_NAME_OPEN",
   sharedVisa: "SHARED_VISA_STEP_OPEN",
   roadDays: "ROAD_DAYS_REMINDERS_OPEN",
+  consulateTimes: "CASE_CONSULATE_STEPS_OPEN",
+  visaCount: "PAUSE_COUNT_OPEN",
+  relativeWindow: "ASYLEE_RELATIVE_OPEN",
+  appointments: "STEP_DETAILS_OPEN",
+  priorityOutside: "PRIORITY_DATE_OUTSIDE_OPEN",
 };
 
 /** The policy version whose text first names each use: an account that signed up under it, or a later one, agreed there. */
+const NAMED_IN: Readonly<Record<SavedFactUse, string>> = {
+  opt: SAVED_FACTS_VERSION,
+  n400: SAVED_FACTS_VERSION,
+  inquiry: SAVED_FACTS_VERSION,
+  firmName: SAVED_FACTS_VERSION,
+  sharedVisa: SAVED_FACTS_VERSION,
+  roadDays: ROAD_DAYS_VERSION,
+  consulateTimes: CASE_USES_VERSION,
+  visaCount: CASE_USES_VERSION,
+  priorityOutside: CASE_USES_VERSION,
+  relativeWindow: ASYLUM_USES_VERSION,
+  appointments: ASYLUM_USES_VERSION,
+};
+
 export function namedIn(use: SavedFactUse): string {
-  return use === "roadDays" ? ROAD_DAYS_VERSION : SAVED_FACTS_VERSION;
+  return NAMED_IN[use];
 }
 
 export function savedFactUseOpen(use: SavedFactUse): boolean {
   return process.env[SWITCH[use]] === "on";
 }
 
+/**
+ * The appointments `appointments` covers: the case they're on, the calendar switch they follow, and what ends each. Their
+ * events are sent by lib/calendarEventExtractor.ts.
+ */
+export const USCIS_APPOINTMENTS = [
+  { slot: "asylum_biometrics", basis: "asylum", field: "asylumBiometricsDate", preference: "calendarSyncBiometrics", decided: ["asylumDecisionDate"] },
+  { slot: "asylum_interview", basis: "asylum", field: "asylumInterviewDate", preference: "calendarSyncInterviews", decided: ["asylumDecisionDate"] },
+  { slot: "i130_interview", basis: "family", field: "i130InterviewDate", preference: "calendarSyncInterviews", decided: ["i130ApprovalDate", "i130DenialDate"] },
+] as const;
+
 /** Whether this account allows the use: its own answer, else whether it signed up under the policy naming it. */
 export function allowsUse(user: SavedFactAccount | null | undefined, use: SavedFactUse): boolean {
   if (!user) return false;
   const answer = user.savedFactUses?.[use];
   return answer ? answer.yes : (user.signupPolicyVersion ?? "") >= namedIn(use);
+}
+
+/** A use whose switch is on and which this account allows: what a feature reads before it uses the fact. */
+export function savedFactUseFor(user: SavedFactAccount | null | undefined, use: SavedFactUse): boolean {
+  return savedFactUseOpen(use) && allowsUse(user, use);
 }
 
 /** Whether the question may still be put to this account: no answer yet, and not agreed to at sign-up. */

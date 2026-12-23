@@ -21,6 +21,8 @@
  * TELEGRAM_ACCOUNT_LINK) is off until the Privacy Policy describes the link; every way out works whatever it says.
  */
 import { v } from "convex/values";
+import { openIdentity } from "./lib/accountLock";
+import { savedFactUseFor } from "./lib/savedFactUses";
 
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -114,7 +116,7 @@ export const connect = action({
   returns: v.union(codeMade, refused),
   handler: async (ctx): Promise<typeof codeMade.type | typeof refused.type> => {
     if (!linkOn()) return { ok: false, message: "Linking a Telegram chat isn't available yet." };
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await openIdentity(ctx);
     if (!identity) return { ok: false, message: "Sign in to connect Telegram." };
     const token = telegramToken();
     const bot = token ? await botUsername(token) : null;
@@ -230,7 +232,7 @@ export const unlinkFromChat = internalMutation({
  * person's own H-1B; and each of those as /mine follow would follow it. A K-1 case is never among them: it says someone
  * is engaged, and the Privacy Policy's words for it don't name Telegram.
  */
-function roadsOf(cases: readonly Doc<"cases">[], chart: FinalActionChart | null): { roads: MineRoad[]; numbers: Followable[] } {
+function roadsOf(cases: readonly Doc<"cases">[], chart: FinalActionChart | null, priorityAllowed: boolean): { roads: MineRoad[]; numbers: Followable[] } {
   // The visa step read from the newest Final Action chart, as the Monday email reads it; unread, it stays open.
   const live = withFinalAction(cases.filter((c) => c.isSample !== true && !isK1(c)), chart);
   const roads: MineRoad[] = [];
@@ -252,8 +254,8 @@ function roadsOf(cases: readonly Doc<"cases">[], chart: FinalActionChart | null)
     const country = c ? bulletinCountryOf(chargeabilityOf(c)) : null;
     const line = category && country ? { label: "Visa bulletin line", value: lineName(category, country) } : null;
     if (line && category && country) numbers.push({ ...line, target: { kind: "bulletin", category, country } });
-    // And the priority date it's counted from, while its switch is on.
-    const priority = c && line ? savedPriorityDate(c) : null;
+    // And the priority date it's counted from, while the account allows it here.
+    const priority = c && line ? savedPriorityDate(c, priorityAllowed) : null;
     const inLine = line ? [line, ...(priority ? [{ label: "Priority date", value: priority }] : [])] : [];
     roads.push({ title: r.title, step: r.step, numbers: [...held, ...inLine], url: `${SITE_URL}${r.href}` });
   }
@@ -312,7 +314,7 @@ export const mineFromChat = internalMutation({
           .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
           .take(CASES_READ)
       : [];
-    const { roads, numbers } = roadsOf(cases, parseFinalActionChart(a.finalAction));
+    const { roads, numbers } = roadsOf(cases, parseFinalActionChart(a.finalAction), savedFactUseFor(await ctx.db.get("users", userId), "priorityOutside"));
     const { follows } = await chatFollows(ctx, a.chatId);
 
     if (a.follow) return await say(await followNumbers(ctx, a, numbers, follows.map((f) => f.target)));

@@ -109,8 +109,8 @@ export const CERTIFICATION_RULE_DAYS = ETA9089_EXPIRATION_DAYS + 1;
 // ============================================================================
 
 /**
- * Days after RFI received by which response is due.
- * This is a STRICT deadline - not user-editable.
+ * Days after an RFI is received that its due date is filled in at. The day DOL's letter prints replaces it: 20 CFR
+ * 656.20(d) names no number of days.
  */
 export const RFI_DUE_DAYS = 30;
 

@@ -157,7 +157,7 @@ const additionalRecruitmentMethodSchema = z.object({
 });
 
 /**
- * RFI entry schema - strict 30-day due date (auto-calculated, not editable).
+ * RFI entry schema - due date filled in as received + 30 days, replaced by the day DOL's letter prints.
  * One active entry at a time (no responseSubmittedDate).
  */
 const rfiEntrySchema = z.object({
@@ -166,7 +166,7 @@ const rfiEntrySchema = z.object({
   description: z.string().max(2000, 'Description must be 2,000 characters or less').optional(),
   notes: z.string().max(2000, 'Notes must be 2,000 characters or less').optional(),
   receivedDate: isoDateSchema,
-  responseDueDate: isoDateSchema, // Auto-calculated: +30 days
+  responseDueDate: isoDateSchema, // Filled in: +30 days
   responseSubmittedDate: optionalIsoDateSchema,
   createdAt: z.number(),
 });
@@ -305,7 +305,7 @@ export const caseFormSchema = z
     eta9089BalcaRequestDate: optionalIsoDateSchema,
     eta9089CaseNumber: z.string().max(50, 'ETA 9089 case number must be 50 characters or less').optional(),
 
-    // RFI entries (strict 30-day due, one active at a time)
+    // RFI entries (30 days filled in, one active at a time)
     rfiEntries: z.array(rfiEntrySchema),
 
     // RFE entries (editable due date, one active at a time)

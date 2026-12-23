@@ -645,6 +645,11 @@ export interface UserCalendarPreferences {
   /** A naturalization case's first day to file: a deadline switch, so unset is on. */
   calendarSyncN400?: boolean;
   calendarSyncOpt?: boolean;
+  /**
+   * Whether the account lets an asylum case's appointments and an I-130 interview leave the app (savedFactUses.ts); unset
+   * is no. Its Biometrics and Interviews switches still decide each.
+   */
+  uscisAppointments?: boolean;
 }
 
 /**
@@ -655,7 +660,7 @@ export interface UserCalendarPreferences {
  */
 export function calendarPreferencesOf(
   p: Partial<Record<"calendarSyncEnabled" | CalendarSyncPreference, boolean | undefined>>,
-): Required<UserCalendarPreferences> {
+): Required<Omit<UserCalendarPreferences, "uscisAppointments">> {
   return {
     calendarSyncEnabled: p.calendarSyncEnabled !== false,
     calendarSyncPwd: p.calendarSyncPwd !== false,

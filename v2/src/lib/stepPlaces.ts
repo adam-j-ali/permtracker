@@ -52,13 +52,6 @@ export function parseStepPlaces(body: string | null | undefined): StepPlaces | n
   }
 }
 
-/**
- * Whether a case shows what people report at its saved consulate. Off until the Privacy Policy says so: today it says
- * the consulate is used "only to estimate when your interview should be scheduled"
- * (policy-covers-switches.test.ts holds this to that text). The field office is covered already.
- */
-export const CASE_CONSULATE_STEPS_OPEN: boolean = false;
-
 /** One step's stored figure at one place, as a case's card and the assistant read it. */
 export interface StepAt {
   id: string;

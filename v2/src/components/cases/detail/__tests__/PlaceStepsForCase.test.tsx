@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const usePublicQuery = vi.fn();
 vi.mock("@/hooks/usePublicQuery", () => ({ usePublicQuery }));
+const account = vi.hoisted(() => ({ mine: [] as { use: string; on: boolean; ask: boolean }[] }));
+vi.mock("convex/react", () => ({ useQuery: () => account.mine, useMutation: () => vi.fn() }));
 
 const { PlaceStepsForCase, placeLine, placeOfCase } = await import("../PlaceStepsForCase");
 
@@ -11,7 +13,10 @@ const CASE = { caseBasis: "employment", greenCardPath: "adjustment", i485FieldOf
 const asked = () => usePublicQuery.mock.calls.map((c) => String(c[0]));
 
 describe("people's times at a case's own place", () => {
-  beforeEach(() => usePublicQuery.mockReset().mockReturnValue({ data: { today: "2026-12-23", steps: [at] }, failed: false }));
+  beforeEach(() => {
+    account.mine = [];
+    usePublicQuery.mockReset().mockReturnValue({ data: { today: "2026-12-23", steps: [at] }, failed: false });
+  });
 
   it("answers in one line and opens into every step, asking for the office's code alone", () => {
     render(<PlaceStepsForCase caseData={CASE} />);
@@ -28,15 +33,31 @@ describe("people's times at a case's own place", () => {
   });
 
   it("shows nothing with no office, after the card, or on a road nobody reports", () => {
-    expect(placeOfCase({ ...CASE, i485FieldOffice: undefined })).toBeNull();
-    expect(placeOfCase({ ...CASE, cardReceivedDate: "2026-12-01" })).toBeNull();
-    expect(placeOfCase({ ...CASE, caseBasis: "n400" })).toBeNull();
+    expect(placeOfCase({ ...CASE, i485FieldOffice: undefined }, false)).toBeNull();
+    expect(placeOfCase({ ...CASE, cardReceivedDate: "2026-12-01" }, false)).toBeNull();
+    expect(placeOfCase({ ...CASE, caseBasis: "n400" }, true)).toBeNull();
   });
 
-  it("keeps a consulate out until the Privacy Policy covers it", () => {
+  it("reads the case's consulate only for an account that allows it, and asks one from before", () => {
     const abroad = { caseBasis: "employment", greenCardPath: "consular", consularPost: "montreal" };
-    expect(placeOfCase(abroad)).toBeNull();
+    expect(placeOfCase(abroad, false)).toBeNull();
     expect(placeOfCase(abroad, true)).toMatchObject({ key: "post:montreal", lead: "nvc-interview" });
+    const read = () => asked().some((url) => url.includes("montreal"));
+    // Off, then a no: nothing is read and nothing is asked.
+    for (const mine of [[], [{ use: "consulateTimes", on: false, ask: false }]]) {
+      account.mine = mine;
+      const { container, unmount } = render(<PlaceStepsForCase caseData={abroad} />);
+      expect(container).toBeEmptyDOMElement();
+      unmount();
+    }
+    account.mine = [{ use: "consulateTimes", on: false, ask: true }];
+    const { unmount } = render(<PlaceStepsForCase caseData={abroad} />);
+    expect(screen.getByRole("group", { name: "Show how long people waited at your consulate?" })).toBeInTheDocument();
+    expect(read()).toBe(false);
+    unmount();
+    account.mine = [{ use: "consulateTimes", on: true, ask: false }];
+    render(<PlaceStepsForCase caseData={abroad} />);
+    expect(read()).toBe(true);
   });
 
   it("says a thin step's count, an empty place and a failed read apart", () => {

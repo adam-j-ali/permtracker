@@ -14,7 +14,7 @@ import { XIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { ToneBadge } from "@/components/ui/badge";
 import { getRfiRfeUrgency, type UrgencyLevelWithCompletion } from "@/lib/status/urgency";
-import { calculateRFIDueDate } from "@/lib/perm";
+import { calculateRFIDueDate, RFI_DUE_DAYS, rfiDueAfterReceivedChange } from "@/lib/perm";
 import type { ISODateString, RfeEntryForm } from "@/lib/perm";
 import type { RequestKind } from "@/components/forms/CaseFormContext";
 import type { CaseFormData, RFIEntry, RFEEntry } from "@/lib/forms/case-form-schema";
@@ -42,15 +42,15 @@ interface RequestKindCopy {
   priorFiling: string;
   titlePlaceholder: string;
   dueHint: string;
-  /** Present when the due date follows from the received date; absent when the user enters it. */
+  /** Present when a due date is filled in from the received date; absent when the user enters it. */
   calculateDueDate: ((receivedDate: string) => string) | null;
 }
 
 /**
  * What differs between the two kinds of request. An RFI comes from DOL during
- * ETA 9089 review. Its due date is calculated as 30 days after it arrives and
- * locked; 20 CFR 656.20(d) names no number of days, so the hint says the
- * letter's own day comes first. An RFE comes from USCIS during I-140 review
+ * ETA 9089 review. Its due date is filled in as 30 days after it arrives, and
+ * the day DOL's letter prints replaces it: 20 CFR 656.20(d) names no number of
+ * days. An RFE comes from USCIS during I-140 review
  * and is due when its notice says (typically 30 to 90 days, standard 87), so
  * the user enters the due date.
  */
@@ -62,7 +62,7 @@ export const REQUEST_KINDS: Record<RequestKind, RequestKindCopy> = {
     agency: "DOL",
     priorFiling: "ETA 9089",
     titlePlaceholder: "e.g., Clarification on job duties",
-    dueHint: "Worked out as 30 days from the day you received it. If DOL's letter names an earlier day, go by the letter.",
+    dueHint: "Filled in as 30 days from the day you received it. If DOL's letter prints another day, type that one.",
     calculateDueDate: calculateRFIDueDate,
   },
   rfe: {
@@ -180,7 +180,7 @@ const URGENCY_CLASSES: Record<UrgencyLevelWithCompletion, string> = {
  *
  * Rules (from perm_flow.md):
  * - Received date must be after the filing the request follows
- * - RFI response due = received + 30 days (strict, not editable)
+ * - RFI response due = received + 30 days, until the day on DOL's letter is typed over it
  * - RFE response due is entered from the notice
  * - Response submitted must be after received and before due
  * - Only one active request of a kind at a time (no submitted date = active)
@@ -230,15 +230,13 @@ function RequestEntryComponent({
   });
 
   // The days Save takes (validators/rfi.ts, rfe.ts, dates.ts): it came by today, after its form's filing; its answer
-  // is due after it came and is sent from that day on. An RFI's due day is worked out, so it has no limits here.
+  // is due after it came and is sent from that day on.
   const today = easternDay();
-  const limits: Partial<Record<EntryDate, DateConstraint>> = {
+  const limits: Record<EntryDate, DateConstraint> = {
     receivedDate: { min: minReceivedDate, max: maxReceivedDate ?? latestDayFor(`${kind}_received_date`, today) },
+    responseDueDate: { min: addDaysToISOSafe(receivedDate, 1) ?? undefined, max: latestDayFor(`${kind}_due_date`, today) },
     responseSubmittedDate: { min: receivedDate || undefined, max: latestDayFor(`${kind}_submitted_date`, today) },
   };
-  if (REQUEST_KINDS[kind].calculateDueDate === null) {
-    limits.responseDueDate = { min: addDaysToISOSafe(receivedDate, 1) ?? undefined, max: latestDayFor(`${kind}_due_date`, today) };
-  }
 
   // What's wrong with this entry: a day outside its limits once its box has been left, then a refused Save's errors,
   // then the form's own.
@@ -277,7 +275,7 @@ function RequestEntryComponent({
     [setValue, kind, index]
   );
 
-  // Stable handler for date input changes. A calculated due date follows the received date.
+  // Stable handler for date input changes. A due date that was filled in follows the received date; a typed one stays.
   const handleDateChange = useCallback(
     (field: EntryDate) => (event: React.ChangeEvent<HTMLInputElement>) => {
       const value = event.target.value;
@@ -290,7 +288,10 @@ function RequestEntryComponent({
 
       const { calculateDueDate } = REQUEST_KINDS[kind];
       if (calculateDueDate && field === "receivedDate") {
-        const dueDate = value ? calculateDueDate(value) : "";
+        const typed = !!responseDueDate && !!receivedDate && responseDueDate !== calculateDueDate(receivedDate);
+        const dueDate = value
+          ? rfiDueAfterReceivedChange(value, { received: receivedDate, due: responseDueDate })
+          : typed ? responseDueDate : "";
         setValue(
           `${kind}Entries.${index}.responseDueDate` as EntryPath<"responseDueDate">,
           dueDate as ISODateString,
@@ -298,10 +299,19 @@ function RequestEntryComponent({
         );
       }
     },
-    [setValue, setLeft, kind, index]
+    [setValue, setLeft, kind, index, receivedDate, responseDueDate]
   );
 
   const handleDateBlur = (field: EntryDate) => () => setLeft((prev) => ({ ...prev, [field]: true }));
+
+  // An RFI's due box left empty is filled in again.
+  const handleDueBlur = () => {
+    const { calculateDueDate } = REQUEST_KINDS[kind];
+    if (calculateDueDate && receivedDate && !responseDueDate) {
+      setValue(`${kind}Entries.${index}.responseDueDate` as EntryPath<"responseDueDate">, calculateDueDate(receivedDate) as ISODateString, { shouldDirty: true });
+    }
+    handleDateBlur("responseDueDate")();
+  };
 
   // Stable handler for remove button
   const handleRemove = useCallback(() => {
@@ -320,8 +330,13 @@ function RequestEntryComponent({
     [responseSubmittedDate, receivedDate]
   );
   const isCompleted = !!responseSubmittedDate;
-  const dueIsCalculated = copy.calculateDueDate !== null;
-  const autoCalculatedDueDate = dueIsCalculated && !!receivedDate;
+  // Filled in and not replaced by the letter's own day.
+  const filledInDue = copy.calculateDueDate && receivedDate ? copy.calculateDueDate(receivedDate) : null;
+  const autoCalculatedDueDate = !!filledInDue && responseDueDate === filledInDue;
+  const dueLater =
+    filledInDue && responseDueDate && responseDueDate > filledInDue
+      ? `That's more than ${RFI_DUE_DAYS} days after you received it. Check the day on DOL's letter. It's saved as typed.`
+      : undefined;
 
   // Memoized hint text to prevent recalculation
   const receivedHint = useMemo(() => {
@@ -339,9 +354,9 @@ function RequestEntryComponent({
   // (owner, Dec 1 2026; V-RFI-04 and V-RFE-04 warn and never refuse). A late one says so, as a warning.
   const submittedHint = useMemo(() => {
     if (!receivedDate) return "Enter received date first";
-    if (!dueIsCalculated && !responseDueDate) return "Enter response due date first";
+    if (!responseDueDate) return "Enter response due date first";
     return `On or after the received date (${receivedDate})`;
-  }, [receivedDate, responseDueDate, dueIsCalculated]);
+  }, [receivedDate, responseDueDate]);
   const submittedLate =
     responseSubmittedDate && responseDueDate && responseSubmittedDate > responseDueDate
       ? `Sent after the due date (${responseDueDate}). It's saved as sent.`
@@ -424,8 +439,8 @@ function RequestEntryComponent({
               value={receivedDate || ""}
               onChange={handleDateChange("receivedDate")}
               onBlur={handleDateBlur("receivedDate")}
-              minDate={limits.receivedDate?.min}
-              maxDate={limits.receivedDate?.max}
+              minDate={limits.receivedDate.min}
+              maxDate={limits.receivedDate.max}
               error={!!fieldErrors?.receivedDate}
               disabled={receivedDisabled?.disabled}
             />
@@ -435,6 +450,7 @@ function RequestEntryComponent({
             label="Response due"
             name={fieldId("responseDueDate")}
             error={fieldErrors?.responseDueDate}
+            warning={dueLater}
             hint={copy.dueHint}
             autoCalculated={autoCalculatedDueDate}
           >
@@ -442,13 +458,12 @@ function RequestEntryComponent({
               id={fieldId("responseDueDate")}
               name={fieldId("responseDueDate")}
               value={responseDueDate || ""}
-              // A calculated due date is read-only
-              onChange={dueIsCalculated ? () => {} : handleDateChange("responseDueDate")}
-              onBlur={dueIsCalculated ? undefined : handleDateBlur("responseDueDate")}
-              minDate={limits.responseDueDate?.min}
-              maxDate={limits.responseDueDate?.max}
+              onChange={handleDateChange("responseDueDate")}
+              onBlur={handleDueBlur}
+              minDate={limits.responseDueDate.min}
+              maxDate={limits.responseDueDate.max}
               error={!!fieldErrors?.responseDueDate}
-              disabled={dueIsCalculated}
+              disabled={copy.calculateDueDate !== null && !receivedDate}
               autoCalculated={autoCalculatedDueDate}
             />
           </FormField>
@@ -466,10 +481,10 @@ function RequestEntryComponent({
               value={responseSubmittedDate || ""}
               onChange={handleDateChange("responseSubmittedDate")}
               onBlur={handleDateBlur("responseSubmittedDate")}
-              minDate={limits.responseSubmittedDate?.min}
-              maxDate={limits.responseSubmittedDate?.max}
+              minDate={limits.responseSubmittedDate.min}
+              maxDate={limits.responseSubmittedDate.max}
               error={!!fieldErrors?.responseSubmittedDate}
-              disabled={!receivedDate || (!dueIsCalculated && !responseDueDate)}
+              disabled={!receivedDate || !responseDueDate}
             />
           </FormField>
         </div>

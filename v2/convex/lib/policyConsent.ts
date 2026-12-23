@@ -44,17 +44,40 @@ export const SAVED_FACTS_VERSION = "2026-12-22";
  */
 export const ROAD_DAYS_VERSION = "2026-12-23";
 
+/**
+ * The version that first names three more: people's reported times at a case's own consulate, State's visa count for the
+ * case's country, and the priority date in Telegram and the Chrome extension.
+ */
+export const CASE_USES_VERSION = "2026-12-24";
+
+/**
+ * The version that first names two on an asylum or family case: the last day to file an I-730, from the grant day, and the
+ * USCIS appointments on a connected calendar.
+ */
+export const ASYLUM_USES_VERSION = "2026-12-25";
+
 /** The newest version that needs active consent. Equal to the baseline until a change affects information given. */
 export const POLICY_CONSENT_VERSION = LATER_DATES_VERSION;
 
 /**
  * The text a new account agrees to when it signs up. SAVED_FACTS_TEXT_LIVE is set only once /privacy carries the text
- * naming the new uses, and ROAD_DAYS_TEXT_LIVE once it names the DACA, TPS and asylum days too, so nobody is recorded as
- * agreeing to words the site doesn't show yet.
+ * naming the new uses, and each later one once /privacy carries its text too, so nobody is recorded as agreeing to words
+ * the site doesn't show yet. They're read in order: a later text counts only with every one before it.
  */
+const TEXTS = [
+  ["SAVED_FACTS_TEXT_LIVE", SAVED_FACTS_VERSION],
+  ["ROAD_DAYS_TEXT_LIVE", ROAD_DAYS_VERSION],
+  ["CASE_USES_TEXT_LIVE", CASE_USES_VERSION],
+  ["ASYLUM_USES_TEXT_LIVE", ASYLUM_USES_VERSION],
+] as const;
+
 export function signupPolicyVersion(): string {
-  if (process.env.SAVED_FACTS_TEXT_LIVE !== "on") return POLICY_CONSENT_VERSION;
-  return process.env.ROAD_DAYS_TEXT_LIVE === "on" ? ROAD_DAYS_VERSION : SAVED_FACTS_VERSION;
+  let version: string = POLICY_CONSENT_VERSION;
+  for (const [live, named] of TEXTS) {
+    if (process.env[live] !== "on") break;
+    version = named;
+  }
+  return version;
 }
 
 /**

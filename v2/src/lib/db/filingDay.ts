@@ -138,7 +138,7 @@ async function permDay(day: string): Promise<DayCase[]> {
        LEFT JOIN perm_cases pc ON pc.case_number = s.case_number
        LEFT JOIN perm_cases_history h ON h.case_number = s.case_number AND pc.case_number IS NULL
       WHERE s.is_final IN (0, 1) AND s.filing_date = ?
-      ORDER BY s.employer_name, s.case_number LIMIT ?`,
+      ORDER BY s.case_number LIMIT ?`,
     [day, DAY_MAX_ROWS],
   );
   const notLive = "NOT EXISTS (SELECT 1 FROM perm_case_status s WHERE s.case_number = p.case_number)";
@@ -173,7 +173,7 @@ async function flagDay(day: string, live: string, program: "pwd" | "seasonal"): 
               ${pick("worksite_state")} AS state, ${pick("wage")} AS wage, ${pick("wage_unit")} AS wage_unit,
               ${pick("pw_case")} AS wage_request
          FROM ${live} s ${joins}
-        WHERE s.filing_date = ? ORDER BY s.employer_name, s.case_number LIMIT ?`,
+        WHERE s.filing_date = ? ORDER BY s.case_number LIMIT ?`,
       [day, DAY_MAX_ROWS],
     ),
     // Each file's cases the live record doesn't hold, its program's own rows only, never one an earlier file named.
@@ -208,7 +208,7 @@ async function lcaDay(day: string): Promise<DayCase[]> {
       `SELECT s.case_number, s.current_status, s.employer_name, s.employer_slug, s.job_title, s.is_final,
               n.received_date AS file_date
          FROM lca_case_status s LEFT JOIN lca_case_numbers n ON n.case_number = s.case_number
-        WHERE s.filing_date = ? ORDER BY s.employer_name, s.case_number LIMIT ?`,
+        WHERE s.filing_date = ? ORDER BY s.case_number LIMIT ?`,
       [day, DAY_MAX_ROWS],
     ),
     rows<FileRow>(
@@ -259,6 +259,7 @@ export const getFiledOnProgram = cache(async (day: string, program: FilingProgra
     keepLinkableSlugs(all.slice(0, DAY_MAX_ROWS)).then((list) => withStatusSince(program, list)),
     sweepDayOf(program),
   ]);
+  // By the name the page prints; SQL never orders these by name.
   const cases = [...listed].sort((a, b) => a.employer.localeCompare(b.employer) || a.caseNumber.localeCompare(b.caseNumber));
   return { cases, capped, ...(checked ? { checked } : {}) };
 });

@@ -123,12 +123,12 @@ export async function generateMetadata({
   const peek = await getMonthBacklog(month);
   if (!peek || peek.total === 0) notFound();
   const label = formatMonth(month) ?? month;
-  // The month leads: someone who filed in it searches for it.
-  const title = `${label} PERM Filings: Where They Stand`;
+  // The month leads: someone who filed in it searches for it, and asks whether anyone's is approved.
+  const title = `${label} PERM Cases: How Many Approved`;
   return withSocialCard({
     title,
-    // 143 characters at the longest month name (September).
-    description: `How many PERM cases filed in ${label} are still undecided, which DOL queue they're in, and how much of the backlog sits in front of them.`,
+    // 151 characters at the longest month name (September).
+    description: `Has DOL approved PERMs filed in ${label}? How many are certified, denied, withdrawn or still waiting, and when DOL's line reaches the month.`,
     alternates: { canonical: `/perm-queue/${month}` },
     ...(MIRROR_COMPLETE ? {} : { robots: { index: false, follow: true } }),
     openGraph: { ...openGraphBase, title: `${title} | PERM Tracker`, url: `/perm-queue/${month}` },
@@ -289,7 +289,7 @@ export default async function CohortPage({
 
       <header>
         <h1 className={PAGE_TITLE}>
-          Filed {label}
+          PERM cases filed in {label}
         </h1>{" "}
         <MonthHeadline
           makeup={makeup}
@@ -662,7 +662,7 @@ function MonthHeadline({
         {m.total ? formatShareOf(m.decided, m.total) : formatShare(0)} <span className="text-2xl sm:text-3xl">decided</span>
       </p>{" "}
       <p className="mt-2 text-lg text-soft">
-        {`${formatInt(m.decided)} of the ${formatInt(m.total)} applications filed in ${label} have a decision.`}
+        {`${formatInt(m.certified)} approved so far, of ${formatInt(m.total)} filed in ${label}. ${formatInt(m.decided)} in all are decided or withdrawn.`}
       </p>{" "}
       {/* Both guards (src/lib/casePosition.ts): the month mostly decided, and DOL's yearly files holding at least 80%
           of it, or the quartiles describe only the cases that finished first. */}

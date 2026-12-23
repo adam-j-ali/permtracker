@@ -8,11 +8,18 @@ import { internal } from "./_generated/api";
 import { mutation, query } from "./_generated/server";
 import { accountFirm } from "./lib/accountFirm";
 import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
-import { slotsForPreference, type CalendarSyncPreference } from "./lib/calendarTypes";
-import { allowsUse, asksUse, namedIn, SAVED_FACT_USES, savedFactUseOpen, savedFactUseValidator, type SavedFactUse } from "./lib/savedFactUses";
+import { scheduleCalendarSyncBulk } from "./lib/calendarSyncHelpers";
+import { slotsForPreference } from "./lib/calendarTypes";
+import { allowsUse, asksUse, namedIn, SAVED_FACT_USES, savedFactUseOpen, savedFactUseValidator, USCIS_APPOINTMENTS, type SavedFactUse } from "./lib/savedFactUses";
+import { readUserCases } from "./lib/userCases";
 
-/** The uses that put days on an outside calendar, by the calendar switch those days follow. */
-const CALENDAR_OF: Partial<Record<SavedFactUse, CalendarSyncPreference>> = { opt: "calendarSyncOpt", n400: "calendarSyncN400" };
+/** The uses that put days on an outside calendar, by the events those days make. */
+const CALENDAR_OF: Partial<Record<SavedFactUse, string[]>> = {
+  opt: slotsForPreference("calendarSyncOpt"),
+  n400: slotsForPreference("calendarSyncN400"),
+  // Its events share their two calendar switches with the I-485's and the consulate's, which stay.
+  appointments: USCIS_APPOINTMENTS.map((a) => a.slot),
+};
 
 /** Every use that's switched on, whether this account allows it, and whether it may still be asked. */
 export const mine = query({
@@ -42,7 +49,13 @@ export const answer = mutation({
     });
     const calendar = CALENDAR_OF[use];
     if (was && !yes && calendar) {
-      await ctx.scheduler.runAfter(0, internal.googleCalendarActions.bulkDeleteEventsByType, { userId, eventSchemaFields: slotsForPreference(calendar) });
+      await ctx.scheduler.runAfter(0, internal.googleCalendarActions.bulkDeleteEventsByType, { userId, eventSchemaFields: calendar });
+    }
+    // A yes sends the appointments already saved, since nothing else may change on those cases before the day.
+    if (!was && yes && use === "appointments") {
+      const { cases } = await readUserCases(ctx, userId);
+      const holding = cases.filter((c) => !c.isSample && c.calendarSyncEnabled !== false && USCIS_APPOINTMENTS.some((a) => c.caseBasis === a.basis && !!c[a.field]));
+      await scheduleCalendarSyncBulk(ctx, userId, holding.map((c) => c._id));
     }
     return null;
   },

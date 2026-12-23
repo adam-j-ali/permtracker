@@ -72,7 +72,7 @@ export function ClientRoad({ caseId, caseData, estimates = FIRM_ROAD_ESTIMATES_O
               <StepInquiryLines inquiries={inquiries.filter((q) => MY_ROAD_STEP[q.step] === s.key)} whose="this" markPrivate className="mt-3" />{" "}
               {posted ? (
                 <Link href={posted.href} className="link mt-2 inline-flex min-h-11 items-center gap-1 text-base font-semibold">
-                  <KeepWhole>{`How long USCIS says an ${posted.form} takes`}</KeepWhole> <ArrowRightIcon className="size-4 shrink-0" weight="bold" aria-hidden="true" />
+                  <KeepWhole>{posted.words}</KeepWhole> <ArrowRightIcon className="size-4 shrink-0" weight="bold" aria-hidden="true" />
                 </Link>
               ) : null}
             </li>

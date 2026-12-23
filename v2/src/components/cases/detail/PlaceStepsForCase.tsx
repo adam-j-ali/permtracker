@@ -7,13 +7,15 @@ import { greenCardPathOf } from "@convex/lib/perm";
 import { PlaceSteps } from "@/components/community/PlaceSteps";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
+import { useSavedFactUse } from "@/hooks/useSavedFactUse";
 import { formatDays, formatInt } from "@/lib/format";
 import { placeStepsOf } from "@/lib/formSteps";
 import { windowText } from "@/lib/reportedSummary";
 import { stepFiguresRequestOf } from "@/lib/stepFiguresRequest";
-import { CASE_CONSULATE_STEPS_OPEN, placeName, type PlaceStanding, type StepAt } from "@/lib/stepPlaces";
+import { placeName, type PlaceStanding, type StepAt } from "@/lib/stepPlaces";
 import { officeByCode, theOffice } from "@/lib/uscisOffices";
 import { cn } from "@/lib/utils";
+import { SavedFactAsk } from "./SavedFactAsk";
 
 interface CasePlace {
   /** The place as /api/place-steps takes it. */
@@ -26,8 +28,11 @@ interface CasePlace {
   ids: string[];
 }
 
-/** Where a case waits now, and whose reports stand beside it; null with no place saved or a basis nobody reports. */
-export function placeOfCase(c: Record<string, unknown>, consulates: boolean = CASE_CONSULATE_STEPS_OPEN): CasePlace | null {
+/**
+ * Where a case waits now, and whose reports stand beside it; null with no place saved or a basis nobody reports. Its
+ * consulate only when the account allows that use (`consulateTimes`, convex/lib/savedFactUses.ts).
+ */
+export function placeOfCase(c: Record<string, unknown>, consulates: boolean): CasePlace | null {
   const { reported, office } = stepFiguresRequestOf(c);
   if (!reported || c.cardReceivedDate) return null;
   const path = greenCardPathOf(c as Parameters<typeof greenCardPathOf>[0]);
@@ -69,9 +74,10 @@ export function placeLine(steps: readonly StepAt[], lead: string): string {
  * number or case leaves the page.
  */
 export function PlaceStepsForCase({ caseData, className }: { caseData: Record<string, unknown>; className?: string }) {
-  const place = placeOfCase(caseData);
+  const use = useSavedFactUse("consulateTimes");
+  const place = placeOfCase(caseData, use.on);
   const got = usePublicQuery<PlaceStanding>(place ? `/api/place-steps?${new URLSearchParams({ place: place.key, basis: place.basis })}` : "skip");
-  if (!place) return null;
+  if (!place) return use.ask && placeOfCase(caseData, true) ? <SavedFactAsk uses={["consulateTimes"]} className={className} /> : null;
   const kind = place.basis === "family" ? "family-based" : "employment-based";
   // An answer in another shape is a failed read, never "nobody has reported".
   const data = Array.isArray(got.data?.steps) ? got.data : undefined;

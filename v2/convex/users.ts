@@ -1,4 +1,5 @@
 import { query, mutation, action, internalMutation } from "./_generated/server";
+import { openIdentity } from "./lib/accountLock";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { getCurrentUserId, getCurrentUserIdOrNull, extractUserIdFromAction } from "./lib/auth";
@@ -1067,7 +1068,7 @@ export const prepareImmediateDeletion = internalMutation({
 export const immediateAccountDeletion = action({
   args: {},
   handler: async (ctx): Promise<{ success: boolean; message: string }> => {
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await openIdentity(ctx);
     if (!identity) {
       throw new Error("Not authenticated");
     }

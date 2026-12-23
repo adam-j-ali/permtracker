@@ -108,6 +108,20 @@ describe('buildCaseUpdate', () => {
     expect((answered.args.rfiEntries as { responseSubmittedDate?: string }[])[0]!.responseSubmittedDate).toBe('2026-09-20');
   });
 
+  it("takes the due day DOL's letter prints, on a new RFI or the open one, never one that isn't after it came", () => {
+    const added = buildCaseUpdate(params({ addRfi: { receivedDate: '2026-10-05', responseDueDate: '2026-10-31' } }), caseDoc());
+    if ('kind' in added) throw new Error('expected a change');
+    expect(added.args.rfiEntries).toEqual([expect.objectContaining({ responseDueDate: '2026-10-31' })]);
+
+    const open = caseDoc({ rfiEntries: [{ id: 'rfi_1', receivedDate: '2026-09-05', responseDueDate: '2026-10-05', createdAt: 1 }] });
+    const changed = buildCaseUpdate(params({ rfiResponseDueDate: '2026-10-01' }), open);
+    if ('kind' in changed) throw new Error('expected a change');
+    expect(changed.args.rfiEntries).toEqual([expect.objectContaining({ id: 'rfi_1', responseDueDate: '2026-10-01' })]);
+    expect(changed.changes.join(' ')).toContain('due');
+    expect(buildCaseUpdate(params({ rfiResponseDueDate: '2026-09-05' }), open)).toMatchObject({ kind: 'answer' });
+    expect(buildCaseUpdate(params({ rfiResponseDueDate: '2026-10-01' }), caseDoc())).toMatchObject({ kind: 'answer' });
+  });
+
   it('records an RFE on the form it names, one open RFE per form, and asks which when both are open', () => {
     const i485 = buildCaseUpdate(params({ addRfe: { receivedDate: '2026-10-01', responseDueDate: '2026-12-27' }, rfeForm: 'I-485' }), caseDoc());
     if ('kind' in i485) throw new Error('expected a change');

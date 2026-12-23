@@ -376,7 +376,13 @@ describe('applyCascade', () => {
       expect(result.rfi_due_date).toBe('2024-11-14'); // +30 calendar days
     });
 
-    it('should recalculate due date when received changes (strict 30 days)', () => {
+    it("keeps the day typed from DOL's letter when the received day changes, unless it's no longer after it", () => {
+      const typed = createTestCase({ rfi_received_date: '2024-10-15', rfi_due_date: '2024-11-08' });
+      expect(applyCascade(typed, { field: 'rfi_received_date', value: '2024-10-20' }).rfi_due_date).toBe('2024-11-08');
+      expect(applyCascade(typed, { field: 'rfi_received_date', value: '2024-11-08' }).rfi_due_date).toBe('2024-12-08');
+    });
+
+    it('recalculates a day nobody typed when received changes', () => {
       const currentState = createTestCase({
         rfi_received_date: '2024-10-15',
         rfi_due_date: '2024-11-14',
@@ -388,7 +394,7 @@ describe('applyCascade', () => {
       });
 
       expect(result.rfi_received_date).toBe('2024-10-20');
-      expect(result.rfi_due_date).toBe('2024-11-19'); // Always strict +30 days
+      expect(result.rfi_due_date).toBe('2024-11-19'); // +30 days again
     });
 
     it('should clear due date when received is cleared', () => {

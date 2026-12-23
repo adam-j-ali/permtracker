@@ -271,7 +271,8 @@ export function myCaseRoad(
 
   const about: MyCaseField[] = [
     // What the green card rests on: picked while the road is still empty (myRoad.setBasis), shown after.
-    ...(derivative ? [] : [one("caseBasis", "basis", "Kind of case")]),
+    // A held employment category already says the kind, so it isn't asked for again.
+    ...(derivative ? [] : [{ ...one("caseBasis", "basis", "Kind of case"), value: val("caseBasis") ?? (val("ebCategory") ? "employment" : null) }]),
     ...(asylum || derivative ? [] : road === "family" ? [one("familyCategory", "choice", "Family category")] : [one("ebCategory", "category", "Category")]),
     ...(asylum && !val("countryOfBirth") ? [] : [one("countryOfBirth", "country", "Born in")]),
     // The country of citizenship, read only for the travel caution on a case through a consulate, never the bulletin line.
@@ -421,7 +422,7 @@ export function myCaseRoad(
     steps.push({
       key: "consulate",
       title: "Consular processing",
-      numbers: [one("consularPost", "post", "Post (US embassy or consulate)"), one("nvcCaseNumber", "text", "NVC case number"), ...(val("visaRefusalGround") || (refusal && val("visaRefusalDate")) ? [one("visaRefusalGround", "choice", VISA_REFUSAL_LABELS.visaRefusalGround)] : [])],
+      numbers: [one("consularPost", "post", "Post (US embassy or consulate)"), one("nvcCaseNumber", "text", "NVC case number")],
       dates: [
         one("nvcReceivedDate", "date", "NVC case created"),
         one("nvcWelcomeLetterDate", "date", "Welcome letter"),
@@ -432,6 +433,8 @@ export function myCaseRoad(
         one("consularInterviewDate", "date", "Interview"),
         one("consularAdminProcessingDate", "date", "Administrative processing"),
         ...(val("visaRefusalDate") || (refusal && val("consularInterviewDate") && !val("visaIssuedDate")) ? [one("visaRefusalDate", "date", VISA_REFUSAL_LABELS.visaRefusalDate)] : []),
+        // Its ground sits beside the day it was refused.
+        ...(val("visaRefusalGround") || (refusal && val("visaRefusalDate")) ? [one("visaRefusalGround", "choice", VISA_REFUSAL_LABELS.visaRefusalGround)] : []),
         one("visaIssuedDate", "date", "Visa issued"),
         one("usEntryDate", "date", "Entered the US"),
       ],

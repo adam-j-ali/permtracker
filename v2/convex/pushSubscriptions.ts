@@ -15,7 +15,7 @@
 
 import { internalQuery, internalMutation, query } from "./_generated/server";
 import { v } from "convex/values";
-import { getAuthUserId } from "./lib/authUserId";
+import { getCurrentUserIdOrNull } from "./lib/auth";
 
 // ============================================================================
 // PUBLIC QUERIES
@@ -30,7 +30,7 @@ import { getAuthUserId } from "./lib/authUserId";
 export const getCurrentUserPushProfile = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getCurrentUserIdOrNull(ctx);
     if (!userId) {
       return null;
     }

@@ -4,20 +4,17 @@
  * (casePriorityDate), so a date kept from an earlier approved I-140 shows, and says so (8 CFR 204.5(e)).
  *
  * Closed until the Privacy Policy names it: the switch is the Convex env var PRIORITY_DATE_OUTSIDE_OPEN, set with
- * `npx convex env set PRIORITY_DATE_OUTSIDE_OPEN on`; anything but "on" is off, and then neither place is sent it.
+ * `npx convex env set PRIORITY_DATE_OUTSIDE_OPEN on`; anything but "on" is off, and then neither place is sent it. An
+ * account from before that text is asked first (savedFactUses.ts, `priorityOutside`).
  */
 import { shortDate } from "./months";
 import { casePriorityDate, prioritySourceWords } from "./perm/calculators/priorityDate";
 
-export function priorityDateOutsideOpen(): boolean {
-  return process.env.PRIORITY_DATE_OUTSIDE_OPEN === "on";
-}
-
 type PriorityFacts = Parameters<typeof casePriorityDate>[0];
 
-/** "Mar 3, 2019, kept from an earlier approved I-140", or null while it's off or the case holds no such day. */
-export function savedPriorityDate(c: PriorityFacts, open: boolean = priorityDateOutsideOpen()): string | null {
-  const p = open ? casePriorityDate(c) : null;
+/** "Mar 3, 2019, kept from an earlier approved I-140", or null while the account's `allowed` is no or the case holds no such day. */
+export function savedPriorityDate(c: PriorityFacts, allowed: boolean): string | null {
+  const p = allowed ? casePriorityDate(c) : null;
   const day = p ? shortDate(p.date) : null;
   return p && day ? `${day}, ${prioritySourceWords(p.from, { ebCategory: c.ebCategory ?? undefined })}` : null;
 }

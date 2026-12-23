@@ -42,7 +42,7 @@ const FAQS = [
   },
   {
     q: "Does an RFI in FLAG follow the same rule?",
-    a: "The case status RFI ISSUED on flag.dol.gov is DOL's request for information on a filed application. The letter states its own response period. This page's 30 days come from the audit rule, and the letter governs if it says otherwise.",
+    a: "The case status RFI ISSUED on flag.dol.gov is DOL's request for information on a filed application. The letter states its own response period. This page's 30 days come from the audit rule, so when the letter prints a day, type it in the second box and the calculator goes by it.",
   },
   {
     q: "What does the deadline do to the case's place in line?",
@@ -62,7 +62,8 @@ export default function RfiDeadlinePage() {
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Thirty calendar days from the date on DOL&apos;s letter, counted the
-          way the regulation counts it. Enter the letter&apos;s date.
+          way the regulation counts it. Enter the letter&apos;s date, and if the
+          letter prints its own due day, that day too.
         </p>
       </header>
       <section data-embed="rfi-deadline" className="mt-10">

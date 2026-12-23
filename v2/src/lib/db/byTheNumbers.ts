@@ -22,6 +22,7 @@ import { dolDayOf } from "@/lib/dolDay";
 import { easternDay } from "@convex/lib/time";
 
 import { rows } from "./client";
+import { namelessTie } from "./tieOrder";
 import { withheldBySlug } from "../privacy/withheld";
 import { doc } from "./publicData";
 import { DIRECT_EVENT_SOURCE } from "./rfi";
@@ -130,7 +131,7 @@ export const getNewEmployers = cache(async (): Promise<NewEmployers> => {
       [since, through],
     ),
     rows<{ slug: string; name: string; cases: number }>(
-      `SELECT o.slug AS slug, o.name AS name, o.cases AS cases ${NEW_EMPLOYER_SQL} ORDER BY o.cases DESC, o.slug LIMIT 8`,
+      `SELECT o.slug AS slug, o.name AS name, o.cases AS cases ${NEW_EMPLOYER_SQL} ORDER BY o.cases DESC, ${namelessTie("o")} LIMIT 8`,
       [since, through],
     ),
   ]);

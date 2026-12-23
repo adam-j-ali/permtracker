@@ -128,6 +128,40 @@ function monthQuestion(text: string, now: Date): TypedQuestion | null {
   };
 }
 
+/** A PERM's filing month, with or without its day and its year: "perm filed november 2 2026", "june perm filers". */
+const MONTH_DAY = `${MONTH}(?: \\d{1,2}(?:st|nd|rd|th)?)?`;
+const PERM_FILED_IN = new RegExp(
+  ` (?:(?:in|of|for|from|on|filed|since|early|mid|late) ${MONTH_DAY}(?: (20\\d\\d))?|${MONTH_DAY} (20\\d\\d)|${MONTH_DAY}(?: perms?)? (?:filers?|filing|filed|batch|cases?|applicants?|perms?)) `,
+);
+const PERM_NAMED = / (perms?|labor cert(?:ification)?s?|9089|eta9089) /;
+/** The month something was decided in ("certified in March"), never when it was filed. */
+const DECIDED_IN = new RegExp(` (?:certified|approved|approvals?|decided|denied|issued) (?:in|on|during|early|mid|late) ${MONTH} `);
+const PERM_OTHER_MATTER = / (premium|bulletin|rfi|audit|audited|appeal|recruitment|ads?|wage|pwd|prevailing|expires?|expiration|valid|validity) /;
+/** The PERM questions a filing month's own page answers better, once the line names the month. */
+const PERM_MONTH_ANSWERS: ReadonlySet<string> = new Set(["perm-wait", "front-of-line"]);
+
+/** The page of the PERM filing month a line names ("anyone approved from august 2026"), or null. The month under way has a page too. */
+function permMonthQuestion(text: string, now: Date): TypedQuestion | null {
+  const said = PERM_FILED_IN.exec(text);
+  if (!said || !PERM_NAMED.test(text) || DECIDED_IN.test(text) || PERM_OTHER_MATTER.test(text)) return null;
+  if ([...text.matchAll(FORM_NAMED)].length > 0) return null;
+  const word = (said[1] ?? said[3] ?? said[5])!;
+  const month = MONTH_NAMES.findIndex((n) => n.toLowerCase().startsWith(word.slice(0, 3))) + 1;
+  const current = new Date(now.getTime() - PAGE_LAG_MS).toISOString().slice(0, 7);
+  const thisYear = Number(current.slice(0, 4));
+  const at = (year: number) => `${year}-${String(month).padStart(2, "0")}`;
+  const named = said[2] ?? said[4];
+  const day = named ? at(Number(named)) : at(thisYear) <= current ? at(thisYear) : at(thisYear - 1);
+  if (day < MONTH_PAGES_FROM || day > current) return null;
+  return {
+    id: "perm-filing-month",
+    step: "perm",
+    question: `Have PERMs filed in ${MONTH_NAMES[month - 1]} ${day.slice(0, 4)} been approved yet?`,
+    page: `/perm-queue/${day}`,
+    asks: [],
+  };
+}
+
 /** The questions a premium line with its form and its day is answered under, with the last day worked out. */
 const PREMIUM_CLOCK_ANSWERS: ReadonlySet<string> = new Set(["premium-deadline", "premium-days", "i140-wait", "i140-how-soon"]);
 const PREMIUM_DEADLINE = TYPED_QUESTIONS.find((q) => q.id === "premium-deadline")!;
@@ -139,7 +173,7 @@ const WAIT_ANSWERS = /-wait$|^case-over-a-year$/;
  * The question a line asks, or null when no wording fits it whole. One about an office's wait that names the office
  * opens that office's own page, with the office in the question; one about this week's approvals that names a form opens
  * that form's; one about a 221(g) that names a consulate opens that
- * consulate's; one naming a form and the month it was filed opens
+ * consulate's; one naming a form, or a PERM, and the month it was filed opens
  * that month's page; one about premium naming its form and the day USCIS received it carries the last day itself
  * (premiumQuestion.ts), and one
  * about filing the I-140 that names the day the PERM was certified carries that last day (i140WindowQuestion.ts).
@@ -163,6 +197,10 @@ export function questionFor(line: string, now: Date = new Date()): TypedQuestion
   if (asked?.id === "approvals-this-week") {
     const named = MONTH_FORMS.filter((f) => text.includes(` i${f.slice(2)} `) || text.includes(` i${f.slice(2)}s `));
     return named.length === 1 ? { ...asked, question: `Is USCIS approving more ${named[0]}s this week?`, page: `/uscis-decisions/${named[0]!.toLowerCase()}#this-week` } : asked;
+  }
+  if (!asked || PERM_MONTH_ANSWERS.has(asked.id)) {
+    const month = permMonthQuestion(text, now);
+    if (month) return month;
   }
   const forOffice = asked ? OFFICE_ANSWERS.has(asked.id) : / (field office|fo) /.test(text);
   const office = forOffice && HOW_LONG.test(text) ? officeIn(text) : null;

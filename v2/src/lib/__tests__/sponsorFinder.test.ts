@@ -74,7 +74,7 @@ describe("sponsor finder filters", () => {
   it("orders by the sort's own column, then the slug so pages never overlap", () => {
     const q = finderSql(parseFinder({ page: "2", sort: "quickest" }, STATES), ANY);
     expect(q.pageArgs.slice(-2)).toEqual([PAGE_SIZE, PAGE_SIZE]);
-    expect(q.page).toContain(`ORDER BY ${SORTS.quickest.order}, s.slug LIMIT ? OFFSET ?`);
+    expect(q.page).toContain(`ORDER BY ${SORTS.quickest.order}, (s.rowid * 7919) % 1000003, s.rowid LIMIT ? OFFSET ?`);
   });
 });
 

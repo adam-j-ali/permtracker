@@ -1031,11 +1031,13 @@ export const UpdateCaseInputSchema = z.object({
   addRfi: z
     .object({
       receivedDate: ISODateString,
+      responseDueDate: ISODateString.optional().describe("The due day printed on DOL's letter, when the person gives it"),
       title: z.string().max(200).optional(),
       description: z.string().max(2000).optional(),
     })
     .optional()
-    .describe('A new RFI from DOL. Its due date is worked out (received + 30 days). Only one open RFI at a time.'),
+    .describe('A new RFI from DOL. Its due date is filled in as received + 30 days unless the letter\'s own day is given. Only one open RFI at a time.'),
+  rfiResponseDueDate: ISODateString.optional().describe('Sets the open RFI\'s due date to the day printed on DOL\'s letter'),
   rfiResponseSubmittedDate: ISODateString.optional().describe('Marks the open RFI as answered on this date'),
   addRfe: z
     .object({
@@ -1187,10 +1189,10 @@ The case's stage (caseStatus, progressStatus) is worked out from its dates. To m
 If you send only a stage, the tool answers with the date it needs; ask the person for it. Set setStageByHand only when they explicitly want the stage set without the date. To close a case use archiveCase.
 
 ## LISTS ARE CHANGED, NEVER REPLACED
-addRecruitmentMethods / removeRecruitmentMethods, addRfi / rfiResponseSubmittedDate, addRfe / rfeResponseSubmittedDate, addNote / noteChanges, addTags / removeTags. Everything already on the case stays.
+addRecruitmentMethods / removeRecruitmentMethods, addRfi / rfiResponseDueDate / rfiResponseSubmittedDate, addRfe / rfeResponseSubmittedDate, addNote / noteChanges, addTags / removeTags. Everything already on the case stays.
 
 ## WHAT IT DOES FOR YOU
-- PWD expiration from the determination date; ETA 9089 expiration (certification + 179 days); RFI due date (received + 30 days).
+- PWD expiration from the determination date; ETA 9089 expiration (certification + 179 days); RFI due date (received + 30 days, unless the day on DOL's letter is given).
 - Checks the change against the PERM rules first and tells you what's wrong instead of saving something else.
 
 ## THE RESULT

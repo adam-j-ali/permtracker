@@ -3,7 +3,6 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { CASE_CONSULATE_STEPS_OPEN } from "@/lib/stepPlaces";
 import { FIRM_ROAD_ESTIMATES_OPEN } from "@/lib/firmRoadFigures";
 import { SEARCH_MISS_ON } from "@/lib/funnelEvents";
 import { UPDATES_SEEN_ON } from "@/lib/uscis/updatesSeen";
@@ -160,7 +159,8 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
   },
   {
     name: "CASE_CONSULATE_STEPS_OPEN (people's reported times at a case's own consulate)",
-    on: CASE_CONSULATE_STEPS_OPEN,
+    // A Convex setting (convex/lib/savedFactUses.ts consulateTimes), so the text stays whatever it says.
+    on: true,
     heading: "Case Data",
     says: phrase("and to show you how long people there reported each step took"),
   },

@@ -10,7 +10,16 @@ import { MARK_WORD, MarkIcon } from "./marks";
  * the tracker's own words and the page they're on. Drawn from packed data (src/lib/compare/packEvidence.ts, shapes in markCodes.ts), so the
  * list is carried in the page's data once; the HTML the server sends is the same as before.
  */
-export function RivalEvidence({ rows, rivals }: { rows: readonly string[]; rivals: readonly PackedRival[] }) {
+export function RivalEvidence({
+  rows,
+  rivals,
+  urls = [],
+}: {
+  rows: readonly string[];
+  rivals: readonly PackedRival[];
+  /** The pages the cells name by number. */
+  urls?: readonly string[];
+}) {
   return (
     <div className="mt-6 space-y-10">
       {rivals.map((t) => (
@@ -21,7 +30,8 @@ export function RivalEvidence({ rows, rivals }: { rows: readonly string[]; rival
           {/* Its rows are styled by `.tm-ev` (globals.css): several hundred of them, and a class string on each
               part of each was a tenth of the page. */}
           <ul className="tm-ev mt-3 space-y-3">
-            {t.cells.map(([code, note, quote, url, checked], i) => {
+            {t.cells.map(([code, note, quote, page, checked], i) => {
+              const url = typeof page === "number" ? urls[page] : page;
               const mark = MARK_CODES[code] ?? "unknown";
               return (
                 <li key={rows[i] ?? i}>

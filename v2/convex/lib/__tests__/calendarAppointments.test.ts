@@ -93,7 +93,7 @@ describe("appointments on Google Calendar", () => {
 
 describe("an asylum case's appointments and an I-130's interview", () => {
   const none = { i485BiometricsDate: undefined, i485InterviewDate: undefined };
-  const synced = (over: Partial<CaseDataForCalendar>) => types(extractCalendarEvents(caseOf({ ...none, ...over }), getDefaultCalendarPreferences(), TODAY, ON));
+  const synced = (over: Partial<CaseDataForCalendar>) => types(extractCalendarEvents(caseOf({ ...none, ...over }), { ...getDefaultCalendarPreferences(), uscisAppointments: true }, TODAY, ON));
   const asylum = { caseBasis: "asylum", asylumBiometricsDate: "2026-07-01", asylumInterviewDate: "2026-08-01" } as const;
 
   it("go on while they're ahead, and come off once decided", () => {

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useQuery } from "convex/react";
 import { PuzzlePieceIcon } from "@phosphor-icons/react";
 
+import { SavedFactAsk } from "@/components/cases/detail/SavedFactAsk";
 import { api } from "@convex/_generated/api";
 
 /**
@@ -23,7 +24,8 @@ export default function ExtensionSection() {
       </p>{" "}
       <Link href="/settings/extension" className="mt-3 inline-flex min-h-11 items-center font-bold underline underline-offset-4">
         See or sign out the browsers
-      </Link>
+      </Link>{" "}
+      <SavedFactAsk uses={["priorityOutside"]} className="mt-3" />
     </section>
   );
 }

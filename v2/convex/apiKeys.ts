@@ -17,12 +17,15 @@
  * expiry, whether it's a sandbox key (pt_test_, fixed sample data), and after
  * a rotation the 24 hours it keeps working. `verify` returns those as stored
  * and the site compares the times with its own clock: a query that read the
- * clock would be cached past the moment a key stopped.
+ * clock would be cached past the moment a key stopped. The one time read here
+ * is the end of a lock given in days (lib/accountLock.ts): a late answer there
+ * keeps a key refused a little longer, never open.
  *
  * Calls are counted in the public-data database (src/lib/api/usage.ts), keyed
  * by the account's random id and the key's public id, never by user.
  */
 import { ConvexError, v, type Infer } from "convex/values";
+import { lockedByAdmin, openIdentity } from "./lib/accountLock";
 
 import {
   action,
@@ -182,7 +185,7 @@ export const create = action({
   },
   returns: v.union(made, failure),
   handler: async (ctx, args): Promise<Made> => {
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await openIdentity(ctx);
     if (!identity) return { ok: false, message: "Sign in to make a key." };
     const userId = extractUserIdFromAction(identity.subject);
     const name = args.name.trim().slice(0, NAME_MAX) || "My key";
@@ -318,7 +321,7 @@ export const rotate = action({
   args: { keyId: v.string() },
   returns: v.union(made, failure),
   handler: async (ctx, args): Promise<Made> => {
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await openIdentity(ctx);
     if (!identity) return { ok: false, message: "Sign in to rotate a key." };
     const userId = extractUserIdFromAction(identity.subject);
     const old: { name: string; scopes: string[]; sandbox: boolean; expiresAt: number | null } | null =
@@ -419,8 +422,8 @@ export const pushRevoke = internalAction({
 });
 
 /**
- * The site's check of a key, by hash. Null for a hash we never issued or a key
- * whose account is being deleted. A live answer carries the times the key
+ * The site's check of a key, by hash. Null for a hash we never issued, or a key
+ * whose account is being deleted or was locked by hand. A live answer carries the times the key
  * stops (its expiry, the end of a rotation's day) for the site to compare.
  */
 export const verify = query({
@@ -451,7 +454,7 @@ export const verify = query({
     if (!key) return null;
     if (key.revokedAt !== undefined) return { keyId: key.keyId, revoked: true as const };
     const user = await ctx.db.get(key.userId);
-    if (!user || user.deletedAt) return null;
+    if (!user || user.deletedAt || (await lockedByAdmin(ctx, key.userId))) return null;
     const acct = await accountFor(ctx, key.userId);
     const ent = entitlement(acct?.plan);
     return {

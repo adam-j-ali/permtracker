@@ -191,6 +191,38 @@ describe("questionFor", () => {
   });
 });
 
+describe("a PERM filing month", () => {
+  const now = new Date("2026-12-23T19:00:00Z");
+  const page = (line: string) => questionFor(line, now)?.page ?? null;
+
+  it.each([
+    ["Anyone had approval for August,2026 perm filed ?", "/perm-queue/2026-08"],
+    ["august 2026 perm approved", "/perm-queue/2026-08"],
+    ["has anyone's perm filed in august been approved", "/perm-queue/2026-08"],
+    ["any perm approvals for june filers", "/perm-queue/2026-06"],
+    ["perm filed in july 2026 when will it be decided", "/perm-queue/2026-07"],
+    ["my perm was filed november 2 2026, when can i expect approval", "/perm-queue/2026-11"],
+    ["december perm filers", "/perm-queue/2026-12"],
+  ])("%s opens the month's own page", (line, to) => {
+    expect(page(line)).toBe(to);
+  });
+
+  it("says the month in the question", () => {
+    expect(questionFor("anyone approved perm filed aug 2026", now)?.question).toBe("Have PERMs filed in August 2026 been approved yet?");
+  });
+
+  it.each([
+    ["the month it was decided in", "perm approved in march 2026"],
+    ["a month still ahead", "perm filed in march 2027"],
+    ["a month before the pages begin", "perm filed in march 2021"],
+    ["the verb may", "may i file perm"],
+    ["another form", "i140 filed in july after perm still waiting"],
+    ["a denial", "october perm denied"],
+  ])("leaves %s to its own answer", (_, line) => {
+    expect(questionFor(line, now)?.id).not.toBe("perm-filing-month");
+  });
+});
+
 describe("the pages the questions name", () => {
   const map = JSON.parse(readFileSync(join(process.cwd(), "scripts/data/question_map.json"), "utf8")) as Record<"questions" | "typed", { id: string; page: string }[]>;
   const known = new Set(JSON.parse(readFileSync(join(process.cwd(), "scripts/known-routes.json"), "utf8")) as string[]);

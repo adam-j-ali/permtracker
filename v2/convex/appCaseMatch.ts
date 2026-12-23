@@ -13,7 +13,8 @@
 
 import { action } from "./_generated/server";
 import { v } from "convex/values";
-import { getAuthUserId } from "./lib/authUserId";
+import { openIdentity } from "./lib/accountLock";
+import { extractUserIdFromAction } from "./lib/auth";
 
 import { rows } from "./lib/publicMirror";
 import { maskerForEnv } from "./lib/withheldNames";
@@ -50,7 +51,8 @@ export const suggestDolCase = action({
   }),
   handler: async (ctx, { employerName, filingDate, program, jobTitle }): Promise<MatchResult> => {
     // Signed-in only: this is an app convenience, not a public case-probing door.
-    const userId = await getAuthUserId(ctx);
+    const identity = await openIdentity(ctx);
+    const userId = identity && extractUserIdFromAction(identity.subject);
     if (!userId) return EMPTY;
 
     // Cheap shape gates before the read.

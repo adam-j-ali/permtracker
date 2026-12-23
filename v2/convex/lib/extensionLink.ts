@@ -111,7 +111,7 @@ export interface CaseSummary {
   nextDeadline: { label: string; date: string; daysUntil: number } | null;
   receipts: { form: string; receipt: string }[];
   bulletinLine: { category: string; country: string } | null;
-  /** The priority date the line is counted from, in words, only while its switch is on (lib/savedPriorityDate.ts). */
+  /** The priority date the line is counted from, in words, only for an account that allows it here (lib/savedPriorityDate.ts). */
   priorityDate?: string;
 }
 
@@ -122,7 +122,7 @@ const RECEIPT_SHAPE = /^[A-Z]{3}\d{10}$/;
  * (`extractDeadlines`), the stage names the app writes, the watch switch the app's DOL sweep reads, and the bulletin
  * line the case's alerts use.
  */
-export function summarizeCase(c: CaseForExtension, todayISO: string, accountWatchOn: boolean): CaseSummary {
+export function summarizeCase(c: CaseForExtension, todayISO: string, accountWatchOn: boolean, priorityAllowed = false): CaseSummary {
   const parsed = c.caseNumber ? normaliseFlagCaseNumber(c.caseNumber) : null;
   const sample = c.isSample === true;
   const watchable = !!parsed && !sample;
@@ -142,7 +142,7 @@ export function summarizeCase(c: CaseForExtension, todayISO: string, accountWatc
   }
   const category = bulletinCategoryOf({ ebCategory: c.ebCategory, i140Category: c.i140Category } as Parameters<typeof bulletinCategoryOf>[0]);
   const country = bulletinCountryOf(chargeabilityOf(c));
-  const priorityDate = category && country ? savedPriorityDate(c as Parameters<typeof savedPriorityDate>[0]) : null;
+  const priorityDate = category && country ? savedPriorityDate(c as Parameters<typeof savedPriorityDate>[0], priorityAllowed) : null;
   return {
     id: c._id,
     employer: c.employerName,

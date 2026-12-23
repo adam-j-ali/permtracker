@@ -134,7 +134,7 @@ export function FormHelpPanel() {
             ]} />
             <h5 className="font-bold text-sm mt-3 mb-1">RFI (Request for Information)</h5>{" "}
             <p className="text-muted-foreground">
-              If DOL requests additional info, enter the received date, the system auto-calculates a strict 30-day due date. Missing an RFI deadline means case denial.
+              If DOL requests additional info, enter the received date and the due date fills in as 30 days later. If DOL&apos;s letter prints another day, type that one. Missing an RFI deadline means case denial.
             </p>
           </section>
 
@@ -177,7 +177,7 @@ export function FormHelpPanel() {
               <li><strong className="text-foreground">Job order end</strong>: Start date + 30 calendar days</li>{" "}
               <li><strong className="text-foreground">NOF end</strong>: Start date + 10 business days (skips weekends & federal holidays)</li>{" "}
               <li><strong className="text-foreground">ETA 9089 expiration</strong>: Certification date + 179 days (the date DOL prints)</li>{" "}
-              <li><strong className="text-foreground">RFI due date</strong>: Received date + 30 days. If DOL&apos;s letter names an earlier day, go by the letter</li>
+              <li><strong className="text-foreground">RFI due date</strong>: Received date + 30 days, until you type the day printed on DOL&apos;s letter</li>
             </ul>
             <Example>Auto-calculated fields update instantly. You can manually override them if the auto value isn&rsquo;t right for your case.</Example>
           </section>

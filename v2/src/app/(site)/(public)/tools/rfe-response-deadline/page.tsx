@@ -55,7 +55,7 @@ const FAQS = [
   },
   {
     q: "Is a PERM RFI the same thing?",
-    a: "No. A request for information on a PERM application comes from DOL, and its rule is 30 days from the date on DOL's letter. The RFI and audit deadline calculator counts that one.",
+    a: "No. A request for information on a PERM application comes from DOL, and DOL's letter prints the day the answer is due, 30 days in practice. The RFI and audit deadline calculator counts that one.",
   },
 ];
 

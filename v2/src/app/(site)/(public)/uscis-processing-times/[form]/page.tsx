@@ -129,7 +129,8 @@ import { LongWaitsBySpan } from "@/components/uscis/LongWaitsBySpan";
 import { WEEK_AGAINST_LAST_ID, WeekAgainstLast, weekAnswer, weekQuestion } from "@/components/uscis/WeekAgainstLast";
 import { PostedMoves, postedMovesAnswer, postedMovesQuestion } from "@/components/uscis/PostedMoves";
 import { postedMoves } from "@/lib/postedMoves";
-import { SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
+import { monthRowId } from "@/lib/uscisMonthShare";
+import { monthRowLine, SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
 import { api } from "@convex/_generated/api";
@@ -379,7 +380,7 @@ const monthCount = (n: number | null) => (n === null ? "Not given" : formatInt(n
 
 /**
  * The page, and the same page marked at one receipt month when a shared link names it (the [month] route,
- * /uscis-processing-times/i-765/2026-04): that month's row in our sample's section is marked and brought into view.
+ * /uscis-processing-times/i-765/2026-04): that month's row in our sample's section is marked, its figures linked from the first screen.
  */
 /** The forms whose step has a headline answer (src/lib/db/officialHeadlines.ts), drawn under the lead. */
 const ANSWER_STEP: Partial<Record<string, StepGroup>> = { "I-140": "i140", "I-485": "i485", "I-129": "h1b" };
@@ -709,6 +710,14 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         />
       </SearchParamsBoundary>
     ) : null;
+  // A shared month's figures on the first screen, linked to its marked row below.
+  const markedLine = marked && sampleSection && sample ? monthRowLine(sample, page.form, marked) : null;
+  // How soon people without premium had an I-140 decided, from the same figure as the block it links to, and only
+  // where that block shows.
+  const soonLine =
+    page.form === "I-140" && howSoon && soonFigure && soonFigure.median !== null && soonFigure.windowDays
+      ? `Without premium, half of EB-2 and EB-3 cases were decided in ${formatInt(soonFigure.median)} days or less, from ${formatInt(soonFigure.n)} people's own dates in the last ${soonFigure.windowDays > 200 ? 12 : 6} months.`
+      : null;
   // The cases behind those figures: the newest finished steps, as posted. A failed read loses only the table.
   const newestSteps = reportedSteps.length > 0 || sideSteps.length > 0
     ? await getNewestReportedSteps(stepsOfForm(page.form), { family: FAMILY_FORMS.has(page.form) }).catch(softFail("uscis-processing-times/[form]/page.newestSteps", []))
@@ -735,6 +744,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       ) : reportedSteps.length > 0 || sideSteps.length > 0 ? (
         <PageSection
           id="reported"
+          foldOnPhone
           title={`What people reported about their own ${page.form}s`}
         >
           {drawnSteps.length ? <StepFigures steps={drawnSteps} marks={marks} allHref="/green-card-timelines" /> : null}{" "}
@@ -953,14 +963,33 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   return (
     <StepPage
       answer={
-        answerStep || RECEIPT_JUMP.has(page.form) || byMonth || waitingNow ? (
+        answerStep || RECEIPT_JUMP.has(page.form) || byMonth || waitingNow || markedLine ? (
           <>
+            {markedLine && marked ? (
+              <p className="border-l-4 border-primary bg-tint py-2 pl-3 pr-4 text-lg leading-relaxed lg:col-span-2">
+                <KeepWhole>{markedLine}</KeepWhole>{" "}
+                <a href={`#${monthRowId(marked)}`} className="link inline-flex min-h-11 items-center font-bold">
+                  See the row
+                </a>
+              </p>
+            ) : null}{" "}
             {RECEIPT_JUMP.has(page.form) ? (
               <a href="#your-receipt" className={`${buttonVariants()} justify-self-start lg:col-span-2`}>
                 Check my receipt
               </a>
             ) : null}{" "}
-            {answerStep ? <StepAnswer step={answerStep} h={heads[answerStep]} /> : null}{" "}
+            {answerStep ? (
+              <StepAnswer step={answerStep} h={heads[answerStep]} also={page.form === "I-140" ? "Premium included" : null}>
+                {soonLine ? (
+                  <p className="border-t-2 border-border px-5 py-3 text-base leading-relaxed @lg:px-6">
+                    <KeepWhole>{soonLine}</KeepWhole>{" "}
+                    <a href="#how-soon" className="link inline-flex min-h-11 items-center font-bold">
+                      See how soon
+                    </a>
+                  </p>
+                ) : null}
+              </StepAnswer>
+            ) : null}{" "}
             {waitingNow ? (
               // The figure first, set as StepAnswer sets the other forms' own.
               <div className="object p-4 sm:p-5">
@@ -1264,6 +1293,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             </PageSection>
           ) : null}{" "}
           <PageSection
+            foldOnPhone
             id="workload"
             title="What USCIS took in, decided and had waiting"
             lede={`Every ${page.form} line together, each quarter.`}
@@ -1377,6 +1407,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       {month && monthly && monthRows.length > 0 ? (
         <PageSection
           id="monthly"
+          foldOnPhone
           title="Each month, as USCIS reports it to Congress"
           lede={`${page.form === "I-485" ? "Employment-based I-485s" : `Every ${page.form}`}: what came in, what USCIS decided and what was still waiting at each month's end, from the monthly report USCIS files with Congress.`}
         >
@@ -1507,6 +1538,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       {factsheet.length > 0 && history ? (
         <PageSection
           id="history"
+          foldOnPhone
           title="Medians from FY2016"
           lede="The only longer history USCIS has published for its medians, one figure a fiscal year."
         >

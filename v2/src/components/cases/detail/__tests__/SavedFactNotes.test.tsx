@@ -1,0 +1,85 @@
+/**
+ * Two notes on a person's own case that use a fact saved for something else: State's visa count for the case's country,
+ * and the last day to file an I-730. Each shows only for an account that allows it, and one from before is asked there.
+ */
+import { render, screen } from "@testing-library/react";
+import { getFunctionName } from "convex/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const account = vi.hoisted(() => ({ mine: [] as { use: string; on: boolean; ask: boolean }[] }));
+vi.mock("@/components/cases/useRoadWindow", () => ({ useRoadWindow: () => null }));
+vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+  useQuery: (ref: Parameters<typeof getFunctionName>[0]) => {
+    const name = getFunctionName(ref);
+    if (name === "savedFactUses:mine") return account.mine;
+    return name === "myRoad:asyleeRelativeOpen" ? true : undefined;
+  },
+  useMutation: () => vi.fn(),
+}));
+
+import { MyCaseDetails } from "../MyCaseDetails";
+
+const fetched = vi.fn(async (_url: string) => ({ ok: false }));
+const show = (caseData: Record<string, unknown>) => render(<MyCaseDetails caseId={"case1" as never} caseData={caseData} />);
+const answers = { off: [], no: (use: string) => [{ use, on: false, ask: false }], ask: (use: string) => [{ use, on: false, ask: true }], yes: (use: string) => [{ use, on: true, ask: false }] };
+
+beforeEach(() => {
+  account.mine = [];
+  fetched.mockClear();
+  vi.stubGlobal("fetch", fetched);
+});
+
+describe("the visa count for the case's country", () => {
+  const ABROAD = { caseBasis: "employment", ebCategory: "EB-3", greenCardPath: "consular", caseStatus: "i485", countryOfBirth: "PK" };
+  const ASK = { name: "Show how many visas were issued for your country lately?" };
+  const read = () => fetched.mock.calls.some(([url]) => String(url).includes("consular-paused-counts"));
+
+  it("is read only after a yes, and asked about only where it would show", () => {
+    for (const mine of [answers.off, answers.no("visaCount")]) {
+      account.mine = mine;
+      const { unmount } = show(ABROAD);
+      expect(screen.queryByRole("group", ASK)).toBeNull();
+      expect(read()).toBe(false);
+      unmount();
+    }
+    account.mine = answers.ask("visaCount");
+    const asked = show(ABROAD);
+    expect(screen.getByRole("group", ASK)).toBeInTheDocument();
+    expect(read()).toBe(false);
+    asked.unmount();
+    const inTheUs = show({ ...ABROAD, greenCardPath: "adjustment" });
+    expect(screen.queryByRole("group", ASK)).toBeNull();
+    inTheUs.unmount();
+    account.mine = answers.yes("visaCount");
+    show(ABROAD);
+    expect(read()).toBe(true);
+  });
+});
+
+describe("the last day to file an I-730", () => {
+  const GRANTED = { caseBasis: "asylum", asylumFilingDate: "2024-01-10", asylumDecisionDate: "2026-06-01", asylumOfficeOutcome: "granted" };
+  const ASK = { name: "Show the last day to ask for asylum for your spouse or child?" };
+  const day = () => screen.queryAllByText(/June 1, 2028/).length > 0;
+
+  it("shows only after a yes, and is asked about only once there's a grant day to count from", () => {
+    for (const mine of [answers.off, answers.no("relativeWindow")]) {
+      account.mine = mine;
+      const { unmount } = show(GRANTED);
+      expect(screen.queryByRole("group", ASK)).toBeNull();
+      expect(day()).toBe(false);
+      unmount();
+    }
+    account.mine = answers.ask("relativeWindow");
+    const asked = show(GRANTED);
+    expect(screen.getByRole("group", ASK)).toBeInTheDocument();
+    expect(day()).toBe(false);
+    asked.unmount();
+    const waiting = show({ ...GRANTED, asylumDecisionDate: undefined, asylumOfficeOutcome: undefined });
+    expect(screen.queryByRole("group", ASK)).toBeNull();
+    waiting.unmount();
+    account.mine = answers.yes("relativeWindow");
+    show(GRANTED);
+    expect(day()).toBe(true);
+  });
+});
