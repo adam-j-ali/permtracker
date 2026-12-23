@@ -7,6 +7,7 @@ import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { PageSection } from "@/components/data/PageSection";
 import { FiledOnDay } from "@/components/queue/FiledOnDay";
 import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
+import ShareButtons from "@/components/content/ShareButtons";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import type { ActivityDay } from "@/lib/activityStats";
@@ -324,7 +325,10 @@ export function DailyUpdateView({
           line={shareLine(perm, { final })}
           day={day}
           picture={<LinePicture spec={daySpec(perm, final)} line={shareLine(perm, { final })} file={`perm-day-${day}`} event="daily_line_shared" day={day} />}
-        />
+        />{" "}
+        <div className="mt-3">
+          <ShareButtons title={`PERM cases DOL moved on ${dayLabel}`} url={`/perm-updates/${day}`} />
+        </div>
       </PageSection>{" "}
       <PageSection
         id="cases"
