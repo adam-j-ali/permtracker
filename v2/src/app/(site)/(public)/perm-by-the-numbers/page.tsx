@@ -54,6 +54,7 @@ import { getRfiClock } from "@/lib/db/rfiClock";
 import { getSweepCoverage } from "@/lib/db/sweepCoverage";
 import { HOLD_STATUS, heldRanking, holdSinceShort } from "@/lib/employerStages";
 import { sizeWaitVerdict } from "@/lib/employerSize";
+import { SizeWaitPick } from "@/components/pulse/SizeWaitPick";
 import { entityHref } from "@/lib/entityPayload";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -388,6 +389,9 @@ export default async function PermByTheNumbersPage() {
                 tone: "blue" as const,
               }))}
             />
+            <SearchParamsBoundary>
+              <SizeWaitPick newest={sizeWaits.month} />
+            </SearchParamsBoundary>
           </Tile>
         ) : null}{" "}
 
