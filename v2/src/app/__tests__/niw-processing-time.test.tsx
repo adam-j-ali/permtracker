@@ -1,3 +1,4 @@
+import { trailNamesPage } from "@/lib/breadcrumbs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -141,8 +142,9 @@ describe("/niw-processing-time", () => {
       "When can I ask USCIS about my NIW petition?",
       "Does each service center post its own NIW time?",
     ]);
-    const crumbs = ld.find((x) => x["@type"] === "BreadcrumbList");
-    expect(JSON.stringify(crumbs)).toContain("NIW processing time");
+    // The breadcrumb bar names this page itself, so it writes the BreadcrumbList and the page writes none.
+    expect(ld.some((x) => x["@type"] === "BreadcrumbList")).toBe(false);
+    expect(trailNamesPage("/niw-processing-time")).toBe(true);
   });
 
   it("stands without people's reports when they can't be read, and keeps USCIS's figures", async () => {

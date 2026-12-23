@@ -24,6 +24,36 @@
  },
  {
   "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+   {
+    "@type": "ListItem",
+    "position": 1,
+    "name": "Home",
+    "item": "https://permtracker.app"
+   },
+   {
+    "@type": "ListItem",
+    "position": 2,
+    "name": "USCIS and visas",
+    "item": "https://permtracker.app/after-perm"
+   },
+   {
+    "@type": "ListItem",
+    "position": 3,
+    "name": "I-485 by field office",
+    "item": "https://permtracker.app/i485-by-field-office"
+   },
+   {
+    "@type": "ListItem",
+    "position": 4,
+    "name": "I-485s at the National Benefits Center",
+    "item": "https://permtracker.app/i485-by-field-office/national-benefits-center"
+   }
+  ]
+ },
+ {
+  "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
    {
