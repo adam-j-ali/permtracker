@@ -157,6 +157,12 @@ describe("roadStepLines", () => {
     });
   });
 
+  it("says a posted window has passed once its last day is behind the reader, never as days to come", () => {
+    const filed = { i485FilingDate: "2024-07-15" };
+    expect(roadStepLines(figures, filed, day, "2026-07-15").i485).toBe("By USCIS's posted time, a decision is likely any day now, and by 2026-07-15.");
+    expect(roadStepLines(figures, filed, day, "2026-07-16").i485).toBe("By USCIS's posted time, a decision was likely by 2026-07-15. That day has passed.");
+  });
+
   it("says nothing before the figures come, before the filing, or once it's decided", () => {
     expect(roadStepLines(null, { i485FilingDate: "2026-07-15" }, day)).toEqual({});
     expect(roadStepLines(figures, {}, day)).toEqual({});

@@ -22,7 +22,7 @@
 
 import { daysBetween } from "../../time";
 import { shiftMonth } from "../../months";
-import { isFamilyBased, needsLaborCertification, type CaseBasis, type EbCategory } from "../greenCard";
+import { isFamilyBased, needsLaborCertification, petitionFormOf, type CaseBasis, type EbCategory } from "../greenCard";
 
 export type CountryKey = "worldwide" | "china" | "india" | "mexico" | "philippines";
 
@@ -338,6 +338,10 @@ export const PRIORITY_DATE_SOURCE_WORDS: Record<PriorityDateSource, string> = {
   retained: "kept from an earlier approved I-140",
   main: "the main applicant's",
 };
+
+/** The same words naming the case's own petition: an EB-4's is the I-360 and an EB-5's the I-526, never the I-140. */
+export const prioritySourceWords = (from: PriorityDateSource, c: Parameters<typeof petitionFormOf>[0]): string =>
+  from === "i140" ? `the ${petitionFormOf(c)}'s filing day` : PRIORITY_DATE_SOURCE_WORDS[from];
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 

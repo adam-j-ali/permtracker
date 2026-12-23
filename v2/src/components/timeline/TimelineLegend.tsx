@@ -39,8 +39,8 @@ const STAGE_NAMES: Partial<Record<Stage, string>> = {
 /** PERM's four, the legend a page names when it doesn't say which steps it draws. */
 const PERM_STAGES: readonly Stage[] = ["pwd", "recruitment", "eta9089", "i140"];
 
-const colorsFor = (stages: readonly Stage[]): StageColor[] =>
-  stages.flatMap((s) => (STAGE_NAMES[s] ? [{ name: STAGE_NAMES[s]!, primary: SHARED_STAGE_COLORS[s] }] : []));
+const colorsFor = (stages: readonly Stage[], petition?: string): StageColor[] =>
+  stages.flatMap((s) => (STAGE_NAMES[s] ? [{ name: s === "i140" && petition ? petition : STAGE_NAMES[s]!, primary: SHARED_STAGE_COLORS[s] }] : []));
 
 interface TimelineLegendProps {
   /** Additional className for the container */
@@ -49,9 +49,11 @@ interface TimelineLegendProps {
   sticky?: boolean;
   /** The steps the timeline draws, in its order; PERM's four when left out. */
   stages?: readonly Stage[];
+  /** The petition's own form where it isn't the I-140: an EB-4's I-360, an EB-5's I-526. */
+  petition?: string;
 }
 
-export function TimelineLegend({ className = "", sticky = false, stages = PERM_STAGES }: TimelineLegendProps) {
+export function TimelineLegend({ className = "", sticky = false, stages = PERM_STAGES, petition }: TimelineLegendProps) {
   return (
     <div
       className={`
@@ -60,7 +62,7 @@ export function TimelineLegend({ className = "", sticky = false, stages = PERM_S
     >
       {/* Legend items container - 2x2 grid on mobile, flex row on sm+ */}
       <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-x-6 md:gap-x-8">
-        {colorsFor(stages).map((stage) => (
+        {colorsFor(stages, petition).map((stage) => (
           <div
             key={stage.name}
             className="flex items-center gap-2 min-h-[36px]"

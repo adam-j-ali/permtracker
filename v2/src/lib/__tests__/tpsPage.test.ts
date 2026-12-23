@@ -24,7 +24,7 @@ describe("where a country's TPS stands on a day", () => {
     expect(line).toContain("2026-10-19; any date from 2026-07-22 up to 2026-10-19; 2025-04-19; 2024-06-30; 2022-12-31; 2021-10-04; 2021-01-04; 2020-01-02; 2019-04-02; 2018-11-02; or 2017-11-02");
     expect(workPermitLine(sudan, "2027-02-16", (d) => d)).not.toBeNull();
     expect(workPermitLine(sudan, "2027-02-17", (d) => d)).toBeNull();
-    expect(workPermitLine(byCode("LB"), "2026-12-22", (d) => d)).toContain("is 2026-11-27; or 2026-05-27.");
+    expect(workPermitLine(byCode("LB"), "2026-12-22", (d) => d)).toContain("is 2026-11-27 or 2026-05-27.");
   });
 
   it("gives no last day where USCIS says TPS goes on past the notice's period, or the sources disagree", () => {

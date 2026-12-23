@@ -127,6 +127,12 @@ function n400QuarterLine(q: NonNullable<StepFiguresPayload["n400Quarter"]>): str
 /** A best window in one sentence under its step. Once it has begun, its first day is behind the reader and isn't said. */
 function windowLine(w: BestWindow, day: (iso: string) => string, today: string): string {
   const begun = w.from < w.to && w.from <= today && today <= w.to;
+  if (w.to < today) {
+    // The whole window is behind the reader: say so, never as days still to come.
+    if (w.basis === "posted") return `By USCIS's posted time, a decision was likely by ${day(w.to)}. That day has passed.`;
+    if (w.basis === "premium") return `A decision was likely by ${day(w.to)}. That day has passed. ${w.note}.`;
+    return `Based on ${w.note.charAt(0).toLowerCase()}${w.note.slice(1)}, a decision was likely by ${day(w.to)}. That day has passed.`;
+  }
   if (w.basis === "posted") {
     return begun ? `By USCIS's posted time, a decision is likely any day now, and by ${day(w.to)}.` : `USCIS's posted time puts the decision between ${day(w.from)} and ${day(w.to)}.`;
   }
