@@ -11,21 +11,24 @@ import { getConsularIndex, getWorkPosts } from "@/lib/db/consularPosts";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { postNiv, type PostNiv } from "@/lib/db/nivIssuances";
 import { storedWageLevels, wageAreas } from "@/lib/db/reference";
-import { getOfficeSummary } from "@/lib/db/reportedSummary";
+import { getOfficeSummary, getReportedSummary } from "@/lib/db/reportedSummary";
 import { findSoc } from "@/lib/db/socTitles";
 import { getI130OfficeQuarters, getI485OfficeQuarters, getN400OfficeQuarters } from "@/lib/db/uscisQuarterly";
 import { getTwoWeeks } from "@/lib/db/uscisDecisions";
 import { getPostedHistory, getPostedPair, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getSampleMonths, getSamplePremium } from "@/lib/db/uscisSample";
+import { issuedByPauseGroup } from "@/lib/db/visaIssuances";
 import { getVisaHolds } from "@/lib/db/visaHolds";
 import { getVisaWaits, type VisaWaits } from "@/lib/db/visaWaits";
 import { refusalSummary, refusalsYear } from "@/lib/db/visaRefusals";
+import { SEVENTY_FIVE_KEYS } from "@/lib/consular/facts";
+import { PAUSE_CHART_FROM, type SeventyFiveMonth } from "@/lib/consular/seventyFive";
 import type { PremiumClocksDoc } from "@/lib/premiumSample";
 import { easternDay } from "@/lib/time";
 import { softFail } from "@/lib/softRead";
 import { lookUpWages, premiumAnswer } from "@/lib/telegramFigures";
-import { filingMonthAnswer, formAsked, formLately, formTimeAnswer, lookUpConsulate, lookUpOffice, type ConsulateExtras, type ConsulateRow, type OfficeReadings } from "@/lib/telegramLookup";
-import type { PlaceSummary } from "@/lib/reportedSummary";
+import { filingMonthAnswer, formAsked, formLately, formTimeAnswer, inSeventyFive, lookUpConsulate, lookUpOffice, type ConsulateExtras, type ConsulateRow, type OfficeReadings } from "@/lib/telegramLookup";
+import type { PlaceSummary, ReportedSummary } from "@/lib/reportedSummary";
 import type { OfficeFormRows } from "@/lib/officeFormCounts";
 import { isCenter, type UscisOffice } from "@/lib/uscisOffices";
 import { seriesYearFor } from "@/lib/wageLevels";
@@ -53,14 +56,15 @@ async function officeReadings(o: UscisOffice): Promise<OfficeReadings> {
 
 /** The lines beside a consulate's scheduling: one that can't be read is left out. */
 async function consulateExtras(p: ConsulateRow): Promise<ConsulateExtras> {
-  const [niv, refusals, holds, waits] = await Promise.all([
+  const [niv, refusals, holds, waits, seventyFive] = await Promise.all([
     postNiv(p.key).catch(softFail<PostNiv | null>("telegram-lookup.niv", null)),
     worldwideRefusals().catch(softFail<ConsulateExtras["refusals"]>("telegram-lookup.refusals", null)),
     getVisaHolds().catch(softFail<VisaHolds | null>("telegram-lookup.holds", null)),
     p.work ? getVisaWaits().catch(softFail<VisaWaits | null>("telegram-lookup.waits", null)) : null,
+    !p.work && inSeventyFive(p.slug) ? issuedByPauseGroup(SEVENTY_FIVE_KEYS, PAUSE_CHART_FROM).catch(softFail<SeventyFiveMonth[] | null>("telegram-lookup.seventyFive", null)) : null,
   ]);
   const here = holdsAt(holds, p.slug);
-  return { niv, refusals, hold: here ? postHoldWords(here) : null, waits: waits ? nextInterviews(waits, p.slug) : null };
+  return { niv, refusals, seventyFive, hold: here ? postHoldWords(here) : null, waits: waits ? nextInterviews(waits, p.slug) : null };
 }
 
 /** Every consulate the bot can name: State's immigrant visa list, then the ones with work and visitor visas alone. */
@@ -81,14 +85,16 @@ async function worldwideRefusals(): Promise<ConsulateExtras["refusals"]> {
 
 /** "/office I-130": the posted time, and a read that found no posting at all is a failed read, never "no time". */
 async function formTime(page: NonNullable<ReturnType<typeof formAsked>>) {
-  const [posted, pair, sample, weeks] = await Promise.all([
+  const [posted, pair, sample, weeks, reported] = await Promise.all([
     getUscisPosted(),
     getPostedPair(page.form).catch(softFail("telegram-lookup.pair", null)),
     getSampleMonths().catch(softFail("telegram-lookup.sample", null)),
     getTwoWeeks().catch(softFail("telegram-lookup.weeks", null)),
+    // The I-765 names students' work permits, which USCIS's posting doesn't time apart from the reports.
+    page.form === "I-765" ? getReportedSummary().catch(softFail<ReportedSummary | null>("telegram-lookup.reported", null)) : null,
   ]);
   if (!posted) throw new Error("no USCIS posting could be read");
-  return formTimeAnswer(page, posted, easternDay(), formLately(page.form, { pair, sample, weeks }));
+  return formTimeAnswer(page, posted, easternDay(), formLately(page.form, { pair, sample, weeks, reported }));
 }
 
 /** "I-485 November 2025": where that month's online cases stand. No sample at all is a failed read, never an empty month. */

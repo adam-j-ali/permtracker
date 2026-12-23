@@ -89,7 +89,7 @@ import { PREMIUM_FORMS, isPremiumForm, premiumBusinessDays } from "@convex/lib/p
 import { PREMIUM_ROWS } from "@/lib/premiumPage";
 import { premiumFigures, premiumLead, type PremiumClocksDoc } from "@/lib/premiumSample";
 import { shortSourceName } from "@/lib/reportedCases";
-import type { PlaceSummary, ReportedSummary, StepFigure, WaitingSummary } from "@/lib/reportedSummary";
+import type { PlaceSummary, ReportedSummary, SideFigure, StepFigure, WaitingSummary } from "@/lib/reportedSummary";
 import type { Cell } from "@/lib/scorecard/score";
 import { isSocCode, socGroup } from "@/lib/socCode";
 import { softFail } from "@/lib/softRead";
@@ -1328,7 +1328,7 @@ export async function readConsulate(slugInput: string): Promise<ReadResult<Recor
 const TIMELINE_SOURCE =
   "People's own reports of their cases, merged across sources and counted once each. Self-reported. Only the timelines shared on PERM Tracker are checked.";
 
-const stepOut = (s: StepFigure) => ({
+const stepOut = (s: StepFigure | SideFigure) => ({
   id: s.id,
   label: s.label,
   stage: s.group,
@@ -1567,6 +1567,7 @@ export async function readTimelines(args: TimelineArgs = {}): Promise<ReadResult
         asOf: summary.today,
         cases: summary.headline.cases,
         steps: summary.steps.map(stepOut),
+        beside: (summary.side ?? []).map(stepOut),
         lastWeek: summary.week ?? null,
         waiting: waitingOut(summary.waiting),
         i140: summary.i140,

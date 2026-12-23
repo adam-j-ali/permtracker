@@ -22,12 +22,13 @@ import { FUZZY_MATCH_MIN, normalizeText, rankFuzzy } from "@convex/lib/fuzzy";
 import { formatInt, lowerFirst } from "@convex/lib/format";
 import { longDate, monthYear } from "@convex/lib/months";
 import type { LookupAnswer, LookupChoices, LookupFound } from "@convex/lib/telegramLookup";
-import { CONSULAR_PAUSE, pauseActive, type ConsularPause } from "@/lib/consular/facts";
+import { CONSULAR_PAUSE, pauseActive, SEVENTY_FIVE, type ConsularPause } from "@/lib/consular/facts";
 import { k1Months } from "@/lib/consular/niv";
 import { workPostHeading } from "@/lib/consular/describe";
 import { POST_COUNTRY } from "@/lib/consular/postCountries";
 import { WORK_POST_COUNTRY } from "@/lib/consular/waitPosts";
 import { postStatusOf } from "@/lib/consular/postStatus";
+import { changeWords, yearOnYear, type SeventyFiveMonth } from "@/lib/consular/seventyFive";
 import { behindLabel, IV_CATEGORY_LABEL, type IvCategory, type IvCell } from "@/lib/consular/scheduling";
 import { formMonthPage, isReached } from "@convex/lib/monthAlerts";
 import { formReached, longWaits, type SampleMonthsDoc } from "@convex/lib/sampleMonths";
@@ -36,8 +37,7 @@ import { longWaitsAnswer } from "@/lib/longWaits";
 import { movesSentence, postedMoves, type PostedPair } from "@/lib/postedMoves";
 import { weekPair, weekSentence, type TwoWeeksDoc } from "@/lib/uscisWeeks";
 import { officeFormHere, type OfficeFormRows } from "@/lib/officeFormCounts";
-import type { PlaceSummary } from "@/lib/reportedSummary";
-import { windowText } from "@/lib/reportedSummary";
+import { windowText, type PlaceSummary, type ReportedSummary } from "@/lib/reportedSummary";
 import { TRAVEL_BAN, travelBanCountryNamed } from "@/lib/travelBan";
 import { formatAsOf } from "@/lib/dolFormat";
 import { keyRow, postedAtOffices, postedCategoryWords, postedLead } from "@/lib/postedOffices";
@@ -306,11 +306,22 @@ export function formAsked(words: string): FormPage | null {
   return FORM_PAGES.find((p) => squash(p.form) === asked) ?? null;
 }
 
+/** The student work permits people report, by their step in the reported cases' summary (its `side`). */
+const STUDENT_STEPS = ["opt-regular", "opt-premium", "stem-regular", "stem-premium"] as const;
+
+/** How long OPT and STEM OPT took for the people who reported theirs: a line each with enough cases for a figure. */
+function studentLines(reported: ReportedSummary | null): string[] {
+  return STUDENT_STEPS.flatMap((id) => {
+    const f = reported?.side?.find((s) => s.id === id);
+    return f && f.median !== null ? [`${f.label}: ${formatInt(f.median)} days in the middle, from ${formatInt(f.n)} people's own reports in ${windowText(f.windowDays)}.`] : [];
+  });
+}
+
 /**
  * What changed lately for a form, in the sentences its page prints: the posting's moves, how many have waited over a
  * year, and this week's approvals against last week's. A part with nothing to say, or that couldn't be read, is left out.
  */
-export function formLately(form: string, r: { pair: PostedPair | null; sample: SampleMonthsDoc | null; weeks: TwoWeeksDoc | null }): string[] {
+export function formLately(form: string, r: { pair: PostedPair | null; sample: SampleMonthsDoc | null; weeks: TwoWeeksDoc | null; reported?: ReportedSummary | null }): string[] {
   const day = (iso: string) => formatAsOf(iso) ?? iso;
   const moves = postedMoves(r.pair);
   const waits = r.sample ? longWaits(r.sample, form) : null;
@@ -319,6 +330,7 @@ export function formLately(form: string, r: { pair: PostedPair | null; sample: S
     moves && moves.moved.length > 0 ? movesSentence(form, moves, day) : null,
     waits ? longWaitsAnswer(form, waits) : null,
     week && r.weeks ? weekSentence(week, day(r.weeks.to)) : null,
+    ...(form === "I-765" ? studentLines(r.reported ?? null) : []),
   ].filter((x): x is string => x !== null);
 }
 
@@ -446,7 +458,23 @@ export interface ConsulateExtras {
   hold?: string | null;
   /** The next work, student and visitor visa interviews, from State's wait table. */
   waits?: string | null;
+  /** Visas issued each month to nationals of the 75 countries refused in 2026, beside everyone else. */
+  seventyFive?: readonly SeventyFiveMonth[] | null;
   refusals?: { fy: number; immigrantFindings: number; top: { code: string; found: number } | null } | null;
+}
+
+/** Whether a consulate's country is one of the 75 whose nationals State refused from January to August 2026. */
+export function inSeventyFive(slug: string): boolean {
+  const here = countriesOf(slug).map((c) => c.toLowerCase());
+  return SEVENTY_FIVE.countries.some(([name, key]) => here.includes(name.toLowerCase()) || here.includes(key));
+}
+
+/** What the 75-country pause left behind, as /visa-issuances counts it: the newest month against a year earlier. */
+function seventyFiveLine(months: readonly SeventyFiveMonth[]): string | null {
+  const y = yearOnYear(months);
+  if (!y) return null;
+  const moved = y.all75.percent === null ? "" : `, ${changeWords(y.all75)} on ${monthYear(y.yearBefore)}`;
+  return `State refused immigrant visas to nationals of 75 countries, this one among them, from ${longDate(SEVENTY_FIVE.effective)} until a court ended it on ${longDate(SEVENTY_FIVE.vacated)}. Nationals of the 75 got ${formatInt(y.all75.to)} in ${monthYear(y.newest)}${moved}.`;
 }
 
 /** "Mar-2023, 14 months back", or that State shows no month. */
@@ -506,6 +534,8 @@ export function consulateAnswer(
   if (listed) {
     lines.push(`${TRAVEL_BAN.name} also restricts immigrant visas for ${listed.nationals}, whichever consulate they apply at, with exceptions. In effect since ${longDate(TRAVEL_BAN.effective)}.`);
   }
+  const paused75 = inSeventyFive(p.slug) ? seventyFiveLine(extras.seventyFive ?? []) : null;
+  if (paused75) lines.push(paused75);
   const k1 = k1Months(extras.niv ?? null)?.at(-1);
   if (k1) lines.push(`K-1 fiancé(e) visas issued here in ${monthYear(k1.month)}: ${formatInt(k1.issued)}, from State's monthly table.`);
   if (extras.hold) lines.push(`${extras.hold} People's own reports.`);

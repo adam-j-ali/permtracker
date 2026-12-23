@@ -330,6 +330,21 @@ describe("a form's posted time", () => {
   });
 });
 
+describe("the 75-country pause, on a consulate's answer", () => {
+  const place = (slug: string, name: string) => ({ key: slug, slug, name, now: null, issued: null, employment: null });
+  const index = { asOf: null, issuedFrom: null, issuedTo: null };
+  const row = (month: string, all75: number) => ({ month, all75, eb75: 0, ebOther: 0, allOther: 0 });
+  const seventyFive = [row("2025-10", 1000), row("2026-10", 400)];
+
+  it("names the refusals, the day a court ended them and the newest month, for a country among the 75 alone", () => {
+    expect(consulateAnswer(place("accra", "Accra"), index, undefined, { seventyFive }).lines.join(" ")).toContain(
+      "State refused immigrant visas to nationals of 75 countries, this one among them, from January 21, 2026 until a court ended it on August 21, 2026. Nationals of the 75 got 400 in October 2026, down 60% on October 2025.",
+    );
+    expect(consulateAnswer(place("athens", "Athens"), index, undefined, { seventyFive }).lines.join(" ")).not.toContain("75 countries");
+    expect(consulateAnswer(place("accra", "Accra"), index, undefined, {}).lines.join(" ")).not.toContain("75 countries");
+  });
+});
+
 describe("a consulate's K-1 visas", () => {
   const post = { key: "manila", slug: "manila", name: "Manila", now: null, issued: null, employment: null };
   const index = { asOf: null, issuedFrom: null, issuedTo: null };
