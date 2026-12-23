@@ -167,8 +167,10 @@ def score_floor(pred: dict[str, date], outcome: dict[str, date | None], end: dat
 
 
 def passed_section(cases: list[dict], moves: dict[str, tuple[date, str, bool]], t0: date, end: date,
-                   frontier: str, avg_days: int | None, rate: float | None, pace: float) -> dict | None:
-    """The left-behind cases on t0, dated three ways and scored on one set."""
+                   frontier: str, avg_days: int | None, rate: float | None, pace: float,
+                   week_rate: float | None = None) -> dict | None:
+    """The left-behind cases on t0, dated each way and scored on one set. `rate` is the site's, over the 14 days
+    before t0; `week_rate` is the same over 7, scored beside it and shown to nobody."""
     keep: list[dict] = []
     outcome: dict[str, date | None] = {}
     in_line = sorted((x for x in cases if x["st0"] == IN_LINE), key=lambda x: x["fd"])
@@ -188,6 +190,7 @@ def passed_section(cases: list[dict], moves: dict[str, tuple[date, str, bool]], 
         return None
     median = math.log(2) / rate
     by_rate = {x["cn"]: t0 + timedelta(days=round(median)) for x in keep}
+    by_week = {x["cn"]: t0 + timedelta(days=round(math.log(2) / week_rate)) for x in keep} if week_rate else {}
     by_ahead = {x["cn"]: t0 + timedelta(days=max(1, round(rank[x["cn"]] / pace))) for x in keep}
     by_avg = {x["cn"]: date.fromisoformat(x["fd"]) + timedelta(days=avg_days) for x in keep} if avg_days else {}
     # "Today": a rival's answer for these cases is the day it was asked. It wins
@@ -198,6 +201,7 @@ def passed_section(cases: list[dict], moves: dict[str, tuple[date, str, bool]], 
         "frontierMonth": frontier,
         "medianDays": round(median, 1),
         "rate": score_floor(by_rate, outcome, end),
+        "weekRate": score_floor(by_week, outcome, end) if by_week else None,
         "dolAverage": score_floor(by_avg, outcome, end) if by_avg else None,
         "casesAhead": score_floor(by_ahead, outcome, end),
         "today": score_floor(by_today, outcome, end),
@@ -780,7 +784,10 @@ def main() -> int:
         lo = t0 - timedelta(days=14)
         cases_lo, _ = rebuild(db, lo)
         rate = straggler_rate(cases_lo, first_moves(db, lo), lo, t0, frontier)
-        result["passed"] = passed_section(cases, first_moves(db, t0), t0, end, frontier, avg_days, rate, pace)
+        week = t0 - timedelta(days=7)
+        cases_week, _ = rebuild(db, week)
+        week_rate = straggler_rate(cases_week, first_moves(db, week), week, t0, frontier)
+        result["passed"] = passed_section(cases, first_moves(db, t0), t0, end, frontier, avg_days, rate, pace, week_rate)
     # Every weekly start day the record can test, oldest first, each scored
     # with the range the start days before it measured (out of sample). The
     # model the site reads pools the last month of start days.

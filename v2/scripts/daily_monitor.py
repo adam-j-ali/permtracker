@@ -1175,12 +1175,13 @@ def data_section(now_ms: int) -> dict:
     return section("data", "The data", status, lines[0], lines[1:])
 
 
-def newsworthy_verdict(lines: list[str]) -> dict:
+def newsworthy_verdict(lines: list[str]) -> dict | None:
     """The day's moves, from lib_newsworthy: never a fault, so always ok. It's
-    first in the report so it reads before the machinery."""
+    first in the report so it reads before the machinery. A day with none has no
+    section: an empty part is left out, never announced."""
     title = "Newsworthy (24 h)"
     if not lines:
-        return section("newsworthy", title, "ok", "nothing newsworthy moved in 24 h")
+        return None
     n = len(lines)
     return section("newsworthy", title, "ok", f"{n} {'move' if n == 1 else 'moves'} worth telling in 24 h", lines)
 
@@ -2818,8 +2819,8 @@ def page_checks_section(now_ms: int) -> dict:
 # ── assembly ──────────────────────────────────────────────────────────────
 
 
-def guarded(key: str, title: str, fn, *args) -> dict:
-    """Run one section. A failure costs that section, never the report."""
+def guarded(key: str, title: str, fn, *args) -> dict | None:
+    """Run one section. A failure costs that section, never the report; None is a part with nothing to say."""
     try:
         return fn(*args)
     except urllib.error.HTTPError as e:
@@ -2856,7 +2857,7 @@ def build(now: dt.datetime) -> dict:
         guarded("perf", "Page speed (the server's own readings)", perf_section, now_ms),
         guarded("chat", "The chat's AI models", chat_models_section, now_ms),
     ]
-    return {"day": now.astimezone(ET).date().isoformat(), "generatedAt": now_ms, "sections": sections}
+    return {"day": now.astimezone(ET).date().isoformat(), "generatedAt": now_ms, "sections": [s for s in sections if s]}
 
 
 def main() -> int:

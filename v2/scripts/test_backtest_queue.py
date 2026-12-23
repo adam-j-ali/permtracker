@@ -116,6 +116,9 @@ check(p["medianDays"] == round(0.6931471805599453 / 0.0866, 1), "the rate's medi
 check(p["dolAverage"]["biasDays"] < -20, "DOL's average dates these November cases weeks late")
 check(p["rate"]["missAtLeastDays"] < p["dolAverage"]["missAtLeastDays"], "the rate beats the average here")
 check(passed_section(cases, moves, t0, end, "2025-12", 336, None, 600.0) is None, "no rate, no section")
+check(p["weekRate"] is None, "without a 7-day rate its cell is empty")
+same = passed_section(cases, moves, t0, end, "2025-12", 336, 0.0866, 600.0, 0.0866)
+check(same["weekRate"] == same["rate"], "the 7-day rate is scored on the same cases, the same way")
 check(p["today"]["cases"] == 4 and p["today"]["missAtLeastDays"] == 7.5,
       "answering 'today' is scored on the same cases, the waiting one at its days late")
 check(p["rate"]["missAtLeastDays"] < p["today"]["missAtLeastDays"], "the rate beats 'today' here")
