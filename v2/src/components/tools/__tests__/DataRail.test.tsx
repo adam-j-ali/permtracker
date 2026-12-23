@@ -216,13 +216,13 @@ describe("the data rail, as a reader meets it", () => {
   it("draws the tab inside a phone page's margin, and still gives a thumb 44px", () => {
     render(<DataRail />);
     const classes = screen.getByRole("button", { name: "Open data sections" }).className.split(/\s+/);
-    // 28px wide with a 2px shadow: a phone page's first letter is 32px from the edge (the shell's 16px, the page's 16px).
-    expect(classes).toContain("w-7");
+    // 14px wide with a 2px shadow: a phone page's first letter is the shell's 16px from the edge.
+    expect(classes).toContain("w-3.5");
     expect(classes).toContain("h-11");
     // From 640px the margins are 48px, and the tab is the full square.
     expect(classes).toContain("sm:w-11");
-    // The other 16px of the target is there to tap and draws nothing.
-    expect(classes).toEqual(expect.arrayContaining(["after:absolute", "after:inset-y-0", "after:left-full", "after:w-4", "sm:after:hidden"]));
+    // The other 30px of the target is there to tap and draws nothing.
+    expect(classes).toEqual(expect.arrayContaining(["after:absolute", "after:inset-y-0", "after:left-full", "after:w-[30px]", "sm:after:hidden"]));
     expect(classes).not.toContain("size-11");
   });
 });
