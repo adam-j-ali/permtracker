@@ -1,6 +1,6 @@
 /** When an H-1B petition not yet filed can be, on the person's own case (h1bPetitionWindow). */
 import { describe, expect, it } from "vitest";
-import { h1bPetitionWindow } from "./h1bPetitionWindow";
+import { h1bPetitionWindow } from "./road/h1bPetitionWindow";
 
 const CAP = { caseType: "h1b", h1bStartDate: "2027-10-01" };
 const NOTICE = "If it's a cap petition, the last day to file is on the registration's selection notice. USCIS gives at least 90 days.";
