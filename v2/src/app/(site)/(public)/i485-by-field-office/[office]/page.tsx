@@ -578,64 +578,6 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         </header>{" "}
 
         <OfficeGroupSwitch label="Figures for" className="mt-6" />{" "}
-        {/* The forms USCIS decides at its service centers, so it posts no time for them by field office. */}
-        <p className="mt-4 max-w-3xl text-base">
-          <KeepWhole>{"USCIS service centers decide these, so they have their own pages: "}</KeepWhole>
-          <Link href="/uscis-processing-times/i-140#service-centers" className="link inline-flex min-h-11 items-center font-bold">
-            <KeepWhole>{"I-140 petitions"}</KeepWhole>
-          </Link>
-          {", "}
-          <Link href="/uscis-processing-times/i-765" className="link inline-flex min-h-11 items-center font-bold">
-            <KeepWhole>{"work permits (I-765)"}</KeepWhole>
-          </Link>
-          {" and "}
-          <Link href="/uscis-processing-times/i-131" className="link inline-flex min-h-11 items-center font-bold">
-            <KeepWhole>{"travel documents (I-131)"}</KeepWhole>
-          </Link>
-          .
-        </p>{" "}
-
-        {stepsMeasured && summary ? (
-          <OfficeGroupPanel groups={["employment"]}>
-            <section id="reported-figures" className="mt-8 scroll-mt-24" aria-labelledby="reported-figures-h">
-              <h2 id="reported-figures-h" className="font-heading text-2xl font-bold">
-                Every step people here reported
-              </h2>{" "}
-              <div className="mt-3">
-                  <PlaceSteps
-                    shareHref="#share"
-                    place={`office:${office.code}`}
-                    today={summary.today}
-                    caption={`Every step people reported at ${theOffice(office)}`}
-                    rows={[
-                      ...summary.steps,
-                      ...(summary.i140Steps ?? []).filter((st) => st.n > 0).map((st) => ({ ...st, label: `${st.label.replace("I-140 filed to approved", "I-140, wherever it was decided")}` })),
-                    ].map(({ id, label, n, median, p90, windowDays }) => ({ id, label, n, median, p90: p90 ?? null, windowDays }))}
-                  />
-              </div>{" "}
-              <FinePrint summary="How these are counted" className="mt-3">
-                <p>
-                  {`From the ${formatInt(summary.cases)} cases people reported at ${theOffice(office)} in ${REPORTED_COMMUNITY_PLACES} and on this site, each person once.${reported && summary.cases > reported.length ? ` The list below shows ${formatInt(reported.length)} of them; the rest are timelines and saved cases their owners keep private, counted here but never listed.` : ""} Each step counts the cases that finished it in the last 6 months, or 12 when 6 hold too few. Self-reported, beside USCIS's own figures above, never in place of them.`}
-                </p>
-              </FinePrint>{" "}
-              <p className="mt-3 max-w-3xl text-base leading-relaxed">
-                <Link href="/green-card-timelines" className="link font-bold">
-                  Every step, from every office and source
-                </Link>
-                . What a{" "}
-                <Link href="/guides/i485-transferred-to-field-office" className="link">
-                  transfer to a field office
-                </Link>{" "}
-                means, and{" "}
-                <Link href="/guides/i485-interview-to-green-card" className="link">
-                  the wait after the interview
-                </Link>
-                .
-              </p>
-            </section>
-          </OfficeGroupPanel>
-        ) : null}{" "}
-
         {answerShown ? (
           <section id="how-long" aria-label={`How long an I-485 takes at ${theOffice(office)}`} className="mt-4">
             {empAnswer ? (
@@ -750,6 +692,66 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
               </OfficeGroupPanel>
             ) : null}
           </section>
+        ) : null}{" "}
+
+        {/* The forms USCIS doesn't decide at a field office: it posts their times by service center and the NBC. */}
+        {!center ? (
+          <p className="mt-4 max-w-3xl text-base leading-relaxed">
+            <KeepWhole>{"USCIS doesn't decide these at a field office, so their times are on their own pages: "}</KeepWhole>
+            <Link href="/uscis-processing-times/i-140#service-centers" className="link font-bold">
+              <KeepWhole>{"I-140 petitions"}</KeepWhole>
+            </Link>
+            {", "}
+            <Link href="/uscis-processing-times/i-765" className="link font-bold">
+              <KeepWhole>{"work permits (I-765)"}</KeepWhole>
+            </Link>
+            {" and "}
+            <Link href="/uscis-processing-times/i-131" className="link font-bold">
+              <KeepWhole>{"travel documents (I-131)"}</KeepWhole>
+            </Link>
+            .
+          </p>
+        ) : null}{" "}
+
+        {stepsMeasured && summary ? (
+          <OfficeGroupPanel groups={["employment"]}>
+            <section id="reported-figures" className="mt-8 scroll-mt-24" aria-labelledby="reported-figures-h">
+              <h2 id="reported-figures-h" className="font-heading text-2xl font-bold">
+                Every step people here reported
+              </h2>{" "}
+              <div className="mt-3">
+                  <PlaceSteps
+                    shareHref="#share"
+                    place={`office:${office.code}`}
+                    today={summary.today}
+                    caption={`Every step people reported at ${theOffice(office)}`}
+                    rows={[
+                      ...summary.steps,
+                      ...(summary.i140Steps ?? []).filter((st) => st.n > 0).map((st) => ({ ...st, label: `${st.label.replace("I-140 filed to approved", "I-140, wherever it was decided")}` })),
+                    ].map(({ id, label, n, median, p90, windowDays }) => ({ id, label, n, median, p90: p90 ?? null, windowDays }))}
+                  />
+              </div>{" "}
+              <FinePrint summary="How these are counted" className="mt-3">
+                <p>
+                  {`From the ${formatInt(summary.cases)} cases people reported at ${theOffice(office)} in ${REPORTED_COMMUNITY_PLACES} and on this site, each person once.${reported && summary.cases > reported.length ? ` The list below shows ${formatInt(reported.length)} of them; the rest are timelines and saved cases their owners keep private, counted here but never listed.` : ""} Each step counts the cases that finished it in the last 6 months, or 12 when 6 hold too few. Self-reported, beside USCIS's own figures above, never in place of them.`}
+                </p>
+              </FinePrint>{" "}
+              <p className="mt-3 max-w-3xl text-base leading-relaxed">
+                <Link href="/green-card-timelines" className="link font-bold">
+                  Every step, from every office and source
+                </Link>
+                . What a{" "}
+                <Link href="/guides/i485-transferred-to-field-office" className="link">
+                  transfer to a field office
+                </Link>{" "}
+                means, and{" "}
+                <Link href="/guides/i485-interview-to-green-card" className="link">
+                  the wait after the interview
+                </Link>
+                .
+              </p>
+            </section>
+          </OfficeGroupPanel>
         ) : null}{" "}
 
         {shareText && shareFact ? (
