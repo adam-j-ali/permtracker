@@ -581,7 +581,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         {/* The forms USCIS decides at its service centers, so it posts no time for them by field office. */}
         <p className="mt-4 max-w-3xl text-base">
           <KeepWhole>{"USCIS service centers decide these, so they have their own pages: "}</KeepWhole>
-          <Link href="/uscis-processing-times/i-140" className="link inline-flex min-h-11 items-center font-bold">
+          <Link href="/uscis-processing-times/i-140#service-centers" className="link inline-flex min-h-11 items-center font-bold">
             <KeepWhole>{"I-140 petitions"}</KeepWhole>
           </Link>
           {", "}
@@ -614,13 +614,6 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                   />
                 </ShareFirstGate>
               </div>{" "}
-              {summary.i140Steps?.some((st) => st.median !== null) ? (
-                <p className="mt-3 text-base leading-relaxed">
-                  <Link href="/uscis-processing-times/i-140#service-centers" className="link font-bold">
-                    <KeepWhole>I-140</KeepWhole> times by service center
-                  </Link>
-                </p>
-              ) : null}{" "}
               <FinePrint summary="How these are counted" className="mt-3">
                 <p>
                   {`From the ${formatInt(summary.cases)} cases people reported at ${theOffice(office)} in ${REPORTED_COMMUNITY_PLACES} and on this site, each person once.${reported && summary.cases > reported.length ? ` The list below shows ${formatInt(reported.length)} of them; the rest are timelines and saved cases their owners keep private, counted here but never listed.` : ""} Each step counts the cases that finished it in the last 6 months, or 12 when 6 hold too few. Self-reported, beside USCIS's own figures above, never in place of them.`}
