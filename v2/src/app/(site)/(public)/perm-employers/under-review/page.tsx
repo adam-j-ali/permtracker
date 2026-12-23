@@ -41,7 +41,10 @@ import { searchStageSlug } from "@/lib/searchStages";
 import { getEmployerStages } from "@/lib/db/employerStages";
 import { withSocialCard } from "@/lib/socialCard";
 import { formatInt, formatShare } from "@/lib/format";
-import { daysBetween } from "@/lib/time";
+import { getDebarmentsSummary, listDebarments, phase } from "@/lib/db/debarments";
+import type { DebarredLists } from "@/lib/debarred";
+import { softFail } from "@/lib/softRead";
+import { daysBetween, easternDay } from "@/lib/time";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { entityHref } from "@/lib/entityPayload";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -196,7 +199,21 @@ function holdDaySpec(day: HoldDay): FigureSpec {
 }
 
 export default async function EmployersUnderReviewPage() {
-  const doc = await getEmployerStages();
+  const [doc, bars, barsRead] = await Promise.all([
+    getEmployerStages(),
+    listDebarments().catch(softFail("under-review.listDebarments", null)),
+    getDebarmentsSummary(),
+  ]);
+  // The check's line about every program: a list that couldn't be read, or has no day, says nothing about anyone.
+  const debarred: DebarredLists | null =
+    bars?.length && barsRead
+      ? {
+          asOf: barsRead.asOf,
+          rows: bars
+            .filter((b) => phase(b, easternDay()) !== "ended")
+            .map((b) => ({ program: b.program, entity: b.entity, slug: b.entitySlug, from: b.startDate, to: b.endDate })),
+        }
+      : null;
 
   const stages = doc
     ? Object.entries(doc.nationwide)
@@ -267,9 +284,9 @@ export default async function EmployersUnderReviewPage() {
       {doc ? (
         <section aria-labelledby="hold-check" className="mt-6 border-2 border-border bg-card p-5 shadow-hard sm:p-6" data-answer>
           <h2 id="hold-check" className="font-heading text-xl font-bold sm:text-2xl">
-            Is your employer suspended from PERM?
+            Is your employer suspended or barred?
           </h2>{" "}
-          <HoldCheck employers={doc.employers} alsoHeld={doc.alsoHeld} asOf={doc.asOf} logFrom={doc.logFrom} behind={doc.behind} />
+          <HoldCheck employers={doc.employers} alsoHeld={doc.alsoHeld} asOf={doc.asOf} logFrom={doc.logFrom} behind={doc.behind} debarred={debarred} />
         </section>
       ) : null}{" "}
       <p className="mt-5 max-w-3xl text-lg leading-relaxed text-soft">

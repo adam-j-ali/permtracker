@@ -10,7 +10,9 @@ import { ShareLine } from "@/components/updates/ShareLine";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { useClearanceFor } from "@/hooks/useClearanceFor";
 import { behindLine, HOLD_NO_REASON, HOLD_PERM_ONLY, holdAnswer, holdRecordLine, holdShareLine, type BehindMonths, type EmployerStageRow } from "@/lib/employerStages";
+import { debarredLine, type DebarredLists } from "@/lib/debarred";
 import { entityHref } from "@/lib/entityPayload";
+import { easternDay } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 /**
@@ -20,8 +22,9 @@ import { cn } from "@/lib/utils";
  * rows its table gets, so the page carries them once) and the list of every other employer with a case on hold:
  * `holdAnswer` writes the line, so it dates a hold exactly as the rest of the page does.
  *
- * PERM ONLY. DOL's records for wage requests and LCAs carry no hold status (every status in our copy of both was read
+ * HOLDS ARE PERM ONLY. DOL's records for wage requests and LCAs carry no hold status (every status in our copy of both was read
  * on December 22 2026: about 584,000 wage requests and 543,000 LCAs), so the answer says it's PERM's alone.
+ * What can stop an employer in every program is a debarment, so a second line answers from DOL's four lists.
  *
  * A failed name search is the picker's own message ("couldn't be searched just now"), never an answer.
  */
@@ -41,6 +44,7 @@ export function HoldCheck({
   asOf,
   logFrom,
   behind = null,
+  debarred = null,
 }: {
   employers: EmployerStageRow[];
   alsoHeld: EmployerStageRow[] | null;
@@ -48,6 +52,8 @@ export function HoldCheck({
   logFrom: string | null;
   /** The employers slower than their filing months, already on the page below. */
   behind?: BehindMonths | null;
+  /** DOL's debarment rows not yet over, for the line about every program; null when they couldn't be read. */
+  debarred?: DebarredLists | null;
 }) {
   // The picker asks the employer search, which sits behind Cloudflare's browser check.
   useClearanceFor("/api/perm-entities/employer");
@@ -55,6 +61,7 @@ export function HoldCheck({
   const answer = useMemo(() => (picked ? holdAnswer(picked, { employers, alsoHeld, logFrom, asOf }) : null), [picked, employers, alsoHeld, logFrom, asOf]);
   const line = answer && picked ? holdShareLine(answer, asOf, entityHref("employer", picked.slug)) : null;
 
+  const barred = answer && picked ? debarredLine(picked, debarred, easternDay()) : null;
   const slower = answer && picked ? behindLine(picked.slug, behind) : null;
 
   return (
@@ -79,6 +86,14 @@ export function HoldCheck({
             {slower ? (
               <p className="mt-2 text-base leading-relaxed" data-behind-line="">
                 {keepWhole(slower)}
+              </p>
+            ) : null}{" "}
+            {barred ? (
+              <p className={cn("mt-2 text-base leading-relaxed", barred.listed && "font-bold")} data-debarred-line="">
+                {keepWhole(barred.text)}{" "}
+                <Link href="/debarments" className="link font-normal">
+                  See the lists
+                </Link>
               </p>
             ) : null}{" "}
             <p className="mt-1.5 text-sm text-muted-foreground">
