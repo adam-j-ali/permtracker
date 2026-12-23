@@ -3,10 +3,9 @@ import Link from "next/link";
 import { Fragment } from "react";
 
 import { PageSection } from "@/components/data/PageSection";
-import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
-import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import { CrumbData } from "@/components/seo/CrumbData";
 import { FEE_GROUPS, type FeeRow } from "@/lib/filingFees";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatDollars } from "@/lib/format";
@@ -110,7 +109,7 @@ export default function UscisFilingFeesPage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
-      <JsonLdScript schema={breadcrumbSchema(PATH, NAME)} />
+      <CrumbData path={PATH} name={NAME} />
       <header>
         <h1 className={PAGE_TITLE}>{NAME}</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed" data-answer="">

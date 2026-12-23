@@ -14,7 +14,7 @@ import { FaqList } from "@/components/tools/FaqList";
 import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
-import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import { CrumbData } from "@/components/seo/CrumbData";
 import { getNewestReportedSteps } from "@/lib/db/communityReports";
 import { getReportedSummary } from "@/lib/db/reportedSummary";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
@@ -98,7 +98,7 @@ export default async function H4VisaPage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
-      <JsonLdScript schema={breadcrumbSchema(PATH, NAME)} />
+      <CrumbData path={PATH} name={NAME} />
       <JsonLdScript schema={getFAQPageSchema(faqs)} />
 
       <header>

@@ -47,7 +47,7 @@ import {
   getSampleBlocks,
   getSampleMeta,
 } from "@/lib/db/uscisSample";
-import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import { CrumbData } from "@/components/seo/CrumbData";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -221,7 +221,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
-      <JsonLdScript schema={breadcrumbSchema(path, `USCIS receipt block ${block}`)} />
+      <CrumbData path={path} name={`USCIS receipt block ${block}`} />
       {dataset ? <JsonLdScript schema={dataset} /> : null}
       <div className="pt-10 sm:pt-12" />
       <p className="text-base">

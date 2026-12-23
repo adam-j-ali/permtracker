@@ -6,6 +6,7 @@
  * The nightly history load writes the figures and expires the page (api/revalidate-uscis-sample).
  */
 
+import { CrumbData } from "@/components/seo/CrumbData";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -86,6 +87,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 pt-10 sm:px-6 sm:pb-16 sm:pt-12">
+      <CrumbData path={path} name={`${form} approvals this month`} />{" "}
       {pace ? (
         <JsonLdScript
           schema={datasetSchemaFor(SITE_URL, ["uscis-sample"], {

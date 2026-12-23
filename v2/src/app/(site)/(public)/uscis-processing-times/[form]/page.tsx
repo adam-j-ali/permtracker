@@ -29,7 +29,7 @@ import { PageSection } from "@/components/data/PageSection";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
-import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import { CrumbData } from "@/components/seo/CrumbData";
 import { HowSoon } from "@/components/community/HowSoon";
 import { getNewestReportedSteps, stepsOfForm } from "@/lib/db/communityReports";
 import { getCenterSummaries, getFamilySummary, getReportedSummary, getStepChoices, getStepPlaces } from "@/lib/db/reportedSummary";
@@ -965,7 +965,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       }
       head={
         <>
-          <JsonLdScript schema={breadcrumbSchema(path, `${page.form} processing time`)} />
+          <CrumbData path={path} name={`${page.form} processing time`} />
           {faqs.length > 0 ? <JsonLdScript schema={getFAQPageSchema(faqs)} /> : null}
           {premiumDataset ? <JsonLdScript schema={premiumDataset} /> : null}
         </>

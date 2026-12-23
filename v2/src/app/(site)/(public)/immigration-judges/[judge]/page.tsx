@@ -3,6 +3,7 @@
  * file (perm_docs['eoir_judges']): how many, how they ended beside every court's, removal orders in absentia, the court
  * the judge decided most in, and each year's count. By EOIR's code and name only; no person or case is named.
  */
+import { CrumbData } from "@/components/seo/CrumbData";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -122,6 +123,7 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={dataset} />
+      <CrumbData path={judgeHref(j)} name={name} />{" "}
       <header className="max-w-3xl">
         <h1 className={PAGE_TITLE}>{name}</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">

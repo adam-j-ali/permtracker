@@ -5,6 +5,7 @@
  * the judge's page (perm_docs['eoir_judges']), and how to join a hearing by video or phone, from EOIR's hearing
  * directory (perm_docs['eoir_hearing_links']). No person or case is named.
  */
+import { CrumbData } from "@/components/seo/CrumbData";
 import { EoirCaseLookup } from "@/components/courts/EoirCaseLookup";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -134,6 +135,7 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <JsonLdScript schema={dataset} />
+      <CrumbData path={courtHref(c)} name={name} />{" "}
       <div className="pt-10 sm:pt-12" />
       <header className="max-w-3xl">
         <h1 className={PAGE_TITLE}>{name}</h1>{" "}

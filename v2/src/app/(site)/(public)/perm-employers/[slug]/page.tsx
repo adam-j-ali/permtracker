@@ -28,7 +28,7 @@ import { firstThatFits, seeCandidates } from "@/lib/describe";
 import { pendingSentence, profileLine, whereTheyStand } from "@/lib/pendingSnippet";
 import { formatDollars, formatInt, formatShareOf } from "@/lib/format";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
-import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import { CrumbData } from "@/components/seo/CrumbData";
 import {
   DisclosureNote,
   LimitsPanel,
@@ -424,7 +424,7 @@ async function OtherEmployerPage({ slug, record }: { slug: string; record: Other
       <SiteBreadcrumbs date={updated} />
       {/* The breadcrumb bar ends at "Employers", so the trail ending in this
           page's own name is emitted here, as the published page does. */}
-      <JsonLdScript schema={breadcrumbSchema(`${BASE}/${slug}`, record.name)} />{" "}
+      <CrumbData path={`${BASE}/${slug}`} name={record.name} />{" "}
       {answers.length > 0 ? <JsonLdScript schema={getFAQPageSchema(answers)} /> : null}
       <OtherEmployer
         share={<ShareButtons title={`${record.name}: DOL filings`} url={`${BASE}/${slug}`} />}
@@ -750,7 +750,7 @@ export default async function EmployerPage({
     return (
       <>
         <SiteBreadcrumbs date={updated} />
-        <JsonLdScript schema={breadcrumbSchema(`${BASE}/${slug}`, live.record.name)} />
+        <CrumbData path={`${BASE}/${slug}`} name={live.record.name} />
         <UnpublishedEmployer
           share={<ShareButtons title={`${live.record.name}: PERM cases`} url={`${BASE}/${slug}`} />}
           record={live.record}

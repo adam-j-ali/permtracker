@@ -12,7 +12,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { BulletinAlertForm } from "@/components/tools/BulletinAlertForm";
 import { FaqList } from "@/components/tools/FaqList";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import { CrumbData } from "@/components/seo/CrumbData";
 import { BOARD_COUNTRIES, getBulletinBoard } from "@/lib/db/bulletin";
 import { getI140Trends } from "@/lib/db/publicData";
 import { getReportedSummary } from "@/lib/db/reportedSummary";
@@ -125,7 +125,7 @@ export default async function Eb1Page() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
-      <JsonLdScript schema={breadcrumbSchema(PATH, NAME)} />
+      <CrumbData path={PATH} name={NAME} />
       <JsonLdScript schema={getFAQPageSchema(faqs)} />
 
       <header>

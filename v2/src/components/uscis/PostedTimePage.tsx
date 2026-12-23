@@ -10,7 +10,7 @@ import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import { CrumbData } from "@/components/seo/CrumbData";
 import { formatAsOf } from "@/lib/dolFormat";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { officeMove, sinceFirst, type OfficeLine, type OfficeTimes } from "@/lib/postedOffices";
@@ -100,7 +100,7 @@ export function PostedTimePage({ path, name, subject, times, lead, faqs, figures
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
-      <JsonLdScript schema={breadcrumbSchema(path, name)} />
+      <CrumbData path={path} name={name} />
       <JsonLdScript schema={getFAQPageSchema([...faqs])} />
 
       <header>

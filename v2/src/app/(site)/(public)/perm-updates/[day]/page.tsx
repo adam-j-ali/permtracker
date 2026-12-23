@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CrumbData } from "@/components/seo/CrumbData";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -48,6 +49,7 @@ export default async function PermUpdatesDayPage({ params }: { params: Promise<P
     return (
       <>
       <SiteBreadcrumbs date={changed("/perm-updates/[day]")} />
+      <CrumbData path={`/perm-updates/${day}`} name={`PERM decisions, ${longDate(day)}`} />{" "}
       <div className="mx-auto max-w-[1200px] px-4 pt-6 pb-12 sm:px-6 sm:pb-16">
         <h1 className={PAGE_TITLE}>PERM decisions, {longDate(day)}</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
@@ -71,6 +73,7 @@ export default async function PermUpdatesDayPage({ params }: { params: Promise<P
   return (
     <>
       <SiteBreadcrumbs date={updated} />
+      <CrumbData path={`/perm-updates/${load.props.day}`} name={`PERM decisions, ${longDate(load.props.day)}`} />{" "}
       <DailyUpdateView {...load.props} />
       <div className="mx-auto max-w-[1200px] px-4 pb-12 sm:px-6">
         <DataProvenance datasets={["perm-case-status", "pwd-status"]} />

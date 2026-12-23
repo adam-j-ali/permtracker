@@ -12,6 +12,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { CaseNextStep } from "@/components/tools/CaseNextStep";
 import { fiscalYearOf } from "@convex/lib/months";
 import { getFreshness } from "@/lib/db/publicData";
+import { CrumbData } from "@/components/seo/CrumbData";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
 import { groupDescription, h1bCityDescription } from "@/lib/groupDescription";
 import { naicsSectorTitle } from "@/lib/naicsSectors";
@@ -317,7 +318,7 @@ export async function GroupDetailPage({ kind, slug }: { kind: GroupKind; slug: s
     return (
       <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
         <div className="pt-10 sm:pt-12" />
-        <JsonLdScript schema={breadcrumbSchema(`${GROUP_PATH.city}/${slug}`, city.label)} />
+        <CrumbData path={`${GROUP_PATH.city}/${slug}`} name={city.label} />
         <header>
           <h1 className={PAGE_TITLE}><KeepWhole>{"H-1B jobs in "}</KeepWhole>{keepWhole(city.label)}</h1>{" "}
           <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground">
