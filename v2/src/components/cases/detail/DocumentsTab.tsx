@@ -294,8 +294,18 @@ export function DocumentsTab({
   const totalPages = Math.ceil(filteredDocs.length / ITEMS_PER_PAGE);
   const pagedDocs = filteredDocs.slice(page * ITEMS_PER_PAGE, (page + 1) * ITEMS_PER_PAGE);
 
+
+  // Below 768px the preview replaces the list, so the row that opened it is gone and focus falls to the page:
+  // it goes to the preview's Close button, and closing hands it back to the row.
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (selectedId && document.activeElement === document.body) closeRef.current?.focus();
+  }, [selectedId]);
+
   function closePreview() {
+    const opened = selectedId;
     setSelectedId(null);
+    setTimeout(() => document.querySelector<HTMLElement>(`[data-row="${opened}"]`)?.focus(), 0);
   }
 
   const selectedIdx = filteredDocs.findIndex((d) => d.id === selectedId);
@@ -525,6 +535,7 @@ export function DocumentsTab({
                           <div className="doc-name" title={doc.name} data-private>
                             <button
                               type="button"
+                              data-row={doc.id}
                               onClick={() => setSelectedId(doc.id)}
                               aria-current={doc.id === selectedId ? "true" : undefined}
                               className="min-w-0 truncate text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
@@ -645,6 +656,7 @@ export function DocumentsTab({
                     </div>
                     <button
                       type="button"
+                      ref={closeRef}
                       className="icon-btn"
                       onClick={closePreview}
                       title="Close"
