@@ -26,6 +26,9 @@ import { WorkPostList } from "@/components/consular/WorkPostList";
 import { NivByPost } from "@/components/consular/NivByPost";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { ConsularPostsTable } from "@/components/consular/ConsularPostsTable";
+import { onlyName, searchRows } from "@/lib/search/rowsHref";
+import { searchOn } from "@/lib/search/switch";
+import type { PostSummary } from "@/lib/db/consularPosts";
 import { InterviewPostPicker } from "@/components/consular/InterviewPostPicker";
 import { InterviewsSincePause } from "@/components/consular/InterviewsSincePause";
 import { ReportedPosts } from "@/components/consular/ReportedPosts";
@@ -77,6 +80,13 @@ export const metadata: Metadata = withSocialCard(
   },
   "consular-posts",
 );
+
+/** Each listed post's rows in the search, where its name brings back it alone. */
+function schedulingRows(posts: readonly PostSummary[]): Record<string, string> | undefined {
+  if (!searchOn()) return undefined;
+  const names = posts.flatMap((p) => (p.listed ? [p.listed] : []));
+  return Object.fromEntries(posts.flatMap((p) => (p.listed && onlyName(p.listed, names) ? [[p.key, searchRows("iv-scheduling", { post: p.listed })]] : [])));
+}
 
 export default async function ConsularPostsPage() {
   // Visitors' own reports, as the hourly build counts them (scripts/lib_reported_summary.py): the page renders State's
@@ -287,7 +297,7 @@ export default async function ConsularPostsPage() {
         </p>
         <div className="mt-5">
           <SearchParamsBoundary>
-            <ConsularPostsTable posts={posts} asOf={asOf} byMonth={issuedByMonth} />
+            <ConsularPostsTable posts={posts} asOf={asOf} byMonth={issuedByMonth} rowsFor={schedulingRows(posts)} />
           </SearchParamsBoundary>
         </div>
       </section>

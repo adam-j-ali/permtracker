@@ -28,7 +28,13 @@ function IssuedCell({ n }: { n: number | null }) {
  * The table's two visa columns count the months picked (the newest 12 until then), and the sentence above totals them.
  * Without the month-by-month counts the columns stay the newest 12 months, with no picker.
  */
-export function ConsularPostsTable({ posts, asOf, byMonth = null }: { posts: PostSummary[]; asOf: string | null; byMonth?: PostIssuedMonths | null }) {
+export function ConsularPostsTable({ posts, asOf, byMonth = null, rowsFor }: {
+  posts: PostSummary[];
+  asOf: string | null;
+  byMonth?: PostIssuedMonths | null;
+  /** Each post's scheduling rows in the master search, by its key; a post with none there has no link. */
+  rowsFor?: Readonly<Record<string, string>>;
+}) {
   const first = byMonth?.months[0] ?? "";
   const newest = byMonth?.months[byMonth.months.length - 1] ?? "";
   const { pick, span, set } = useMonthFrame(first, newest);
@@ -94,6 +100,22 @@ export function ConsularPostsTable({ posts, asOf, byMonth = null }: { posts: Pos
       sortValue: (p) => p.issued,
       render: (p) => <IssuedCell n={p.issued} />,
     },
+    ...(rowsFor
+      ? [
+          {
+            key: "updates",
+            label: "Every update",
+            sortValue: () => null,
+            fold: true,
+            render: (p: PostSummary) =>
+              rowsFor[p.key] ? (
+                <Link href={rowsFor[p.key]!} prefetch={false} className="link inline-flex min-h-11 items-center" aria-label={`Every scheduling update for ${p.name}`}>
+                  See rows
+                </Link>
+              ) : null,
+          } satisfies StatColumn<PostSummary>,
+        ]
+      : []),
   ];
   const csv: CsvSpec<PostSummary> = {
     filename: "consular-posts.csv",

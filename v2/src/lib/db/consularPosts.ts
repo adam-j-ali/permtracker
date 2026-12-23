@@ -24,6 +24,8 @@ export interface PostSummary {
   key: string;
   slug: string;
   name: string;
+  /** The post's name as State's scheduling tool prints it, which its rows in the search carry; absent off the tool. */
+  listed?: string;
   /** The newest reading's three months; null for a post the tool doesn't list. */
   now: Record<IvCategory, IvCell> | null;
   /**
@@ -137,6 +139,7 @@ export const getConsularIndex = cache(async (): Promise<ConsularIndex> => {
         key,
         slug: postSlug(name),
         name,
+        ...(e.toolName ? { listed: e.toolName } : {}),
         now: e.tool.length ? cellsOf(e.tool) : null,
         issued: known ? e.issued : null,
         employment: known ? e.eb : null,
