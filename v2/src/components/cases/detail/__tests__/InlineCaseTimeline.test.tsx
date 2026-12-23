@@ -741,4 +741,15 @@ describe("InlineCaseTimeline - Styling", () => {
     const ganttRows = container.querySelectorAll("[data-stage-lane]");
     expect(ganttRows.length).toBe(4);
   });
+
+  it("draws a family case's request for evidence on its I-130 row, with no I-140 row", () => {
+    const mockCase = createMockCaseData({
+      caseBasis: "family",
+      i130FilingDate: getRelativeDate(-90),
+      rfeEntries: [{ id: "1", receivedDate: getRelativeDate(-10), responseDueDate: getRelativeDate(30) }],
+    } as Partial<CaseWithDates>);
+    renderWithProviders(<InlineCaseTimeline caseData={mockCase} />);
+    expect(screen.getAllByText("I-130").length).toBeGreaterThan(0);
+    expect(screen.queryByText("I-140")).not.toBeInTheDocument();
+  });
 });

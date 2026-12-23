@@ -77,7 +77,7 @@ const GANTT_ROWS: Array<{
   { stage: "recruitment", label: "Recruitment", color: STAGE_COLORS.recruitment, textClass: "text-stage-recruitment-ink" },
   { stage: "eta9089", label: "ETA 9089", color: STAGE_COLORS.eta9089, textClass: "text-data-warn-ink", relatedStages: ["rfi"] },
   { stage: "i130", label: "I-130", color: STAGE_COLORS.i130, textClass: "text-stage-i130-ink" },
-  { stage: "i140", label: "I-140", color: STAGE_COLORS.i140, textClass: "text-primary", relatedStages: ["rfe"] },
+  { stage: "i140", label: "I-140", color: STAGE_COLORS.i140, textClass: "text-primary" },
   { stage: "i485", label: "I-485", color: STAGE_COLORS.i485, textClass: "text-stage-i485-ink" },
   { stage: "consular", label: "Consular processing", color: STAGE_COLORS.consular, textClass: "text-stage-consular-ink" },
 ];
@@ -281,10 +281,14 @@ export function InlineCaseTimeline({
   // Pre-compute row data for dynamic heights
   // The road's own rows (a petition's I-140 alone, a family case's I-130), then any other step the case holds a date
   // of: a family case drew PERM's four rows and none of its I-130 or I-485 (Dec 20 2026).
-  const base = BASE_ROWS[caseRoadOf(caseData)] ?? BASE_ROWS.perm!;
+  const road = caseRoadOf(caseData);
+  const base = BASE_ROWS[road] ?? BASE_ROWS.perm!;
+  // A request for evidence sits on the petition's row, which on a family case is the I-130's: it has no I-140.
+  const petitionRow: Stage = road === "family" ? "i130" : "i140";
   const rowData = GANTT_ROWS.map((row) => {
-    const rowMilestones = getMilestonesForRow(milestones, row.stage, row.relatedStages);
-    const rowRangeBars = getRangeBarsForRow(rangeBars, row.stage, row.relatedStages);
+    const related: Stage[] = [...(row.relatedStages ?? []), ...(row.stage === petitionRow ? (["rfe"] as Stage[]) : [])];
+    const rowMilestones = getMilestonesForRow(milestones, row.stage, related);
+    const rowRangeBars = getRangeBarsForRow(rangeBars, row.stage, related);
     // The step itself runs through the markers, from its filing to its decision or today; validity periods sit below.
     const span = stepSpans.find((s) => s.stage === row.stage);
     return { ...row, milestones: rowMilestones, rangeBars: span ? [span, ...rowRangeBars] : rowRangeBars, span };
