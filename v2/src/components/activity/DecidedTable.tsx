@@ -1,5 +1,6 @@
 "use client";
 
+import { ROW_LINK } from "@/components/entities/caseRows";
 import { useRef, useState } from "react";
 import { IntentLink } from "@/components/ui/intent-link";
 import { PendingLink } from "@/components/ui/pending-link";
@@ -128,7 +129,7 @@ export function DecidedTable({
                     looked ignored. The dot holds its place, so the column never widens under the press. */}
                 <PendingLink
                   href={`/perm-case-status?case=${encodeURIComponent(c.caseNumber)}`}
-                  className="link"
+                  className={ROW_LINK}
                 >
                   {c.caseNumber}
                 </PendingLink>{" "}

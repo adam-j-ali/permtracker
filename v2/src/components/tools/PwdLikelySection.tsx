@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ROW_LINK } from "@/components/entities/caseRows";
 import { formatWholeShare } from "@/lib/format";
 
 import { PageSection } from "@/components/data/PageSection";
@@ -57,7 +58,7 @@ export function PwdLikelySection({ likely, jobTitle, state }: { likely: PwdLikel
                 {past.slice(0, 6).map((p) => (
                   <tr key={p.caseNumber} className="border-b border-border/50">
                     <td className="p-2">
-                      <Link href={`/perm-case-status?case=${encodeURIComponent(p.caseNumber)}`} className="link">
+                      <Link href={`/perm-case-status?case=${encodeURIComponent(p.caseNumber)}`} className={ROW_LINK}>
                         {formatDay(p.determinedOn) ?? p.caseNumber}
                       </Link>{" "}
                     </td>

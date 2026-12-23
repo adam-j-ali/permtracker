@@ -201,7 +201,7 @@ export default function CalculatorsPage() {
                   <td className="p-3">{keepWhole(r.s)}{" "}</td>
                   <td className="p-3 text-muted-foreground">{keepWhole(r.q)}{" "}</td>
                   <td className="p-3">
-                    <a href={r.href} className="link">
+                    <a href={r.href} className="link inline-flex min-h-11 items-center">
                       {r.tool}
                     </a>
                   {" "}</td>
