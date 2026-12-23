@@ -220,12 +220,9 @@ export default async function ExtensionPage() {
               <p className="font-heading text-lg font-bold">Look it up</p>{" "}
               <p className="mt-1 text-base leading-relaxed text-soft">
                 <KeepWhole>
-                  {"A PERM case, a wage request, an LCA or H-1B filing or an H-2A, H-2B or CW-1 case by its DOL number; a " +
-                    (TYPED_RECEIPT_STATUS_ENABLED
-                      ? "USCIS receipt, read from its number with its block's figures and, once you sign in, its last status in our sample; "
-                      : "USCIS receipt, read from its number with its block's figures; ") +
-                    "a receipt block; an employer's sponsor record; and a visa bulletin line. Each answer says when it's " +
-                    "from and links to its page here."}
+                  {"Type a DOL case number, a USCIS receipt, a receipt block or an employer's name, or ask for a visa " +
+                    "bulletin line. Each answer gives its date and links to its page here." +
+                    (TYPED_RECEIPT_STATUS_ENABLED ? " Once you sign in, a receipt also shows its last status in our sample." : "")}
                 </KeepWhole>
               </p>
             </div>
