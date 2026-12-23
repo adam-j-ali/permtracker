@@ -75,7 +75,8 @@ export function TwoCountries({ rows, month }: { rows: readonly TwoCountriesRow[]
 
   return (
     <div className="max-w-3xl">
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
+      {/* The category takes its own row: its longest name is cut in a third of the width. */}
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0 sm:[&>*:first-child]:col-span-2">
         {select("Category", "category", category, setCategory, categories, (c) => CATEGORY_LABEL[c] ?? c)}{" "}
         {select("Your country of birth", "mine", mine, (v) => setMine(v as CountryKey), countries, countryName)}{" "}
         {select("Spouse's or parent's birth country", "theirs", theirs, (v) => setTheirs(v as CountryKey), countries, countryName)}
