@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   describeTypedReceipt,
   RECEIPT_PREFIXES,
+  receiptOfficeLine,
   RECEIPT_SHAPE_MESSAGE,
   decodeReceipt,
   looksLikeReceipt,
@@ -291,5 +292,13 @@ describe("a State case number's consulate", () => {
     expect(postOfCaseNumber("BMB2024626035")?.slug).toBe("mumbai");
     expect(postOfCaseNumber("BRF2024626035")?.name).toBe("Abu Dhabi");
     expect(postOfCaseNumber("ZZZ2024626035")).toBeNull();
+  });
+});
+
+describe("receiptOfficeLine: what the letters can and can't tell about the office", () => {
+  it("names the center the number came from, and never the office that has the case", () => {
+    expect(receiptOfficeLine("LIN")).toBe("LIN says the number came from the Nebraska Service Center. It can't tell you which office has your case now.");
+    expect(receiptOfficeLine("IOE")).toContain("names no office");
+    expect(receiptOfficeLine("ABC")).toContain("isn't on USCIS's list");
   });
 });

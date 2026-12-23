@@ -508,9 +508,9 @@ const chatArgs = {
  */
 export const followText = internalMutation({
   args: { ...chatArgs, text: v.string(), kind: v.optional(telegramKind) },
-  // `bulletinCategory`: a visa bulletin line was followed, so the route may add which chart USCIS accepts for it.
-  returns: v.object({ reply: v.union(v.string(), v.null()), bulletinCategory: v.optional(v.string()) }),
-  handler: async (ctx, a): Promise<{ reply: string | null; bulletinCategory?: string }> => {
+  // `bulletinLine`: a visa bulletin line was followed, so the route may add its two dates and the chart USCIS accepts.
+  returns: v.object({ reply: v.union(v.string(), v.null()), bulletinLine: v.optional(v.object({ category: v.string(), country: v.string() })) }),
+  handler: async (ctx, a): Promise<{ reply: string | null; bulletinLine?: { category: string; country: string } }> => {
     if (!TELEGRAM_ON) return { reply: null };
     if (a.chatHash.length !== 64 || !chatIdOk(a.chatId) || a.text.length > 200) return { reply: null };
     const say = async (text: string) => ({ reply: (await mayReply(ctx, a.chatHash)) ? text : null });
@@ -541,7 +541,8 @@ export const followText = internalMutation({
     if (!budget.allowed) return await say("New Telegram alerts are paused for today. Try again tomorrow.");
     const started = await startFollow(ctx, a.chatId, target);
     const said = await say(started);
-    return target.kind === "bulletin" && target.category && started !== CHAT_FULL_REPLY ? { ...said, bulletinCategory: target.category } : said;
+    if (target.kind !== "bulletin" || !target.category || started === CHAT_FULL_REPLY) return said;
+    return { ...said, bulletinLine: { category: target.category, country: target.country ?? "worldwide" } };
   },
 });
 

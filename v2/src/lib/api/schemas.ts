@@ -353,7 +353,7 @@ export const AnswerLookupSchema = z
   .looseObject({
     query: z.string().describe("The question as sent."),
     question: z.string().describe("The question it was read as, in the site's words."),
-    answer: z.string().optional().describe("The answer itself, when the question holds all it takes: a premium deadline from its form and the day USCIS received it."),
+    answer: z.string().optional().describe("The answer itself, when the question holds all it takes: a premium deadline from its form and the day USCIS received it, or the last day to file the I-140 from the day the PERM was certified."),
     url: z.string().describe("The page, and its section, that answers it."),
     step: z.string().describe("The step it belongs to, e.g. The visa bulletin."),
     related: z

@@ -168,15 +168,42 @@ def main() -> int:
     check("a second flush of empty lists adds nothing",
           csd.written["u"] == 4 and csd.written["e"] == 2, str(csd.written))
 
+    # A lock (or any failure) between a case's move and its event takes the move back too, so sending it again writes
+    # both, once. Each committed alone, the move stayed, the event was never written and its alert was lost.
+    def one(case: str) -> tuple:
+        return (db.conn.execute("SELECT current_status FROM perm_case_status WHERE case_number = ?", [case]).fetchone()[0],
+                db.conn.execute("SELECT COUNT(*) FROM perm_case_events WHERE case_number = ?", [case]).fetchone()[0],
+                db.conn.execute("SELECT status FROM perm_live_recent WHERE case_number = ?", [case]).fetchone()[0])
+    db.script(["UPDATE perm_case_status SET current_status = 'A' WHERE case_number IN ('G-3', 'G-4')",
+               "CREATE TRIGGER no_event BEFORE INSERT ON perm_case_events WHEN NEW.case_number = 'G-4' "
+               "BEGIN SELECT RAISE(FAIL, 'database is locked'); END"])
+    ups = [["B", 0, "E", "J", "src", 11, c, "A"] for c in ("G-3", "G-4")]
+    evs = [[c, 11, "A", "B", 0, "src"] for c in ("G-3", "G-4")]
+    try:
+        csd.flush(db, ups, evs)
+        refused = False
+    except RuntimeError as exc:
+        refused = "database is locked" in str(exc)
+    check("an event that can't be written stops the flush, with its moves still held", refused and len(ups) == len(evs) == 2)
+    check("and no move in that request is kept without its event", (one("G-3"), one("G-4")) == (("A", 0, "A"),) * 2,
+          str((one("G-3"), one("G-4"))))
+    db.script(["DROP TRIGGER no_event"])
+    csd.flush(db, list(ups), list(evs))
+    check("sent again, each move and its event are written", (one("G-3"), one("G-4")) == (("B", 1, "B"),) * 2)
+    csd.flush(db, ups, evs)
+    check("and once more adds no second event", (one("G-3")[1], one("G-4")[1]) == (1, 1))
+
     # An update and its event never land in different requests, whatever comes before them.
     from lib_db import run_groups
     class Recorder:
         def __init__(self): self.sizes = []
         def pipeline(self, reqs, **kw):
-            self.sizes.append(len(reqs) - 1)
-            return {"results": [{"type": "ok", "response": {"result": {"affected_row_count": 1}}}] * len(reqs)}
+            steps = reqs[0]["batch"]["steps"]
+            self.sizes.append(len(steps) - 3)      # less BEGIN, COMMIT and ROLLBACK
+            return {"results": [{"type": "ok", "response": {"result": {"step_results": [{"affected_row_count": 1}] * len(steps)}}}]}
     rec = Recorder()
-    groups = [[{"x": 1}]] + [[{"u": i}, {"e": i}] for i in range(150)]
+    one_stmt = {"type": "execute", "stmt": {"sql": "SELECT 1", "args": []}}
+    groups = [[one_stmt]] + [[one_stmt, one_stmt] for _ in range(150)]
     out = run_groups(rec, groups, per_request=200)
     # A single and 99 pairs fill 199; the 100th pair would be split at 200, so it starts the next request.
     check("groups are never split across requests", rec.sizes == [199, 102], str(rec.sizes))
@@ -566,6 +593,106 @@ def main() -> int:
           all(o == cases[cases.index(o[0]):] + cases[:cases.index(o[0])] for o in orders), "order broken")
     check("an empty list and one slice are left alone",
           csd.rotated([], d0) == [] and csd.rotated(cases, d0, slices=1) == cases, "changed")
+
+    # 6f. A FULL PASS THAT STOPPED PARTWAY IS CARRIED ON BY THE NEXT ONE. Dec 23 2026: a locked database ended one at
+    #     26,000 of 462,209 cases, and nothing remembered where.
+    order = csd.full_pass_order(cases, cases[330], d0)
+    check("the next pass starts at the stored place and still asks every case once",
+          order == cases[330:] + cases[:330], order[0])
+    check("no stored place keeps the day's slice", csd.full_pass_order(cases, None, d0) == csd.rotated(cases, d0))
+    check("a place whose case is gone starts at the next one",
+          csd.full_pass_order(cases, cases[330] + "x", d0)[0] == cases[331])
+    check("a place past the last case wraps to the first", csd.full_pass_order(cases, "Z", d0) == cases)
+
+    import contextlib as _ctx
+    import io as _io
+    import json as _json
+
+    def full_pass(db, *, dol=None, locked=()):
+        """main() --full over the fake database: `dol` answers, and the flushes numbered in `locked` find it locked."""
+        asked: list[str] = []
+        n = {"flush": 0}
+        kept = {k: getattr(csd, k) for k in ("Database", "lookup_with_retry", "tail_steps", "run_groups", "PACE_S",
+                                            "record_run", "record_sweep", "stamp_freshness", "ensure_case_tables")}
+        sleep, argv = csd.time.sleep, sys.argv
+
+        def answer(nums):
+            if dol:
+                dol(nums)
+            asked.extend(nums)
+            return [{"caseNumber": c, "caseStatus": "CERTIFIED"} for c in nums]
+
+        def groups(d, g):
+            if g:
+                n["flush"] += 1
+                if n["flush"] in locked:
+                    raise RuntimeError('libsql error: {"message": "database is locked", "code": "SQLITE_BUSY"}')
+            return kept["run_groups"](d, g)
+
+        csd.Database, csd.lookup_with_retry, csd.run_groups, csd.PACE_S = (lambda: db), answer, groups, 0
+        csd.tail_steps = lambda *a, **k: []
+        csd.record_run = csd.record_sweep = lambda *a, **k: True
+        csd.stamp_freshness = csd.ensure_case_tables = lambda *a, **k: None
+        csd.time.sleep, sys.argv = (lambda s: None), ["x", "--full"]
+        out = code = None
+        try:
+            with _ctx.redirect_stdout(_io.StringIO()):
+                code = csd.main()
+        except RuntimeError as exc:
+            out = exc
+        finally:
+            for k, v in kept.items():
+                setattr(csd, k, v)
+            csd.time.sleep, sys.argv = sleep, argv
+        row = db.conn.execute("SELECT json FROM perm_docs WHERE key = ?", [csd.FULL_PASS_PLACE]).fetchone()
+        return asked, (_json.loads(row[0])["next"] if row else None), code, out
+
+    def pass_db(count):
+        d = SqliteTurso()
+        d.script(["CREATE TABLE perm_case_status (case_number TEXT PRIMARY KEY, current_status TEXT, is_final INTEGER, "
+                  "employer_name TEXT, job_title TEXT, source TEXT, fetched_at INTEGER, filing_date TEXT)",
+                  "CREATE TABLE perm_case_events (case_number TEXT, changed_at INTEGER, from_status TEXT, "
+                  "to_status TEXT, to_final INTEGER, source TEXT, PRIMARY KEY (case_number, changed_at))",
+                  "CREATE TABLE perm_live_recent (case_number TEXT PRIMARY KEY, status TEXT, is_final INTEGER, decided_seen TEXT)",
+                  "CREATE TABLE perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)"])
+        d.conn.executemany("INSERT INTO perm_case_status VALUES (?, 'ANALYST REVIEW', 0, 'E', 'J', 's', 0, '2026-01-01')",
+                           [(f"G-100-26001-{k:06d}",) for k in range(count)])
+        return d
+
+    def at_dol(d):
+        return d.conn.execute("SELECT COUNT(*) FROM perm_case_status WHERE current_status = 'CERTIFIED'").fetchone()[0]
+
+    def moves(d):
+        return d.conn.execute("SELECT COUNT(*) FROM perm_case_events").fetchone()[0]
+
+    d = pass_db(6000)
+    asked, place, code, err = full_pass(d, locked=(1,))
+    check("a locked database in the middle of a pass doesn't end it",
+          err is None and code == 0 and len(set(asked)) == 6000, f"{code} {err} {len(asked)}")
+    check("the moves held through the lock are all written, once each", at_dol(d) == 6000 and moves(d) == 6000,
+          f"{at_dol(d)}, {moves(d)}")
+    check("a pass that got all the way round leaves no place", place is None, str(place))
+
+    d = pass_db(6000)
+    seen = {"n": 0}
+
+    def outage(nums):
+        seen["n"] += 1
+        if seen["n"] > 60:
+            raise RuntimeError("DOL 503")
+
+    asked, place, _code, _err = full_pass(d, dol=outage)
+    never = sorted(set(f"G-100-26001-{k:06d}" for k in range(6000)) - set(asked))
+    check("a pass DOL stopped answering leaves its place at the first case never answered",
+          len(asked) == 3000 and place in never, f"{len(asked)} {place}")
+    again, place, _code, _err = full_pass(d)
+    check("the next pass asks the cases never answered first, and then the rest",
+          set(again[:3000]) == set(never) and len(set(again)) == 6000 and place is None, f"{again[0]} {place}")
+
+    d = pass_db(6000)
+    asked, place, _code, err = full_pass(d, locked=(3, 4, 5))
+    check("a database still locked when the pass ends fails it, with the place where the writes stopped",
+          err is not None and place in asked, f"{err} {place}")
 
     # 7. DOL going away mid-walk is a failure, never an ok.
     def dying(nums):

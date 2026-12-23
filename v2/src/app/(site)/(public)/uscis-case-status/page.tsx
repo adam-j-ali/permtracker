@@ -48,6 +48,7 @@ import {
   stateCaseNumber,
   normaliseReceipt,
   type ReceiptDigits,
+  receiptOfficeLine,
 } from "@/lib/uscis/receipt";
 import { formatInt } from "@/lib/format";
 import { uscisPublic } from "@/lib/uscis/torchClient";
@@ -361,7 +362,7 @@ export default async function UscisCaseStatusPage({
             <ReceiptDigitsRows digits={decoded.digits} />
           </dl>{" "}
           <p className="mt-3 text-base leading-relaxed">
-            The letters don&apos;t say where your file is now.{" "}
+            {receiptOfficeLine(decoded.prefix)}{" "}
             <Link href="/guides/which-uscis-office-has-your-case" className="link inline-flex min-h-11 items-center">
               Which office has my case?
             </Link>

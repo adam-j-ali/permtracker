@@ -52,12 +52,13 @@ import os
 import sys
 import time
 import urllib.request
+from itertools import groupby
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib_flag_serials import PERM_OFFICE_PREFIXES  # noqa: E402
-from lib_db import Database, query_rows, read_doc, record_run, run_stmts, stmt, write_doc  # noqa: E402
+from lib_db import Database, query_rows, read_doc, record_run, run_groups, run_stmts, stmt, write_doc  # noqa: E402
 from lib_live_copy import live_copy_sql  # noqa: E402
 import ingest_case_status_direct as perm  # noqa: E402
 import ingest_pwd_status_direct as flag  # noqa: E402
@@ -277,8 +278,6 @@ def heal_dates(db: Database, program: str, numbers: list[str], dry: bool) -> dic
     return {"program": program, "watched": len(numbers), "rows": len(rows), "stale": len(stmts), "applied": applied}
 
 
-# Even, so an UPDATE and the INSERT that tests its changes() share a request.
-# Every case's statements share a request (`changes()` reads the one before), whether it plans two or three.
 STMTS_PER_REQUEST = 96
 
 
@@ -288,10 +287,11 @@ def is_move(s: dict) -> bool:
 
 
 def apply(db: Database, stmts: list[dict]) -> int:
-    """Run the planned pairs in order on one connection (so `changes()` refers
-    to the UPDATE just before each INSERT); returns updates that applied."""
-    counts = run_stmts(db, [stmt(s["sql"], s["args"]) for s in stmts], STMTS_PER_REQUEST)
-    return sum(1 for s, n in zip(stmts, counts) if is_move(s) and n)
+    """Run each case's planned statements together, its move and its event both or neither (lib_db.run_groups);
+    returns updates that applied."""
+    by_case = [list(g) for _, g in groupby(stmts, key=lambda s: s["case"])]
+    counts = run_groups(db, [[stmt(s["sql"], s["args"]) for s in g] for g in by_case], STMTS_PER_REQUEST)
+    return sum(1 for g, c in zip(by_case, counts) for s, n in zip(g, c) if is_move(s) and n)
 
 
 def check(db: Database, program: str, numbers: list[str], dry: bool) -> dict:

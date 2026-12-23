@@ -172,6 +172,11 @@ describe("an office's answer", () => {
     expect(officeAnswer(office("HAR"), readings({ summary: s })).lines).toContain(
       "Those who had an interview had it a median of 219 days after filing, in the last 12 months.",
     );
+    // With too few green cards for a figure, the interview's own line still says whose cases it counts.
+    s.steps = s.steps.filter((x) => x.id === "i485-interview");
+    expect(officeAnswer(office("HAR"), readings({ summary: s })).lines).toContain(
+      "People whose I-485 was here and who had an interview had it a median of 219 days after filing, in the last 12 months.",
+    );
   });
 
   it("leads with USCIS's posted time and its date, this office's own beside it, then what people here report", () => {

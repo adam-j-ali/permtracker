@@ -258,18 +258,50 @@ def run_stmts(db: "Database", stmts: Iterable[dict], per_request: int = 200, one
     return counts
 
 
-def run_groups(db: "Database", groups: Sequence[Sequence[dict]], per_request: int = 200) -> list[list[int]]:
-    """Send statement groups in order, never splitting a group across two requests.
+def all_or_nothing(stmts: Sequence[dict]) -> dict:
+    """One Hrana batch request that applies every statement or none.
 
-    A group is statements that must share a connection: an UPDATE and the INSERT that
-    tests its `changes()`. Returns each statement's affected-row count, grouped as given.
+    BEGIN and COMMIT sent as plain statements don't do this: a statement that fails leaves the rest to run and commit,
+    and a BEGIN refused by a locked database leaves the rest to commit one by one. Here each step runs only when the one
+    before it worked, and anything short of the COMMIT is rolled back (the same batch @libsql/client sends).
+    """
+    steps: list[dict] = [{"stmt": {"sql": "BEGIN IMMEDIATE"}}]
+    for s in stmts:
+        steps.append({"condition": {"type": "ok", "step": len(steps) - 1}, "stmt": s["stmt"]})
+    commit = len(steps)
+    steps.append({"condition": {"type": "ok", "step": commit - 1}, "stmt": {"sql": "COMMIT"}})
+    steps.append({"condition": {"type": "and", "conds": [
+        {"type": "ok", "step": 0}, {"type": "not", "cond": {"type": "ok", "step": commit}}]}, "stmt": {"sql": "ROLLBACK"}})
+    return {"type": "batch", "batch": {"steps": steps}}
+
+
+def result_error(result: dict) -> dict | None:
+    """What went wrong in one of a pipeline's results: the request's own error, or a batch's first failed step (a batch
+    with a failed step still answers "ok")."""
+    if result.get("type") == "error":
+        return result.get("error") or {}
+    steps = ((result.get("response") or {}).get("result") or {}).get("step_errors") or []
+    return next((e for e in steps if e), None)
+
+
+def run_groups(db: "Database", groups: Sequence[Sequence[dict]], per_request: int = 200) -> list[list[int]]:
+    """Send statement groups in order, never splitting a group across two requests, each request all or nothing.
+
+    A group is statements that must land together: a case's UPDATE and the INSERT of its event, which tests the
+    UPDATE's `changes()`. Each committed alone until Dec 23 2026, so a lock between the two kept the move and lost the
+    event, and the alert with it: sent again, the UPDATE finds the move already made and the event is never written.
+    Together, a request sent again finds both or neither. Returns each statement's affected-row count, grouped as given.
     """
     out: list[list[int]] = []
     chunk: list[dict] = []
     sizes: list[int] = []
 
     def send() -> None:
-        counts = run_stmts(db, chunk, per_request=len(chunk))
+        res = db.pipeline([all_or_nothing(chunk), {"type": "close"}])
+        ran = res["results"][0]["response"]["result"]["step_results"]
+        if not ran[len(chunk) + 1]:     # BEGIN, the statements, COMMIT, ROLLBACK
+            raise RuntimeError("a group of writes was rolled back with no error given")
+        counts = [int(r.get("affected_row_count") or 0) for r in ran[1:len(chunk) + 1]]
         at = 0
         for n in sizes:
             out.append(counts[at:at + n])
@@ -756,8 +788,7 @@ class Database:
             # A pipeline returns 200 even when a statement failed. Surfacing
             # that is the whole point: a loader that reports success over a
             # failed INSERT is worse than one that crashes.
-            err = next((r.get("error") for r in out.get("results", [])
-                        if r.get("type") == "error"), None)
+            err = next((e for e in map(result_error, out.get("results", [])) if e is not None), None)
             if err is None:
                 return out
             detail = "libsql error: " + json.dumps(err)[:600]

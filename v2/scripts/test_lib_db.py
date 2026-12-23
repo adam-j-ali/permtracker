@@ -126,6 +126,43 @@ def main() -> int:
         check("a statement that fails in a one-commit request raises", "UNIQUE failed" in str(e), True)
     w.pipeline = real_pipeline
 
+    # run_groups through the real client: a batch with a failed step still answers "ok", so the failure is read from its
+    # steps. A locked database is asked again, whole; anything else raises at once.
+    import io
+    import json
+    import lib_db as L
+    answers: list[dict] = []
+    asked: list[dict] = []
+
+    def batch(errors: dict[int, dict], n: int = 5) -> dict:
+        first = min(errors, default=n)
+        return {"results": [{"type": "ok", "response": {"type": "batch", "result": {
+            "step_results": [{"affected_row_count": 1} if i < first and (errors or i < n - 1) else None for i in range(n)],
+            "step_errors": [errors.get(i) for i in range(n)]}}}, {"type": "ok", "response": {"type": "close"}}]}
+
+    def answer(req, timeout=0):
+        asked.append(json.loads(req.data))
+        return io.BytesIO(json.dumps(answers.pop(0)).encode())
+
+    real_open, real_sleep = L.urllib.request.urlopen, L.time.sleep
+    L.urllib.request.urlopen, L.time.sleep = answer, lambda s: None
+    try:
+        client = L.Database(url="https://db.invalid", token="t")
+        pair = [[stmt("UPDATE t1 SET v = 1"), stmt("INSERT INTO t1 SELECT 'e', 1 WHERE changes() > 0")]]
+        answers[:] = [batch({2: {"message": "database is locked", "code": "SQLITE_BUSY"}}), batch({})]
+        check("a lock on the second write sends the whole group again", (L.run_groups(client, pair), len(asked)), ([[1, 1]], 2))
+        check("both times as one batch that begins, and commits only after the last write",
+              [[(s["stmt"]["sql"].split()[0], (s.get("condition") or {}).get("step")) for s in a["requests"][0]["batch"]["steps"]]
+               for a in asked], [[("BEGIN", None), ("UPDATE", 0), ("INSERT", 1), ("COMMIT", 2), ("ROLLBACK", None)]] * 2)
+        answers[:] = [batch({2: {"message": "no such column: x", "code": "SQLITE_ERROR"}})]
+        try:
+            L.run_groups(client, pair)
+            check("a write that can never work raises at once", False, True)
+        except RuntimeError as e:
+            check("a write that can never work raises at once", "no such column" in str(e), True)
+    finally:
+        L.urllib.request.urlopen, L.time.sleep = real_open, real_sleep
+
     # A source loaded by hand, only when there's something to load, has no maximum age: NULL, which no reader calls
     # stale (check_ingest_health.py, src/lib/freshnessBudget.ts), and a later note keeps it NULL.
     # Names through variables: src/lib/__tests__/dataset-coverage.test.ts reads a literal name here as a real dataset.

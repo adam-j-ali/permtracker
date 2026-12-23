@@ -78,6 +78,17 @@ export const RECEIPT_PREFIXES: Readonly<Record<string, ReceiptPrefix>> = {
   YSC: { name: "Potomac Service Center", source: "notices" },
 };
 
+/**
+ * One line on what a receipt's letters can and can't tell about its office. They name the center the number came from,
+ * or USCIS's online system, which is no office; none names a field office or where the file is now.
+ */
+export function receiptOfficeLine(prefix: string): string {
+  const office = RECEIPT_PREFIXES[prefix];
+  if (!office) return `${prefix} isn't on USCIS's list of receipt letters, so this number can't tell you which office has your case.`;
+  if (prefix === "IOE") return "IOE is USCIS's online system, so this number names no office and can't tell you which one has your case.";
+  return `${prefix} says the number came from the ${office.name}. It can't tell you which office has your case now.`;
+}
+
 /** The post's three letters, a four-digit year, a day of that year (501 to 866 on an immigrant visa case) and a count. */
 const STATE_SHAPE = /^([A-Z]{3})(?:19[89]\d|20[0-4]\d)(\d{3})\d{3}$/;
 
