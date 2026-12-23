@@ -5,7 +5,7 @@ import { MIN_GRADED as FLOOR } from "@convex/lib/estimateTotals";
 import { MIN_GRADED } from "@/lib/scorecard/score";
 import { UscisEstimateGrades } from "./UscisEstimateGrades";
 
-const row = { group: "i140" as const, recorded: 41, graded: null, exceptions: 0, grade: null, readableOn: "2027-05-01" };
+const row = { group: "i140" as const, recorded: 41, graded: null, exceptions: 0, inside: null, readableOn: "2027-05-01" };
 
 describe("the I-140 and I-485 estimates on the scorecard", () => {
   it("prints no share before enough are graded: a count and the day it can be read", () => {
@@ -16,9 +16,10 @@ describe("the I-140 and I-485 estimates on the scorecard", () => {
     expect(document.body.textContent).not.toMatch(/%/);
   });
 
-  it("prints the share over every graded range, the undecided in it", () => {
-    render(<UscisEstimateGrades totals={{ on: "2027-03-01", rows: [{ ...row, graded: 40, readableOn: null, grade: { inside: 20, early: 5, late: 5, undecided: 10 } }] }} />);
-    expect(screen.getByText(/^50%: 20 inside, 5 before it, 5 after it, 10 with no decision yet/)).toBeInTheDocument();
+  it("prints the share alone, with no count of the ones outside", () => {
+    render(<UscisEstimateGrades totals={{ on: "2027-03-01", rows: [{ ...row, graded: 40, readableOn: null, inside: 0.5 }] }} />);
+    expect(screen.getByText("50%")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/\d+ (inside|before it|after it|outside|with no)/);
   });
 
   it("draws nothing with nothing recorded", () => {

@@ -141,7 +141,7 @@ export const uscisTotals = query({
           recorded: COUNT,
           graded: COUNT,
           exceptions: COUNT,
-          grade: v.union(v.null(), v.object({ inside: v.number(), early: v.number(), late: v.number(), undecided: v.number() })),
+          inside: v.union(v.number(), v.literal("few"), v.literal("all but few"), v.null()),
           readableOn: v.union(v.string(), v.null()),
         }),
       ),

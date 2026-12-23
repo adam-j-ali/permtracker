@@ -39,7 +39,7 @@ describe("the shown estimates, counted", () => {
     expect(await t.run(async (c) => c.db.query("estimateTotals").collect())).toHaveLength(1);
     expect(await t.query(api.estimateRecords.uscisTotals, {})).toEqual({
       on: "2027-03-01",
-      rows: [{ group: "i140", recorded: 60, graded: 60, exceptions: 0, grade: { inside: 60, early: 0, late: 0, undecided: 0 }, readableOn: null }],
+      rows: [{ group: "i140", recorded: 60, graded: 60, exceptions: 0, inside: 1, readableOn: null }],
     });
   });
 
@@ -49,7 +49,7 @@ describe("the shown estimates, counted", () => {
     expect(await t.query(api.estimateRecords.uscisTotals, {})).toBeNull();
     await tally(t);
     expect(3).toBeLessThan(MIN_GRADED);
-    expect((await t.query(api.estimateRecords.uscisTotals, {}))!.rows).toEqual([{ group: "i140", recorded: null, graded: null, exceptions: 0, grade: null, readableOn: null }]);
+    expect((await t.query(api.estimateRecords.uscisTotals, {}))!.rows).toEqual([{ group: "i140", recorded: null, graded: null, exceptions: 0, inside: null, readableOn: null }]);
     vi.stubEnv("ESTIMATE_SCORING", "");
     expect(await t.query(api.estimateRecords.uscisTotals, {})).toBeNull();
   });

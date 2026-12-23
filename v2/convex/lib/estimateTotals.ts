@@ -5,7 +5,9 @@
  * then is a miss. An exception (a request for evidence, a notice of intent to deny, a move to another office) is counted
  * apart, and so is USCIS's own posted time, which isn't our estimate.
  *
- * Only totals leave the server, and never a count under SMALL.
+ * Only totals leave the server, and never a count under SMALL: a grade is the whole-number share decided inside, with
+ * none of its parts. With few graded that share and the count still give the number on each side, so a side of 1 to 9 is
+ * said in words and no share is sent.
  */
 import { v } from "convex/values";
 
@@ -90,8 +92,8 @@ export interface PublicTotal {
   recorded: number | null;
   graded: number | null;
   exceptions: number | null;
-  /** Null under MIN_GRADED: there's no grade to read. */
-  grade: { inside: number; early: number; late: number; undecided: number } | null;
+  /** The share decided inside the range, to the whole percent; which side is under SMALL when one is; null under MIN_GRADED. */
+  inside: number | "few" | "all but few" | null;
   /** Under MIN_GRADED, the first day enough ranges will have ended; null when too few are recorded to say. */
   readableOn: string | null;
 }
@@ -110,7 +112,7 @@ export function publicTotals(t: Totals): PublicTotal[] {
         recorded: count(graded + g.exceptions + g.ahead),
         graded: count(graded),
         exceptions: count(g.exceptions),
-        grade: enough ? { inside: g.inside, early: g.early, late: g.late, undecided: g.undecided } : null,
+        inside: !enough ? null : count(g.inside) === null ? "few" : count(graded - g.inside) === null ? "all but few" : Math.round((g.inside / graded) * 100) / 100,
         readableOn: enough ? null : (g.next[MIN_GRADED - graded - 1] ?? null),
       },
     ];
