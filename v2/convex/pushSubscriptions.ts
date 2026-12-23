@@ -15,7 +15,7 @@
 
 import { internalQuery, internalMutation, query } from "./_generated/server";
 import { v } from "convex/values";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/authUserId";
 
 // ============================================================================
 // PUBLIC QUERIES

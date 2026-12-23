@@ -2,16 +2,12 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { useQuery } from "convex/react";
 import { ArrowRightIcon, CheckIcon, ImageSquareIcon, XIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { api } from "@convex/_generated/api";
-import { analystReviewQueue } from "@convex/lib/dolProcessingTimes";
 import { analytics } from "@/lib/analytics";
-import { formatAsOf, formatMonth } from "@/lib/dolFormat";
 import { milestoneFor, milestonePicture, spanWords, tookWords, waitShareLine, type Milestone, type MilestoneRoadStep, type MilestoneSeen } from "@/lib/greenCard/milestone";
 import { readerToday } from "@/lib/readerToday";
 
@@ -114,11 +110,7 @@ export function MilestoneCard({
   headingAs?: "h2" | "h3";
 }): ReactNode {
   const [picture, setPicture] = useState(false);
-  // DOL's own month, for the PERM line alone; the line stands without it while it loads or if it's missing.
-  const times = useQuery(api.dolProcessingTimes.getLatest, m.id === "perm" ? {} : "skip");
-  const month = formatMonth(analystReviewQueue(times?.permQueues ?? [])?.priorityDate);
-  const asOf = formatAsOf(times?.permAsOf);
-  const waitLine = waitShareLine(m, month && asOf ? { month, asOf } : null);
+  const waitLine = waitShareLine(m);
   return (
     <section aria-labelledby="milestone-title" className="object relative p-5 sm:p-7" data-milestone={m.id}>
       <button

@@ -10,7 +10,7 @@
  * Each path that can reach a mail provider asks here: getResend and the two sign-in code senders (mailClient), the
  * owner's mail Worker (lib/ownerWorker.ts) and the contact list (marketingEmail.ts). realMail.test.ts holds that.
  */
-import { Resend } from "resend";
+import type { Resend } from "resend";
 
 const LIVE_HOST = "permtracker.app";
 
@@ -25,13 +25,27 @@ export function sendsRealMail(env: Record<string, string | undefined> = process.
   }
 }
 
-/** The Resend client: a real one, whose sends go nowhere on a deployment that may not send. */
-export function mailClient(key: string): Resend {
-  const client = new Resend(key);
-  if (sendsRealMail()) return client;
-  client.emails.send = (async () => {
-    console.warn("[Email] Not sent: this isn't the production deployment (DEV_SENDS_REAL_MAIL=on sends)");
-    return { data: { id: SKIPPED_ID }, error: null, headers: null };
-  }) as typeof client.emails.send;
-  return client;
+/** The parts of the Resend client this app uses. */
+export interface MailClient {
+  emails: Pick<Resend["emails"], "send" | "list"> & { receiving: Pick<Resend["emails"]["receiving"], "get"> };
+}
+
+/**
+ * The mail client: a real one, whose sends go nowhere on a deployment that may not send. Resend's library (170 KB) is
+ * loaded when a call is made, never with the file: Convex loads everything a file imports each time it starts cold, and
+ * the case functions reach this one (__tests__/startUpWeight.test.ts).
+ */
+export function mailClient(key: string): MailClient {
+  const real = async () => new (await import("resend")).Resend(key).emails;
+  return {
+    emails: {
+      send: (async (...args: Parameters<Resend["emails"]["send"]>) => {
+        if (sendsRealMail()) return (await real()).send(...args);
+        console.warn("[Email] Not sent: this isn't the production deployment (DEV_SENDS_REAL_MAIL=on sends)");
+        return { data: { id: SKIPPED_ID }, error: null, headers: null };
+      }) as Resend["emails"]["send"],
+      list: (async (...args: Parameters<Resend["emails"]["list"]>) => (await real()).list(...args)) as Resend["emails"]["list"],
+      receiving: { get: (async (id: string) => (await real()).receiving.get(id)) as Resend["emails"]["receiving"]["get"] },
+    },
+  };
 }

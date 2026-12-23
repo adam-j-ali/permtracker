@@ -65,6 +65,15 @@ export function isInvalidEmailError(message: string): boolean {
   return /invalid email|email format|valid email address/i.test(message);
 }
 
+/** The server's own sentence for a name it refused (convex/lib/nameValidation.ts), without Convex's wrapping, or null. */
+export function nameRefusalText(message: string): string | null {
+  return (
+    /Names must be \d+ characters or fewer\.|Names can't contain (?:web links|emojis)\.|Your name contains (?:invalid characters|repeated content)\./.exec(
+      message,
+    )?.[0] ?? null
+  );
+}
+
 /** True for Convex's production mask over a thrown server error. */
 export function isMaskedServerError(message: string): boolean {
   return MASKED_SERVER_RE.test(message);

@@ -22,7 +22,9 @@ import { predecessorsOf } from "@/lib/socCrosswalk";
  *
  * A lookup is one primary-key read. A miss means the selection is small (or
  * the table isn't there yet on a fresh database) and the caller runs its live
- * query, which an index keeps fast at that size.
+ * query, which an index on the job keeps fast at that size. A selection that
+ * names no job has no such index, so every one of those is precomputed, and a
+ * missing one holds no filings (`storedWithoutJob`).
  */
 
 export type WageProgram = "perm" | "lca";
@@ -47,6 +49,8 @@ export interface WageView {
   minCases: number;
   /** Only on a key with no state filter. */
   byState: Array<WageViewStats & { state: string }> | null;
+  /** On an outcome's own view, nothing else picked: every selection of that outcome that names no job is stored. */
+  everyPlace?: boolean;
 }
 
 export interface WageViewFilters {
@@ -84,6 +88,15 @@ const readView = cache(async (key: string): Promise<WageView | null> => {
 /** The precomputed view for this selection, or null to run the live query. */
 export function wageView(program: WageProgram, f: WageViewFilters): Promise<WageView | null> {
   return readView(wageViewKey(program, f));
+}
+
+/**
+ * Whether a selection with no stored view is one that holds no filings: it names no job, and the build stored every
+ * such selection of its outcome. False until a build has marked that outcome, so the live query answers as before.
+ */
+export async function storedWithoutJob(program: WageProgram, f: WageViewFilters): Promise<boolean> {
+  if (socGroup(f.socCode)) return false;
+  return (await wageView(program, { status: f.status }))?.everyPlace === true;
 }
 
 /**

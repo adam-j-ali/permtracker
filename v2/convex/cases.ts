@@ -5,7 +5,7 @@ import { v, ConvexError, type Infer, type ObjectType } from "convex/values";
 import type { WithoutSystemFields } from "convex/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import schema from "./schema";
+import { casesTable } from "./lib/casesTable";
 import { getCurrentUserId, getCurrentUserIdOrNull, verifyOwnership } from "./lib/auth";
 import { rateLimiter } from "./rateLimitConfig";
 import { logCreate, logUpdate, logDelete } from "./lib/audit";
@@ -21,6 +21,7 @@ import {
   isSortOrder,
 } from "./lib/caseListTypes";
 import { filterBySearch, projectCaseForCard, sortCases, determineReopenStatus } from "./lib/caseListHelpers";
+import { compareByCustomOrder, orderLookup } from "./lib/customOrder";
 import {
   calculateDerivedDates,
   expirationAfterDayChange,
@@ -104,6 +105,7 @@ import { dolCaseNumberOnCreate, dolCaseNumberOnUpdate } from "./lib/dolCaseNumbe
 import { watchedNumberOf } from "./lib/watchedNumber";
 import { timelineSwitchForEdit, timelineSwitchForNewCase } from "./lib/timelineShow";
 import { caseGonePhrase, caseGoneWords, caseInSentence, duplicateKey, personKey } from "./lib/caseLabel";
+import { unnamedRowName } from "./lib/caseWhose";
 import { pickAc21Source } from "./lib/perm/ac21";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN, consularDetailsHeld, consularDetailsRefused, petitionFormOf } from "./lib/perm/greenCard";
 import { CASE_TYPES, WORK_VISA_CASES_OPEN, WORK_VISA_DATE_FIELDS, WORK_VISA_TEXT_FIELDS, caseTypeOf, pickWorkVisaFields, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
@@ -195,7 +197,7 @@ const DEADLINE_RELEVANT_FIELDS = [
 export const list = query({
   args: {
     status: v.optional(
-      schema.tables.cases.validator.fields.caseStatus
+      casesTable.validator.fields.caseStatus
     ),
     favoritesOnly: v.optional(v.boolean()),
   },
@@ -324,7 +326,7 @@ const AC21_SOURCE_FIELDS = [
   "i140DenialDate",
   "retainedPriorityDate",
 ] as const;
-const ac21SourceValidator = schema.tables.cases.validator.pick(...AC21_SOURCE_FIELDS).extend({ _id: v.id("cases") });
+const ac21SourceValidator = casesTable.validator.pick(...AC21_SOURCE_FIELDS).extend({ _id: v.id("cases") });
 
 /**
  * The same person's green card case for an H-1B case of yours (convex/lib/perm/ac21.ts picks it): read only from the
@@ -356,7 +358,7 @@ export const greenCardForPerson = query({
  * table so the arguments can't drift from it. The server sets the owner, the
  * derived recruitment dates, the closure fields and the timestamps.
  */
-const caseTable = schema.tables.cases.validator;
+const caseTable = casesTable.validator;
 const caseInput = caseTable.omit(
   "userId",
   "recruitmentStartDate",
@@ -2198,7 +2200,7 @@ export const bulkRemove = mutation({
 export const bulkUpdateStatus = mutation({
   args: {
     ids: v.array(v.id("cases")),
-    status: schema.tables.cases.validator.fields.caseStatus,
+    status: casesTable.validator.fields.caseStatus,
     /** Why the cases are being closed; only read when status is "closed". */
     closureReason: v.optional(v.union(
       v.literal("withdrawn"),
@@ -3451,9 +3453,13 @@ export const listFiltered = query({
 
     // 7. Project each case to CaseCardData using helper function
     const todayISO = easternDay();
-    const caseCardDataList = filteredCases.map((caseDoc) =>
-      projectCaseForCard(caseDoc, todayISO)
-    );
+    // A case with no name and no employer is called what the calendar and timeline call it, told apart by all the
+    // account's cases, not only the filtered ones.
+    const caseCardDataList = filteredCases.map((caseDoc) => {
+      const card = projectCaseForCard(caseDoc, todayISO);
+      const ownTitle = unnamedRowName(caseDoc, read.cases);
+      return ownTitle ? { ...card, ownTitle } : card;
+    });
 
     // 8. Apply fuzzy search filter (on CaseCardData for relevance ranking)
     const searchFilteredCases =
@@ -3464,7 +3470,22 @@ export const listFiltered = query({
     // 9. Sort results using helper function
     const sortByField = isCaseListSortField(args.sortBy) ? args.sortBy : "deadline";
     const sortOrderDir = isSortOrder(args.sortOrder) ? args.sortOrder : "asc";
-    const sortedCases = sortCases(searchFilteredCases, sortByField, sortOrderDir);
+    let sortedCases: typeof searchFilteredCases;
+    if (sortByField === "custom") {
+      // The dragged order, before the list is cut into pages: applied to one page alone, it left each page holding
+      // whichever cases came first in the account, and a card just placed first could be on page 2.
+      const saved = await ctx.db
+        .query("userCaseOrder")
+        .withIndex("by_user_id", (q) => q.eq("userId", userId))
+        .first();
+      const order = orderLookup(saved?.caseIds ?? []);
+      // The sort is stable, so a case with no place of its own keeps the order it was dragged over.
+      sortedCases = [
+        ...sortCases(searchFilteredCases, saved?.baseSortMethod ?? "deadline", saved?.baseSortOrder ?? "asc"),
+      ].sort((a, b) => compareByCustomOrder(order, a._id, b._id) ?? 0);
+    } else {
+      sortedCases = sortCases(searchFilteredCases, sortByField, sortOrderDir);
+    }
 
     // 10. Apply pagination (pageSize: 0 means no limit)
     const page = args.page ?? 1;

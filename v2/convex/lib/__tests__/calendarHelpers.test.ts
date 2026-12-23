@@ -733,9 +733,9 @@ describe("calendar event slots", () => {
     return [...body.matchAll(/^\s+(\w+): v\.optional\(v\.string\(\)\)/gm)].map((m) => m[1]).sort();
   };
 
-  it("CALENDAR_EVENT_SLOTS matches the schema and the mutation that writes it", () => {
+  it("CALENDAR_EVENT_SLOTS matches the cases table and the mutation that writes it", () => {
     const slots = [...CALENDAR_EVENT_SLOTS].sort();
-    expect(readKeys("convex/schema.ts", "calendarEventIds: v.optional(")).toEqual(slots);
+    expect(readKeys("convex/lib/casesTable.ts", "calendarEventIds: v.optional(")).toEqual(slots);
     expect(readKeys("convex/googleCalendarSync.ts", "calendarEventIds: v.object(")).toEqual(slots);
   });
 

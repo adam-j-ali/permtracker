@@ -96,7 +96,16 @@ function toCaseDataForDeadlines(caseData: CaseWithDates): CaseDataForDeadlines {
   };
 }
 
+/** A case off the PERM and family roads: its own dates, and the day an open request for evidence is due. */
+function ownMilestones(caseData: CaseWithDates): Milestone[] {
+  const own = (caseData.ownDates ?? []).map(
+    ({ label, date }, i): Milestone => ({ field: `own_${i}`, label, date, stage: "other", color: STAGE_COLORS.other, isCalculated: false }),
+  );
+  return [...own, ...extractRfeDeadlines(caseData.rfeEntries ?? [], "")].sort((a, b) => a.date.localeCompare(b.date));
+}
+
 export function extractMilestones(caseData: CaseWithDates): Milestone[] {
+  if (caseData.ownDates) return ownMilestones(caseData);
   const milestones: Milestone[] = [];
 
   // Extract static milestones from MILESTONE_CONFIG

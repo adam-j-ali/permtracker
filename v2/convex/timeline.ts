@@ -22,6 +22,9 @@ import { onTimeline, timelineSwitchFor } from "./lib/timelineShow";
 import { timeRangeValidator, type TimeRange } from "./lib/timelineRange";
 import { givenNameOf, whoseCaseTitle } from "./lib/caseLabel";
 import { unnamedRowName } from "./lib/caseWhose";
+import { ownDatesOf, type OwnDate } from "./lib/ownDates";
+import type { RoadCase } from "./lib/road/caseRoadView";
+import { easternDay } from "./lib/time";
 
 
 /**
@@ -193,6 +196,8 @@ interface TimelineCaseData extends CaseDeadlineDates, CaseGreenCardDates {
   // RFI/RFE entries
   rfiEntries: TimelineRfiRfeEntry[];
   rfeEntries: TimelineRfiRfeEntry[];
+  /** Every date of a case that isn't on the PERM or family road (lib/ownDates.ts), drawn instead of the fields above. */
+  ownDates?: OwnDate[];
 }
 
 /**
@@ -204,6 +209,11 @@ function rowNameOf(c: Doc<"cases">, cases: readonly Doc<"cases">[]): { roadName?
   if (given.roadName) return given;
   const name = unnamedRowName(c, cases);
   return name ? { roadName: name } : {};
+}
+
+function ownDatesField(c: Doc<"cases">, today: string): { ownDates?: OwnDate[] } {
+  const own = ownDatesOf(c as unknown as RoadCase, today);
+  return own ? { ownDates: own } : {};
 }
 
 /**
@@ -228,6 +238,7 @@ export const getCasesForTimeline = query({
     const filteredCases = allCases.filter((c) => onTimeline(c));
 
     // Map to timeline data format
+    const today = easternDay();
     return filteredCases.map((caseDoc) => ({
       id: caseDoc._id,
       employerName: caseDoc.employerName,
@@ -239,6 +250,7 @@ export const getCasesForTimeline = query({
       progressStatus: caseDoc.progressStatus,
       ...caseDeadlineDates(caseDoc),
       ...caseGreenCardDates(caseDoc),
+      ...ownDatesField(caseDoc, today),
       // RFI/RFE entries - default to empty arrays
       rfiEntries: (caseDoc.rfiEntries ?? []) as TimelineRfiRfeEntry[],
       rfeEntries: (caseDoc.rfeEntries ?? []) as TimelineRfiRfeEntry[],

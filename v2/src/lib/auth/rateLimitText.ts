@@ -9,6 +9,15 @@ import { AUTH_MAIL_REFUSED, AUTH_MAIL_SITE_BUSY } from "@convex/lib/authMailGate
 const FAILED_ATTEMPTS_TEXT =
   "Too many wrong passwords or codes for this account. Wait about 6 minutes and try again.";
 
+/**
+ * Production masks the library's failed-attempt limit as the same "Server Error" a wrong password gets, so from the
+ * eleventh try even the right password reads as wrong. After this many refusals in a row the sign-in page says there's
+ * a wait, for any address, so the words tell nobody whether it has an account.
+ */
+export const REFUSED_BEFORE_WAIT = 10;
+export const REPEATED_REFUSALS_TEXT =
+  "That's a lot of tries in a row, so even the right password may be refused for a few minutes. Wait about 6 minutes, or reset your password.";
+
 /** How the site's server words a refusal by the per-email limit (src/lib/auth/authGate.ts). */
 const EMAIL_LIMIT_PREFIX = "Too many sign-in attempts for this email address.";
 

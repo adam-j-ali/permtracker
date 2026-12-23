@@ -26,6 +26,7 @@ export const BOT_COMMANDS = [
   { command: "consulate", menu: "Where NVC is scheduling interviews at a consulate: /consulate Mumbai" },
   { command: "wages", menu: "DOL's four wage levels: /wages software developer in Austin" },
   { command: "premium", menu: "A form's premium processing clock: /premium I-140" },
+  { command: "h1b", menu: "When six years of H-1B end and the last day to file the PERM: /h1b 2023-03-01" },
   { command: "approvals", menu: "How many USCIS approved, and which filing months: /approvals I-485" },
   { command: "court", menu: "An immigration court's cases waiting and its median wait: /court Miami" },
   { command: "list", menu: "What this chat follows. Narrow or sort it: /list receipts approved, /list newest" },

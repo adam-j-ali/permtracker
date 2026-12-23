@@ -143,3 +143,12 @@ describe("POST /api/telegram-lookup", () => {
     expect(body.answer).toMatchObject({ found: true });
   });
 });
+
+describe("/h1b", () => {
+  it("answers the six years from the chat's own dates, with no table read", async () => {
+    const { status, body } = await answer({ kind: "h1b", q: "2023-03-01 10" });
+    expect(status).toBe(200);
+    expect((body.answer?.lines as string[])[0]).toContain("March 10, 2029");
+    expect((await answer({ kind: "h1b", q: "2023-02-30" })).body.answer?.lines).toEqual([expect.stringContaining("Send your first day")]);
+  });
+});

@@ -68,7 +68,7 @@ import { getUscisChartMonths } from "@/lib/uscisChartsFetch";
 import { officePace } from "@/lib/i130Moved";
 import { weekPair, type TwoWeeksDoc } from "@/lib/uscisWeeks";
 import { monthPace, officialMonth, whoseTurn } from "@/lib/uscisMonthPace";
-import { daysBetween } from "@convex/lib/time";
+import { daysBetween, easternDay } from "@convex/lib/time";
 import { MONTH_FORMS, isMonthForm } from "@convex/lib/monthAlerts";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { getEbAwaitingVisa, getI130Offices, getI130Where, getI485Offices, getUscisFormMedian, type UscisFormMedian } from "@/lib/db/uscisQuarterly";
@@ -115,6 +115,7 @@ import {
   longWaits,
 } from "@/lib/uscisSample";
 import { lotteryByLevel } from "@/lib/h1bLottery";
+import { H1B_LIMIT_LINK, h1bSixYear, permVerdict } from "@/lib/h1bSixYear";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { reportability } from "@/lib/wageStats";
 
@@ -1048,6 +1049,38 @@ export async function readWageLevels(q: { soc?: string | null; state?: string | 
       },
     };
   });
+}
+
+/**
+ * The H-1B six-year limit from the caller's own dates, by the calculator's one rule (src/lib/h1bSixYear.ts). Worked out
+ * for Eastern's day and stored by nothing here: the dates are a person's.
+ */
+export async function readH1bLimit(ask: { start: string | null; daysOutside?: string | number | null; permFiled?: string | null }): Promise<ReadResult<Record<string, unknown>>> {
+  const start = (ask.start ?? "").trim();
+  if (!start) return bad("Send start, the first day in H-1B status, as YYYY-MM-DD.");
+  const outside = String(ask.daysOutside ?? "").trim();
+  const permFiled = (ask.permFiled ?? "").trim();
+  const today = easternDay();
+  const a = h1bSixYear(
+    { start, daysOutside: outside === "" ? 0 : /^\d+$/.test(outside) ? Number(outside) : Number.NaN, ...(permFiled ? { permFiled } : {}) },
+    today,
+  );
+  if (!a.ok) return bad(a.error);
+  return {
+    ok: true,
+    data: {
+      start,
+      daysOutside: a.daysOutside,
+      limitDate: a.r.maxOutDate,
+      filePermBy: a.r.permFileBy,
+      today,
+      daysLeftToFile: a.r.daysOfMargin,
+      perm: a.r.perm && { filed: a.r.perm.filed, daysBeforeLimit: a.r.perm.daysBeforeMaxOut, meets365Days: a.r.perm.qualifies, verdict: permVerdict(a.r.perm) },
+      warnings: a.warnings,
+      rules: a.r.citations,
+    },
+    meta: { source: "Worked out from the dates sent, by INA 214(g)(4) and 8 CFR 214.2(h)(13)(iii)", asOf: today, url: `${SITE_URL}${H1B_LIMIT_LINK.path}` },
+  };
 }
 
 /**

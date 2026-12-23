@@ -12,8 +12,9 @@ most of them).
 view). This does all of them that matter: every combination of status x
 occupation group x state x fiscal year holding at least MIN_ROWS filings, for
 both tables, written to `wage_views` keyed exactly as
-`src/lib/db/wageViews.ts` builds its keys. A selection under MIN_ROWS is
-served live, where an index narrows it and it is fast.
+`src/lib/db/wageViews.ts` builds its keys. A selection under MIN_ROWS that
+names a job is served live, where an index narrows it and it is fast; one that
+names no job is precomputed whatever its size.
 
 HOW. One keyset read of each table's five filter columns (roughly the rows of
 one live query of the biggest selection), then everything is computed here in
@@ -52,6 +53,12 @@ from lib_db import Database, cell, insert_stmts, query_rows, record_run, run_stm
 # A selection at or above this many filings is precomputed. Below it the live
 # query touches at most an index slice and returns in well under a second.
 MIN_ROWS = 5_000
+
+# A selection that names no job is precomputed whatever its size (about 2,000 more a program): only the job is
+# indexed, so one small state's year read the whole of `lca_cases` and ran past the read layer's 20 s. The view of
+# each outcome with nothing else picked carries this mark, so the reader knows a missing one holds no filings
+# (`storedWithoutJob`, src/lib/db/wageViews.ts).
+EVERY_PLACE = "everyPlace"
 
 # THE OLDER PERM YEARS (FY2008 to FY2023, perm_cases_history) HAVE NO LIVE QUERY. The explorer's live query reads
 # perm_cases, which holds FY2024 on, and a page never scans the older table. So the history load
@@ -217,7 +224,8 @@ def build(program: str, rows: list[tuple], min_cases: int, *, min_rows: int | No
                 k = key(program, status, soc if mask & SOC else "",
                         state if mask & STATE else "", fy if mask & FY else "")
                 counts[k] = counts.get(k, 0) + 1
-        heavy = {k for k, c in counts.items() if c >= floor}
+        whole = min_rows is None
+        heavy = {k for k, c in counts.items() if c >= floor or (whole and not k.split("|")[2])}
         if not heavy:
             continue
         # Pass 2: ascending wage lists for the heavy keys, plus each heavy
@@ -260,6 +268,8 @@ def build(program: str, rows: list[tuple], min_cases: int, *, min_rows: int | No
                         by.append({"state": st, **percentiles(sv, STATE_QUANTILES)})
                 by.sort(key=lambda x: (-x["n"], x["state"]))
                 view["byState"] = by
+            if whole and k == key(program, status, "", "", ""):
+                view[EVERY_PLACE] = True
             views[k] = view
     return views
 
@@ -347,13 +357,13 @@ def verify_history(db: Database, fy: str, views: dict[str, dict]) -> str | None:
 
 
 def verify(db: Database, program: str, views: dict[str, dict]) -> None:
-    """Recompute the smallest precomputed selection live and demand agreement.
+    """Recompute the smallest precomputed selection of MIN_ROWS or more live and demand agreement.
 
     The smallest one because it is the cheapest honest control: a few thousand
     rows read, through the site's own percentile SQL (not a Python copy).
     """
     from build_lca_facets import percentile_select
-    k = min(views, key=lambda x: views[x]["stats"]["n"])
+    k = min((x for x in views if views[x]["stats"]["n"] >= MIN_ROWS), key=lambda x: views[x]["stats"]["n"])
     _, status, soc, state, fy = k.split("|")
     if program == "perm":
         where = ["wage IS NOT NULL", "wage > 0"]
@@ -417,7 +427,7 @@ def main() -> int:
             return 1
         views = build(program, rows, floor)
         print(f"[wage-views] {program}: {len(rows):,} rows, {len(views):,} views "
-              f"at >= {MIN_ROWS:,} in {time.time() - t0:.0f}s", flush=True)
+              f"at >= {MIN_ROWS:,}, or with no job picked, in {time.time() - t0:.0f}s", flush=True)
         if not views:
             print(f"[wage-views] {program}: no views; not writing", flush=True)
             return 1

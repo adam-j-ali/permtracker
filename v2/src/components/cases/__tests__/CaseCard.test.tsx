@@ -303,3 +303,12 @@ describe("CaseCard - the privacy mask", () => {
     expect(screen.getByText("QA Engineer").closest("[data-private]")).toBeNull();
   });
 });
+
+describe("CaseCard heading for a case with no name or employer", () => {
+  it("is what the case's own pages call it, never a bare 'Your case'", () => {
+    renderWithProviders(
+      <CaseCard case={{ ...createMockCaseCardData({ employerName: "", beneficiaryIdentifier: "", positionTitle: "" }), ownTitle: "Your asylum case" }} />,
+    );
+    expect(screen.getByRole("heading", { name: "Your asylum case" })).toBeInTheDocument();
+  });
+});

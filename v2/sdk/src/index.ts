@@ -626,6 +626,14 @@ export class PermTracker {
     return this.get("/uscis/premium", { form });
   }
 
+  /**
+   * The day six years of H-1B status end and the last day to file the PERM, from your dates: `start` (the first day in
+   * H-1B, or earlier L-1, status), days abroad to add back, and a PERM filing day to check against the 365 days.
+   */
+  h1bLimit(start: string, options: { daysOutside?: number; permFiled?: string } = {}): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/uscis/h1b-limit", { start, daysOutside: options.daysOutside, permFiled: options.permFiled });
+  }
+
   /** How often USCIS sent a request for evidence on an I-129, by visa and fiscal year; one visa's months too with `visa`, like h1b. */
   rfeRates(visa?: string, time?: string): Promise<Answer<Record<string, unknown>>> {
     return this.get("/uscis/rfe-rates", { visa, time });

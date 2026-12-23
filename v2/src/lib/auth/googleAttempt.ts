@@ -36,4 +36,16 @@ export function googleDidNotFinish(now: number = Date.now()): boolean {
   }
 }
 
+/**
+ * Runs `onReturn` when a page left for Google is shown again as it was: the back button brings it from the browser's
+ * memory with nothing mounted afresh, so its button would still be saying "Connecting...".
+ */
+export function onReturnFromGoogle(onReturn: () => void): () => void {
+  const shown = (event: PageTransitionEvent) => {
+    if (event.persisted) onReturn();
+  };
+  window.addEventListener("pageshow", shown);
+  return () => window.removeEventListener("pageshow", shown);
+}
+
 export const GOOGLE_UNFINISHED_TEXT = "Google sign-in didn't finish. Try again, or use your email instead.";

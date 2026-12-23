@@ -18,7 +18,8 @@ export type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod } from "../shared/
 
 /**
  * Stage types for timeline milestones.
- * Only 4 main case stages + RFI/RFE indicators.
+ * The PERM and family roads' steps, an RFI or RFE, and "other" for every date of a case of another kind (an asylum,
+ * TPS, DACA, citizenship, O-1, OPT, H-4, K-1, I-751, H-1B or H-2 case), drawn in the ink.
  * Calculated milestones use the "eta9089" stage, since they relate to the
  * ETA 9089 filing window.
  */
@@ -32,7 +33,8 @@ export type Stage =
   | "consular"
   | "complete"
   | "rfi"
-  | "rfe";
+  | "rfe"
+  | "other";
 
 /**
  * Stage colours for the timeline and the calendar, as hex because callers
@@ -50,6 +52,7 @@ export const STAGE_COLORS: Record<Stage, string> = {
   complete: "#2ECC40",
   rfi: "#DC2626",
   rfe: "#DC2626",
+  other: "#18181B",
 } as const;
 
 /**
@@ -67,6 +70,7 @@ export const STAGE_ON_FILL: Record<Stage, string> = {
   complete: "#000000",
   rfi: "#FFFFFF",
   rfe: "#FFFFFF",
+  other: "#FFFFFF",
 } as const;
 
 // ============================================================================
@@ -227,6 +231,9 @@ export interface CaseWithDates {
   ebCategory?: EbCategory | null;
 
   _id?: Id<"cases">;
+
+  /** Every date of a case that isn't on the PERM or family road (convex/lib/ownDates.ts), drawn instead of the fields below. */
+  ownDates?: { label: string; date: string }[];
 
   // PWD phase
   pwdFilingDate?: string | null;

@@ -10,9 +10,9 @@
  */
 
 import { v } from "convex/values";
-import schema from "./schema";
+import { casesTable } from "./lib/casesTable";
 import { mutation, query } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/authUserId";
 import { rateLimiter } from "./rateLimitConfig";
 
 /** More than any account holds: the order list is refused past this. */
@@ -26,8 +26,8 @@ export const saveCaseOrder = mutation({
   args: {
     caseIds: v.array(v.id("cases")),
     filters: v.object({
-      status: v.optional(schema.tables.cases.validator.fields.caseStatus),
-      progressStatus: v.optional(schema.tables.cases.validator.fields.progressStatus),
+      status: v.optional(casesTable.validator.fields.caseStatus),
+      progressStatus: v.optional(casesTable.validator.fields.progressStatus),
       searchQuery: v.optional(v.string()),
       favoritesOnly: v.optional(v.boolean()),
     }),

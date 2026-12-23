@@ -158,6 +158,7 @@ const DEADLINE_TYPE_GROUPS: {
       { value: "apBiometrics", label: "Travel document biometrics" },
       { value: "i485Interview", label: "I-485 interview" },
       { value: "consularInterview", label: "Consular interview" },
+      { value: "ownDate", label: "Other cases' filings and appointments" },
       // A pending I-485's work permit and travel document, each named as the central list names it
       ...RENEWAL_DEADLINE_TYPES.map((t) => ({ value: CENTRAL_TO_CALENDAR[t].type, label: RENEWAL_DEADLINE_LABELS[t] })),
     ],

@@ -9,7 +9,7 @@
  * doesn't answer, the message goes through sendOrQueue as before, so an alert
  * is never lost to a Worker outage.
  */
-import type { Resend } from "resend";
+import type { MailClient } from "./realMail";
 import { FROM_EMAIL, sendOrQueue, type SendCtx, type SendOutcome } from "./email";
 
 export { textFromHtml, workerCanSend } from "./ownerWorker";
@@ -34,7 +34,7 @@ export interface OwnerMessage {
  * any of the owner's inboxes (convex/lib/ownerWorker.ts) and returns
  * `{ data: { id: "worker" } }` when it carried the message; Resend otherwise.
  */
-export async function sendOwnerMail(ctx: SendCtx, kind: string, resend: Resend, msg: OwnerMessage): Promise<SendOutcome> {
+export async function sendOwnerMail(ctx: SendCtx, kind: string, resend: MailClient, msg: OwnerMessage): Promise<SendOutcome> {
   return await sendOrQueue(
     ctx,
     kind,

@@ -29,7 +29,7 @@ import type { WithoutSystemFields } from "convex/server";
 import { internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import schema from "./schema";
+import { casesTable } from "./lib/casesTable";
 import { calculateDerivedDates } from "./lib/derivedCalculations";
 import { logUpdate } from "./lib/audit";
 import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
@@ -127,7 +127,7 @@ const WORKED_OUT_AGAIN = new Set([
  */
 const NOT_BROUGHT_BACK = new Set(["documents", "employerFein", "userId", "updatedAt", "deletedAt"]);
 
-const CASE_FIELDS = new Set(Object.keys(schema.tables.cases.validator.fields));
+const CASE_FIELDS = new Set(Object.keys(casesTable.validator.fields));
 const CREATE_FIELDS = new Set(CASE_CREATE_FIELDS);
 
 /**

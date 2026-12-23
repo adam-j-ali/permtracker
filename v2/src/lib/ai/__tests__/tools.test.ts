@@ -905,8 +905,8 @@ describe('Tool Definitions', () => {
     });
 
     it('has all expected tools', () => {
-      // 7 original + 17 public records + 5 case CRUD + 6 notification/calendar + 2 settings + 4 bulk + 4 job description = 45
-      expect(Object.keys(chatTools)).toHaveLength(48);
+      // 7 original + 18 public records + 5 case CRUD + 6 notification/calendar + 2 settings + 4 bulk + 4 job description = 45
+      expect(Object.keys(chatTools)).toHaveLength(49);
     });
   });
 });

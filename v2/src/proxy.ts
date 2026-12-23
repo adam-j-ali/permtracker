@@ -6,6 +6,7 @@ import {
 import type { NextFetchEvent, NextRequest } from "next/server";
 import { refuseAuthPost } from "@/lib/auth/authGate";
 import { afterSignIn, loginHrefFor } from "@/lib/auth/returnTo";
+import { isGoogleSignInCode } from "@/lib/auth/googleCode";
 import { SIGNED_IN_SECTIONS } from "@/lib/auth/signedInSections";
 
 // Protected routes (auth required) — unknown routes fall through to Next.js (404 naturally)
@@ -86,8 +87,8 @@ const auth = convexAuthNextjsMiddleware(
       if (request.nextUrl.pathname === "/api/google/callback") {
         return false;
       }
-      // Let Convex Auth handle all other OAuth callbacks (e.g., Google Sign-In)
-      return true;
+      // Google sign-in's own code alone: any other `?code=` belongs to the page (src/lib/auth/googleCode.ts).
+      return isGoogleSignInCode(request.nextUrl.searchParams.get("code"));
     },
   }
 );

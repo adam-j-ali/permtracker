@@ -81,6 +81,7 @@ export function summarizeToolResult(tool: string, result?: string): string {
       case 'sponsorProfile':
       case 'findSocCode':
       case 'uscisFigures':
+      case 'h1bSixYearLimit':
       case 'receiptSample':
       case 'uscisStepTimes':
       case 'uscisProcessingTimes':

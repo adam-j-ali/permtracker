@@ -50,6 +50,7 @@ import { plainError } from "@/lib/caseWriteErrors";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
+import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
 import {
   ArrowRightIcon,
   BriefcaseIcon,
@@ -466,11 +467,14 @@ export function MyCaseDetails({
   caseId,
   caseData,
   answer = null,
+  after = null,
 }: {
   caseId: Id<"cases">;
   caseData: Record<string, unknown>;
   /** When the step the person is at is likely decided (the case page's estimate): after the one question, before the facts. */
   answer?: ReactNode;
+  /** What the case page draws under the road: the estimate after DOL, the household. */
+  after?: ReactNode;
 }): ReactNode {
   const [skip, addSkip] = useSkips(String(caseId));
   // The visa bulletin read for the case's line: the visa step is ticked only once its priority date is current on this
@@ -509,6 +513,16 @@ export function MyCaseDetails({
   // Drawn once a step has a filing day: before that there's no span to draw.
   const hasSpans = extractStepSpans(roadData as CaseWithDates, today).length > 0;
   const { milestone, close } = useMilestone(caseData.isSample === true ? null : String(caseId), roadView);
+  // Until a kind is picked the road has no steps of its own to show: only the question, and on the person's road the box
+  // that starts it from a number (myRoad.add puts it on that road, never necessarily on a second case).
+  if (road.ask?.kind === "goal") {
+    return (
+      <div className="space-y-8">
+        <GoalAsk caseId={caseId} onSkip={() => addSkip("goal")} />{" "}
+        {caseData.ownRoad === true ? <AddToMyRoad /> : null}
+      </div>
+    );
+  }
   return (
     <>
       <section aria-labelledby="your-details-title" id="your-details" className="scroll-mt-24 space-y-8">
@@ -529,7 +543,7 @@ export function MyCaseDetails({
           </div>
         ) : null}{" "}
         {road.ask ? (
-          road.ask.kind === "goal" ? <GoalAsk key="goal" caseId={caseId} onSkip={() => addSkip("goal")} /> : <AskCard key={road.ask.field} caseId={caseId} ask={road.ask as MyRoadAsk & { kind: MyCaseField["kind"] }} filled={road.filled} total={road.total} about={aboutHeading(caseData)} journey={journey} onSkip={addSkip} />
+          <AskCard key={road.ask.field} caseId={caseId} ask={road.ask as MyRoadAsk & { kind: MyCaseField["kind"] }} filled={road.filled} total={road.total} about={aboutHeading(caseData)} journey={journey} onSkip={addSkip} />
         ) : (
           <CaughtUp nowStep={nowStep} filled={road.filled} total={road.total} />
         )}{" "}
@@ -587,7 +601,8 @@ export function MyCaseDetails({
         <YourI539 caseId={caseId} caseData={caseData} today={today} open={open} onToggle={toggle} onClose={() => setOpen(null)} />{" "}
       </section>
       <ShareYourCaseCard caseId={caseId} caseData={caseData} />
-      {caseData.isSample === true ? null : <CaseTimelineShare caseData={caseData as unknown as CaseForTimeline} own />}
+      {caseData.isSample === true ? null : <CaseTimelineShare caseData={caseData as unknown as CaseForTimeline} own />}{" "}
+      {after}
     </>
   );
 }

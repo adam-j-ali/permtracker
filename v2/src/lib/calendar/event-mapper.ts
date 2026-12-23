@@ -44,6 +44,7 @@ import {
 import { CALENDAR_ROAD_DAY_NOTES, type CalendarRoadDayType } from "@convex/lib/roadDayWords";
 import { daysBetween, easternDay } from "@convex/lib/time";
 import { captureError } from "@/lib/sentry";
+import { localDay } from "@/lib/readerToday";
 
 // Re-export calculateUrgency for backward compatibility with tests
 export { calculateUrgency };
@@ -197,20 +198,19 @@ export function caseToCalendarEvents(
     if (event) events.push(event);
   }
 
-  for (const { type, date } of caseData.roadDays ?? []) {
-    const deadlineType = ROAD_DAY_TO_CALENDAR[type];
+  const pushDay = (deadlineType: DeadlineType, date: string, title: string, id = generateEventId(caseId as string, deadlineType, date)) => {
     const at = parseISO(date);
-    if (!deadlineType || isNaN(at.getTime())) continue;
+    if (isNaN(at.getTime())) return;
     events.push(
       createCalendarEvent({
-        id: generateEventId(caseId as string, deadlineType, date),
-        title: formatEventTitle(deadlineType, employerLabel),
+        id,
+        title,
         start: at,
         end: at,
         allDay: true,
         caseId: caseId as CalendarEvent["caseId"],
         deadlineType,
-        stage: "i485",
+        stage: caseData.caseType && caseData.caseType !== "green-card" ? "workVisa" : "i485",
         isFilingWindow: false,
         daysUntil: daysBetween(easternDay(), date),
         employerName: caseData.employerName,
@@ -219,6 +219,16 @@ export function caseToCalendarEvents(
         caseStatus: caseData.caseStatus,
       }),
     );
+  };
+  for (const { type, date } of caseData.roadDays ?? []) {
+    const deadlineType = ROAD_DAY_TO_CALENDAR[type];
+    if (deadlineType) pushDay(deadlineType, date, formatEventTitle(deadlineType, employerLabel));
+  }
+  // The other kinds' saved dates: one a deadline above already marks that day, or drawn by its own field, isn't repeated.
+  const marked = new Set(events.filter((e) => !RECORDED_EVENT_TYPES.has(e.deadlineType)).map((e) => localDay(e.start)));
+  for (const { label, date, field } of caseData.ownDates ?? []) {
+    if (!field || field in FIELD_TO_DEADLINE_TYPE || marked.has(date)) continue;
+    pushDay("ownDate", date, employerLabel ? `${label}: ${employerLabel}` : label, `${generateEventId(caseId as string, "ownDate", date)}-${field}`);
   }
 
   // A closed case has no progress to show, as on its card.

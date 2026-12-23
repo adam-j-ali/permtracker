@@ -1159,6 +1159,28 @@ export const legacyPasswordAttempt = internalMutation({
 });
 
 /**
+ * Gives an account back its sign-in attempts once an emailed code has set its new password. Without this, someone who
+ * reset after ten wrong tries was still refused with the new password on their other devices.
+ */
+export const clearPasswordAttempts = internalMutation({
+  args: { email: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { email }) => {
+    const account = await ctx.db
+      .query("authAccounts")
+      .withIndex("providerAndAccountId", (q) => q.eq("provider", "password").eq("providerAccountId", email))
+      .unique();
+    if (!account) return null;
+    const limit = await ctx.db
+      .query("authRateLimits")
+      .withIndex("identifier", (q) => q.eq("identifier", account._id))
+      .unique();
+    if (limit) await ctx.db.delete(limit._id);
+    return null;
+  },
+});
+
+/**
  * Swaps an older Scrypt hash for the new one after the action checked the password, only while the stored hash is still
  * the one it checked, and clears the attempt it used (as the library does after a right password).
  */

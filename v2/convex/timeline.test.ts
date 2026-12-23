@@ -43,6 +43,34 @@ describe("Timeline settings", () => {
   });
 });
 
+describe("A case off the PERM and family roads: its own dates", () => {
+  setupSchedulerTests();
+  const FAR = "2031-03-02";
+
+  it("sends each kind's own days, an earlier kind's left out, and none for a PERM case", async () => {
+    const t = createTestContext();
+    const user = await createAuthenticatedContext(t, "User 1");
+    const put = async (name: string, more: Record<string, unknown>) => {
+      const id = await newCase(t, user, name);
+      await t.run((ctx) => ctx.db.patch(id, more));
+    };
+    await put("PERM", { eta9089FilingDate: "2026-05-04" });
+    await put("DACA", { caseBasis: "daca", i821dFilingDate: "2026-03-02", dacaExpirationDate: FAR, eta9089FilingDate: "2024-05-04" });
+    await put("TPS", { caseBasis: "tps", i821FilingDate: "2026-03-03" });
+    await put("Asylum", { caseBasis: "asylum", i589FilingDate: "2026-03-04", i485FilingDate: "2026-09-04" });
+    await put("H-1B", { caseType: "h1b", h1bFilingDate: "2026-04-01", h1bDenialDate: "2026-06-01", h1bStartDate: "2026-10-01" });
+    const rows = await user.query(api.timeline.getCasesForTimeline, {});
+    const own = (name: string) => rows.find((c) => c.employerName === name)!.ownDates?.map((d) => `${d.date} ${d.label}`);
+    expect(own("PERM")).toBeUndefined();
+    expect(own("DACA")).toEqual(expect.arrayContaining(["2026-03-02 I-821D filed", expect.stringContaining(FAR)]));
+    expect(own("DACA")!.join()).not.toContain("PERM");
+    expect(own("TPS")).toContain("2026-03-03 I-821 filed");
+    expect(own("Asylum")).toEqual(expect.arrayContaining(["2026-03-04 I-589 filed", "2026-09-04 I-485 filed"]));
+    // The stay a denied petition asked for is no date in status.
+    expect(own("H-1B")).toEqual(["2026-04-01 H-1B petition filed", "2026-06-01 H-1B petition denied"]);
+  });
+});
+
 describe("Which cases the timeline shows: each case's own switch", () => {
   setupSchedulerTests();
 

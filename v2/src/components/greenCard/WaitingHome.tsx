@@ -29,6 +29,7 @@ import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { YourGreenCardHome } from "./YourGreenCardHome";
 import { ShareMyCasesButton, useCaseCards } from "@/components/share/ShareMyCasesButton";
 import { RoadAsk } from "./RoadAsk";
+import { RoadAlerts } from "./YourAlerts";
 
 type CaseRow = Record<string, unknown> & { _id: string; isSample?: boolean; ownVisa?: boolean; caseType?: string };
 
@@ -111,6 +112,8 @@ export function WaitingHome(): ReactNode {
         <ShareMyCasesButton cards={cards} today={today} />
       </div>{" "}
       {greenCardRoad || follows ? <YourGreenCardHome headingAs="h2" mapAbove todaySlot={todaySlot} /> : null}{" "}
+      {/* The green card home lists the account's alerts; without it, every other road gets the same list here. */}
+      {!greenCardRoad && !follows && lanes.length > 0 ? <RoadAlerts cases={rows.filter((c) => c.isSample !== true && !c.duplicateOf)} /> : null}{" "}
       {opt ? <OptCard c={opt} visa={visa} /> : null}{" "}
       {visa ? <H1bCard c={visa} titled compact /> : null}{" "}
       {seasonal.map((c) => (

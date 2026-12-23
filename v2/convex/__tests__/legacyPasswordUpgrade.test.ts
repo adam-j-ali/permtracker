@@ -37,6 +37,15 @@ describe("an older password hash's upgrade at sign-in", () => {
     expect(await t.mutation(internal.users.legacyPasswordAttempt, { email: "pat@example.com" })).toBeNull();
   });
 
+  it("gives the attempts back once a reset has set a new password, and touches no other account's", async () => {
+    const { t } = await legacyAccount();
+    for (let i = 0; i < 10; i++) await t.mutation(internal.users.legacyPasswordAttempt, { email: "pat@example.com" });
+    await t.mutation(internal.users.clearPasswordAttempts, { email: "someone-else@example.com" });
+    expect(await t.mutation(internal.users.legacyPasswordAttempt, { email: "pat@example.com" })).toBeNull();
+    await t.mutation(internal.users.clearPasswordAttempts, { email: "pat@example.com" });
+    expect(await t.mutation(internal.users.legacyPasswordAttempt, { email: "pat@example.com" })).not.toBeNull();
+  });
+
   it("never swaps a hash that changed since it was checked", async () => {
     const { t } = await legacyAccount();
     const secret = await hashPassword("x password 9");

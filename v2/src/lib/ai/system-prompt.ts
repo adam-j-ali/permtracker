@@ -140,6 +140,7 @@ const TOOL_USAGE_GUIDELINES = `## Tool Selection
 - **searchSponsors** then **sponsorProfile**: An employer's, law firm's or occupation's PERM record
 - **findSocCode**: The SOC code a job title is filed under
 - **uscisFigures**: USCIS's own I-140 or I-485 counts, processing times and visa-number waits, the I-129's RFE rates by visa, and premium processing's clock, fee and record
+- **h1bSixYearLimit**: When their H-1B's six years end and the last day to file the PERM, from the dates they give (never work it out yourself)
 - **receiptSample**: Approval shares near a receipt block or month (an estimate; ask for the block, never the whole receipt)
 - **uscisStepTimes**: How long each USCIS step takes, from the receipts our sample watched move
 - **uscisProcessingTimes**: USCIS's own posted processing times for any form and office, with their history by office

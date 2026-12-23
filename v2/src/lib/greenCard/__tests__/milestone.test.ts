@@ -105,13 +105,13 @@ describe("waitShareLine", () => {
   const of = (id: string, name: string, days: number | null): Milestone => ({ id, title: name, name, started: null, ended: "2026-12-04", days, next: null });
 
   it("words a PERM certification around the wait and DOL's dated month", () => {
-    expect(waitShareLine(of("perm", "PERM", 214), { month: "May 2026", asOf: "December 5, 2026" })).toBe(
-      "My PERM was certified after 7 months. DOL is at May 2026 filings, as of December 5, 2026. https://permtracker.app/perm-queue",
+    expect(waitShareLine(of("perm", "PERM", 214))).toBe(
+      "My PERM was certified after 7 months. https://permtracker.app/perm-queue",
     );
   });
 
   it("words an I-140 approval in days under two months, with no DOL month", () => {
-    expect(waitShareLine(of("i140", "I-140", 15), { month: "May 2026", asOf: "December 5, 2026" })).toBe(
+    expect(waitShareLine(of("i140", "I-140", 15))).toBe(
       "My I-140 was approved after 15 days. https://permtracker.app/uscis-processing-times/i-140",
     );
   });

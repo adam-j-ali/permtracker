@@ -48,7 +48,7 @@ export const CaseCard = memo(function CaseCard({
 }: CaseCardProps) {
   const isClosed = c.caseStatus === "closed";
   // A person's own case may carry no employer or job title: the heading falls back (convex/lib/caseLabel.ts).
-  const title = caseTitle(c);
+  const title = c.ownTitle ?? caseTitle(c);
   const role = c.employerName.trim() ? c.positionTitle || c.beneficiaryIdentifier : c.positionTitle;
   const caseName = role ? `${title} - ${role}` : title;
   const actions = useCardMutations(c._id, c.petitionForm);
@@ -111,7 +111,7 @@ export const CaseCard = memo(function CaseCard({
         </div>
 
         <div className="min-w-0 pr-20">
-          <h3 className="truncate font-heading text-lg font-bold leading-tight" title={title} data-private>
+          <h3 className="break-words font-heading text-lg font-bold leading-tight sm:truncate" title={title} data-private>
             {selectionMode ? (
               <button
                 type="button"
@@ -128,7 +128,7 @@ export const CaseCard = memo(function CaseCard({
             )}
           </h3>{" "}
           <p
-            className="truncate text-sm text-muted-foreground"
+            className="break-words text-sm text-muted-foreground sm:truncate"
             title={c.socCode ? `${role}, SOC ${c.socCode}` : role}
             // The line names the person when the case has no job title.
             data-private={role && role === c.beneficiaryIdentifier ? true : undefined}
