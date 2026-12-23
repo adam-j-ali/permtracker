@@ -292,6 +292,17 @@ def main() -> int:
     check(by["pwd"] == 7 and by["perm"] is None and by["i140"] is None and by["i485"] == 0,
           f"the unlisted people by step, under five shown as under five: {by}")
     check(sum(x or 0 for x in w2["unlistedCounts"]) <= w2["unlisted"], "the by-step counts never add past the unlisted total")
+    # At one place, no total can be taken apart to find a private case: eight listed at the I-485, two private at the
+    # I-140 of the same line, and one listed there.
+    listed_here = ([{"i485_receipt": ago(100), "as_of": ago(20), "category": "EB-2", "chargeability": "India"}] * 8
+                   + [{"i140_receipt": ago(60), "as_of": ago(10), "category": "EB-2", "chargeability": "India"}])
+    here = rs.place_waiting(listed_here + [{"i140_receipt": ago(50), "as_of": ago(9), "category": "EB-2", "chargeability": "India"}] * 2,
+                            listed_here, TODAY)
+    line = here["lines"][0]
+    check(line["total"] - sum(n or 0 for n in line["counts"]) == 1 and None in line["counts"],
+          f"a line's total less its shown steps leaves the listed people alone: {line}")
+    check(here["heard"] == 9 == sum(s_["count"] for s_ in here["byStage"]) and here["unlisted"] == 0,
+          f"and the place's totals add up from the same counts: {here['heard']}")
     check(rs.stage({"pwd_issued": ago(30)}) == "pwd" and rs.stage({"pwd_filed": ago(90), "perm_filed": ago(10)}) == "perm",
           "a wage request is the step until PERM is filed")
     check(rs.stage({"post": "mumbai", "nvc_complete": ago(30)}) == "consular"

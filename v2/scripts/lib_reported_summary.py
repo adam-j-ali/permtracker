@@ -491,17 +491,11 @@ def _country(v) -> str | None:
     return "Rest of world"
 
 
-def waiting(cases: list[dict], today: dt.date) -> dict:
-    """The people heard from within HEARD_DAYS, at their furthest step, then by category and country. A denial at
-    the last step leaves the count: that person isn't waiting on it."""
+def _waiting_cells(cases: list[dict], today: dt.date) -> dict[tuple[str, str] | None, list[int]]:
+    """Who's waiting, counted by step (STAGES' order) on each category and country line; None holds those who gave no
+    category or country."""
     ids = [s for s, _ in STAGES]
-    by_stage = {s: 0 for s in ids}
-    lines: dict[tuple[str, str], list[int]] = {}
-    unlisted = 0
-    # The people no line shows, by step: those who gave no category or country (most at PERM and before, when
-    # neither is known yet) and those on a line under MIN_CELL. Without it a step's column read all zeros.
-    unlisted_by = [0] * len(ids)
-    heard = 0
+    cells: dict[tuple[str, str] | None, list[int]] = {}
     for c in cases:
         last = _day(c.get("as_of"))
         if not last or (today - last).days >= HEARD_DAYS or last > today:
@@ -511,29 +505,42 @@ def waiting(cases: list[dict], today: dt.date) -> dict:
         s = stage(c)
         if not s:
             continue
-        heard += 1
-        by_stage[s] += 1
         cat = CATEGORY_LABELS.get(c.get("category") or "")
         ctry = _country(c.get("chargeability"))
-        if not cat or not ctry:
-            unlisted += 1
-            unlisted_by[ids.index(s)] += 1
-            continue
-        lines.setdefault((cat, ctry), [0] * len(ids))[ids.index(s)] += 1
+        cells.setdefault((cat, ctry) if cat and ctry else None, [0] * len(ids))[ids.index(s)] += 1
+    return cells
+
+
+def _waiting_view(cells: dict[tuple[str, str] | None, list[int]]) -> dict:
+    """The counts as a page prints them, every total added up from `cells`: a line under MIN_CELL people joins those no
+    line shows, and a step under it is None."""
+    # The people no line shows, by step: those who gave no category or country (most at PERM and before, when
+    # neither is known yet) and those on a line under MIN_CELL. Without it a step's column read all zeros.
+    unlisted_by = list(cells.get(None) or [0] * len(STAGES))
+    by_step = [sum(col) for col in zip(*cells.values())] if cells else [0] * len(STAGES)
+    heard = sum(by_step)
     shown = []
-    for (cat, ctry), counts in lines.items():
+    for line, counts in cells.items():
+        if line is None:
+            continue
+        cat, ctry = line
         total = sum(counts)
         if total < MIN_CELL:
-            unlisted += total
             unlisted_by = [a + b for a, b in zip(unlisted_by, counts)]
             continue
         shown.append({"category": cat, "country": ctry, "total": total,
                       "counts": [n if n >= MIN_CELL or n == 0 else None for n in counts]})
     shown.sort(key=lambda x: (-x["total"], x["category"], x["country"]))
     return {"open": heard >= MIN_CELL, "heardDays": HEARD_DAYS, "heard": heard,
-            "byStage": [{"id": s, "label": label, "count": by_stage[s]} for s, label in STAGES],
-            "lines": shown, "unlisted": unlisted,
+            "byStage": [{"id": s, "label": label, "count": n} for (s, label), n in zip(STAGES, by_step)],
+            "lines": shown, "unlisted": sum(unlisted_by),
             "unlistedCounts": [n if n >= MIN_CELL or n == 0 else None for n in unlisted_by]}
+
+
+def waiting(cases: list[dict], today: dt.date) -> dict:
+    """The people heard from within HEARD_DAYS, at their furthest step, then by category and country. A denial at
+    the last step leaves the count: that person isn't waiting on it."""
+    return _waiting_view(_waiting_cells(cases, today))
 
 
 def i140_figures(cases: list[dict], today: dt.date) -> list[dict]:
@@ -721,17 +728,13 @@ def place_figure(group: list[dict], listed: list[dict], step: dict, today: dt.da
 
 
 def place_waiting(group: list[dict], listed: list[dict], today: dt.date) -> dict:
-    """Who's waiting at one place, by the same rule: a step with fewer than MIN_CELL people counts its publicly listed
-    ones alone."""
-    out, seen = waiting(group, today), waiting(listed, today)
-    for row, own in zip(out["byStage"], seen["byStage"]):
-        if row["count"] < MIN_CELL:
-            row["count"] = min(row["count"], own["count"])
-    # The totals are of the counts as shown, so none can be taken apart to find the one left out.
-    out["heard"] = sum(r["count"] for r in out["byStage"])
-    out["open"] = out["heard"] >= MIN_CELL
-    out["unlisted"] = max(0, out["heard"] - sum(x["total"] for x in out["lines"]))
-    return out
+    """Who's waiting at one place, by the same rule: a cell (a category and country at one step) of fewer than MIN_CELL
+    people counts its publicly listed ones alone. Every total is added up from those cells, so none can be taken apart
+    to find a private case: a line's total less its shown steps, or a step's count less the lines above it."""
+    seen = _waiting_cells(listed, today)
+    none = [0] * len(STAGES)
+    return _waiting_view({line: [n if n >= MIN_CELL else min(n, own) for n, own in zip(counts, seen.get(line, none))]
+                          for line, counts in _waiting_cells(group, today).items()})
 
 
 def by_place(cases: list[dict], field: str) -> dict[str, list[dict]]:
