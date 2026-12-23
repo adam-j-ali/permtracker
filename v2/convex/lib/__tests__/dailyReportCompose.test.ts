@@ -453,6 +453,16 @@ describe("the server's alert feeds", () => {
     expect(idle.status, "nothing watched, nothing to check").toBe("ok");
   });
 
+  it("asks for a look once more than 1,500 receipts are watched, before the cap refuses anyone", () => {
+    const at = (receiptsWatched: number) =>
+      convexSections(facts({ feeds: { blockDayAt: NOW - HOUR, receiptResultsAt: NOW - HOUR, receiptsWatched } }), RESEND_SEND_ONLY, NOW).find(
+        (x) => x.key === "feeds",
+      )!;
+    expect(at(1500).status).toBe("ok");
+    expect(at(1501).status).toBe("warn");
+    expect(at(1501).summary).toBe("1,501 receipts watched, of the 2,000 the site can hold: raise the cap before it fills");
+  });
+
   it("fails, by name, when a block-news pass was asked for and never finished, or the counts stopped coming", () => {
     const at = (passes: PassRow[]) =>
       convexSections(facts({ feeds: { blockDayAt: NOW - HOUR, receiptResultsAt: null, receiptsWatched: 0, passes } }), RESEND_SEND_ONLY, NOW).find(

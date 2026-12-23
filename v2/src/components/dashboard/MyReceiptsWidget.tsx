@@ -6,7 +6,8 @@
  * stands without opening each case. The row's case name opens that case's green card tab, where the receipt has its
  * block card, the receipt month and the block's follow. The parts are the case page's (ReceiptParts).
  *
- * Nothing shows while it loads or for an account with no receipt: most PERM-only accounts have none.
+ * Nothing shows while it loads or for an account with no receipt (most PERM-only accounts have none), except the box
+ * that takes many numbers at once, once its switch is on (convex/receiptPaste.ts).
  */
 
 import type { ReactNode } from "react";
@@ -28,6 +29,7 @@ import {
   type FiguresState,
 } from "@/components/receipts/ReceiptParts";
 import { ReceiptCadenceLine } from "@/components/uscis/ReceiptCadenceLine";
+import { ReceiptPasteBox } from "@/components/receipts/ReceiptPasteBox";
 import { useReceiptFigures } from "@/components/receipts/useReceiptFigures";
 import { receiptPageHref } from "@/lib/cases/publicLinks";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -175,11 +177,12 @@ function FollowedByEmail({ followed }: { followed: Followed }): ReactNode {
 
 export default function MyReceiptsWidget(): ReactNode {
   const list = useQuery(api.caseReceipts.mine);
+  const room = useQuery(api.receiptPaste.room);
   const receipts: AppReceipt[] = list?.receipts ?? [];
   const key = receipts.map((r) => r.receipt).join(",");
   const { data, failed } = useReceiptFigures(null, key);
   const followed = list?.followed ?? [];
-  if (!list || (receipts.length === 0 && followed.length === 0)) return null;
+  if (!list || (receipts.length === 0 && followed.length === 0 && !room)) return null;
   const state: FiguresState = failed ? "failed" : data ? "ready" : "loading";
   const sampleUnreadable = data?.unreadable.includes("sample") ?? false;
   return (
@@ -205,6 +208,7 @@ export default function MyReceiptsWidget(): ReactNode {
           )} />
       ) : null}
       {followed.length > 0 ? <FollowedByEmail followed={followed} /> : null}{" "}
+      {room ? <ReceiptPasteBox room={room} /> : null}{" "}
       <ReceiptCadenceLine className="border-t border-border px-5 py-2 text-sm" />{" "}
       {/* Several numbers at once: the search box takes a pasted list. */}
       <p className="border-t border-border px-5 py-1 text-sm">
