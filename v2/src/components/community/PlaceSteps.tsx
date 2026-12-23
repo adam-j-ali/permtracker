@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -25,16 +26,17 @@ const people = (n: number) => `${formatInt(n)} ${n === 1 ? "person" : "people"}`
 /**
  * Every step people reported at one place, a row each: the middle wait, 9 in 10 and how many people. It opens on the
  * standing figures (the last 6 months, or 12); a picked time frame is counted from the place's listed cases. A step
- * with too few cases is named under the table, never given a figure.
+ * with too few cases, or none, is named under the table, never given a figure and never left out unsaid.
  */
-export function PlaceSteps({ place, rows, today, caption }: { place: string; rows: PlaceRow[]; today: string; caption: string }) {
+export function PlaceSteps({ place, rows, today, caption, shareHref }: { place: string; rows: PlaceRow[]; today: string; caption: string; shareHref: string }) {
   const [time, setTime] = useState<TimeFrame | null>(null);
   const got = usePublicQuery<Record<string, PlaceFigure>>(
     time ? `/api/place-steps?${new URLSearchParams({ place, time: timeFrameKey(time) })}` : "skip",
   );
   const shown = rows.map((r) => (time ? { ...r, n: 0, median: null, p90: null, ...got.data?.[r.id] } : r));
   const timed = shown.filter((r) => r.median !== null);
-  const thin = shown.filter((r) => r.median === null);
+  const thin = shown.filter((r) => r.median === null && r.n > 0);
+  const none = shown.filter((r) => r.n === 0);
   return (
     <div className="max-w-3xl">
       <div role="group" aria-label="Pick the time frame" className="flex flex-wrap items-end gap-3">
@@ -90,12 +92,20 @@ export function PlaceSteps({ place, rows, today, caption }: { place: string; row
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                 {keepWhole(`Too few to time: ${thin.map((r) => `${r.label} (${people(r.n)})`).join("; ")}.`)}
               </p>
+            ) : null}{" "}
+            {none.length > 0 ? (
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                {keepWhole(`${time ? "No one listed here finished these in that time" : "No one has reported these here yet"}: ${none.map((r) => r.label).join("; ")}.`)}
+              </p>
             ) : null}
           </>
         )}
       </div>{" "}
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-        {`People's own reports. ${time ? "A picked time frame counts the listed cases that finished a step in it." : "Recent means the last 6 months, or 12 where marked."}`}
+        {`People's own reports. ${time ? "A picked time frame counts the listed cases that finished a step in it." : "Recent means the last 6 months, or 12 where marked."} `}
+        <Link href={shareHref} className="link inline-flex min-h-11 items-center">
+          Add your dates
+        </Link>
       </p>
     </div>
   );

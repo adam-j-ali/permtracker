@@ -1,5 +1,4 @@
 import { PlaceSteps } from "@/components/community/PlaceSteps";
-import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { PageSection } from "@/components/data/PageSection";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import type { SampleCentersDoc } from "@/lib/db/uscisSample";
@@ -39,14 +38,13 @@ export function ServiceCenters({ reports, checks }: { reports: CenterSummaries |
             <h3 className="font-heading text-xl font-bold">{place.name}</h3>{" "}
             {said && rows.length > 0 ? (
               <div className="mt-3">
-                <ShareFirstGate>
                   <PlaceSteps
+                    shareHref="/green-card-timelines#share"
                     place={`center:${code}`}
                     today={reports!.today}
                     caption={`I-140 times people reported at the ${place.name}`}
                     rows={rows.map(({ id, label, n, median, p90, windowDays }) => ({ id, label, n, median, p90: p90 ?? null, windowDays }))}
                   />
-                </ShareFirstGate>
               </div>
             ) : null}{" "}
             {seen && seen.total > 0 ? (
