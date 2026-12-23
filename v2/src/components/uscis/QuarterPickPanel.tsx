@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 
+import { ShareViewButton } from "@/components/data/ShareViewButton";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 
@@ -36,6 +37,11 @@ export function QuarterPickPanel({
   return (
     <div>
       <ChoiceRow label={label} labelClassName="block text-sm font-semibold leading-none" options={options} value={at} onChange={pick} />{" "}
+      {at !== initial ? (
+        <div className="mt-3">
+          <ShareViewButton />
+        </div>
+      ) : null}{" "}
       <div aria-live="polite" className="mt-6">
         {panels[at] ?? null}
       </div>
