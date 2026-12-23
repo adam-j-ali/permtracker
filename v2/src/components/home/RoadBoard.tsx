@@ -37,6 +37,9 @@ const MARK: Record<string, { Icon: Icon; tile: string }> = {
   "uscis-day": { Icon: PulseIcon, tile: "bg-foreground text-background" },
 };
 
+/** "Checked December 23, 2026" inside a sentence: "checked December 23, 2026". A month or a program's name keeps its capital. */
+const lowerFirst = (when: string) => when.replace(/^(Checked|Updated|Quarter|End) /, (w) => w.toLowerCase());
+
 // The trend's words on paper, coloured by what the move means for someone waiting.
 const TONE = { good: "text-data-good-ink", bad: "text-data-bad-ink", neutral: "text-soft" } as const;
 
@@ -79,32 +82,31 @@ function RoadRow({ card, at, half, last }: { card: RoadCard; at: number; half: n
     >
       <Link
         href={card.h.href}
-        className="group grid h-full grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,auto)] items-start gap-x-3 px-3 py-4 outline-offset-[-3px] hover:bg-tint sm:px-5 lg:grid-cols-[2.75rem_minmax(0,1fr)_10.5rem_1.25rem] lg:gap-x-4"
+        className="group grid h-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-start gap-x-3 px-3 py-4 outline-offset-[-3px] hover:bg-tint sm:px-5 lg:grid-cols-[2.75rem_minmax(0,1fr)_8.5rem_auto_1.25rem] lg:gap-x-4"
       >
-        <span aria-hidden="true" className={cn("mt-0.5 grid size-10 place-items-center border-2 border-foreground lg:size-11", mark.tile)}>
+        <span aria-hidden="true" className={cn("row-span-3 grid size-10 place-items-center border-2 border-foreground lg:size-11", mark.tile)}>
           <mark.Icon weight="bold" className="size-5 lg:size-6" />
         </span>{" "}
-        <span className="min-w-0">
-          <span className="block font-heading text-lg font-bold leading-tight group-hover:underline">
-            <KeepWhole>{stop.name}</KeepWhole>
-          </span>{" "}
-          <span className="mt-1 block text-sm leading-snug text-soft">
-            <KeepWhole>{answer.label}</KeepWhole>
-          </span>{" "}
-          <span className="mt-1 block text-sm leading-snug text-muted-foreground">
-            <KeepWhole>{`${card.h.when}, ${whose}`}</KeepWhole>
+        <span className="self-center font-heading text-lg font-bold leading-tight group-hover:underline lg:text-xl">
+          <KeepWhole>{stop.name}</KeepWhole>
+        </span>{" "}
+        <span className="max-w-[9rem] text-balance text-right font-mono text-xl font-bold leading-tight tabular-nums lg:col-start-4 lg:max-w-[10rem] lg:text-2xl">
+          {answer.value}
+        </span>{" "}
+        {/* On a phone the words run the row's whole width under the name and the figure, so a row stays short. */}
+        <span className="col-span-2 col-start-2 mt-1 text-sm leading-snug text-soft lg:col-span-1">
+          <KeepWhole>{answer.label}</KeepWhole>{" "}
+          <span className="text-muted-foreground">
+            <KeepWhole>{`(${lowerFirst(card.h.when)}, ${whose})`}</KeepWhole>
           </span>
         </span>{" "}
-        <span className="flex max-w-[8.5rem] flex-col items-end text-right lg:max-w-none">
-          <span className="block text-balance font-mono text-xl font-bold leading-tight tabular-nums lg:text-2xl">{answer.value}</span>{" "}
-          {answer.trend && moved ? (
-            <>
-              <Sparkline points={answer.trend.points} tone={moved.tone} className="mt-1.5 h-6 w-24 lg:w-32" />{" "}
-              <span className={cn("mt-1 block text-balance text-sm font-semibold leading-snug", TONE[moved.tone])}>{moved.text}</span>
-            </>
-          ) : null}
-        </span>{" "}
-        <CaretRightIcon aria-hidden="true" weight="bold" className="mt-2 hidden size-5 lg:block" />
+        {answer.trend && moved ? (
+          <span className="col-span-2 col-start-2 mt-2 flex items-center gap-3 lg:col-span-1 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:flex-col lg:items-stretch lg:gap-1">
+            <Sparkline points={answer.trend.points} tone={moved.tone} className="h-6 w-20 shrink-0 lg:h-8 lg:w-full" />{" "}
+            <span className={cn("text-sm font-semibold leading-snug", TONE[moved.tone])}>{moved.text}</span>
+          </span>
+        ) : null}{" "}
+        <CaretRightIcon aria-hidden="true" weight="bold" className="mt-1 hidden size-5 lg:col-start-5 lg:row-start-1 lg:block" />
       </Link>
     </li>
   );

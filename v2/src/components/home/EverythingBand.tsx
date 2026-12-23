@@ -14,8 +14,8 @@ import type { StepGroup } from "@/lib/reportedSummary";
 import { softFail } from "@/lib/softRead";
 
 /**
- * The road, right after the homepage's first screen: one stop per step in the order a case meets them (the H-1B, the
- * wage request, PERM, the I-140, the visa bulletin, the I-485, the consulate, USCIS's day), each the step's newest
+ * The road, right after the homepage's first screen: one stop per step of the employment green card in the order a case meets
+ * them (the wage request, PERM, the I-140, the visa bulletin, the I-485, the consulate), then the H-1B and USCIS's day, each the step's newest
  * figure with its date, the whole stop a link to its page. The agency's figures come from the same readers as each
  * step's own page (src/lib/db/officialHeadlines.ts), so the homepage never shows a second number for one thing. A
  * stop whose read fails is left out, never shown as a zero. Under it, the roads beside it and the pages the road's
@@ -35,13 +35,13 @@ export function bandCards(
 ): BandCard[] {
   const step = (g: StepGroup): BandCard | null => (heads[g] ? { key: g, g, h: heads[g] } : null);
   return [
-    step("h1b"),
     step("pwd"),
     step("perm"),
     step("i140"),
     bulletin ? { key: "bulletin", h: bulletin } : null,
     step("i485"),
     step("consular"),
+    step("h1b"),
     uscisDay ? { key: "uscis-day", h: uscisDay } : null,
   ].filter((c): c is BandCard => c !== null);
 }
