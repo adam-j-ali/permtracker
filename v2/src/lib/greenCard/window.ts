@@ -56,10 +56,16 @@ export function windowPicture(w: StepWindow, today: string): WindowPicture | nul
   };
 }
 
+/** The likeliest day's label under its tick: once the day has come and gone, it says so. */
+export function likelyLabel(likely: string, today: string): string {
+  return `${likely < today ? "Was likeliest" : "Likely"} ${shortDate(likely) ?? likely}`;
+}
+
 /** The bar in words, for a screen reader and the bar's own label. */
 export function windowWords(w: StepWindow, pic: WindowPicture, today: string): string {
   const day = (d: string) => shortDate(d) ?? d;
   const started = w.started ? `Started ${day(w.started)}. ` : "";
+  const over = pic.where === "past";
   const likely = w.likely ? `, most likely around ${day(w.likely)}` : "";
   const where =
     pic.where === "before"
@@ -67,5 +73,5 @@ export function windowWords(w: StepWindow, pic: WindowPicture, today: string): s
       : pic.where === "inside"
         ? `Today, ${day(today)}, is inside the window.`
         : `Today, ${day(today)}, is ${daysBetween(w.to, today).toLocaleString("en-US")} days past the window's end.`;
-  return `${started}Likely between ${day(w.from)} and ${day(w.to)}${likely}. ${where}`;
+  return `${started}${over ? "Was likely" : "Likely"} between ${day(w.from)} and ${day(w.to)}${likely}. ${where}`;
 }

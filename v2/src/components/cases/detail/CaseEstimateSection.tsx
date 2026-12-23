@@ -208,9 +208,10 @@ function DecisionBar({
   const weeks: number[] = [];
   for (let d = 7; d < span; d += 7) weeks.push(past + (100 - past) * (d / span));
   const toGo = daysBetween(today, date);
+  const over = end < today;
 
   return (
-    <figure className="@container min-w-0" aria-label={`Filed ${day(filed)}, ${waited(gone)} ago. Estimated around ${day(date)}`}>
+    <figure className="@container min-w-0" aria-label={`Filed ${day(filed)}, ${waited(gone)} ago. ${over ? `Was expected by ${day(end)}` : toGo > 0 ? `Estimated around ${day(date)}` : "Expected any day now"}`}>
       <div aria-hidden="true" className="relative h-5">
         <span
           className={cn("absolute bottom-0 whitespace-nowrap text-sm font-bold", past ? "-translate-x-1/2" : "translate-x-0")}
@@ -256,6 +257,8 @@ function DecisionBar({
               about <b className="font-semibold text-foreground tabular-nums">{int(toGo)}</b>{" "}
               {toGo === 1 ? "day" : "days"} to go
             </>
+          ) : over ? (
+            `was expected by ${day(end)}`
           ) : (
             "any day now"
           )}
@@ -265,17 +268,24 @@ function DecisionBar({
   );
 }
 
-/** The date, its range and what the range means, set as the card's lead figure. */
-function DateLead({ date, earliest, latest, caption }: { date: string; earliest: string | null; latest: string | null; caption: string }) {
+/**
+ * The date, its range and what the range means, set as the card's lead figure. A day that has come is "Any day now", and
+ * once the whole range is behind the reader the card says the day has passed.
+ */
+export function DateLead({ date, earliest, latest, caption, today }: { date: string; earliest: string | null; latest: string | null; caption: string; today: string }) {
+  const last = latest && latest > date ? latest : date;
+  const over = last < today;
+  const due = !over && date <= today;
+  // Once a range has begun, its first day is behind the reader and isn't said.
+  const range = over || (due && last === date) ? null : earliest && latest ? (earliest <= today ? `By ${day(latest)}` : `${day(earliest, earliest.slice(0, 4) !== latest.slice(0, 4))} to ${day(latest)}`) : null;
   return (
     <div className="min-w-0">
-      <p className="text-sm text-muted-foreground">Around</p>{" "}
-      <p className="font-heading text-2xl font-bold tabular-nums sm:text-3xl">{day(date)}</p>{" "}
-      {earliest && latest ? (
+      {due ? null : <p className="text-sm text-muted-foreground">{over ? "Was likely by" : "Around"}</p>}{" "}
+      <p className="font-heading text-2xl font-bold tabular-nums sm:text-3xl">{due ? "Any day now" : day(over ? last : date)}</p>{" "}
+      {over ? <p className="mt-1 text-sm text-muted-foreground">That day has passed.</p> : null}{" "}
+      {range ? (
         <>
-          <p className="mt-1 text-sm font-semibold tabular-nums">
-            {day(earliest, earliest.slice(0, 4) !== latest.slice(0, 4))} to {day(latest)}
-          </p>{" "}
+          <p className="mt-1 text-sm font-semibold tabular-nums">{range}</p>{" "}
           {caption ? <p className="text-sm text-muted-foreground">{caption}</p> : null}
         </>
       ) : null}
@@ -402,6 +412,7 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
             earliest={est.earliestDate}
             latest={est.latestDate}
             caption={rangeCaption(est)}
+            today={today}
           />{" "}
           <DecisionBar
             filed={result.filingDate}
@@ -442,6 +453,7 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
             earliest={pwd.earliest}
             latest={pwd.latest}
             caption={pwd.rangeFrom === "measured" ? "where recent determinations landed" : "if DOL keeps its recent pace"}
+            today={today}
           />{" "}
           <DecisionBar
             filed={result.step === "pwd" ? result.filingDate : today}

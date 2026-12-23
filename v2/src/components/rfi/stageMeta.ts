@@ -1,5 +1,6 @@
 import { fitTitle, type FittedTitle } from "@/lib/pageTitle";
 import { statusAnchor } from "@/lib/statusDictionary";
+import { lowerFirst } from "@convex/lib/format";
 /**
  * The FLAG status strings, and the one distinction the page draws in colour.
  *
@@ -168,7 +169,7 @@ export function hasStagePage(status: string): boolean {
  */
 export function stageInSentence(status: string): string {
   const label = stageMeta(status).label;
-  return /^[A-Z]{2,}/.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1);
+  return lowerFirst(label);
 }
 
 /** The status a URL segment names, or null. */

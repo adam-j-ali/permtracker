@@ -1,0 +1,171 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Fragment } from "react";
+
+import { PageSection } from "@/components/data/PageSection";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { NewTabLink } from "@/components/ui/new-tab-link";
+import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import { FEE_GROUPS, type FeeRow } from "@/lib/filingFees";
+import { formatAsOf } from "@/lib/dolFormat";
+import { formatDollars } from "@/lib/format";
+import { openGraphBase } from "@/lib/openGraphBase";
+import { PAGE_TITLE } from "@/lib/pageTitle";
+import { FEE_SCHEDULE } from "@/lib/perm";
+import { withSocialCard } from "@/lib/socialCard";
+import { feeWords, type FeeLine } from "@/lib/uscisFormFacts";
+
+/**
+ * "USCIS filing fees": every form's fee in one table, paper beside online. The green card fees page adds up one
+ * employment case; a form's own page has its fee among the form's other facts. This is the one place to find a form's
+ * fee without knowing its page, and to compare them. No figure is typed here: src/lib/filingFees.ts reads the one
+ * fee record, and each row names USCIS's entry for the form and the day it was read.
+ */
+
+const PATH = "/uscis-filing-fees";
+const NAME = "USCIS filing fees";
+const TITLE = "USCIS Filing Fees by Form, Paper and Online";
+const DESCRIPTION = `What USCIS charges to file each form, on paper and online, from its fee schedule (Form G-1055, edition ${FEE_SCHEDULE.edition}), each with its source.`;
+
+export const metadata: Metadata = withSocialCard(
+  {
+    title: TITLE,
+    description: DESCRIPTION,
+    alternates: { canonical: PATH },
+    openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: PATH },
+  },
+  "green-card-fees",
+);
+
+export const dynamic = "force-static";
+
+const S = FEE_SCHEDULE;
+
+const NEXT = [
+  { href: "/tools/green-card-fees", label: "Add up the fees for a green card through a job" },
+  { href: "/premium-processing", label: "Premium processing: the days each fee buys" },
+  { href: "/tools/asylum-clock", label: "Every asylum fee, and when you can apply for a work permit" },
+  { href: "/uscis-processing-times", label: "How long USCIS takes on each form" },
+] as const;
+
+function FeeCells({ line }: { line: FeeLine }) {
+  return (
+    <>
+      <td className="py-2 pr-3 text-right font-bold tabular-nums">{formatDollars(line.paper)}{" "}</td>
+      <td className="py-2 text-right font-bold tabular-nums">
+        {line.online === undefined ? <span className="text-sm font-normal text-soft">Not listed</span> : formatDollars(line.online)}{" "}
+      </td>
+    </>
+  );
+}
+
+function FormRows({ row }: { row: FeeRow }) {
+  // The general fee sits on the form's own line; a fee for one kind of filing gets a line that names it.
+  const general = row.lines.find((l) => !l.what);
+  const named = row.lines.filter((l) => l.what);
+  return (
+    <Fragment>
+      <tr className="border-t-2 border-border align-top">
+        <th scope="row" colSpan={general ? 1 : 3} className="py-2 pr-3 text-left font-normal">
+          {row.href ? (
+            <Link href={row.href} className="link inline-flex min-h-11 items-center text-lg font-bold">
+              <KeepWhole>{row.form}</KeepWhole>
+            </Link>
+          ) : (
+            <b className="text-lg">{keepWhole(row.form)}</b>
+          )}{" "}
+          <span className="block">{keepWhole(row.name)}</span>{" "}
+          {row.plus ? <span className="mt-1 block text-sm text-soft">{keepWhole(row.plus)}</span> : null}{" "}
+          <span className="mt-1 block text-sm text-soft">
+            <NewTabLink href={row.source}>
+              <KeepWhole>{`${row.form} on USCIS's schedule`}</KeepWhole>
+            </NewTabLink>
+            {`, read ${formatAsOf(row.read)}`}
+          </span>{" "}
+        </th>
+        {general ? <FeeCells line={general} /> : null}
+      </tr>
+      {named.map((l) => (
+        <tr key={l.what} className="align-top">
+          <th scope="row" className="py-2 pl-4 pr-3 text-left font-normal">
+            {keepWhole(l.what!)}{" "}
+          </th>
+          <FeeCells line={l} />
+        </tr>
+      ))}
+    </Fragment>
+  );
+}
+
+export default function UscisFilingFeesPage() {
+  const i485 = { paper: S.i485Adult, online: S.i485AdultOnline };
+  const i130 = { paper: S.i130Paper, online: S.i130Online };
+  const n400 = { paper: S.n400Paper, online: S.n400Online };
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
+      <div className="pt-10 sm:pt-12" />
+      <JsonLdScript schema={breadcrumbSchema(PATH, NAME)} />
+      <header>
+        <h1 className={PAGE_TITLE}>{NAME}</h1>{" "}
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed" data-answer="">
+          {keepWhole(
+            `The I-485 costs an adult ${feeWords(i485)}. The I-130 is ${feeWords(i130)}, and the N-400 is ${feeWords(n400)}.`,
+          )}
+        </p>{" "}
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+          {keepWhole("Every fee below is from USCIS's own ")}
+          <NewTabLink href={S.source}>fee schedule</NewTabLink>
+          {keepWhole(`, Form G-1055, edition ${S.edition}. USCIS can change a fee, so check its page before you pay.`)}
+        </p>
+      </header>{" "}
+      <nav aria-label="Fees by kind of form" className="mt-6">
+        <ul className="flex flex-wrap gap-2">
+          {FEE_GROUPS.map((g) => (
+            <li key={g.id}>
+              <a href={`#${g.id}`} className="inline-flex min-h-11 items-center border-2 border-border bg-card px-3 font-semibold hover:bg-tint">
+                {g.title}
+              </a>{" "}
+            </li>
+          ))}
+        </ul>
+      </nav>{" "}
+      <table className="mt-8 w-full max-w-4xl text-base">
+        <caption className="sr-only">{`Every form's USCIS filing fee, on paper and online, edition ${S.edition}`}{" "}</caption>
+        <thead>
+          <tr className="border-b-2 border-border">
+            <th scope="col" className="py-2 pr-3 text-left font-bold">Form{" "}</th>
+            <th scope="col" className="w-20 py-2 pr-3 text-right font-bold sm:w-32">Paper{" "}</th>
+            <th scope="col" className="w-20 py-2 text-right font-bold sm:w-32">Online{" "}</th>
+          </tr>
+        </thead>
+        {FEE_GROUPS.map((g) => (
+          <tbody key={g.id}>
+            <tr>
+              <th id={g.id} scope="rowgroup" colSpan={3} className="scroll-mt-24 pb-3 pt-8 text-left">
+                <h2 className="font-heading text-2xl font-bold">{g.title}</h2>{" "}
+              </th>
+            </tr>
+            {g.rows.map((r) => (
+              <FormRows key={r.form} row={r} />
+            ))}
+          </tbody>
+        ))}
+      </table>{" "}
+      <p className="mt-4 max-w-3xl text-sm leading-relaxed text-soft">
+        {"“Not listed” means we found no online fee for that filing on the schedule. A lawyer's fee, a medical exam and a consulate's visa fee aren't USCIS filing fees, so they aren't here."}
+      </p>{" "}
+      <PageSection id="next" title="Where to go next">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {NEXT.map((l) => (
+            <li key={l.href}>
+              <Link href={l.href} className="object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint">
+                <KeepWhole>{l.label}</KeepWhole>
+              </Link>{" "}
+            </li>
+          ))}
+        </ul>
+      </PageSection>
+    </div>
+  );
+}

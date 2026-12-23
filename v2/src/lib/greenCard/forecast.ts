@@ -349,7 +349,7 @@ export function homeForecast(input: ForecastInput): Forecast {
   const ask = consulateAsk(main);
 
   // The step the person is at: the case page's own line where it has one, else the planner's window for its end.
-  const caseLines = { ...roadEstimateLines(dol, dayWords), ...roadStepLines(stepFigures, main as EstimateCaseDates, dayWords, today) };
+  const caseLines = { ...roadEstimateLines(dol, dayWords, today), ...roadStepLines(stepFigures, main as EstimateCaseDates, dayWords, today) };
   let nowLine: string | null = null;
   // The same window as days, for the bar under the line: read from the estimate the line reads, never a second one.
   let nowWindow: StepWindow | null = null;
@@ -413,10 +413,10 @@ export function homeForecast(input: ForecastInput): Forecast {
 
 /** The person's place in DOL's line for the step they're at, and in the green card line once a priority date can be. */
 function placesFor(input: ForecastInput, dol: CaseStepResult, run: PlanRun, nowId: CaseRoadStepId | null): HomePlace[] {
-  const { main, road, corpus } = input;
+  const { main, road, corpus, today } = input;
   const out: HomePlace[] = [];
   const caseHref = `/cases/${main._id}`;
-  const lines = roadEstimateLines(dol, dayWords);
+  const lines = roadEstimateLines(dol, dayWords, today);
 
   if (nowId === "perm" && corpus !== undefined) {
     const place: HomePlace = { key: "perm", title: "DOL's PERM line", ahead: null, lines: [], href: caseHref };

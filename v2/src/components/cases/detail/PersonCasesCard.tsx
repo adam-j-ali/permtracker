@@ -8,7 +8,7 @@ import { ArrowRightIcon } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { postNameFromSlug } from "@convex/lib/consularReport";
-import { CASE_STATUS_LABELS } from "@convex/lib/notificationHelpers";
+import { formatCaseStatus } from "@convex/lib/notificationHelpers";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { officeByCode, officeHref, officePlace } from "@/lib/uscisOffices";
 
@@ -43,7 +43,7 @@ export function PersonCasesCard({ caseId, caseData }: { caseId: Id<"cases">; cas
                   {m.name}
                 </Link>{" "}
                 <p className="text-sm text-muted-foreground">
-                  <KeepWhole>{`${m.kind}. ${(CASE_STATUS_LABELS as Record<string, string>)[m.caseStatus] ?? m.caseStatus}. `}</KeepWhole>
+                  <KeepWhole>{`${m.kind}. ${formatCaseStatus(m.caseStatus, m.petitionForm)}. `}</KeepWhole>
                   {m.number ? (
                     <>
                       {"Both hold "}

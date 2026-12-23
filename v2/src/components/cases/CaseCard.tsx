@@ -51,7 +51,7 @@ export const CaseCard = memo(function CaseCard({
   const title = caseTitle(c);
   const role = c.employerName.trim() ? c.positionTitle || c.beneficiaryIdentifier : c.positionTitle;
   const caseName = role ? `${title} - ${role}` : title;
-  const actions = useCardMutations(c._id);
+  const actions = useCardMutations(c._id, c.petitionForm);
   // An H-1B or H-2 case's tab names its kind: it has no PERM stage.
   const stage = caseStageVisual(c);
   const dateCount = countShownDates(c.dates);

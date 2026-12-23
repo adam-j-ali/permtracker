@@ -24,6 +24,7 @@ import { caseChecksPerDay, DAYTIME_CHECKS } from "@/lib/sweepSchedule";
 import { ACCOUNT_CODE_INFO } from "@/lib/uscis/accountCodes";
 import { FORM_FACTS } from "@/lib/uscisFormFacts";
 import { USCIS_READING_ENABLED } from "../../../extension/src/uscis/flags";
+import { lowerFirst } from "@convex/lib/format";
 
 export type Mark = "yes" | "partial" | "no" | "unknown";
 
@@ -269,7 +270,7 @@ export function compareFaq(trackers: readonly Tracker[]): { q: string; a: string
   const freeAds = trackers.filter((t) => t.cells.free.mark === "yes" && t.cells.noAds.mark === "no").map((t) => t.name).sort((a, b) => a.localeCompare(b));
   // "partial": no ad code in its pages when read, but ads named in its policy or planned.
   const freeAdsLater = trackers.filter((t) => t.cells.free.mark === "yes" && t.cells.noAds.mark === "partial").map((t) => t.name).sort((a, b) => a.localeCompare(b));
-  const paid = trackers.filter((t) => t.cells.free.mark !== "yes").map((t) => `${t.name} (${t.price.charAt(0).toLowerCase()}${t.price.slice(1)})`);
+  const paid = trackers.filter((t) => t.cells.free.mark !== "yes").map((t) => `${t.name} (${lowerFirst(t.price)})`);
   return [
     {
       q: "Which trackers read each case's status from DOL itself?",

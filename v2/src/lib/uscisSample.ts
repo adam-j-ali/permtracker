@@ -16,6 +16,7 @@ import {
   type ProgressPart,
   type SampleMonthsDoc,
 } from "@convex/lib/sampleMonths";
+import { lowerFirst } from "@convex/lib/format";
 
 /**
  * The USCIS sample's figures as the site reads them (Batch 3). The sample is a spread of receipt numbers checked on
@@ -550,7 +551,6 @@ export function receivedSpan(r: { from: string; to: string }): string {
 }
 
 /** A group's word inside a sentence: "evidence request", "not updated by USCIS" (the agency's name keeps its capitals). */
-const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /**
  * What a block's figures cover, as its share line and its picture both say it: the day they were checked by, the days

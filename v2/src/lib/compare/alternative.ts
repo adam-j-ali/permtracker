@@ -5,6 +5,7 @@
  */
 import { androidAnswer, iphoneAnswer, phoneKind } from "./phones";
 import { PERM_TRACKER, ROWS, type Mark, type RowKey, type Tracker } from "./trackers";
+import { lowerFirst } from "@convex/lib/format";
 
 /** How PERM Tracker is used on a phone, in one sentence every page shares. */
 export const OUR_PHONE_LINE =
@@ -58,18 +59,15 @@ export function alternativeAnswer(t: Tracker): string {
   return `${t.name} is a website${app.mark === "partial" && app.note ? `. ${app.note}` : " with no phone app we could find"}. ${OUR_PHONE_LINE}.`;
 }
 
-/** A label inside a sentence: its first letter lowered, unless it opens with an acronym or a form ("USCIS", "H-1B"). */
-const lower = (s: string) => (/^[A-Z][a-z ]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
-
 export function alternativeFaq(t: Tracker): { q: string; a: string }[] {
-  const alone = oursAlone(pairRows(t)).slice(0, 5).map((r) => lower(r.label));
+  const alone = oursAlone(pairRows(t)).slice(0, 5).map((r) => lowerFirst(r.label));
   return [
     { q: `Is ${t.name} on Android?`, a: androidAnswer(t) },
     { q: `Is ${t.name} on iPhone?`, a: iphoneAnswer(t) },
     { q: `Is ${t.name} free?`, a: `${t.price}. That's what its own pages said when we read them.` },
     {
       q: `What's a free alternative to ${t.name}?`,
-      a: `${OUR_PHONE_LINE}. ${t.beatsUs.length ? `${t.name} does have things PERM Tracker doesn't. ${t.beatsUs.map((b) => b.split(". ")[0]!).join(". ")}.` : `It suits ${lower(PERM_TRACKER.bestFor)}.`}`,
+      a: `${OUR_PHONE_LINE}. ${t.beatsUs.length ? `${t.name} does have things PERM Tracker doesn't. ${t.beatsUs.map((b) => b.split(". ")[0]!).join(". ")}.` : `It suits ${lowerFirst(PERM_TRACKER.bestFor)}.`}`,
     },
     ...(alone.length ? [{ q: `What does PERM Tracker have that ${t.name} doesn't?`, a: `From the pages we read: ${alone.join("; ")}.` }] : []),
   ];

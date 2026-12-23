@@ -55,7 +55,7 @@ function CaseSummary({ event }: { event: CalendarEventType }) {
         <div className="flex items-center justify-between gap-3">
           <dt className="text-muted-foreground">Stage</dt>{" "}
           <dd className="font-semibold">
-            {keepWhole(event.stage === "workVisa" ? WORK_VISA_STAGE_NAME : formatCaseStatus(event.stage))}
+            {keepWhole(event.stage === "workVisa" ? WORK_VISA_STAGE_NAME : formatCaseStatus(event.stage, event.petitionForm))}
           </dd>
         </div>
         {event.progress ? (

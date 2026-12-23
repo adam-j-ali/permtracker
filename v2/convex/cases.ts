@@ -91,7 +91,7 @@ import { watchedNumberOf } from "./lib/watchedNumber";
 import { timelineSwitchForEdit, timelineSwitchForNewCase } from "./lib/timelineShow";
 import { caseGonePhrase, caseGoneWords, caseInSentence, duplicateKey, personKey } from "./lib/caseLabel";
 import { pickAc21Source } from "./lib/perm/ac21";
-import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN, consularDetailsHeld, consularDetailsRefused } from "./lib/perm/greenCard";
+import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN, consularDetailsHeld, consularDetailsRefused, petitionFormOf } from "./lib/perm/greenCard";
 import { CASE_TYPES, WORK_VISA_CASES_OPEN, WORK_VISA_DATE_FIELDS, WORK_VISA_TEXT_FIELDS, caseTypeOf, pickWorkVisaFields, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
 import { HEARING_DATES_OPEN, courtDetailsRefused, courtHearingsProblem } from "./lib/courtHearings";
 import { sideOf } from "./lib/audience";
@@ -1030,7 +1030,7 @@ export const create = mutation({
           caseId,
           type: "status_change",
           title: "New case created",
-          message: `A case for ${caseInSentence(args, "you")} was added at ${formatCaseStatus(effectiveCaseStatus)}.`,
+          message: `A case for ${caseInSentence(args, "you")} was added at ${formatCaseStatus(effectiveCaseStatus, petitionFormOf(args))}.`,
           priority: "normal",
         });
       }
@@ -1619,7 +1619,7 @@ export const update = mutation({
           ...notice,
           type: "status_change",
           title: "Stage updated",
-          message: `${sentenceStart(caseLabel)} moved from ${formatCaseStatus(oldDoc!.caseStatus)} to ${formatCaseStatus(actualNewCaseStatus)}.`,
+          message: `${sentenceStart(caseLabel)} moved from ${formatCaseStatus(oldDoc!.caseStatus, petitionFormOf(oldDoc!))} to ${formatCaseStatus(actualNewCaseStatus, petitionFormOf(newDoc!))}.`,
           priority: "normal",
         });
       } else if (progressStatusChanged) {
@@ -2148,7 +2148,7 @@ export const bulkUpdateStatus = mutation({
     let unchangedCount = 0;
     const errors: string[] = [];
     const successfulCaseIds: Id<"cases">[] = [];
-    const results: { id: Id<"cases">; caseStatus: string; progressStatus: string }[] = [];
+    const results: { id: Id<"cases">; caseStatus: string; progressStatus: string; petitionForm: string }[] = [];
 
     for (const id of args.ids) {
       try {
@@ -2236,7 +2236,7 @@ export const bulkUpdateStatus = mutation({
               caseId: id,
               type: "status_change",
               title: "Stage updated",
-              message: `${caseInSentence(oldDoc, "Your case")} moved from ${formatCaseStatus(oldDoc.caseStatus)} to ${formatCaseStatus(newStatus.caseStatus)}.`,
+              message: `${caseInSentence(oldDoc, "Your case")} moved from ${formatCaseStatus(oldDoc.caseStatus, petitionFormOf(oldDoc))} to ${formatCaseStatus(newStatus.caseStatus, petitionFormOf(oldDoc))}.`,
               priority: "normal",
             });
           }
@@ -2247,7 +2247,7 @@ export const bulkUpdateStatus = mutation({
 
         successCount++;
         successfulCaseIds.push(id);
-        results.push({ id, ...newStatus });
+        results.push({ id, ...newStatus, petitionForm: petitionFormOf(oldDoc) });
       } catch (error) {
         failedCount++;
         errors.push(`Case ${id}: ${error instanceof Error ? error.message : "Unknown error"}`);

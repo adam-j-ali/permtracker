@@ -2,7 +2,7 @@ import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { getSilentUpdateDays } from "@/lib/db/reportedSummary";
 import { SILENT_ONLY } from "@/lib/uscis/accountCodes";
-import { formatInt } from "@convex/lib/format";
+import { formatInt, lowerFirst } from "@convex/lib/format";
 import { longDate, monthDay } from "@convex/lib/months";
 
 /**
@@ -31,7 +31,7 @@ export async function SilentUpdateDays() {
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed">
         <KeepWhole>
-          {`A silent update means ${SILENT_ONLY.charAt(0).toLowerCase()}${SILENT_ONLY.slice(1)}. Each column is how many people in public community sheets noted one that day, each person once. The busiest of the last 60 days was ${longDate(busiest.day)}, with ${formatInt(busiest.people)}.`}
+          {`A silent update means ${lowerFirst(SILENT_ONLY)}. Each column is how many people in public community sheets noted one that day, each person once. The busiest of the last 60 days was ${longDate(busiest.day)}, with ${formatInt(busiest.people)}.`}
         </KeepWhole>
       </p>{" "}
       <ColumnChart

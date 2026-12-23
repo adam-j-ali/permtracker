@@ -10,7 +10,7 @@ import { Pagination, PER_PAGE_OPTIONS } from "@/components/ui/pagination";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SortMark } from "@/components/ui/sort-mark";
-import { formatInt, formatDays } from "@/lib/format";
+import { formatDays, formatInt, lowerFirst } from "@/lib/format";
 import { csvCapNote } from "@/lib/lists/serverList";
 import { apiUrl } from "@/lib/search/address";
 import {
@@ -56,7 +56,6 @@ function nextSort(set: RecordSet, key: string, sort: RecordSort): RecordSort {
 }
 
 /** "PERM filings" stays as it is; "Certified" reads "certified" inside a sentence. */
-const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? `${s.charAt(0).toLowerCase()}${s.slice(1)}` : s);
 
 /** A column's name in a view: a group's or a field's label, a sum's with "(total)", "Employers" for each group's rows. */
 function columnLabel(set: RecordSet, key: string, group: readonly string[]): string {

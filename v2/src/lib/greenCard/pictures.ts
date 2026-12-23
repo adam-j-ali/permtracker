@@ -3,6 +3,7 @@ import { longDate, monthYear, shortDate } from "@convex/lib/months";
 import { formatInt } from "@/lib/format";
 import { parseCutoff, type Cutoff } from "@/lib/perm";
 import type { ReportedBins } from "@/lib/reportedSummary";
+import { lowerFirst } from "@convex/lib/format";
 
 /**
  * The two pictures on the waiting side's home, worked out here so the scale and where "You" sits are one tested rule:
@@ -199,7 +200,7 @@ export function lineWords(r: FinalActionReading, pic: LinePicture): string {
   const cutoff = r.latest?.kind === "date" ? (longDate(r.latest.iso) ?? r.latest.iso) : "";
   return pic.current
     ? `Your priority date, ${pd}, is before the cutoff of ${cutoff} on ${chart}, so it's current.`
-    : `Your priority date, ${pd}, is ${pic.words.charAt(0).toLowerCase()}${pic.words.slice(1)} of ${cutoff} on ${chart}.`;
+    : `Your priority date, ${pd}, is ${lowerFirst(pic.words)} of ${cutoff} on ${chart}.`;
 }
 
 /** A label's anchor by its mark: the left one reads rightward, the right one leftward, two on one day both centred. */

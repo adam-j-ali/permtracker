@@ -77,7 +77,7 @@ import { CLIENT_INVITES_PER_ACCOUNT, noteRefusal } from "./lib/alertBudgets";
 import { accountBesideFirm } from "./lib/accountBesideFirm";
 import { sideOf } from "./lib/audience";
 import { FIRM_ROAD_NOT_SHARED } from "./lib/firmRoads";
-import { isCaseBasis, PERSONAL_ONLY_BASES } from "./lib/perm/greenCard";
+import { isCaseBasis, PERSONAL_ONLY_BASES, petitionFormOf } from "./lib/perm/greenCard";
 import { extractUserIdFromAction, getCurrentUserId, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
 import { canonicalAddress } from "./lib/canonicalAddress";
 import { caseTitle } from "./lib/caseLabel";
@@ -772,6 +772,7 @@ const sharedListItemV = v.object({
   title: v.string(),
   positionTitle: v.string(),
   caseStatus: caseTable.fields.caseStatus,
+  petitionForm: v.optional(v.string()),
   liveStatus: v.union(v.string(), v.null()),
   sharedBy: v.string(),
   acceptedAt: v.number(),
@@ -801,6 +802,7 @@ export const sharedWithMe = query({
         title: caseTitle({ employerName: c.employerName, caseNumber: c.caseNumber }),
         positionTitle: c.positionTitle,
         caseStatus: c.caseStatus,
+        petitionForm: petitionFormOf(c),
         liveStatus: c.liveStatus ?? null,
         sharedBy: row.sharedBy,
         acceptedAt: row.acceptedAt ?? row.invitedAt,

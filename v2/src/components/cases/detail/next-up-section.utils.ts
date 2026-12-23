@@ -420,7 +420,7 @@ export function calculateNextAction(caseData: NextUpCaseData): NextAction | null
     return {
       action: "Wait for PWD",
       // No typed wait: the likely day, from DOL's own line, is the decision card at the foot of the Overview.
-      description: "Awaiting DOL's determination. The likely day, from DOL's own line, is at the foot of this page",
+      description: "Awaiting DOL's determination. Where the request stands in DOL's line is at the foot of this page",
       icon: createElement(HourglassIcon, { className: "h-5 w-5" }),
       urgency: "normal",
     };

@@ -12,7 +12,7 @@ import { getStageIndex } from "./next-up-section.utils";
  * card; so does a case whose category needs no labor certification, from its I-140. The done ones ticked, the current
  * one filled in its own colour, the rest still grey. Three to a row on a phone, so each name fits.
  */
-export function StageProgress({ caseStatus, path, road = "perm" }: { caseStatus: CaseStatus; path?: GreenCardPath; road?: CaseRoad }) {
+export function StageProgress({ caseStatus, path, road = "perm", petitionForm }: { caseStatus: CaseStatus; path?: GreenCardPath; road?: CaseRoad; petitionForm?: string }) {
   const pathStage = path === "consular" ? "consular" : "i485";
   const first: CaseStatus | null = road === "family" ? "i130" : road === "petition" ? "i140" : null;
   const stages: readonly CaseStatus[] = first
@@ -40,7 +40,7 @@ export function StageProgress({ caseStatus, path, road = "perm" }: { caseStatus:
         >
           {i < at ? <CheckIcon weight="bold" aria-hidden="true" className="size-4 shrink-0 text-primary-text" /> : null}
           <span className="sr-only">{i < at ? "Done: " : i === at ? "Now: " : "Next: "}</span>{" "}
-          <span>{formatCaseStatus(st)}</span>
+          <span>{formatCaseStatus(st, petitionForm)}</span>
         </li>
       ))}
     </ol>

@@ -40,7 +40,7 @@ const FILMS = [
     slug: "attorneys",
     title: "Every PERM deadline, worked out for you",
     audience: "For attorneys, paralegals and HR teams",
-    at: 37.2,
+    at: 33.5,
     crop: [978, 468, 153, 113],
   },
 ];

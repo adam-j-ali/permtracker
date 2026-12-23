@@ -13,6 +13,7 @@
  * @module
  */
 
+import { petitionFormOf } from "./lib/perm/greenCard";
 import { emailStamp } from "./lib/time";
 import { query, mutation, internalMutation } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
@@ -598,7 +599,7 @@ export const closeExpiredCase = mutation({
       caseId,
       type: "status_change",
       title: "Stage updated",
-      message: `${caseInSentence(c, "Your case")} moved from ${formatCaseStatus(c.caseStatus)} to Closed.`,
+      message: `${caseInSentence(c, "Your case")} moved from ${formatCaseStatus(c.caseStatus, petitionFormOf(c))} to Closed.`,
       priority: "normal",
     });
 

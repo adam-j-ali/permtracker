@@ -37,6 +37,7 @@ import { industryFrames, industryTitle, industryTitleName } from "@/lib/industry
 import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { lowerFirst } from "@convex/lib/format";
 
 /**
  * The shared body of the six browse routes (an index and a detail page per
@@ -408,7 +409,7 @@ export async function GroupDetailPage({ kind, slug }: { kind: GroupKind; slug: s
       />
       {/* The page ends on the reader's own next step, as the employer page does. */}
       <CaseNextStep
-        question={`Still ${ask.charAt(0).toLowerCase()}${ask.slice(1)}`}
+        question={`Still ${lowerFirst(ask)}`}
         source={`${kind}-page-end`}
         label="Check your case, at the end of the page"
         className="mt-16 max-w-2xl"

@@ -24,6 +24,7 @@ export interface SharedCaseItem {
   title: string;
   positionTitle: string;
   caseStatus: string;
+  petitionForm?: string;
   liveStatus: string | null;
   sharedBy: string;
 }
@@ -39,7 +40,7 @@ export function SharedWithYouView({ items, className }: { items: readonly Shared
               href={sharedCasePath(item.linkId)}
               title={keepWhole(item.title)}
               detail={keepWhole(`${item.positionTitle ? `${item.positionTitle}. ` : ""}Shared by ${item.sharedBy}. Read-only.`)}
-              aside={item.liveStatus ? canonicalStatus(item.liveStatus) : formatCaseStatus(item.caseStatus)}
+              aside={item.liveStatus ? canonicalStatus(item.liveStatus) : formatCaseStatus(item.caseStatus, item.petitionForm)}
             />
           </li>
         )} />

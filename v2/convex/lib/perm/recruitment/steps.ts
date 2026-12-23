@@ -12,6 +12,8 @@
  *   may run in a professional journal when the job needs experience and an advanced degree (656.17(e)(1)(i)(B)(4)).
  */
 
+import { lowerFirst } from "../../format";
+
 export type RecruitmentStepKey =
   | "job_order"
   | "sunday_ad_1"
@@ -153,9 +155,9 @@ export const RECRUITMENT_STEPS: readonly RecruitmentStep[] = [
 
 const BY_KEY: ReadonlyMap<string, RecruitmentStep> = new Map(RECRUITMENT_STEPS.map((s) => [s.key, s]));
 
-/** A step's label inside a sentence: its first letter lowercased, a proper noun such as Sunday kept. */
+/** A step's label inside a sentence: its first letter lowercased, the Notice of Filing (a named document) as it is. */
 export function stepInSentence(step: RecruitmentStep): string {
-  return step.label.charAt(0).toLowerCase() + step.label.slice(1);
+  return step.key === "notice_of_filing" ? step.label : lowerFirst(step.label);
 }
 
 /** A step by its key, or undefined for a key no rule here names. */

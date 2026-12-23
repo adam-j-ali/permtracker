@@ -12,6 +12,7 @@
  *   show here as overdue while every other surface calls it done.
  */
 
+import { petitionFormOf } from "@convex/lib/perm/greenCard";
 import { differenceInDays, parseISO } from "date-fns";
 import {
   I751_DEADLINE_NOTES,
@@ -60,9 +61,11 @@ export { calculateUrgency };
  */
 function formatEventTitle(
   deadlineType: DeadlineType,
-  employerName: string
+  employerName: string,
+  petitionForm = "I-140",
 ): string {
-  const label = DEADLINE_TYPE_LABELS[deadlineType];
+  // The petition's own form: the I-360 for an EB-4, the I-526 for an EB-5 (petitionFormOf).
+  const label = DEADLINE_TYPE_LABELS[deadlineType].replace("I-140", petitionForm);
   if (!employerName) {
     return label;
   }
@@ -177,7 +180,8 @@ export function caseToCalendarEvents(
       caseData.employerName,
       caseData.positionTitle,
       caseData.caseStatus,
-      caseData.roadName
+      caseData.roadName,
+      petitionFormOf(caseData),
     );
     if (event) {
       events.push(event);
@@ -218,9 +222,11 @@ export function caseToCalendarEvents(
   }
 
   // A closed case has no progress to show, as on its card.
-  if (caseData.caseStatus === "closed") return events;
+  const form = petitionFormOf(caseData);
+  const named = form === "I-140" ? events : events.map((event) => ({ ...event, petitionForm: form }));
+  if (caseData.caseStatus === "closed") return named;
   const progress = shownProgress(caseData as unknown as Parameters<typeof shownProgress>[0]);
-  return events.map((event) => ({ ...event, progress }));
+  return named.map((event) => ({ ...event, progress }));
 }
 
 /** A milestone that records a date that happened, not a deadline. */
@@ -329,7 +335,9 @@ function deadlineToCalendarEvent(
   const entries = type === "rfiDue" ? caseData.rfiEntries : type === "rfeDue" ? caseData.rfeEntries : undefined;
   const entry = deadline.entryId ? entries?.find((e) => e.id === deadline.entryId) : undefined;
   const entryTitle = entry?.title;
-  const rfeForm = type === "rfeDue" ? namedRfeForm(entry as { form?: string } | undefined) : null;
+  const named = type === "rfeDue" ? namedRfeForm(entry as { form?: string } | undefined) : null;
+  // A petition's request is kept as the I-140's, whichever form the petition is.
+  const rfeForm = named === "I-140" ? petitionFormOf(caseData) : named;
   const label = rfeForm
     ? entryTitle ? `${entryTitle} (${rfeForm} RFE)` : `${rfeForm} ${DEADLINE_TYPE_LABELS[type]}`
     : deadline.journalAd ? deadline.label : entryTitle || DEADLINE_TYPE_LABELS[type];
@@ -365,6 +373,7 @@ function deadlineToCalendarEvent(
  * @param positionTitle - Position title for tooltip
  * @param caseStatus - Case status for tooltip
  * @param roadName - The name its owner gave the case
+ * @param petitionForm - The petition's own form (petitionFormOf)
  * @returns Calendar event or null if invalid
  */
 function milestoneToCalendarEvent(
@@ -375,7 +384,8 @@ function milestoneToCalendarEvent(
   employerName?: string,
   positionTitle?: string,
   caseStatus?: string,
-  roadName?: string
+  roadName?: string,
+  petitionForm?: string,
 ): CalendarEvent | null {
   // Parse the date
   let eventDate: Date;
@@ -439,7 +449,7 @@ function milestoneToCalendarEvent(
       ? `${milestone.label}: ${employerLabel}`
       : milestone.label;
   } else {
-    title = formatEventTitle(deadlineType, employerLabel);
+    title = formatEventTitle(deadlineType, employerLabel, petitionForm);
   }
 
   // Use factory function to ensure urgency/daysUntil consistency

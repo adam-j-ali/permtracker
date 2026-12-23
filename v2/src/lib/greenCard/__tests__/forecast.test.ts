@@ -143,7 +143,7 @@ describe("a window for the step the person is at and every step ahead", () => {
     const est = own.perm.estimate;
     const h = home({ cases: [permCase], corpus: CORPUS, plan: PLAN, today });
     // The road's line under the PERM is the case page's, word for word.
-    expect(h.nowLine).toBe(roadEstimateLines(own, (d) => shortDate(d) ?? d).perm);
+    expect(h.nowLine).toBe(roadEstimateLines(own, (d) => shortDate(d) ?? d, today).perm);
     // The I-140 comes after the PERM's own window, its preparation and USCIS's time.
     const plus = (d: string, n: number) => format(addDays(parseISO(d), n), "yyyy-MM-dd");
     expect(h.next[0]!.label).toBe("I-140");
@@ -208,7 +208,7 @@ describe("the person's place in line", () => {
     expect(place.title).toBe("DOL's PERM line");
     expect(place.ahead).toEqual({ figure: formatInt(Math.round(own.perm.casesAhead)), words: "cases ahead of yours" });
     expect(place.lines).toEqual([
-      roadEstimateLines(own, (d) => shortDate(d) ?? d).perm,
+      roadEstimateLines(own, (d) => shortDate(d) ?? d, today).perm,
       "Counted from our check of DOL's case records on Oct 28, 2026.",
     ]);
     // The card prints the daily pace beside the months ahead, so the source line never says it a second time.

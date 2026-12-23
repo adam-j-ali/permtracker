@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
-import { CASE_STATUS_LABELS } from "@convex/lib/notificationHelpers";
+import { formatCaseStatus } from "@convex/lib/notificationHelpers";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { choiceVariants } from "@/components/ui/choice";
 import { keepRowFocus } from "@/components/ui/keep-row-focus";
@@ -30,6 +30,8 @@ type Summary = {
   /** Where the case stands in its own road's words, and whether that's the only way to say it (absent from an older server). */
   step?: string;
   stepOnly?: boolean;
+  /** The petition's own form, when it isn't the I-140. */
+  petitionForm?: string;
   role: "spouse" | "child" | null;
   receipts: { form: string; receipt: string }[];
   /** The person's own road (absent from a server older than this page). */
@@ -37,10 +39,6 @@ type Summary = {
   /** The name its owner gave the case (absent from a server older than this page). */
   roadName?: string;
 };
-
-function stage(status: string): string {
-  return (CASE_STATUS_LABELS as Record<string, string>)[status] ?? status;
-}
 
 function Row({ s, own, current, onUnlink, busy }: { s: Summary; own: boolean; current: boolean; onUnlink?: (pressed: HTMLElement) => void; busy: boolean }) {
   return (
@@ -56,7 +54,7 @@ function Row({ s, own, current, onUnlink, busy }: { s: Summary; own: boolean; cu
           )}
           {s.role ? <span className="font-normal text-muted-foreground">{` (${ROLE_LABEL[s.role]})`}</span> : null}
         </p>{" "}
-        <p className="text-sm text-muted-foreground">{keepWhole(s.step && (own || s.stepOnly) ? s.step : stage(s.caseStatus))}</p>{" "}
+        <p className="text-sm text-muted-foreground">{keepWhole(s.step && (own || s.stepOnly) ? s.step : formatCaseStatus(s.caseStatus, s.petitionForm))}</p>{" "}
         {s.receipts.length > 0 ? (
           <ul className="mt-1 space-y-0.5 text-sm">
             {s.receipts.map((r) => (

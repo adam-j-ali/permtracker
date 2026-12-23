@@ -93,7 +93,7 @@ describe("the About surfaces", () => {
     const page = read("src/app/(site)/(public)/about/page.tsx");
     expect(page).not.toMatch(/waited on (her|his|my) own/i);
     expect(page).toMatch(/is an immigration attorney with experience filing PERM labor certifications\./);
-    for (const rel of ["src/app/(site)/(public)/about/page.tsx", "src/app/llms.txt/route.ts", "src/lib/pageRecord.ts", "src/lib/pageCards.ts", "src/components/home/AboutSection.tsx"]) {
+    for (const rel of ["src/app/(site)/(public)/about/page.tsx", "src/app/llms.txt/route.ts", "src/lib/pageRecord.ts", "src/lib/pageCards.ts", "src/components/home/AboutSection.tsx", "src/lib/constants/films.ts"]) {
       expect(read(rel), rel).not.toMatch(/files these cases/i);
     }
     for (const rel of [

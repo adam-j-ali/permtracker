@@ -39,6 +39,7 @@ import {
   type OptStepId,
   type TpsStepId,
 } from "./steps";
+import { lowerFirst } from "../format";
 
 export type CaseRoadStepId =
   | "pwd"
@@ -1109,7 +1110,7 @@ export function stepAt<T extends { id?: string; state: string }>(steps: readonly
 
 /** Step names in one line: "I-140 and I-485", "I-130, visa availability and I-485" (a form's name keeps its capitals). */
 function namesInLine(names: readonly string[]): string {
-  const shown = names.map((n, i) => (i === 0 || /^[A-Z]-?\d|^[A-Z]{2}/.test(n) ? n : n.charAt(0).toLowerCase() + n.slice(1)));
+  const shown = names.map((n, i) => (i === 0 ? n : lowerFirst(n)));
   return shown.length <= 1 ? (shown[0] ?? "") : `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}`;
 }
 

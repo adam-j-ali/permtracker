@@ -224,7 +224,7 @@ function receiptNumber(
 }
 
 /** Which receipt "People like you" speaks for: the I-485 first, then its work permit and travel document, then the I-140. */
-const PEER_RANK: Record<string, number> = { "I-485": 4, "I-765": 3, "I-131": 3, "I-140": 2, "I-130": 1 };
+const PEER_RANK: Record<string, number> = { "I-485": 4, "I-765": 3, "I-131": 3, "I-140": 2, "I-360": 2, "I-526": 2, "I-130": 1 };
 const DECIDED_GROUPS: ReadonlySet<string> = new Set(["approved", "denied", "withdrawn", "closed", "revoked", "rejected"]);
 
 /**
@@ -242,7 +242,7 @@ function yoursClause(standing: PeerStanding | null, waiting: number, counted: nu
 const standingOfGroup = (grp: string): PeerStanding => (grp === "approved" ? "ahead" : DECIDED_GROUPS.has(grp) ? "decided" : "waiting");
 
 /** The road step a receipt's form is on. */
-const FORM_STEP: Record<string, string> = { "I-130": "i130", "I-140": "i140", "I-485": "i485", "I-765": "i485", "I-131": "i485" };
+const FORM_STEP: Record<string, string> = { "I-130": "i130", "I-140": "i140", "I-360": "i140", "I-526": "i140", "I-485": "i485", "I-765": "i485", "I-131": "i485" };
 
 /**
  * The cases like the person's: those filed online the same month as their furthest receipt, and the share USCIS has
@@ -266,11 +266,13 @@ function peersFrom(
   if (placed.length === 0) return main && underWay?.has("perm") ? permPeers(main.c, main.road, corpus) : null;
   const pick = placed.reduce((a, b) => ((PEER_RANK[b.r.form] ?? 0) > (PEER_RANK[a.r.form] ?? 0) ? b : a));
   const c = pick.f.cohort;
+  // The month is counted for the form USCIS's record names (an I-526E on an EB-5 case), so the line says that one.
+  const form = pick.f.form && pick.f.form !== "USCIS" ? pick.f.form : pick.r.form;
   const month = monthYear(c.month) ?? c.month;
   const shown = shownStatus(pick.r.watch, pick.f.seen);
   const standing = shown ? standingOfGroup(shown.grp) : null;
   return {
-    line: `${progressShare(c.decided, c.counted)} of the ${pick.r.form}s filed online in ${month} are decided.${yoursClause(standing, 1 - c.decided, c.counted)}`,
+    line: `${progressShare(c.decided, c.counted)} of the ${form}s filed online in ${month} are decided.${yoursClause(standing, 1 - c.decided, c.counted)}`,
     share: c.decided,
     standing,
     rows: [
@@ -282,7 +284,7 @@ function peersFrom(
       },
     ],
     source: "Our daily check of USCIS's Case Status page",
-    href: `/uscis-processing-times/${pick.r.form.toLowerCase()}`,
+    href: `/uscis-processing-times/${form.toLowerCase()}`,
   };
 }
 

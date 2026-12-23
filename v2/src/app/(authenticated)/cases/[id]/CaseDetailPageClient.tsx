@@ -375,7 +375,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
     setIsUpdating(true);
     try {
       const result = await reopenCaseMutation({ id: caseId });
-      toast.success(`Case reopened: ${formatCaseStatus(result.newCaseStatus)} (${formatProgressStatus(result.newProgressStatus)})`);
+      toast.success(`Case reopened: ${formatCaseStatus(result.newCaseStatus, caseData ? petitionFormOf(caseData) : undefined)} (${formatProgressStatus(result.newProgressStatus)})`);
     } catch (error) {
       handleOperationError(error, {
         userMessage: "Couldn’t reopen the case. Try again.",
@@ -676,7 +676,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
             })()
           ) : (
             <>
-              <CaseStageBadge stage={caseData.caseStatus} />
+              <CaseStageBadge stage={caseData.caseStatus} petitionForm={petitionFormOf(caseData)} />
               <ProgressStatusBadge status={shownStatus.progressStatus} waitingDaysLeft={shownStatus.waitingDaysLeft} />
             </>
           )}
@@ -695,7 +695,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
         </div>
 
         {!isClosed && !mine && kind === "green-card" && !PERSONAL_ONLY_BASES.has(caseBasisOf(caseData)) ? (
-          <StageProgress caseStatus={caseData.caseStatus} path={greenCardPathOf(caseData)} road={road} />
+          <StageProgress caseStatus={caseData.caseStatus} path={greenCardPathOf(caseData)} road={road} petitionForm={petitionFormOf(caseData)} />
         ) : null}
       </header>
 

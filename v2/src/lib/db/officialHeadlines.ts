@@ -148,7 +148,7 @@ async function uscisMedian(form: "I-140" | "I-129", href: string): Promise<Offic
     when: `Quarter ended ${through}`,
     href,
     kind: "official",
-    span: { days: Math.round(m.medianMonths * DAYS_A_MONTH), steps: MEDIAN_STEPS[form], name: "USCIS's median", value: `${m.medianMonths} months` },
+    span: { days: Math.round(m.medianMonths * DAYS_A_MONTH), steps: MEDIAN_STEPS[form], name: "USCIS's median, premium and regular together", value: `${m.medianMonths} months` },
     ...(series.length >= 3 ? { trend: { points: series, goodWhen: "down" as const, per: "quarter" as const } } : {}),
   };
 }

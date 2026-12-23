@@ -241,6 +241,10 @@
       "day": "2026-12-22",
       "reason": "How much is premium processing, how many days does it give, and which forms have it? Every form 8 CFR 106.4 gives a period (the I-129, the I-140 by class, the I-539, the I-765) side by side: its business days, the day the clock starts, the I-907 fee, DHS's refund count, and a calculator for any of the periods. The I-140 guide explains one form step by step, and each form's page shows our sample's premium figures for that form alone."
     },
+    "/uscis-filing-fees": {
+      "day": "2026-12-22",
+      "reason": "What does USCIS charge to file my form? Every form's fee in one table, paper beside online, with its entry in USCIS's schedule and the day it was read. /tools/green-card-fees adds up one employment green card (the I-140, the I-485, the family) and says who pays; it has no citizenship, family, status, waiver, adoption or investor form. Each form's processing time page shows that form's fee alone."
+    },
     "/eb-1-green-card": {
       "day": "2026-12-22",
       "reason": "How long does an EB-1 take, and which of the three is mine? USCIS's posted I-140 time for EB-1A, EB-1B and EB-1C, its approvals by kind, what each asks for under 8 CFR 204.5, and the newest bulletin's EB-1 cutoffs. The I-140 page lists every category's posted time without the three's requirements or the line."

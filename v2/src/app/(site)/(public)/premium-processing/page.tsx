@@ -57,6 +57,7 @@ const NEXT = [
   { href: PREMIUM_GUIDE, label: "Premium processing on an I-140, step by step" },
   { href: "/tools/i140-calculator", label: "The I-140 wait without premium processing" },
   { href: "/tools/green-card-fees", label: "Every fee from PERM to the green card" },
+  { href: "/uscis-filing-fees", label: "What USCIS charges to file each form" },
   { href: "/uscis-case-status", label: "Look up a receipt and see where its premium clock stands" },
 ] as const;
 

@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { ShareMyCasesButton, useCaseCards } from "@/components/share/ShareMyCasesButton";
 import { CasesAtAGlance } from "./CasesAtAGlance";
 import { DeleteBar, PickBox, SelectToDeleteProvider, SelectToggle, useSelectToDelete } from "./SelectToDelete";
+import { lowerFirst } from "@convex/lib/format";
 
 export interface MyCaseCard {
   _id: string;
@@ -48,7 +49,7 @@ export function MyCasesList({ cases: saved, onShowAll, today = readerToday() }: 
   // Each checkbox names its case the way its card does (caseNameOf), so two cases never both read "Select your case".
   const pickName = (c: MyCaseCard) => {
     const n = caseNameOf(c, cases);
-    return n.named ? n.title : `${n.title.charAt(0).toLowerCase()}${n.title.slice(1)}`;
+    return n.named ? n.title : lowerFirst(n.title);
   };
   return (
     <SelectToDeleteProvider value={picking}>
@@ -303,7 +304,7 @@ function RoadCard({ c, today, compact, kind, name }: { c: MyCaseCard; today: str
               </span>
             </span>
           ) : (
-            <KeepWhole>{`Open ${whose.charAt(0).toLowerCase()}${whose.slice(1)}`}</KeepWhole>
+            <KeepWhole>{`Open ${lowerFirst(whose)}`}</KeepWhole>
           )}{" "}
           <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
         </Link>

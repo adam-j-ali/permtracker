@@ -33,6 +33,7 @@ import { capGapWeekLines, optWeekLines } from "./optRoad";
 import { asylumWeekLines } from "./roadDays";
 import { countriesNamedIn, tpsWeekLines } from "./tps";
 import { workedLabel, type EmployerMove } from "../../src/lib/employerStages";
+import { lowerFirst } from "./format";
 
 /** What each road with no green card at its end says this week, by its kind: a date to act on, or nothing. */
 const OWN_ROAD_WEEK_LINES: Partial<Record<string, (c: DigestRoadCase, today: string, day: (iso: string) => string) => string[]>> = {
@@ -276,4 +277,3 @@ export function employerWeekLines(moves: readonly EmployerMove[] | undefined, to
     .map((m) => `${m.name}: ${m.sentence}, ${workedLabel(m.worked, (d) => formatWeekdayDay(d) ?? d)}.`);
 }
 
-const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);

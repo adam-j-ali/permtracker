@@ -64,3 +64,11 @@ export function formatDays(n: number): string {
 export function formatDollars(n: number): string {
   return `$${formatInt(Math.round(n))}`;
 }
+
+/**
+ * Words set inside a sentence: the first letter lowercased, unless they open with a name written in capitals. "Green
+ * card" becomes "green card" and "A job fair" becomes "a job fair"; "K-1 visa", "I-485" and "USCIS" stay as they are, and so does a lone letter ("U visa").
+ */
+export function lowerFirst(words: string): string {
+  return /^(?:[A-Z][A-Z0-9-]|[B-Z]\b)/.test(words) ? words : words.charAt(0).toLowerCase() + words.slice(1);
+}
