@@ -41,13 +41,16 @@ import {
 } from './tool-result-summary';
 import {
   extractPermissionRequest,
+  parseToolResultString,
   getConfirmationDuration,
   getConfirmationError,
   type PermissionRequestResult,
   type ConfirmationStatus,
   type ToolConfirmationState,
 } from '@/lib/ai/tool-confirmation-types';
+import { downloadIn } from '@/lib/cases/exportLink';
 import { InChatConfirmationCard } from './InChatConfirmationCard';
+import { ResultDownload } from './ResultDownload';
 import { ToolTrace } from './ToolTrace';
 
 interface ToolCallCardProps {
@@ -87,6 +90,9 @@ export function ToolCallCard({
   // What a web search found, as links under its fold.
   const webLinks = status === 'success' && tool === 'searchWeb' ? webResultLinks(result) : [];
 
+  // The file an export made.
+  const download = status === 'success' ? downloadIn(parseToolResultString(result)) : null;
+
   // Check if this is a permission request (returns true even when status is 'pending')
   const permissionRequest = result ? extractPermissionRequest(result) : null;
   const isAwaitingConfirmation = permissionRequest !== null;
@@ -107,6 +113,7 @@ export function ToolCallCard({
         ? (result ? summarizeToolResult(tool, result) : '') || 'Error occurred'
         : resultSummary;
     return (
+      <>
       <details
         className={cn(
           'group border-l-4 bg-card',
@@ -155,6 +162,8 @@ export function ToolCallCard({
         ) : null}
         <ToolTrace tool={tool} args={args} result={result} executedAt={executedAt} />
       </details>
+      {download ? <ResultDownload link={download} /> : null}
+      </>
     );
   }
 
@@ -301,6 +310,7 @@ function ToolCallWithConfirmation({
         changes={confirmation?.changes ?? stringLines(permissionRequest.preview?.changes)}
         warning={confirmation?.warning ?? permissionRequest.warning}
         resultMessage={confirmation?.resultMessage}
+        download={confirmation?.download}
         busy={busy}
       />
     );

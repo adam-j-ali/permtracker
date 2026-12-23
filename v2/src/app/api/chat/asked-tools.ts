@@ -22,6 +22,11 @@ const ASKS: readonly (readonly [words: RegExp, tools: readonly string[]])[] = [
   [/\b[cghip][\s-]?\d{3}[\s-]?\d{5}[\s-]?\d{4,}|\bby number\b/i, ["addCasesByNumber"]],
   [/\b(goal|road|journey|niw|national interest|self.?petition\w*|eb.?1a?|family|kind of case|working toward)\b/i, ["setRoadGoal"]],
   [/\b(documents?|files|uploads?|uploaded|label\w*|proof|proves?)\b/i, ["labelDocument"]],
+  [/\b(follow\w*|unfollow\w*|watch\w*|track\w*|alerts?|e?mail me|let me know|tell me when)\b/i, ["followCase", "followReceipt"]],
+  [/\b(export\w*|download\w*|csv|json|spreadsheets?|excel)\b/i, ["exportCases"]],
+  // Someone else on a case: an address in the message is one of the ways to ask.
+  [/\b(remind\w*|paralegal|recipients?|second person|copy|cc)\b|@/i, ["addReminderRecipient", "removeReminderRecipient"]],
+  [/\b(invit\w*|shar(?:e|es|ed|ing)|clients?|attorney|lawyer)\b|@/i, ["inviteClient"]],
 ];
 
 /** How many of the person's latest messages are read: "yes, do that" follows the message that named the change. */

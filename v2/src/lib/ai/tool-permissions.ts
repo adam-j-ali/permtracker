@@ -93,6 +93,9 @@ export const TOOL_PERMISSIONS: Partial<Record<ChatToolName, PermissionLevel>> = 
   addCasesByNumber: 'confirm',
   setRoadGoal: 'confirm', // Only a road with no step filled in
   labelDocument: 'confirm', // A label; the file isn't touched
+  followCase: 'confirm', // Emails to the account's own address
+  followReceipt: 'confirm', // The same
+  exportCases: 'confirm', // A link to the person's own file
 
   // Calendar tools (reversible)
   syncToCalendar: 'confirm',
@@ -116,6 +119,11 @@ export const TOOL_PERMISSIONS: Partial<Record<ChatToolName, PermissionLevel>> = 
   // DESTRUCTIVE - Always ask, even in AUTO mode
   // These tools cause irreversible changes
   // ==========================================================================
+
+  // An email to someone else, or taking them off: a yes on the card every time, in auto mode too
+  addReminderRecipient: 'destructive',
+  removeReminderRecipient: 'destructive',
+  inviteClient: 'destructive',
 
   // Permanent deletion
   deleteCase: 'destructive',

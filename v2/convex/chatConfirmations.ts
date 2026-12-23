@@ -19,10 +19,11 @@
  *   because the values on it were chosen against the old case.
  */
 import { v, ConvexError } from "convex/values";
-import { mutation } from "./_generated/server";
+import { mutation, query } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { getCurrentUserId } from "./lib/auth";
+import { chatInvitesOpen } from "./lib/chatInvites";
 import { rateLimiter } from "./rateLimitConfig";
 import { MS_PER_DAY, MS_PER_MINUTE } from "./lib/time";
 
@@ -32,6 +33,12 @@ export const CONFIRMATION_TTL_MS = MS_PER_DAY;
 export const STUCK_RUN_MS = 5 * MS_PER_MINUTE;
 /** An identical change made this recently isn't made again by a new card. */
 export const REPEAT_WINDOW_MS = 10 * MS_PER_MINUTE;
+
+/**
+ * Changes that may be made again at once: following and stopping put a switch where the card says, so follow, stop,
+ * follow is three real changes, and an export only hands over its link again.
+ */
+const REPEATABLE: ReadonlySet<string> = new Set(["followCase", "followReceipt", "exportCases"]);
 
 const MAX_ARGS_CHARS = 120_000;
 const MAX_DESCRIPTION_CHARS = 4_000;
@@ -62,6 +69,13 @@ async function byToolCall(
     .withIndex("by_user_tool_call", (q) => q.eq("userId", userId).eq("toolCallId", toolCallId))
     .first();
 }
+
+/** Whether the chat may invite someone else to a case yet (lib/chatInvites.ts). */
+export const invitesOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => chatInvitesOpen(),
+});
 
 /** Record a card the chat is about to show. Idempotent per toolCallId. */
 export const issue = mutation({
@@ -186,6 +200,7 @@ export const claim = mutation({
         .query("chatConfirmations")
         .withIndex("by_user_hash", (q) => q.eq("userId", userId).eq("argsHash", row!.argsHash))
         .order("desc")) {
+        if (REPEATABLE.has(row!.toolName)) break;
         if (other._id === row!._id) continue;
         if (other.status === "done" && other.finishedAt !== undefined && now - other.finishedAt < REPEAT_WINDOW_MS) {
           await ctx.db.patch(row!._id, { status: "done", result: other.result, finishedAt: now });

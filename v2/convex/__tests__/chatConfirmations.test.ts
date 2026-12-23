@@ -4,7 +4,7 @@
  * Oct 12 2026: one change got two cards, both ran, and the approval route ran
  * whatever the browser sent. These pin the rules that replaced that.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   advanceTime,
   createAuthenticatedContext,
@@ -56,6 +56,35 @@ describe("chatConfirmations", () => {
     const claimed = await owner.mutation(api.chatConfirmations.claim, { toolCallId: "tc-2" });
     expect(claimed).toMatchObject({ ok: true, toolName: "updateCase" });
     if (claimed.ok) expect(JSON.parse(claimed.args)).toEqual({ id: "x", pwdFilingDate: "2026-01-05" });
+  });
+
+  it("follows, stops and follows again within minutes, each a real change", async () => {
+    const { owner } = await seed();
+    const run = async (id: string, argsHash: string) => {
+      await owner.mutation(api.chatConfirmations.issue, card(id, { toolName: "followCase", argsHash }));
+      const claimed = await owner.mutation(api.chatConfirmations.claim, { toolCallId: id });
+      await owner.mutation(api.chatConfirmations.finish, { toolCallId: id, ok: true, result: "Done." });
+      return claimed.ok;
+    };
+    expect([await run("f-1", "on"), await run("f-2", "off"), await run("f-3", "on")]).toEqual([true, true, true]);
+  });
+
+  it("never sends the same invitation twice within minutes", async () => {
+    const { owner } = await seed();
+    await owner.mutation(api.chatConfirmations.issue, card("i-1", { toolName: "inviteClient" }));
+    await owner.mutation(api.chatConfirmations.claim, { toolCallId: "i-1" });
+    await owner.mutation(api.chatConfirmations.finish, { toolCallId: "i-1", ok: true, result: "Sent." });
+    await owner.mutation(api.chatConfirmations.issue, card("i-2", { toolName: "inviteClient" }));
+    expect(await owner.mutation(api.chatConfirmations.claim, { toolCallId: "i-2" })).toMatchObject({ ok: false, reason: "already_done" });
+  });
+
+  it("keeps invitations from the chat closed unless the switch says on", async () => {
+    const { owner } = await seed();
+    vi.stubEnv("CHAT_INVITES_OPEN", "yes");
+    expect(await owner.query(api.chatConfirmations.invitesOpen, {})).toBe(false);
+    vi.stubEnv("CHAT_INVITES_OPEN", "on");
+    expect(await owner.query(api.chatConfirmations.invitesOpen, {})).toBe(true);
+    vi.unstubAllEnvs();
   });
 
   it("refuses a card nobody issued, and another account's card", async () => {

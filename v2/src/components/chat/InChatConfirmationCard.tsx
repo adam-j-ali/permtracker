@@ -34,6 +34,8 @@ import {
   TOOL_ICONS,
 } from './tool-icons';
 import type { ConfirmationStatus } from '@/lib/ai/tool-confirmation-types';
+import type { DownloadLink } from '@/lib/cases/exportLink';
+import { ResultDownload } from './ResultDownload';
 
 // Re-export for backwards compatibility
 export type { ConfirmationStatus };
@@ -69,6 +71,8 @@ export interface InChatConfirmationCardProps {
   warning?: string;
   /** After it ran: what was saved, read back by the server */
   resultMessage?: string;
+  /** After it ran: the file it made */
+  download?: DownloadLink | null;
   /** A reply is streaming: the buttons wait until it ends */
   busy?: boolean;
 }
@@ -161,6 +165,7 @@ export function InChatConfirmationCard({
   changes,
   warning,
   resultMessage,
+  download,
   busy = false,
 }: InChatConfirmationCardProps) {
   const toolColor = getToolColor(toolName);
@@ -373,6 +378,8 @@ export function InChatConfirmationCard({
           )}
         </AnimatePresence>
         </div>
+
+        {status === 'done' && download ? <ResultDownload link={download} /> : null}
 
         {/* Action buttons */}
         <AnimatePresence initial={false}>
