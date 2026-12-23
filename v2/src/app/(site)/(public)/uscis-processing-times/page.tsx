@@ -283,7 +283,7 @@ export default async function UscisProcessingTimesPage() {
 
   const barRows: BarRow[] = keyRows.map(({ spec, row }) => ({
     key: `${row.form}|${row.title}`,
-    href: searchOn() && quarter ? searchRows("uscis-form-quarters", { form: row.form, fy: String(quarter.fy), quarter: String(quarter.quarter) }) : undefined,
+    href: searchOn() && quarter ? searchRows("uscis-form-quarters", { form: row.form, line: row.title, fy: String(quarter.fy), quarter: String(quarter.quarter) }) : undefined,
     label: spec.label,
     sub: row.pending !== null ? `${row.pending.toLocaleString("en-US")} pending, ${(row.completed ?? 0).toLocaleString("en-US")} decided in the quarter` : undefined,
     value: row.medianMonths,
