@@ -225,12 +225,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
       <CrumbData path={path} name={`USCIS receipt block ${block}`} />
       {dataset ? <JsonLdScript schema={dataset} /> : null}
       <div className="pt-10 sm:pt-12" />
-      <p className="text-base">
-        <Link href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center">
-          USCIS receipt blocks
-        </Link>
-      </p>{" "}
-      <header className="mt-3">
+      <header>
         <h1 className={PAGE_TITLE}>
           USCIS receipt block <span className="font-mono">{block}</span>
         </h1>{" "}
