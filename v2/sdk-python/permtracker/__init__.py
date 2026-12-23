@@ -361,6 +361,15 @@ class PermTracker:
         at one office, center or consulate."""
         return self.get("/timelines", {"office": office, "consulate": consulate, "basis": basis, "step": step, "time": time, "countedBy": countedBy, "view": view, "center": center})
 
+    def record_lists(self) -> Answer:
+        """Every list of records the search holds, each with its fields."""
+        return self.get("/records")
+
+    def records(self, list: str, **filters: Any) -> Answer:
+        """One list's rows, or its counts: each field's key filters, by counts (four fields at most), sort
+        (field-asc or field-desc), q finds words in the names, page and per turn the pages."""
+        return self.get("/records/" + urllib.parse.quote(list, safe=""), filters)
+
     def accuracy(self) -> Answer:
         """How close PERM Tracker's own estimates land, graded against what DOL and the State Department did."""
         return self.get("/accuracy")

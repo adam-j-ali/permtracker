@@ -1045,6 +1045,69 @@ const step = z
   })
   .describe("How long one step took for the people who reported it.");
 
+const recordValue = z.union([z.string(), z.number(), z.null()]);
+
+export const RecordListsSchema = z
+  .looseObject({
+    lists: z
+      .array(
+        z.looseObject({
+          list: z.string().describe("The list's key, for /records/{list}."),
+          name: z.string().describe("Its name."),
+          one: z.string().describe("What one row is."),
+          many: z.string().describe("The word for more than one row."),
+          shelf: z.string().describe("The heading it sits under."),
+          source: z.string().describe("Where its rows come from and what they count."),
+          groupsAtMost: z.number().int().describe("The most fields one count groups by."),
+          fields: z
+            .array(
+              z.looseObject({
+                key: z.string().describe("The argument's name."),
+                label: z.string().describe("What the field is."),
+                kind: z.enum(["text", "number", "date", "choice", "page"]).describe("text: any part of a word. number: a number or a range like 10..500. date: a day, month, year or range. choice: one value or several, comma-joined. page: a page's slug."),
+                unit: z.string().optional().describe("How a number reads."),
+                choices: z.array(z.looseObject({ value: z.string().describe("What to send."), label: z.string().describe("Its words.") }).describe("One choice.")).optional().describe("A choice's values."),
+                choiceCount: z.number().int().optional().describe("How many values, when too many to list."),
+                note: z.string().optional().describe("What else to send."),
+                groups: z.boolean().describe("Whether `by` takes it."),
+                column: z.boolean().describe("Whether rows carry it."),
+              }).describe("One field."),
+            )
+            .describe("Its fields."),
+        }).describe("One list."),
+      )
+      .describe("Every list of records."),
+  })
+  .describe("Every list of records the search holds.");
+
+export const RecordSearchSchema = z
+  .looseObject({
+    list: z.string().describe("The list read."),
+    name: z.string().describe("Its name."),
+    by: z.array(z.string()).describe("The fields counted by; empty for rows."),
+    sort: z.string().describe("The order, as field-asc or field-desc; n is the count in a grouped view."),
+    page: z.number().int().describe("This page."),
+    perPage: z.number().int().describe("The most rows a page holds here."),
+    pages: z.number().int().describe("Pages that can be read."),
+    matches: z.number().int().describe("Rows, or groups, that match."),
+    total: z
+      .looseObject({
+        records: z.number().int().describe("Records behind every match."),
+        sums: z.record(z.string(), z.number()).describe("Each summed field's total over every match."),
+        wait: z
+          .looseObject({ middle: z.number().describe("The middle wait in days."), p90: z.number().describe("Nine in ten waited this many days or less.") })
+          .nullable()
+          .optional()
+          .describe("On a list of waits: over every match, null with too few to read."),
+      })
+      .describe("Over every match, not the page."),
+    rows: z
+      .array(z.record(z.string(), recordValue).describe("A row's field values, or a group's values, count (n) and figures; url is its page."))
+      .describe("One page."),
+    refused: z.array(z.string()).describe("What was left out or narrowed, in words."),
+  })
+  .describe("One page of a list's rows, or its counts.");
+
 export const TimelinesSchema = z
   .looseObject({
     scope: z.enum(["all", "office", "consulate", "places"]).describe("all: every reported case. office: one USCIS office. consulate: one consulate. places: the figures by place (view=places)."),

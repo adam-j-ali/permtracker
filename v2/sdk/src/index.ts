@@ -692,6 +692,19 @@ export class PermTracker {
     return this.get("/timelines", { office: by.office, consulate: by.consulate, basis: by.basis, step: by.step, time: by.time, countedBy: by.countedBy, view: by.view, center: by.center });
   }
 
+  /** Every list of records the search holds, each with its fields. */
+  recordLists(): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/records");
+  }
+
+  /**
+   * One list's rows, or its counts: send each field's key to filter, `by` to count (four fields at most), `sort`
+   * (field-asc or field-desc), `q` for words in the names, `page` and `per`.
+   */
+  records(list: string, by: Record<string, string | number | undefined> = {}): Promise<Answer<Record<string, unknown>>> {
+    return this.get(`/records/${encodeURIComponent(list)}`, by);
+  }
+
   /** How close PERM Tracker's own estimates land, graded against what DOL and the State Department did. */
   accuracy(): Promise<Answer<Record<string, unknown>>> {
     return this.get("/accuracy");

@@ -49,6 +49,7 @@ import { logShapeMiss } from "./mcpLog";
 import { ASSISTANT_TOOLS, operationOf, toolParams, type ToolArgs } from "./mcpTools";
 import { API_VERSION, TOOL_ENDPOINTS, toolName, type EndpointDoc, type ParamDoc } from "./openapi";
 import { findCases, readBulletin, readCase, readEntity, readEstimate, readQueue, searchEntities, type ReadResult } from "./reads";
+import { readRecordLists, searchRecordList } from "./recordReads";
 import { lookupSoc } from "./socLookup";
 import { lookupAnswer } from "./answerLookup";
 import { ANONYMOUS_ACCOUNT, checkAllowance, countCall, takeMinute } from "./usage";
@@ -185,6 +186,12 @@ const RUNNERS: Record<string, (a: ToolArgs) => Promise<ReadResult<unknown>>> = {
   getUscisRfeRates: (a) => readUscisRfeRates(str(a.visa), str(a.time)),
   getUscisQuarterlyFigures: (a) => readUscisQuarterlyFigures(str(a.family)),
   getUscisProcessingTimes: (a) => readUscisProcessingTimes({ form: str(a.form), office: str(a.office) }),
+  listRecordLists: () => readRecordLists(),
+  searchRecords: (a) =>
+    searchRecordList(
+      String(a.list ?? ""),
+      new URLSearchParams(["filters", "by", "sort", "q", "page"].flatMap((k) => (str(a[k]) === null ? [] : [[k, str(a[k])!]]))),
+    ),
   getTimelines: (a) => readTimelines({ office: str(a.office), consulate: str(a.consulate), center: str(a.center), view: str(a.view), basis: str(a.basis), step: str(a.step), time: str(a.time), countedBy: str(a.countedBy) }),
   getAccuracy: () => readAccuracy(),
 };
