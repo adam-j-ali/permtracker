@@ -1,8 +1,9 @@
-import { parseISO, isAfter, differenceInDays, formatISO, isValid } from 'date-fns';
+import { parseISO, isAfter, differenceInDays, isValid } from 'date-fns';
 import type { ValidationResult, ValidationIssue, CaseData } from '../types';
 import { createValidationResult } from '../types';
 import { calculateETA9089Expiration } from '../calculators/eta9089';
 import { FILING_WINDOW_WAIT_DAYS, FILING_WINDOW_CLOSE_DAYS, ETA9089_EXPIRATION_DAYS } from '../constants';
+import { formatUTC } from '../dates/dateUtils';
 import { pwdBearing } from '../dates/pwdValidity';
 import { inWords } from '../utils/validation';
 
@@ -242,10 +243,9 @@ export function validateETA9089(
 
     // Skip if certification date is invalid (already caught above)
     if (isValid(certificationDate)) {
-      const expectedExpirationDate = calculateETA9089Expiration(certificationDate);
-      const expectedExpiration = formatISO(expectedExpirationDate, {
-        representation: 'date',
-      });
+      // Counted and written in UTC, as the cascade does: from the reader's own midnight, 179 days over the November
+      // clock change ended an hour short and named the day before.
+      const expectedExpiration = formatUTC(calculateETA9089Expiration(new Date(eta9089_certification_date)));
 
       if (expectedExpiration !== eta9089_expiration_date) {
         warnings.push({

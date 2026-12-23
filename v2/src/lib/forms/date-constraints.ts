@@ -20,6 +20,7 @@
  * 30, 60, 37 and 30 days before the expiry.
  */
 
+import { easternDay } from "@convex/lib/time";
 import { auditLetterDue } from "@convex/lib/perm/deadlines/auditAnswer";
 import { addDays, subDays, format, parseISO } from "date-fns";
 import type { CaseFormData } from "./case-form-schema";
@@ -793,6 +794,5 @@ export function isEta9089WindowOpen(values: Partial<CaseFormData>): boolean {
   const windowOpenDate = getEta9089WindowOpenDate(values);
   if (!windowOpenDate) return false;
 
-  const todayStr = format(new Date(), "yyyy-MM-dd");
-  return todayStr >= windowOpenDate;
+  return easternDay() >= windowOpenDate;
 }

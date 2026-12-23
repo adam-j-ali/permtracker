@@ -7,8 +7,7 @@
  */
 
 import { differenceInDays, parseISO, format } from "date-fns";
-import { daysBetween } from "@convex/lib/time";
-import { readerToday } from "../readerToday";
+import { daysBetween, easternDay } from "@convex/lib/time";
 import { getLastRecruitmentDate, calculateFilingWindowFromCase, countBusinessDays, additionalStepsTaken, isProfessionalRecruitmentComplete, secondAdInJournal } from "../perm";
 
 // ============================================================================
@@ -201,10 +200,10 @@ function buildSimpleStepStatus(date: string | undefined): { complete: boolean; d
 export function calculateRecruitmentStatus(
   data: RecruitmentCaseData
 ): RecruitmentStatus {
-  // The reader's own day, compared and counted as days. Measured from this moment to a date's midnight, the count fell
+  // DOL's day (Eastern), where the application is filed, compared and counted as days. Measured from this moment to a date's midnight, the count fell
   // a day short of the case page's other counts after midnight (18 beside the Next up box's 19), and the window's last
   // day read "Filing window closed" from its first minute.
-  const today = readerToday();
+  const today = easternDay();
 
   // -------------------------------------------------------------------------
   // Step 1: Check mandatory steps

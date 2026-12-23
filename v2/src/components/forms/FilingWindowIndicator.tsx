@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { ToneBadge } from "@/components/ui/badge";
 import { WarningIcon as AlertTriangle } from "@phosphor-icons/react";
 import { format, parseISO, differenceInDays } from "date-fns";
+import { easternDay } from "@/lib/time";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 // ============================================================================
@@ -82,8 +83,7 @@ function getProgressPercentage(window: FilingWindowData): number {
     return 0;
   }
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = parseISO(easternDay());
   const openDate = parseISO(window.opensOn);
   const closeDate = parseISO(window.closesOn);
 

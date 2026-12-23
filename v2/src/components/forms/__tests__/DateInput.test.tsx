@@ -14,7 +14,7 @@
  * Visual styling verified via Storybook and manual QA.
  */
 
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { screen, fireEvent } from "@testing-library/react";
 import { renderWithProviders } from "../../../../test-utils/render-utils";
 import { DateInput } from "../DateInput";
@@ -342,5 +342,27 @@ describe("the date box's buttons are full-height targets", () => {
     // Side by side, never one over the other: the clear button at the edge, the calendar 32px in.
     expect(clear.className).toContain("right-0");
     expect(cal.className).toContain("right-8");
+  });
+
+  describe("a Sunday-only box", () => {
+    afterEach(() => vi.useRealTimers());
+
+    // The box offers every seventh day from its earliest one, so that day has to be a Sunday.
+    it.each([
+      ["Wednesday at 8:30 PM Eastern, already Thursday in UTC", "2026-12-24T01:30:00Z", "2026-12-20"],
+      ["Thursday at noon", "2026-12-24T17:00:00Z", "2026-12-27"],
+      ["Sunday at 9 PM Eastern, already Monday in UTC", "2026-12-28T02:00:00Z", "2026-12-27"],
+      ["the evening the clocks go back", "2026-11-02T02:00:00Z", "2026-11-01"],
+    ])("counts from a Sunday on %s", (_when, now, sunday) => {
+      vi.useFakeTimers({ now: new Date(now), toFake: ["Date"] });
+      renderWithProviders(<DateInput name="sundayAdFirstDate" sundayOnly />);
+      expect(getDateInput().min).toBe(sunday);
+      expect(new Date(`${getDateInput().min}T00:00:00Z`).getUTCDay()).toBe(0);
+    });
+
+    it("moves an earliest day up to its Sunday, over a year's end", () => {
+      renderWithProviders(<DateInput name="sundayAdFirstDate" sundayOnly minDate="2026-12-29" />);
+      expect(getDateInput().min).toBe("2027-01-03");
+    });
   });
 });

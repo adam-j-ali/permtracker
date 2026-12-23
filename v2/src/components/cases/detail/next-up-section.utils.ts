@@ -33,7 +33,7 @@ import {
 import { getUrgencyLevelExtended, type UrgencyLevelExtended } from "@/lib/status/urgency";
 import type { AdditionalRecruitmentMethod } from "@/lib/shared/types";
 import { readerToday } from "@/lib/readerToday";
-import { MS_PER_DAY } from "@/lib/time";
+import { daysBetween, easternDay } from "@/lib/time";
 
 // ============================================================================
 // TYPES
@@ -153,24 +153,11 @@ function buildFilingWindowInput(caseData: NextUpCaseData) {
 // ============================================================================
 
 /**
- * The reader's own calendar date, at UTC midnight, so it compares with ISO
- * dates (which parse as UTC midnight). Taking the UTC date instead made the
- * count a day short every evening in the Americas, after about 8 PM Eastern.
+ * Calendar days until a date, negative once it's past. Counted from the reader's own day, or from DOL's (Eastern) for
+ * what's filed or answered in FLAG, as the reminder emails count it (DEADLINE_TIMEZONE_RULES).
  */
-function getTodayUTC(): Date {
-  const now = new Date();
-  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
-}
-
-/**
- * Calculate days until a target date from today (UTC-normalized).
- * Returns negative number if date is in the past.
- */
-function calculateDaysUntil(dateStr: string): number {
-  const today = getTodayUTC();
-  const targetDate = new Date(dateStr);
-  targetDate.setUTCHours(0, 0, 0, 0);
-  return Math.floor((targetDate.getTime() - today.getTime()) / MS_PER_DAY);
+function calculateDaysUntil(dateStr: string, today: string = readerToday()): number {
+  return daysBetween(today, dateStr);
 }
 
 /**
@@ -316,7 +303,7 @@ export function getUrgencyLevel(daysUntil: number): UrgencyLevel {
 
 /** DOL's audit letter, still to be answered by `due`. */
 function answerTheAudit(due: string): NextAction {
-  const daysUntil = calculateDaysUntil(due);
+  const daysUntil = calculateDaysUntil(due, easternDay());
   return {
     action: "Answer the audit",
     description: `Audit answer due ${formatDaysText(daysUntil)}`,
@@ -347,10 +334,10 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
 
   // Check for active RFI/RFE first (highest priority). With an audit open too, the sooner of the two is next.
   const activeRfi = findActiveEntry(caseData.rfiEntries);
-  const audit = openAudit(caseData, readerToday());
+  const audit = openAudit(caseData, easternDay());
   if (activeRfi) {
     if (audit && activeRfi.responseDueDate && audit.due < activeRfi.responseDueDate) return answerTheAudit(audit.due);
-    const daysUntil = calculateDaysUntil(activeRfi.responseDueDate);
+    const daysUntil = calculateDaysUntil(activeRfi.responseDueDate, easternDay());
     return {
       action: "Respond to RFI",
       description: `RFI response due ${formatDaysText(daysUntil)}`,
@@ -509,7 +496,7 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
   // Filing window check (30-day quiet period)
   const filingWindow = calculateFilingWindowFromCase(buildFilingWindowInput(caseData));
   if (filingWindow) {
-    const daysUntilOpens = calculateDaysUntil(filingWindow.opens);
+    const daysUntilOpens = calculateDaysUntil(filingWindow.opens, easternDay());
     if (daysUntilOpens > 0) {
       return {
         action: "Wait for filing window",
@@ -534,7 +521,7 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
   const denial = denialReviewStep(caseData);
   if (denial) {
     const due = denialReviewDeadline(caseData);
-    const daysUntil = due ? calculateDaysUntil(due.date) : 0;
+    const daysUntil = due ? calculateDaysUntil(due.date, easternDay()) : 0;
     switch (denial) {
       case "request-review":
         return {

@@ -55,6 +55,10 @@ def main() -> int:
     check("one ending a month short doesn't: the quarter gets no count, never 0",
           not b.file_covers("2026-08-31", "2026-09-30") and not b.file_covers(None, "2026-09-30"))
 
+    check("a quarter ending on an observed holiday is whole the day before", b.finished_quarter("2027-12-30") == (2028, 1))
+    check("one ending on a Sunday is whole on its Friday", b.finished_quarter("2024-06-28") == (2024, 3))
+    check("one with a working day left isn't, so the last is reported", b.finished_quarter("2026-12-30") == (2026, 4))
+
     print(f"\n{FAILED} failed")
     return 1 if FAILED else 0
 
