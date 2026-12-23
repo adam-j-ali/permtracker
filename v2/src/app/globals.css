@@ -4,6 +4,12 @@
 /* Tests and docs ship nothing, so a class named only there isn't built into the site's stylesheet. */
 @source not "../**/__tests__";
 @source not "../../docs";
+/* Nor do stories, fixtures, test helpers or scripts: a class named only in a saved government page isn't ours. */
+@source not "../**/*.stories.tsx";
+@source not "../../convex/**/__fixtures__";
+@source not "../../scripts";
+@source not "../../test-utils";
+@source not "../../tests";
 
 @custom-variant dark (&:is(.dark *));
 
