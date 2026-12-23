@@ -10,6 +10,7 @@
 
 import type { FunctionArgs } from "convex/server";
 import type { api } from "@convex/_generated/api";
+import { pickWorkVisaFields, type WorkVisaSent } from "@convex/lib/perm/workVisa";
 
 export type ImportCaseArgs = FunctionArgs<typeof api.cases.importCases>["cases"][number];
 
@@ -133,6 +134,8 @@ export function toImportCaseArgs(c: Record<string, unknown>): ImportCaseArgs {
     usEntryDate: pick("usEntryDate"),
     cardProducedDate: pick("cardProducedDate"),
     cardReceivedDate: pick("cardReceivedDate"),
+    // An H-1B, H-2 or CW-1 case: its kind, dates and numbers
+    ...pickWorkVisaFields(c as WorkVisaSent),
     // Requests and notes
     rfiEntries: pick("rfiEntries"),
     rfeEntries: pick("rfeEntries"),

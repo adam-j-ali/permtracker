@@ -379,7 +379,23 @@ const callerCalendarEventIds = caseTable.fields.calendarEventIds.pick(
  * The server stamps `markedAsDuplicateAt` from `duplicateOf`.
  */
 const caseCreateArgs = {
-  ...caseInput.omit("markedAsDuplicateAt").partial().fields,
+  ...caseInput
+    .omit(
+      "markedAsDuplicateAt",
+      // What the app writes on a case itself: a new one starts without them, so sending one is refused, never dropped.
+      "liveStatus",
+      "liveStatusSeenAt",
+      "liveStatusChangedAt",
+      "liveStatusIsFinal",
+      "watchEnabled",
+      "eta9089CertificationFrom",
+      "householdOf",
+      "householdRole",
+      "derivative",
+      "ownVisa",
+      "ownCase",
+    )
+    .partial().fields,
   calendarEventIds: callerCalendarEventIds,
 };
 
@@ -2728,6 +2744,166 @@ const importedRequestEntry = v.object({
 /** An RFE entry as an import file carries it: an RFI's fields and the form the request is on (the table's own). */
 const importedRfeEntry = importedRequestEntry.extend({ form: caseTable.fields.rfeEntries.element.fields.form });
 
+/** A note as an import file carries it: the table's own, its status optional. */
+const caseNoteFields = caseTable.fields.notes.element.fields;
+const importedNote = v.object({ ...caseNoteFields, status: v.optional(caseNoteFields.status) });
+
+/** One case as an import file carries it: every field here is stored, but `jobTitle` (createKeepsEveryField.test.ts). */
+export const importedCase = v.object({
+  // Older export formats: the beneficiary is required, the position
+  // isn't, entries may lack `createdAt`, an RFI or RFE note may arrive
+  // as `reason`, and a note's status is pending or done.
+  employerName: v.string(),
+  beneficiaryIdentifier: v.string(),
+  ...caseInput
+    .pick(
+      "positionTitle",
+      "caseStatus",
+      "progressStatus",
+      "priorityLevel",
+      "isFavorite",
+      "isPinned",
+      "isProfessionalOccupation",
+      "calendarSyncEnabled",
+      "showOnTimeline",
+      "pwdFilingDate",
+      "pwdDeterminationDate",
+      "pwdExpirationDate",
+      "pwdRfiReceivedDate",
+      "pwdRfiDueDate",
+      "pwdRfiSubmittedDate",
+      "pwdCaseNumber",
+      "pwdWageAmount",
+      // The wage the employer offers: left out, and said, while OFFERED_WAGE_OPEN is off
+      "offeredWageAmount",
+      "pwdWageLevel",
+      "jobOrderStartDate",
+      "jobOrderEndDate",
+      "sundayAdFirstDate",
+      "sundayAdSecondDate",
+      "sundayAdNewspaper",
+      "sundayAdSecondInJournal",
+      "sundayAdJournalName",
+      "additionalRecruitmentStartDate",
+      "additionalRecruitmentEndDate",
+      "eta9089FilingDate",
+      "eta9089CertificationDate",
+      "eta9089ExpirationDate",
+      "eta9089CaseNumber",
+      "i140FilingDate",
+      "i140ReceiptDate",
+      "i140ReceiptNumber",
+      "i140ApprovalDate",
+      "i140DenialDate",
+      "caseNumber",
+      "internalCaseNumber",
+      "employerFein",
+      "socCode",
+      "socTitle",
+      "jobOrderState",
+      "noticeOfFilingStartDate",
+      "noticeOfFilingEndDate",
+      "recruitmentApplicantsCount",
+      "recruitmentSummaryCustom",
+      "recruitmentNotes",
+      "eta9089AuditDate",
+      "eta9089AuditDueDate",
+      "eta9089AuditResponseDate",
+      "eta9089DenialDate",
+      "eta9089ReconsiderationDate",
+      "eta9089ReconsiderationDeniedDate",
+      "eta9089BalcaRequestDate",
+      "i140Category",
+      "i140PremiumProcessing",
+      "i140I907ReceivedDate",
+      "retainedPriorityDate",
+      "i140ServiceCenter",
+      "progressStatusOverride",
+      "tags",
+      "jobDescriptionPositionTitle",
+      "jobDescription",
+      // A family-based case (export v4)
+      "caseBasis",
+      "familyCategory",
+      "i130FilingDate",
+      "i130ReceiptDate",
+      "i130ReceiptNumber",
+      "i130ApprovalDate",
+      "i130DenialDate",
+      // Past the I-140 (export v3)
+      "greenCardPath",
+      "caseType",
+      "h1bRecapturedDays",
+      ...WORK_VISA_TEXT_FIELDS,
+      "ebCategory",
+      "countryOfBirth",
+      "chargeabilityCountry",
+      "i485FilingDate",
+      "i485ReceiptDate",
+      "i485ReceiptNumber",
+      // The I-485's Supplement J (taken only while I485J_RECEIPTS_OPEN is on)
+      "i485jReceiptNumber",
+      "i485BiometricsDate",
+      "i485InterviewDate",
+      "i485ApprovalDate",
+      "i485DenialDate",
+      "eadFilingDate",
+      "eadReceiptNumber",
+      "eadApprovalDate",
+      "apFilingDate",
+      "apReceiptNumber",
+      "apApprovalDate",
+      "nvcReceivedDate",
+      "ds260SubmittedDate",
+      "consularInterviewDate",
+      "cardProducedDate",
+      "cardReceivedDate",
+      // The consular path, finished (export v5)
+      "nvcWelcomeLetterDate",
+      "nvcFeesPaidDate",
+      "nvcDocumentarilyCompleteDate",
+      "consularInterviewLetterDate",
+      "consularAdminProcessingDate",
+      "consularPost",
+      "visaIssuedDate",
+      "usEntryDate",
+      // The two cards' ends (added after export v5)
+      "eadExpirationDate",
+      "apExpirationDate",
+      // Their own biometrics days and the days they came (added after export v5)
+      "eadBiometricsDate",
+      "eadReceivedDate",
+      "apBiometricsDate",
+      "apReceivedDate",
+    )
+    .partial().fields,
+  // A second job title the case once carried beside the position title. No case held one on
+  // Nov 2 2026 and the field is gone, so an export file that still names it imports with it dropped.
+  jobTitle: v.optional(v.string()),
+  // Additional Recruitment Methods (array of objects)
+  additionalRecruitmentMethods: v.optional(
+    v.array(
+      v.object({
+        method: v.string(),
+        date: v.optional(v.string()),
+        description: v.optional(v.string()),
+        startDate: v.optional(v.string()),
+        endDate: v.optional(v.string()),
+        subEntries: v.optional(v.array(
+          v.object({
+            date: v.string(),
+            description: v.optional(v.string()),
+          })
+        )),
+      })
+    )
+  ),
+  rfiEntries: v.optional(v.array(importedRequestEntry)),
+  rfeEntries: v.optional(v.array(importedRfeEntry)),
+  // A note as the case holds it, though an older file's may name no status
+  notes: v.optional(v.array(importedNote)),
+});
+
 /**
  * Import multiple cases at once
  * Accepts an array of partial case data (only required fields needed)
@@ -2735,171 +2911,7 @@ const importedRfeEntry = importedRequestEntry.extend({ form: caseTable.fields.rf
  */
 export const importCases = mutation({
   args: {
-    cases: v.array(
-      v.object({
-        // Older export formats: the beneficiary is required, the position
-        // isn't, entries may lack `createdAt`, an RFI or RFE note may arrive
-        // as `reason`, and a note's status is pending or done.
-        employerName: v.string(),
-        beneficiaryIdentifier: v.string(),
-        ...caseInput
-          .pick(
-            "positionTitle",
-            "caseStatus",
-            "progressStatus",
-            "priorityLevel",
-            "isFavorite",
-            "isPinned",
-            "isProfessionalOccupation",
-            "calendarSyncEnabled",
-            "showOnTimeline",
-            "pwdFilingDate",
-            "pwdDeterminationDate",
-            "pwdExpirationDate",
-            "pwdRfiReceivedDate",
-            "pwdRfiDueDate",
-            "pwdRfiSubmittedDate",
-            "pwdCaseNumber",
-            "pwdWageAmount",
-            // The wage the employer offers: left out, and said, while OFFERED_WAGE_OPEN is off
-            "offeredWageAmount",
-            "pwdWageLevel",
-            "jobOrderStartDate",
-            "jobOrderEndDate",
-            "sundayAdFirstDate",
-            "sundayAdSecondDate",
-            "sundayAdNewspaper",
-            "sundayAdSecondInJournal",
-            "sundayAdJournalName",
-            "additionalRecruitmentStartDate",
-            "additionalRecruitmentEndDate",
-            "eta9089FilingDate",
-            "eta9089CertificationDate",
-            "eta9089ExpirationDate",
-            "eta9089CaseNumber",
-            "i140FilingDate",
-            "i140ReceiptDate",
-            "i140ReceiptNumber",
-            "i140ApprovalDate",
-            "i140DenialDate",
-            "caseNumber",
-            "internalCaseNumber",
-            "employerFein",
-            "socCode",
-            "socTitle",
-            "jobOrderState",
-            "noticeOfFilingStartDate",
-            "noticeOfFilingEndDate",
-            "recruitmentApplicantsCount",
-            "recruitmentSummaryCustom",
-            "recruitmentNotes",
-            "eta9089AuditDate",
-            "eta9089AuditDueDate",
-            "eta9089AuditResponseDate",
-            "eta9089DenialDate",
-            "eta9089ReconsiderationDate",
-            "eta9089ReconsiderationDeniedDate",
-            "eta9089BalcaRequestDate",
-            "i140Category",
-            "i140PremiumProcessing",
-            "i140I907ReceivedDate",
-            "retainedPriorityDate",
-            "i140ServiceCenter",
-            "progressStatusOverride",
-            "tags",
-            "jobDescriptionPositionTitle",
-            "jobDescription",
-            // A family-based case (export v4)
-            "caseBasis",
-            "familyCategory",
-            "i130FilingDate",
-            "i130ReceiptDate",
-            "i130ReceiptNumber",
-            "i130ApprovalDate",
-            "i130DenialDate",
-            // Past the I-140 (export v3)
-            "greenCardPath",
-            "caseType",
-            "h1bRecapturedDays",
-            ...WORK_VISA_TEXT_FIELDS,
-            "ebCategory",
-            "countryOfBirth",
-            "chargeabilityCountry",
-            "i485FilingDate",
-            "i485ReceiptDate",
-            "i485ReceiptNumber",
-            // The I-485's Supplement J (taken only while I485J_RECEIPTS_OPEN is on)
-            "i485jReceiptNumber",
-            "i485BiometricsDate",
-            "i485InterviewDate",
-            "i485ApprovalDate",
-            "i485DenialDate",
-            "eadFilingDate",
-            "eadReceiptNumber",
-            "eadApprovalDate",
-            "apFilingDate",
-            "apReceiptNumber",
-            "apApprovalDate",
-            "nvcReceivedDate",
-            "ds260SubmittedDate",
-            "consularInterviewDate",
-            "cardProducedDate",
-            "cardReceivedDate",
-            // The consular path, finished (export v5)
-            "nvcWelcomeLetterDate",
-            "nvcFeesPaidDate",
-            "nvcDocumentarilyCompleteDate",
-            "consularInterviewLetterDate",
-            "consularAdminProcessingDate",
-            "consularPost",
-            "visaIssuedDate",
-            "usEntryDate",
-            // The two cards' ends (added after export v5)
-            "eadExpirationDate",
-            "apExpirationDate",
-            // Their own biometrics days and the days they came (added after export v5)
-            "eadBiometricsDate",
-            "eadReceivedDate",
-            "apBiometricsDate",
-            "apReceivedDate",
-          )
-          .partial().fields,
-        // A second job title the case once carried beside the position title. No case held one on
-        // Nov 2 2026 and the field is gone, so an export file that still names it imports with it dropped.
-        jobTitle: v.optional(v.string()),
-        // Additional Recruitment Methods (array of objects)
-        additionalRecruitmentMethods: v.optional(
-          v.array(
-            v.object({
-              method: v.string(),
-              date: v.optional(v.string()),
-              description: v.optional(v.string()),
-              startDate: v.optional(v.string()),
-              endDate: v.optional(v.string()),
-              subEntries: v.optional(v.array(
-                v.object({
-                  date: v.string(),
-                  description: v.optional(v.string()),
-                })
-              )),
-            })
-          )
-        ),
-        rfiEntries: v.optional(v.array(importedRequestEntry)),
-        rfeEntries: v.optional(v.array(importedRfeEntry)),
-        // Notes array
-        notes: v.optional(
-          v.array(
-            v.object({
-              id: v.string(),
-              content: v.string(),
-              createdAt: v.number(),
-              status: v.optional(v.union(v.literal("pending"), v.literal("done"))),
-            })
-          )
-        ),
-      })
-    ),
+    cases: v.array(importedCase),
     // Resolution choices for duplicates: key is the case index, value is "skip" or "replace"
     resolutions: v.optional(v.record(v.string(), v.union(v.literal("skip"), v.literal("replace")))),
   },
@@ -3143,20 +3155,11 @@ export const importCases = mutation({
         recruitmentNotes: caseData.recruitmentNotes,
         progressStatusOverride: caseData.progressStatusOverride,
         // Transform additionalRecruitmentMethods to ensure date is required
-        additionalRecruitmentMethods: (caseData.additionalRecruitmentMethods ?? []).map((m) => ({
-          method: m.method,
-          date: m.date ?? "",
-          description: m.description,
-        })),
+        additionalRecruitmentMethods: (caseData.additionalRecruitmentMethods ?? []).map((m) => ({ ...m, date: m.date ?? "" })),
         tags: caseData.tags ?? [],
         documents: [],
         // Transform notes to ensure status is required
-        notes: (caseData.notes ?? []).map((n) => ({
-          id: n.id,
-          content: n.content,
-          createdAt: n.createdAt,
-          status: n.status ?? "pending" as const,
-        })),
+        notes: (caseData.notes ?? []).map((n) => ({ ...n, status: n.status ?? ("pending" as const) })),
         // RFI/RFE arrays - transform to ensure createdAt is required
         // Map 'reason' to 'notes' for v1 compatibility
         rfiEntries: (caseData.rfiEntries ?? []).map((e) => ({
@@ -3187,7 +3190,7 @@ export const importCases = mutation({
         // Optional dates
         pwdFilingDate: caseData.pwdFilingDate,
         pwdDeterminationDate: caseData.pwdDeterminationDate,
-        pwdExpirationDate: caseData.pwdExpirationDate,
+        pwdExpirationDate: storedPwdExpiration(caseData),
         pwdRfiReceivedDate: caseData.pwdRfiReceivedDate,
         pwdRfiDueDate: caseData.pwdRfiDueDate,
         pwdRfiSubmittedDate: caseData.pwdRfiSubmittedDate,

@@ -21,6 +21,7 @@
 
 import type { Id } from "@convex/_generated/dataModel";
 import type { CaseBasis, EbCategory, FamilyCategory, GreenCardPath } from "@convex/lib/perm/greenCard";
+import { pickWorkVisaFields, type WorkVisaStored } from "@convex/lib/perm/workVisa";
 import type { RfeEntryForm } from "@convex/lib/perm/rfeForms";
 import { captureError } from "@/lib/sentry";
 import { officeByCode, officePlace } from "@/lib/uscisOffices";
@@ -37,7 +38,7 @@ import { officeByCode, officePlace } from "@/lib/uscisOffices";
  * CONSULAR_DETAILS_OPEN). Each version keeps every older field by the same name and meaning, and the CSV adds its new
  * columns after the old ones. The work permit card's and the travel document's end dates (Dec 9 2026) and the I-485's
  * Supplement J receipt (Dec 14 2026) joined v5 at its end, as the I-485 denial joined v3: no older field moved, so the
- * version stays.
+ * version stays. An H-1B, H-2 or CW-1 case's own fields joined the JSON on Dec 22 2026 the same way.
  */
 export const EXPORT_VERSION = "v5";
 
@@ -98,7 +99,7 @@ export interface ExportedDocument {
 /**
  * Full case data for export - includes ALL fields from schema
  */
-export interface ExportedCase {
+export interface ExportedCase extends WorkVisaStored {
   // Core identity
   _id: string;
   caseNumber?: string;
@@ -290,7 +291,7 @@ export interface ExportWrapper {
 /**
  * Type for full case data returned by listByIds query
  */
-export interface FullCaseData {
+export interface FullCaseData extends WorkVisaStored {
   _id: Id<"cases">;
   _creationTime: number;
   caseNumber?: string;
@@ -625,6 +626,9 @@ function transformFullCaseForExport(caseData: FullCaseData): ExportedCase {
     usEntryDate: caseData.usEntryDate,
     cardProducedDate: caseData.cardProducedDate,
     cardReceivedDate: caseData.cardReceivedDate,
+
+    // An H-1B, H-2 or CW-1 case (Dec 22 2026): its kind, dates and numbers
+    ...pickWorkVisaFields(caseData),
 
     // Organization & Metadata
     priorityLevel: caseData.priorityLevel,

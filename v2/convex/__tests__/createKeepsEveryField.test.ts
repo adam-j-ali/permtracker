@@ -2,12 +2,14 @@
 /// <reference types="vite/client" />
 /**
  * A new case keeps every detail it was given. `create` takes a field by name and stores fields by name, so one named in
- * the first list alone would be accepted and lost: the person sees "Case created" and their dates are gone.
+ * the first list alone would be accepted and lost: the person sees "Case created" and their dates are gone. An import
+ * file's case is held to the same, and the assistant's in src/lib/ai/__tests__/caseActions.test.ts.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import { CASE_CREATE_FIELDS } from "../cases";
+import { CASE_CREATE_FIELDS, importedCase, insertCaseByCreateRules, planCaseCreate } from "../cases";
+import schema from "../schema";
 import { PERSONAL_ONLY_FIELDS } from "../lib/perm/greenCard";
 import { createAuthenticatedContext, createTestContext } from "../../test-utils/convex";
 
@@ -45,5 +47,102 @@ describe("a new case keeps what it was given", () => {
 
   it("names every personal field in the arguments it takes", () => {
     expect(PERSONAL_ONLY_FIELDS.filter((f) => !CASE_CREATE_FIELDS.includes(f))).toEqual([]);
+  });
+});
+
+/** What an argument's validator says of itself, as far as making a value for it goes. */
+type Shape = { kind: string; value?: unknown; fields?: Record<string, Shape>; element?: Shape; members?: Shape[] };
+
+/** Fields whose text is read, not only kept: a made-up word would be refused, so each has a value that means something. */
+const WRITTEN: Record<string, unknown> = {
+  additionalRecruitmentStartDate: "2026-03-02",
+  additionalRecruitmentEndDate: "2026-03-20",
+  jobOrderStartDate: "2026-03-02",
+  jobOrderEndDate: "2026-04-06",
+  noticeOfFilingStartDate: "2026-03-02",
+  noticeOfFilingEndDate: "2026-03-20",
+  sundayAdFirstDate: "2026-03-08",
+  sundayAdSecondDate: "2026-03-15",
+  pwdDeterminationDate: "2026-02-02",
+  pwdExpirationDate: "2026-06-30",
+  eta9089CertificationDate: "2026-07-01",
+  eta9089ExpirationDate: "2026-12-27",
+  socCode: "15-1252",
+};
+
+/** One value for a field, with every optional part of it filled in. */
+function sample(shape: Shape, field: string): unknown {
+  if (field in WRITTEN) return WRITTEN[field];
+  switch (shape.kind) {
+    case "string":
+      return /date$|due|received|submitted/i.test(field) ? "2026-05-04" : `kept ${field}`;
+    case "float64":
+      return 7;
+    case "boolean":
+      return true;
+    case "literal":
+      return shape.value;
+    case "union":
+      return sample(shape.members![0]!, field);
+    case "array":
+      return [sample(shape.element!, field)];
+    case "object":
+      return Object.fromEntries(Object.entries(shape.fields!).map(([k, f]) => [k, sample(f, k)]));
+    default:
+      throw new Error(`No sample for ${field} (${shape.kind})`);
+  }
+}
+
+const samplesOf = (fields: Record<string, unknown>, leave: readonly string[]) =>
+  Object.fromEntries(Object.entries(fields).filter(([k]) => !leave.includes(k)).map(([k, f]) => [k, sample(f as Shape, k)]));
+
+const lostFrom = (sent: Record<string, unknown>, stored: Record<string, unknown> | null) =>
+  Object.keys(sent).filter((k) => JSON.stringify(sorted(stored?.[k])) !== JSON.stringify(sorted(sent[k])));
+const sorted = (v: unknown): unknown =>
+  Array.isArray(v)
+    ? v.map(sorted)
+    : v && typeof v === "object"
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)).map(([k, x]) => [k, sorted(x)]))
+      : v;
+
+describe("every field a new case accepts is stored", () => {
+  it("create: whatever the kind of case", async () => {
+    const t = createTestContext();
+    const { userId } = await createAuthenticatedContext(t, "Person");
+    // An id of another row has no made-up value, and the FEIN is stored encrypted.
+    const leave = ["duplicateOf", "jobDescriptionTemplateId", "employerFein"];
+    const all = schema.tables.cases.validator.fields as unknown as Record<string, unknown>;
+    const sent = samplesOf(Object.fromEntries(CASE_CREATE_FIELDS.map((f) => [f, all[f]])), leave);
+    const stored = await t.run(async (ctx) => {
+      const id = await insertCaseByCreateRules(ctx, userId, sent as never, planCaseCreate(sent as never), "test");
+      return (await ctx.db.get(id)) as Record<string, unknown> | null;
+    });
+    // The stage follows the dates, and a timeline switch that's on is stored as unset (it follows the case).
+    expect(lostFrom(sent, stored).filter((f) => !["caseStatus", "progressStatus", "showOnTimeline"].includes(f))).toEqual([]);
+  });
+
+  it("an import file: every part of every field, but the old second job title", async () => {
+    for (const name of ["OFFERED_WAGE_OPEN", "I485J_RECEIPTS_OPEN", "WORK_VISA_DETAILS_OPEN", "H2_APPEAL_OPEN", "CW1_CASES_OPEN", "FIRM_ROADS_OPEN"]) vi.stubEnv(name, "on");
+    const t = createTestContext();
+    const user = await createAuthenticatedContext(t, "Person");
+    const sent = samplesOf(importedCase.fields, ["jobTitle", "employerFein", "consularPost", "visaIssuedDate", "usEntryDate"]);
+    await user.mutation(api.cases.importCases, { cases: [sent] } as never);
+    const stored = await t.run(async (ctx) => (await ctx.db.query("cases").first()) as Record<string, unknown> | null);
+    vi.unstubAllEnvs();
+    // `reason` is the older name of an entry's notes: it's kept under the newer one.
+    for (const list of ["rfiEntries", "rfeEntries"]) for (const e of sent[list] as Record<string, unknown>[]) delete e.reason;
+    expect(lostFrom(sent, stored).filter((f) => f !== "showOnTimeline")).toEqual([]);
+  });
+
+  it("an import file's wage determination without its end gets the day a new case's would", async () => {
+    const t = createTestContext();
+    const user = await createAuthenticatedContext(t, "Person");
+    const dates = { pwdFilingDate: "2025-09-02", pwdDeterminationDate: "2026-02-02" };
+    const id = (await user.mutation(api.cases.create, dates)) as Id<"cases">;
+    await user.mutation(api.cases.importCases, { cases: [{ employerName: "Example Co", beneficiaryIdentifier: "A. B.", ...dates }] });
+    const [made, imported] = await t.run((ctx) => ctx.db.query("cases").collect());
+    expect(made!._id).toBe(id);
+    expect(made!.pwdExpirationDate).toBeTruthy();
+    expect(imported!.pwdExpirationDate).toBe(made!.pwdExpirationDate);
   });
 });

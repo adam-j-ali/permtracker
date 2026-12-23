@@ -126,6 +126,20 @@ describe("an export read back through the import", () => {
     expect(lost).toEqual([]);
   });
 
+  it("reads this app's newest file as its own: a case whose card came stays complete, and a sorted note comes back whole", async () => {
+    const note = { id: "n2", content: "Send the forms", createdAt: 8, status: "deleted" as const, priority: "high" as const, category: "client" as const, dueDate: "2026-05-04" };
+    const done: FullCaseData = { ...FULL, caseStatus: "complete", progressStatus: "approved", notes: [note] };
+    const parsed = await parseCaseImportFile(new File([buildFullCasesJSON([done])], "perm-cases.json", { type: "application/json" }));
+    expect(parsed.detectedFormat).toBe("v2");
+    expect(toImportCaseArgs(parsed.valid[0] as Record<string, unknown>)).toMatchObject({ caseStatus: "complete", notes: [note] });
+  });
+
+  it("keeps an H-1B case an H-1B case, with its dates and numbers", async () => {
+    const own = { caseType: "h1b" as const, lcaFilingDate: "2026-02-02", h1bFilingDate: "2026-04-01", h1bEndDate: "2029-09-30", h1bReceiptNumber: "IOE0000000004", h1bRecapturedDays: 12 };
+    const parsed = await parseCaseImportFile(new File([buildFullCasesJSON([{ ...FULL, ...own }])], "perm-cases.json", { type: "application/json" }));
+    expect(toImportCaseArgs(parsed.valid[0] as Record<string, unknown>)).toMatchObject(own);
+  });
+
   it("keeps a family case's basis, category, I-130 and stage", async () => {
     const family: FullCaseData = {
       ...FULL,
