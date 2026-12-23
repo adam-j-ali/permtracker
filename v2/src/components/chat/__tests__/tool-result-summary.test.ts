@@ -24,6 +24,11 @@ describe('summarizeToolResult and limits', () => {
     expect(summarizeToolResult('searchKnowledge', r)).toContain('Try again in 12 seconds');
   });
 
+  it('says a name fits several places, with none of the words meant for the assistant', () => {
+    const r = JSON.stringify({ choices: ['Portland, Maine', 'Portland, Oregon'], suggestion: 'Ask which one they mean, naming each.' });
+    expect(summarizeToolResult('timesAtPlace', r)).toBe('2 places by that name');
+  });
+
   it('shows "showing N of M" for a capped case list', () => {
     const r = JSON.stringify({ cases: [], count: 340, note: 'Showing 100 of 340 matching cases.' });
     expect(summarizeToolResult('queryCases', r)).toBe('Showing 100 of 340 matching cases.');

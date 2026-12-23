@@ -10,6 +10,7 @@ import { differenceInCalendarDays } from "date-fns";
 import { formatDateForDisplay, getAllDateConstraints, type DateConstraint } from "@/lib/forms/date-constraints";
 import { isSunday, isISODateString } from "@/lib/forms/case-form-schema";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
+import { GREEN_CARD_DATE_FIELDS } from "@convex/lib/perm/greenCard";
 import { JOB_ORDER_MIN_DAYS, secondAdInJournal } from "@/lib/perm";
 
 export interface FieldValidation {
@@ -74,6 +75,7 @@ const DATE_FIELDS = [
   'eta9089DenialDate', 'eta9089ReconsiderationDate',
   'eta9089ReconsiderationDeniedDate', 'eta9089BalcaRequestDate',
   'i140FilingDate', 'i140ReceiptDate', 'i140ApprovalDate', 'i140DenialDate',
+  ...GREEN_CARD_DATE_FIELDS, 'i130InterviewDate', 'visaRefusalDate',
 ] as const;
 
 /**

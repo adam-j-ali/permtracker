@@ -46,6 +46,8 @@ const sharedConfig = {
 // module registry (the cause of historical CI-only flakiness under shuffle).
 // They run in the "unit-isolated" project; the "unit" project excludes them.
 const ISOLATED_UNIT_FILES = [
+  // A search by part of a withheld name, its database client mocked (Dec 23 2026).
+  "src/lib/db/__tests__/partialNameWithheld.test.ts",
   // The filing charts held by month, their table read through a mocked client (Dec 23 2026).
   "src/lib/__tests__/uscisChartMonths.test.ts",
   // The page guard's rule for a ?code= in an address, its sign-in library mocked (Dec 23 2026).

@@ -98,8 +98,10 @@ else
       (*) b=${f##*/}; b=${b%.*}; for t in "${f%/*}/__tests__/$b.test.ts" "${f%/*}/__tests__/$b.test.tsx" "${f%/*}/$b.test.ts" "${f%/*}/$b.test.tsx"; do [ -f "$t" ] && echo "$t"; done ;;
     esac
   done | sort -u || true)
+  # Every test that lists the source files itself, wherever it lives: found here, so a new one joins by being written.
+  tree=$(grep -rlE 'readdirSync|globSync|git ls-files' --include='*.test.ts' --include='*.test.tsx' src convex | grep -v '^src/app/__tests__/')
   # shellcheck disable=SC2086
-  pnpm exec vitest run --bail=0 --sequence.shuffle --maxWorkers="${VITEST_MAX_WORKERS:-4}" src/app/__tests__ convex/__tests__/validatorNames.test.ts $own
+  pnpm exec vitest run --bail=0 --sequence.shuffle --maxWorkers="${VITEST_MAX_WORKERS:-4}" src/app/__tests__ convex/__tests__/validatorNames.test.ts $tree $own
 fi
 took
 echo "== passed in $(( $(date +%s) - t0 ))s"

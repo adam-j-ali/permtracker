@@ -18,7 +18,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { SITES } from "../../../../../extension/src/extract";
 import { USCIS_READING_ENABLED, USCIS_BACKGROUND_READING } from "../../../../../extension/src/uscis/flags";
-import { EXTENSION_TOKEN_PRIVACY_LINE, USCIS_READING_PRIVACY_LINE } from "../../../../../extension/src/uscis/policy";
+import { EXTENSION_PRIORITY_PRIVACY_LINE, EXTENSION_TOKEN_PRIVACY_LINE, USCIS_READING_PRIVACY_LINE } from "../../../../../extension/src/uscis/policy";
 import {
   TYPED_RECEIPT_PRIVACY_LINE,
   TYPED_RECEIPT_PRIVACY_LINE_OFF,
@@ -108,7 +108,7 @@ const SENT: Array<[string, string]> = [
     "On our side",
     `A daily count of lookups. Like any site, our web server keeps a request log for 14 days, and each line holds your connection's address and what was asked. ${
       TYPED_RECEIPT_STATUS_ENABLED ? "A lookup carries no account, apart from a signed-in receipt's status (below)." : "A lookup carries no account."
-    } ${EXTENSION_TOKEN_PRIVACY_LINE} Signing out in the extension, or at permtracker.app/settings/extension, deletes it. Requests reach us through Cloudflare, like every visit to this site.`,
+    } ${EXTENSION_TOKEN_PRIVACY_LINE} Signing out in the extension, or at permtracker.app/settings/extension, deletes it. ${EXTENSION_PRIORITY_PRIVACY_LINE} Requests reach us through Cloudflare, like every visit to this site.`,
   ],
   // A typed receipt's status for a signed-in browser ships behind its switch (extension/src/typedReceipt.ts); until the
   // owner approves its line, this says what ships.

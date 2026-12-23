@@ -18,7 +18,7 @@
  */
 
 export const DEFAULT_BASE_URL = "https://permtracker.app/v1";
-export const VERSION = "0.6.0";
+export const VERSION = "0.7.0";
 
 /** What `health()` answers. */
 export interface Health {

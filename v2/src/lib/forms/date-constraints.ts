@@ -22,6 +22,9 @@
 
 import { easternDay } from "@convex/lib/time";
 import { auditLetterDue } from "@convex/lib/perm/deadlines/auditAnswer";
+import { GREEN_CARD_DATE_FIELDS, I130_DATE_FIELDS, validatorFieldName } from "@convex/lib/perm/greenCard";
+import { latestDayFor } from "@convex/lib/perm/validators/dates";
+import { earliestGreenCardDays, type GreenCardValidationInput } from "@convex/lib/perm/validators/greenCard";
 import { addDays, subDays, format, parseISO } from "date-fns";
 import type { CaseFormData } from "./case-form-schema";
 import {
@@ -756,6 +759,29 @@ export interface DateConstraint {
 // isRecruitmentComplete is now imported from @/lib/perm (canonical source)
 
 /**
+ * The green card dates: the I-130, the I-485 with its work permit and travel document, the National Visa Center and
+ * the consulate, and the card. Each limit is read from the rules a save runs (convex/lib/perm/validators), so the
+ * picker, the box and Save agree, on every road. No hint: each box keeps the words that say which day it asks for.
+ */
+export function getGreenCardDateConstraints(values: Partial<CaseFormData>): Record<string, DateConstraint> {
+  const input = Object.fromEntries(Object.entries(values).map(([field, value]) => [validatorFieldName(field), value]));
+  const earliest = earliestGreenCardDays(input as GreenCardValidationInput);
+  const filed = safeParseISO(values.i130FilingDate) ? values.i130FilingDate : undefined;
+  const day = easternDay();
+  const out: Record<string, DateConstraint> = {};
+  for (const field of GREEN_CARD_DATE_FIELDS) {
+    const name = validatorFieldName(field);
+    // The I-130's own steps follow its filing (validators/family.ts).
+    const afterFiling = field !== "i130FilingDate" && (I130_DATE_FIELDS as readonly string[]).includes(field);
+    out[field] = { min: afterFiling ? filed : earliest[name], max: latestDayFor(name, day) };
+  }
+  // Two the save judges on its own: the I-130's interview (stepDetails.ts) and a refused visa (visaRefusal.ts).
+  out.i130InterviewDate = filed ? { min: filed } : {};
+  out.visaRefusalDate = { max: day };
+  return out;
+}
+
+/**
  * Get all date constraints for the entire form
  * Note: RFI/RFE date constraints are handled within the individual entry components
  */
@@ -766,6 +792,7 @@ export function getAllDateConstraints(values: Partial<CaseFormData>): Record<str
     ...getProfessionalDateConstraints(values),
     ...getETA9089DateConstraints(values),
     ...getI140DateConstraints(values),
+    ...getGreenCardDateConstraints(values),
   };
 }
 

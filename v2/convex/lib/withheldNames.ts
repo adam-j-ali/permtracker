@@ -418,6 +418,10 @@ const COMPARE = /([a-z_][a-z0-9_]*(?:\.[a-z_][a-z0-9_]*)?)\s*(==|=|!=|<>|>=|<=|>
 const COMPARE_CALL = /\(\s*([a-z_][a-z0-9_]*(?:\.[a-z_][a-z0-9_]*)?)[^()]*\)\s*(==|=|!=|<>|>=|<=|>|<|\blike\b|\bglob\b)\s*$/i;
 const IN_LIST = /([a-z_][a-z0-9_]*(?:\.[a-z_][a-z0-9_]*)?)\s+(?:not\s+)?in\s*\((?:\s*\?\s*,)*\s*$/i;
 /* eslint-enable security/detect-unsafe-regex */
+/** A name read with its punctuation taken out (`replace(... lower(name) ...) LIKE ?`): the column inside the call. */
+const LIKE_OVER_CALL = /\)\s*(like|glob)\s*$/i;
+// eslint-disable-next-line security/detect-unsafe-regex -- reads our own SQL, and the optional `table.` prefix ends at a required dot
+const LOWERED = /\blower\(\s*(?:[a-z_][a-z0-9_]*\.)?([a-z_][a-z0-9_]*)\s*\)/gi;
 const BETWEEN = /\bbetween\s*$|\bbetween\s+\?\s+and\s*$/i;
 
 function scan(sql: string): Scanned {
@@ -438,6 +442,8 @@ function scan(sql: string): Scanned {
     if (BETWEEN.test(before)) return { col: null, op: "between", list: null };
     m = COMPARE.exec(before) ?? COMPARE_CALL.exec(before);
     if (m) return { col: strip(m[1]!), op: m[2]!.toLowerCase(), list: null };
+    m = LIKE_OVER_CALL.exec(before);
+    if (m) return { col: [...before.matchAll(LOWERED)].pop()?.[1]?.toLowerCase() ?? null, op: m[1]!.toLowerCase(), list: null };
     return { col: null, op: null, list: null };
   });
   const tables = new Set<string>();
@@ -518,6 +524,13 @@ function kindsFor(role: Role, context: KindMask | null): KindMask {
 // The masker
 // ---------------------------------------------------------------------------
 
+/** Part of a name a reader typed: anywhere in it, or its start. */
+export interface TypedPart {
+  readonly kinds: KindMask;
+  readonly text: string;
+  readonly at: "anywhere" | "start";
+}
+
 /** What a statement was asked by, worked out before it runs. */
 export interface StatementContext {
   readonly kind: KindMask | null;
@@ -526,6 +539,8 @@ export interface StatementContext {
   readonly byReal: ReadonlySet<WithheldEntry>;
   /** Entries a placeholder named by their neutral slug, rewritten to the real slugs. */
   readonly byNeutral: ReadonlySet<WithheldEntry>;
+  /** Parts of a name the statement searched by: a withheld entity whose name holds one is dropped, never masked. */
+  readonly byPart: readonly TypedPart[];
 }
 
 export interface PreparedStatement {
@@ -542,6 +557,11 @@ export interface MaskOptions {
    * page a search result of its own, or place it under the real name's letter.
    */
   drop?: boolean;
+  /**
+   * The start of the name this read answers, when an earlier read turned it into row ids: the statement itself holds
+   * the ids alone, so the rule can't see what was typed.
+   */
+  typedStart?: { kind: WithheldKind; text: string };
 }
 
 interface Hit {
@@ -571,6 +591,27 @@ export interface Masker {
   withheldBySlug(kind: WithheldKind, slug: string | null | undefined): WithheldEntry | null;
   /** A text with every withheld name in it replaced, for prose and stored summaries. */
   scrubText(text: string): string;
+}
+
+const lettersOnly = (s: string) => unaccented(s).toLowerCase().replace(/[^a-z0-9]+/g, "");
+
+/** A name's letters and digits, with its "and" or "&" and without: a search may be typed either way. */
+function letterForms(s: string): string[] {
+  const spelled = s.replace(/&/g, " and ");
+  return unique([lettersOnly(s), lettersOnly(spelled), lettersOnly(spelled.replace(/(^|[^a-z0-9])and(?![a-z0-9])/gi, " "))]);
+}
+
+/** Whether a printed name or slug holds what was typed, punctuation, spaces and accents aside. */
+function holdsPart(name: string, part: TypedPart): boolean {
+  const typed = letterForms(part.text).filter(Boolean);
+  // Nothing but punctuation was typed: only the text itself can say.
+  if (!typed.length) return squash(name).includes(squash(part.text));
+  return letterForms(name).some((n) => typed.some((t) => (part.at === "start" ? n.startsWith(t) : n.includes(t))));
+}
+
+/** Whether two bounds are "everything starting with this": the upper one is the lower with its last character moved on. */
+function isStartRange(lo: string, hi: unknown): boolean {
+  return lo.length >= 2 && hi === lo.slice(0, -1) + String.fromCharCode(lo.charCodeAt(lo.length - 1) + 1);
 }
 
 function escapeRe(s: string): string {
@@ -980,6 +1021,7 @@ export function makeMasker(entries: readonly WithheldEntry[]): Masker {
     const kind = statementKind(s, args);
     const real = new Set<WithheldEntry>();
     const neutral = new Set<WithheldEntry>();
+    const byPart: TypedPart[] = [];
     const outArgs = [...args];
     // Only a statement whose placeholders line up with its arguments is rewritten.
     const aligned = s.positions.length === args.length;
@@ -1007,6 +1049,12 @@ export function makeMasker(entries: readonly WithheldEntry[]): Masker {
       const text = bind.op === "like" || bind.op === "glob" ? a.replace(/^[%*]+|[%*]+$/g, "") : a;
       const hit = match(text, kinds, role.kind === "other");
       if (hit) real.add(hit.entry);
+      if (role.kind === "other") return;
+      if (bind.op === "like" || bind.op === "glob") {
+        byPart.push({ kinds, text: text.replace(/\\([\\%_])/g, "$1"), at: "anywhere" });
+      } else if (bind.op === ">=" && role.slugLike && s.binds[i + 1]?.op === "<" && s.binds[i + 1]?.col === bind.col && isStartRange(a, args[i + 1])) {
+        byPart.push({ kinds, text: a, at: "start" });
+      }
     });
     let outSql = sql;
     if (expansions.length) {
@@ -1044,11 +1092,14 @@ export function makeMasker(entries: readonly WithheldEntry[]): Masker {
         outArgs.splice(first, members.length, ...values);
       }
     }
-    return { sql: outSql, args: outArgs, ctx: { kind, tables: s.tables, byReal: real, byNeutral: neutral } };
+    return { sql: outSql, args: outArgs, ctx: { kind, tables: s.tables, byReal: real, byNeutral: neutral, byPart } };
   };
 
   const maskIndexed = <T,>(rows: T[], ctx: StatementContext, opts: MaskOptions = {}): { rows: T[]; kept: number[] } => {
     if (!active) return { rows, kept: rows.map((_, i) => i) };
+    const parts = opts.typedStart
+      ? [...ctx.byPart, { kinds: KIND_BIT[opts.typedStart.kind], text: opts.typedStart.text, at: "start" as const }]
+      : ctx.byPart;
     const dropUnlessNeutral = [...ctx.tables].some((t) => DROP_UNLESS_NEUTRAL.has(t));
     const out: T[] = [];
     const kept: number[] = [];
@@ -1120,6 +1171,17 @@ export function makeMasker(entries: readonly WithheldEntry[]): Masker {
       if (named.size) {
         if (opts.drop) return;
         for (const e of named) if (ctx.byReal.has(e)) return;
+        // Asked for by part of its name: the label would answer whose page it is.
+        for (const e of named) {
+          const mine = parts.filter((p) => KIND_BIT[e.kind] & p.kinds);
+          if (!mine.length) continue;
+          // Every cell that could be its name, the ones no list holds too: a row withheld by its case number prints any.
+          const printed = Object.entries(r).flatMap(([col, v]) => {
+            const role = roleIn(col, ctx.tables);
+            return typeof v === "string" && role.kind !== "case" && role.kind !== "other" && kindsFor(role, rowKind) & KIND_BIT[e.kind] ? [v] : [];
+          });
+          if (mine.some((p) => [...e.names, ...e.slugs, ...printed].some((n) => holdsPart(n, p)))) return;
+        }
         if (dropUnlessNeutral) for (const e of named) if (!ctx.byNeutral.has(e)) return;
       }
       const copy: Record<string, unknown> = { ...r };

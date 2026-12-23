@@ -63,7 +63,7 @@ export default function TermsPage() {
       <div>
         <h1 className={PAGE_TITLE}>Terms of service</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
-          Effective Date: February 17, 2026 | Last Updated: December 22, 2026
+          Effective Date: February 17, 2026 | Last Updated: December 23, 2026
         </p>{" "}
 
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
@@ -620,8 +620,8 @@ export default function TermsPage() {
               Consent to AI Data Processing
             </h3>{" "}
             <p className="text-soft leading-relaxed">
-              By using PERM Tracker, you consent to the processing of your data
-              by third-party AI service providers as described above and in our{" "}
+              The chat asks for your agreement before your first message. Until you choose &quot;I agree&quot;, nothing
+              you type there goes to an AI provider. What each provider does with it is in our{" "}
               <a href="/privacy" className="link">
                 Privacy Policy
               </a>
@@ -655,12 +655,11 @@ export default function TermsPage() {
               our data, to prevent automated abuse; it processes limited device and
               interaction signals but doesn’t read the contents of form fields.
               We also enforce per-IP and per-email rate limits on these
-              forms and on sign-in. By using the Service, you consent to
-              this data collection as described in our{" "}
+              forms and on sign-in. Our{" "}
               <a href="/privacy" className="link">
                 Privacy Policy
-              </a>
-              .
+              </a>{" "}
+              lists what each of these collects and how to turn off the ones you can.
             </p>
           </details>{" "}
 

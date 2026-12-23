@@ -92,6 +92,9 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [How many people is ICE holding in detention?](https://permtracker.app/ice-detention)
 - [How often does USCIS send an RFE on work visas?](https://permtracker.app/uscis-rfe-rates)
 - [Is the site or its data down?](https://permtracker.app/status)
+- [What timelines have other people reported?](https://permtracker.app/green-card-timelines)
+- [What's happening with my USCIS case?](https://permtracker.app/uscis-case-status)
+- [Which receipt block is USCIS processing?](https://permtracker.app/uscis-receipt-blocks)
 
 ### The wage request and PERM
 
@@ -238,6 +241,10 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [Which cities file the most PERM cases?](https://permtracker.app/perm-cities)
 - [Which industries file the most PERM cases?](https://permtracker.app/perm-industries)
 - [Which countries do PERM workers come from?](https://permtracker.app/perm-countries)
+- [How many cases did DOL decide today?](https://permtracker.app/perm-queue#today)
+- [How fast is the queue moving?](https://permtracker.app/perm-queue#decisions)
+- [Who is at RFI, audit or appeal?](https://permtracker.app/perm-rfi-audit)
+- [What was filed on a given day?](https://permtracker.app/perm-queue#filings)
 
 ### The I-140 and premium processing
 

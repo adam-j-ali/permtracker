@@ -336,6 +336,7 @@ export function GreenCardSection(props: GreenCardSectionProps) {
                   name="visaRefusalDate"
                   value={values.visaRefusalDate || ""}
                   onChange={(e) => onChange("visaRefusalDate", e.target.value || undefined)}
+                  onBlur={(e) => section.onBlur("visaRefusalDate", e.target.value || undefined)}
                   maxDate={easternDay()}
                   error={!!errors?.visaRefusalDate}
                 />
