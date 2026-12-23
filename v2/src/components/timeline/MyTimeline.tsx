@@ -14,6 +14,7 @@ import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { OWN_ROAD_FORM, uscisFormOf } from "@convex/lib/roadNumbers";
 import { WINDOW_STEP } from "@/lib/myCase/windowStep";
 import { myTimeline, timelinePath, type MyTimeline as MyTimelineData, type PathStep, type TimelinePath } from "@/lib/myCase/timeline";
+import { forCase, type CaseName } from "@/lib/myCase/whose";
 import { dayCount, roadGlance, type RoadGlance } from "@/lib/myCase/roadGlance";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +35,8 @@ export function MyTimeline({
   timeline,
   heading = "h1",
   title = "Your timeline",
+  titlePrivate = false,
+  of = null,
 }: {
   caseData: Record<string, unknown>;
   today: string;
@@ -42,6 +45,10 @@ export function MyTimeline({
   timeline?: MyTimelineData;
   heading?: "h1" | "h2";
   title?: string;
+  /** The title is a name the person typed: masked while they share their screen. */
+  titlePrivate?: boolean;
+  /** Which case this is, under a title that doesn't say, when the account keeps more than one. */
+  of?: CaseName | null;
 }): ReactNode {
   const t = timeline ?? myTimeline(caseData, today);
   // A TPS, DACA, naturalization, O-1 or OPT road has no green card at its end: its own words when it rests
@@ -62,10 +69,16 @@ export function MyTimeline({
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <H className={cn("font-heading font-bold leading-tight", heading === "h1" ? "text-3xl sm:text-4xl" : "text-2xl")}>
+          <H className={cn("font-heading font-bold leading-tight", heading === "h1" ? "text-3xl sm:text-4xl" : "text-2xl")} {...(titlePrivate ? { "data-private": true } : {})}>
             <KeepWhole>{title}</KeepWhole>
           </H>{" "}
-          {heading === "h1" ? <p className="mt-1 text-base text-muted-foreground">Every step, by date.</p> : null}
+          {of ? (
+            <p className="mt-1 text-base text-muted-foreground" {...(of.named ? { "data-private": true } : {})}>
+              <KeepWhole>{forCase(of)}</KeepWhole>
+            </p>
+          ) : heading === "h1" ? (
+            <p className="mt-1 text-base text-muted-foreground">Every step, by date.</p>
+          ) : null}
         </div>{" "}
         {onShowAll ? (
           <button type="button" onClick={onShowAll} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
@@ -92,7 +105,7 @@ export function MyTimeline({
         </div>
       ) : (
         <>
-          <Answer glance={glance} path={path} window={window} finished={timeline ? "Every step done" : ownForm ? restingLabel(caseData as never) ?? "Every step done" : "Green card received"} today={today} />{" "}
+          <Answer heading={heading} title={title} glance={glance} path={path} window={window} finished={timeline ? "Every step done" : ownForm ? restingLabel(caseData as never) ?? "Every step done" : "Green card received"} today={today} />{" "}
           <section aria-label={`${title}, step by step`}>
             <Scale path={path} today={today} />
             <ol className="mt-2">
@@ -116,7 +129,7 @@ export function MyTimeline({
 }
 
 /** Where the person is, how long it's run, and what's dated next: the answer before the path. */
-function Answer({ glance, path, window, finished, today }: { glance: RoadGlance; path: TimelinePath; window: RoadWindow | null; finished: string; today: string }) {
+function Answer({ heading, title, glance, path, window, finished, today }: { heading: "h1" | "h2"; title: string; glance: RoadGlance; path: TimelinePath; window: RoadWindow | null; finished: string; today: string }) {
   const here = glance.here ? path.steps[glance.here.index]! : null;
   // A step a denial stopped says so.
   const where = here ? (here.state === "stopped" ? `${here.title} denied` : here.title) : glance.finished ? finished : null;
@@ -168,7 +181,7 @@ function Answer({ glance, path, window, finished, today }: { glance: RoadGlance;
     });
   }
   return (
-    <section aria-label="Where you are" className="object object-mine p-4 sm:p-6">
+    <section aria-label={heading === "h1" ? "Where you are" : `${title}: where you are`} className="object object-mine p-4 sm:p-6">
       {where ? (
         <p className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
           <KeepWhole>{where}</KeepWhole>

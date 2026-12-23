@@ -1,11 +1,10 @@
 
 "use client";
 
-import { roadCaseOf, visaCaseOf } from "@/lib/myCase/roadCase";
+import { liveCases, visaTimelineOf, type AccountCase } from "@/lib/myCase/accountCalendar";
+import { roadCaseOf } from "@/lib/myCase/roadCase";
+import { caseNameOf, heldCases, type WhoseRow } from "@/lib/myCase/whose";
 import { whoseCaseTitle } from "@convex/lib/caseLabel";
-import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
-import { ownRoadShortName } from "@/lib/caseRoadView";
-import { ownVisaTimeline } from "@/lib/myCase/timeline";
 import { useQuery, useMutation } from "convex/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
@@ -97,7 +96,7 @@ export function TimelinePageClient() {
   return <CaseManagerTimeline />;
 }
 
-/** The person's own road (their oldest case that's theirs: not the sample, not a family member's), or every case. */
+/** Every live case the account keeps, each its own timeline: the person's road, their other cases, then the family's. */
 function WaitingTimeline({ onShowAll }: { onShowAll: () => void }) {
   const cases = useQuery(api.cases.list, {});
   // The notices the person's own USCIS account lists, on their road's steps beside its own dates.
@@ -105,35 +104,32 @@ function WaitingTimeline({ onShowAll }: { onShowAll: () => void }) {
   // The updates they saved from their USCIS account, each under the receipt on the step that holds it.
   const { receipts: saved } = useAccountUpdates();
   if (cases === undefined) return <TimelineSkeleton />;
-  const rows = cases as unknown as (Record<string, unknown> & { _creationTime: number })[];
-  // The road by its mark (never the H-1B, never a family member's or a duplicate); the person's own H-1B beside it.
-  const own = roadCaseOf(rows);
-  const visa = visaCaseOf(rows);
-  // A TPS or DACA case of the person's own beside a green card road (myRoad.add): each its own timeline under the road's.
-  const beside = rows.filter((c) => c !== own && hasNoGreenCard(c) && c.ownCase === true && c.isSample !== true && !c.householdRole && !c.duplicateOf);
-  // Each family member's road under the person's own, titled as theirs.
-  const family = rows.filter((c) => c.householdRole && c.isSample !== true && !c.duplicateOf);
-  if (!own && !visa && family.length === 0) return <CaseManagerTimeline />;
+  const rows = cases as unknown as AccountCase[];
+  const live = liveCases(rows);
+  // Someone whose only cases are closed still has their road step by step.
+  const held = live.length > 0 ? live : heldCases(rows as (AccountCase & WhoseRow)[]);
+  if (held.length === 0) return <CaseManagerTimeline />;
+  const own = roadCaseOf(held);
+  const inOrder = [...held.filter((c) => !c.householdRole), ...held.filter((c) => c.householdRole)];
+  const many = held.length > 1;
   const today = readerToday();
   return (
     <div className="space-y-12">
-      {own ? <MyTimeline caseData={withAccountUpdates(withAccountNotices(own, accountNotices), saved)} today={today} onShowAll={onShowAll} /> : null}{" "}
-      {own
-        ? beside.map((c) => <MyTimeline key={String(c._id)} caseData={withAccountUpdates(c, saved)} today={today} heading="h2" title={`Your ${ownRoadShortName(c.caseBasis) ?? "case"}`} />)
-        : null}{" "}
-      {visa ? (
-        <MyTimeline caseData={visa} today={today} timeline={ownVisaTimeline(visa, today)} heading={own ? "h2" : "h1"} title={own ? "Your H-1B" : "Your timeline"} onShowAll={own ? undefined : onShowAll} />
-      ) : null}{" "}
-      {family.map((c, i) => {
-        const first = !own && !visa && i === 0;
+      {inOrder.map((c, i) => {
+        const visa = visaTimelineOf(c, today);
+        const name = caseNameOf(c as WhoseRow, held as WhoseRow[]);
+        const caseData = visa ? c : withAccountUpdates(c === own ? withAccountNotices(c, accountNotices) : c, saved);
         return (
           <MyTimeline
             key={String(c._id)}
-            caseData={withAccountUpdates(c, saved)}
+            caseData={caseData}
             today={today}
-            heading={first ? "h1" : "h2"}
-            title={whoseCaseTitle(c as Parameters<typeof whoseCaseTitle>[0]) ?? "Your family's case"}
-            onShowAll={first ? onShowAll : undefined}
+            {...(visa ? { timeline: visa } : {})}
+            heading={i === 0 ? "h1" : "h2"}
+            title={i === 0 ? "Your timeline" : name.title}
+            titlePrivate={i > 0 && name.named}
+            of={i === 0 && many ? name : null}
+            onShowAll={i === 0 ? onShowAll : undefined}
           />
         );
       })}
