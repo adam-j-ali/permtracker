@@ -83,6 +83,9 @@ export default function JobChangeCheckPage() {
         <h1 className={PAGE_TITLE}>Changing jobs or laid off?</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>{"What happens to your priority date, I-140, PERM and I-485, and how long you can stay, from the rules' own text."}</KeepWhole>
+        </p>{" "}
+        <p className="mt-2 text-base leading-relaxed text-soft">
+          <KeepWhole>{"Your priority date is your place in the green card line: the day your PERM or I-140 was filed."}</KeepWhole>
         </p>
       </header>{" "}
 
