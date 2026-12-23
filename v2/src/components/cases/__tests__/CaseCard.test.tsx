@@ -53,7 +53,8 @@ describe("CaseCard - a case without an employer", () => {
 });
 
 describe("CaseCard - days waited", () => {
-  const filed = easternDay(new Date(Date.now() - 214 * 86_400_000));
+  // From noon of today's Eastern day, so a clock change in between never moves the count.
+  const filed = easternDay(new Date(Date.parse(`${easternDay()}T17:00:00Z`) - 214 * 86_400_000));
   const inHand = { filingInHand: { what: "the ETA 9089", filed } };
 
   it("counts the days since the filing it waits on, and says which", () => {
