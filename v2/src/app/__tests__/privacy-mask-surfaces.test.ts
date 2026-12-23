@@ -47,7 +47,7 @@ const SURFACES: Record<string, string> = {
   "components/forms/sections/BasicInfoSection.tsx": "the employer, the person and the case numbers being typed",
   "components/forms/sections/caseFieldRenderers.tsx": "receipt and DOL numbers being typed",
   "components/forms/NotesJournal.tsx": "notes",
-  "components/forms/CaseForm.tsx": "the case named in Delete",
+  "components/cases/DeleteCaseDialog.tsx": "the case named in Delete",
   "app/(authenticated)/cases/[id]/edit/EditCasePageClient.tsx": "the case's name above its form",
   "app/(authenticated)/cases/new/AddCasePageClient.tsx": "a duplicate's employer and person",
   "app/(authenticated)/cases/shared/[linkId]/SharedCasePageClient.tsx": "a shared case's name and numbers",
