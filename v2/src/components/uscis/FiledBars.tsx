@@ -87,7 +87,7 @@ export function FiledBars({
           id={id}
           value={yours}
           onChange={(e) => patchAddress({ [PARAM]: e.target.value || null })}
-          className="mt-1 min-h-11 w-full max-w-xs border-2 border-foreground bg-card px-3 text-base"
+          className="mt-1 min-h-11 w-full min-w-0 max-w-xs border-2 border-foreground bg-card px-3 text-base"
         >
           <option value="">Pick a month</option>
           {turn.months.map((m) => (
