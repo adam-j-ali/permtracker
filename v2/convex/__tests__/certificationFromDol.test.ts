@@ -177,7 +177,7 @@ describe("a certified case takes its certification day from DOL's quarterly file
     expect(ASKED.some((sql) => /perm_case_events/.test(sql))).toBe(false);
   });
 
-  it("leaves a day the person typed as it is, even when DOL's file says another", async () => {
+  it("leaves a day the person typed as it is when DOL's file says another, keeps DOL's beside it and says so once", async () => {
     const t = createTestContext();
     const u = await makeUser(t);
     const c = await makeCertifiedCase(t, u, { eta9089CertificationDate: "2026-09-20" });
@@ -185,15 +185,55 @@ describe("a certified case takes its certification day from DOL's quarterly file
     FILE.set(NUMBER, { status: "certified", decisionDate: DOL_DAY });
 
     await sweep(t);
-    expect(await backfill(t)).toMatchObject({ asked: 0, filled: 0 });
+    expect(await backfill(t)).toMatchObject({ asked: 1, filled: 0 });
     const doc = await getCase(t, c);
     expect(doc?.eta9089CertificationDate).toBe("2026-09-20");
     expect(doc?.eta9089CertificationFrom).toBeUndefined();
-    // Asked directly with DOL's day, the fill still keeps the typed one.
-    expect(
-      await t.mutation(internal.certificationFromDol.fillCertificationDay, { caseId: c, caseNumber: NUMBER, day: DOL_DAY }),
-    ).toBe("kept");
-    expect((await getCase(t, c))?.eta9089CertificationDate).toBe("2026-09-20");
+    expect(doc?.dolCertificationDate).toBe(DOL_DAY);
+    const notices = await t.run(async (ctx) => (await ctx.db.query("notifications").collect()).filter((n) => n.caseId === c));
+    expect(notices).toHaveLength(1);
+    expect(notices[0]?.message).toContain("September 24, 2026");
+    expect(notices[0]?.message).toContain("September 20, 2026");
+  });
+
+  it("asks nothing when the saved day is DOL's own, or once the I-140 is filed", async () => {
+    const t = createTestContext();
+    const u = await makeUser(t);
+    const same = await makeCertifiedCase(t, u, { eta9089CertificationDate: DOL_DAY });
+    FILE.set(NUMBER, { status: "certified", decisionDate: DOL_DAY });
+    await backfill(t);
+    expect((await getCase(t, same))?.dolCertificationDate).toBeUndefined();
+
+    const filed = await makeCertifiedCase(t, u, { eta9089CertificationDate: "2026-09-20", i140FilingDate: "2026-10-05" });
+    await backfill(t);
+    expect((await getCase(t, filed))?.dolCertificationDate).toBeUndefined();
+    expect(await t.run(async (ctx) => (await ctx.db.query("notifications").collect()).length)).toBe(0);
+  });
+
+  it("takes DOL's day when the owner picks it, moving the I-140's last day, and never asks again after 'keep mine'", async () => {
+    const t = createTestContext();
+    const auth = await createAuthenticatedContext(t);
+    const c = await makeCertifiedCase(t, auth.userId, { eta9089CertificationDate: "2026-09-28" });
+    FILE.set(NUMBER, { status: "certified", decisionDate: DOL_DAY });
+    await backfill(t);
+
+    const other = await createAuthenticatedContext(t, "Someone else");
+    await expect(other.mutation(api.certificationFromDol.settleCertificationDay, { id: c, use: "dol" })).rejects.toThrow();
+    expect((await getCase(t, c))?.eta9089CertificationDate).toBe("2026-09-28");
+
+    expect(await auth.mutation(api.certificationFromDol.settleCertificationDay, { id: c, use: "dol" })).toBe("filled");
+    const taken = await getCase(t, c);
+    expect(taken).toMatchObject({ eta9089CertificationDate: DOL_DAY, eta9089CertificationFrom: "dol", eta9089ExpirationDate: calculateI140FilingDeadline(DOL_DAY) });
+    expect(taken?.dolCertificationDate).toBeUndefined();
+
+    // Changed back by hand, the difference is told again; kept, it's settled for good.
+    await auth.mutation(api.cases.update, { id: c, eta9089CertificationDate: "2026-09-28" });
+    await backfill(t);
+    expect((await getCase(t, c))?.dolCertificationDate).toBe(DOL_DAY);
+    expect(await auth.mutation(api.certificationFromDol.settleCertificationDay, { id: c, use: "own" })).toBe("kept");
+    expect(await backfill(t)).toMatchObject({ asked: 0 });
+    expect(await getCase(t, c)).toMatchObject({ eta9089CertificationDate: "2026-09-28", eta9089CertificationFrom: "own" });
+    expect((await getCase(t, c))?.dolCertificationDate).toBeUndefined();
   });
 
   it("never uses the seen day: a case DOL's file doesn't hold yet stays empty", async () => {

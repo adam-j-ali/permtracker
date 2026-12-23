@@ -509,7 +509,11 @@ export default defineSchema({
     eta9089CertificationDate: v.optional(v.string()),
     // Where the certification day came from when nobody typed it: "dol" is DOL's quarterly disclosure file, written
     // only into an empty day (convex/certificationFromDol.ts). A save that changes the day clears it.
-    eta9089CertificationFrom: v.optional(v.literal("dol")),
+    // "own": DOL's file gives another day and the person kept theirs, so it's never asked again.
+    eta9089CertificationFrom: v.optional(v.union(v.literal("dol"), v.literal("own"))),
+    // DOL's certification day from its quarterly file, kept only while the saved day differs from it: the case page
+    // asks which to use, since the I-140's 180 days run from DOL's (convex/certificationFromDol.ts).
+    dolCertificationDate: v.optional(v.string()),
     // A denial and what the employer asked for after it (perm/calculators/denialReview.ts):
     // the date on DOL's Final Determination letter, the requests for reconsideration
     // and BALCA review, and the date on the notice upholding the denial on reconsideration.

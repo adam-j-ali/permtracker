@@ -46,6 +46,7 @@ import { DocumentsTab } from "@/components/cases/detail/DocumentsTab";
 import { CaseEmployerLine, useEmployerPage } from "@/components/cases/detail/CaseEmployerLine";
 import { onTimeline } from "@convex/lib/timelineShow";
 import { NotesTab } from "@/components/cases/detail/NotesTab";
+import { CertificationDayHint } from "@/components/cases/detail/CertificationDayHint";
 import { ClosureHint, caseClosureHint } from "@/components/cases/detail/ClosureHint";
 import { NotLegalAdviceNotice } from "@/components/legal/NotLegalAdviceNotice";
 import { cn } from "@/lib/utils";
@@ -700,6 +701,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
       </header>
 
       {closableReason ? <ClosureHint caseId={caseId} reason={closableReason} /> : null}
+      {!isClosed ? <CertificationDayHint caseId={caseId} saved={caseData.eta9089CertificationDate} dol={caseData.dolCertificationDate} /> : null}
 
       <CaseDetailTabs
         activeTab={activeTab}

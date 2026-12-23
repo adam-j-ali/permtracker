@@ -22,6 +22,11 @@
  *
  * ## The same rules as any save
  *
+ * A saved day that differs from the file's is never written over: the file's day is kept beside it
+ * (`dolCertificationDate`), one notice says so, and the case page asks which to use (`settleCertificationDay`). Until
+ * Dec 21 2026 the app itself saved the day the sweep saw, so a saved day can be later than DOL's, and with it the
+ * I-140's last day.
+ *
  * Only an empty day is written: never over a day the person typed, never on the sample case, a deleted case, a closed
  * one or one whose watch is switched off, and never when the day would draw a refusal the case didn't already have
  * (lib/fillGuard.ts, the rule every date filled in for the person keeps). The day goes through the save's own plan
@@ -36,11 +41,14 @@ import { v } from "convex/values";
 
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { internalAction, internalMutation, internalQuery, type ActionCtx } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery, mutation, type ActionCtx, type MutationCtx } from "./_generated/server";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
 import { isApproval } from "../src/lib/caseStatusVocabulary";
 import { placeholders, query, type Statement } from "./lib/publicMirror";
 import { planCaseUpdate } from "./cases";
+import { verifyOwnership } from "./lib/auth";
+import { raiseCaseNotice } from "./lib/caseChangeNotice";
+import { longDate } from "./lib/months";
 import { addsRefusals } from "./lib/fillGuard";
 import { isValidISODate } from "./lib/perm";
 import { easternDay } from "./lib/time";
@@ -68,8 +76,8 @@ type WatchedRow = {
   wantsCertificationDay: boolean;
 };
 
-/** What one fill did: wrote the day, left the case as it was, or found the day would draw a new refusal. */
-const fillOutcome = v.union(v.literal("filled"), v.literal("kept"), v.literal("refused"));
+/** What one fill did: wrote the day, left the case as it was, found the day would draw a new refusal, or kept DOL's day beside another saved one. */
+const fillOutcome = v.union(v.literal("filled"), v.literal("kept"), v.literal("refused"), v.literal("differs"));
 type FillOutcome = typeof fillOutcome.type;
 
 /**
@@ -77,9 +85,14 @@ type FillOutcome = typeof fillOutcome.type;
  * day empty, and a case that's live, not the sample, not closed and still watching DOL.
  */
 export function takesCertificationDay(c: Doc<"cases">): boolean {
+  return !c.eta9089CertificationDate && readsCertificationDay(c);
+}
+
+/** Whether DOL's file is read for this case at all: the rule above, with a saved day that isn't DOL's own or settled by the person. */
+export function readsCertificationDay(c: Doc<"cases">): boolean {
   if (c.deletedAt !== undefined || c.isSample === true || c.watchEnabled === false) return false;
   if (c.caseStatus === "closed") return false;
-  if (c.eta9089CertificationDate) return false;
+  if (c.eta9089CertificationDate && c.eta9089CertificationFrom) return false;
   if (!c.liveStatus || !isApproval(c.liveStatus)) return false;
   return normaliseFlagCaseNumber(c.caseNumber ?? "")?.program === "perm";
 }
@@ -136,58 +149,100 @@ export async function fillCertificationDays(
 
 /**
  * Writes DOL's certification day into one case, by the rules above. Idempotent: a case whose day is no longer empty,
- * or that stopped qualifying between the read and the write, is left as it is.
+ * or that stopped qualifying between the read and the write, is left as it is. A case holding another day keeps it,
+ * with DOL's beside it and one notice.
  */
 export const fillCertificationDay = internalMutation({
   args: { caseId: v.id("cases"), caseNumber: v.string(), day: v.string() },
   returns: fillOutcome,
   handler: async (ctx, args): Promise<FillOutcome> => {
     const c = await ctx.db.get(args.caseId);
-    if (!c || !takesCertificationDay(c)) return "kept";
+    if (!c || !readsCertificationDay(c)) return "kept";
     // The number the file was read for is still the case's: a number changed in between is a different DOL case.
     if (normaliseFlagCaseNumber(c.caseNumber ?? "")?.caseNumber !== args.caseNumber) return "kept";
     if (!isValidISODate(args.day)) return "refused";
+    if (!c.eta9089CertificationDate) return writeDolDay(ctx, c, args.day);
 
-    const plan = planCaseUpdate(c, { id: c._id, eta9089CertificationDate: args.day });
-    const dates = {
-      eta9089CertificationDate: args.day,
-      eta9089ExpirationDate: plan.fullCaseData.eta9089ExpirationDate,
-    };
-    if (addsRefusals(c, dates, easternDay())) {
-      // The person's own dates stand; the case page still asks for the day.
-      log.info("DOL's certification day would draw a refusal; left empty", { resourceId: c._id });
-      return "refused";
+    if (c.eta9089CertificationDate === args.day) {
+      if (c.dolCertificationDate !== undefined) await ctx.db.patch(c._id, { dolCertificationDate: undefined });
+      return "kept";
     }
-
-    await ctx.db.patch(c._id, {
-      ...dates,
-      eta9089CertificationFrom: "dol" as const,
-      ...(plan.isOverridden
-        ? {}
-        : { caseStatus: plan.autoStatus.caseStatus, progressStatus: plan.autoStatus.progressStatus }),
-      updatedAt: Date.now(),
+    // Once the I-140 is filed, the days it had to be filed in are over: nothing left to ask.
+    if (c.i140FilingDate || c.i140ReceiptDate || c.i140ApprovalDate) return "kept";
+    if (c.dolCertificationDate === args.day) return "differs";
+    await ctx.db.patch(c._id, { dolCertificationDate: args.day });
+    await raiseCaseNotice(ctx, c, {
+      title: "DOL's certification day differs from yours",
+      message:
+        `DOL's record says it certified this case on ${longDate(args.day)}. The case has ${longDate(c.eta9089CertificationDate)}. ` +
+        "The I-140 has to be filed within 180 days of DOL's day. Open the case to pick which day to use.",
+      previousStatus: c.liveStatus ?? "",
+      newStatus: c.liveStatus ?? "",
+      isFinal: false,
+      changeType: "progress",
+      email: false,
     });
+    return "differs";
+  },
+});
 
-    const after = await ctx.db.get(c._id);
-    if (after) {
-      await logUpdate(ctx, "cases", c._id, c as Record<string, unknown>, after as Record<string, unknown>, undefined, c.userId);
+/** DOL's day written into the case through the save's own plan, or "refused" when it would draw a refusal the case didn't have. */
+async function writeDolDay(ctx: MutationCtx, c: Doc<"cases">, day: string): Promise<"filled" | "refused"> {
+  const plan = planCaseUpdate(c, { id: c._id, eta9089CertificationDate: day });
+  const dates = {
+    eta9089CertificationDate: day,
+    eta9089ExpirationDate: plan.fullCaseData.eta9089ExpirationDate,
+  };
+  if (addsRefusals(c, dates, easternDay())) {
+    // The person's own dates stand; the case page still asks for the day.
+    log.info("DOL's certification day would draw a refusal; left as it was", { resourceId: c._id });
+    return "refused";
+  }
+
+  await ctx.db.patch(c._id, {
+    ...dates,
+    eta9089CertificationFrom: "dol" as const,
+    dolCertificationDate: undefined,
+    ...(plan.isOverridden
+      ? {}
+      : { caseStatus: plan.autoStatus.caseStatus, progressStatus: plan.autoStatus.progressStatus }),
+    updatedAt: Date.now(),
+  });
+
+  const after = await ctx.db.get(c._id);
+  if (after) {
+    await logUpdate(ctx, "cases", c._id, c as Record<string, unknown>, after as Record<string, unknown>, undefined, c.userId);
+  }
+  // The I-140's last day is a deadline: the calendar follows it as it follows a saved one.
+  if (c.calendarSyncEnabled !== false) {
+    try {
+      await scheduleCalendarSync(ctx, c.userId, c._id);
+    } catch (error) {
+      log.error("calendar sync not scheduled after DOL's certification day", {
+        resourceId: c._id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      await recordError(ctx, "mutation", "certificationFromDol.calendar", error, {
+        userId: c.userId,
+        resourceId: c._id.toString(),
+      });
     }
-    // The I-140's last day is a deadline: the calendar follows it as it follows a saved one.
-    if (c.calendarSyncEnabled !== false) {
-      try {
-        await scheduleCalendarSync(ctx, c.userId, c._id);
-      } catch (error) {
-        log.error("calendar sync not scheduled after DOL's certification day", {
-          resourceId: c._id,
-          error: error instanceof Error ? error.message : String(error),
-        });
-        await recordError(ctx, "mutation", "certificationFromDol.calendar", error, {
-          userId: c.userId,
-          resourceId: c._id.toString(),
-        });
-      }
-    }
-    return "filled";
+  }
+  return "filled";
+}
+
+/** The person's answer on the case page when DOL's day and theirs differ: take DOL's, or keep their own for good. */
+export const settleCertificationDay = mutation({
+  args: { id: v.id("cases"), use: v.union(v.literal("dol"), v.literal("own")) },
+  returns: v.union(v.literal("filled"), v.literal("refused"), v.literal("kept")),
+  handler: async (ctx, args): Promise<"filled" | "refused" | "kept"> => {
+    const c = await ctx.db.get(args.id);
+    await verifyOwnership(ctx, c, "case");
+    const day = c!.dolCertificationDate;
+    if (!day) return "kept";
+    if (args.use === "dol") return writeDolDay(ctx, c!, day);
+    await ctx.db.patch(args.id, { dolCertificationDate: undefined, eta9089CertificationFrom: "own" as const, updatedAt: Date.now() });
+    return "kept";
   },
 });
 
@@ -197,7 +252,7 @@ export const certificationAsk = internalQuery({
   returns: v.union(v.null(), v.object({ caseNumber: v.string() })),
   handler: async (ctx, { caseId }) => {
     const c = await ctx.db.get(caseId);
-    if (!c || !takesCertificationDay(c)) return null;
+    if (!c || !readsCertificationDay(c)) return null;
     const ref = normaliseFlagCaseNumber(c.caseNumber ?? "");
     return ref ? { caseNumber: ref.caseNumber } : null;
   },

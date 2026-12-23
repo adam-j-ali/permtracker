@@ -191,7 +191,7 @@ export async function collectWatchableCases(
       userId: c.userId,
       caseNumber,
       liveStatus: c.liveStatus,
-      wantsCertificationDay: programOf(caseNumber) === "perm" && !c.eta9089CertificationDate && c.caseStatus !== "closed",
+      wantsCertificationDay: programOf(caseNumber) === "perm" && !(c.eta9089CertificationDate && c.eta9089CertificationFrom) && c.caseStatus !== "closed",
     });
     if (rows.length >= APP_WATCH_CAP) return { rows, capped: true };
   }

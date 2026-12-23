@@ -389,6 +389,7 @@ const caseCreateArgs = {
       "liveStatusIsFinal",
       "watchEnabled",
       "eta9089CertificationFrom",
+      "dolCertificationDate",
       "householdOf",
       "householdRole",
       "derivative",
@@ -1438,6 +1439,7 @@ export const update = mutation({
     // A certification day filled from DOL's record stops being DOL's once a save changes it; resent unchanged, it stays.
     if ("eta9089CertificationDate" in updates && updates.eta9089CertificationDate !== caseDoc!.eta9089CertificationDate) {
       updates.eta9089CertificationFrom = undefined;
+      updates.dolCertificationDate = undefined;
     }
 
     // A DOL number typed only in a step's box (the ETA 9089's or the wage

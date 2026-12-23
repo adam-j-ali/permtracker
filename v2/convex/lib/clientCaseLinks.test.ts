@@ -99,6 +99,7 @@ const KEPT_FROM_CLIENT = [
   "jobOrderState",
   "isSample",
   "watchEnabled",
+  "dolCertificationDate",
   "pwdWageAmount",
   "pwdWageLevel",
   "pwdRfiReceivedDate",

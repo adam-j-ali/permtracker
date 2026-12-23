@@ -1,10 +1,10 @@
 /**
  * Where a reported case is handled and whether it was premium, as filters over people's reports (Dec 22 2026): a place
- * is the USCIS office or the consulate the report names, found by any part of its name. No other case has them. Off
- * until the server's table holds the columns (`scripts/build_case_index.py --report-places`, then `--family report`):
- * a search naming a column that isn't there fails whole.
+ * is the USCIS office or the consulate the report names, found by any part of its name. No other case has them. On since
+ * the server's table holds the columns (Dec 23 2026: `scripts/build_case_index.py --report-places`, then
+ * `--family report`); a search naming a column that isn't there fails whole, so a rebuilt table needs them too.
  */
-export const REPORT_PLACES_ON: boolean = false;
+export const REPORT_PLACES_ON: boolean = true;
 
 /** The service center a report names for its I-140. */
 export const I140_CENTERS = { NSC: "Nebraska", TSC: "Texas" } as const;
