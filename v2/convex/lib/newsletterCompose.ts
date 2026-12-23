@@ -376,10 +376,10 @@ export function composeText(d: DigestData): string {
   }
   if (d.frontierMonth || d.averageDays !== null || d.pendingCases !== null) {
     lines.push("DOL'S QUEUE");
-    if (d.frontierMonth) lines.push(`Analyst review is deciding cases filed in ${monthLabel(d.frontierMonth)}.`);
+    if (d.frontierMonth) lines.push(`DOL's analysts are deciding cases filed in ${monthLabel(d.frontierMonth)}.`);
     if (d.averageDays !== null) lines.push(`Average to a determination: ${formatInt(d.averageDays)} days.`);
     if (d.pendingCases !== null) lines.push(`Pending PERM cases in the live record: ${formatInt(d.pendingCases)}.`);
-    if (d.dolAsOf) lines.push(`DOL's own stamp: ${dateLabel(d.dolAsOf)}.`);
+    if (d.dolAsOf) lines.push(`From DOL's page dated ${dateLabel(d.dolAsOf)}.`);
     lines.push(`${SITE_URL}/perm-queue#wait`);
     lines.push("");
   }

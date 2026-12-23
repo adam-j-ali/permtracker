@@ -66,8 +66,8 @@ export function QueueSection({ d }: { d: DigestData }) {
         DOL&apos;s queue
       </Text>
       {d.frontierMonth ? (
-        <QueueStamp eyebrow="Analyst review is deciding cases filed in" month={monthLabel(d.frontierMonth)}>
-          {d.dolAsOf ? `DOL's own stamp: ${dateLabel(d.dolAsOf)}.` : null}
+        <QueueStamp eyebrow="DOL's analysts are deciding cases filed in" month={monthLabel(d.frontierMonth)}>
+          {d.dolAsOf ? `From DOL's page dated ${dateLabel(d.dolAsOf)}.` : null}
         </QueueStamp>
       ) : null}
       {queueRows.length > 0 ? (

@@ -63,7 +63,7 @@ describe("newsletter composition", () => {
 
   it("carries every figure with the same numbers the data holds, and the opt-out link", () => {
     const text = composeText(full);
-    expect(text).toContain("Analyst review is deciding cases filed in November 2025.");
+    expect(text).toContain("DOL's analysts are deciding cases filed in November 2025.");
     expect(text).toContain("Average to a determination: 336 days.");
     expect(text).toContain("Pending PERM cases in the live record: 97,025.");
     expect(text).toContain("5 advanced, 25 unchanged, 0 went backwards, of 30 cells.");
