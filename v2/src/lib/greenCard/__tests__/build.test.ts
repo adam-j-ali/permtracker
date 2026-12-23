@@ -330,7 +330,10 @@ describe("the account's alerts, as the home lists them", () => {
       queueAlerts: [{ filingMonth: "2026-04", queue: "analyst", confirmed: true, active: true }],
       bulletinAlerts: [{ category: "EB2", country: "india", confirmed: true, active: true }],
       employerAlerts: [{ employerName: "Example Co", confirmed: true, active: true }],
-      blockAlerts: [{ block: "IOE09", confirmed: true, active: true }],
+      blockAlerts: [{ block: "IOE09", confirmed: true, active: true }, { block: "DAILY", confirmed: true, active: true }],
+      monthAlerts: [{ form: "I-765", month: "2026-10", confirmed: true, active: true }, { form: "I-765", month: "2026-01", confirmed: true, active: false }],
+      postedAlerts: [{ what: "the N-400", confirmed: true, active: true }],
+      policyAlerts: [{ what: "TPS notices for Haiti", confirmed: true, active: true }],
     };
     const got = homeAlertsFrom(state);
     expect(got.map((a) => a.label)).toEqual([
@@ -340,6 +343,10 @@ describe("the account's alerts, as the home lists them", () => {
       "Visa bulletin, EB-2 for India",
       "Example Co",
       "Receipt block IOE09",
+      "Receipt blocks that moved, daily",
+      "I-765s filed online in October 2026",
+      "USCIS's posted time for the N-400",
+      "TPS notices for Haiti",
     ]);
     expect(got[1]).toMatchObject({ email: false, phone: false, telegram: false });
     expect(got[0]).toMatchObject({ email: true, href: "/settings?tab=notifications" });

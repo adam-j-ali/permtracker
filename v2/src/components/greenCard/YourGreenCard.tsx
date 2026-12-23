@@ -9,14 +9,10 @@ import {
   BellIcon,
   CaretRightIcon,
   CheckIcon,
-  DeviceMobileIcon,
-  EnvelopeSimpleIcon,
   PlusIcon,
   SignpostIcon,
-  TelegramLogoIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { BrandMark } from "@/components/ui/brand-mark";
 
 import { QueueBar } from "@/components/cases/detail/QueueBar";
 import { StepInquiryLines } from "@/components/cases/detail/StepInquiryLines";
@@ -51,7 +47,7 @@ import {
 import type { Moved } from "@/lib/greenCard/sinceLastLook";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatShareOf } from "@/lib/format";
-import { channelWords, nextLine, openingLine, type GreenCardHomeData, type HomeAlert, type HomeNumber, type HomePlace } from "@/lib/greenCard/home";
+import { nextLine, openingLine, type GreenCardHomeData, type HomeNumber, type HomePlace } from "@/lib/greenCard/home";
 import { KIND_LABELS } from "@/lib/caseStepEstimates";
 import { stepAt, type RoadViewStep } from "@/lib/caseRoadView";
 import { receiptRoad, type StepTimesDoc } from "@/lib/uscisSteps";
@@ -59,6 +55,7 @@ import { SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 import { cn } from "@/lib/utils";
 import { readFigure } from "@/lib/greenCard/sinceLastLook";
 import { useSinceLastLook } from "@/components/greenCard/useSinceLastLook";
+import { AlertList } from "@/components/greenCard/YourAlerts";
 import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCard";
 import { forCase, onCase, type CaseName } from "@/lib/myCase/whose";
 
@@ -273,30 +270,7 @@ export function YourGreenCard({
             <Sub id="your-alerts" className="font-heading text-xl font-bold">
               Your alerts
             </Sub>{" "}
-            {data.alerts.length > 0 ? (
-              <ul className="mt-4 space-y-2">
-                {data.alerts.map((a) => (
-                  <AlertChip key={a.label} a={a} />
-                ))}
-              </ul>
-            ) : (
-              <div className="mt-4 bg-tint p-5">
-                <p className="flex gap-3 text-base leading-relaxed">
-                  <BellIcon aria-hidden="true" weight="bold" className="mt-1 size-5 shrink-0" />{" "}
-                  <KeepWhole>
-                    {dolRoad
-                      ? "Nothing yet. A USCIS receipt you add can email you each time its status changes, and a PERM " +
-                        "case you save with its number is watched at DOL."
-                      : "Nothing yet. A USCIS receipt you add can email you each time its status changes."}
-                  </KeepWhole>
-                </p>{" "}
-                <p className="mt-1 pl-8 text-sm">
-                  <Link href="/settings?tab=notifications" className="link inline-flex min-h-11 items-center">
-                    Your alert settings
-                  </Link>
-                </p>
-              </div>
-            )}
+            <AlertList alerts={data.alerts} dolRoad={dolRoad} />
           </section>
         ) : null}
       </div>
@@ -1076,36 +1050,6 @@ function EmployerWeek({ employer, headingAs: Sub, whose = null }: { employer: No
         </p>
       ) : null}
     </section>
-  );
-}
-
-/** One alert as a chip: what it follows, and each channel that reaches the person, lit when on. */
-function AlertChip({ a }: { a: HomeAlert }) {
-  const channels = [
-    { on: a.email, Icon: EnvelopeSimpleIcon, name: "Email" },
-    { on: a.phone, Icon: DeviceMobileIcon, name: "Phone" },
-    { on: a.telegram, Icon: TelegramLogoIcon, name: "Telegram" },
-  ];
-  return (
-    <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 bg-tint px-4 py-3 [&>*]:min-w-0">
-      {/* An alert is named by what it follows: a receipt or case number, an employer. */}
-      <Link href={a.href} className="link inline-flex min-h-11 items-center font-semibold" data-private>
-        <KeepWhole>{a.label}</KeepWhole>
-      </Link>{" "}
-      <span className="flex items-center gap-2 text-sm text-muted-foreground">
-        <span aria-hidden="true" className="flex items-center gap-1">
-          {channels.map(({ on, Icon, name }) =>
-            // Telegram's own mark when it's on; the plain icon, faded like the others, when it's off.
-            on && name === "Telegram" ? (
-              <BrandMark key={name} brand="telegram" />
-            ) : (
-              <Icon key={name} weight={on ? "fill" : "regular"} className={cn("size-4", on ? "text-foreground" : "opacity-40")} />
-            ),
-          )}
-        </span>{" "}
-        <span>{channelWords(a)}</span>
-      </span>
-    </li>
   );
 }
 
