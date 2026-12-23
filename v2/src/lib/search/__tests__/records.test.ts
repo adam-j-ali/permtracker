@@ -742,6 +742,63 @@ function sampleValue(f: RecordField): string | null {
   }
 }
 
+describe("what people report", () => {
+  it("opens on every step with its middle wait, the one 9 in 10 are within, and too few said as such", async () => {
+    const got = await page(ask("reported-steps", { group: ["step"] }));
+    expect(got.rows.map((r) => [r.values.step, r.values.n, r.values.mid_days, r.values.p90_days])).toEqual([
+      // 10, 100, 120, 140, 161, 200 and 300 days: the 4th, and the 7th (at least 90% of 7).
+      ["i485-gc", 7, 140, 300],
+      ["consular-visa", 1, null, null],
+      ["i140", 1, null, null],
+    ]);
+    // Over every row, 7, 10, 14, 100, 120, 140, 161, 200, 300: the 5th, and the 9th.
+    expect(got.total).toEqual({ n: 9, sums: {}, wait: { middle: 120, p90: 300 } });
+    expect(got.groups).toBe(3);
+  });
+
+  it("answers any mix: a step at one office, by category, by premium, and in a range of months", async () => {
+    const sanJose = { step: ["i485-gc"], office: ["san jose"] };
+    const got = await page(ask("reported-steps", { filters: sanJose, group: ["office", "form"] }));
+    // 100, 120, 140, 161, 200 and 300: halfway between the 3rd and the 4th, 150.5, in whole days.
+    expect(got.rows.map((r) => r.values)).toEqual([{ office: "San Jose, California", form: "I-485", n: 6, mid_days: 151, p90_days: 300 }]);
+    expect(got.total.wait).toEqual({ middle: 151, p90: 300 });
+    const spring = await page(ask("reported-steps", { filters: { ...sanJose, finished: ["2026-04-01..2026-05-31"] } }));
+    expect(spring.rows.map((r) => r.values.days)).toEqual([140, 120, 100]);
+    // Three is too few for a middle value.
+    expect(spring.total).toEqual({ n: 3, sums: {}, wait: null });
+    expect((await page(ask("reported-steps", { group: ["month"], filters: { step: ["i140"] } }))).rows[0]!.values.month).toBe("2025-12");
+    expect((await page(ask("reported-steps", { filters: { premium: ["premium"], center: ["TSC"] } }))).total.n).toBe(1);
+  });
+
+  it("sorts groups by the middle wait, a group with too few last either way", async () => {
+    for (const dir of ["asc", "desc"] as const) {
+      const got = await page(ask("reported-steps", { group: ["office"], sort: { key: "days", dir } }));
+      expect(got.sort).toEqual({ key: "days", dir });
+      expect(got.rows[0]!.values.office).toBe("San Jose, California");
+      expect(got.rows.at(-1)!.values.mid_days).toBeNull();
+    }
+  });
+
+  it("says a middle wait in the download, and too few where there is none", async () => {
+    const a = ask("reported-steps", { group: ["office"] });
+    const csv = recordCsv(recordSet("reported-steps")!, a.group, "");
+    const rows = (await page(a)).rows.map(csv.row);
+    expect(csv.header).toEqual(["USCIS office", "Finished steps", "Middle wait (days)", "9 in 10 within (days)"]);
+    expect(rows[0]).toEqual(["San Jose, California", 6, 151, 300]);
+    expect(rows[1]!.slice(2)).toEqual(["Too few", "Too few"]);
+  });
+
+  it("lists the cases posted in public alone: one shared on this site is never a row", async () => {
+    const got = await page(ask("reported-cases"));
+    expect(got.rows.map((r) => r.values.found)).toEqual(["Telegram", "Community sheet"]);
+    expect((await page(ask("reported-cases", { filters: { office: ["houston"] } }))).groups).toBe(0);
+    expect((await page(ask("reported-cases", { filters: { premium: ["with-filing"] } }))).groups).toBe(1);
+    // A date given as its month alone reads as the month.
+    const f = fieldOf(recordSet("reported-cases")!, "on_priority_date")!;
+    expect(valueWords(f, "2022-03")).toBe("March 2022");
+  });
+});
+
 describe("every list", () => {
   // The value a bound set opens on, as the read layer finds it (src/lib/db/records.ts newestOf).
   const opening = (key: string): number | string | null => {

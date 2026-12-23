@@ -18,7 +18,7 @@ import {
   type RowPage,
 } from "@/lib/search/records";
 import { FORM_PAGES } from "@/lib/uscisForms";
-import { officeHref } from "@/lib/uscisOffices";
+import { officeHref, officePlace, USCIS_OFFICES } from "@/lib/uscisOffices";
 
 import { heldReader } from "./heldRows";
 import { linkTargets } from "./entityLinks";
@@ -87,6 +87,9 @@ async function newestOf(set: RecordSet): Promise<number | string | null> {
 /** A USCIS form's page ("I-485" to /uscis-processing-times/i-485), for the forms that have one. */
 const FORM_HREF: ReadonlyMap<string, string> = new Map(FORM_PAGES.map((p) => [p.form.toUpperCase(), `/uscis-processing-times/${p.slug}`]));
 
+/** A USCIS office's page by the name a reported case prints ("San Jose, California", scripts/lib_reported_steps.py). */
+const OFFICE_HREF: ReadonlyMap<string, string | null> = new Map(USCIS_OFFICES.map((o) => [officePlace(o), officeHref(o.code)]));
+
 /** A row's page drawn from its own values, by the kind its set names (records.ts RowPage). */
 const ROW_PAGES: Record<RowPage, (v: RecordRow["values"]) => string | null> = {
   // An employment chart's month has its own page; the family charts are read on one page.
@@ -97,6 +100,9 @@ const ROW_PAGES: Record<RowPage, (v: RecordRow["values"]) => string | null> = {
   },
   "uscis-form": (v) => FORM_HREF.get(String(v.form ?? "").toUpperCase()) ?? null,
   "uscis-office": (v) => (typeof v.code === "string" ? officeHref(v.code) : null),
+  // The office a reported case names, else its consulate.
+  "reported-place": (v) =>
+    OFFICE_HREF.get(String(v.office ?? "")) ?? (typeof v.consulate === "string" && v.consulate ? `/consular-posts/${v.consulate.toLowerCase().replace(/ /g, "-")}` : null),
 };
 
 /** Each row's page: its own slug, a ranking's where it has one, a printed spelling's through the nightly map. */

@@ -25,9 +25,10 @@ export type Unit = "count" | "dollars" | "money" | "days" | "rank" | "months" | 
 
 /**
  * A row's page when the row isn't an entity's, drawn on the server from the row's own values
- * (src/lib/db/records.ts ROW_PAGES): a bulletin's month page, a USCIS form's page, a USCIS office's page.
+ * (src/lib/db/records.ts ROW_PAGES): a bulletin's month page, a USCIS form's page, a USCIS office's page, the office or
+ * consulate a reported case names.
  */
-export type RowPage = "bulletin-month" | "uscis-form" | "uscis-office";
+export type RowPage = "bulletin-month" | "uscis-form" | "uscis-office" | "reported-place";
 
 export interface RecordField {
   /** The field's name in the address and the API: lower case letters, digits and underscores. */
@@ -40,6 +41,11 @@ export interface RecordField {
   unit?: Unit;
   /** A number: added up in a counts view. */
   sum?: boolean;
+  /**
+   * A number of days read as a wait: a counts view shows each group's middle value and the one 9 in 10 are within, and
+   * the answer says both over every match, from MIDDLE_FLOOR rows on. One field a set.
+   */
+  middle?: boolean;
   /**
    * A number its publisher leaves out of some rows on purpose (a count too small to print): an empty one reads "Not
    * published", and a sum holding one is left empty too, since adding the rest would read the missing count as zero.
@@ -120,6 +126,8 @@ export interface RecordSet {
   table: string;
   /** Columns its loader adds on its next run: until then a read says the list is being added, never fails. */
   pending?: readonly string[];
+  /** Rows that fill few of many columns: the table draws the columns some row on the page fills. */
+  sparse?: boolean;
   /**
    * An index its reads need, made by hand on the server (the notes name it): until it exists the list says it's being
    * added and reads nothing, because every read would walk the table.
@@ -192,6 +200,8 @@ const VALUES_MAX = 60;
 const MAX_WORDS = 8;
 /** The longest text value. */
 const TEXT_MAX = 80;
+/** The fewest rows a middle value is read from: the floor of every figure over people's reports. */
+export const MIDDLE_FLOOR = 5;
 /** The most fields one counts view groups by. */
 export const GROUP_MAX = 4;
 const CHOICE_RE = /^[A-Za-z0-9_-]{1,40}$/;
@@ -339,9 +349,39 @@ function valuesFor(params: URLSearchParams, set: RecordSet, f: RecordField, refu
   return out;
 }
 
-/** A sort a set's view takes: a column in a list of rows; in a counts view a group, "n" or a field it adds up. */
+/** A counts view's figure beside the count: a field's total, or a wait's middle value and the one 9 in 10 are within. */
+export interface Measure {
+  /** Its name in a sort and in the address. */
+  key: string;
+  /** Its name in a row's values. */
+  value: string;
+  field: RecordField;
+  /** Its column's heading. */
+  label: string;
+  /** Said for a group with too few rows to read it from. */
+  thin?: string;
+}
+
+/** The field a set's waits are read from, where it has one. */
+export const middleOf = (set: RecordSet): RecordField | null => set.fields.find((f) => f.kind === "number" && f.middle) ?? null;
+
+/** Every figure a counts view shows beside the count, in order. */
+export function measuresOf(set: RecordSet): Measure[] {
+  const mid = middleOf(set);
+  return [
+    ...(mid
+      ? [
+          { key: mid.key, value: `mid_${mid.key}`, field: mid, label: "Middle wait", thin: "Too few" },
+          { key: `${mid.key}_p90`, value: `p90_${mid.key}`, field: mid, label: "9 in 10 within", thin: "Too few" },
+        ]
+      : []),
+    ...set.fields.filter((f) => f.kind === "number" && f.sum).map((f) => ({ key: f.key, value: `sum_${f.key}`, field: f, label: `${f.label} (total)` })),
+  ];
+}
+
+/** A sort a set's view takes: a column in a list of rows; in a counts view a group, "n" or one of its figures. */
 export function sortFits(set: RecordSet, group: readonly string[], key: string): boolean {
-  if (group.length) return key === "n" || group.includes(key) || !!fieldOf(set, key)?.sum;
+  if (group.length) return key === "n" || group.includes(key) || measuresOf(set).some((m) => m.key === key);
   return columnsOf(set).some((f) => f.key === key);
 }
 
@@ -456,7 +496,8 @@ export function bandWords(f: RecordField, lower: number | null): string {
 
 /** A date in words: "Sep 11, 2026", or "September 2026" for a month. */
 const dateWords = (f: RecordField, iso: string): string | null =>
-  f.grain === "month" || f.stored === "month" ? monthYear(iso.slice(0, 7)) : shortDate(iso);
+  // A person's report can hold a month alone ("2026-03").
+  f.grain === "month" || f.stored === "month" || iso.length === 7 ? monthYear(iso.slice(0, 7)) : shortDate(iso);
 
 /** A row's or a group's value of a field, in words. */
 export function valueWords(f: RecordField, v: unknown, grouped = false): string {
@@ -471,7 +512,7 @@ export function valueWords(f: RecordField, v: unknown, grouped = false): string 
   if (f.kind === "choice") {
     const s = String(v);
     if (f.firstYear) return `FY${s}`;
-    return f.choices?.[s] ?? s;
+    return f.choices?.[s] ?? (/^\d{4}-\d{2}$/.test(s) ? (monthYear(s) ?? s) : s);
   }
   return String(v);
 }
@@ -664,6 +705,24 @@ const sumSql = (f: RecordField, sql: string): string => (f.held ? `CASE WHEN COU
 /** What a set's statements read from: its table, or its fixed subquery over the table. */
 export const sourceOf = (set: RecordSet): string => set.from ?? set.table;
 
+/** Every matching row's groups and wait, with its place among its group's waits and how many hold one. */
+function rankedSql(set: RecordSet, groups: readonly RecordField[], mid: RecordField, where: string): string {
+  const parts = groups.map(groupSql);
+  const over = parts.length ? `PARTITION BY ${parts.join(", ")} ` : "";
+  return (
+    `SELECT ${groups.map((g) => `${groupSql(g)} AS ${g.key}, `).join("")}${mid.sql} AS v, ` +
+    `ROW_NUMBER() OVER (${over}ORDER BY ${mid.sql} IS NULL, ${mid.sql}) AS rn, COUNT(${mid.sql}) OVER (${over.trim()}) AS c FROM ${sourceOf(set)} ${where}`
+  );
+}
+
+/**
+ * The middle value and the one 9 in 10 are within, over ranked rows (rankedSql), as every other figure over these
+ * waits: the middle of the two middle ones for an even count, and the smallest value at least 90% are at or under.
+ */
+const middleSql = (mid: RecordField): string =>
+  `CASE WHEN MAX(c) >= ${MIDDLE_FLOOR} THEN AVG(CASE WHEN rn IN ((c + 1) / 2, (c + 2) / 2) THEN v END) END AS mid_${mid.key}, ` +
+  `CASE WHEN MAX(c) >= ${MIDDLE_FLOOR} THEN MIN(CASE WHEN rn <= c AND rn >= (9 * c + 9) / 10 THEN v END) END AS p90_${mid.key}`;
+
 /**
  * The read for a search's set: its filters, its group and the box's words, one page in its order. `newest` is the
  * value a set read a few values at a time opens on (its bound's `open`, or the newest, read by the caller); `hidden`
@@ -758,6 +817,7 @@ export function planRecords(
   const dir = sort.dir.toUpperCase();
   const offset = (Math.max(1, page) - 1) * per;
   const sums = set.fields.filter((f) => f.kind === "number" && f.sum);
+  const mid = middleOf(set);
 
   if (!ask.group.length) {
     // The rows themselves: every column, and the link's slug and whether it has a page.
@@ -771,10 +831,13 @@ export function planRecords(
     const lead = f.order ? [`${f.order} ${dir}`] : [`${f.sql} IS NULL`, `${f.sql}${nocase} ${dir}`];
     const order = [...lead, ...set.tie.filter((c) => c !== f.order).map((c) => `${c} ASC`)].join(", ");
     const totals = ["COUNT(*) AS n_groups", "COUNT(*) AS n", ...sums.map((s) => `${sumSql(s, s.sql)} AS sum_${s.key}`)].join(", ");
+    const counted = mid
+      ? `SELECT COUNT(*) AS n_groups, COUNT(*) AS n, ${middleSql(mid)} FROM (${rankedSql(set, [], mid, where)})`
+      : `SELECT ${totals} FROM ${sourceOf(set)} ${where}`;
     return {
       sql: `SELECT ${select} FROM ${sourceOf(set)} ${where} ORDER BY ${order} LIMIT ? OFFSET ?`,
       args: [...args, per, offset],
-      countSql: `SELECT ${totals} FROM ${sourceOf(set)} ${where}`,
+      countSql: counted,
       countArgs: [...args],
       refused,
       empty,
@@ -786,9 +849,11 @@ export function planRecords(
   const keys = groups.map((g) => `${groupSql(g)} AS ${g.key}`).join(", ");
   const measures = ["COUNT(*) AS n", ...sums.map((s) => `${sumSql(s, s.sql)} AS sum_${s.key}`)].join(", ");
   // Grouped by the expressions themselves: an alias may share a column's name (a band of `total` is `total`).
-  const grouped = `SELECT ${keys}, ${measures} FROM ${sourceOf(set)} ${where} GROUP BY ${groups.map(groupSql).join(", ")}`;
+  const grouped = mid
+    ? `SELECT ${groups.map((g) => g.key).join(", ")}, COUNT(*) AS n, ${middleSql(mid)} FROM (${rankedSql(set, groups, mid, where)}) GROUP BY ${groups.map((g) => g.key).join(", ")}`
+    : `SELECT ${keys}, ${measures} FROM ${sourceOf(set)} ${where} GROUP BY ${groups.map(groupSql).join(", ")}`;
   const nocase = (k: string) => (fieldOf(set, k)?.kind === "text" ? " COLLATE NOCASE" : "");
-  const primary = sort.key === "n" ? "g.n" : ask.group.includes(sort.key) ? `g.${sort.key}${nocase(sort.key)}` : `g.sum_${sort.key}`;
+  const primary = sort.key === "n" ? "g.n" : ask.group.includes(sort.key) ? `g.${sort.key}${nocase(sort.key)}` : `g.${measuresOf(set).find((m) => m.key === sort.key)!.value}`;
   const order = [
     `${primary.replace(" COLLATE NOCASE", "")} IS NULL`,
     `${primary} ${dir}`,
@@ -799,8 +864,11 @@ export function planRecords(
   return {
     sql: `SELECT g.* FROM (${grouped}) AS g ORDER BY ${order} LIMIT ? OFFSET ?`,
     args: [...args, per, offset],
-    countSql: `SELECT ${totals} FROM (${grouped}) AS g`,
-    countArgs: [...args],
+    // A middle value over every match isn't the groups' put together: it's read from the rows again.
+    countSql: mid
+      ? `SELECT t.n_groups, w.* FROM (SELECT COUNT(*) AS n_groups FROM (${grouped})) AS t, (SELECT COUNT(*) AS n, ${middleSql(mid)} FROM (${rankedSql(set, [], mid, where)})) AS w`
+      : `SELECT ${totals} FROM (${grouped}) AS g`,
+    countArgs: mid ? [...args, ...args] : [...args],
     refused,
     empty,
   };
@@ -822,7 +890,12 @@ export interface RecordAnswer {
   /** How many rows (or groups) match. */
   groups: number;
   /** The records behind them, and each sum over all of them; a held field's is absent when it can't be added up. */
-  total: { n: number; sums: Record<string, number> };
+  total: {
+    n: number;
+    sums: Record<string, number>;
+    /** A set of waits: the middle one over every match and the one 9 in 10 are within, or null under the floor. */
+    wait?: { middle: number; p90: number } | null;
+  };
   page: number;
   per: number;
   refused: string[];
@@ -845,13 +918,16 @@ function cellOf(f: RecordField | null, v: unknown): string | number | null {
   return typeof v === "number" ? v : String(v);
 }
 
+/** A middle value in whole days (two middle ones can leave a half). */
+const whole = (m: Measure, v: string | number | null) => (m.thin && typeof v === "number" ? Math.round(v) : v);
+
 /** One row read back from the plan's columns, without its page (the caller links it). */
 export function recordRowOf(set: RecordSet, r: Record<string, unknown>, group: readonly string[]): RecordRow {
   const values: Record<string, string | number | null> = {};
   if (group.length) {
     for (const k of group) values[k] = cellOf(fieldOf(set, k), r[k]);
     values.n = num(r.n);
-    for (const f of set.fields) if (f.kind === "number" && f.sum) values[`sum_${f.key}`] = cellOf(f, r[`sum_${f.key}`]);
+    for (const m of measuresOf(set)) values[m.value] = whole(m, cellOf(m.field, r[m.value]));
   } else {
     for (const f of columnsOf(set)) values[f.key] = cellOf(f, r[f.key]);
     if (set.link) {
@@ -884,7 +960,12 @@ export async function readRecordPage(
   const c = counted[0] ?? {};
   const sums: Record<string, number> = {};
   for (const f of set.fields) if (f.kind === "number" && f.sum && !(f.held && c[`sum_${f.key}`] == null)) sums[f.key] = num(c[`sum_${f.key}`]);
-  return { ...base, rows: got.map((r) => recordRowOf(set, r, ask.group)), groups: num(c.n_groups), total: { n: num(c.n), sums } };
+  const mid = middleOf(set);
+  const at = (k: string) => (mid && c[`${k}_${mid.key}`] != null ? Math.round(num(c[`${k}_${mid.key}`])) : null);
+  const middle = at("mid");
+  const p90 = at("p90");
+  const wait = mid ? { wait: middle === null || p90 === null ? null : { middle, p90 } } : {};
+  return { ...base, rows: got.map((r) => recordRowOf(set, r, ask.group)), groups: num(c.n_groups), total: { n: num(c.n), sums, ...wait } };
 }
 
 /** The Download CSV's columns: a list's every column and its page's address, or a counts view's groups and sums. */
@@ -905,13 +986,13 @@ export function recordCsv(set: RecordSet, group: readonly string[], origin: stri
     };
   }
   const groups = group.map((k) => fieldOf(set, k)!);
-  const sums = set.fields.filter((f) => f.kind === "number" && f.sum);
+  const measures = measuresOf(set);
   return {
-    header: [...groups.map((g) => g.label), `${set.many.charAt(0).toUpperCase()}${set.many.slice(1)}`, ...sums.map((s) => `${s.label} (total)`)],
+    header: [...groups.map((g) => g.label), `${set.many.charAt(0).toUpperCase()}${set.many.slice(1)}`, ...measures.map((m) => (m.thin ? `${m.label} (days)` : m.label))],
     row: (r: RecordRow): (string | number | null)[] => [
       ...groups.map((g) => valueWords(g, r.values[g.key], true)),
       r.values.n ?? 0,
-      ...sums.map((s) => r.values[`sum_${s.key}`] ?? (s.held ? valueWords(s, null) : null)),
+      ...measures.map((m) => r.values[m.value] ?? m.thin ?? (m.field.held ? valueWords(m.field, null) : null)),
     ],
   };
 }

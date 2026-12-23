@@ -29,6 +29,7 @@ import time
 from typing import NamedTuple
 
 import lib_reported_cases as rc
+import lib_reported_steps as steps
 
 # The name the server's job records a failure under (bin/permtracker-uscis), so a success clears it (Nov 20 2026: the
 # successes went under the bare name and ingest-health kept reading one 2:35 AM failure as the newest run).
@@ -36,8 +37,8 @@ SCRIPT = "build_reported_cases.py"
 TABLE = "reported_cases"
 KEEP_SHARE = 0.5
 COLUMNS = ("case_id", *rc.FIELDS, "as_of", "sources", "source_names", "checked", "shows", "possible_dupes",
-           "adds_nothing", "conflicts", "built_at")
-INTS = {"visa_available", "checked", "shows", "adds_nothing", "built_at"}
+           "adds_nothing", "conflicts", "built_at", *steps.DERIVED)
+INTS = {"visa_available", "checked", "shows", "adds_nothing", "built_at", "listed"}
 # A sheet's "visa availability": available, not available; "Approved" and "Unknown" say nothing about the number.
 VISA_AVAILABLE = {"visa available": True, "available": True, "current": True, "not available": False,
                   "not current": False}
@@ -418,6 +419,7 @@ def case_row(case: dict, built_at: int) -> dict:
         "possible_dupes": json.dumps(case["possible_dupes"]), "adds_nothing": int(case["adds_nothing"]),
         "conflicts": json.dumps(case["conflicts"]), "built_at": built_at,
     })
+    row.update(steps.derived(case))
     return row
 
 
@@ -674,6 +676,7 @@ def build(a: argparse.Namespace) -> int:
         built = int(time.time() * 1000)
         changed = write(db, [case_row(c, built) for c in cases], force=a.force)
         from lib_db import et_today
+        steps.write_steps(db, steps.step_rows(cases, dt.date.fromisoformat(et_today())))
         bodies = summary_rows(cases, dt.date.fromisoformat(et_today()), reports, events, silent)
         moved = write_summaries(db, bodies, keep=keep)
         stamp_freshness(db, "reported-cases", source="https://permtracker.app/green-card-timelines",

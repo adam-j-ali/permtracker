@@ -25,6 +25,7 @@ import { OSHA_TYPE_WORDS } from "@/lib/oshaTypes";
 import { TAA_OUTCOME_WORDS } from "@/lib/taaOutcomes";
 import { FIRST_QUARTERS_FY, LATE_RECEIPT_FAMILIES } from "@/lib/uscisFigures";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
+import reported from "../../../scripts/data/reported_steps.json";
 import { HOURS_PER_YEAR } from "@/lib/wageFormat";
 
 const YES_NO: Record<string, string> = { "1": "Yes", "0": "No" };
@@ -2766,7 +2767,157 @@ const CBP_ENCOUNTERS: RecordSet = {
     "From US Customs and Border Protection's nationwide encounter files, each covering four fiscal years, read from CBP's Nationwide Encounters page; each year comes from the newest file that covers it, since CBP revises a year until it closes. An encounter is an event, so a person met twice counts twice. CBP groups citizenships it lists few of under OTHER.",
 };
 
+// ── What people report ──────────────────────────────────────────────────────
+
+const REPORTS = "Cases people report";
+const REPORTED_IN = "Telegram, WhatsApp and Facebook groups, Discord servers, community sheets and Reddit";
+const FORM_WORDS: Record<string, string> = {
+  "ETA-9141": "Wage request (Form ETA-9141)", "ETA-9089": "PERM (Form ETA-9089)", "I-129": "H-1B (Form I-129)", "I-140": "Form I-140",
+  "I-485": "Form I-485", "I-485J": "Form I-485 Supplement J", "I-765": "Work permit (Form I-765)", "I-131": "Travel document (Form I-131)",
+  "I-539": "Form I-539", "I-130": "Form I-130", NVC: "National Visa Center", "DS-260": "Consulate (Form DS-260)",
+};
+const PREMIUM_WORDS = { "with-filing": "Yes, with the filing", "after-filing": "Yes, added later", yes: "Yes, not said when", none: "No" };
+const DECISION_WORDS = { approved: "Approved", denied: "Denied", withdrawn: "Withdrawn", pending: "Pending" };
+/** Years a report's step can finish in, newest first. */
+const REPORT_YEARS = Object.fromEntries(Array.from({ length: 22 }, (_, i) => [String(2027 - i), String(2027 - i)]));
+
+/** What a reported case is and where it's handled, the same for a case and for each of its steps. */
+const REPORTED_WHO: readonly RecordField[] = [
+  { key: "category", label: "Category", kind: "choice", sql: "category_code", choices: reported.categories },
+  { key: "kind", label: "Kind of case", kind: "choice", sql: "kind", choices: { employment: "Employment-based", family: "Family-based", unclear: "Not clear" } },
+  { key: "country", label: "Country of chargeability", kind: "text", sql: "country", words: true, group: true },
+  { key: "office", label: "USCIS office", kind: "text", sql: "office_name", words: true, group: true },
+  { key: "center", label: "Service center for the I-140", kind: "choice", sql: "center", choices: { NSC: "Nebraska", TSC: "Texas" } },
+  { key: "consulate", label: "Consulate", kind: "text", sql: "post_name", words: true, group: true },
+];
+const FOUND_IN: RecordField = { key: "found", label: "Posted in", kind: "text", sql: "found_in", group: true };
+
+/**
+ * Every step a reported case finished, a row each (scripts/lib_reported_steps.py writes `reported_steps` each hour):
+ * any form, step, place, category, country and time together, with the middle wait of whatever is picked.
+ */
+const REPORTED_STEPS: RecordSet = {
+  key: "reported-steps",
+  label: "How long each step took, as people report it",
+  one: "finished step",
+  many: "finished steps",
+  shelf: REPORTS,
+  table: "reported_steps",
+  fields: [
+    { key: "step", label: "Step", kind: "choice", sql: "step", choices: Object.fromEntries(reported.steps.map((s) => [s.id, s.label])) },
+    { key: "form", label: "Form", kind: "choice", sql: "form", choices: FORM_WORDS },
+    { key: "days", label: "Days", kind: "number", sql: "days", unit: "days", middle: true, bands: [0, 15, 30, 60, 90, 180, 365, 730] },
+    { key: "started", label: "Started", kind: "date", sql: "started" },
+    { key: "finished", label: "Finished", kind: "date", sql: "finished" },
+    { key: "premium", label: "Premium processing", kind: "choice", sql: "premium", choices: { premium: "Premium", regular: "Regular" } },
+    ...REPORTED_WHO,
+    { key: "status_held", label: "Status held while waiting", kind: "text", sql: "status_held", group: true },
+    { key: "year", label: "Year finished", kind: "choice", sql: "substr(finished, 1, 4)", choices: REPORT_YEARS },
+    { key: "month", label: "Month finished", kind: "choice", sql: "substr(finished, 1, 7)", pattern: /^\d{4}-\d{2}$/ },
+    { key: "started_month", label: "Month started", kind: "choice", sql: "substr(started, 1, 7)", pattern: /^\d{4}-\d{2}$/ },
+    FOUND_IN,
+  ],
+  title: "step",
+  rowLink: { to: "reported-place", cols: ["office", "consulate"] },
+  tie: ["row_id"],
+  sort: { key: "finished", dir: "desc" },
+  lead: ["days", "finished", "office", "category"],
+  start: { group: ["step"] },
+  source:
+    `People's own dates, posted in ${REPORTED_IN}, each person counted once; nobody checked them. A row is one step one case finished. ` +
+    "Premium says so when the report did, and regular also when the step took longer than premium allows. A timeline shared on this site isn't a row here, since we never list its exact dates: it counts in the figures on the green card timelines page.",
+};
+
+/** The reported cases themselves, a row each with every date it gave (scripts/build_reported_cases.py). */
+const REPORTED_CASES: RecordSet = {
+  key: "reported-cases",
+  label: "Cases people report, date by date",
+  one: "case",
+  many: "cases",
+  shelf: REPORTS,
+  table: "reported_cases",
+  base: "listed = 1",
+  pending: ["listed", "kind", "category_code", "country", "office_name", "post_name", "found_in"],
+  fields: [
+    ...REPORTED_WHO,
+    { key: "status_held", label: "Status held while waiting", kind: "text", sql: "nonimmigrant_status", group: true },
+    { key: "premium", label: "Premium on the I-140", kind: "choice", sql: "REPLACE(premium, ' ', '-')", choices: PREMIUM_WORDS },
+    { key: "i140_rfe", label: "RFE on the I-140", kind: "choice", sql: "i140_rfe", choices: { rfe: "RFE", noid: "Notice of intent to deny", none: "None came" } },
+    { key: "i140", label: "I-140 outcome", kind: "choice", sql: "i140_decision", choices: DECISION_WORDS },
+    { key: "i485", label: "I-485 outcome", kind: "choice", sql: "i485_decision", choices: DECISION_WORDS },
+    { key: "consular", label: "Consulate outcome", kind: "choice", sql: "consular_outcome", choices: { issued: "Visa issued", refused: "Refused", "221g": "221(g)", pending: "Pending" } },
+    { key: "visa_available", label: "Visa available now", kind: "choice", sql: "visa_available", numeric: true, choices: YES_NO },
+    ...(
+      [
+        ["priority_date", "Priority date"],
+        ["pwd_filed", "Wage request filed"],
+        ["pwd_issued", "Wage issued"],
+        ["perm_filed", "PERM filed"],
+        ["perm_audit", "PERM audit"],
+        ["perm_rfi", "PERM request for information"],
+        ["perm_rfi_answered", "PERM request for information answered"],
+        ["perm_decided", "PERM decided"],
+        ["lca_certified", "LCA certified"],
+        ["h1b_filed", "H-1B filed"],
+        ["h1b_rfe_issued", "H-1B RFE issued"],
+        ["h1b_rfe_answered", "H-1B RFE answered"],
+        ["h1b_decided", "H-1B decided"],
+        ["i130_receipt", "I-130 filed"],
+        ["i130_decided", "I-130 decided"],
+        ["i140_receipt", "I-140 filed"],
+        ["i140_premium_on", "I-140 premium asked for"],
+        ["i140_rfe_issued", "I-140 RFE issued"],
+        ["i140_rfe_answered", "I-140 RFE answered"],
+        ["i140_decided", "I-140 decided"],
+        ["i485_receipt", "I-485 filed"],
+        ["biometrics", "Biometrics"],
+        ["ead", "Work permit approved"],
+        ["ap", "Travel document approved"],
+        ["i485_rfe_issued", "I-485 RFE issued"],
+        ["i485_rfe_answered", "I-485 RFE answered"],
+        ["transfer", "Moved to a field office"],
+        ["interview_scheduled", "Interview scheduled"],
+        ["interview", "Interview"],
+        ["i485_decided", "I-485 decided"],
+        ["card", "Card arrived"],
+        ["nvc_case", "NVC case created"],
+        ["nvc_complete", "NVC documents accepted"],
+        ["consular_scheduled", "Consulate interview scheduled"],
+        ["consular_interview", "Consulate interview"],
+        ["visa_issued", "Visa issued"],
+        ["h4_filed", "H-4 filed"],
+        ["h4_approved", "H-4 approved"],
+        ["h4_ead_filed", "H-4 work permit filed"],
+        ["h4_ead_approved", "H-4 work permit approved"],
+        ["i485j_filed", "Supplement J filed"],
+        ["i485j_approved", "Supplement J approved"],
+        ["opt_filed", "OPT filed"],
+        ["opt_approved", "OPT approved"],
+        ["opt_card", "OPT card arrived"],
+        ["stem_filed", "STEM OPT filed"],
+        ["stem_approved", "STEM OPT approved"],
+        ["stem_card", "STEM OPT card arrived"],
+        ["i539_filed", "I-539 filed"],
+        ["i539_approved", "I-539 approved"],
+      ] as const
+    ).map(([key, label]): RecordField => ({ key: `on_${key}`, label, kind: "date", sql: key })),
+    { key: "heard", label: "Last heard from", kind: "date", sql: "as_of" },
+    FOUND_IN,
+  ],
+  title: "category",
+  rowLink: { to: "reported-place", cols: ["office", "consulate"] },
+  tie: ["case_id"],
+  sort: { key: "heard", dir: "desc" },
+  sparse: true,
+  lead: ["office", "on_i485_receipt", "on_i485_decided", "heard"],
+  source:
+    `People's own dates, posted in ${REPORTED_IN}, each person counted once; nobody checked them. No name, handle or case number is kept. ` +
+    "A timeline shared on this site isn't a row here, since we never list its exact dates: it counts in the figures on the green card timelines page.",
+};
+
 export const RECORD_SETS: readonly RecordSet[] = [
+  REPORTED_STEPS,
+  REPORTED_CASES,
   PERM_EMPLOYERS,
   OTHER_EMPLOYERS,
   H1B_RANKS,
