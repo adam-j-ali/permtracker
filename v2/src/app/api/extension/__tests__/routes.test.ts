@@ -51,7 +51,14 @@ vi.mock("@/lib/db/uscisSample", () => ({
     },
   }),
 }));
+vi.mock("@/lib/uscisChartsFetch", () => ({
+  getUscisChartMonths: async () => [{ month: "2026-12", employment: "Final Action Dates", family: "Dates for Filing" }],
+}));
 vi.mock("@/lib/db/publicData", () => ({
+  getFamilyBulletinSeries: async () => [
+    { bulletinMonth: "2026-11", finalAction: { F2A: { mexico: "01JAN24" } }, datesForFiling: { F2A: { mexico: "01MAR25" } } },
+    { bulletinMonth: "2026-12", finalAction: { F2A: { mexico: "01FEB24" } }, datesForFiling: { F2A: { mexico: "01MAR25" } } },
+  ],
   getVisaBulletinSeries: async () => [
     { bulletinMonth: "2026-11", finalAction: { EB2: { india: "15JAN13" } }, datesForFiling: { EB2: { india: "01MAY13" } } },
     { bulletinMonth: "2026-12", finalAction: { EB2: { india: "01FEB13" } }, datesForFiling: { EB2: { india: "01MAY13" } } },
@@ -180,6 +187,7 @@ describe("GET /api/extension/account", () => {
         finalAction: "01FEB13",
         datesForFiling: "01MAY13",
         previous: { month: "2026-11", finalAction: "15JAN13", datesForFiling: "01MAY13" },
+        uscisChart: "For December 2026, USCIS accepts the final-action chart for employment I-485 filings.",
       },
     });
   });
@@ -237,10 +245,25 @@ describe("the keyless lookups", () => {
   it("answers a bulletin line with this month and last, and its page", async () => {
     const res = await bulletin(req("https://permtracker.app/api/extension/bulletin?category=eb2&country=india"));
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { data: { finalAction: string }; meta: { url: string } };
+    const body = (await res.json()) as { data: { finalAction: string; uscisChart: string }; meta: { url: string } };
     expect(body.data.finalAction).toBe("01FEB13");
+    expect(body.data.uscisChart).toBe("For December 2026, USCIS accepts the final-action chart for employment I-485 filings.");
     expect(body.meta.url).toBe("https://permtracker.app/visa-bulletin/categories/eb2-india");
     expect((await bulletin(req("https://permtracker.app/api/extension/bulletin?category=EB2&country=brazil"))).status).toBe(400);
+  });
+
+  it("answers a family line from the family chart, with the family page and USCIS's family choice", async () => {
+    const res = await bulletin(req("https://permtracker.app/api/extension/bulletin?category=f2a&country=mexico"));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      data: {
+        name: "F2A, Mexico",
+        finalAction: "01FEB24",
+        datesForFiling: "01MAR25",
+        uscisChart: "For December 2026, USCIS accepts the dates-for-filing chart for family I-485 filings.",
+      },
+      meta: { url: "https://permtracker.app/visa-bulletin/family" },
+    });
   });
 
   it("answers an immigration court with its figures and page, and names the courts a state holds", async () => {

@@ -20,6 +20,7 @@ import { fetchQuery } from "convex/nextjs";
 import { api } from "@convex/_generated/api";
 import { hashApiKey } from "@convex/lib/apiKeyFormat";
 import { isFamilyLine, LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT, linePath } from "@convex/lib/bulletinLineNames";
+import { uscisChartSentence } from "@convex/lib/bulletinChartWords";
 import { SESSION_TOKEN_RE } from "@convex/lib/extensionIds";
 import { takeMinute } from "@/lib/api/usage";
 import { apiError } from "@/lib/api/route";
@@ -35,6 +36,7 @@ import { getReceiptLastStatus, getSampleMonths, type ReceiptLastStatus } from "@
 import { courtHeading, courtHref } from "@/lib/eoirCourts";
 import type { CountryKey } from "@/lib/perm";
 import { softFail } from "@/lib/softRead";
+import { getUscisChartMonths } from "@/lib/uscisChartsFetch";
 import { blockFromInput, monthFigures, SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, type SampleMonthsDoc } from "@/lib/uscisSample";
 
 const STATE_SOURCE = "U.S. Department of State, Visa Bulletin";
@@ -101,6 +103,8 @@ export interface BulletinLineAnswer {
   finalAction: string | null;
   datesForFiling: string | null;
   previous: { month: string; finalAction: string | null; datesForFiling: string | null } | null;
+  /** Which chart USCIS accepts for this line, in words naming its month; null when its notice wasn't read. */
+  uscisChart: string | null;
 }
 
 /** One employment or family line in the newest bulletin and the one before, as State printed each cell. */
@@ -119,6 +123,7 @@ export async function readBulletinLine(category: string, country: string): Promi
   const newest = months[months.length - 1];
   if (!newest) return { ok: false, status: 404, code: "not_found", message: "The bulletin archive is empty." };
   const before = months[months.length - 2] ?? null;
+  const uscisChart = uscisChartSentence(await getUscisChartMonths(), newest.month, cat);
   return {
     ok: true,
     data: {
@@ -129,6 +134,7 @@ export async function readBulletinLine(category: string, country: string): Promi
       finalAction: newest.finalAction,
       datesForFiling: newest.datesForFiling,
       previous: before ? { month: before.month, finalAction: before.finalAction, datesForFiling: before.datesForFiling } : null,
+      uscisChart,
     },
     meta: { source: STATE_SOURCE, asOf: `${newest.month}-01`, url: `${SITE_URL}${linePath(cat, where)}` },
   };
