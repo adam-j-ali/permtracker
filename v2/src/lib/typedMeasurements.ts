@@ -296,6 +296,7 @@ export const NOT_MEASUREMENTS: readonly NotAMeasurement[] = [
     "LEVEL_PERCENTILES",
   ),
   ...not("src/lib/wageStats.ts", FLOOR, "MIN_FOR_MEDIAN", "MIN_FOR_TAILS"),
+  ...not("src/lib/queueAhead.ts", FLOOR, "LINE_SHARE_MIN"),
   ...not("src/lib/waitSummary.ts", FLOOR, "EMPLOYER_MIN_DECISIONS"),
   ...not("src/components/cases/detail/CaseEstimateSection.tsx", DESIGN, "PAST_SHARE"),
   ...not("src/components/content/JourneyNow.tsx", DESIGN, "VISA_SHARE", "UNREAD_SHARE"),
