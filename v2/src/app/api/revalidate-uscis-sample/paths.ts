@@ -30,6 +30,7 @@ export const USCIS_SAMPLE_PAGES = [
   "/i140-awaiting-visa",
   "/i485-by-field-office",
   "/perm-queue",
+  "/press",
   "/tools/eb2-vs-eb3",
   "/tools/green-card-timeline",
   "/tools/i140-trends",
