@@ -7,7 +7,7 @@ import { error } from '../utils/validation';
  * - V-DT-01: a real calendar day in YYYY-MM-DD (Feb 30 is refused even with nothing to compare it to)
  * - V-DT-02: a decision, receipt or issue date isn't after today (a filing may be planned ahead; an approval can't).
  *   Nor is the day a person took the oath (a citizen from that day, 8 CFR 337.9(a)), or the day their permanent
- *   residence began. Checked only when the caller passes today, so pure checks of old records stay as they were.
+ *   residence began, or the day a K-1 entered or married. Checked only when the caller passes today, so pure checks of old records stay as they were.
  * - V-DT-03: no date further ahead than a real step reaches, so a mistyped year (2062 for 2026) is refused, by today too.
  *   Seven years for the wage request through the I-140 and any evidence request: DOL's longest PERM filed since
  *   October 2019 took 1,790 days, and a year for the wage request, half a year to recruit and the 180 days to file the
@@ -32,7 +32,7 @@ export function tooFarAhead(value: string, today: string, years: number): string
   return `${value} is more than ${years} years from now, so the year looks mistyped. Check it, or leave the date empty until it's closer.`;
 }
 
-const DECIDED = /_(approval|certification|determination|denial|decision|issued|received|receipt|produced|withdrawal|oath|since)_date$/;
+const DECIDED = /_(approval|certification|determination|denial|decision|issued|received|receipt|produced|withdrawal|oath|since)_date$|^k1_(entry|marriage)_date$/;
 
 export function isCalendarDay(v: string): boolean {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);

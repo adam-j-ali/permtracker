@@ -216,6 +216,7 @@ import type * as lib_formatDate from "../lib/formatDate.js";
 import type * as lib_fuzzy from "../lib/fuzzy.js";
 import type * as lib_googleHelpers from "../lib/googleHelpers.js";
 import type * as lib_h4Road from "../lib/h4Road.js";
+import type * as lib_k1Road from "../lib/k1Road.js";
 import type * as lib_i485jReceipts from "../lib/i485jReceipts.js";
 import type * as lib_i539 from "../lib/i539.js";
 import type * as lib_i751Road from "../lib/i751Road.js";
@@ -740,6 +741,7 @@ declare const fullApi: ApiFromModules<{
   "lib/fuzzy": typeof lib_fuzzy;
   "lib/googleHelpers": typeof lib_googleHelpers;
   "lib/h4Road": typeof lib_h4Road;
+  "lib/k1Road": typeof lib_k1Road;
   "lib/i485jReceipts": typeof lib_i485jReceipts;
   "lib/i539": typeof lib_i539;
   "lib/i751Road": typeof lib_i751Road;

@@ -18,7 +18,7 @@ import { insertCaseByCreateRules, planCaseCreate } from "./cases";
 import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { rateLimiter } from "./rateLimitConfig";
 import { firmRoadsOffered, firmRoadsOpen } from "./lib/firmRoads";
-import { FORM_WORDS, OWN_ROAD_WORK_PERMIT, classifyRoadNumber, ownRoadOfForm } from "./lib/roadNumbers";
+import { FORM_WORDS, classifyRoadNumber, ownRoadAlsoFiles, ownRoadOfForm } from "./lib/roadNumbers";
 import { ownRoadCandidates, pickOwnRoad, roadUnderWay, UNDER_WAY } from "./lib/ownRoad";
 import { HOUSEHOLD_MAX, HOUSEHOLD_OPEN, membersOf, type HouseholdRole } from "./households";
 import { CASE_BASES, hasNoGreenCard, type CaseBasis } from "./lib/perm/greenCard";
@@ -161,11 +161,11 @@ export const premiumFormsOpen = query({
 
 /**
  * For the pages: which roads behind a switch to offer among the kinds of case (Temporary Protected Status, DACA,
- * naturalization, O-1, OPT, I-751), each false until its switch is on.
+ * naturalization, O-1, OPT, I-751, H-4, K-1), each false until its switch is on.
  */
 export const openRoads = query({
   args: {},
-  returns: v.object({ tps: v.boolean(), daca: v.boolean(), n400: v.boolean(), o1: v.boolean(), opt: v.boolean(), i751: v.boolean(), h4: v.boolean() }),
+  returns: v.object({ tps: v.boolean(), daca: v.boolean(), n400: v.boolean(), o1: v.boolean(), opt: v.boolean(), i751: v.boolean(), h4: v.boolean(), k1: v.boolean() }),
   handler: async () => switchedRoadsOpen(),
 });
 
@@ -256,10 +256,17 @@ async function startHouseholdCase(
     const closed = closedFor("h4");
     if (closed) throw new ConvexError(closed);
   }
+  // A K-1's child is a K-2 on the same petition, whatever was asked for; the K-1's own fiancé(e) is the citizen who filed.
+  const besideK1 = main.caseBasis === "k1";
+  if (besideK1) {
+    if (role !== "child") throw new ConvexError("Only a child can be added to a K-1 case, as a K-2.");
+    const closed = closedFor("k1");
+    if (closed) throw new ConvexError(closed);
+  }
   await rateLimiter.limit(ctx, "caseCreate", { key: userId, throws: true });
   // On the main applicant's petition, the case takes its kind and category (read afresh from the main case too, so a
   // later change there carries over); with a case of their own, a job-based main hands on nothing.
-  const rides = derivative && !besideH1b;
+  const rides = besideK1 || (derivative && !besideH1b);
   const fields = besideH1b
     ? { caseBasis: "h4" as const }
     : rides
@@ -396,6 +403,7 @@ function caseChoiceLabel(c: Doc<"cases">): string {
     c.optReceiptNumber ||
     c.i751ReceiptNumber ||
     c.h4ReceiptNumber ||
+    c.k1ReceiptNumber ||
     c.i485ReceiptNumber;
   return number ? `${name} (${number})` : name;
 }
@@ -460,9 +468,9 @@ export const add = mutation({
     // The road the number belongs to (numberKindOf): an empty or undecided road takes its kind; a road under way of
     // another kind never takes it, and it becomes a green card case of its own (an I-140 beside a family I-130).
     const want = numberKindOf(placed);
-    // A TPS or DACA road holds its own form and its work permit; an I-485 or a travel document belongs to a green card road.
+    // A TPS or DACA road holds its own form and its work permit, and a K-1's its I-485 too; anywhere else an I-485 or a travel document belongs to a green card road.
     const ownRoadHolds = (k: CaseBasis | null) =>
-      k !== null && placed.kind === "receipt" && (ownRoadOfForm(placed.form) === k || (placed.form === "I-765" && OWN_ROAD_WORK_PERMIT.has(k)));
+      k !== null && placed.kind === "receipt" && (ownRoadOfForm(placed.form) === k || ownRoadAlsoFiles(k, placed.form));
     const greenCardOnly = (k: CaseBasis | null) => hasNoGreenCard({ caseBasis: k }) && !ownRoadHolds(k);
     // A number one of the person's own cases already holds is never saved again: a repeat returns that case.
     const own = (await ctx.db
@@ -644,6 +652,7 @@ function roadKindOf(c: Doc<"cases">): CaseBasis | null {
   if (held("optReceiptNumber") || held("optFilingDate")) return "opt";
   if (held("i751ReceiptNumber") || held("i751FilingDate")) return "i751";
   if (held("h4ReceiptNumber") || held("h4FilingDate")) return "h4";
+  if (held("k1ReceiptNumber") || held("k1FilingDate")) return "k1";
   return held("i130ReceiptNumber") || held("i130FilingDate") ? "family" : null;
 }
 
@@ -681,7 +690,7 @@ export const noteDolStatus = mutation({
 });
 
 /** What the person is working toward, asked once before any number: the road's kind, or their own H-1B. */
-export const GOALS = ["perm", "niw", "eb1a", "family", "asylum", "tps", "daca", "n400", "o1", "opt", "i751", "h4", "h1b"] as const;
+export const GOALS = ["perm", "niw", "eb1a", "family", "asylum", "tps", "daca", "n400", "o1", "opt", "i751", "h4", "k1", "h1b"] as const;
 const GOAL_ROAD: Record<Exclude<(typeof GOALS)[number], "h1b">, { caseBasis: CaseBasis; ebCategory?: "EB-2-NIW" | "EB-1A" }> = {
   perm: { caseBasis: "employment" },
   niw: { caseBasis: "employment", ebCategory: "EB-2-NIW" },
@@ -695,6 +704,7 @@ const GOAL_ROAD: Record<Exclude<(typeof GOALS)[number], "h1b">, { caseBasis: Cas
   opt: { caseBasis: "opt" },
   i751: { caseBasis: "i751" },
   h4: { caseBasis: "h4" },
+  k1: { caseBasis: "k1" },
 };
 
 /**

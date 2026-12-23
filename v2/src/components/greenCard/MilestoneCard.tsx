@@ -34,6 +34,7 @@ const MILESTONE_SAYS: Readonly<Record<string, string>> = {
   n400Oath: "I took the oath of citizenship",
   o1Decision: "My O-1 was approved",
   h4Decision: "My H-4 work permit was approved",
+  k1Decision: "Our I-129F was approved",
   optDecision: "My OPT was approved",
 };
 

@@ -1,7 +1,7 @@
 /**
  * The roads that stay closed until their Privacy Policy line is approved and live (a line ships with its feature, never
  * after it): Temporary Protected Status (TPS_ROAD), DACA (DACA_ROAD), naturalization (N400_ROAD), the person's own
- * O-1 (O1_ROAD), OPT (OPT_ROAD) and H-4 work permit (H4_ROAD), and removing the conditions on a two-year green card (I751_ROAD). Each switch is a
+ * O-1 (O1_ROAD), OPT (OPT_ROAD) and H-4 work permit (H4_ROAD), removing the conditions on a two-year green card (I751_ROAD), and a K-1 fiancé(e)'s road (K1_ROAD). Each switch is a
  * Convex env var, set with `npx convex env set I751_ROAD on`; anything but "on" is off. While a road is off, nothing
  * offers it, and every save, pick and number refuses it (convex/myRoad.ts, convex/cases.ts); the pages ask
  * myRoad.openRoads.
@@ -10,6 +10,7 @@ import {
   DACA_TEXT_FIELDS,
   H4_TEXT_FIELDS,
   I751_TEXT_FIELDS,
+  K1_TEXT_FIELDS,
   N400_TEXT_FIELDS,
   O1_TEXT_FIELDS,
   OPT_TEXT_FIELDS,
@@ -25,13 +26,14 @@ export const SWITCHED_ROADS = {
   opt: { fields: OPT_TEXT_FIELDS, code: "OPT", closed: "OPT cases aren't open yet." },
   i751: { fields: I751_TEXT_FIELDS, code: "I751", closed: "I-751 cases aren't open yet." },
   h4: { fields: H4_TEXT_FIELDS, code: "H4", closed: "H-4 work permit cases aren't open yet." },
+  k1: { fields: K1_TEXT_FIELDS, code: "K1", closed: "K-1 cases aren't open yet." },
 } as const satisfies Partial<Record<CaseBasis, { fields: readonly string[]; code: string; closed: string }>>;
 
 export type SwitchedRoad = keyof typeof SWITCHED_ROADS;
 export const SWITCHED: readonly SwitchedRoad[] = Object.keys(SWITCHED_ROADS) as SwitchedRoad[];
 
 /** Every switched road, closed: what the pages assume until the server answers. */
-export const ALL_CLOSED: Readonly<Record<SwitchedRoad, boolean>> = { tps: false, daca: false, n400: false, o1: false, opt: false, i751: false, h4: false };
+export const ALL_CLOSED: Readonly<Record<SwitchedRoad, boolean>> = { tps: false, daca: false, n400: false, o1: false, opt: false, i751: false, h4: false, k1: false };
 
 export function isSwitchedRoad(value: unknown): value is SwitchedRoad {
   return typeof value === "string" && value in SWITCHED_ROADS;
@@ -52,6 +54,7 @@ export function openRoads(): Record<SwitchedRoad, boolean> {
     opt: switchOn(process.env.OPT_ROAD),
     i751: switchOn(process.env.I751_ROAD),
     h4: switchOn(process.env.H4_ROAD),
+    k1: switchOn(process.env.K1_ROAD),
   };
 }
 

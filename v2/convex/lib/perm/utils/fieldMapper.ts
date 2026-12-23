@@ -159,6 +159,15 @@ export interface CamelCaseFields extends Omit<GreenCardFields, 'greenCardPath' |
   h4CardEndDate?: string | null;
   h4RenewalFilingDate?: string | null;
   h4Basis?: string | null;
+  // A K-1 case's own dates (greenCard.ts K1_TEXT_FIELDS)
+  k1FilingDate?: string | null;
+  k1ApprovalDate?: string | null;
+  k1DenialDate?: string | null;
+  k1NvcReceivedDate?: string | null;
+  k1InterviewDate?: string | null;
+  k1VisaIssuedDate?: string | null;
+  k1EntryDate?: string | null;
+  k1MarriageDate?: string | null;
   conditionalCardEndDate?: string | null;
   i140ApprovalDate?: string | null;
   i140DenialDate?: string | null;
@@ -377,6 +386,14 @@ export function mapToValidatorFormat(
     h4_card_end_date: fields.h4CardEndDate || null,
     h4_renewal_filing_date: fields.h4RenewalFilingDate || null,
     h4_basis: fields.h4Basis || null,
+    k1_filing_date: fields.k1FilingDate || null,
+    k1_approval_date: fields.k1ApprovalDate || null,
+    k1_denial_date: fields.k1DenialDate || null,
+    k1_nvc_received_date: fields.k1NvcReceivedDate || null,
+    k1_interview_date: fields.k1InterviewDate || null,
+    k1_visa_issued_date: fields.k1VisaIssuedDate || null,
+    k1_entry_date: fields.k1EntryDate || null,
+    k1_marriage_date: fields.k1MarriageDate || null,
     conditional_card_end_date: fields.conditionalCardEndDate || null,
     country_of_birth: fields.countryOfBirth || null,
     chargeability_country: fields.chargeabilityCountry || null,

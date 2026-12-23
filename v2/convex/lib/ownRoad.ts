@@ -69,9 +69,9 @@ export function roadShownOf<T extends OwnRoadCandidate>(cases: readonly T[]): T 
 /** The facts that put a road under way: any of them saved and its kind can no longer change (convex/myRoad.ts). */
 export const UNDER_WAY = [
   "caseNumber", "pwdCaseNumber", "i130ReceiptNumber", "i140ReceiptNumber", "i485ReceiptNumber", "i485jReceiptNumber", "i589ReceiptNumber", "i821ReceiptNumber",
-  "i821dReceiptNumber", "n400ReceiptNumber", "o1ReceiptNumber", "optReceiptNumber", "i751ReceiptNumber", "h4ReceiptNumber", "pwdFilingDate", "eta9089FilingDate",
+  "i821dReceiptNumber", "n400ReceiptNumber", "o1ReceiptNumber", "optReceiptNumber", "i751ReceiptNumber", "h4ReceiptNumber", "k1ReceiptNumber", "pwdFilingDate", "eta9089FilingDate",
   "i130FilingDate", "i140FilingDate", "i485FilingDate", "i589FilingDate", "i821FilingDate", "i821dFilingDate", "n400FilingDate", "o1FilingDate",
-  "optFilingDate", "i751FilingDate", "h4FilingDate", "nvcReceivedDate",
+  "optFilingDate", "i751FilingDate", "h4FilingDate", "k1FilingDate", "k1ApprovalDate", "k1EntryDate", "nvcReceivedDate",
 ] as const;
 
 /**
