@@ -97,7 +97,8 @@ export function StepPage({ title, lead, more, answer, notice, head, nowChapters 
         ) : null}
       </header>{" "}
       {notice ? <div className="mt-6">{notice}</div> : null}{" "}
-      <ChapterNav items={[...STEP_SECTIONS.slice(0, 2), ...nowChapters, ...STEP_SECTIONS.slice(2), ...chapters, { id: "how", label: "How this works" }]} className="mt-8" />{" "}
+      {/* A chapter called "next" is the page's `end`, drawn under the explanations, so its chip comes after theirs. */}
+      <ChapterNav items={[...STEP_SECTIONS.slice(0, 2), ...nowChapters, ...STEP_SECTIONS.slice(2), ...chapters.filter((c) => c.id !== "next"), { id: "how", label: "How this works" }, ...chapters.filter((c) => c.id === "next")]} className="mt-8" />{" "}
 
       {around ? (
         // The search names itself: its own heading is the case box's, and #your-case lands on it.
