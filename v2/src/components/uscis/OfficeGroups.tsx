@@ -162,8 +162,9 @@ export function OfficeGroupSwitch({ label, className }: { label: string; classNa
   return (
     <div
       className={cn(
-        // The part bar's place and ground (ChapterNav): under the fixed header, its rules a painted layer.
-        "chapter-ground sticky top-(--site-header-h) z-30 -mx-4 min-w-0 px-4 sm:-mx-6 sm:px-6 print:hidden",
+        // The part bar's place and ground (ChapterNav): under the fixed header, its rules a painted layer. Not pinned
+        // on a phone, where its rows would hold a third of the screen.
+        "chapter-ground top-(--site-header-h) sm:sticky z-30 -mx-4 min-w-0 px-4 sm:-mx-6 sm:px-6 print:hidden",
         className,
       )}
     >
@@ -171,13 +172,14 @@ export function OfficeGroupSwitch({ label, className }: { label: string; classNa
         <p id={labelId} className="hidden shrink-0 text-sm font-semibold text-muted-foreground lg:block">
           {label}
         </p>{" "}
-        {/* `max-lg:pl-8`: below lg the data rail's 44px handle is fixed at the screen's left edge at this height. */}
+        {/* `sm:max-lg:pl-8`: below lg the data rail's 44px handle is fixed at the screen's left edge at this height. A
+            phone takes two to a row. */}
         <div
           ref={row}
           role="radiogroup"
           aria-labelledby={labelId}
           onKeyDown={onKeyDown}
-          className="flex min-w-0 flex-wrap gap-2 py-2 pr-1 max-lg:pl-8"
+          className="grid min-w-0 flex-1 grid-cols-2 gap-2 py-2 pr-1 sm:flex sm:flex-wrap sm:max-lg:pl-8"
         >
           {groups.map((g, i) => {
             const on = g.id === active;
@@ -195,7 +197,7 @@ export function OfficeGroupSwitch({ label, className }: { label: string; classNa
                   onClick={() => {
                     if (!on) pick(g.id);
                   }}
-                  className={cn(choiceVariants({ on }), "shrink-0 whitespace-nowrap")}
+                  className={cn(choiceVariants({ on }), "max-sm:min-w-0 max-sm:px-2 sm:shrink-0 sm:whitespace-nowrap")}
                 >
                   {keepWhole(g.label)}
                 </button>
