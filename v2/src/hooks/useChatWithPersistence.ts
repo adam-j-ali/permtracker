@@ -556,6 +556,9 @@ export function useChatWithPersistence(options: UseChatWithPersistenceOptions = 
    */
   const continueReply = useCallback(() => sendUserText('Continue', false), [sendUserText]);
 
+  /** Send one of the empty chat's own questions; whatever is half-typed stays in the box. */
+  const ask = useCallback((question: string) => sendUserText(question, false), [sendUserText]);
+
   /**
    * An internal message for the model (the orchestrator's continuation after a
    * confirmation). Carries the conversation like any send, and is never shown.
@@ -647,6 +650,7 @@ export function useChatWithPersistence(options: UseChatWithPersistenceOptions = 
     stop: handleStop,
     retry,
     continueReply,
+    ask,
 
     // For tool orchestration - continuation messages
     sendContinuation,
