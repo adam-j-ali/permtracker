@@ -3435,6 +3435,16 @@ export default defineSchema({
     count: v.number(),
   }).index("by_day_and_step_and_choice", ["day", "step", "choice"]),
 
+  /** The assistant's tools (convex/chatToolCounts.ts): one row per Eastern day and tool, how many calls, how many
+   * failed and how many the person turned down. Nothing about who asked or what. */
+  chatToolDays: defineTable({
+    day: v.string(),
+    tool: v.string(),
+    called: v.number(),
+    failed: v.number(),
+    declined: v.number(),
+  }).index("by_day_and_tool", ["day", "tool"]),
+
   /** The checker's line of blocks (key "line"), replaced every 10 minutes by POST /block-queue-state. */
   blockQueue: defineTable({
     key: v.string(),

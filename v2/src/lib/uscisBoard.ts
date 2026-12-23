@@ -36,6 +36,7 @@ export const BOARD_FORMS = [
   { form: "I-129", name: "I-129, worker petition" },
   // The sample holds its online receipts in numbers from September 2026 on, each month counted in full.
   { form: "I-539", name: "I-539, extend or change status" },
+  { form: "I-90", name: "I-90, green card renewal" },
 ] as const;
 
 /** The forms with a "which month USCIS has reached" card at the top of the board. */

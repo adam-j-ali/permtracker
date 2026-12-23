@@ -12,6 +12,7 @@
  */
 
 import { QUARTERLY_FAMILIES } from '@/lib/api/quarterlyFamilies';
+import { chatRecordWords } from '@/lib/api/readWords';
 import { tool } from 'ai';
 import { z } from 'zod';
 import { CASE_STATUSES, PROGRESS_STATUSES } from '@convex/lib/perm/statusTypes';
@@ -2309,78 +2310,67 @@ export const EstimateAccuracyInputSchema = z.object({});
 export const MyRoadInputSchema = z.object({});
 
 export const lookupDolCaseTool = tool({
-  description: `Look up any DOL case by its number in DOL's own record: status, filing date, employer, job, and DOL's decision once decided.
-Use for: a case number the person gives that isn't one of their own cases in this app, or to check DOL's live status.`,
+  description: chatRecordWords.lookupDolCase,
   inputSchema: LookupDolCaseInputSchema,
 });
 export const findDolCaseTool = tool({
-  description: `Find a DOL case without its number, from what the person knows: any of the employer's name, words of the job title and the law firm, with one filing day, a range of days or no date. One of them is enough. Each case comes with its number, status, job title and filing day.
-Use for: "I don't have my case number". Ask for whatever they know and pass it. A law firm finds decided cases only. A range longer than three months needs the employer or the firm. With no employer fitting in a month or less it returns close spellings that filed in those days.`,
+  description: chatRecordWords.findDolCase,
   inputSchema: FindDolCaseInputSchema,
 });
 export const estimateDecisionTool = tool({
-  description: `When a pending PERM case, PERM wage request, or H-2A, H-2B or CW-1 application is likely to be decided, with a range and its caveats. An estimate, not a promise; where there's no date, note says why.
-Use for: "when will my PERM be decided". Pass a case number, or a PERM filing date.`,
+  description: chatRecordWords.estimateDecision,
   inputSchema: EstimateDecisionInputSchema,
 });
 export const dolQueueTool = tool({
-  description: `DOL's processing times today: the month each PERM and wage-request queue is working on, the average days, and pending PERM cases by filing month.
-Use for: current processing times. Prefer this over searchWeb.`,
+  description: chatRecordWords.dolQueue,
   inputSchema: DolQueueInputSchema,
 });
 export const visaBulletinTool = tool({
-  description: `A visa bulletin's employment and family charts (final action and dates for filing), as State printed them. The newest by default.
-Use for: priority date cutoffs, whether a date is current.`,
+  description: chatRecordWords.visaBulletin,
   inputSchema: VisaBulletinInputSchema,
 });
 export const searchSponsorsTool = tool({
-  description: `Search DOL's PERM records for an employer, a law firm or an occupation by name. Returns the slug sponsorProfile takes.`,
+  description: chatRecordWords.searchSponsors,
   inputSchema: SearchSponsorsInputSchema,
 });
 export const sponsorProfileTool = tool({
-  description: `An employer's, law firm's or occupation's PERM record: certified, denied, median days, recent filings, and its cases pending at DOL now. Find the slug with searchSponsors first.`,
+  description: chatRecordWords.sponsorProfile,
   inputSchema: SponsorProfileInputSchema,
 });
 export const findSocCodeTool = tool({
-  description: `The SOC codes employers filed a job title under in DOL's files, with each code's share; or a code's title.`,
+  description: chatRecordWords.findSocCode,
   inputSchema: FindSocCodeInputSchema,
 });
 export const uscisFiguresTool = tool({
-  description: `USCIS's own I-140 or I-485 figures: receipts, approvals, denials and pending by quarter (the I-485 by office), the median and posted processing times, the I-140s awaiting a visa number and the pending employment-based I-485 inventory. For the I-129 (H-1B, L-1, O-1 and other work visa petitions), how often USCIS sent a request for evidence before deciding, by visa and fiscal year.
-Use for: USCIS backlogs, processing times and work visa RFE rates. Prefer this over searchWeb.`,
+  description: chatRecordWords.uscisFigures,
   inputSchema: UscisFiguresInputSchema,
 });
 export const receiptSampleTool = tool({
-  description: `The share of sampled USCIS cases approved, in an evidence request or waiting, by online receipt block (IOE09366) or by receipt month, each with a 95% margin. From receipt numbers PERM Tracker checks on USCIS's Case Status page: an estimate. One block also gives every case checked there by status, and a paper block (EAC359021) gives those counts with no estimate.
-Use for: "is USCIS approving cases near my receipt number?". Ask for the block (the first eight or nine characters), never the whole receipt number.`,
+  description: chatRecordWords.receiptSample,
   inputSchema: ReceiptSampleInputSchema,
 });
 export const uscisStepTimesTool = tool({
-  description: `How long each USCIS step takes (received to biometrics, to an interview, to a decision), from the receipts PERM Tracker's sample watched move each week: the median days with its range, by form and by office.
-Use for: "how long after biometrics does a decision take?". It sits beside reportedTimelines, which is self-reported.`,
+  description: chatRecordWords.uscisStepTimes,
   inputSchema: UscisStepTimesInputSchema,
 });
 export const uscisProcessingTimesTool = tool({
-  description: `USCIS's processing times as its own page posts them, for any form, kind of filing and office, with the same time in the posting before (previousMonths: say whether it went up or down) and the receipt date before which a case may ask USCIS about itself. With an office, every posting of each time since March 2022.
-Use for: "what's USCIS's posted time for an I-130 at my office?". These are USCIS's figures; uscisStepTimes is what the sample measured.`,
+  description: chatRecordWords.uscisProcessingTimes,
   inputSchema: UscisProcessingTimesInputSchema,
 });
 export const lcaWagesTool = tool({
-  description: `What employers offered in certified H-1B LCAs for one occupation (by SOC code): the number of filings, the median, the middle half and the 5th and 95th percentiles, in dollars a year, by worksite state and fiscal year.
-Use for: H-1B wages and whether an offer is high or low for the job. It's an offer on a form, never what a person was paid. With levels, DOL's Level I to IV prevailing wages for the job in each area of a state.`,
+  description: chatRecordWords.lcaWages,
   inputSchema: LcaWagesInputSchema,
 });
 export const uscisFilingChartsTool = tool({
-  description: `Which visa bulletin chart (final action dates or dates for filing) USCIS accepts I-485 filings by this month and, once posted, next month, employment-based and family-sponsored apart, from USCIS's own notice.
-Use for: "can I file my I-485 this month?" beside visaBulletin's dates.`,
+  description: chatRecordWords.uscisFilingCharts,
   inputSchema: UscisFilingChartsInputSchema,
 });
 export const consulatesTool = tool({
-  description: `Each consulate's immigrant visa interview line (the month of documentarily complete cases it's scheduling, from State's tool) and the visas it issued. One consulate's history with its slug, with its next work, student and visitor visa interviews and how long a 221(g) lasted there as people report it (consulates like Hyderabad and Chennai are under workVisaPosts). Without a slug it also says how far behind the National Visa Center (NVC) is on new cases and on documents, under nationalVisaCenter.`,
+  description: chatRecordWords.consulates,
   inputSchema: ConsulatesInputSchema,
 });
 export const immigrationCourtsTool = tool({
-  description: `Immigration courts and judges, from the records EOIR publishes: cases waiting, how long they take, and how asylum cases were decided. Every court, one court, one court's judges, or one judge. Past decisions never say how a case will end.`,
+  description: chatRecordWords.immigrationCourts,
   inputSchema: ImmigrationCourtsInputSchema,
 });
 export const timesAtPlaceTool = tool({
@@ -2388,11 +2378,11 @@ export const timesAtPlaceTool = tool({
   inputSchema: TimesAtPlaceInputSchema,
 });
 export const reportedTimelinesTool = tool({
-  description: `How long each green card step took for the people who reported their own cases, counted once each, and who's still waiting. For everyone, one USCIS office (its family-based cases apart with basis family) or one consulate. Self-reported: say so.`,
+  description: chatRecordWords.reportedTimelines,
   inputSchema: ReportedTimelinesInputSchema,
 });
 export const estimateAccuracyTool = tool({
-  description: `How close PERM Tracker's own estimates land: every estimate with its check, the PERM backtest on real decisions, and the daily sample graded as DOL decides.`,
+  description: chatRecordWords.estimateAccuracy,
   inputSchema: EstimateAccuracyInputSchema,
 });
 
