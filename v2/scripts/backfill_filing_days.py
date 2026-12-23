@@ -24,7 +24,7 @@ from lib_db import Database, query_rows, record_run  # noqa: E402
 SCRIPT = "backfill_filing_days.py"
 SLICE = 20_000
 AFTER = ("python3 scripts/ingest_case_status_direct.py --docs", "python3 scripts/build_filings_by_day.py",
-         "python3 scripts/build_entity_detail.py", "python3 scripts/build_case_index.py")
+         "python3 scripts/build_entity_detail.py --live-recent-only", "python3 scripts/build_case_index.py")
 
 
 def read_moves(db, size: int = SLICE) -> tuple[list[tuple[str, str | None, str]], collections.Counter]:
