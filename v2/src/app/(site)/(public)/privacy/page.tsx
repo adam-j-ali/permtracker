@@ -147,6 +147,14 @@ export default function PrivacyPage() {
               <li>Important dates (PWD filing, recruitment dates, etc.)</li>{" "}
               <li>
                 <KeepWhole>
+                  {"For a PERM case: the job’s code and the state where the job is, if you enter them, and the wage " +
+                    "level and prevailing wage on DOL’s wage determination, which you can enter or we can fill in from " +
+                    "DOL’s public file. We use them to show them on your case, with DOL’s wage levels for that job in " +
+                    "that state and the level it’s likely to get. They’re never on a firm’s client page"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"The wage the employer offers, if you enter it, to show it beside the prevailing wage and tell you " +
                     "when it’s lower"}
                 </KeepWhole>
@@ -227,8 +235,8 @@ export default function PrivacyPage() {
               <li>
                 <KeepWhole>
                   {"USCIS receipt numbers you enter for the I-130, the I-485 and its Supplement J (the I-485J), the work permit and the travel " +
-                    "document. We use a receipt number only to show it on your case and to link it to the public " +
-                    "status page you ask for"}
+                    "document. We use a receipt number only to show it on your case, to link it to the public " +
+                    "status page you ask for, and to check its status with USCIS if you turn on its alerts (Section 18)"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -275,7 +283,29 @@ export default function PrivacyPage() {
                   {"For an asylum case, if you enter them: the day your I-589 was filed and its receipt number, " +
                     "the asylum office, and the dates of your interview and the decision. We use them only to show " +
                     "your case's steps, to work out your work permit clock and the day your annual asylum fee is due, " +
-                    "and to remind you before your interview. We never ask for your A-number, and none of this shows on any public page"}
+                    "to remind you before your interview, to show the last day to file a Form I-730 after a grant, and, " +
+                    "if you connect a calendar and turn on Interviews in Settings, to put your interview on it. We never ask " +
+                    "for your A-number, and none of this shows on any public page"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"On your own asylum case, if you enter them for a spouse or child you ask to join you: the " +
+                    "receipt number of your Form I-730 and the days it was filed, approved or denied. We use them " +
+                    "to show them on your case and to check the receipt with USCIS the way we check your other " +
+                    "receipts, and we use the day asylum was granted to show the last day to file one. They’re " +
+                    "never in our public figures, a firm’s client page or the assistant"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"If you enter them: the day of your fingerprint appointment on an asylum case, the day of an " +
+                    "I-130 interview on a family case, and the receipt number of a Form I-907 (premium processing). " +
+                    "We use them only to show them on your case. If you connect a calendar and turn on Biometrics " +
+                    "appointments or Interviews in Settings, the fingerprint appointment, your asylum interview and " +
+                    "your I-130 interview go on that calendar too, until the case is decided. They’re never in our " +
+                    "public figures, a firm’s client page or the assistant, and we don’t check the I-907’s number " +
+                    "with USCIS"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -472,6 +502,13 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"Your Monday email can also say what DOL did that week with the cases of the employers you follow by " +
+                    "email and, if you manage cases for others, of the employers on your cases, which we find from their " +
+                    "DOL case numbers. You can turn the Monday email off in Settings"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"If you gave a case a name, that name is in the emails and notifications we send you about it, " +
                     "including the subject line and a notification’s title, which can show on a locked screen"}
                 </KeepWhole>
@@ -487,8 +524,8 @@ export default function PrivacyPage() {
                 <KeepWhole>
                   {"If you manage cases for others, you can also keep a client’s asylum, TPS, DACA, naturalization, " +
                     "O-1, OPT, I-751, H-4 work permit or K-1 case: the receipt numbers and dates you enter, to show the " +
-                    "case’s steps and remind you of its dates. They’re never in our public figures or the assistant, " +
-                    "and the case can’t be shared through a client link"}
+                    "case’s steps and when each step may be decided, and remind you of its dates. They’re never in our " +
+                    "public figures or the assistant, and the case can’t be shared through a client link"}
                 </KeepWhole>
               </li>{" "}
               <li>
@@ -987,6 +1024,9 @@ export default function PrivacyPage() {
                     "request for information on a PERM, a request for evidence on the I-130 (the day it was dated and the " +
                     "day you answered), an I-129F for a fiancé(e), an O-1 petition and an I-751 (each filed and approved, " +
                     "and whether premium processing was used for the O-1), and an N-400 (filed, and the day of the oath), " +
+                    "and a work permit that rests on a pending asylum case, on TPS or on parole (the days it was filed and " +
+                    "approved and the card arrived, and whether it was a first card or a renewal), which we count only in " +
+                    "a median over at least five people and never list or show by office, " +
                     "each with its dates, and whether you asked for premium processing. " +
                     "They count only toward the anonymous medians"}
                 </KeepWhole>
@@ -1662,10 +1702,10 @@ export default function PrivacyPage() {
             </ul>{" "}
             <p className="text-soft leading-relaxed mt-4">
               Enabling Global Privacy Control in your browser opts you out of
-              PostHog analytics (and replay, whenever it is on). The only other
-              analytics on the site is Ahrefs Web Analytics (Section 13), which
-              sets no cookies and collects no personal data, so there is nothing
-              for GPC to switch off there.
+              PostHog analytics (and replay, whenever it is on) and of Google
+              Analytics. The only analytics left is Ahrefs Web Analytics
+              (Section 13), which sets no cookies and collects no personal data,
+              so there is nothing for GPC to switch off there.
             </p>{" "}
 
             <h3 className="font-heading text-lg font-bold mt-6 mb-3">
@@ -2041,7 +2081,8 @@ export default function PrivacyPage() {
             <p className="text-soft leading-relaxed">
               <KeepWhole>
                 {"You may optionally connect your Google Calendar to sync your cases' deadlines (a green card " +
-                  "case's, or an H-1B or H-2 case's), and the green card appointments you enter, as calendar " +
+                  "case's, or an H-1B or H-2 case's), and the green card appointments you enter, " +
+                  "an asylum case’s fingerprint appointment and interview, and an I-130 interview, as calendar " +
                   "events. If you gave a case a name, that name is in the titles of the events we add to your calendar, " +
                   "except on an asylum, TPS or DACA case, or when the name itself mentions one of those or a removal case."}
               </KeepWhole>
