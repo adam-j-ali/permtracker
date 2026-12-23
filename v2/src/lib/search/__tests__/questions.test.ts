@@ -55,6 +55,8 @@ describe("questionFor", () => {
     ["when do i pay the uscis immigrant fee", "immigrant-fee"],
     ["which month is uscis working on for i-90", "month-reached"],
     ["what receipt month has uscis reached", "month-reached"],
+    ["is my employer debarred", "suspended-check"],
+    ["my employer was suspended from perm what happens", "suspended-what"],
     ["how long does H-4 extension take", "h4-wait"],
     ["mailed to the lockbox on dec 4, still no receipt", "receipt-notice"],
   ])("%s", (line, want) => {
