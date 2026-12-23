@@ -18,7 +18,7 @@
 
 import { WORKER_PLACEHOLDER } from "@convex/lib/caseLabel";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
-import { I140_CATEGORIES, isCaseBasis, isFamilyCategory, isGreenCardPath, PERSONAL_ONLY_DATE_FIELDS } from "@convex/lib/perm/greenCard";
+import { I140_CATEGORIES, isCaseBasis, isFamilyCategory, isGreenCardPath, N400_TEXT_FIELDS, NATURALIZATION_PATHS, PERSONAL_ONLY_DATE_FIELDS } from "@convex/lib/perm/greenCard";
 import { CASE_TYPE_LABELS, isCaseType, WORK_VISA_DATE_FIELDS } from "@convex/lib/perm/workVisa";
 import { officeCodeFor } from "@/lib/uscisOffices";
 import { CASE_STATUSES, GREEN_CARD_DATE_FIELDS, PROGRESS_STATUSES, firstStageOf, isEbCategory } from "@/lib/perm";
@@ -421,7 +421,22 @@ const CHOICE_FIELDS: Record<string, (value: unknown) => boolean> = {
   greenCardPath: isGreenCardPath,
   ebCategory: isEbCategory,
   i140Category: (value) => (I140_CATEGORIES as readonly unknown[]).includes(value),
+  naturalizationPath: (value) => (NATURALIZATION_PATHS as readonly unknown[]).includes(value),
 };
+
+/** The words a sheet uses for a naturalization case's kind, letters and digits only. */
+const N400_WORDS: ReadonlySet<string> = new Set(["n400", "citizenship", "naturalization", "naturalisation"]);
+/** The fields only a naturalization case holds ("Resident since" can sit on another case's sheet). */
+const N400_OWN = N400_TEXT_FIELDS.filter((f) => f.startsWith("n400"));
+
+/** A naturalization case's kind and rule as the case keeps them, from the words a person's own sheet uses. */
+function readNaturalization(c: Record<string, unknown>): void {
+  const word = (v: unknown) => (typeof v === "string" ? v.toLowerCase().replace(/[^a-z0-9]/g, "") : "");
+  if (N400_WORDS.has(word(c.caseBasis)) || (!word(c.caseBasis) && !c.caseType && N400_OWN.some((f) => word(c[f])))) c.caseBasis = "n400";
+  const rule = word(c.naturalizationPath).replace("years", "").replace("year", "").replace("rule", "");
+  if (rule === "5" || rule === "3") c.naturalizationPath = rule === "5" ? "five" : "three";
+  else if (rule === "five" || rule === "three") c.naturalizationPath = rule;
+}
 
 /**
  * List of all date fields in v2 schema
@@ -464,6 +479,9 @@ const V2_DATE_FIELDS = [
   ...WORK_VISA_DATE_FIELDS,
   "closedAt",
 ];
+
+/** The same dates for the import screen's row editor (rowEdit.ts); the day a case was closed isn't one it edits. */
+export const IMPORT_DATE_FIELDS: readonly string[] = V2_DATE_FIELDS.filter((f) => f !== "closedAt");
 
 // ============================================================================
 // RFE/RFI CONVERSION
@@ -774,7 +792,7 @@ export async function parseCaseImportFile(file: File): Promise<ImportResult> {
  * Give a certified case without an expiration date the one the server would
  * store (certification + 179 days, the date DOL prints), and report it.
  */
-function fillMissingExpiration(c: Record<string, unknown>, row: number): FilledExpiration | null {
+export function fillMissingExpiration(c: Record<string, unknown>, row: number): FilledExpiration | null {
   // The normalized case carries the case document's field names.
   const cert = c.eta9089CertificationDate;
   if (typeof cert !== "string" || !cert || c.eta9089ExpirationDate) return null;
@@ -941,6 +959,8 @@ function normalizeAndValidateCase(
     return { mapped: originalStatus, original: originalStatus, isComplete };
   }
 
+  readNaturalization(normalized);
+
   // Step 3: Map and validate case status. Our own export's "complete" is the green card received, so it's kept.
   const ownComplete = normalized.caseStatus === "complete" && OWN_EXPORT_FORMATS.includes(format);
   const caseStatusResult = ownComplete
@@ -951,7 +971,7 @@ function normalizeAndValidateCase(
         CASE_STATUS_MAP,
         VALID_CASE_STATUSES,
         firstStageOf({
-          caseBasis: normalized.caseBasis === "family" ? "family" : undefined,
+          caseBasis: isCaseBasis(normalized.caseBasis) ? normalized.caseBasis : undefined,
           ebCategory: isEbCategory(normalized.ebCategory) ? normalized.ebCategory : undefined,
         }),
       );

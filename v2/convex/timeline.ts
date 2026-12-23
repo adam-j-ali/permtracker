@@ -245,6 +245,7 @@ export const getCasesForTimeline = query({
       // A family member's case is titled as theirs, by the name it was given or by whose it is.
       ...(caseDoc.householdRole ? { roadName: whoseCaseTitle(caseDoc) ?? "" } : rowNameOf(caseDoc, allCases.filter((c) => c.caseStatus !== "closed"))),
       ...(caseDoc.caseType ? { caseType: caseDoc.caseType } : {}),
+      ...(caseDoc.caseBasis ? { caseBasis: caseDoc.caseBasis } : {}),
       positionTitle: caseDoc.positionTitle,
       caseStatus: caseDoc.caseStatus,
       progressStatus: caseDoc.progressStatus,

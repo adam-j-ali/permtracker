@@ -1,5 +1,6 @@
 "use client";
 
+import type { CaseType } from "@convex/lib/perm/workVisa";
 import * as React from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CaseStageBadge } from "@/components/status/case-stage-badge";
@@ -14,6 +15,10 @@ export interface CaseForSelection {
   roadName?: string;
   positionTitle: string;
   caseStatus: CaseStatus;
+  /** What the tag needs to name a road with no I-485 (caseStageVisual). */
+  caseType?: CaseType | null;
+  caseBasis?: unknown;
+  i485FilingDate?: string | null;
   /** Says the form the petition is on (petitionFormOf). */
   ebCategory?: EbCategory | null;
   progressStatus: ProgressStatus;
@@ -86,7 +91,7 @@ export function CaseSelectionItem({
       </div>
 
       {/* Status Badge */}
-      <CaseStageBadge stage={caseData.caseStatus} petitionForm={petitionFormOf(caseData)} className="shrink-0" />
+      <CaseStageBadge stage={caseData.caseStatus} petitionForm={petitionFormOf(caseData)} of={caseData} className="shrink-0" />
     </div>
   );
 }

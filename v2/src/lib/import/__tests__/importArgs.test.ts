@@ -211,9 +211,26 @@ describe("an export read back through the import", () => {
     expect(toImportCaseArgs(parsed.valid[0] as Record<string, unknown>)).toMatchObject(ends);
   });
 
+  it("reads a citizenship case from a person's own sheet, by the words it uses, at its own stage", async () => {
+    const sheet = async (csv: string) => {
+      const read = await parseCaseImportFile(new File([csv], "mine.csv", { type: "text/csv" }));
+      return { args: toImportCaseArgs(read.valid[0] as Record<string, unknown>), notes: read.warnings.map((w) => w.message) };
+    };
+    const mine = await sheet("Basis,N-400 filed,Biometrics date,N-400 interview,Oath ceremony,Resident since,Naturalization rule\nCitizenship,3/5/2026,,2026-11-02,Dec 1 2026,2021-02-03,5 years\n");
+    expect(mine.args).toMatchObject({
+      caseBasis: "n400", caseStatus: "i485", n400FilingDate: "2026-03-05", n400InterviewDate: "2026-11-02", n400OathDate: "2026-12-01",
+      residentSinceDate: "2021-02-03", naturalizationPath: "five",
+    });
+    // With no kind named, the N-400's own days say what it is; "Resident since" alone doesn't.
+    expect((await sheet("N-400 filed\n2026-03-05\n")).args).toMatchObject({ caseBasis: "n400", caseStatus: "i485" });
+    expect((await sheet("Employer,Resident since\nAcme,2021-02-03\n")).args.caseBasis).toBeUndefined();
+    // A kind the sheet names is never changed.
+    expect((await sheet("Case basis,N-400 filed\nfamily,2026-03-05\n")).args.caseBasis).toBe("family");
+  });
+
   it("keeps every detail of another kind of case, in the JSON and in the spreadsheet", async () => {
     const text: Record<string, string> = {
-      asylumOffice: "ZHN", tpsCountry: "LB", dacaRequestType: "renewal", naturalizationPath: "five-year", o1Premium: "yes", o1StatusPath: "change",
+      asylumOffice: "ZHN", tpsCountry: "LB", dacaRequestType: "renewal", naturalizationPath: "five", o1Premium: "yes", o1StatusPath: "change",
       optCategory: "c3c", optUnemploymentDaysBefore: "12", h4Basis: "i140", i485FieldOffice: "HOU", nvcCaseNumber: "BMB2026123456", roadName: "Mom's case",
       citizenshipCountry: "LB",
     };

@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-import { TravelBanNote } from "../TravelBanNote";
+const caution = vi.hoisted(() => ({ open: true }));
+vi.mock("convex/react", () => ({ useQuery: () => caution.open }));
+
+import { ClientTravelBanNote, TravelBanNote } from "../TravelBanNote";
 import { TRAVEL_BAN, TRAVEL_BAN_COUNTRIES } from "@/lib/travelBan";
 
 /**
@@ -75,5 +78,25 @@ describe("the travel proclamation's caution", () => {
     expect(TRAVEL_BAN_COUNTRIES.filter((c) => c.scope === "full")).toHaveLength(19);
     expect(TRAVEL_BAN_COUNTRIES.filter((c) => c.scope === "partial")).toHaveLength(20);
     expect(new Set(TRAVEL_BAN_COUNTRIES.map((c) => c.code)).size).toBe(39);
+  });
+});
+
+describe("the caution on a case manager's screen", () => {
+  beforeEach(() => {
+    caution.open = true;
+  });
+
+  it("speaks of the person the case is for, never the case manager", () => {
+    render(<ClientTravelBanNote caseData={{ greenCardPath: "consular", countryOfBirth: "IR" }} />);
+    expect(note()).toHaveTextContent("This may apply to the person this case is for: Iran is listed in Proclamation 10998");
+  });
+
+  it("stays quiet while the switch is off, and on a case that keeps a country of citizenship", () => {
+    const { unmount } = render(<ClientTravelBanNote caseData={{ greenCardPath: "consular", countryOfBirth: "IR", citizenshipCountry: "CA" }} />);
+    expect(note()).toBeNull();
+    unmount();
+    caution.open = false;
+    render(<ClientTravelBanNote caseData={{ greenCardPath: "consular", countryOfBirth: "IR" }} />);
+    expect(note()).toBeNull();
   });
 });

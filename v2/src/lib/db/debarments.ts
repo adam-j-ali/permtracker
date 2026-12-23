@@ -5,6 +5,7 @@ import { cache } from "react";
 import { one, rows } from "./client";
 import { softFail } from "@/lib/softRead";
 import { beforeFirstLoad } from "./firstLoad";
+import { debarmentStem } from "@/lib/debarred";
 
 /**
  * DOL's debarment lists, as `scripts/ingest_debarments.py` stores them.
@@ -157,8 +158,8 @@ export function phase(d: Debarment, today: string): DebarmentPhase {
  * "acme-staffing-of-texas".
  */
 export const debarmentsForSlug = cache(async (slug: string): Promise<Debarment[]> => {
-  const stem = slug.replace(/-(llc|inc|corp|corporation|co|ltd|lp|llp|pc|pllc)$/i, "");
-  if (stem.length < 8) return [];
+  const stem = debarmentStem(slug);
+  if (!stem) return [];
   const r = await rows<DbRow>(
     `SELECT ${COLS} FROM debarments INDEXED BY debarments_slug ` +
       `WHERE (entity_slug >= ? AND entity_slug < ?) OR entity_slug = ? ORDER BY start_date DESC`,

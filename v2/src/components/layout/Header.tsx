@@ -243,7 +243,8 @@ export default function Header(): React.ReactElement {
                       isActive ? "border-primary-text text-foreground" : "border-transparent text-soft hover:text-foreground",
                     )}
                   >
-                    {keepWhole(link.label)}
+                    {/* The same hover rule as the public header's links (SiteHeader's BarLink). */}
+                    <span className={isActive ? undefined : "hover-underline"}>{keepWhole(link.label)}</span>
                   </NavLink>{" "}
                 </Fragment>
               );

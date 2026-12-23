@@ -323,4 +323,7 @@ export interface RecentActivityItem {
   progressStatus: ProgressStatus;
   /** DOL's live status from the automatic watch, when we hold one (convex/appCaseWatch.ts). */
   liveStatus?: string;
+  /** What the tag needs to name a road with no I-485 (caseStageVisual). */
+  caseBasis?: CaseBasis;
+  i485FilingDate?: string;
 }

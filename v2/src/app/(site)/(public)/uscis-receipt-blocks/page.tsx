@@ -246,7 +246,7 @@ export default async function UscisReceiptBlocksPage() {
                 <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
                   {`The newest month whose cases are at least half decided, for cases filed online, ${formatAsOf(monthsDoc.as_of)}. Field offices and service centers move at their own pace, so it isn't your place in a line.`}
                 </p>{" "}
-                <div className="mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
                   {reachedForms.map((r) => (
                     <ReachedMonthCard key={r.form} form={r.form} name={r.name} reached={r.reached} next={r.next} blocks={r.blocks} />
                   ))}

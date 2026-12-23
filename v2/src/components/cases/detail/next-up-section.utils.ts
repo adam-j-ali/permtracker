@@ -8,6 +8,8 @@
 import { auditAsOne, openAudit } from "@convex/lib/perm/deadlines/auditAnswer";
 import { createElement, type ReactNode } from "react";
 import { BriefcaseIcon, CertificateIcon as Award, CheckCircleIcon as CheckCircle2, ClockIcon, FileArrowUpIcon as FileCheck, FileTextIcon, GraduationCapIcon, HourglassIcon as HourglassIcon, WarningIcon as AlertTriangle } from "@phosphor-icons/react/ssr";
+import { ADJUSTMENT_DATE_FIELDS } from "@convex/lib/perm/greenCard";
+import { stepsBegun } from "@convex/lib/perm/statusCalculation";
 import {
   greenCardPathOf,
   hasGreenCardDates,
@@ -32,6 +34,7 @@ import {
 } from "@/lib/perm";
 import { getUrgencyLevelExtended, type UrgencyLevelExtended } from "@/lib/status/urgency";
 import type { AdditionalRecruitmentMethod } from "@/lib/shared/types";
+import { afterVisa } from "@/lib/afterVisa";
 import { readerToday } from "@/lib/readerToday";
 import { daysBetween, easternDay } from "@/lib/time";
 
@@ -76,6 +79,10 @@ export interface NextUpCaseData extends GreenCardFields {
   i140FilingDate?: string | null;
   i140ApprovalDate?: string | null;
   i140DenialDate?: string | null;
+  // The numbers the agencies gave: a step that has one is filed, dates or not (statusCalculation.ts, stepsBegun)
+  caseNumber?: string | null;
+  eta9089CaseNumber?: string | null;
+  pwdCaseNumber?: string | null;
   // RFI/RFE
   rfiEntries?: Array<{
     id?: string;
@@ -106,7 +113,7 @@ export type NextActionName =
   | "Wait for certification" | "File I-140" | "Wait for I-140 decision"
   | "File I-130" | "Wait for I-130 decision"
   | "Choose the green card path" | "File I-485" | "Wait for I-485 decision" | "Plan the next step"
-  | "Pay the NVC fees" | "Submit DS-260" | "Wait for documentarily complete" | "Wait for the interview" | "Wait for the card"
+  | "Pay the NVC fees" | "Submit DS-260" | "Wait for documentarily complete" | "Wait for the interview" | "Pay the immigrant fee and enter the US" | "Wait for the card"
   | "Case complete" | "Respond to RFI" | "Respond to RFE"
   | "Answer the audit" | "Respond to denial" | "Wait for reconsideration" | "Request BALCA review"
   | "Wait for BALCA decision";
@@ -241,7 +248,9 @@ function greenCardNextAction(caseData: NextUpCaseData): NextAction | null {
   if (caseData.cardReceivedDate || caseData.caseStatus === "complete") {
     return done("Case complete", "The green card arrived.", createElement(CheckCircle2, { className: "h-5 w-5" }));
   }
-  const path = greenCardPathOf(caseData);
+  // A receipt number with no date still says the I-485 is filed, on the road the stage reads (stepsBegun).
+  const i485Numbered = !hasGreenCardDates(caseData) && stepsBegun(caseData).i485;
+  const path = i485Numbered ? "adjustment" : greenCardPathOf(caseData);
   if (!path && !petitionApproved) return null;
   if (caseData.cardProducedDate || caseData.i485ApprovalDate) {
     return done("Wait for the card", "Approved. The card comes by mail, usually within a few weeks.");
@@ -267,6 +276,10 @@ function greenCardNextAction(caseData: NextUpCaseData): NextAction | null {
     if (!pastReview) {
       return done("Wait for documentarily complete", "The National Visa Center reviews the forms and documents, then says by email that the case is documentarily complete");
     }
+    // An issued visa is past the interview, whether or not its day was entered.
+    const left = afterVisa(caseData);
+    if (left?.stage === "enter") return done("Pay the immigrant fee and enter the US", left.text, createElement(FileTextIcon, { className: "h-5 w-5" }));
+    if (left) return done("Wait for the card", left.text);
     if (!caseData.consularInterviewDate) return done("Wait for the interview", "The consulate schedules it once the case is ready");
     return done("Wait for the card", "After the visa and entry to the US, the card comes by mail.");
   }
@@ -278,7 +291,8 @@ function greenCardNextAction(caseData: NextUpCaseData): NextAction | null {
         createElement(AlertTriangle, { className: "h-5 w-5" }),
       );
     }
-    if (!caseData.i485FilingDate) {
+    // Any day USCIS gives an I-485 (its receipt, the fingerprints, the interview) comes after the filing.
+    if (!i485Numbered && !ADJUSTMENT_DATE_FIELDS.some((f) => !!caseData[f])) {
       return done("File I-485", "Adjustment of status, filed once the priority date is current", createElement(FileTextIcon, { className: "h-5 w-5" }));
     }
     return done("Wait for I-485 decision", "Awaiting USCIS: fingerprints, sometimes an interview, then the decision");
@@ -312,106 +326,10 @@ function answerTheAudit(due: string): NextAction {
   };
 }
 
-/**
- * Calculate the next required action based on case data.
- *
- * Date-driven: walks PERM steps sequentially by checking which dates exist,
- * NOT by gating on caseStatus. This handles broken/out-of-sync states
- * gracefully (e.g. status reverted to "pwd" but recruitment dates exist).
- */
-export function calculateNextAction(asStored: NextUpCaseData): NextAction | null {
-  // An audit logged as a request too is one letter: "Answer the audit", never "Respond to RFI" for the same one.
-  const caseData = auditAsOne(asStored);
-  // Case is closed - no next action
-  if (caseData.caseStatus === "closed") {
-    return null;
-  }
-
-  // The card arrived: nothing is due, an old open request included.
-  if (caseData.cardReceivedDate || caseData.caseStatus === "complete") {
-    return greenCardNextAction(caseData);
-  }
-
-  // Check for active RFI/RFE first (highest priority). With an audit open too, the sooner of the two is next.
-  const activeRfi = findActiveEntry(caseData.rfiEntries);
-  const audit = openAudit(caseData, easternDay());
-  if (activeRfi) {
-    if (audit && activeRfi.responseDueDate && audit.due < activeRfi.responseDueDate) return answerTheAudit(audit.due);
-    const daysUntil = calculateDaysUntil(activeRfi.responseDueDate, easternDay());
-    return {
-      action: "Respond to RFI",
-      description: `RFI response due ${formatDaysText(daysUntil)}`,
-      icon: createElement(AlertTriangle, { className: "h-5 w-5" }),
-      urgency: getUrgencyLevel(daysUntil),
-    };
-  }
-
-  // The open request names its form when the entry does (rfeForms.ts)
-  const activeRfe = findActiveEntry(caseData.rfeEntries);
-  if (activeRfe) {
-    const daysUntil = calculateDaysUntil(activeRfe.responseDueDate);
-    return {
-      action: "Respond to RFE",
-      description: `${namedRfeForm(activeRfe) ? `${namedRfeForm(activeRfe)} ` : ""}RFE response due ${formatDaysText(daysUntil)}`,
-      icon: createElement(AlertTriangle, { className: "h-5 w-5" }),
-      urgency: getUrgencyLevel(daysUntil),
-    };
-  }
-
-  // A case already past the I-140 (an I-485 filed, the consulate under way) is walked from there, so a case
-  // entered from the green card's steps isn't sent back to file a PWD.
-  if (hasGreenCardDates(caseData)) {
-    const next = greenCardNextAction(caseData);
-    if (next) return next;
-  }
-
-  // A family case's road: the relative's I-130, then the green card. It never has a PERM step.
-  if (isFamilyBased(caseData)) {
-    if (!caseData.i130FilingDate) {
-      return {
-        action: "File I-130",
-        description: "A US citizen or green card holder files it with USCIS for their relative",
-        icon: createElement(FileTextIcon, { className: "h-5 w-5" }),
-        urgency: "normal",
-      };
-    }
-    if (!caseData.i130ApprovalDate) {
-      return {
-        action: "Wait for I-130 decision",
-        description: "Awaiting USCIS's decision on the petition",
-        icon: createElement(HourglassIcon, { className: "h-5 w-5" }),
-        urgency: "normal",
-      };
-    }
-    return greenCardNextAction(caseData);
-  }
-
-  // A case whose category needs no labor certification starts at its I-140, with no certification's clock on it. The
-  // PERM dates it may have kept from before its category changed are hidden, so they never set a step.
-  if (!needsLaborCertification(caseData)) {
-    if (!caseData.i140FilingDate) {
-      return {
-        action: "File I-140",
-        description: "Submit the immigrant petition to USCIS. This category needs no labor certification first.",
-        icon: createElement(Award, { className: "h-5 w-5" }),
-        urgency: "normal",
-      };
-    }
-    if (!caseData.i140ApprovalDate && !caseData.i140DenialDate) {
-      return {
-        action: "Wait for I-140 decision",
-        description: "Awaiting USCIS adjudication",
-        icon: createElement(HourglassIcon, { className: "h-5 w-5" }),
-        urgency: "normal",
-      };
-    }
-    return caseData.i140ApprovalDate ? greenCardNextAction(caseData) : null;
-  }
-
-  // --- Walk PERM steps by dates (not by caseStatus) ---
-
+/** The next step of a case whose ETA 9089 isn't filed: the wage request, the recruitment, the 30 days, then the filing. */
+function beforeTheEta9089(caseData: NextUpCaseData, pwdFiled: boolean): NextAction {
   // 1. PWD
-  if (!caseData.pwdFilingDate) {
+  if (!pwdFiled && !caseData.pwdDeterminationDate) {
     return {
       action: "File PWD",
       description: "Submit Prevailing Wage Determination request to DOL",
@@ -508,18 +426,122 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
   }
 
   // 3. ETA 9089
-  if (!caseData.eta9089FilingDate) {
+  return {
+    action: "File ETA 9089",
+    description: "Filing window is open: submit labor certification",
+    icon: createElement(FileCheck, { className: "h-5 w-5" }),
+    urgency: "soon",
+  };
+}
+
+/**
+ * Calculate the next required action based on case data.
+ *
+ * Driven by dates and numbers: walks the steps by which filings have been made
+ * (stepsBegun, the stage's own rule), NOT by gating on caseStatus. This handles broken/out-of-sync states
+ * gracefully (e.g. status reverted to "pwd" but recruitment dates exist).
+ */
+export function calculateNextAction(asStored: NextUpCaseData): NextAction | null {
+  // An audit logged as a request too is one letter: "Answer the audit", never "Respond to RFI" for the same one.
+  const caseData = auditAsOne(asStored);
+  // Case is closed - no next action
+  if (caseData.caseStatus === "closed") {
+    return null;
+  }
+
+  // The card arrived: nothing is due, an old open request included.
+  if (caseData.cardReceivedDate || caseData.caseStatus === "complete") {
+    return greenCardNextAction(caseData);
+  }
+
+  // Check for active RFI/RFE first (highest priority). With an audit open too, the sooner of the two is next.
+  const activeRfi = findActiveEntry(caseData.rfiEntries);
+  const audit = openAudit(caseData, easternDay());
+  if (activeRfi) {
+    if (audit && activeRfi.responseDueDate && audit.due < activeRfi.responseDueDate) return answerTheAudit(audit.due);
+    const daysUntil = calculateDaysUntil(activeRfi.responseDueDate, easternDay());
     return {
-      action: "File ETA 9089",
-      description: "Filing window is open: submit labor certification",
-      icon: createElement(FileCheck, { className: "h-5 w-5" }),
-      urgency: "soon",
+      action: "Respond to RFI",
+      description: `RFI response due ${formatDaysText(daysUntil)}`,
+      icon: createElement(AlertTriangle, { className: "h-5 w-5" }),
+      urgency: getUrgencyLevel(daysUntil),
     };
+  }
+
+  // The open request names its form when the entry does (rfeForms.ts)
+  const activeRfe = findActiveEntry(caseData.rfeEntries);
+  if (activeRfe) {
+    const daysUntil = calculateDaysUntil(activeRfe.responseDueDate);
+    return {
+      action: "Respond to RFE",
+      description: `${namedRfeForm(activeRfe) ? `${namedRfeForm(activeRfe)} ` : ""}RFE response due ${formatDaysText(daysUntil)}`,
+      icon: createElement(AlertTriangle, { className: "h-5 w-5" }),
+      urgency: getUrgencyLevel(daysUntil),
+    };
+  }
+
+  // A case already past the I-140 (an I-485 filed, the consulate under way) is walked from there, so a case
+  // entered from the green card's steps isn't sent back to file a PWD.
+  const begun = stepsBegun(caseData);
+  if (hasGreenCardDates(caseData) || begun.i485) {
+    const next = greenCardNextAction(caseData);
+    if (next) return next;
+  }
+
+  // A family case's road: the relative's I-130, then the green card. It never has a PERM step.
+  if (isFamilyBased(caseData)) {
+    if (!begun.i130 && !caseData.i130ApprovalDate) {
+      return {
+        action: "File I-130",
+        description: "A US citizen or green card holder files it with USCIS for their relative",
+        icon: createElement(FileTextIcon, { className: "h-5 w-5" }),
+        urgency: "normal",
+      };
+    }
+    if (!caseData.i130ApprovalDate) {
+      return {
+        action: "Wait for I-130 decision",
+        description: "Awaiting USCIS's decision on the petition",
+        icon: createElement(HourglassIcon, { className: "h-5 w-5" }),
+        urgency: "normal",
+      };
+    }
+    return greenCardNextAction(caseData);
+  }
+
+  // A case whose category needs no labor certification starts at its I-140, with no certification's clock on it. The
+  // PERM dates it may have kept from before its category changed are hidden, so they never set a step.
+  if (!needsLaborCertification(caseData)) {
+    if (!begun.i140 && !caseData.i140ApprovalDate && !caseData.i140DenialDate) {
+      return {
+        action: "File I-140",
+        description: "Submit the immigrant petition to USCIS. This category needs no labor certification first.",
+        icon: createElement(Award, { className: "h-5 w-5" }),
+        urgency: "normal",
+      };
+    }
+    if (!caseData.i140ApprovalDate && !caseData.i140DenialDate) {
+      return {
+        action: "Wait for I-140 decision",
+        description: "Awaiting USCIS adjudication",
+        icon: createElement(HourglassIcon, { className: "h-5 w-5" }),
+        urgency: "normal",
+      };
+    }
+    return caseData.i140ApprovalDate ? greenCardNextAction(caseData) : null;
+  }
+
+  // --- Walk PERM steps by dates and numbers (not by caseStatus) ---
+
+  const petitionMade = begun.i140 || !!caseData.i140ApprovalDate || !!caseData.i140DenialDate;
+  // A filed ETA 9089 puts the wage request and the recruitment behind it, whether or not their dates were typed.
+  if (!petitionMade && !begun.eta9089 && !caseData.eta9089CertificationDate && !caseData.eta9089DenialDate) {
+    return beforeTheEta9089(caseData, begun.pwd);
   }
 
   // A denial, until a certification reverses it (calculators/denialReview.ts)
   const denial = denialReviewStep(caseData);
-  if (denial) {
+  if (denial && !petitionMade) {
     const due = denialReviewDeadline(caseData);
     const daysUntil = due ? calculateDaysUntil(due.date, easternDay()) : 0;
     switch (denial) {
@@ -555,9 +577,9 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
   }
 
   // DOL's audit letter, until it's answered (convex/lib/perm/deadlines/auditAnswer.ts)
-  if (audit) return answerTheAudit(audit.due);
+  if (audit && !petitionMade) return answerTheAudit(audit.due);
 
-  if (!caseData.eta9089CertificationDate) {
+  if (!caseData.eta9089CertificationDate && !petitionMade) {
     return {
       action: "Wait for certification",
       description: "Awaiting DOL certification decision",
@@ -567,7 +589,7 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
   }
 
   // 4. I-140
-  if (!caseData.i140FilingDate) {
+  if (!petitionMade) {
     const daysUntilExpiration = caseData.eta9089ExpirationDate
       ? calculateDaysUntil(caseData.eta9089ExpirationDate)
       : 180;

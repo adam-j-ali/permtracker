@@ -50,6 +50,16 @@ export interface AutoStatusResult {
  */
 export function calculateAutoStatus(formData: Partial<CaseFormData>): AutoStatusResult {
   return calculateAutoStatusFromPerm({
+    // A step's own number starts the step (convex/lib/perm/statusCalculation.ts, stepsBegun)
+    caseNumber: formData.caseNumber,
+    eta9089CaseNumber: formData.eta9089CaseNumber,
+    pwdCaseNumber: formData.pwdCaseNumber,
+    i130ReceiptNumber: formData.i130ReceiptNumber,
+    i140ReceiptNumber: formData.i140ReceiptNumber,
+    i485ReceiptNumber: formData.i485ReceiptNumber,
+    i485jReceiptNumber: formData.i485jReceiptNumber,
+    eadReceiptNumber: formData.eadReceiptNumber,
+    apReceiptNumber: formData.apReceiptNumber,
     // RFI/RFE entries
     rfiEntries: formData.rfiEntries,
     rfeEntries: formData.rfeEntries,

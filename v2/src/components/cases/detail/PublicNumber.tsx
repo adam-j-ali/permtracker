@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 
 /**
@@ -20,7 +21,7 @@ export function PublicNumber({
   const shown = isPrivate ? <span data-private>{value}</span> : value;
   if (!href) return <span className={className}>{shown}</span>;
   return (
-    <NewTabLink href={href} className={className}>
+    <NewTabLink href={href} className={cn("relative z-20", className)}>
       {shown}
     </NewTabLink>
   );

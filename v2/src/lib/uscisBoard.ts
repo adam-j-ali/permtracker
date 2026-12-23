@@ -26,7 +26,7 @@ import {
   type SampleMonthsDoc,
 } from "@/lib/uscisSample";
 
-/** The forms the board's months offer, the green card first; the four "now" cards are the first four but the I-140. */
+/** The forms the board's months offer, the green card first. */
 export const BOARD_FORMS = [
   { form: "I-485", name: "I-485, green card" },
   { form: "I-140", name: "I-140, employer petition" },
@@ -39,8 +39,11 @@ export const BOARD_FORMS = [
   { form: "I-90", name: "I-90, green card renewal" },
 ] as const;
 
-/** The forms with a "which month USCIS has reached" card at the top of the board. */
-export const NOW_FORMS = ["I-485", "I-765", "I-131", "I-130"] as const;
+/**
+ * The forms with a "which month USCIS has reached" card at the top of the board. The I-140 and I-129 are left to the
+ * months below, since premium cases move their month; the I-539 has no month half decided yet.
+ */
+export const NOW_FORMS = ["I-485", "I-765", "I-131", "I-130", "I-90"] as const;
 
 /** The receipt months the month table holds for each form: two years, a year to a page. */
 export const TABLE_MONTHS = 24;

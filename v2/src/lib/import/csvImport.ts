@@ -82,6 +82,17 @@ const ALIASES: Record<string, readonly string[]> = {
   ...Object.fromEntries(GREEN_CARD_TEXT_FIELDS.map((f) => [f, [] as readonly string[]])),
   // Every detail of another kind of case, by the name this app's own CSV gives it
   ...Object.fromEntries(PERSONAL_ONLY_FIELDS.filter((f) => f !== "offeredWageAmount").map((f) => [f, [] as readonly string[]])),
+  // A naturalization case's days, receipt and rule, in the words a person's own sheet uses for them
+  n400FilingDate: ["n400filed", "n400filedon", "citizenshipfiled", "citizenshipapplicationfiled", "naturalizationfiled"],
+  n400ReceiptNumber: ["n400receipt", "citizenshipreceiptnumber", "naturalizationreceiptnumber"],
+  n400BiometricsDate: ["n400biometrics", "citizenshipbiometrics", "naturalizationbiometrics"],
+  n400InterviewDate: ["n400interview", "citizenshipinterview", "naturalizationinterview"],
+  n400ApprovalDate: ["n400approved", "n400approval", "citizenshipapproved", "naturalizationapproved"],
+  n400DenialDate: ["n400denied", "n400denial", "citizenshipdenied", "naturalizationdenied"],
+  n400OathDate: ["n400oath", "oath", "oathdate", "oathceremony", "citizenshipoath"],
+  residentSinceDate: ["residentsince", "permanentresidentsince", "greencardsince", "lprsince"],
+  naturalizationPath: ["naturalizationrule", "n400rule"],
+  n400SpouseCitizenDate: ["spousecitizensince", "spousebecamecitizen"],
   immigrationCourt: [],
   // And an H-1B, H-2 or CW-1 case's kind, dates and numbers
   ...Object.fromEntries(["caseType", "h1bRecapturedDays", ...WORK_VISA_TEXT_FIELDS].map((f) => [f, [] as readonly string[]])),

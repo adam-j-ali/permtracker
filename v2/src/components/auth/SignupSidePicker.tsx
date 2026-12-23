@@ -32,13 +32,13 @@ export const SIDE_CHOICES: ReadonlyArray<{ side: Side; title: string; line: stri
 export function SignupSidePicker({
   value,
   onChange,
-  missing,
+  missing = false,
   legendHidden = false,
 }: {
   value: Side | null;
   onChange: (side: Side) => void;
-  /** True once a press found it unanswered: says so under it. */
-  missing: boolean;
+  /** True once a press that needs the answer found none (setup's own screen): says so under it. */
+  missing?: boolean;
   /** For a screen whose heading already asks the question: the legend is kept for screen readers only. */
   legendHidden?: boolean;
 }): ReactNode {

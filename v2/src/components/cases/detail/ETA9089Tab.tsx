@@ -2,7 +2,6 @@
 
 import { auditAnswerDue, auditAsOne, openAudit, requestsWithAuditAnswer } from "@convex/lib/perm/deadlines/auditAnswer";
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { ClockIcon, FileTextIcon } from "@phosphor-icons/react";
 import { easternDay } from "@/lib/time";
 import { FILING_WINDOW_WAIT_DAYS, denialReviewDeadline, denialReviewStep, isRecruitmentComplete, pwdFilingLimitFromCase } from "@/lib/perm";
@@ -17,6 +16,7 @@ import { ResponseEntryGrid } from "./ResponseEntryGrid";
 import { PublicNumber } from "./PublicNumber";
 import { dolCasePageHref } from "@/lib/cases/publicLinks";
 import { LayoffCheckCard } from "./LayoffCheckCard";
+import { CardEditLink } from "./CardEditLink";
 import type { LookupEmployer } from "@/lib/api/employerLookup";
 
 /**
@@ -98,7 +98,7 @@ export function ETA9089Tab({
 
       {/* ETA Form 9089 Card */}
       <div>
-        <Link href={buildEditUrl(caseData._id, "eta9089FilingDate")} className="detail-card-link" title="Edit in case form">
+        <CardEditLink href={buildEditUrl(caseData._id, "eta9089FilingDate")} label="Edit the ETA 9089">
           <div className="detail-card">
             <div className="detail-card-head ch-eta">
               <h2 className="flex items-center gap-1.5">
@@ -189,7 +189,7 @@ export function ETA9089Tab({
               </div>
             )}
           </div>
-        </Link>
+        </CardEditLink>
       </div>
 
       {/* The step an audited or denied case is at, as DOL's live record shows it. */}
@@ -200,7 +200,7 @@ export function ETA9089Tab({
       />{" "}
 
       {/* RFI Section */}
-      <Link href={buildEditSectionUrl(caseData._id, "eta9089")} className="detail-card-link" title="Edit in case form">
+      <CardEditLink href={buildEditSectionUrl(caseData._id, "eta9089")} label="Edit the ETA 9089 requests for information">
         <ResponseEntryGrid
           type="RFI"
           subtitle="DOL Audit"
@@ -208,7 +208,7 @@ export function ETA9089Tab({
           emptyIcon={<FileTextIcon className="h-8 w-8" />}
           emptyDescription="Entries will appear here if DOL issues a request during audit."
         />
-      </Link>{" "}
+      </CardEditLink>{" "}
 
       {/* The six months before filing, against the employer's WARN notices (20 CFR 656.17(k)). */}
       <LayoffCheckCard employer={employer} eta9089FilingDate={caseData.eta9089FilingDate} />

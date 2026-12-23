@@ -185,16 +185,19 @@ describe("an address handed over by an alert form", () => {
 });
 
 describe("which one are you, asked first", () => {
-  it("holds both ways in until it's answered, then remembers the answer for setup", async () => {
+  it("never stops a press while it's unanswered: setup asks it instead", async () => {
     window.localStorage.removeItem("pt-signup-side");
     render(<SignupPageClient />);
-    fireEvent.click(screen.getByRole("button", { name: /Sign up with Google/ }));
-    expect(await screen.findByText("Pick which one you are first.")).toBeInTheDocument();
-    expect(signIn).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("radio", { name: /Waiting on my own case/ }));
-    expect(screen.queryByText("Pick which one you are first.")).toBeNull();
-    expect(window.localStorage.getItem("pt-signup-side")).toBe("waiting");
+    expect(screen.getByRole("group", { name: "Which one are you?" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Sign up with Google/ }));
     await waitFor(() => expect(signIn).toHaveBeenCalledWith("google", expect.anything()));
+    expect(window.localStorage.getItem("pt-signup-side")).toBeNull();
+  });
+
+  it("remembers the answer for setup when there is one", () => {
+    window.localStorage.removeItem("pt-signup-side");
+    render(<SignupPageClient />);
+    fireEvent.click(screen.getByRole("radio", { name: /Waiting on my own case/ }));
+    expect(window.localStorage.getItem("pt-signup-side")).toBe("waiting");
   });
 });

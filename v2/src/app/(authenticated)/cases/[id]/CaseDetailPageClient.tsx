@@ -669,7 +669,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
             })()
           ) : (
             <>
-              <CaseStageBadge stage={caseData.caseStatus} petitionForm={petitionFormOf(caseData)} />
+              <CaseStageBadge stage={caseData.caseStatus} petitionForm={petitionFormOf(caseData)} of={caseData} />
               <ProgressStatusBadge status={shownStatus.progressStatus} waitingDaysLeft={shownStatus.waitingDaysLeft} underAudit={shownStatus.underAudit} />
             </>
           )}

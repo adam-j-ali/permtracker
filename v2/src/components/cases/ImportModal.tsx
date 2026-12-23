@@ -43,6 +43,8 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { plainError } from "@/lib/caseWriteErrors";
 import { CharLimit } from "@/components/ui/char-limit";
 import { INPUT_LIMITS } from "@convex/lib/validation";
+import { DateInput, isValidDateString } from "@/components/forms/DateInput";
+import { editableRow, otherDates, rowDateFields, saveRowEdit } from "@/lib/import/rowEdit";
 
 // ============================================================================
 // TYPES
@@ -142,6 +144,12 @@ export function ImportModal({
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editingCase, setEditingCase] = useState<Partial<CaseCardData> | null>(null);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
+  // The dates the open row offers, fixed when it opens so clearing one doesn't take its box away.
+  const [editingDates, setEditingDates] = useState<{ field: string; label: string }[]>([]);
+  const badDate = editingDates.find(({ field }) => {
+    const v = (editingCase as Record<string, unknown> | null)?.[field];
+    return typeof v === "string" && v !== "" && !isValidDateString(v);
+  });
 
   // ============================================================================
   // FILE HANDLERS
@@ -209,7 +217,9 @@ export function ImportModal({
       const caseData = parseResult.valid[index];
       if (!caseData) return;
       setEditingIndex(index);
-      setEditingCase({ ...caseData });
+      const row = editableRow(caseData as Record<string, unknown>);
+      setEditingDates(rowDateFields(row));
+      setEditingCase(row as Partial<CaseCardData>);
     },
     [parseResult]
   );
@@ -227,17 +237,7 @@ export function ImportModal({
     // Simulate a brief delay for UX feedback
     setTimeout(() => {
       // Update the case in the import result
-      const updatedValid = [...parseResult.valid];
-      updatedValid[editingIndex] = editingCase as Partial<CaseCardData>;
-
-      setParseResult({
-        ...parseResult,
-        valid: updatedValid,
-        // Recalculate casesNeedingBeneficiary
-        casesNeedingBeneficiary: updatedValid.filter(
-          (c) => c.beneficiaryIdentifier === BENEFICIARY_PLACEHOLDER
-        ).length,
-      });
+      setParseResult(saveRowEdit(parseResult, editingIndex, editingCase as Record<string, unknown>));
 
       setEditingIndex(null);
       setEditingCase(null);
@@ -248,7 +248,7 @@ export function ImportModal({
   }, [editingIndex, editingCase, parseResult]);
 
   const handleEditFieldChange = useCallback(
-    (field: keyof Partial<CaseCardData>, value: string) => {
+    (field: string, value: string) => {
       if (!editingCase) return;
       setEditingCase((prev) => (prev ? { ...prev, [field]: value } : null));
     },
@@ -1013,13 +1013,57 @@ export function ImportModal({
                             ))}
                           </select>
                         </div>
+
+                        <div className="space-y-2 md:col-span-2">
+                          <Label htmlFor="edit-position" className="text-sm font-medium">
+                            Job title
+                          </Label>
+                          <CharLimit max={INPUT_LIMITS.SHORT}>
+                            <Input
+                              id="edit-position"
+                              data-private
+                              value={editingCase.positionTitle || ""}
+                              onChange={(e) => handleEditFieldChange("positionTitle", e.target.value)}
+                              disabled={isSavingEdit}
+                              className="h-9"
+                            />
+                          </CharLimit>
+                        </div>
+
+                        {editingDates.map(({ field, label }) => (
+                          <div key={field} className="space-y-2">
+                            <Label htmlFor={`edit-${field}`} className="text-sm font-medium">
+                              <KeepWhole>{label}</KeepWhole>
+                            </Label>
+                            <DateInput
+                              id={`edit-${field}`}
+                              value={String((editingCase as Record<string, unknown>)[field] || "")}
+                              onChange={(e) => handleEditFieldChange(field, e.target.value)}
+                              onClear={() => handleEditFieldChange(field, "")}
+                              error={badDate?.field === field}
+                              disabled={isSavingEdit}
+                            />
+                          </div>
+                        ))}
                       </div>
+
+                      {otherDates(editingCase as Record<string, unknown>) > 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                          This row&apos;s other dates come in as the file has them. You can change them on the case after the import.
+                        </p>
+                      ) : null}
+
+                      {badDate ? (
+                        <p role="alert" className="text-sm text-destructive-text">
+                          {`Check the year in "${badDate.label}".`}
+                        </p>
+                      ) : null}
 
                       <div className="flex justify-end gap-2 pt-2">
                         <Button variant="outline" size="sm" onClick={handleCancelEdit} disabled={isSavingEdit}>
                           Cancel
                         </Button>
-                        <Button size="sm" onClick={handleSaveEdit} disabled={isSavingEdit}>
+                        <Button size="sm" onClick={handleSaveEdit} disabled={isSavingEdit || !!badDate}>
                           {isSavingEdit ? (
                             <>
                               <CircleNotchIcon className="h-4 w-4 mr-2 animate-spin" />
