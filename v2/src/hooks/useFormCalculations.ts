@@ -3,13 +3,12 @@
 import { useState, useCallback, useMemo } from "react";
 import { captureError } from "@/lib/sentry";
 import { auditFieldsOf } from "@convex/lib/perm/deadlines/auditAnswer";
-import { format } from "date-fns";
 import {
   calculatePWDExpiration,
   noticeOfFilingEndAfterStartChange,
   jobOrderEndAfterStartChange,
   determinationAfterFilingChange,
-  calculateETA9089Expiration,
+  calculateI140FilingDeadline,
   calculateAutoStatus as calculateAutoStatusFromPerm,
   pickGreenCardFields,
   secondAdInJournal,
@@ -141,9 +140,8 @@ function calculateDependentValue(
       if (!formData.eta9089CertificationDate) {
         return undefined;
       }
-      const certDate = new Date(formData.eta9089CertificationDate + "T00:00:00");
-      const expirationDate = calculateETA9089Expiration(certDate);
-      return format(expirationDate, "yyyy-MM-dd");
+      // On the day's own string: a Date at local midnight lost a day where the 179 days cross the November clock change.
+      return calculateI140FilingDeadline(formData.eta9089CertificationDate);
     }
 
     // The RFI due date (+30 days) is calculated per entry in RequestEntry,

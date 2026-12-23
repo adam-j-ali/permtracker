@@ -210,10 +210,35 @@ describe("a certified case takes its certification day from DOL's quarterly file
     expect(await t.run(async (ctx) => (await ctx.db.query("notifications").collect()).length)).toBe(0);
   });
 
+  it("moves a worked-out expiration with its day on every save, keeps one entered by hand, and clears it with the day", async () => {
+    const t = createTestContext();
+    const auth = await createAuthenticatedContext(t);
+    const c = await makeCertifiedCase(t, auth.userId, {
+      eta9089CertificationDate: "2026-09-28",
+      eta9089ExpirationDate: calculateI140FilingDeadline("2026-09-28"),
+    });
+    const save = async (dates: Record<string, string | null>) => {
+      await auth.mutation(api.cases.update, { id: c, ...dates });
+      return (await getCase(t, c))?.eta9089ExpirationDate;
+    };
+    expect(await save({ eta9089CertificationDate: "2026-09-21" })).toBe(calculateI140FilingDeadline("2026-09-21"));
+    // The edit form sends every date it holds, the old expiration among them.
+    const held = calculateI140FilingDeadline("2026-09-21");
+    expect(await save({ eta9089CertificationDate: "2026-09-22", eta9089ExpirationDate: held })).toBe(calculateI140FilingDeadline("2026-09-22"));
+    expect(await save({ eta9089ExpirationDate: "2027-03-01" })).toBe("2027-03-01");
+    expect(await save({ eta9089CertificationDate: "2026-09-23" })).toBe("2027-03-01");
+    expect(await save({ eta9089ExpirationDate: null })).toBe(calculateI140FilingDeadline("2026-09-23"));
+    expect(await save({ eta9089CertificationDate: null })).toBeUndefined();
+  });
+
   it("takes DOL's day when the owner picks it, moving the I-140's last day, and never asks again after 'keep mine'", async () => {
     const t = createTestContext();
     const auth = await createAuthenticatedContext(t);
-    const c = await makeCertifiedCase(t, auth.userId, { eta9089CertificationDate: "2026-09-28" });
+    // Every saved certified case holds the expiration worked out from its day.
+    const c = await makeCertifiedCase(t, auth.userId, {
+      eta9089CertificationDate: "2026-09-28",
+      eta9089ExpirationDate: calculateI140FilingDeadline("2026-09-28"),
+    });
     FILE.set(NUMBER, { status: "certified", decisionDate: DOL_DAY });
     await backfill(t);
 

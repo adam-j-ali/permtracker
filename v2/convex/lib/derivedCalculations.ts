@@ -38,6 +38,7 @@ import { getFirstRecruitmentDate, getLastRecruitmentDate } from './perm/dates/fi
 import { pwdFilingLimitFromCase } from './perm/dates/pwdValidity';
 import { calculateI140FilingDeadline } from './perm/calculators/i140';
 import { calculatePWDExpiration } from './perm/calculators/pwd';
+import { daysBetween } from './time';
 
 // Re-export for backwards compatibility
 export {
@@ -322,6 +323,22 @@ export function resolvePwdExpirationDate(
   if (expirationDate) return expirationDate;
   if (determinationDate && isValidISODate(determinationDate)) return calculatePWDExpiration(determinationDate);
   return undefined;
+}
+
+/**
+ * The expiration a save holds once its day changes: one worked out from the old day moves with it, and one entered by
+ * hand (what DOL printed) stays. Undefined asks the resolver above or below for the new day's own. Sent back unchanged
+ * with a new day, as the edit form does, it counts as not entered. Within a day of the rule counts as worked out: the
+ * form once stored some a day early (a clock change inside the 179 days).
+ */
+export function expirationAfterDayChange(
+  before: { day?: string | null; expires?: string | null },
+  after: { day?: string | null; expires?: string | null },
+  workedOut: (day: string) => string,
+): string | undefined {
+  const typed = after.expires || undefined;
+  if (!typed || typed !== before.expires || !before.day || after.day === before.day) return typed;
+  return isValidISODate(before.day) && Math.abs(daysBetween(workedOut(before.day), typed)) <= 1 ? undefined : typed;
 }
 
 /**

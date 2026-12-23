@@ -42,7 +42,6 @@ export const getOfficeReportedCases = cache(async (office: string): Promise<Repo
 
 /** One finished step of one reported case, as its page's table prints it. */
 export interface ReportedStepRow {
-  id: string;
   step: string;
   days: number;
   started: string;
@@ -67,7 +66,7 @@ export async function getNewestReportedSteps(ids: readonly string[], { family = 
   let got: Row[];
   try {
     got = await rows<Row>(
-      "SELECT row_id, step, days, started, finished, premium, category_code, office_name, post_name FROM reported_steps " +
+      "SELECT step, days, started, finished, premium, category_code, office_name, post_name FROM reported_steps " +
         `WHERE step IN (${ids.map(() => "?").join(", ")}) ` +
         (family ? "" : "AND (kind IS NULL OR kind <> 'family') ") +
         (category ? "AND category_code = ? " : "") +
@@ -80,7 +79,6 @@ export async function getNewestReportedSteps(ids: readonly string[], { family = 
   }
   const words = reported.categories as Readonly<Record<string, string>>;
   return got.map((r) => ({
-    id: String(r.row_id),
     step: reported.steps.find((s) => s.id === r.step)?.label ?? String(r.step),
     days: Number(r.days),
     started: String(r.started),

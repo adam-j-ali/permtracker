@@ -232,7 +232,7 @@ describe("NotificationPreferencesSection", () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText("All email notifications are turned off")).toBeInTheDocument();
+        expect(screen.getByText(/^Emails about your cases are off\./)).toBeInTheDocument();
       });
     });
 

@@ -100,10 +100,10 @@ export default function DeadlineEnforcementToggle() {
       <div id="enforcement-description" className="text-sm text-muted-foreground">
         <p className="font-medium text-foreground">What it does</p>
         <ul className="mt-2 list-disc space-y-1 pl-5">
-          <li>Cases are closed when the PWD expires before ETA 9089 filing, unless recruitment began while it was valid</li>{" "}
-          <li>Cases are closed when filing windows pass without action</li>{" "}
-          <li>You&apos;ll see a notification when cases are auto-closed</li>{" "}
-          <li>Closed cases can still be viewed but not edited</li>
+          <li>A case closes when its wage determination expires before the ETA 9089 is filed, unless recruitment began while it was valid</li>{" "}
+          <li>It also closes when recruitment, the ETA 9089 or the I-140 misses its last day and the wage determination has expired too, so nothing can start again</li>{" "}
+          <li>You&apos;ll see a notification when a case closes this way</li>{" "}
+          <li>You can still open a closed case, and reopen it from its page</li>
         </ul>
       </div>
     </SettingsCard>
