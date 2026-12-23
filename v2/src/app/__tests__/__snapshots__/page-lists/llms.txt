@@ -114,6 +114,8 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [How long does a PERM case stay at RFI?](https://permtracker.app/guides/perm-rfi-response-time#how-long-a-case-stays-at-rfi)
 - [How do PERM RFIs usually end, certified or denied?](https://permtracker.app/guides/perm-rfi-response-time#how-rfis-end)
 - [What should I do if my PERM shows NORD issued?](https://permtracker.app/guides/perm-nord-issued-meaning#what-to-do-if-your-case-shows-it)
+- [Is a NORD the end of my PERM case?](https://permtracker.app/perm-rfi-audit/nord-issued)
+- [Can my H-1B be extended after a PERM denial?](https://permtracker.app/perm-rfi-audit/nord-issued)
 - [What does NORD issued mean on a PERM case?](https://permtracker.app/guides/perm-nord-issued-meaning)
 - [What makes PERM recruitment go stale?](https://permtracker.app/guides/how-long-perm-recruitment-stays-valid#what-makes-recruitment-go-stale-or-need-more)
 - [How long is PERM recruitment valid before it has to be filed?](https://permtracker.app/guides/how-long-perm-recruitment-stays-valid#the-rules-that-set-the-window)
