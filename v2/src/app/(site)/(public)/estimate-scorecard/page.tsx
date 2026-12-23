@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ROW_LINK } from "@/components/entities/caseRows";
 import { Figure } from "@/components/data/FigureRow";
 import { SplitBar } from "@/components/data/FigureVisual";
 import Link from "next/link";
@@ -386,7 +387,7 @@ export default async function EstimateScorecardPage() {
                     {sample.recent.map((r) => (
                       <tr key={`${r.caseNumber}-${r.recordedOn}`} className="border-b border-border/40">
                         <td className="py-2 pr-3 font-mono text-sm">
-                          <Link href={`/perm-case-status?case=${encodeURIComponent(r.caseNumber)}`} className="link">
+                          <Link href={`/perm-case-status?case=${encodeURIComponent(r.caseNumber)}`} className={ROW_LINK}>
                             {r.caseNumber}
                           </Link>{" "}
                         </td>
@@ -567,7 +568,7 @@ export default async function EstimateScorecardPage() {
                   <tr key={p.caseNumber} className="border-b border-border/40 align-top">
                     <td className="py-3 pr-3 tabular-nums">{p.recorded}{" "}</td>
                     <td className="py-3 pr-3 font-mono text-sm">
-                      <Link href={`/perm-case-status?case=${p.caseNumber}`} className="link">
+                      <Link href={`/perm-case-status?case=${p.caseNumber}`} className={ROW_LINK}>
                         {p.caseNumber}
                       </Link>
                     {" "}</td>

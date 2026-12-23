@@ -1,5 +1,6 @@
 "use client";
 
+import { CASE_ROW_LINK } from "@/components/entities/caseRows";
 import { longDate, shortDate } from "@convex/lib/months";
 import { IntentLink } from "@/components/ui/intent-link";
 import { PendingLink } from "@/components/ui/pending-link";
@@ -46,7 +47,7 @@ const columnsAsOf = (asOf: string | null): StatColumn<StageCase>[] => [
     render: (r) => (
       // Whole: a number broken at its hyphen reads as two (it broke in the
       // table at every desktop width).
-      <PendingLink href={`/perm-case-status?case=${encodeURIComponent(r.caseNumber)}`} className="link whitespace-nowrap font-mono text-sm">
+      <PendingLink href={`/perm-case-status?case=${encodeURIComponent(r.caseNumber)}`} className={`${CASE_ROW_LINK} whitespace-nowrap`}>
         {r.caseNumber}
       </PendingLink>
     ),

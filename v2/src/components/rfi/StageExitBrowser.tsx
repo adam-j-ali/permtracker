@@ -1,5 +1,6 @@
 "use client";
 
+import { CASE_ROW_LINK } from "@/components/entities/caseRows";
 import { longDate } from "@convex/lib/months";
 import { useMemo } from "react";
 
@@ -39,7 +40,7 @@ const COLUMNS: StatColumn<StageExit>[] = [
     label: "Case number",
     sortValue: STAGE_EXITS_SPEC.sorts.case!,
     render: (r) => (
-      <PendingLink href={`/perm-case-status?case=${encodeURIComponent(r.caseNumber)}`} className="link whitespace-nowrap font-mono text-sm">
+      <PendingLink href={`/perm-case-status?case=${encodeURIComponent(r.caseNumber)}`} className={`${CASE_ROW_LINK} whitespace-nowrap`}>
         {r.caseNumber}
       </PendingLink>
     ),

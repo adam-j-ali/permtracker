@@ -1,5 +1,6 @@
 import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 
+import { ROW_LINK } from "@/components/entities/caseRows";
 import type { EmployerYear, HistoryCase } from "@/lib/db/employerHistory";
 import { cn } from "@/lib/utils";
 import { formatInt } from "@/lib/format";
@@ -138,7 +139,7 @@ function CaseTable({ cases, span, head = true }: { cases: HistoryCase[]; span: s
               <td className="py-1.5 pr-4 font-mono">
                 <a
                   href={`/perm-case-status?case=${encodeURIComponent(c.caseNumber)}`}
-                  className="link"
+                  className={ROW_LINK}
                 >
                   {c.caseNumber}
                 </a>{" "}
