@@ -410,9 +410,12 @@
    0,
    0,
    1504,
-   980
+   1028
   ],
-  "from": "One category could fit"
+  "fromEl": "section[data-answer] .object",
+  "above": 24,
+  "css": "main header, nav[aria-label=Breadcrumb]{display:none!important}",
+  "script": "document.querySelectorAll('main *').forEach(e=>{if(e.children.length<4&&/^\\s*Updated /.test(e.textContent||''))e.style.setProperty('display','none','important')})"
  },
  {
   "slug": "uscis-decisions",
@@ -638,10 +641,12 @@
    0,
    0,
    2336,
-   1466
+   1558
   ],
-  "from": "Every office, by state",
-  "viewport": 1440
+  "viewport": 1440,
+  "from": "Find your office",
+  "mask": "figures",
+  "css": "section[data-embed=i485-by-field-office] > p:has(a[href*=service-center-operations]){display:none!important}"
  },
  {
   "slug": "i140-awaiting-visa",
@@ -1843,13 +1848,15 @@
   "title": "Free PERM case alerts",
   "label": "An email the moment DOL changes your PERM case, reaches your filing month, or the visa bulletin moves.",
   "shot": "perm-case-alerts.png",
-  "from": "Get an email when your PERM case changes",
   "crop": [
    0,
    0,
    1504,
-   998
-  ]
+   968
+  ],
+  "from": "Your case",
+  "css": "ol[aria-label='How a case alert works']{display:none!important}",
+  "above": 16
  },
  {
   "slug": "perm-layoff-disclosures",
