@@ -89,6 +89,21 @@ describe("Your green card", () => {
     expect(side(null)).toBeNull();
   });
 
+  it("folds the alerts behind their count, naming each one Your numbers doesn't show", () => {
+    const at = { phone: false, telegram: false, href: "/settings?tab=notifications" };
+    const number = I140_REGULAR.numbers[0]!.number;
+    const alerts = [
+      { ...at, label: `Receipt ${number}`, email: true },
+      { ...at, label: "Acme", email: false },
+    ];
+    render(<YourGreenCard data={{ ...I140_REGULAR, alerts }} />);
+    const region = screen.getByRole("region", { name: "Your alerts" });
+    const line = region.querySelector("summary")!;
+    expect(line.textContent).toBe("One alert on, one not on yet, also for Acme");
+    expect(line.closest("details")).not.toHaveAttribute("open");
+    expect(within(region).getByRole("link", { name: "Acme" })).toBeInTheDocument();
+  });
+
   it("says how to turn alerts on when the person follows nothing yet", () => {
     render(<YourGreenCard data={{ ...I140_REGULAR, alerts: [] }} />);
     const alerts = screen.getByRole("region", { name: "Your alerts" });
