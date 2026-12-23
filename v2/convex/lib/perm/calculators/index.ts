@@ -206,6 +206,7 @@ export {
   FEE_SCHEDULE,
   GREEN_CARD_ROUTES,
   STATE_FEES,
+  type FeeBasis,
   type GreenCardRoute,
   type FeeInput,
   type FeeLine,
