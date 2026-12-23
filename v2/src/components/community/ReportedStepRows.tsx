@@ -62,7 +62,7 @@ export function ReportedStepRows({ rows, name, all }: {
             <td className={`${TD} max-sm:align-top`}>{shortDate(r.finished)}{" "}</td>
             <td className={FOLDED}>{shortDate(r.started)}{" "}</td>
             <td className={FOLDED}>{keepWhole(kindOf(r) || none)}{" "}</td>
-            <td className={FOLDED}>{r.place ?? none}{" "}</td>
+            <td className="hidden py-1.5 sm:table-cell">{r.place ?? none}{" "}</td>
           </tr>
         ))}
       />{" "}
