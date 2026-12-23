@@ -5,6 +5,7 @@
  * compatible with react-big-calendar.
  */
 
+import type { EbCategory } from "@convex/lib/perm/greenCard";
 import type { Id } from "@convex/_generated/dataModel";
 import { STAGE_COLORS, type Stage } from "../timeline/types";
 import type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod } from "../shared/types";
@@ -409,6 +410,8 @@ export interface CalendarEvent {
   deadlineType: DeadlineType;
   /** The stage whose colour it takes: a PERM process stage, or the H-1B and H-2 one */
   stage: CalendarStage;
+  /** The petition's own form when it isn't the I-140 (petitionFormOf) */
+  petitionForm?: string;
   /** Urgency level based on days until deadline */
   urgency: Urgency;
   /** True for filing window events (open/close) */
@@ -529,6 +532,8 @@ export interface CalendarCaseData
   progressStatus: string;
   /** Employment or family: a family case has no PERM or I-140 deadline (the central deadline rules read it). */
   caseBasis?: "employment" | "family";
+  /** The preference category, which says the form its petition is on (petitionFormOf) */
+  ebCategory?: EbCategory | null;
 
   // PWD phase
   pwdFilingDate?: string | null;

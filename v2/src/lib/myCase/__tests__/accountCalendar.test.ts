@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { accountCalendar } from "../accountCalendar";
+import { ownVisaTimeline, seasonalTimeline } from "../timeline";
+
+const TODAY = "2026-12-22";
+const at = (n: number) => ({ _creationTime: n });
+const PERM = { ...at(1), _id: "perm", ownRoad: true, ownCase: true, caseBasis: "employment", caseStatus: "eta9089", eta9089FilingDate: "2026-04-14", rfiEntries: [{ responseDueDate: "2027-01-05" }] };
+const K1 = { ...at(2), _id: "k1", ownCase: true, caseBasis: "k1", caseStatus: "i485", k1FilingDate: "2025-10-01", k1ApprovalDate: "2026-06-01", k1EntryDate: "2026-12-01" };
+const ASYLUM = { ...at(3), _id: "asylum", ownCase: true, caseBasis: "asylum", caseStatus: "i485", i589FilingDate: "2026-07-28" };
+const H1B = { ...at(4), _id: "h1b", ownCase: true, ownVisa: true, caseType: "h1b", caseStatus: "pwd", h1bFilingDate: "2026-02-01", h1bApprovalDate: "2026-03-01", h1bStartDate: "2026-03-01", h1bEndDate: "2027-09-30" };
+const CHILD = { ...at(5), _id: "child", householdRole: "child", caseBasis: "employment", caseStatus: "i485", i485FilingDate: "2026-08-01", i485InterviewDate: "2027-01-15" };
+const CASES = [PERM, K1, ASYLUM, H1B, CHILD];
+const asylumDay = [{ id: "asylum", employerName: "", beneficiaryIdentifier: "", caseStatus: "i485", progressStatus: "working", roadDays: [{ type: "asylum_work_permit_opens", date: "2026-12-25" }] }];
+
+const seen = (rows: { caseId: string; date: string; words: string }[]) => rows.map((r) => [r.caseId, r.date, r.words]);
+
+describe("every live case of the account on one calendar", () => {
+  it("puts each case's days ahead in one list by day, each naming its case", () => {
+    const { ahead } = accountCalendar(CASES, asylumDay as never, TODAY);
+    expect(seen(ahead)).toEqual([
+      ["asylum", "2026-12-25", "Asylum clock day 150"],
+      ["perm", "2027-01-05", "Answer DOL's request for information"],
+      ["child", "2027-01-15", "I-485: interview"],
+      ["k1", "2027-02-28", "Marry by"],
+      ["h1b", "2027-09-30", "In H-1B status: status ends"],
+    ]);
+    expect(ahead.map((r) => r.of?.title)).toEqual([
+      "Your green card after asylum", "Your green card through a job", "Your child's case", "Your K-1 fiancé(e) visa", "Your H-1B",
+    ]);
+  });
+
+  it("lists what happened on every case, newest first", () => {
+    const { past } = accountCalendar(CASES, [], TODAY);
+    expect(new Set(past.map((r) => r.caseId))).toEqual(new Set(["perm", "k1", "asylum", "h1b", "child"]));
+    expect(past.map((r) => r.date)).toEqual(past.map((r) => r.date).toSorted().reverse());
+  });
+
+  it("leaves out the sample, a duplicate and a closed case, and names nothing when one case is left", () => {
+    const rest = [{ ...K1, isSample: true }, { ...CHILD, duplicateOf: "perm" }, { ...ASYLUM, caseStatus: "closed" }];
+    const got = accountCalendar([PERM, ...rest], asylumDay as never, TODAY);
+    expect(got.cases.map((c) => c.row._id)).toEqual(["perm"]);
+    expect([...got.ahead, ...got.past].every((r) => r.caseId === "perm" && r.of === null)).toBe(true);
+  });
+
+  it("keeps one kind of day on two cases as two rows", () => {
+    const { ahead } = accountCalendar([CHILD, { ...CHILD, ...at(6), _id: "child2" }], [], TODAY);
+    expect(ahead.map((r) => r.caseId)).toEqual(["child", "child2"]);
+    expect(new Set(ahead.map((r) => r.key)).size).toBe(2);
+  });
+
+  it("says a day the road and the calendar both hold once", () => {
+    const opt = { ...at(1), _id: "opt", ownCase: true, caseBasis: "opt", caseStatus: "i485", optStartDate: "2026-06-01", optEndDate: "2027-05-31" };
+    const row = { id: "opt", employerName: "", beneficiaryIdentifier: "", caseStatus: "i485", progressStatus: "working", caseBasis: "opt", optCategory: "c3b", optStartDate: "2026-06-01", optEndDate: "2027-05-31", optApprovalDate: "2026-05-20" };
+    const { ahead } = accountCalendar([opt], [row] as never, TODAY);
+    expect(ahead.filter((r) => r.date === "2027-05-31")).toHaveLength(1);
+  });
+
+  it("a day to marry by is still ahead on the day itself, and once missed it never reads as something that happened", () => {
+    expect(accountCalendar([K1], [], "2027-02-28").ahead.map((r) => r.words)).toContain("Marry by");
+    const after = accountCalendar([K1], [], "2027-03-01");
+    expect([...after.ahead, ...after.past].map((r) => r.words)).not.toContain("Marry by");
+  });
+});
+
+describe("a season's own case by date", () => {
+  it("runs the certification and the petition from filed to decided", () => {
+    const t = seasonalTimeline({ h2ApplicationDate: "2026-10-01", h2CertificationDate: "2026-11-05", h2PetitionFilingDate: "2026-11-20" }, TODAY);
+    expect(t.events.map((e) => [e.label, e.step, e.date])).toEqual([
+      ["Filed", "Labor certification", "2026-10-01"], ["Certified", "Labor certification", "2026-11-05"], ["Filed", "Petition", "2026-11-20"],
+    ]);
+    expect(t.rows.map((r) => r.bar)).toEqual([{ start: "2026-10-01", end: "2026-11-05", open: false }, { start: "2026-11-20", end: TODAY, open: true }]);
+    expect(ownVisaTimeline(H1B, TODAY).events.length).toBeGreaterThan(0);
+  });
+});

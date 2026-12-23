@@ -1,15 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import type { RoadWindow } from "@/lib/caseRoadView";
 
 // The road's estimate is read from the server's figures (useRoadWindow); none unless a test sets one.
-const estimate = vi.hoisted(() => ({ current: null as RoadWindow | null }));
-vi.mock("@/components/cases/useRoadWindow", () => ({ useRoadWindow: (_c: unknown, enabled = true) => (enabled ? estimate.current : null) }));
+const estimate = vi.hoisted(() => ({ current: null as RoadWindow | null, byCase: {} as Record<string, RoadWindow> }));
+vi.mock("@/components/cases/useRoadWindow", () => ({ useRoadWindow: (c: { _id: string }, enabled = true) => (enabled ? (estimate.byCase[c._id] ?? estimate.current) : null) }));
 
 const { MyCalendar, googleCalendarHref } = await import("../MyCalendar");
 
 const ROAD = {
+  _id: "road",
+  _creationTime: 1,
   caseBasis: "employment",
   ebCategory: "EB-3-professional",
   greenCardPath: "adjustment",
@@ -20,7 +22,7 @@ const ROAD = {
 
 describe("the waiting side's calendar", () => {
   it("puts what's coming up first, counted in days, with a link to add it to the person's own calendar", () => {
-    render(<MyCalendar caseData={ROAD} today="2026-12-09" onShowAll={() => {}} />);
+    render(<MyCalendar cases={[ROAD]} today="2026-12-09" onShowAll={() => {}} />);
     const coming = screen.getByRole("region", { name: "Coming up" });
     expect(within(coming).getByText("In 37 days")).toBeInTheDocument();
     expect(within(coming).getByText("January 15, 2027")).toBeInTheDocument();
@@ -30,7 +32,7 @@ describe("the waiting side's calendar", () => {
   });
 
   it("lists what already happened newest first, under one heading a year", () => {
-    render(<MyCalendar caseData={ROAD} today="2026-12-09" onShowAll={() => {}} />);
+    render(<MyCalendar cases={[ROAD]} today="2026-12-09" onShowAll={() => {}} />);
     const past = screen.getByRole("region", { name: "Already happened" });
     const years = within(past).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
     expect(years).toEqual(["2026"]);
@@ -39,10 +41,10 @@ describe("the waiting side's calendar", () => {
   it("shows when the step is likely decided as a window marked an estimate, never a day to add to a calendar", () => {
     // Arrange: a PERM at DOL, likely decided in a window that opens next week
     estimate.current = { step: "perm", from: "2026-12-18", to: "2027-02-09", source: "estimate" };
-    const perm = { caseBasis: "employment", caseStatus: "eta9089", eta9089FilingDate: "2026-04-14" };
+    const perm = { _id: "perm", _creationTime: 1, caseBasis: "employment", caseStatus: "eta9089", eta9089FilingDate: "2026-04-14" };
     try {
       // Act
-      const { container } = render(<MyCalendar caseData={perm} today="2026-12-09" onShowAll={() => {}} />);
+      const { container } = render(<MyCalendar cases={[perm]} today="2026-12-09" onShowAll={() => {}} />);
       // Assert
       const card = container.querySelector("[data-likely-window]") as HTMLElement;
       expect(card).toHaveTextContent("Dec 18, 2026 to Feb 9, 2027");
@@ -54,7 +56,42 @@ describe("the waiting side's calendar", () => {
     }
   });
 
+  it("names each day's case when the account keeps more than one, and sends no asylum day to another calendar", () => {
+    const child = { ...ROAD, _id: "child", _creationTime: 2, householdRole: "child", roadName: "Omar's card" };
+    const asylum = { _id: "asylum", _creationTime: 3, ownCase: true, caseBasis: "asylum", i589FilingDate: "2026-07-28", asylumInterviewDate: "2027-02-01" };
+    render(<MyCalendar cases={[ROAD, child, asylum]} today="2026-12-09" onShowAll={() => {}} />);
+    const items = within(screen.getByRole("region", { name: "Coming up" })).getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+    expect(within(items[1]!).getByText("Omar's card").closest("[data-private]")).not.toBeNull();
+    expect(items[2]).toHaveTextContent("Your green card after asylum");
+    expect(within(items[2]!).queryByRole("link")).toBeNull();
+  });
+
+  it("shows the nearest three estimates, each naming its case, and folds the rest", () => {
+    const perm = (n: number) => ({ _id: `p${n}`, _creationTime: n, ownCase: true, caseBasis: "employment", roadName: `Road ${n}`, eta9089FilingDate: "2026-04-14" });
+    for (const n of [1, 2, 3, 4]) estimate.byCase[`p${n}`] = { step: "perm", from: "2026-12-20", to: `2027-0${6 - n}-01`, source: "estimate" };
+    try {
+      const { container } = render(<MyCalendar cases={[1, 2, 3, 4].map(perm)} today="2026-12-09" onShowAll={() => {}} />);
+      const fold = container.querySelector("details") as HTMLElement;
+      const shown = [...container.querySelectorAll("[data-likely-window]")].filter((x) => !fold.contains(x));
+      expect(shown.map((x) => /Road \d/.exec(x.textContent ?? "")?.[0])).toEqual(["Road 4", "Road 3", "Road 2"]);
+      expect(within(fold).getByText("1 more estimate")).toBeInTheDocument();
+      expect(fold).toHaveTextContent("Road 1");
+    } finally {
+      estimate.byCase = {};
+    }
+  });
+
+  it("holds a long past to twenty days until the rest is asked for", () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({ ...ROAD, _id: `c${i}`, _creationTime: i, ownCase: true }));
+    render(<MyCalendar cases={many} today="2026-12-09" onShowAll={() => {}} />);
+    const past = screen.getByRole("region", { name: "Already happened" });
+    expect(within(past).getAllByRole("listitem")).toHaveLength(20);
+    fireEvent.click(within(past).getByRole("button", { name: "Show all 24 dates" }));
+    expect(within(past).getAllByRole("listitem")).toHaveLength(24);
+  });
+
   it("builds an all-day event that ends the next day", () => {
-    expect(googleCalendarHref({ label: "Interview", step: "I-485", date: "2026-12-31" })).toContain("dates=20261231%2F20270101");
+    expect(googleCalendarHref({ words: "I-485: interview", date: "2026-12-31" })).toContain("dates=20261231%2F20270101");
   });
 });

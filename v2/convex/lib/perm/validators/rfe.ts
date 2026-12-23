@@ -4,6 +4,7 @@ import { createValidationResult, isISODateString } from '../types';
 import { getTodayISO, error, warning } from '../utils/validation';
 import { RFE_WARNING_DAYS } from '../constants';
 import { RFE_MAX_RESPONSE_DAYS, rfeResponseDeadline } from '../calculators/rfeDeadline';
+import type { PetitionForm } from '../greenCard';
 import { RFE_FIELD_PREFIX, rfeFormOf, type RfeEntryForm } from '../rfeForms';
 
 /**
@@ -16,6 +17,8 @@ export interface RFEValidationInput {
   rfe_submitted_date: string | null;
   /** The form the request is on (rfeForms.ts); none is the I-140's. */
   form?: RfeEntryForm | null;
+  /** The form the petition is filed on (petitionFormOf): an EB-4's or EB-5's request is kept as the I-140's. */
+  petition_form?: PetitionForm;
   /** The I-485's filing day, which a request on the I-485 is judged against. */
   i485_filing_date?: string | null;
   /** The work permit's filing day (Form I-765), which a request on it is judged against. */
@@ -75,7 +78,7 @@ export function validateRFE(input: RFEValidationInput): ValidationResult {
       errors.push(error(
         'V-RFE-01',
         field('rfe_received_date'),
-        `RFE received date must be after ${form} filing date`
+        `RFE received date must be after ${form === 'I-140' ? (input.petition_form ?? form) : form} filing date`
       ));
     }
   }

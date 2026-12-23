@@ -47,6 +47,11 @@ export const RFE_FORM_WORDS: Record<RfeEntryForm, string> = {
   "I-129F": "fiancé(e) petition (I-129F)",
 };
 
+/** Those words on one case: a petition's request is kept as the I-140's, whichever form the petition is (petitionFormOf). */
+export function rfeFormWords(form: RfeEntryForm, petitionForm: string): string {
+  return form === "I-140" ? petitionForm : RFE_FORM_WORDS[form];
+}
+
 type Named = { form?: string | null } | null | undefined;
 
 /** The form an entry names, or null when it names none (an entry kept from before entries named one). */

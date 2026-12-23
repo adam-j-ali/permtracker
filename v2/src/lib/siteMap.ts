@@ -486,6 +486,7 @@ const OTHER_PAGES: readonly SitePage[] = [
   { href: "/perm-wages/browse", name: "Browse occupations A to Z" },
   { href: "/soc-codes/browse", name: "Browse job titles A to Z" },
   { href: "/premium-processing", name: "Premium processing" },
+  { href: "/uscis-filing-fees", name: "USCIS filing fees" },
 ];
 
 /** Every page's one name, by path. */
