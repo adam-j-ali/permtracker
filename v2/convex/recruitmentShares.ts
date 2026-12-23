@@ -20,6 +20,7 @@
  * (lib/deletion.ts), as the Privacy Policy says.
  */
 import { ConvexError, v } from "convex/values";
+import { openIdentity } from "./lib/accountLock";
 
 import { action, internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
@@ -91,7 +92,7 @@ export const create = action({
   args: { caseId: v.id("cases") },
   returns: v.union(v.object({ ok: v.literal(true), url: v.string(), createdAt: v.number() }), failure),
   handler: async (ctx, args): Promise<Made> => {
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await openIdentity(ctx);
     if (!identity) return { ok: false, message: "Sign in to share this record." };
     const userId = extractUserIdFromAction(identity.subject);
     const token = newShareToken();

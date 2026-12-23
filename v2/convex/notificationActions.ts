@@ -20,6 +20,7 @@
  */
 
 import { sendOwnerMail } from "./lib/ownerMail";
+import { openIdentity } from "./lib/accountLock";
 import { isSentNow } from "./lib/alertRoutes";
 import { action, internalAction, type ActionCtx } from "./_generated/server";
 import { v } from "convex/values";
@@ -652,7 +653,7 @@ export const sendTestEmail = action({
     email: v.string(),
   },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await openIdentity(ctx);
     if (!identity) throw new Error("Not authenticated");
 
     // Gate: only send to the caller's OWN verified email (no arbitrary recipients).

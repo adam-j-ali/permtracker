@@ -7,8 +7,9 @@
 
 import { v } from "convex/values";
 import { query, mutation } from "./_generated/server";
-import { requireAdmin } from "./lib/admin";
-import { getUserSuspension, setSuspension, clearSuspension } from "./lib/suspension";
+import { getAdminEmail, requireAdmin } from "./lib/admin";
+import { endSessions } from "./lib/accountLock";
+import { AUTO_REASON, getUserSuspension, setSuspension, clearSuspension } from "./lib/suspension";
 import { MS_PER_DAY, MS_PER_HOUR } from "./lib/time";
 
 /**
@@ -209,13 +210,16 @@ export const adminUnsuspendUser = mutation({
 /**
  * Admin: suspend the account an email address belongs to, for the days given or until lifted. The security page's
  * form, for an account the automatic checks never flagged. The address is matched trimmed and lower-cased, as accounts
- * store it; an address with no account says so and suspends nobody.
+ * store it; an address with no account says so and suspends nobody. Its open sessions end, and no way of signing in
+ * opens it until it's lifted (convex/lib/accountLock.ts).
  */
 export const adminSuspendByEmail = mutation({
   args: { email: v.string(), reason: v.string(), days: v.optional(v.number()) },
   handler: async (ctx, { email, reason, days }) => {
     await requireAdmin(ctx);
     const address = email.trim().toLowerCase();
+    // It would end this session and leave nobody to lift it.
+    if (address === getAdminEmail()?.toLowerCase()) throw new Error("That's the admin's own account");
     const user = address.length <= 320 ? await ctx.db.query("users").withIndex("email", (q) => q.eq("email", address)).first() : null;
     if (!user) throw new Error(`No account uses ${address || "that address"}`);
     const profile = await ctx.db
@@ -224,11 +228,14 @@ export const adminSuspendByEmail = mutation({
       .unique();
     if (!profile) throw new Error("That account has no profile to suspend");
     const now = Date.now();
-    const why = reason.trim().slice(0, 200) || "Suspended by the admin";
+    // "auto:" marks the lock after wrong passwords, which Google still opens (convex/lib/suspension.ts).
+    const said = reason.trim().slice(0, 200) || "Suspended by the admin";
+    const why = said.startsWith(AUTO_REASON.trim()) ? `By hand: ${said}` : said;
     await ctx.db.patch(
       profile._id,
       setSuspension({ atMs: now, reason: why, untilMs: days && days > 0 ? now + days * MS_PER_DAY : undefined }),
     );
+    await endSessions(ctx, user._id);
     return { ok: true };
   },
 });

@@ -21,6 +21,7 @@
  * TELEGRAM_ACCOUNT_LINK) is off until the Privacy Policy describes the link; every way out works whatever it says.
  */
 import { v } from "convex/values";
+import { openIdentity } from "./lib/accountLock";
 
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -114,7 +115,7 @@ export const connect = action({
   returns: v.union(codeMade, refused),
   handler: async (ctx): Promise<typeof codeMade.type | typeof refused.type> => {
     if (!linkOn()) return { ok: false, message: "Linking a Telegram chat isn't available yet." };
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await openIdentity(ctx);
     if (!identity) return { ok: false, message: "Sign in to connect Telegram." };
     const token = telegramToken();
     const bot = token ? await botUsername(token) : null;

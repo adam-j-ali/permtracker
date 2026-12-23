@@ -19,7 +19,8 @@
  * @module webSearch
  */
 
-import { getAuthUserId } from "./lib/authUserId";
+import { openIdentity } from "./lib/accountLock";
+import { extractUserIdFromAction } from "./lib/auth";
 import { action } from "./_generated/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
@@ -217,7 +218,8 @@ export const searchWeb = action({
     query: v.string(),
   },
   handler: async (ctx, { query }): Promise<SearchResponse> => {
-    const userId = await getAuthUserId(ctx);
+    const identity = await openIdentity(ctx);
+    const userId = identity && extractUserIdFromAction(identity.subject);
     if (!userId) throw new Error("Not authenticated");
     // Charged before any provider is asked: the knowledge search's burst limit (it spends the same providers) and
     // this account's daily share. Called directly, this action skips the chat route's own quota.

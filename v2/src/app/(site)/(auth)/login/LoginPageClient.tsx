@@ -6,6 +6,7 @@ import { useMutation, useConvex } from "convex/react";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@convex/_generated/api";
+import { ACCOUNT_LOCKED_TEXT } from "@convex/lib/suspension";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -21,6 +22,7 @@ import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { AuthField } from "@/components/auth/AuthField";
 import { CODE_BOX_LENGTH, validateEmailValue, fieldMessage } from "@/lib/auth/signup-validation";
 import {
+  isAccountLockedError,
   isNetworkError,
   isRateLimitError,
   isInvalidCodeError,
@@ -63,6 +65,8 @@ export function LoginPageClient() {
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [showExpiredBanner, setShowExpiredBanner] = useState(false);
+  // Google opened nothing because the account is locked (src/lib/auth/lockedGoogle.ts).
+  const lockedOut = searchParams.get("locked") === "1";
   const resetHref = useAuthPageHref("/reset-password");
   const signupHref = useAuthPageHref("/signup");
 
@@ -78,14 +82,14 @@ export function LoginPageClient() {
   // A Google attempt from this tab that came back without signing in says so once (src/lib/auth/googleAttempt.ts).
   useEffect(() => {
     const say = () => {
-      if (googleDidNotFinish()) toast.error(GOOGLE_UNFINISHED_TEXT);
+      if (googleDidNotFinish() && !lockedOut) toast.error(GOOGLE_UNFINISHED_TEXT);
     };
     say();
     return onReturnFromGoogle(() => {
       setIsGoogleLoading(false);
       say();
     });
-  }, []);
+  }, [lockedOut]);
 
   useEffect(() => {
     completeSignOut();
@@ -133,7 +137,9 @@ export function LoginPageClient() {
             reason: suspension.reason ?? "unknown",
           });
           toast.error(
-            "This account is temporarily locked because of unusual activity. Contact support@permtracker.app to appeal.",
+            suspension.reason === "admin"
+              ? ACCOUNT_LOCKED_TEXT
+              : "This account is temporarily locked because of unusual activity. Contact support@permtracker.app to appeal.",
           );
           setIsLoading(false);
           return;
@@ -179,6 +185,12 @@ export function LoginPageClient() {
       if (isBlockedResponseError(message)) {
         trackLoginFailed("blocked_response");
         toast.error(blockedResponseMessage(message));
+        return;
+      }
+
+      if (isAccountLockedError(message)) {
+        trackLoginFailed("account_locked");
+        toast.error(ACCOUNT_LOCKED_TEXT);
         return;
       }
 
@@ -239,6 +251,8 @@ export function LoginPageClient() {
 
       if (isBlockedResponseError(message)) {
         toast.error(blockedResponseMessage(message));
+      } else if (isAccountLockedError(message)) {
+        toast.error(ACCOUNT_LOCKED_TEXT);
       } else if (isExpiredError(message)) {
         toast.error("Verification code expired. Go back and sign in again to get a new code.");
       } else if (isInvalidCodeError(message) || isMaskedServerError(message)) {
@@ -361,6 +375,11 @@ export function LoginPageClient() {
       </CardHeader>
       <CardContent className="space-y-6">
         <StorageBlockedNotice />
+        {lockedOut && (
+          <p role="alert" className="border-2 border-data-warn/50 bg-data-warn/15 px-3 py-2.5 text-base text-data-warn-ink">
+            {ACCOUNT_LOCKED_TEXT}
+          </p>
+        )}
         {showExpiredBanner && (
           <div className="flex items-center gap-2 border-2 border-data-warn/50 bg-data-warn/15 px-3 py-2.5 text-sm text-data-warn-ink">
             <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

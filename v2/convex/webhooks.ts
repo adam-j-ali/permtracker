@@ -34,6 +34,7 @@
  * (convex/lib/alertWebhooks.ts).
  */
 import { ConvexError, v } from "convex/values";
+import { openIdentity } from "./lib/accountLock";
 
 import {
   action,
@@ -289,7 +290,7 @@ export const createEndpoint = action({
   args: { url: v.string(), events: v.array(v.string()) },
   returns: v.union(created, failure),
   handler: async (ctx, args): Promise<Created> => {
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await openIdentity(ctx);
     if (!identity) return { ok: false, message: "Sign in to add a webhook." };
     if (args.events.length > 20) return { ok: false, message: "That's more events than exist." };
     return await buildEndpoint(ctx, { userId: extractUserIdFromAction(identity.subject) }, args.url.slice(0, 4096), args.events);
@@ -574,7 +575,7 @@ export const addWatch = action({
   args: { kind: v.string(), target: v.string() },
   returns: v.union(watched, failure),
   handler: async (ctx, args): Promise<Watched> => {
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await openIdentity(ctx);
     if (!identity) return { ok: false, message: "Sign in to add a watch." };
     const t = await resolveTarget(args.kind, args.target);
     if ("ok" in t) return t;

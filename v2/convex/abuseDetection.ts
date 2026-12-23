@@ -29,7 +29,7 @@ import { v } from "convex/values";
 import { internalMutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { getUserByEmail } from "./lib/auth";
-import { getUserSuspension, setSuspension } from "./lib/suspension";
+import { AUTO_REASON, isLockedByAdmin, getUserSuspension, setSuspension } from "./lib/suspension";
 import { MS_PER_HOUR, MS_PER_MINUTE } from "./lib/time";
 
 const FAIL_WINDOW_MS = 30 * MS_PER_MINUTE;   // 30-minute rolling window
@@ -111,7 +111,7 @@ export const recordAuthFailure = internalMutation({
       profile._id,
       setSuspension({
         atMs: now,
-        reason: `auto: ${recent.length} auth failures in 30min`,
+        reason: `${AUTO_REASON}${recent.length} auth failures in 30min`,
         untilMs: now + AUTO_SUSPEND_DURATION_MS,
       }),
     );
@@ -176,7 +176,8 @@ export const checkEmailSuspension = query({
     if (!suspension) return { suspended: false as const, reason: null };
     return {
       suspended: true as const,
-      reason: NEUTRAL_SUSPENSION_REASON,
+      // By hand: the page says the account is locked, never "temporarily". Nothing else about it leaves the server.
+      reason: isLockedByAdmin(profile) ? ("admin" as const) : NEUTRAL_SUSPENSION_REASON,
     };
   },
 });

@@ -13,6 +13,7 @@
  * (convex/emailPrefs.ts). Alerts go only to the account's own address.
  */
 import { ConvexError, v } from "convex/values";
+import { openIdentity } from "./lib/accountLock";
 
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -86,7 +87,7 @@ export const connect = action({
   args: { extensionId: v.string() },
   returns: v.union(made, refused),
   handler: async (ctx, args): Promise<typeof made.type | typeof refused.type> => {
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await openIdentity(ctx);
     if (!identity) return { ok: false, message: "Sign in to connect the extension." };
     const extensionId = args.extensionId.trim();
     if (!EXTENSION_ID_RE.test(extensionId) || !allowedExtensionIds(process.env.EXTENSION_IDS).includes(extensionId)) {

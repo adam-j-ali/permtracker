@@ -9,6 +9,7 @@
  */
 
 import { action, internalAction, internalQuery } from "./_generated/server";
+import { openIdentity } from "./lib/accountLock";
 import { v } from "convex/values";
 import { rag } from "./lib/rag";
 import { internal } from "./_generated/api";
@@ -55,7 +56,7 @@ export interface KnowledgeSearchResult {
 export const searchKnowledge = action({
   args: { query: v.string() },
   handler: async (ctx, { query }): Promise<KnowledgeSearchResult> => {
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await openIdentity(ctx);
     if (!identity) throw new Error("Not authenticated");
 
     // Per-user rate limit (caps Tavily/Brave external-API spend)

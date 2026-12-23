@@ -12,6 +12,7 @@
  * that only reads, as an emailed link may be fetched by a mail scanner and a calendar app fetches on its own schedule.
  */
 import { v } from "convex/values";
+import { openIdentity } from "./lib/accountLock";
 
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -110,7 +111,7 @@ export const create = action({
   returns: v.union(v.object({ ok: v.literal(true), url: v.string() }), v.object({ ok: v.literal(false), message: v.string() })),
   handler: async (ctx, args): Promise<{ ok: true; url: string } | { ok: false; message: string }> => {
     if (!CALENDAR_FEED_OPEN) return { ok: false, message: "Calendar addresses aren't available yet." };
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await openIdentity(ctx);
     if (!identity) return { ok: false, message: "Sign in to make a calendar address." };
     const userId = extractUserIdFromAction(identity.subject);
     if (!(await ctx.runQuery(internal.calendarFeeds.ownsCase, { userId, caseId: args.caseId }))) {

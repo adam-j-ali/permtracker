@@ -17,6 +17,7 @@ import { toast } from "@/lib/toast";
 import { captureError } from "@/lib/sentry";
 import { handleStaleDeployment } from "@/components/error/auth-error";
 import { api } from "@convex/_generated/api";
+import { ACCOUNT_LOCKED_TEXT } from "@convex/lib/suspension";
 import { AuthField } from "@/components/auth/AuthField";
 import { SignupSidePicker } from "@/components/auth/SignupSidePicker";
 import type { Side } from "@/lib/audience";
@@ -31,6 +32,7 @@ import {
 } from "@/lib/auth/signup-validation";
 import type { FieldValidation } from "@/lib/auth/signup-validation";
 import {
+  isAccountLockedError,
   isNetworkError,
   isRateLimitError,
   isInvalidCodeError,
@@ -356,6 +358,8 @@ export function SignupPageClient() {
 
       if (isBlockedResponseError(message)) {
         toast.error(blockedResponseMessage(message));
+      } else if (isAccountLockedError(message)) {
+        toast.error(ACCOUNT_LOCKED_TEXT);
       } else if (isExpiredError(message)) {
         toast.error("Verification code expired. Go back and resubmit to get a new code.");
       } else if (isInvalidCodeError(message) || isMaskedServerError(message)) {
