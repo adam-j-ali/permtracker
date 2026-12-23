@@ -16,7 +16,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { CaseDataForCalendar } from "./calendarTypes";
 import { givenNameOf } from "./caseLabel";
 import { calendarCaseNamesOpen } from "./calendarNames";
-import { FILING_NUMBER_FIELDS, filingNumbersOf, type FilingNumberField } from "./perm/filed";
+import { filingNumbersOf, type FilingNumberField } from "./perm/filed";
 import { GREEN_CARD_DATE_FIELDS, needsLaborCertification, type GreenCardDateField } from "./perm/greenCard";
 import { workVisaFieldsOf, type WorkVisaStored } from "./perm/workVisa";
 import { I539_DATE_FIELDS, i539Open, type I539DateField } from "./i539";
