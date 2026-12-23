@@ -176,7 +176,7 @@ export interface FormMonthShareInput {
 }
 
 /** "Approved: 46%, 39,824 cases" for a full count; "Approved: 46%, likely 44% to 48%" for a sampled month. */
-function partLine(p: FormMonthPart, range: string | null): string {
+export function monthPartLine(p: FormMonthPart, range: string | null): string {
   const n = p.count === null ? null : `${formatInt(p.count)} ${p.count === 1 ? "case" : "cases"}`;
   const extra = n ?? (p.key === "approved" ? range : null);
   return `${p.word}: ${p.share}${extra ? `, ${extra}` : ""}`;
@@ -220,7 +220,7 @@ export function buildFormMonthShare({ form, slug, row, asOf, mix = null }: FormM
     path,
     url,
     address: `permtracker.app${path}`,
-    text: [title, ...parts.map((p) => partLine(p, range)), basis, ...mixLines, url].join("\n"),
+    text: [title, ...parts.map((p) => monthPartLine(p, range)), basis, ...mixLines, url].join("\n"),
     alt: [
       `${title}: ${parts.map((p) => `${p.share} ${p.word.toLowerCase()}${p.count === null ? "" : ` (${formatInt(p.count)})`}`).join(", ")}${range ? `. Approved: ${range}` : ""}.`,
       basis,

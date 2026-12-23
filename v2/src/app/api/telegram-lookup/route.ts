@@ -12,7 +12,7 @@
 import { NextResponse } from "next/server";
 
 import { readApprovalsAsk } from "@convex/lib/telegramApprovals";
-import { LOOKUP_KINDS, lookupWordsMax, type LookupKind } from "@convex/lib/telegramLookup";
+import { LOOKUP_KINDS, lookupWordsMax, readMonthWords, type LookupKind } from "@convex/lib/telegramLookup";
 import { lookUpCourt } from "@/lib/courtAnswer";
 import { getConsularIndex, getWorkPosts } from "@/lib/db/consularPosts";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
@@ -34,7 +34,7 @@ import { easternDay } from "@/lib/time";
 import { softFail } from "@/lib/softRead";
 import { approvalsAnswer } from "@/lib/telegramApprovals";
 import { lookUpWages, premiumAnswer } from "@/lib/telegramFigures";
-import { formAsked, formLately, formTimeAnswer, lookUpConsulate, lookUpOffice, nvcAnswer, type ConsulateExtras, type ConsulateRow, type NvcReadingLike, type OfficeReadings } from "@/lib/telegramLookup";
+import { filingMonthAnswer, formAsked, formLately, formTimeAnswer, lookUpConsulate, lookUpOffice, nvcAnswer, type ConsulateExtras, type ConsulateRow, type NvcReadingLike, type OfficeReadings } from "@/lib/telegramLookup";
 import type { PlaceSummary } from "@/lib/reportedSummary";
 import type { OfficeFormRows } from "@/lib/officeFormCounts";
 import { isCenter, type UscisOffice } from "@/lib/uscisOffices";
@@ -121,6 +121,13 @@ async function formTime(page: NonNullable<ReturnType<typeof formAsked>>) {
   return formTimeAnswer(page, posted, easternDay(), formLately(page.form, { pair, sample, weeks }));
 }
 
+/** "I-485 November 2025": where that month's online cases stand. No sample at all is a failed read, never an empty month. */
+async function filingMonth(asked: { form: string; month: string }) {
+  const sample = await getSampleMonths();
+  if (!sample) throw new Error("no filing month figures could be read");
+  return filingMonthAnswer(asked.form, asked.month, sample);
+}
+
 /** "/court Miami": no court document at all is a failed read, never "no such court". */
 async function court(asked: string) {
   const courts = await getEoirCourts();
@@ -154,10 +161,14 @@ export async function POST(request: Request): Promise<NextResponse> {
   if (!ask) return NextResponse.json({ error: "A lookup is a kind and the words naming the place." }, { status: 400 });
   const approvals = ask.kind === "approvals" ? readApprovalsAsk(ask.q, easternDay()) : null;
   if (ask.kind === "approvals" && !approvals) return NextResponse.json({ error: "Approvals are counted one form at a time." }, { status: 400 });
+  const month = ask.kind === "month" ? readMonthWords(ask.q) : null;
+  if (ask.kind === "month" && !month) return NextResponse.json({ error: "A filing month is a form and a month." }, { status: 400 });
   try {
     const form = ask.kind === "office" ? formAsked(ask.q) : null;
     const answer = approvals
       ? await approvalsAnswer(approvals, { month: getMonthSoFar, decisions: getFormDecisions })
+      : month
+        ? await filingMonth(month)
       : form
         ? await formTime(form)
         : ask.kind === "office"
