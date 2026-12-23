@@ -59,6 +59,7 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/tools/asylum-clock": "asylum clock ead work permit employment authorization c8 (c)(8) i-765 i-589 150 days 180 days asylum seeker when can i work",
   "/self-petition": "self petition self-petition self petitioning niw national interest waiver eb-1a eb1a extraordinary ability without employer no employer sponsor myself",
   "/premium-processing": "premium processing i-907 i907 pp fee cost how much 15 business days 30 45 refund expedite faster forms h-1b o-1 opt",
+  "/eb-1-green-card": "eb-1 eb1 eb-1a eb1a eb-1b eb1b eb-1c eb1c extraordinary ability outstanding professor researcher multinational manager executive processing time priority workers i-140 tracker",
   "/niw-processing-time": "niw eb-2 niw eb2 niw eb2niw national interest waiver i-140 i140 self petition how long processing time wait premium processing i-907 45 business days scops service center",
   "/o1-visa-processing-time": "o-1 o1 o-1a o-1b o-2 o1a o1b extraordinary ability visa petition i-129 how long processing time wait premium processing i-907 scops service center",
   "/tps": "tps temporary protected status countries country list designated designation end date ends terminated termination extended extension re-register re-registration window i-821 i821 el salvador sudan ukraine lebanon venezuela haiti honduras nepal nicaragua syria somalia ethiopia yemen burma myanmar south sudan afghanistan cameroon court order supreme court federal register",

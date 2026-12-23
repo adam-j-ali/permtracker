@@ -861,6 +861,13 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "Premium processing on every USCIS form that has it, side by side: the business days USCIS gives itself to act (15 for a work visa petition on Form I-129 and most I-140s, 45 for an EB-1C or national interest waiver I-140, 30 for a student's I-539 or OPT I-765), the day the clock starts, the I-907 fee from USCIS's fee schedule, and when USCIS refunds it, with DHS's own count of refunds by form. A request for evidence stops the clock and a whole new period starts with the answer. A calculator counts the last day from a date.",
   },
   {
+    path: "/eb-1-green-card",
+    sitemap: 14,
+    llms: "data",
+    about:
+      "The EB-1 green card's three kinds (EB-1A extraordinary ability, EB-1B outstanding professor or researcher, EB-1C multinational executive or manager): USCIS's posted I-140 time for each with its posting date, the share of decided petitions USCIS approved from its quarterly counts, who files and what shows someone qualifies from 8 CFR 204.5(h), (i) and (j), the newest visa bulletin's EB-1 final action date for each country and how it moved, and people's reported waits.",
+  },
+  {
     path: "/niw-processing-time",
     sitemap: 19,
     llms: "data",

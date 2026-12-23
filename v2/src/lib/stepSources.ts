@@ -68,6 +68,7 @@ export const STEP_PAGES: Record<string, StepPage> = {
   "/uscis-processing-times": { groups: ["i140", "i485"], reported: true },
   "/tools/uscis-case-inquiry": { groups: ["i140", "i485"], reported: true },
   "/tools/i140-calculator": { groups: ["i140"], reported: true },
+  "/eb-1-green-card": { exempt: "one category's page: USCIS's posted EB-1 times and people's EB-1 reports, each in its own part" },
   "/niw-processing-time": { exempt: "one category's page: USCIS's posted NIW time and people's NIW reports, side by side in its own figure row" },
   "/tools/i140-trends": { groups: ["i140"], reported: true },
   "/i140-awaiting-visa": { groups: ["i140"], reported: true },

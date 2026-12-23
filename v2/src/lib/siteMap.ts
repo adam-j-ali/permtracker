@@ -118,6 +118,7 @@ export type DataSection =
   | "eb2-vs-eb3"
   | "fees"
   | "ead-extension"
+  | "eb1"
   | "job-change"
   | "i485-time"
   | "ead-time"
@@ -247,6 +248,8 @@ export const SECTIONS: DataNavSection[] = [
   // I-485 queue position answer 308 to it, each to its own part, at the address readers used most.
   t("green-card-line", "Visa availability", "Your place in the green card line", "/tools/i485-queue-position", "Your date against both charts, and everyone ahead of it."),
   t("eb2-vs-eb3", "Visa availability", "EB-2 or EB-3", "/tools/eb2-vs-eb3", "Which line has fewer people ahead of your date."),
+  // The EB-1 page sits with the line: the I-140 group is at its ten.
+  s("eb1", "Visa availability", "EB-1 green card", "/eb-1-green-card"),
   // Approved I-140s waiting for a visa number are the line itself (moved Dec 9 2026, when the I-140 group took the NIW
   // page at its ten).
   s("awaiting-visa", "Visa availability", "I-140s awaiting a visa", "/i140-awaiting-visa"),
