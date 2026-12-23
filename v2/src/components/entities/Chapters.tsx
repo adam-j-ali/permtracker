@@ -121,11 +121,11 @@ export function ChapterNav({ items, className }: { items: ChapterItem[]; classNa
     >
       <div className="flex items-center gap-3">
         <p className="hidden shrink-0 text-sm font-semibold text-muted-foreground lg:block">On this page</p>{" "}
-        {/* `max-lg:pl-8`: below lg the data rail's 44px handle is fixed at the
-            screen's left edge at this same height, and covered the first link. */}
+        {/* `max-lg:ml-8`: below lg the data rail's 44px handle is fixed at the screen's left edge at this same height.
+            A margin, not padding: padding scrolls away with the links, and they slid under the handle. */}
         <ol
           ref={listRef}
-          className="flex min-w-0 gap-2 overflow-x-auto py-2 pr-1 max-lg:pl-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex min-w-0 gap-2 overflow-x-auto py-2 pr-1 max-lg:ml-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {items.map((i) => (
             <Fragment key={i.id}>
