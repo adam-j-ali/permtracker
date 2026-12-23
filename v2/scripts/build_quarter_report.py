@@ -38,6 +38,7 @@ from collections import Counter, defaultdict
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_db import Database, read_doc, record_run, rows_of, write_doc  # noqa: E402
+from lib_holidays import next_workday  # noqa: E402
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 
 DOC_PREFIX = "quarter_report"
@@ -239,6 +240,14 @@ def summary(q: dict) -> dict:
     return {k: v for k, v in q.items() if k not in ("counts", "jobTitles")}
 
 
+def finished_quarter(newest: str) -> tuple[int, int]:
+    """The newest quarter DOL's file covers whole, from its newest decision. A quarter still loading isn't reported; one
+    is whole once no working day is left in it, since a quarter can end on a weekend or an observed holiday (Dec 31 2027)."""
+    fy, q = quarter_of(newest)
+    after = next_workday(dt.date.fromisoformat(newest) + dt.timedelta(days=1))
+    return (fy, q) if after.isoformat() > quarter_span(fy, q)[1] else shift(fy, q, -1)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     ap.add_argument("--fy", type=int)
@@ -251,10 +260,7 @@ def main() -> int:
         fy, q = args.fy, args.q
     else:
         newest = rows_of(db.execute("SELECT MAX(decision_date) FROM perm_cases"))[0][0]
-        fy, q = quarter_of(str(newest))
-        # A file runs to its quarter's last day; a quarter still loading isn't reported.
-        if str(newest)[:10] < quarter_span(fy, q)[1]:
-            fy, q = shift(fy, q, -1)
+        fy, q = finished_quarter(str(newest)[:10])
     lo, hi = quarter_span(fy, q)
     from build_h1b_ranks import read_pages as employer_pages  # noqa: E402
     from build_firm_ranks import read_pages as firm_pages  # noqa: E402
