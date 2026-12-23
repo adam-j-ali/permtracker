@@ -7,9 +7,10 @@ vi.mock("../client", () => ({ one, rows: vi.fn(), exec: vi.fn() }));
 const { getEmployerStages } = await import("../employerStages");
 const { h2bGroupOf } = await import("../h2bGroups");
 const { getMonthDetail } = await import("../monthDetail");
+const { getNumberMonths } = await import("../numberMonths");
 
 /**
- * Three one-row reads that used to answer a failed read with "nothing held": the employer stage census, one filing
+ * One-row reads that used to answer a failed read with "nothing held": the employer stage census, one filing
  * month's recent decisions, and an H-2B application's group. Each throws now. A page whose subject it is keeps its
  * last good render, and a page that only borrows it names a recorded fallback where it calls.
  */
@@ -21,6 +22,7 @@ describe("small reads that throw on a failed read", () => {
   const READS: [string, () => Promise<unknown>][] = [
     ["getEmployerStages", () => getEmployerStages()],
     ["getMonthDetail", () => getMonthDetail("2026-01")],
+    ["getNumberMonths", () => getNumberMonths("2026-01")],
     ["h2bGroupOf", () => h2bGroupOf("H-400-26001-123456")],
   ];
 

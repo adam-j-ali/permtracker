@@ -12,7 +12,7 @@ import { OctoberNote, OCTOBER_2025 } from "../OctoberNote";
  * a component, which is the right shape (they describe a closed month and
  * must not drift), but a literal with no provenance is a number nobody can
  * check. Each one below carries the query that produced it against the
- * project's Turso database on 2026-08-27.
+ * project's database on 2026-08-27; the three filing counts on 2026-12-23.
  *
  * THIS TEST WAS INVERTED ON 2026-08-27 AND THAT IS THE POINT. It used to
  * assert the word "shutdown" was ABSENT, because no source WE HAD REACHED
@@ -32,17 +32,17 @@ import { OctoberNote, OCTOBER_2025 } from "../OctoberNote";
 
 const FIGURES = [
   {
-    value: "1,616",
+    value: "1,201",
     means: "applications with an October 2025 filing date, in the per-case mirror",
     sql: "SELECT COUNT(*) FROM perm_case_status WHERE substr(filing_date,1,7)='2025-10'",
   },
   {
-    value: "13,629",
+    value: "14,172",
     means: "the same count for September 2025",
     sql: "SELECT COUNT(*) FROM perm_case_status WHERE substr(filing_date,1,7)='2025-09'",
   },
   {
-    value: "15,034",
+    value: "15,406",
     means: "the same count for November 2025",
     sql: "SELECT COUNT(*) FROM perm_case_status WHERE substr(filing_date,1,7)='2025-11'",
   },

@@ -565,6 +565,7 @@ PRECOMPUTED_DOCS = {
     "eb_split": (100, "the EB-2 bar share on /perm-queue"),
     # Rebuilt after every PERM sweep; the month pages hide its section without it.
     "month_detail": (3, "the filing-month pages' decisions per day and initials grid"),
+    "perm_number_months": (3, "the filing-month pages' line for cases numbered in one month and filed in another"),
     # Rebuilt after each monthly H-2A, H-2B and CW-1 load (the 10th).
     # Rebuilt by ingest_seasonal_jobs.py after each day's load.
     "job_order_timing": (4, "how long an H-2A job order's approval takes, on its lookup"),

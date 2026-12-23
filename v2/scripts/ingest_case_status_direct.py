@@ -43,7 +43,7 @@ import time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_db import (  # noqa: E402
     ET, Database, et_date, et_today, last_complete_sweep, query_rows, read_doc, record_run, record_sweep,
-    run_groups, run_independently, stamp_freshness, stmt, write_doc,
+    run_groups, run_independently, run_stmts, stamp_freshness, stmt, write_doc,
 )
 from lib_housekeeping import prune as prune_old_rows  # noqa: E402
 from lib_live_copy import live_copy_stmt  # noqa: E402
@@ -1600,34 +1600,57 @@ def write_stage_stats(db) -> None:
         f"{len(dur)} timed; median reportable for {ready or 'none yet'}")
 
 
-# More rows than this whose filing date would move in one night means DOL's
-# submittedDate changed shape, not that thousands of dates were wrong: the
-# first heal moved 4,879 (Oct 27 2026), and every night after moves a handful.
+# More rows than this whose filing date would move in one pass means DOL's submittedDate changed shape, not that
+# thousands of dates were wrong. A change to the rule itself moves more (26,503 rows on Dec 23 2026): that goes through
+# scripts/backfill_filing_days.py, by hand.
 FILING_DATE_HEAL_MAX = 10_000
-FILING_DATE_HEAL_WHERE = (
-    "submitted_date GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]*' "
-    "AND date(substr(submitted_date, 1, 10)) IS NOT NULL "
-    "AND filing_date IS NOT substr(submitted_date, 1, 10)")
+# The rows whose day could be wrong, read cheaply: no submitted date, a day that isn't the printed one, or a time early
+# enough in UTC (before 05:00) to be the evening before. An evening row already on the day before is settled unless
+# DOL's file keeps the printed day. `queue_date` decides each one.
+FILING_DATE_HEAL_SQL = """
+    SELECT s.case_number, s.filing_date, s.submitted_date, p.received_date
+      FROM perm_case_status s LEFT JOIN perm_cases p ON p.case_number = s.case_number
+     WHERE (s.submitted_date IS NULL
+            OR s.filing_date IS NOT substr(s.submitted_date, 1, 10)
+            OR (substr(s.submitted_date, 12, 8) > '00:00:00' AND substr(s.submitted_date, 12, 8) < '05:00:00'))
+       AND NOT (s.submitted_date IS NOT NULL
+                AND substr(s.submitted_date, 12, 8) > '00:00:00' AND substr(s.submitted_date, 12, 8) < '04:00:00'
+                AND s.filing_date IS date(substr(s.submitted_date, 1, 10), '-1 day')
+                AND substr(p.received_date, 1, 10) IS NOT substr(s.submitted_date, 1, 10))"""
+
+
+def filing_day_moves(rows) -> list[tuple[str, str | None, str]]:
+    """Pure: (case number, day now, day by `queue_date`) for each row whose day is wrong. A row the rule can't date is left alone."""
+    out = []
+    for cn, now, submitted, received in rows:
+        day = queue_date(str(cn), submitted, received)
+        if day and day != now:
+            out.append((str(cn), now, day))
+    return out
+
+
+def write_filing_days(db, moves: list[tuple[str, str | None, str]]) -> int:
+    """Write each move by its case number, only where the row still holds the day it was read with."""
+    return sum(run_stmts(db, (
+        stmt("UPDATE perm_case_status SET filing_date = ? WHERE case_number = ? AND filing_date IS ?", [new, cn, old])
+        for cn, old, new in moves), one_commit=True))
 
 
 def heal_filing_dates(db) -> int:
     """Set each PERM case's filing date to the day DOL queues it by (`queue_date`).
 
-    Rows seeded from a retired third-party mirror carry a filing date a day or
-    more off DOL's own (G-300-25305-355744: the number and DOL say Nov 1, the
-    row said Oct 31), and a re-entered case keeps its first submittedDate while
-    its number is months newer. Every queue figure (the census, the cases
-    ahead, the month pages) keys on filing_date, so it must be DOL's date. Runs
-    before the census each pass; writes nothing once healed.
+    Rows seeded from a retired third-party mirror carried a filing date a day or more off DOL's own, a re-entered case
+    keeps its first submittedDate while its number is months newer, and DOL's file can arrive after a case was first
+    dated. Every queue figure (the census, the cases ahead, the month pages) keys on filing_date, so it must be DOL's
+    date. Runs before the census each pass; writes nothing once healed.
     """
-    n = int(db.scalar(f"SELECT COUNT(*) FROM perm_case_status WHERE {FILING_DATE_HEAL_WHERE}") or 0)
-    if n == 0:
+    moves = filing_day_moves(query_rows(db, FILING_DATE_HEAL_SQL))
+    if not moves:
         return 0
-    if n > FILING_DATE_HEAL_MAX:
-        raise RuntimeError(f"{n:,} filing dates would move (limit {FILING_DATE_HEAL_MAX:,}); "
-                           "DOL's submittedDate may have changed shape. Nothing written.")
-    db.execute(f"UPDATE perm_case_status SET filing_date = substr(submitted_date, 1, 10) "
-               f"WHERE {FILING_DATE_HEAL_WHERE}")
+    if len(moves) > FILING_DATE_HEAL_MAX:
+        raise RuntimeError(f"{len(moves):,} filing dates would move (limit {FILING_DATE_HEAL_MAX:,}); DOL's submittedDate "
+                           "may have changed shape, or scripts/backfill_filing_days.py hasn't run. Nothing written.")
+    n = write_filing_days(db, moves)
     log(f"healed    {n:,} filing dates to DOL's submitted date")
     return n
 
@@ -1665,6 +1688,30 @@ def write_perm_day_queue(db) -> None:
         return
     write_doc(db, DAY_QUEUE_KEY, json.dumps(doc, separators=(",", ":")))
     log(f"wrote     {DAY_QUEUE_KEY} ({doc['inLine']:,} in line over {len(doc['byDay']):,} filing days)")
+
+
+NUMBER_MONTHS_KEY = "perm_number_months"
+
+
+def write_number_months(db) -> None:
+    """perm_docs['perm_number_months']: [number's month, filing month, cases] where the two differ.
+
+    A case number carries the day DOL's system gave it. A filing made on a month's last evening is numbered in the next
+    month, and a case DOL re-entered is numbered months after its filing day, so its owner looks for it on a month page
+    that doesn't count it. The month pages say where it went. One read of the table, four times a day.
+    """
+    rows = query_rows(db, """
+        SELECT numbered, filed, COUNT(*) FROM (
+          SELECT substr(date('20' || substr(case_number, 7, 2) || '-01-01',
+                             '+' || (CAST(substr(case_number, 9, 3) AS INTEGER) - 1) || ' days'), 1, 7) AS numbered,
+                 substr(filing_date, 1, 7) AS filed
+            FROM perm_case_status
+           WHERE filing_date IS NOT NULL AND filing_date <> '' AND case_number LIKE 'G-___-_____-%')
+         WHERE numbered <> filed
+         GROUP BY numbered, filed ORDER BY numbered, filed""")
+    moved = [[str(a), str(b), int(n)] for a, b, n in rows]
+    write_doc(db, NUMBER_MONTHS_KEY, json.dumps({"asOf": as_of_day(), "moved": moved}, separators=(",", ":")))
+    log(f"wrote     {NUMBER_MONTHS_KEY} ({sum(r[2] for r in moved):,} cases)")
 
 
 def moved_months(db, cases: list[str]) -> list[str]:
@@ -2315,6 +2362,7 @@ def tail_steps(db, *, discover: bool, cap: int = DISCOVERY_REQUEST_CAP,
         # Beside the census, from the same table a moment later: the line by
         # filing day, read for the share of a month filed before a day.
         ("perm_day_queue", lambda: write_perm_day_queue(db)),
+        ("perm_number_months", lambda: write_number_months(db)),
         # After live_census, before the event-log readers below: it wants both
         # the current statuses and whatever transitions this run recorded.
         ("stage_stats", lambda: write_stage_stats(db)),

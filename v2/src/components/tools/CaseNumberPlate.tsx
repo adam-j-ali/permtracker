@@ -55,6 +55,7 @@ export function CaseNumberPlate({
   const decoded = dayWords(parsed.filingDate);
   const disagrees =
     !!recordedFilingDate && recordedFilingDate !== parsed.filingDate;
+  const eveningBefore = !!recordedFilingDate && daysBetween(recordedFilingDate.slice(0, 10), parsed.filingDate) === 1;
 
   return (
     <div className={className}>
@@ -88,10 +89,18 @@ export function CaseNumberPlate({
           The middle five digits are a date:{" "}
           <b className="font-semibold text-foreground">{`day ${Number(dayOfYear)} of 20${yy}`}</b>
           {`, which is ${decoded}.`}
-          {disagrees ? (
+          {eveningBefore ? (
             <>
               {" "}
-              DOL&apos;s own record puts the receipt date one or two days off that, at{" "}
+              It was filed the evening before, on{" "}
+              <b className="font-semibold text-foreground">{dayWords(recordedFilingDate)}</b>: DOL&apos;s numbers move to
+              the next day at midnight UTC, which is 8 PM Eastern in summer and 7 PM in winter. The filing day is what
+              every figure on this page uses.
+            </>
+          ) : disagrees ? (
+            <>
+              {" "}
+              DOL&apos;s own record gives another filing day,{" "}
               <b className="font-semibold text-foreground">{dayWords(recordedFilingDate)}</b>, and the record is what
               every figure on this page uses.
             </>

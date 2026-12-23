@@ -16,6 +16,12 @@ describe("CaseNumberPlate", () => {
 
   it("states a disagreement with DOL's record instead of hiding it", () => {
     const { container } = render(<CaseNumberPlate parsed={parsed} recordedFilingDate="2026-05-06" />);
-    expect(container.textContent).toContain("one or two days off that, at May 6, 2026, and the record");
+    expect(container.textContent).toContain("DOL's own record gives another filing day, May 6, 2026, and the record");
+  });
+
+  it("explains a number that carries the day after an evening filing", () => {
+    const { container } = render(<CaseNumberPlate parsed={parsed} recordedFilingDate="2026-05-04" />);
+    expect(container.textContent).toContain("It was filed the evening before, on May 4, 2026: DOL's numbers move");
+    expect(container.textContent).not.toContain("another filing day");
   });
 });

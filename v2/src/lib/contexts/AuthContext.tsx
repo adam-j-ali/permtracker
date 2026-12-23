@@ -23,6 +23,7 @@ import { createContext, useContext, useState, useCallback, useEffect, ReactNode 
 import { updateToastAuthState } from "@/lib/toast";
 import { analytics } from "@/lib/analytics";
 import { dropAllDrafts } from "@/lib/forms/caseDraft";
+import { forgetCarried, forgetCarriedNumber } from "@/lib/carriedCase";
 import { clearRecentSearches } from "@/lib/search/recentSearches";
 import { clearSeen, deviceStore } from "@/lib/uscis/updatesSeen";
 import { forgetSignedIn } from "@/lib/search/ownNumbers";
@@ -87,7 +88,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Every sign-out passes here. The next person at this browser starts with no recent searches: they can hold
     // case numbers and the employers on the account's cases. The public boxes stop offering the account's own numbers.
     dropPasted();
-    if (why !== "idle") dropAllDrafts();
+    if (why !== "idle") {
+      dropAllDrafts();
+      // A case number or dates carried here from a public page (src/lib/carriedCase.ts) would otherwise wait up to 14
+      // days and be offered to whoever signs in next.
+      forgetCarried();
+      forgetCarriedNumber();
+    }
     clearRecentSearches();
     clearSeen(deviceStore());
     forgetSignedIn();

@@ -37,6 +37,7 @@
 
 import { isFamilyLine } from "./bulletinLineNames";
 import { SITE_URL } from "./links";
+import { submittedDay } from "./filingDay";
 import { longDate } from "./months";
 import { EASTERN_TIMEZONE, easternDay, MS_PER_DAY } from "./time";
 import { calculateETA9089Expiration } from "./perm/calculators/eta9089";
@@ -231,13 +232,10 @@ export function dayDolActed(seenMs: number): string {
   return new Date(Date.parse(`${day}T12:00:00Z`) - MS_PER_DAY).toISOString().slice(0, 10);
 }
 
-/**
- * The PERM filing day on DOL's record, "YYYY-MM-DD": DOL's own submitted
- * time (UTC) as an Eastern day, else the day the case number encodes.
- */
+/** The filing day on DOL's record, "YYYY-MM-DD": DOL's own submitted time as an Eastern day (`submittedDay`), else the row's day. */
 export function filingDayOnRecord(submitted: string | null | undefined, filingDate: string | null | undefined): string | null {
-  const t = submitted ? Date.parse(submitted) : Number.NaN;
-  if (Number.isFinite(t)) return easternDay(t);
+  const day = submittedDay(submitted);
+  if (day) return day;
   return filingDate && ISO_DAY.test(filingDate.slice(0, 10)) ? filingDate.slice(0, 10) : null;
 }
 
