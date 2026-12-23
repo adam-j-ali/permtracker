@@ -398,6 +398,8 @@ export interface Risk {
   byWage: RiskRow[];
   byYear: RiskRow[];
   byFlag: RiskRow[];
+  /** Whether the worker already works for the employer ("Y") or not yet ("N"); absent until a load counts it. */
+  byEmployed?: RiskRow[];
 }
 export interface DisclosureStats {
   sourceFiles: string[];

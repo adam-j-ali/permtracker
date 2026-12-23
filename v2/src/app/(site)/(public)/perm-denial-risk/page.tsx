@@ -13,6 +13,7 @@
  * groups at the top and calls them the riskiest thing in the data.
  */
 
+import { formatShareOf } from "@convex/lib/format";
 import { deniedShareOfDecisions } from "@convex/lib/approval";
 import { approvalRate, type CasesMeta } from "@/lib/approvalRate";
 import { getObservedDays } from "@/lib/db/pulse";
@@ -100,7 +101,12 @@ const FLAG_LABELS: Record<
   ownership: {
     label: "Worker has an ownership interest",
     clause: "the worker holds an ownership interest in the employer",
-    what: "The foreign worker holds an ownership interest in the employer (Section A, Item 16).",
+    what: "The foreign worker holds an ownership interest in the employer (Section A, Item 16). The form used before June 2023 asked about ownership and a family tie in one question, so its filings can count here for either.",
+  },
+  familyTie: {
+    label: "Family tie to the employer",
+    clause: "the worker is related to an owner or officer of the employer",
+    what: "The worker is related to an owner, stockholder, partner or officer of the employer (Section A, Item 17, on the form in use since June 2023).",
   },
   partTime: {
     label: "Position isn’t full time",
@@ -284,6 +290,16 @@ export default async function PermDenialRiskPage() {
     })),
     baseline: baseline?.denialRate ?? 0,
   };
+  // A factor the loaded files don't count yet is never named as one with too few decisions.
+  const heldFlagLabels = Object.fromEntries(Object.entries(FLAG_LABELS).filter(([k]) => risk?.byFlag.some((r) => r.bucket === k)));
+  const [there, notThere] = ["Y", "N"].map((k) => risk?.byEmployed?.find((r) => r.bucket === k));
+  const thereNote =
+    there && notThere ? (
+      <p className="mt-4 text-base leading-relaxed">
+        {formatShareOf(there.decided, there.decided + notThere.decided)} of decided cases say the worker already works for the employer
+        (Section G, Item 4). DOL denied {there.denialRate}% of those, and {notThere.denialRate}% where the worker hadn&apos;t started.
+      </p>
+    ) : null;
   const protectiveNote =
     protectiveFlag && baseline ? (
       <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
@@ -519,7 +535,7 @@ export default async function PermDenialRiskPage() {
               </div>
               <FinePrint summary="How these bars sum" className="mt-6">
                 <p>
-                  The three declared factors overlap, and most cases declare none
+                  The declared factors overlap, and most cases declare none
                   of them, so those bars don&apos;t sum to the field. The wage
                   bands do, apart from{" "}
                   {(baseline.decided -
@@ -539,14 +555,16 @@ export default async function PermDenialRiskPage() {
               <div className="mt-6">
                 {years ? (
                   <SearchParamsBoundary>
-                    <FlagsByYear years={yearFacts} byFlag={slice("byFlag")} labels={FLAG_LABELS} pooled={flagViews}>
+                    <FlagsByYear years={yearFacts} byFlag={slice("byFlag")} labels={heldFlagLabels} pooled={flagViews}>
                       {protectiveNote}
+                      {thereNote}
                     </FlagsByYear>
                   </SearchParamsBoundary>
                 ) : (
                   <>
                     <RateViews {...flagViews} />
                     {protectiveNote}
+                    {thereNote}
                   </>
                 )}
               </div>

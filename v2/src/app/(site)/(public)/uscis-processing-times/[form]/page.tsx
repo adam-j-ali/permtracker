@@ -489,7 +489,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   // How many are waiting, from the same report, under the lead. The I-485's step headline already says its own.
   const waitingNow =
     page.form !== "I-485" && monthNow?.pending != null && monthRows[0]
-      ? `${formatInt(monthNow.pending)} ${page.form}s pending at USCIS at the end of ${monthWords(monthRows[0].month)}, the agency's figure.`
+      ? { n: monthNow.pending, when: `End of ${monthWords(monthRows[0].month)}, the agency's figure` }
       : null;
   const monthWhat = page.form === "I-485" ? "employment-based I-485s" : `${page.form}s`;
   // The newest month against the year before: the first thing to check when decisions fall (the N-400, Nov 2026).
@@ -937,9 +937,14 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             ) : null}{" "}
             {answerStep ? <StepAnswer step={answerStep} h={heads[answerStep]} /> : null}{" "}
             {waitingNow ? (
-              <p className="object p-4 text-base leading-relaxed sm:p-5">
-                <KeepWhole>{waitingNow}</KeepWhole>
-              </p>
+              // The figure first, set as StepAnswer sets the other forms' own.
+              <div className="object p-4 sm:p-5">
+                <p className="font-mono text-4xl font-bold leading-none tabular-nums sm:text-5xl">{formatInt(waitingNow.n)}</p>{" "}
+                <p className="mt-2 text-base leading-snug">
+                  <KeepWhole>{`${page.form}s pending at USCIS`}</KeepWhole>
+                </p>{" "}
+                <p className="mt-1 text-sm text-soft">{waitingNow.when}</p>
+              </div>
             ) : null}{" "}
             {byMonth && sample ? (
               <div className="object p-4 sm:p-5">

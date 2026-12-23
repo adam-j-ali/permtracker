@@ -35,5 +35,14 @@ check("a flag with too few decisions that year carries no rate", years["2025"]["
       and years["2024"]["byFlag"] == [{"bucket": "layoff", "decided": 120, "denied": 15, "denialRate": 12.5}], str(years["2024"]["byFlag"]))
 check("a year stopping before late September is unfinished", years["2024"]["finished"] and not years["2025"]["finished"])
 
+# The old form asked about ownership and a family tie in one question, so its yes never counts as a family tie; a blank
+# is never an answer.
+old = dict(ing.declared_flags({"ownership": "Y", "fulltime": "Y"}))
+new = dict(ing.declared_flags({"ownership": "N", "family_tie": "Yes", "fulltime": "N"}))
+check("an old form's combined yes is ownership alone", old == {"layoff": False, "ownership": True, "familyTie": False, "partTime": False}, str(old))
+check("the new form's family tie is its own", new == {"layoff": False, "ownership": False, "familyTie": True, "partTime": True}, str(new))
+check("a blank is no answer", not any(dict(ing.declared_flags({})).values()))
+check("every flag has its rule", [k for k, _ in ing.declared_flags({})] == ing.RISK_FLAGS)
+
 print(f"\n{FAILED} failed")
 sys.exit(1 if FAILED else 0)

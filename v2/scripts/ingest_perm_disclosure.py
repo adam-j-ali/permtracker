@@ -105,7 +105,12 @@ COLUMN_CANDIDATES: dict[str, list[str]] = {
     # record layouts: RI_ to FY2019, plain from FY2020, OTHER_REQ_ from FY2025).
     "layoff": ["OTHER_REQ_EMP_LAYOFF", "LAYOFF_IN_PAST_SIX_MONTHS", "RI_LAYOFF_IN_PAST_SIX_MONTHS",
                "EMP_LAYOFF_IN_PAST_SIX_MONTHS"],
+    # The old form asked about ownership and a family tie in one question (Section C, Item 9); the new one asks each
+    # (Section A, Items 16 and 17), so a family tie is its own answer on the new form alone.
     "ownership": ["EMP_WORKER_INTEREST", "FW_OWNERSHIP_INTEREST"],
+    "family_tie": ["EMP_RELATIONSHIP_WORKER"],
+    # Whether the worker already works for the employer: Section G, Item 4 (new), Section J, Item 23 (old, from FY2020).
+    "employed_there": ["OTHER_REQ_IS_FW_CURRENTLY_WRK", "FOREIGN_WORKER_CURR_EMPLOYED"],
     "fulltime": ["OTHER_REQ_IS_FULLTIME_EMP", "JOB_OPP_FULL_TIME"],
     # The employer's industry and the city the job is in, read off
     # PERM_Record_Layout_FY2026_Q3.pdf. EMP_NAICS (Form 9089 Section A, Item
@@ -837,21 +842,18 @@ def parse_file(
                 fy = fiscal_year(decided)
                 acc["riskYear"][fy][0] += 1
                 acc["riskYear"][fy][1] += is_denied
-                for flag, present in (
-                    ("layoff", yes(rec.get("layoff"))),
-                    ("ownership", yes(rec.get("ownership"))),
-                    ("partTime", no(rec.get("fulltime"))),
-                ):
+                flags = declared_flags(rec)
+                for flag, present in flags:
                     if present:
                         acc["riskFlags"][flag][0] += 1
                         acc["riskFlags"][flag][1] += is_denied
+                there = yes_no(rec.get("employed_there"))
+                if there:
+                    acc["riskEmployed"][there][0] += 1
+                    acc["riskEmployed"][there][1] += is_denied
                 if outcome == "certified" and wage is not None:
                     acc["allWages"].append(wage)
-                count_year(acc, fy, decided, is_denied, state, soc, (
-                    ("layoff", yes(rec.get("layoff"))),
-                    ("ownership", yes(rec.get("ownership"))),
-                    ("partTime", no(rec.get("fulltime"))),
-                ))
+                count_year(acc, fy, decided, is_denied, state, soc, flags)
 
             # The salary explorer's raw material. Certified cases only: a
             # denied case's offered wage is what an employer proposed and DOL
@@ -1190,7 +1192,9 @@ def build_payload(files: list[tuple[str, str]], acc: dict, unique: int) -> dict:
     risk = {
         "byWage": rate_rows(acc["riskWage"], [label for _, label in WAGE_BANDS]),
         "byYear": rate_rows(acc["riskYear"]),
-        "byFlag": rate_rows(acc["riskFlags"], ["layoff", "ownership", "partTime"]),
+        "byFlag": rate_rows(acc["riskFlags"], RISK_FLAGS),
+        # Not a hazard but a split of nearly every case: the worker already works there (Y), or doesn't yet (N).
+        "byEmployed": rate_rows(acc["riskEmployed"], ["Y", "N"]),
     }
     # The baseline every rate is read against: denials over decided cases.
     decided_total = sum(v[0] for v in acc["riskYear"].values())
@@ -1225,7 +1229,19 @@ def build_payload(files: list[tuple[str, str]], acc: dict, unique: int) -> dict:
 
 #: How many of the most-filed occupations keep their years: the head the site's ranking reads (STATS_ENTITY_HEAD).
 YEAR_JOBS = 250
-RISK_FLAGS = ["layoff", "ownership", "partTime"]
+RISK_FLAGS = ["layoff", "ownership", "familyTie", "partTime"]
+
+
+def declared_flags(rec: dict) -> tuple[tuple[str, bool], ...]:
+    """Each of RISK_FLAGS as one filing's form answers it. A blank is unknown, and unknown is never counted as a yes."""
+    return (
+        ("layoff", yes(rec.get("layoff"))),
+        ("ownership", yes(rec.get("ownership"))),
+        ("familyTie", yes(rec.get("family_tie"))),
+        ("partTime", no(rec.get("fulltime"))),
+    )
+
+
 #: A rate from fewer decisions than this is left out, pooled and by year alike.
 RISK_MIN = 100
 
@@ -1470,6 +1486,7 @@ def main() -> int:
         "riskWage": defaultdict(lambda: [0, 0]),
         "riskYear": defaultdict(lambda: [0, 0]),
         "riskFlags": defaultdict(lambda: [0, 0]),
+        "riskEmployed": defaultdict(lambda: [0, 0]),
         "riskByYear": defaultdict(year_counts),
         # Every certified wage, for the national percentile ladder.
         "allWages": [],
