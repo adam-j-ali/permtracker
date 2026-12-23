@@ -73,13 +73,13 @@ export function PlaceSteps({
                 <table className="w-full border-collapse text-base">
                   <thead>
                     <tr className="border-b-2 border-border text-left">
-                      <th scope="col" className="py-2 pr-3 font-bold">
+                      <th scope="col" className="py-2 pr-2 sm:pr-3 font-bold">
                         Step{" "}
                       </th>
-                      <th scope="col" className="py-2 pr-3 font-bold">
+                      <th scope="col" className="py-2 pr-2 sm:pr-3 font-bold">
                         Middle wait{" "}
                       </th>
-                      <th scope="col" className="py-2 pr-3 font-bold">
+                      <th scope="col" className="py-2 pr-2 sm:pr-3 font-bold">
                         9 in 10 within{" "}
                       </th>
                       <th scope="col" className="py-2 font-bold">
@@ -90,11 +90,11 @@ export function PlaceSteps({
                   <tbody>
                     {timed.map((r) => (
                       <tr key={r.id} className="border-b border-border align-top">
-                        <th scope="row" className="py-2 pr-3 text-left font-semibold">
+                        <th scope="row" className="py-2 pr-2 sm:pr-3 text-left font-semibold">
                           {keepWhole(r.label)}{" "}
                         </th>
-                        <td className="py-2 pr-3 whitespace-nowrap">{formatDays(r.median!)} </td>
-                        <td className="py-2 pr-3 whitespace-nowrap">{r.p90 === null ? "Too few" : formatDays(r.p90)} </td>
+                        <td className="py-2 pr-2 sm:whitespace-nowrap sm:pr-3">{formatDays(r.median!)} </td>
+                        <td className="py-2 pr-2 sm:whitespace-nowrap sm:pr-3">{r.p90 === null ? "Too few" : formatDays(r.p90)} </td>
                         <td className="py-2 whitespace-nowrap">
                           {formatInt(r.n)}
                           {!time && (r.windowDays ?? 0) > 200 ? <span className="block text-sm text-muted-foreground">12 months</span> : null}{" "}
