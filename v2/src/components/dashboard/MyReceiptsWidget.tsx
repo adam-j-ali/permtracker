@@ -35,6 +35,7 @@ import { formatShareOf } from "@/lib/format";
 import { formName, reachedLine, shownStatus, type ReceiptFigures } from "@/lib/myReceipts";
 import { WIDGET_CONTAINER_CLASSES, WidgetHeader, WidgetLink } from "./widget-primitives";
 import { PagedList } from "@/components/ui/paged-list";
+import { PendingLink } from "@/components/ui/pending-link";
 
 const caseHref = (r: AppReceipt) => `/cases/${r.caseId}?tab=greenCard`;
 
@@ -208,9 +209,9 @@ export default function MyReceiptsWidget(): ReactNode {
       <ReceiptCadenceLine className="border-t border-border px-5 py-2 text-sm" />{" "}
       {/* Several numbers at once: the search box takes a pasted list. */}
       <p className="border-t border-border px-5 py-1 text-sm">
-        <Link href="/case-search" className="link inline-flex min-h-11 items-center">
+        <PendingLink href="/case-search" className="link inline-flex min-h-11 items-center">
           Look up several numbers at once
-        </Link>
+        </PendingLink>
       </p>
     </section>
   );

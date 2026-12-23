@@ -30,6 +30,7 @@ import { I130CategoryNote } from "@/components/uscis/I130Categories";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { CaveatBox } from "@/components/ui/note";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { BlockFormBars } from "@/components/uscis/BlockFormBars";
 import { BlockEbSplit } from "@/components/uscis/BlockEbSplit";
 import { SampleMoves } from "@/components/uscis/SampleMoves";
 import { SliceSteps } from "@/components/uscis/SliceSteps";
@@ -305,36 +306,40 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
             <h2 id="forms-title" className="font-heading text-2xl font-bold">
               Each form in {block}
             </h2>{" "}
-            <ScrollBox cue className="mt-4" label={`Each form in ${block}`}>
-              <table className="w-full min-w-[560px] border-2 border-border text-left text-base">
-                <thead className="bg-tint">
-                  <tr>
-                    <th scope="col" className="px-4 py-2">Form{" "}</th>
-                    <th scope="col" className="px-4 py-2 text-right">{exact ? "Cases" : "Sampled"}{" "}</th>
-                    <th scope="col" className="px-4 py-2 text-right">Approved{" "}</th>
-                    {exact ? null : <th scope="col" className="px-4 py-2">Margin{" "}</th>}
-                    <th scope="col" className="px-4 py-2 text-right">Evidence request{" "}</th>
-                    <th scope="col" className="px-4 py-2 text-right">Still waiting{" "}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {forms.map((f) => (
-                    <tr key={f.form} className="border-t-2 border-border">
-                      <th scope="row" className="px-4 py-2 font-mono font-bold">{keepWhole(f.form)}{" "}</th>
-                      <td className="px-4 py-2 text-right tabular-nums">{int(f.counted)}{" "}</td>
-                      <td className="px-4 py-2 text-right tabular-nums">{pct(f.approved.share)}{" "}</td>
-                      {exact ? null : (
-                        <td className="px-4 py-2 tabular-nums text-muted-foreground">
-                          {pct(f.approved.low)} to {pct(f.approved.high)}{" "}
-                        </td>
-                      )}
-                      <td className="px-4 py-2 text-right tabular-nums">{pct(f.figure.groups.rfe.share)}{" "}</td>
-                      <td className="px-4 py-2 text-right tabular-nums">{pct(f.figure.groups.waiting.share)}{" "}</td>
+            <BlockFormBars forms={forms} block={block} exact={exact} />{" "}
+            <details className="mt-4">
+              <summary className="link inline-flex min-h-11 cursor-pointer items-center text-base">The same figures as a table</summary>{" "}
+              <ScrollBox cue className="mt-4" label={`Each form in ${block}`}>
+                <table className="w-full min-w-[560px] border-2 border-border text-left text-base">
+                  <thead className="bg-tint">
+                    <tr>
+                      <th scope="col" className="px-4 py-2">Form{" "}</th>
+                      <th scope="col" className="px-4 py-2 text-right">{exact ? "Cases" : "Sampled"}{" "}</th>
+                      <th scope="col" className="px-4 py-2 text-right">Approved{" "}</th>
+                      {exact ? null : <th scope="col" className="px-4 py-2">Margin{" "}</th>}
+                      <th scope="col" className="px-4 py-2 text-right">Evidence request{" "}</th>
+                      <th scope="col" className="px-4 py-2 text-right">Still waiting{" "}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </ScrollBox>
+                  </thead>
+                  <tbody>
+                    {forms.map((f) => (
+                      <tr key={f.form} className="border-t-2 border-border">
+                        <th scope="row" className="px-4 py-2 font-mono font-bold">{keepWhole(f.form)}{" "}</th>
+                        <td className="px-4 py-2 text-right tabular-nums">{int(f.counted)}{" "}</td>
+                        <td className="px-4 py-2 text-right tabular-nums">{pct(f.approved.share)}{" "}</td>
+                        {exact ? null : (
+                          <td className="px-4 py-2 tabular-nums text-muted-foreground">
+                            {pct(f.approved.low)} to {pct(f.approved.high)}{" "}
+                          </td>
+                        )}
+                        <td className="px-4 py-2 text-right tabular-nums">{pct(f.figure.groups.rfe.share)}{" "}</td>
+                        <td className="px-4 py-2 text-right tabular-nums">{pct(f.figure.groups.waiting.share)}{" "}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </ScrollBox>
+            </details>
             {/* An invitation only: every figure above stays open to all. */}
             {forms.some((f) => GREEN_CARD_FORMS.has(f.form)) ? (
               <p className="mt-4 max-w-2xl text-base leading-relaxed">

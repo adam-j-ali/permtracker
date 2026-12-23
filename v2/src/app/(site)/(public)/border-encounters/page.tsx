@@ -29,6 +29,7 @@ import { searchOn } from "@/lib/search/switch";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { monthYear } from "@convex/lib/months";
+import { PendingLink } from "@/components/ui/pending-link";
 
 // CBP posts each month's file a few weeks after the month ends; the stored figures are read again daily.
 export const revalidate = 86400;
@@ -248,9 +249,9 @@ export default async function BorderEncountersPage() {
         </p>
         {searchOn() ? (
           <p className="mt-1 text-base">
-            <Link href="/case-search?programs=cbp-encounters" className="link inline-flex min-h-11 items-center font-bold">
+            <PendingLink href="/case-search?programs=cbp-encounters" className="link inline-flex min-h-11 items-center font-bold">
               Sort and filter every encounter count in the search
-            </Link>
+            </PendingLink>
           </p>
         ) : null}
       </section>{" "}

@@ -69,6 +69,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import ShareButtons from "@/components/content/ShareButtons";
+import { PendingLink } from "@/components/ui/pending-link";
 
 /**
  * Where every step stands today: the one hub, one place with everything. It
@@ -378,9 +379,9 @@ export default async function TodayPage() {
           <Link href="/uscis-processing-times" className="link inline-flex min-h-11 items-center">
             USCIS processing times
           </Link>{" "}
-          <Link href="/case-search" className="link inline-flex min-h-11 items-center">
+          <PendingLink href="/case-search" className="link inline-flex min-h-11 items-center">
             Search every case
-          </Link>
+          </PendingLink>
         </p>
       </section>{" "}
       <div className="mt-10">

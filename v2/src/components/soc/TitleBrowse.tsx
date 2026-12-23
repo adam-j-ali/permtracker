@@ -48,7 +48,7 @@ export async function TitleLetterStrip({ className }: { className?: string }) {
 export function titleIndexMetadata(): Metadata {
   const title = "Job Titles A to Z: Find a Title's SOC Code";
   const description =
-    "Every job title with a page of its own, grouped by first letter. Each page shows the SOC codes employers filed the title under in DOL's files, and how often.";
+    "Every job title with a page of its own, by first letter. Each shows the SOC codes employers filed it under in DOL's files, and how often.";
   return withSocialCard(
     {
       title,

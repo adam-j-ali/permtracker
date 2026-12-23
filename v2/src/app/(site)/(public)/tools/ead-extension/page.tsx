@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
 import Link from "next/link";
 
 import ScreenshotFigure from "@/components/content/ScreenshotFigure";
@@ -168,7 +169,7 @@ export default async function EadExtensionPage() {
         ) : null}{" "}
         <p className="mt-3 text-base leading-relaxed text-soft">
           <KeepWhole>{"People also add their own H-4 work permit dates on"}</KeepWhole>{" "}
-          <Link href="/green-card-timelines" className="link">
+          <Link href={shareTimelineHref()} className="link">
             the green card timelines page
           </Link>
           <KeepWhole>

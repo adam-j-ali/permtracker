@@ -29,6 +29,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PendingLink } from "@/components/ui/pending-link";
 
 /**
  * Every free email alert on one page: a case (or a pasted list of them), a USCIS receipt (the tracking beta,
@@ -231,9 +232,9 @@ export default function Page() {
       <PageSection id="employer" title="An employer" lede="Hear about every status change of an employer's PERM cases, or only the days DOL moves them as a group.">
         <p className="max-w-2xl text-base leading-relaxed">
           Each employer&apos;s page has a Follow box.{" "}
-          <Link href="/perm-employers" className="link">
+          <PendingLink href="/perm-employers" className="link">
             Find the employer
-          </Link>
+          </PendingLink>
           , then follow it from its page.
         </p>{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed">

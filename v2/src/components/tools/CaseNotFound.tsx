@@ -25,6 +25,7 @@ import { CASE_NUMBER_ACCURACY } from "@/lib/permCaseNumber";
 import { formatInt } from "@/lib/format";
 import { longDate, monthYear } from "@convex/lib/months";
 import { queueNowFacts, type QueueFact } from "@/lib/queueNowFacts";
+import { PendingLink } from "@/components/ui/pending-link";
 
 /**
  * A case number we hold no record for. A real state, not an error.
@@ -195,9 +196,9 @@ export function CaseNotFound({
             <li>
               <b className="font-semibold text-foreground">A digit is off.</b> One wrong digit in the serial is still a
               well-formed number that belongs to nobody. Check it against the receipt, or{" "}
-              <Link href="/case-search" className="link">
+              <PendingLink href="/case-search" className="link">
                 find the case by employer name
-              </Link>
+              </PendingLink>
               .
             </li>
           </ul>{" "}
