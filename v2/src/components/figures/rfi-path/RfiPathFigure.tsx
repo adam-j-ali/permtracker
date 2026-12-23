@@ -19,6 +19,7 @@ import { HEIGHT, WIDTH, buildRfiTrack } from "./geometry";
 import { LEAD_DAYS, rfiReading, type RfiRun } from "./model";
 import { MotionToggle } from "../MotionToggle";
 import { CAPTION_CLASS, FIGURE_CLASS, READOUT_CLASS, SUMMARY_CLASS } from "../frame";
+import { formatInt } from "@/lib/format";
 
 /** Real seconds for the whole run, and the holds at the RFI, at the rejoin and at the gate. */
 const RUN_S = 9;
@@ -28,8 +29,6 @@ const HOLD_END_S = 2.6;
 const FADE_S = 0.4;
 const RESUME_MS = 1000;
 const DAYS_PER_SCROLL_PX = 0.1;
-
-const int = (n: number) => n.toLocaleString("en-US");
 
 export default function RfiPathFigure({ run }: { run: RfiRun }) {
   const art = useMemo(() => buildRfiTrack(run), [run]);
@@ -252,7 +251,7 @@ export default function RfiPathFigure({ run }: { run: RfiRun }) {
         <details>
           <summary className={SUMMARY_CLASS}>What this shows</summary>{" "}
           <p className="mt-1 leading-relaxed">
-        {`An illustration of an RFI issued on ${longDate(run.rfiDay)}. The siding is the RFI: the case leaves filing order while the employer answers. DOL gives the employer ${run.dueDays} days, to ${longDate(run.dueDate)}. Our sweep has watched ${int(run.watched)} RFIs from their first day since ${longDate(run.watchedFrom)}. ${run.leaveDay === run.dueDays + 1 ? `Half had left RFI status by day ${run.leaveDay}: DOL moves the case when its ${run.dueDays} days run out, and our sweep sees it the morning after.` : `Half had left RFI status by day ${run.leaveDay}.`} Then ${after}${run.afterWatched ? `, over ${int(run.afterWatched)} decided cases` : ""}. So the case page dates an RFI like this one around ${longDate(run.decideDate)}, between ${longDate(run.earliestDate)} and ${longDate(run.latestDate)}. ${run.slowEndFrom === "measured" ? `The late end is the day by which 9 in 10 were decided after leaving RFI.` : `The late end allows ${run.slowEndDays} days after the case leaves RFI. That's an immigration attorney's estimate, used until the record can measure it.`} ${run.afterReply ? `Of the ${int(run.afterReply.decided)} RFIs decided after a reply so far, ${int(run.afterReply.certified)} were certified. ` : ""}A letter can set a different date, and an extension or a second request takes a case out of these numbers. Drag along the track, or scroll, to move through the days.`}
+        {`An illustration of an RFI issued on ${longDate(run.rfiDay)}. The siding is the RFI: the case leaves filing order while the employer answers. DOL gives the employer ${run.dueDays} days, to ${longDate(run.dueDate)}. Our sweep has watched ${formatInt(run.watched)} RFIs from their first day since ${longDate(run.watchedFrom)}. ${run.leaveDay === run.dueDays + 1 ? `Half had left RFI status by day ${run.leaveDay}: DOL moves the case when its ${run.dueDays} days run out, and our sweep sees it the morning after.` : `Half had left RFI status by day ${run.leaveDay}.`} Then ${after}${run.afterWatched ? `, over ${formatInt(run.afterWatched)} decided cases` : ""}. So the case page dates an RFI like this one around ${longDate(run.decideDate)}, between ${longDate(run.earliestDate)} and ${longDate(run.latestDate)}. ${run.slowEndFrom === "measured" ? `The late end is the day by which 9 in 10 were decided after leaving RFI.` : `The late end allows ${run.slowEndDays} days after the case leaves RFI. That's an immigration attorney's estimate, used until the record can measure it.`} ${run.afterReply ? `Of the ${formatInt(run.afterReply.decided)} RFIs decided after a reply so far, ${formatInt(run.afterReply.certified)} were certified. ` : ""}A letter can set a different date, and an extension or a second request takes a case out of these numbers. Drag along the track, or scroll, to move through the days.`}
       </p>
         </details>
       </figcaption>

@@ -16,6 +16,7 @@ import { getPwdSummary, permPending } from "./pwdCases";
 import { getRecordCounts } from "./recordCounts";
 import { getUscisFormMedian, getUscisFormMedianSeries } from "./uscisQuarterly";
 import { getUscisMonthly } from "./uscisMonthly";
+import { formatInt } from "@/lib/format";
 
 /**
  * Each step's one headline figure from the agency itself (DOL, USCIS, State), dated and linked, for the shared
@@ -58,8 +59,6 @@ function waitPoints(trend: WaitTrend | null): number[] {
 /** A month is 30.4375 days on average: how a median in months goes on a scale of days. */
 const DAYS_A_MONTH = 30.4375;
 
-const fmt = (n: number) => n.toLocaleString("en-US");
-
 async function pwd(): Promise<OfficialHeadline | null> {
   const [summary, line, docs] = await Promise.all([
     getPwdSummary().catch(softFail("officialHeadlines.pwdSummary", null)),
@@ -73,20 +72,20 @@ async function pwd(): Promise<OfficialHeadline | null> {
   const checked = formatDay(line?.asOf ?? summary?.asOf ?? null);
   if (!checked) return null;
   return {
-    value: waiting ? fmt(waiting) : `${fmt(line!.waitDays)} days`,
+    value: waiting ? formatInt(waiting) : `${formatInt(line!.waitDays)} days`,
     label: waiting ? "PERM wage requests waiting at DOL" : "DOL's wage request wait",
     note: line
-      ? `DOL is issuing determinations on requests filed ${formatDay(line.day)}, about ${fmt(line.waitDays)} days after filing, by our check of ${checked}.`
+      ? `DOL is issuing determinations on requests filed ${formatDay(line.day)}, about ${formatInt(line.waitDays)} days after filing, by our check of ${checked}.`
       : `By our check of DOL's case-status service on ${checked}.`,
     when: `Checked ${checked}`,
     href: "/pwd-cases",
     kind: "measured",
-    ...(line ? { span: { days: line.waitDays, steps: ["pwd"], name: "DOL's wait now, by our count", value: `${fmt(line.waitDays)} days` } } : {}),
+    ...(line ? { span: { days: line.waitDays, steps: ["pwd"], name: "DOL's wait now, by our count", value: `${formatInt(line.waitDays)} days` } } : {}),
     // The history is of the wait, so it rides with the wait, never under the count of requests waiting.
     ...(line
       ? {
           wait: {
-            value: `${fmt(line.waitDays)} days`,
+            value: `${formatInt(line.waitDays)} days`,
             label: "DOL's wait now",
             ...(points.length >= 3 ? { trend: { points, goodWhen: "down" as const, per: "month" as const } } : {}),
           },
@@ -108,7 +107,7 @@ async function perm(): Promise<OfficialHeadline | null> {
   const checked = formatDay(pending.asOf);
   if (!checked) return null;
   return {
-    value: fmt(pending.value),
+    value: formatInt(pending.value),
     label: "PERM cases pending at DOL",
     note: line
       ? `DOL is deciding cases filed in ${formatMonth(line.month)}, by our check of every case on ${checked}.`
@@ -164,7 +163,7 @@ async function i485(): Promise<OfficialHeadline | null> {
   const month = formatMonth(newest.month);
   if (!month) return null;
   return {
-    value: fmt(newest.pending),
+    value: formatInt(newest.pending),
     label: "Employment-based I-485s pending at USCIS",
     note: `At the end of ${month}, from USCIS's monthly report to Congress.`,
     when: `End of ${month}`,
@@ -181,7 +180,7 @@ async function consular(): Promise<OfficialHeadline | null> {
   const when = formatDay(now.asOf);
   if (!when) return null;
   return {
-    value: `${fmt(now.caughtUp)} of ${fmt(now.listed)}`,
+    value: `${formatInt(now.caughtUp)} of ${formatInt(now.listed)}`,
     label: "Consulates scheduling employment cases on time",
     note: `From State's immigrant visa scheduling tool, updated ${when}.`,
     when: `Updated ${when}`,
@@ -199,7 +198,7 @@ async function h1b(): Promise<OfficialHeadline | null> {
   const checked = formatDay(lca?.asOf ?? null);
   if (!lca || !lca.pending || !checked) return null;
   return {
-    value: fmt(lca.pending),
+    value: formatInt(lca.pending),
     label: "LCAs waiting at DOL",
     note: `By our check of DOL's case-status service on ${checked}.`,
     when: `Checked ${checked}`,

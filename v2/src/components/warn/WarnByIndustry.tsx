@@ -5,8 +5,7 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 import { formatAsOf } from "@/lib/dolFormat";
 import { monthSpanWords } from "@/lib/timeFrame";
 import { addSectorMonths, type WarnSectorMonths, type WarnSectorTotals } from "@/lib/warnIndustry";
-
-const int = (n: number) => n.toLocaleString("en-US");
+import { formatInt } from "@/lib/format";
 
 /** Notices by NAICS sector, for the states whose notices name one, with how much of the whole that covers. */
 export function WarnByIndustry({
@@ -33,14 +32,14 @@ export function WarnByIndustry({
         Notices by industry
       </h2>{" "}
       <p className="mt-3 text-base leading-relaxed text-soft">
-        Only {int(whole.states)} states print an industry, so this isn&apos;t a national picture.{" "}
+        Only {formatInt(whole.states)} states print an industry, so this isn&apos;t a national picture.{" "}
         {span
           ? picked.length
-            ? `It counts ${int(classified)} notices ${monthSpanWords({ from: picked[0]![0], to: picked.at(-1)![0] })}, from ${int(totals.states)} of those states.`
+            ? `It counts ${formatInt(classified)} notices ${monthSpanWords({ from: picked[0]![0], to: picked.at(-1)![0] })}, from ${formatInt(totals.states)} of those states.`
             : "No notice naming an industry is dated in those months."
-          : `It counts ${int(classified)} of the ${int(notices)} notices held${asOf ? ` to ${formatAsOf(asOf)}` : ""}.`}
+          : `It counts ${formatInt(classified)} of the ${formatInt(notices)} notices held${asOf ? ` to ${formatAsOf(asOf)}` : ""}.`}
         {totals.unclassified > 0
-          ? ` Another ${int(totals.unclassified)} name an industry in words that aren't a standard sector.`
+          ? ` Another ${formatInt(totals.unclassified)} name an industry in words that aren't a standard sector.`
           : ""}
       </p>{" "}
       {byMonth.months.length > 1 ? (
@@ -61,8 +60,8 @@ export function WarnByIndustry({
             {totals.sectors.map((s) => (
               <tr key={s.name} className="border-b border-border">
                 <th scope="row" className="py-2 pr-3 font-medium">{s.name}{" "}</th>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">{int(s.notices)}{" "}</td>
-                <td className="py-2 pl-3 text-right font-mono tabular-nums">{int(s.workers)}{" "}</td>
+                <td className="px-3 py-2 text-right font-mono tabular-nums">{formatInt(s.notices)}{" "}</td>
+                <td className="py-2 pl-3 text-right font-mono tabular-nums">{formatInt(s.workers)}{" "}</td>
               </tr>
             ))}
           </tbody>

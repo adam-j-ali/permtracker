@@ -46,6 +46,7 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 import { longDate, MONTH_ABBR, shortDate } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { formatInt } from "@/lib/format";
 
 const TITLE = "Open Data: Visa Bulletin and DOL History";
 const DESCRIPTION =
@@ -73,7 +74,6 @@ function monthLabel(ym: string | undefined): string {
 function dayLabel(iso: string | undefined): string {
   return shortDate(iso) ?? "";
 }
-const fmt = (n: number) => n.toLocaleString("en-US");
 
 /** Each kind of source by the name the sources switch gives it, so a figure's kind reads the same everywhere. */
 const KIND_NAME = Object.fromEntries(SOURCE_VIEWS.flatMap((v) => (v.kind ? [[v.kind, v.label]] : []))) as Record<SourceKind, string>;
@@ -193,8 +193,8 @@ export default async function OpenDataPage() {
           }`}
           stats={[
             ["Covers", firstBulletin && lastBulletin ? `${monthLabel(firstBulletin)} to ${monthLabel(lastBulletin)}` : "Unavailable"],
-            ["Bulletins", fmt(bulletins.length)],
-            ["Rows", fmt(bRows.length)],
+            ["Bulletins", formatInt(bulletins.length)],
+            ["Rows", formatInt(bRows.length)],
           ]}
           source={{ label: "State Department visa bulletin", href: "https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin.html" }}
           columns={["bulletin_month", "category", "country", "as_printed", "status"]}
@@ -208,8 +208,8 @@ export default async function OpenDataPage() {
           summary="Every reading of DOL's processing-times page: ours since August 20, 2026, and the earlier ones from the Internet Archive's copies, each naming its copy. DOL overwrites the page, so earlier readings exist only where someone kept them."
           stats={[
             ["Covers", firstReading && lastReading ? `${dayLabel(firstReading)} to ${dayLabel(lastReading)}` : "Unavailable"],
-            ["Readings", fmt(readings.length)],
-            ["Rows", fmt(dRows.length)],
+            ["Readings", formatInt(readings.length)],
+            ["Rows", formatInt(dRows.length)],
           ]}
           source={{ label: "DOL FLAG processing times", href: "https://flag.dol.gov/processingtimes" }}
           columns={["as_of", "table", "row", "month"]}

@@ -28,6 +28,7 @@ import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { BLOCK_NUMBERS_PER, groupCounts, SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 import { parseSlice } from "@convex/lib/receiptSlices";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { formatInt } from "@/lib/format";
 
 // Rendered per request: it reads its filters, order and page from the address. Declaring static params as well failed
 // every request with DYNAMIC_SERVER_USAGE in production (query-pages-render-per-request.test.ts). Kept out of search
@@ -55,8 +56,6 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     "uscis-receipt-blocks",
   );
 }
-
-const int = (n: number) => n.toLocaleString("en-US");
 
 /** A filter's choice: a link to the list with it picked, from the first page. */
 function Choice({ href, picked, children }: { href: string; picked: boolean; children: React.ReactNode }) {
@@ -136,12 +135,12 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
       ) : (
         <section className="mt-8" aria-labelledby="numbers-title">
           <h2 id="numbers-title" className="font-heading text-2xl font-bold">
-            {`${int(facets.all)} numbers checked`}
+            {`${formatInt(facets.all)} numbers checked`}
           </h2>{" "}
           {wide ? (
             <p className="mt-4 max-w-3xl text-base leading-relaxed text-soft">
               {cutShort
-                ? `In receipt order, the first ${int(WIDE_PAGES * ask.per)}. To pick a status or a form, or to see the rest, open one of its blocks.`
+                ? `In receipt order, the first ${formatInt(WIDE_PAGES * ask.per)}. To pick a status or a form, or to see the rest, open one of its blocks.`
                 : "In receipt order. To pick a status or a form, open one of its blocks."}
             </p>
           ) : (
@@ -152,7 +151,7 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
                 <li>
                   {" "}
                   <Choice href={href({ group: null })} picked={!ask.group}>
-                    Any status <span className="font-mono tabular-nums">{int(groups.reduce((n, g) => n + g.n, 0))}</span>
+                    Any status <span className="font-mono tabular-nums">{formatInt(groups.reduce((n, g) => n + g.n, 0))}</span>
                   </Choice>
                 </li>
                 {groups.map((g) => (
@@ -160,7 +159,7 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
                     {" "}
                     <Choice href={href({ group: g.grp })} picked={ask.group === g.grp}>
                       <span aria-hidden="true" className={`inline-block size-3 shrink-0 border border-foreground ${CASE_STATUS_FILL[SAMPLE_GROUP_TINT[g.grp] ?? "flat"]}`} />
-                      {SAMPLE_GROUP_WORD[g.grp] ?? g.grp} <span className="font-mono tabular-nums">{int(g.n)}</span>
+                      {SAMPLE_GROUP_WORD[g.grp] ?? g.grp} <span className="font-mono tabular-nums">{formatInt(g.n)}</span>
                     </Choice>
                   </li>
                 ))}
@@ -180,7 +179,7 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
                     <li key={f.form}>
                       {" "}
                       <Choice href={href({ form: f.form })} picked={ask.form === f.form}>
-                        <KeepWhole>{f.form}</KeepWhole> <span className="font-mono tabular-nums">{int(f.n)}</span>
+                        <KeepWhole>{f.form}</KeepWhole> <span className="font-mono tabular-nums">{formatInt(f.n)}</span>
                       </Choice>
                     </li>
                   ))}
@@ -201,7 +200,7 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
             <>
               {narrowed ? (
                 <p className="mt-6 text-base">
-                  {`${int(facets.total)} of ${int(facets.all)} numbers match these choices.`}{" "}
+                  {`${formatInt(facets.total)} of ${formatInt(facets.all)} numbers match these choices.`}{" "}
                   <Link href={href({ group: null, form: null })} className="link">
                     Clear the filters
                   </Link>
