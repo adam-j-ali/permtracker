@@ -264,6 +264,8 @@ export function I140Section(props: I140SectionProps) {
   const isApproved = !!values.i140ApprovalDate;
   // A case whose category needs no labor certification has no certification to start or end an I-140 window.
   const certified = needsLaborCertification(values);
+  // The petition's own form: the I-360 for an EB-4, the I-526 for an EB-5, else the I-140.
+  const form = petitionFormOf(values);
 
   return (
     <div className="space-y-4">
@@ -291,7 +293,7 @@ export function I140Section(props: I140SectionProps) {
             label="Filing date"
             name="i140FilingDate"
             error={errors?.i140FilingDate}
-            hint={filingHint || "Date I-140 was filed (on or before the ETA 9089 expiration)"}
+            hint={filingHint || `Date ${form} was filed${certified ? " (on or before the ETA 9089 expiration)" : ""}`}
             validationState={validationStates?.i140FilingDate}
           >
             <DateInput
@@ -366,7 +368,7 @@ export function I140Section(props: I140SectionProps) {
             label="Approval date"
             name="i140ApprovalDate"
             error={errors?.i140ApprovalDate}
-            hint={approvalIsDisabled ? approvalDisabled.reason : (approvalHint || "Date I-140 was approved (triggers completion status)")}
+            hint={approvalIsDisabled ? approvalDisabled.reason : (approvalHint || `Date ${form} was approved (triggers completion status)`)}
             validationState={validationStates?.i140ApprovalDate}
           >
             <DateInput
@@ -388,7 +390,7 @@ export function I140Section(props: I140SectionProps) {
             label="Denial date"
             name="i140DenialDate"
             error={errors?.i140DenialDate}
-            hint={denialIsDisabled ? denialDisabled.reason : (denialHint || "Date I-140 was denied (optional)")}
+            hint={denialIsDisabled ? denialDisabled.reason : (denialHint || `Date ${form} was denied (optional)`)}
             validationState={validationStates?.i140DenialDate}
           >
             <DateInput
@@ -529,7 +531,7 @@ export function I140Section(props: I140SectionProps) {
             minReceivedDate={values.i140FilingDate ? formatDate(addDays(new Date(values.i140FilingDate + "T00:00:00"), 1), "yyyy-MM-dd") : undefined}
             receivedDisabled={
               !values.i140FilingDate
-                ? { disabled: true, reason: "Enter I-140 filing date first" }
+                ? { disabled: true, reason: `Enter ${form} filing date first` }
                 : undefined
             }
           />

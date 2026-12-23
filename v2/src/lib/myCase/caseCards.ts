@@ -8,6 +8,7 @@
  */
 import { denialStands } from "@convex/lib/road/caseRoadView";
 import { watchableReceipt } from "@convex/lib/uscisWatch";
+import { petitionFormOf } from "@convex/lib/perm/greenCard";
 
 import { shownStatus, type ReceiptWatchReading } from "@/lib/myReceipts";
 import { daysBetween } from "@/lib/time";
@@ -123,7 +124,8 @@ export function caseCards(cases: readonly Row[], today: string, watches: Readonl
       out.push({
         key: `${c._id}-${f.filed}`,
         caseId: c._id,
-        form: f.form,
+        // An EB-4's petition is the I-360 and an EB-5's the I-526.
+        form: f.form === "I-140" ? petitionFormOf(c as never) : f.form,
         name: f.name,
         whose: WHOSE[String(c.householdRole ?? "")] ?? "own",
         status: approved ? (f.word ?? "Approved") : denied ? "Denied" : readEnd === "good" || readEnd === "bad" ? END_WORDS[readEnd] : (read?.status ?? "Waiting"),

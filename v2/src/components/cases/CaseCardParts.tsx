@@ -74,7 +74,7 @@ function DateSection({ title, dates }: { title: string; dates: Array<{ label: st
 }
 
 /** Every date the case carries, stage by stage, then its latest note. */
-export function CaseDates({ dates, notes }: { dates: CaseCardData["dates"]; notes: string | undefined }) {
+export function CaseDates({ dates, notes, petitionForm = "I-140" }: { dates: CaseCardData["dates"]; notes: string | undefined; petitionForm?: string }) {
   if (!notes && countShownDates(dates) === 0) return null;
   return (
     <div data-testid="expanded-content" className="space-y-3">
@@ -104,7 +104,7 @@ export function CaseDates({ dates, notes }: { dates: CaseCardData["dates"]; note
         ]}
       />
       <DateSection
-        title="I-140"
+        title={petitionForm}
         dates={[
           { label: "Filed", value: dates.i140Filed },
           { label: "Approved", value: dates.i140Approved },
