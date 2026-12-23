@@ -54,9 +54,15 @@ export function dayNamed(line: string, today: string): string | null {
   return ago <= OLDEST_DAYS && ago >= -NEWEST_DAYS ? day : null;
 }
 
+/** Whether a text opens with a day, in any of the ways one is typed. */
+export function dayOpens(text: string): boolean {
+  const said = text.toLowerCase().replace(/\s+/g, " ");
+  return DAYS.some(({ re }) => [...said.matchAll(re)].some((m) => m.index === 0));
+}
+
 const PREMIUM = / (premium|pp|i907|907) /;
-/** A request for evidence stops the clock, so the day in the line may not be the one it counts from. */
-const CLOCK_MOVED = / (rfe|noid|evidence|respon|answer|refund)/;
+/** A request for evidence stops the clock, and a certification has a day of its own: the line's day may not be the one it counts from. */
+const CLOCK_MOVED = / (certif|rfe|noid|evidence|respon|answer|refund)/;
 const FORMS: readonly { form: PremiumForm; re: RegExp }[] = [
   { form: "I-140", re: / (i140s?|niw|e13|e21|eb1[abc]?|eb2|eb3) / },
   { form: "I-129", re: / (i129s?|h1b|h2b|o1|l1[ab]?) / },

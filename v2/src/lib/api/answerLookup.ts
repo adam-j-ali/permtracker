@@ -13,7 +13,7 @@ export const QUESTION_MAX = 300;
 export interface AnswerLookup {
   query: string;
   question: string;
-  /** The answer itself, for a question that names all it takes to work one out (a premium deadline). */
+  /** The answer itself, for a question that names all it takes to work one out (a premium deadline, the I-140 filing window). */
   answer?: string;
   step: string;
   url: string;

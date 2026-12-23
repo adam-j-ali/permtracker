@@ -9,6 +9,7 @@
  * search boxes, the assistant and the Telegram bot all read this one list.
  */
 import { normalizeText } from "./fuzzy";
+import { i140WindowSaid } from "./i140WindowQuestion";
 import { MONTH_FORMS } from "./monthAlerts";
 import { MONTH_NAMES } from "./months";
 import { postNameFromSlug } from "./consularReport";
@@ -133,7 +134,8 @@ const WAIT_ANSWERS = /-wait$|^case-over-a-year$/;
  * that form's; one about a 221(g) that names a consulate opens that
  * consulate's; one naming a form and the month it was filed opens
  * that month's page; one about premium naming its form and the day USCIS received it carries the last day itself
- * (premiumQuestion.ts).
+ * (premiumQuestion.ts), and one
+ * about filing the I-140 that names the day the PERM was certified carries that last day (i140WindowQuestion.ts).
  */
 export function questionFor(line: string, now: Date = new Date()): TypedQuestion | null {
   const text = wordsOf(line);
@@ -141,6 +143,10 @@ export function questionFor(line: string, now: Date = new Date()): TypedQuestion
   if (!asked || PREMIUM_CLOCK_ANSWERS.has(asked.id)) {
     const said = premiumDeadlineSaid(line, text, now);
     if (said) return { ...PREMIUM_DEADLINE, question: said.question, says: { short: said.short, full: said.full } };
+  }
+  if (asked?.id === "i140-deadline") {
+    const said = i140WindowSaid(line, now);
+    if (said) return { ...asked, question: said.question, says: { short: said.short, full: said.full } };
   }
   if (asked && CONSULATE_ANSWERS.has(asked.id)) {
     const post = POST_NAMES.find((p) => text.includes(p.text));
