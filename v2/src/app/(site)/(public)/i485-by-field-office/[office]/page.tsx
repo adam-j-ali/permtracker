@@ -1092,7 +1092,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
               office={theOffice(office)}
               here={i130 ?? undefined}
               history={i130Rows?.rows}
-              counted="Every I-130 together: for the spouse, parent or young child of a US citizen, and for the family preference categories."
+              counted="Every I-130 together: immediate relatives (IR: a US citizen's spouse, parent or young child) and the family preference categories, F2A (a permanent resident's spouse or young child) among them."
             >
               {i130Pace && i130 ? (
                 <p className="mt-3 max-w-3xl text-lg leading-relaxed">
