@@ -12,7 +12,7 @@ export function NewCaseHeading({ waiting = false }: { waiting?: boolean }) {
       <>
         <AppBreadcrumb steps={[{ href: "/dashboard", label: WAITING_HOME_NAME }]} current="Add a number" />
         <PageHeading
-          title="Add a number to your green card"
+          title="Add a number to your journey"
           lede="Your case number or a USCIS receipt puts the step on your road and fills in what DOL and USCIS show for it."
         />
       </>

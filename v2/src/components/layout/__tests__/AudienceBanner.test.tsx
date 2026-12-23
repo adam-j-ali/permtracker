@@ -64,7 +64,7 @@ describe("AudienceBanner", () => {
   it("says the dashboard already opens on their green card, and names the other side", () => {
     mockUseQuery.mockReturnValue(profile(undefined, OCT_20));
     render(<AudienceBanner />);
-    expect(screen.getByText(/Your dashboard opens on your green card\./)).toBeInTheDocument();
+    expect(screen.getByText(/Your dashboard opens on your journey\./)).toBeInTheDocument();
     expect(screen.queryByText(/Say so, and your dashboard/)).not.toBeInTheDocument();
   });
 

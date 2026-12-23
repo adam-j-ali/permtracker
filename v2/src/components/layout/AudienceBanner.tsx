@@ -57,7 +57,7 @@ export function AudienceBannerView({ onClose, onOwnCase }: { onClose: () => void
           <div className="min-w-0">
             <p className="font-heading text-base font-bold leading-snug">Waiting on your own case?</p>{" "}
             <p className="mt-0.5 text-sm leading-snug text-soft">
-              Your dashboard opens on your green card. If you file cases for others, it can open on your cases instead.
+              Your dashboard opens on your journey. If you file cases for others, it can open on your cases instead.
             </p>
           </div>{" "}
           <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 sm:mt-0 sm:shrink-0">
