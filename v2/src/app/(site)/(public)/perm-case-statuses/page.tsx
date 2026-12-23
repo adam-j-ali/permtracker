@@ -172,7 +172,9 @@ function Source({ cite, unsourced }: { cite?: { label: string; href: string } | 
 
 /** The first sentence and the rest; ". " so "656.40" is not a boundary. */
 function splitLead(text: string): [string, string] {
-  const i = text.indexOf(". ");
+  // "U.S. " is inside a sentence, never the end of the first one.
+  let i = text.indexOf(". ");
+  while (i >= 0 && text.slice(i - 3, i) === "U.S") i = text.indexOf(". ", i + 1);
   return i < 0 ? [text, ""] : [text.slice(0, i + 1), text.slice(i + 2)];
 }
 

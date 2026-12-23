@@ -17,7 +17,9 @@ import { GLOSSARY_STAGES, type GlossaryStage } from "@/lib/glossaryStages";
  * still collapses, holding only its citations.
  */
 function splitLead(definition: string): string[] {
-  const i = definition.indexOf(". ");
+  // "U.S. " is inside a sentence, never the end of the first one.
+  let i = definition.indexOf(". ");
+  while (i >= 0 && definition.slice(i - 3, i) === "U.S") i = definition.indexOf(". ", i + 1);
   if (i < 0) return [definition];
   return [definition.slice(0, i + 1), definition.slice(i + 2)];
 }
@@ -157,8 +159,8 @@ export default function GlossaryPage() {
                   id={t.slug}
                   className="group scroll-mt-28 py-1"
                 >
-                  <summary className="flex min-h-[44px] cursor-pointer list-none items-start justify-between gap-3 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:grid sm:grid-cols-[14rem_minmax(0,1fr)_1.25rem] sm:gap-x-8 [&::-webkit-details-marker]:hidden">
-                    <span className="min-w-0">
+                  <summary className="grid min-h-[44px] cursor-pointer list-none grid-cols-[minmax(0,1fr)_1.25rem] items-start gap-x-3 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:grid-cols-[14rem_minmax(0,1fr)_1.25rem] sm:gap-x-8 [&::-webkit-details-marker]:hidden">
+                    <span className="col-start-1 row-start-1 min-w-0">
                       <span className="font-heading text-lg font-bold">
                         {keepWhole(t.term)}
                       </span>{" "}
@@ -168,11 +170,11 @@ export default function GlossaryPage() {
                         </span>
                       ) : null}
                     </span>{" "}
-                    <span className="mt-1 block text-base leading-relaxed text-soft sm:mt-0">
+                    <span className="col-span-2 row-start-2 mt-1 block text-base leading-relaxed text-soft sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:mt-0">
                       {keepWhole(lead)}
                     </span>{" "}
                     <CaretDownIcon
-                      className="mt-1 h-5 w-5 shrink-0 justify-self-end text-primary transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
+                      className="col-start-2 row-start-1 mt-1 h-5 w-5 shrink-0 justify-self-end text-primary sm:col-start-3 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
                       aria-hidden="true"
                     />
                   </summary>{" "}
