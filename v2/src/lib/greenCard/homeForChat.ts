@@ -68,6 +68,12 @@ export function roadForChat(cases: readonly HomeCaseInput[], followsReceipts: bo
   return { kind: "case", main: forChat(main), every: cases.map(forChat), detailLeftOut: !!main.i485FieldOffice };
 }
 
+/** Whether the case holds a request for evidence or a notice of intent to deny, answered or not. */
+const holdsRequest = (c: HomeCaseInput): boolean => {
+  const { rfeEntries, i539RfeDueDate } = c as { rfeEntries?: readonly unknown[] | null; i539RfeDueDate?: string | null };
+  return (rfeEntries?.length ?? 0) > 0 || !!i539RfeDueDate;
+};
+
 /** The home's answers in the shape the assistant reads: words and dates, no case or receipt number. */
 export function homeWords(home: GreenCardHomeData) {
   return {
@@ -205,6 +211,8 @@ export async function readHomeForChat(token: string): Promise<Record<string, unk
             priorityDate: priorityDateWords(main, visa, today),
             // Every dated thing still to do, the letter's own day for a request for evidence among them.
             deadlines: roadDeadlines(main as unknown as DoNowCase, today).map((d) => deadlineLine(d, today)),
+            // Said outright when there's none, so a question about "my request" isn't answered as if one were open.
+            ...(holdsRequest(main) ? {} : { requestsForEvidence: "None is saved on this case. If one came, its letter names the last day: offer to add it, and give the general rule." }),
           }
         : {}),
     },

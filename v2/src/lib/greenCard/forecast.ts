@@ -222,7 +222,7 @@ function runPlan(
     },
     { ...plan.figures, permByQueue: dating.perm, pwdByQueue: dating.pwd },
   );
-  if (built.problems.length > 0) return { kind: "none", note: "Two of the case's dates can't go together. Fix them, and each step is dated." };
+  if (built.problems.length > 0) return { kind: "none", note: `Two of the case's dates can't go together: ${built.problems[0]} Fix the one that's wrong, and each step is dated.` };
   return { kind: "plan", plan: built, known, category, country, premium };
 }
 

@@ -155,6 +155,8 @@ export interface RecordSet {
   fields: readonly RecordField[];
   /** The field naming a row: its link's words. */
   title: string;
+  /** Other fields that name the row's entity (a campus's school): a withheld name in any of them leaves the row out. */
+  alsoNamed?: readonly string[];
   /** Each row's entity page: the column holding its slug (selected under its own name), and when it has one. */
   link?: { kind: "employer" | "attorney"; slug: string; linked?: string; mapped?: boolean };
   /**
@@ -842,6 +844,10 @@ export function planRecords(
     const ownKind = set.family === "firm" ? "attorney" : "employer";
     const own = notHidden(set.link?.slug ?? null, fieldOf(set, set.title)!.sql, hidden[ownKind], args, set.link?.mapped ? set.link.kind : undefined);
     if (own) parts.push(own);
+    for (const key of set.alsoNamed ?? []) {
+      const also = notHidden(null, fieldOf(set, key)!.sql, hidden[ownKind], args);
+      if (also) parts.push(also);
+    }
   }
 
   const where = parts.length ? `WHERE ${parts.join(" AND ")}` : "";

@@ -580,6 +580,41 @@ const OPT_EMPLOYERS: RecordSet = {
     "From ICE's yearly SEVIS by the Numbers release: the 200 employers with the most F-1 students on Optional Practical Training (with its STEM extension) and on Curricular Practical Training, under ICE's own names, for the years ICE published. A student at one employer in both OPT and the STEM extension counts once in each, so the two can add up to more than the combined count. A sum over years counts a student once for each year.",
 };
 
+const SCHOOLS = "Schools";
+
+/**
+ * Every campus certified to take F-1 and M-1 students (scripts/ingest_sevp_schools.py writes `sevp_schools`; a campus
+ * that left the list stays, marked `dropped`).
+ */
+const SEVP_SCHOOLS: RecordSet = {
+  key: "sevp-schools",
+  label: "Schools certified for F-1 and M-1 students",
+  one: "campus",
+  many: "campuses",
+  shelf: SCHOOLS,
+  // A school can ask for removal as any employer can.
+  family: "employer",
+  table: "sevp_schools",
+  base: "dropped = 0",
+  fields: [
+    { key: "school", label: "School", kind: "text", sql: "school", words: true, group: true },
+    { key: "campus", label: "Campus", kind: "text", sql: "campus", words: true },
+    { key: "city", label: "City", kind: "text", sql: "city", words: true, group: true },
+    { key: "state", label: "State", kind: "choice", sql: "state", choices: STATES, pattern: STATE_RE },
+    { key: "f1", label: "Takes F-1 students", kind: "choice", sql: "f1", numeric: true, choices: YES_NO },
+    { key: "m1", label: "Takes M-1 students", kind: "choice", sql: "m1", numeric: true, choices: YES_NO },
+    { key: "listed_on", label: "List date", kind: "date", sql: "listed_on" },
+  ],
+  title: "campus",
+  alsoNamed: ["school"],
+  rowLink: { path: "/opt-employers" },
+  tie: ["campus_code"],
+  sort: { key: "school", dir: "asc" },
+  lead: ["school", "city", "state"],
+  source:
+    "From the Student and Exchange Visitor Program's certified school list, as DHS publishes it on studyinthestates.dhs.gov: every school and campus certified to enrol F-1 (academic) or M-1 (vocational) students. The list holds no student counts.",
+};
+
 const BULLETIN = "The visa bulletin";
 
 /** Each chart a bulletin row holds as JSON (scripts/ingest_visa_bulletin.py): `{category: {country: cutoff}}`. */
@@ -3105,6 +3140,7 @@ export const RECORD_SETS: readonly RecordSet[] = [
   H1B_LOTTERY,
   CAP_EXEMPT,
   OPT_EMPLOYERS,
+  SEVP_SCHOOLS,
   PERM_FIRMS,
   FIRM_RANKS,
   FIRM_PROGRAMS,

@@ -805,22 +805,29 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ...(sampleShown && weekSaid ? [{ q: weekQuestion(page.form), a: weekSaid }] : []),
     ...(waitedLong ? [{ q: longWaitsQuestion(page.form), a: longWaitsAnswer(page.form, waitedLong) }] : []),
   ];
-  const chapters = [
+  // The bar lists the parts in the order the page draws them, so the lit one is the part being read: those inside
+  // "Right now" sit before "Pick a period", the rest after it.
+  const postedChip = categories.length > 0 && posted ? [{ id: "posted", label: "Posted times" }] : [];
+  const nowChapters = [
+    ...(rows.length === 0 ? postedChip : []),
     ...(sampleShown && weekSaid ? [{ id: WEEK_AGAINST_LAST_ID, label: "This week" }] : []),
     ...(waitedLong ? [{ id: LONG_WAITS_ID, label: "Waiting over a year" }] : []),
-    ...(categories.length > 0 && posted ? [{ id: "posted", label: "Posted times" }] : []),
+    ...(places ? [{ id: STEP_PLACES_ID, label: "Each step by place" }] : []),
+  ];
+  const chapters = [
+    ...(rows.length > 0 ? postedChip : []),
     ...(isI130 ? [{ id: IR_F2A_ANCHOR, label: "IR or F2A" }] : []),
     ...(isI140 && rows.length > 0 ? [{ id: "queue", label: "The queue" }] : []),
     ...(waitAnswers(page.form).length > 0 ? [{ id: "waits", label: waitSection(page.form).label }] : []),
-    ...(rows.length > 0 ? [page.noTime ? { id: "workload", label: "Each quarter" } : { id: "median", label: "Each quarter" }] : []),
+    ...(rows.length > 0 && !page.noTime ? [{ id: "median", label: "Each quarter" }] : []),
+    ...(optNow ? [{ id: "opt", label: "OPT and STEM OPT" }] : []),
+    ...(rows.length > 0 && page.noTime ? [{ id: "workload", label: "Each quarter" }] : []),
     ...(month && monthly && monthRows.length > 0 ? [{ id: "monthly", label: "Each month" }] : []),
     ...(i130Moved ? [{ id: I130_MOVED_ID, label: "Moved to a field office" }] : []),
-    ...(officeCounts ? [{ id: "offices", label: "Each office" }] : []),
-    ...(places ? [{ id: STEP_PLACES_ID, label: "Each step by place" }] : []),
     ...(asylumOffices ? [{ id: "asylum-offices", label: "Asylum office decisions" }] : []),
     ...(courtDoc ? [{ id: "courts", label: "In immigration court" }] : []),
+    ...(officeCounts ? [{ id: "offices", label: "Each office" }] : []),
     ...(page.form === "I-130" ? [{ id: FAMILY_PAROLE_ID, label: "Family reunification parole" }] : []),
-    ...(optNow ? [{ id: "opt", label: "OPT and STEM OPT" }] : []),
     { id: "next", label: "Where to go next" },
   ];
 
@@ -992,6 +999,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             ? keepWhole(postedFirst)
             : keepWhole(pileWords ?? (page.noTime ? `USCIS posts no processing time for the ${page.form}.` : `How long USCIS takes to decide the ${page.form}, from its own figures.`))
       }
+      nowChapters={nowChapters}
       chapters={chapters}
       yourCase={
         <>

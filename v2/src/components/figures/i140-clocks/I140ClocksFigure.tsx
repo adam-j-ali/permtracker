@@ -97,7 +97,7 @@ export default function I140ClocksFigure({ example = "the worked example above" 
       if (rounded !== shownDay) {
         shownDay = rounded;
         const r = readClocks(rounded);
-        writeKeptWhole(out, r.sentence);
+        writeKeptWhole(out, `Example: ${r.sentence}`);
         [r.i140Holds, r.portable].forEach((now, i) => {
           if (now === done[i]) return;
           done[i] = now;
@@ -263,7 +263,7 @@ export default function I140ClocksFigure({ example = "the worked example above" 
         </div>
         <div className={READOUT_CLASS}>
           <p ref={readout} className="min-h-12 flex-1 py-1 text-base tabular-nums sm:min-h-0">
-            <KeepWhole>{start.sentence}</KeepWhole>
+            <KeepWhole>{`Example: ${start.sentence}`}</KeepWhole>
           </p>
           <MotionToggle paused={paused} onToggle={toggle} what="sweep" />
         </div>

@@ -33,6 +33,8 @@ export interface StepPageProps {
   notice?: ReactNode;
   /** Structured data and anything else the page carries unseen. */
   head?: ReactNode;
+  /** The page's own parts inside "Right now", in the order it draws them: the chapter bar lists them before "Pick a period". */
+  nowChapters?: ChapterItem[];
   /** The page's own parts, after the five the layout names: their anchors, for the chapter bar. */
   chapters?: readonly ChapterItem[];
   yourCase: ReactNode;
@@ -60,7 +62,7 @@ export const STEP_SECTIONS = [
 
 const h2 = "font-heading text-3xl font-bold leading-tight sm:text-4xl";
 
-export function StepPage({ title, lead, more, answer, notice, head, chapters = [], yourCase, around, now, pick, pictures, how, questions, sources, end }: StepPageProps) {
+export function StepPage({ title, lead, more, answer, notice, head, nowChapters = [], chapters = [], yourCase, around, now, pick, pictures, how, questions, sources, end }: StepPageProps) {
   const middle = (
     <>
       <section id="right-now" aria-labelledby="right-now-h" className="mt-10 scroll-mt-24" data-step-part="right-now">
@@ -95,7 +97,7 @@ export function StepPage({ title, lead, more, answer, notice, head, chapters = [
         ) : null}
       </header>{" "}
       {notice ? <div className="mt-6">{notice}</div> : null}{" "}
-      <ChapterNav items={[...STEP_SECTIONS, ...chapters, { id: "how", label: "How this works" }]} className="mt-8" />{" "}
+      <ChapterNav items={[...STEP_SECTIONS.slice(0, 2), ...nowChapters, ...STEP_SECTIONS.slice(2), ...chapters, { id: "how", label: "How this works" }]} className="mt-8" />{" "}
 
       {around ? (
         // The search names itself: its own heading is the case box's, and #your-case lands on it.

@@ -91,7 +91,7 @@ function Choice<T extends string>({
   legend: string;
   name: string;
   options: Array<{ value: T; label: string }>;
-  value: T;
+  value: T | "";
   onChange: (v: T) => void;
 }) {
   return (
@@ -185,39 +185,55 @@ function FindingRow({ f }: { f: JobChangeFinding }) {
 export function JobChangeCheck({ className }: { className?: string }) {
   const uid = useId();
   const [today] = useState(() => easternDay());
-  const [stage, setStage] = useState<CaseStage>("i140-approved");
-  const [i140Band, setI140Band] = useState<ClockBand>("180-plus");
+  // Nothing is picked on arrival: a verdict shown before anyone answered reads as theirs.
+  const [stage, setStage] = useState<CaseStage | "">("");
+  const [i140Band, setI140Band] = useState<ClockBand | "">("");
   const [i140On, setI140On] = useState("");
-  const [withdrawn, setWithdrawn] = useState<Answer>("no");
-  const [withdrawnLate, setWithdrawnLate] = useState<Answer>("unsure");
-  const [i485, setI485] = useState<I485State>("none");
-  const [i485Band, setI485Band] = useState<ClockBand>("under-180");
+  const [withdrawn, setWithdrawn] = useState<Answer | "">("");
+  const [withdrawnLate, setWithdrawnLate] = useState<Answer | "">("");
+  const [i485, setI485] = useState<I485State | "">("");
+  const [i485Band, setI485Band] = useState<ClockBand | "">("");
   const [i485On, setI485On] = useState("");
-  const [status, setStatus] = useState<WorkStatus>("h1b");
-  const [reason, setReason] = useState<LeavingReason>("laid-off");
+  const [status, setStatus] = useState<WorkStatus | "">("");
+  const [reason, setReason] = useState<LeavingReason | "">("");
   const [lastDay, setLastDay] = useState("");
-  const [newJob, setNewJob] = useState<NewJob>("same-similar");
+  const [newJob, setNewJob] = useState<NewJob | "">("");
 
-  const hasI140 = I140_STAGES.has(stage);
+  const hasI140 = stage !== "" && I140_STAGES.has(stage);
   const canWithdraw = stage === "i140-pending" || stage === "i140-approved";
   const i485Pending = hasI140 && i485 === "pending";
 
+  const statusValue: WorkStatus | "" = status === "ead-only" && !i485Pending ? "other" : status;
+  // Every question on screen has an answer; a question that isn't asked takes no part in the rules.
+  const answered =
+    stage !== "" &&
+    (stage !== "i140-approved" || i140Band !== "") &&
+    (!canWithdraw || withdrawn !== "") &&
+    (!(stage === "i140-approved" && withdrawn === "yes") || withdrawnLate !== "") &&
+    (!hasI140 || i485 !== "") &&
+    (!i485Pending || i485Band !== "") &&
+    statusValue !== "" &&
+    reason !== "" &&
+    newJob !== "";
+
   const result = useMemo(
     () =>
-      checkJobChange({
-        today,
-        stage,
-        i140Approved: { band: i140Band, on: i140On },
-        withdrawn,
-        withdrawnLate,
-        i485,
-        i485Filed: { band: i485Band, on: i485On },
-        status,
-        reason,
-        lastDay,
-        newJob,
-      }),
-    [today, stage, i140Band, i140On, withdrawn, withdrawnLate, i485, i485Band, i485On, status, reason, lastDay, newJob],
+      answered
+        ? checkJobChange({
+            today,
+            stage: stage as CaseStage,
+            i140Approved: { band: i140Band || "180-plus", on: i140On },
+            withdrawn: withdrawn || "no",
+            withdrawnLate: withdrawnLate || "unsure",
+            i485: i485 || "none",
+            i485Filed: { band: i485Band || "under-180", on: i485On },
+            status: status as WorkStatus,
+            reason: reason as LeavingReason,
+            lastDay,
+            newJob: newJob as NewJob,
+          })
+        : null,
+    [answered, today, stage, i140Band, i140On, withdrawn, withdrawnLate, i485, i485Band, i485On, status, reason, lastDay, newJob],
   );
 
   const statuses: Array<{ value: WorkStatus; label: string }> = [
@@ -226,7 +242,6 @@ export function JobChangeCheck({ className }: { className?: string }) {
     ...(i485Pending ? [{ value: "ead-only" as const, label: "Only my work permit from the pending I-485" }] : []),
     { value: "other", label: "Something else, such as F-1 OPT or H-4" },
   ];
-  const statusValue: WorkStatus = status === "ead-only" && !i485Pending ? "other" : status;
 
   const typedDay = (set: (v: string) => void, setBand: (b: ClockBand) => void) => (v: string) => {
     set(v);
@@ -285,51 +300,57 @@ export function JobChangeCheck({ className }: { className?: string }) {
             What happens to your case
           </h2>{" "}
           <p className="sr-only" aria-live="polite">
-            {result.findings.map((f) => `${f.title}: ${f.headline}.`).join(" ")}
+            {result?.findings.map((f) => `${f.title}: ${f.headline}.`).join(" ")}
           </p>{" "}
-          {result.dates.length ? (
-            <dl className="mt-4 grid grid-cols-1 gap-2 [&>*]:min-w-0">
-              {result.dates.map((d) => (
-                <div key={d.key} className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-border pb-2">
-                  <dt className="text-base text-soft">{keepWhole(d.label)}</dt>{" "}
-                  <dd className="font-mono text-base font-bold">{longDate(d.on)}</dd>
-                </div>
+          {result ? (
+            <>
+            {result.dates.length ? (
+              <dl className="mt-4 grid grid-cols-1 gap-2 [&>*]:min-w-0">
+                {result.dates.map((d) => (
+                  <div key={d.key} className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-border pb-2">
+                    <dt className="text-base text-soft">{keepWhole(d.label)}</dt>{" "}
+                    <dd className="font-mono text-base font-bold">{longDate(d.on)}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}{" "}
+            <ul className="mt-5 grid grid-cols-1 gap-3 [&>*]:min-w-0">
+              {result.findings.map((f) => (
+                <Fragment key={f.key}>
+                  {" "}
+                  <FindingRow f={f} />
+                </Fragment>
               ))}
-            </dl>
-          ) : null}{" "}
-          <ul className="mt-5 grid grid-cols-1 gap-3 [&>*]:min-w-0">
-            {result.findings.map((f) => (
-              <Fragment key={f.key}>
-                {" "}
-                <FindingRow f={f} />
-              </Fragment>
-            ))}
-          </ul>{" "}
-          <h3 className="mt-8 font-heading text-xl font-bold">What to do next</h3>{" "}
-          <ol className="mt-3 list-decimal space-y-3 pl-6 text-base leading-relaxed">
-            {result.steps.map((s) => (
-              <Fragment key={s.text}>
-                {" "}
-                <li>
-                  {keepWhole(s.text)}{" "}
-                  {s.href ? (
-                    s.href.startsWith("/") ? (
-                      <Link href={s.href} className="link inline-flex min-h-11 items-center gap-1">
-                        {s.linkText}
-                        <ArrowRightIcon className="size-4" aria-hidden="true" />
-                      </Link>
-                    ) : (
-                      <a href={s.href} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center gap-1">
-                        {s.linkText}
-                        <ArrowSquareOutIcon className="size-4" aria-hidden="true" />
-                        <span className="sr-only"> (opens in a new tab)</span>
-                      </a>
-                    )
-                  ) : null}
-                </li>
-              </Fragment>
-            ))}
-          </ol>
+            </ul>{" "}
+            <h3 className="mt-8 font-heading text-xl font-bold">What to do next</h3>{" "}
+            <ol className="mt-3 list-decimal space-y-3 pl-6 text-base leading-relaxed">
+              {result.steps.map((s) => (
+                <Fragment key={s.text}>
+                  {" "}
+                  <li>
+                    {keepWhole(s.text)}{" "}
+                    {s.href ? (
+                      s.href.startsWith("/") ? (
+                        <Link href={s.href} className="link inline-flex min-h-11 items-center gap-1">
+                          {s.linkText}
+                          <ArrowRightIcon className="size-4" aria-hidden="true" />
+                        </Link>
+                      ) : (
+                        <a href={s.href} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center gap-1">
+                          {s.linkText}
+                          <ArrowSquareOutIcon className="size-4" aria-hidden="true" />
+                          <span className="sr-only"> (opens in a new tab)</span>
+                        </a>
+                      )
+                    ) : null}
+                  </li>
+                </Fragment>
+              ))}
+            </ol>
+            </>
+          ) : (
+            <p className="mt-4 text-base leading-relaxed text-soft">Answer the questions about your case to see what happens to it.</p>
+          )}
         </section>
       </div>
     </div>

@@ -198,7 +198,7 @@ export function CaseEstimatePanel({
           {est.modelLabel}: {est.basis} Source: {est.source}
         </p>{" "}
         {est.stage ? (
-          <p>Adjusted for the case&apos;s stage: the date follows the case that {est.stage.percentile} in 100 of its filing month were decided before.</p>
+          <p>Adjusted for the case&apos;s stage: it&apos;s the day by which {est.stage.percentile} in 100 cases from its filing month are decided.</p>
         ) : null}{" "}
         {est.caveats.map((c) => (
           <Fragment key={c}>
