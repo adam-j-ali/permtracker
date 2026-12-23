@@ -40,7 +40,7 @@ type FilterOption = "all" | "active" | "completed" | CaseStatus;
 
 const sortOptions: SelectOption[] = [
   { value: "name", label: "Name (A-Z)" },
-  { value: "status", label: "Status" },
+  { value: "status", label: "Stage" },
   { value: "date", label: "Date (newest first)" },
 ];
 

@@ -1560,7 +1560,7 @@ export const update = mutation({
         await noticeOwnChange(ctx, {
           ...notice,
           type: "status_change",
-          title: "Case status updated",
+          title: "Stage updated",
           message: `${sentenceStart(caseLabel)} moved from ${formatCaseStatus(oldDoc!.caseStatus)} to ${formatCaseStatus(actualNewCaseStatus)}.`,
           priority: "normal",
         });
@@ -2177,7 +2177,7 @@ export const bulkUpdateStatus = mutation({
               userId: oldDoc.userId,
               caseId: id,
               type: "status_change",
-              title: "Case status updated",
+              title: "Stage updated",
               message: `${caseInSentence(oldDoc, "Your case")} moved from ${formatCaseStatus(oldDoc.caseStatus)} to ${formatCaseStatus(newStatus.caseStatus)}.`,
               priority: "normal",
             });

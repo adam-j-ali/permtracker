@@ -58,6 +58,13 @@ export function RoadStepEstimate({
       {rows.length > 0 ? (
         <>
           <StepDaysTable rows={rows} whose={theirs ? "Theirs" : "You"} caption={`${theirs ? "Their" : "Your"} days beside people's reports, from filing`} className="mt-1" />{" "}
+          {rows.map((x) =>
+            x.done ? (
+              <p key={x.name}>
+                <KeepWhole>{`At least ${x.done.percent}% of the ${formatInt(x.done.of)} finished ${x.who} people reported took fewer days than ${theirs ? "they've" : "you've"} waited so far${x.name.startsWith("Work") || x.name.startsWith("Travel") ? " since the I-485's filing" : ""}.`}</KeepWhole>{" "}
+              </p>
+            ) : null,
+          )}{" "}
           <p className="text-sm text-muted-foreground">
             <KeepWhole>{rows.map((x) => `${formatInt(x.n)} people's ${x.who}`).join(", ")}</KeepWhole>.{" "}
             <Link href="/green-card-timelines" className="link">

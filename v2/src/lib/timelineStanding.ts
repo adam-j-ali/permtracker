@@ -6,27 +6,30 @@
  */
 import { daysBetween } from "@convex/lib/perm";
 import { formatInt } from "@/lib/format";
+import { SHARE_MIN_PEOPLE, shareBeyond } from "@/lib/reportedSummary";
 import type { ReportedStep, StepFiguresPayload } from "@/lib/caseStepEstimates";
-
-/** A group needs this many people before a span is set against it. */
-const MIN_PEOPLE = 20;
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const day = (v: unknown): string | null => (typeof v === "string" && ISO.test(v) ? v : null);
 
+/**
+ * The verdict and the group it's out of. An outer quarter is given as a share from the buckets when that says at least
+ * as much as "three in four"; buckets too coarse for that keep the words.
+ */
 function verdict(days: number, r: ReportedStep): string {
-  if (r.p25 !== null && days < r.p25) return "faster than three in four";
-  if (r.p75 !== null && days > r.p75) return "slower than three in four";
-  if (r.median !== null && days <= r.median) return "a little faster than most";
-  return "a little slower than most";
+  const people = (n: number) => `the ${formatInt(n)} people who reported one`;
+  const outer = r.p25 !== null && days < r.p25 ? "faster" : r.p75 !== null && days > r.p75 ? "slower" : null;
+  if (!outer) return `a little ${r.median !== null && days <= r.median ? "faster" : "slower"} than most of ${people(r.n)}`;
+  const share = shareBeyond(r.bins, days, outer === "faster" ? "more" : "fewer");
+  return share && share.percent >= 75 ? `${outer} than at least ${share.percent}% of ${people(share.of)}` : `${outer} than three in four of ${people(r.n)}`;
 }
 
 function line(what: string, from: string | null, to: string | null, today: string, r: ReportedStep | null | undefined): string | null {
-  if (!from || !r || r.median === null || r.n < MIN_PEOPLE) return null;
+  if (!from || !r || r.median === null || r.n < SHARE_MIN_PEOPLE) return null;
   if (to) {
     const days = daysBetween(from, to);
     if (days < 0) return null;
-    return `Your ${what} took ${formatInt(days)} days: ${verdict(days, r)} of the ${formatInt(r.n)} people who reported one (half took ${formatInt(r.median)} days or less).`;
+    return `Your ${what} took ${formatInt(days)} days: ${verdict(days, r)} (half took ${formatInt(r.median)} days or less).`;
   }
   const so = daysBetween(from, today);
   if (so < 0) return null;

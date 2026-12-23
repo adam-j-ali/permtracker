@@ -21,7 +21,7 @@ import { i485PostedKey, i485PostedRow, petitionPostedKey, petitionPostedRow, typ
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import { readerToday } from "@/lib/readerToday";
-import { averageWords, windowText, withinWords, type ReportedBins } from "@/lib/reportedSummary";
+import { averageWords, shareBeyond, windowText, withinWords, type ReportedBins } from "@/lib/reportedSummary";
 import { SOURCE_VIEWS } from "@/lib/sourceView";
 import type { SourceKind } from "@/lib/sourceKind";
 
@@ -793,6 +793,8 @@ export interface StepDayRow {
   p75: number;
   n: number;
   who: string;
+  /** At least this percent of the `of` people were done in fewer days than the person has waited. */
+  done?: { percent: number; of: number };
 }
 
 const DAY_ROW_NAMES: Record<ReportedGroupStep, string> = {
@@ -813,7 +815,8 @@ export function stepDayRows(steps: readonly ReportedGroupStep[], figures: StepFi
     const g = reportedGroupOf(step, figures, c);
     const days = daysBetween(reportedFrom, today);
     if (!g || g.step.median === null || g.step.p75 === null || days < 0) return [];
-    return [{ name: DAY_ROW_NAMES[step], days, median: g.step.median, p75: g.step.p75, n: g.step.n, who: g.who }];
+    const done = shareBeyond(g.step.bins, days, "fewer");
+    return [{ name: DAY_ROW_NAMES[step], days, median: g.step.median, p75: g.step.p75, n: g.step.n, who: g.who, ...(done && done.percent > 0 ? { done } : {}) }];
   });
 }
 
