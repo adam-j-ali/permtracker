@@ -40,6 +40,7 @@ export const TOOL_ICONS: Record<string, PhosphorIcon> = {
   uscisFilingCharts: CalendarIcon,
   consulates: GlobeHemisphereWestIcon,
   reportedTimelines: UsersThreeIcon,
+  timesAtPlace: BuildingsIcon,
   estimateAccuracy: TargetIcon,
   myRoad: PathIcon,
 
@@ -165,6 +166,7 @@ export const TOOL_DISPLAY_NAMES: Record<string, string> = {
   uscisFilingCharts: "USCIS's filing chart",
   consulates: 'Consulates',
   reportedTimelines: 'Reported timelines',
+  timesAtPlace: 'Times at one place',
   estimateAccuracy: 'Estimate record',
   myRoad: 'Your road',
 
@@ -234,6 +236,7 @@ export const TOOL_LOADING_MESSAGES: Record<string, string> = {
   uscisFilingCharts: "Reading USCIS's filing chart notice...",
   consulates: "Reading State's consulate figures...",
   reportedTimelines: 'Reading the reported timelines...',
+  timesAtPlace: 'Reading the times there...',
   estimateAccuracy: "Reading the estimates' record...",
   myRoad: 'Reading your home page...',
 

@@ -27,7 +27,23 @@ const people = (n: number) => `${formatInt(n)} ${n === 1 ? "person" : "people"}`
  * standing figures (the last 6 months, or 12); a picked time frame is counted from the place's listed cases. A step
  * with too few cases, or none, is named under the table, never given a figure and never left out unsaid.
  */
-export function PlaceSteps({ place, rows, today, caption, shareHref }: { place: string; rows: PlaceRow[]; today: string; caption: string; shareHref: string }) {
+export function PlaceSteps({
+  place,
+  rows,
+  today,
+  caption,
+  shareHref,
+  frames = true,
+}: {
+  place: string;
+  rows: PlaceRow[];
+  today: string;
+  caption: string;
+  /** Where a reader adds their own dates; left out where the page has its own way. */
+  shareHref?: string;
+  /** Whether a time frame can be picked: only a place's employment-based cases are kept day by day. */
+  frames?: boolean;
+}) {
   const [time, setTime] = useState<TimeFrame | null>(null);
   const got = usePublicQuery<Record<string, PlaceFigure>>(
     time ? `/api/place-steps?${new URLSearchParams({ place, time: timeFrameKey(time) })}` : "skip",
@@ -38,9 +54,11 @@ export function PlaceSteps({ place, rows, today, caption, shareHref }: { place: 
   const none = shown.filter((r) => r.n === 0);
   return (
     <div className="max-w-3xl">
-      <div role="group" aria-label="Pick the time frame" className="flex flex-wrap items-end gap-3">
-        <TimeFrameBoxes<TimeFrame | null> value={time} onChange={setTime} today={today} earliest={EARLIEST} usual="Recent" />
-      </div>{" "}
+      {frames ? (
+        <div role="group" aria-label="Pick the time frame" className="flex flex-wrap items-end gap-3">
+          <TimeFrameBoxes<TimeFrame | null> value={time} onChange={setTime} today={today} earliest={EARLIEST} usual="Recent" />
+        </div>
+      ) : null}{" "}
       <div aria-live="polite">
         {time && got.failed ? (
           <RequestFailed what="That time frame's figures" failure={got.failure} onRetry={got.retry} />
@@ -102,9 +120,11 @@ export function PlaceSteps({ place, rows, today, caption, shareHref }: { place: 
       </div>{" "}
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
         {`People's own reports. ${time ? "A picked time frame counts the listed cases that finished a step in it." : "Recent means the last 6 months, or 12 where marked."} `}
-        <Link href={shareHref} className="link inline-flex min-h-11 items-center">
-          Add your dates
-        </Link>
+        {shareHref ? (
+          <Link href={shareHref} className="link inline-flex min-h-11 items-center">
+            Add your dates
+          </Link>
+        ) : null}
       </p>
     </div>
   );

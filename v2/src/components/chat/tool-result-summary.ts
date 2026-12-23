@@ -88,6 +88,7 @@ export function summarizeToolResult(tool: string, result?: string): string {
       case 'uscisFilingCharts':
       case 'consulates':
       case 'reportedTimelines':
+      case 'timesAtPlace':
       case 'estimateAccuracy':
       case 'myRoad': {
         // The read's own words when it found nothing; otherwise its source and the date it's true for.

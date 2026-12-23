@@ -1,6 +1,6 @@
 /**
  * The one thing to do now on the person's own road, shown at the top of their home ("To do now"). The soonest deadline
- * first: a request for information or evidence by its due day, filing the I-140 before the PERM certification runs out
+ * first: a request for information or evidence, or DOL's audit, by its due day, filing the I-140 before the PERM certification runs out
  * (calculateI140FilingDeadline, the one rule), or asking for a denied PERM to be reviewed within its 30 days
  * (denialReviewDeadline, the one rule). With no deadline: asking USCIS about a case once it's outside normal processing
  * (caseInquiry's answer), then filing the I-485 once the priority date is current. Nothing when there's nothing to do.
@@ -9,6 +9,7 @@
  */
 import { i539AnswerDue } from "@convex/lib/i539";
 import { calculateI140FilingDeadline, daysBetween, denialReviewDeadline, greenCardPathOf, RFE_FORM_WORDS, rfeFormOf } from "@convex/lib/perm";
+import { auditAsOne, openAudit } from "@convex/lib/perm/deadlines/auditAnswer";
 import { longDate } from "@convex/lib/months";
 
 import type { StepInquiry } from "@/lib/caseInquiry";
@@ -25,6 +26,9 @@ type Entry = { form?: string | null; responseDueDate?: string | null; responseSu
 /** The parts of the person's own case the action reads. */
 export interface DoNowCase {
   _id: string;
+  eta9089AuditDate?: string | null;
+  eta9089AuditDueDate?: string | null;
+  eta9089AuditResponseDate?: string | null;
   eta9089CertificationDate?: string | null;
   eta9089DenialDate?: string | null;
   eta9089ReconsiderationDate?: string | null;
@@ -65,7 +69,10 @@ export function roadDeadlines(c: Omit<DoNowCase, "_id">, today: string): RoadDea
       if (due && !e.responseSubmittedDate && due >= today) deadlines.push({ due, what: what(e) });
     }
   };
-  open(c.rfiEntries, () => "Answer DOL's request for information");
+  // DOL's audit, by the one rule (openAudit): a letter also logged as a request is said once, as the audit.
+  const audit = openAudit(c as Parameters<typeof openAudit>[0], today);
+  if (audit && audit.due >= today) deadlines.push({ due: audit.due, what: "Your employer has to answer DOL's audit" });
+  open(auditAsOne(c as Parameters<typeof auditAsOne>[0]).rfiEntries as readonly Entry[] | undefined, () => "Answer DOL's request for information");
   open(c.rfeEntries, (e) => {
     const form = rfeFormOf(e);
     return form === "I-140" ? "Answer USCIS's request for evidence" : `Answer USCIS's request for evidence on your ${RFE_FORM_WORDS[form]}`;

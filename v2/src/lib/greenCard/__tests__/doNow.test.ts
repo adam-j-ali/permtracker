@@ -87,3 +87,27 @@ describe("To do now: the one thing to do on the person's own road", () => {
     expect(roadDeadlines({ ...denied, eta9089CertificationDate: "2026-12-12", i140FilingDate: "2026-12-13" }, TODAY)).toEqual([]);
   });
 });
+
+describe("DOL's audit, read as the rest of the app reads it (openAudit)", () => {
+  const audited = { _id: "c1", eta9089AuditDate: "2026-12-01" };
+
+  it("names the answer's day: 30 days from the letter, or the day typed", () => {
+    expect(roadDeadlines(audited, TODAY)).toEqual([{ due: "2026-12-31", what: "Your employer has to answer DOL's audit" }]);
+    expect(doNowOf({ ...audited, eta9089AuditDueDate: "2027-01-20" }, TODAY, [], false)?.label).toBe("Your employer has to answer DOL's audit by January 20, 2027, in 37 days");
+  });
+
+  it("says a letter also logged as a request once, and keeps another request beside it", () => {
+    const same = { ...audited, rfiEntries: [{ responseDueDate: "2026-12-31" }, { responseDueDate: "2026-12-20" }] };
+    expect(roadDeadlines(same, TODAY).map((d) => [d.due, d.what])).toEqual([
+      ["2026-12-20", "Answer DOL's request for information"],
+      ["2026-12-31", "Your employer has to answer DOL's audit"],
+    ]);
+  });
+
+  it("goes once it's answered, on either entry, once DOL decided, and once the day passed", () => {
+    expect(roadDeadlines({ ...audited, eta9089AuditResponseDate: "2026-12-10" }, TODAY)).toEqual([]);
+    expect(roadDeadlines({ ...audited, rfiEntries: [{ responseDueDate: "2026-12-31", responseSubmittedDate: "2026-12-09" }] }, TODAY)).toEqual([]);
+    expect(roadDeadlines({ ...audited, eta9089CertificationDate: "2026-12-12", i140FilingDate: "2026-12-13" }, TODAY)).toEqual([]);
+    expect(roadDeadlines({ ...audited, eta9089AuditDate: "2026-11-01" }, TODAY)).toEqual([]);
+  });
+});

@@ -13,13 +13,14 @@ import { PremiumRequests } from "@/components/uscis/PremiumRequests";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
 import { getPremiumRequests } from "@/lib/db/uscisQuarterly";
+import { getSamplePremium } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatDollars, formatInt, formatShareOf } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { FEE_SCHEDULE } from "@/lib/perm";
 import { PREMIUM_GUIDE, PREMIUM_PAGE_FAQS, PREMIUM_ROWS } from "@/lib/premiumPage";
-import { DHS_PREMIUM_REFUNDS } from "@/lib/premiumSample";
+import { DHS_PREMIUM_REFUNDS, premiumMeasured, premiumReallyTakes } from "@/lib/premiumSample";
 import { SITE_URL } from "@/lib/constants/site";
 import { softFail } from "@/lib/softRead";
 import { packPremium } from "@/lib/uscisLoads";
@@ -68,6 +69,13 @@ export default async function PremiumProcessingPage() {
   const total = DHS_PREMIUM_REFUNDS.total;
   const requests = packPremium(await getPremiumRequests().catch(softFail("premium-processing.getPremiumRequests", [])));
   const newest = requests.at(-1);
+  // What our sample measured, on the form's first card: USCIS's page never says which kind an I-129 or I-140 is.
+  const sample = await getSamplePremium().catch(softFail("premium-processing.getSamplePremium", null));
+  const firstOf = new Set(PREMIUM_ROWS.filter((r, i, all) => all.findIndex((x) => x.form === r.form) === i).map((r) => r.key));
+  const measuredOf = (r: (typeof PREMIUM_ROWS)[number]) => (firstOf.has(r.key) ? premiumMeasured(sample, r.form) : null);
+  const anyMeasured = PREMIUM_ROWS.some((r) => measuredOf(r) !== null);
+  const really = premiumReallyTakes(sample);
+  const faqs = [...(really ? [really] : []), ...PREMIUM_PAGE_FAQS];
   // One line for a group chat, about the I-140, the petition most readers here file. DHS's count is of refunds, which
   // isn't the same as every case acted on in time, so the line says what was counted.
   const i140 = PREMIUM_ROWS.find((r) => r.key === "i140")!;
@@ -80,7 +88,7 @@ export default async function PremiumProcessingPage() {
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={breadcrumbSchema(PATH, NAME)} />
-      <JsonLdScript schema={getFAQPageSchema([...PREMIUM_PAGE_FAQS])} />
+      <JsonLdScript schema={getFAQPageSchema(faqs)} />
       <header>
         <h1 className={PAGE_TITLE}>{NAME}</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
@@ -90,7 +98,7 @@ export default async function PremiumProcessingPage() {
         </p>
       </header>{" "}
       <ul aria-label="Premium processing by form" className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {PREMIUM_ROWS.map((r) => (
+        {PREMIUM_ROWS.map((r) => ({ r, measured: measuredOf(r) })).map(({ r, measured }) => (
           <li key={r.key} className="object flex min-w-0 flex-col p-5">
             <h2 className="font-heading text-lg font-bold">{keepWhole(r.name)}</h2>{" "}
             <p className="mt-1 text-sm text-soft">{keepWhole(r.who)}</p>{" "}
@@ -98,6 +106,15 @@ export default async function PremiumProcessingPage() {
               {r.days} <span className="text-base font-semibold">business days</span>
             </p>{" "}
             <dl className="mt-3 space-y-2 text-base">
+              {measured ? (
+                <div className="border-t-2 border-border pt-2">
+                  <dt>Usually decided in</dt>{" "}
+                  <dd className="font-semibold">
+                    {measured.decided}
+                    {measured.onTime ? <span className="block text-sm font-normal text-soft">{`USCIS acted in time on ${measured.onTime}`}</span> : null}
+                  </dd>
+                </div>
+              ) : null}{" "}
               <div className="flex flex-wrap justify-between gap-x-3 border-t-2 border-border pt-2">
                 <dt>Fee</dt> <dd className="font-semibold tabular-nums">{formatDollars(r.fee)}</dd>
               </div>{" "}
@@ -123,7 +140,7 @@ export default async function PremiumProcessingPage() {
         <a href={FEE_SCHEDULE.source} {...outside} className="link">
           USCIS&apos;s fee schedule
         </a>
-        {`, edition ${FEE_SCHEDULE.edition}, read ${formatAsOf(FEE_SCHEDULE.i907ReadIso)}. The premium fee comes on top of the form's own fee, and USCIS can pause the service for a form, so check its page before you pay.`}
+        {`, edition ${FEE_SCHEDULE.edition}, read ${formatAsOf(FEE_SCHEDULE.i907ReadIso)}. The premium fee comes on top of the form's own fee, and USCIS can pause the service for a form, so check its page before you pay.${anyMeasured && sample ? ` How long a decision usually takes is from our sample of USCIS's case status page, read ${longDate(sample.as_of)}, and counts every premium petition on that form together.` : ""}`}
       </p>{" "}
       <ShareLine
         quiet
@@ -205,7 +222,7 @@ export default async function PremiumProcessingPage() {
         <h2 id="faq-h" className="font-heading text-2xl font-bold">
           Questions
         </h2>{" "}
-        <FaqList items={[...PREMIUM_PAGE_FAQS]} />
+        <FaqList items={faqs} />
       </section>{" "}
       <DataProvenance datasets={["uscis-posted-times", ...(newest ? (["uscis-i907-premium"] as const) : [])]} />
     </div>

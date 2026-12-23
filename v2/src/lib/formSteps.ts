@@ -1,0 +1,42 @@
+/**
+ * Which of the steps people report belong to each USCIS form: the form's page, a case's own card and the assistant all
+ * read this one list, so "how long at this office for the I-485" is the same steps everywhere.
+ */
+
+/** The steps people report for each form, from the hourly build's summary (scripts/lib_reported_summary.py). */
+export const FORM_STEPS: Readonly<Record<string, readonly string[]>> = {
+  "I-140": ["cert-to-i140", "i140-premium", "i140-regular", "i140-premium-niw", "i140-regular-niw", "i140-rfe"],
+  "I-485": ["i485-bio", "i485-ead", "i485-ap", "i485-office", "i485-notice", "i485-interview", "notice-interview", "i485-gc", "office-gc", "interview-gc", "gc-card"],
+  "I-765": ["i485-ead"],
+  "I-131": ["i485-ap"],
+  "I-129": ["lca-h1b", "h1b-premium", "h1b-regular"],
+  // Family steps: read from the family summary, never set against employment-based people's reports.
+  "I-130": ["i130", "i130-nvc"],
+};
+
+/** Figures beside the case (the summary's `side`) a form's page draws after its steps, once each has enough cases. */
+export const FORM_SIDE: Readonly<Partial<Record<string, readonly string[]>>> = {
+  "I-485": ["i485j"],
+  "I-765": ["opt-premium", "opt-regular", "opt-card", "stem-premium", "stem-regular", "stem-card", "h4-ead-together", "h4-ead-alone"],
+  "I-539": ["i539-visitor", "i539-student-premium", "i539-student-regular", "i539-l2", "h4-i539"],
+};
+
+/** Steps a form's page lists place by place beside those above: an I-140 kind of premium, and each form's evidence requests. */
+export const FORM_PLACE_STEPS: Readonly<Partial<Record<string, readonly string[]>>> = {
+  "I-140": [
+    ...["perm", "niw"].flatMap((k) => ["with", "after", "yes", "none"].map((t) => `i140-${t}-${k}`)),
+    "rfe-answer",
+    "rfe-decision",
+  ],
+  "I-485": ["i485-rfe-answer", "i485-rfe-decision"],
+};
+
+/** The forms whose reported steps are family-based people's own (the build's "family" summary). */
+export const FAMILY_FORMS: ReadonlySet<string> = new Set(["I-130"]);
+
+/** Every step a form's own places can time: its steps, the figures beside them and its evidence requests. */
+export const placeStepsOf = (form: string): string[] => [
+  ...(FORM_STEPS[form] ?? []),
+  ...(FORM_SIDE[form] ?? []),
+  ...(FORM_PLACE_STEPS[form] ?? []),
+];

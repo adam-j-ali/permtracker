@@ -17,6 +17,7 @@ import type { Doc } from "./_generated/dataModel";
 import { getCurrentUserIdOrNull } from "./lib/auth";
 import { readUserCases } from "./lib/userCases";
 import { withoutCourtDetails } from "./lib/courtHearings";
+import { shownProgress } from "./lib/perm/statusCalculation";
 import { dayInZone } from "./lib/time";
 import { buildDeadlineInput, extractActiveDeadlines, isI751DeadlineType, isN400DeadlineType, isOptDeadlineType, isPersonalDocDeadlineType, type LooseDeadlineCaseData } from "./lib/perm/deadlines";
 import { isWorkVisaDetailDeadline } from "./lib/workVisaDetails";
@@ -309,10 +310,10 @@ export const queryCases = query({
       );
     }
 
-    // Apply progressStatus filter
+    // Apply progressStatus filter: the progress the case's card shows (shownProgress), never a second rule
     if (args.progressStatus !== undefined) {
       filteredCases = filteredCases.filter(
-        (c) => c.progressStatus === args.progressStatus
+        (c) => shownProgress(c, todayISO).progressStatus === args.progressStatus
       );
     }
 
@@ -444,9 +445,13 @@ export const queryCases = query({
       ];
     }
 
-    const projectedCases = limitedCases.map((c) =>
-      projectFields(c, fieldsToProject, returnAllFields)
-    );
+    // The answer names the same progress the filter and the card go by.
+    const projectedCases = limitedCases.map((c) => {
+      const out = projectFields(c, fieldsToProject, returnAllFields);
+      if (!("progressStatus" in out)) return out;
+      const { progressStatus, underAudit } = shownProgress(c, todayISO);
+      return { ...out, progressStatus, ...(underAudit ? { underAudit } : {}) };
+    });
 
     return {
       cases: projectedCases,

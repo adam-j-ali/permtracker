@@ -346,6 +346,37 @@ describe("queryCases", () => {
       expect(getCases(result)[0]!.employerName).toBe("Filed Case");
     });
 
+    it("filters by the progress a case's card shows: an open audit, and a waiting period stored as filed", async () => {
+      const t = createTestContext();
+      const asUser = await createAuthenticatedContext(t, "Test User");
+      const audited = { ...createCaseData({ employerName: "Audited Case", caseStatus: "eta9089", progressStatus: "under_review" }), eta9089FilingDate: "2025-03-03" };
+
+      await asUser.run(async (ctx) => {
+        await ctx.db.insert("cases", { ...audited, eta9089AuditDate: "2025-06-02", userId: asUser.userId });
+        await ctx.db.insert("cases", { ...audited, employerName: "Answered Case", eta9089AuditDate: "2025-06-02", eta9089AuditResponseDate: "2025-06-09", userId: asUser.userId });
+        await ctx.db.insert("cases", {
+          ...createCaseData({ employerName: "Waiting Case", caseStatus: "recruitment", progressStatus: "filed" }),
+          sundayAdFirstDate: "2025-05-04",
+          sundayAdSecondDate: "2025-05-11",
+          jobOrderStartDate: "2025-04-28",
+          jobOrderEndDate: "2025-05-30",
+          noticeOfFilingStartDate: "2025-05-05",
+          noticeOfFilingEndDate: "2025-05-19",
+          pwdFilingDate: "2024-10-01",
+          pwdDeterminationDate: "2025-04-01",
+          pwdExpirationDate: "2025-12-31",
+          userId: asUser.userId,
+        });
+      });
+      const named = async (progressStatus: "rfi_rfe" | "under_review" | "waiting_period" | "filed") =>
+        getCases(await asUser.query(api.chatCaseData.queryCases, { progressStatus })).map((c) => [c.employerName, c.progressStatus, c.underAudit]);
+
+      expect(await named("rfi_rfe")).toEqual([["Audited Case", "rfi_rfe", true]]);
+      expect(await named("under_review")).toEqual([["Answered Case", "under_review", undefined]]);
+      expect(await named("waiting_period")).toEqual([["Waiting Case", "waiting_period", undefined]]);
+      expect(await named("filed")).toEqual([]);
+    });
+
     it("filters by hasRfi (active RFI entries)", async () => {
       const t = createTestContext();
       const asUser = await createAuthenticatedContext(t, "Test User");

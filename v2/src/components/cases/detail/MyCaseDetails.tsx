@@ -31,6 +31,7 @@ import { extractStepSpans, type CaseWithDates } from "@/lib/timeline";
 import { InlineCaseTimeline } from "./InlineCaseTimeline";
 import { CaseNumberPost } from "@/components/consular/CaseNumberPost";
 import { RoadStepEstimate } from "./RoadStepEstimate";
+import { PlaceStepsForCase } from "./PlaceStepsForCase";
 import { StepEstimatesCard } from "./StepEstimatesCard";
 import { CardMailNote } from "./CardMailNote";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
@@ -1595,6 +1596,7 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
         {/* A consulate State says isn't holding immigrant visa interviews: where its cases go, and NVC's transfer form. */}
         <PostStatusNote slug={typeof caseData.consularPost === "string" ? caseData.consularPost : null} forCase />
         <ConsularInterviewEstimateCard caseData={caseData as never} />
+        <PlaceStepsForCase caseData={caseData} />
       </div>
     );
   }
@@ -1672,6 +1674,7 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
             </div>
           </details>
         ) : null}{" "}
+        {pending ? <PlaceStepsForCase caseData={caseData} /> : null}{" "}
         {href && office ? (
           <p className="text-base">
             <Link href={href} className="link inline-flex min-h-11 items-center gap-1 font-semibold">

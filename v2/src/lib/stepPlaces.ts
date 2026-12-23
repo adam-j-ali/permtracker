@@ -17,6 +17,8 @@ export interface PlaceRow {
   /** The middle wait and the days nine in ten took or less; null under the floor. */
   median: number | null;
   p90: number | null;
+  /** The days the figure was counted over; null under the floor. */
+  windowDays?: number | null;
 }
 
 export interface PlacedStep {
@@ -39,6 +41,49 @@ export function parseStepPlaces(body: string | null | undefined): StepPlaces | n
   } catch {
     return null;
   }
+}
+
+/**
+ * Whether a case shows what people report at its saved consulate. Off until the Privacy Policy says so: today it says
+ * the consulate is used "only to estimate when your interview should be scheduled"
+ * (policy-covers-switches.test.ts holds this to that text). The field office is covered already.
+ */
+export const CASE_CONSULATE_STEPS_OPEN: boolean = false;
+
+/** One step's stored figure at one place, as a case's card and the assistant read it. */
+export interface StepAt {
+  id: string;
+  label: string;
+  n: number;
+  median: number | null;
+  p90: number | null;
+  windowDays: number | null;
+}
+
+/**
+ * Every step people reported at one place, from the stored figures. A consulate's are kept over every visa category, so
+ * they're read from the one list whatever the case's basis.
+ */
+export function stepsAt(data: StepPlaces, place: { kind: PlaceRow["kind"]; code: string }, basis: "employment" | "family"): StepAt[] {
+  return data[place.kind === "post" ? "employment" : basis].flatMap(({ id, label, places }) =>
+    places
+      .filter((p) => p.kind === place.kind && p.code === place.code)
+      .map((p) => ({ id, label, n: p.n, median: p.median, p90: p.p90, windowDays: p.windowDays ?? null })),
+  );
+}
+
+/** What /api/place-steps answers with no time frame picked: one place's stored figures. */
+export interface PlaceStanding {
+  today: string;
+  steps: StepAt[];
+}
+
+/** A place as an address names it: "office:SFR", "center:NSC", "post:mumbai"; null for anything else. */
+export function placeFromKey(key: string): { kind: PlaceRow["kind"]; code: string } | null {
+  const [kind, code = "", ...rest] = key.slice(0, 130).split(":");
+  if (rest.length) return null;
+  if (kind === "office" || kind === "center") return /^[A-Z]{3}$/.test(code) ? { kind, code } : null;
+  return kind === "post" && /^[a-z0-9][a-z0-9-]{0,119}$/.test(code) ? { kind, code } : null;
 }
 
 export interface PlaceName {
