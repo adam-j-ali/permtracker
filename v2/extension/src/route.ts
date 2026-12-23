@@ -8,6 +8,9 @@
  *   gets the lookup box's own sentence (`describeTypedReceipt`), an A-number its own;
  * - a receipt block, online or paper: `blockFromInput`, the block pages' rule;
  * - words with "immigration court" in them ("Miami immigration court"): that court's figures;
+ * - a USCIS form alone ("I-130"), a field office or service center ("Hartford field office"), a consulate ("Mumbai
+ *   consulate"), a job's wage ("software developer wage in Austin") or a premium clock ("premium I-140"): the figures
+ *   the Telegram bot gives for the same words. Each needs its own word, so an employer's name is never taken for one;
  * - anything else of 2 to 120 characters: an employer's name, for the employer lookup.
  */
 import { normaliseRecordCaseNumber, type FlagProgram } from "../../src/lib/flagCaseNumber";
@@ -20,13 +23,41 @@ export type Routed =
   | { kind: "receipt"; receipt: string; decoded: DecodedReceipt; block: string | null }
   | { kind: "block"; block: string }
   | { kind: "court"; name: string }
+  | { kind: "figures"; about: "office" | "consulate" | "wages" | "premium"; words: string }
   | { kind: "employer"; name: string }
   | { kind: "invalid"; message: string };
+
+/** What premium processing is sold for, with the day a clock began after it when one is typed. */
+const PREMIUM_FOR = String.raw`(?:i-?(?:129|140|539|765)|niw|eb-?[123][abc]?|h-?[123][ab]?1?|[loreq]-?\d[ab]?|p-?\d|opt|stem(?: opt)?)(?: \d{4}-\d{2}-\d{2})?`;
+const PREMIUM_AFTER = new RegExp(`^premium(?: processing)?(?: for)?(?: an?)? (${PREMIUM_FOR})$`, "i");
+const PREMIUM_BEFORE = new RegExp(`^(${PREMIUM_FOR}) premium(?: processing)?$`, "i");
+
+/** The words of a figure asked for by name, or null: each kind needs its own word beside the name. */
+function figuresAsked(text: string): Extract<Routed, { kind: "figures" }> | null {
+  const as = (about: Extract<Routed, { kind: "figures" }>["about"], words: string | undefined) =>
+    words ? ({ kind: "figures", about, words: words.trim() } as const) : null;
+  const premium = PREMIUM_AFTER.exec(text) ?? PREMIUM_BEFORE.exec(text);
+  if (premium) return as("premium", premium[1]);
+  // A form number alone, or with "time": the time USCIS posts for it.
+  const form = /^((?:I-\d{3}[A-Z]?)|(?:N-\d{3}))(?: (?:processing )?times?)?$/i.exec(text);
+  if (form) return as("office", form[1]!.toUpperCase());
+  if (/^(?:nebraska|texas|california|vermont|potomac) service center$|^national benefits center$/i.test(text)) return as("office", text);
+  const office = /^(.+?) (?:uscis )?field office$/i.exec(text) ?? /^(?:uscis )?field office in (.+)$/i.exec(text);
+  if (office) return as("office", office[1]);
+  const post = /^(?:the )?(?:us )?(?:consulate|embassy) (?:in|at) (.+)$/i.exec(text) ?? /^(.+?) (?:us )?(?:consulate|embassy)$/i.exec(text);
+  if (post) return as("consulate", post[1]);
+  const wage = /^(?:prevailing )?wages? (?:levels? )?(?:for )?(?:an? )?(.+) in (.+)$/i.exec(text) ?? /^(.+?) (?:prevailing )?wages?(?: levels?)? in (.+)$/i.exec(text);
+  if (wage) return as("wages", `${wage[1]} in ${wage[2]}`);
+  return null;
+}
 
 export function routeQuery(input: string): Routed {
   const text = input.replace(/\s+/g, " ").trim();
   if (text === "") return { kind: "empty" };
   if (text.length > 120) return { kind: "invalid", message: "That's longer than any case number or employer name." };
+
+  const figures = figuresAsked(text);
+  if (figures) return figures;
 
   const ref = text.length <= 40 ? normaliseRecordCaseNumber(text) : null;
   if (ref) return { kind: "case", number: ref.caseNumber, program: ref.program };

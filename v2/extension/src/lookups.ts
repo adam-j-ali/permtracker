@@ -9,17 +9,20 @@
  *   account's daily share; otherwise that status is on the receipt page;
  * - an employer: GET /v1/lookup/employer, the job-posting panel's lookup, cached for six hours (lookup.ts);
  * - a bulletin line: GET /api/extension/bulletin;
- * - an immigration court, named with those words: GET /api/extension/court.
+ * - an immigration court, named with those words: GET /api/extension/court;
+ * - an office, a form, a consulate, a job's wage or a premium clock, by name: GET /api/extension/figures.
  */
 import {
   blockView,
   bulletinView,
   caseView,
   courtView,
+  figuresView,
   parseBlock,
   parseBulletin,
   parseCase,
   parseCourt,
+  parseFigures,
   parseTypedReceipt,
   receiptView,
   typedReceiptView,
@@ -107,6 +110,10 @@ export function createLookups(deps: {
       case "court": {
         const r = await getJson(deps.fetch, `/api/extension/court?${new URLSearchParams({ name: routed.name })}`, parseCourt, opts);
         return r.ok ? { ok: true, view: courtView(r.data, r.meta), blocks: r.view ?? null } : { ok: false, message: r.message };
+      }
+      case "figures": {
+        const r = await getJson(deps.fetch, `/api/extension/figures?${new URLSearchParams({ kind: routed.about, q: routed.words })}`, parseFigures, opts);
+        return r.ok ? { ok: true, view: figuresView(r.data, r.meta), blocks: r.view ?? null } : { ok: false, message: r.message };
       }
       case "employer": {
         const r = await employer(routed.name);
