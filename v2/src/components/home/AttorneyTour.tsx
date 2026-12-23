@@ -52,7 +52,7 @@ const SECTIONS: TourSection[] = [
     facts: [
       "Coloured by stage: wage determination, recruitment, ETA 9089, I-140",
       "Dates too close to tell apart share one numbered square",
-      "Three months to two years of deadlines, opened at today",
+      "Three months to four years of deadlines, opened at today",
     ],
     surface: "timeline",
     url: "permtracker.app/timeline",
@@ -65,9 +65,9 @@ const SECTIONS: TourSection[] = [
     lead: "Each case's stage, next deadline and days left, with filters, sorting, search and bulk actions.",
     facts: [
       WORK_VISA_CASES_OPEN
-        ? "Green card, H-1B, H-2A and H-2B cases, sorted by the next deadline unless you choose otherwise"
+        ? "Green card, H-1B, H-2A, H-2B and CW-1 cases, sorted by the next deadline unless you choose otherwise"
         : "Sorted by the next deadline unless you choose otherwise",
-      "Import cases from a JSON file, export to CSV or JSON",
+      "Import cases from a CSV or JSON file, export to CSV or JSON",
       "Calendar sync switched on or off per case",
     ],
     surface: "cases",
@@ -95,8 +95,8 @@ const SECTIONS: TourSection[] = [
         {
           id: "work-visa",
           short: "H-1B and H-2",
-          title: "H-1B, H-2A and H-2B too",
-          lead: "An H-1B, H-2A or H-2B case has its own page: what's ahead on it, and every date it holds.",
+          title: "H-1B, H-2A, H-2B and CW-1 too",
+          lead: "An H-1B, H-2A, H-2B or CW-1 case has its own page: what's ahead on it, and every date it holds.",
           facts: [
             "H-1B: the LCA, the petition and the six years",
             "H-2A and H-2B: the job order, DOL's certification and the petition",
@@ -223,12 +223,12 @@ function AssistantSection() {
           <h2 className="font-heading text-3xl font-bold leading-[1.05] tracking-[-0.02em] sm:text-4xl">Ask about your caseload</h2>{" "}
           <p className="mt-4 text-lg leading-relaxed text-soft">
             The assistant reads your cases and answers in plain words. It can update a case or sync a calendar, and asks
-            before it changes anything.
+            before it changes anything, unless you switch it to Auto.
           </p>{" "}
           <BandFacts
             facts={[
               "Finds cases by stage, deadline or employer",
-              "Asks first before every change",
+              "Asks first, unless you choose Auto",
               "Says plainly that it isn't legal advice",
             ]}
           />{" "}
