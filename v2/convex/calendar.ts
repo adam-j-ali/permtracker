@@ -9,7 +9,7 @@
 
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { readUserCases } from "./lib/userCases";
 import {
@@ -60,6 +60,8 @@ interface CalendarEventData extends CaseDeadlineDates, CaseGreenCardDates, CaseP
   positionTitle: string;
   caseStatus: CaseStatus;
   progressStatus: ProgressStatus;
+  caseType?: Doc<"cases">["caseType"];
+  caseBasis?: Doc<"cases">["caseBasis"];
   // RFI/RFE entries
   rfiEntries: CalendarRfiRfeEntry[];
   rfeEntries: CalendarRfiRfeEntry[];
