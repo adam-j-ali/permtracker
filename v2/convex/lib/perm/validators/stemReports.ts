@@ -1,7 +1,7 @@
 import { STEM_REPORT_FIELDS, STEM_REPORT_LABELS, type StemReportField } from '../../stemReports';
 import type { ValidationIssue, ValidationResult } from '../types';
 import { createValidationResult } from '../types';
-import { error } from '../utils/validation';
+import { error, inWords } from '../utils/validation';
 import { isCalendarDay } from './dates';
 
 /**
@@ -21,7 +21,7 @@ export function validateStemReports(c: Partial<Record<StemReportField | 'optStar
     const issue = (message: string) => errors.push(error('V-STEM-02', field, `${STEM_REPORT_LABELS[field]}: ${message}`));
     if (!isCalendarDay(value)) issue(`${value} isn't a real day. Use a date like 2026-03-15.`);
     else if (value > today) issue(`that day hasn't come yet (${value}). Add it once it's done.`);
-    else if (field !== 'optTrainingPlanDate' && c.optStartDate && value < c.optStartDate) issue(`it can't come before your STEM extension starts (${c.optStartDate}).`);
+    else if (field !== 'optTrainingPlanDate' && c.optStartDate && value < c.optStartDate) issue(`it can't come before your STEM extension starts (${inWords(c.optStartDate)}).`);
   }
   return createValidationResult(errors, []);
 }

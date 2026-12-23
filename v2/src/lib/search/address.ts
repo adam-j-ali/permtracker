@@ -19,6 +19,7 @@ import { shortDate, MONTH_ABBR } from "@convex/lib/months";
 import { PRESETS, type Preset } from "./compare";
 import { COURT_DIMS, COURT_KEYS, COURTS_PROGRAM, courtFilterLabel, EMPTY_COURT, type NameDim } from "./courts";
 import { EMPTY_RECORDS, filterWords, RECORD_SET_KEYS, recordKeys, recordSet, startRecords } from "./records";
+import { I140_CENTERS, PREMIUM_LABEL } from "./reportPlaces";
 import { GRAINS, type Grain } from "./periods";
 import { idOf, type Lens } from "./plan";
 import {
@@ -331,6 +332,8 @@ export const SEARCH_KEYS: ReadonlySet<string> = new Set([
   "changed_from", "changed_to", "changed_start", "changed_end", "sources", "sort", "order", "page", "per",
   // A USCIS receipt's own filters (Dec 9 2026).
   "form", "center", "block", "received", "received_from", "received_to", "received_day", "received_day_from", "received_day_to", "moved", "moved_from", "moved_to",
+  // A reported case's own filters (reportPlaces.ts).
+  "place", "i140_center", "premium",
   // How it's shown (readView).
   "view", "grain", "lens", "compare", "focus",
   // The immigration courts' grouping, filters and order (courts.ts).
@@ -464,6 +467,9 @@ export function chipsOf(q: SearchQuery, names: ChipNames): Chip[] {
   if (q.receivedFrom || q.receivedTo) add("received", `Received ${monthRangeWords(q.receivedFrom, q.receivedTo)}`, { receivedFrom: null, receivedTo: null });
   if (q.receivedDayFrom || q.receivedDayTo) add("received-day", `Received by USCIS ${rangeWords(q.receivedDayFrom, q.receivedDayTo)}`, { receivedDayFrom: null, receivedDayTo: null });
   if (q.movedFrom || q.movedTo) add("moved", `Status changed ${rangeWords(q.movedFrom, q.movedTo)}`, { movedFrom: null, movedTo: null });
+  if (q.place) add("place", `Reported at: ${q.place}`, { place: null });
+  for (const c of q.i140Centers) add(`i140-center:${c}`, `I-140 at the ${I140_CENTERS[c]} Service Center`, drop("i140Centers", c));
+  for (const p of q.premium) add(`premium:${p}`, PREMIUM_LABEL[p], drop("premium", p));
   for (const s of q.sources) add(`source:${s}`, `Source: ${SOURCE_LABEL[s]}`, { sources: q.sources.filter((x) => x !== s) });
   // The courts: taking the program off takes its filters with it; each filter's value comes off alone.
   if (q.court.on) add(`program:${COURTS_PROGRAM}`, COURTS_LABEL, { court: EMPTY_COURT });

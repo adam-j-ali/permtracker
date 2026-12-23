@@ -286,32 +286,38 @@ export const eraseDeletedCaseCopies = internalMutation({
   },
 });
 
-/** The words a person wrote or was sent, by table: what an old deletion row may still hold. */
-const DELETED_WORDS = {
-  notifications: ["title", "message"],
-  conversations: ["title", "summary"],
-  jobDescriptionTemplates: ["name", "description"],
-} as const;
+/**
+ * The words a person wrote or was sent, by table, and which of its older rows may still hold them: a deletion for each,
+ * and for a job description template its making and edits too.
+ */
+const LOGGED_WORDS = [
+  { table: "notifications", words: ["title", "message"], actions: ["delete"] },
+  { table: "conversations", words: ["title", "summary"], actions: ["delete"] },
+  { table: "jobDescriptionTemplates", words: ["name", "description"], actions: ["delete", "create", "update"] },
+] as const;
 
 /**
- * Takes the words out of the change log's older deletion rows. A deletion logs none now, so there's nothing for a
- * timer to do: it's run by hand. With no `approvedRows` it only counts, and with one it erases only while exactly that
- * many rows hold words, so what goes is what was approved. The row's who, when and other facts stay.
+ * Takes those words out of the change log. None are logged now, so there's nothing for a timer to do: it's run by hand.
+ * With no `approvedRows` it only counts, and with one it erases only while exactly that many rows hold words, so what
+ * goes is what was approved. The row's who and when, the field's name and every other fact stay.
  */
-export const eraseDeletedWords = internalMutation({
+export const eraseLoggedWords = internalMutation({
   args: { approvedRows: v.optional(v.number()) },
   handler: async (ctx, { approvedRows }) => {
     const byTable: Record<string, number> = {};
     const holding: { id: Id<"auditLogs">; changes: NonNullable<Doc<"auditLogs">["changes"]> }[] = [];
-    for (const [table, words] of Object.entries(DELETED_WORDS)) {
+    for (const { table, words, actions } of LOGGED_WORDS) {
       byTable[table] = 0;
-      for await (const row of ctx.db
-        .query("auditLogs")
-        .withIndex("by_table_action_erased_and_timestamp", (q) => q.eq("tableName", table).eq("action", "delete"))) {
-        const kept = (row.changes ?? []).filter((c) => !(words as readonly string[]).includes(c.field));
-        if (kept.length === (row.changes ?? []).length) continue;
-        byTable[table]++;
-        holding.push({ id: row._id, changes: kept });
+      for (const action of actions) {
+        for await (const row of ctx.db
+          .query("auditLogs")
+          .withIndex("by_table_action_erased_and_timestamp", (q) => q.eq("tableName", table).eq("action", action))) {
+          const said = (c: { field: string; oldValue?: string; newValue?: string }) =>
+            (words as readonly string[]).includes(c.field) && (c.oldValue !== undefined || c.newValue !== undefined);
+          if (!row.changes?.some(said)) continue;
+          byTable[table]++;
+          holding.push({ id: row._id, changes: row.changes.map((c) => (said(c) ? { field: c.field } : c)) });
+        }
       }
     }
     if (approvedRows === undefined) return { rows: holding.length, erased: 0, byTable };

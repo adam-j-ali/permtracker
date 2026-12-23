@@ -86,6 +86,9 @@ export interface SearchCase {
   movedOn?: string | null;
   checkedOn?: string | null;
   block?: string | null;
+  /** A reported case's own: the USCIS office or consulate it names, and whether a petition of it was premium ("yes", "no"). */
+  place?: string | null;
+  premium?: string | null;
 }
 
 export interface ListAnswer {

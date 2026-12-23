@@ -2777,6 +2777,7 @@ const FORM_WORDS: Record<string, string> = {
   "I-539": "Form I-539", "I-130": "Form I-130", NVC: "National Visa Center", "DS-260": "Consulate (Form DS-260)",
 };
 const PREMIUM_WORDS = { "with-filing": "Yes, with the filing", "after-filing": "Yes, added later", yes: "Yes, not said when", none: "No" };
+const CONSULATE_OUTCOMES = { issued: "Visa issued", refused: "Refused", "221g": "221(g)", pending: "Pending" };
 const DECISION_WORDS = { approved: "Approved", denied: "Denied", withdrawn: "Withdrawn", pending: "Pending" };
 /** Years a report's step can finish in, newest first. */
 const REPORT_YEARS = Object.fromEntries(Array.from({ length: 22 }, (_, i) => [String(2027 - i), String(2027 - i)]));
@@ -2845,7 +2846,7 @@ const REPORTED_CASES: RecordSet = {
     { key: "i140_rfe", label: "RFE on the I-140", kind: "choice", sql: "i140_rfe", choices: { rfe: "RFE", noid: "Notice of intent to deny", none: "None came" } },
     { key: "i140", label: "I-140 outcome", kind: "choice", sql: "i140_decision", choices: DECISION_WORDS },
     { key: "i485", label: "I-485 outcome", kind: "choice", sql: "i485_decision", choices: DECISION_WORDS },
-    { key: "consular", label: "Consulate outcome", kind: "choice", sql: "consular_outcome", choices: { issued: "Visa issued", refused: "Refused", "221g": "221(g)", pending: "Pending" } },
+    { key: "consular", label: "Consulate outcome", kind: "choice", sql: "consular_outcome", choices: CONSULATE_OUTCOMES },
     { key: "visa_available", label: "Visa available now", kind: "choice", sql: "visa_available", numeric: true, choices: YES_NO },
     ...(
       [
@@ -2915,9 +2916,72 @@ const REPORTED_CASES: RecordSet = {
     "A timeline shared on this site isn't a row here, since we never list its exact dates: it counts in the figures on the green card timelines page.",
 };
 
+const MONTH = /^\d{4}-\d{2}$/;
+/** A date's month and year, as choices a counts view groups by. */
+const monthAndYear = (key: string, label: string, sql: string): RecordField[] => [
+  { key: `${key}_month`, label: `${label}, by month`, kind: "choice", sql: `substr(${sql}, 1, 7)`, pattern: MONTH, none: "Month not said" },
+  { key: `${key}_year`, label: `${label}, by year`, kind: "choice", sql: `substr(${sql}, 1, 4)`, choices: REPORT_YEARS, none: "Year not said" },
+];
+/** Whole days between two of a report's dates: empty where one is missing, is a month alone, or comes first out of turn. */
+const waitSql = (from: string, to: string) =>
+  `(CASE WHEN julianday(${to}) >= julianday(${from}) THEN CAST(julianday(${to}) - julianday(${from}) AS INTEGER) END)`;
+
+/**
+ * The reported cases that reached a consulate, a row each, by the consulate's own steps. The same rows as
+ * REPORTED_CASES, so the same rule holds: a report made on a consulate's page here is never one of them, because the
+ * Privacy Policy says those never show singly (convex/consularReports.ts).
+ */
+const CONSULATE_REPORTS: RecordSet = {
+  key: "consulate-reports",
+  label: "Consulate interviews people report",
+  one: "consulate case",
+  many: "consulate cases",
+  shelf: REPORTS,
+  table: "reported_cases",
+  base:
+    "listed = 1 AND (post_name IS NOT NULL OR consular_scheduled IS NOT NULL OR consular_interview IS NOT NULL " +
+    "OR visa_issued IS NOT NULL OR consular_outcome IS NOT NULL)",
+  pending: REPORTED_CASES.pending,
+  fields: [
+    ...REPORTED_WHO.filter((f) => f.key !== "office" && f.key !== "center"),
+    { key: "outcome", label: "Outcome", kind: "choice", sql: "consular_outcome", choices: CONSULATE_OUTCOMES, none: "Outcome not said" },
+    { key: "priority_date", label: "Priority date", kind: "date", sql: "priority_date" },
+    { key: "nvc_case", label: "NVC case created", kind: "date", sql: "nvc_case" },
+    { key: "nvc_complete", label: "NVC documents accepted", kind: "date", sql: "nvc_complete" },
+    { key: "scheduled", label: "Interview scheduled", kind: "date", sql: "consular_scheduled" },
+    { key: "interview", label: "Interview", kind: "date", sql: "consular_interview" },
+    { key: "issued", label: "Visa issued", kind: "date", sql: "visa_issued" },
+    {
+      key: "wait",
+      label: "Days from NVC accepting the documents to the interview",
+      kind: "number",
+      sql: waitSql("nvc_complete", "consular_interview"),
+      unit: "days",
+      middle: true,
+      bands: [0, 30, 60, 90, 180, 365, 730],
+    },
+    { key: "visa_days", label: "Days from the interview to the visa", kind: "number", sql: waitSql("consular_interview", "visa_issued"), unit: "days", bands: [0, 8, 15, 30, 60, 90, 180] },
+    ...monthAndYear("nvc", "NVC documents accepted", "nvc_complete"),
+    ...monthAndYear("interview", "Interview", "consular_interview"),
+    ...monthAndYear("issued", "Visa issued", "visa_issued"),
+    { key: "heard", label: "Last heard from", kind: "date", sql: "as_of" },
+    FOUND_IN,
+  ],
+  title: "consulate",
+  rowLink: { to: "reported-place", cols: ["consulate"] },
+  tie: ["case_id"],
+  sort: { key: "interview", dir: "desc" },
+  sparse: true,
+  lead: ["category", "nvc_complete", "interview", "outcome"],
+  source:
+    `People's own dates, posted in ${REPORTED_IN}, each person counted once; nobody checked them, and State publishes none of them. ` +
+    "No name, handle or case number is kept. A report made on one of our consulate pages isn't a row here, since we never show one alone: it counts in the figures on that consulate's page.",
+};
+
 export const RECORD_SETS: readonly RecordSet[] = [
   REPORTED_STEPS,
   REPORTED_CASES,
+  CONSULATE_REPORTS,
   PERM_EMPLOYERS,
   OTHER_EMPLOYERS,
   H1B_RANKS,

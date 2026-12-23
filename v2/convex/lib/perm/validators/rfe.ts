@@ -1,7 +1,7 @@
 import { parseISO, isAfter, isBefore, differenceInDays } from 'date-fns';
 import type { ValidationResult, ValidationIssue } from '../types';
 import { createValidationResult, isISODateString } from '../types';
-import { getTodayISO, error, warning } from '../utils/validation';
+import { getTodayISO, error, warning, inWords } from '../utils/validation';
 import { RFE_WARNING_DAYS } from '../constants';
 import { RFE_MAX_RESPONSE_DAYS, rfeResponseDeadline } from '../calculators/rfeDeadline';
 import type { PetitionForm } from '../greenCard';
@@ -132,7 +132,7 @@ export function validateRFE(input: RFEValidationInput): ValidationResult {
       warnings.push(warning(
         'V-RFE-04',
         field('rfe_submitted_date'),
-        `RFE was submitted after the due date. Due: ${rfe_due_date}, Submitted: ${rfe_submitted_date}`
+        `RFE was submitted after the due date. Due: ${inWords(rfe_due_date)}, Submitted: ${inWords(rfe_submitted_date)}`
       ));
     }
   }
@@ -147,7 +147,7 @@ export function validateRFE(input: RFEValidationInput): ValidationResult {
       warnings.push(warning(
         'V-RFE-05',
         field('rfe_due_date'),
-        `RFE due date is approaching (${daysUntil} days remaining). Due: ${rfe_due_date}`
+        `RFE due date is approaching (${daysUntil} days remaining). Due: ${inWords(rfe_due_date)}`
       ));
     }
   }

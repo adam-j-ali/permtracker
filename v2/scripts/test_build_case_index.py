@@ -82,7 +82,8 @@ def seeded() -> SplitSqlite:
         CREATE TABLE reported_cases (case_id TEXT PRIMARY KEY, shows INTEGER, listed INTEGER, category TEXT, chargeability TEXT,
             perm_filed TEXT, perm_decided TEXT, perm_decision TEXT, i140_receipt TEXT, i140_decided TEXT,
             i140_decision TEXT, i485_receipt TEXT, i485_decided TEXT, i485_decision TEXT, nvc_complete TEXT,
-            consular_scheduled TEXT, consular_interview TEXT, visa_issued TEXT, consular_outcome TEXT);
+            consular_scheduled TEXT, consular_interview TEXT, visa_issued TEXT, consular_outcome TEXT,
+            office_name TEXT, center TEXT, post_name TEXT, premium TEXT);
         CREATE TABLE employer_page_map (source_slug TEXT PRIMARY KEY, page_slug TEXT NOT NULL);
         CREATE TABLE firm_page_map (source_slug TEXT PRIMARY KEY, page_slug TEXT NOT NULL);
     """)
@@ -146,10 +147,11 @@ def seeded() -> SplitSqlite:
         # The sample's first look at a receipt: no status before it, so no move.
         ("IOE0000000021", "2026-04-02", None, "waiting", None, "Case Was Received"),
     ])
-    ins(m, "reported_cases(case_id, shows, listed, category, chargeability, i140_receipt, i140_decided, i140_decision)", [
-        ("sheet:1", 1, 1, "EB-2", "India", "2024-02-01", "2024-03-01", "approved"),
-        ("private:1", 0, 0, "EB-3", None, "2024-02-01", None, None),
-        ("timeline:1", 1, 0, "EB-3", None, "2024-02-01", None, None),  # shared on this site: figures only
+    ins(m, "reported_cases(case_id, shows, listed, category, chargeability, i140_receipt, i140_decided, i140_decision, "
+           "office_name, center, premium)", [
+        ("sheet:1", 1, 1, "EB-2", "India", "2024-02-01", "2024-03-01", "approved", "San Jose, California", "TSC", "yes"),
+        ("private:1", 0, 0, "EB-3", None, "2024-02-01", None, None, None, None, None),
+        ("timeline:1", 1, 0, "EB-3", None, "2024-02-01", None, None, None, None, None),  # shared on this site: figures only
     ])
     ins(m, "employer_page_map", [("acme-llc", "acme"), ("acme-inc", "acme"), ("zeta-farms", "zeta-farms"),
                                  ("zeta-inc", "zeta"), ("island-co", "island-co")])
@@ -281,6 +283,29 @@ def check_receipt_days() -> None:
     check("then the index is built", "uscis_search_received" in names(), True)
     run(db, "--family", "uscis")
     check("and a second run writes nothing", last_run(db), ("ok", 0))
+
+
+def check_report_places() -> None:
+    """Where a report is handled joins the main table once its columns are there, on people's reports alone."""
+    db = seeded()
+    ix = db.search.conn
+    run(db)
+    check("no columns, no places: the build is as it was", "office" in next(iter(rows(ix, "case_search").values())), False)
+    run(db, "--report-places")
+    run(db, "--report-places")
+    code, _ = run(db)
+    got = rows(ix, "case_search")
+    check("then the report says its office, center and premium, and DOL's cases say none of them",
+          (code, last_run(db)[1], [got[("report", "report:sheet:1")][c] for c in bci.REPORT_PLACES],
+           {r[c] for k, r in got.items() if k[0] != "report" for c in bci.REPORT_PLACES}),
+          (0, 1, ["San Jose, California", "TSC", None, "yes"], {None}))
+    run(db, "--family", "report")
+    check("a second run writes nothing", last_run(db)[1], 0)
+    db.main.conn.execute("UPDATE reported_cases SET office_name = 'Houston, Texas' WHERE case_id = 'sheet:1'")
+    db.main.conn.commit()
+    run(db, "--cases", "report:sheet:1")
+    check("a report that moved office is rewritten by its number",
+          rows(ix, "case_search")[("report", "report:sheet:1")]["office"], "Houston, Texas")
 
 
 def check_slices_change_nothing() -> None:
@@ -738,6 +763,7 @@ def main() -> int:
     check_cases_mode(db)
     check_changed_since()
     check_receipt_days()
+    check_report_places()
     check_slices_change_nothing()
     check_dry_run()
     check_shrink_guard()

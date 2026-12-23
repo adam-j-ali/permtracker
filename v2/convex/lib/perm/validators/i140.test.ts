@@ -92,8 +92,8 @@ describe('validateI140', () => {
         severity: 'error',
         field: 'i140_filing_date',
       });
-      expect(result.errors[0].message).toContain('on or before the ETA 9089 expiration date (2027-05-13)');
-      expect(result.errors[0].message).toContain('2027-05-14');
+      expect(result.errors[0].message).toContain('on or before the ETA 9089 expiration date (May 13, 2027)');
+      expect(result.errors[0].message).toContain('May 14, 2027');
     });
 
     it('follows the expiration date on the case when there is one', () => {
@@ -113,7 +113,7 @@ describe('validateI140', () => {
         i140_approval_date: null,
       });
       expect(late.valid).toBe(false);
-      expect(late.errors[0].message).toContain('(2027-05-14)');
+      expect(late.errors[0].message).toContain('(May 14, 2027)');
     });
 
     it('should pass when I-140 filing is well inside the window', () => {
@@ -148,7 +148,7 @@ describe('validateI140', () => {
       expect(result.valid).toBe(false);
       expect(result.errors).toHaveLength(1);
       expect(result.errors[0].ruleId).toBe('V-I140-02');
-      expect(result.errors[0].message).toContain('2027-12-01');
+      expect(result.errors[0].message).toContain('Dec 1, 2027');
     });
 
     it('should skip validation when ETA 9089 certification date is null', () => {

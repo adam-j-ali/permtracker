@@ -802,12 +802,32 @@ describe("what people report", () => {
 
   it("lists the cases posted in public alone: one shared on this site is never a row", async () => {
     const got = await page(ask("reported-cases"));
-    expect(got.rows.map((r) => r.values.found)).toEqual(["Telegram", "Community sheet"]);
+    expect(got.rows.map((r) => r.values.found)).toEqual(["Discord", "Telegram", "Reddit", "Community sheet", "Community sheet"]);
     expect((await page(ask("reported-cases", { filters: { office: ["houston"] } }))).groups).toBe(0);
     expect((await page(ask("reported-cases", { filters: { premium: ["with-filing"] } }))).groups).toBe(1);
     // A date given as its month alone reads as the month.
     const f = fieldOf(recordSet("reported-cases")!, "on_priority_date")!;
     expect(valueWords(f, "2022-03")).toBe("March 2022");
+  });
+
+  it("lists the consulate's own steps apart, and never a report made on this site", async () => {
+    const got = await page(ask("consulate-reports"));
+    // A case with no consulate step (a) isn't one; one with a consulate alone (h) is.
+    expect(got.rows.map((r) => [r.values.consulate, r.values.interview, r.values.wait])).toEqual([
+      [null, "2026-04-20", null], // the documents' day is given as a month alone
+      ["Mumbai", "2026-04-10", 90],
+      ["Mumbai", "2026-03-11", 60],
+      ["Mumbai", null, null],
+    ]);
+    const mumbai = { consulate: ["mumbai"] };
+    expect((await page(ask("consulate-reports", { filters: { ...mumbai, outcome: ["issued"] } }))).rows.map((r) => r.values.visa_days)).toEqual([9]);
+    expect((await page(ask("consulate-reports", { filters: { interview: ["2026-04-01..2026-04-30"], kind: ["employment"] } }))).total.n).toBe(1);
+    const byMonth = await page(ask("consulate-reports", { filters: mumbai, group: ["consulate", "interview_month", "outcome"], sort: { key: "interview_month", dir: "desc" } }));
+    expect(byMonth.rows.map((r) => [r.values.interview_month, r.values.outcome, r.values.n])).toEqual([
+      ["2026-04", "221g", 1],
+      ["2026-03", "issued", 1],
+      [null, null, 1],
+    ]);
   });
 });
 
