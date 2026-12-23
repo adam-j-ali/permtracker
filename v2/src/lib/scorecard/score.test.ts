@@ -6,6 +6,7 @@ import {
   headToHead,
   horizonOf,
   isGradedOutcome,
+  leftLineAfter,
   pick,
   rngFor,
   summarise,
@@ -393,5 +394,43 @@ describe("storedModel", () => {
     expect(storedModel("dol-average")).toBe("dol-average-without-pace");
     expect(storedModel("rfi-clock")).toBe("rfi-clock");
     expect(storedModel("stragglers")).toBe("stragglers");
+  });
+});
+
+describe("normal processing and exceptions, scored apart", () => {
+  const at = (iso: string) => Date.parse(iso);
+  const decided = row({ decidedOn: "2026-10-20", outcome: "CERTIFIED" });
+
+  it("reads a case as an exception only when it left the line after its date was written and by its decision", () => {
+    expect(leftLineAfter(decided, [at("2026-09-15T09:00:00Z")])).toBe(true);
+    expect(leftLineAfter(decided, [at("2026-08-30T09:00:00Z")])).toBe(false);
+    // The run writes at 12:00 UTC: that morning's sweep was already in the date, that evening's wasn't.
+    expect(leftLineAfter(decided, [at("2026-09-01T09:00:00Z")])).toBe(false);
+    expect(leftLineAfter(decided, [at("2026-09-01T22:00:00Z")])).toBe(true);
+    // An appeal opened after the denial that graded it is no part of the wait.
+    expect(leftLineAfter(decided, [at("2026-11-02T15:00:00Z")])).toBe(false);
+    expect(leftLineAfter(row({}), [at("2026-11-02T15:00:00Z")])).toBe(true);
+    expect(leftLineAfter(row({}), undefined)).toBe(false);
+  });
+
+  it("splits the current methods' rows in three that add up, a date made at an RFI apart from one the RFI broke", () => {
+    const rows = [
+      row({ decidedOn: "2026-09-22", outcome: "CERTIFIED", leftLine: false }),
+      row({ decidedOn: "2026-12-20", outcome: "CERTIFIED", leftLine: true }),
+      row({ model: "rfi-clock", leftLine: false }),
+      row({ model: "retired", leftLine: false }),
+    ];
+    const ours = summarise(rows, "2026-12-23", "perm", (m) => m !== "retired").bySource.ours!;
+    expect(ours.normal).toMatchObject({ recorded: 1, graded: 1, typicalMissDays: 2 });
+    expect(ours.exceptions).toMatchObject({ recorded: 1, graded: 1, typicalMissDays: 91 });
+    expect(ours.atRfi).toMatchObject({ recorded: 1, graded: 0, overdue: 1 });
+    expect(ours.normal!.recorded + ours.exceptions!.recorded + ours.atRfi!.recorded).toBe(ours.current!.recorded);
+    expect(ours.current!.graded).toBe(2);
+  });
+
+  it("splits nothing when the status record wasn't read", () => {
+    const ours = summarise([row({})], "2026-12-23", "perm", () => true).bySource.ours!;
+    expect(ours.normal).toBeUndefined();
+    expect(ours.exceptions).toBeUndefined();
   });
 });

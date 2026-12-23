@@ -369,6 +369,33 @@ export default async function EstimateScorecardPage() {
                 say how far they miss.
               </p>
             ) : null}{" "}
+            {perm.normal && perm.atRfi && perm.exceptions && perm.exceptions.recorded > 0 ? (
+              <>
+                <BarRows
+                  label="Typical miss in days, normal processing and exceptions"
+                  className="mt-6 max-w-3xl"
+                  rows={(
+                    [
+                      ["normal", "Normal processing", perm.normal],
+                      ["atRfi", "Dated while at an RFI", perm.atRfi],
+                      ["exceptions", "Met an RFI, a hold or an appeal after its date", perm.exceptions],
+                    ] as const
+                  ).map(([key, label, cell]) => ({
+                    key,
+                    label,
+                    sub: `${formatInt(cell.graded)} graded of ${formatInt(cell.recorded)} recorded, ${formatInt(cell.overdue)} still waiting past their date`,
+                    value: tooEarly(cell.graded) ? null : cell.typicalMissDays,
+                    nullText: TOO_EARLY,
+                    text: days(cell.typicalMissDays),
+                  }))}
+                />{" "}
+                <p className="mt-3 max-w-2xl text-base text-soft">
+                  A date from DOL&apos;s ordinary line can&apos;t allow for a request, a hold or an appeal that comes
+                  later, so those cases are scored apart. A case already at an RFI is dated from its RFI day. The figures
+                  above count all three.
+                </p>{" "}
+              </>
+            ) : null}
             {sample && sample.recent.length > 0 ? (
               <ScrollBox cue label="Newest graded estimates" className="mt-6">
                 <table className="w-full min-w-[40rem] border-collapse text-left text-base">
