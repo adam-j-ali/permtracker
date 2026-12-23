@@ -26,7 +26,6 @@ import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { SEVENTY_FIVE, SEVENTY_FIVE_KEYS } from "@/lib/consular/facts";
 import { changeTrend, changeWords, PAUSE_CHART_FROM, yearOnYear } from "@/lib/consular/seventyFive";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
-import { EMPLOYMENT_CATEGORIES } from "@/lib/consular/issuanceCategories";
 import { formatInt } from "@/lib/format";
 import { onlyName, searchRows } from "@/lib/search/rowsHref";
 import { searchOn } from "@/lib/search/switch";

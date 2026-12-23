@@ -23,6 +23,8 @@ import { refusalSummary, refusalsByCode, refusalsYear } from "@/lib/db/visaRefus
 import { formatInt } from "@/lib/format";
 import { countMoved } from "@/lib/quarterReport";
 import { openGraphBase } from "@/lib/openGraphBase";
+import { onlyName, searchRows } from "@/lib/search/rowsHref";
+import { searchOn } from "@/lib/search/switch";
 import {
   INTENT_TO_RETURN,
   MISSING_DOCUMENTS,
@@ -76,9 +78,23 @@ function yearColumns(points: readonly RefusalRow[], years: readonly number[], fi
   });
 }
 
-function groundRows(rows: readonly RefusalRow[], found: RefusalField, overcome: RefusalField, tone: BarRow["tone"]): BarRow[] {
+/** The search's counts for one ground in one year, where its code and words bring back it alone. */
+function groundHref(r: RefusalRow, rows: readonly RefusalRow[]): string | undefined {
+  const name = `${r.code} ${r.ground}`;
+  if (!searchOn() || !onlyName(name, rows.map((o) => `${o.code} ${o.ground}`))) return undefined;
+  return searchRows("visa-refusals", { fy: String(r.fy), code: r.code, ground: r.ground });
+}
+
+function groundRows(
+  rows: readonly RefusalRow[],
+  found: RefusalField,
+  overcome: RefusalField,
+  tone: BarRow["tone"],
+  href?: typeof groundHref,
+): BarRow[] {
   return topGrounds(rows, found, 10).map((r) => ({
     key: String(r.line),
+    href: href?.(r, rows),
     label: (
       <>
         <span className="font-mono text-sm font-bold">{r.code}</span> {r.ground}
@@ -229,7 +245,7 @@ export default async function VisaRefusalsPage() {
           </div>{" "}
           <div>
             <h3 className="font-heading text-lg font-bold">Nonimmigrant visas</h3>{" "}
-            <BarRows className="mt-3" label={`Nonimmigrant visa findings by ground, ${fyLabel(newest)}`} rows={groundRows(year, "nivFound", "nivOvercome", "blue")} />
+            <BarRows className="mt-3" label={`Nonimmigrant visa findings by ground, ${fyLabel(newest)}`} rows={groundRows(year, "nivFound", "nivOvercome", "blue", groundHref)} />
           </div>
         </div>
       </section>

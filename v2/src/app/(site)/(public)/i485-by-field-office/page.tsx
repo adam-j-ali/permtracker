@@ -461,7 +461,7 @@ export default async function I485ByFieldOfficePage() {
             Received is new applications entered in the quarter; approved and denied
             are decisions issued in the quarter; pending is what awaited a decision
             on its last day. USCIS notes that transfers between offices and
-            administrative closures aren't in the report, so a pending count can't
+            administrative closures aren&apos;t in the report, so a pending count can&apos;t
             be computed from earlier periods. The office location is where the case
             sits, not the whole area the office covers. Employment-based
             applications are received at a service center and routed from there.
