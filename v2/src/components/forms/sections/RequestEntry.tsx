@@ -16,6 +16,7 @@ import { calculateRFIDueDate } from "@/lib/perm";
 import type { ISODateString, RfeEntryForm } from "@/lib/perm";
 import type { RequestKind } from "@/components/forms/CaseFormContext";
 import type { CaseFormData, RFIEntry, RFEEntry } from "@/lib/forms/case-form-schema";
+import { formatDateForDisplay } from "@/lib/forms/date-constraints";
 import { CharLimit } from "@/components/ui/char-limit";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
@@ -297,10 +298,10 @@ function RequestEntryComponent({
   const receivedHint = useMemo(() => {
     if (receivedDisabled?.disabled) return receivedDisabled.reason;
     if (minReceivedDate && maxReceivedDate) {
-      return `Must be between ${minReceivedDate} and ${maxReceivedDate}`;
+      return `Must be between ${formatDateForDisplay(minReceivedDate)} and ${formatDateForDisplay(maxReceivedDate)}`;
     }
     if (minReceivedDate) {
-      return `Must be after ${copy.priorFiling} filing (${minReceivedDate})`;
+      return `Must be after ${copy.priorFiling} filing (${formatDateForDisplay(minReceivedDate)})`;
     }
     return `Date ${copy.label} was received`;
   }, [receivedDisabled, minReceivedDate, maxReceivedDate, copy]);

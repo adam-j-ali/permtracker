@@ -25,6 +25,7 @@ import { DeadlinesPrintSheet } from "./DeadlinesPrintSheet";
 import UrgencyGroup from "./UrgencyGroup";
 import { WidgetHeader, WidgetLink } from "./widget-primitives";
 import { caseTitle } from "@convex/lib/caseLabel";
+import { lowerFirst } from "@convex/lib/format";
 
 const GROUPS = [
   { key: "overdue", title: "Overdue" },
@@ -66,7 +67,7 @@ function soonest(items: readonly DeadlineItem[]): DeadlineItem | undefined {
  * blurs it (src/lib/privacyMask.ts).
  */
 const whose = (d: DeadlineItem): ReactNode => (
-  <span data-private>{caseTitle({ roadName: d.roadName, employerName: d.employerName, beneficiaryIdentifier: d.beneficiaryName }, "your case")}</span>
+  <span data-private>{caseTitle({ roadName: d.roadName, employerName: d.employerName, beneficiaryIdentifier: d.beneficiaryName }, d.ownTitle ? lowerFirst(d.ownTitle) : "your case")}</span>
 );
 
 /**

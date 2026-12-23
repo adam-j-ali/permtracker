@@ -68,7 +68,7 @@ function safeParseISO(dateStr: string | undefined | null): Date | null {
 }
 
 /** Format a date string for display (e.g., "Jan 15, 2025") */
-function formatDateForDisplay(dateStr: string): string {
+export function formatDateForDisplay(dateStr: string): string {
   const parsed = safeParseISO(dateStr);
   return parsed ? format(parsed, "MMM d, yyyy") : dateStr;
 }

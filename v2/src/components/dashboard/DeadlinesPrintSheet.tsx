@@ -20,7 +20,7 @@ export function DeadlinesPrintSheet({ items, printedOn }: { items: readonly Dead
         </thead>
         <tbody>
           {items.map((d) => {
-            const name = caseTitle({ roadName: d.roadName, employerName: d.employerName, beneficiaryIdentifier: d.beneficiaryName });
+            const name = caseTitle({ roadName: d.roadName, employerName: d.employerName, beneficiaryIdentifier: d.beneficiaryName }, d.ownTitle);
             const who = [d.positionTitle, d.beneficiaryName].filter((s) => s && s !== name).join(", ");
             return (
               <tr key={`${d.caseId}-${d.type}-${d.dueDate}`} className="break-inside-avoid border-b border-black/30 align-top">
