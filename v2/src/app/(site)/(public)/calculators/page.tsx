@@ -15,7 +15,8 @@ import { ArrowRightIcon, ChartBarIcon, CurrencyDollarIcon, MagnifyingGlassIcon }
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PageBasics } from "@/components/data/PageBasics";
-import { CalculatorTour } from "@/components/tools/CalculatorTour";
+import { AppWindow } from "@/components/marketing/AppWindow";
+import { CalculatorTour, OPENING } from "@/components/tools/CalculatorTour";
 import { SITE_URL } from "@/lib/constants/site";
 import { CALCULATOR_PAGES, SECTIONS, pageName } from "@/lib/siteMap";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -142,16 +143,22 @@ export default function CalculatorsPage() {
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <section className="mt-8" data-answer="">
         <h2 className="font-heading text-2xl font-bold">Start with these</h2>{" "}
-        <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
-          {START_WITH.map((t) => (
-            <li key={t.href} className="border-2 border-border bg-card">
-              <Link href={t.href} className="group flex h-full min-h-11 flex-col p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <span className="text-base font-bold leading-snug group-hover:underline">{keepWhole(t.name)}</span>{" "}
-                <span className="mt-1 text-sm leading-snug text-muted-foreground">{keepWhole(t.does)}</span>
-              </Link>{" "}
-            </li>
-          ))}
-        </ul>
+        <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] [&>*]:min-w-0">
+          <ul className="grid grid-cols-1 content-start gap-3 [&>*]:min-w-0">
+            {START_WITH.map((t) => (
+              <li key={t.href} className="border-2 border-border bg-card">
+                <Link href={t.href} className="group flex h-full min-h-11 items-center gap-3 p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <span className="min-w-0">
+                    <span className="block text-base font-bold leading-snug group-hover:underline">{keepWhole(t.name)}</span>{" "}
+                    <span className="mt-1 block text-sm leading-snug text-muted-foreground">{keepWhole(t.does)}</span>
+                  </span>{" "}
+                  <ArrowRightIcon aria-hidden="true" weight="bold" className="ml-auto size-4 shrink-0 text-primary-text" />
+                </Link>{" "}
+              </li>
+            ))}
+          </ul>{" "}
+          <AppWindow url={OPENING.url} shots={OPENING.picture.shots} alt={OPENING.picture.alt} caption={OPENING.caption} />
+        </div>
       </section>
 
       {/* The hub's real job: route the reader's situation to the right

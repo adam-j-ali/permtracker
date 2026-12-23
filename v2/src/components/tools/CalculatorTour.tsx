@@ -108,6 +108,10 @@ export const LOOK: Partial<Record<DataGroup, BandLook>> = {
 };
 
 /** Every step that has calculators, in the menu's order, with its calculators. */
+/** The step whose picture opens the page, beside the five to start with; its own fold doesn't repeat it. */
+const OPENING_GROUP = "Your case" satisfies DataGroup;
+export const OPENING: BandLook = LOOK[OPENING_GROUP]!;
+
 export const TOOL_BANDS = GROUPS.map((group) => ({ group, tools: SECTIONS.filter((x) => x.group === group && x.tool) })).filter(
   (b) => b.tools.length > 0,
 );
@@ -155,7 +159,7 @@ export function CalculatorTour() {
                 <p className="text-base leading-relaxed text-muted-foreground">{keepWhole(look.lead)}</p>{" "}
                 <ToolLinks tools={b.tools} />
               </div>{" "}
-              <AppWindow url={look.url} shots={look.picture.shots} alt={look.picture.alt} caption={look.caption} />
+              {b.group === OPENING_GROUP ? null : <AppWindow url={look.url} shots={look.picture.shots} alt={look.picture.alt} caption={look.caption} />}
             </div>
           </details>
         );
