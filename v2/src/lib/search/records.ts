@@ -17,6 +17,8 @@
 import { normalizeText } from "@/lib/fuzzy";
 import { LIKE_ESCAPE, likeContains } from "@/lib/db/like";
 import { monthYear, shiftMonth, shortDate } from "@convex/lib/months";
+import { NINE_IN_TEN_FLOOR } from "@/lib/stepTimes";
+
 import { RECORD_SETS } from "./recordSets";
 
 export type FieldKind = "text" | "number" | "date" | "choice" | "page";
@@ -734,7 +736,7 @@ function rankedSql(set: RecordSet, groups: readonly RecordField[], mid: RecordFi
  */
 const middleSql = (mid: RecordField): string =>
   `CASE WHEN MAX(c) >= ${MIDDLE_FLOOR} THEN AVG(CASE WHEN rn IN ((c + 1) / 2, (c + 2) / 2) THEN v END) END AS mid_${mid.key}, ` +
-  `CASE WHEN MAX(c) >= ${MIDDLE_FLOOR} THEN MIN(CASE WHEN rn <= c AND rn >= (9 * c + 9) / 10 THEN v END) END AS p90_${mid.key}`;
+  `CASE WHEN MAX(c) >= ${NINE_IN_TEN_FLOOR} THEN MIN(CASE WHEN rn <= c AND rn >= (9 * c + 9) / 10 THEN v END) END AS p90_${mid.key}`;
 
 /**
  * The read for a search's set: its filters, its group and the box's words, one page in its order. `newest` is the
@@ -907,10 +909,11 @@ export interface RecordAnswer {
     n: number;
     sums: Record<string, number>;
     /**
-     * A set of waits: the middle one over every match and the one 9 in 10 are within, or null under the floor. Left out
+     * A set of waits: the middle one over every match, or null under its floor, and the one 9 in 10 are within, null
+     * under ten. Left out
      * where the matches mix kinds of wait (RecordField.within).
      */
-    wait?: { middle: number; p90: number } | null;
+    wait?: { middle: number; p90: number | null } | null;
   };
   page: number;
   per: number;
@@ -981,7 +984,7 @@ export async function readRecordPage(
   const at = (k: string) => (mid && c[`${k}_${mid.key}`] != null ? Math.round(num(c[`${k}_${mid.key}`])) : null);
   const middle = at("mid");
   const p90 = at("p90");
-  const wait = mid && oneWait(mid, ask.filters) ? { wait: middle === null || p90 === null ? null : { middle, p90 } } : {};
+  const wait = mid && oneWait(mid, ask.filters) ? { wait: middle === null ? null : { middle, p90 } } : {};
   return { ...base, rows: got.map((r) => recordRowOf(set, r, ask)), groups: num(c.n_groups), total: { n: num(c.n), sums, ...wait } };
 }
 

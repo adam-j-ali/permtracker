@@ -265,9 +265,14 @@ function AnswerLine({ set, answer, ask }: { set: RecordSet; answer: RecordWire |
         <>
           {" The middle wait is "}
           <strong className="font-mono tabular-nums">{waitWords(answer.total.wait.middle)}</strong>
-          {", and 9 in 10 took "}
-          <strong className="font-mono tabular-nums">{waitWords(answer.total.wait.p90)}</strong>
-          {" or less."}
+          {answer.total.wait.p90 === null ? null : (
+            <>
+              {", and 9 in 10 took "}
+              <strong className="font-mono tabular-nums">{waitWords(answer.total.wait.p90)}</strong>
+              {" or less"}
+            </>
+          )}
+          {"."}
         </>
       ) : within && answer.total.wait === undefined && !ask.group.includes(within) ? (
         ` Pick one ${lowerFirst(fieldOf(set, within)!.label)}, or group by it, for its middle wait.`

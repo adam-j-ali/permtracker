@@ -1095,7 +1095,7 @@ export const RecordSearchSchema = z
         records: z.number().int().describe("Records behind every match."),
         sums: z.record(z.string(), z.number()).describe("Each summed field's total over every match."),
         wait: z
-          .looseObject({ middle: z.number().describe("The middle wait in days."), p90: z.number().describe("Nine in ten waited this many days or less.") })
+          .looseObject({ middle: z.number().describe("The middle wait in days."), p90: z.number().nullable().describe("Nine in ten waited this many days or less; null under ten records.") })
           .nullable()
           .optional()
           .describe("On a list of waits: over every match, null with too few to read."),

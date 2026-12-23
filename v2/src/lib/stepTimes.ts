@@ -17,6 +17,8 @@ export type CountedBy = (typeof COUNTED_BY)[number];
 
 /** No figure from fewer cases (FLOOR in lib_reported_summary.py). */
 export const STEP_FLOOR = 5;
+/** Under ten cases "9 in 10" is the one longest wait, so it isn't given (NINE_IN_TEN_FLOOR in scripts/lib_reported_summary.py). */
+export const NINE_IN_TEN_FLOOR = 10;
 
 /** A step a reader can pick, and whose cases it holds. */
 export interface StepChoice {
@@ -92,7 +94,7 @@ export function figureOver(days: readonly number[]): Pick<StepTimes, "n" | "medi
     p25: roundEven(along(s, 0.25)),
     p75: roundEven(along(s, 0.75)),
     mean: roundEven(s.reduce((t, d) => t + d, 0) / n),
-    p90: s[Math.ceil((9 * n) / 10) - 1]!,
+    p90: n >= NINE_IN_TEN_FLOOR ? s[Math.ceil((9 * n) / 10) - 1]! : null,
     within: WITHIN.map(([months, most]) => [months, s.filter((d) => d <= most).length] as const),
   };
 }

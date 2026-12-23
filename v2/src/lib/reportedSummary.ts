@@ -153,8 +153,9 @@ export interface PlaceSummary {
  * too few cases, or one stored before the average was counted.
  */
 export function averageWords(s: { mean?: number | null; p90?: number | null }): string | null {
-  if (typeof s.mean !== "number" || typeof s.p90 !== "number") return null;
-  return `average ${formatInt(s.mean)} ${s.mean === 1 ? "day" : "days"}, 9 in 10 within ${formatInt(s.p90)}`;
+  if (typeof s.mean !== "number") return null;
+  const average = `average ${formatInt(s.mean)} ${s.mean === 1 ? "day" : "days"}`;
+  return typeof s.p90 === "number" ? `${average}, 9 in 10 within ${formatInt(s.p90)}` : average;
 }
 
 export interface WithinRow {
