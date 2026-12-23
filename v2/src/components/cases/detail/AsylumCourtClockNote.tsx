@@ -6,7 +6,6 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { ASYLUM_RULES } from "@/lib/asylumClock";
 import type { CourtClock } from "@/lib/asylumCourtClock";
 import { buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
-import { formatInt } from "@convex/lib/format";
 import { longDate, weekdayName } from "@convex/lib/months";
 import { formatDays } from "@/lib/format";
 
