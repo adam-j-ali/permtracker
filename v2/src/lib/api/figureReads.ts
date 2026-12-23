@@ -768,7 +768,7 @@ export async function readUscisProcessingTimes(args: { form?: string | null; off
         ok: false,
         status: 404,
         code: "not_found",
-        message: `USCIS's newest posting has no time ${asked ? `for ${asked} ` : ""}${office ? `at ${office} ` : ""}. The forms it posts: ${forms.join(", ")}.`,
+        message: `USCIS's newest posting has no time${asked ? ` for ${asked}` : ""}${office ? ` at ${office}` : ""}. The forms it posts: ${forms.join(", ")}.`,
         url: `${SITE_URL}/uscis-processing-times`,
       };
     }

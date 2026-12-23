@@ -251,11 +251,10 @@ export async function publicRecord(read: () => Promise<ReadResult<unknown>>): Pr
     if (!r.ok) {
       // A name that fits several is a question for the person, not a failure.
       if (r.choices?.length) return { choices: r.choices, suggestion: 'Ask which one they mean, naming each.' };
-      return {
-        error: r.message,
-        ...(r.url ? { page: r.url } : {}),
-        suggestion: r.status === 404 ? 'Tell the person what was not found, and link the page.' : 'Tell the person and try again in a moment.',
-      };
+      const page = r.url ? { page: r.url } : {};
+      // Finding nothing is an answer, not a failure: the chat shows it as a plain line.
+      if (r.status === 404) return { found: false, message: r.message, ...page, suggestion: 'Tell the person what was not found, and link the page.' };
+      return { error: r.message, ...page, suggestion: 'Tell the person and try again in a moment.' };
     }
     return { source: r.meta.source, asOf: r.meta.asOf, page: r.meta.url, data: sanitizeBigInts(r.data) };
   } catch (error) {

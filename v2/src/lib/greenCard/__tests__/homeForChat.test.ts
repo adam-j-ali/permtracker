@@ -134,6 +134,18 @@ describe("when a filed I-485 will be decided", () => {
     expect(w).toMatchObject(words);
   });
 
+  it("never puts an immediate relative of a US citizen behind a priority date, saved or not", () => {
+    const spouse = { ...mine, caseBasis: "family", familyCategory: "IR" } as unknown as Case;
+    for (const p of [null, { yours: "August 12, 2026", missing: "no line" }]) {
+      const w = withWhatDecides(words, spouse, p);
+      expect(w.whatDecidesThisCaseNext).toMatch(/^What decides this case next: USCIS's review of the I-485\. An immediate relative of a US citizen doesn't wait for a priority date\./);
+      expect(w).toMatchObject(words);
+    }
+    expect(priorityDateWords({ ...spouse, i130FilingDate: "2025-03-01" } as unknown as Case, null, "2026-12-23")).toBeNull();
+    const sibling = { ...spouse, familyCategory: "F4" } as unknown as Case;
+    expect(withWhatDecides(words, sibling, null).whatDecidesThisCaseNext).toMatch(/its priority date\./);
+  });
+
   it("says which fact is missing when the date or its line can't be read, never a posted time in its place", () => {
     for (const p of [null, { yours: "August 12, 2026", missing: "The visa bulletin couldn't be read just now." }]) {
       const w = withWhatDecides(words, filed, p);
@@ -182,6 +194,10 @@ describe("the answer", () => {
     const two = requestWords({ ...mine, rfeEntries: [{ responseDueDate: "2026-06-01", responseSubmittedDate: "2026-05-20" }, { form: "I-485", responseDueDate: "2027-01-11" }] } as Case, "2026-12-23");
     expect(two).toMatch(/your I-485, answer by January 11, 2027/);
     for (const e of [{ responseDueDate: "2026-12-01" }, { receivedDate: "2026-12-01" }]) expect(say(e)).not.toMatch(/^No request/);
+    // The person's own I-539 keeps its request apart from the case's.
+    const i539 = (e: object[]) => requestWords({ ...mine, rfeEntries: e, i539RfeDueDate: "2027-01-20" } as Case, "2026-12-23");
+    expect(i539([])).toMatch(/^Request for evidence on file: your I-539, answer by January 20, 2027/);
+    expect(i539([{ form: "I-485", responseDueDate: "2027-01-11" }])).toMatch(/your I-485, answer by January 11, 2027/);
   });
 
 

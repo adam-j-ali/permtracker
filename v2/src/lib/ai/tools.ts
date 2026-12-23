@@ -1486,7 +1486,7 @@ export const UscisProcessingTimesInputSchema = z.object({
     .string()
     .max(6)
     .optional()
-    .describe('The code USCIS posts an office\'s times under, like NBC or SCD. With it, each time\'s history since March 2022 comes too.'),
+    .describe('The code USCIS posts an office\'s times under, like NBC or SCD. Never guess one: for a field office by its name, use timesAtPlace. With it, each time\'s history since March 2022 comes too.'),
 });
 export const LcaWagesInputSchema = z.object({
   soc: z.string().max(10).describe("The occupation's SOC code, like 15-1252. Find it with findSocCode first."),
