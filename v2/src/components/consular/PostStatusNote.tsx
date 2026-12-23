@@ -4,17 +4,27 @@ import { WarningIcon } from "@phosphor-icons/react/ssr";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { NVC_INQUIRY_URL, POST_STATUS_READ_ON, postStatusOf } from "@/lib/consular/postStatus";
+import { lastChangeOf, type PostStateChange } from "@/lib/consular/postStatusHistory";
 import { longDate } from "@convex/lib/months";
 import { cn } from "@/lib/utils";
 
 /**
  * A caution beside a consulate that isn't holding immigrant visa interviews (src/lib/consular/postStatus.ts): State's
  * position, the post it sends these cases to, and NVC's form for a transfer. Nothing for a post that's holding them.
- * `forCase`: on a person's own case, it speaks to them ("your case"); on the consulate's public page, to anyone.
+ * Once a change at the post has been seen, it says since when, by the day State's page was read, and a post that
+ * came off the list says so. `forCase`: on a person's own case, it speaks to them ("your case"); on the consulate's public page, to anyone.
  */
-export function PostStatusNote({ slug, forCase = false, className }: { slug: string | null | undefined; forCase?: boolean; className?: string }): ReactNode {
+export function PostStatusNote({ slug, forCase = false, className, changes }: { slug: string | null | undefined; forCase?: boolean; className?: string; /** The dated record; given only in tests. */ changes?: readonly PostStateChange[] }): ReactNode {
   const s = postStatusOf(slug);
-  if (!s) return null;
+  const change = lastChangeOf(slug, changes);
+  const since = change ? `Since about ${longDate(change.on)}, the day we first read it on State's page.` : null;
+  if (!s) {
+    return change ? (
+      <p className={cn("text-base", className)}>
+        <KeepWhole>{`State's page no longer says immigrant visa interviews are suspended here. ${since}`}</KeepWhole>
+      </p>
+    ) : null;
+  }
   const headline =
     s.state === "limited"
       ? `The US embassy or consulate in ${s.name} has only limited visa processing now.`
@@ -42,6 +52,7 @@ export function PostStatusNote({ slug, forCase = false, className }: { slug: str
             {"NVC's Public Inquiry Form"}
           </NewTabLink>
         </p>{" "}
+        {since ? <p>{since}</p> : null}{" "}
         <p className="text-sm text-muted-foreground">
           <NewTabLink href={s.source} className="min-h-11">
             {`From the State Department's page, read ${longDate(POST_STATUS_READ_ON) ?? POST_STATUS_READ_ON}`}

@@ -13,6 +13,8 @@ export const QUESTION_MAX = 300;
 export interface AnswerLookup {
   query: string;
   question: string;
+  /** The answer itself, for a question that names all it takes to work one out (a premium deadline). */
+  answer?: string;
   step: string;
   url: string;
   /** The other questions answered for the same step. */
@@ -39,6 +41,7 @@ export async function lookupAnswer(q: string): Promise<ReadResult<AnswerLookup>>
     data: {
       query: q,
       ...link(asked),
+      ...(asked.says ? { answer: asked.says.full } : {}),
       step: questionsByStep().find((s) => s.questions.some((x) => x.id === asked.id))!.name,
       related: TYPED_QUESTIONS.filter((x) => x.step === asked.step && x.id !== asked.id).map(link),
     },

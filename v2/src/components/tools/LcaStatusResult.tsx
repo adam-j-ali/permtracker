@@ -24,6 +24,8 @@ import { statusRecordRows, statusSourceLine } from "@/lib/statusDates";
 import { prettyStatus } from "@/components/queue/stages";
 import { softFail } from "@/lib/softRead";
 import { getSeenDecision } from "@/lib/db/statusHistory";
+import { getFilingsNearLca } from "@/lib/db/relatedFilings";
+import { FilingsNearLca } from "./EmployerWageRequests";
 import { SeenDecision } from "./SeenDecision";
 import { caseHref } from "@/lib/caseLinks";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -225,6 +227,21 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
     </>
   );
 
+  // The employer's PERM filings for the same job near this LCA. A failure only drops the section.
+  const employer = { name: row?.employerName ?? disclosed?.employerName ?? null, slug: row?.employerSlug ?? disclosed?.employerSlug ?? null };
+  const jobTitle = row?.jobTitle ?? disclosed?.jobTitle ?? null;
+  const related = (
+    <FilingsNearLca
+      found={await getFilingsNearLca({
+        employerSlug: employer.slug,
+        jobTitle,
+        filed: row?.submittedDate ?? row?.filingDate ?? disclosed?.receivedDate ?? null,
+      }).catch(softFail("LcaStatusResult.getFilingsNearLca", null))}
+      employerName={employer.name}
+      jobTitle={jobTitle}
+    />
+  );
+
   if (!row && disclosed) {
     return (
       <div>
@@ -250,6 +267,7 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
             ]}
           />
         </PageSection>{" "}
+        {related}{" "}
         {disclosed.decisionDate
           ? lcaShare(disclosed.status, `decided ${formatDay(disclosed.decisionDate)}`, disclosed.decisionDate.slice(0, 10))
           : null}
@@ -331,7 +349,8 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
             ...statusRecordRows(row, formatDay),
           ]}
         />
-      </PageSection>
+      </PageSection>{" "}
+      {related}{" "}
       {share ? lcaShare(row.status, share.when, share.day) : null}
     </div>
   );

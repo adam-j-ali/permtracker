@@ -24,4 +24,14 @@ describe("PostStatusNote", () => {
     const { container } = render(<PostStatusNote slug="havana" />);
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("says since when only once a change was seen, and that a post came off the list", () => {
+    const { unmount } = render(<PostStatusNote slug="kabul" />);
+    expect(screen.getByRole("note")).not.toHaveTextContent("Since");
+    unmount();
+    render(<PostStatusNote slug="doha" changes={[{ slug: "doha", on: "2027-02-01", from: "closed", to: "limited" }]} />);
+    expect(screen.getByRole("note")).toHaveTextContent("Since about February 1, 2027");
+    render(<PostStatusNote slug="havana" changes={[{ slug: "havana", on: "2027-03-01", from: "closed", to: "open" }]} />);
+    expect(screen.getByText(/no longer says immigrant visa interviews are suspended here\. Since about March 1, 2027/)).toBeInTheDocument();
+  });
 });

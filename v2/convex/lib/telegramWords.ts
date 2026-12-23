@@ -159,7 +159,8 @@ export function unknownReply(on: Parameters<typeof helpReply>[0]): string {
 export const UNKNOWN_REPLY = unknownReply({ account: false, month: false });
 
 /** A question the site answers, said back with the page that answers it. */
-export function questionReply(asked: { question: string; page: string }): string {
+export function questionReply(asked: { question: string; page: string; says?: { full: string } }): string {
+  if (asked.says) return `${asked.question}\n\n${asked.says.full}\n\nCount it yourself: ${SITE_URL}${asked.page}`;
   return `${asked.question}\n\nAnswered here: ${SITE_URL}${asked.page}`;
 }
 

@@ -370,6 +370,7 @@ import type * as lib_postedAlerts from "../lib/postedAlerts.js";
 import type * as lib_posthog from "../lib/posthog.js";
 import type * as lib_prefsLink from "../lib/prefsLink.js";
 import type * as lib_premiumForms from "../lib/premiumForms.js";
+import type * as lib_premiumQuestion from "../lib/premiumQuestion.js";
 import type * as lib_premiumReminder from "../lib/premiumReminder.js";
 import type * as lib_productUpdates from "../lib/productUpdates.js";
 import type * as lib_publicMirror from "../lib/publicMirror.js";
@@ -917,6 +918,7 @@ declare const fullApi: ApiFromModules<{
   "lib/posthog": typeof lib_posthog;
   "lib/prefsLink": typeof lib_prefsLink;
   "lib/premiumForms": typeof lib_premiumForms;
+  "lib/premiumQuestion": typeof lib_premiumQuestion;
   "lib/premiumReminder": typeof lib_premiumReminder;
   "lib/productUpdates": typeof lib_productUpdates;
   "lib/publicMirror": typeof lib_publicMirror;
