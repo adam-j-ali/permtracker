@@ -2,6 +2,7 @@ import { longDate } from "@convex/lib/months";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { BarRows } from "@/components/data/BarRows";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { FaqList } from "@/components/tools/FaqList";
@@ -86,7 +87,17 @@ export default function H1bLotteryCalculatorPage() {
         <p className="mt-2 text-base leading-snug">{`estimated chance of selection, from wage level ${lowest.level} to level ${highest.level}`}</p>{" "}
         <p className="mt-1 text-sm text-soft">
           {`DHS's estimate for the weighted draw, published ${longDate(WEIGHTED_ESTIMATE.published)}, against ${WEIGHTED_ESTIMATE.randomPercent}% under the old random one`}
-        </p>
+        </p>{" "}
+        <BarRows
+          className="mt-4"
+          label="DHS's estimated chance of selection at each wage level"
+          rows={WEIGHTED_ESTIMATE.levels.map((l) => ({
+            key: String(l.level),
+            label: `Level ${l.level}`,
+            value: l.percent,
+            text: `${Math.round(l.percent)}%`,
+          }))}
+        />
       </section>
       <section data-embed="h1b-lottery" className="mt-10">
         {/* The calculator reads ?soc= (a link can name the job). The boundary keeps the page static:

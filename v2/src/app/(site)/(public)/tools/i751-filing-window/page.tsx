@@ -87,6 +87,7 @@ export default function I751FilingWindowPage() {
         currentHref="/tools/i751-filing-window"
         reading={[
           { href: "/uscis-processing-times/i-751", label: "I-751 processing times", note: "how long USCIS takes once it's filed" },
+          { href: "/guides/marrying-a-us-citizen", label: "Marrying a US citizen", note: "the steps from the wedding to the green card" },
           { href: "/tools/n400-early-filing", label: "N-400 early filing date", note: "when the same card lets you apply for citizenship" },
           { href: "/uscis-case-status", label: "USCIS case status", note: "follow the petition by its receipt number" },
         ]}
