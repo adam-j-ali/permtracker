@@ -16,8 +16,8 @@ export const FORM_STEPS: Readonly<Record<string, readonly string[]>> = {
 
 /** Figures beside the case (the summary's `side`) a form's page draws after its steps, once each has enough cases. */
 export const FORM_SIDE: Readonly<Partial<Record<string, readonly string[]>>> = {
-  // How long a denial took, its own figure: every step above counts approvals alone.
-  "I-140": ["i140-denied-niw"],
+  // The filing window by category, then how long a denial took: every step above counts approvals alone.
+  "I-140": ["cert-to-i140-eb2", "cert-to-i140-eb3", "i140-denied-niw"],
   "I-485": ["i485j", "i485-denied"],
   "I-765": ["opt-premium", "opt-regular", "opt-card", "stem-premium", "stem-regular", "stem-card", "h4-ead-together", "h4-ead-alone"],
   "I-539": ["i539-visitor", "i539-student-premium", "i539-student-regular", "i539-l2", "h4-i539"],

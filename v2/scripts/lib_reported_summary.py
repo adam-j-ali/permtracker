@@ -148,6 +148,9 @@ SIDE_STEPS = (
     _s("stem-regular", "STEM OPT work permit, filed to approved, regular", "stem_filed", "stem_approved", "side", "regular",
        premium_field="stem_premium", premium_since=None, infer_regular="paper", note=PAPER_REGULAR_NOTE),
     _s("stem-card", "STEM OPT work permit approved to the card in hand", "stem_approved", "stem_card", "side"),
+    # The filing window by category, for the reports that name one (the step itself counts every report).
+    _s("cert-to-i140-eb2", "PERM certified to I-140 filed, EB-2", "perm_decided", "i140_receipt", "side", categories=("EB-2",)),
+    _s("cert-to-i140-eb3", "PERM certified to I-140 filed, EB-3", "perm_decided", "i140_receipt", "side", categories=("EB-3", "EB-3 EW")),
     # How long a denial took, apart from every approval's figure (`denied` counts only a decision reported as denied).
     # The I-140's is the NIW's alone: most denials people report are NIWs, whose premium clock is its own.
     _s("i140-denied-niw", "I-140 filed to denied, NIW", "i140_receipt", "i140_decided", "side", categories=("EB-2 NIW",),

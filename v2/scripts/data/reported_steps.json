@@ -52,6 +52,8 @@
     "i140-premium-niw": {"step": "i140", "premium": "premium", "category": "eb2-niw"},
     "i140-regular": {"step": "i140", "premium": "regular", "category": "eb2,eb3,eb3-ew"},
     "i140-regular-niw": {"step": "i140", "premium": "regular", "category": "eb2-niw"},
+    "cert-to-i140-eb2": {"step": "cert-to-i140", "category": "eb2"},
+    "cert-to-i140-eb3": {"step": "cert-to-i140", "category": "eb3,eb3-ew"},
     "i140-denied-niw": {"step": "i140-denied", "category": "eb2-niw"},
     "i140-rfe": {"step": "i140-rfe-answer"},
     "i485-bio": {"step": "i485-biometrics"},
