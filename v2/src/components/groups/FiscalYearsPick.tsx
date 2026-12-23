@@ -2,7 +2,7 @@
 
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
-import { formatInt } from "@/lib/format";
+import { formatApprovalRate, formatInt } from "@/lib/format";
 import { approvedShareOfDecisions } from "@convex/lib/approval";
 
 export interface FiscalYearCounts {
@@ -43,7 +43,7 @@ export function FiscalYearsPick({ years }: { years: FiscalYearCounts[] }) {
           {picked.length === 0
             ? "The first year picked is after the last. Pick again."
             : `In ${span}, ${formatInt(certified)} cases were certified, ${formatInt(denied)} denied and ${formatInt(withdrawn)} withdrawn${
-                share === null ? ". Too few decisions to rate." : `: ${(share * 100).toFixed(1)}% of the certified and denied were certified.`
+                share === null ? ". Too few decisions to rate." : `: ${formatApprovalRate(share)} of the certified and denied were certified.`
               }`}
         </p>
       ) : null}
