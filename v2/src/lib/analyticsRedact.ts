@@ -103,6 +103,15 @@ export function isPrivatePageEvent(event: { properties?: Record<string, unknown>
   return isPrivatePath(pathOf(props)) || (typeof props.url === "string" && isPrivatePath(pathOf({ $current_url: props.url })));
 }
 
+/**
+ * Whether an event is a missed search from a browser tied to an account. The Privacy Policy says those words are "never
+ * tied to an account", and a signed-in browser's events all are, so before_send drops it. The SDK marks every event
+ * with `$is_identified`: anything but a plain false counts as tied.
+ */
+export function isLinkedSearchMiss(event: { event?: string; properties?: Record<string, unknown> } | null | undefined): boolean {
+  return event?.event === "search_miss" && event.properties?.$is_identified !== false;
+}
+
 /** The event fields that hold a page address. */
 const ADDRESS_FIELDS = [
   "$current_url",

@@ -130,7 +130,8 @@ export const SEARCH_MISS_ON = true;
 /**
  * A site search found nothing: its kind ("words": a number, a receipt, a month or a day always has a row of its own)
  * and its words (searchMissText), once SEARCH_MISS_ON is on. A search whose words could name a filing or a person
- * isn't sent at all, as the Privacy Policy's "Searches that find nothing" says.
+ * isn't sent at all, as the Privacy Policy's "Searches that find nothing" says, and before_send drops it from a browser
+ * tied to an account (isLinkedSearchMiss).
  */
 export function trackSearchMiss(raw: string, on: boolean = SEARCH_MISS_ON): void {
   if (!on) return;

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   carriesClientLinkKey,
+  isLinkedSearchMiss,
   isPrivatePageEvent,
   isPrivatePath,
   redactAddresses,
@@ -183,6 +184,23 @@ describe("redactAddresses", () => {
   it("survives a missing bag and values that aren't strings", () => {
     expect(() => redactAddresses(undefined)).not.toThrow();
     expect(run({ $current_url: 42 }).$current_url).toBe(42);
+  });
+});
+
+/** The Privacy Policy's "Searches that find nothing": the words are never tied to an account. */
+describe("a missed search", () => {
+  it("goes only from a browser no account is tied to, and an unmarked one counts as tied", () => {
+    const miss = (props: Record<string, unknown>) => isLinkedSearchMiss({ event: "search_miss", properties: { query: "green card for chefs", ...props } });
+    expect(miss({ $is_identified: false })).toBe(false);
+    expect(miss({ $is_identified: true })).toBe(true);
+    expect(miss({})).toBe(true);
+    expect(isLinkedSearchMiss({ event: "$pageview", properties: { $is_identified: true } })).toBe(false);
+    expect(isLinkedSearchMiss(null)).toBe(false);
+  });
+
+  it("is dropped by before_send, before anything else is done with it", () => {
+    const src = readFileSync(join(process.cwd(), "src/instrumentation-client.ts"), "utf8");
+    expect(src).toContain("if (isLinkedSearchMiss(event)) return null;");
   });
 });
 

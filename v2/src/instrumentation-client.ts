@@ -35,6 +35,7 @@ import {
 import {
   carriesClientLinkKey,
   isFieldFocusClick,
+  isLinkedSearchMiss,
   isPrivatePageEvent,
   isPrivatePath,
   isAppPath,
@@ -165,6 +166,8 @@ function startPostHog(key: string, country: string | null): void {
         if (ownFrame && event.event === "$pageview") return null;
         // A recruitment record shared by link: its address is the key, and it shows a client's applicants.
         if (isPrivatePageEvent(event)) return null;
+        // A missed search's words go only from a browser no account is tied to, as the Privacy Policy promises.
+        if (isLinkedSearchMiss(event)) return null;
         // A replay event: only from the signed-in app's pages, and scrubbed of identifiers, labels and private
         // parameters before it leaves (the app's layout starts and stops the recording; this is the second lock).
         if (event.event === "$snapshot") {
