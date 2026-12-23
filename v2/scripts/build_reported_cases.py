@@ -165,6 +165,8 @@ PAPER_COLUMNS = {
     "o1": ("o1_filed", "o1_approved", None, "o1_premium"),
     "i751": ("i751_filed", "i751_approved", None, None),
     "n400": ("n400_filed", "n400_oath", None, None),
+    **{f"{k.replace('_', '-')}-{r}": (f"{k}_filed", f"{k}_approved", f"{k}_card", None)
+       for k in rc.STATUS_EADS for r in rc.EAD_ROUNDS},
 }
 
 
@@ -183,6 +185,8 @@ def paper_dates(row: dict) -> dict:
             out[premium] = "yes" if p["premium"] else "none"
         if kind.startswith("i539-"):
             out["i539_kind"] = kind.removeprefix("i539-")
+        if kind.startswith("ead-"):
+            out[filed.replace("_filed", "_round")] = kind.rsplit("-", 1)[1]
     return out
 
 

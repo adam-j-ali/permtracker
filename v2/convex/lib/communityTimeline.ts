@@ -301,6 +301,8 @@ export const PAPER_KINDS: readonly {
   family?: true;
   /** Held until MORE_PAPERS_OPEN. */
   later?: true;
+  /** A work permit that rests on asylum, TPS or parole: held until STATUS_PAPERS_OPEN. */
+  status?: true;
 }[] = [
   { id: "opt", label: "OPT work permit", filed: "Filed", decided: "Approved", card: "Card arrived", premium: true },
   { id: "stem-opt", label: "STEM OPT work permit", filed: "Filed", decided: "Approved", card: "Card arrived", premium: true },
@@ -314,6 +316,16 @@ export const PAPER_KINDS: readonly {
   { id: "o1", label: "O-1 petition (I-129)", filed: "Filed", decided: "Approved", premium: true, later: true },
   { id: "i751", label: "I-751, removing the conditions on a two-year card", filed: "Filed", decided: "Approved", family: true, later: true },
   { id: "n400", label: "N-400, citizenship", filed: "Filed", decided: "Oath taken", later: true },
+  ...(
+    [
+      ["ead-asylum", "Work permit from a pending asylum case, (c)(8)"],
+      ["ead-tps", "Work permit from TPS, (a)(12) or (c)(19)"],
+      ["ead-parole", "Work permit from parole, (c)(11)"],
+    ] as const
+  ).flatMap(([id, label]) => [
+    { id: `${id}-first`, label: `${label}, a first card`, filed: "Filed", decided: "Approved", card: "Card arrived", status: true as const },
+    { id: `${id}-renewal`, label: `${label}, a renewal`, filed: "Filed", decided: "Approved", card: "Card arrived", status: true as const },
+  ]),
 ];
 export type PaperKindId = string;
 export interface Paper {
@@ -323,8 +335,8 @@ export interface Paper {
   cardOn?: string;
   premium?: boolean;
 }
-/** One of each paper, and one I-539: the public figures hold one a person. */
-export const paperSlot = (kind: string): string => (kind.startsWith("i539-") ? "i539" : kind);
+/** One of each paper, and one I-539 or work permit of a kind: the public figures hold one a person. */
+export const paperSlot = (kind: string): string => (kind.startsWith("i539-") ? "i539" : kind.replace(/^(ead-\w+)-(first|renewal)$/, "$1"));
 export const MAX_PAPERS = new Set(PAPER_KINDS.map((k) => paperSlot(k.id))).size;
 
 /**
@@ -340,9 +352,17 @@ export const PAPERS_OPEN = true as boolean;
  * offer them and every save refuses them.
  */
 export const MORE_PAPERS_OPEN = false as boolean;
+
+/**
+ * Whether a work permit that rests on asylum, TPS or parole may be kept too. Off until the Privacy Policy's "papers
+ * beside your case" names them (policy-covers-switches.test.ts): such a paper says the person's footing here, so it has
+ * a switch of its own. While off, the form doesn't offer them and every save refuses them. They count only in the
+ * medians, never in a place's figure or a row of the search (scripts/lib_reported_summary.py STATUS_STEPS).
+ */
+export const STATUS_PAPERS_OPEN = false as boolean;
 /** The kinds the form offers for a case. */
-export const paperKindsFor = (family: boolean, more: boolean = MORE_PAPERS_OPEN) =>
-  PAPER_KINDS.filter((k) => (more || !k.later) && !(family ? k.employment : k.family));
+export const paperKindsFor = (family: boolean, more: boolean = MORE_PAPERS_OPEN, status: boolean = STATUS_PAPERS_OPEN) =>
+  PAPER_KINDS.filter((k) => (more || !k.later) && (status || !k.status) && !(family ? k.employment : k.family));
 
 /** What a person did to move a case along, each with its day. */
 export const CONTACT_KINDS = [
@@ -715,7 +735,7 @@ export function isoToday(now: number = Date.now()): string {
  * is refused, and a cleared one (null or empty) is taken. Their order against each other is checked by
  * `checkTimeline` (./communityTimelineNvc.ts), with the case form's own rule.
  */
-export function validateTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, papersOpen: boolean = PAPERS_OPEN, morePapersOpen: boolean = MORE_PAPERS_OPEN): ValidationResult {
+export function validateTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, papersOpen: boolean = PAPERS_OPEN, morePapersOpen: boolean = MORE_PAPERS_OPEN, statusPapersOpen: boolean = STATUS_PAPERS_OPEN): ValidationResult {
   const out: TimelineFields = { public: input.public === true };
 
   const choices: [TimelineChoiceField, readonly { id: string }[], unknown, string][] = [
@@ -793,7 +813,7 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
     if (list.length > 0) out.moreRfes = list;
   }
 
-  const papers = readPapers(input.papers, today, papersOpen, morePapersOpen);
+  const papers = readPapers(input.papers, today, papersOpen, morePapersOpen, statusPapersOpen);
   if (!papers.ok) return papers;
   if (papers.value) out.papers = papers.value;
 
@@ -995,6 +1015,7 @@ function readPapers(
   today: string,
   open: boolean,
   more: boolean,
+  status: boolean,
 ): { ok: true; value: Paper[] | undefined } | ({ ok: false; message: string } & TimelineProblem) {
   if (raw === undefined || raw === null || (Array.isArray(raw) && raw.length === 0)) return { ok: true, value: undefined };
   if (!open) return { ok: false, code: "papers-held", message: "A timeline can't keep these papers yet." };
@@ -1003,9 +1024,9 @@ function readPapers(
   for (const p of raw) {
     const kind = PAPER_KINDS.find((k) => k.id === p?.kind);
     if (!kind) return { ok: false, code: "paper-kind", message: "Pick each paper from the list." };
-    if (kind.later && !more) return { ok: false, code: "papers-held", message: "A timeline can't keep these papers yet." };
+    if ((kind.later && !more) || (kind.status && !status)) return { ok: false, code: "papers-held", message: "A timeline can't keep these papers yet." };
     const slot = paperSlot(kind.id);
-    if (out.has(slot)) return { ok: false, code: "paper-many", message: "A timeline keeps one of each paper, and one I-539. Keep the newest." };
+    if (out.has(slot)) return { ok: false, code: "paper-many", message: "A timeline keeps one of each paper, one I-539 and one work permit of each kind. Keep the newest." };
     const [filedOn, decidedOn, cardOn] = [p.filedOn, kind.decided ? p.decidedOn : null, kind.card ? p.cardOn : null].map((d) => isoOrUndefined(d, today));
     if (filedOn === null || decidedOn === null || cardOn === null) {
       return { ok: false, code: "date", message: "Enter each date as YYYY-MM-DD, from 2005 on and not in the future." };
