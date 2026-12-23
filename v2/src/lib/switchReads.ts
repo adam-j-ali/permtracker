@@ -1,0 +1,12 @@
+/**
+ * The Convex reads that tell a prerendered page whether a feature's switch is on. queryStatic (./convexStatic.ts) keeps
+ * each answer as long as the page (up to 30 days), so a switch turned on between two releases would stay unseen until
+ * the next build. /api/revalidate-switches marks these answers stale right after a switch changes.
+ */
+export const SWITCH_READS = [
+  "consularReports:extrasOpen",
+  "consularReports:petitionOpen",
+  "employerAlerts:firmOpen",
+  "monthAlerts:consulateOpen",
+  "monthAlerts:isOpen",
+] as const;
