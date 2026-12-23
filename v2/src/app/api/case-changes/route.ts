@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+import { easternDay } from "@convex/lib/time";
+
 import { RANGE_DAYS_MAX } from "@/lib/changeFeedRange";
 import { CHANGE_SPEC } from "@/lib/lists/activityList";
 import { olderPageRefusal, serveListPage } from "@/lib/lists/serveList";
@@ -62,8 +64,9 @@ export async function GET(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: "date must be YYYY-MM-DD" }, { status: 400 });
   }
 
-  const todayIso = new Date().toISOString().slice(0, 10);
-  const today = Date.parse(`${todayIso}T00:00:00Z`);
+  // What may be asked for is bounded by the latest day any clock shows; the day still open is DOL's, the Eastern one.
+  const today = Date.parse(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`);
+  const openDay = easternDay();
   for (const date of dates) {
     const asked = Date.parse(`${date}T00:00:00Z`);
     if (!Number.isFinite(asked) || asked > today || asked < today - MAX_AGE_DAYS * MS_PER_DAY) {
@@ -77,7 +80,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   const older = olderPageRefusal(p);
   if (older) return older;
   const unique = [...new Set(dates)].sort().reverse();
-  const range = await wholeChangeRange(unique, todayIso);
+  const range = await wholeChangeRange(unique, openDay);
   const { changes, ...day } = range;
 
   return serveListPage(request, {
@@ -88,8 +91,8 @@ export async function GET(request: Request): Promise<NextResponse> {
     spec: CHANGE_SPEC,
     headers: {
       // A past day cannot gain events; today's can. Cache the settled ones
-      // hard and today's briefly.
-      "Cache-Control": unique.includes(todayIso)
+      // hard and today's briefly. By the UTC day, an evening's answer was kept a day with the day still filling.
+      "Cache-Control": unique[0]! >= openDay
         ? "public, s-maxage=600, stale-while-revalidate=3600"
         : "public, s-maxage=86400, stale-while-revalidate=86400",
     },

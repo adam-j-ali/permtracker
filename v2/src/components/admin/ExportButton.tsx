@@ -6,6 +6,7 @@ import { exportUsersToCSV, downloadCSV } from "@/lib/admin/csvExport";
 import { toast } from "@/lib/toast";
 import { handleOperationError } from "@/lib/errors";
 import type { UserSummary } from "@/lib/admin/types";
+import { readerToday } from "@/lib/readerToday";
 
 interface ExportButtonProps {
   users: UserSummary[];
@@ -15,7 +16,7 @@ export function ExportButton({ users }: ExportButtonProps) {
   const handleExport = () => {
     try {
       const csvContent = exportUsersToCSV(users);
-      const timestamp = new Date().toISOString().split("T")[0];
+      const timestamp = readerToday();
       const filename = `perm-tracker-users-${timestamp}.csv`;
 
       downloadCSV(csvContent, filename);

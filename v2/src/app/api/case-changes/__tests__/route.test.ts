@@ -187,4 +187,16 @@ describe("GET /api/case-changes", () => {
     const live = await GET(get(`date=${today}`));
     expect(live.headers.get("Cache-Control")).toContain("s-maxage=600");
   });
+
+  it("keeps the evening's day open after the UTC date has moved on", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-23T02:30:00Z"), toFake: ["Date"] }); // 9:30 PM Eastern on the 22nd
+    try {
+      const evening = await GET(get("date=2026-12-22"));
+      expect(evening.headers.get("Cache-Control")).toContain("s-maxage=600");
+      const before = await GET(get("date=2026-12-21"));
+      expect(before.headers.get("Cache-Control")).toContain("s-maxage=86400");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

@@ -57,6 +57,7 @@ import {
 } from "@/lib/constants/externalLinks";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { plainError } from "@/lib/caseWriteErrors";
+import { readerToday } from "@/lib/readerToday";
 
 // ============================================================================
 // CONSTANTS
@@ -196,7 +197,7 @@ export default function SupportSection({ profile }: SupportSectionProps) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `perm-tracker-export-${new Date().toISOString().split("T")[0]}.json`;
+      a.download = `perm-tracker-export-${readerToday()}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
