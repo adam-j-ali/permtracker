@@ -40,6 +40,8 @@ import {
   type CalendarCaseData,
   type DeadlineType,
 } from "./types";
+import { CALENDAR_ROAD_DAY_NOTES, type CalendarRoadDayType } from "@convex/lib/roadDayWords";
+import { daysBetween, easternDay } from "@convex/lib/time";
 import { captureError } from "@/lib/sentry";
 
 // Re-export calculateUrgency for backward compatibility with tests
@@ -191,6 +193,30 @@ export function caseToCalendarEvents(
     if (event) events.push(event);
   }
 
+  for (const { type, date } of caseData.roadDays ?? []) {
+    const deadlineType = ROAD_DAY_TO_CALENDAR[type];
+    const at = parseISO(date);
+    if (!deadlineType || isNaN(at.getTime())) continue;
+    events.push(
+      createCalendarEvent({
+        id: generateEventId(caseId as string, deadlineType, date),
+        title: formatEventTitle(deadlineType, employerLabel),
+        start: at,
+        end: at,
+        allDay: true,
+        caseId: caseId as CalendarEvent["caseId"],
+        deadlineType,
+        stage: "i485",
+        isFilingWindow: false,
+        daysUntil: daysBetween(easternDay(), date),
+        employerName: caseData.employerName,
+        ...(caseData.roadName ? { roadName: caseData.roadName } : {}),
+        positionTitle: caseData.positionTitle,
+        caseStatus: caseData.caseStatus,
+      }),
+    );
+  }
+
   // A closed case has no progress to show, as on its card.
   if (caseData.caseStatus === "closed") return events;
   const progress = shownProgress(caseData as unknown as Parameters<typeof shownProgress>[0]);
@@ -264,17 +290,28 @@ export const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: Dead
   stem_evaluation_due: { type: "stemEvaluationDue", stage: "i485" },
 };
 
+/** A DACA, TPS or asylum case's own days (convex/lib/roadDays.ts), each in the green card stage's colour. */
+const ROAD_DAY_TO_CALENDAR: Record<CalendarRoadDayType, DeadlineType> = {
+  daca_renewal_opens: "dacaRenewalOpens",
+  daca_ends: "dacaEnds",
+  tps_reregistration_opens: "tpsReregistrationOpens",
+  tps_reregistration_closes: "tpsReregistrationCloses",
+  tps_ends: "tpsEnds",
+  asylum_work_permit_opens: "asylumWorkPermitOpens",
+};
+
 /**
  * Why a calendar event's day falls where it does, or what it means, for the kinds whose central type carries a word
  * of why (a work permit renewal's first day, an I-94's end, a visa stamp's end, an I-751 case's two days, an OPT case's): the hover
  * card on the grid shows it under the event.
  */
-export const DEADLINE_TYPE_NOTES: Partial<Record<DeadlineType, string>> = Object.fromEntries(
-  Object.entries({ ...RENEWAL_DEADLINE_NOTES, ...PERSONAL_DOC_DEADLINE_NOTES, ...I751_DEADLINE_NOTES, ...N400_DEADLINE_NOTES, ...OPT_DEADLINE_NOTES, filing_window_opens: QUIET_PERIOD_NOTE }).map(([central, note]) => [
+export const DEADLINE_TYPE_NOTES: Partial<Record<DeadlineType, string>> = Object.fromEntries([
+  ...Object.entries({ ...RENEWAL_DEADLINE_NOTES, ...PERSONAL_DOC_DEADLINE_NOTES, ...I751_DEADLINE_NOTES, ...N400_DEADLINE_NOTES, ...OPT_DEADLINE_NOTES, filing_window_opens: QUIET_PERIOD_NOTE }).map(([central, note]) => [
     CENTRAL_TO_CALENDAR[central as ExtractedDeadline["type"]].type,
     note,
   ]),
-);
+  ...Object.entries(CALENDAR_ROAD_DAY_NOTES).map(([type, note]) => [ROAD_DAY_TO_CALENDAR[type as CalendarRoadDayType], note]),
+]);
 
 function deadlineToCalendarEvent(
   deadline: ExtractedDeadline,

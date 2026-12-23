@@ -18,6 +18,7 @@ import type { MutationCtx } from "../_generated/server";
 import { getUserByEmail, isEmailVerified } from "./auth";
 import { RECEIPT_NEWS_VERSION, needsConsent } from "./policyConsent";
 import { caseInSentence, givenNameOf } from "./caseLabel";
+import { titleForCase } from "./caseNameInTitles";
 import { receiptsOfCase } from "./caseReceipts";
 import { readUserCases } from "./userCases";
 import { isFinalGroup } from "./uscisWatch";
@@ -90,7 +91,7 @@ export async function notifyReceiptChange(
     userId: user._id,
     caseId: held.c._id,
     type: "status_change",
-    title: `USCIS updated the ${form}`,
+    title: titleForCase(`USCIS updated the ${form}`, held.c),
     message: `USCIS now shows “${args.status}” for the ${form} on ${givenNameOf(held.c).roadName ?? `the case for ${caseInSentence(held.c, "your case")}`}.`,
     high: isFinalGroup(args.group),
   });

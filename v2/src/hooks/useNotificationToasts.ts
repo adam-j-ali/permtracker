@@ -152,7 +152,9 @@ export function useNotificationToasts(): void {
       const variant = PRIORITY_TO_TOAST_VARIANT[notification.priority] || "info";
 
       // Show toast with action button
-      toast[variant](notification.title, {
+      // A case's alert can begin with the name its owner gave it, so the privacy mask blurs that title too.
+      const title = notification.caseId ? createElement("span", { "data-private": true }, notification.title) : notification.title;
+      toast[variant](title, {
         // The message names the case: the privacy mask blurs it (src/lib/privacyMask.ts).
         description: createElement("span", { "data-private": true }, notification.message),
         duration: 5000, // Auto-dismiss after 5 seconds

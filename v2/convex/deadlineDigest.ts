@@ -40,6 +40,7 @@ import {
 import { groupRemindersByUser, type DigestReminderInput } from "./lib/reminderDigest";
 import { copiesByCase } from "./lib/reminderRecipients";
 import { caseInSentence, givenNameOf } from "./lib/caseLabel";
+import { titleForCase } from "./lib/caseNameInTitles";
 import { savingEmail } from "./lib/emailAllowance";
 import { MS_PER_HOUR } from "./lib/time";
 import type { DeadlineDigestItem } from "./lib/reminderDigest";
@@ -160,13 +161,14 @@ export const runDeadlineReminders = internalAction({
       const notificationType = reminderNotificationType(reminder.deadlineType);
 
       const caseLabel = caseInSentence(reminder, "your case");
-      const title = generateNotificationTitle(notificationType, {
+      const plainTitle = generateNotificationTitle(notificationType, {
         deadlineType: reminder.deadlineType,
         requestForm: reminder.requestForm,
         journalAd: reminder.journalAd,
         daysUntilDeadline: reminder.daysUntilDeadline,
         caseLabel,
       });
+      const title = titleForCase(plainTitle, reminder);
       const message = generateNotificationMessage(notificationType, {
         deadlineType: reminder.deadlineType,
         requestForm: reminder.requestForm,

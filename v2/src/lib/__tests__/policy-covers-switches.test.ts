@@ -59,6 +59,13 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: phrase("The same is true of receipt numbers you paste into your account's list"),
   },
   {
+    name: "CASE_NAME_IN_TITLES_OPEN (the name a person gave a case, in its alerts' titles)",
+    // A Convex setting (convex/lib/caseNameInTitles.ts).
+    on: true,
+    heading: "Case Data",
+    says: phrase("If you gave a case a name, that name is in the emails and notifications we send you about it, including the subject line and a notification's title, which can show on a locked screen"),
+  },
+  {
     name: "ESTIMATE_MOVED_OPEN (the Monday email says an estimate moved)",
     // A Convex setting (convex/lib/emailedEstimate.ts).
     on: true,

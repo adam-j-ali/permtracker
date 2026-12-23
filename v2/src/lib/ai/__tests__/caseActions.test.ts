@@ -340,6 +340,27 @@ describe('a case read that fails is never "not found" and never "not done"', () 
   });
 });
 
+describe('a case the assistant makes', () => {
+  it("sends every field its tool takes, so none is heard and dropped", async () => {
+    fetchQuery.mockImplementation(async (fn: unknown) =>
+      is(fn, api.cases.previewCreate) ? { valid: true, errors: [], caseStatus: 'pwd', progressStatus: 'working' } : { duplicates: [] },
+    );
+    const said: Record<string, unknown> = Object.fromEntries(Object.keys(CreateCaseInputSchema.shape).map((f) => [f, `told ${f}`]));
+    Object.assign(said, {
+      caseStatus: 'pwd',
+      progressStatus: 'working',
+      setStageByHand: true,
+      caseBasis: 'employment',
+      additionalRecruitmentMethods: [{ method: 'job_fair', date: '2026-03-02', description: 'Campus fair' }],
+    });
+    const plan = await prepareAction('createCase', said, 't');
+    if (plan.kind !== 'plan') throw new Error('expected a plan');
+    const sentAs: Record<string, string> = { foreignWorkerId: 'beneficiaryIdentifier', setStageByHand: 'progressStatusOverride' };
+    const dropped = Object.keys(said).filter((f) => JSON.stringify(plan.args[sentAs[f] ?? f]) !== JSON.stringify(said[f]));
+    expect(dropped).toEqual([]);
+  });
+});
+
 describe('prepareAction for closing and calendars', () => {
   it("won't propose closing a case that's already closed", async () => {
     fetchQuery.mockResolvedValue(caseDoc({ caseStatus: 'closed' }));

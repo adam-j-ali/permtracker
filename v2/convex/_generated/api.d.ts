@@ -152,6 +152,7 @@ import type * as lib_caseDecisionDay from "../lib/caseDecisionDay.js";
 import type * as lib_caseDocumentBlobs from "../lib/caseDocumentBlobs.js";
 import type * as lib_caseDrafts from "../lib/caseDrafts.js";
 import type * as lib_caseLabel from "../lib/caseLabel.js";
+import type * as lib_caseNameInTitles from "../lib/caseNameInTitles.js";
 import type * as lib_caseListHelpers from "../lib/caseListHelpers.js";
 import type * as lib_caseListTypes from "../lib/caseListTypes.js";
 import type * as lib_caseMatch from "../lib/caseMatch.js";
@@ -686,6 +687,7 @@ declare const fullApi: ApiFromModules<{
   "lib/caseDocumentBlobs": typeof lib_caseDocumentBlobs;
   "lib/caseDrafts": typeof lib_caseDrafts;
   "lib/caseLabel": typeof lib_caseLabel;
+  "lib/caseNameInTitles": typeof lib_caseNameInTitles;
   "lib/caseListHelpers": typeof lib_caseListHelpers;
   "lib/caseListTypes": typeof lib_caseListTypes;
   "lib/caseMatch": typeof lib_caseMatch;

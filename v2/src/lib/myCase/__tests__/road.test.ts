@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { NO_GREEN_CARD_BASES } from "@convex/lib/perm/greenCard";
 import { myCaseRoad } from "../road";
 
 describe("a person's own case as their road", () => {
@@ -113,12 +114,43 @@ describe("the details beside a step's number", () => {
   });
 });
 
+describe("the question about the country of birth", () => {
+  const asked = (c: Record<string, unknown>) => {
+    const seen: string[] = [];
+    // Every question the case would ask, each one skipped to reach the next.
+    for (let i = 0; i < 20; i++) {
+      const ask = myCaseRoad(c, { skip: new Set(seen) }).ask;
+      if (!ask) break;
+      seen.push(ask.field);
+    }
+    return seen;
+  };
+
+  it("is asked only where the case waits in the visa bulletin's line", () => {
+    for (const c of [{ caseBasis: "employment", ebCategory: "EB-2" }, { caseBasis: "family", familyCategory: "F2A" }, { caseBasis: "family" }]) {
+      expect(asked(c), JSON.stringify(c)).toContain("countryOfBirth");
+    }
+    // An asylee's I-485 (INA 209(b)) and an immediate relative's have no annual limit (INA 201(b)), and no other kind of
+    // a person's own case ends in the bulletin.
+    const none = [{ caseBasis: "asylum" }, { caseBasis: "asylum", i589FilingDate: "2023-03-01", asylumDecisionDate: "2025-01-10" }, { caseBasis: "family", familyCategory: "IR" }];
+    for (const c of [...none, ...NO_GREEN_CARD_BASES.map((caseBasis) => ({ caseBasis }))]) {
+      expect(asked(c), JSON.stringify(c)).not.toContain("countryOfBirth");
+    }
+  });
+
+  it("keeps a country already saved on an asylum case, and never counts one as missing where no line waits on it", () => {
+    expect(myCaseRoad({ caseBasis: "asylum", countryOfBirth: "VE" }).about.map((f) => f.field)).toContain("countryOfBirth");
+    const relative = { caseBasis: "family", familyCategory: "IR" };
+    expect(myCaseRoad({ ...relative, countryOfBirth: "MX" }).filled).toBe(myCaseRoad(relative).filled);
+  });
+});
+
 describe("an asylum road", () => {
   it("walks the I-589, then the I-485 and the card, with no line and no category", () => {
     const r = myCaseRoad({ caseBasis: "asylum", i589FilingDate: "2026-03-01", asylumOffice: "newark" });
     expect(r.steps.map((s) => s.key)).toEqual(["asylum", "adjustment", "card"]);
     expect(r.steps[0]).toMatchObject({ state: "now", title: "Asylum (I-589)" });
-    expect(r.about.map((f) => f.field)).toEqual(["caseBasis", "countryOfBirth"]);
+    expect(r.about.map((f) => f.field)).toEqual(["caseBasis"]);
     expect(r.steps.find((s) => s.key === "adjustment")?.numbers.map((n) => n.field)).toContain("i485FieldOffice");
   });
 

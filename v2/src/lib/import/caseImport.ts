@@ -102,8 +102,8 @@ function detectFormat(parsed: unknown): { format: DetectedFormat; cases: unknown
   if (typeof parsed === "object" && !Array.isArray(parsed)) {
     const obj = parsed as Record<string, unknown>;
 
-    // Our own versioned export: v2, v3 with the fields past the I-140, and v4 with the family-based case
-    if ((obj.version === "v2" || obj.version === "v3" || obj.version === "v4") && Array.isArray(obj.cases)) {
+    // Our own versioned export, whichever version wrote it (EXPORT_VERSION, lib/export/caseExport.ts)
+    if (typeof obj.version === "string" && /^v\d+$/.test(obj.version) && obj.version !== "v1" && Array.isArray(obj.cases)) {
       return { format: "v2", cases: obj.cases };
     }
 

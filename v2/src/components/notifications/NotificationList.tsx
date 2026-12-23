@@ -217,7 +217,8 @@ function NotificationListItem({
           title={notification.title}
         >
           {!notification.isRead && <span className="sr-only">Unread: </span>}
-          {keepWhole(notification.title)}
+          {/* A case's alert can begin with the name its owner gave it. */}
+          <span data-private={notification.caseId ? true : undefined}>{keepWhole(notification.title)}</span>
         </button>
 
         {/* The message and the case line name the case: the privacy mask blurs them. */}

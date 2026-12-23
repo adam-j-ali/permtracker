@@ -8,17 +8,17 @@
  *
  * Closed until the Privacy Policy names the reminders: ROAD_DAYS_REMINDERS_OPEN, and each account's own answer
  * (./savedFactUses.ts). To the account alone, like the asylum interview (./asylumInterview.ts): never a second reminder
- * recipient, and never a calendar outside the app.
+ * recipient, and never a calendar outside the app. The app's own calendar page shows them behind the same switch.
  */
 import { asylumClock, ASYLUM_RULES, type AsylumClockResult } from "../../src/lib/asylumClock";
 import { savedCourtClock } from "../../src/lib/asylumCourtClock";
 import { asylumCourtClockOpen } from "./asylumCourt";
 import { dacaRenewalIn, dacaRenewalWindow } from "./daca";
 import { WEEK_NOTE_LEAD_DAYS } from "./digestHelpers";
-import type { RoadDayType } from "./roadDayWords";
+import type { CalendarRoadDayType, RoadDayType } from "./roadDayWords";
 import { allowsUse, savedFactUseOpen, type SavedFactAccount } from "./savedFactUses";
 import { dayFromNumber, dayNumber, daysBetween } from "./time";
-import { reregisteredForCurrentPeriod, reregistrationWindow } from "./tps";
+import { reregisteredForCurrentPeriod, reregistrationWindow, tpsDesignationOf } from "./tps";
 
 type Facts = object;
 const get = (c: Facts, field: string): unknown => (c as Record<string, unknown>)[field];
@@ -66,6 +66,22 @@ export function roadDays(c: Facts, today: string, courtOpen?: boolean): { type: 
   if (basis === "asylum" && !workPermitFiled(c)) {
     const days = asylumDays(c, today, courtOpen);
     if (days) out.push({ type: "asylum_work_permit_opens", date: days.applyOn });
+  }
+  return out.filter((d) => d.date >= today);
+}
+
+/**
+ * The days the calendar page shows on such a case: those a reminder may name, and a TPS case's window opening and its
+ * country's last day of TPS. For the page inside the app alone; calendarSyncCase and the feed carry none of them.
+ */
+export function calendarRoadDays(c: Facts, today: string, courtOpen?: boolean): { type: CalendarRoadDayType; date: string }[] {
+  const out: { type: CalendarRoadDayType; date: string }[] = [...roadDays(c, today, courtOpen)];
+  if (get(c, "caseBasis") === "tps") {
+    const country = get(c, "tpsCountry");
+    const w = reregisteredForCurrentPeriod(c) ? null : reregistrationWindow(country, today);
+    if (w) out.push({ type: "tps_reregistration_opens", date: w.opens });
+    const d = tpsDesignationOf(country);
+    if (d?.status === "terminated" && d.endsOn) out.push({ type: "tps_ends", date: d.endsOn });
   }
   return out.filter((d) => d.date >= today);
 }
