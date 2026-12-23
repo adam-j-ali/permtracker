@@ -19,6 +19,14 @@ describe("the assistant knows which side the person is on", () => {
   });
 });
 
+describe("the debarment rule it's told", () => {
+  it("is up to three years, under 656.31(f), and never read from a hold", () => {
+    const line = getSystemPrompt().split("\n").find((l) => l.includes("656.31(f)"));
+    expect(line).toMatch(/up to three years/);
+    expect(line).toMatch(/hold .*isn't a debarment.*180 days at first.*may extend it/);
+  });
+});
+
 describe("the additional recruitment steps it's told", () => {
   it("names the regulation's ten, radio and television as one, newspapers apart from them", () => {
     const said = getSystemPrompt().match(/one of the rule's (\d+) \(20 CFR 656\.17\(e\)\(1\)\(ii\)\(A\) to \(J\)\): (.+?)\. When you list/);
