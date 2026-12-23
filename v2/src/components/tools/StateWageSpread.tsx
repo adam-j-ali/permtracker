@@ -31,6 +31,13 @@ const FOLDED = new Set(["5th", "10th", "25th", "75th", "90th", "95th", "Average"
 const SIZES = { wide: 15, narrow: 10, options: [10, 15, 30, 60] } as const;
 /** Tails and bands only from this many cases: under it the ends move with a handful of filings. */
 const SPREAD_MIN = 100;
+const TERRITORIES = new Set(["PR", "GU", "VI", "AS", "MP"]);
+/** The rows counted in words: DC and the territories aren't states, so they're never counted as them. */
+function placesWords(rows: readonly StateSpreadRow[]): string {
+  if (rows.some((r) => TERRITORIES.has(r.state))) return `${formatInt(rows.length)} states and territories`;
+  if (rows.some((r) => r.state === "DC")) return `${formatInt(rows.length - 1)} states and DC`;
+  return `${formatInt(rows.length)} states`;
+}
 const usd = (n: number | null | undefined) => (n === null || n === undefined ? "n/a" : formatDollars(n));
 /** An axis end, short enough for a phone: $17k, $506k. */
 const short = (n: number) => `$${Math.round(n / 1000).toLocaleString("en-US")}k`;
@@ -140,7 +147,7 @@ export function StateWageSpread({ rows, nounPlural, minCases }: { rows: StateSpr
       />{" "}
       <details className="mt-5 border-t-2 border-[var(--object-border)]">
         <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-bold">
-          {`All ${formatInt(rows.length)} states, as a table`}
+          {`All ${placesWords(rows)}, as a table`}
         </summary>
         <PagedTable
           label="Every state, as a table"
