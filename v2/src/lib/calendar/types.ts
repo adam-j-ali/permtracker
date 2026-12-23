@@ -9,6 +9,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { STAGE_COLORS, type Stage } from "../timeline/types";
 import type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod } from "../shared/types";
 import type { GreenCardDates, WorkVisaDeadlineCase, shownProgress } from "@/lib/perm";
+import type { CalendarRoadDayType } from "@convex/lib/roadDayWords";
 import type { I539DateField } from "@convex/lib/i539";
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
 import type { I751InputField } from "@convex/lib/perm/deadlines/i751Deadlines";
@@ -189,7 +190,14 @@ export type DeadlineType =
   | "optEnds"
   | "optUnemploymentLimit"
   | "stemValidationDue"
-  | "stemEvaluationDue";
+  | "stemEvaluationDue"
+  // A DACA, TPS or asylum case's own days (convex/lib/roadDays.ts)
+  | "dacaRenewalOpens"
+  | "dacaEnds"
+  | "tpsReregistrationOpens"
+  | "tpsReregistrationCloses"
+  | "tpsEnds"
+  | "asylumWorkPermitOpens";
 
 /**
  * Mapping from milestone field names to DeadlineType.
@@ -295,6 +303,12 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   optUnemploymentLimit: "Unemployment limit",
   stemValidationDue: "Validation report due",
   stemEvaluationDue: "Self-evaluation due",
+  dacaRenewalOpens: "DACA renewal window opens",
+  dacaEnds: "DACA ends",
+  tpsReregistrationOpens: "TPS re-registration opens",
+  tpsReregistrationCloses: "TPS re-registration closes",
+  tpsEnds: "TPS ends",
+  asylumWorkPermitOpens: "Asylum clock day 150",
 } as const;
 
 /**
@@ -507,6 +521,8 @@ export interface CalendarCaseData
   /** The name its owner gave the case (convex/lib/caseLabel.ts) */
   roadName?: string;
   positionTitle?: string;
+  /** A DACA, TPS or asylum case's own days ahead (convex/lib/roadDays.ts), sent only while their switch is on */
+  roadDays?: { type: CalendarRoadDayType; date: string }[];
 
   // Case status (for filtering)
   caseStatus: string;

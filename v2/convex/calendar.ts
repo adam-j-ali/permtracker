@@ -24,6 +24,10 @@ import {
   type CasePersonalDocDates,
   type CaseWorkVisaFields,
 } from "./lib/caseDates";
+import { calendarRoadDays } from "./lib/roadDays";
+import type { CalendarRoadDayType } from "./lib/roadDayWords";
+import { savedFactUseOpen } from "./lib/savedFactUses";
+import { easternDay } from "./lib/time";
 import { isCaseComplete, type CaseStatus, type ProgressStatus } from "./lib/perm/statusTypes";
 import { buildDefaultProfile } from "./lib/userDefaults";
 
@@ -57,6 +61,8 @@ interface CalendarEventData extends CaseDeadlineDates, CaseGreenCardDates, CaseP
   // RFI/RFE entries
   rfiEntries: CalendarRfiRfeEntry[];
   rfeEntries: CalendarRfiRfeEntry[];
+  /** A DACA, TPS or asylum case's own days ahead (lib/roadDays.ts), sent only while their switch is on. */
+  roadDays?: { type: CalendarRoadDayType; date: string }[];
 }
 
 /**
@@ -101,7 +107,12 @@ export const getCalendarEvents = query({
     }
 
     // Map to calendar event data format
-    return filteredCases.map(calendarCaseRow);
+    if (!savedFactUseOpen("roadDays")) return filteredCases.map(calendarCaseRow);
+    const today = easternDay();
+    return filteredCases.map((c) => {
+      const days = c.caseStatus === "closed" ? [] : calendarRoadDays(c, today);
+      return days.length > 0 ? { ...calendarCaseRow(c), roadDays: days } : calendarCaseRow(c);
+    });
   },
 });
 
