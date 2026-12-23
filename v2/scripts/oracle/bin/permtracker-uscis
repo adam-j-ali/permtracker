@@ -1,5 +1,5 @@
 #!/bin/bash
-# permtracker-uscis <i485|search-catchup|search-nightly|search-receipts|i140|uscis-typed|uscis-blocks|uscis-history|quarterly|community-sheets|quarter-report|h1b-hub|sevp|eoir-courts|eoir-hearing-links|ice-detention|cbp-encounters|seasonal-jobs|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|browser-check <name> [note]>: the USCIS fetches that ran on the
+# permtracker-uscis <i485|search-catchup|search-nightly|search-receipts|i140|uscis-typed|uscis-blocks|uscis-history|quarterly|community-sheets|quarter-report|h1b-hub|sevp|sevp-schools|eoir-courts|eoir-hearing-links|ice-detention|cbp-encounters|seasonal-jobs|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|browser-check <name> [note]>: the USCIS fetches that ran on the
 # owner's Mac until Sep 28 2026, moved here because www.uscis.gov answers this server.
 # Same scripts, same failure recording.
 set -uo pipefail
@@ -458,6 +458,8 @@ case "$job" in
     refresh_if_changed revalidate-uscis-quarterly ingest_uscis_h1b_hub.py ;;
   # ICE's yearly top-200 OPT and CPT employer lists (a handful of small PDFs).
   sevp) python3 scripts/ingest_sevp_top_employers.py || { rc=1; fail ingest_sevp_top_employers.py "ingest exited non-zero"; } ;;
+  # SEVP's certified school list (one PDF, loaded only when its date is newer than the one held).
+  sevp-schools) python3 scripts/ingest_sevp_schools.py || { rc=1; fail ingest_sevp_schools.py "ingest exited non-zero"; } ;;
   # DOL's SeasonalJobs feeds: the H-2A and H-2B applications and job orders DOL
   # accepted, with wage and worksite (published daily at midnight Eastern).
   # The ingest records its own ok or failed row.

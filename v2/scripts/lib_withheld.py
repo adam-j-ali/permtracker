@@ -878,6 +878,54 @@ def _read_names_beside(q: Query, e: Entry, taken: list[str], names: set[str], do
             names.update(str(r["n"]).strip() for r in q(sql, part) if r.get("n"))
 
 
+def school_names(q: Query) -> set[str]:
+    """Every school and campus name on the certified school list (scripts/ingest_sevp_schools.py). The table has no
+    slug, so a withheld school is found by its printed names alone; a few thousand rows, read whole."""
+    sql = "SELECT school AS n FROM sevp_schools UNION SELECT campus FROM sevp_schools"
+    if reads_by_index(q, sql, [], ("sevp_schools",)) is None:
+        return set()
+    return {str(r["n"]).strip() for r in q(sql, []) if r.get("n")}
+
+
+def _inside(entries: Iterable[Entry]) -> Callable[[str], bool]:
+    """Whether a text holds a withheld name inside it, as the masker's scrub finds one (flexName in
+    convex/lib/withheldNames.ts): the name's words in order with up to 8 other characters between."""
+    patterns: list[re.Pattern] = []
+    for n in (n for e in entries for n in e.all_names()):
+        words = [w for w in name_key(n).split(" ") if w]
+        if len("".join(words)) < MIN_KEY:
+            patterns.append(re.compile(rf"\b{re.escape(_unaccented(n))}\b", re.I | re.A))
+            continue
+        parts = ["[^a-z0-9]{0,3}".join(w) if re.fullmatch(r"[a-z]{2,3}", w) else re.escape(w) for w in words]
+        flex, i = parts[0], 1
+        while i < len(words):
+            if words[i] == "and" and i < len(words) - 1:
+                flex += "[^a-z0-9]{1,8}(?:and[^a-z0-9]{1,8})?" + parts[i + 1]
+                i += 2
+            else:
+                flex += "[^a-z0-9]{1,8}" + parts[i]
+                i += 1
+        patterns.append(re.compile(rf"\b{flex}(?![a-z0-9])", re.I | re.A))
+    def found(text: str) -> bool:
+        plain = _unaccented(text)
+        return any(p.search(plain) for p in patterns)
+
+    return found
+
+
+def unlisted_school_names(q: Query, entries: Iterable[Entry]) -> int:
+    """How many printed school or campus names the site's masker takes for a withheld employer and its list doesn't
+    hold yet: the search's counts would still include their rows."""
+    mine = [e for e in entries if e.kind == "employer"]
+    if not mine:
+        return 0
+    rule = MaskRule(mine, "employer")
+    inside = _inside(mine)
+    listed = {nocase(n) for e in mine for n in e.all_names()}
+    return len({nocase(n) for n in school_names(q) 
+                if nocase(n) not in listed and (rule.entry_for(n) or inside(n))})
+
+
 def widened(q: Query, e: Entry) -> Widened:
     """The entry with every printed spelling and slug in the database that the read layer's masker takes for it and
     the lists don't hold yet (MaskRule), so the search's count leaves out every row its read leaves out.
@@ -892,6 +940,8 @@ def widened(q: Query, e: Entry) -> Widened:
     slugs: set[str] = set()
     done: set = set()
     uncarried: set[str] = set()
+    if e.kind == "employer":
+        names.update(school_names(q))
     for _ in range(WIDEN_ROUNDS):
         _read_words(q, e, names, slugs, done, counts)
         _read_slug_ranges(q, e, slugs, done, counts)
@@ -910,6 +960,16 @@ def widened(q: Query, e: Entry) -> Widened:
         e = replace(e, slugs=(*e.all_slugs(), *new_slugs), names=(*e.all_names(), *new_names))
     else:
         counts["unsettled"] = 1
+    if e.kind == "employer":
+        # A school or campus name that only holds the name inside it is hidden by the site's scrub; the search's
+        # counts leave a row out by its listed spelling alone. Added after the rounds, so it widens nothing further.
+        inside = _inside([e])
+        listed = {nocase(n) for n in e.all_names()}
+        held_in = sorted((n for n in school_names(q) if nocase(n) not in listed and inside(n)), key=lambda n: (nocase(n), n))
+        more = list(_unique_by((n for n in held_in if not FORBIDDEN.search(n)), nocase))
+        uncarried.update(nocase(n) for n in held_in if FORBIDDEN.search(n))
+        counts["names"] += len(more)
+        e = replace(e, names=(*e.all_names(), *more))
     counts["uncarried"] = len(uncarried)
     check_fields(e)
     return Widened(e, counts)

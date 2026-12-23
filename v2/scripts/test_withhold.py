@@ -23,6 +23,8 @@ import withhold as w  # noqa: E402
 from purge_edge import page_tag  # noqa: E402
 from lib_case_index import COLUMNS as INDEX_COLUMNS  # noqa: E402
 from lib_withheld import (  # noqa: E402
+    unlisted_school_names,
+    _inside,
     INDEX_TABLES,
     MaskRule,
     Entry,
@@ -497,6 +499,26 @@ def main() -> int:
     got = widened(query_on(mdb), firm_entry)
     check(got.counts["uncarried"] == 1 and not any(";" in n for n in got.entry.all_names()),
           "a spelling holding a separator is counted as one the lists can't carry", f)
+
+    # The certified school list has no slug: a school's printed names, as school or as campus, join the list.
+    sdb = index_db(SPELLINGS["rows"])
+    sdb.executescript("""
+      CREATE TABLE sevp_schools (school TEXT, campus TEXT);
+      INSERT INTO sevp_schools VALUES ('Pellucid Orchard Farms, L.L.C.', 'Main');
+      INSERT INTO sevp_schools VALUES ('Other College', 'PELLUCID ORCHARD FARMS, INC.');
+      INSERT INTO sevp_schools VALUES ('Fourth College', 'Pellucid Orchard Farms - North Campus');
+    """)
+    variants = {"Pellucid Orchard Farms, L.L.C.", "PELLUCID ORCHARD FARMS, INC.", "Pellucid Orchard Farms - North Campus"}
+    check(unlisted_school_names(query_on(sdb), sp_entries) == 3, "school spellings the lists lack are counted", f)
+    got = widened(query_on(sdb), pell)
+    held = {n.lower() for n in got.entry.all_names()}  # a spelling differing by case alone is one spelling
+    check({v.lower() for v in variants} <= held and "other college" not in held,
+          "the refresh lists a withheld school's names from both columns, and no other school's", f)
+    check(unlisted_school_names(query_on(sdb), [got.entry]) == 0, "once listed, none is left", f)
+
+    inside = _inside([pell])
+    check(all(inside(c["text"]) == c["found"] for c in SPELLINGS["embedded"]),
+          "a name inside a longer one is found with or without accents, the TypeScript's cells", f)
 
     # The command: refresh reads the spellings and saves them, saying so in counts and never a name.
     saved.clear()

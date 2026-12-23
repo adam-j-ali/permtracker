@@ -1,0 +1,9 @@
+[Unit]
+Description=Schedule for permtracker-uscis@sevp-schools
+[Timer]
+# DHS replaces its certified school list on no stated schedule; a weekly look costs one page unless the file is new.
+OnCalendar=Mon *-*-* 11:40:00 America/New_York
+Persistent=true
+Unit=permtracker-uscis@sevp-schools.service
+[Install]
+WantedBy=timers.target
