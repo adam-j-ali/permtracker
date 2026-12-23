@@ -153,7 +153,7 @@ describe("a window for the step the person is at and every step ahead", () => {
   it("keeps a pending I-485's window on USCIS's posted time, the case page's rule", () => {
     const pending: HomeCaseInput = { ...I140_CASE, caseStatus: "i485", greenCardPath: "adjustment", i140FilingDate: "2026-01-10", i140ApprovalDate: "2026-02-01", i485FilingDate: "2026-06-01" };
     const h = home({ cases: [pending], plan: PLAN, stepFigures: STEP_FIGURES });
-    expect(h.nowLine).toBe("By USCIS's posted time, a decision is likely any day now, and by Apr 1, 2027.");
+    expect(h.nowLine).toBe("By USCIS's posted time (as of Nov 20, 2026), a decision is likely any day now, and by Apr 1, 2027.");
     // Started on Dec 1, read on Dec 9: said by its end, never as a window still ahead.
     expect(h.next[0]).toMatchObject({ label: "Green card", window: "by April 2027" });
   });
@@ -423,7 +423,7 @@ describe("the home's line under the step the person is at is the Monday email's"
     const c = { _id: "c1", _creationTime: 1, ownRoad: true, caseBasis: "family", caseStatus: "i130", familyCategory: "IR", i130FilingDate: "2026-07-15" } as unknown as HomeCaseInput;
     const home = homeForecast({ main: c, road: caseRoadView(c), stepFigures: figuresFor(c), today: TODAY });
     const [road] = digestRoadRowsOf([c] as never, new Set<string>(), TODAY);
-    expect(home.nowLine).toBe("USCIS's posted time puts the decision between Dec 29, 2028 and Oct 30, 2030.");
+    expect(home.nowLine).toBe("USCIS's posted time (as of Dec 1, 2026) puts the decision between Dec 29, 2028 and Oct 30, 2030.");
     expect(roadDecisionLine(figuresFor(c), road!.decision!, TODAY)).toBe(home.nowLine);
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { caseRoadView, restingLabel, roadWindowWords } from "@/lib/caseRoadView";
+import { caseRoadView, restingLabel, roadWindowWords, windowSourceWords } from "@/lib/caseRoadView";
 import { caseKindOf, caseNameOf, type CaseName } from "@/lib/myCase/whose";
 import { H1bCard } from "@/components/greenCard/WaitingHome";
 import { SeasonalCard } from "@/components/greenCard/SeasonalCard";
@@ -164,7 +164,7 @@ function RoadCard({ c, today, compact, kind, name }: { c: MyCaseCard; today: str
     const past = window.to < today;
     facts.push({
       key: "window",
-      term: window.source === "posted" ? "USCIS's posted time" : past ? "Most were decided by" : "Likely decided",
+      term: windowSourceWords(window, (d) => shortDate(d) ?? d) ?? (past ? "Most were decided by" : "Likely decided"),
       body: past ? (
         <span className="block">
           <span className="font-mono font-bold">{shortDate(window.to) ?? window.to}</span>
