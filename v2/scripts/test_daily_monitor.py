@@ -12,6 +12,7 @@ import io
 import json
 import pathlib
 import re
+import os
 import sys
 import tempfile
 
@@ -1011,6 +1012,34 @@ def github_judges_each_workflow_by_its_newest_run() -> None:
     check(v["status"] == "fail" and any("still failing" in l for l in v["lines"]),
           "a workflow whose newest run couldn't be read falls back on the 24-hour tally", str(v))
     check("github_verdict" in dm.github_section.__code__.co_names, "the section uses the verdict")
+
+    # A step that failed inside a passed run: GitHub calls the step passed, so its own note is the only trace.
+    flows = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".github", "workflows")
+    says = {f".github/workflows/{f}" for f in os.listdir(flows)
+            if f"title={dm.CARRIED_ON}::" in open(os.path.join(flows, f), encoding="utf-8").read()}
+    check(says == dm.CARRY_ON_WORKFLOWS, "the report reads every workflow that can carry on past a failure", str(says))
+    path = ".github/workflows/oracle-deploy.yml"
+    shipped = run(21, "success", "2026-11-23T05:00:00Z", name="Oracle build and deploy") | {"path": path}
+    real, asked = dm.http_json, []
+    def fake(url, _headers=None):
+        asked.append(url)
+        if url.endswith("/jobs"):
+            return {"jobs": [{"id": 7, "conclusion": "success"}]}
+        return [{"title": "Carried on", "message": "Bing was not told"}, {"title": "Carried on", "message": "Bing was not told"},
+                {"title": "", "message": "a plain notice"}]
+    dm.http_json = fake
+    try:
+        went = dm.carried_on([shipped, shipped | {"id": 22}, shipped | {"id": 23, "conclusion": "failure"}], {path: "Deploy"})
+        dm.http_json = lambda *_a: (_ for _ in ()).throw(OSError("down"))
+        unread = dm.carried_on([shipped], {path: "Deploy"})
+    finally:
+        dm.http_json = real
+    check(went == {"Deploy": ["Bing was not told"]}, "a passed run's own notes are named once each", str(went))
+    check(not any("/23/" in u for u in asked), "a failed run is read by its failed step, never twice")
+    check("couldn't be read" in unread["Deploy"][0], "notes that couldn't be read say so", str(unread))
+    v = dm.github_verdict([shipped], {path: "Deploy"}, {"Deploy": shipped}, {}, went)
+    check(v["status"] == "warn" and any("passed, but Bing was not told" in l for l in v["lines"]),
+          "a release that went on past a failure asks for a look", str(v))
 
 
 def site_audit_says_what_grew() -> None:

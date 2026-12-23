@@ -195,7 +195,8 @@ jobs:
 
       # A load changes how many sitemap files a family has (Nov 20 2026: the live-only employers went from 7 files to
       # 5), and Cloudflare's copy of the index kept naming the two that were gone, which answer 404. Drop that copy so
-      # the next request lists what exists. Skips cleanly without the secrets; a refusal fails this step, so it shows.
+      # the next request lists what exists. Skips cleanly without the secrets; a refusal names itself in a
+      # "Carried on" note, which the morning report reads (GitHub records a step that carried on as passed).
       - name: Drop Cloudflare's copy of the sitemap index
         if: success()
         continue-on-error: true
@@ -206,6 +207,7 @@ jobs:
           if [ -z "$CF_PURGE_TOKEN" ] || [ -z "$CF_ZONE_ID" ]; then
             echo "::notice::CF_PURGE_TOKEN or CF_ZONE_ID not set: the index refreshes within its hour"; exit 0
           fi
+          trap 'echo "::error title=Carried on::Cloudflare kept its old copy of the sitemap index"' ERR
           # Cloudflare's answer goes to a file and is read as JSON: nothing fetched is run.
           curl -sS --max-time 30 -o "$RUNNER_TEMP/sitemap-purge.json" -X POST "https://api.cloudflare.com/client/v4/zones/$CF_ZONE_ID/purge_cache" \
             -H "Authorization: Bearer $CF_PURGE_TOKEN" -H "Content-Type: application/json" \

@@ -291,15 +291,17 @@ def newest_decided(runs: list[dict], skip_id: str | None) -> dict | None:
 
 
 def github_verdict(runs: list[dict], names: dict[str, str], newest: dict[str, dict | None],
-                   reasons: dict[str, str] | None = None) -> dict:
+                   reasons: dict[str, str] | None = None, carried: dict[str, list[str]] | None = None) -> dict:
     """The section from the last 24 hours' runs and each workflow's newest decided run on main. Pure, for the test.
 
     A workflow is still failing when its newest decided run on main failed, whatever its age: the 24-hour window
     began about 11 minutes after the previous morning's report started, so the report never saw its own red run
     (Nov 2026: four red mornings read clean). The 24-hour runs are tallies only. A workflow missing from `newest`
     couldn't be read, and the 24-hour rule judges it. `reasons`: workflow name to the step that failed.
+    `carried`: workflow name to what a passed run of the day went on without (`carried_on`).
     """
     reasons = reasons or {}
+    carried = carried or {}
     by = summarize_runs(runs, names)
     failing_newest = {n for n, r in newest.items() if r and r.get("conclusion") in FAILED_CONCLUSIONS}
     lines, statuses = [], []
@@ -337,6 +339,9 @@ def github_verdict(runs: list[dict], names: dict[str, str], newest: dict[str, di
             if w.get("branch_runs"):
                 bits.append(f"{w['branch_runs']} on other branches"
                             + (f", {w['branch_failed']} of them failed" if w.get("branch_failed") else ""))
+        if carried.get(name):
+            bits.append("passed, but " + "; ".join(carried[name]))
+            statuses.append("warn")
         lines.append(f"{name}: {', '.join(bits)}")
     failed = sum(w["failed"] for w in by.values())
     if still:
@@ -361,6 +366,32 @@ def failed_step(run: dict) -> str | None:
             if st.get("conclusion") in FAILED_CONCLUSIONS:
                 return str(st.get("name") or "") or None
     return None
+
+
+# The workflows with a step that carries on past its own failure. GitHub records such a step as passed, so each names
+# itself in a note titled "Carried on" (oracle-deploy.yml says why); test_daily_monitor.py holds the two lists equal.
+CARRY_ON_WORKFLOWS = {".github/workflows/oracle-deploy.yml", ".github/workflows/perm-disclosure-ingest.yml"}
+CARRIED_ON = "Carried on"
+
+
+def carried_on(runs: list[dict], names: dict[str, str]) -> dict[str, list[str]]:
+    """What each passed run went on without, by workflow name, once each. A run whose notes can't be read says so."""
+    out: dict[str, list[str]] = {}
+    for run in runs:
+        path = str(run.get("path") or "").split("@")[0]
+        if path not in CARRY_ON_WORKFLOWS or run.get("conclusion") != "success":
+            continue
+        try:
+            jobs = http_json(f"https://api.github.com/repos/{REPO}/actions/runs/{run['id']}/jobs", gh_headers()).get("jobs", [])
+            said = [str(note.get("message") or "").strip()
+                    for job in jobs if job.get("conclusion") == "success"
+                    for note in http_json(f"https://api.github.com/repos/{REPO}/check-runs/{job['id']}/annotations", gh_headers())
+                    if note.get("title") == CARRIED_ON]
+        except Exception as e:  # noqa: BLE001 - named, so an unread note never reads as nothing to say
+            said = [f"its notes couldn't be read ({type(e).__name__})"]
+        have = out.setdefault(names.get(path) or str(run.get("name") or path), [])
+        have.extend(m for m in dict.fromkeys(said) if m and m not in have)
+    return {k: v for k, v in out.items() if v}
 
 
 def github_section(since: dt.datetime) -> dict:
@@ -390,7 +421,7 @@ def github_section(since: dt.datetime) -> dict:
             step = failed_step(r)
             if step:
                 reasons[w["name"]] = step
-    return github_verdict(runs, names, newest, reasons)
+    return github_verdict(runs, names, newest, reasons, carried_on(runs, names))
 
 
 # ── the repository's security alerts and update pull requests ─────────────
@@ -1127,14 +1158,16 @@ def data_section(now_ms: int) -> dict:
         except Exception:  # noqa: BLE001 - a table from before the kind column (Dec 9 2026): every row is a score
             score_rows = query_rows(db, f"SELECT {cols} FROM figure_scores")
         lines.extend(official_score_lines(score_rows))
-    except Exception:  # noqa: BLE001 - no table yet is no line, never a crash
-        pass
+    except Exception as e:  # noqa: BLE001 - said in the report, never a crash
+        lines.append(f"Our figures against the agencies' own couldn't be read ({type(e).__name__})")
+        status = "warn"
     # And the figures that can't score yet, each with why (figure_score_waits, a few dozen rows at most).
     try:
         lines.extend(official_wait_lines(query_rows(
             db, "SELECT figure, scope, reason FROM figure_score_waits ORDER BY figure")))
-    except Exception:  # noqa: BLE001 - no table yet is no line, never a crash
-        pass
+    except Exception as e:  # noqa: BLE001 - said in the report, never a crash
+        lines.append(f"The figures still waiting for a score couldn't be read ({type(e).__name__})")
+        status = "warn"
     # A bulletin State hasn't published past our estimate: nobody here can act on it, so the routing list keeps it a
     # plain line, never amber. Read by idx_ep_open.
     try:

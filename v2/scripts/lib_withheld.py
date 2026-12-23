@@ -257,10 +257,9 @@ def _city_path(city: str, st: str) -> str:
 
 
 def _state_slug(code: str) -> str | None:
-    try:
-        from ingest_perm_disclosure import STATE_NAMES  # standard library only
-    except Exception:  # noqa: BLE001 - the rankings' state pages are then left to expire
-        return None
+    # Standard library and this folder's own modules only. A failed import fails the purge, which turns the deploy red:
+    # a page that still shows a withheld name is never left to expire on its own.
+    from ingest_perm_disclosure import STATE_NAMES
     names = {v: k for k, v in STATE_NAMES.items()}
     name = names.get((code or "").upper())
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") if name else None
