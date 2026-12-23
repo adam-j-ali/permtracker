@@ -99,8 +99,9 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > the DACA, TPS and processing-time pages draw (`src/lib/db/uscisFigures.ts`): one family a call, a withheld count as
 > null with its `mark`, a petition count printed once as `early`, EB-5 by country by fiscal year only.
 >
-> **Prevailing wage levels (1.10.0).** `/v1/wages/levels` reads `oflc_wage_levels` through the wage-levels tool's state Since 1.18.0 `h1bLottery` (`src/lib/h1bLottery.ts` `lotteryByLevel`) says how many times each level is entered in the H-1B cap lottery and DHS's estimated chance at it: an estimate from the rule, never a result.
+> **Prevailing wage levels (1.10.0).** `/v1/wages/levels` reads `oflc_wage_levels` through the wage-levels tool's state
 > read (`wageLevelsInState`, `src/lib/db/reference.ts`): all industries, the newest wage year.
+> Since 1.18.0 `h1bLottery` (`src/lib/h1bLottery.ts` `lotteryByLevel`) says how many times each level is entered in the H-1B cap lottery and DHS's estimated chance at it: an estimate from the rule, never a result.
 >
 > **The month so far (1.13.0).** `/v1/uscis/month-so-far` reads perm_docs `uscis_sample_month_so_far` through the
 > rules `/uscis-decisions/<form>` uses (`src/lib/uscisMonthPace.ts`), with USCIS's own monthly count beside it.
