@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+
 import Link from "next/link";
 import { PlusIcon } from "@phosphor-icons/react/ssr";
 
@@ -69,7 +71,9 @@ export function SeasonalFormsSection({ forms, total, since, decided, perVisa, pu
                 const f = SEASONAL_FORMS[p]!;
                 const share = pct(n, total);
                 return (
-                  <li key={p} className="bg-sage p-4 border-2 shadow-hard border-border">
+                  <Fragment key={p}>
+                  {" "}
+                  <li className="bg-sage p-4 border-2 shadow-hard border-border">
                     <p className="font-mono text-sm font-bold">
                       {p}- <span className="text-muted-foreground">{f.form}</span>
                     </p>{" "}
@@ -87,10 +91,13 @@ export function SeasonalFormsSection({ forms, total, since, decided, perVisa, pu
                     {stages && stages.stages.length > 0 ? (
                       <dl className="mt-3 divide-y divide-border border-t border-border text-sm" aria-label={`${p} filings waiting, by stage`}>
                         {stages.stages.map((s) => (
-                          <div key={s.status} className="flex justify-between gap-3 py-1.5">
+                          <Fragment key={s.status}>
+                          {" "}
+                          <div className="flex justify-between gap-3 py-1.5">
                             <dt>{STAGE_LABEL.get(s.status) ?? prettyStatus(s.status)}</dt>{" "}
                             <dd className="font-bold tabular-nums">{formatInt(s.n)}</dd>
                           </div>
+                          </Fragment>
                         ))}{" "}
                         {stages.older > 0 ? (
                           <div className="flex justify-between gap-3 py-1.5 text-muted-foreground">
@@ -101,6 +108,7 @@ export function SeasonalFormsSection({ forms, total, since, decided, perVisa, pu
                       </dl>
                     ) : null}
                   </li>
+                  </Fragment>
                 );
               })}
             </ul>
