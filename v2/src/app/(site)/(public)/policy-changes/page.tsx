@@ -198,7 +198,7 @@ export default async function PolicyChangesPage() {
 
           <PolicySearch facets={facets}>
           <section className="mt-12" id="register">
-            <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">In the Federal Register</h2>}>
+            <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">In the Federal Register</h2>{" "}
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
               {feed.register.length} {feed.register.length === 1 ? "document" : "documents"}
               {ledger.earliest ? ` since ${monthYear(ledger.earliest)}` : ""}, presidential ones included. Open one to
@@ -211,7 +211,6 @@ export default async function PolicyChangesPage() {
             </div>{" "}
             {/* A phone pages it; a wide screen shows the lot, and every row stays in the HTML. */}
             <ListPages listId="register-list" total={feed.register.length} perPage={Math.max(1, feed.register.length)} phonePerPage={8} paramKey="register" noun="documents" />
-            </PhoneFold>
           </section>{" "}
 
           <section className="mt-12" id="agencies">
