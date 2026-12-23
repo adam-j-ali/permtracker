@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
  * (`/api/versioner/v1/ancestry/<date>/title-<n>.json?part=<p>&section=<s>`) on
  * Nov 9 2026. A section cited for the first time fails here until its subpart is
  * read the same way and added. 656.21, 656.24 and 656.26 were read from its structure API
- * (`/api/versioner/v1/structure/current/title-20.json?part=656`) on Dec 9 2026.
+ * (`/api/versioner/v1/structure/current/title-20.json?part=656`) on Dec 9 2026; 655.5 from the part 655 text dated Dec 11 2026.
  */
 
 const SUBPART: Record<string, string> = {
@@ -30,6 +30,7 @@ const SUBPART: Record<string, string> = {
   "656.31": "C",
   "656.40": "D",
   "656.41": "D",
+  "655.5": "A",
   "655.715": "H",
   "1003.15": "C",
   "1003.18": "C",
