@@ -25,6 +25,7 @@ import { formatInt, formatShare } from "@/lib/format";
 import { ICE_DETENTION_PATH } from "@/lib/iceDetention";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { onlyName, searchRows } from "@/lib/search/rowsHref";
 import { searchOn } from "@/lib/search/switch";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
@@ -82,8 +83,16 @@ export default async function BorderEncountersPage() {
   const groupParts = [...groups.entries()].sort((a, b) => b[1] - a[1]).map(([g, n]) => ({ key: g, label: g, value: n }));
   const children = (groups.get("Unaccompanied children") ?? 0) + (groups.get("Families (adults and children together)") ?? 0);
   const top = doc.citizenship[0];
+  // A row opens the search's counts for the same 12 months.
+  const rowsOf = (field: "citizenship" | "state", name: string, names: readonly string[]) =>
+    searchOn() && onlyName(name, names)
+      ? searchRows("cbp-encounters", { [field]: name, month: `${year[0]!.month}..${last.month}` })
+      : undefined;
+  const citizenships = doc.citizenship.map((c) => c.name);
+  const states = doc.states.map((s) => s.state);
   const countryRows: BarRow[] = doc.citizenship.map((c) => ({
     key: c.name,
+    href: rowsOf("citizenship", c.name, citizenships),
     label: <span className="font-semibold">{countryName(c.name)}</span>,
     sub: `${formatShare(c.n / yearTotal)} of the year's encounters`,
     value: c.n,
@@ -92,6 +101,7 @@ export default async function BorderEncountersPage() {
   }));
   const stateRows: BarRow[] = doc.states.map((s) => ({
     key: s.state,
+    href: rowsOf("state", s.state, states),
     label: <span className="font-semibold">{s.state}</span>,
     value: s.n,
     text: formatInt(s.n),

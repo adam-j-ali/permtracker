@@ -168,6 +168,7 @@ export default async function I485ByFieldOfficePage() {
     const delta = before !== undefined && before !== null && o.empPending !== null ? o.empPending - before : null;
     return {
       key: o.code,
+      href: officeHref(o.code) ?? undefined,
       label: `${o.office}, ${o.state}`,
       sub: delta === null
         ? `${fmt(o.empApproved)} approved, ${fmt(o.empDenied)} denied in the quarter`
@@ -188,6 +189,7 @@ export default async function I485ByFieldOfficePage() {
     .slice(0, 15)
     .map(({ o, q }) => ({
       key: o.code,
+      href: officeHref(o.code) ?? undefined,
       label: `${o.office}, ${o.state}`,
       sub: `${fmt(o.empPending)} pending against ${((o.empApproved ?? 0) + (o.empDenied ?? 0)).toLocaleString("en-US")} decided in the quarter`,
       value: q,
@@ -201,6 +203,7 @@ export default async function I485ByFieldOfficePage() {
     const q = quartersOfWork(o, "fam");
     return {
       key: `fam-${o.code}`,
+      href: officeHref(o.code) ?? undefined,
       label: `${o.office}, ${o.state}`,
       sub: `${fmt(o.famApproved)} approved, ${fmt(o.famDenied)} denied in the quarter${q !== null ? `, about ${q.toFixed(1)} quarters of work` : ""}`,
       value: o.famPending,
@@ -213,6 +216,7 @@ export default async function I485ByFieldOfficePage() {
     .sort((a, b) => (b.empApproved ?? 0) - (a.empApproved ?? 0))
     .map((o) => ({
       key: o.code,
+      href: officeHref(o.code) ?? undefined,
       label: `${o.office} (${o.code})`,
       sub: `${fmt(o.empDenied)} denied, ${fmt(o.empPending)} pending`,
       value: o.empApproved,

@@ -26,7 +26,10 @@ import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { SEVENTY_FIVE, SEVENTY_FIVE_KEYS } from "@/lib/consular/facts";
 import { changeTrend, changeWords, PAUSE_CHART_FROM, yearOnYear } from "@/lib/consular/seventyFive";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
+import { EMPLOYMENT_CATEGORIES } from "@/lib/consular/issuanceCategories";
 import { formatInt } from "@/lib/format";
+import { onlyName, searchRows } from "@/lib/search/rowsHref";
+import { searchOn } from "@/lib/search/switch";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import {
@@ -89,12 +92,25 @@ function Spark({ label, points, max }: { label: string; points: { month: string;
   );
 }
 
-function topRows(groups: IssuanceGroup[], category: string, n: number): BarRow[] {
+/** The search's counts for one country or consulate over the page's months, where its name brings back it alone. */
+function issuedHref(dim: "fsc" | "post", category: string, name: string, names: readonly string[], month: string): string | undefined {
+  if (!searchOn() || !onlyName(name, names)) return undefined;
+  return searchRows("iv-issued", { dim, category, place: name, month });
+}
+
+function topRows(groups: IssuanceGroup[], category: string, n: number, month: string): BarRow[] {
+  const names = groups.map((g) => g.label);
   const mine = groups.filter((g) => g.category === category).sort((a, b) => b.n - a.n);
   const total = mine.reduce((a, g) => a + g.n, 0);
   const shown = mine.slice(0, n);
   const rest = total - shown.reduce((a, g) => a + g.n, 0);
-  const rows: BarRow[] = shown.map((g) => ({ key: g.group, label: g.label, value: g.n, text: formatInt(g.n) }));
+  const rows: BarRow[] = shown.map((g) => ({
+    key: g.group,
+    label: g.label,
+    value: g.n,
+    text: formatInt(g.n),
+    href: issuedHref("fsc", category, g.label, names, month),
+  }));
   if (rest > 0) rows.push({ key: "rest", label: `Everyone else (${formatInt(mine.length - shown.length)} more)`, value: rest, text: formatInt(rest), tone: "blue" });
   return rows;
 }
@@ -156,7 +172,13 @@ export default async function VisaIssuancesPage() {
   const postRows: BarRow[] = [...ebByPost.entries()]
     .sort((a, b) => b[1].n - a[1].n)
     .slice(0, 12)
-    .map(([k, v]) => ({ key: k, label: v.label, value: v.n, text: formatInt(v.n) }));
+    .map(([k, v]) => ({
+      key: k,
+      label: v.label,
+      value: v.n,
+      text: formatInt(v.n),
+      href: issuedHref("post", EMPLOYMENT_CATEGORIES.join(","), v.label, byPost.map((g) => g.label), `${yearFrom}..${newest}`),
+    }));
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -303,7 +325,7 @@ export default async function VisaIssuancesPage() {
         </p>
         <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-2 [&>*]:min-w-0">
           {(["EB-2", "EB-3", "EB-1", "EB-5", "EB-3 other workers"] as const).map((c) => {
-            const rows = topRows(byCountry, c, 7);
+            const rows = topRows(byCountry, c, 7, `${yearFrom}..${newest}`);
             return rows.length ? (
               <div key={c} >
                 <h3 className="font-heading text-lg font-bold">{c}{" "}</h3>
