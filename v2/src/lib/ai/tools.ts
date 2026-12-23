@@ -191,7 +191,7 @@ export const QueryCasesInputSchema = z.object({
     .enum(PROGRESS_STATUSES)
     .optional()
     .describe(
-      'Filter by progress status. Options: working (Active work), waiting_intake (Awaiting client docs), waiting_period (Recruitment done, in the 30 days before the ETA 9089 may be filed), filed (Submitted to DOL/USCIS), approved (Approved), under_review (Government review), rfi_rfe (RFI or RFE issued)'
+      'Filter by progress status. Options: working (Active work), waiting_intake (Awaiting client docs), waiting_period (Recruitment done, in the 30 days before the ETA 9089 may be filed), filed (Submitted to DOL/USCIS), approved (Approved), under_review (Government review), rfi_rfe (RFI or RFE issued, or a DOL audit waiting for its answer: underAudit is true on those)'
     ),
 
   hasRfi: z
