@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 
-import { SevpRowsTable, type SevpTableRow } from "@/components/data/SevpRowsTable";
+import { SevpRowsTable, type PackedSevpRow } from "@/components/data/SevpRowsTable";
 import type { SevpList } from "@/lib/db/sevpEmployers";
 
 /**
@@ -11,8 +11,8 @@ import type { SevpList } from "@/lib/db/sevpEmployers";
  */
 
 /** Only what a row draws: the page's data carries these once per row. */
-const slim = (rows: SevpList["rows"]): SevpTableRow[] =>
-  rows.map(({ rank, employer, total, opt, stemOpt }) => ({ rank, employer, total, opt, stemOpt }));
+const slim = (rows: SevpList["rows"]): PackedSevpRow[] =>
+  rows.map(({ rank, employer, total, opt, stemOpt }) => [rank, employer, total, opt, stemOpt]);
 
 export function SevpEmployerTable({ list }: { list: SevpList }) {
   const opt = list.list === "opt";

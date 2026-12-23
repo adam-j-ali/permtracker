@@ -2,6 +2,9 @@
 
 import { useSyncExternalStore } from "react";
 
+import { formatInt } from "@/lib/format";
+import { shortDate } from "@convex/lib/months";
+
 import { ChartHit, type HitRow } from "./ChartHit";
 
 /**
@@ -16,15 +19,51 @@ import { ChartHit, type HitRow } from "./ChartHit";
 
 const never = () => () => {};
 
+// False on the server and while hydrating, true once the page has started: the server's HTML and the first render
+// agree, then the columns follow.
+const useStarted = () => useSyncExternalStore(never, () => true, () => false);
+
 export function ChartHitRows({ rows, y, height }: { rows: readonly HitRow[]; y: number; height: number }) {
-  // False on the server and while hydrating, true once the page has started: the server's HTML and the first
-  // render agree, then the columns follow.
-  const started = useSyncExternalStore(never, () => true, () => false);
-  if (!started) return null;
+  if (!useStarted()) return null;
   return (
     <>
       {rows.map(([x, width, cx, cy, tip], i) => (
         <ChartHit key={i} tip={tip} x={x} width={width} y={y} height={height} cx={cx} cy={cy} />
+      ))}
+    </>
+  );
+}
+
+/** A week's column as data: its places, its Monday, what DOL decided, and which of `sources` counted it. */
+export type WeekRow = readonly [
+  x: number,
+  width: number,
+  cx: number,
+  cy: number,
+  week: string,
+  total: number,
+  certified: number,
+  denied: number,
+  withdrawn: number,
+  source: number,
+];
+
+/** The weekly chart's columns, each tip written here so the words and the source's name aren't sent once a week. */
+export function WeekHitRows({ rows, sources, y, height }: { rows: readonly WeekRow[]; sources: readonly string[]; y: number; height: number }) {
+  if (!useStarted()) return null;
+  return (
+    <>
+      {rows.map(([x, width, cx, cy, week, total, certified, denied, withdrawn, source], i) => (
+        <ChartHit
+          key={i}
+          tip={`Week of ${shortDate(week) ?? week}\n${formatInt(total)} decided\n${formatInt(certified)} certified\n${formatInt(denied)} denied\n${formatInt(withdrawn)} withdrawn\n${sources[source]}`}
+          x={x}
+          width={width}
+          y={y}
+          height={height}
+          cx={cx}
+          cy={cy}
+        />
       ))}
     </>
   );

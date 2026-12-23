@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import Link from "next/link";
 
 import { ChartTips } from "@/components/data/ChartTips";
@@ -29,21 +29,25 @@ export interface SevpTableRow {
   stemOpt: number | null;
 }
 
+/** A row as sent: `[rank, employer, total, opt, stemOpt]`, so a page carrying eight lists names no field 1,600 times. */
+export type PackedSevpRow = readonly [rank: number, employer: string, total: number, opt: number | null, stemOpt: number | null];
+
 const fmt = (n: number | null) => (n === null ? "" : formatInt(n));
 
 export function SevpRowsTable({
   opt,
-  rows,
+  rows: packed,
   label,
 }: {
   /** The OPT and STEM OPT list (three counts) rather than CPT (one). */
   opt: boolean;
   /** The whole list, in ICE's order. */
-  rows: readonly SevpTableRow[];
+  rows: readonly PackedSevpRow[];
   /** What the list is ("ICE's top employers for CPT, 2024"), for the chart's tab stop and the pager. */
   label: string;
 }) {
   const top = useRef<HTMLDivElement>(null);
+  const rows: SevpTableRow[] = useMemo(() => packed.map(([rank, employer, total, o, stemOpt]) => ({ rank, employer, total, opt: o, stemOpt })), [packed]);
   const paged = usePagedRows(rows);
   // Every bar is drawn against the list's leader, whichever page is showing.
   const lead = rows[0]?.total || 1;

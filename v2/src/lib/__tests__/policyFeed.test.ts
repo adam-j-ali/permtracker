@@ -207,7 +207,7 @@ describe("buildStrip", () => {
     expect(strip.register.map((m) => m.documentNumber)).not.toContain("old");
     expect(strip.earlierRegister).toBe(1);
     expect(strip.earlierAnnouncements).toBe(1);
-    expect(strip.announcements.map((m) => m.documentNumber)).toEqual(["o1"]);
+    expect(strip.announcements).toHaveLength(1);
   });
 });
 

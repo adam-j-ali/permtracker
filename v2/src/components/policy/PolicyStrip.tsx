@@ -164,9 +164,9 @@ export function PolicyStrip({ strip }: { strip: Strip }) {
         ))}
 
         {/* the agencies' own announcements */}
-        {posts.map((m) => (
+        {posts.map((m, i) => (
           <rect
-            key={m.documentNumber}
+            key={i}
             x={m.x - 1.5}
             y={RAIL_POSTS - 7 - m.lane * 4}
             width={3}
