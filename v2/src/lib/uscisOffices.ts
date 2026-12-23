@@ -97,9 +97,13 @@ export const POSTED_PLACES: readonly UscisOffice[] = [
 
 export const postedPlaceBySlug = (slug: string): UscisOffice | undefined => POSTED_PLACES.find((o) => o.slug === slug);
 
-/** The page of any place a source names, an office or a posted-only place; null for one with no page (FOD). */
+/** USCIS's code for every field office together: a posted time, not a place to pick. */
+export const ALL_FIELD_OFFICES = "FOD";
+
+/** The page of any place a source names (an office, a posted-only place, all field offices); null for one with none. */
 export function placeHref(code: string): string | null {
   const key = officeKey(code);
+  if (key === ALL_FIELD_OFFICES) return "/i485-by-field-office#all-field-offices";
   const posted = POSTED_PLACES.find((o) => o.code === key);
   return posted ? `/i485-by-field-office/${posted.slug}` : officeHref(key);
 }

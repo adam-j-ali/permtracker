@@ -37,7 +37,8 @@ import { slotNamed } from "@/lib/uscisForms";
 import type { RecordFigure } from "@/lib/recordCounts";
 import { OfficeQuartersPick, type NationalQuarter, type OfficeQuarterCounts } from "@/components/uscis/OfficeQuartersPick";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
-import { officeHref, POSTED_PLACES } from "@/lib/uscisOffices";
+import { ALL_FIELD_OFFICES, officeHref, POSTED_PLACES } from "@/lib/uscisOffices";
+import { PostedFormsTable } from "@/components/uscis/PostedFormsTable";
 import { getI485OfficeQuarters, getI485Offices } from "@/lib/db/uscisQuarterly";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -111,8 +112,6 @@ function fmt(n: number | null): string {
   return n === null ? "withheld" : formatInt(n);
 }
 
-/** USCIS posts one employment-based I-485 time for every field office together, under this office code. */
-const ALL_FIELD_OFFICES = "FOD";
 const EB_I485 = "131A";
 
 export default async function I485ByFieldOfficePage() {
@@ -125,6 +124,10 @@ export default async function I485ByFieldOfficePage() {
   ]);
   const postedRow = posted?.newest.find((r) => r.form === "I-485" && r.subtype === EB_I485 && r.office === ALL_FIELD_OFFICES);
   const postedMonths = postedRow && postedRow.posted !== null ? postedRow.posted : null;
+  // Every form USCIS times for all field offices together. They have no page of their own: this is the field office page.
+  const fieldRows = (posted?.newest.filter((r) => r.office === ALL_FIELD_OFFICES) ?? []).sort(
+    (a, b) => a.form.localeCompare(b.form, "en", { numeric: true }) || a.subtype.localeCompare(b.subtype),
+  );
 
   const faqSchema = getFAQPageSchema(FAQS);
   // USCIS's own table, transcribed: its creator is USCIS and its licence usa.gov's (datasetSchemaFor).
@@ -298,7 +301,23 @@ export default async function I485ByFieldOfficePage() {
                 />
               </SearchParamsBoundary>
             ) : null}
-          </section>
+          </section>{" "}
+          {posted && fieldRows.length > 0 ? (
+            <section id="all-field-offices" className="mt-12 scroll-mt-24" aria-labelledby="all-field-offices-h">
+              <h2 id="all-field-offices-h" className="font-heading text-2xl font-bold">
+                All field offices together
+              </h2>{" "}
+              <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
+                {`USCIS posts some times for every field office at once, not office by office. Each is the time within which it finished 8 cases in 10, as of its ${formatAsOf(posted.published) ?? posted.published} posting.`}
+              </p>{" "}
+              <PostedFormsTable rows={fieldRows} label="Every form USCIS times for all field offices together" />{" "}
+              <p className="mt-2 text-base">
+                <a href="#every-office" className="link inline-flex min-h-11 items-center font-bold">
+                  See each office
+                </a>
+              </p>
+            </section>
+          ) : null}
           <section id="busiest" className="mt-12 scroll-mt-24">
             <FigurePlate
               title="Employment-based I-485 pending"
