@@ -8,7 +8,7 @@ import { i539Open } from "./i539";
 import { n400RemindersFor, whileN400RemindersOpen } from "./naturalization";
 import { optRemindersFor, whileOptRemindersOpen } from "./optRoad";
 import { isDolReviewDeadlineType } from "./perm/deadlines/dolReviewDeadlines";
-import type { SavedFactAccount } from "./savedFactUses";
+import { savedFactUseFor, type SavedFactAccount } from "./savedFactUses";
 import { h2AppealOpen, isWorkVisaDetailDeadline, workVisaDetailsOpen } from "./workVisaDetails";
 
 export interface DeadlineSwitches {
@@ -36,10 +36,10 @@ export function savedFactSwitches(user: SavedFactAccount | null | undefined): Sa
   return { n400: n400RemindersFor(user), opt: optRemindersFor(user) };
 }
 
-/** An account's calendar choices, those two kinds only while they may leave the app for it. */
-export function savedFactCalendars<T extends { calendarSyncN400?: boolean; calendarSyncOpt?: boolean }>(prefs: T, user: SavedFactAccount | null | undefined): T {
+/** An account's calendar choices: those two kinds, and an asylum or I-130 appointment, only while they may leave the app for it. */
+export function savedFactCalendars<T extends { calendarSyncN400?: boolean; calendarSyncOpt?: boolean; uscisAppointments?: boolean }>(prefs: T, user: SavedFactAccount | null | undefined): T {
   const { n400, opt } = savedFactSwitches(user);
-  return { ...prefs, calendarSyncN400: prefs.calendarSyncN400 !== false && n400, calendarSyncOpt: prefs.calendarSyncOpt !== false && opt };
+  return { ...prefs, calendarSyncN400: prefs.calendarSyncN400 !== false && n400, calendarSyncOpt: prefs.calendarSyncOpt !== false && opt, uscisAppointments: savedFactUseFor(user, "appointments") };
 }
 
 /** Those deadlines, each switch read from this deployment unless it's given. */

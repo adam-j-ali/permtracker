@@ -1,7 +1,7 @@
 import { calculatePWDExpiration } from './calculators/pwd';
 import { calculateNoticeOfFilingEnd, calculateJobOrderEnd } from './calculators/recruitment';
 import { calculateETA9089Expiration } from './calculators/eta9089';
-import { calculateRFIDueDate } from './calculators/rfi';
+import { rfiDueAfterReceivedChange } from './calculators/rfi';
 import { formatUTC } from './dates';
 import { caseBasisOf, fieldsOutsideBasis, validatorFieldName, type CaseBasis } from './greenCard';
 import type { CaseData, FieldChange } from './types';
@@ -12,8 +12,8 @@ type CascadeField = keyof CaseData;
 
 interface CascadeRule {
   target: CascadeField;
-  /** The target's new value from the source's new value and the case as it stands; null clears it. */
-  calculate: (value: string, state: CaseData) => string | null;
+  /** The target's new value from the source's new value, the case as it stands and as it was; null clears it. */
+  calculate: (value: string, state: CaseData, before: CaseData) => string | null;
 }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -81,7 +81,7 @@ const CASCADE_RULES: Partial<Record<CascadeField, CascadeRule>> = {
   },
   rfi_received_date: {
     target: 'rfi_due_date',
-    calculate: calculateRFIDueDate,
+    calculate: (received, _state, before) => rfiDueAfterReceivedChange(received, { received: before.rfi_received_date, due: before.rfi_due_date }),
   },
 };
 
@@ -106,7 +106,7 @@ function clearOutsideBasis(state: CaseData, basis: CaseBasis): CaseData {
  * - V-CASCADE-04: notice_of_filing_start_date -> notice_of_filing_end_date (an end still 10 business days on stays)
  * - V-CASCADE-05: job_order_start_date -> job_order_end_date (an end still 30 days on stays)
  * - eta9089_certification_date -> eta9089_expiration_date
- * - rfi_received_date -> rfi_due_date (strict 30 days)
+ * - rfi_received_date -> rfi_due_date (+30 days; a day typed from DOL's letter stays while it's after the received day)
  * - case_basis -> clears the other basis's fields (the I-130's dates themselves derive nothing: the law sets no
  *   clock on the petition, and its filing day is the priority date as entered, calculators/priorityDate.ts)
  *
@@ -130,7 +130,7 @@ export function applyCascade(
 
   // Handle null/boolean values by clearing target; otherwise calculate it
   const targetValue =
-    change.value === null || typeof change.value === 'boolean' ? null : rule.calculate(change.value, newState);
+    change.value === null || typeof change.value === 'boolean' ? null : rule.calculate(change.value, newState, currentState);
   const next = { ...newState, [rule.target]: targetValue };
 
   // A target that changed passes the change on to its own target (filing -> determination -> expiration). The graph

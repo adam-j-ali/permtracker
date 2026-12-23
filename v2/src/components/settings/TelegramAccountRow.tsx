@@ -6,6 +6,7 @@ import { ArrowSquareOutIcon, CopyIcon, WarningIcon } from "@phosphor-icons/react
 import { BrandMark } from "@/components/ui/brand-mark";
 
 import { api } from "@convex/_generated/api";
+import { SavedFactAsk } from "@/components/cases/detail/SavedFactAsk";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
 
@@ -77,7 +78,8 @@ export function TelegramAccountRow() {
           </p>{" "}
           <Button type="button" variant="outline" className="min-h-[44px]" onClick={unlink} loading={busy}>
             Disconnect Telegram
-          </Button>
+          </Button>{" "}
+          <SavedFactAsk uses={["priorityOutside"]} />
         </>
       ) : made ? (
         <div className="object p-4" role="status">

@@ -6,7 +6,9 @@ import { ResendOTP } from "./ResendOTP";
 import { ResendPasswordReset } from "./ResendPasswordReset";
 import { DataModel } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import type { ActionCtx, MutationCtx } from "./_generated/server";
+import { query, type ActionCtx, type MutationCtx } from "./_generated/server";
+import { refuseLockedAccount } from "./lib/accountLock";
+import { getCurrentUserIdOrNull } from "./lib/auth";
 import { recordError } from "./lib/errorRecording";
 import { validateUserName } from "./lib/nameValidation";
 import { guardCodeFlows, requireSignupPass } from "./lib/turnstilePass";
@@ -166,6 +168,11 @@ export const authCallbacks = {
 
     await onAuthEvent(ctx, newUserId);
     return newUserId;
+  },
+
+  /** Every way of signing in, Google, a password, an emailed code or a reset, makes its session through here. */
+  async beforeSessionCreation(ctx, { userId }) {
+    await refuseLockedAccount(ctx as unknown as MutationCtx, userId);
   },
 
   // NOTE: afterUserCreatedOrUpdated is intentionally removed.
@@ -359,7 +366,7 @@ async function matchesOlderHash(ctx: Pick<ActionCtx, "runAction">, password: str
   }
 }
 
-export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
+export const { auth, signIn, signOut, store } = convexAuth({
   providers: [
     // PKCE ties Google's answer to the browser that asked for it. State does it again on the way back, before the code is
     // traded, and is what Google's own console asks of every client.
@@ -367,4 +374,13 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
     passwordProvider,
   ],
   callbacks: authCallbacks,
+});
+
+/**
+ * The library's own question, asked by the site's proxy, with one more no: a token whose session ended when the admin
+ * locked the account, so the person meets the sign-in page and never an app page that can't load.
+ */
+export const isAuthenticated = query({
+  args: {},
+  handler: async (ctx): Promise<boolean> => (await getCurrentUserIdOrNull(ctx)) !== null,
 });

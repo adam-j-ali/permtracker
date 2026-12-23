@@ -23,6 +23,7 @@
  * by the account's random id and the key's public id, never by user.
  */
 import { ConvexError, v, type Infer } from "convex/values";
+import { openIdentity } from "./lib/accountLock";
 
 import {
   action,
@@ -182,7 +183,7 @@ export const create = action({
   },
   returns: v.union(made, failure),
   handler: async (ctx, args): Promise<Made> => {
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await openIdentity(ctx);
     if (!identity) return { ok: false, message: "Sign in to make a key." };
     const userId = extractUserIdFromAction(identity.subject);
     const name = args.name.trim().slice(0, NAME_MAX) || "My key";
@@ -318,7 +319,7 @@ export const rotate = action({
   args: { keyId: v.string() },
   returns: v.union(made, failure),
   handler: async (ctx, args): Promise<Made> => {
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await openIdentity(ctx);
     if (!identity) return { ok: false, message: "Sign in to rotate a key." };
     const userId = extractUserIdFromAction(identity.subject);
     const old: { name: string; scopes: string[]; sandbox: boolean; expiresAt: number | null } | null =

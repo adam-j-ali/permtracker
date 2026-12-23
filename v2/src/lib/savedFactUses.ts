@@ -35,4 +35,29 @@ export const SAVED_FACT_WORDS: Readonly<Record<SavedFactUse, { question: string;
     how: "We'd use the dates you've saved on a DACA, TPS or asylum case. Reminders come by email and in your notifications, and never go on a calendar outside this site.",
     setting: "Reminders of DACA, TPS and asylum dates",
   },
+  consulateTimes: {
+    question: "Show how long people waited at your consulate?",
+    how: "We'd use the consulate you've saved to pick the reports to show here.",
+    setting: "People's reported times at your consulate",
+  },
+  visaCount: {
+    question: "Show how many visas were issued for your country lately?",
+    how: "We'd use the country of birth on this case to pick the State Department's newest monthly count.",
+    setting: "The State Department's visa count for your country",
+  },
+  relativeWindow: {
+    question: "Show the last day to ask for asylum for your spouse or child?",
+    how: "We'd count two years from the day asylum was granted on this case.",
+    setting: "The last day to file an I-730 for a spouse or child",
+  },
+  appointments: {
+    question: "Put this case's USCIS appointments on your calendar?",
+    how: "We'd send the days you've saved for asylum fingerprints, asylum interviews and I-130 interviews, on every case you keep here. On your calendar an asylum one is titled as a USCIS appointment, and nothing says asylum.",
+    setting: "Asylum and I-130 appointments on your calendar",
+  },
+  priorityOutside: {
+    question: "Show your priority date in Telegram and the Chrome extension?",
+    how: "We'd show the date your visa bulletin line is counted from, on the case it belongs to.",
+    setting: "Your priority date in Telegram and the Chrome extension",
+  },
 };

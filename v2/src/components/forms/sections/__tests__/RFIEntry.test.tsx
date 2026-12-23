@@ -139,15 +139,43 @@ describe("RFIEntry", () => {
       expect(screen.getByLabelText("Auto-calculated value")).toBeInTheDocument();
     });
 
-    it("response due date input is disabled (not editable)", () => {
+    it("takes the day DOL's letter prints, and no longer calls it worked out", () => {
       renderRFIEntry({});
-      const dueInput = screen.getByLabelText(/response due/i) as HTMLInputElement;
-      expect(dueInput).toBeDisabled();
+      const due = screen.getByLabelText(/response due/i) as HTMLInputElement;
+      fireEvent.change(due, { target: { value: "2024-02-09" } });
+      fireEvent.blur(due);
+      expect(due.value).toBe("2024-02-09");
+      expect(screen.queryByLabelText("Auto-calculated value")).not.toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      // The letter's day stays when the received day is corrected.
+      fireEvent.change(screen.getByLabelText(/received date/i), { target: { value: "2024-01-18" } });
+      expect(due.value).toBe("2024-02-09");
     });
 
-    it("says the day is worked out as 30 days, and that an earlier day in DOL's letter comes first", () => {
+    it("fills the 30 days in again when the box is emptied, or the received day moves", () => {
       renderRFIEntry({});
-      expect(screen.getByText(/worked out as 30 days.*names an earlier day, go by the letter/i)).toBeInTheDocument();
+      const due = screen.getByLabelText(/response due/i) as HTMLInputElement;
+      fireEvent.change(due, { target: { value: "" } });
+      fireEvent.blur(due);
+      expect(due.value).toBe("2024-02-14");
+      fireEvent.change(screen.getByLabelText(/received date/i), { target: { value: "2024-01-20" } });
+      expect(due.value).toBe("2024-02-19");
+    });
+
+    it("warns of a day more than 30 days on, and refuses one that isn't after it came", () => {
+      renderRFIEntry({});
+      const due = screen.getByLabelText(/response due/i);
+      fireEvent.change(due, { target: { value: "2024-02-20" } });
+      expect(screen.getByText(/more than 30 days after/i)).toBeInTheDocument();
+      expect(due).not.toHaveAttribute("aria-invalid", "true");
+      fireEvent.change(due, { target: { value: "2024-01-15" } });
+      fireEvent.blur(due);
+      expect(screen.getByRole("alert")).toHaveTextContent("Date must be on or after Jan 16, 2024.");
+    });
+
+    it("says the day is filled in as 30 days, and that the letter's own day replaces it", () => {
+      renderRFIEntry({});
+      expect(screen.getByText(/filled in as 30 days.*DOL's letter prints another day/i)).toBeInTheDocument();
     });
 
     it("displays auto-calculated due date value", () => {
@@ -159,7 +187,7 @@ describe("RFIEntry", () => {
 
       const dueInput = screen.getByLabelText(/response due/i) as HTMLInputElement;
       expect(dueInput.value).toBe("2024-02-14");
-      expect(dueInput).toBeDisabled();
+      expect(dueInput).toBeEnabled();
     });
   });
 

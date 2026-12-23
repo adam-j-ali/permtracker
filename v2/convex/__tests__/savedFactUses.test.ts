@@ -4,14 +4,16 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAuthenticatedContext, createTestContext, setupSchedulerTests } from "../../test-utils/convex";
-import { api } from "../_generated/api";
+import { api, internal } from "../_generated/api";
+import { extractCalendarEvents } from "../lib/calendarEventExtractor";
+import { buildDefaultProfile } from "../lib/userDefaults";
 import { allowsUse, namedIn, SAVED_FACT_USES } from "../lib/savedFactUses";
-import { LATER_DATES_VERSION, POLICY_CONSENT_VERSION, ROAD_DAYS_VERSION, SAVED_FACTS_VERSION, signupPolicyVersion } from "../lib/policyConsent";
+import { ASYLUM_USES_VERSION, LATER_DATES_VERSION, POLICY_CONSENT_VERSION, SAVED_FACTS_VERSION, signupPolicyVersion } from "../lib/policyConsent";
 
 setupSchedulerTests();
 afterEach(() => vi.unstubAllEnvs());
 
-const SWITCHES = ["OPT_REMINDERS_OPEN", "N400_REMINDERS_OPEN", "INQUIRY_REMINDER_EMAIL", "CLIENT_FIRM_NAME_OPEN", "SHARED_VISA_STEP_OPEN", "ROAD_DAYS_REMINDERS_OPEN"];
+const SWITCHES = ["OPT_REMINDERS_OPEN", "N400_REMINDERS_OPEN", "INQUIRY_REMINDER_EMAIL", "CLIENT_FIRM_NAME_OPEN", "SHARED_VISA_STEP_OPEN", "ROAD_DAYS_REMINDERS_OPEN", "CASE_CONSULATE_STEPS_OPEN", "PAUSE_COUNT_OPEN", "ASYLEE_RELATIVE_OPEN", "STEP_DETAILS_OPEN", "PRIORITY_DATE_OUTSIDE_OPEN"];
 /** What an account with no firm's page sees. */
 const PERSON_USES = SAVED_FACT_USES.filter((use) => use !== "firmName");
 const allOpen = () => SWITCHES.forEach((s) => vi.stubEnv(s, "on"));
@@ -24,19 +26,27 @@ describe("whether an account allows a new use of its saved facts", () => {
       expect(allowsUse({ signupPolicyVersion: LATER_DATES_VERSION }, use)).toBe(false);
       expect(allowsUse({ signupPolicyVersion: namedIn(use) }, use)).toBe(true);
       expect(allowsUse({ savedFactUses: { [use]: { yes: true, at: 1, version: SAVED_FACTS_VERSION } } }, use)).toBe(true);
-      expect(allowsUse({ signupPolicyVersion: SAVED_FACTS_VERSION, savedFactUses: { [use]: { yes: false, at: 1, version: SAVED_FACTS_VERSION } } }, use)).toBe(false);
+      expect(allowsUse({ signupPolicyVersion: ASYLUM_USES_VERSION, savedFactUses: { [use]: { yes: false, at: 1, version: SAVED_FACTS_VERSION } } }, use)).toBe(false);
     }
   });
 
   it("counts a new account as agreeing only once the text naming the uses is on the site", () => {
-    vi.stubEnv("SAVED_FACTS_TEXT_LIVE", "");
-    for (const use of SAVED_FACT_USES) expect(allowsUse({ signupPolicyVersion: signupPolicyVersion() }, use)).toBe(false);
-    vi.stubEnv("SAVED_FACTS_TEXT_LIVE", "on");
-    // The text live first names every use but the DACA, TPS and asylum days, which the next one names.
-    for (const use of SAVED_FACT_USES) expect(allowsUse({ signupPolicyVersion: signupPolicyVersion() }, use), use).toBe(use !== "roadDays");
-    vi.stubEnv("ROAD_DAYS_TEXT_LIVE", "on");
-    for (const use of SAVED_FACT_USES) expect(allowsUse({ signupPolicyVersion: signupPolicyVersion() }, use), use).toBe(true);
-    vi.unstubAllEnvs();
+    const allowed = () => SAVED_FACT_USES.filter((use) => allowsUse({ signupPolicyVersion: signupPolicyVersion() }, use));
+    const first = ["opt", "n400", "inquiry", "firmName", "sharedVisa"];
+    const texts = ["SAVED_FACTS_TEXT_LIVE", "ROAD_DAYS_TEXT_LIVE", "CASE_USES_TEXT_LIVE", "ASYLUM_USES_TEXT_LIVE"];
+    for (const text of texts) vi.stubEnv(text, "");
+    expect(allowed()).toEqual([]);
+    // A later text's flag set before an earlier one names nothing: that page isn't the one on the site.
+    vi.stubEnv("ASYLUM_USES_TEXT_LIVE", "on");
+    expect(allowed()).toEqual([]);
+    vi.stubEnv("ASYLUM_USES_TEXT_LIVE", "");
+    const named = texts.map((text) => (vi.stubEnv(text, "on"), allowed()));
+    expect(named).toEqual([
+      first,
+      [...first, "roadDays"],
+      [...first, "roadDays", "consulateTimes", "visaCount", "priorityOutside"].sort((a, b) => SAVED_FACT_USES.indexOf(a as never) - SAVED_FACT_USES.indexOf(b as never)),
+      [...SAVED_FACT_USES],
+    ]);
   });
 
   it("never comes from accepting a policy change: that text doesn't name these uses", () => {
@@ -65,7 +75,7 @@ describe("the question inside a feature", () => {
     allOpen();
     const t = createTestContext();
     const me = await createAuthenticatedContext(t, "New");
-    await t.run((ctx) => ctx.db.patch(me.userId, { signupPolicyVersion: ROAD_DAYS_VERSION }));
+    await t.run((ctx) => ctx.db.patch(me.userId, { signupPolicyVersion: ASYLUM_USES_VERSION }));
     expect(await me.query(api.savedFactUses.mine, {})).toEqual(PERSON_USES.map((use) => ({ use, on: true, ask: false })));
     await me.mutation(api.savedFactUses.answer, { use: "sharedVisa", yes: false });
     expect((await me.query(api.savedFactUses.mine, {})).find((s) => s.use === "sharedVisa")).toEqual({ use: "sharedVisa", on: false, ask: false });
@@ -106,6 +116,51 @@ describe("the question inside a feature", () => {
     await me.mutation(api.savedFactUses.answer, { use: "n400", yes: true });
     await me.mutation(api.savedFactUses.answer, { use: "n400", yes: false });
     expect(await deletions()).toEqual([["n400_filing_opens"]]);
+    // Only an asylum case's and an I-130's appointments: the I-485's and the consulate's stay on it.
+    await me.mutation(api.savedFactUses.answer, { use: "appointments", yes: true });
+    await me.mutation(api.savedFactUses.answer, { use: "appointments", yes: false });
+    expect((await deletions())[1]).toEqual(["asylum_biometrics", "asylum_interview", "i130_interview"]);
+  });
+
+  it("puts an asylum or I-130 appointment on an outside calendar only for an account that allows it", async () => {
+    allOpen();
+    const t = createTestContext();
+    const me = await createAuthenticatedContext(t, "Appointments");
+    const { asylum, other } = await t.run(async (ctx) => {
+      const profile = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", me.userId)).unique();
+      const on = { googleCalendarConnected: true, calendarSyncEnabled: true, calendarSyncBiometrics: true, calendarSyncInterviews: true };
+      if (profile) await ctx.db.patch(profile._id, on);
+      else await ctx.db.insert("userProfiles", { ...buildDefaultProfile(me.userId as never), ...on } as never);
+      const base = { userId: me.userId, employerName: "", positionTitle: "", caseStatus: "i485" as const, progressStatus: "working" as const, calendarSyncEnabled: true, isProfessionalOccupation: false, additionalRecruitmentMethods: [], recruitmentApplicantsCount: 0, priorityLevel: "normal" as const, isFavorite: false, notes: [], tags: [], documents: [], rfiEntries: [], rfeEntries: [], createdAt: 1, updatedAt: 1 };
+      const asylum = await ctx.db.insert("cases", { ...base, caseBasis: "asylum", asylumInterviewDate: "2099-02-01" } as never);
+      const other = await ctx.db.insert("cases", { ...base, caseBasis: "employment", i485InterviewDate: "2099-03-01" } as never);
+      return { asylum, other };
+    });
+    const sent = async (caseId: typeof asylum) => {
+      const data = await t.query(internal.googleCalendarSync.getCaseForCalendarSync, { caseId });
+      const prefs = await t.query(internal.googleCalendarSync.getUserCalendarPreferences, { userId: me.userId });
+      return extractCalendarEvents(data!, prefs, "2098-01-01", { appointments: true }).events.map((e) => e.eventType);
+    };
+    const syncs = async () =>
+      (await t.run(async (ctx) => (await ctx.db.system.query("_scheduled_functions").collect()).filter((j) => j.name.includes("syncCaseCalendarEvents")))).map((j) => (j.args[0] as { caseId: string }).caseId);
+    expect(await sent(asylum)).toEqual([]);
+    expect(await sent(other)).toEqual(["i485_interview"]);
+    await me.mutation(api.savedFactUses.answer, { use: "appointments", yes: true });
+    expect(await sent(asylum)).toEqual(["asylum_interview"]);
+    // A yes sends what's saved already, that case alone.
+    expect(await syncs()).toEqual([asylum]);
+    await me.mutation(api.savedFactUses.answer, { use: "appointments", yes: false });
+    expect(await sent(asylum)).toEqual([]);
+    expect(await sent(other)).toEqual(["i485_interview"]);
+  });
+
+  it("lets a tab opened before the question read the visa count only for an account that allows it", async () => {
+    allOpen();
+    const t = createTestContext();
+    const me = await createAuthenticatedContext(t, "Count");
+    expect(await me.query(api.myRoad.pauseCountOpen, {})).toBe(false);
+    await me.mutation(api.savedFactUses.answer, { use: "visaCount", yes: true });
+    expect(await me.query(api.myRoad.pauseCountOpen, {})).toBe(true);
   });
 });
 

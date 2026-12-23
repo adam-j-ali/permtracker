@@ -4,6 +4,7 @@
  * PERM case's DOL watch, a receipt's USCIS alert. Dates are never asked for here: DOL, our receipt checks and the
  * person's own USCIS account fill them.
  */
+import { savedFactUseFor } from "./lib/savedFactUses";
 import { dolCaseNumberOnUpdate, dolNumberKey, holdsWageRequest } from "./lib/dolCaseNumber";
 import { restage } from "./lib/caseRestage";
 import { applyToCase, storedFactFor } from "./lib/receiptReconcileStore";
@@ -67,12 +68,16 @@ export const travelCautionOpen = query({
 /**
  * For the pages: whether a consular case may show State's monthly visa count for its country
  * (src/components/cases/detail/PausedCountNote.tsx). Closed until the Privacy Policy names that use: the Convex env var
- * PAUSE_COUNT_OPEN, set with `npx convex env set PAUSE_COUNT_OPEN on`; anything but "on" is off.
+ * PAUSE_COUNT_OPEN, set with `npx convex env set PAUSE_COUNT_OPEN on`; anything but "on" is off. And only for an account
+ * that allows it: the pages read savedFactUses.mine, and this answers the tabs opened before they did.
  */
 export const pauseCountOpen = query({
   args: {},
   returns: v.boolean(),
-  handler: async () => process.env.PAUSE_COUNT_OPEN === "on",
+  handler: async (ctx) => {
+    const userId = await getCurrentUserIdOrNull(ctx);
+    return savedFactUseFor(userId ? await ctx.db.get("users", userId) : null, "visaCount");
+  },
 });
 
 /**

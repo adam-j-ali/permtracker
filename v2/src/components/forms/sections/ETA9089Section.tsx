@@ -208,7 +208,7 @@ function buildFilingWindowData(
  *
  * Auto-calculation rules (from perm_flow.md):
  * - Expiration = certification + 179 days (the date DOL prints)
- * - RFI due date = received + 30 days (strict, not editable)
+ * - RFI due date = received + 30 days, until the day on DOL's letter is typed over it
  *
  * Filing window rules (from perm_flow.md):
  * - Opens 30 days after the last recruitment step; closes 180 days after the first
@@ -216,7 +216,7 @@ function buildFilingWindowData(
  *
  * RFI rules (from perm_flow.md):
  * - Received date must be after ETA 9089 filing date
- * - Response due = received + 30 days (STRICT, not editable)
+ * - Response due after received: + 30 days filled in, or the day DOL's letter prints
  * - Response submitted must be after received and before due
  * - Only one active RFI at a time (no submitted date = active)
  *

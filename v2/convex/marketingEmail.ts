@@ -12,6 +12,7 @@
  */
 
 import { action, internalAction } from "./_generated/server";
+import { openIdentity } from "./lib/accountLock";
 import type { ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
@@ -99,7 +100,7 @@ async function listAllResendContacts(apiKey: string): Promise<ResendContact[]> {
  * unauthenticated or the user has no resolvable email.
  */
 async function resolveCallerEmail(ctx: ActionCtx): Promise<string | null> {
-  const identity = await ctx.auth.getUserIdentity();
+  const identity = await openIdentity(ctx);
   if (!identity) return null;
   const userId = extractUserIdFromAction(identity.subject);
   return await ctx.runQuery(internal.marketingEmailHelpers.getUserEmailById, {

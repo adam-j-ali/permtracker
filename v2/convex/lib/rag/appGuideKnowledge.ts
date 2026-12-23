@@ -172,7 +172,7 @@ Form Sections:
 4. ETA 9089 Section
 - Filing date: Must be 30+ days after last recruitment
 - Certification date: When approved
-- RFI entries: Received date, due date (strict 30 days), submitted date
+- RFI entries: Received date, due date (30 days filled in, or the day on DOL's letter), submitted date
 
 5. I-140 Section
 - Filing date: Must be after ETA 9089 certification

@@ -261,6 +261,7 @@ export {
   calculateI140FilingDeadline,
   // RFI
   calculateRFIDueDate,
+  rfiDueAfterReceivedChange,
   // H-1B six-year limit and priority date retention: statutory arithmetic
   // with citations, same class as the deadlines above.
   calculateH1bMaxOut,
