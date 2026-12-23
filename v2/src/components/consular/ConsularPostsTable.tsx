@@ -25,16 +25,10 @@ function IssuedCell({ n }: { n: number | null }) {
 }
 
 /**
- * The table's two visa columns count the months picked (the newest 12 until then), and the sentence above totals them.
- * Without the month-by-month counts the columns stay the newest 12 months, with no picker.
+ * The posts with their two visa columns over the months picked (the newest 12 until then). The pick is in the address,
+ * so the count at the top of the page and the table read the same months.
  */
-export function ConsularPostsTable({ posts, asOf, byMonth = null, rowsFor }: {
-  posts: PostSummary[];
-  asOf: string | null;
-  byMonth?: PostIssuedMonths | null;
-  /** Each post's scheduling rows in the master search, by its key; a post with none there has no link. */
-  rowsFor?: Readonly<Record<string, string>>;
-}) {
+function useCountedPosts(posts: PostSummary[], byMonth: PostIssuedMonths | null) {
   const first = byMonth?.months[0] ?? "";
   const newest = byMonth?.months[byMonth.months.length - 1] ?? "";
   const { pick, span, set } = useMonthFrame(first, newest);
@@ -50,8 +44,42 @@ export function ConsularPostsTable({ posts, asOf, byMonth = null, rowsFor }: {
         })
       : posts;
   const period = picked.length === 12 || !counted ? "12 months" : counted.from === counted.to ? monthSpanWords(counted).slice(3) : `${picked.length} months`;
+  return { first, newest, pick, set, counted, rows, period };
+}
+
+/**
+ * How many immigrant visas the consulates issued in the months picked, how many of them employment-based, and the
+ * control that picks those months. Without the month-by-month counts it totals the newest 12 months, with no picker.
+ */
+export function ConsularVisaCount({ posts, byMonth = null, className }: { posts: PostSummary[]; byMonth?: PostIssuedMonths | null; className?: string }) {
+  const { first, newest, pick, set, counted, rows } = useCountedPosts(posts, byMonth);
   const all = rows.reduce((a, p) => a + (p.issued ?? 0), 0);
   const employment = rows.reduce((a, p) => a + (p.employment ?? 0), 0);
+  if (!counted || all === 0) return null;
+  return (
+    <div className={className}>
+      <p className="max-w-3xl text-lg leading-relaxed" aria-live="polite">
+        {`Consulates issued ${formatInt(all)} immigrant visas ${monthSpanWords(counted)}, ${formatInt(employment)} of them (${formatShareOf(employment, all)}) employment-based.`}
+      </p>{" "}
+      <div className="mt-4">
+        <MonthFrameBoxes pick={pick ?? { kind: "last", months: 12 }} set={(next) => set(next?.kind === "last" && next.months === 12 ? null : next)} first={first} newest={newest} label="Pick the months of visas counted" />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The table's two visa columns count the months picked at the top of the page (the newest 12 until then).
+ * Without the month-by-month counts the columns stay the newest 12 months, with no picker.
+ */
+export function ConsularPostsTable({ posts, asOf, byMonth = null, rowsFor }: {
+  posts: PostSummary[];
+  asOf: string | null;
+  byMonth?: PostIssuedMonths | null;
+  /** Each post's scheduling rows in the master search, by its key; a post with none there has no link. */
+  rowsFor?: Readonly<Record<string, string>>;
+}) {
+  const { counted, rows, period } = useCountedPosts(posts, byMonth);
   const month = (cat: IvCategory): StatColumn<PostSummary> => ({
     key: cat,
     label: IV_CATEGORY_LABEL[cat],
@@ -124,18 +152,6 @@ export function ConsularPostsTable({ posts, asOf, byMonth = null, rowsFor }: {
   };
   return (
     <>
-      {counted && all > 0 ? (
-        <>
-          <p className="mb-4 max-w-3xl text-lg leading-relaxed" aria-live="polite">
-            {`Consulates issued ${formatInt(all)} immigrant visas ${monthSpanWords(counted)}, ${formatInt(employment)} of them (${formatShareOf(employment, all)}) employment-based.`}
-          </p>{" "}
-        </>
-      ) : null}
-      {byMonth ? (
-        <div className="mb-5">
-          <MonthFrameBoxes pick={pick ?? { kind: "last", months: 12 }} set={(next) => set(next?.kind === "last" && next.months === 12 ? null : next)} first={first} newest={newest} label="Pick the months of visas counted" />
-        </div>
-      ) : null}{" "}
       <FilterableStatTable
         rows={rows}
         columns={columns}
