@@ -34,6 +34,12 @@ cases = [
     ("LETTER MOTION for Leave to File reply. Document filed by Plaintiffs.", None),
     ("TRANSCRIPT of Proceedings re: CONFERENCE held on 10/14/2026.", None),
     ("ORDER re: 121 Letter,", None),
+    ("Judge Richard G. Stearns: ORDER entered. Order of Vacatur. (RGS, law3) (Entered: 12/04/2026)", "order"),
+    ("Judge Richard G. Stearns: ORDER entered granting in part and denying in part 71 Motion for Summary Judgment; granting 72 Motion to Certify Class", "order"),
+    ("Judge Richard G. Stearns: ORDER entered. JUDGMENT entered in favor of the plaintiffs.", "judgment"),
+    ("Judge Richard G. Stearns: ELECTRONIC ORDER entered granting 97 Motion to Withdraw as Attorney.", None),
+    ("Judge Richard G. Stearns: ELECTRONIC ORDER entered granting 94 Motion for Leave to Appear Pro Hac Vice.", None),
+    ("Magistrate Judge A. Kelley: MEMORANDUM AND ORDER entered.", "opinion"),
     ("", None),
 ]
 for text, want in cases:

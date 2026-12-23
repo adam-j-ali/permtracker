@@ -87,9 +87,12 @@ KINDS: tuple[tuple[str, str], ...] = (
     # State's sworn accounts came as attachments: "RESPONSE ... (Attachments: # 1 Exhibit - Armstrong Declaration)".
     (r"^(response|brief|memorandum\s+of\s+law|reply|letter)\b.*\battachments?:.*\b(declaration|affidavit)\b", "filing with a declaration"),
     (r"^notice\s+of\s+.*\bstay\b", "notice of a stay"),
+    (r"^order\s+entered\.?\s+judgment\s+entered\b", "judgment"),
     (r"^(motion\s+)?order\b.*\b(stay|injunction|enjoin|vacat|enforce|summary\s+judgment|dismiss|class)", "order"),
     (r"^mandate\b", "mandate"),
 )
+# Some courts put the judge first ("Judge Richard G. Stearns: ORDER entered. Order of Vacatur."): read what follows.
+JUDGE_FIRST = re.compile(r"^(?:(?:chief|senior|district|magistrate|u\.?\s?s\.?)\s+)*judge\s+[^:]{1,60}:\s*(?:electronic\s+)?", re.I)
 # Entries that start like a kept kind but are scheduling, not substance.
 SKIP = re.compile(r"\b(extension\s+of\s+time|adjourn|leave\s+to\s+file|pro\s+hac\s+vice|page\s+limit|seal|"
                   r"scheduling|briefing\s+schedule|appearance|transcript)\b", re.I)
@@ -110,7 +113,7 @@ KIND_LABEL = {
 def kind_of(description: str) -> str | None:
     """The entry's kind, or None for one this feed leaves out. A declaration or status report is kept only when
     the government filed it: that's where State says what it is doing."""
-    text = re.sub(r"\s+", " ", (description or "").strip())
+    text = JUDGE_FIRST.sub("", re.sub(r"\s+", " ", (description or "").strip()))
     if not text or SKIP.search(text[:160]):
         return None
     for pattern, kind in KINDS:
