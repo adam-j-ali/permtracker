@@ -1,7 +1,13 @@
+import Link from "next/link";
+
 import { PageSection } from "@/components/data/PageSection";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ASYLUM_OFFICES, asylumOfficeLabel } from "@/lib/asylumOffices";
 import { formatInt, formatShare } from "@/lib/format";
+
+/** Read Dec 23 2026; USCIS last reviewed it Oct 27 2026. */
+const USCIS_ASYLUM_QUESTIONS_PAGE =
+  "https://www.uscis.gov/humanitarian/refugees-and-asylum/asylum/affirmative-asylum-frequently-asked-questions/questions-and-answers-affirmative-asylum-eligibility-and-applications";
 
 const USCIS_ASYLUM_OFFICES_PAGE =
   "https://www.uscis.gov/about-us/organization/directorates-and-program-offices/refugee-asylum-and-international-operations-directorate-raio";
@@ -42,7 +48,27 @@ export function AsylumOffices({ quarter, granted, refused, completed }: { quarte
         <a href={USCIS_ASYLUM_OFFICES_PAGE} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center">
           USCIS&apos;s list of its asylum offices (opens in a new tab)
         </a>
-      </p>
+      </p>{" "}
+      <div id="ask" className="scroll-mt-24">
+        <h3 className="mt-6 font-heading text-lg font-bold">How to ask about your own asylum case</h3>{" "}
+        <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+          <KeepWhole>
+            {"Write to the asylum office that has your case, or go there in person. USCIS posts no processing time for the I-589, so there's no day you have to wait for. In a letter, put your A-Number, your legal name (and the name on the application, if it's different), your date of birth, and the date and place of your interview if you've had one."}
+          </KeepWhole>
+        </p>{" "}
+        <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+          The receipt number USCIS mailed you also shows the case&apos;s status{" "}
+          <Link href="/uscis-case-status" className="link">
+            in our receipt lookup
+          </Link>
+          .
+        </p>{" "}
+        <p className="max-w-3xl text-base leading-relaxed text-soft">
+          <a href={USCIS_ASYLUM_QUESTIONS_PAGE} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center">
+            USCIS&apos;s own answer (opens in a new tab)
+          </a>
+        </p>
+      </div>
     </PageSection>
   );
 }

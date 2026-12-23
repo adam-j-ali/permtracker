@@ -407,6 +407,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [When can I apply for a work permit after applying for asylum?](https://permtracker.app/tools/asylum-clock)
 - [What number do I call to check my immigration court case?](https://permtracker.app/guides/check-an-immigration-court-case#check-by-phone)
 - [How do I check my immigration court case online?](https://permtracker.app/guides/check-an-immigration-court-case#check-online)
+- [How do I ask USCIS about my pending asylum case?](https://permtracker.app/uscis-processing-times/i-589#ask)
 - [How does my immigration judge decide cases?](https://permtracker.app/immigration-judges)
 - [How long does a BIA appeal take?](https://permtracker.app/immigration-appeals)
 - [How long is the wait at my immigration court?](https://permtracker.app/immigration-courts)
