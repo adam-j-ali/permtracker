@@ -68,7 +68,7 @@ import {
   type MutationCtx,
   type QueryCtx,
 } from "./_generated/server";
-import schema from "./schema";
+import { casesTable } from "./lib/casesTable";
 import { watchCaseForUser } from "./caseAlerts";
 import { admitConfirmation, confirmationWouldWait } from "./confirmationQueue";
 import { disableForEmail } from "./emailPrefs";
@@ -156,7 +156,7 @@ const NOT_SHARED = "That case isn't shared with you.";
 // VALIDATORS
 // ============================================================================
 
-const caseTable = schema.tables.cases.validator;
+const caseTable = casesTable.validator;
 
 const requestEntryV = v.object({
   id: v.string(),

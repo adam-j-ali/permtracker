@@ -13,7 +13,7 @@
  */
 import type { Resend } from "resend";
 import { createLogger } from "./logging";
-import { mailClient } from "./realMail";
+import { mailClient, type MailClient } from "./realMail";
 import { isEmailBlocked, isOwnTestAddress } from "./emailBlocklist";
 import { viaWorker, workerCanSend } from "./ownerWorker";
 import type { ActionCtx } from "../_generated/server";
@@ -34,7 +34,7 @@ export const FROM_EMAIL = "PERM Tracker <notifications@permtracker.app>";
  *
  * @throws {Error} If AUTH_RESEND_KEY is not configured
  */
-export function getResend(): Resend {
+export function getResend(): MailClient {
   const key = process.env.AUTH_RESEND_KEY;
   if (!key) {
     throw new Error("AUTH_RESEND_KEY environment variable is not configured");
@@ -73,7 +73,7 @@ export type EmailSendResult =
  * returned immediately on the first attempt.
  */
 export async function sendEmailWithRetry(
-  resend: Resend,
+  resend: MailClient,
   params: SendEmailParams,
   maxRetries = 3,
   /**
@@ -177,7 +177,7 @@ export type SendOutcome =
 export async function sendOrQueue(
   ctx: SendCtx,
   kind: string,
-  resend: Resend,
+  resend: MailClient,
   params: SendEmailParams,
   opts: { priority?: "high" | "public"; refs?: string[]; noQueue?: boolean; idempotencyKey?: string } = {},
 ): Promise<SendOutcome> {

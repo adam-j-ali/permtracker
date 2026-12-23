@@ -16,7 +16,7 @@
  * admin is emailed the same day.
  */
 import { v } from "convex/values";
-import type { Resend } from "resend";
+import type { MailClient } from "./lib/realMail";
 import { internalMutation, internalQuery, type ActionCtx, type MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -257,7 +257,7 @@ export const settleRetry = internalMutation({
  * Send up to `room` due retries. Returns how many left. Called by the drain in
  * convex/confirmationQueue.ts, which has already measured the day's room.
  */
-export async function drainRetries(ctx: ActionCtx, resend: Resend, room: number): Promise<number> {
+export async function drainRetries(ctx: ActionCtx, resend: MailClient, room: number): Promise<number> {
   if (room <= 0) return 0;
   const { sendEmailWithRetry } = await import("./lib/email");
   const rows: { id: Id<"emailRetries">; kind: string; payload: string; idempotencyKey?: string }[] = await ctx.runMutation(
@@ -266,7 +266,7 @@ export async function drainRetries(ctx: ActionCtx, resend: Resend, room: number)
   );
   let sent = 0;
   for (const row of rows) {
-    let params: Parameters<Resend["emails"]["send"]>[0];
+    let params: Parameters<MailClient["emails"]["send"]>[0];
     try {
       params = JSON.parse(row.payload);
     } catch {

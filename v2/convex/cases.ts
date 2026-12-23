@@ -5,7 +5,7 @@ import { v, ConvexError, type Infer, type ObjectType } from "convex/values";
 import type { WithoutSystemFields } from "convex/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import schema from "./schema";
+import { casesTable } from "./lib/casesTable";
 import { getCurrentUserId, getCurrentUserIdOrNull, verifyOwnership } from "./lib/auth";
 import { rateLimiter } from "./rateLimitConfig";
 import { logCreate, logUpdate, logDelete } from "./lib/audit";
@@ -196,7 +196,7 @@ const DEADLINE_RELEVANT_FIELDS = [
 export const list = query({
   args: {
     status: v.optional(
-      schema.tables.cases.validator.fields.caseStatus
+      casesTable.validator.fields.caseStatus
     ),
     favoritesOnly: v.optional(v.boolean()),
   },
@@ -325,7 +325,7 @@ const AC21_SOURCE_FIELDS = [
   "i140DenialDate",
   "retainedPriorityDate",
 ] as const;
-const ac21SourceValidator = schema.tables.cases.validator.pick(...AC21_SOURCE_FIELDS).extend({ _id: v.id("cases") });
+const ac21SourceValidator = casesTable.validator.pick(...AC21_SOURCE_FIELDS).extend({ _id: v.id("cases") });
 
 /**
  * The same person's green card case for an H-1B case of yours (convex/lib/perm/ac21.ts picks it): read only from the
@@ -357,7 +357,7 @@ export const greenCardForPerson = query({
  * table so the arguments can't drift from it. The server sets the owner, the
  * derived recruitment dates, the closure fields and the timestamps.
  */
-const caseTable = schema.tables.cases.validator;
+const caseTable = casesTable.validator;
 const caseInput = caseTable.omit(
   "userId",
   "recruitmentStartDate",
@@ -2199,7 +2199,7 @@ export const bulkRemove = mutation({
 export const bulkUpdateStatus = mutation({
   args: {
     ids: v.array(v.id("cases")),
-    status: schema.tables.cases.validator.fields.caseStatus,
+    status: casesTable.validator.fields.caseStatus,
     /** Why the cases are being closed; only read when status is "closed". */
     closureReason: v.optional(v.union(
       v.literal("withdrawn"),

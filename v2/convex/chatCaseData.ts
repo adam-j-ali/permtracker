@@ -10,7 +10,7 @@
  */
 
 import { FUZZY_MATCH_MIN, everyWordScore } from "./lib/fuzzy";
-import schema from "./schema";
+import { casesTable } from "./lib/casesTable";
 import { query } from "./_generated/server";
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
@@ -240,9 +240,9 @@ export const queryCases = query({
   args: {
     // Status filters (lowercase values matching schema)
     caseStatus: v.optional(
-      schema.tables.cases.validator.fields.caseStatus
+      casesTable.validator.fields.caseStatus
     ),
-    progressStatus: v.optional(schema.tables.cases.validator.fields.progressStatus),
+    progressStatus: v.optional(casesTable.validator.fields.progressStatus),
 
     // RFI/RFE filters
     hasRfi: v.optional(v.boolean()),
