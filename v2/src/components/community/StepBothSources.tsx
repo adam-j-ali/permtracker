@@ -7,17 +7,20 @@ import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { FinePrint } from "@/components/data/FinePrint";
 import { PageSection } from "@/components/data/PageSection";
 import { ShareFirstGate } from "@/components/community/ShareFirst";
+import { ReportedStepRows } from "@/components/community/ReportedStepRows";
 import { SourceSwitch } from "@/components/community/SourceSwitch";
 import { StepFigures, WaitingSteps, waitingLine } from "@/components/community/StepFigures";
 import { getOfficialHeadlines, type OfficialHeadline } from "@/lib/db/officialHeadlines";
 import { getStepMarks } from "@/lib/db/stepMarks";
 import { getReportedSummary } from "@/lib/db/reportedSummary";
+import { getNewestReportedSteps } from "@/lib/db/communityReports";
 import { softFail } from "@/lib/softRead";
 import { stepsIn, type ReportedSummary, type StepGroup } from "@/lib/reportedSummary";
 import { kindsOf, type SourceKind } from "@/lib/sourceKind";
 import { STEP_GROUP_NAMES, figuresLinkText, sourcesLede } from "@/lib/stepSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
+import reportedSteps from "../../../scripts/data/reported_steps.json";
 
 /**
  * Both sources for a step, on every page about it: the step's headline figure (the agency's own, or our daily count
@@ -136,7 +139,14 @@ export async function StepBothSources({
   const measuredAll = groups.flatMap((g) => stepsIn(summary.steps, g)).filter((s) => s.median !== null);
   // The key says what the tick and the bar mean once, over the first group that draws any.
   const keyed = groups.find((g) => measuredAll.some((s) => s.group === g));
-  const marks = await getStepMarks(groups, official);
+  // The cases behind these figures, newest first, and the search's filter for all like them: one form's where the
+  // steps share one, else the whole reported list. A failed read loses only the table.
+  const ids = groups.flatMap((g) => stepsIn(summary.steps, g).map((s) => s.id));
+  const forms = [...new Set(reportedSteps.steps.filter((s) => ids.includes(s.id)).map((s) => s.form))];
+  const [marks, newest] = await Promise.all([
+    getStepMarks(groups, official),
+    getNewestReportedSteps(ids, { family: groups.includes("i130") }).catch(softFail("StepBothSources.newest", [])),
+  ]);
 
   return (
     <PageSection id={id} title={title} lede={lede}>
@@ -207,6 +217,13 @@ export async function StepBothSources({
               </div>
             );
           })}{" "}
+          {newest.length ? (
+            <div data-source-kind="community">
+              <Days gate={gate}>
+                <ReportedStepRows rows={newest} name={groups.map((g) => STEP_GROUP_NAMES[g]).join(", ")} all={forms.length === 1 && forms[0] ? { form: forms[0] } : {}} />
+              </Days>
+            </div>
+          ) : null}{" "}
           {/* Every section of people's figures offers a way in (Dec 8 2026: only a step with too few reports did). */}
           <p data-source-kind="community" className="flex flex-wrap gap-x-6 text-base">
             <Link href="/green-card-timelines" className="link inline-flex min-h-11 items-center font-bold">
