@@ -319,13 +319,6 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     about: "PWD queue position and expiration under the OEWS wage-year rule.",
   },
   {
-    path: "/tools/i140-calculator",
-    sitemap: 12,
-    card: "i140-calculator",
-    llms: "data",
-    about: "USCIS I-140 volumes and outcomes by petition subtype.",
-  },
-  {
     path: "/tools/green-card-timeline",
     sitemap: 9,
     card: "green-card-timeline",

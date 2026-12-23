@@ -14,7 +14,7 @@ describe("the box each data page ends with", () => {
       ["/uscis-receipt-blocks/IOE09360", "receipt"],
       ["/i485-by-field-office/tampa-florida", "receipt"],
       ["/uscis-processing-times/i-765", "receipt"],
-      ["/tools/i140-calculator", "receipt"],
+      ["/uscis-processing-times/i-140", "receipt"],
       ["/tools/n400-early-filing", "receipt"],
       ["/opt-employers", "receipt"],
       ["/green-card-timelines", "receipt"],

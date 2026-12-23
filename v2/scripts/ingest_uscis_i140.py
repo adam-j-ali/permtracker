@@ -23,7 +23,7 @@ Usage:
 
 THE PAGES READ THE DATABASE COPY FIRST (Sep 29 2026). Every run that parses
 a complete quarter writes it to `perm_docs['uscis_i140']`, which
-/tools/i140-calculator and /tools/green-card-timeline read (the Convex table
+/uscis-processing-times/i-140 and /tools/green-card-timeline read (the Convex table
 that was their fallback was retired on Nov 26 2026). Until
 then a new quarter reached the pages only through `storeStats`, which needs a
 Convex deploy key: GitHub holds one and www.uscis.gov refuses GitHub's runners

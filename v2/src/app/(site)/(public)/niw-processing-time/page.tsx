@@ -59,7 +59,7 @@ export const revalidate = 86400;
 const NEXT = [
   { href: "/self-petition", label: "The NIW or EB-1A: how often USCIS approves each, and the tests" },
   { href: "/uscis-processing-times/i-140", label: "Every I-140 category's posted time, and USCIS's quarterly median" },
-  { href: "/tools/i140-calculator", label: "The I-140 queue by category, the NIW's among them" },
+  { href: "/uscis-processing-times/i-140#queue", label: "The I-140 queue by category, the NIW's among them" },
   { href: "/uscis-case-status", label: "Track your own NIW receipt, with an email when it moves" },
   { href: "/tools/uscis-case-inquiry?form=I-140", label: "Your own I-140 on the calendar, and the day you can ask USCIS" },
 ] as const;

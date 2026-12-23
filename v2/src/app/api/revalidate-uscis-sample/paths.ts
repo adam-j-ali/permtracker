@@ -42,9 +42,7 @@ export const USCIS_SAMPLE_PAGES = [
   "/uscis-case-statuses",
   // How often the I-140, I-485, I-765 and I-130 showed a request for evidence (the history load's uscis_sample_rfe).
   "/uscis-rfe-rates",
-  // The premium clock tool prints how often USCIS meets the clock (the history load's uscis_sample_premium).
-  "/tools/i140-calculator",
-  "/embed/i140-queue",
+  // How often USCIS meets the premium clock (the history load's uscis_sample_premium).
   "/premium-processing",
   // Every program at a glance: the receipts tile prints the newest month the sample saw half decided.
   "/perm-by-the-numbers",

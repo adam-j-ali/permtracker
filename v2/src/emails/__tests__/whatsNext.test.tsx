@@ -73,7 +73,7 @@ describe("what comes next, in the email", () => {
     };
     const order = [
       at("<strong>The I-140"),
-      at('href="https://permtracker.app/tools/i140-calculator"'),
+      at('href="https://permtracker.app/uscis-processing-times/i-140"'),
       at("<strong>The receipt number"),
       at('href="https://permtracker.app/uscis-case-status"'),
       at("<strong>Your priority date"),
@@ -82,7 +82,7 @@ describe("what comes next, in the email", () => {
       at('href="https://permtracker.app/tools/green-card-timeline"'),
     ];
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(html).toContain("I-140 wait: how long USCIS takes, and the premium processing clock");
+    expect(html).toContain("I-140 processing time: how long USCIS takes, and the premium processing clock");
   });
 
   it("dates a denial's 30 days in the email", async () => {

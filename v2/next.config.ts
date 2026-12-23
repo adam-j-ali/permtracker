@@ -403,6 +403,9 @@ const nextConfig: NextConfig = {
       // Changing jobs (Dec 23 2026): the retention calculator answered the same question as the job change check, so
       // it's that page's second part.
       { source: "/tools/priority-date-retention", destination: "/tools/job-change-check#exact-days", permanent: true },
+      // The I-140 (Dec 23 2026): the queue calculator and the form's own page both answered how long an I-140 takes,
+      // so the queue by category and the premium clock are parts of the form's page.
+      { source: "/tools/i140-calculator", destination: "/uscis-processing-times/i-140#queue", permanent: true },
       // A short address to give out for DOL's PERM rule (RIN 1205-AC29): our explainer while it's a proposal.
       // Temporary on purpose, so it can point at the final rule's page once DOL publishes one.
       { source: "/perm-rule", destination: "/blog/proposed-perm-rule-rin-1205-ac29", permanent: false },

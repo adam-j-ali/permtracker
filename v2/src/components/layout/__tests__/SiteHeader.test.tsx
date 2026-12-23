@@ -101,7 +101,7 @@ describe("SiteHeader", () => {
   });
 
   it("marks Menu as where you are on a data page the bar doesn't name", () => {
-    pathname.value = "/tools/i140-calculator";
+    pathname.value = "/tools/i140-trends";
     render(<SiteHeader />);
     expect(menuButton().className).toContain("border-primary-text");
     pathname.value = "/pwd-cases";
@@ -110,7 +110,7 @@ describe("SiteHeader", () => {
   });
 
   it("opens the phone menu on one screen: the top tasks, the steps as tiles that open their pages, Sign in last", () => {
-    pathname.value = "/tools/i140-calculator";
+    pathname.value = "/tools/i140-trends";
     render(<SiteHeader />);
     fireEvent.click(menuButton());
     let sheet = screen.getByRole("navigation", { name: "Menu" });
@@ -128,7 +128,7 @@ describe("SiteHeader", () => {
     expect(i140.className).toContain("border-primary");
     fireEvent.click(i140);
     sheet = screen.getByRole("navigation", { name: "Menu" });
-    expect(within(sheet).getByRole("link", { name: /I-140 wait/ })).toBeTruthy();
+    expect(within(sheet).getByRole("link", { name: /I-140 processing time/ })).toBeTruthy();
     const back = within(sheet).getByRole("button", { name: /Back to the menu/ });
     expect(back).toHaveFocus();
     fireEvent.click(back);

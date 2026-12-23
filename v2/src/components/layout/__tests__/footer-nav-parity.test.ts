@@ -49,7 +49,7 @@ const REACHED_FROM_PARENT: Record<string, string> = {
   "/debarments/settlements": "the band on the debarments page, and every settled employer's page",
   "/niw-processing-time": "the NIW and EB-1A table on the self-petition page, the I-140 page's way on and the chooser's NIW result",
   "/uscis-filing-fees": "a link on the processing times page, the premium processing page, the green card cost page and every form page",
-  "/premium-processing": "a link on the processing times page, the I-140 calculator and each form page that can have it",
+  "/premium-processing": "a link on the processing times page and each form page that can have it",
 };
 
 describe("every page is reachable, under one name", () => {
