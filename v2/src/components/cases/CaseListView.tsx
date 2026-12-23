@@ -12,6 +12,7 @@
 import { useMemo } from "react";
 import { formatCaseStatus } from "@convex/lib/notificationHelpers";
 import { CaseListRow } from "./CaseListRow";
+import { onCaseArrowKeys } from "./caseArrowKeys";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
 import type { CaseListSortField } from "@convex/lib/caseListTypes";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -212,7 +213,7 @@ export function CaseListView({
   const groups = useMemo(() => groupCases(cases, sortBy), [cases, sortBy]);
 
   return (
-    <div className="border-x border-t border-border bg-card">
+    <div className="border-x border-t border-border bg-card" onKeyDown={onCaseArrowKeys}>
       {groups.map((group) => (
         <div key={group.key}>
           {/* Group header - only show if there’s a label */}

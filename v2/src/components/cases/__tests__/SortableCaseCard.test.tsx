@@ -16,6 +16,7 @@ vi.mock("@dnd-kit/sortable", () => ({
     attributes: { role: "button", tabIndex: 0 },
     listeners: { onPointerDown: libraryPointerDown, onKeyDown: libraryKeyDown },
     setNodeRef: () => {},
+    setActivatorNodeRef: () => {},
     transform: null,
     transition: undefined,
     isDragging: false,

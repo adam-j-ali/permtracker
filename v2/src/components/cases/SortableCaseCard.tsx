@@ -45,6 +45,7 @@ export function SortableCaseCard({
     attributes,
     listeners,
     setNodeRef,
+    setActivatorNodeRef,
     transform,
     transition,
     isDragging,
@@ -73,7 +74,12 @@ export function SortableCaseCard({
 
   return (
     <div
-      ref={setNodeRef}
+      // The folder itself is what a keyboard drags, so Enter or Space on a link, menu or checkbox inside it does its
+      // own job instead of picking the card up.
+      ref={(node) => {
+        setNodeRef(node);
+        setActivatorNodeRef(node);
+      }}
       style={style}
       {...attributes}
       {...listeners}
