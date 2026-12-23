@@ -18,7 +18,6 @@ weakness that isn't fixed goes through [`SECURITY.md`](../../SECURITY.md), never
 | FRAG-02 | One rule written in TypeScript and Python | Medium | Ongoing |
 | DEP-01 | `lucia` is kept for old password hashes | Low | Waits on sign-ins |
 | DEP-02 | Pinned transitive packages | Low | Ongoing |
-| CFG-01 | `.env.example` is behind the code | Low | Small |
 | CFG-02 | Development and production use different bundlers | Medium | Ongoing |
 | TEST-01 | No coverage floor | Low | Small |
 
@@ -84,11 +83,6 @@ signs in. It can go when none are left.
 
 `package.json` pins 28 transitive packages, most for security fixes. Remove a pin once the parent package asks for a
 safe version itself.
-
-### CFG-01: `.env.example`
-
-It lists `CEREBRAS_API_KEY` and `MISTRAL_API_KEY`, which the site no longer uses, and it leaves out names the code reads,
-such as `DATABASE_URL`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `API_SERVER_SECRET`.
 
 ### CFG-02: two bundlers
 

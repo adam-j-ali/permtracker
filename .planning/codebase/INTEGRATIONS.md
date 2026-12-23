@@ -138,5 +138,4 @@ rewrites as a fallback and for local work.
   `NEXT_PUBLIC_VAPID_PUBLIC_KEY`
 - USCIS: `USCIS_ENV`, `USCIS_CLIENT_ID`, `USCIS_CLIENT_SECRET`
 
-`v2/.env.example` is the starting point for a new machine, and it's behind the code (see [CONCERNS.md](CONCERNS.md),
-CFG-01).
+`v2/.env.example` lists every name the site and Convex read, with what each is for. A new `process.env` name goes there too.
