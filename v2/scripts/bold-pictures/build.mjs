@@ -303,11 +303,12 @@ const PICTURES = [
 
 /** Every picture is one shape, so any two sit side by side; the object fills it. */
 const [WIDTH, HEIGHT] = [276, 200];
-/** The part of the drawing shown: everything drawn, with room for the line around it. */
-function frame() {
+/** The part of the drawing shown: everything drawn, with room for the line around it and for a top part to rise. */
+function frame(drawing) {
+  const rise = Number(/data-spot-lift="0 -([\d.]+)"/.exec(drawing)?.[1] ?? 0);
   const xs = drawnPoints().map(([x]) => x);
   const ys = drawnPoints().map(([, y]) => y);
-  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys) - rise, Math.max(...ys)];
   let [w, h] = [x1 - x0 + 6, y1 - y0 + 6];
   if (w / h < WIDTH / HEIGHT) w = (h * WIDTH) / HEIGHT;
   else h = (w * HEIGHT) / WIDTH;
@@ -320,7 +321,7 @@ const rows = PICTURES.map(({ name, act, pivot, body, ground }) => {
   startFrame();
   const drawing = body();
   const from = pivot ? ` data-pivot="${pivot.map(num).join(" ")}"` : "";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" id="bold-${name}" width="${WIDTH}" height="${HEIGHT}" viewBox="${frame()}" data-spot-act="${act}"${from}>${drawing}</svg>\n`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" id="bold-${name}" width="${WIDTH}" height="${HEIGHT}" viewBox="${frame(drawing)}" data-spot-act="${act}"${from}>${drawing}</svg>\n`;
   writeFileSync(join(dir, `${name}.svg`), svg);
   console.log(name, `${(svg.length / 1024).toFixed(1)} KB`);
   return `  ${name}: { width: ${WIDTH}, height: ${HEIGHT}, src: "/images/bold/${name}.svg", ground: ["${ground[0]}", "${ground[1]}"] },`;
