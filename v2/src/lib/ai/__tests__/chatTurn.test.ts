@@ -3,7 +3,7 @@
  * "today" in the person's own time zone.
  */
 import { describe, expect, it } from 'vitest';
-import { HISTORY_FOR_MODEL, nowInZone, savedTurns, stepShowedCard, siteAnswer } from '../chatTurn';
+import { asksOwnCase, HISTORY_FOR_MODEL, nowInZone, savedTurns, stepShowedCard, siteAnswer } from '../chatTurn';
 import { PROMPT_SECTIONS } from '../system-prompt';
 import {
   FIRST_SUNDAY_AD_DEADLINE_DAYS,
@@ -26,6 +26,30 @@ describe('stepShowedCard', () => {
     expect(stepShowedCard({ toolResults: [{ output: { success: true } }] })).toBe(false);
     expect(stepShowedCard({ toolResults: [{ output: 'requiresPermission' }] })).toBe(false);
     expect(stepShowedCard({})).toBe(false);
+  });
+});
+
+describe('asksOwnCase', () => {
+  const ask = (text: string) => asksOwnCase({ id: 'm', role: 'user', parts: [{ type: 'text', text }] });
+
+  it('is true for what their own case answers, so it is read first', () => {
+    for (const q of [
+      'When will my case likely be decided?',
+      'How many days do I have to answer a request for evidence?',
+      "What's my next step?",
+      'What\u2019s next?',
+      'Is my priority date current?',
+      'Who is ahead of me?',
+      'when is my RFE due',
+      'How long until my I-485 is approved?',
+    ])
+      expect(ask(q), q).toBe(true);
+  });
+
+  it('is false for a general question, and for what the assistant said', () => {
+    for (const q of ['What does "analyst review" mean?', 'What is a request for evidence?', 'Can I travel while my I-485 is pending?', 'Can I use premium processing for the I-140?', 'What are the recruitment requirements if the job is professional?'])
+      expect(ask(q), q).toBe(false);
+    expect(asksOwnCase({ id: 'm', role: 'assistant', parts: [{ type: 'text', text: 'When will my case be decided?' }] })).toBe(false);
   });
 });
 

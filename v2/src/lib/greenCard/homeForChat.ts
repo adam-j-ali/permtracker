@@ -68,11 +68,31 @@ export function roadForChat(cases: readonly HomeCaseInput[], followsReceipts: bo
   return { kind: "case", main: forChat(main), every: cases.map(forChat), detailLeftOut: !!main.i485FieldOffice };
 }
 
-/** Whether the case holds a request for evidence or a notice of intent to deny, answered or not. */
-const holdsRequest = (c: HomeCaseInput): boolean => {
-  const { rfeEntries, i539RfeDueDate } = c as { rfeEntries?: readonly unknown[] | null; i539RfeDueDate?: string | null };
-  return (rfeEntries?.length ?? 0) > 0 || !!i539RfeDueDate;
-};
+interface SavedRequest {
+  responseDueDate?: string | null;
+  responseSubmittedDate?: string | null;
+}
+
+/**
+ * What the case holds of a request for evidence, in the words an answer about "how long do I have" opens with: the
+ * letter's own last day while one is open, or that none is saved.
+ */
+export function requestWords(c: HomeCaseInput, today: string): string {
+  const entries = (c as { rfeEntries?: readonly SavedRequest[] | null }).rfeEntries ?? [];
+  if (entries.length === 0) {
+    return "No request for evidence is saved on this case. If one came, its letter names the last day: offer to add it, then give the general rule.";
+  }
+  const ahead = roadDeadlines(c as unknown as DoNowCase, today).filter((d) => /USCIS's request for evidence/.test(d.what));
+  if (ahead.length > 0) {
+    return `This case holds a request still to answer. ${ahead.map((d) => `${deadlineLine(d, today)}.`).join(" ")} The day on the letter is the one that counts.`;
+  }
+  const open = entries.filter((e) => !e.responseSubmittedDate);
+  if (open.some((e) => !e.responseDueDate)) return "This case holds a request with no answer saved, and its last day isn't saved: the letter names it.";
+  const late = open.map((e) => e.responseDueDate!).sort().at(-1);
+  if (late) return `This case holds a request with no answer saved, and its last day, ${longDate(late) ?? late}, has passed. If it was answered, that day can be added.`;
+  const answered = entries.map((e) => e.responseSubmittedDate!).sort().at(-1)!;
+  return `This case's request was answered on ${longDate(answered) ?? answered}. No other is saved.`;
+}
 
 /** The home's answers in the shape the assistant reads: words and dates, no case or receipt number. */
 export function homeWords(home: GreenCardHomeData) {
@@ -85,6 +105,22 @@ export function homeWords(home: GreenCardHomeData) {
     placeInLine: (home.places ?? []).map((p) => ({ line: p.title, ahead: p.ahead ? `${p.ahead.figure} ${p.ahead.words}` : null, details: p.lines })),
     othersLikeYou: home.peers ? { line: home.peers.line, source: home.peers.source } : null,
     toDoNow: home.doNow?.label ?? null,
+  };
+}
+
+/**
+ * A filed I-485 can't be approved before its priority date is current, so while it isn't, "when will it be decided?"
+ * opens with that, and the times that don't count the wait (USCIS's posted ones, how long others took) are left out:
+ * read beside it, they were given as the person's own.
+ */
+export function untilCurrent<W extends ReturnType<typeof homeWords>>(words: W, c: HomeCaseInput, priority: Record<string, unknown> | null) {
+  if (priority?.currentForApproval !== false || !i485Filed(c as never)) return words;
+  return {
+    whenDecided: `USCIS can't approve this I-485 until its priority date is current, and it isn't yet: it's ${priority.yours}, and the ${priority.bulletin} visa bulletin's Final Action cutoff for ${priority.line} is ${priority.finalActionCutoff}. No honest date can be given before then, and USCIS's processing times don't count that wait.`,
+    ...words,
+    whenItShouldEnd: null,
+    next: words.next.map(({ step }) => ({ step })),
+    othersLikeYou: null,
   };
 }
 
@@ -200,19 +236,19 @@ export async function readHomeForChat(token: string): Promise<Record<string, unk
     today,
   });
   if (!home || home.road.length === 0) return { page: PAGE, note: "Nothing saved draws a road yet. Link the home page, where a case or receipt number can be added." };
+  const priority = main ? priorityDateWords(main, visa, today) : null;
   return {
     source: "Their home page on PERM Tracker",
     asOf: today,
     page: PAGE,
     data: {
-      ...homeWords(home),
+      ...(main ? { requestForEvidence: requestWords(main, today) } : {}),
+      ...(main ? untilCurrent(homeWords(home), main, priority) : homeWords(home)),
       ...(main
         ? {
-            priorityDate: priorityDateWords(main, visa, today),
+            priorityDate: priority,
             // Every dated thing still to do, the letter's own day for a request for evidence among them.
             deadlines: roadDeadlines(main as unknown as DoNowCase, today).map((d) => deadlineLine(d, today)),
-            // Said outright when there's none, so a question about "my request" isn't answered as if one were open.
-            ...(holdsRequest(main) ? {} : { requestsForEvidence: "None is saved on this case. If one came, its letter names the last day: offer to add it, and give the general rule." }),
           }
         : {}),
     },
