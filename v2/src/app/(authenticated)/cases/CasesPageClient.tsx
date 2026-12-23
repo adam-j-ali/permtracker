@@ -103,7 +103,8 @@ import {
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { useCw1CasesOpen } from "@/hooks/useCw1CasesOpen";
 import { useCaseDeletedToast } from "@/hooks/useCaseDeletedToast";
-import { ALL_CASES_PARAM, rememberCasesView, useListParams } from "@/lib/cases/casesView";
+import { ALL_CASES_PARAM, caseListParams } from "@/lib/cases/caseListAddress";
+import { rememberCasesView, useListParams } from "@/lib/cases/casesView";
 import { plainError } from "@/lib/caseWriteErrors";
 
 const AccountPasteDialog = dynamic(() => import("@/components/cases/AccountPasteDialog"), { ssr: false });
@@ -320,7 +321,8 @@ function CaseManagerCases() {
         prev.searchQuery === urlFilters.searchQuery &&
         prev.favoritesOnly === urlFilters.favoritesOnly &&
         prev.duplicatesOnly === urlFilters.duplicatesOnly &&
-        prev.activeOnly === urlFilters.activeOnly
+        prev.activeOnly === urlFilters.activeOnly &&
+        prev.kind === urlFilters.kind
       ) {
         return prev; // No change, return same reference
       }
@@ -343,19 +345,7 @@ function CaseManagerCases() {
 
   const updateURL = useCallback(
     (newFilters: CaseListFilters, newSort: CaseListSort, newPage: number) => {
-      const params = new URLSearchParams();
-
-      if (newFilters.status) params.set("status", newFilters.status);
-      if (newFilters.progressStatus) params.set("progress", newFilters.progressStatus);
-      if (newFilters.searchQuery) params.set("search", newFilters.searchQuery);
-      if (newFilters.favoritesOnly) params.set("favorites", "true");
-      if (newFilters.duplicatesOnly) params.set("duplicates", "true");
-      // Only add activeOnly to URL when false (All tab) - true is the default
-      if (newFilters.activeOnly === false) params.set("activeOnly", "false");
-      if (newSort.sortBy !== DEFAULT_SORT.sortBy) params.set("sort", newSort.sortBy);
-      if (newSort.sortOrder !== DEFAULT_SORT.sortOrder) params.set("order", newSort.sortOrder);
-      if (newPage > 1) params.set("page", newPage.toString());
-
+      const params = caseListParams(newFilters, newSort, newPage);
       // The waiting side's full list keeps its own address while its filters change.
       if (window.location.search.includes(`${ALL_CASES_PARAM}=1`)) params.set(ALL_CASES_PARAM, "1");
       const newURL = params.toString() ? `?${params.toString()}` : "/cases";

@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest";
+
+import { parseURLFilters, parseURLPage, parseURLSort } from "@/app/(authenticated)/cases/cases-storage";
+
+import { caseListHref, caseListParams, DEFAULT_SORT } from "../caseListAddress";
+
+const read = (href: string) => new URLSearchParams(href.split("?")[1]);
+
+describe("the case list's view as an address", () => {
+  it("reads back as the view that wrote it, the kind of case included", () => {
+    const filters = { status: "pwd", progressStatus: "filed", searchQuery: "A & B", favoritesOnly: true, duplicatesOnly: true, activeOnly: false, kind: "h1b" } as const;
+    const sort = { sortBy: "employer", sortOrder: "desc" } as const;
+    const p = caseListParams(filters, sort, 3);
+    expect(parseURLFilters(p)).toEqual(filters);
+    expect(parseURLSort(p)).toEqual(sort);
+    expect(parseURLPage(p)).toBe(3);
+    expect(caseListParams({ activeOnly: true }, DEFAULT_SORT, 1).toString()).toBe("");
+  });
+
+  it("opens a view for the assistant, never an empty address", () => {
+    const p = read(caseListHref({}));
+    expect(parseURLFilters(p).activeOnly).toBe(true);
+    expect(p.toString()).not.toBe("");
+    expect(parseURLSort(read(caseListHref({ sortBy: "etaFiled", sortOrder: "desc" })))).toEqual({ sortBy: "etaFiled", sortOrder: "desc" });
+  });
+
+  it("asks for closed cases when the stage is closed or complete", () => {
+    for (const status of ["closed", "complete"] as const) expect(parseURLFilters(read(caseListHref({ status }))).activeOnly).toBe(false);
+    expect(parseURLFilters(read(caseListHref({ status: "pwd" }))).activeOnly).toBe(true);
+    expect(parseURLFilters(read(caseListHref({ includeClosed: true }))).activeOnly).toBe(false);
+  });
+});

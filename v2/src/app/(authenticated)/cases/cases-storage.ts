@@ -5,6 +5,7 @@
 
 import { isCaseType } from "@convex/lib/perm/workVisa";
 import { cleanListColumns, type ListColumn } from "@/components/cases/listColumns";
+import { DEFAULT_SORT } from "@/lib/cases/caseListAddress";
 import type { ViewMode } from "@/components/cases/ViewToggle";
 import type {
   CaseListFilters,
@@ -24,10 +25,7 @@ const VIEW_MODE_STORAGE_KEY = "perm-tracker-view-mode";
 const LIST_COLUMNS_STORAGE_KEY = "perm-tracker-list-columns";
 const SORT_STORAGE_KEY = "perm-tracker-sort";
 const FILTERS_STORAGE_KEY = "perm-tracker-filters";
-export const DEFAULT_SORT: CaseListSort = {
-  sortBy: "deadline",
-  sortOrder: "asc",
-};
+export { DEFAULT_SORT };
 
 // ============================================================================
 // LOCAL STORAGE HELPERS
