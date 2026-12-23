@@ -30,6 +30,18 @@ describe("a notice that dates its own window", () => {
     expect(noticeWindowEnd("FLAG is down for maintenance.")).toBeNull();
   });
 
+  it("ends at the Eastern hour on both sides of each clock change", () => {
+    const ends = (day: string, to: string) => new Date(noticeWindowEnd(`On ${day}, between 12:00 AM and ${to} Eastern Time, FLAG is down.`)!).toISOString();
+    expect(ends("Saturday, March 13, 2027", "6:00 AM")).toBe("2027-03-13T11:00:00.000Z");
+    expect(ends("Sunday, March 14, 2027", "1:00 AM")).toBe("2027-03-14T06:00:00.000Z");
+    // 2 AM doesn't exist that day: it's the instant the clocks read 3 AM.
+    expect(ends("Sunday, March 14, 2027", "2:00 AM")).toBe("2027-03-14T07:00:00.000Z");
+    expect(ends("Sunday, March 14, 2027", "6:00 AM")).toBe("2027-03-14T10:00:00.000Z");
+    expect(ends("Saturday, March 20, 2027", "6:00 AM")).toBe("2027-03-20T10:00:00.000Z");
+    expect(ends("Saturday, November 6, 2027", "6:00 AM")).toBe("2027-11-06T10:00:00.000Z");
+    expect(ends("Sunday, November 7, 2027", "6:00 AM")).toBe("2027-11-07T11:00:00.000Z");
+  });
+
   it("shows during the window and not after it, though FLAG still posts it", () => {
     const doc = (at: number) => ({ active: true, heading: "Login.gov Scheduled Maintenance", body, checkedAt: at, firstSeenAt: at });
     const during = Date.parse("2026-12-20T06:00:00Z");

@@ -296,6 +296,20 @@ def main() -> int:
     check("...and it took a second POST to get there, so the retry is what "
           "saved it", s.posts == 2, f"{s.posts} POSTs")
 
+    # A locked database refuses a statement before applying it, so a run's own row can wait without landing twice.
+    # Dec 23 2026: a lock lost the row of a failed sweep, and the health check never saw the failure.
+    for name, table, write in (
+        ("record_run", "ingest_runs", lambda d: lib_db.record_run(d, "x.py", status="failed")),
+        ("record_sweep", "sweep_runs", lambda d: lib_db.record_sweep(
+            d, script="x.py", program="perm", mode="full", started_at=1.0, asked=1, answered=1, missing=0, changed=0,
+            complete=True)),
+    ):
+        s = FakeHrana(fail_posts=6, error=BUSY, apply_then_fail=False, fail_on=f"INSERT INTO {table}")
+        db = with_server(s)
+        wrote = write(db)
+        check(f"{name} waits out a locked database and writes one row", bool(wrote) and s.count(table) == 1,
+              f"returned {wrote!r}")
+
     # record_run: the audit trail must not gain a phantom run.
     s = FakeHrana(fail_posts=1, apply_then_fail=True,
                   fail_on="INSERT INTO ingest_runs")

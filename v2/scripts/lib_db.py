@@ -744,7 +744,7 @@ class Database:
         return self.lca_url if home == "lca" and self.lca_url else self.url
 
     def pipeline(self, requests: list[dict], *, timeout: int = 180,
-                 retries: int = 4, retry_transient: bool = True):
+                 retries: int = 4, retry_transient: bool = True, wait_when_locked: bool = False):
         """POST one Hrana pipeline, retrying only the transient failures.
 
         Two kinds of failure arrive by two routes. A transport error (connection
@@ -752,7 +752,13 @@ class Database:
         inside a 200 OK body as `{"type": "error"}`; a transient one there (the far
         end briefly out of memory, say) is retried like a transport error, because
         the same statement usually succeeds a few seconds later.
+
+        `wait_when_locked` keeps the wait for a locked database when `retry_transient` is off. A lock refuses a
+        statement before any of it is applied, so ONE statement sent again can't land twice; a pipeline of several
+        may have landed its first ones, so this is for one.
         """
+        if wait_when_locked and sum(r.get("type") != "close" for r in requests) != 1:
+            raise ValueError("wait_when_locked is for one statement: the ones before a locked one have already landed")
         local = self._search_file_retried(requests, retries if retry_transient else 1)
         if local is not None:
             return local
@@ -795,7 +801,9 @@ class Database:
             if err is None:
                 return out
             detail = "libsql error: " + json.dumps(err)[:600]
-            code = transient_code(err) if retry_transient else None
+            code = transient_code(err)
+            if not retry_transient and not (wait_when_locked and code == "SQLITE_BUSY"):
+                code = None
             if code is None:
                 # Deterministic: a constraint violation, a missing table, the
                 # read-only token's BLOCKED. Retrying only delays the real error.
@@ -808,9 +816,9 @@ class Database:
             "database pipeline exhausted its retries with no recorded error")
 
     def execute(self, sql: str, args: list | None = None, *,
-                retry_transient: bool = True):
+                retry_transient: bool = True, wait_when_locked: bool = False):
         return self.pipeline([stmt(sql, args or []), {"type": "close"}],
-                             retry_transient=retry_transient)["results"][0]
+                             retry_transient=retry_transient, wait_when_locked=wait_when_locked)["results"][0]
 
     def scalar(self, sql: str, args: list | None = None):
         res = self.execute(sql, args or [])
@@ -942,7 +950,8 @@ def record_run(
         # so the two are separable for any timestamp this will ever see.
         started = float(started_at) if started_at is not None else float(now)
         started_ms = int(started * 1000) if started < 1e11 else int(started)
-        # Not retried: `ingest_runs.id` is AUTOINCREMENT, so a re-sent pipeline
+        # Not retried, except that a locked database is waited out (a lock Dec 23 2026 lost the row of a failed sweep,
+        # so the health check never saw it): `ingest_runs.id` is AUTOINCREMENT, so a re-sent pipeline
         # would append a second row for one run. Every other scheduled write is
         # INSERT OR IGNORE, INSERT OR REPLACE or a keyed UPDATE, so re-sending
         # those is a no-op.
@@ -950,7 +959,7 @@ def record_run(
             "INSERT INTO ingest_runs (script, status, rows_written, note, "
             "started_at, finished_at) VALUES (?,?,?,?,?,?)",
             [script, status, rows_written, note, started_ms, now],
-            retry_transient=False,
+            retry_transient=False, wait_when_locked=True,
         )
         return True
     except Exception as exc:  # noqa: BLE001 - audit must never break the ingest
@@ -1059,7 +1068,7 @@ def record_sweep(
             f"INSERT INTO sweep_runs ({', '.join(cols)}) "
             f"VALUES ({', '.join('?' * len(cols))})",
             [row[c] for c in cols],
-            retry_transient=False,
+            retry_transient=False, wait_when_locked=True,
         )
     except Exception as exc:  # noqa: BLE001 - bookkeeping must not break the sweep
         print(f"  [record_sweep] write failed (non-fatal): {exc}", flush=True)

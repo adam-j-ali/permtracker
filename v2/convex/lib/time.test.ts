@@ -11,6 +11,7 @@ import {
   daysBetween,
   daysBetweenOrNull,
   easternDay,
+  easternHour,
 } from "./time";
 import dayCases from "../../scripts/data/day_cases.json";
 
@@ -32,6 +33,19 @@ describe("easternDay", () => {
   it("reads a winter instant in EST", () => {
     // 04:59 UTC on Jan 15 is 11:59 PM EST on Jan 14.
     expect(easternDay(Date.UTC(2026, 0, 15, 4, 59))).toBe("2026-01-14");
+  });
+});
+
+describe("the day the clocks go forward, Sunday March 14, 2027 (2 AM becomes 3 AM Eastern)", () => {
+  const at = (iso: string) => [easternDay(Date.parse(iso)), easternHour(Date.parse(iso))];
+  it("starts at 5:00 UTC, skips 2 AM, and ends an hour of UTC sooner than the day before", () => {
+    expect(at("2027-03-14T04:59:59Z")).toEqual(["2027-03-13", 23]);
+    expect(at("2027-03-14T05:00:00Z")).toEqual(["2027-03-14", 0]);
+    expect(at("2027-03-14T06:59:59Z")).toEqual(["2027-03-14", 1]);
+    expect(at("2027-03-14T07:00:00Z")).toEqual(["2027-03-14", 3]);
+    expect(at("2027-03-15T03:59:59Z")).toEqual(["2027-03-14", 23]);
+    expect(at("2027-03-15T04:00:00Z")).toEqual(["2027-03-15", 0]);
+    expect(daysBetween("2027-03-13", "2027-03-15")).toBe(2);
   });
 });
 

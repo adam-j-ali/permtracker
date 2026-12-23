@@ -1,3 +1,5 @@
+import { easternHour, MS_PER_HOUR } from "@/lib/time";
+
 /**
  * DOL's own notice on FLAG (a maintenance window, an outage), as stored by
  * scripts/ingest_flag_notice.py in perm_docs['flag_notice'] every 15 minutes.
@@ -39,8 +41,8 @@ const MONTHS = ["january", "february", "march", "april", "may", "june", "july", 
 
 /**
  * When a dated window in DOL's notice ends, epoch ms, or null when the notice names none: "On Sunday, December 20, 2026,
- * between 12:00 AM and 2:00 AM Eastern Time" ends at 2:00 AM Eastern that day. Eastern is read as UTC-5 in winter and
- * UTC-4 from mid-March to early November, near enough for a window hours long.
+ * between 12:00 AM and 2:00 AM Eastern Time" ends at 2:00 AM Eastern that day, on whichever Eastern
+ * offset that hour is; an hour the spring change skips is the moment the clocks go forward.
  */
 export function noticeWindowEnd(text: string): number | null {
   const date = /\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s*(\d{4})/i.exec(text);
@@ -53,6 +55,6 @@ export function noticeWindowEnd(text: string): number | null {
   if (/^p/i.test(window[3]!)) hour += 12;
   const minute = Number(window[2] ?? 0);
   const year = Number(date[3]);
-  const summer = month > 2 && month < 10;
-  return Date.UTC(year, month, Number(date[2]), hour + (summer ? 4 : 5), minute);
+  const daylight = Date.UTC(year, month, Number(date[2]), hour + 4, minute);
+  return easternHour(daylight) === hour ? daylight : daylight + MS_PER_HOUR;
 }

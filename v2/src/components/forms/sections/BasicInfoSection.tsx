@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
 import { caseRoadOf, isSelfPetition, type CaseBasis, type CaseRoad, type CaseStatus } from "@/lib/perm";
 import { PreferenceCategoryField } from "@/components/forms/sections/PreferenceCategoryField";
-import { STAGE_VISUALS } from "@/components/status/stage-visuals";
+import { caseStageVisual } from "@/components/status/stage-visuals";
 import { useBasicInfoSection, type BasicInfoValues } from "@/components/forms/useCaseFormSection";
 import { SocCodeField } from "@/components/forms/sections/SocCodeField";
 import { CharLimit } from "@/components/ui/char-limit";
@@ -104,10 +104,11 @@ const STAGES_BY_ROAD: Record<CaseRoad, readonly CaseStatus[]> = {
   k1: OWN_ROAD_STAGES,
 };
 
-function caseStatusOptions(road: CaseRoad) {
+/** Each stage as the case's chip names it (caseStageVisual): "Asylum" or "TPS" where the case has no I-485. */
+function caseStatusOptions(road: CaseRoad, values: Omit<Parameters<typeof caseStageVisual>[0], "caseStatus">) {
   return STAGES_BY_ROAD[road].map((value) => ({
     value,
-    label: STAGE_VISUALS[value].label,
+    label: caseStageVisual({ ...values, caseStatus: value }).label,
     color: `var(--stage-${value})`,
   }));
 }
@@ -190,7 +191,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
   // Nor does an asylum, TPS, DACA, naturalization, I-751 or H-4 case; an O-1 and an OPT keep the employer alone.
   const personOnly = road === "family" || PERSONAL_ONLY_BASES.has(road as CaseBasis);
   const selfPetition = isSelfPetition(values);
-  const CASE_STATUS_OPTIONS = caseStatusOptions(road);
+  const CASE_STATUS_OPTIONS = caseStatusOptions(road, values);
 
   // Get color for current case status
   // Extracted to local variable (React Compiler disabled; kept for SWC safety)

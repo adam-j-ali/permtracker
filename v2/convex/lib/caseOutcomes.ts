@@ -125,6 +125,24 @@ export function asylumStanding(c: CaseOutcomeFacts): "granted" | "denied" | "dec
   return c.asylumDecisionDate ? "decided" : "open";
 }
 
+/** The case is in immigration court by what it holds: its court, a hearing, or a judge's decision. */
+export function heldInCourt(c: object): boolean {
+  const { immigrationCourt, courtHearings, asylumJudgeDecisionDate } = c as { immigrationCourt?: unknown; courtHearings?: unknown; asylumJudgeDecisionDate?: unknown };
+  return !!immigrationCourt || !!asylumJudgeDecisionDate || (Array.isArray(courtHearings) && courtHearings.length > 0);
+}
+
+/**
+ * What an undecided asylum claim waits for next: a judge's decision once it's in court, else the interview until its
+ * day has passed, then the asylum office's decision. Null once it's decided, and where a judge's order is saved with
+ * no word of what it did for the claim.
+ */
+export function asylumClaimNext(c: CaseOutcomeFacts & { asylumInterviewDate?: string | null }, today: string): string | null {
+  if (asylumStanding(c) !== "open") return null;
+  if (c.asylumJudgeDecisionDate && !(c.asylumRemandDate && c.asylumRemandDate >= c.asylumJudgeDecisionDate)) return null;
+  if (heldInCourt(c) || c.asylumOfficeOutcome === "referred" || c.noticeToAppearDate) return "Immigration judge's decision";
+  return c.asylumInterviewDate && c.asylumInterviewDate < today ? "Asylum decision" : "Asylum interview";
+}
+
 /** Days after an order entered in absentia that a motion to reopen for exceptional circumstances may be filed. */
 export const ABSENTIA_REOPEN_DAYS = 180;
 

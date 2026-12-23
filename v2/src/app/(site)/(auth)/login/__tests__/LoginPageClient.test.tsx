@@ -1,0 +1,90 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+/**
+ * The two answers on the sign-in page a fault would turn into someone locked out, or let past a lock: a locked account
+ * is stopped before its password is sent (and a lock that can't be read stops nobody), and the tenth refusal in a row
+ * says there's a wait, since the server then refuses the right password in the words it uses for a wrong one.
+ */
+
+const { signIn, lockOf, push, toastError } = vi.hoisted(() => ({
+  signIn: vi.fn(),
+  lockOf: vi.fn(),
+  push: vi.fn(),
+  toastError: vi.fn(),
+}));
+
+vi.mock("@convex-dev/auth/react", () => ({ useAuthActions: () => ({ signIn }) }));
+vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: lockOf }),
+  useMutation: () => vi.fn().mockResolvedValue(null),
+}));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
+  usePathname: () => "/login",
+  useSearchParams: () => new URLSearchParams(),
+}));
+vi.mock("@/lib/navigationProgress", () => ({ pushWithProgress: push }));
+vi.mock("@/lib/contexts/AuthContext", () => ({ useAuthContext: () => ({ completeSignOut: vi.fn() }) }));
+vi.mock("@/lib/toast", () => ({
+  toast: { success: vi.fn(), error: toastError, info: vi.fn(), warning: vi.fn() },
+  updateToastAuthState: vi.fn(),
+}));
+vi.mock("@/lib/analytics", () => ({ analytics: { capture: vi.fn() }, analyticsOffHere: () => true }));
+vi.mock("@/lib/ga4Counts", () => ({ countNewAccount: vi.fn() }));
+vi.mock("@/lib/sentry", () => ({ captureError: vi.fn(), captureMessage: vi.fn(), addBreadcrumb: vi.fn() }));
+
+import { REFUSED_BEFORE_WAIT, REPEATED_REFUSALS_TEXT } from "@/lib/auth/rateLimitText";
+import { LoginPageClient } from "../LoginPageClient";
+
+const REFUSED = new Error("[Request ID: 1] Server Error");
+
+async function trySignIn(email: string) {
+  fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: email } });
+  fireEvent.change(document.querySelector("#password")!, { target: { value: "a-long-enough-pass-1" } });
+  const button = screen.getByRole("button", { name: "Sign in" });
+  const said = toastError.mock.calls.length + push.mock.calls.length;
+  fireEvent.submit(button.closest("form")!);
+  await waitFor(() => expect(toastError.mock.calls.length + push.mock.calls.length).toBe(said + 1));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Sign in" })).not.toBeDisabled());
+}
+const lastSaid = () => toastError.mock.calls.at(-1)?.[0] as string;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  lockOf.mockResolvedValue({ suspended: false, reason: null });
+});
+
+describe("a locked account", () => {
+  it("is refused before its password is sent, with the address to write to", async () => {
+    lockOf.mockResolvedValue({ suspended: true, reason: "locked" });
+    render(<LoginPageClient />);
+    await trySignIn("locked@example.com");
+    expect(lockOf.mock.calls[0]![1]).toEqual({ email: "locked@example.com" });
+    expect(lastSaid()).toMatch(/temporarily locked.*support@permtracker\.app/);
+    expect(signIn).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("a lock that can't be read keeps nobody out", async () => {
+    lockOf.mockRejectedValue(new Error("network"));
+    signIn.mockResolvedValue({ signingIn: true });
+    render(<LoginPageClient />);
+    await trySignIn("person@example.com");
+    expect(signIn).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("refused again and again", () => {
+  it("says there's a wait from the tenth refusal in a row, in any casing, and starts again for another address", async () => {
+    signIn.mockRejectedValue(REFUSED);
+    render(<LoginPageClient />);
+    for (let i = 1; i < REFUSED_BEFORE_WAIT; i += 1) await trySignIn("person@example.com");
+    expect(lastSaid()).toMatch(/^Invalid email or password/);
+    await trySignIn("Person@Example.com");
+    expect(lastSaid()).toBe(REPEATED_REFUSALS_TEXT);
+    await trySignIn("someone.else@example.com");
+    expect(lastSaid()).toMatch(/^Invalid email or password/);
+  });
+});

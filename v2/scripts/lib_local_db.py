@@ -62,7 +62,7 @@ class LocalDatabase(Database):
             conn.close()
 
     def pipeline(self, requests: list[dict], *, timeout: int = 180, retries: int = 4,
-                 retry_transient: bool = True) -> dict:
+                 retry_transient: bool = True, wait_when_locked: bool = False) -> dict:
         return run_pipeline(self._conns[pipeline_home(requests, strict=True)], requests)
 
 

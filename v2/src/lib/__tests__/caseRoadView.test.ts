@@ -59,6 +59,12 @@ describe("caseRoadView: which steps", () => {
     const r = caseRoadView({ caseStatus: "i140" });
     expect(r.find((s) => s.id === "i485")?.name).toBe("I-485 or consulate");
   });
+
+  it("never offers an asylum case the consulate: an asylee's green card is the I-485, in the US", () => {
+    for (const facts of [{}, { i589FilingDate: "2026-01-05" }, { i589FilingDate: "2024-01-05", asylumDecisionDate: "2026-01-05", asylumOfficeOutcome: "granted" }]) {
+      expect(caseRoadView({ caseBasis: "asylum", caseStatus: "i485", ...facts }).map((s) => s.name)).toEqual(["Asylum (I-589)", "I-485", "Green card"]);
+    }
+  });
 });
 
 describe("caseRoadView: where the case is", () => {

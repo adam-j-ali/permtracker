@@ -325,7 +325,8 @@ export interface RecentActivityItem {
   /** The name its owner gave the case (lib/caseLabel.ts). */
   roadName?: string;
   positionTitle: string;
-  action: string;
+  /** What happened, when it's known: "Added" for a case nothing has changed on since. */
+  action?: string;
   timestamp: number;
   caseStatus: CaseStatus;
   progressStatus: ProgressStatus;

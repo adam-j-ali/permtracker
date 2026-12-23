@@ -385,6 +385,43 @@ describe("a code used again, late, or by another browser", () => {
     await expect(signIn(t, "twice@example.com", "a fourth password")).rejects.toThrow();
   });
 
+  it("asking again leaves only the newest code working, at sign-up and at a reset", async () => {
+    const t = createTestContext();
+    expect(await signUp(t, "newest@example.com", PW)).toBeNull();
+    const first = lastCode();
+    expect(await signIn(t, "newest@example.com", PW)).toBeNull();
+    const second = lastCode();
+    expect(second).not.toBe(first);
+    await expect(verify(t, "newest@example.com", first)).rejects.toThrow();
+    const owner = (await verify(t, "newest@example.com", second))!.userId;
+
+    await askReset(t, "newest@example.com");
+    const firstReset = lastCode();
+    await askReset(t, "newest@example.com");
+    await expect(finishReset(t, "newest@example.com", PW2, firstReset)).rejects.toThrow();
+    await expect(signIn(t, "newest@example.com", PW2)).rejects.toThrow();
+    expect((await finishReset(t, "newest@example.com", PW2))?.userId).toBe(owner);
+  });
+
+  it("a code sent to one address opens no other account, at sign-up or at a reset", async () => {
+    const t = createTestContext();
+    expect(await signUp(t, "theirs@example.com", PW)).toBeNull();
+    const theirs = lastCode();
+    expect(await signUp(t, "mine@example.com", PW2)).toBeNull();
+    const mine = lastCode();
+    await expect(verify(t, "theirs@example.com", mine)).rejects.toThrow();
+    // A refused try with someone else's code doesn't use up either person's own.
+    const owner = (await verify(t, "theirs@example.com", theirs))!.userId;
+    expect((await verify(t, "mine@example.com", mine))!.userId).not.toBe(owner);
+
+    await askReset(t, "theirs@example.com");
+    const theirReset = lastCode();
+    await askReset(t, "mine@example.com");
+    await expect(finishReset(t, "theirs@example.com", "a stranger's password", lastCode())).rejects.toThrow();
+    await expect(signIn(t, "theirs@example.com", "a stranger's password")).rejects.toThrow();
+    expect((await finishReset(t, "theirs@example.com", "their own new one", theirReset))?.userId).toBe(owner);
+  });
+
   it("a reset ends every session but the one that finished it", async () => {
     const t = createTestContext();
     expect(await signUp(t, "ends@example.com", PW)).toBeNull();

@@ -978,7 +978,9 @@ function CaughtUp({ nowStep, filled, total }: { nowStep: MyRoadStep | null; fill
       ? nowStep.key === "asylum"
         ? nowStep.dates.some((d) => d.field === "asylumDecisionDate" && d.value)
           ? "We'll remind you before each court hearing you add."
-          : "We'll remind you before your interview."
+          : nowStep.dates.some((d) => d.field === "asylumInterviewDate" && d.value && d.value < easternDay())
+            ? null
+            : "We'll remind you before your interview."
         : nowStep.key in OWN_ROAD_NEXT
           ? (OWN_ROAD_NEXT[nowStep.key] ?? null)
           : `We'll email you when your ${nowStep.title} moves.`
