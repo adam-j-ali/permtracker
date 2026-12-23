@@ -245,6 +245,8 @@ export async function publicRecord(read: () => Promise<ReadResult<unknown>>): Pr
   try {
     const r = await read();
     if (!r.ok) {
+      // A name that fits several is a question for the person, not a failure.
+      if (r.choices?.length) return { choices: r.choices, suggestion: 'Ask which one they mean, naming each.' };
       return {
         error: r.message,
         ...(r.url ? { page: r.url } : {}),
