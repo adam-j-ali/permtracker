@@ -11,7 +11,8 @@ sample audit_headings.py reads) and the heaviest page of each family that grows 
                     for Google Search, Googlebot crawls the first 2MB of a supported file type", Google's Googlebot
                     page). /i485-by-field-office/national-benefits-center was 3.5 MB on Nov 20 2026, 1,568 table rows
                     drawn twice (the HTML and the page's data for the browser), and the morning sample never opened it.
-  parameters        no link, image, script or stylesheet address in the HTML with more than three query parameters.
+  parameters        no link, image, script or stylesheet address in the HTML with more than three query parameters. The
+                    search's own (/case-search?) are left out: robots.txt closes them, so no crawler spends time on one.
                     Ahrefs counted 133 (Nov 20 2026): every image Next sized carried url, w, q and the deploy's dpl,
                     and dpl changed each night, so each deploy minted a new address for every picture.
 
@@ -41,6 +42,7 @@ VOCAB = json.loads((ROOT / "scripts" / "data" / "schema_org_properties.json").re
 # Under Googlebot's 2 MB with room: a page that grows with its data is caught while it still has some.
 PAGE_BUDGET = 1_500_000
 MAX_PARAMS = 3
+CLOSED_TO_CRAWLERS = "/case-search"
 
 # The heaviest real page of each family whose size grows with the data, by what it lists. Chosen by the family's
 # biggest member (the most filings, the most cases reported, the busiest office or post), read Nov 20 2026; a page
@@ -234,7 +236,8 @@ def addresses(page_html: str) -> list[str]:
 
 
 def param_count(url: str) -> int:
-    query = urlsplit(url).query
+    parts = urlsplit(url)
+    query = "" if parts.path == CLOSED_TO_CRAWLERS else parts.query
     return len(parse_qsl(query, keep_blank_values=True)) if query else 0
 
 

@@ -14,7 +14,7 @@ import { ShareYourCaseCard } from "./ClientLinkCard";
 import { holdsI539, I539_LABELS, I539_RECEIPT_FIELD, I539_RFE_DAYS, I539_RFE_MAIL_DAYS, i539Decided, i539Filed, type I539Facts, type I539Field } from "@convex/lib/i539";
 import { isPermanentResident } from "@convex/lib/perm/deadlines/personalDocDeadlines";
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
-import { caseRoadView, OWN_ROAD_ESTIMATED_STEPS, type CaseRoadStepId } from "@/lib/caseRoadView";
+import { caseRoadView, OWN_ROAD_ESTIMATED_STEPS, type CaseRoadStepId, stepAt } from "@/lib/caseRoadView";
 import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCard";
 import type { CaseBasis } from "@convex/lib/perm/greenCard";
 import { DacaInitialNote, DacaRenewalNote } from "./DacaNote";
@@ -509,6 +509,8 @@ export function MyCaseDetails({
   const estimate = useRoadWindow(roadData);
   const window = estimate && estimate.step !== "perm" && estimate.step !== "pwd" && estimate.from < estimate.to ? estimate : null;
   const current = road.steps.findIndex((x) => x.state === "now" || x.state === "stopped");
+  // Several steps can be under way at once: the one the road is at (stepAt) is where the case is, the others are in progress.
+  const at = stepAt(road.steps.map((x) => ({ id: x.key, state: x.state })))?.id ?? null;
   // A date just saved that clears a step is said at once, and only once: the home reads the same record by case id.
   const roadView = caseRoadView(roadData as never);
   const journey = roadView.map((s) => s.name);
@@ -565,6 +567,7 @@ export function MyCaseDetails({
                 open={open}
                 asked={road.ask?.field ?? null}
                 current={i === current}
+                beside={s.state === "now" && s.key !== at}
                 onToggle={toggle}
                 onClose={() => setOpen(null)}
                 checks={(caseData.receiptChecks ?? {}) as ReceiptChecks}
@@ -1023,6 +1026,7 @@ function RoadStep({
   open,
   asked,
   current,
+  beside,
   onToggle,
   onClose,
   checks,
@@ -1050,6 +1054,8 @@ function RoadStep({
   step: MyRoadStep;
   last: boolean;
   current: boolean;
+  /** Under way beside the step the road is at. */
+  beside?: boolean;
   open: string | null;
   asked: string | null;
   onToggle: (field: string) => void;
@@ -1158,7 +1164,7 @@ function RoadStep({
           <h4 className={cn("font-heading text-xl font-bold", step.state === "ahead" && "text-muted-foreground")}>
             <KeepWhole>{step.title}</KeepWhole>
           </h4>{" "}
-          <span className={cn("px-2 py-0.5 text-sm font-semibold", chip.cls)}>{chip.words}</span>{" "}
+          <span className={cn("px-2 py-0.5 text-sm font-semibold", chip.cls)}>{beside ? "In progress" : chip.words}</span>{" "}
           {step.state === "done" && closing?.value ? (
             <span className="text-sm text-muted-foreground">
               <KeepWhole>{`${closing.label} `}</KeepWhole>
