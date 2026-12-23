@@ -1,7 +1,7 @@
 import "server-only";
 
 import { one, rows } from "./client";
-import { wageView } from "./wageViews";
+import { storedWithoutJob, wageView } from "./wageViews";
 import { ANNUAL_WAGE_SQL, YEARLY_BAND } from "@/lib/wageFormat";
 import { SOC_GROUP_SQL, socGroupClause } from "@/lib/socCode";
 import {
@@ -124,10 +124,11 @@ async function defaultView(): Promise<LcaDefaultView | null> {
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 
 export async function getLcaWageStats(f: LcaWageFilters): Promise<LcaWagePercentileRow> {
-  // Every selection of 5,000+ filings is precomputed (wageViews.ts). A miss
-  // is a small selection, which the live query below serves quickly.
+  // Every selection of 5,000+ filings is precomputed, and every one that names no job (wageViews.ts). A miss is a job's
+  // small selection, which the live query below serves quickly.
   const view = await wageView("lca", f);
   if (view) return view.stats;
+  if (await storedWithoutJob("lca", f)) return { n: 0, avg: null, p5: null, p25: null, p50: null, p75: null, p95: null };
   if (isDefaultLcaFilter(f)) {
     const pre = await defaultView();
     if (pre) return pre.stats;
