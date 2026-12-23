@@ -17,6 +17,7 @@ import type { Doc } from "./_generated/dataModel";
 import { getCurrentUserIdOrNull } from "./lib/auth";
 import { readUserCases } from "./lib/userCases";
 import { withoutCourtDetails } from "./lib/courtHearings";
+import { filedWithoutDay } from "./lib/perm/filed";
 import { shownProgress } from "./lib/perm/statusCalculation";
 import { dayInZone } from "./lib/time";
 import { buildDeadlineInput, extractActiveDeadlines, isI751DeadlineType, isN400DeadlineType, isOptDeadlineType, isPersonalDocDeadlineType, type LooseDeadlineCaseData } from "./lib/perm/deadlines";
@@ -448,9 +449,12 @@ export const queryCases = query({
     // The answer names the same progress the filter and the card go by.
     const projectedCases = limitedCases.map((c) => {
       const out = projectFields(c, fieldsToProject, returnAllFields);
-      if (!("progressStatus" in out)) return out;
+      // A filing the case knows by its number alone, so the assistant doesn't read a missing day as a missing filing.
+      const undated = filedWithoutDay(withoutPersonalOnlyDetails(c));
+      const filed = undated.length > 0 ? { filedWithoutDay: undated } : {};
+      if (!("progressStatus" in out)) return { ...out, ...filed };
       const { progressStatus, underAudit } = shownProgress(c, todayISO);
-      return { ...out, progressStatus, ...(underAudit ? { underAudit } : {}) };
+      return { ...out, progressStatus, ...(underAudit ? { underAudit } : {}), ...filed };
     });
 
     return {

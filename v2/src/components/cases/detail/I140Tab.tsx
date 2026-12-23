@@ -15,6 +15,7 @@ import { PremiumNote } from "./PremiumNote";
 import { PublicNumber } from "./PublicNumber";
 import { CardEditLink } from "./CardEditLink";
 import { BULLETIN_CATEGORIES_HREF, receiptPageHref } from "@/lib/cases/publicLinks";
+import { i140Filed } from "@convex/lib/perm/filed";
 import { casePriorityDate, needsLaborCertification, petitionFormOf, prioritySourceWords, rfeEntriesOn } from "@/lib/perm";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
@@ -28,8 +29,7 @@ export function I140Tab({ caseData }: I140TabProps) {
   // The petition's own requests: an I-485's, which the person records on their road, isn't shown as the petition's.
   const rfeEntries = rfeEntriesOn(caseData.rfeEntries, "I-140");
 
-  const isFiled = !!caseData.i140FilingDate;
-  const isApproved = !!caseData.i140ApprovalDate;
+  const isFiled = i140Filed(caseData);
   // USCIS's posted time for the case's own category, said where too few people reported an I-140 like it.
   const { figures } = useStepFigures(form === "I-140", null, null);
   const o = figures ? officialTimeFor("i140", figures, caseData as unknown as EstimateCaseDates) : null;
@@ -44,7 +44,7 @@ export function I140Tab({ caseData }: I140TabProps) {
     ? computeWindowStatus(
         caseData.eta9089CertificationDate,
         caseData.eta9089ExpirationDate,
-        { filed: isFiled || isApproved, filedLabel: caseData.i140FilingDate ? `${form} filed ${fmtISODate(caseData.i140FilingDate)}` : `${form} filed` },
+        { filed: isFiled, filedLabel: caseData.i140FilingDate ? `${form} filed ${fmtISODate(caseData.i140FilingDate)}` : `${form} filed` },
       )
     : null;
 
@@ -103,7 +103,7 @@ export function I140Tab({ caseData }: I140TabProps) {
  */
 export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
   const form = petitionFormOf(caseData);
-  const isFiled = !!caseData.i140FilingDate;
+  const isFiled = i140Filed(caseData);
   const priority = casePriorityDate(caseData);
   const isApproved = !!caseData.i140ApprovalDate;
   const isDenied = !!caseData.i140DenialDate;
@@ -132,7 +132,7 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
             </div>
             <div className="field-cell">
               <div className="fc-label">Filing date</div>
-              <div className={`fc-val num ${!isFiled ? "dim" : ""}`}>{fmtISODate(caseData.i140FilingDate)}</div>
+              <div className={`fc-val num ${!caseData.i140FilingDate ? "dim" : ""}`}>{fmtISODate(caseData.i140FilingDate)}</div>
             </div>
             <div className="field-cell">
               <div className="fc-label">Priority date</div>

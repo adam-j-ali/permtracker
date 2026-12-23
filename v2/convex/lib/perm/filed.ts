@@ -14,6 +14,8 @@ export type FiledInput = { [K in keyof StepsBegunInput]?: string | null } & {
   caseBasis?: string | null;
   eta9089CertificationDate?: string | null;
   eta9089DenialDate?: string | null;
+  i130ApprovalDate?: string | null;
+  i130DenialDate?: string | null;
   i140ReceiptDate?: string | null;
   i140ApprovalDate?: string | null;
   i140DenialDate?: string | null;
@@ -61,6 +63,24 @@ const begun = (c: FiledInput) => stepsBegun(c as StepsBegunInput);
 /** The ETA 9089 is filed. A wage request's number or an office's own reference in the DOL case number box isn't one. */
 export function eta9089Filed(c: FiledInput): boolean {
   return begun(c).eta9089 || !!c.eta9089CertificationDate || !!c.eta9089DenialDate;
+}
+
+/** A family case's I-130 is filed. */
+export function i130Filed(c: FiledInput): boolean {
+  return begun(c).i130 || !!c.i130ApprovalDate || !!c.i130DenialDate;
+}
+
+/**
+ * The filings on the case with no filing day typed, by name, for a reader that sees only days (the assistant): it names
+ * the form and gives nothing of the number.
+ */
+export function filedWithoutDay(c: FiledInput): string[] {
+  const out: string[] = [];
+  if (!c.eta9089FilingDate && eta9089Filed(c)) out.push("ETA 9089");
+  if (!c.i130FilingDate && i130Filed(c)) out.push("I-130");
+  if (!c.i140FilingDate && i140Filed(c)) out.push("I-140");
+  if (!c.i485FilingDate && i485Filed(c)) out.push("I-485");
+  return out;
 }
 
 /** The I-140 is filed. */

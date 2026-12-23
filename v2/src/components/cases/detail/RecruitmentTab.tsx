@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
+import { eta9089Filed } from "@convex/lib/perm/filed";
 import { recruitmentReport } from "@convex/lib/perm/recruitment/applicantReport";
 import { caseRecruitmentSteps } from "@convex/lib/perm/recruitment/steps";
 import { ApplicantLog } from "./recruitment/ApplicantLog";
@@ -157,8 +158,8 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
   const windowStart = begun ? recruitStartDate : caseData.pwdDeterminationDate;
   const windowEnd = begun ? recruitWindow.closes : caseData.pwdExpirationDate;
   const ws = computeWindowStatus(windowStart, windowEnd, {
-    filed: !!caseData.eta9089FilingDate,
-    filedLabel: `ETA 9089 filed ${fmtISODate(caseData.eta9089FilingDate)}`,
+    filed: eta9089Filed(caseData),
+    filedLabel: caseData.eta9089FilingDate ? `ETA 9089 filed ${fmtISODate(caseData.eta9089FilingDate)}` : "ETA 9089 filed",
     done: begun && recruitmentComplete && recruitEndDate ? `Last step ended ${fmtISODate(recruitEndDate)}` : undefined,
   });
 
@@ -468,7 +469,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
           steps={steps}
           documents={(caseData.documents ?? []).map((d) => ({ id: d.id, name: d.name, url: d.url, ...(d.step ? { step: d.step } : {}) }))}
           filingWindowOpens={caseData.filingWindowOpens ?? null}
-          filed={!!caseData.eta9089FilingDate}
+          filed={eta9089Filed(caseData)}
           onUpload={onUpload}
         />
       ) : null}

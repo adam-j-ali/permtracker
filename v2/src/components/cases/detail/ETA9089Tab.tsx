@@ -1,5 +1,6 @@
 "use client";
 
+import { eta9089Filed } from "@convex/lib/perm/filed";
 import { auditAnswerDue, auditAsOne, openAudit, requestsWithAuditAnswer } from "@convex/lib/perm/deadlines/auditAnswer";
 import type { ReactNode } from "react";
 import { ClockIcon, FileTextIcon } from "@phosphor-icons/react";
@@ -61,12 +62,12 @@ export function ETA9089Tab({
 
   // Filing window only shown if recruitment is complete (or ETA already filed)
   const recruitDone = isRecruitmentComplete(caseData);
-  const isFiled = !!caseData.eta9089FilingDate;
+  const isFiled = eta9089Filed(caseData);
   const showFilingWindow = (recruitDone || isFiled) && !!filingWindowOpens && !!filingWindowCloses;
 
   // Filing window calc
   const ws = showFilingWindow
-    ? computeWindowStatus(filingWindowOpens, filingWindowCloses, { filed: !!caseData.eta9089FilingDate, filedLabel: `ETA 9089 filed ${fmtISODate(caseData.eta9089FilingDate)}`, today: easternDay() })
+    ? computeWindowStatus(filingWindowOpens, filingWindowCloses, { filed: isFiled, filedLabel: caseData.eta9089FilingDate ? `ETA 9089 filed ${fmtISODate(caseData.eta9089FilingDate)}` : "ETA 9089 filed", today: easternDay() })
     : null;
 
   // The window ends on the determination's expiry: that's the rule to say.
@@ -112,7 +113,7 @@ export function ETA9089Tab({
             <div className="field-grid">
               <div className="field-cell">
                 <div className="fc-label">Filing date</div>
-                <div className={`fc-val num ${!isFiled ? "dim" : ""}`}>{fmtISODate(caseData.eta9089FilingDate)}</div>
+                <div className={`fc-val num ${!caseData.eta9089FilingDate ? "dim" : ""}`}>{fmtISODate(caseData.eta9089FilingDate)}</div>
               </div>
               <div className="field-cell">
                 <div className="fc-label">Case number</div>

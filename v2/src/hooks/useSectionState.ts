@@ -15,6 +15,7 @@
 
 import { useMemo, useState, useCallback, useEffect, useRef } from "react";
 import { format, parseISO } from "date-fns";
+import { eta9089Filed, i130Filed, i140Filed, type FiledInput } from "@convex/lib/perm/filed";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import { captureError } from "@/lib/sentry";
 import {
@@ -314,16 +315,16 @@ export function useSectionState(values: Partial<CaseFormData>) {
     });
 
     // ETA 9089 Section - Needs complete recruitment + 30-day window open, or a
-    // filing already made: a filed case's window closing behind it, or a denial,
+    // filing already made, by its day or its number: a filed case's window closing behind it, or a denial,
     // doesn't lock the section that records what DOL did with it.
-    const eta9089Filed = !!values.eta9089FilingDate;
-    const eta9089Enabled = eta9089Filed || (recruitmentComplete && eta9089Window.isOpen);
+    const etaFiled = eta9089Filed(values as FiledInput);
+    const eta9089Enabled = etaFiled || (recruitmentComplete && eta9089Window.isOpen);
 
     let eta9089DisabledReason: string | undefined;
     let eta9089StatusInfo: string | undefined;
 
     const reviewDue = denialReviewDeadline(values);
-    if (eta9089Filed) {
+    if (etaFiled) {
       if (reviewDue) {
         eta9089StatusInfo = `${reviewDue.kind === "review" ? "Reconsideration or BALCA review" : "BALCA review"} due ${fmtDate(reviewDue.date)}`;
       }
@@ -351,7 +352,7 @@ export function useSectionState(values: Partial<CaseFormData>) {
     });
 
     // I-140 Section - Needs ETA 9089 certification date, unless the category needs no labor certification
-    const i140Enabled = !needsLaborCertification(values) || !!values.eta9089CertificationDate;
+    const i140Enabled = !needsLaborCertification(values) || !!values.eta9089CertificationDate || i140Filed(values as FiledInput);
     const i140Complete = isI140Complete(values);
     const i140State = createSectionState({
       isOpen: expanded.i140,
@@ -372,7 +373,7 @@ export function useSectionState(values: Partial<CaseFormData>) {
     // Green card Section - past the petition: open once the I-140 (or a family case's I-130) is filed, since the
     // I-485 can go in beside it, or once any of its own fields is there. Complete when the card arrived.
     const familyCase = isFamilyBased(values);
-    const petitionFiled = familyCase ? !!values.i130FilingDate : !!values.i140FilingDate;
+    const petitionFiled = familyCase ? i130Filed(values as FiledInput) : i140Filed(values as FiledInput);
     const greenCardEnabled = petitionFiled || !!values.greenCardPath || hasGreenCardDates(values);
     const greenCardState = createSectionState({
       isOpen: expanded.greenCard,

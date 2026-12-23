@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { checkDeadlineViolations, mapCaseToEnforcementData } from "../deadlineEnforcementHelpers";
 import { extractActiveDeadlines } from "./deadlines/extractActiveDeadlines";
 import { buildDeadlineInput, type LooseDeadlineCaseData } from "./deadlines/buildDeadlineInput";
-import { eta9089Filed, i140Filed, i485Filed } from "./filed";
+import { eta9089Filed, filedWithoutDay, i140Filed, i485Filed } from "./filed";
 
 const TODAY = "2026-12-23";
 const PERM_NUMBER = "G-100-26001-123456";
@@ -58,6 +58,12 @@ describe("the filings", () => {
     expect(i140Filed({ i140ReceiptNumber: RECEIPT })).toBe(true);
     expect(i140Filed({ i140ReceiptDate: "2026-06-01" })).toBe(true);
     expect(i140Filed({ i140ReceiptNumber: "" })).toBe(false);
+  });
+
+  it("names the filings whose day isn't typed, and none that has one or isn't made", () => {
+    expect(filedWithoutDay({ caseNumber: PERM_NUMBER, i140ReceiptNumber: RECEIPT })).toEqual(["ETA 9089", "I-140"]);
+    expect(filedWithoutDay({ caseNumber: PERM_NUMBER, eta9089FilingDate: "2026-05-04" })).toEqual([]);
+    expect(filedWithoutDay({ caseNumber: WAGE_NUMBER })).toEqual([]);
   });
 
   it("reads a work permit receipt as an I-485, except an asylum applicant's", () => {

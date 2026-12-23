@@ -79,12 +79,13 @@ Case statuses are **auto-calculated from dates** by default. However, users can 
 Status fields are derived from dates. When you need to verify a case's true state, check the actual date fields:
 - **PWD done?** → \`pwdDeterminationDate\` exists
 - **Recruitment complete?** → \`jobOrderEndDate\`, \`sundayAdSecondDate\`, \`noticeOfFilingEndDate\` all exist (+ \`additionalRecruitmentMethods\` for professional occupations)
-- **Ready to file ETA 9089?** → Recruitment complete + \`eta9089FilingDate\` is empty + 30+ days since last recruitment activity
-- **ETA 9089 filed?** → \`eta9089FilingDate\` exists
+- **Ready to file ETA 9089?** → Recruitment complete + the ETA 9089 isn't filed (next line) + 30+ days since last recruitment activity
+- **ETA 9089 filed?** → \`eta9089FilingDate\` exists, or \`filedWithoutDay\` names it
 - **ETA 9089 certified?** → \`eta9089CertificationDate\` exists
 - **ETA 9089 denied?** → \`eta9089DenialDate\` exists and \`eta9089CertificationDate\` doesn't (a certification after a denial means it was reversed)
-- **I-140 filed?** → \`i140FilingDate\` exists
+- **I-140 filed?** → \`i140FilingDate\` exists, or \`filedWithoutDay\` names it
 - **I-140 approved?** → \`i140ApprovalDate\` exists
+- \`filedWithoutDay\` lists forms already filed (the case holds their number) whose filing day isn't saved: never call them unfiled or due; offer to add the day
 
 ### Key Deadlines & Regulations (20 CFR 656), as this app computes them
 - **PWD expiration** (20 CFR 656.40(c)): determined Apr 2 to Jun 30, determination + 90 days; Jul 1 to Dec 31, June 30 of the next year; Jan 1 to Apr 1, June 30 of the same year
