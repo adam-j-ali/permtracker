@@ -46,7 +46,7 @@ from collections import Counter, defaultdict
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_case_index import (  # noqa: E402
-    COLUMNS, DIFF_COLUMNS, RECEIPT_COLUMNS, RECEIPT_DIFF_COLUMNS, RECEIVED_DAY, first_final_day, index_norm, merge_dol,
+    COLUMNS, DIFF_COLUMNS, RECEIPT_COLUMNS, RECEIVED_DAY, REPORT_PLACES, first_final_day, index_norm, merge_dol,
     plausible_days, receipt_row, received_day, report_row, seasonal_program,
 )
 from lib_days import today_et  # noqa: E402
@@ -277,9 +277,7 @@ class Family:
 
     @property
     def diff_columns(self) -> tuple[str, ...]:
-        if self.columns == COLUMNS:
-            return DIFF_COLUMNS
-        return RECEIPT_DIFF_COLUMNS + tuple(c for c in self.columns if c == RECEIVED_DAY)
+        return tuple(c for c in self.columns if c != "updated_at")
 
 
 def families() -> dict[str, Family]:
@@ -321,10 +319,36 @@ def families() -> dict[str, Family]:
     }
 
 
+def with_added_columns(db, fam: Family) -> Family:
+    """The family with the columns its table has been given since: a receipt's received day, a report's places."""
+    return with_report_places(db, with_received_day(db, fam))
+
+
+def with_report_places(db, fam: Family) -> Family:
+    """People's reports with where each is handled, once their table holds the columns (`--report-places` adds them)."""
+    if fam.name != "report" or not set(REPORT_PLACES) <= table_columns(db, fam.target):
+        return fam
+    return dataclasses.replace(fam, columns=(*fam.columns, *REPORT_PLACES))
+
+
+def add_report_places(db, log=print) -> None:
+    """The reports' columns on the main table, added empty (no row is rewritten, no index is needed: a search naming one
+    reads people's reports alone, on the primary key); the next `--family report` run fills them."""
+    missing = [c for c in REPORT_PLACES if c not in table_columns(db, MAIN_TABLE)]
+    if missing:
+        run_stmts(db, [stmt(f"ALTER TABLE {MAIN_TABLE} ADD COLUMN {c} TEXT") for c in missing], per_request=len(missing),
+                  one_commit=True)
+    log(f"  {', '.join(missing) or 'nothing'} added; run --family report to fill them")
+
+
+def table_columns(db, table: str) -> set[str]:
+    return {str(r[1]) for r in query_rows(db, f"PRAGMA table_info({table})")}
+
+
 def with_received_day(db, fam: Family) -> Family:
     """The receipts' family with the day USCIS received each case, once their table holds the column (`--receipt-days`
     adds it); without it, the family as it was, so a build before then reads and writes what it always did."""
-    if fam.name != "uscis" or RECEIVED_DAY not in {str(r[1]) for r in query_rows(db, f"PRAGMA table_info({fam.target})")}:
+    if fam.name != "uscis" or RECEIVED_DAY not in table_columns(db, fam.target):
         return fam
     return dataclasses.replace(fam, columns=(*fam.columns, RECEIVED_DAY), sources=(
         *fam.sources, Source("received", "uscis_sample_history", "status, usc_on", key="receipt", drives=False)))
@@ -333,8 +357,7 @@ def with_received_day(db, fam: Family) -> Family:
 def add_receipt_days(db, log=print) -> None:
     """The received day's column and its index on the receipts' table: the column is added empty (no row is rewritten),
     the next `--family uscis` run fills it, and a later `--receipt-days` run builds the index once the days are in."""
-    have = {str(r[1]) for r in query_rows(db, f"PRAGMA table_info({RECEIPT_TABLE})")}
-    if RECEIVED_DAY not in have:
+    if RECEIVED_DAY not in table_columns(db, RECEIPT_TABLE):
         run_stmts(db, [stmt(f"ALTER TABLE {RECEIPT_TABLE} ADD COLUMN {RECEIVED_DAY} TEXT")], per_request=1, one_commit=True)
         log(f"  {RECEIVED_DAY} added, empty: run --family uscis to fill it, then --receipt-days again for its index")
         return
@@ -570,7 +593,7 @@ class Tally:
 def diff(built: list[dict], stored: dict[tuple[str, str], dict], now_ms: int,
          columns: tuple[str, ...] = DIFF_COLUMNS) -> tuple[list[dict], list[tuple]]:
     """The rows to write (new or changed, stamped now) and the stored keys no source holds any more. `columns` are the
-    target table's compared columns (DIFF_COLUMNS, or the receipts' RECEIPT_DIFF_COLUMNS)."""
+    target table's compared columns (Family.diff_columns)."""
     changed = []
     keys = set()
     for r in built:
@@ -725,7 +748,7 @@ def run_cases(db, numbers: list[str], *, dry_run: bool, watched_from_ms: int, un
             by_family[family_of(n)].append(n if n.startswith("report:") else n.upper())
     out: dict[str, Tally] = {}
     for name, keys in sorted(by_family.items()):
-        fam = with_received_day(db, fams[name])
+        fam = with_added_columns(db, fams[name])
         tally = Tally()
         src_keys = [k[len(fam.target_prefix):] if fam.target_prefix and k.startswith(fam.target_prefix) else k
                     for k in keys]
@@ -964,6 +987,8 @@ def main(argv: list[str] | None = None, db=None) -> int:
     ap.add_argument("--indexes", action="store_true", help="build the indexes, the words table and its triggers")
     ap.add_argument("--receipt-days", action="store_true",
                     help="add the day USCIS received each case to the receipts' table, then (once filled) its index")
+    ap.add_argument("--report-places", action="store_true",
+                    help="add where a report is handled (office, center, consulate) and its premium to the main table")
     ap.add_argument("--force", action="store_true", help="delete even when more than half a family would go")
     ap.add_argument("--pause", type=float, default=WRITE_PAUSE_S, help="seconds between write requests")
     ap.add_argument("--from", dest="start", default="", help="the first case number of a part to build")
@@ -994,6 +1019,10 @@ def main(argv: list[str] | None = None, db=None) -> int:
     if args.receipt_days:
         add_receipt_days(db)
         record_run(db, f"{SCRIPT} --receipt-days", status="ok", rows_written=0, note="the receipts' received day", started_at=started)
+        return 0
+    if args.report_places:
+        add_report_places(db)
+        record_run(db, f"{SCRIPT} --report-places", status="ok", rows_written=0, note="the reports' places", started_at=started)
         return 0
     if args.indexes:
         build_indexes(db)
@@ -1038,7 +1067,7 @@ def main(argv: list[str] | None = None, db=None) -> int:
             tallies = {}
             for name in wanted:
                 t = time.time()
-                tallies[name] = run_family(db, with_received_day(db, fams[name]), dry_run=args.dry_run, force=args.force,
+                tallies[name] = run_family(db, with_added_columns(db, fams[name]), dry_run=args.dry_run, force=args.force,
                                            watched_from_ms=WATCHED_FROM_MS, pause=args.pause, unknown=unknown,
                                            start=args.start, stop=args.stop)
                 tl = tallies[name]

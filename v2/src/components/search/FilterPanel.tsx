@@ -26,7 +26,8 @@ import { dolAsked, LIST_MAX, sortFor, type Program, type SearchQuery, type Sort,
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { cn } from "@/lib/utils";
 import { groupLabel } from "@/lib/search/words";
-import { changedAsked, receiptFiltersAsked, sortsFor } from "@/lib/search/plan";
+import { changedAsked, receiptFiltersAsked, reportFiltersAsked, sortsFor } from "@/lib/search/plan";
+import { I140_CENTER_IDS, I140_CENTERS, PLACE_RE, PREMIUM_IDS, PREMIUM_LABEL, REPORT_PLACES_ON } from "@/lib/search/reportPlaces";
 import { RECEIPT_PREFIXES } from "@/lib/uscis/receipt";
 import { blockOfInput } from "@convex/lib/receiptBlocks";
 import { prettyStatus } from "@/lib/statusTone";
@@ -51,6 +52,7 @@ export const FILTER_SECTIONS = [
   ["visa", "Visa"],
   ["changed", "Changed status"],
   ["receipt", "USCIS receipt"],
+  ["report", "Reported case"],
   ["source", "Source"],
 ] as const;
 export type FilterSection = (typeof FILTER_SECTIONS)[number][0] | CourtSection | "records";
@@ -63,7 +65,7 @@ export function sectionsFor(q: SearchQuery): readonly (readonly [FilterSection, 
   const dol = dolAsked(q);
   const set = recordSet(q.records.set);
   return [
-    ...FILTER_SECTIONS.filter(([key]) => dol || key === "program"),
+    ...FILTER_SECTIONS.filter(([key]) => (dol || key === "program") && (REPORT_PLACES_ON || key !== "report")),
     ...(q.court.on ? COURT_SECTIONS : []),
     ...(set ? [["records", set.label] as const] : []),
   ];
@@ -101,6 +103,8 @@ export function sectionActive(q: SearchQuery, key: FilterSection): boolean {
       return changedAsked(q);
     case "receipt":
       return receiptFiltersAsked(q);
+    case "report":
+      return reportFiltersAsked(q);
     case "source":
       return q.sources.length > 0;
     default:
@@ -481,6 +485,33 @@ export function FilterPanel({
           />
         </div>
       </Fold>{" "}
+      {REPORT_PLACES_ON ? (
+        <Fold id={sec("report")} title="Reported case" active={reportFiltersAsked(query)} open={openSection === "report"} onOpen={() => {}}>
+          <PlaceField id={`${idPrefix}-place`} place={query.place} onChange={(place) => set({ place })} />{" "}
+          <Group legend="Service center for the I-140" id={`${idPrefix}-i140-center`}>
+            {I140_CENTER_IDS.map((c) => (
+              <Tick
+                key={c}
+                id={`${idPrefix}-i140-center-${c}`}
+                label={I140_CENTERS[c]}
+                checked={query.i140Centers.includes(c)}
+                onChange={() => set({ i140Centers: toggle(query.i140Centers, c) })}
+              />
+            ))}
+          </Group>{" "}
+          <Group legend="Premium" id={`${idPrefix}-premium`}>
+            {PREMIUM_IDS.map((p) => (
+              <Tick
+                key={p}
+                id={`${idPrefix}-premium-${p}`}
+                label={PREMIUM_LABEL[p]}
+                checked={query.premium.includes(p)}
+                onChange={() => set({ premium: toggle(query.premium, p) })}
+              />
+            ))}
+          </Group>
+        </Fold>
+      ) : null}{" "}
       <Group legend="Where the case comes from" id={sec("source")}>
         {PICKABLE_SOURCES.map((s) => (
           <Tick
@@ -603,6 +634,49 @@ function BlockField({ id, blocks, onChange }: { id: string; blocks: readonly str
       {bad.length ? (
         <p id={`${id}-bad`} role="status" className="mt-1 text-sm">
           {`Not a receipt block: ${bad.join(", ")}`}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function PlaceField({ id, place, onChange }: { id: string; place: string | null; onChange: (place: string | null) => void }) {
+  const [typed, setTyped] = useState(place ?? "");
+  const [bad, setBad] = useState(false);
+  useEffect(() => setTyped(place ?? ""), [place]);
+  const apply = () => {
+    const next = typed.trim() || null;
+    const wrong = next !== null && !PLACE_RE.test(next);
+    setBad(wrong);
+    if (!wrong && next !== place) onChange(next);
+  };
+  return (
+    <div>
+      <label htmlFor={id} className="block font-heading text-base font-bold">
+        USCIS office or consulate
+      </label>{" "}
+      <p id={`${id}-note`} className="text-sm text-soft">
+        Any part of the name, like San Jose or Mumbai.
+      </p>{" "}
+      <input
+        id={id}
+        value={typed}
+        onChange={(e) => setTyped(e.target.value)}
+        onBlur={apply}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            apply();
+          }
+        }}
+        aria-describedby={`${id}-note${bad ? ` ${id}-bad` : ""}`}
+        aria-invalid={bad || undefined}
+        autoComplete="off"
+        className={cn(FIELD, "mt-1 block")}
+      />{" "}
+      {bad ? (
+        <p id={`${id}-bad`} role="status" className="mt-1 text-sm">
+          A place is letters only.
         </p>
       ) : null}
     </div>
