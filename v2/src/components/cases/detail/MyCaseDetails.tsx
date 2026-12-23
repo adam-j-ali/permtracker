@@ -106,6 +106,7 @@ import { AnnualFeeNote } from "./AnnualFeeNote";
 import { savedCourtClock } from "@/lib/asylumCourtClock";
 import { useAsylumCourtClockOpen } from "@/hooks/useAsylumCourtClockOpen";
 import { useCaseOutcomesOpen } from "@/hooks/useCaseOutcomesOpen";
+import { useVisaRefusalOpen } from "@/hooks/useVisaRefusalOpen";
 import { asylumStanding } from "@convex/lib/caseOutcomes";
 import { COURT_CARD_STEPS } from "@convex/lib/courtHearings";
 import { BASIS_CHOICES } from "@/lib/myCase/choices";
@@ -495,7 +496,7 @@ export function MyCaseDetails({
   const citizenship = useCitizenshipOpen();
   // The day premium processing started on an O-1 or an OPT work permit, once a case may keep it (convex/lib/premiumForms.ts),
   // and the days a STEM OPT student's reports went to the school, the same way (convex/lib/stemReports.ts).
-  const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship, premium: usePremiumFormsOpen(), stemReports: useStemReportsOpen(), outcomes: useCaseOutcomesOpen() });
+  const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship, premium: usePremiumFormsOpen(), stemReports: useStemReportsOpen(), outcomes: useCaseOutcomesOpen(), refusal: useVisaRefusalOpen() });
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (field: string) => setOpen((o) => (o === field ? null : field));
   const nowStep = road.steps.find((s) => s.state === "now") ?? null;

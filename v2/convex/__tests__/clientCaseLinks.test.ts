@@ -863,6 +863,8 @@ describe("a person sharing their own case, behind OWN_CASE_SHARING_OPEN", () => 
         asylumOfficeOutcome: "referred",
         noticeToAppearDate: "2031-01-12",
         judgeOutcome: "absentia",
+        visaRefusalDate: "2031-01-11",
+        visaRefusalGround: "criminal",
         courtHearings: [{ id: "hearing-1-a", date: "2031-01-16", kind: "master", adjournment: "8A-venue" }],
         premiumStartDate: "2031-01-13",
         offeredWageAmount: 987654,

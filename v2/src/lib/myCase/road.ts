@@ -33,6 +33,7 @@ import { O_PREMIUM } from "@/lib/o1Posted";
 import type { MyCaseField, MyCaseFieldKind } from "./fields";
 import { isDerivative } from "@convex/lib/derivative";
 import { CASE_OUTCOME_LABELS } from "@convex/lib/caseOutcomes";
+import { VISA_REFUSAL_LABELS } from "@convex/lib/visaRefusal";
 import { STEM_REPORT_FIELDS, STEM_REPORT_LABELS, type StemReportField } from "@convex/lib/stemReports";
 import { PREMIUM_START_LABELS } from "@convex/lib/premiumForms";
 
@@ -201,6 +202,8 @@ const CONSULAR_FIELDS = [
  * convex/lib/stemReports.ts). Closed, only the ones the case already holds show.
  * `outcomes`: whether an asylum case may keep which way it was decided yet (CASE_OUTCOMES_OPEN, convex/lib/caseOutcomes.ts).
  * Offered once the decision's day is in; closed, it shows only when the case already holds one.
+ * `refusal`: whether a case may keep a visa refusal and its ground yet (VISA_REFUSAL_OPEN, convex/lib/visaRefusal.ts).
+ * Offered once the interview is in and no visa is, the ground once the refusal's day is.
  */
 export function myCaseRoad(
   c: CaseLike,
@@ -211,7 +214,8 @@ export function myCaseRoad(
     premium = false,
     stemReports = false,
     outcomes = false,
-  }: { skip?: ReadonlySet<string>; i485j?: boolean; citizenship?: boolean; premium?: boolean; stemReports?: boolean; outcomes?: boolean } = {},
+    refusal = false,
+  }: { skip?: ReadonlySet<string>; i485j?: boolean; citizenship?: boolean; premium?: boolean; stemReports?: boolean; outcomes?: boolean; refusal?: boolean } = {},
 ): MyRoad {
   const val = (f: string): string | null => {
     // A wage request the watch follows sits in the case number box until the PERM is filed: it's no PERM number.
@@ -378,7 +382,7 @@ export function myCaseRoad(
     steps.push({
       key: "consulate",
       title: "Consular processing",
-      numbers: [one("consularPost", "post", "Post (US embassy or consulate)"), one("nvcCaseNumber", "text", "NVC case number")],
+      numbers: [one("consularPost", "post", "Post (US embassy or consulate)"), one("nvcCaseNumber", "text", "NVC case number"), ...(val("visaRefusalGround") || (refusal && val("visaRefusalDate")) ? [one("visaRefusalGround", "choice", VISA_REFUSAL_LABELS.visaRefusalGround)] : [])],
       dates: [
         one("nvcReceivedDate", "date", "NVC case created"),
         one("nvcWelcomeLetterDate", "date", "Welcome letter"),
@@ -388,6 +392,7 @@ export function myCaseRoad(
         one("consularInterviewLetterDate", "date", "Interview letter"),
         one("consularInterviewDate", "date", "Interview"),
         one("consularAdminProcessingDate", "date", "Administrative processing"),
+        ...(val("visaRefusalDate") || (refusal && val("consularInterviewDate") && !val("visaIssuedDate")) ? [one("visaRefusalDate", "date", VISA_REFUSAL_LABELS.visaRefusalDate)] : []),
         one("visaIssuedDate", "date", "Visa issued"),
         one("usEntryDate", "date", "Entered the US"),
       ],

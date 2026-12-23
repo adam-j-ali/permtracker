@@ -377,6 +377,9 @@ export const caseFormSchema = z
     asylumOfficeOutcome: z.string().optional(),
     noticeToAppearDate: optionalIsoDateSchema,
     judgeOutcome: z.string().optional(),
+    // A visa refused at the consulate (VISA_REFUSAL_OPEN, convex/lib/visaRefusal.ts); the save holds the ground to its list.
+    visaRefusalDate: optionalIsoDateSchema,
+    visaRefusalGround: z.string().optional(),
     courtHearings: z.array(courtHearingSchema).max(HEARINGS_MAX, `A case keeps at most ${HEARINGS_MAX} hearings`).optional(),
     // An H-1B or H-2 case (convex/lib/perm/workVisa.ts): the form offers them only while WORK_VISA_CASES_OPEN is on.
     caseType: z.enum(CASE_TYPES).optional(),

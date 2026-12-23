@@ -14,6 +14,7 @@ import { IV_CATEGORY_LABEL } from "@/lib/consular/scheduling";
 import { CONSULAR_DETAILS_OPEN } from "@/lib/perm";
 
 import { longDate } from "@convex/lib/months";
+import { reconsiderBy, refusalGroundLabel, refusalGroundWaivable, standingVisaRefusal } from "@convex/lib/visaRefusal";
 import { easternDay } from "@convex/lib/time";
 
 import type { CaseDetailData } from "./case-detail-types";
@@ -23,7 +24,8 @@ import type { CaseDetailData } from "./case-detail-types";
  * Scheduling Status Tool, read for the site's consulate pages) against the month the case became documentarily
  * complete (src/lib/consular/interviewEstimate.ts). It needs the consulate, which a case keeps only once the Privacy
  * Policy names it (CONSULAR_DETAILS_OPEN), and the documentarily complete date. Once a 221(g) has begun and no visa has
- * come, it says how long one lasted for the people who reported theirs instead. The post's history is read in the
+ * come, it says how long one lasted for the people who reported theirs instead, and once a visa was refused on another
+ * ground, the last day new evidence makes the consulate look again (convex/lib/visaRefusal.ts). The post's history is read in the
  * browser from an aggregate route that takes no case data.
  */
 export function ConsularInterviewEstimateCard({ caseData }: { caseData: CaseDetailData }) {
@@ -37,6 +39,9 @@ export function ConsularInterviewEstimateCard({ caseData }: { caseData: CaseDeta
   // it stands on its own until the case's interview has been held.
   const today = easternDay();
   const pause = !caseData.visaIssuedDate && !held && !(caseData.consularInterviewDate && caseData.consularInterviewDate < today) ? <ConsularPauseNote /> : null;
+  const refused = standingVisaRefusal(caseData);
+  // A later 221(g) is where the case is now.
+  if (refused && !(held && held > refused)) return <VisaRefused on={refused} ground={caseData.visaRefusalGround} post={post} today={today} />;
   if (!post) return pause;
   const kind = ivKindOf(caseData);
   const caseMonth = complete ? complete.slice(0, 7) : "";
@@ -87,6 +92,50 @@ export function ConsularInterviewEstimateCard({ caseData }: { caseData: CaseDeta
         ) : (
           <p className="text-soft">Reading the consulate&rsquo;s scheduling&hellip;</p>
         )}
+      </div>
+    </section>
+  );
+}
+
+/** A refusal on a ground other than 221(g): the ground, the year the law gives to answer it, and where a waiver starts. */
+function VisaRefused({ on, ground, post, today }: { on: string; ground: string | undefined; post: string | undefined; today: string }) {
+  const by = reconsiderBy(on);
+  const named = refusalGroundLabel(ground);
+  return (
+    <section aria-label="Your visa refusal" data-private className="detail-card">
+      <div className="detail-card-head ch-consular">
+        <h2 className="flex items-center gap-1.5">
+          <CalendarCheckIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          Visa refused
+        </h2>{" "}
+        {post ? (
+          <Link href={`/consular-posts/${post}`} className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
+            The consulate&apos;s page
+          </Link>
+        ) : null}
+      </div>
+      <div className="space-y-3 p-4 text-sm">
+        <p>
+          <span className="font-semibold">{keepWhole(`Refused ${longDate(on)}${named ? `: ${named}` : ""}.`)}</span>{" "}
+          {by >= today
+            ? `If new evidence answers the ground, get it to the consulate by ${longDate(by)}. Within a year of the refusal it has to look at the case again, with no new application fee.`
+            : `The year to send new evidence without a new application fee ended ${longDate(by)}.`}{" "}
+          <a href="https://www.ecfr.gov/current/title-22/section-42.81" target="_blank" rel="noopener noreferrer" className="link">
+            The rule, 22 CFR 42.81(e)
+          </a>
+        </p>{" "}
+        {refusalGroundWaivable(ground) ? (
+          <p>
+            Some people can ask for a waiver of this ground, with{" "}
+            <a href="https://www.uscis.gov/i-601" target="_blank" rel="noopener noreferrer" className="link">
+              {keepWhole("USCIS's Form I-601")}
+            </a>
+            . An immigration attorney can say whether the case fits.
+          </p>
+        ) : null}{" "}
+        <Link href="/visa-refusals" className="link inline-flex min-h-11 items-center font-semibold">
+          How often each ground is overcome
+        </Link>
       </div>
     </section>
   );

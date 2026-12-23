@@ -380,6 +380,10 @@ export const casesTable = defineTable({
   asylumOfficeOutcome: v.optional(v.string()),
   noticeToAppearDate: v.optional(v.string()),
   judgeOutcome: v.optional(v.string()),
+  // An immigrant visa refused at the consulate, and the ground of the law (convex/lib/visaRefusal.ts). Kept only while
+  // VISA_REFUSAL_OPEN is on and the Privacy Policy names them.
+  visaRefusalDate: v.optional(v.string()),
+  visaRefusalGround: v.optional(v.string()),
   // A Temporary Protected Status case (convex/lib/perm/greenCard.ts TPS_TEXT_FIELDS): the country (its two-letter
   // code), the I-821's receipt and filing day, its biometrics, its decision, and the day the person re-registered.
   // Kept only while TPS_ROAD is on and the Privacy Policy names them (convex/lib/tps.ts). No field holds an A-number.

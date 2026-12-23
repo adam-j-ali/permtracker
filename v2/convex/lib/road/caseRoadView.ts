@@ -21,6 +21,7 @@ import { n400EligibilityEvents } from "../naturalization";
 import { o1ExtensionInTime, o1RfeEvents } from "../o1Road";
 import { designationEvents, reregisteredForCurrentPeriod } from "../tps";
 import { asylumStanding, judgeOutcomeLabel, standingJudgeOutcome, type CaseOutcomeFacts } from "../caseOutcomes";
+import { refusalGroundLabel, type VisaRefusalFacts } from "../visaRefusal";
 import { isDerivative } from "../derivative";
 import {
   DACA_ROAD,
@@ -85,7 +86,7 @@ export interface RoadViewStep {
 }
 
 /** The case fields the road reads, as the case page holds them: every date "YYYY-MM-DD" or missing, the rest ignored. */
-export interface RoadCase extends CaseOutcomeFacts {
+export interface RoadCase extends CaseOutcomeFacts, VisaRefusalFacts {
   caseStatus: CaseStatus;
   caseBasis?: "employment" | "family" | "asylum" | "tps" | "daca" | "n400" | "o1" | "opt" | "i751" | "h4" | "k1" | null;
   ebCategory?: string | null;
@@ -164,6 +165,7 @@ const EVENTS: Record<CaseRoadStepId, readonly (readonly [field: string, label: s
     ["consularInterviewLetterDate", "Interview letter"],
     ["consularInterviewDate", "Interview"],
     ["consularAdminProcessingDate", "221(g) processing"],
+    ["visaRefusalDate", "Visa refused"],
     ["visaIssuedDate", "Visa issued"],
     ["usEntryDate", "Entered the US"],
   ],
@@ -249,6 +251,10 @@ function asylumEvents(c: RoadCase): readonly (readonly [field: string, label: st
 
 /** A step's dates on this case: an asylum case's work permit sits on the I-589 it was filed with, never the I-485. */
 function eventsOf(c: RoadCase, id: CaseRoadStepId): readonly (readonly [field: string, label: string])[] {
+  if (id === "consular") {
+    const ground = refusalGroundLabel(c.visaRefusalGround);
+    return EVENTS.consular.map(([field, label]) => [field, field === "visaRefusalDate" && ground ? `${label}: ${ground}` : label] as const);
+  }
   const asylum = id === "asylum" ? asylumEvents(c) : [];
   if ((id !== "asylum" && id !== "i485") || !workPermitOnAsylum(c)) return id === "asylum" ? asylum : EVENTS[id];
   return id === "asylum" ? [...asylum, ...ASYLUM_WORK_PERMIT] : EVENTS.i485.filter(([field]) => !isWorkPermitField(field));
@@ -367,7 +373,7 @@ const STARTS: Partial<Record<CaseRoadStepId, readonly string[]>> = {
   ],
   consular: [
     "nvcReceivedDate", "nvcCaseNumber", "nvcWelcomeLetterDate", "nvcFeesPaidDate", "ds260SubmittedDate", "nvcDocumentarilyCompleteDate",
-    "consularInterviewLetterDate", "consularInterviewDate", "consularAdminProcessingDate", "visaIssuedDate", "usEntryDate",
+    "consularInterviewLetterDate", "consularInterviewDate", "consularAdminProcessingDate", "visaRefusalDate", "visaIssuedDate", "usEntryDate",
   ],
   card: ["cardProducedDate", "cardReceivedDate"],
 };
@@ -510,7 +516,7 @@ export const PROOFS: readonly { by: ProofFact; decides?: readonly CaseRoadStepId
     why: "NVC opens a case only once USCIS has approved its petition and sent it on.",
   },
   {
-    by: { fields: ["consularInterviewLetterDate", "consularInterviewDate", "consularAdminProcessingDate", "visaIssuedDate", "usEntryDate"] },
+    by: { fields: ["consularInterviewLetterDate", "consularInterviewDate", "consularAdminProcessingDate", "visaRefusalDate", "visaIssuedDate", "usEntryDate"] },
     decides: ["visa", "i130", "i140"],
     why: "A consulate interviews only a documentarily qualified case whose priority date is current on the Final Action chart.",
   },

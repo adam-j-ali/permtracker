@@ -150,6 +150,9 @@ const KEPT_FROM_CLIENT = [
   "asylumOfficeOutcome",
   "noticeToAppearDate",
   "judgeOutcome",
+  // A visa refused at the consulate (convex/lib/visaRefusal.ts), the same.
+  "visaRefusalDate",
+  "visaRefusalGround",
   // A TPS case (convex/lib/tps.ts): its Privacy Policy line names the person's own use alone.
   "tpsCountry",
   "i821ReceiptNumber",

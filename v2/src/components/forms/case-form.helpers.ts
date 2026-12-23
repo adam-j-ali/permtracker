@@ -86,6 +86,9 @@ export function initializeFormData(
     asylumOfficeOutcome: base.asylumOfficeOutcome,
     noticeToAppearDate: base.noticeToAppearDate,
     judgeOutcome: base.judgeOutcome,
+    // A visa refused at the consulate (convex/lib/visaRefusal.ts), the same way
+    visaRefusalDate: base.visaRefusalDate,
+    visaRefusalGround: base.visaRefusalGround,
 
     // All other optional fields
     caseNumber: base.caseNumber,

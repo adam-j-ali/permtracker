@@ -66,6 +66,7 @@ import { openRoads, SWITCHED, SWITCHED_ROADS, switchedDetailsRefused } from "./l
 import { PERSONAL_DOC_DATE_FIELDS, personalDocDatesOf, personalDocDatesOpen, personalDocDatesRefused } from "./lib/personalDocDates";
 import { ASYLUM_COURT_FIELDS, asylumCourtClockOpen, asylumCourtOf, asylumCourtProblems, asylumCourtRefused } from "./lib/asylumCourt";
 import { CASE_OUTCOME_FIELDS, caseOutcomeProblems, caseOutcomesOf, caseOutcomesOpen, caseOutcomesRefused } from "./lib/caseOutcomes";
+import { VISA_REFUSAL_FIELDS, visaRefusalOf, visaRefusalOpen, visaRefusalProblems, visaRefusalRefused } from "./lib/visaRefusal";
 import { CITIZENSHIP_FIELDS, citizenshipOf, citizenshipOpen, citizenshipRefused } from "./lib/citizenship";
 import { offeredWageOf, offeredWageOpen, offeredWageRefused } from "./lib/offeredWage";
 import { premiumFormsOpen, premiumStartOf, premiumStartRefused } from "./lib/premiumForms";
@@ -108,7 +109,7 @@ import { onTimeline, timelineSwitchFor, timelineSwitchForEdit, timelineSwitchFor
 import { caseGonePhrase, caseGoneWords, caseInSentence, duplicateKey, personKey } from "./lib/caseLabel";
 import { unnamedRowName } from "./lib/caseWhose";
 import { pickAc21Source } from "./lib/perm/ac21";
-import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN, consularDetailsHeld, consularDetailsRefused, petitionFormOf } from "./lib/perm/greenCard";
+import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN, consularDetailsHeld, consularDetailsRefused, hasNoGreenCard, petitionFormOf } from "./lib/perm/greenCard";
 import { CASE_TYPES, WORK_VISA_CASES_OPEN, WORK_VISA_DATE_FIELDS, WORK_VISA_TEXT_FIELDS, caseTypeOf, pickWorkVisaFields, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
 import { COURT_DETAIL_FIELDS, HEARING_DATES_OPEN, courtDetailsRefused, courtHearingsProblem } from "./lib/courtHearings";
 import { sideOf } from "./lib/audience";
@@ -629,6 +630,7 @@ function switchedDetailsForImport(c: Infer<typeof importedCase>, today: string):
   // Judged with the day of the judge's decision as this file leaves it.
   const outcomes = { ...c, asylumJudgeDecisionDate: kept.asylumJudgeDecisionDate };
   take("V-OUT-01", caseOutcomesRefused(outcomes, caseOutcomesOpen(), c.caseBasis === "asylum") ?? caseOutcomeProblems(outcomes, today)[0]?.message, caseOutcomesOf(c));
+  take("V-VR-01", visaRefusalRefused(c, visaRefusalOpen(), !hasNoGreenCard(c)) ?? visaRefusalProblems(c, today)[0]?.message, visaRefusalOf(c));
   take("V-DOC-01", personalDocDatesRefused(c, personalDocDatesOpen()), personalDocDatesOf(c));
   take("V-CIT-01", citizenshipRefused(c, citizenshipOpen()), citizenshipOf(c));
   take("V-PRM-01", premiumStartRefused(c, premiumFormsOpen(), hasOtherPremiumClock(c)), premiumStartOf(c));
@@ -737,6 +739,10 @@ export function planCaseCreate(args: CaseCreateArgs) {
   const outcomeRefusal = caseOutcomesRefused(args, caseOutcomesOpen(), args.caseBasis === "asylum");
   if (outcomeRefusal) validationErrors.push(`[V-OUT-01] case_outcome: ${outcomeRefusal}`);
   else for (const e of caseOutcomeProblems(args, easternDay())) validationErrors.push(`[V-OUT-02] ${e.field}: ${e.message}`);
+  // And a visa refused at the consulate, with its ground (VISA_REFUSAL_OPEN: lib/visaRefusal.ts).
+  const visaRefusal = visaRefusalRefused(args, visaRefusalOpen(), !hasNoGreenCard(args));
+  if (visaRefusal) validationErrors.push(`[V-VR-01] visa_refusal: ${visaRefusal}`);
+  else for (const e of visaRefusalProblems(args, easternDay())) validationErrors.push(`[V-VR-02] ${e.field}: ${e.message}`);
   // And the days a STEM OPT student's reports went to the school (STEM_REPORTS_OPEN: lib/stemReports.ts).
   const stemRefusal = stemReportsRefused(args, stemReportsOpen(), args.caseBasis === "opt" && isStemOpt(args));
   if (stemRefusal) validationErrors.push(`[V-STEM-01] stem_reports: ${stemRefusal}`);
@@ -978,6 +984,8 @@ export async function insertCaseByCreateRules(
     ...asylumCourtOf(args),
     // How the case was decided and its Notice to Appear (planCaseCreate refused them while their switch is off).
     ...caseOutcomesOf(args),
+    // A visa refused at the consulate (planCaseCreate refused it while its switch is off).
+    ...visaRefusalOf(args),
     // The days a STEM OPT student's reports went to the school (planCaseCreate refused them while their switch is off).
     ...stemReportsKept(args),
     // The person's own I-539 (planCaseCreate refused it while its switch is off).
@@ -1337,6 +1345,13 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   else if (!isMetadataOnlyUpdate) {
     const facts = Object.fromEntries([...CASE_OUTCOME_FIELDS, "asylumJudgeDecisionDate" as const].map((f) => [f, resolve(args[f], caseDoc[f])]));
     for (const e of caseOutcomeProblems(facts, easternDay())) validationErrors.push(`[V-OUT-02] ${e.field}: ${e.message}`);
+  }
+  // And a visa refused at the consulate, with its ground (lib/visaRefusal.ts), the same way.
+  const visaRefusal = visaRefusalRefused(args, visaRefusalOpen(), !hasNoGreenCard(caseDoc), caseDoc);
+  if (visaRefusal) validationErrors.push(`[V-VR-01] visa_refusal: ${visaRefusal}`);
+  else if (!isMetadataOnlyUpdate) {
+    const facts = Object.fromEntries(VISA_REFUSAL_FIELDS.map((f) => [f, resolve(args[f], caseDoc[f])]));
+    for (const e of visaRefusalProblems(facts, easternDay())) validationErrors.push(`[V-VR-02] ${e.field}: ${e.message}`);
   }
   // And the days a STEM OPT student's reports went to the school (lib/stemReports.ts), judged with the extension's first
   // day as this save leaves it.
