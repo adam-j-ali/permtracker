@@ -22,15 +22,8 @@
 
 import type { Metadata } from "next";
 import { DashboardPageClient } from "./DashboardPageClient";
-import { format, subDays } from "date-fns";
-import { getEmployerStages } from "@/lib/db/employerStages";
-import { employerMoves as employerMoves_ } from "@/lib/employerStages";
 import { HomeFiguresProvider } from "@/components/greenCard/HomeFiguresProvider";
-import { getAppCaseCorpus } from "@/lib/db/appCaseCorpus";
-import { getFamilyLinePace } from "@/lib/db/bulletin";
-import { getBulletinCheck } from "@/lib/db/bulletinCheck";
-import { getPlanReading } from "@/lib/db/planFigures";
-import { softFail } from "@/lib/softRead";
+import { readHomeFigures } from "@/lib/db/homeFigures";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -38,22 +31,9 @@ export const metadata: Metadata = {
 };
 
 export default async function DashboardPage() {
-  // What "Your green card" dates a person's road with, none of it about the account: the case page's estimate corpus,
-  // the planner's figures, the bulletin backtest and the family charts' pace. A read that fails is null, and the home
-  // says that part couldn't be read; the rest of the dashboard is unaffected.
-  const [corpus, reading, check, stages, family] = await Promise.all([
-    getAppCaseCorpus().catch(softFail("dashboard/page.getAppCaseCorpus", null)),
-    getPlanReading().catch(softFail("dashboard/page.getPlanReading", null)),
-    getBulletinCheck().catch(softFail("dashboard/page.getBulletinCheck", null)),
-    getEmployerStages().catch(softFail("dashboard/page.getEmployerStages", null)),
-    getFamilyLinePace().catch(softFail("dashboard/page.getFamilyLinePace", null)),
-  ]);
-  const plan = reading ? { figures: reading.figures, asOf: reading.asOf ?? null, check, family } : null;
-  // The last 8 days' employer moves only (the home shows this week's): page weight, every account the same.
-  const since = format(subDays(new Date(), 8), "yyyy-MM-dd");
-  const employerMoves = stages ? employerMoves_(stages).filter((m) => m.date >= since) : null;
+  const figures = await readHomeFigures();
   return (
-    <HomeFiguresProvider figures={{ corpus, plan, employerMoves }}>
+    <HomeFiguresProvider figures={figures}>
       <DashboardPageClient />
     </HomeFiguresProvider>
   );

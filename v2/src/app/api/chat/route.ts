@@ -315,9 +315,10 @@ export async function POST(req: Request) {
     // "Today" in the person's own time zone (Eastern if unset). The server
     // runs on UTC, which put the evening on tomorrow's date.
     const { currentDate, currentTime } = nowInZone(userProfile?.timezone);
+    // Which side this person is on, from the role picked at setup (convex/lib/audience.ts): the waiting side is never told it has clients.
+    const side = userProfile ? sideOf(userProfile) : undefined;
     const systemPrompt = getSystemPrompt({
-      // Which side this person is on, from the role picked at setup (convex/lib/audience.ts): the waiting side is never told it has clients.
-      side: userProfile ? sideOf(userProfile) : undefined,
+      side,
       actionMode,
       currentDate: `${currentDate} at ${currentTime}`,
       answeredAt: siteAnswer(lastMessage),
@@ -325,7 +326,7 @@ export async function POST(req: Request) {
     });
 
     // Create tools for this request (pass pageContext for context-aware tools)
-    const tools = createTools(token, typedConversationId, cacheStats, actionMode, pageContext);
+    const tools = createTools(token, typedConversationId, cacheStats, actionMode, pageContext, side);
 
     // Track chat message sent (fire-and-forget, non-blocking)
     capture("chat_message_sent", { session_id: sessionId, has_conversation_id: !!conversationId });

@@ -31,6 +31,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { TimelineMilestoneMarker } from "./TimelineMilestoneMarker";
 import { TimelineRangeBar } from "./TimelineRangeBar";
 import { caseTitle } from "@convex/lib/caseLabel";
+import { requestsWithAuditAnswer } from "@convex/lib/perm/deadlines/auditAnswer";
 
 // ============================================================================
 // Types
@@ -74,6 +75,8 @@ interface TimelineCaseData extends GreenCardDates {
   // ETA 9089 dates
   eta9089FilingDate?: string;
   eta9089AuditDate?: string;
+  eta9089AuditDueDate?: string;
+  eta9089AuditResponseDate?: string;
   eta9089CertificationDate?: string;
   eta9089ExpirationDate?: string;
   eta9089DenialDate?: string;
@@ -151,7 +154,7 @@ export function TimelineRow({
     i140ApprovalDate: caseData.i140ApprovalDate,
     // Past the I-140: the I-485 or the consulate, and the card
     ...pickGreenCardDates(caseData),
-    rfiEntries: caseData.rfiEntries,
+    rfiEntries: requestsWithAuditAnswer(caseData),
     rfeEntries: caseData.rfeEntries,
   };
 

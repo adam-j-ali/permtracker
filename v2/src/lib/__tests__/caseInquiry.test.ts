@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { cutoffsFrom, inquiryAsks, inquirySentence, stepInquiry, type InquiryAsk, type PostedCutoffs } from "../caseInquiry";
-import { inquiryHref } from "@/hooks/useCaseInquiries";
+import { inquiryHref } from "@/lib/inquiryHref";
 import type { UscisPosted } from "../uscisPosted";
 
 /**

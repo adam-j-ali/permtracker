@@ -69,3 +69,11 @@ describe("getPageContext", () => {
     expect(out.currentCaseId).toBe(CASE_ID);
   });
 });
+
+describe("myRoad", () => {
+  it("is given to the waiting side alone: someone managing cases has no home of their own to read", () => {
+    expect(createTools("token", null, undefined, "confirm", undefined, "waiting").myRoad).toBeDefined();
+    expect(createTools("token", null, undefined, "confirm", undefined, "managing").myRoad).toBeUndefined();
+    expect(createTools("token").myRoad).toBeUndefined();
+  });
+});

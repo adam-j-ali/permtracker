@@ -9,7 +9,7 @@
  * - Colors follow semantic meaning
  */
 
-import { ArchiveIcon, BuildingsIcon, ChartBarIcon, GlobeHemisphereWestIcon, TargetIcon, UsersThreeIcon, HourglassMediumIcon, ListNumbersIcon, TagIcon, ArrowCounterClockwiseIcon as RotateCcw, ArrowDownIcon, ArrowsClockwiseIcon as CalendarSync, ArrowsClockwiseIcon as RefreshCw, BellIcon, BellSlashIcon as BellOff, BookOpenIcon, CalendarIcon,
+import { ArchiveIcon, BuildingsIcon, ChartBarIcon, GlobeHemisphereWestIcon, PathIcon, TargetIcon, UsersThreeIcon, HourglassMediumIcon, ListNumbersIcon, TagIcon, ArrowCounterClockwiseIcon as RotateCcw, ArrowDownIcon, ArrowsClockwiseIcon as CalendarSync, ArrowsClockwiseIcon as RefreshCw, BellIcon, BellSlashIcon as BellOff, BookOpenIcon, CalendarIcon,
   MoneyIcon, CalendarMinusIcon, CalendarPlusIcon, CheckIcon, ChecksIcon as CheckCheck, DatabaseIcon, EyeIcon, FileTextIcon, GearIcon as Settings, GlobeIcon, MagnifyingGlassIcon as Search, NavigationArrowIcon as Navigation2, PencilIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon as Trash2 } from "@phosphor-icons/react/ssr";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
@@ -41,6 +41,7 @@ export const TOOL_ICONS: Record<string, PhosphorIcon> = {
   consulates: GlobeHemisphereWestIcon,
   reportedTimelines: UsersThreeIcon,
   estimateAccuracy: TargetIcon,
+  myRoad: PathIcon,
 
   // Case CRUD tools
   createCase: PlusIcon,
@@ -165,6 +166,7 @@ export const TOOL_DISPLAY_NAMES: Record<string, string> = {
   consulates: 'Consulates',
   reportedTimelines: 'Reported timelines',
   estimateAccuracy: 'Estimate record',
+  myRoad: 'Your road',
 
   // Case CRUD tools
   createCase: 'Create case',
@@ -233,6 +235,7 @@ export const TOOL_LOADING_MESSAGES: Record<string, string> = {
   consulates: "Reading State's consulate figures...",
   reportedTimelines: 'Reading the reported timelines...',
   estimateAccuracy: "Reading the estimates' record...",
+  myRoad: 'Reading your home page...',
 
   // Case CRUD tools
   createCase: 'Creating case...',

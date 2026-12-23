@@ -20,7 +20,7 @@ import { api } from "@convex/_generated/api";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { fuzzyScore } from "@/lib/fuzzy";
 import { normaliseCaseNumber } from "@/lib/caseNumberShape";
-import { formatProgressStatus } from "@convex/lib/notificationHelpers";
+import { progressChipText } from "@/components/status/progress-status-badge";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { recordSearch } from "@/lib/search/recentSearches";
 import { ClearRecentButton, RECENT_CLEARED, RECENT_HEADING, recentSearchCount, useRecentSearches } from "@/components/search/RecentSearches";
@@ -159,7 +159,7 @@ export function AppSearchPalette({
                             {caseSubtitle(c)}
                           </span>
                         </span>{" "}
-                        <span className="shrink-0 text-sm text-muted-foreground">{formatProgressStatus(c.progressStatus)}</span>
+                        <span className="shrink-0 text-sm text-muted-foreground">{progressChipText(c.progressStatus, undefined, c.underAudit)}</span>
                       </Command.Item>
                     ))}
                     {result.pagination.totalCount > result.cases.length && (

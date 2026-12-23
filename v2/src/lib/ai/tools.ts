@@ -2284,6 +2284,7 @@ export const LcaWagesInputSchema = z.object({
 });
 export const UscisFilingChartsInputSchema = z.object({});
 export const EstimateAccuracyInputSchema = z.object({});
+export const MyRoadInputSchema = z.object({});
 
 export const lookupDolCaseTool = tool({
   description: `Look up any DOL case by its number in DOL's own record: status, filing date, employer, job, and DOL's decision once decided.
@@ -2369,6 +2370,11 @@ export const estimateAccuracyTool = tool({
   inputSchema: EstimateAccuracyInputSchema,
 });
 
+export const myRoadTool = tool({
+  description: `Everything the person's own home page answers about their road: the step they're at and for how long, when it should end, what's next and when, their place in line, how others like them did, and the one thing to do now. The same figures as the page.`,
+  inputSchema: MyRoadInputSchema,
+});
+
 export const chatTools = {
   // Query tools (autonomous)
   queryCases: queryCasesTool,
@@ -2394,6 +2400,9 @@ export const chatTools = {
   immigrationCourts: immigrationCourtsTool,
   reportedTimelines: reportedTimelinesTool,
   estimateAccuracy: estimateAccuracyTool,
+
+  // The waiting side's own home page (autonomous)
+  myRoad: myRoadTool,
 
   // Navigation tools (autonomous)
   navigate: navigateTool,

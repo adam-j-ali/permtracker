@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useMemo } from "react";
 import { captureError } from "@/lib/sentry";
+import { auditFieldsOf } from "@convex/lib/perm/deadlines/auditAnswer";
 import { format } from "date-fns";
 import {
   calculatePWDExpiration,
@@ -61,6 +62,7 @@ export function calculateAutoStatus(formData: Partial<CaseFormData>): AutoStatus
     eta9089CertificationDate: formData.eta9089CertificationDate,
     eta9089FilingDate: formData.eta9089FilingDate,
     eta9089DenialDate: formData.eta9089DenialDate,
+    ...auditFieldsOf(formData),
     eta9089ReconsiderationDate: formData.eta9089ReconsiderationDate,
     eta9089ReconsiderationDeniedDate: formData.eta9089ReconsiderationDeniedDate,
     eta9089BalcaRequestDate: formData.eta9089BalcaRequestDate,

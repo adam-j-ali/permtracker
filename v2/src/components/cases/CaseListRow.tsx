@@ -150,10 +150,10 @@ export const CaseListRow = memo(function CaseListRow({
           <p className="max-w-72 truncate text-sm text-muted-foreground" title={closedLine}>
             {closedLine}
           </p>
-        ) : c.progressStatus === "rfi_rfe" && (c.hasActiveRfi || c.hasActiveRfe) ? null : (
+        ) : c.progressStatus === "rfi_rfe" && !c.underAudit && (c.hasActiveRfi || c.hasActiveRfe) ? null : (
           // An open RFI or RFE is flagged by the name; "RFI/RFE" here would say it twice. The progress is the case's
           // ordinary course: its colour, no ink edge, which the flags keep for themselves.
-          <ProgressStatusBadge status={c.progressStatus} waitingDaysLeft={c.waitingDaysLeft} className="border-transparent" />
+          <ProgressStatusBadge status={c.progressStatus} waitingDaysLeft={c.waitingDaysLeft} underAudit={c.underAudit} className="border-transparent" />
         )}
       </div>
       {selectionMode ? null : (

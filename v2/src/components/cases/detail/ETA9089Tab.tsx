@@ -1,6 +1,6 @@
 "use client";
 
-import { auditAnswerDue } from "@convex/lib/perm/deadlines/auditAnswer";
+import { auditAnswerDue, auditAsOne, openAudit, requestsWithAuditAnswer } from "@convex/lib/perm/deadlines/auditAnswer";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ClockIcon, FileTextIcon } from "@phosphor-icons/react";
@@ -31,6 +31,14 @@ export function notFiledLine(opens: string | undefined, closes: string | undefin
   return <>The filing window closed {day(closes)}.</>;
 }
 
+/** The status line of a filed ETA 9089 with no decision: the audit first, when DOL sent one, then the wait. */
+export function filedLine(auditDue: string | undefined, answered: string | null | undefined, today: string = readerToday()): ReactNode {
+  const day = (iso: string) => <strong className="whitespace-nowrap text-foreground">{fmtISODate(iso)}</strong>;
+  if (auditDue) return <>ETA 9089 filed and under audit. The answer {auditDue < today ? "was" : "is"} due {day(auditDue)}.</>;
+  if (answered) return <>ETA 9089 filed. Audit answered {day(answered)}. Awaiting DOL decision.</>;
+  return "ETA 9089 filed. Awaiting DOL decision.";
+}
+
 interface ETA9089TabProps {
   caseData: CaseDetailData;
   filingWindowOpens?: string;
@@ -45,7 +53,10 @@ export function ETA9089Tab({
   filingWindowCloses,
   employer = null,
 }: ETA9089TabProps) {
-  const rfiEntries = caseData.rfiEntries || [];
+  // An audit logged as a request too: one letter, its day and its answer the same in both places.
+  const rfiEntries = requestsWithAuditAnswer(caseData);
+  const audited = auditAsOne(caseData);
+  const audit = openAudit(caseData, readerToday());
 
   // Filing window only shown if recruitment is complete (or ETA already filed)
   const recruitDone = isRecruitmentComplete(caseData);
@@ -110,10 +121,10 @@ export function ETA9089Tab({
                 <div className="fc-label">Audit letter date</div>
                 <div className={`fc-val num ${!caseData.eta9089AuditDate ? "dim" : ""}`}>{fmtISODate(caseData.eta9089AuditDate)}</div>
               </div>
-              {caseData.eta9089AuditResponseDate || (auditAnswerDue(caseData) && !isCertified && !isDenied) ? (
+              {audited.eta9089AuditResponseDate || (auditAnswerDue(audited) && !isCertified && !isDenied) ? (
                 <div className="field-cell">
-                  <div className="fc-label">{caseData.eta9089AuditResponseDate ? "Audit answered" : "Audit answer due"}</div>{" "}
-                  <div className="fc-val num">{fmtISODate(caseData.eta9089AuditResponseDate || auditAnswerDue(caseData))}</div>
+                  <div className="fc-label">{audited.eta9089AuditResponseDate ? "Audit answered" : "Audit answer due"}</div>{" "}
+                  <div className="fc-val num">{fmtISODate(audited.eta9089AuditResponseDate || auditAnswerDue(audited))}</div>
                 </div>
               ) : null}
               <div className="field-cell">
@@ -171,7 +182,7 @@ export function ETA9089Tab({
                     : denialStep === "at-balca"
                       ? "ETA 9089 denied. BALCA review requested, now awaiting BALCA."
                       : isFiled
-                        ? "ETA 9089 filed. Awaiting DOL decision."
+                        ? filedLine(audit?.due, audited.eta9089AuditResponseDate)
                         : notFiledLine(recruitDone ? filingWindowOpens : undefined, filingWindowCloses)}
                 </span>
               </div>
