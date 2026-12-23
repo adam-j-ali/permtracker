@@ -28,8 +28,10 @@ import {
   MAX_ACCOUNT_EVENTS,
   NVC_DATES,
   BIOMETRICS_OUTCOME_OPEN,
+  MORE_PAPERS_OPEN,
   PAPERS_OPEN,
   PAPER_KINDS,
+  paperKindsFor,
   paperSlot,
   BIOMETRICS_OUTCOMES,
   NVC_TIMELINE_OPEN,
@@ -619,7 +621,7 @@ export function Papers({ uid, form, set, family }: { uid: string; form: Timeline
   }, [count, ids.length]);
   const write = (next: PaperRow[]) => set("papers", next.length > 0 ? next : null);
   const change = (i: number, patch: PaperRow) => write(list.map((p, j) => (j === i ? { ...p, ...patch } : p)));
-  const kinds = PAPER_KINDS.filter((k) => !(family && k.employment));
+  const kinds = paperKindsFor(family);
   // What a row may be: a kind no other row holds.
   const open = (i: number) => {
     const held = new Set(list.flatMap((p, j) => (j !== i && p?.kind ? [paperSlot(p.kind)] : [])));
@@ -630,7 +632,7 @@ export function Papers({ uid, form, set, family }: { uid: string; form: Timeline
       <legend className={legendCls}>Other papers (optional)</legend>
       <p className="-mt-1 text-sm leading-relaxed text-muted-foreground">
         <KeepWhole>
-          {`An OPT or STEM OPT work permit, an I-539${family ? "" : ", a Supplement J or DOL's request for information on the PERM"}, each with its days.`}
+          {`An OPT or STEM OPT work permit, an I-539${family ? "" : ", a Supplement J or DOL's request for information on the PERM"}${MORE_PAPERS_OPEN ? (family ? ", an I-129F or a request for evidence on the I-130" : ", an O-1 petition") : ""}, each with its days.`}
         </KeepWhole>
       </p>{" "}
       {list.map((p, i) => {

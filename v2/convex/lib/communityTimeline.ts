@@ -236,6 +236,10 @@ export const PAPER_KINDS: readonly {
   premium?: true;
   /** An employment case's alone: a family case has no PERM and no Supplement J. */
   employment?: true;
+  /** A family case's alone. */
+  family?: true;
+  /** Held until MORE_PAPERS_OPEN. */
+  later?: true;
 }[] = [
   { id: "opt", label: "OPT work permit", filed: "Filed", decided: "Approved", card: "Card arrived", premium: true },
   { id: "stem-opt", label: "STEM OPT work permit", filed: "Filed", decided: "Approved", card: "Card arrived", premium: true },
@@ -244,6 +248,9 @@ export const PAPER_KINDS: readonly {
   { id: "i539-l2", label: "I-539, L-2 spouse or child", filed: "Filed", decided: "Approved" },
   { id: "i485j", label: "Supplement J (I-485J)", filed: "Filed", employment: true },
   { id: "perm-rfi", label: "DOL's request for information on the PERM", filed: "Request dated", decided: "Answered", employment: true },
+  { id: "i130-rfe", label: "USCIS's request for evidence on the I-130", filed: "Request dated", decided: "Answered", family: true, later: true },
+  { id: "i129f", label: "I-129F for a fiancé(e) (K-1)", filed: "Filed", decided: "Approved", family: true, later: true },
+  { id: "o1", label: "O-1 petition (I-129)", filed: "Filed", decided: "Approved", premium: true, later: true },
 ];
 export type PaperKindId = string;
 export interface Paper {
@@ -263,6 +270,16 @@ export const MAX_PAPERS = new Set(PAPER_KINDS.map((k) => paperSlot(k.id))).size;
  * every save refuses them, and no read hands one back.
  */
 export const PAPERS_OPEN = true as boolean;
+
+/**
+ * Whether the later kinds (an I-130's evidence request, an I-129F, an O-1 petition) may be kept too. Off until the
+ * Privacy Policy's "papers beside your case" names them (policy-covers-switches.test.ts). While off, the form doesn't
+ * offer them and every save refuses them.
+ */
+export const MORE_PAPERS_OPEN = false as boolean;
+/** The kinds the form offers for a case. */
+export const paperKindsFor = (family: boolean, more: boolean = MORE_PAPERS_OPEN) =>
+  PAPER_KINDS.filter((k) => (more || !k.later) && !(family ? k.employment : k.family));
 
 /** What a person did to move a case along, each with its day. */
 export const CONTACT_KINDS = [
@@ -627,7 +644,7 @@ export function isoToday(now: number = Date.now()): string {
  * is refused, and a cleared one (null or empty) is taken. Their order against each other is checked by
  * `checkTimeline` (./communityTimelineNvc.ts), with the case form's own rule.
  */
-export function validateTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, papersOpen: boolean = PAPERS_OPEN): ValidationResult {
+export function validateTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, papersOpen: boolean = PAPERS_OPEN, morePapersOpen: boolean = MORE_PAPERS_OPEN): ValidationResult {
   const out: TimelineFields = { public: input.public === true };
 
   const choices: [TimelineChoiceField, readonly { id: string }[], unknown, string][] = [
@@ -702,7 +719,7 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
     if (list.length > 0) out.moreRfes = list;
   }
 
-  const papers = readPapers(input.papers, today, papersOpen);
+  const papers = readPapers(input.papers, today, papersOpen, morePapersOpen);
   if (!papers.ok) return papers;
   if (papers.value) out.papers = papers.value;
 
@@ -741,6 +758,9 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
   } else {
     delete out.i130FiledOn;
     delete out.i130ApprovedOn;
+    const kept = out.papers?.filter((p) => !PAPER_KINDS.find((k) => k.id === p.kind)?.family);
+    if (kept?.length) out.papers = kept;
+    else delete out.papers;
   }
   if (!DATE_FIELDS.some((f) => out[f.id] !== undefined)) {
     return { ok: false, code: "no-dates", message: "Add at least one date to record a timeline." };
@@ -898,6 +918,7 @@ function readPapers(
   raw: TimelineInput["papers"],
   today: string,
   open: boolean,
+  more: boolean,
 ): { ok: true; value: Paper[] | undefined } | ({ ok: false; message: string } & TimelineProblem) {
   if (raw === undefined || raw === null || (Array.isArray(raw) && raw.length === 0)) return { ok: true, value: undefined };
   if (!open) return { ok: false, code: "papers-held", message: "A timeline can't keep these papers yet." };
@@ -906,6 +927,7 @@ function readPapers(
   for (const p of raw) {
     const kind = PAPER_KINDS.find((k) => k.id === p?.kind);
     if (!kind) return { ok: false, code: "paper-kind", message: "Pick each paper from the list." };
+    if (kind.later && !more) return { ok: false, code: "papers-held", message: "A timeline can't keep these papers yet." };
     const slot = paperSlot(kind.id);
     if (out.has(slot)) return { ok: false, code: "paper-many", message: "A timeline keeps one of each paper, and one I-539. Keep the newest." };
     const [filedOn, decidedOn, cardOn] = [p.filedOn, kind.decided ? p.decidedOn : null, kind.card ? p.cardOn : null].map((d) => isoOrUndefined(d, today));
