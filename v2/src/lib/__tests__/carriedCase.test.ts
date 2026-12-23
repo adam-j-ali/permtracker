@@ -160,7 +160,7 @@ describe("the number a lookup carries to the person's road", () => {
     expect(roadAuthHref("/login", { number: "IOE0000000011", form: "I-485" })).toBe("/login?road=IOE0000000011_I-485");
     // A block page carries no number: the person adds their own receipt.
     expect(roadAuthHref("/signup", null)).toBe("/signup?side=waiting");
-    expect(roadAuthHref("/login", null)).toBe("/login");
+    expect(roadAuthHref("/login", null)).toBe("/login?next=%2Fdashboard");
   });
 
   it("reaches the dashboard after sign-up or sign-in, from the address only", () => {

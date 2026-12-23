@@ -1,7 +1,7 @@
 import { LockKeyIcon } from "@phosphor-icons/react/ssr";
 
 import { RecordList } from "@/components/data/RecordList";
-import { SpotPicture } from "@/components/ui/spot-picture";
+import { BoldPicture } from "@/components/ui/bold-picture";
 import { IDLE_SIGN_OUT_MINUTES } from "@/lib/auth/session";
 import { HOME_WIDTH } from "./homeWidth";
 
@@ -31,13 +31,13 @@ export function SecuritySection() {
             Your client data, protected
           </h2>
         </div>{" "}
-        {/* The drawing (separate locked doors) is decorative: the list beside it states every fact. */}
+        {/* The drawing (a safe) is decorative: the list beside it states every fact. */}
         <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-center [&>*]:min-w-0">
           <div>
             <RecordList rows={ROWS} />{" "}
             <p className="mt-6 text-base text-soft">We don&apos;t sell your data or train AI on it.</p>
           </div>{" "}
-          <SpotPicture name="security-vault" alt="" className="mx-auto w-full max-w-[260px] lg:max-w-none" />
+          <BoldPicture name="safe" framed className="mx-auto w-full max-w-[260px] p-4 lg:max-w-none" />
         </div>
       </div>
     </section>

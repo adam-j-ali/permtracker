@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 
-import { AlertDone, SIGNUP_EMAIL_KEY } from "../AlertParts";
+import { HANDED_EMAIL_KEY } from "@/lib/auth/handedEmail";
+import { AlertDone } from "../AlertParts";
 
 /**
  * Every alert form ends on the same line. People who follow a receipt, a case or an employer by email asked for
@@ -18,8 +19,12 @@ describe("AlertDone", () => {
     expect(link.getAttribute("href")).toBe("/signup");
     expect(link.getAttribute("href")).not.toContain("example.com");
     fireEvent.click(link);
-    expect(window.sessionStorage.getItem(SIGNUP_EMAIL_KEY)).toBe("someone@example.com");
-    expect(screen.getByRole("link", { name: "sign in" }).getAttribute("href")).toBe("/login");
+    expect(window.sessionStorage.getItem(HANDED_EMAIL_KEY)).toBe("someone@example.com");
+    window.sessionStorage.clear();
+    const signIn = screen.getByRole("link", { name: "sign in" });
+    fireEvent.click(signIn);
+    expect(signIn.getAttribute("href")).toBe("/login");
+    expect(window.sessionStorage.getItem(HANDED_EMAIL_KEY)).toBe("someone@example.com");
   });
 
   it("offers nothing without an address", () => {

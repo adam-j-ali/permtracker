@@ -53,7 +53,7 @@ export const NoteWithMore: Story = {
 export const NothingYet: Story = {
   render: () => (
     <div className="grid max-w-2xl gap-4">
-      <EmptyState title="No filings in the last 12 months" spot="empty-cases" action={{ href: "#all", label: "See every year" }}>
+      <EmptyState title="No filings in the last 12 months" picture="folder" action={{ href: "#all", label: "See every year" }}>
         This employer&apos;s older filings are listed under each year.
       </EmptyState>{" "}
       <EmptyState title="Nothing loaded yet" heading="h3">

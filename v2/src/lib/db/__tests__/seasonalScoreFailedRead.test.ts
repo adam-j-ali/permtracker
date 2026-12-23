@@ -13,7 +13,8 @@ const exec = vi.fn();
 vi.mock("../client", () => ({ rows, one, exec }));
 vi.mock("../seasonalTiming", () => ({ getSeasonalTiming: vi.fn(async () => ({})), getSeasonalCheck: vi.fn(async () => null) }));
 // Any case gets a date, so the only thing that can stop a prediction is the input read.
-vi.mock("@/lib/seasonalTiming", () => ({
+vi.mock("@/lib/seasonalTiming", async (real) => ({
+  estimateDay: (await real<typeof import("@/lib/seasonalTiming")>()).estimateDay,
   timingView: vi.fn(() => ({ visa: "H-2A", basis: "filed", season: false, group: null })),
   viewEstimate: vi.fn(() => ({ predicted: "2026-12-01", early: "2026-11-20", late: "2026-12-10" })),
 }));
@@ -53,13 +54,13 @@ describe("recording seasonal predictions when an input can't be read", () => {
   const picks = (sql: string, args?: unknown[]) => sql.includes("FROM seasonal_case_status s") && args?.[0] === "H-300-";
 
   it("records a case when its inputs read", async () => {
-    rows.mockImplementation(async (sql: string, args?: unknown[]) => (picks(sql, args) ? [{ case_number: CASE, filed: "2026-11-02" }] : []));
+    rows.mockImplementation(async (sql: string, args?: unknown[]) => (picks(sql, args) ? [{ case_number: CASE, submitted_date: "2026-11-02T15:00:00Z", filing_date: "2026-10-05" }] : []));
     expect((await predictSeasonal("2026-11-09")).map((p) => p.caseNumber)).toEqual([CASE]);
   });
 
   it("records none that day rather than dating them without their first day of work", async () => {
     rows.mockImplementation(async (sql: string, args?: unknown[]) => {
-      if (picks(sql, args)) return [{ case_number: CASE, filed: "2026-11-02" }];
+      if (picks(sql, args)) return [{ case_number: CASE, submitted_date: "2026-11-02T15:00:00Z", filing_date: "2026-10-05" }];
       if (sql.includes("FROM seasonal_postings")) throw new Error("SERVER_ERROR: database is locked");
       return [];
     });

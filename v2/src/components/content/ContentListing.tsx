@@ -22,7 +22,7 @@ import { hasEveryWord, rankFuzzy } from "@/lib/fuzzy";
 import ContentGrid from "./ContentGrid";
 import ContentSearch from "./ContentSearch";
 import { choiceVariants } from "@/components/ui/choice";
-import { SpotPicture } from "@/components/ui/spot-picture";
+import { BoldPicture } from "@/components/ui/bold-picture";
 import { clampPage, Pagination, usePageParam, usePerPage, useQueryParam } from "@/components/ui/pagination";
 import { SelectInput } from "@/components/forms/SelectInput";
 import { AUDIENCES, SORTS, audienceOf, forAudience, sortOf, sortPosts, sortedHeading } from "@/lib/content/listing";
@@ -160,7 +160,7 @@ export default function ContentListing({ posts, type }: ContentListingProps) {
       {sections.map(({ topic, posts: list, here }, i) => (
         <section key={topic.id} id={topic.id} aria-labelledby={`${topic.id}-h`} hidden={!here}>
           <div className="mb-5 flex items-center gap-3 border-b-2 border-border pb-3 sm:gap-4">
-            <SpotPicture name={topic.picture} alt="" className="w-16 shrink-0 sm:w-24" />{" "}
+            <BoldPicture name={topic.picture} framed className="w-24 shrink-0 sm:w-32" />{" "}
             <div className="min-w-0">
               <h2 id={`${topic.id}-h`} className="font-heading text-2xl font-bold sm:text-3xl">
                 {keepWhole(topic.label)}

@@ -41,6 +41,9 @@ import { authRateLimitText, REFUSED_BEFORE_WAIT, REPEATED_REFUSALS_TEXT } from "
 import { useFormDomSync } from "@/hooks/useFormDomSync";
 import { StorageBlockedNotice } from "@/components/auth/StorageBlockedNotice";
 import { afterSignIn, authPageHref } from "@/lib/auth/returnTo";
+import { takeHandedEmail } from "@/lib/auth/handedEmail";
+import { loginHrefWithReturn } from "@/lib/auth/signInFrom";
+import { markSignedIn } from "@/lib/search/ownNumbers";
 import { useAuthPageHref } from "@/hooks/useAuthPageHref";
 import { AuthAudienceLine } from "@/components/auth/AuthAudienceLine";
 import { pushWithProgress } from "@/lib/navigationProgress";
@@ -93,6 +96,16 @@ export function LoginPageClient() {
       say();
     });
   }, [lockedOut, setIsGoogleLoading]);
+
+  // The page "Sign in" was pressed on goes on the address, where every way of signing in reads it (returnTo.ts), and
+  // the address an alert form just used fills the empty box. Both read once, after the first render, so the server's
+  // HTML and the first paint agree.
+  useEffect(() => {
+    const back = loginHrefWithReturn(window.location.search);
+    if (back) window.history.replaceState({}, "", back);
+    const handed = takeHandedEmail();
+    if (handed) setEmail((now) => now || handed);
+  }, []);
 
   useEffect(() => {
     completeSignOut();
@@ -170,6 +183,8 @@ export function LoginPageClient() {
         );
         localStorage.setItem("perm_last_login_at", String(Date.now()));
         recordMyLogin({ analyticsOff: analyticsOffHere() }).then(countNewAccount).catch((err) => console.warn("[recordMyLogin] failed:", err));
+        // The page to come back to may be a public one, which can't see the session.
+        markSignedIn();
         trackLoginSucceeded("email_password");
         pushWithProgress(router, afterSignIn("login"));
       } else {
@@ -245,6 +260,8 @@ export function LoginPageClient() {
       toast.success("Email verified. Signing you in.");
       localStorage.setItem("perm_last_login_at", String(Date.now()));
       recordMyLogin({ analyticsOff: analyticsOffHere() }).then(countNewAccount).catch((err) => console.warn("[recordMyLogin] failed:", err));
+      // The page to come back to may be a public one, which can't see the session.
+      markSignedIn();
       trackLoginSucceeded("email_password");
       pushWithProgress(router, afterSignIn("login"));
     } catch (error) {

@@ -111,6 +111,11 @@ describe("authPageHref", () => {
     expect(authPageHref("/signup", "", "")).toBe("/signup");
   });
 
+  it("drops a public page on the way to sign-up, so a new account starts on the dashboard", () => {
+    expect(authPageHref("/signup", "?next=%2Fvisa-bulletin", "")).toBe("/signup");
+    expect(authPageHref("/reset-password", "?next=%2Fvisa-bulletin", "")).toBe("/reset-password?next=%2Fvisa-bulletin");
+  });
+
   it("keeps a lookup's number from sign-up to sign-in and back", () => {
     expect(authPageHref("/login", "?side=waiting&road=G-100-26059-671463", "")).toBe("/login?road=G-100-26059-671463");
     expect(authPageHref("/signup", "?road=IOE0000000011_I-485", "")).toBe("/signup?road=IOE0000000011_I-485");

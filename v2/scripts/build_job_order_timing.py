@@ -9,7 +9,8 @@ applications accepted Dec 1 to 20 2026 whose job order the feed also lists, all 
 publishes no approval day for a job order, so the change our check saw is the only record of it.
 
 THE DAY. The check reads DOL early in the morning or in the evening, so a change seen before noon Eastern is dated the
-day before, the seasonal board's own rule. The filing day is DOL's submittedDate's own date.
+day before, the seasonal board's own rule. The filing day is DOL's submittedDate as an Eastern
+day (`queue_date`), as the page counts it.
 
 WHAT IT LEAVES OUT. About one approved job order in ten was already approved the first time our check met it: no change
 was seen, so it isn't counted, and the page says "whose approval our check saw".
@@ -30,8 +31,9 @@ import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from build_seasonal_timing import percentiles  # noqa: E402
-from lib_days import day_of, days_between, today_et  # noqa: E402
+from lib_days import days_between, today_et  # noqa: E402
 from lib_db import ET, Database, query_rows, write_doc  # noqa: E402
+from lib_flag_serials import queue_date  # noqa: E402
 
 DOC_KEY = "job_order_timing"
 WINDOW_DAYS = 30
@@ -64,10 +66,10 @@ def build(db: Database, today: dt.date) -> dict | None:
                 first_seen[str(number)] = (int(at), filed)
     hist: dict[int, int] = {}
     days: list[str] = []
-    for at, filed in first_seen.values():
+    for number, (at, filed) in first_seen.items():
         day = seen_day(at)
-        waited = days_between(day_of(filed), day)
-        # Filed in the evening and approved by the next morning's read is dated before its filing: the same day.
+        waited = days_between(queue_date(number, filed), day)
+        # Filed and approved between midnight and noon is dated the day before its filing: the same day.
         if waited is None or waited < -1:
             continue
         hist[max(0, waited)] = hist.get(max(0, waited), 0) + 1

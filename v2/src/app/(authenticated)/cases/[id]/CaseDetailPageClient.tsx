@@ -46,8 +46,10 @@ import { DocumentsTab } from "@/components/cases/detail/DocumentsTab";
 import { CaseEmployerLine, useEmployerPage } from "@/components/cases/detail/CaseEmployerLine";
 import { onTimeline } from "@convex/lib/timelineShow";
 import { NotesTab } from "@/components/cases/detail/NotesTab";
+import { permNumberOf } from "@/lib/cases/dolFilingDay";
 import { CertificationDayHint } from "@/components/cases/detail/CertificationDayHint";
 import { AppointmentCalendarAsk } from "@/components/cases/detail/AppointmentCalendarAsk";
+import { FilingDayOffer } from "@/components/cases/detail/FilingDayOffer";
 import { ClosureHint, caseClosureHint } from "@/components/cases/detail/ClosureHint";
 import { NotLegalAdviceNotice } from "@/components/legal/NotLegalAdviceNotice";
 import { cn } from "@/lib/utils";
@@ -514,6 +516,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   const shownStatus = shownProgress(caseData, readerToday());
   // With auto-close off, an open case whose wage determination expired says it can be closed (ClosureHint).
   const closableReason = caseClosureHint(caseData, userProfile);
+  const permNumber = permNumberOf(caseData);
 
   return (
     <div className="space-y-8">
@@ -698,6 +701,9 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
 
       {closableReason ? <ClosureHint caseId={caseId} reason={closableReason} /> : null}
       {!isClosed && !isSample ? <AppointmentCalendarAsk caseId={caseId} caseData={caseData as unknown as Record<string, unknown>} profile={userProfile} /> : null}
+      {!isClosed && !isSample && permNumber && caseData.eta9089FilingDate ? (
+        <FilingDayOffer caseId={caseId} caseNumber={permNumber} saved={caseData.eta9089FilingDate} />
+      ) : null}
       {!isClosed ? <CertificationDayHint caseId={caseId} saved={caseData.eta9089CertificationDate} dol={caseData.dolCertificationDate} /> : null}
 
       <CaseDetailTabs

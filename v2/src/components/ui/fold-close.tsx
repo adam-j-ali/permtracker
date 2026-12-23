@@ -18,7 +18,8 @@ export function FoldClose({ className }: { className?: string }) {
         const summary = fold?.querySelector("summary");
         if (!fold || !summary) return;
         fold.open = false;
-        summary.scrollIntoView({ block: "start" });
+        // At once: a smooth scroll back over a part ten screens long is a ride past everything in between.
+        summary.scrollIntoView({ block: "start", behavior: "instant" });
         summary.focus({ preventScroll: true });
       }}
       className={cn(

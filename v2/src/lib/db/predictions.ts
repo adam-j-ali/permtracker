@@ -23,7 +23,7 @@ import type { BacktestRangeFields } from "@/lib/rangeCoverage";
 import type { PassedScore } from "@/lib/scorecard/verdict";
 import { countsAsCurrent, parseNextCutoff, parseSupplyDivision, readMethods, readNextCutoff, readOurs, readRival, readWithoutPace, readSupplyDivision } from "@/lib/scorecard/verdict";
 import { SETTLED_BY_FILE_STATUSES } from "@/lib/seasonalDetails";
-import { timingView, viewEstimate } from "@/lib/seasonalTiming";
+import { estimateDay, timingView, viewEstimate } from "@/lib/seasonalTiming";
 import { BULLETIN_FIRST_CAPTURES } from "@/lib/bulletinCaptures";
 import { releaseEstimate } from "@/lib/bulletinReleaseEstimate";
 import { getSeasonalCheck, getSeasonalTiming } from "@/lib/db/seasonalTiming";
@@ -36,6 +36,7 @@ import { getH2bGroupTiming } from "@/lib/db/h2bGroups";
 import { pickGroup } from "@/lib/h2bGroups";
 import { loadPermEstimateContext, estimatePermCase } from "@/lib/db/permEstimate";
 import { easternDay } from "@/lib/time";
+import { flagFilingDay } from "@convex/lib/filingDay";
 import { shiftMonth } from "@convex/lib/months";
 import { softFail } from "@/lib/softRead";
 
@@ -244,10 +245,11 @@ export async function predictSeasonal(recordedOn: string): Promise<NewPrediction
   const timing = await getSeasonalTiming().catch(softFail("predictions.getSeasonalTiming", null));
   if (!timing) return [];
   const since = dayBefore(recordedOn, SEASONAL_RECENT_DAYS);
-  const picked: { case_number: string; filed: string }[] = [];
+  type Picked = { case_number: string; submitted_date: string | null; filing_date: string | null };
+  const picked: { case_number: string; filed: string | null; countedFrom: string | null }[] = [];
   for (const prefix of SEASONAL_FORMS) {
-    const got = await rows<{ case_number: string; filed: string }>(
-      `SELECT s.case_number, substr(COALESCE(s.submitted_date, s.filing_date), 1, 10) AS filed
+    const got = await rows<Picked>(
+      `SELECT s.case_number, s.submitted_date, s.filing_date
          FROM seasonal_case_status s
         WHERE s.case_number >= ? AND s.case_number < ? AND s.is_final = 0
           AND substr(COALESCE(s.submitted_date, s.filing_date), 1, 10) >= ?
@@ -255,8 +257,11 @@ export async function predictSeasonal(recordedOn: string): Promise<NewPrediction
                            WHERE e.case_number = s.case_number AND e.program = 'seasonal')
         ORDER BY random() LIMIT ?`,
       [prefix, `${prefix.slice(0, -1)}.`, since, SEASONAL_PER_FORM],
-    ).catch(softFail("predictions.predictSeasonal.pick", [] as { case_number: string; filed: string }[]));
-    picked.push(...got);
+    ).catch(softFail("predictions.predictSeasonal.pick", [] as Picked[]));
+    for (const r of got) {
+      const filed = flagFilingDay(r.case_number, r.submitted_date, r.filing_date);
+      picked.push({ case_number: r.case_number, filed, countedFrom: estimateDay(r.case_number, r.submitted_date, filed) });
+    }
   }
   if (picked.length === 0) return [];
   const nums = picked.map((p) => p.case_number);
@@ -297,16 +302,16 @@ export async function predictSeasonal(recordedOn: string): Promise<NewPrediction
     const g = groupOf.get(c.case_number);
     // Filed in a season's first three days: DOL lists its group about five days
     // later, so wait for the list rather than record it by the season method.
-    if (c.case_number.startsWith("H-400-") && !g && /-(01|07)-0[1-3]$/.test(c.filed)) continue;
+    if (c.case_number.startsWith("H-400-") && !g && /-(01|07)-0[1-3]$/.test(c.countedFrom ?? "")) continue;
     const view = timingView({
       caseNumber: c.case_number,
-      filingDate: c.filed,
+      filingDate: c.countedFrom,
       firstDay: begin.get(c.case_number) ?? null,
       today: recordedOn,
       timing,
       group: g && groupTiming ? pickGroup(groupTiming, g.peak, g.grp) : null,
     });
-    if (!view) continue;
+    if (!view || !c.filed) continue;
     // What the page says: a typical day that has passed is today, "any day now".
     const said = viewEstimate(view);
     out.push({

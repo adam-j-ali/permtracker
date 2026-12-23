@@ -31,3 +31,11 @@ export function submittedDay(submitted: string | null | undefined): string | nul
 export function permFilingDay(submitted: string | null | undefined, numberDay: string | null | undefined): string | null {
   return submittedDay(submitted) ?? numberDay ?? null;
 }
+
+/**
+ * The same day for any DOL case. An H-2A application (H-300) takes its job order's number, filed days or weeks before
+ * it, so the number's day is never its own: with no submitted time its day isn't known.
+ */
+export function flagFilingDay(caseNumber: string, submitted: string | null | undefined, numberDay: string | null | undefined): string | null {
+  return permFilingDay(submitted, caseNumber.startsWith("H-300-") ? null : numberDay);
+}

@@ -29,6 +29,7 @@ Read-only unless `--write`, which stores the summary in
     python3 scripts/backtest_seasonal.py
     python3 scripts/backtest_seasonal.py --write
     python3 scripts/backtest_seasonal.py --by-month   # H-2A by filing month, printed only
+    python3 scripts/backtest_seasonal.py --filing-days   # the page counting from DOL's UTC day or its Eastern day
 """
 
 from __future__ import annotations
@@ -42,6 +43,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib_db import Database, query_rows, write_doc  # noqa: E402
+from lib_flag_serials import queue_date  # noqa: E402
 
 VISAS = ("H-2A", "H-2B", "CW-1")
 PREFIX = {"H-2A": "H-300-", "H-2B": "H-400-", "CW-1": "C-500-"}
@@ -323,12 +325,111 @@ def h2b_group_test(db: Database) -> list[dict]:
     return out
 
 
+# ---- Which day the page counts from (Dec 23 2026) ------------------------------
+# DOL prints a submitted time in UTC, so an evening filing carries the next day.
+def quarter_of(d: date) -> date:
+    return date(d.year, ((d.month - 1) // 3) * 3 + 1, 1)
+
+
+def page_day(visa: str, filed: date, begin: date | None, fits: dict) -> date | None:
+    """The typical decision day the case page gives an application counted from `filed` (timingView)."""
+    start, waited = fits["start"], fits["filed"]
+    if visa == "H-2A" and begin and start and 0 <= (begin - filed).days - start["p50"] \
+            and (begin - filed).days <= H2A_FAR_FIRST_DAY_DAYS:
+        return begin - timedelta(days=start["p50"])
+    if visa == "H-2B":
+        waited = fits["season"](filed) or waited
+    return filed + timedelta(days=waited["p50"]) if waited else None
+
+
+def compare_days(misses: list[tuple[int, int]]) -> dict | None:
+    """Pure: (miss on the old day, miss on the new) per case, signed, as the two clocks side by side."""
+    if not misses:
+        return None
+    def side(v: list[int]) -> dict:
+        return {"typicalMissDays": statistics.median(map(abs, v)), "meanMissDays": round(statistics.fmean(map(abs, v)), 3),
+                "biasDays": statistics.median(v), "within7Share": round(sum(abs(e) <= 7 for e in v) / len(v), 4)}
+    return {"cases": len(misses), "printed": side([a for a, _ in misses]), "eastern": side([b for _, b in misses])}
+
+
+def filing_day_test(db: Database) -> dict:
+    """The page's own estimate for the same decided applications, counted from the day DOL prints and from its Eastern day.
+    `moved` holds only the applications whose day differs."""
+    out: dict = {}
+    for visa in VISAS:
+        rows = load(db, visa)
+        cases = [(date.fromisoformat(str(sd)[:10]), date.fromisoformat(queue_date(cn, sd)), date.fromisoformat(str(dd)[:10]),
+                  date.fromisoformat(str(bd)[:10]) if bd else None)
+                 for cn, sd, dd, bd in query_rows(
+                     db, "SELECT s.case_number, s.submitted_date, c.decision_date, c.begin_date FROM seasonal_case_status s "
+                         f"JOIN seasonal_cases c ON c.case_number = s.case_number WHERE c.visa_class = ? AND {GRANTED} "
+                         "AND s.submitted_date IS NOT NULL AND c.decision_date IS NOT NULL", [visa])]
+        newest = max(r["decided"] for r in rows)
+        misses: list[tuple[int, int, bool]] = []
+        seasons: dict[date, dict | None] = {}
+
+        def season(filed: date) -> dict | None:
+            q = quarter_of(filed)
+            if q not in seasons:
+                seasons[q] = fit(training(rows, q, "same-season", "filed"))
+            return seasons[q]
+
+        for origin in quarter_starts(min(r["decided"] for r in rows) + timedelta(days=1), newest):
+            end = add_months(origin, 3)
+            if end + timedelta(days=MIN_DAYS) > newest:
+                continue
+            test = [c for c in cases if origin <= c[1] < end]
+            waiting = still_pending(db, visa, origin, end)
+            if len(test) < MIN_N or waiting > MAX_PENDING_SHARE * (len(test) + waiting):
+                continue
+            fits = {"start": fit(training(rows, origin, "pooled", "start")),
+                    "filed": fit(training(rows, origin, "pooled", "filed")), "season": season}
+            for printed, eastern, decided, begin in test:
+                a, b = page_day(visa, printed, begin, fits), page_day(visa, eastern, begin, fits)
+                if a and b:
+                    misses.append(((decided - a).days, (decided - b).days, printed != eastern))
+        out[visa] = {"all": compare_days([m[:2] for m in misses]), "moved": compare_days([m[:2] for m in misses if m[2]])}
+    out["H-2B groups"] = group_day_test(db)
+    return out
+
+
+def group_day_test(db: Database) -> dict | None:
+    """The same comparison for the H-2B assignment groups, over the seasons h2b_group_test scores."""
+    import ingest_h2b_groups as g
+    peaks = g.build(db)["peaks"]
+    misses: list[tuple[int, int, bool]] = []
+    for peak, info in sorted(peaks.items()):
+        prev, groups = g.previous_peak(peaks, peak), info["groups"]
+        cases, decided = (sum(x[k] for x in groups.values()) for k in ("cases", "decided"))
+        if not prev or not cases or decided / cases < GROUP_SEASON_DONE:
+            continue
+        blank = {k: {"cases": v["cases"], "decided": 0} for k, v in groups.items()}
+        est = g.group_estimate(peaks[prev]["groups"], peaks[prev]["applications"], blank, info["applications"])
+        for cn, grp, sd, dd in query_rows(
+                db, "SELECT h.case_number, h.grp, s.submitted_date, c.decision_date FROM h2b_groups h "
+                    "JOIN seasonal_case_status s ON s.case_number = h.case_number "
+                    f"JOIN seasonal_cases c ON c.case_number = h.case_number WHERE h.peak = ? AND {GRANTED} "
+                    "AND s.submitted_date IS NOT NULL AND c.decision_date IS NOT NULL", [peak]):
+            if grp not in est:
+                continue
+            printed, eastern = date.fromisoformat(str(sd)[:10]), date.fromisoformat(queue_date(cn, sd))
+            waited = date.fromisoformat(str(dd)[:10]) - timedelta(days=est[grp]["p50"])
+            misses.append(((waited - printed).days, (waited - eastern).days, printed != eastern))
+    if not misses:
+        return None
+    return {"all": compare_days([m[:2] for m in misses]), "moved": compare_days([m[:2] for m in misses if m[2]])}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--write", action="store_true")
     ap.add_argument("--by-month", action="store_true", help="print H-2A by filing month and stop; writes nothing")
+    ap.add_argument("--filing-days", action="store_true", help="print the page's miss counted from each day and stop; writes nothing")
     a = ap.parse_args()
     db = Database()
+    if a.filing_days:
+        print(json.dumps(filing_day_test(db), indent=2))
+        return 0
     if a.by_month:
         for m in h2a_by_month(load(db, "H-2A"), lambda lo, hi: still_pending(db, "H-2A", lo, hi)):
             print(json.dumps(m))

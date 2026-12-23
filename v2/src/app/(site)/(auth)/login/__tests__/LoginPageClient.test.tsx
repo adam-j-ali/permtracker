@@ -37,6 +37,7 @@ vi.mock("@/lib/sentry", () => ({ captureError: vi.fn(), captureMessage: vi.fn(),
 
 import { REFUSED_BEFORE_WAIT, REPEATED_REFUSALS_TEXT } from "@/lib/auth/rateLimitText";
 import { ACCOUNT_LOCKED_TEXT } from "@convex/lib/suspension";
+import { noteSignInPress } from "@/lib/auth/signInFrom";
 import { LoginPageClient } from "../LoginPageClient";
 
 const REFUSED = new Error("[Request ID: 1] Server Error");
@@ -112,5 +113,26 @@ describe("refused again and again", () => {
     expect(lastSaid()).toBe(REPEATED_REFUSALS_TEXT);
     await trySignIn("someone.else@example.com");
     expect(lastSaid()).toMatch(/^Invalid email or password/);
+  });
+});
+
+describe("coming from a public page", () => {
+  it("ends on the page Sign in was pressed on, with the address an alert form used filled in", async () => {
+    signIn.mockResolvedValue({ signingIn: true });
+    window.history.replaceState({}, "", "/visa-bulletin");
+    document.body.innerHTML = '<a href="/login">Sign in</a>';
+    document.addEventListener("click", noteSignInPress, true);
+    document.querySelector("a")!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    document.removeEventListener("click", noteSignInPress, true);
+    window.history.replaceState({}, "", "/login");
+    sessionStorage.setItem("pt:signup-email", "follower@example.com");
+
+    render(<LoginPageClient />);
+    await waitFor(() => expect((screen.getByLabelText(/^Email/) as HTMLInputElement).value).toBe("follower@example.com"));
+    expect(sessionStorage.getItem("pt:signup-email")).toBeNull();
+    expect(window.location.search).toBe("?next=%2Fvisa-bulletin");
+    await trySignIn("follower@example.com");
+    expect(push).toHaveBeenCalledWith(expect.anything(), "/visa-bulletin");
+    window.history.replaceState({}, "", "/");
   });
 });

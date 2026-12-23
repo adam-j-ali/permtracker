@@ -1,7 +1,8 @@
 import { CaseAlertForm } from "@/components/tools/CaseAlertForm";
 import { CasePushAlert } from "@/components/tools/CasePushAlert";
+import { OwnCaseSwap } from "@/components/tools/OwnCaseSwap";
 import { CaseTelegramAlert } from "@/components/tools/TelegramAlert";
-import type { FlagProgram } from "@/lib/flagCaseNumber";
+import { programNoun, type FlagProgram } from "@/lib/flagCaseNumber";
 import { cn } from "@/lib/utils";
 
 /**
@@ -11,6 +12,9 @@ import { cn } from "@/lib/utils";
  * number we hold no record for yet: a recent filing DOL hasn't indexed is the
  * case most worth watching. Both forms work out the program from the number;
  * `program` only changes the wording.
+ *
+ * A number already on one of the signed-in reader's cases gets a link to that case in place of the email form
+ * (OwnCaseSwap): its case emails it. The browser and Telegram choices stay.
  *
  * `inline` sits inside a result's answer panel; `card` stands on its own.
  */
@@ -33,7 +37,9 @@ export function WatchThisNumber({
 }) {
   return (
     <div className={cn(variant === "card" && "object p-5 sm:p-6", className)}>
-      <CaseAlertForm caseNumber={caseNumber} program={program} afterIssue={afterIssue} expires={expires} />{" "}
+      <OwnCaseSwap number={caseNumber} noun={programNoun(program)} line>
+        <CaseAlertForm caseNumber={caseNumber} program={program} afterIssue={afterIssue} expires={expires} />
+      </OwnCaseSwap>{" "}
       <CasePushAlert caseNumber={caseNumber} afterIssue={afterIssue} expires={expires} />{" "}
       <CaseTelegramAlert caseNumber={caseNumber} afterIssue={afterIssue} expires={expires} />
     </div>
