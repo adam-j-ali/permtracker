@@ -31,10 +31,12 @@ import { SEASONAL_STATUSES, statusAnchor } from "@/lib/statusDictionary";
 import { seasonalForm, isSeasonalWageRequest } from "@/lib/seasonalForms";
 import { awaitingFirstDecision, timingView } from "@/lib/seasonalTiming";
 import { easternDay } from "@convex/lib/time";
-import { getSeasonalCheck, getSeasonalTiming } from "@/lib/db/seasonalTiming";
+import { jobOrderView } from "@/lib/jobOrderTiming";
+import { getJobOrderTiming, getSeasonalCheck, getSeasonalTiming } from "@/lib/db/seasonalTiming";
 import { getH2bGroupTiming, h2bGroupOf } from "@/lib/db/h2bGroups";
 import { pickGroup } from "@/lib/h2bGroups";
 import { SeasonalTimingPanel } from "@/components/tools/SeasonalTimingPanel";
+import { JobOrderWait } from "@/components/tools/JobOrderWait";
 import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
 import { currentMonthEastern, formatAsOf, formatDay, formatMonth } from "@/lib/dolFormat";
 import { dolPwdQueue } from "@/lib/dolNow";
@@ -432,6 +434,10 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
   const dolQueue = wageVisa && !done
     ? dolPwdQueue(await getProcessingTimes().catch(softFail("SeasonalStatusResult.getProcessingTimes", null)), wageVisa)
     : null;
+  // An H-2A job order DOL hasn't acted on: how long the approvals our check saw took.
+  const orderWait = /^JO-A-/i.test(row.caseNumber) && !done
+    ? jobOrderView({ status: row.status, filed: timingFiled, today: easternDay(), timing: await getJobOrderTiming() })
+    : null;
   const u = row.status.toUpperCase();
   const granted = u === "FULL CERTIFICATION" || u === "PARTIAL CERTIFICATION" || u === "DETERMINATION ISSUED";
   const filed = formatDay(row.submittedDate) ?? formatDay(row.filingDate);
@@ -483,6 +489,8 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
           checked={view.group ? (checks?.groups ?? null) : (checks?.[view.visa] ?? null)}
         />
       ) : null}{" "}
+
+      {orderWait ? <JobOrderWait view={orderWait} /> : null}{" "}
 
       {dolQueue?.month && dolQueue.wait ? (
         <PageSection title="How long the wait is now">

@@ -966,12 +966,14 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         answerStep || RECEIPT_JUMP.has(page.form) || byMonth || waitingNow || markedLine ? (
           <>
             {markedLine && marked ? (
-              <p className="border-l-4 border-primary bg-tint py-2 pl-3 pr-4 text-lg leading-relaxed lg:col-span-2">
-                <KeepWhole>{markedLine}</KeepWhole>{" "}
+              <div className="border-l-4 border-primary bg-tint pl-3 pr-4 pt-2 text-lg leading-relaxed lg:col-span-2">
+                <p>
+                  <KeepWhole>{markedLine}</KeepWhole>
+                </p>{" "}
                 <a href={`#${monthRowId(marked)}`} className="link inline-flex min-h-11 items-center font-bold">
                   See the row
                 </a>
-              </p>
+              </div>
             ) : null}{" "}
             {RECEIPT_JUMP.has(page.form) ? (
               <a href="#your-receipt" className={`${buttonVariants()} justify-self-start lg:col-span-2`}>
@@ -981,12 +983,14 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             {answerStep ? (
               <StepAnswer step={answerStep} h={heads[answerStep]} also={page.form === "I-140" ? "Premium included" : null}>
                 {soonLine ? (
-                  <p className="border-t-2 border-border px-5 py-3 text-base leading-relaxed @lg:px-6">
-                    <KeepWhole>{soonLine}</KeepWhole>{" "}
+                  <div className="border-t-2 border-border px-5 pt-3 text-base leading-relaxed @lg:px-6">
+                    <p>
+                      <KeepWhole>{soonLine}</KeepWhole>
+                    </p>{" "}
                     <a href="#how-soon" className="link inline-flex min-h-11 items-center font-bold">
                       See how soon
                     </a>
-                  </p>
+                  </div>
                 ) : null}
               </StepAnswer>
             ) : null}{" "}

@@ -15,8 +15,9 @@ import { ASYLUM_USES_VERSION, CASE_USES_VERSION, ROAD_DAYS_VERSION, SAVED_FACTS_
  * receipt date, for the inquiry reminder; on shared cases, the firm's name and the visa number's answer; and a DACA, TPS
  * or asylum case's days, in reminders and the Monday email. Then: people's reported times at a case's own consulate;
  * State's visa count for its country; the last day to file an I-730, from the grant day; an asylum case's appointments and
- * an I-130 interview on a connected calendar; and the priority date in Telegram and the Chrome extension. */
-export const SAVED_FACT_USES = ["opt", "n400", "inquiry", "firmName", "sharedVisa", "roadDays", "consulateTimes", "visaCount", "relativeWindow", "appointments", "priorityOutside"] as const;
+ * an I-130 interview on a connected calendar; the priority date in Telegram and the Chrome extension; when a step may be
+ * decided on a case kept for someone else; and, in the Monday email, the week of the employers followed or on those cases. */
+export const SAVED_FACT_USES = ["opt", "n400", "inquiry", "firmName", "sharedVisa", "roadDays", "consulateTimes", "visaCount", "relativeWindow", "appointments", "priorityOutside", "clientEstimates", "employerWeek"] as const;
 export type SavedFactUse = (typeof SAVED_FACT_USES)[number];
 
 export const savedFactUseValidator = v.union(
@@ -31,6 +32,8 @@ export const savedFactUseValidator = v.union(
   v.literal("relativeWindow"),
   v.literal("appointments"),
   v.literal("priorityOutside"),
+  v.literal("clientEstimates"),
+  v.literal("employerWeek"),
 );
 
 /** One answer: what it was, when, and the policy version that named the use. */
@@ -48,6 +51,8 @@ export const savedFactAnswersValidator = v.object({
   relativeWindow: v.optional(answerValidator),
   appointments: v.optional(answerValidator),
   priorityOutside: v.optional(answerValidator),
+  clientEstimates: v.optional(answerValidator),
+  employerWeek: v.optional(answerValidator),
 });
 
 export interface SavedFactAccount {
@@ -68,6 +73,8 @@ const SWITCH: Readonly<Record<SavedFactUse, string>> = {
   relativeWindow: "ASYLEE_RELATIVE_OPEN",
   appointments: "STEP_DETAILS_OPEN",
   priorityOutside: "PRIORITY_DATE_OUTSIDE_OPEN",
+  clientEstimates: "FIRM_ROAD_ESTIMATES_OPEN",
+  employerWeek: "EMPLOYER_WEEK_OPEN",
 };
 
 /** The policy version whose text first names each use: an account that signed up under it, or a later one, agreed there. */
@@ -83,6 +90,8 @@ const NAMED_IN: Readonly<Record<SavedFactUse, string>> = {
   priorityOutside: CASE_USES_VERSION,
   relativeWindow: ASYLUM_USES_VERSION,
   appointments: ASYLUM_USES_VERSION,
+  clientEstimates: ASYLUM_USES_VERSION,
+  employerWeek: ASYLUM_USES_VERSION,
 };
 
 export function namedIn(use: SavedFactUse): string {

@@ -72,6 +72,7 @@ vi.mock("@/lib/db/seasonalCasesTypes", () => ({
 vi.mock("@/lib/db/seasonalTiming", () => ({
   getSeasonalTiming: vi.fn(async () => null),
   getSeasonalCheck: vi.fn(async () => null),
+  getJobOrderTiming: vi.fn(async () => null),
 }));
 vi.mock("@/lib/db/h2bGroups", () => ({
   h2bGroupOf: vi.fn(async () => null),

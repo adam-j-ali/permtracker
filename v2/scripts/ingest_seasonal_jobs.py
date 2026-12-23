@@ -49,6 +49,7 @@ import zipfile
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import build_job_order_timing  # noqa: E402
 from lib_slugs import slugify  # noqa: E402
 from lib_db import Database, add_missing_columns, record_run, run_stmts, stamp_freshness, stmt  # noqa: E402
 
@@ -340,7 +341,15 @@ def main(argv: list[str] | None = None) -> int:
     if not (a.frm or a.to) or newest >= (today - datetime.timedelta(days=2)).isoformat():
         stamp_freshness(db, DATASET, as_of=newest, source="SeasonalJobs.dol.gov data feeds (DOL)",
                         cadence="Daily", note=note, max_age_days=4)
-    record_run(db, SCRIPT, status="ok", rows_written=sum(totals.values()), note=note, started_at=started)
+    status = "ok"
+    if not (a.frm or a.to):
+        try:
+            timing = build_job_order_timing.rebuild(db)
+        except Exception as e:  # noqa: BLE001 - the load is stored; the job orders' wait keeps its last figures
+            status, timing = "partial", f"job order timing failed: {type(e).__name__}"
+            log(f"::warning::{timing}: {str(e)[:200]}")
+        note = f"{note}; {timing}"
+    record_run(db, SCRIPT, status=status, rows_written=sum(totals.values()), note=note, started_at=started)
     return 0
 
 

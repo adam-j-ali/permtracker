@@ -60,4 +60,14 @@ export const SAVED_FACT_WORDS: Readonly<Record<SavedFactUse, { question: string;
     how: "We'd show the date your visa bulletin line is counted from, on the case it belongs to.",
     setting: "Your priority date in Telegram and the Chrome extension",
   },
+  clientEstimates: {
+    question: "Show when USCIS may decide each step on cases you keep for others?",
+    how: "We'd count from the filing dates you've saved on them.",
+    setting: "When USCIS may decide each step, on cases you keep for others",
+  },
+  employerWeek: {
+    question: "Add your employers' week to your Monday email?",
+    how: "It would say what DOL did that week with the cases of the employers you follow by email. If you manage cases for others, it would cover the employers on them too, found from their DOL case numbers.",
+    setting: "Your employers' week in the Monday email",
+  },
 };

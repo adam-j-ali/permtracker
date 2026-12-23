@@ -397,11 +397,13 @@ def carried_on(runs: list[dict], names: dict[str, str]) -> dict[str, list[str]]:
 def github_section(since: dt.datetime) -> dict:
     headers = gh_headers()
     runs = runs_since(since)
+    unread: list[str] = []
     try:
         listed = http_json(f"https://api.github.com/repos/{REPO}/actions/workflows?per_page=100", headers)
         workflows = listed.get("workflows", [])
-    except Exception:  # noqa: BLE001 - the run titles still group, as they did before
+    except Exception as e:  # noqa: BLE001 - the run titles still group, as they did before
         workflows = []
+        unread.append(f"the list of workflows ({type(e).__name__})")
     names = {w["path"]: w["name"] for w in workflows if w.get("path") and w.get("name")}
     skip = os.environ.get("GITHUB_RUN_ID")
     newest: dict[str, dict | None] = {}
@@ -414,6 +416,7 @@ def github_section(since: dt.datetime) -> dict:
             d = http_json(f"https://api.github.com/repos/{REPO}/actions/workflows/{w['id']}/runs"
                           "?branch=main&status=completed&per_page=20", headers)
         except Exception:  # noqa: BLE001 - unread: the 24-hour tally judges this one
+            unread.append(str(w["name"]))
             continue
         r = newest_decided(d.get("workflow_runs", []), skip)
         newest[w["name"]] = r
@@ -421,7 +424,11 @@ def github_section(since: dt.datetime) -> dict:
             step = failed_step(r)
             if step:
                 reasons[w["name"]] = step
-    return github_verdict(runs, names, newest, reasons, carried_on(runs, names))
+    got = github_verdict(runs, names, newest, reasons, carried_on(runs, names))
+    if unread:
+        # A red run older than a day shows only through these reads, so a read that failed is said.
+        got["lines"] = [*got.get("lines", []), f"Newest run not read, judged on the last 24 hours alone: {', '.join(unread)}"]
+    return got
 
 
 # ── the repository's security alerts and update pull requests ─────────────

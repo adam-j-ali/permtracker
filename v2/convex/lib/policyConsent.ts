@@ -51,8 +51,9 @@ export const ROAD_DAYS_VERSION = "2026-12-23";
 export const CASE_USES_VERSION = "2026-12-24";
 
 /**
- * The version that first names two on an asylum or family case: the last day to file an I-730, from the grant day, and the
- * USCIS appointments on a connected calendar.
+ * The version that first names four: on an asylum or family case, the last day to file an I-730, from the grant day, and
+ * the USCIS appointments on a connected calendar; when a step may be decided on a case kept for someone else; and the
+ * week of someone's employers in the Monday email.
  */
 export const ASYLUM_USES_VERSION = "2026-12-25";
 

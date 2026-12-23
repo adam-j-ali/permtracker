@@ -81,6 +81,9 @@ DETERMINATION_LIFE_DAYS = 365
 DECIDED_SHARE = 0.75
 # A filing month counts as carrying the wage request's number when this share of its decided cases do.
 NUMBERED_SHARE = 0.95
+# A month with fewer decided cases than this says nothing about the share: the newest months hold a handful, and one
+# unnumbered case among them restarted the window at the very end of the file.
+MIN_MONTH_CASES = 50
 # The every-case row's kind and slug.
 ALL = ("all", "")
 PAGE = 50_000
@@ -138,12 +141,19 @@ def numbered_from(db: Database) -> str:
     wage request's number (NUMBERED_SHARE of them)."""
     months = query_rows(
         db,
-        """SELECT substr(received_date, 1, 7), AVG(pwd_number IS NOT NULL AND pwd_number <> '')
+        """SELECT substr(received_date, 1, 7), AVG(pwd_number IS NOT NULL AND pwd_number <> ''), COUNT(*)
              FROM perm_cases WHERE received_date IS NOT NULL GROUP BY 1 ORDER BY 1""",
     )
+    return numbered_month([(str(m), float(s), int(n)) for m, s, n in months])
+
+
+def numbered_month(months: list[tuple[str, float, int]]) -> str:
+    """The same from (month, share numbered, decided cases), oldest first."""
     first = None
-    for month, share in months:
-        if float(share) >= NUMBERED_SHARE:
+    for month, share, n in months:
+        if n < MIN_MONTH_CASES:
+            continue
+        if share >= NUMBERED_SHARE:
             first = first or month
         else:
             first = None
