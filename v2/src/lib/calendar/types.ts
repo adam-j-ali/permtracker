@@ -430,6 +430,9 @@ export interface CalendarEvent {
   caseStatus?: string;
   /** Where the case stands within its stage, as the case card shows it (shownProgress) */
   progress?: ReturnType<typeof shownProgress>;
+  /** The person's own case as their calendar names it, and its step where stages don't apply (accountCalendar.ts) */
+  ownName?: string;
+  ownStep?: string;
   /** @internal Brand to prevent direct construction */
   readonly [CalendarEventBrand]: true;
 }

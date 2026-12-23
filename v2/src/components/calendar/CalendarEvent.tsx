@@ -43,7 +43,7 @@ function CaseSummary({ event }: { event: CalendarEventType }) {
     <div className="w-72">
       <div className="border-b border-border px-3 py-2">
         <p className="break-words font-heading text-sm font-bold" data-private>
-          {caseTitle(event)}
+          {event.ownName ?? caseTitle(event)}
         </p>{" "}
         {event.positionTitle ? (
           <p className="break-words text-sm text-muted-foreground">
@@ -51,6 +51,9 @@ function CaseSummary({ event }: { event: CalendarEventType }) {
           </p>
         ) : null}
       </div>
+      {event.ownStep ? (
+        <p className="px-3 py-2 text-sm">{keepWhole(event.ownStep)}</p>
+      ) : (
       <dl className="space-y-1 px-3 py-2 text-sm">
         <div className="flex items-center justify-between gap-3">
           <dt className="text-muted-foreground">Stage</dt>{" "}
@@ -70,7 +73,8 @@ function CaseSummary({ event }: { event: CalendarEventType }) {
             </dd>
           </div>
         ) : null}
-      </dl>{" "}
+      </dl>
+      )}{" "}
       {/* Why the day falls where it does, for a kind that says (a work permit renewal's first day). */}
       {note ? (
         <p className="border-t border-border px-3 py-2 text-sm text-muted-foreground" data-testid="deadline-note">

@@ -4,7 +4,10 @@
  * ownVisaTimeline, seasonalTimeline), its deadlines (roadDeadlines), and the calendar page's own events, which hold the
  * days no timeline step does (OPT's unemployment limit and school reports, day 150 on the asylum clock).
  */
+import { format, parseISO } from "date-fns";
 import { caseTypeOf } from "@convex/lib/perm/workVisa";
+import { caseBasisOf, type CaseBasis } from "@convex/lib/perm/greenCard";
+import { myCaseRoad } from "@/lib/myCase/road";
 import { roadCaseOf } from "@/lib/myCase/roadCase";
 import { caseToCalendarEvents } from "@/lib/calendar/event-mapper";
 import { toCalendarCaseData, type CalendarQueryRow } from "@/lib/calendar/fromQuery";
@@ -136,4 +139,29 @@ export function accountCalendar(
     }
   }
   return { cases, ahead: ahead.sort((a, b) => a.date.localeCompare(b.date)), past: past.sort((a, b) => b.date.localeCompare(a.date)) };
+}
+
+/** What the full calendar says of one of the person's own cases, beyond the deadline itself. */
+export interface CalendarCaseWords {
+  /** The name the calendar's own rows give it, when there's more than one case to tell apart. */
+  ownName?: string;
+  /** For a road with no PERM stages: the step it's at, as a sentence. */
+  ownStep?: string;
+}
+
+export function calendarCaseWords(rows: readonly AccountCase[]): Map<string, CalendarCaseWords> {
+  const live = liveCases(rows);
+  const many = manyCases(live as WhoseRow[]);
+  return new Map(
+    live.map((row) => {
+      const words: CalendarCaseWords = {};
+      if (many) words.ownName = caseNameOf(row as WhoseRow, live as WhoseRow[]).title;
+      if (caseTypeOf(row as Parameters<typeof caseTypeOf>[0]) === "green-card" && caseBasisOf(row as { caseBasis?: CaseBasis }) !== "employment") {
+        const now = myCaseRoad(row as Parameters<typeof myCaseRoad>[0]).steps.find((s) => s.state === "now");
+        const filed = now?.dates.find((d) => d.label === "Filed")?.value;
+        if (now) words.ownStep = `Now at ${now.title}${filed ? `, filed ${format(parseISO(String(filed)), "MMM d, yyyy")}` : ""}.`;
+      }
+      return [String(row._id), words];
+    }),
+  );
 }
