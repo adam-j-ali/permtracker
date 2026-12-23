@@ -93,6 +93,7 @@ import { useRoadWindow } from "@/components/cases/useRoadWindow";
 import type { RoadWindow } from "@/lib/caseRoadView";
 import { WINDOW_STEP } from "@/lib/myCase/windowStep";
 import { asylumClock } from "@/lib/asylumClock";
+import { AnnualFeeNote } from "./AnnualFeeNote";
 import { savedCourtClock } from "@/lib/asylumCourtClock";
 import { useAsylumCourtClockOpen } from "@/hooks/useAsylumCourtClockOpen";
 import { buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
@@ -1535,6 +1536,7 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   return (
     <>
       <StepFacts step={step} caseData={caseData} />{" "}
+      {step.key === "asylum" && caseData ? <AnnualFeeNote caseData={caseData} className="mt-3 text-base leading-relaxed" /> : null}{" "}
       {court ? <div className="mt-3">{court}</div> : null}
     </>
   );

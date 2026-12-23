@@ -12,7 +12,7 @@ import { RuleNotes } from "@/components/tools/RuleNotes";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
-import { ANNUAL_FEE, ASYLUM_RULES, annualFeeDue, asylumClock, renewFrom } from "@/lib/asylumClock";
+import { ANNUAL_FEE, ASYLUM_RULES, COURT_ANNUAL_FEE, FEE_PENALTIES_ON_HOLD, annualFeeDue, asylumClock, renewFrom } from "@/lib/asylumClock";
 import { asylumCourtClock } from "@/lib/asylumCourtClock";
 import { readerToday } from "@/lib/readerToday";
 import { asylumCourtProblems } from "@convex/lib/asylumCourt";
@@ -258,14 +258,20 @@ export function AsylumClockCalculator() {
       {ok && feeDue ? (
         <p className="mt-4 flex items-start gap-2 bg-tint p-3 text-sm border-2 border-border">
           <WarningIcon size={18} weight="bold" className="mt-0.5 shrink-0" aria-hidden="true" />{" "}
-          <span>
-            <KeepWhole>{"The annual asylum fee next falls due on "}</KeepWhole>
-            <b className="font-bold">{dated(feeDue)}</b>
-            <KeepWhole>
-              {`, if the application is still pending: $${ANNUAL_FEE.dollars} in fiscal year ${ANNUAL_FEE.fiscalYear}, paid by the principal applicant ` +
-                `only. USCIS sends a notice. Unpaid ${ASYLUM_RULES.feeNoticeDays} days after it, the application is rejected and the clock stops.`}
-            </KeepWhole>
-          </span>
+          {inCourt ? (
+            <span>
+              <KeepWhole>{COURT_ANNUAL_FEE}</KeepWhole>
+            </span>
+          ) : (
+            <span>
+              <KeepWhole>{"The annual asylum fee next falls due on "}</KeepWhole>
+              <b className="font-bold">{dated(feeDue)}</b>
+              <KeepWhole>
+                {`, if the application is still pending: $${ANNUAL_FEE.dollars} in fiscal year ${ANNUAL_FEE.fiscalYear}, paid by the principal applicant ` +
+                  `only. USCIS sends a notice, and you have ${ASYLUM_RULES.feeNoticeDays} days from its date to pay. ${FEE_PENALTIES_ON_HOLD}`}
+              </KeepWhole>
+            </span>
+          )}
         </p>
       ) : null}{" "}
       <div className="mt-6 border-t-2 border-border pt-5">
@@ -303,7 +309,7 @@ export function AsylumClockCalculator() {
             "8 CFR 208.7(a)(2): any delay you ask for or cause isn't counted, a missed fingerprint appointment without good cause included. A missed interview or hearing can bar a work permit unless you show exceptional circumstances (8 CFR 208.7(a)(4)).",
             "The clock counts calendar days. Neither the regulation nor USCIS says calendar or business days in so many words.",
             "A 365-day wait was proposed on Feb 23, 2026 (91 FR 8616). It isn't final, so the 150 and 180 days still apply.",
-            `The annual asylum fee: 91 FR 22952 (Apr 29, 2026) and 8 CFR 208.3(c)(6). The $${ANNUAL_FEE.dollars} is USCIS's figure for fiscal year ${ANNUAL_FEE.fiscalYear} (91 FR 62540, ${longDate(ANNUAL_FEE.setOn)}).`,
+            `The annual asylum fee: 91 FR 22952 (Apr 29, 2026) and 8 CFR 208.3(c)(6). The $${ANNUAL_FEE.dollars} is USCIS's figure for fiscal year ${ANNUAL_FEE.fiscalYear} (91 FR 62540, ${longDate(ANNUAL_FEE.setOn)}). The penalties for not paying are on hold: Venezuelan Association of Massachusetts v. USCIS, 1:26-cv-13038 (D. Mass. Aug 5, 2026).`,
           ]}
         />
       </div>

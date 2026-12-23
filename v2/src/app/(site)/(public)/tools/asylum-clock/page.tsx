@@ -11,7 +11,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
-import { ANNUAL_FEE } from "@/lib/asylumClock";
+import { ANNUAL_FEE, FEE_PENALTIES_ON_HOLD } from "@/lib/asylumClock";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { longDate } from "@convex/lib/months";
 import { Fold, FoldList } from "@/components/data/Fold";
@@ -66,7 +66,7 @@ const FAQS = [
   },
   {
     q: "What is the annual asylum fee, and what happens if I don't pay?",
-    a: `The principal applicant pays it for each year the application is pending, after a notice from USCIS. It's $${ANNUAL_FEE.dollars} for fiscal year ${ANNUAL_FEE.fiscalYear} (USCIS's notice of ${longDate(ANNUAL_FEE.setOn)}). If it isn't paid within 30 days of the notice, the asylum application is rejected, which stops the clock, ends a pending work permit application and ends a current card (8 CFR 208.3(c)(6)).`,
+    a: `The principal applicant pays it for each year the application is pending, after a notice from USCIS. It's $${ANNUAL_FEE.dollars} for fiscal year ${ANNUAL_FEE.fiscalYear} (USCIS's notice of ${longDate(ANNUAL_FEE.setOn)}). You have 30 days from the notice's date to pay. ${FEE_PENALTIES_ON_HOLD}`,
   },
   {
     q: "Does my asylum work permit renew automatically?",

@@ -26,6 +26,7 @@ import type { CaseCardData } from "@convex/lib/caseListTypes";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { caseTitle } from "@convex/lib/caseLabel";
 import { CaseMenu } from "./CaseMenu";
+import { LIST_COLUMNS, type ListColumn } from "./listColumns";
 import { useCardMutations } from "./useCardMutations";
 
 export interface CaseListRowProps {
@@ -33,15 +34,20 @@ export interface CaseListRowProps {
   isSelected?: boolean;
   onSelect?: (id: string) => void;
   selectionMode?: boolean;
+  /** The extra dates the person picked to see on every row. */
+  columns?: readonly ListColumn[];
   onDeleteRequest?: (caseId: string, caseName: string) => void;
   onArchiveRequest?: (caseId: string, caseName: string) => void;
 }
+
+const NO_COLUMNS: readonly ListColumn[] = [];
 
 export const CaseListRow = memo(function CaseListRow({
   caseData: c,
   isSelected = false,
   onSelect,
   selectionMode = false,
+  columns = NO_COLUMNS,
   onDeleteRequest,
   onArchiveRequest,
 }: CaseListRowProps) {
@@ -67,6 +73,8 @@ export const CaseListRow = memo(function CaseListRow({
       data-testid="case-list-row"
       className={cn(
         "relative flex min-h-16 items-center gap-3 border-b border-border py-3 pl-5 pr-4 transition-colors hover:bg-accent",
+        // The picked dates take a line of their own until the row is wide enough for columns.
+        columns.length > 0 && "max-xl:flex-wrap",
         isSelected && "bg-tint",
       )}
     >
@@ -110,6 +118,22 @@ export const CaseListRow = memo(function CaseListRow({
           {keepWhole(stage?.label)}
         </p>
       </div>
+      {columns.length > 0 ? (
+        <dl className="order-last flex basis-full flex-wrap gap-x-6 gap-y-1 text-sm xl:order-none xl:shrink-0 xl:basis-auto xl:flex-nowrap xl:gap-4 xl:text-right">
+          {LIST_COLUMNS.filter(({ id }) => columns.includes(id)).map(({ id, label }) => {
+            const day = c.dates[id];
+            // A case without the date keeps the column's width, so the ones around it line up, and says nothing.
+            return day ? (
+              <div key={id} className="flex gap-2 xl:block xl:w-28">
+                <dt className="text-muted-foreground">{keepWhole(label)}</dt>{" "}
+                <dd className="font-mono">{formatDeadlineDate(day)}</dd>
+              </div>
+            ) : (
+              <div key={id} aria-hidden="true" className="hidden xl:block xl:w-28" />
+            );
+          })}
+        </dl>
+      ) : null}
       {open && c.nextDeadline ? (
         <div className="flex shrink-0 items-center gap-3 text-sm">
           <p className="hidden max-w-56 text-right sm:block" title={c.nextDeadlineLabel}>

@@ -13,6 +13,7 @@ import { useMemo } from "react";
 import { formatCaseStatus } from "@convex/lib/notificationHelpers";
 import { CaseListRow } from "./CaseListRow";
 import { onCaseArrowKeys } from "./caseArrowKeys";
+import type { ListColumn } from "./listColumns";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
 import type { CaseListSortField } from "@convex/lib/caseListTypes";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -29,6 +30,8 @@ export interface CaseListViewProps {
   selectionMode: boolean;
   /** Set of selected case IDs */
   selectedCaseIds: Set<string>;
+  /** The extra dates every row shows. */
+  columns?: readonly ListColumn[];
   /** Selection callback */
   onSelect: (id: string) => void;
   /** The row menu's delete and close, each asking first. */
@@ -206,6 +209,7 @@ export function CaseListView({
   sortBy,
   selectionMode,
   selectedCaseIds,
+  columns,
   onSelect,
   onDeleteRequest,
   onArchiveRequest,
@@ -233,6 +237,7 @@ export function CaseListView({
               isSelected={selectedCaseIds.has(caseData._id)}
               onSelect={onSelect}
               selectionMode={selectionMode}
+              columns={columns}
               onDeleteRequest={onDeleteRequest}
               onArchiveRequest={onArchiveRequest}
             />

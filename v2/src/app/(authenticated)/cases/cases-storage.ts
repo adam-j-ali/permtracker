@@ -4,6 +4,7 @@
  */
 
 import { isCaseType } from "@convex/lib/perm/workVisa";
+import { cleanListColumns, type ListColumn } from "@/components/cases/listColumns";
 import type { ViewMode } from "@/components/cases/ViewToggle";
 import type {
   CaseListFilters,
@@ -20,6 +21,7 @@ import type { CaseStatus, ProgressStatus } from "@convex/lib/dashboardTypes";
 export const DEFAULT_PAGE_SIZE = 12;
 const PAGE_SIZE_STORAGE_KEY = "perm-tracker-page-size";
 const VIEW_MODE_STORAGE_KEY = "perm-tracker-view-mode";
+const LIST_COLUMNS_STORAGE_KEY = "perm-tracker-list-columns";
 const SORT_STORAGE_KEY = "perm-tracker-sort";
 const FILTERS_STORAGE_KEY = "perm-tracker-filters";
 export const DEFAULT_SORT: CaseListSort = {
@@ -75,6 +77,26 @@ export function setStoredViewMode(mode: ViewMode): void {
     localStorage.setItem(VIEW_MODE_STORAGE_KEY, mode);
   } catch {
     // localStorage unavailable or quota exceeded — expected, silently fail
+  }
+}
+
+/** The extra dates the list view shows; none until picked. */
+export function getStoredListColumns(): ListColumn[] {
+  if (typeof window === "undefined") return [];
+  try {
+    return cleanListColumns(JSON.parse(localStorage.getItem(LIST_COLUMNS_STORAGE_KEY) ?? "[]"));
+  } catch {
+    // Storage unavailable or its contents unreadable: no extra dates.
+    return [];
+  }
+}
+
+export function setStoredListColumns(columns: readonly ListColumn[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(LIST_COLUMNS_STORAGE_KEY, JSON.stringify(columns));
+  } catch {
+    // Storage unavailable or full: the pick lasts until the page closes.
   }
 }
 

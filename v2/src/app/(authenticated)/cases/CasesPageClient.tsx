@@ -62,6 +62,8 @@ import { ImportModal } from "@/components/cases/ImportModal";
 import { AddByNumberDialog } from "@/components/cases/AddByNumberDialog";
 import { ViewToggle, type ViewMode } from "@/components/cases/ViewToggle";
 import { CaseListView } from "@/components/cases/CaseListView";
+import { ListColumnsMenu } from "@/components/cases/ListColumnsMenu";
+import type { ListColumn } from "@/components/cases/listColumns";
 import { onCaseArrowKeys } from "@/components/cases/caseArrowKeys";
 import { CaseCapNotice } from "@/components/cases/CaseCapNotice";
 import { CaseListEmptyState } from "@/components/cases/CaseListEmptyState";
@@ -87,6 +89,8 @@ import {
   setStoredPageSize,
   getStoredViewMode,
   setStoredViewMode,
+  getStoredListColumns,
+  setStoredListColumns,
   getStoredSort,
   setStoredSort,
   getStoredFilters,
@@ -177,6 +181,7 @@ function CaseManagerCases() {
   );
   const [pageSize, setPageSize] = useState(() => getStoredPageSize());
   const [viewMode, setViewMode] = useState<ViewMode>(() => getStoredViewMode());
+  const [listColumns, setListColumns] = useState<ListColumn[]>(() => getStoredListColumns());
 
   // ============================================================================
   // VIEW MODE HANDLER
@@ -185,6 +190,11 @@ function CaseManagerCases() {
   const handleViewModeChange = useCallback((mode: ViewMode) => {
     setViewMode(mode);
     setStoredViewMode(mode);
+  }, []);
+
+  const handleListColumnsChange = useCallback((columns: ListColumn[]) => {
+    setListColumns(columns);
+    setStoredListColumns(columns);
   }, []);
 
   // ============================================================================
@@ -1062,6 +1072,7 @@ function CaseManagerCases() {
             />
           </div>
           <ViewToggle view={viewMode} onChange={handleViewModeChange} />
+          {viewMode === "list" ? <ListColumnsMenu columns={listColumns} onChange={handleListColumnsChange} /> : null}
         </div>
         {/* Phone: the primary action first with Select beside it on one row, so the first case sits a row higher.
             Import and export live at the foot of the list. */}
@@ -1180,6 +1191,7 @@ function CaseManagerCases() {
             ) : (
               <CaseListView
                 cases={paginatedCases}
+                columns={listColumns}
                 sortBy={sort.sortBy}
                 selectionMode={selectionMode}
                 selectedCaseIds={selectedCaseIds}

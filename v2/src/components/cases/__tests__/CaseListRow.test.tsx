@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithProviders } from "../../../../test-utils/render-utils";
 import { CaseListRow } from "../CaseListRow";
+import { cleanListColumns, toggleListColumn } from "../listColumns";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
 
 function row(overrides?: Partial<CaseCardData>): CaseCardData {
@@ -78,5 +79,27 @@ describe("CaseListRow - the privacy mask", () => {
     renderWithProviders(<CaseListRow caseData={row()} />);
     expect(screen.getByRole("link", { name: "Acme Corp" }).closest("[data-private]")).not.toBeNull();
     expect(screen.getByText("Working on it").closest("[data-private]")).toBeNull();
+  });
+});
+
+describe("CaseListRow - the dates a person picked", () => {
+  const dates = { created: 1, updated: 1, recruitmentStart: "2026-09-01", recruitmentExpires: "2027-02-28" } as CaseCardData["dates"];
+
+  it("shows none until they're picked", () => {
+    renderWithProviders(<CaseListRow caseData={row({ dates })} />);
+    expect(screen.queryByText("Recruitment began")).not.toBeInTheDocument();
+  });
+
+  it("shows each picked date the case has, and nothing for one it doesn't", () => {
+    renderWithProviders(<CaseListRow caseData={row({ dates })} columns={["recruitmentStart", "recruitmentExpires", "etaWindowOpens"]} />);
+    expect(screen.getByText("Recruitment began").parentElement).toHaveTextContent("Sep 1, 2026");
+    expect(screen.getByText("Recruitment expires").parentElement).toHaveTextContent("Feb 28, 2027");
+    expect(screen.queryByText(/window opens/)).not.toBeInTheDocument();
+  });
+
+  it("reads a saved pick safely, whatever storage holds", () => {
+    expect(cleanListColumns(["etaWindowOpens", "gone", "recruitmentStart", "recruitmentStart"])).toEqual(["recruitmentStart", "etaWindowOpens"]);
+    expect(cleanListColumns({ a: 1 })).toEqual([]);
+    expect(toggleListColumn(["etaWindowOpens"], "etaWindowOpens")).toEqual([]);
   });
 });

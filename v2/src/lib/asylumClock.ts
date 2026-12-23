@@ -13,7 +13,8 @@
  *   A 365-day wait was proposed again on Feb 23 2026 (91 FR 8616) and isn't final: the page says so.
  * - The annual asylum fee (91 FR 22952, Apr 29 2026): applications pending all of fiscal year 2025 owe it each
  *   September 30; one filed after October 1, 2024 owes it on each anniversary of filing once pending a year. Unpaid 30
- *   days after USCIS's fee notice, the application is rejected (8 CFR 208.3(c)(6)), which stops the clock.
+ *   days after USCIS's fee notice, the rule has the application rejected (8 CFR 208.3(c)(6)). A court put that on hold
+ *   on Aug 5 2026 (`FEE_PENALTIES_ON_HOLD`); the fee itself is still charged.
  *
  * Neither the regulation nor USCIS says "calendar days"; the clock counts calendar days, the plain reading, and the
  * page says so. Who stopped the clock, and for how long, only USCIS's Case Status Online or the immigration court's
@@ -39,6 +40,25 @@ export const ASYLUM_RULES = {
  * adjusts it each year: a new year's figure replaces this one, with its notice.
  */
 export const ANNUAL_FEE = { dollars: 105, fiscalYear: 2027, setOn: "2026-10-01" } as const;
+
+/**
+ * What happens when USCIS's fee goes unpaid, as it stands. Read on Dec 22 2026: the order itself (Venezuelan Association
+ * of Massachusetts v. USCIS, 1:26-cv-13038, D. Mass., Aug 5 2026) "stays the implementation of" the "consequences for
+ * failure to pay the Annual Asylum Fee ... until the Court issues a final ruling on the merits", for everyone, and leaves
+ * the fee; the case was still open on Nov 30 2026. Read the case again before changing or relying on this.
+ */
+export const FEE_PENALTIES_ON_HOLD =
+  "USCIS's rule rejects an application when the fee isn't paid. A federal court put that penalty on hold on August 5, 2026, " +
+  "until it rules on the case. USCIS still charges the fee, so pay it by the date on the notice.";
+
+/**
+ * The immigration courts' own annual fee. A judge set aside their memo and form order for it (Asylum Seeker Advocacy
+ * Project v. EOIR, SAG-25-03299, D. Md., Sep 22 2026) without barring the charge; the opinion was read on Dec 22
+ * 2026. That the courts still charge it is from the plaintiff's own page, updated Dec 11 2026 (its appeal was filed Nov 18).
+ */
+export const COURT_ANNUAL_FEE =
+  "The immigration courts charge an annual asylum fee too. A judge set aside their rules for it on September 22, 2026, and " +
+  "the courts may still charge it, so follow any notice or order your court sends, and ask a lawyer if you're unsure.";
 
 /** The day fiscal year 2025 began: an application filed on or before it was pending all of that year. */
 const FY2025_START = "2024-10-01";
