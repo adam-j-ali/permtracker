@@ -36,6 +36,7 @@ import { Fold, FoldList } from "@/components/data/Fold";
 import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
 import { OfficeReportedCases } from "@/components/community/OfficeReportedCases";
 import { ShareFirstGate } from "@/components/community/ShareFirst";
+import { PlaceSteps } from "@/components/community/PlaceSteps";
 import { OfficeTimelines, type OfficeTimelineView } from "@/components/community/OfficeTimelines";
 import { NoteBanner } from "@/components/ui/note";
 import { REPORTED_COMMUNITY_PLACES, type ReportedCase } from "@/lib/reportedCases";
@@ -578,6 +579,55 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
 
         <OfficeGroupSwitch label="Figures for" className="mt-6" />{" "}
 
+        {stepsMeasured && summary ? (
+          <OfficeGroupPanel groups={["employment"]}>
+            <section id="reported-figures" className="mt-8 scroll-mt-24" aria-labelledby="reported-figures-h">
+              <h2 id="reported-figures-h" className="font-heading text-2xl font-bold">
+                Every step people here reported
+              </h2>{" "}
+              <div className="mt-3">
+                <ShareFirstGate>
+                  <PlaceSteps
+                    place={`office:${office.code}`}
+                    today={summary.today}
+                    caption={`Every step people reported at ${theOffice(office)}`}
+                    rows={[
+                      ...summary.steps,
+                      ...(summary.i140Steps ?? []).filter((st) => st.n > 0).map((st) => ({ ...st, label: `${st.label.replace("I-140 filed to approved", "I-140, wherever it was decided")}` })),
+                    ].map(({ id, label, n, median, p90, windowDays }) => ({ id, label, n, median, p90: p90 ?? null, windowDays }))}
+                  />
+                </ShareFirstGate>
+              </div>{" "}
+              {summary.i140Steps?.some((st) => st.median !== null) ? (
+                <p className="mt-3 text-base leading-relaxed">
+                  <Link href="/uscis-processing-times/i-140#service-centers" className="link font-bold">
+                    <KeepWhole>I-140</KeepWhole> times by service center
+                  </Link>
+                </p>
+              ) : null}{" "}
+              <FinePrint summary="How these are counted" className="mt-3">
+                <p>
+                  {`From the ${formatInt(summary.cases)} cases people reported at ${theOffice(office)} in ${REPORTED_COMMUNITY_PLACES} and on this site, each person once.${reported && summary.cases > reported.length ? ` The list below shows ${formatInt(reported.length)} of them; the rest are timelines and saved cases their owners keep private, counted here but never listed.` : ""} Each step counts the cases that finished it in the last 6 months, or 12 when 6 hold too few. Self-reported, beside USCIS's own figures above, never in place of them.`}
+                </p>
+              </FinePrint>{" "}
+              <p className="mt-3 max-w-3xl text-base leading-relaxed">
+                <Link href="/green-card-timelines" className="link font-bold">
+                  Every step, from every office and source
+                </Link>
+                . What a{" "}
+                <Link href="/guides/i485-transferred-to-field-office" className="link">
+                  transfer to a field office
+                </Link>{" "}
+                means, and{" "}
+                <Link href="/guides/i485-interview-to-green-card" className="link">
+                  the wait after the interview
+                </Link>
+                .
+              </p>
+            </section>
+          </OfficeGroupPanel>
+        ) : null}{" "}
+
         {answerShown ? (
           <section id="how-long" aria-label={`How long an I-485 takes at ${theOffice(office)}`} className="mt-4">
             {empAnswer ? (
@@ -1091,41 +1141,12 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
 
         {stepsMeasured || waiting ? (
           <OfficeGroupPanel groups={["employment"]}>
-            {stepsMeasured ? (
-              <section id="reported-figures" className="mt-12 scroll-mt-24" aria-labelledby="reported-figures-h">
-                <h2 id="reported-figures-h" className="font-heading text-2xl font-bold">
-                  How long each step took here, as people report it
+            {stepsMeasured && waiting ? (
+              <section id="waiting-here" className="mt-12 scroll-mt-24" aria-labelledby="waiting-here-h">
+                <h2 id="waiting-here-h" className="font-heading text-2xl font-bold">
+                  Who&apos;s waiting here
                 </h2>{" "}
-                <div className="mt-5">
-                  <ShareFirstGate>
-                    <StepsByStage shareHref="#share" steps={summary.steps} stages={[{ groups: ["i485"], title: "Each step of the I-485" }]} />
-                  </ShareFirstGate>
-                </div>{" "}
-                <FinePrint summary="How these are counted" className="mt-3">
-                  <p>
-                    {`From the ${formatInt(summary.cases)} cases people reported at ${theOffice(office)} in ${REPORTED_COMMUNITY_PLACES} and on this site, each person once.${reported && summary.cases > reported.length ? ` The list below shows ${formatInt(reported.length)} of them; the rest are timelines and saved cases their owners keep private, counted here but never listed.` : ""} Each step counts the cases that finished it in the last 6 months, or 12 when 6 hold too few. Self-reported, beside USCIS's own figures above, never in place of them.`}
-                  </p>
-                </FinePrint>{" "}
-                {waiting ? (
-                  <div className="mt-8">
-                    <h3 className="font-heading text-xl font-bold">Who&apos;s waiting here</h3>{" "}
-                    {waitingBody(waiting)}
-                  </div>
-                ) : null}{" "}
-                <p className="mt-5 max-w-3xl text-base leading-relaxed">
-                  <Link href="/green-card-timelines" className="link font-bold">
-                    Every step, from every office and source
-                  </Link>
-                  . What a{" "}
-                  <Link href="/guides/i485-transferred-to-field-office" className="link">
-                    transfer to a field office
-                  </Link>{" "}
-                  means, and{" "}
-                  <Link href="/guides/i485-interview-to-green-card" className="link">
-                    the wait after the interview
-                  </Link>
-                  .
-                </p>
+                {waitingBody(waiting)}
               </section>
             ) : null}
 

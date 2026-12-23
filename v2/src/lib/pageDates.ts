@@ -68,6 +68,7 @@ const FALLBACK = "2026-08-24";
  * days live on Oct 17 2026, so nothing moved when this table replaced them.
  */
 export const TEMPLATE_DAY: Readonly<Record<string, string>> = {
+  "/pwd-cases/[month]": "2026-12-22",
   "/blog/[slug]": "2026-10-09",
   "/changelog/[slug]": "2026-10-01",
   "/guides/[slug]": "2026-09-26",

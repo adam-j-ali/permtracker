@@ -3,9 +3,9 @@ import { cache } from "react";
 
 import { parseReportView, reportView, type BusiestPost, type PostReportMonths, type ReportView } from "../consularReportView";
 import { parsePriorityDateView, type PriorityDateView } from "../priorityDateCohorts";
-import { parseSincePause, parseSummary, reportedSummaryKey, type PlaceSummary, type ReportedSummary, type SincePause } from "../reportedSummary";
+import { parseSincePause, parseSummary, reportedSummaryKey, type PlaceSummary, type ReportedSummary, type SincePause, type StepFigure } from "../reportedSummary";
 import { STEP_GROUP_NAMES } from "../stepSources";
-import { parseStepDays, stepTimes, type CountedBy, type StepBasis, type StepChoice, type StepTimes } from "../stepTimes";
+import { parseStepDays, stepTimes, type CountedBy, type PlaceFigure, type StepBasis, type StepChoice, type StepTimes } from "../stepTimes";
 import { timeFrameDays, type TimeFrame } from "../timeFrame";
 import { rows } from "./client";
 
@@ -123,6 +123,32 @@ export async function getStepChoices(): Promise<{ today: string; steps: StepChoi
   if (typeof d.today !== "string" || !Array.isArray(d.steps)) return null;
   const names: Readonly<Record<string, string>> = STEP_GROUP_NAMES;
   return { today: d.today, steps: (d.steps as StepChoice[]).map((s) => ({ ...s, group: names[s.group] ?? "Other steps" })) };
+}
+
+/** A field office or service center ("office:SFV", "center:NSC"). */
+export const PLACE = /^(office|center):[A-Z]{3}$/;
+
+/**
+ * Each step's figure at one place over a picked time frame, from the place's stored cases ("placedays:..."), which hold
+ * the publicly listed cases alone; null where none are stored.
+ */
+export async function getPlaceTimes(place: string, frame: TimeFrame): Promise<Record<string, PlaceFigure> | null> {
+  const body = await read(`placedays:${place}`);
+  if (!body) return null;
+  const d = JSON.parse(body) as { today: string; from: string; steps: Record<string, [number, number][]> };
+  const range = timeFrameDays(frame, d.today, d.from);
+  return Object.fromEntries(
+    Object.entries(d.steps).map(([id, rows]) => {
+      const { n, median, p90 } = stepTimes({ today: d.today, from: d.from, rows }, range);
+      return [id, { n, median, p90: p90 ?? null }];
+    }),
+  );
+}
+
+/** A centers page's stored I-140 rows ("centers"), or null before the build makes them. */
+export async function getCenterSummaries(): Promise<{ today: string; centers: Record<string, { cases: number; steps: StepFigure[] }> } | null> {
+  const body = await read("centers");
+  return body ? JSON.parse(body) : null;
 }
 
 /** One step's figure over a picked time frame, counted from its stored cases; null for a step with none. */

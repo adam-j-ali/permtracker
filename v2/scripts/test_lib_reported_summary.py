@@ -326,6 +326,18 @@ def main() -> int:
     check(list(own) == ["SFV"] and own["SFV"]["cases"] == len(family), "family cases get their own office summary")
     check("office-family:SFV" in rs.all_summaries(office + family, TODAY), "stored under office-family:<code>")
 
+    # The I-140 by service center and by office: a kind of premium a row, never one median over two.
+    i140 = [{"category": "EB-2", "premium": kind, "i140_receipt": ago(took + 20), "i140_decided": ago(20), "i140_decision": "approved",
+             "center": "NSC", "office": "SFV"} for kind, took in (("with filing", 14), ("after filing", 200)) for _ in range(6)]
+    nsc = {s["id"]: s for s in rs.center_summaries(i140, TODAY)["centers"]["NSC"]["steps"]}
+    check(nsc["i140-with-perm"]["median"] == 14 and nsc["i140-after-perm"]["median"] == 200 and nsc["i140-with-niw"]["n"] == 0,
+          "premium with filing and premium added later are timed apart, the NIW apart from both")
+    check({s["id"] for s in rs.office_summaries(i140, TODAY)["SFV"]["i140Steps"]} == {s["id"] for s in rs.CENTER_STEPS},
+          "an office's own I-140 rows are the same ones")
+    days = rs.place_days(i140, TODAY)
+    check(set(days) == {"placedays:office:SFV", "placedays:center:NSC"} and len(days["placedays:center:NSC"]["steps"]["i140-with-perm"]) == 6,
+          "each place keeps its own finished cases for a picked time frame")
+
     # Every group has its steps, the ids are unique, and every field a step reads is one the merge carries.
     import lib_reported_cases as rc
     check({x["group"] for x in rs.STEPS} == set(rs.GROUPS) and len({x["id"] for x in rs.STEPS}) == len(rs.STEPS)
@@ -336,7 +348,7 @@ def main() -> int:
           "and every side figure, with ids of its own")
     posts = [dict(nvc_complete=ago(100 + k), consular_interview=ago(40 + k), post="mumbai") for k in range(25)]
     keys = set(rs.all_summaries(posts + office, TODAY))
-    check(keys == {"all", "family", "priority-dates", "office:SFV", "post:mumbai"},
+    check(keys == {"all", "family", "priority-dates", "centers", "office:SFV", "post:mumbai"},
           "one summary for all (employment-based), one for family cases, the priority date lines, each busy office and each busy consulate")
 
     # A self-petition's priority date is its I-140's filing day; an employer's petition's isn't.

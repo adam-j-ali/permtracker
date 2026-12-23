@@ -151,6 +151,27 @@ SIDE_STEPS = (
 # The steps an office's own summary carries (the I-485's), and a consulate's (its own two).
 OFFICE_STEPS = tuple(x["id"] for x in STEPS if x["group"] == "i485")
 POST_STEPS = tuple(x["id"] for x in STEPS if x["group"] == "consular")
+# The I-140 on its own, for an office's page and each service center's: filed to approved, one kind of premium and one
+# kind of petition a row, never one blended median (the NIW's premium clock is 45 business days, a PERM-based case's 15).
+# `premium_is` is the report's own word for how premium was asked. A report with premium added later is timed from the
+# filing, its label saying so, since most don't say the day it was added.
+def _center_steps() -> tuple:
+    out = []
+    for kind, cats, who in (("perm", PERM_BASED_I140, "PERM-based EB-2 and EB-3"), ("niw", ("EB-2 NIW",), "NIW")):
+        for tag, value, words in (("with", "with filing", "premium filed with it"), ("after", "after filing", "premium added later"),
+                                  ("yes", "yes", "premium, not said when")):
+            out.append(_s(f"i140-{tag}-{kind}", f"I-140 filed to approved, {words}, {who}", "i140_receipt", "i140_decided",
+                          "i140", premium_is=value, categories=cats,
+                          note="Counted from the filing, so it includes the time before premium was asked for." if tag == "after" else None))
+        out.append(_s(f"i140-none-{kind}", f"I-140 filed to approved, without premium, {who}", "i140_receipt", "i140_decided",
+                      "i140", "regular", categories=cats, infer_regular=True if kind == "perm" else None))
+    return tuple(out)
+
+
+CENTER_STEPS = _center_steps()
+# The service centers a report can name for its I-140 (build_reported_cases.CENTERS_BY_NAME, VisaStats' tracker).
+CENTERS = ("NSC", "TSC")
+
 # A step that ends in a decision counts only an approval.
 APPROVAL = {"i485_decided": "i485_decision", "i140_decided": "i140_decision", "perm_decided": "perm_decision",
             "i130_decided": "i130_decision", "h1b_decided": "h1b_decision"}
@@ -283,6 +304,8 @@ def spans(cases: list[dict], step: dict) -> list[tuple[dt.date, int]]:
         if step.get("employment") and not str(c.get("category") or "").upper().startswith("EB"):
             continue
         if route and c.get("h4_ead_route") != route:
+            continue
+        if step.get("premium_is") and c.get("premium") != step["premium_is"]:
             continue
         if step.get("i539") and c.get("i539_kind") != step["i539"]:
             continue
@@ -680,6 +703,39 @@ def office_summaries(cases: list[dict], today: dt.date, family: bool = False) ->
             continue
         out[code] = {"today": today.isoformat(), "cases": len(group),
                      "steps": [step_figure(group, s, today) for s in steps], "waiting": waiting(group, today)}
+        if not family:
+            out[code]["i140Steps"] = [step_figure(group, s, today) for s in CENTER_STEPS]
+    return out
+
+
+def center_summaries(cases: list[dict], today: dt.date) -> dict:
+    """Each service center's I-140 figures over employment-based cases that name it, one row a kind of premium."""
+    own = [c for c in cases if case_basis(c) == "employment"]
+    out = {}
+    for code in CENTERS:
+        group = [c for c in own if c.get("center") == code]
+        if len(group) >= OFFICE_FLOOR:
+            out[code] = {"cases": len(group), "steps": [step_figure(group, s, today) for s in CENTER_STEPS]}
+    return {"today": today.isoformat(), "centers": out}
+
+
+def place_days(cases: list[dict], today: dt.date) -> dict[str, dict]:
+    """Each office's and service center's finished cases step by step, for a reader's own time frame there
+    ("placedays:office:<code>", "placedays:center:<code>"), from the cases listed in public alone, as step_days."""
+    own = [c for c in cases if case_basis(c) == "employment"]
+    groups: dict[str, tuple[list[dict], list]] = {}
+    office_steps = [s for s in STEPS if s["id"] in OFFICE_STEPS] + list(CENTER_STEPS)
+    for field, kind, steps in (("office", "office", office_steps), ("center", "center", list(CENTER_STEPS))):
+        for c in own:
+            if c.get(field) and (field == "office" or c[field] in CENTERS):
+                groups.setdefault(f"{kind}:{c[field]}", ([], steps))[0].append(c)
+    out = {}
+    for key, (group, steps) in groups.items():
+        rows = {s["id"]: sorted([(e - DAYS_FROM).days, d] for e, d in spans(group, s) if DAYS_FROM <= e <= today)
+                for s in steps}
+        rows = {k: v for k, v in rows.items() if v}
+        if rows:
+            out[f"placedays:{key}"] = {"today": today.isoformat(), "from": DAYS_FROM.isoformat(), "steps": rows}
     return out
 
 
@@ -1256,6 +1312,7 @@ def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None 
     out = {"all": summarize(cases, today), "family": summarize(cases, today, basis="family"),
            "priority-dates": priority_date_view(cases, today)}
     out.update({f"office:{k}": v for k, v in office_summaries(cases, today).items()})
+    out["centers"] = center_summaries(cases, today)
     out.update({f"office-family:{k}": v for k, v in office_summaries(cases, today, family=True).items()})
     out.update({f"post:{k}": v for k, v in post_summaries(cases, today).items()})
     if reports is not None:

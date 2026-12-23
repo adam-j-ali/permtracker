@@ -613,3 +613,11 @@ export const getSliceBlockFigures = cache(async (prefix: string): Promise<Record
     own.filter((r) => held.has(String(r.block))).map((r) => [String(r.block), JSON.parse(String(r.json)) as BlockFigures]),
   );
 });
+
+/** Our receipt checks by service center ('uscis_sample_centers'): LIN is Nebraska's, SRC is Texas's. */
+export interface SampleCentersDoc {
+  as_of: string;
+  centers: Record<string, Record<string, { counted: number; total: number } & Record<"approved" | "denied" | "waiting", { estimated: number; low: number; high: number }>>>;
+}
+
+export const getSampleCenters = cache(async (): Promise<SampleCentersDoc | null> => doc<SampleCentersDoc>("uscis_sample_centers"));

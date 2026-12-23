@@ -377,7 +377,7 @@ describe("a USCIS office's page", () => {
     expect(faq).toContain("The 12 people who reported a finished I-485 at the Hartford field office");
     expect(faq).toContain("report a median of 295 days from filing the I-485 to the green card, over the last 12 months.");
     expect(faq).toContain("self-reported");
-    expect(text).toContain("Median 295 days");
+    expect(container.querySelector("#reported-figures tbody")!.textContent).toContain("295 days");
     // The shared timelines work out no median of their own: the office's one figure is the summary's.
     expect(section.textContent).not.toContain("Median");
   });
