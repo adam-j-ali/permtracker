@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { caseGonePhrase, caseGoneWords, caseInSentence, caseOneLine, caseSubtitle, caseTitle, duplicateKey, givenNameOf, personKey, whoseCaseTitle } from "./caseLabel";
+import { caseGonePhrase, caseGoneWords, caseInSentence, caseOneLine, caseSubtitle, caseTitle, duplicateKey, givenNameOf, personKey, whoseCaseTitle, shownWorker } from "./caseLabel";
 
 const full = { employerName: "Acme Corp", positionTitle: "Engineer", beneficiaryIdentifier: "J.D." };
 
@@ -111,5 +111,13 @@ describe("personKey", () => {
     expect(personKey("   ")).toBeNull();
     expect(personKey(undefined)).toBeNull();
     expect(personKey(null)).toBeNull();
+  });
+});
+
+describe("shownWorker", () => {
+  it("reads the import's placeholder as Name needed and leaves a name as typed", () => {
+    expect(shownWorker("[NEEDS ENTRY]")).toBe("Name needed");
+    expect(shownWorker(" J.D. ")).toBe("J.D.");
+    expect(shownWorker(undefined)).toBe("");
   });
 });
