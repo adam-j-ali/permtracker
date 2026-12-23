@@ -76,9 +76,10 @@ export function h1bAsked(words: string): H1bSixYearAsk | null {
     return " ";
   });
   const [start, permFiled] = dates;
-  const left = /^[\s,]*(?:(\d{1,4})(?:\s*days?)?)?[\s,]*$/i.exec(rest);
-  if (!start || dates.length > 2 || dates.includes(null) || !left) return null;
-  return { start, ...(left[1] ? { daysOutside: Number(left[1]) } : {}), ...(permFiled ? { permFiled } : {}) };
+  const left = rest.replace(/[\s,]+/g, " ").trim();
+  const days = /^(\d{1,4}) ?(?:days|day)?$/i.exec(left)?.[1];
+  if (!start || dates.length > 2 || dates.includes(null) || (left && !days)) return null;
+  return { start, ...(days ? { daysOutside: Number(days) } : {}), ...(permFiled ? { permFiled } : {}) };
 }
 
 const note = (line: string): LookupFound => ({ found: true, title: H1B_LIMIT_LINK.label, lines: [line], link: H1B_LIMIT_LINK });
