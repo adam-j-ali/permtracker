@@ -29,6 +29,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { GuideNext } from "@/components/content/GuideNext";
 
 /**
  * Family-sponsored cutoff history from the bulletin archive.
@@ -315,6 +316,7 @@ export default async function FamilyBulletinPage() {
           .
         </p>
       </section>
+      <GuideNext slug="marrying-a-us-citizen">{"Marrying a US citizen or permanent resident"}</GuideNext>{" "}
       {awaiting ? <DataProvenance datasets={["visa-bulletin", "uscis-family-awaiting-visa"]} /> : null}
     </div>
   );

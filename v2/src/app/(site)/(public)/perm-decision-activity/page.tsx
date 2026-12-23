@@ -17,6 +17,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { GuideNext } from "@/components/content/GuideNext";
 
 const TITLE = "PERM Decisions Over Time";
 const DESCRIPTION =
@@ -52,6 +53,7 @@ export default function DecisionActivityPage() {
       </header>{" "}
       <DecisionsSection part="record" />{" "}
       <StepBothSources here="/perm-decision-activity" groups={["perm"]} />{" "}
+      <GuideNext slug="where-your-filing-month-sits">{"Where your filing month sits in DOL's line"}</GuideNext>{" "}
       <DataProvenance
         datasets={DECISIONS_DATASETS}
         limits="A busy or quiet day doesn't say how fast your own case will move, and a day's mix of outcomes isn't your chance of certification."

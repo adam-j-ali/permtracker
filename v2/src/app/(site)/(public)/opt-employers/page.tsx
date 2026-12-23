@@ -21,6 +21,7 @@ import { easternDay } from "@/lib/time";
 import { longDate } from "@convex/lib/months";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
+import { GuideNext } from "@/components/content/GuideNext";
 
 /**
  * ICE's yearly top-200 lists of employers of F-1 students on OPT, STEM OPT
@@ -250,6 +251,7 @@ export default async function OptEmployersPage() {
           </p>
         </div>
       </section>
+      <GuideNext slug="opt-to-green-card-employers">{"From OPT to a green card: what the employers list means"}</GuideNext>{" "}
       <DataProvenance datasets={["sevp-top-employers", "sevp-schools"]} />
     </div>
   );

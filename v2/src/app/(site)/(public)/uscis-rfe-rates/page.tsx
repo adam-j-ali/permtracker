@@ -56,6 +56,7 @@ import {
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { formatInt } from "@/lib/format";
+import { GuideNext } from "@/components/content/GuideNext";
 
 const TITLE = "USCIS RFE Rates: H-1B, L-1, O-1 and More";
 const DESCRIPTION =
@@ -488,6 +489,7 @@ export default async function UscisRfeRatesPage() {
 
       <StepBothSources here="/uscis-rfe-rates" groups={["i140"]} />{" "}
       <PageBasics page="uscis-rfe-rates" title="FAQs" figures={figures} />{" "}
+      <GuideNext slug="uscis-request-for-evidence">{"What a USCIS request for evidence means"}</GuideNext>{" "}
       <DataProvenance datasets={sampleRfe?.forms.length ? [...DATASETS, "uscis-sample"] : DATASETS} />
     </div>
   );
