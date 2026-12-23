@@ -69,10 +69,10 @@ function NOFMiniCalendar({ start, end }: { start: string; end: string }) {
       return { cls: "nof-day weekend", tooltip: reasons.join(", ") };
     }
 
-    // Weekday holiday (in or out of range — not a business day)
+    // Weekday holiday: not a business day, so it's greyed like a weekend, in the posting period or out of it.
     if (holName) {
       return {
-        cls: inRange ? "nof-day weekend" : "nof-day outside",
+        cls: "nof-day weekend",
         tooltip: `${holName} (Holiday)`,
       };
     }

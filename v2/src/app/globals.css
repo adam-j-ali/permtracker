@@ -1281,7 +1281,7 @@ html:has(.chapter-ground) {
 .nof-calendar .nof-day.empty { color: transparent; }
 .nof-calendar .nof-day.outside { background: var(--muted); color: var(--muted-foreground); }
 .nof-calendar .nof-day.posted { background: var(--stage-recruitment); color: #fff; font-weight: 700; }
-.nof-calendar .nof-day.weekend { background: transparent; color: var(--muted-foreground); opacity: 0.3; font-style: italic; }
+.nof-calendar .nof-day.weekend { background: transparent; color: var(--muted-foreground); font-style: italic; }
 /* NOF calendar tooltips */
 .nof-calendar .nof-day[data-tooltip] { position: relative; cursor: default; }
 .nof-calendar .nof-day[data-tooltip]::after {
