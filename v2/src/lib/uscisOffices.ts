@@ -61,3 +61,38 @@ export const isCenter = (o: UscisOffice): boolean => o.state === "";
 
 /** The office in a sentence: "the National Benefits Center", "the Hartford field office". */
 export const theOffice = (o: UscisOffice): string => (isCenter(o) ? `the ${o.name}` : `the ${o.name} field office`);
+
+/**
+ * The one code map. A source may write an office under a code this list doesn't use: USCIS's posted times say CSC and
+ * VSC for the California and Vermont centers, people's reports and the receipt checks say TSC for Texas. Every reader
+ * of a source's code goes through these, so one place is one page whoever named it.
+ */
+const ALIASES: Readonly<Record<string, string>> = { CSC: "WSC", VSC: "ESC", TSC: "SSC" };
+
+/** This list's code for a source's code. */
+export const officeKey = (code: string): string => ALIASES[code] ?? code;
+
+/** Every code a source may write for one of this list's offices, its own first. */
+export const sourceCodes = (code: string): string[] => [code, ...Object.keys(ALIASES).filter((k) => ALIASES[k] === code)];
+
+/**
+ * The places USCIS posts times for that aren't in the quarterly I-485 file. Their names are the office names on
+ * USCIS's processing-times page (egov.uscis.gov/processing-times); SCOPS is also uscis.gov's Service Center Operations
+ * Directorate page, and RIO the office its I-730 page names. None of them is a place to pick for an I-485, so they
+ * stay out of USCIS_OFFICES and its pickers.
+ */
+export const POSTED_PLACES: readonly UscisOffice[] = [
+  { code: "SCD", name: "Service Center Operations (SCOPS)", state: "", slug: "service-center-operations" },
+  { code: "IPO", name: "Immigrant Investor Program Office", state: "", slug: "immigrant-investor-program-office" },
+  { code: "EFC", name: "Eastern Forms Center", state: "", slug: "eastern-forms-center" },
+  { code: "IOP", name: "Refugee and International Operations (RIO)", state: "", slug: "refugee-and-international-operations" },
+];
+
+export const postedPlaceBySlug = (slug: string): UscisOffice | undefined => POSTED_PLACES.find((o) => o.slug === slug);
+
+/** The page of any place a source names, an office or a posted-only place; null for one with no page (FOD). */
+export function placeHref(code: string): string | null {
+  const key = officeKey(code);
+  const posted = POSTED_PLACES.find((o) => o.code === key);
+  return posted ? `/i485-by-field-office/${posted.slug}` : officeHref(key);
+}
