@@ -297,6 +297,14 @@ describe("I140Section - Premium Processing", () => {
     }
   });
 
+  it("says the business days the case's own category gets", () => {
+    for (const [ebCategory, days] of [["EB-2", 15], ["EB-1A", 15], ["EB-1C", 45], ["EB-2-NIW", 45]] as const) {
+      const { unmount } = renderI140Section({ ebCategory });
+      expect(screen.getByText(`USCIS acts within ${days} business days, for an extra fee.`), ebCategory).toBeInTheDocument();
+      unmount();
+    }
+  });
+
   it("should call onChange when premium processing is toggled", () => {
     const values = createMockValues({ i140PremiumProcessing: false });
 

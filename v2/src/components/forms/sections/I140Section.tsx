@@ -22,7 +22,7 @@ import { ChoiceRow } from "@/components/ui/choice-row";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ReceiptRecordOffer } from "@/components/forms/ReceiptRecordOffer";
 import { describeTypedReceipt } from "@/lib/uscis/receipt";
-import { i140PremiumCounts, needsLaborCertification, petitionFormOf } from "@/lib/perm";
+import { i140PremiumClassOf, i140PremiumCounts, needsLaborCertification, petitionFormOf, premiumBusinessDays } from "@/lib/perm";
 import { SERVICE_CENTER_CHOICES } from "@/lib/caseChoices";
 import { caseFieldRenderers } from "./caseFieldRenderers";
 
@@ -472,7 +472,7 @@ export function I140Section({ detailsOpen = false, ...props }: I140SectionProps)
                   Premium processing
                 </Label>
                 <p className="text-sm text-muted-foreground">
-                  Expedited processing (15 business days guaranteed review). Additional fee required.
+                  {`USCIS acts within ${premiumBusinessDays("I-140", i140PremiumClassOf(values))} business days, for an extra fee.`}
                 </p>
               </div>
             </div>
