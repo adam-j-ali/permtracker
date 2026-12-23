@@ -140,17 +140,17 @@ const STAGE_PLACEMENT: Readonly<Record<string, StagePlacement>> = {
   "NORD ISSUED": {
     percentile: null,
     observedAgeDays: 697,
-    note: "At NORD issued, DOL has already denied the case and turned down a request to reconsider. No percentile of the original filing month describes it.",
+    note: "DOL kept its denial after a request to reconsider. The employer has 30 calendar days from the date on the notice to ask the appeals board (BALCA) for a review. Without that request, DOL lists the case as denied.",
   },
   "RECONSIDERATION APPEALS": {
     percentile: null,
     observedAgeDays: 624,
-    note: "Reconsideration is a separate proceeding with its own clock. No percentile of the original filing month describes it.",
+    note: "DOL denied the case and the employer asked it to look again. DOL gives no time for that step, and the filing month can't date it.",
   },
   "BALCA APPEALS": {
     percentile: null,
     observedAgeDays: 714,
-    note: "A BALCA appeal is a different forum entirely, so it isn't a slow PERM decision. Nothing in the filing-month data can date it.",
+    note: "The case is with the appeals board (BALCA), which gives no time for a review. The filing month can't date it.",
   },
 };
 
