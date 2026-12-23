@@ -98,9 +98,10 @@ export interface RecordField {
   grain?: "month";
   /**
    * A month's date whose column holds the month alone ("2026-02"), with `grain: "month"`: a filter binds months, so
-   * the column's own index reads it, never an expression over every row.
+   * the column's own index reads it, never an expression over every row. "either": days, but the month alone where the
+   * source prints no day.
    */
-  stored?: "month";
+  stored?: "month" | "either";
   /**
    * A text field matched whole, never by a part of a word: its value must match this, and the first group (or the
    * whole match) is what's looked for, so an index on the column reads it (a job's code).
@@ -681,7 +682,9 @@ function filterSql(f: RecordField, values: readonly string[], args: Arg[], hidde
       const parts: string[] = [];
       if (lo) {
         parts.push(`${f.sql} >= ?`);
-        args.push(as(lo));
+        // A list some of whose rows give the month alone ("2026-10", stored: "either"): that sorts before the month's
+        // first day, so a range opening on a first opens on the month.
+        args.push(f.stored === "either" && lo.endsWith("-01") ? lo.slice(0, 7) : as(lo));
       }
       if (hi) {
         parts.push(`${f.sql} <= ?`);

@@ -6,9 +6,12 @@
  * A reading the answer needs that fails throws; one it can do without is left out.
  */
 import type { LookupAnswer } from "@convex/lib/telegramLookup";
+import type { RecordsAsk } from "@convex/lib/telegramRecords";
 import { lookUpCourt } from "@/lib/courtAnswer";
 import { getConsularIndex, getWorkPosts } from "@/lib/db/consularPosts";
+import { getCbpEncounters } from "@/lib/db/cbpEncounters";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
+import { getIceDetention } from "@/lib/db/iceDetention";
 import { postNiv, type PostNiv } from "@/lib/db/nivIssuances";
 import { storedWageLevels, wageAreas } from "@/lib/db/reference";
 import { getOfficeSummary, getReportedSummary } from "@/lib/db/reportedSummary";
@@ -20,6 +23,7 @@ import { getSampleMonths, getSamplePremium } from "@/lib/db/uscisSample";
 import { issuedByPauseGroup } from "@/lib/db/visaIssuances";
 import { getVisaHolds } from "@/lib/db/visaHolds";
 import { getVisaWaits, type VisaWaits } from "@/lib/db/visaWaits";
+import { warnMonth } from "@/lib/db/warn";
 import { refusalSummary, refusalsYear } from "@/lib/db/visaRefusals";
 import { SEVENTY_FIVE_KEYS } from "@/lib/consular/facts";
 import { PAUSE_CHART_FROM, type SeventyFiveMonth } from "@/lib/consular/seventyFive";
@@ -27,6 +31,7 @@ import type { PremiumClocksDoc } from "@/lib/premiumSample";
 import { easternDay } from "@/lib/time";
 import { softFail } from "@/lib/softRead";
 import { lookUpWages, premiumAnswer } from "@/lib/telegramFigures";
+import { recordsAnswer } from "@/lib/telegramRecords";
 import { filingMonthAnswer, formAsked, formLately, formTimeAnswer, inSeventyFive, lookUpConsulate, lookUpOffice, type ConsulateExtras, type ConsulateRow, type OfficeReadings } from "@/lib/telegramLookup";
 import type { PlaceSummary, ReportedSummary } from "@/lib/reportedSummary";
 import type { OfficeFormRows } from "@/lib/officeFormCounts";
@@ -109,6 +114,12 @@ export async function court(asked: string) {
   const courts = await getEoirCourts();
   if (!courts) throw new Error("no immigration court figures could be read");
   return lookUpCourt(asked, courts);
+}
+
+/** "/records layoffs October 2026": the list's figures for the month, as its page and the search give them. */
+export async function records(asked: RecordsAsk) {
+  const today = easternDay();
+  return recordsAnswer(asked, today, { detention: getIceDetention, border: getCbpEncounters, layoffs: (month) => warnMonth(month, today), courts: getEoirCourts });
 }
 
 /** What /wages reads: the areas of DOL's newest wage file, the job's code, and that code's levels there. */

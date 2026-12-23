@@ -149,6 +149,8 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
     official("Today's Federal Register public inspection list, kept by the policy feed's rules on the title: documents the Register files the business day before it publishes them, followed until published or withdrawn. No abstract until publication."),
   "policy-notices-wh":
     official("The White House's presidential actions on an immigration subject, the day they're posted, from its own feed. Replaced by the Federal Register's document once published. Nothing on other subjects."),
+  "uscis-filing-charts":
+    official("Which of the visa bulletin's two charts USCIS accepts for an I-485, employment-based and family-sponsored, for every bulletin since October 2026, read from USCIS's own page once a day."),
   "policy-notices-uscis":
     official("USCIS's news releases and alerts on work-based immigration, from its newsroom feed. Fraud cases, naturalization and humanitarian-only items are left out."),
   "policy-comments":
@@ -459,6 +461,7 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "policy-notices-ice": "ICE news releases",
   "policy-notices-pi": "Federal Register public inspection",
   "policy-notices-wh": "White House presidential actions",
+  "uscis-filing-charts": "USCIS filing charts",
   "policy-notices-uscis": "USCIS news and alerts",
   "policy-notices-uscis-pm": "USCIS Policy Manual updates",
   "policy-notices-state": "State Department visa news",

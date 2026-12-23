@@ -542,7 +542,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/visa-bulletin/uscis-charts",
     summary: "Get the chart USCIS accepts I-485 filings by",
     description:
-      "Which visa bulletin chart USCIS accepts for an adjustment of status (I-485) filing, final action dates or dates for filing, employment-based and family-sponsored apart, for each month USCIS's own notice states: the month in force and, once USCIS has posted it, the next. Read from USCIS's page at most a day before. The bulletin's own dates are at /visa-bulletin.",
+      "Which visa bulletin chart USCIS accepts for an adjustment of status (I-485) filing, final action dates or dates for filing, employment-based and family-sponsored apart, for every bulletin month since October 2026, and the next one once USCIS has posted it. Read from USCIS's page once a day and kept, newest first. The bulletin's own dates are at /visa-bulletin.",
     example: "/visa-bulletin/uscis-charts",
     counted: true,
     response: { schema: UscisFilingChartsSchema, schemaName: "UscisFilingCharts", ...sample("/visa-bulletin/uscis-charts") },

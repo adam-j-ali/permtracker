@@ -264,11 +264,42 @@ def perm_summary_block() -> None:
     check("the whole table's counts stay as they were", (doc["total"], doc["pending"]), (7, 6))
 
 
+def seasonal_open_by_form() -> None:
+    """The seasonal summary counts each form's open filings by DOL's status and fiscal year, adding up to its waiting count."""
+    import json
+    import ingest_pwd_status_direct as m
+    from lib_sqlite_shim import SqliteTurso
+
+    db = SqliteTurso()
+    db.script([
+        "CREATE TABLE seasonal_case_status (case_number TEXT PRIMARY KEY, filing_date TEXT, current_status TEXT, "
+        "is_final INTEGER, visa_type TEXT, first_seen_at TEXT)",
+        "CREATE TABLE perm_docs (key TEXT PRIMARY KEY, json TEXT, computed_at INTEGER)",
+    ])
+    db.conn.executemany("INSERT INTO seasonal_case_status VALUES (?,?,?,?,?,?)", [
+        ("H-300-26334-000001", "2026-11-30", "NOD ISSUED", 0, "H-2A", "x"),
+        ("H-300-26334-000002", "2026-11-30", "ACCEPTED - PENDING RECRUITMENT", 0, "H-2A", "x"),
+        ("H-300-26273-000003", "2026-09-30", "NOD ISSUED", 0, "H-2A", "x"),
+        ("H-300-26334-000004", "2026-11-30", "FULL CERTIFICATION", 1, "H-2A", "x"),
+        ("JO-A-300-26334-000005", "2026-11-30", "NOD ISSUED", 0, "H-2A", "x"),
+        ("P-400-26334-000006", None, "IN PROCESS", 0, "H-2B", "x"),
+    ])
+    db.conn.commit()
+    check("the seasonal summary is written", m.write_summary_doc(db, "seasonal"), True)
+    doc = json.loads(db.conn.execute("SELECT json FROM perm_docs WHERE key = 'seasonal_live_summary'").fetchone()[0])
+    check("open filings by form, fiscal year and status", doc["openByForm"], {
+        "H-300": {"2026": {"NOD ISSUED": 1}, "2027": {"NOD ISSUED": 1, "ACCEPTED - PENDING RECRUITMENT": 1}},
+        "JO-A-300": {"2027": {"NOD ISSUED": 1}}, "P-400": {"none": {"IN PROCESS": 1}}})
+    check("they add up to each form's waiting count",
+          {f: sum(sum(s.values()) for s in y.values()) for f, y in doc["openByForm"].items()}, doc["pendingByPrefix"])
+
+
 def main() -> int:
     print("pwd status ingest")
     run_status_and_exit()
     active_pass_band()
     perm_summary_block()
+    seasonal_open_by_form()
     # The day code is YYDDD from a real date, year boundary included.
     check("day code for 2026-08-28 is 26240", day_code(datetime.date(2026, 8, 28)), "26240")
     check("day code for 2026-01-01 is 26001", day_code(datetime.date(2026, 1, 1)), "26001")

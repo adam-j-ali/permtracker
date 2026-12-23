@@ -147,6 +147,8 @@ const COMMAND_READS: Record<BotCommandName, (rest: string) => Ask | null> = {
   premium: (rest) => ({ act: "lookup", kind: "premium", text: rest }),
   // The H-1B six-year limit, from the dates the chat sends.
   h1b: (rest) => ({ act: "lookup", kind: "h1b", text: rest }),
+  // A month of one of the enforcement lists, or a year of the courts.
+  records: (rest) => ({ act: "lookup", kind: "records", text: rest }),
   // How many of a form's cases USCIS approved, and the months they were filed.
   approvals: (rest) => ({ act: "lookup", kind: "approvals", text: rest }),
   // An immigration court's cases waiting, its median wait and its asylum decisions.

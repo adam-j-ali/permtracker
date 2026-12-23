@@ -4,7 +4,7 @@
  * uscis_h2a_employers: scripts/ingest_uscis_h2a_hub.py;
  * employer_page_map and employer_other_index: scripts/build_employer_map.py; h1b_lottery_employers:
  * scripts/ingest_h1b_lottery_foia.py; cap_exempt_employers: scripts/build_cap_exempt.py; sevp_top_employers:
- * scripts/ingest_sevp_top_employers.py; visa_bulletins: scripts/ingest_visa_bulletin.py; ice_detention_months and
+ * scripts/ingest_sevp_top_employers.py; visa_bulletins: scripts/ingest_visa_bulletin.py; uscis_chart_months: scripts/ingest_uscis_charts.py; ice_detention_months and
  * ice_facilities: scripts/ingest_ice_detention.py; cbp_encounters: scripts/ingest_cbp_encounters.py; reported_cases and
  * reported_steps: scripts/build_reported_cases.py), from a few rows
  * worked out by hand below.
@@ -619,6 +619,12 @@ function makeUscisFigures(db: DatabaseSync): void {
       to_decision_p50 INTEGER);
     INSERT INTO perm_recruitment_months VALUES
       ('2024-10', 9000, 8500, 300, 200, 90, 120, 160, 480), ('2024-11', 8000, 7600, 250, 150, 92, 124, 163, 470);
+
+    CREATE TABLE uscis_chart_months (month TEXT NOT NULL, filing TEXT NOT NULL, fy INTEGER NOT NULL, chart TEXT NOT NULL,
+      read_on TEXT NOT NULL, PRIMARY KEY (month, filing));
+    INSERT INTO uscis_chart_months VALUES
+      ('2026-10', 'employment', 2027, 'filing', '2026-10-31'), ('2026-10', 'family', 2027, 'filing', '2026-10-31'),
+      ('2026-12', 'employment', 2027, 'final', '2026-12-23'), ('2026-12', 'family', 2027, 'filing', '2026-12-23');
 
     CREATE TABLE ice_detention_months (month TEXT PRIMARY KEY, fy INTEGER NOT NULL, adp INTEGER NOT NULL, adp_ice INTEGER,
       adp_cbp INTEGER, adp_convicted INTEGER, adp_pending INTEGER, adp_other INTEGER, alos REAL, alos_ice REAL, alos_cbp REAL,

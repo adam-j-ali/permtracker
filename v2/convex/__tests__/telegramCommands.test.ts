@@ -85,7 +85,7 @@ afterEach(async () => {
 describe("one list of commands for the reader and the menu", () => {
   it("answers exactly the commands in the list, and shows all but /start and /employer in the menu, follows first", () => {
     expect([...ANSWERED_COMMANDS].sort()).toEqual(BOT_COMMANDS.map((c) => c.command).sort());
-    expect(MENU_COMMANDS.map((c) => c.command)).toEqual(["case", "uscis", "block", "bulletin", "queue", "today", "daily", "office", "nvc", "consulate", "wages", "premium", "h1b", "approvals", "court", "list", "help", "stop"]);
+    expect(MENU_COMMANDS.map((c) => c.command)).toEqual(["case", "uscis", "block", "bulletin", "queue", "today", "daily", "office", "nvc", "consulate", "wages", "premium", "h1b", "approvals", "court", "records", "list", "help", "stop"]);
     expect(BOT_COMMANDS.filter((c) => c.menu === null).map((c) => c.command)).toEqual(["start", "employer"]);
   });
 
@@ -115,7 +115,7 @@ describe("one list of commands for the reader and the menu", () => {
     expect(HELP_REPLY).not.toContain("/mine");
     expect(HELP_REPLY).not.toContain("/month");
     for (const { command } of menuCommands(ALL_ON)) if (command !== "help") expect(helpReply(ALL_ON), command).toContain(`/${command}`);
-    expect(menuCommands(ALL_ON).map((c) => c.command)).toEqual(["case", "uscis", "block", "bulletin", "queue", "month", "today", "daily", "office", "nvc", "consulate", "wages", "premium", "h1b", "approvals", "court", "list", "mine", "link", "unlink", "help", "stop"]);
+    expect(menuCommands(ALL_ON).map((c) => c.command)).toEqual(["case", "uscis", "block", "bulletin", "queue", "month", "today", "daily", "office", "nvc", "consulate", "wages", "premium", "h1b", "approvals", "court", "records", "list", "mine", "link", "unlink", "help", "stop"]);
   });
 
   it("keeps the old forms: /start with a code, a bot's name after a command, and the help for a command with words it takes none of", () => {

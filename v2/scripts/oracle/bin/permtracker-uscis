@@ -327,6 +327,14 @@ case "$job" in
         refresh_pages revalidate-bulletin ingest_visa_bulletin.py ;;
     esac ;;
   posted-times)
+    # Which visa bulletin chart USCIS accepts, by month (Dec 23 2026): one page of www.uscis.gov, the only request this
+    # job makes there (the posted times come from GitHub). A changed month refreshes the bulletin pages.
+    watch_pages
+    if timeout 3m python3 scripts/ingest_uscis_charts.py; then
+      refresh_if_changed revalidate-bulletin ingest_uscis_charts.py
+    else
+      rc=1; rm -f "$PAGES_CHANGED"; unset PAGES_CHANGED; fail ingest_uscis_charts.py "exited non-zero or ran past 3m"
+    fi
     if timeout 20m nice -n 10 python3 scripts/ingest_uscis_posted_times.py; then
       refresh_pages revalidate-uscis-times ingest_uscis_posted_times.py
       # Then USCIS's newest posting goes to Convex, which emails the people following a form's or a field office's

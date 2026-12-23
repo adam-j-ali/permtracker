@@ -6,6 +6,7 @@ import {
   fileDecidedBars,
   FORM_ROLE,
   formOfCode,
+  formStages,
   h2aShortFrom,
   programDays,
   programFiledBars,
@@ -289,5 +290,13 @@ describe("the decided lens from DOL's files", () => {
     const jun = bars.find((b) => b.key === "2026-06-01")!;
     expect(jun.lastYear).toEqual({ label: "Jun 2025", total: 21 * 30 });
     expect(bars.at(-1)!.key).toBe("2026-09-01");
+  });
+});
+
+describe("a form's waiting filings, stage by stage", () => {
+  it("counts each stage from the board's first year and keeps older filings apart, adding up to the whole", () => {
+    const got = formStages({ "2023": { "IN PROCESS": 2744 }, "2026": { "NOD ISSUED": 2 }, "2027": { "IN PROCESS": 268, "NOD ISSUED": 60 }, none: { "IN PROCESS": 1 } }, 2025);
+    expect(got).toEqual({ stages: [{ status: "IN PROCESS", n: 268 }, { status: "NOD ISSUED", n: 62 }], older: 2745 });
+    expect(formStages(undefined, 2025)).toBeNull();
   });
 });

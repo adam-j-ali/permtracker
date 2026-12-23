@@ -692,6 +692,30 @@ const BULLETIN_CUTOFFS: RecordSet = {
     "From the State Department's monthly visa bulletins, every one since June 2005 (the family-sponsored charts since April 2011): each chart's cutoff for each category and country. Final action dates decide when a green card can be issued; dates for filing, printed since October 2015, when an application can go in, in the months USCIS says to use them. A cutoff is current when every date qualifies and unavailable when none does.",
 };
 
+/** Which of the bulletin's charts USCIS accepts for an I-485, a row per month and kind (scripts/ingest_uscis_charts.py). */
+const CHART_MONTHS: RecordSet = {
+  key: "uscis-filing-charts",
+  label: "The chart USCIS accepts",
+  one: "month's answer",
+  many: "months' answers",
+  shelf: BULLETIN,
+  table: "uscis_chart_months",
+  fields: [
+    { key: "month", label: "Bulletin", kind: "date", sql: "month", grain: "month", stored: "month" },
+    { key: "fy", label: "Fiscal year", kind: "choice", sql: "fy", numeric: true, firstYear: 2027, note: "A fiscal year's first bulletin is October's." },
+    { key: "family", label: "Kind", kind: "choice", sql: "filing", choices: { employment: "Employment-based", family: "Family-sponsored" } },
+    { key: "chart", label: "Chart USCIS accepts", kind: "choice", sql: "chart", choices: { final: "Final action dates", filing: "Dates for filing" } },
+    { key: "read_on", label: "Read on", kind: "date", sql: "read_on" },
+  ],
+  title: "month",
+  rowLink: { to: "bulletin-month", cols: ["month", "family"] },
+  tie: ["month", "filing"],
+  sort: { key: "month", dir: "desc" },
+  lead: ["family", "chart"],
+  source:
+    "From USCIS's Adjustment of Status Filing Charts page, read once a day since October 2026: for each visa bulletin, which chart decides whether an I-485 can be filed. USCIS can change its answer during a month, and the newest one is kept.",
+};
+
 const USCIS = "USCIS's own figures";
 
 /** USCIS's fiscal quarters, October first. */
@@ -1563,8 +1587,8 @@ const WARN_NOTICES: RecordSet = {
   fields: [
     { key: "company", label: "Company", kind: "text", sql: "company", words: true, group: true },
     { key: "state", label: "State", kind: "choice", sql: "state", choices: STATES, pattern: STATE_RE, note: "The state that published the notice." },
-    { key: "notice_date", label: "Notice day", kind: "date", sql: "notice_date" },
-    { key: "effective_date", label: "Layoff day", kind: "date", sql: "effective_date" },
+    { key: "notice_date", label: "Notice day", kind: "date", sql: "notice_date", stored: "either" },
+    { key: "effective_date", label: "Layoff day", kind: "date", sql: "effective_date", stored: "either" },
     { key: "kind", label: "Kind, as the state wrote it", kind: "text", sql: "kind", group: true },
     count("employees", "Workers affected", { bands: [1, 50, 100, 500, 1000] }),
     { key: "county", label: "County", kind: "text", sql: "county", group: true },
@@ -3053,6 +3077,7 @@ export const RECORD_SETS: readonly RecordSet[] = [
   FIRM_RANKS,
   FIRM_PROGRAMS,
   BULLETIN_CUTOFFS,
+  CHART_MONTHS,
   POSTED_TIMES,
   FORM_QUARTERS,
   NET_BACKLOG,

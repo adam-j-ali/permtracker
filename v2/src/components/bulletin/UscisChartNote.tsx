@@ -1,5 +1,8 @@
+import Link from "next/link";
 import { CalendarCheckIcon } from "@phosphor-icons/react/ssr";
 
+import { searchRows } from "@/lib/search/rowsHref";
+import { searchOn } from "@/lib/search/switch";
 import { USCIS_CHARTS_URL, type UscisChart, type UscisCharts } from "@/lib/uscisCharts";
 import { cn } from "@/lib/utils";
 import { monthYear } from "@convex/lib/months";
@@ -15,7 +18,7 @@ const MEANS: Record<UscisChart, string> = {
  * for work-based and family filings, from USCIS's own monthly notice. The
  * bulletin prints both charts; this is the line that says which one decides
  * whether someone can file. Nothing renders when USCIS's page couldn't be
- * read, or when it names a month other than the one this page is about.
+ * read, or for a month it wasn't read in.
  */
 export function UscisChartNote({
   charts,
@@ -63,7 +66,12 @@ export function UscisChartNote({
         <a href={USCIS_CHARTS_URL} className="link" target="_blank" rel="noopener noreferrer">
           USCIS&apos;s notice for {label}
         </a>
-        .
+        .{" "}
+        {searchOn() ? (
+          <Link href={searchRows("uscis-filing-charts", only ? { family: only } : {})} className="link">
+            Every month&apos;s answer
+          </Link>
+        ) : null}
       </p>
     </section>
   );

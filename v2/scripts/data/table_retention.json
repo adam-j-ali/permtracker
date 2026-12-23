@@ -731,6 +731,11 @@
    "rule": "Google's latest URL Inspection answer for each of our pages, one row a page, replaced at each inspection; bounded by the pages inspected (our page record and Google's 13,000 busiest)",
    "by": "scripts/gsc_inspect.py"
   },
+  "main:uscis_chart_months": {
+   "kind": "record",
+   "rule": "kept: which chart USCIS accepted for each bulletin month, two rows a month; USCIS's page drops a month once the next is in force",
+   "by": "scripts/ingest_uscis_charts.py"
+  },
   "main:ice_detention_months": {
    "kind": "mirror",
    "rule": "ICE's published detention figures, one row a month since October 2018, replaced at each load",

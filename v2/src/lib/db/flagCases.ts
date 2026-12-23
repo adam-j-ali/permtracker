@@ -365,9 +365,16 @@ export interface FlagSummary {
    * by DOL's status. The pages about PERM wage requests count these; absent on a doc written before the field.
    */
   perm?: FlagPermBlock;
+  /**
+   * The seasonal summary's open filings: form ("H-300"), then the filing's fiscal year ("2027", or "none"), then DOL's
+   * status, to a count. Absent on a doc written before the field.
+   */
+  openByForm?: OpenByForm;
   asOf: string | null;
   computedAt: number;
 }
+
+export type OpenByForm = Record<string, Record<string, Record<string, number>>>;
 
 export interface FlagPermBlock {
   total: number;
@@ -405,6 +412,13 @@ function parsePermBlock(v: unknown): FlagPermBlock | undefined {
     if (read.every(([, counts]) => isCountMap(counts))) closedByMonth = Object.fromEntries(read) as Record<string, Record<string, number>>;
   }
   return { total: o.total, pending: o.pending, decided: o.decided, byMonth, openByMonth, ...(closedByMonth ? { closedByMonth } : {}) };
+}
+
+/** The open filings by form, year and status, or undefined when missing or any part is malformed. */
+function parseOpenByForm(v: unknown): OpenByForm | undefined {
+  if (!v || typeof v !== "object") return undefined;
+  const whole = Object.values(v).every((years) => !!years && typeof years === "object" && Object.values(years).every(isCountMap));
+  return whole ? (v as OpenByForm) : undefined;
 }
 
 /** A doc older than eight days is absent: a stale "live" count is the misleading case. */
@@ -454,6 +468,7 @@ export function parseFlagSummaryDoc(json: string, computedAt: number, now: numbe
     pendingByPrefix: isCountMap(o.pendingByPrefix) ? o.pendingByPrefix : {},
     byMonth,
     ...(parsePermBlock(o.perm) ? { perm: parsePermBlock(o.perm) } : {}),
+    ...(parseOpenByForm(o.openByForm) ? { openByForm: parseOpenByForm(o.openByForm) } : {}),
     asOf: summaryDay(o.asOf),
     computedAt,
   };

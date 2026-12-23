@@ -6,6 +6,8 @@ import { rows } from "@/lib/db/client";
 import { sectorMonths, sectorTotals, type WarnSectorMonths, type WarnSectorTotals } from "@/lib/warnIndustry";
 import { beforeFirstLoad } from "./firstLoad";
 import { doc } from "./publicData";
+import { shiftMonth } from "@convex/lib/months";
+import type { WarnMonth } from "@/lib/telegramRecords";
 import type { WarnGroup } from "@/lib/warnPack";
 
 /**
@@ -83,6 +85,29 @@ export const warnForSlug = cache(async (slug: string, limit = 10): Promise<WarnN
   const r = await rows<DbRow>(`SELECT ${COLS} FROM warn_notices WHERE employer_slug = ? ORDER BY notice_date DESC LIMIT ?`, [slug, limit]);
   return r.map(hydrate);
 });
+
+/**
+ * One month's notices by state, or with no month the newest one that has begun. The bounds are months alone: a state
+ * that prints no day is stored as "2026-10", which sorts before the month's first day.
+ */
+export async function warnMonth(asked: string | null, today: string): Promise<WarnMonth | null> {
+  let month = asked;
+  if (month === null) {
+    const [newest] = await rows<{ day: string | null }>("SELECT MAX(notice_date) AS day FROM warn_notices WHERE notice_date <= ?", [today]);
+    if (!newest?.day) return null;
+    month = newest.day.slice(0, 7);
+  }
+  const r = await rows<{ state: string; notices: number | string; sponsors: number | string; workers: number | string; counted: number | string }>(
+    `SELECT state, COUNT(*) AS notices, COUNT(employer_slug) AS sponsors, COALESCE(SUM(employees), 0) AS workers,
+            COUNT(employees) AS counted
+       FROM warn_notices WHERE notice_date >= ? AND notice_date < ? GROUP BY state`,
+    [month, shiftMonth(month, 1)],
+  );
+  return {
+    month,
+    states: r.map((x) => ({ state: x.state, notices: Number(x.notices), sponsors: Number(x.sponsors), workers: Number(x.workers), counted: Number(x.counted) })),
+  };
+}
 
 export interface WarnTotals {
   notices: number;

@@ -19,7 +19,7 @@ import { CountryColumns } from "@/components/bulletin/CountryColumns";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { StateNotes } from "@/components/bulletin/StateNotes";
 import { UscisChartNote } from "@/components/bulletin/UscisChartNote";
-import { getUscisCharts } from "@/lib/uscisChartsFetch";
+import { getUscisChartsFor } from "@/lib/uscisChartsFetch";
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
@@ -49,7 +49,7 @@ import { bulletinMonthDate } from "@/lib/pageDates";
 import { SiteBreadcrumbs } from "@/components/layout/SiteBreadcrumbs";
 import { buttonVariants } from "@/components/ui/button";
 import { ScrollBox } from "@/components/ui/scroll-box";
-import { ISO_MONTH_RE, shiftMonth } from "@convex/lib/months";
+import { ISO_MONTH_RE } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
@@ -337,8 +337,7 @@ export default async function BulletinMonthPage({
   const hasSetAsides = categories.some((c) => c === "EB5R" || c === "EB5HU" || c === "EB5I");
   const isNewest = month === newestMonth;
   const updated = bulletinMonthDate(isNewest, await getDateSources());
-  // Read only for the newest two months, the ones USCIS's notice can name.
-  const uscisCharts = month >= shiftMonth(newestMonth, -1) ? await getUscisCharts() : null;
+  const uscisCharts = await getUscisChartsFor(month);
 
   return (
     <>
@@ -370,7 +369,6 @@ export default async function BulletinMonthPage({
           </>
         )}
       </p>{" "}
-      {/* USCIS names a chart only for the newest bulletins; the note shows on the month it names. */}
       <UscisChartNote charts={uscisCharts} month={month} only="employment" className="mt-6" />{" "}
       <ConsularPauseNote className="mt-6" />{" "}
 

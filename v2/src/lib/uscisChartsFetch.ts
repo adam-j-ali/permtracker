@@ -2,25 +2,36 @@ import "server-only";
 
 import { cache } from "react";
 
-import { parseUscisChartMonths, USCIS_CHARTS_URL, type UscisCharts } from "@/lib/uscisCharts";
+import { rows } from "@/lib/db/client";
+import { beforeFirstLoad } from "@/lib/db/firstLoad";
+import { softFail } from "@/lib/softRead";
+import { chartMonthsOf, parseUscisChartMonths, USCIS_CHARTS_URL, type UscisCharts } from "@/lib/uscisCharts";
 
 /**
- * USCIS's monthly chart notice, read on the server once a day (the fetch's
- * window), shared by every page that shows it. Never fatal: a page without it
- * says what the bulletin says and leaves USCIS's choice out. A page that
- * loaded and gave no chart is logged, so a reworded notice shows in the
- * server's journal instead of passing in silence.
+ * The chart USCIS accepts, by month: the table scripts/ingest_uscis_charts.py fills from USCIS's notice once a day,
+ * which keeps each month after the notice moves on. Until its first load the notice itself is read. Never fatal: a
+ * page without it says what the bulletin says and leaves USCIS's choice out.
  */
 export const getUscisCharts = cache(async (): Promise<UscisCharts | null> => {
   const months = await getUscisChartMonths();
   return months?.[0] ?? null;
 });
 
-/**
- * Every month USCIS's notice gives charts for, newest first (the month in force and, once posted, the next): the
- * API's /v1/visa-bulletin/uscis-charts. The same one read a day as getUscisCharts; null when it couldn't be read.
- */
+/** One month's charts, or null for a month nothing was read for. */
+export const getUscisChartsFor = async (month: string): Promise<UscisCharts | null> =>
+  (await getUscisChartMonths())?.find((m) => m.month === month) ?? null;
+
+/** Every month held, newest first: the API's /v1/visa-bulletin/uscis-charts. Null when it couldn't be read. */
 export const getUscisChartMonths = cache(async (): Promise<UscisCharts[] | null> => {
+  const held = await rows<{ month: string; filing: string; chart: string }>("SELECT month, filing, chart FROM uscis_chart_months ORDER BY month DESC")
+    .catch(beforeFirstLoad<{ month: string; filing: string; chart: string }[]>([]))
+    .catch(softFail("uscisCharts.months", null));
+  if (held === null) return null;
+  return held.length > 0 ? chartMonthsOf(held) : readNotice();
+});
+
+/** USCIS's notice read off its page, at most once a day (the fetch's window). */
+async function readNotice(): Promise<UscisCharts[] | null> {
   try {
     const res = await fetch(USCIS_CHARTS_URL, {
       headers: {
@@ -47,4 +58,4 @@ export const getUscisChartMonths = cache(async (): Promise<UscisCharts[] | null>
     console.warn("[uscisCharts] read failed", e instanceof Error ? e.message : e);
     return null;
   }
-});
+}

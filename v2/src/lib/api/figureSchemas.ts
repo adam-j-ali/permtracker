@@ -630,7 +630,7 @@ export const UscisPremiumSchema = z
 
 export const UscisFilingChartsSchema = z
   .looseObject({
-    newest: month("The newest month USCIS's notice gives charts for"),
+    newest: month("The newest month USCIS has given charts for"),
     months: z
       .array(
         z
@@ -642,7 +642,7 @@ export const UscisFilingChartsSchema = z
           })
           .describe("The charts USCIS accepts an adjustment of status filing by, for one bulletin month."),
       )
-      .describe("Every month USCIS's notice states, newest first: the month in force and, once USCIS has posted it, the next."),
+      .describe("Every month held, newest first, from October 2026."),
     notice: z.string().describe("USCIS's own page."),
   })
   .describe("Which visa bulletin chart USCIS accepts for an adjustment of status (I-485) filing, employment-based and family-sponsored, as its own notice states.");

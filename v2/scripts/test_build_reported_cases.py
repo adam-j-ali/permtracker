@@ -282,6 +282,20 @@ def main() -> int:
     app_cases, _ = b.build_cases({"app": [app]})
     check(len(app_cases) == 1 and app_cases[0]["figures"].get("pwd_issued") == "2025-07-01"
           and "app" not in b.case_row(app_cases[0], 0)["source_names"], f"it counts in the figures and is never named: {app_cases}")
+    # One person in both: a saved case that counts (its receipt day may be the one their USCIS account gave) and the
+    # timeline they shared. Three days that agree make one case, listed from the timeline alone; two that a batch could
+    # share don't, and a day that contradicts keeps them two people.
+    saved = {"id": "k9", "updatedAt": 1795118400000, "i140Category": "EB-2-NIW", "i140FilingDate": "2025-11-03",
+             "i140ApprovalDate": "2026-02-12", "i485ReceiptDate": "2026-04-06", "eadApprovalDate": "2026-08-20"}
+    shared = {"id": "t9", "public": True, "updatedAt": 1795118400000, "category": "eb2-niw", "i140FiledOn": "2025-11-03",
+              "i140ApprovedOn": "2026-02-12", "i485FiledOn": "2026-04-06"}
+    both, both_n = b.build_cases({"app": [saved], "timelines": [shared]})
+    check(len(both) == 1 and both_n["people"] == 1 and both[0]["id"] == "timeline:t9"
+          and both[0]["figures"].get("ead") == "2026-08-20" and both[0].get("ead") is None
+          and "app" not in b.case_row(both[0], 0)["source_names"],
+          f"one person's saved case and shared timeline are one case, and the saved case's own days stay unlisted: {both}")
+    apart, _ = b.build_cases({"app": [saved], "timelines": [{**shared, "i485FiledOn": "2026-05-20"}]})
+    check(len(apart) == 2, "a day that contradicts keeps them two people")
     cases, counts = b.build_cases({"sheets": [sheet_row(country="India")], "timelines": [{**tl, "public": False}]})
     check(len(cases) == 1 and counts["merged"] == 1 and cases[0]["shows"] and cases[0].get("card") is None,
           "a private timeline matching the sheet's row merges, and its card day stays private")

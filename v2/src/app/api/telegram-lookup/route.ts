@@ -1,5 +1,5 @@
 /**
- * The Telegram bot's lookups (/office, /nvc, /consulate, /wages, /premium, /approvals, /court, /h1b): which place the chat's words name, and its figures worded
+ * The Telegram bot's lookups (/office, /nvc, /consulate, /wages, /premium, /approvals, /court, /h1b, /records): which place the chat's words name, and its figures worded
  * from the same readings its page prints (src/lib/telegramLookup.ts). Convex asks with the site's shared secret, as it
  * asks /api/telegram-daily, after charging the chat and the lookups' own day's pool (convex/telegramLookup.ts), and
  * sends the answer. It reads, never writes.
@@ -12,11 +12,12 @@
 import { NextResponse } from "next/server";
 
 import { readApprovalsAsk } from "@convex/lib/telegramApprovals";
+import { readRecordsAsk } from "@convex/lib/telegramRecords";
 import { LOOKUP_KINDS, lookupWordsMax, readMonthWords, type LookupKind } from "@convex/lib/telegramLookup";
 import { doc } from "@/lib/db/publicData";
 import { getFormDecisions, getMonthSoFar } from "@/lib/db/uscisDecisions";
 import { h1bAnswer } from "@/lib/h1bSixYear";
-import { answerNamed, court, filingMonth } from "@/lib/namedLookups";
+import { answerNamed, court, filingMonth, records } from "@/lib/namedLookups";
 import { secretMatches } from "@/lib/secretMatch";
 import { softFail } from "@/lib/softRead";
 import { approvalsAnswer } from "@/lib/telegramApprovals";
@@ -53,6 +54,8 @@ export async function POST(request: Request): Promise<NextResponse> {
   if (ask.kind === "approvals" && !approvals) return NextResponse.json({ error: "Approvals are counted one form at a time." }, { status: 400 });
   const month = ask.kind === "month" ? readMonthWords(ask.q) : null;
   if (ask.kind === "month" && !month) return NextResponse.json({ error: "A filing month is a form and a month." }, { status: 400 });
+  const list = ask.kind === "records" ? readRecordsAsk(ask.q, easternDay()) : null;
+  if (ask.kind === "records" && !list) return NextResponse.json({ error: "A record list is its name and a month." }, { status: 400 });
   try {
     const answer = approvals
       ? await approvalsAnswer(approvals, { month: getMonthSoFar, decisions: getFormDecisions })
@@ -60,11 +63,13 @@ export async function POST(request: Request): Promise<NextResponse> {
         ? h1bAnswer(ask.q, easternDay())
         : month
           ? await filingMonth(month)
-          : ask.kind === "court"
-            ? await court(ask.q)
-            : ask.kind === "office" || ask.kind === "consulate" || ask.kind === "wages" || ask.kind === "premium"
-              ? await answerNamed(ask.kind, ask.q)
-              : nvcAnswer((await doc<{ readings?: NvcReadingLike[] }>("nvc_timeframes"))?.readings?.[0] ?? null);
+          : list
+            ? await records(list)
+            : ask.kind === "court"
+              ? await court(ask.q)
+              : ask.kind === "office" || ask.kind === "consulate" || ask.kind === "wages" || ask.kind === "premium"
+                ? await answerNamed(ask.kind, ask.q)
+                : nvcAnswer((await doc<{ readings?: NvcReadingLike[] }>("nvc_timeframes"))?.readings?.[0] ?? null);
     return NextResponse.json({ answer }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     softFail(`telegram-lookup.${ask.kind}`, null)(error);
