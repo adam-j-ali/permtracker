@@ -342,11 +342,13 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                   <UsersIcon className="h-3.5 w-3.5" />
                   Additional methods
                 </h2>{" "}
-                <span className="head-badge">{methods.length} / {caseData.isProfessionalOccupation ? Math.max(3, methods.length) : methods.length}</span>{" "}
-                {/* A link of its own: the card holds a button, which can't sit inside a link. */}
-                <Link href={buildEditSectionUrl(caseData._id, "recruitment")} className="icon-btn" title="Edit in case form" aria-label="Edit the additional methods">
-                  <PencilSimpleIcon aria-hidden="true" />
-                </Link>
+                <div className="flex items-center gap-2">
+                  <span className="head-badge">{methods.length} / {caseData.isProfessionalOccupation ? Math.max(3, methods.length) : methods.length}</span>{" "}
+                  {/* A link of its own: the card holds a button, which can't sit inside a link. */}
+                  <Link href={buildEditSectionUrl(caseData._id, "recruitment")} className="icon-btn" title="Edit in case form" aria-label="Edit the additional methods">
+                    <PencilSimpleIcon aria-hidden="true" />
+                  </Link>
+                </div>
               </div>
               <div className="detail-card-body" >
                 {methods.length > 0 ? (
