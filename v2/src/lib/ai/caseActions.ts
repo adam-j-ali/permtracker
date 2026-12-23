@@ -21,7 +21,7 @@
  * and the wage went in as cents. Each is fixed below, with a test.
  */
 
-import { shownWorker } from "@convex/lib/caseLabel";
+import { shownWorker, WORKER_PLACEHOLDER } from '@convex/lib/caseLabel';
 import { BULK_CHANGE_BATCH, BULK_DELETE_BATCH, inBatches } from '@/lib/cases/bulkBatches';
 import { createHash } from 'node:crypto';
 import {
@@ -253,6 +253,7 @@ const RECRUITMENT_METHOD_WORDS: Record<string, string> = {
 
 function valueWords(field: string, value: unknown): string {
   if (value === null || value === undefined || value === '') return 'nothing';
+  if (value === WORKER_PLACEHOLDER) return shownWorker(value);
   if (field === 'pwdWageAmount') return dollars(value);
   if (field === 'employerFein') return 'a new value';
   if (field === 'jobDescription') return `${String(value).length.toLocaleString('en-US')} characters`;

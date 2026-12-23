@@ -18,7 +18,7 @@
 
 import { GREEN_CARD_FIELD_LABELS } from "@/lib/perm";
 import { WORK_VISA_FIELD_LABELS } from "@convex/lib/perm/workVisa";
-import { WORKER_PLACEHOLDER } from "@convex/lib/caseLabel";
+import { shownWorker, WORKER_PLACEHOLDER } from "@convex/lib/caseLabel";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
 import { i140Filed, type FiledInput } from "@convex/lib/perm/filed";
 import { I140_CATEGORIES, isCaseBasis, isFamilyCategory, isGreenCardPath, N400_TEXT_FIELDS, NATURALIZATION_PATHS, PERSONAL_ONLY_DATE_FIELDS } from "@convex/lib/perm/greenCard";
@@ -931,6 +931,11 @@ function normalizeAndValidateCase(
   } else {
     employerName = typeof employerName === "string" ? employerName.trim() : "";
     normalized.employerName = employerName;
+  }
+
+  // A spreadsheet of ours prints the placeholder as it's shown: back in, it's the placeholder again.
+  if (typeof beneficiaryIdentifier === "string" && beneficiaryIdentifier.trim() === shownWorker(BENEFICIARY_PLACEHOLDER)) {
+    beneficiaryIdentifier = BENEFICIARY_PLACEHOLDER;
   }
 
   // The foreign worker's name is optional. The app's own export and a spreadsheet leave it empty when the case has none

@@ -546,3 +546,9 @@ describe('a case without an employer or a job title', () => {
     expect(caseLabel({ employerName: '', beneficiaryIdentifier: '', positionTitle: '' })).toBe('A case');
   });
 });
+
+describe('a case with no worker name, as the assistant names it', () => {
+  it('reads Name needed', () => {
+    expect(caseLabel({ employerName: 'Acme', beneficiaryIdentifier: '[NEEDS ENTRY]' })).toBe('Acme for Name needed');
+  });
+});

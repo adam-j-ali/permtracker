@@ -19,6 +19,7 @@
  * }
  */
 
+import { shownWorker, WORKER_PLACEHOLDER } from "@convex/lib/caseLabel";
 import type { Id } from "@convex/_generated/dataModel";
 import { PERSONAL_ONLY_FIELDS, type CaseBasis, type EbCategory, type FamilyCategory, type GreenCardPath } from "@convex/lib/perm/greenCard";
 import { pickWorkVisaFields, WORK_VISA_TEXT_FIELDS, type WorkVisaStored } from "@convex/lib/perm/workVisa";
@@ -839,8 +840,11 @@ function columnsFor(cases: readonly ExportedCase[]): readonly string[] {
   return [...FULL_CSV_COLUMNS, ...held];
 }
 
-const cellOf = (c: ExportedCase, column: string): string =>
-  escapeCSVField((c as unknown as Readonly<Record<string, string | number | boolean | undefined>>)[column]);
+const cellOf = (c: ExportedCase, column: string): string => {
+  const value = (c as unknown as Readonly<Record<string, string | number | boolean | undefined>>)[column];
+  // A spreadsheet is read by a person: the import's placeholder reads "Name needed" there, and the import takes it back.
+  return escapeCSVField(column === "beneficiaryIdentifier" && value === WORKER_PLACEHOLDER ? shownWorker(WORKER_PLACEHOLDER) : value);
+};
 
 /** One CSV data row from a full case. */
 function buildFullCSVRow(caseData: ExportedCase, columns: readonly string[]): string {
