@@ -15,12 +15,22 @@
 
 import { SiteImage } from "@/components/ui/site-image";
 import { isWholeHero, WHOLE_HERO_GROUND } from "@/lib/content/wholeHeroes";
+import heroBlurs from "@/lib/content/heroBlurs.json";
 import Link from "next/link";
 import { CalendarIcon, ClockIcon, UserIcon } from "@phosphor-icons/react/ssr";
 import type { PostMeta, ContentType } from "@/lib/content/types";
 import { topicFor } from "@/lib/content/topics";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+
+/**
+ * The picture's tiny copy, behind it until it arrives (scripts/hero_blurs.mjs). A photo only: a whole picture shows its
+ * own ground around it, so a copy behind it would stay in view. No copy yet, the flat tint shows.
+ */
+function heroGround(src: string, position: string | undefined): React.CSSProperties | undefined {
+  const blur = (heroBlurs as Record<string, string>)[src];
+  return blur ? { backgroundImage: `url(${blur})`, backgroundSize: "cover", backgroundPosition: position ?? "center" } : undefined;
+}
 
 interface ArticleHeaderProps {
   meta: PostMeta;
@@ -93,7 +103,11 @@ export default function ArticleHeader({ meta, type, answer }: ArticleHeaderProps
                 fill
                 priority
                 className={isWholeHero(meta.image) ? "object-contain" : "object-cover"}
-                style={isWholeHero(meta.image) ? undefined : { objectPosition: meta.imagePosition ?? "center" }}
+                style={
+                  isWholeHero(meta.image)
+                    ? undefined
+                    : { objectPosition: meta.imagePosition ?? "center", ...heroGround(meta.image, meta.imagePosition) }
+                }
                 sizes="(max-width: 1024px) 100vw, 560px"
               />
             </div>{" "}

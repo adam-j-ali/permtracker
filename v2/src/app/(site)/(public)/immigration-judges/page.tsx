@@ -205,9 +205,15 @@ export default async function ImmigrationJudgesPage() {
           What a judge&apos;s figures can tell you
         </h2>{" "}
         <p className="mt-2 text-base leading-relaxed">
-          A judge&apos;s outcomes follow the cases the court assigns. A judge who hears a detained docket, children&apos;s
+          A judge&apos;s outcomes follow the cases the court assigns.
+        </p>{" "}
+        <p className="mt-2 text-base leading-relaxed">
+          A judge who hears a detained docket, children&apos;s
           cases or cases from one country decides a different mix than a judge with a general calendar, and a case
-          with a lawyer ends differently from one without. So a share here says what happened in that judge&apos;s
+          with a lawyer ends differently from one without.
+        </p>{" "}
+        <p className="mt-2 text-base leading-relaxed">
+          So a share here says what happened in that judge&apos;s
           courtroom, not how a new case will go, and it isn&apos;t a ranking.
         </p>{" "}
         <p className="mt-3 text-base leading-relaxed">

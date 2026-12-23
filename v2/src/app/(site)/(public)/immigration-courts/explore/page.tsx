@@ -85,7 +85,10 @@ export default async function CourtDecisionsPage() {
         </h2>{" "}
         <div className="mt-4 space-y-4 text-base leading-relaxed text-soft">
           <p>
-            {`Each decision is counted here from the Justice Department's monthly immigration court case file${doc?.as_of ? `, dated ${longDate(doc.as_of)}` : ""}, which EOIR posts in its FOIA Library with no names. A decision is a judge's ruling that ended a proceeding, in the fiscal year it was made. The counts add up to the court figures on`}{" "}
+            {`Each decision is counted here from the Justice Department's monthly immigration court case file${doc?.as_of ? `, dated ${longDate(doc.as_of)}` : ""}, which EOIR posts in its FOIA Library with no names.`}
+          </p>{" "}
+          <p>
+            {`A decision is a judge's ruling that ended a proceeding, in the fiscal year it was made. The counts add up to the court figures on`}{" "}
             <Link href={COURTS_PATH} className="link">
               the immigration court backlog page
             </Link>

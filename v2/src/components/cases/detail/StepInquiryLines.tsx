@@ -59,13 +59,24 @@ function InquiryLine({ s, whose, markPrivate }: { s: StepInquiry; whose: "your" 
       <p className="flex flex-wrap gap-x-5">
         <Link
           href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(s.form)}`}
-          className="link inline-flex min-h-11 items-center gap-1 text-base font-semibold"
+          className="link inline-flex min-h-11 items-center text-base font-semibold"
         >
-          When and how to ask USCIS <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+          {/* One run of text, so a narrow screen wraps inside it and the arrow stays with the last word. */}
+          <span>
+            When and how to ask{" "}
+            <span className="whitespace-nowrap">
+              USCIS <ArrowRightIcon className="inline size-4 align-[-0.125em]" weight="bold" aria-hidden="true" />
+            </span>
+          </span>
         </Link>{" "}
         {open ? (
-          <Link href={CONGRESS_GUIDE} className="link inline-flex min-h-11 items-center gap-1 text-base font-semibold">
-            How a congressional inquiry works <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+          <Link href={CONGRESS_GUIDE} className="link inline-flex min-h-11 items-center text-base font-semibold">
+            <span>
+              How a congressional inquiry{" "}
+              <span className="whitespace-nowrap">
+                works <ArrowRightIcon className="inline size-4 align-[-0.125em]" weight="bold" aria-hidden="true" />
+              </span>
+            </span>
           </Link>
         ) : null}
       </p>{" "}

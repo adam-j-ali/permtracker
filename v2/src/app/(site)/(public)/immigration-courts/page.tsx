@@ -252,14 +252,23 @@ export default async function ImmigrationCourtsPage() {
           <a href={doc.source.page} target="_blank" rel="noopener noreferrer" className="link">
             EOIR&apos;s FOIA Library
           </a>
-          . Waiting counts removal, deportation, exclusion, asylum-only and withholding-only cases with no decision yet, the
+          .
+        </p>{" "}
+        <p className="mt-2 text-base leading-relaxed">
+          Waiting counts removal, deportation, exclusion, asylum-only and withholding-only cases with no decision yet, the
           cases EOIR&apos;s own pending count covers; a closed case isn&apos;t waiting until it&apos;s put back on the
-          calendar. Our totals are checked against EOIR&apos;s published ones before they&apos;re stored. The figures here
+          calendar.
+        </p>{" "}
+        <p className="mt-2 text-base leading-relaxed">
+          Our totals are checked against EOIR&apos;s published ones before they&apos;re stored. The figures here
           are court totals; each judge&apos;s own decisions are on{" "}
           <Link href={JUDGES_PATH} className="link">
             the immigration judges page
           </Link>
-          . No person or case is named. To check your own case with EOIR, read{" "}
+          . No person or case is named.
+        </p>{" "}
+        <p className="mt-2 text-base leading-relaxed">
+          To check your own case with EOIR, read{" "}
           <Link href="/guides/check-an-immigration-court-case" className="link">
             how to check an immigration court case
           </Link>

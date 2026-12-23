@@ -30,8 +30,9 @@ export function noticeStep(form: string | null): NoticeStep | null {
   return (Object.keys(STEP_FORMS) as NoticeStep[]).find((k) => (STEP_FORMS[k] as readonly string[]).includes(f)) ?? null;
 }
 
-/** How a notice reads on a road or a timeline: USCIS's own title, and where it came from. */
-export const noticeLabel = (n: Pick<AccountNotice, "title">): string => `${n.title} (from your USCIS account)`;
+/** How a notice reads on a road or a timeline: USCIS's own title, and whose account it came from. */
+export const noticeLabel = (n: Pick<AccountNotice, "title">, client = false): string =>
+  `${n.title} (from ${client ? "the client's" : "your"} USCIS account)`;
 
 /** `noticesMine`'s answer by case id. Anything not in its shape is left out. */
 export function noticesByCase(rows: unknown): ReadonlyMap<string, AccountNotice[]> {
@@ -43,8 +44,11 @@ export function noticesByCase(rows: unknown): ReadonlyMap<string, AccountNotice[
   return out;
 }
 
-/** A case with its account notices beside it (`accountNotices`), for its road and timeline; the case itself without any. */
-export function withAccountNotices<T extends object>(c: T, byCase: ReadonlyMap<string, AccountNotice[]>): T {
+/**
+ * A case with its account notices beside it (`accountNotices`), for its road and timeline; the case itself without any.
+ * `client` marks a case someone manages for another person, so the account is named as the client's.
+ */
+export function withAccountNotices<T extends object>(c: T, byCase: ReadonlyMap<string, AccountNotice[]>, client = false): T {
   const notices = byCase.get(String((c as { _id?: unknown })._id));
-  return notices && notices.length > 0 ? { ...c, accountNotices: notices } : c;
+  return notices && notices.length > 0 ? { ...c, accountNotices: notices, ...(client ? { accountNoticesOfClient: true } : {}) } : c;
 }

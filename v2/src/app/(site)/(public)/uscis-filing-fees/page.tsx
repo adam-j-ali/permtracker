@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
 
+import { SectionNext } from "@/components/board/perm/BoardParts";
 import { PageSection } from "@/components/data/PageSection";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
@@ -123,6 +124,7 @@ export default function UscisFilingFeesPage() {
           {keepWhole(`, Form G-1055, edition ${S.edition}. USCIS can change a fee, so check its page before you pay.`)}
         </p>
       </header>{" "}
+      <SectionNext label="Follow by email" steps={[{ href: "/uscis-case-status", label: "Email me when my receipt's status changes" }]} />{" "}
       <nav aria-label="Fees by kind of form" className="mt-6">
         <ul className="flex flex-wrap gap-2">
           {FEE_GROUPS.map((g) => (

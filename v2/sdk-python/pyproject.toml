@@ -15,6 +15,7 @@ dependencies = []
 
 [project.urls]
 Homepage = "https://permtracker.app/developers"
+Repository = "https://github.com/adam-j-ali/permtracker"
 
 [project.scripts]
 permtracker = "permtracker.cli:main"

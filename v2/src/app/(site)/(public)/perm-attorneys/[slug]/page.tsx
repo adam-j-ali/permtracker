@@ -25,7 +25,7 @@ import { getFAQPageSchema } from "@/lib/structuredData";
 import { EntityAnswers } from "@/components/entities/EmployerAnswers";
 import { notFound, permanentRedirect } from "next/navigation";
 import { firstThatFits, seeCandidates } from "@/lib/describe";
-import { formatDollars, formatInt, formatShareOf } from "@/lib/format";
+import { formatApprovalRate, formatDollars, formatInt, formatShareOf } from "@/lib/format";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import {
@@ -230,7 +230,7 @@ export async function generateMetadata({
   // reading "100.0% approved" over three cases makes, in the one place nobody
   // can see the warning beside it, exactly the claim the page refuses to make.
   const ratePart =
-    reliability.ratePct != null ? `, ${reliability.ratePct.toFixed(1)}% approved` : "";
+    reliability.ratePct != null ? `, ${formatApprovalRate(reliability.ratePct / 100)} approved` : "";
   // The source clause is dropped when the name has already used the space, so
   // a long firm name cannot push the description past what the SERP shows.
   //
@@ -742,7 +742,7 @@ export default async function AttorneyPage({
               body: (
                 <>
                   {reliability.ratePct !== null ? (
-                    <>This firm is at {reliability.ratePct.toFixed(1)}%. </>
+                    <>This firm is at {formatApprovalRate(reliability.ratePct / 100)}. </>
                   ) : null}
                   Across every firm with enough decided cases to carry a rate the
                   median is above 99%, and hundreds have no denials at all.

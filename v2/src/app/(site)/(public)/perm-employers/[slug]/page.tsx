@@ -26,7 +26,7 @@ import { realCities } from "@/lib/facetClean";
 import { notFound, permanentRedirect } from "next/navigation";
 import { firstThatFits, seeCandidates } from "@/lib/describe";
 import { pendingSentence, profileLine, whereTheyStand } from "@/lib/pendingSnippet";
-import { formatDollars, formatInt, formatShareOf } from "@/lib/format";
+import { formatApprovalRate, formatDollars, formatInt, formatShareOf } from "@/lib/format";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { CrumbData } from "@/components/seo/CrumbData";
 import {
@@ -621,7 +621,7 @@ export async function generateMetadata({
   // is the same claim the page refuses to make, made somewhere nobody can see
   // the warning next to it.
   const ratePart =
-    reliability.ratePct != null ? `, ${reliability.ratePct.toFixed(1)}% approved` : "";
+    reliability.ratePct != null ? `, ${formatApprovalRate(reliability.ratePct / 100)} approved` : "";
   // Measured over all 12,240: with the source clause always attached, exactly
   // one name (Verizon's 68-character legal entity) pushed the description to
   // 159 and got cut mid-sentence in the SERP. Dropping the clause when the
