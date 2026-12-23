@@ -3,7 +3,7 @@
 import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
 import type { FiscalYearCounts } from "@/components/groups/FiscalYearsPick";
 import { ChoiceBox } from "@/components/ui/time-frame";
-import { formatInt } from "@/lib/format";
+import { formatApprovalRate, formatInt } from "@/lib/format";
 import { GROUP_FLOOR } from "@/lib/groupFloor";
 import { sumGroupMonths, type GroupMonths } from "@/lib/groupYears";
 import { monthSpanWords } from "@/lib/timeFrame";
@@ -41,7 +41,7 @@ export function GroupMonthsPick({ months, years }: { months: GroupMonths; years:
           <p className="mt-4 border-2 border-border bg-card p-4 text-lg leading-relaxed" aria-live="polite">
           {`${when}, ${cases(counts.certified)} certified${
             year ? `, ${formatInt(year.denied)} denied and ${formatInt(year.withdrawn)} withdrawn` : ` and ${formatInt(counts.denied)} denied`
-          }${share === null ? ". Too few decisions to rate." : `: ${(share * 100).toFixed(1)}% of the certified and denied were certified.`}`}
+          }${share === null ? ". Too few decisions to rate." : `: ${formatApprovalRate(share)} of the certified and denied were certified.`}`}
           {!year && span && span.from < months.from ? ` Months are counted from ${monthSpanWords({ from: months.from, to: months.from }).slice(3)}.` : ""}
         </p>{" "}
         <p className="mt-2 text-sm text-muted-foreground">The lists above go by fiscal year.</p>

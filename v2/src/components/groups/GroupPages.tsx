@@ -21,7 +21,7 @@ import { BusiestByYear } from "@/components/groups/BusiestByYear";
 import { BusiestList } from "@/components/groups/BusiestList";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { countryYears, getGroup, GROUP_PATH, groupYears, listGroups, type GroupKind } from "@/lib/db/groups";
-import { formatInt } from "@/lib/format";
+import { formatApprovalRate, formatInt } from "@/lib/format";
 import { lcaCityByKey, lcaCityBySlug, type LcaCity } from "@/lib/db/lcaCities";
 
 import { CityReference } from "@/components/reference/CityReference";
@@ -203,7 +203,7 @@ export async function GroupIndexPage({ kind }: { kind: GroupKind }) {
                     tip: [
                       r.label,
                       `${formatInt(r.total)} decisions`,
-                      share !== null ? `${(share * 100).toFixed(1)}% approved` : null,
+                      share !== null ? `${formatApprovalRate(share)} approved` : null,
                       r.medianWage ? `Median wage $${formatInt(r.medianWage)}` : null,
                     ]
                       .filter(Boolean)
@@ -228,7 +228,7 @@ export async function GroupIndexPage({ kind }: { kind: GroupKind }) {
                     tip: [
                       r.label,
                       `${formatInt(r.total)} decisions`,
-                      share !== null ? `${(share * 100).toFixed(1)}% approved` : null,
+                      share !== null ? `${formatApprovalRate(share)} approved` : null,
                       r.medianWage ? `Median wage $${formatInt(r.medianWage)}` : null,
                     ]
                       .filter(Boolean)

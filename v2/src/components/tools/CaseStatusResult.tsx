@@ -89,7 +89,7 @@ import type { CaseWageContext, CohortDuration } from "@/lib/db/caseContext";
 import type { CohortMonth } from "@/lib/liveQueue";
 import { cn } from "@/lib/utils";
 import { DOL_CASE_STATUS_URL } from "@/components/queue/SourceNote";
-import { formatInt } from "@/lib/format";
+import { formatApprovalRate, formatInt } from "@/lib/format";
 import { SeenDecision } from "./SeenDecision";
 import { entityHref } from "@/lib/entityPayload";
 import { CURRENT_FIRST_FY } from "@/lib/permEras";
@@ -1386,7 +1386,7 @@ function EmployerRecord({
       : []),
     ...(thin
       ? []
-      : [{ value: `${employer.approvalRate.toFixed(1)}%`, label: "certified" }]),
+      : [{ value: formatApprovalRate(employer.approvalRate / 100), label: "certified" }]),
   ];
 
   return (
@@ -1431,7 +1431,7 @@ function EmployerRecord({
             )
           ) : (
             <>
-              {employer.approvalRate.toFixed(1)}% of {formatInt(employer.decided)}{" "}
+              {formatApprovalRate(employer.approvalRate / 100)} of {formatInt(employer.decided)}{" "}
               decided cases were certified. That describes what DOL did with
               this sponsor&apos;s past filings and carries no claim about this
               one.
