@@ -105,7 +105,9 @@ export function toGoogleCalendarDate(dateStr: string): GoogleCalendarDate {
  */
 function eventLabel(input: CalendarEventInput): string {
   if (input.journalAd) return JOURNAL_AD_DEADLINE_LABEL;
-  return CALENDAR_EVENT_LABELS[input.eventType];
+  const label = CALENDAR_EVENT_LABELS[input.eventType];
+  // An EB-4's petition is the I-360 and an EB-5's the I-526.
+  return input.petitionForm ? label.replace("I-140", input.petitionForm) : label;
 }
 
 /**
