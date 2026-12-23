@@ -9,6 +9,7 @@
  * (6.0:1), black on the complete green (9.8:1). A family case's I-130: white
  * on the orange (5.2:1).
  */
+import { ownKindTag } from "@convex/lib/road/caseRoadView";
 import {
   MegaphoneIcon,
   MoneyIcon,
@@ -131,13 +132,20 @@ export const STAGE_VISUALS: Record<CaseStatus, StageVisual> = {
 export const PERM_PATH: readonly CaseStatus[] = ["pwd", "recruitment", "eta9089", "i140"];
 
 /**
- * The visual a case's tab or chip shows: its PERM stage for a green card case, or for an H-1B or H-2 case its kind in
- * ink (not a stage colour: it has no PERM stage), a closed one keeping the closed visual.
+ * The visual a case's tab or chip shows: its stage for a green card case, or its kind in ink (not a stage colour) for a
+ * case with no such stage: an H-1B or H-2 case, and a road with no I-485 (ownKindTag). A closed case keeps the closed
+ * visual, and a complete one of those roads the complete visual.
  */
-export function caseStageVisual(c: { caseStatus: CaseStatus; caseType?: CaseType | null }): StageVisual {
+export function caseStageVisual(c: {
+  caseStatus: CaseStatus;
+  caseType?: CaseType | null;
+  caseBasis?: unknown;
+  i485FilingDate?: string | null;
+}): StageVisual {
   const kind = caseTypeOf({ caseType: c.caseType ?? undefined });
-  if (kind === "green-card" || c.caseStatus === "closed") return STAGE_VISUALS[c.caseStatus];
-  const label = CASE_TYPE_LABELS[kind];
+  if (c.caseStatus === "closed") return STAGE_VISUALS[c.caseStatus];
+  const label = kind !== "green-card" ? CASE_TYPE_LABELS[kind] : c.caseStatus === "complete" ? null : ownKindTag(c);
+  if (label === null) return STAGE_VISUALS[c.caseStatus];
   return {
     label,
     code: label,

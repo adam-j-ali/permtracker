@@ -32,6 +32,7 @@ import { LcaClosedNote } from "./LcaClosedNote";
 import { h1bDeniedOn } from "@convex/lib/perm/workVisa";
 import { PublicNumber } from "./PublicNumber";
 import { fmtISODate } from "./case-detail-utils";
+import { CardEditLink } from "./CardEditLink";
 import { cn } from "@/lib/utils";
 
 type Field = WorkVisaTextField | "h1bRecapturedDays" | PremiumStartField;
@@ -213,9 +214,9 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
       </section>{" "}
       <PremiumNote caseData={visaCase as Record<string, unknown>} startOpen={premiumOpen} className="object p-4 sm:p-6" />{" "}
       {requests.length > 0 ? (
-        <Link href={buildEditUrl(caseId, kind === "h1b" ? "h1bFilingDate" : "h2PetitionFilingDate")} className="detail-card-link" title="Edit in case form">
+        <CardEditLink href={buildEditUrl(caseId, kind === "h1b" ? "h1bFilingDate" : "h2PetitionFilingDate")} label="Edit the I-129 requests for evidence">
           <ResponseEntryGrid type="RFE" form="I-129" subtitle="USCIS" entries={[...requests]} emptyDescription="" />
-        </Link>
+        </CardEditLink>
       ) : null}{requests.length > 0 ? " " : null}
       {children}{children ? " " : null}
       <section aria-labelledby="work-visa-holds" className="object p-4 sm:p-6">

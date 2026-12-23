@@ -235,6 +235,9 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
       employerName: c.employerName,
       ...(c.roadName ? { roadName: c.roadName } : {}),
       positionTitle: c.positionTitle,
+      ...(c.caseType ? { caseType: c.caseType } : {}),
+      ...(c.caseBasis ? { caseBasis: c.caseBasis } : {}),
+      ...(c.i485FilingDate ? { i485FilingDate: c.i485FilingDate } : {}),
       caseStatus: c.caseStatus,
       progressStatus: c.progressStatus,
       createdAt: index, // Not available in calendar query, use index as stable fallback for sorting

@@ -1,7 +1,7 @@
 "use client";
 
 import { safeFormatDistanceToNow } from "@/lib/utils/date";
-import { STAGE_VISUALS } from "@/components/status/stage-visuals";
+import { STAGE_VISUALS, caseStageVisual } from "@/components/status/stage-visuals";
 import type { RecentActivityItem } from "@convex/lib/dashboardTypes";
 import { WidgetRow } from "./widget-primitives";
 import { caseTitle } from "@convex/lib/caseLabel";
@@ -15,7 +15,7 @@ const GENERIC_ACTION = "Updated";
  * its stage and DOL's word, and when.
  */
 export default function RecentActivityCard({ activity }: { activity: RecentActivityItem }) {
-  const stage = STAGE_VISUALS[activity.caseStatus]?.label;
+  const stage = STAGE_VISUALS[activity.caseStatus] ? caseStageVisual(activity).label : undefined;
   const dol = activity.liveStatus ? `DOL: ${activity.liveStatus}` : null;
   const what = activity.action === GENERIC_ACTION ? null : activity.action;
   return (

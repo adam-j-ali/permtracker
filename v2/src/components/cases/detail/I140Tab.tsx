@@ -1,7 +1,6 @@
 "use client";
 
 import { ToneBadge } from "@/components/ui/badge";
-import Link from "next/link";
 import { ClockIcon, ShieldIcon } from "@phosphor-icons/react";
 import { buildEditUrl, buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import type { CaseDetailData } from "./case-detail-types";
@@ -14,6 +13,7 @@ import { officialTimeFor, type EstimateCaseDates } from "@/lib/caseStepEstimates
 import { formatAsOf } from "@/lib/dolFormat";
 import { PremiumNote } from "./PremiumNote";
 import { PublicNumber } from "./PublicNumber";
+import { CardEditLink } from "./CardEditLink";
 import { BULLETIN_CATEGORIES_HREF, receiptPageHref } from "@/lib/cases/publicLinks";
 import { casePriorityDate, needsLaborCertification, petitionFormOf, prioritySourceWords, rfeEntriesOn } from "@/lib/perm";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -83,7 +83,7 @@ export function I140Tab({ caseData }: I140TabProps) {
       ) : null}{" "}
 
       {/* RFE Section */}
-      <Link href={buildEditSectionUrl(caseData._id, "i140")} className="detail-card-link" title="Edit in case form">
+      <CardEditLink href={buildEditSectionUrl(caseData._id, "i140")} label="Edit the I-140 requests for evidence">
         <ResponseEntryGrid
           type="RFE"
           form={form}
@@ -92,7 +92,7 @@ export function I140Tab({ caseData }: I140TabProps) {
           emptyIcon={<ShieldIcon className="h-8 w-8" />}
           emptyDescription={`Entries will appear here if USCIS issues a request during ${form} review.`}
         />
-      </Link>
+      </CardEditLink>
     </div>
   );
 }
@@ -111,7 +111,7 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
   const certified = needsLaborCertification(caseData);
   return (
     <div>
-      <Link href={buildEditUrl(caseData._id, "i140FilingDate")} className="detail-card-link" title="Edit in case form">
+      <CardEditLink href={buildEditUrl(caseData._id, "i140FilingDate")} label={`Edit the ${form} petition`}>
         <div className="detail-card">
           <div className="detail-card-head ch-i140">
             <h2 className="flex items-center gap-1.5">
@@ -215,7 +215,7 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
             </div>
           )}
         </div>
-      </Link>
+      </CardEditLink>
       {/* 8 CFR 204.5(e), as USCIS's Policy Manual words it (Volume 6, Part E, Chapter 8; read Dec 22 2026). Outside the
           card's own link, so the two never nest. */}
       {isApproved && form === "I-140" ? (

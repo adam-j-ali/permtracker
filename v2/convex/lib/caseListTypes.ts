@@ -3,6 +3,7 @@
  * TypeScript type definitions for case list functionality.
  */
 
+import type { CaseBasis } from "./perm/greenCard";
 import type { FilingInHand } from "./filingInHand";
 import type { Id } from "../_generated/dataModel";
 import type { CaseStatus, ProgressStatus } from "./dashboardTypes";
@@ -260,6 +261,9 @@ export interface CaseCardData {
   readonly dates: CaseCardDates;
   /** The petition's own form where it isn't the I-140 (an EB-4's I-360, an EB-5's I-526). */
   readonly petitionForm?: PetitionForm;
+  /** What the tag needs to name a road with no I-485 (caseStageVisual). */
+  readonly caseBasis?: CaseBasis;
+  readonly i485FilingDate?: string;
   // Closed case fields
   readonly closedReason?: ClosedReason;
   readonly closedAt?: string; // ISO date string (YYYY-MM-DD)
@@ -316,6 +320,8 @@ export function createCaseCardData(params: {
   i140FilingDate?: string;
   i140ApprovalDate?: string;
   petitionForm?: PetitionForm;
+  caseBasis?: CaseBasis;
+  i485FilingDate?: string;
   // Closed case fields
   closedReason?: ClosedReason;
   closedAt?: string;
@@ -354,6 +360,8 @@ export function createCaseCardData(params: {
     notes: params.notes,
     searchNumbers: params.searchNumbers,
     ...(params.petitionForm && params.petitionForm !== "I-140" ? { petitionForm: params.petitionForm } : {}),
+    ...(params.caseBasis ? { caseBasis: params.caseBasis } : {}),
+    ...(params.i485FilingDate ? { i485FilingDate: params.i485FilingDate } : {}),
     dates: {
       // PWD
       pwdFiled: params.pwdFilingDate,

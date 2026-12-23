@@ -61,6 +61,7 @@ import { CaseReceiptsCard } from "./CaseReceiptsCard";
 import { ClientTravelBanNote } from "./TravelBanNote";
 import { CaseTimelineShare } from "./CaseTimelineShare";
 import { CourtHearingsCard } from "./CourtHearingsCard";
+import { CardEditLink } from "./CardEditLink";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 
 interface GreenCardTabProps {
@@ -441,7 +442,7 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
       {(["I-130", "I-129F", "I-485", ...PERMIT_RFE_FORMS] as const).map((form) => {
         const entries = rfeEntriesOn(caseData.rfeEntries, form);
         return entries.length > 0 ? (
-          <Link key={form} href={buildEditSectionUrl(caseData._id, form === "I-130" || form === "I-129F" ? "i130" : "greenCard")} className="detail-card-link" title="Edit in case form">
+          <CardEditLink key={form} href={buildEditSectionUrl(caseData._id, form === "I-130" || form === "I-129F" ? "i130" : "greenCard")} label={`Edit the ${form} requests for evidence`}>
             <ResponseEntryGrid
               type="RFE"
               form={form}
@@ -450,7 +451,7 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
               emptyIcon={<ShieldIcon className="h-8 w-8" />}
               emptyDescription={`Entries will appear here if USCIS issues a request during ${form} review.`}
             />
-          </Link>
+          </CardEditLink>
         ) : null;
       })}
 

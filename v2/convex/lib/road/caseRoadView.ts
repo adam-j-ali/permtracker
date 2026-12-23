@@ -5,7 +5,7 @@
  * case); where the case stands is the case's own computed stage (caseStatus), never worked out again here. Pure, and
  * under convex/lib so the server reads the same road the pages draw; src/lib/caseRoadView.ts re-exports it.
  */
-import { bulletinCategoryOf, caseRoadShown, chargeabilityOf, greenCardPathOf, isEbCategory, petitionFormOf, workPermitOnAsylum, type CaseRoad } from "../perm/greenCard";
+import { bulletinCategoryOf, caseRoadShown, chargeabilityOf, greenCardPathOf, hasNoGreenCard, isEbCategory, petitionFormOf, workPermitOnAsylum, type CaseRoad } from "../perm/greenCard";
 import { casePriorityDate } from "../perm/calculators/priorityDate";
 import { noticeLabel, noticeStep, type AccountNotice } from "../../../src/lib/uscis/accountNotices";
 import { USCIS_STATUS_GROUPS } from "../../../src/lib/uscis/statusGroups";
@@ -1250,4 +1250,14 @@ export function ownRoadShortName(caseBasis: unknown): string | null {
   if (caseBasis === "h4") return "H-4 work permit";
   if (caseBasis === "k1") return "K-1";
   return null;
+}
+
+/**
+ * The word a case's tag says in place of a green card stage: its own kind for a road with no green card at its end,
+ * and for an asylum case with no I-485 filed yet. Null where the stage is the right word.
+ */
+export function ownKindTag(c: { caseBasis?: unknown; i485FilingDate?: string | null }): string | null {
+  if (!hasNoGreenCard(c) && !(c.caseBasis === "asylum" && !c.i485FilingDate)) return null;
+  const name = ownRoadShortName(c.caseBasis) ?? greenCardKindName(c.caseBasis);
+  return name.charAt(0).toUpperCase() + name.slice(1);
 }

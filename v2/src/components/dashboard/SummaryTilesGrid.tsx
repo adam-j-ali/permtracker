@@ -97,6 +97,7 @@ function SummaryTilesGridContent() {
     i485: summary.i485 || none,
     consular: summary.consular || none,
     workVisa: summary.workVisa || none,
+    otherKinds: summary.otherKinds || none,
   };
 
   const total =
@@ -109,7 +110,8 @@ function SummaryTilesGridContent() {
     data.consular.count +
     data.complete.count +
     data.closed.count +
-    data.workVisa.count;
+    data.workVisa.count +
+    data.otherKinds.count;
 
   const stage = (key: "pwd" | "recruitment" | "eta9089" | "i140" | "i130" | "i485" | "consular"): Cell => ({
     key,
@@ -141,6 +143,10 @@ function SummaryTilesGridContent() {
             href: "/cases?kind=work-visa",
           },
         ]
+      : []),
+    // Cases with no I-485 (DACA, TPS, K-1 and the rest): one tile. The case list has no filter for them.
+    ...(data.otherKinds.count > 0
+      ? [{ key: "otherKinds", label: "Other cases", dot: "bg-foreground", count: data.otherKinds.count, note: data.otherKinds.subtext || undefined, href: "/cases" }]
       : []),
     {
       key: "complete",
