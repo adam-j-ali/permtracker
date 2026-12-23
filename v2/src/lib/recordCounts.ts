@@ -158,7 +158,9 @@ export function deriveRecordCounts(docs: RecordDocs): RecordFigure[] {
     out.push({
       href: "/tools/i485-queue-position",
       value: inv.total,
-      label: "Employment-based I-485s pending at USCIS",
+      // USCIS's list by country and category, a different report from the monthly total the home page leads with
+      // (officialHeadlines.ts): one label on both read as one figure given twice.
+      label: "Employment-based I-485s in USCIS's list by country and category",
       asOf: inv.asOf.slice(0, 10),
       asOfKind: "asOf",
     });

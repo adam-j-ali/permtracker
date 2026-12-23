@@ -45,7 +45,7 @@ describe("deriveRecordCounts", () => {
     ]);
     expect(figures.map((f) => f.label).slice(5)).toEqual([
       "USCIS receipts checked in our daily sample",
-      "Employment-based I-485s pending at USCIS",
+      "Employment-based I-485s in USCIS's list by country and category",
       "USCIS offices with I-485 counts",
       "Consulates with State's interview figures",
       "Green card timelines people reported",
