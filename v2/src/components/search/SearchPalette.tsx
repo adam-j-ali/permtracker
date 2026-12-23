@@ -37,6 +37,7 @@ import { staticIndex } from "@/lib/search/siteIndex";
 import { useArticles } from "@/lib/search/articleList";
 import { useCities } from "@/lib/search/cityList";
 import { useConsulates } from "@/lib/search/consulateList";
+import { shapedPage } from "@/lib/search/shapedPage";
 import { rankGroups, type RankGroup, type Rankable } from "@/lib/search/paletteRank";
 import { questionFor, readsAsQuestion, TYPED_QUESTIONS, type TypedQuestion } from "@/lib/search/questions";
 import { socTitleLabel, useSocTitles } from "@/lib/search/socTitleList";
@@ -486,6 +487,12 @@ export function SearchPalette({
       { heading: "Articles", rows: articleRows, priority: PRIORITY.articles },
     ];
     const matched = rankGroups(ranked, groups);
+    // A line that names a page by its shape (a month's bulletin, one category's cutoff) opens with that page.
+    const shaped = shapedPage(ranked, new Date(), cityRows);
+    if (shaped) {
+      const row: PaletteRow = { kind: "words", id: `shaped ${shaped.href}`, href: shaped.href, label: shaped.label, name: shaped.label };
+      return [{ heading: "Answered here", rows: [row] }, ...matched];
+    }
     if (!answered) return matched;
     const answer = { heading: "Answered here", rows: [answered] };
     return readsAsQuestion(ranked) ? [answer, ...matched] : [...matched, answer];

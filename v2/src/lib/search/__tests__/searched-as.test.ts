@@ -1,0 +1,68 @@
+/**
+ * The plain words people type for a page open that page first. A new public page adds its words here and to
+ * searchedAs.ts (or, for an address worked out from the words, to shapedPage.ts).
+ */
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+import { rankGroups } from "@/lib/search/paletteRank";
+import { questionFor, readsAsQuestion, TYPED_QUESTIONS } from "@/lib/search/questions";
+import { SEARCHED_AS } from "@/lib/search/searchedAs";
+import { shapedPage } from "@/lib/search/shapedPage";
+import { staticIndex } from "@/lib/search/siteIndex";
+
+const NOW = new Date("2026-12-23T17:00:00Z");
+const CITIES = [{ label: "Austin, TX", href: "/perm-cities/austin-tx" }];
+const PAGES = staticIndex().map((e) => ({ ...e, name: e.label }));
+const QUESTIONS = TYPED_QUESTIONS.map((q) => ({ href: q.page, name: q.question }));
+
+/** The palette's first row for a line, from what it holds before any list or lookup arrives. */
+function first(line: string): string | undefined {
+  const shaped = shapedPage(line, NOW, CITIES);
+  if (shaped) return shaped.href;
+  const asked = questionFor(line, NOW);
+  if (asked && readsAsQuestion(line)) return asked.page;
+  return rankGroups<{ href: string; name: string }>(line, [
+    { heading: "Pages", rows: PAGES, priority: 4 },
+    { heading: "Questions", rows: QUESTIONS, priority: 1 },
+  ])[0]?.rows[0]?.href;
+}
+
+const SHAPED: readonly [string, string][] = [
+  ["january 2027 visa bulletin", "/visa-bulletin/2027-01"],
+  ["visa bulletin march 2019", "/visa-bulletin/2019-03"],
+  ["june 2031 visa bulletin", "/visa-bulletin"],
+  ["perm filed march 10 2025", "/perm-queue/2025-03/10"],
+  ["pwd march 2025", "/pwd-cases/2025-03"],
+  ["pwd processing time march 2025", "/pwd-cases/2025-03"],
+  ["pwd march 2031", "/pwd-cases"],
+  ["eb2 india priority date", "/visa-bulletin/categories/eb2-india"],
+  ["eb-3 china cutoff", "/visa-bulletin/categories/eb3-china"],
+  ["eb2 priority date", "/visa-bulletin/categories"],
+  ["india perm approvals", "/perm-countries/india"],
+  ["south korea perm cases", "/perm-countries/south-korea"],
+  ["perm employers in austin", "/perm-cities/austin-tx"],
+  ["perm rfi issued what happens", "/perm-rfi-audit/rfi-issued"],
+  ["software perm approvals", "/perm-industries"],
+  ["ioe receipt block approvals", "/uscis-receipt-blocks"],
+  ["receipt numbers near mine", "/uscis-receipt-blocks"],
+  ["chennai consulate 221g interview wait", "/consular-posts/chennai"],
+];
+
+describe("the words people type open their page first", () => {
+  const plain = Object.entries(SEARCHED_AS).flatMap(([href, lines]) => lines.map((l) => [l, href] as const));
+
+  it.each(plain)("%s", (line, href) => {
+    expect(first(line)).toBe(href);
+  });
+
+  it.each(SHAPED)("%s", (line, href) => {
+    expect(first(line)).toBe(href);
+  });
+
+  it("an unknown city or country opens no page of its own", () => {
+    expect(shapedPage("perm employers in nowhere", NOW, CITIES)).toBeNull();
+    expect(shapedPage("narnia perm approvals", NOW, CITIES)).toBeNull();
+  });
+});
