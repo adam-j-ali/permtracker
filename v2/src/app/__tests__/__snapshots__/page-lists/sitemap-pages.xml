@@ -200,6 +200,7 @@
 <url><loc>https://permtracker.app/compare</loc><lastmod>at /compare</lastmod><image:image><image:loc>https://permtracker.app/og/compare.jpg</image:loc></image:image></url>
 <url><loc>https://permtracker.app/compare/permupdate</loc><lastmod>at /compare/[tracker]</lastmod></url>
 <url><loc>https://permtracker.app/compare/perm-timeline</loc><lastmod>at /compare/[tracker]</lastmod></url>
+<url><loc>https://permtracker.app/compare/permtimeline-org</loc><lastmod>at /compare/[tracker]</lastmod></url>
 <url><loc>https://permtracker.app/compare/permtrack</loc><lastmod>at /compare/[tracker]</lastmod></url>
 <url><loc>https://permtracker.app/compare/immilane</loc><lastmod>at /compare/[tracker]</lastmod></url>
 <url><loc>https://permtracker.app/compare/permqueue</loc><lastmod>at /compare/[tracker]</lastmod></url>
@@ -230,6 +231,9 @@
 <url><loc>https://permtracker.app/compare/1point3acres</loc><lastmod>at /compare/[tracker]</lastmod></url>
 <url><loc>https://permtracker.app/compare/micaso</loc><lastmod>at /compare/[tracker]</lastmod></url>
 <url><loc>https://permtracker.app/compare/migrausa</loc><lastmod>at /compare/[tracker]</lastmod></url>
+<url><loc>https://permtracker.app/compare/optpulse</loc><lastmod>at /compare/[tracker]</lastmod></url>
+<url><loc>https://permtracker.app/compare/visalytics</loc><lastmod>at /compare/[tracker]</lastmod></url>
+<url><loc>https://permtracker.app/compare/mandamus</loc><lastmod>at /compare/[tracker]</lastmod></url>
 <url><loc>https://permtracker.app/visa-bulletin</loc><lastmod>at /visa-bulletin</lastmod><image:image><image:loc>https://permtracker.app/og/visa-bulletin.jpg</image:loc></image:image></url>
 <url><loc>https://permtracker.app/visa-bulletin/2026-11</loc><lastmod>bulletin month</lastmod></url>
 <url><loc>https://permtracker.app/visa-bulletin/2026-12</loc><lastmod>bulletin newest</lastmod></url>

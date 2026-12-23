@@ -252,5 +252,9 @@ export const HOME_SHOTS: Record<string, HomeShot> = {
 
 /** A tracker with no picture, and why: it has a store page and no website of its own to open. */
 export const NO_HOME_PAGE: Record<string, string> = {
+  "permtimeline-org": "We haven't taken a picture of its homepage yet.",
+  "optpulse": "We haven't taken a picture of its homepage yet.",
+  "visalytics": "We haven't taken a picture of its homepage yet.",
+  "mandamus": "We haven't taken a picture of its homepage yet.",
   "uscis-status-tracker": "Its App Store listing names no website of its own.",
 };
