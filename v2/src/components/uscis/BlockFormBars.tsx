@@ -1,5 +1,6 @@
 import { keepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
+import { formatShareOf } from "@convex/lib/format";
 import { BLOCK_MIX_GROUPS, type BlockForm, type SampleGroup } from "@/lib/uscisSample";
 
 /**
@@ -29,7 +30,7 @@ export function BlockFormBars({ forms, block, exact }: { forms: BlockForm[]; blo
                   <div className="flex items-baseline justify-between gap-3 text-base">
                     <span>{g.label}</span>{" "}
                     <span className="whitespace-nowrap tabular-nums">
-                      <strong>{Math.round(share * 100)}%</strong> <span className="text-muted-foreground">({formatInt(count)})</span>
+                      <strong>{formatShareOf(count, f.counted)}</strong> <span className="text-muted-foreground">({formatInt(count)})</span>
                     </span>
                   </div>{" "}
                   <div aria-hidden="true" className="mt-1 h-3 border border-input bg-card">
