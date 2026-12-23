@@ -453,6 +453,19 @@ describe("the server's alert feeds", () => {
     expect(idle.status, "nothing watched, nothing to check").toBe("ok");
   });
 
+  it("says how long receipt alerts took after the checker read a change", () => {
+    const lines = (receiptLag: { alerts: number; medianMs: number; longestMs: number } | null) =>
+      convexSections(
+        facts({ feeds: { blockDayAt: null, receiptResultsAt: NOW - HOUR, receiptsWatched: 5, receiptLag } }),
+        RESEND_SEND_ONLY,
+        NOW,
+      ).find((x) => x.key === "feeds")!.lines;
+    expect(lines({ alerts: 12, medianMs: 90_000, longestMs: 3 * HOUR })[1]).toBe(
+      "Receipt alerts this week went out a median of 2 minutes after we read the change, 180 minutes at the longest (12 alerts)",
+    );
+    expect(lines(null)).toHaveLength(1);
+  });
+
   it("asks for a look once more than 1,500 receipts are watched, before the cap refuses anyone", () => {
     const at = (receiptsWatched: number) =>
       convexSections(facts({ feeds: { blockDayAt: NOW - HOUR, receiptResultsAt: NOW - HOUR, receiptsWatched } }), RESEND_SEND_ONLY, NOW).find(

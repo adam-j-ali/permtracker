@@ -18,7 +18,7 @@ import { formatInt } from "./format";
 import { SITE_URL } from "./links";
 import { WATCHED_RECEIPTS_CAP, WATCHED_RECEIPTS_LOOK } from "./uscisWatch";
 import { emailDailyLimit } from "./emailAllowance";
-import { MS_PER_DAY, checkedLabel } from "./time";
+import { MS_PER_DAY, MS_PER_MINUTE, checkedLabel } from "./time";
 import { MONTH_ABBR } from "./months";
 import { resetVerdict, type ResetCounts } from "./resetOutcomes";
 
@@ -168,7 +168,7 @@ export interface Facts {
    * When the server last posted what block and receipt alerts read: the newest day of block moves stored (a new day
    * comes with each day's first sample load), and the USCIS receipt checker's last results. Absent in older reports.
    */
-  feeds?: { blockDayAt: number | null; receiptResultsAt: number | null; receiptsWatched: number; passes?: PassRow[] };
+  feeds?: { blockDayAt: number | null; receiptResultsAt: number | null; receiptsWatched: number; receiptLag?: ReceiptLag | null; passes?: PassRow[] };
   /** Browser notifications and Telegram messages since yesterday (convex/channelSends.ts); absent in older reports. */
   channels?: Array<{ day: string; channel: "push" | "telegram"; sent: number; failed: number; closed: number; held: number }>;
   /** Confirmations waiting in convex/confirmationQueue.ts (absent in older callers). */
@@ -298,6 +298,16 @@ export function feedSection(f: Facts, now: number): ReportSection | null {
       stale.push(`the receipt checker quiet ${hours(now - feeds.receiptResultsAt)}`);
     }
   }
+  if (feeds.receiptLag) {
+    const { alerts, medianMs, longestMs } = feeds.receiptLag;
+    const minutes = (ms: number) => {
+      const n = Math.round(ms / MS_PER_MINUTE);
+      return `${n} minute${n === 1 ? "" : "s"}`;
+    };
+    lines.push(
+      `Receipt alerts this week went out a median of ${minutes(medianMs)} after we read the change, ${minutes(longestMs)} at the longest (${alerts} alert${alerts === 1 ? "" : "s"})`,
+    );
+  }
   const late = latePasses(feeds.passes ?? [], now);
   return {
     key: "feeds",
@@ -306,6 +316,13 @@ export function feedSection(f: Facts, now: number): ReportSection | null {
     summary: late.length + stale.length > 0 ? [...late, ...stale].join("; ") : "both posted on time",
     lines,
   };
+}
+
+/** The week's receipt alerts: how long after the checker read each change its email went. */
+export interface ReceiptLag {
+  alerts: number;
+  medianMs: number;
+  longestMs: number;
 }
 
 export interface ResendDay {
