@@ -13,6 +13,7 @@ import { notFound } from "next/navigation";
 import { api } from "@convex/_generated/api";
 import { followableMonths, isMonthForm, MONTH_FORMS } from "@convex/lib/monthAlerts";
 import { longDate, monthYear } from "@convex/lib/months";
+import { I130CategoryNote } from "@/components/uscis/I130Categories";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -104,6 +105,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
           <KeepWhole>{pace ? `${monthYear(pace.month)}, by the day on USCIS's own notice.` : "By the day on USCIS's own notice."}</KeepWhole>
         </p>
       </header>{" "}
+      {form === "I-130" ? <I130CategoryNote className="mt-4" /> : null}{" "}
       {pace ? (
         <MonthAnswer pace={pace} official={official} />
       ) : (

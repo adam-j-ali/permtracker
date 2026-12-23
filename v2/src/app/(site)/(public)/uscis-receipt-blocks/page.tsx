@@ -19,6 +19,7 @@
  * number shows here (the Privacy Policy, "Our sample of USCIS cases": each block's own page lists its checked numbers).
  */
 
+import { I130CategoryNote } from "@/components/uscis/I130Categories";
 import { LinePicture } from "@/components/tools/LinePicture";
 import { CsvLink } from "@/components/ui/csv-link";
 import type { Metadata } from "next";
@@ -251,6 +252,7 @@ export default async function UscisReceiptBlocksPage() {
                     <ReachedMonthCard key={r.form} form={r.form} name={r.name} reached={r.reached} next={r.next} blocks={r.blocks} />
                   ))}
                 </div>{" "}
+                <I130CategoryNote className="mt-3" />{" "}
                 {monthFollows.some((f) => f.months.length > 0) ? (
                   <MonthFollowForm forms={monthFollows} source="uscis-receipt-blocks" className="mt-6 border-2 border-border bg-card p-5" />
                 ) : null}{" "}

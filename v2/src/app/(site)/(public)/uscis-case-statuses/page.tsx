@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { I130CategoryNote } from "@/components/uscis/I130Categories";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
@@ -133,6 +134,7 @@ export default async function UscisCaseStatusesPage() {
             </KeepWhole>
           </p>{" "}
           <StatusPath steps={i130Road} label="The I-130's usual road, step by step" />{" "}
+          <I130CategoryNote className="mt-3" />{" "}
           <p className="mt-3 text-base">
             <Link href="/uscis-processing-times/i-130" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"I-130 processing time"}</KeepWhole>
