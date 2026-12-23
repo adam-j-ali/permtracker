@@ -339,7 +339,7 @@ describe("deleted cases' copies", () => {
   });
 });
 
-describe("eraseDeletedWords", () => {
+describe("eraseLoggedWords", () => {
   const val = (field: string, oldValue: string) => ({ field, oldValue });
   async function seeded() {
     const t = createTestContext();
@@ -351,8 +351,11 @@ describe("eraseDeletedWords", () => {
       await row("notifications", "delete", "n2", [val("type", '"system"'), val("isRead", "false")]);
       await row("conversations", "delete", "c1", [val("title", '"First words"'), val("summary", '"S"'), val("createdAt", "1")]);
       await row("jobDescriptionTemplates", "delete", "j1", [val("name", '"N"'), val("description", '"D"'), val("usageCount", "2")]);
-      // Not a deletion, and not one of the three tables: neither is touched.
-      await row("jobDescriptionTemplates", "create", "j2", [{ field: "name", newValue: '"Kept"' }]);
+      // A template's making holds its words too; a notification's or another table's row is never touched.
+      await row("jobDescriptionTemplates", "create", "j2", [{ field: "name", newValue: '"N2"' }, { field: "usageCount", newValue: "0" }]);
+      // Logged since by the field's name alone: it holds no word.
+      await row("jobDescriptionTemplates", "update", "j3", [{ field: "description" }]);
+      await row("notifications", "create", "n3", [{ field: "title", newValue: '"Kept"' }]);
       await row("cases", "delete", "k1", [val("title", '"Kept"')]);
     });
     const rows = () => t.run(async (ctx) => await ctx.db.query("auditLogs").collect());
@@ -362,24 +365,26 @@ describe("eraseDeletedWords", () => {
   it("counts the rows and changes nothing when only asked to count, or when the count isn't the one approved", async () => {
     const { t, rows } = await seeded();
     const before = await rows();
-    const counted = { rows: 3, erased: 0, byTable: { notifications: 1, conversations: 1, jobDescriptionTemplates: 1 } };
-    expect(await t.mutation(internal.retention.eraseDeletedWords, {})).toEqual(counted);
-    await expect(t.mutation(internal.retention.eraseDeletedWords, { approvedRows: 4 })).rejects.toThrow("3 rows hold words, 4 were approved");
+    const counted = { rows: 4, erased: 0, byTable: { notifications: 1, conversations: 1, jobDescriptionTemplates: 2 } };
+    expect(await t.mutation(internal.retention.eraseLoggedWords, {})).toEqual(counted);
+    await expect(t.mutation(internal.retention.eraseLoggedWords, { approvedRows: 5 })).rejects.toThrow("4 rows hold words, 5 were approved");
     expect(await rows()).toEqual(before);
   });
 
   it("takes the words out of those rows, keeps every other fact and row, and finds none the second time", async () => {
     const { t, rows } = await seeded();
-    expect(await t.mutation(internal.retention.eraseDeletedWords, { approvedRows: 3 })).toMatchObject({ rows: 3, erased: 3 });
+    expect(await t.mutation(internal.retention.eraseLoggedWords, { approvedRows: 4 })).toMatchObject({ rows: 4, erased: 4 });
     const after = await rows();
-    expect(after).toHaveLength(6);
+    expect(after).toHaveLength(8);
     const of = (id: string) => after.find((r) => r.documentId === id)!.changes;
-    expect(of("n1")).toEqual([val("isRead", "true")]);
+    expect(of("n1")).toEqual([{ field: "title" }, { field: "message" }, val("isRead", "true")]);
     expect(of("n2")).toEqual([val("type", '"system"'), val("isRead", "false")]);
-    expect(of("c1")).toEqual([val("createdAt", "1")]);
-    expect(of("j1")).toEqual([val("usageCount", "2")]);
-    expect(of("j2")).toEqual([{ field: "name", newValue: '"Kept"' }]);
+    expect(of("c1")).toEqual([{ field: "title" }, { field: "summary" }, val("createdAt", "1")]);
+    expect(of("j1")).toEqual([{ field: "name" }, { field: "description" }, val("usageCount", "2")]);
+    expect(of("j2")).toEqual([{ field: "name" }, { field: "usageCount", newValue: "0" }]);
+    expect(of("j3")).toEqual([{ field: "description" }]);
+    expect(of("n3")).toEqual([{ field: "title", newValue: '"Kept"' }]);
     expect(of("k1")).toEqual([val("title", '"Kept"')]);
-    expect(await t.mutation(internal.retention.eraseDeletedWords, {})).toMatchObject({ rows: 0 });
+    expect(await t.mutation(internal.retention.eraseLoggedWords, {})).toMatchObject({ rows: 0 });
   });
 });
