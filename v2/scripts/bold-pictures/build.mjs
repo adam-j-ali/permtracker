@@ -62,11 +62,13 @@ function date() {
   const x = 26;
   const [ex, ey] = at([x, 9, 9]).map(num);
   const step = (dx) => at([dx, 0, 0]).map(num).join(" ");
+  // room above for the flag at the far end of its run
+  reach([x - 42, 9, 48]);
   return (
     s +
-    `<g data-spot-slide="${step(-51)};${step(27)}"><ellipse cx="${ex}" cy="${ey}" rx="8" ry="4.4" fill="${WHITE}" stroke="${INK}" stroke-width="1.6"/>` +
-    line([[x, 9, 9], [x, 9, 54]], 3.4) +
-    poly([[x, 9, 54], [x - 26, 9, 54], [x - 19, 9, 45.5], [x - 26, 9, 37], [x, 9, 37]], LIME) +
+    `<g data-spot-slide="${step(-42)};${step(27)}"><ellipse cx="${ex}" cy="${ey}" rx="8" ry="4.4" fill="${WHITE}" stroke="${INK}" stroke-width="1.6"/>` +
+    line([[x, 9, 9], [x, 9, 48]], 3.4) +
+    poly([[x, 9, 48], [x - 24, 9, 48], [x - 17.5, 9, 40.5], [x - 24, 9, 33], [x, 9, 33]], LIME) +
     "</g>"
   );
 }
