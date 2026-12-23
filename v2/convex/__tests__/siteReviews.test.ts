@@ -8,11 +8,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestContext } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
-import { DECLINED_KEEP_MS, GLOBAL_PER_DAY, IP_LIMIT, NOTE_KEEP_MS, NOTE_WINDOW_MS, THANKS } from "../siteReviews";
+import { DECLINED_KEEP_MS, EDIT_LIMIT, GLOBAL_PER_DAY, IP_LIMIT, NOTE_KEEP_MS, NOTE_WINDOW_MS, THANKS } from "../siteReviews";
 import { sealEmail } from "../lib/sealedEmail";
 import { DECLINE_NOTE_MAX } from "../lib/siteReview";
+import * as reviewEdit from "../lib/reviewEdit";
 import { buildDefaultProfile } from "../lib/userDefaults";
 import { INSIDER_REVIEW_IDS } from "../../src/lib/reviews/senjaParse";
+
+// The switch as a value the tests can set; it's off in the code until its policy line ships.
+vi.mock("../lib/reviewEdit", () => ({ REVIEW_EDIT_OPEN: false }));
+const setEdit = (on: boolean) => {
+  (reviewEdit as { REVIEW_EDIT_OPEN: boolean }).REVIEW_EDIT_OPEN = on;
+};
 
 type T = ReturnType<typeof createTestContext>;
 
@@ -356,6 +363,89 @@ describe("keeping nothing longer than needed", () => {
     expect(c?.text).toBe("Shown review.");
     const admin = await adminAuth(t);
     await expect(admin.mutation(api.siteReviews.approve, { id: old })).rejects.toThrow(/deleted/);
+  });
+});
+
+describe("changing the words of a review already sent", () => {
+  type Sent = { reviewId: string; editToken?: string };
+  const send = async (t: T, body: Record<string, unknown> = REVIEW) => (await (await post(t, body)).json()) as Sent;
+  const edit = (t: T, sent: Partial<Sent>, text?: unknown) =>
+    post(t, { reviewId: sent.reviewId, editToken: sent.editToken, ...(text === undefined ? {} : { text }) }, "203.0.113.7", "/review/edit");
+  const publicText = async (t: T) => (await t.query(api.siteReviews.listPublished, {})).map((r) => r.text);
+  beforeEach(() => setEdit(true));
+  afterEach(() => setEdit(false));
+
+  it("hands out no token and changes nothing while the switch is off", async () => {
+    const t = createTestContext();
+    const sent = await send(t);
+    setEdit(false);
+    expect((await edit(t, sent, "New words.")).status).toBe(409);
+    expect((await send(t, { ...REVIEW, text: "Another." })).editToken).toBeUndefined();
+    expect((await rows(t)).map((r) => r.text)).toEqual([REVIEW.text, "Another."]);
+  });
+
+  it("changes a waiting review in place, and it goes on waiting", async () => {
+    const t = createTestContext();
+    const sent = await send(t);
+    expect(JSON.stringify(await rows(t))).not.toContain(sent.editToken!);
+    expect((await edit(t, sent, "Better words.")).status).toBe(200);
+    expect((await rows(t))[0]).toMatchObject({ text: "Better words.", status: "pending" });
+    // An approval of the words read before the change is refused, so nothing unread goes up.
+    const admin = await adminAuth(t);
+    await expect(admin.mutation(api.siteReviews.approve, { id: (await rows(t))[0]!._id, text: REVIEW.text })).rejects.toThrow(/changed the words/);
+    expect(await publicText(t)).toEqual([]);
+  });
+
+  it("keeps the approved words shown until the new ones are approved, and never shows words turned down", async () => {
+    const t = createTestContext();
+    const admin = await adminAuth(t);
+    const sent = await send(t);
+    const id = (await rows(t))[0]!._id;
+    await admin.mutation(api.siteReviews.approve, { id });
+    expect((await edit(t, sent, "It stopped working for me.")).status).toBe(200);
+    expect(await publicText(t)).toEqual([REVIEW.text]);
+    const { waiting, decided } = await admin.query(api.siteReviews.listForAdmin, {});
+    expect(waiting.map((r) => r.edit?.text)).toEqual(["It stopped working for me."]);
+    expect(decided).toHaveLength(0);
+    const read = waiting[0]!.edit!.at;
+    // Changed again after it was read: that approval is refused.
+    await t.run((ctx) => ctx.db.patch(id, { editAt: read + 5, editText: "Unread words." }));
+    await expect(admin.mutation(api.siteReviews.approveEdit, { id, at: read })).rejects.toThrow(/changed the words/);
+    expect(await publicText(t)).toEqual([REVIEW.text]);
+    await admin.mutation(api.siteReviews.declineEdit, { id, at: read + 5, reason: "personal" });
+    expect(await publicText(t)).toEqual([REVIEW.text]);
+    expect((await rows(t))[0]).not.toHaveProperty("editText");
+    expect((await edit(t, sent, "Third words.")).status).toBe(200);
+    await admin.mutation(api.siteReviews.approveEdit, { id, at: (await rows(t))[0]!.editAt! });
+    expect(await publicText(t)).toEqual(["Third words."]);
+  });
+
+  it("opens only with the review's own token, refuses links and a declined review, and limits one review's changes", async () => {
+    const t = createTestContext();
+    const mine = await send(t);
+    const theirs = await send(t, { ...REVIEW, name: "Sam", text: "Theirs." });
+    expect(await (await edit(t, mine)).json()).toEqual({ ok: true, review: { rating: 4, text: REVIEW.text, shown: false, waiting: true } });
+    expect((await edit(t, { reviewId: mine.reviewId, editToken: theirs.editToken })).status).toBe(404);
+    expect((await edit(t, { reviewId: mine.reviewId, editToken: theirs.editToken }, "Taken over.")).status).toBe(409);
+    expect((await edit(t, { reviewId: mine.reviewId }, "No token.")).status).toBe(400);
+    expect((await edit(t, mine, "Buy at www.example.com")).status).toBe(400);
+    for (let i = 0; i < EDIT_LIMIT.limit; i++) expect((await edit(t, mine, `Version ${i}.`)).status).toBe(200);
+    expect((await edit(t, mine, "One too many.")).status).toBe(429);
+    const admin = await adminAuth(t);
+    const other = (await rows(t)).find((r) => r.text === "Theirs.")!;
+    await admin.mutation(api.siteReviews.decline, { id: other._id, reason: "spam" });
+    expect((await edit(t, theirs, "Back again.")).status).toBe(409);
+  });
+
+  it("gives no key on a double send with nothing written: two people can send the same stars and first name", async () => {
+    const t = createTestContext();
+    const bare = { ...REVIEW, text: "" };
+    expect((await send(t, bare)).editToken).toBeDefined();
+    expect((await send(t, bare)).editToken).toBeUndefined();
+    const written = await send(t);
+    const again = await send(t);
+    expect(again.reviewId).toBe(written.reviewId);
+    expect((await edit(t, again, "From the retry.")).status).toBe(200);
   });
 });
 

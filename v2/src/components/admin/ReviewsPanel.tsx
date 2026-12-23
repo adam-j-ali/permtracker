@@ -87,6 +87,8 @@ function ReviewCard({ r }: { r: Row }) {
   const remove = useMutation(api.siteReviews.remove);
   const decline = useMutation(api.siteReviews.decline);
   const merge = useMutation(api.siteReviews.merge);
+  const approveEdit = useMutation(api.siteReviews.approveEdit);
+  const declineEdit = useMutation(api.siteReviews.declineEdit);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const run = async (fn: () => Promise<unknown>) => {
@@ -118,7 +120,7 @@ function ReviewCard({ r }: { r: Row }) {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="font-heading text-lg font-bold">{`${r.name}, ${r.rating} of 5`}</span>{" "}
         <span className="text-sm font-bold">
-          {r.insider ? "Insider: never shown" : r.status === "pending" ? "Waiting" : shown ? "Shown on the site" : "Declined"}
+          {r.insider ? "Insider: never shown" : r.status === "pending" ? "Waiting" : r.edit ? "Shown, with new words waiting" : shown ? "Shown on the site" : "Declined"}
         </span>
       </div>{" "}
       {r.scrubbed ? (
@@ -128,6 +130,32 @@ function ReviewCard({ r }: { r: Row }) {
       ) : (
         <p className="mt-2 text-sm text-muted-foreground">A rating with no words.</p>
       )}{" "}
+      {r.edit ? (
+        <div className="mt-3 border-2 border-dashed border-border p-3">
+          <p className="text-sm font-bold">{`New words from the reviewer, ${when(r.edit.at)}`}</p>{" "}
+          <p className="mt-1 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{r.edit.text || "None: they took their words out and left the stars."}</p>{" "}
+          <p className="mt-2 text-sm">The words above stay on the site until you decide. Turn new words down only for one of these reasons, never for being less kind.</p>{" "}
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" data-act="approve-edit" disabled={busy} onClick={(e) => act(e.currentTarget, () => approveEdit({ id, at: r.edit!.at }))} className={`${BTN} bg-primary text-primary-foreground`}>
+              Show the new words
+            </button>{" "}
+            {REASONS.map((x) =>
+              x.id === "duplicate" || x.id === "other" ? null : (
+                <button
+                  key={x.id}
+                  type="button"
+                  data-act="decline-edit"
+                  disabled={busy}
+                  onClick={(e) => act(e.currentTarget, () => declineEdit({ id, at: r.edit!.at, reason: x.id as "spam" | "abusive" | "personal" | "unrelated" }))}
+                  className={`${BTN} bg-background`}
+                >
+                  {`Turn down: ${x.label}`}
+                </button>
+              ),
+            )}
+          </div>
+        </div>
+      ) : null}{" "}
       {r.privateNote ? (
         <div className="mt-3 border-2 border-dashed border-border p-3">
           <p className="text-sm font-bold">Private note from the reviewer (never shown, and deleted after 90 days)</p>{" "}
@@ -199,7 +227,7 @@ function ReviewCard({ r }: { r: Row }) {
       {r.insider ? null : (
         <div className="mt-3 flex flex-wrap gap-2">
           {r.status !== "approved" && !r.scrubbed ? (
-            <button type="button" data-act="approve" disabled={busy} onClick={(e) => act(e.currentTarget, () => approve({ id }))} className={`${BTN} bg-primary text-primary-foreground`}>
+            <button type="button" data-act="approve" disabled={busy} onClick={(e) => act(e.currentTarget, () => approve({ id, text: r.text }))} className={`${BTN} bg-primary text-primary-foreground`}>
               Approve and show
             </button>
           ) : null}{" "}

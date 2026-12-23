@@ -35,6 +35,7 @@ import { createLogger } from "./lib/logging";
 import { sendOwnerMail } from "./lib/ownerMail";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { DECLINE_NOTE_MAX } from "./lib/siteReview";
+import { REVIEW_EDIT_OPEN } from "./lib/reviewEdit";
 import { NOTE_KEYS_KEPT } from "./lib/reviewNoteKey";
 import { REVIEW_LINK_TTL_MS, sealEmail } from "./lib/sealedEmail";
 import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from "./lib/time";
@@ -58,6 +59,8 @@ export const NOTE_UP_TO = 3;
 export const NOTE_WINDOW_MS = 2 * MS_PER_HOUR;
 /** A private note is deleted this long after it was written, whatever became of the review. */
 export const NOTE_KEEP_MS = 90 * MS_PER_DAY;
+/** How often one review's words can be changed. */
+export const EDIT_LIMIT = { limit: 5, windowMs: MS_PER_HOUR };
 /** The owner's "reviews are waiting" email: at most one a day. */
 const NOTICE_LIMIT = { limit: 1, windowMs: MS_PER_DAY };
 /**
@@ -107,6 +110,8 @@ export const submit = internalMutation({
     linkEmail: v.optional(v.string()),
     /** The key of the note token the route made for this browser (convex/lib/reviewNoteKey.ts); never the token. */
     noteKey: v.optional(v.string()),
+    /** The key that lets this browser change the words later; sent by the route only while REVIEW_EDIT_OPEN. */
+    editKey: v.optional(v.string()),
     /** Where the review was asked for (the form link's `from=`), checked by the route. */
     via: v.optional(reviewViaValidator),
   },
@@ -118,6 +123,8 @@ export const submit = internalMutation({
     reviewId: v.optional(v.string()),
     /** The note key was stored: the route hands this browser its token (only for NOTE_UP_TO stars or fewer). */
     noteAllowed: v.optional(v.boolean()),
+    /** The edit key was stored: the route hands this browser its token. */
+    editAllowed: v.optional(v.boolean()),
   }),
   handler: async (ctx, args) => {
     const now = Date.now();
@@ -140,12 +147,16 @@ export const submit = internalMutation({
         row.text === args.text
       ) {
         log.info("duplicate review ignored", { rating: args.rating });
-        // The browser may only have this reply (the first was dropped), so its token works too.
+        // The browser may only have this reply (the first was dropped), so its token works too. Only the same words
+        // prove it's the same sender: two people can send the same stars and first name with nothing written.
+        const editAllowed = args.editKey !== undefined && args.text !== "";
+        if (editAllowed) await ctx.db.patch(row._id, { editKeys: [...(row.editKeys ?? []), args.editKey!].slice(-NOTE_KEYS_KEPT) });
+        const edits = editAllowed ? { editAllowed } : {};
         if (takesNote && row.privateNote === undefined) {
           await ctx.db.patch(row._id, { noteKeys: [...(row.noteKeys ?? []), args.noteKey!].slice(-NOTE_KEYS_KEPT) });
-          return { ok: true, message: THANKS, reviewId: row._id, noteAllowed: true };
+          return { ok: true, message: THANKS, reviewId: row._id, noteAllowed: true, ...edits };
         }
-        return { ok: true, message: THANKS, reviewId: row._id };
+        return { ok: true, message: THANKS, reviewId: row._id, ...edits };
       }
       today += 1;
       if (today >= GLOBAL_PER_DAY) {
@@ -179,12 +190,13 @@ export const submit = internalMutation({
       ...(args.unchecked ? { unchecked: true } : {}),
       ...(viaLink ? { viaLink: true } : {}),
       ...(takesNote ? { noteKeys: [args.noteKey!] } : {}),
+      ...(args.editKey ? { editKeys: [args.editKey] } : {}),
     });
     log.info("review stored, waiting for the owner", { rating: args.rating, hasText: args.text.length > 0, quick: args.quick, viaLink });
     if (raterKey) await supersedeRatings(ctx, raterKey, reviewId);
     await noteWaiting(ctx);
     await tellLowScore(ctx, args.rating, { review: reviewId });
-    return { ok: true, message: THANKS, reviewId, ...(takesNote ? { noteAllowed: true } : {}) };
+    return { ok: true, message: THANKS, reviewId, ...(takesNote ? { noteAllowed: true } : {}), ...(args.editKey ? { editAllowed: true } : {}) };
   },
 });
 
@@ -217,6 +229,68 @@ export const addNote = internalMutation({
     await tellLowScore(ctx, row.rating, { review: row._id });
     log.info("private note added to a review", { rating: row.rating, length: note.length });
     return { ok: true, message: "Thank you. Only we read this." };
+  },
+});
+
+const CANT_EDIT = "This review can't be changed here any more. Write to support@permtracker.app instead.";
+
+/** The review a browser's own edit key opens, while its words can still change; null for anything else. */
+async function editable(ctx: QueryCtx, reviewId: string, editKey: string): Promise<Doc<"siteReviews"> | null> {
+  if (!REVIEW_EDIT_OPEN) return null;
+  const id = ctx.db.normalizeId("siteReviews", reviewId);
+  const row = id ? await ctx.db.get(id) : null;
+  if (!row || row.source !== "site" || !(row.editKeys ?? []).includes(editKey)) return null;
+  // A declined review stays decided: changing it would put it back in the queue without end.
+  return row.status === "declined" ? null : row;
+}
+
+/** A review's own words, for the browser that sent it: the newest it wrote, and whether they wait to be read. */
+export const readMine = internalQuery({
+  args: { reviewId: v.string(), editKey: v.string() },
+  returns: v.union(v.null(), v.object({ rating: v.number(), text: v.string(), shown: v.boolean(), waiting: v.boolean() })),
+  handler: async (ctx, { reviewId, editKey }) => {
+    const row = await editable(ctx, reviewId, editKey);
+    if (!row) return null;
+    return {
+      rating: row.rating,
+      text: row.editText ?? row.text,
+      shown: isShown(row),
+      waiting: row.status === "pending" || row.editText !== undefined,
+    };
+  },
+});
+
+/**
+ * Change the words of a review already sent, with the token its own browser was given. A review still waiting takes
+ * the new words and goes on waiting. One already shown keeps its approved words on the site, and the new ones wait
+ * beside them for the owner (`approveEdit`, `declineEdit`). The stars and the name don't change. The route has
+ * already checked and tidied the words (checkReview).
+ */
+export const editWords = internalMutation({
+  args: { reviewId: v.string(), text: v.string(), editKey: v.string() },
+  returns: v.object({ ok: v.boolean(), message: v.string(), throttled: v.optional(v.boolean()) }),
+  handler: async (ctx, { reviewId, text, editKey }) => {
+    const row = await editable(ctx, reviewId, editKey);
+    if (!row) {
+      log.warn("review edit refused: no such review, not its key, or already declined");
+      return { ok: false, message: CANT_EDIT };
+    }
+    const shown = row.status === "approved";
+    const saved = shown ? "Thank you. Your new words will show once we've read them. Until then the ones you wrote before stay." : THANKS;
+    if ((row.editText ?? row.text) === text) return { ok: true, message: saved };
+    const limit = await checkAndRecordRateLimit(ctx, row._id, "site_review_edit", EDIT_LIMIT);
+    if (!limit.allowed) return { ok: false, throttled: true, message: "That's a few changes in a row. Please try again in an hour." };
+    if (!shown) {
+      await ctx.db.patch(row._id, { text });
+    } else if (text === row.text) {
+      // Back to the words already shown: nothing is left to read.
+      await ctx.db.patch(row._id, { editText: undefined, editAt: undefined });
+    } else {
+      await ctx.db.patch(row._id, { editText: text, editAt: Date.now() });
+    }
+    log.info("review words changed, waiting for the owner", { shown, hasText: text.length > 0 });
+    if (!shown || text !== row.text) await noteWaiting(ctx);
+    return { ok: true, message: text === row.text ? "Your review stays as it was." : saved };
   },
 });
 
@@ -619,6 +693,8 @@ const adminReview = v.object({
    * perhaps the same person on another browser. The owner decides with Merge; nothing is joined on a guess.
    */
   maybeSameAs: v.optional(v.object({ id: v.id("siteReviews"), rating: v.number(), createdAt: v.number(), minutes: v.number() })),
+  /** New words for a shown review, waiting to be read; the approved ones stay in `text` until then. */
+  edit: v.optional(v.object({ text: v.string(), at: v.number() })),
   createdAt: v.number(),
   reviewedAt: v.optional(v.number()),
 });
@@ -658,28 +734,37 @@ export const listForAdmin = query({
         // A rating whose reader later chose to leave their address off has none to show.
         ...(rating?.email && rating.caseNumber ? { rater: { email: rating.email, caseNumber: rating.caseNumber } } : {}),
         scrubbed: r.scrubbedAt !== undefined,
+        ...(r.editText !== undefined && r.editAt !== undefined ? { edit: { text: r.editText, at: r.editAt } } : {}),
         createdAt: r.createdAt,
         ...(r.reviewedAt !== undefined ? { reviewedAt: r.reviewedAt } : {}),
         ...(r.source === "site" ? await samePerson(ctx, r) : {}),
       };
     };
     // A rating replaced by the same person's written review is shown on that review, not as a second entry.
-    const waiting = (
-      await ctx.db
-        .query("siteReviews")
-        .withIndex("by_status_created", (q) => q.eq("status", "pending"))
-        .take(ADMIN_READ)
-    ).filter((r) => r.supersededBy === undefined);
+    const waiting = [
+      ...(
+        await ctx.db
+          .query("siteReviews")
+          .withIndex("by_status_created", (q) => q.eq("status", "pending"))
+          .take(ADMIN_READ)
+      ).filter((r) => r.supersededBy === undefined),
+      ...(await waitingEdits(ctx)),
+    ];
     const decided = [
       ...(await ctx.db.query("siteReviews").withIndex("by_status_created", (q) => q.eq("status", "approved")).order("desc").take(ADMIN_READ)),
       ...(await ctx.db.query("siteReviews").withIndex("by_status_created", (q) => q.eq("status", "declined")).order("desc").take(ADMIN_READ)),
-    ].sort((a, b) => b.createdAt - a.createdAt);
+    ]
+      .filter((r) => r.editText === undefined)
+      .sort((a, b) => b.createdAt - a.createdAt);
     return {
       waiting: await Promise.all(waiting.map(shape)),
       decided: await Promise.all(decided.slice(0, ADMIN_READ).map(shape)),
     };
   },
 });
+
+/** Shown reviews whose new words wait to be read, oldest first. */
+const waitingEdits = (ctx: QueryCtx) => ctx.db.query("siteReviews").withIndex("by_edit_at", (q) => q.gt("editAt", 0)).take(ADMIN_READ);
 
 /** How close in time a rating and a written review with no address must be for the admin page to ask. */
 export const SAME_PERSON_WINDOW_MS = 3 * 60 * 60 * 1000;
@@ -730,14 +815,51 @@ export const merge = mutation({
   },
 });
 
-/** Show a review on /reviews and the homepage. SECURITY: requireAdmin. */
-export const approve = mutation({
-  args: { id: v.id("siteReviews") },
+const CHANGED = "The reviewer changed the words just now. Read the new ones first.";
+
+/** Show a shown review's new words in place of the old. `at` is the edit that was read. SECURITY: requireAdmin. */
+export const approveEdit = mutation({
+  args: { id: v.id("siteReviews"), at: v.number() },
   returns: v.null(),
-  handler: async (ctx, { id }) => {
+  handler: async (ctx, { id, at }) => {
+    await requireAdmin(ctx);
+    const row = await ctx.db.get(id);
+    if (!row || row.editText === undefined) throw new ConvexError("Those new words are no longer waiting.");
+    if (row.editAt !== at) throw new ConvexError(CHANGED);
+    await ctx.db.patch(id, { text: row.editText, editText: undefined, editAt: undefined, reviewedAt: Date.now() });
+    log.info("review's new words approved", { rating: row.rating });
+    await ctx.scheduler.runAfter(0, internal.siteReviews.refreshPages, {});
+    return null;
+  },
+});
+
+/**
+ * Keep a shown review's approved words and drop the new ones, for one of the reasons 16 CFR 465.7(b) allows, never
+ * for turning less kind. The reason is logged; the new words aren't kept. SECURITY: requireAdmin.
+ */
+export const declineEdit = mutation({
+  args: { id: v.id("siteReviews"), at: v.number(), reason: v.union(v.literal("spam"), v.literal("abusive"), v.literal("personal"), v.literal("unrelated")) },
+  returns: v.null(),
+  handler: async (ctx, { id, at, reason }) => {
+    await requireAdmin(ctx);
+    const row = await ctx.db.get(id);
+    if (!row || row.editText === undefined) throw new ConvexError("Those new words are no longer waiting.");
+    if (row.editAt !== at) throw new ConvexError(CHANGED);
+    await ctx.db.patch(id, { editText: undefined, editAt: undefined });
+    log.info("review's new words declined", { rating: row.rating, reason });
+    return null;
+  },
+});
+
+/** Show a review on /reviews and the homepage. `text` is the words that were read. SECURITY: requireAdmin. */
+export const approve = mutation({
+  args: { id: v.id("siteReviews"), text: v.optional(v.string()) },
+  returns: v.null(),
+  handler: async (ctx, { id, text }) => {
     await requireAdmin(ctx);
     const row = await ctx.db.get(id);
     if (!row) throw new Error("That review no longer exists.");
+    if (text !== undefined && text !== row.text) throw new ConvexError(CHANGED);
     if (row.scrubbedAt !== undefined) throw new Error("That review's words were deleted after it was declined, so it can't be shown.");
     await ctx.db.patch(id, { status: "approved", reviewedAt: Date.now(), declineReason: undefined, declineNote: undefined });
     if (!isShown(row) && isShown({ status: "approved", insider: row.insider })) await adjustTally(ctx, row.rating, 1);
@@ -772,7 +894,7 @@ export const decline = mutation({
       log.info("decline reason changed", { reason });
       return null;
     }
-    await ctx.db.patch(id, { status: "declined", reviewedAt: Date.now(), declineReason: reason, declineNote: words });
+    await ctx.db.patch(id, { status: "declined", reviewedAt: Date.now(), declineReason: reason, declineNote: words, editText: undefined, editAt: undefined });
     if (isShown(row)) await adjustTally(ctx, row.rating, -1);
     if (row.source === "site") await releaseRatings(ctx, row);
     log.info("review declined", { rating: row.rating, reason });
@@ -840,7 +962,10 @@ export const waitingCount = internalQuery({
       .withIndex("by_status_created", (q) => q.eq("status", "pending"))
       .take(ADMIN_READ);
     // A rating replaced by the same person's written review isn't a second thing to read.
-    return rows.filter((r) => r.supersededBy === undefined).map((r) => ({ name: r.name, rating: r.rating, text: r.text }));
+    return [
+      ...rows.filter((r) => r.supersededBy === undefined).map((r) => ({ name: r.name, rating: r.rating, text: r.text })),
+      ...(await waitingEdits(ctx)).map((r) => ({ name: `${r.name} (new words)`, rating: r.rating, text: r.editText ?? "" })),
+    ];
   },
 });
 

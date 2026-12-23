@@ -181,7 +181,10 @@ export const facts = internalQuery({
     const firmWaiting = await waitingForReview(ctx, 50);
     const reviewsWaiting = (
       await ctx.db.query("siteReviews").withIndex("by_status_created", (q) => q.eq("status", "pending")).take(50)
-    ).filter((r) => r.insider !== true);
+    )
+      // A shown review whose reviewer sent new words waits too, from the day they came.
+      .concat((await ctx.db.query("siteReviews").withIndex("by_edit_at", (q) => q.gt("editAt", 0)).take(50)).map((r) => ({ ...r, createdAt: r.editAt ?? r.createdAt })))
+      .filter((r) => r.insider !== true);
 
     const timelinesWaiting = [
       ...(await ctx.db.query("communityTimelines").withIndex("by_status_created", (q) => q.eq("status", "pending")).take(50)).map((r) => ({
