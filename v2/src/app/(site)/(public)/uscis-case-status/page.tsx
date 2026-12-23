@@ -237,7 +237,9 @@ export default async function UscisCaseStatusPage({
       <div className="mt-8 border-2 border-border bg-tint p-5 shadow-hard sm:p-6">
         <UscisReceiptForm defaultValue={typed} live={enabled} />
       </div>{" "}
-      {receipt ? null : <UscisStatusAlso />}
+      {receipt ? null : <UscisStatusAlso />}{" "}
+      {/* With nothing typed, the example picture comes next, so a first visitor sees what a receipt brings. */}
+      {receipt ? null : <TimelinePictureLink className="mt-10" />}
 
       {malformed ? (
         <p className="mt-6 flex items-start gap-2 border-2 border-data-warn bg-data-warn/8 px-4 py-3 text-base leading-relaxed text-soft">
@@ -423,7 +425,7 @@ export default async function UscisCaseStatusPage({
         </Fold>
       </FoldList>
 
-      <TimelinePictureLink className="mt-14" />{" "}
+      {receipt ? <TimelinePictureLink className="mt-14" /> : null}{" "}
       <p className="mt-6 text-base">
         Choosing an app to follow a receipt? <Link href="/compare/uscis-apps" className={link}>See the USCIS case tracker apps compared</Link>.
       </p>
