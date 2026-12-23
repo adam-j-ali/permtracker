@@ -37,6 +37,7 @@ import { MonthFold } from "@/components/content/MonthFold";
 import { ReconsiderationNow } from "@/components/content/ReconsiderationNow";
 import { RfiJourneyNow } from "@/components/content/RfiJourneyNow";
 import { DolNow } from "@/components/content/DolNow";
+import { LastPermFiling } from "@/components/content/LastPermFiling";
 import { CaseChecksNow } from "@/components/content/CaseChecksNow";
 import { RecruitmentNow } from "@/components/content/RecruitmentNow";
 import { BulletinReleaseNow } from "@/components/content/BulletinReleaseNow";
@@ -217,6 +218,7 @@ export const mdxComponents: MDXComponents = {
   OnHoldNow,
   // DOL's queue month and average, dated, so no article types a figure that ages.
   DolNow,
+  LastPermFiling,
   // When the server re-checks undecided cases, from the list its timers are held to.
   CaseChecksNow,
   // How far ahead of filing employers start, from DOL's record (live).
