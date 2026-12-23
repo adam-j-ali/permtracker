@@ -216,6 +216,7 @@ import type * as lib_emailedEstimate from "../lib/emailedEstimate.js";
 import type * as lib_entityKey from "../lib/entityKey.js";
 import type * as lib_errorRecording from "../lib/errorRecording.js";
 import type * as lib_estimateScore from "../lib/estimateScore.js";
+import type * as lib_estimateTotals from "../lib/estimateTotals.js";
 import type * as lib_expiringToken from "../lib/expiringToken.js";
 import type * as lib_extensionIds from "../lib/extensionIds.js";
 import type * as lib_extensionLink from "../lib/extensionLink.js";
@@ -778,6 +779,7 @@ declare const fullApi: ApiFromModules<{
   "lib/entityKey": typeof lib_entityKey;
   "lib/errorRecording": typeof lib_errorRecording;
   "lib/estimateScore": typeof lib_estimateScore;
+  "lib/estimateTotals": typeof lib_estimateTotals;
   "lib/expiringToken": typeof lib_expiringToken;
   "lib/extensionIds": typeof lib_extensionIds;
   "lib/extensionLink": typeof lib_extensionLink;

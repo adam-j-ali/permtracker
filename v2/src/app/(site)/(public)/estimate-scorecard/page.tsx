@@ -27,6 +27,7 @@ import { HORIZONS, PWD_BEFORE_FIX, TOO_EARLY, tooEarly, withoutPace, type Cell }
 import { EARLIER_VERSION_OF, RETIRED_METHODS, readMethods, readOurs, readWithoutPace } from "@/lib/scorecard/verdict";
 import { printedRangeCheck } from "@/lib/rangeCoverage";
 import { otherEstimateRows } from "@/lib/scorecard/otherEstimates";
+import { UscisEstimateGrades } from "@/components/scorecard/UscisEstimateGrades";
 import { EstimateChecksList } from "@/components/scorecard/EstimateChecksList";
 import { getEstimateChecks } from "@/lib/db/estimateChecks";
 import { getEstimatorBacktest, getScorecardSummary } from "@/lib/db/predictions";
@@ -35,6 +36,8 @@ import { getScorecard } from "@/lib/db/scorecard";
 import { getSweepCoverage } from "@/lib/db/sweepCoverage";
 import { withSocialCard } from "@/lib/socialCard";
 import { formatInt, formatWholeShare } from "@/lib/format";
+import { api } from "@convex/_generated/api";
+import { queryStatic } from "@/lib/convexStatic";
 import { softFail } from "@/lib/softRead";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -167,13 +170,14 @@ const UNGRADED: readonly { name: string; href: string; why: string }[] = [
 ];
 
 export default async function EstimateScorecardPage() {
-  const [rows, sweep, sample, backtest, checks, everyCheck] = await Promise.all([
+  const [rows, sweep, sample, backtest, checks, everyCheck, uscisTotals] = await Promise.all([
     getScorecard(),
     getSweepCoverage().catch(softFail("estimate-scorecard/page.getSweepCoverage", null)),
     getScorecardSummary().catch(softFail("estimate-scorecard/page.getScorecardSummary", null)),
     getEstimatorBacktest().catch(softFail("estimate-scorecard/page.getEstimatorBacktest", null)),
     getSeasonalCheck().catch(softFail("estimate-scorecard/page.getSeasonalCheck", null)),
     getEstimateChecks().catch(softFail("estimate-scorecard/page.getEstimateChecks", [])),
+    queryStatic(api.estimateRecords.uscisTotals, {}, revalidate).catch(softFail("estimate-scorecard/page.uscisTotals", null)),
   ]);
   const today = easternDay();
   const asOf = sweep?.finishedOn ?? null;
@@ -502,6 +506,8 @@ export default async function EstimateScorecardPage() {
           ) : null}
         </FinePrint>
       </section>
+
+      <UscisEstimateGrades totals={uscisTotals} />
 
       <section aria-labelledby="ungraded-h" className="mt-12">
         <h2 id="ungraded-h" className="font-heading text-2xl font-bold sm:text-3xl">Estimates we don&apos;t grade yet</h2>{" "}

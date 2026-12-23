@@ -65,6 +65,29 @@ function rfesFor(entries: unknown, step: string): unknown[] {
   });
 }
 
+/**
+ * Whether the step met something its estimate never dated, from the week it was shown to `until` (the decision's day,
+ * or today on a step still waiting).
+ */
+export function metException(shown: EstimateShown, c: Record<string, unknown>, until: string): boolean {
+  const perm = shown.step === "perm";
+  const during = (v: unknown) => {
+    const d = day(v);
+    return d !== null && d >= shown.week && d <= until;
+  };
+  // DOL's status reads CERTIFIED or DENIED by the time a decision is on the case, so the audit letter's own day says it.
+  const audit = perm && (during(c.eta9089AuditDate) || (typeof c.liveStatus === "string" && /audit/i.test(c.liveStatus)));
+  // Certified after a denial: the day is the end of a reconsideration or an appeal, which the estimate never dated.
+  const reversed = perm && day(c.eta9089CertificationDate) !== null && during(c.eta9089DenialDate);
+  return (
+    audit ||
+    reversed ||
+    (shown.step === "i485" && during(c.i485TransferDate)) ||
+    (perm && metAfter(c.rfiEntries, shown.week, until)) ||
+    metAfter(rfesFor(c.rfeEntries, shown.step), shown.week, until)
+  );
+}
+
 /** A shown estimate against the case as it stands: its score once the step is decided, else null. */
 export function scoreEstimate(shown: EstimateShown, c: Record<string, unknown>): EstimateScore | null {
   const fields = DECIDED_BY[shown.step];
@@ -74,20 +97,5 @@ export function scoreEstimate(shown: EstimateShown, c: Record<string, unknown>):
   if (!decidedOn || decidedOn < shown.week) return null;
   const outcome = decidedOn < shown.from ? "early" : decidedOn > shown.to ? "late" : "inside";
   const missDays = outcome === "early" ? daysBetween(decidedOn, shown.from) : outcome === "late" ? daysBetween(shown.to, decidedOn) : 0;
-  const perm = shown.step === "perm";
-  const during = (v: unknown) => {
-    const d = day(v);
-    return d !== null && d >= shown.week && d <= decidedOn;
-  };
-  // DOL's status reads CERTIFIED or DENIED by the time a decision is on the case, so the audit letter's own day says it.
-  const audit = perm && (during(c.eta9089AuditDate) || (typeof c.liveStatus === "string" && /audit/i.test(c.liveStatus)));
-  // Certified after a denial: the day is the end of a reconsideration or an appeal, which the estimate never dated.
-  const reversed = perm && day(c.eta9089CertificationDate) !== null && during(c.eta9089DenialDate);
-  const exception =
-    audit ||
-    reversed ||
-    (shown.step === "i485" && during(c.i485TransferDate)) ||
-    (perm && metAfter(c.rfiEntries, shown.week, decidedOn)) ||
-    metAfter(rfesFor(c.rfeEntries, shown.step), shown.week, decidedOn);
-  return { outcome, missDays, exception, decidedOn };
+  return { outcome, missDays, exception: metException(shown, c, decidedOn), decidedOn };
 }
