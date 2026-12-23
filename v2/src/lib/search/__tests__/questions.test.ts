@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { MONTH_FORMS } from "@convex/lib/monthAlerts";
 
+import questionMap from "../../../../scripts/data/question_map.json";
 import { questionFor, questionsByStep, readsAsQuestion, TYPED_QUESTIONS } from "../questions";
 
 /**
@@ -14,6 +15,26 @@ import { questionFor, questionsByStep, readsAsQuestion, TYPED_QUESTIONS } from "
  * words, a plain search never does, and every guide section named still exists.
  */
 const id = (line: string) => questionFor(line)?.id ?? null;
+
+describe("the top list", () => {
+  const base = (page: string) => page.split("#")[0];
+  // One asks for the reader's own date and the other for the wait now, so they keep two pages.
+  const twoPages = "When will my PERM case be decided?";
+
+  it.each(questionMap.questions.filter((q) => q.question !== twoPages).map((q) => [q.question, q.page]))("%s opens %s", (question, page) => {
+    expect(base(questionFor(question)?.page ?? "")).toBe(base(page));
+  });
+
+  it("sends an NVC interview question to the consulate page", () => {
+    expect(id("When will NVC schedule my interview after the DS-260?")).toBe("visa-interview");
+  });
+
+  it("sends an I-140 time question to the I-140 page, and a premium or NIW one to its own", () => {
+    expect(questionFor("How long does USCIS take with the I-140?")?.page).toBe("/uscis-processing-times/i-140");
+    expect(id("How long does premium processing take for an I-140?")).toBe("premium-days");
+    expect(id("How long does an NIW take?")).toBe("niw-wait");
+  });
+});
 
 describe("questionFor", () => {
   it("holds each question once", () => {
