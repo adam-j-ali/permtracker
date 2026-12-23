@@ -23,6 +23,7 @@ vi.mock("../../../../../extension/src/typedReceipt", () => ({
 vi.mock("@/lib/db/client", () => ({ exec: vi.fn(), rows: vi.fn(), one: vi.fn() }));
 vi.mock("@/lib/api/reads", () => ({ readCase: (...a: unknown[]) => readCase(...a) }));
 vi.mock("@/lib/db/uscisSample", () => ({
+  getSamplePremium: async () => null,
   getReceiptLastStatus: async (r: string) => {
     sampleReads(r);
     // A read that fails: the database couldn't be reached.
@@ -98,6 +99,7 @@ import { POST as receipt } from "../receipt/route";
 import { GET as caseLookup } from "../case/route";
 import { GET as bulletin } from "../bulletin/route";
 import { GET as court } from "../court/route";
+import { GET as figures } from "../figures/route";
 
 const TOKEN = `pt_ext_${"a".repeat(40)}`;
 const EXT = "chrome-extension://abcdefghijklmnopabcdefghijklmnop";
@@ -278,6 +280,17 @@ describe("the keyless lookups", () => {
     expect(state.status).toBe(404);
     expect(((await state.json()) as { error: { message: string } }).error.message).toContain("Miami, Florida; Orlando, Florida");
     expect((await ask("")).status).toBe(400);
+  });
+});
+
+describe("GET /api/extension/figures", () => {
+  it("answers a premium clock in the bot's words with its page, and refuses a kind it doesn't know", async () => {
+    const res = await figures(req("https://permtracker.app/api/extension/figures?kind=premium&q=I-140"));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { data: { lines: string[] }; meta: { url: string } };
+    expect(body.data.lines.join(" ")).toContain("15 business days");
+    expect(body.meta.url).toBe("https://permtracker.app/premium-processing");
+    expect((await figures(req("https://permtracker.app/api/extension/figures?kind=court&q=Miami"))).status).toBe(400);
   });
 });
 

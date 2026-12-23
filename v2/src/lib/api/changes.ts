@@ -11,6 +11,11 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.18.0",
+    date: "2026-12-23",
+    changes: ["/wages/levels gains h1bLottery: how many times each wage level is entered in the H-1B cap lottery, and DHS's estimated chance of selection at it. Assistants have the same."],
+  },
+  {
     version: "1.17.0",
     date: "2026-12-22",
     changes: [

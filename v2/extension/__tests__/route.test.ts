@@ -49,3 +49,25 @@ describe("routeQuery", () => {
     expect(routeQuery("G-100-2604").kind).toBe("invalid");
   });
 });
+
+describe("figures by name", () => {
+  it("reads each kind by its own word, and leaves an employer's name to the employer search", () => {
+    const asked = (t: string) => {
+      const r = routeQuery(t);
+      return r.kind === "figures" ? [r.about, r.words] : r.kind;
+    };
+    expect(asked("I-130")).toEqual(["office", "I-130"]);
+    expect(asked("n-400 processing time")).toEqual(["office", "N-400"]);
+    expect(asked("Hartford field office")).toEqual(["office", "Hartford"]);
+    expect(asked("Nebraska Service Center")).toEqual(["office", "Nebraska Service Center"]);
+    expect(asked("Mumbai consulate")).toEqual(["consulate", "Mumbai"]);
+    expect(asked("US embassy in Manila")).toEqual(["consulate", "Manila"]);
+    expect(asked("premium I-140")).toEqual(["premium", "I-140"]);
+    expect(asked("H-1B premium processing")).toEqual(["premium", "H-1B"]);
+    expect(asked("premium i-140 2026-12-01")).toEqual(["premium", "i-140 2026-12-01"]);
+    expect(asked("software developer wage in Austin")).toEqual(["wages", "software developer in Austin"]);
+    expect(asked("wages for an accountant in New York")).toEqual(["wages", "accountant in New York"]);
+    for (const name of ["Premium Health Inc", "Embassy Suites", "Customer Service Center LLC", "Wage Works Inc", "Office Depot"]) expect(asked(name)).toBe("employer");
+    expect(asked("I-200-26045-123456")).toBe("case");
+  });
+});

@@ -412,6 +412,7 @@ describe("DOL's prevailing wage levels", () => {
     fits("getWageLevels", all);
     expect(wageLevelsInState).toHaveBeenLastCalledWith("15-1252", "TX");
     expect(all).toMatchObject({ data: { wageYear: 2026, areas: [{ level1: 80_000, level4: 140_000, note: null }, { level3: null, note: "High Wage" }] } });
+    expect(all).toMatchObject({ data: { h1bLottery: { firstFiscalYear: 2027, levels: [{ level: "I", entries: 1, chancePercent: 15.29 }, {}, {}, { level: "IV", entries: 4, chancePercent: 61.16 }] } } });
     expect(await readWageLevels({ soc: "15-1252", state: "TX", area: "19100" })).toMatchObject({ data: { areas: [{ area: "19100" }] } });
   });
 

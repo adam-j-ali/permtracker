@@ -13,6 +13,7 @@
  * (convex/extensionLink.ts `lookUpReceipt`). That route stays off until its switch is on
  * (extension/src/typedReceipt.ts).
  */
+import { answerNamed, type NamedKind } from "@/lib/namedLookups";
 import "server-only";
 
 import { fetchQuery } from "convex/nextjs";
@@ -160,6 +161,22 @@ export async function readCourt(asked: string): Promise<ReadResult<CourtAnswer>>
     ok: true,
     data: { name: courtHeading(c), rows: courtRows(c, doc) },
     meta: { source: EOIR_SOURCE, asOf: doc.as_of, url: `${SITE_URL}${courtHref(c)}` },
+  };
+}
+
+/** One office, form, consulate, job or premium clock by name, in the bot's own words, or the names it could be. */
+export async function readNamed(kind: NamedKind, q: string): Promise<ReadResult<{ kind: NamedKind; title: string; lines: string[]; page: string }>> {
+  const a = await answerNamed(kind, q);
+  if (!a.found) {
+    const message = a.choices.length
+      ? `That could be ${a.choices.join("; ")}${a.more > 0 ? `; or ${a.more} more` : ""}. Type the whole name of one.`
+      : `Nothing matches "${a.asked}". Check the spelling, or see the list on ${a.index.label}.`;
+    return { ok: false, status: 404, code: "not_found", message, url: `${SITE_URL}${a.index.path}` };
+  }
+  return {
+    ok: true,
+    data: { kind, title: a.title, lines: a.lines, page: a.link.label },
+    meta: { source: "PERM Tracker, from the agencies' own figures and people's reports, each named in its line.", asOf: null, url: `${SITE_URL}${a.link.path}` },
   };
 }
 

@@ -148,6 +148,14 @@ SIDE_STEPS = (
     _s("stem-regular", "STEM OPT work permit, filed to approved, regular", "stem_filed", "stem_approved", "side", "regular",
        premium_field="stem_premium", premium_since=None, infer_regular="paper", note=PAPER_REGULAR_NOTE),
     _s("stem-card", "STEM OPT work permit approved to the card in hand", "stem_approved", "stem_card", "side"),
+    # The filing window by category, for the reports that name one (the step itself counts every report).
+    _s("cert-to-i140-eb2", "PERM certified to I-140 filed, EB-2", "perm_decided", "i140_receipt", "side", categories=("EB-2",)),
+    _s("cert-to-i140-eb3", "PERM certified to I-140 filed, EB-3", "perm_decided", "i140_receipt", "side", categories=("EB-3", "EB-3 EW")),
+    # How long a denial took, apart from every approval's figure (`denied` counts only a decision reported as denied).
+    # The I-140's is the NIW's alone: most denials people report are NIWs, whose premium clock is its own.
+    _s("i140-denied-niw", "I-140 filed to denied, NIW", "i140_receipt", "i140_decided", "side", categories=("EB-2 NIW",),
+       denied=True, note="NIWs with and without premium together, counted from the filing."),
+    _s("i485-denied", "I-485 filed to denied", "i485_receipt", "i485_decided", "side", denied=True),
 )
 # The steps an office's own summary carries (the I-485's), and a consulate's (its own two).
 OFFICE_STEPS = tuple(x["id"] for x in STEPS if x["group"] == "i485" or x["id"] in ("i485-rfe-answer", "i485-rfe-decision", "i485j"))
@@ -173,7 +181,7 @@ CENTER_STEPS = _center_steps()
 # The service centers a report can name for its I-140 (build_reported_cases.CENTERS_BY_NAME, VisaStats' tracker).
 CENTERS = ("NSC", "TSC")
 
-# A step that ends in a decision counts only an approval.
+# A step that ends in a decision counts only an approval, unless it's a denial's own (`denied`).
 APPROVAL = {"i485_decided": "i485_decision", "i140_decided": "i140_decision", "perm_decided": "perm_decision",
             "i130_decided": "i130_decision", "h1b_decided": "h1b_decision"}
 
@@ -312,7 +320,7 @@ def spans(cases: list[dict], step: dict) -> list[tuple[dt.date, int]]:
             continue
         a, b = step["from"], step["to"]
         (start, rough_start), (end, rough_end) = _when(c.get(a)), _when(c.get(b))
-        if not start or not end or not _approved(c, b):
+        if not start or not end or not (c.get(APPROVAL[b]) == "denied" if step.get("denied") else _approved(c, b)):
             continue
         later = _day(c.get(first)) if first else None
         if later and later > start:

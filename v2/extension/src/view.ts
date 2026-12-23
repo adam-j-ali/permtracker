@@ -59,6 +59,7 @@ export function viewEl(doc: Document, v: View, watch?: WatchHandler): HTMLElemen
     }
     card.append(dl);
   }
+  for (const line of v.lines ?? []) card.append(el(doc, "p", undefined, line));
   if (v.next) {
     const n = el(doc, "div", "next");
     n.append(el(doc, "strong", undefined, `Next: ${v.next.title}`), doc.createTextNode(v.next.body));

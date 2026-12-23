@@ -102,7 +102,8 @@ def derived(case: dict) -> dict:
 
 def _defs(step: dict) -> list[dict]:
     """The figures' own definitions of this step, premium ones first."""
-    same = [d for d in (*rs.STEPS, *rs.SIDE_STEPS) if d["from"] == step["from"] and d["to"] == step["to"]]
+    same = [d for d in (*rs.STEPS, *rs.SIDE_STEPS) if d["from"] == step["from"] and d["to"] == step["to"]
+            and bool(d.get("denied")) == bool(step.get("denied"))]
     return sorted(same, key=lambda d: d["premium"] is None)
 
 
@@ -119,7 +120,7 @@ def timed(case: dict, step: dict) -> tuple[dt.date, int, str | None] | None:
                 return (*got[0], d["premium"])
     first = defs[0]
     kind = rs._premium(case, first.get("premium_field", "premium"), first.get("premium_since", "i140_premium_on")) if first["premium"] else None
-    bare = {"from": step["from"], "to": step["to"], "premium": None}
+    bare = {"from": step["from"], "to": step["to"], "premium": None, "denied": bool(step.get("denied"))}
     if kind == "premium" and first.get("from_first"):
         bare["from_first"] = first["from_first"]
     if first.get("max_days"):

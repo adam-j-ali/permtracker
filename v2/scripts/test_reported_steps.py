@@ -56,9 +56,10 @@ hidden = case(**i485)
 hidden["sources"].append({"source": "app", "key": "a", "shows": False})
 got = st.derived(hidden)
 check(got["listed"] == 1 and got["found_in"] == "Reddit", f"a private match leaves the public post as it was, unnamed: {got}")
+denied = st.step_rows([case(**{**i485, "i485_decision": "denied"})], TODAY)
+check([(r["step"], r["days"]) for r in denied] == [("i485-denied", 177)], f"a denial is its own step, never a green card: {denied}")
 check(not st.step_rows([case(shows=False, **i485), case(adds_nothing=True, **i485)], TODAY), "a private case or a repeat is no row")
 check(not st.step_rows([case(**{**i485, "i485_decided": "2027-01-05"})], TODAY), "a finish still ahead is no row")
-check(not st.step_rows([case(**{**i485, "i485_decision": "denied"})], TODAY), "a denial is no approval")
 
 # Premium: its own clock when it was asked for later, said, inferred, or not known.
 def i140(**over) -> dict:

@@ -364,6 +364,23 @@ export const WageLevelsSchema = z
           .describe("One wage area's four levels."),
       )
       .describe("Every wage area in the state, or the one asked for."),
+    h1bLottery: z
+      .looseObject({
+        estimateBy: z.string().describe("Whose estimate it is, with its Federal Register page."),
+        firstFiscalYear: z.number().int().describe("The first cap year weighted by wage level."),
+        everyonePercent: z.number().describe("The chance for everyone when the lottery was random, on the same estimate."),
+        levels: z
+          .array(
+            z.looseObject({
+              level: z.string().describe("I to IV."),
+              entries: z.number().int().describe("How many times a person at this level is entered."),
+              chancePercent: z.number().describe("DHS's estimated chance of selection, in percent."),
+            }),
+          )
+          .describe("Each wage level's entries and estimated chance."),
+      })
+      .optional()
+      .describe("What each level means in the H-1B cap lottery. An estimate made before the first weighted lottery, never its result."),
   })
   .describe("DOL's four prevailing wage levels for one occupation.");
 

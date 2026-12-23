@@ -166,6 +166,14 @@ describe("an office's answer", () => {
     expect(officeAnswer(office("NSC"), readings({ i130: quarter(524) })).lines.join(" ")).not.toContain("I-130s here");
   });
 
+  it("adds the wait for the interview people here report", () => {
+    const s = summary(412);
+    s.steps.push({ ...s.steps[0]!, id: "i485-interview", median: 219 });
+    expect(officeAnswer(office("HAR"), readings({ summary: s })).lines).toContain(
+      "Those who had an interview had it a median of 219 days after filing, in the last 12 months.",
+    );
+  });
+
   it("leads with USCIS's posted time and its date, this office's own beside it, then what people here report", () => {
     const a = officeAnswer(
       office("HAR"),

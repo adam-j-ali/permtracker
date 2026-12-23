@@ -37,6 +37,8 @@ export interface View {
   status?: { text: string; tint: Tint };
   notice?: { text: string; tone: "plain" | "caution" };
   rows: { label: string; value: string; note?: string }[];
+  /** Sentences, one paragraph each, for an answer that isn't a table. */
+  lines?: string[];
   next?: { title: string; body: string; link?: Link };
   links: Link[];
   /** When the answer is from, in words. */
@@ -430,6 +432,32 @@ export function courtView(c: CourtData, meta: Meta): View {
     links: [{ href: meta.url, text: "See this court's page" }],
     ...(day ? { asOf: `From the Justice Department's case file, as of ${day}` } : {}),
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Figures by name: an office, a form, a consulate, a wage, a clock     */
+/* ------------------------------------------------------------------ */
+
+const FIGURES_KICKER = { office: "USCIS times", consulate: "Consulate", wages: "Prevailing wage levels", premium: "Premium processing" } as const;
+
+export interface FiguresData {
+  kind: keyof typeof FIGURES_KICKER;
+  title: string;
+  lines: string[];
+  page: string;
+}
+
+/** The most sentences a card shows, whatever the site sends. */
+const FIGURES_LINES_MAX = 12;
+
+export function parseFigures(d: unknown): FiguresData | null {
+  if (!isObj(d) || !isStr(d.kind) || !Object.hasOwn(FIGURES_KICKER, d.kind) || !isStr(d.title) || !isStr(d.page) || !Array.isArray(d.lines)) return null;
+  const lines = d.lines.filter(isStr).slice(0, FIGURES_LINES_MAX);
+  return lines.length > 0 ? { kind: d.kind as FiguresData["kind"], title: d.title, lines, page: d.page } : null;
+}
+
+export function figuresView(f: FiguresData, meta: Meta): View {
+  return { kicker: FIGURES_KICKER[f.kind], title: f.title, rows: [], lines: f.lines, links: [{ href: meta.url, text: f.page }] };
 }
 
 /** The bulletin lines the popup offers, in the site's own names and order. */

@@ -5,10 +5,16 @@ import { useId, useMemo, useState } from "react";
 import { ROUTE_LABEL } from "@/components/tools/greenCardRoute";
 import { Label } from "@/components/ui/label";
 import { ChoiceRow } from "@/components/ui/choice-row";
-import { addBusinessDays, calculateGreenCardFees, FEE_SCHEDULE, GREEN_CARD_ROUTES, PREMIUM_I140_BUSINESS_DAYS, PREMIUM_I140_E13_E21_BUSINESS_DAYS, STATE_FEES, type FeeInput, type GreenCardRoute } from "@/lib/perm";
+import { addBusinessDays, calculateGreenCardFees, FEE_SCHEDULE, GREEN_CARD_ROUTES, PREMIUM_I140_BUSINESS_DAYS, PREMIUM_I140_E13_E21_BUSINESS_DAYS, STATE_FEES, type FeeBasis, type FeeInput, type GreenCardRoute } from "@/lib/perm";
 import { longDate } from "@convex/lib/months";
 import { readerToday } from "@/lib/readerToday";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+
+/** What the green card is through, which sets the petition and State's visa fee. */
+const BASES: readonly { value: FeeBasis; label: string }[] = [
+  { value: "job", label: "A job" },
+  { value: "family", label: "A relative" },
+];
 
 /** The three fee rates USCIS charges an I-140's asylum program fee at, each one tap. */
 const PETITIONERS: readonly { value: FeeInput["petitioner"]; label: string }[] = [
@@ -18,7 +24,7 @@ const PETITIONERS: readonly { value: FeeInput["petitioner"]; label: string }[] =
 ];
 
 /**
- * USCIS fees for one employment-based case, from Form G-1055.
+ * Government fees for one case, through a job or a relative, from Form G-1055 and State's own schedule.
  *
  * Every number comes from one edition of the fee schedule and the edition
  * is printed under the total. The form asks only what changes a fee: who the
@@ -52,6 +58,10 @@ export function GreenCardFeesCalculator() {
   const permitsId = useId();
   const travelId = useId();
   const routeName = useId();
+  const petitionsId = useId();
+  const [basis, setBasis] = useState<FeeBasis>("job");
+  const family = basis === "family";
+  const [petitions, setPetitions] = useState(1);
   const [route, setRoute] = useState<GreenCardRoute>("aos");
   const [petitioner, setPetitioner] = useState<FeeInput["petitioner"]>("regular");
   const [online, setOnline] = useState(false);
@@ -62,8 +72,8 @@ export function GreenCardFeesCalculator() {
   const [travel, setTravel] = useState(1);
 
   const result = useMemo(
-    () => calculateGreenCardFees({ petitioner, online, route, premium, adults, children, workPermits: permits, travelDocuments: travel }),
-    [petitioner, online, route, premium, adults, children, permits, travel],
+    () => calculateGreenCardFees({ basis, petitions, petitioner, online, route, premium, adults, children, workPermits: permits, travelDocuments: travel }),
+    [basis, petitions, petitioner, online, route, premium, adults, children, permits, travel],
   );
   // The day USCIS must act if it receives the premium request today (8 CFR 106.4(f)(1), holidays skipped). Worked out
   // only once premium is picked, so the server's render and the reader's never differ over the day.
@@ -75,6 +85,14 @@ export function GreenCardFeesCalculator() {
 
   return (
     <div className="object p-5 sm:p-8">
+      <ChoiceRow
+        label="What the green card is through"
+        labelClassName="block text-sm font-medium"
+        className="mb-5"
+        options={BASES}
+        value={basis}
+        onChange={setBasis}
+      />{" "}
       <fieldset>
         <legend className="text-sm font-medium">Where you&apos;ll get the green card</legend>{" "}
         <div className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0">
@@ -102,6 +120,15 @@ export function GreenCardFeesCalculator() {
         </div>
       </fieldset>{" "}
       <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
+        {family ? (
+          <Count
+            id={petitionsId}
+            label="I-130 petitions"
+            value={petitions}
+            onChange={(n) => setPetitions(Math.max(1, n))}
+            note="A citizen files one for each spouse, parent or child under 21. In the other family categories one covers the spouse and children too."
+          />
+        ) : (
         <div>
           <ChoiceRow
             label="Petitioner"
@@ -111,18 +138,21 @@ export function GreenCardFeesCalculator() {
             onChange={setPetitioner}
           />{" "}
           <p className="mt-1 text-sm text-muted-foreground"><KeepWhole>{"Sets the asylum program fee USCIS charges with every I-140, counted in full-time employees. A self-petitioner pays the 25-or-fewer amount."}</KeepWhole></p>
-        </div>{" "}
+        </div>
+        )}{" "}
         <div className="flex flex-col justify-end gap-3">
           <label htmlFor={onlineId} className="flex min-h-11 items-center gap-3 text-base">
             <input id={onlineId} type="checkbox" checked={online} onChange={(e) => setOnline(e.target.checked)} className="size-5 accent-primary" />{" "}
-            {keepWhole(route === "aos" ? "Filed online where USCIS allows (I-140, I-485, I-131)" : `I-140 filed online (${usd(FEE_SCHEDULE.i140Online)} instead of ${usd(FEE_SCHEDULE.i140Paper)})`)}
+            {keepWhole(family ? (route === "aos" ? "Filed online where USCIS allows (I-130, I-485, I-131)" : `I-130 filed online (${usd(FEE_SCHEDULE.i130Online)} instead of ${usd(FEE_SCHEDULE.i130Paper)})`) : route === "aos" ? "Filed online where USCIS allows (I-140, I-485, I-131)" : `I-140 filed online (${usd(FEE_SCHEDULE.i140Online)} instead of ${usd(FEE_SCHEDULE.i140Paper)})`)}
           </label>{" "}
+          {family ? null : (
           <label htmlFor={premiumId} className="flex min-h-11 items-center gap-3 text-base">
             <input id={premiumId} type="checkbox" checked={premium} onChange={(e) => setPremium(e.target.checked)} className="size-5 accent-primary" />{" "}
             {/* One flex item: as separate pieces the words and the figure stood in columns of their own. */}
             <span>{keepWhole(`Premium processing on the I-140 (${usd(FEE_SCHEDULE.i907I140)})`)}</span>
-          </label>{" "}
-          {premiumBy ? (
+          </label>
+          )}{" "}
+          {premiumBy && !family ? (
             <p className="text-sm text-muted-foreground" aria-live="polite">
               <KeepWhole>
                 {`If USCIS gets the request today, it must decide or ask for evidence by ${longDate(premiumBy.regular)}: ` +
@@ -132,7 +162,7 @@ export function GreenCardFeesCalculator() {
             </p>
           ) : null}
         </div>{" "}
-        <Count id={adultsId} label="Applicants 14 and over" value={adults} onChange={setAdults} note="The principal and any spouse or older child immigrating." />{" "}
+        <Count id={adultsId} label="Applicants 14 and over" value={adults} onChange={setAdults} note={family ? "The relative and anyone 14 or over immigrating with them." : "The principal and any spouse or older child immigrating."} />{" "}
         <Count id={childrenId} label="Children under 14" value={children} onChange={setChildren} />{" "}
         {route === "aos" ? (
           <>
@@ -173,11 +203,11 @@ export function GreenCardFeesCalculator() {
         ) : null}{" "}
         <dl className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 [&>*]:min-w-0">
           <div className="flex items-baseline justify-between gap-3 border-t border-border/40 pt-2">
-            <dt><KeepWhole>{"Petition stage (I-140)"}</KeepWhole>{" "}</dt>{" "}
+            <dt>{keepWhole(family ? "Petition stage (I-130)" : "Petition stage (I-140)")}{" "}</dt>{" "}
             <dd className="font-bold tabular-nums">{usd(result.petitionTotal)}</dd>
           </div>{" "}
           <div className="flex items-baseline justify-between gap-3 border-t border-border/40 pt-2">
-            <dt>{keepWhole(route === "aos" ? "Adjustment stage (I-485 and what rides it)" : "Visa stage (State's visa fee and USCIS's immigrant fee)")}{" "}</dt>{" "}
+            <dt>{keepWhole(route === "aos" ? "Adjustment stage (I-485 and what rides it)" : family ? "Visa stage (State's fees and USCIS's immigrant fee)" : "Visa stage (State's visa fee and USCIS's immigrant fee)")}{" "}</dt>{" "}
             <dd className="font-bold tabular-nums">{usd(result.applicationTotal)}</dd>
           </div>
         </dl>
@@ -214,9 +244,9 @@ export function GreenCardFeesCalculator() {
         </a>
         {route === "cp" ? (
           <>
-            ; State&apos;s visa fee from{" "}
+            ; {family ? <>State&apos;s fees</> : <>State&apos;s visa fee</>} from{" "}
             <a target="_blank" href={STATE_FEES.source} className="link" rel="noopener">
-              {STATE_FEES.citation}
+              {family ? STATE_FEES.familyCitation : STATE_FEES.citation}
             </a>
           </>
         ) : null}
@@ -225,8 +255,14 @@ export function GreenCardFeesCalculator() {
       <div className="mt-5 border-t-2 border-border pt-4">
         <h2 className="font-heading text-base font-bold">Not in the total</h2>{" "}
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted-foreground">
-          <li>The PERM and the prevailing wage request: DOL charges no filing fee for either.</li>{" "}
-          <li>Recruitment costs and attorney fees, which 20 CFR 656.12 puts on the employer for the PERM stage.</li>{" "}
+          {family ? (
+            <li>Attorney fees.</li>
+          ) : (
+            <>
+              <li>The PERM and the prevailing wage request: DOL charges no filing fee for either.</li>{" "}
+              <li>Recruitment costs and attorney fees, which 20 CFR 656.12 puts on the employer for the PERM stage.</li>
+            </>
+          )}{" "}
           {route === "aos" ? (
             <>
               <li>
@@ -245,24 +281,24 @@ export function GreenCardFeesCalculator() {
           ) : (
             <>
               <li>The medical exam: a panel physician the consulate names charges for it.</li>{" "}
-              <li>
+              {family ? null : <li>
                 <KeepWhole>
                   {"The affidavit of support review ($120 at NVC), which an employment case needs only when a " +
                     "relative who's a citizen or permanent resident filed the I-140 or owns 5% or more of the " +
                     "employer (8 CFR 213a.2(a)(2)(i)(C))."}
                 </KeepWhole>
-              </li>
+              </li>}
             </>
           )}
         </ul>{" "}
         {/* 8 CFR 106.3(a)(3) (eCFR, current to Dec 10 2026): the forms whose fees can be waived, read Dec 14 2026. */}
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+        {family ? null : <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           <KeepWhole>
             {"Fee waivers (Form I-912): the I-140 and an employment-based I-485 can't be waived. A work permit's I-765 fee can, " +
               "for someone who gets a means-tested benefit, whose household earns at most 150% of the poverty guidelines, or " +
               "who faces extreme financial hardship (8 CFR 106.3(a))."}
           </KeepWhole>
-        </p>
+        </p>}
       </div>
     </div>
   );

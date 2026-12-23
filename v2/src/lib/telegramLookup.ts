@@ -279,7 +279,9 @@ export function officeAnswer(o: UscisOffice, r: OfficeReadings): LookupFound {
     );
   }
   const answer = lines.length ? lines.slice(0, 2) : [`USCIS's newest files have no I-485 figure for ${theOffice(o)} yet.`];
-  const others = [i130Line(o, r), n400Line(o, r)].filter((x): x is string => x !== null);
+  const met = r.summary?.steps.find((s) => s.id === "i485-interview" && s.median !== null) ?? null;
+  const interview = met && met.median !== null ? `Those who had an interview had it a median of ${formatDays(met.median)} after filing, in ${windowText(met.windowDays)}.` : null;
+  const others = [gc ? interview : null, i130Line(o, r), n400Line(o, r)].filter((x): x is string => x !== null);
   return {
     found: true,
     title: officePlace(o),

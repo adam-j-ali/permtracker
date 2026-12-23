@@ -41,6 +41,16 @@ describe("createLookups", () => {
     expect(fetch.mock.calls[0]![0]).toBe("https://permtracker.app/api/extension/case?number=G-100-26045-123456");
   });
 
+  it("asks for figures by name, one paragraph a line, and refuses a link off the site", async () => {
+    const body = { data: { kind: "premium", title: "Premium processing for the I-140", lines: ["15 business days."], page: "Premium processing" }, meta: { source: "x", asOf: null, url: "https://permtracker.app/premium-processing" } };
+    const fetch = answering({ "/api/extension/figures": { body } });
+    const a = await createLookups({ fetch, store: memory(), version: "2.0.0" }).ask(routeQuery("premium I-140"));
+    expect(a.ok && a.view).toMatchObject({ kicker: "Premium processing", lines: ["15 business days."], links: [{ text: "Premium processing" }] });
+    expect(fetch.mock.calls[0]![0]).toBe("https://permtracker.app/api/extension/figures?kind=premium&q=I-140");
+    const bad = answering({ "/api/extension/figures": { body: { ...body, meta: { ...body.meta, url: "https://example.com/" } } } });
+    expect((await createLookups({ fetch: bad, store: memory(), version: "2.0.0" }).ask(routeQuery("premium I-140"))).ok).toBe(false);
+  });
+
   it("reads a receipt from its number, asks only for its block's figures, and stands without them", async () => {
     const fetch = answering({ "/api/extension/block": { body: blockBody } });
     const lookups = createLookups({ fetch, store: memory(), version: "2.0.0" });
