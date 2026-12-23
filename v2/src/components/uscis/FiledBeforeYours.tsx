@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { ChartTips } from "@/components/data/ChartTips";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { getSampleMonths } from "@/lib/db/uscisSample";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
@@ -39,16 +40,18 @@ export async function FiledBeforeYours({ form, month }: { form: string; month: s
       </p>{" "}
       {parts ? (
         <>
-          <div aria-hidden="true" className="mt-4 flex h-9 w-full border-2 border-foreground bg-card">
-            {parts.map((p) => (
-              <span
-                key={p.key}
-                data-tip={`${p.label}\nAbout ${roughCount(p.n)} still open`}
-                className={`h-full border-r border-foreground last:border-r-0 ${p.fill}`}
-                style={{ width: `${(100 * p.n) / r.pending}%`, minWidth: p.n > 0 ? 3 : 0 }}
-              />
-            ))}
-          </div>{" "}
+          <ChartTips label={`${form}s still open, by when they were filed against yours`} className="mt-4">
+            <div aria-hidden="true" className="flex h-9 w-full border-2 border-foreground bg-card">
+              {parts.map((p) => (
+                <span
+                  key={p.key}
+                  data-tip={`${p.label}\nAbout ${roughCount(p.n)} still open`}
+                  className={`h-full border-r border-foreground last:border-r-0 ${p.fill}`}
+                  style={{ width: `${(100 * p.n) / r.pending}%`, minWidth: p.n > 0 ? 3 : 0 }}
+                />
+              ))}
+            </div>
+          </ChartTips>{" "}
           <ul className="mt-3 space-y-1 text-base">
             {parts.map((p) => (
               <li key={p.key}>
