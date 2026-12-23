@@ -206,10 +206,10 @@ describe("/green-card-timelines", () => {
     });
     afterEach(() => vi.unstubAllEnvs());
 
-    it("keeps the count of cases in a two-line lede and out of the figures, which are the three step durations", async () => {
+    it("keeps the count of cases in the opening line and out of the figures, which are the three step durations", async () => {
       const out = (await html()).replace(/\s+/g, " ");
       expect(out).toContain(
-        "How long each step from PERM to the green card took, from 23,717 employment-based cases people reported, each person once. Self-reported, because USCIS doesn&#x27;t publish it case by case.",
+        "How long each step from PERM to the green card took, from 23,717 employment-based cases people reported themselves, each person once.",
       );
       expect(out).not.toContain("Cases people reported");
       // Read as words: a label's program name sits in its own span (KeepWhole).
