@@ -1133,8 +1133,8 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
     const state = states[i]!;
     return {
       id,
-      // With no path picked, the last step is either, unless the case already holds its I-485.
-      name: id === "i485" && !c.greenCardPath && !own.length && !heldNumber(c, "i485") ? "I-485 or consulate" : named(id, NAMES[id]),
+      // With no path picked, the last step is either, unless the case already holds its I-485. An asylee's is the I-485.
+      name: id === "i485" && road !== "asylum" && !c.greenCardPath && !own.length && !heldNumber(c, "i485") ? "I-485 or consulate" : named(id, NAMES[id]),
       state,
       events,
       started: own[0]?.date ?? null,

@@ -74,6 +74,19 @@ describe("the green card home, from what the account holds", () => {
     expect(h.next.map((s) => s.label).slice(0, 2)).toEqual(["Visa availability", "I-485 or consulate"]);
   });
 
+  it("says a pending asylum case's next step is its interview, then its decision, and the I-485 only after", () => {
+    const next = (facts: object) =>
+      buildGreenCardHome({ cases: [{ _id: "a1", caseStatus: "i485" as const, caseBasis: "asylum" as const, i589FilingDate: "2025-01-10", ...facts }], receipts: [], figures: {}, alerts: [], today: TODAY })!.next.map((s) => s.label);
+    expect(next({})).toEqual(["Asylum interview", "I-485", "Green card"]);
+    expect(next({ asylumInterviewDate: TODAY })[0]).toBe("Asylum interview");
+    expect(next({ asylumInterviewDate: "2026-12-07" })).toEqual(["Asylum decision", "I-485", "Green card"]);
+    expect(next({ asylumInterviewDate: "2026-10-01", asylumDecisionDate: "2026-11-01", asylumOfficeOutcome: "referred" })[0]).toBe("Immigration judge's decision");
+    expect(next({ immigrationCourt: "newark" })[0]).toBe("Immigration judge's decision");
+    // Decided: the I-485 is where the person is, so only the card is ahead. Denied: nothing is.
+    expect(next({ asylumDecisionDate: "2026-11-01", asylumOfficeOutcome: "granted" })).toEqual(["Green card"]);
+    expect(next({ asylumDecisionDate: "2026-11-01", asylumOfficeOutcome: "denied" })).toEqual([]);
+  });
+
   it("leaves a sample case out, and gives an account with receipts alone the road at its furthest form", () => {
     const h = buildGreenCardHome({
       cases: [{ ...permCase, _id: "s", isSample: true }],

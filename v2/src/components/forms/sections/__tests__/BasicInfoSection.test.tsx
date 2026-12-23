@@ -4,6 +4,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { renderWithProviders } from '../../../../../test-utils/render-utils';
 import { BasicInfoSection } from '../BasicInfoSection';
 import { FormSectionProvider } from '@/components/forms/useCaseFormSection';
+import { NO_GREEN_CARD_BASES } from '@convex/lib/perm/greenCard';
 import type { CaseFormData } from '@/lib/forms/case-form-schema';
 
 const mockValues = {
@@ -113,6 +114,22 @@ describe('BasicInfoSection', () => {
       expect(options.map((o) => o.value)).toEqual(['i140', 'i485', 'consular', 'complete', 'closed']);
       expect(screen.queryByText('DOL case number')).not.toBeInTheDocument();
       expect(screen.getByText('Position title')).toBeInTheDocument();
+    });
+
+    it("names the stage of a case with no I-485 by its kind, and says I-485 once an asylum case has one", () => {
+      const stage = (values: Record<string, unknown>) => {
+        const { container, unmount } = renderWithProviders(<BasicInfoSection values={{ ...mockValues, caseStatus: 'i485', ...values }} onChange={mockOnChange} />);
+        const select = findSelect(container, 'caseStatus') as HTMLSelectElement;
+        const shown = [select.value, select.selectedOptions[0]?.textContent];
+        unmount();
+        return shown;
+      };
+      // The stored stage stays i485: only its name changes.
+      expect(stage({ caseBasis: 'asylum' })).toEqual(['i485', 'Asylum']);
+      expect(stage({ caseBasis: 'asylum', i485FilingDate: '2026-02-01' })).toEqual(['i485', 'I-485']);
+      const own = Object.fromEntries([...NO_GREEN_CARD_BASES].map((caseBasis) => [caseBasis, stage({ caseBasis })[1]]));
+      expect(own).toEqual({ tps: 'TPS', daca: 'DACA', n400: 'Citizenship', o1: 'O-1', opt: 'OPT', i751: 'I-751', h4: 'H-4 work permit', k1: 'K-1' });
+      expect(stage({ caseBasis: 'family' })).toEqual(['i485', 'I-485']);
     });
 
     it("says a self-petition needs no employer, and only a self-petition", () => {
