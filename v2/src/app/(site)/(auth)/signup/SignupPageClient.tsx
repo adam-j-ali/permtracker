@@ -5,7 +5,7 @@ import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useAction, useMutation } from "convex/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { SIGNUP_EMAIL_KEY } from "@/components/alerts/AccountOffer";
+import { takeHandedEmail } from "@/lib/auth/handedEmail";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -113,14 +113,8 @@ export function SignupPageClient() {
   }, [setIsGoogleLoading]);
 
   useEffect(() => {
-    let handed: string | null = null;
-    try {
-      handed = window.sessionStorage.getItem(SIGNUP_EMAIL_KEY);
-      window.sessionStorage.removeItem(SIGNUP_EMAIL_KEY);
-    } catch {
-      // Storage refused: the box starts empty.
-    }
-    if (handed) setEmail((now) => now || (handed as string));
+    const handed = takeHandedEmail();
+    if (handed) setEmail((now) => now || handed);
   }, []);
 
   // "Touched" flags — a field only shows invalid state after first blur or

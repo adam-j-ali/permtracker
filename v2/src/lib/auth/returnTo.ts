@@ -16,6 +16,7 @@
  * Plain module: the proxy (server), the sign-in pages and the app's guards (browser) share it.
  */
 
+import { isSignedInPath } from "@/lib/auth/signedInSections";
 import { afterAuthPath, CARRIED_PARAM, ROAD_PARAM } from "@/lib/carriedCase";
 
 export const RETURN_PARAM = "next";
@@ -86,11 +87,15 @@ export function currentPage(): string {
   return `${pathname}${search}${hash}`;
 }
 
-/** A link between sign-in, sign-up and reset that keeps the return address, the calculator's dates and a lookup's number. */
+/**
+ * A link between sign-in, sign-up and reset that keeps the return address, the calculator's dates and a lookup's
+ * number. Sign-up keeps only a page of the app: a new account starts on the dashboard, where setup asks its questions,
+ * never back on the public page "Sign in" was pressed on.
+ */
 export function authPageHref(path: "/login" | "/signup" | "/reset-password", search: string, hash: string): string {
   const params = new URLSearchParams();
   const back = returnPathFrom(search, hash);
-  if (back) params.set(RETURN_PARAM, back);
+  if (back && (path !== "/signup" || isSignedInPath(new URL(back, BASE).pathname))) params.set(RETURN_PARAM, back);
   const from = new URLSearchParams(search);
   const calc = from.get(CARRIED_PARAM);
   if (calc) params.set(CARRIED_PARAM, calc);
