@@ -221,9 +221,9 @@ export const createSampleCase = mutation({
       isProfessionalOccupation: true,
       recruitmentApplicantsCount: 3,
       additionalRecruitmentMethods: [
-        { method: "Company Website", date: sampleDates.additionalMethod1Date, description: "Posted on careers page" },
-        { method: "Indeed.com", date: sampleDates.additionalMethod2Date, description: "Online job board posting" },
-        { method: "Campus Career Office", date: sampleDates.additionalMethod3Date, description: "University partnership" },
+        { method: "employer_website", date: sampleDates.additionalMethod1Date, description: "Posted on careers page" },
+        { method: "job_website_ad", date: sampleDates.additionalMethod2Date, description: "Online job board posting" },
+        { method: "campus_placement", date: sampleDates.additionalMethod3Date, description: "University partnership" },
       ],
       tags: ["sample"],
       documents: [],
