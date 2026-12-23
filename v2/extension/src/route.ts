@@ -29,7 +29,9 @@ export type Routed =
 
 /** What premium processing is sold for, with the day a clock began after it when one is typed. */
 const PREMIUM_FOR = String.raw`(?:i-?(?:129|140|539|765)|niw|eb-?[123][abc]?|h-?[123][ab]?1?|[loreq]-?\d[ab]?|p-?\d|opt|stem(?: opt)?)(?: \d{4}-\d{2}-\d{2})?`;
+// eslint-disable-next-line security/detect-non-literal-regexp -- built from the fixed pattern above, never from what was typed
 const PREMIUM_AFTER = new RegExp(`^premium(?: processing)?(?: for)?(?: an?)? (${PREMIUM_FOR})$`, "i");
+// eslint-disable-next-line security/detect-non-literal-regexp -- built from the fixed pattern above, never from what was typed
 const PREMIUM_BEFORE = new RegExp(`^(${PREMIUM_FOR}) premium(?: processing)?$`, "i");
 
 /** The words of a figure asked for by name, or null: each kind needs its own word beside the name. */
@@ -39,6 +41,7 @@ function figuresAsked(text: string): Extract<Routed, { kind: "figures" }> | null
   const premium = PREMIUM_AFTER.exec(text) ?? PREMIUM_BEFORE.exec(text);
   if (premium) return as("premium", premium[1]);
   // A form number alone, or with "time": the time USCIS posts for it.
+  // eslint-disable-next-line security/detect-unsafe-regex -- the box holds at most 120 characters (popup.html)
   const form = /^((?:I-\d{3}[A-Z]?)|(?:N-\d{3}))(?: (?:processing )?times?)?$/i.exec(text);
   if (form) return as("office", form[1]!.toUpperCase());
   if (/^(?:nebraska|texas|california|vermont|potomac) service center$|^national benefits center$/i.test(text)) return as("office", text);
@@ -46,6 +49,7 @@ function figuresAsked(text: string): Extract<Routed, { kind: "figures" }> | null
   if (office) return as("office", office[1]);
   const post = /^(?:the )?(?:us )?(?:consulate|embassy) (?:in|at) (.+)$/i.exec(text) ?? /^(.+?) (?:us )?(?:consulate|embassy)$/i.exec(text);
   if (post) return as("consulate", post[1]);
+  // eslint-disable-next-line security/detect-unsafe-regex -- the box holds at most 120 characters (popup.html)
   const wage = /^(?:prevailing )?wages? (?:levels? )?(?:for )?(?:an? )?(.+) in (.+)$/i.exec(text) ?? /^(.+?) (?:prevailing )?wages?(?: levels?)? in (.+)$/i.exec(text);
   if (wage) return as("wages", `${wage[1]} in ${wage[2]}`);
   return null;
