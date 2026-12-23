@@ -32,12 +32,14 @@ export function EmbedGallery({ origin }: { origin: string }) {
       </p>
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] [&>*]:min-w-0">
-        <div className="border-border bg-card border">
+        {/* The frame's own width sets its height, by the same rule the snippet gives, so the box is never cut. */}
+        <div className="border-border bg-card border [container-type:inline-size]">
           <iframe
             src={`/embed/${lookup.slug}`}
             title={lookup.title}
             loading="lazy"
-            className="block h-[30rem] w-full border-0"
+            className="block w-full border-0"
+            style={{ height: lookup.narrow ? `max(${lookup.height}px, calc(${lookup.narrow.at0}px - ${lookup.narrow.perVw}cqw))` : lookup.height }}
           />
         </div>{" "}
         <div className="self-center">
