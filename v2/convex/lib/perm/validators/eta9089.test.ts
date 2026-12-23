@@ -499,7 +499,7 @@ describe('validateETA9089', () => {
         severity: 'warning',
         field: 'eta9089_expiration_date',
       });
-      expect(result.warnings[0].message).toContain('2027-05-13');
+      expect(result.warnings[0].message).toContain('May 13, 2027');
       expect(result.warnings[0].message).toContain('2027-06-01');
     });
 

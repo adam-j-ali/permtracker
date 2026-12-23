@@ -14,6 +14,7 @@ import {
 } from '../constants';
 import { secondAdInJournal } from '../recruitment/journalAd';
 import { DATE_RANGE_METHODS, SUB_ENTRY_METHODS } from '../recruitment/methodCategories';
+import { inWords } from '../utils/validation';
 
 /**
  * Input data for recruitment validation.
@@ -294,7 +295,7 @@ export function validateRecruitment(
         ruleId: 'V-REC-11',
         severity: 'error',
         field: 'notice_of_filing_end_date',
-        message: `Notice of filing end date can only be extended, not shortened. Previous: ${previous_notice_of_filing_end_date}, Current: ${notice_of_filing_end_date}`,
+        message: `Notice of filing end date can only be extended, not shortened. Previous: ${inWords(previous_notice_of_filing_end_date)}, Current: ${inWords(notice_of_filing_end_date)}`,
       });
     }
   }
@@ -313,7 +314,7 @@ export function validateRecruitment(
         ruleId: 'V-REC-12',
         severity: 'error',
         field: 'job_order_end_date',
-        message: `Job order end date can only be extended, not shortened. Previous: ${previous_job_order_end_date}, Current: ${job_order_end_date}`,
+        message: `Job order end date can only be extended, not shortened. Previous: ${inWords(previous_job_order_end_date)}, Current: ${inWords(job_order_end_date)}`,
       });
     }
   }
@@ -425,7 +426,7 @@ export function validateProfessionalMethods(
             ruleId: 'V-PROF-01',
             severity: 'error',
             field: `additionalRecruitmentMethods.${index}.startDate`,
-            message: `Method start date must be after PWD determination date (${pwdDeterminationDate})`,
+            message: `Method start date must be after PWD determination date (${inWords(pwdDeterminationDate)})`,
           });
         }
       }
@@ -454,7 +455,7 @@ export function validateProfessionalMethods(
             ruleId: 'V-PROF-03',
             severity: 'error',
             field: `additionalRecruitmentMethods.${index}.endDate`,
-            message: `Method end date must be on or before ${maxDateStr} (${label})`,
+            message: `Method end date must be on or before ${inWords(maxDateStr)} (${label})`,
           });
         }
       }
@@ -472,7 +473,7 @@ export function validateProfessionalMethods(
             ruleId: 'V-PROF-05',
             severity: 'error',
             field: `additionalRecruitmentMethods.${index}.subEntries.${subIndex}.date`,
-            message: `Entry date must be after PWD determination date (${pwdDeterminationDate})`,
+            message: `Entry date must be after PWD determination date (${inWords(pwdDeterminationDate)})`,
           });
         }
 
@@ -484,7 +485,7 @@ export function validateProfessionalMethods(
             ruleId: 'V-PROF-05',
             severity: 'error',
             field: `additionalRecruitmentMethods.${index}.subEntries.${subIndex}.date`,
-            message: `Entry date must be on or before ${maxDateStr} (${label})`,
+            message: `Entry date must be on or before ${inWords(maxDateStr)} (${label})`,
           });
         }
       });
