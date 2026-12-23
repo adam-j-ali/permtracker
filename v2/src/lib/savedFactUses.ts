@@ -31,7 +31,7 @@ export const SAVED_FACT_WORDS: Readonly<Record<SavedFactUse, { question: string;
     setting: "Whether a visa number is available, on cases you share",
   },
   roadDays: {
-    question: "Remind you before the dates on this case?",
+    question: "Remind me before the dates on this case?",
     how: "We'd use the dates you've saved on a DACA, TPS or asylum case. Reminders come by email and in your notifications, and never go on a calendar outside this site.",
     setting: "Reminders of DACA, TPS and asylum dates",
   },
