@@ -15,10 +15,11 @@
  */
 
 import { formatInt, formatShare } from "@/lib/format";
-import { longDate } from "@convex/lib/months";
+import { COUNT_RULE_SET, type StartGrade } from "@/lib/monthStart";
+import { longDate, monthYear } from "@convex/lib/months";
 
 export interface CheckRow {
-  key: "perm-line" | "perm-range" | "perm-passed" | "perm-rfi" | "pwd-day" | "bulletin" | "h2a" | "h2b" | "cw1";
+  key: "perm-line" | "perm-range" | "perm-passed" | "perm-rfi" | "perm-month-start" | "pwd-day" | "bulletin" | "h2a" | "h2b" | "cw1";
   /** What's estimated, as a reader would ask it. */
   estimate: string;
   /** The result, short: "3 days", "87% within a week". */
@@ -55,6 +56,8 @@ export interface ChecksInput {
   bulletin?: { readers: number; reached: number; typicalMissMonths: number; withinQuarterShare: number } | null;
   /** The seasonal backtest per visa (src/lib/seasonalTiming.ts `SeasonalCheck`). */
   seasonal?: Partial<Record<"H-2A" | "H-2B" | "CW-1", { share: number; cases: number }>> | null;
+  /** The next filing month's first day, set against the starts since its rule was set (src/lib/monthStart.ts). */
+  monthStart?: StartGrade | null;
 }
 
 /** "from October 14 to November 3, 2026", with both years when the span crosses one. */
@@ -65,7 +68,7 @@ export function dayRange(from: string, to: string): string {
 }
 
 /** The PERM rows, for a guide about PERM dates alone. */
-export const PERM_CHECKS: readonly CheckRow["key"][] = ["perm-line", "perm-range", "perm-passed", "perm-rfi"];
+export const PERM_CHECKS: readonly CheckRow["key"][] = ["perm-line", "perm-range", "perm-passed", "perm-rfi", "perm-month-start"];
 
 export function estimateChecks(input: ChecksInput): CheckRow[] {
   const out: CheckRow[] = [];
@@ -127,6 +130,18 @@ export function estimateChecks(input: ChecksInput): CheckRow[] {
       estimate: "When DOL decides a PERM case after an RFI",
       result: `${days(rfiMiss)} typically${inside !== null ? `, ${formatShare(inside)} inside the range` : ""}`,
       basis: `${formatInt(rfiDecided)} RFI cases DOL decided, dated from their own RFI day`,
+    });
+  }
+
+  const m = input.monthStart ?? null;
+  if (m && m.readings > 0 && m.starts.length > 0) {
+    out.push({
+      key: "perm-month-start",
+      estimate: "When DOL starts deciding the next PERM filing month",
+      result: `${days(m.typicalMiss, "working day")} off typically, within one on ${formatInt(m.withinOne)} of ${formatInt(m.readings)} days`,
+      basis:
+        `The date given on each working day of the two weeks before a start, for the months begun since the method was set on ${day(COUNT_RULE_SET)}: ` +
+        m.starts.map((s) => `${monthYear(s.month)} on ${day(s.day)}`).join(", "),
     });
   }
 

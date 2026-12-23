@@ -3,7 +3,7 @@ import "server-only";
 import type { BacklogMonth } from "@/lib/backlogMonths";
 import { HOLD_STATUS } from "@/lib/employerStages";
 import { shiftDay } from "@/lib/filingsByDay";
-import { estimateNextStart, findMonthStarts, liveMonthFrom, type MonthDay, type NextStart } from "@/lib/monthStart";
+import { estimateNextStart, findMonthStarts, gradeNextStarts, liveMonthFrom, type MonthDay, type NextStart, type StartGrade } from "@/lib/monthStart";
 import { ANALYST_REVIEW } from "@/lib/searchStages";
 import { shiftMonth } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
@@ -76,4 +76,9 @@ export async function getNextStart(today = easternDay()): Promise<{ est: NextSta
   if (!current) return null;
   const est = estimateNextStart({ series: record, starts, live: liveMonthFrom(current) });
   return est ? { est, current } : null;
+}
+
+/** How that estimate has done on the months DOL has begun since its rule was set, from the same record. */
+export async function getNextStartGrade(today = easternDay()): Promise<StartGrade | null> {
+  return gradeNextStarts(await getStartRecord(today));
 }

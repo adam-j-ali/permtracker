@@ -252,6 +252,60 @@ export function estimateNextStart({
   return { ...shared, state: "estimate", needLow, needHigh, pace, from: startAfter(needLow), to: startAfter(needHigh) };
 }
 
+/** The day the count rule replaced the share rule: only a start after it tests the rule on a month it wasn't drawn from. */
+export const COUNT_RULE_SET = "2026-11-20";
+
+/** Each working day this many calendar days before a start is graded. */
+export const GRADE_DAYS = 14;
+
+/** How the estimate did on the starts after `since`: a reading a working day, as the page dated it that evening. */
+export interface StartGrade {
+  starts: MonthStart[];
+  /** Evenings on which the record gave a date. */
+  readings: number;
+  /** Working days between the start and the range's nearest edge, 0 inside it: the middle reading. */
+  typicalMiss: number;
+  /** Readings whose range held the start or came within a working day of it. */
+  withinOne: number;
+}
+
+/**
+ * The estimate set against what DOL then did: on each working day of the two weeks before a start, the date the
+ * record gave at the end of that day. A day the record gave none is left out. Null before there's a start to grade.
+ */
+export function gradeNextStarts(series: readonly MonthDay[], since: string = COUNT_RULE_SET): StartGrade | null {
+  const days = [...new Set(series.map((r) => r.day))].sort();
+  const graded: MonthStart[] = [];
+  const misses: number[] = [];
+  for (const start of findMonthStarts(series).filter((s) => s.day > since)) {
+    const before = misses.length;
+    for (const day of days) {
+      if (day >= start.day || day < shiftDay(start.day, -GRADE_DAYS) || !isBusinessDay(day)) continue;
+      const known = series.filter((r) => r.day <= day);
+      const live = known.find((r) => r.day === day && r.month === start.previous) ?? null;
+      const est = estimateNextStart({ series: known, starts: findMonthStarts(known), live });
+      if (!est || est.month !== start.month || !est.from) continue;
+      const to = est.state === "due" ? est.from : (est.to ?? est.from);
+      misses.push(start.day < est.from ? workingDaysAfter(start.day, est.from) : start.day > to ? workingDaysAfter(to, start.day) : 0);
+    }
+    if (misses.length > before) graded.push(start);
+  }
+  if (misses.length === 0) return null;
+  const sorted = [...misses].sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  return {
+    starts: graded,
+    readings: misses.length,
+    typicalMiss: sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2,
+    withinOne: misses.filter((m) => m <= 1).length,
+  };
+}
+
+/** Working days after `from` up to and including `to`: 1 for neighbours. */
+function workingDaysAfter(from: string, to: string): number {
+  return Math.max(0, countBusinessDays(from, to) - (isBusinessDay(from) ? 1 : 0));
+}
+
 /** The current month's decisions per working day since it began, over at most PACE_DAYS. */
 function currentPace(series: readonly MonthDay[], days: readonly string[], latest: MonthStart, asOf: string): number | null {
   const dayBeforeStart = days[days.indexOf(latest.day) - 1];

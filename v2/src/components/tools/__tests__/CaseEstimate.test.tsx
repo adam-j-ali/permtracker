@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { CaseEstimate } from "../CaseEstimate";
+import { CaseEstimate, pastTrack } from "../CaseEstimate";
 
 /**
  * The refusal panel must not describe one case's wait as a population average.
@@ -151,5 +151,14 @@ describe("CaseEstimate says what the holidays add", () => {
     const body = (document.body.textContent ?? "").replace(/\s+/g, " ");
     expect(body).toMatch(/It isn't a promise\./);
     expect(body).not.toMatch(/for late December/);
+  });
+});
+
+describe("what the check on past estimates covers", () => {
+  const track = { from: "2026-12-01", to: "2026-12-21" };
+  it("doesn't cover a date further ahead than the days it looked at", () => {
+    expect(pastTrack("2027-01-10", track)).toBe(false);
+    expect(pastTrack("2027-01-11", track)).toBe(true);
+    expect(pastTrack("2027-06-01", track)).toBe(true);
   });
 });

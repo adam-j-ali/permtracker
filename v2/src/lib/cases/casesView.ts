@@ -3,12 +3,13 @@
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 
+import { ALL_CASES_PARAM } from "./caseListAddress";
+
 /**
  * Which view of Your cases the waiting side last showed: its own cases, or every case in the list (?all=1). The full
  * list is its own address so Back returns to it, and the case page's breadcrumb goes back to the view the person came
  * from (Dec 10 2026: every way back from a case opened in the full list landed on their own cases).
  */
-export const ALL_CASES_PARAM = "all";
 const KEY = "pt:cases-view";
 
 /** Kept in this tab only; a browser that refuses storage keeps the default way back. */

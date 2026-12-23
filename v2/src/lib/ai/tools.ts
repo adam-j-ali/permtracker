@@ -26,6 +26,8 @@ import {
 } from '@convex/lib/perm/greenCard';
 import { RFE_ENTRY_FORMS } from '@convex/lib/perm/rfeForms';
 import { isSocCode } from '@convex/lib/socCode';
+import { CASE_TYPES } from '@convex/lib/perm/workVisa';
+import { LIST_SORTS } from '@/lib/cases/caseListAddress';
 import { FINDER_PROGRAMS } from '@/lib/caseFinder';
 import { FINDER_SORTS } from '@/lib/finderQuery';
 import { INPUT_LIMITS } from '@convex/lib/validation';
@@ -121,6 +123,19 @@ export const NavigateInputSchema = z.object({
     .string()
     .optional()
     .describe('Why navigating (shown to user in transition message)'),
+  list: z
+    .object({
+      status: z.enum(CASE_STATUSES).optional().describe('Stage'),
+      progressStatus: z.enum(PROGRESS_STATUSES).optional(),
+      searchQuery: z.string().max(100).optional().describe('Words to look for in the list'),
+      favoritesOnly: z.boolean().optional().describe('Bookmarked cases only'),
+      kind: z.enum([...CASE_TYPES, 'work-visa']).optional().describe('Kind of case'),
+      includeClosed: z.boolean().optional().describe('Closed and completed cases too'),
+      sortBy: z.enum(LIST_SORTS).optional(),
+      sortOrder: z.enum(['asc', 'desc']).optional(),
+    })
+    .optional()
+    .describe('With path "/cases" only: open the list on this filter and order'),
 });
 
 export type NavigateInput = z.infer<typeof NavigateInputSchema>;
@@ -468,7 +483,7 @@ export const navigateTool = tool({
 
 ## PATHS:
 - /dashboard: Main dashboard with case overview and metrics
-- /cases: List of all cases with filters
+- /cases: List of all cases. "Sort my cases by employer" or "show only my PWD cases on the list": add list
 - /cases/new: Create a new PERM case
 - /calendar: Calendar view of deadlines and events
 - /timeline: Overall timeline view across all cases
@@ -481,6 +496,7 @@ export const navigateTool = tool({
 
 ## EXAMPLES:
 - "Go to dashboard": { path: "/dashboard" }
+- "Sort my cases by filing date, newest first": { path: "/cases", list: { sortBy: "etaFiled", sortOrder: "desc" } }
 - "I need to add a case": { path: "/cases/new", reason: "Creating new PERM case" }
 - "Show me my notifications": { path: "/notifications" }
 - "Open calendar settings": { path: "/settings?tab=calendar-sync" }

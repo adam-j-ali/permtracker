@@ -112,6 +112,7 @@ import { readTimesAtPlace } from '@/lib/api/placeAnswer';
 import type { ActionMode } from '@/lib/ai/tool-permissions';
 import { executeWithCache, createCacheStats, type CacheableToolName } from '@/lib/ai/cache';
 import { captureError } from '@/lib/sentry';
+import { caseListHref } from '@/lib/cases/caseListAddress';
 import { withoutCourtDetails } from '@convex/lib/courtHearings';
 import { withoutPersonalOnlyDetails } from '@convex/lib/perm/greenCard';
 import { annotateCaseQuery, rateLimitedToolResult, webSearchUnavailableResult } from '@/lib/ai/limits';
@@ -854,7 +855,7 @@ AUTONOMOUS: No confirmation needed.`,
         chatDebug(`[Chat API] navigate called with:`, truncateForLog(params));
         return {
           success: true,
-          clientAction: { type: 'navigate' as const, payload: { path: params.path, reason: params.reason } },
+          clientAction: { type: 'navigate' as const, payload: { path: params.path === '/cases' && params.list ? caseListHref(params.list) : params.path, reason: params.reason } },
           message: params.reason || `Navigating to ${params.path}`,
         };
       },
