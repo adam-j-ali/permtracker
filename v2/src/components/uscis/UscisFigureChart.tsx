@@ -24,6 +24,8 @@ export interface FigureCell {
   text: string;
   /** A first printing that may rise in a later report: drawn hatched. */
   early?: boolean;
+  /** The search rows this figure is read from, where they hold exactly it. */
+  href?: string;
 }
 
 export interface FigureSeries {
@@ -120,6 +122,7 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
                   label: p.label,
                   value: total,
                   gap,
+                  href: p.cells[(stacked ? series[0]! : shown).key]?.href,
                   partial: values.some((_, i) => p.cells[(stacked ? series[i]! : shown).key]?.early),
                   parts: stacked && !gap ? series.map((s, i) => ({ value: p.cells[s.key]?.value ?? 0, fill: FILLS[i % FILLS.length]!, label: s.label })) : undefined,
                   tip: [p.label, ...(stacked ? series : [shown]).map((s) => `${s.label}: ${text(p, s.key)}`)].join("\n"),
