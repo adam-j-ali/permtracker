@@ -112,11 +112,7 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
       <div className="pt-10 sm:pt-12" />
       <CrumbData path={`/uscis-receipt-blocks/${block}/numbers`} name="Receipt numbers checked" />{" "}
       <p className="text-base">
-        <Link href="/uscis-receipt-blocks" className="link">
-          USCIS receipt blocks
-        </Link>{" "}
-        <span aria-hidden="true">/</span>{" "}
-        <Link href={`/uscis-receipt-blocks/${block}`} className="link">
+        <Link href={`/uscis-receipt-blocks/${block}`} className="link inline-flex min-h-11 items-center">
           {isOne ? "Block" : "Receipts starting"} <span className="font-mono">{block}</span>
         </Link>
       </p>{" "}
