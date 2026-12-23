@@ -4,7 +4,7 @@
  * bot's /h1b. The rule itself is `calculateH1bMaxOut` (convex/lib/perm); this reads the dates, refuses the ones that
  * aren't days, and words the doubts that go beside an answer.
  *
- * Plain module: the unit project tests it. Nothing it's given is kept.
+ * Plain module: the unit project tests it. It stores nothing.
  */
 import { formatInt } from "@convex/lib/format";
 import { longDate } from "@convex/lib/months";

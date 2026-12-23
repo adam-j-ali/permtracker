@@ -1053,7 +1053,7 @@ export async function readWageLevels(q: { soc?: string | null; state?: string | 
 
 /**
  * The H-1B six-year limit from the caller's own dates, by the calculator's one rule (src/lib/h1bSixYear.ts). Worked out
- * for Eastern's day and never kept: the dates are a person's.
+ * for Eastern's day and stored by nothing here: the dates are a person's.
  */
 export async function readH1bLimit(ask: { start: string | null; daysOutside?: string | number | null; permFiled?: string | null }): Promise<ReadResult<Record<string, unknown>>> {
   const start = (ask.start ?? "").trim();
