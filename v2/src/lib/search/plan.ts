@@ -16,7 +16,7 @@ import { dayFromNumber, dayNumber, daysBetweenOrNull } from "@convex/lib/time";
 import { watchableReceipt } from "@convex/lib/uscisWatch";
 import { normaliseRecordCaseNumber, programOf } from "@/lib/flagCaseNumber";
 import { bucketSql, type Grain } from "./periods";
-import { searchWords, SORTS, type Program, type SearchQuery, type Sort } from "./query";
+import { PROGRAMS, searchWords, SORTS, STATUS_GROUPS, type Program, type SearchQuery, type Sort } from "./query";
 import { statusSpellings } from "./statusWords";
 import { LIKE_ESCAPE, likeContains } from "@/lib/db/like";
 
@@ -875,6 +875,8 @@ export function planList(
       : where;
   const refused = [...where.refused];
   if (sort !== q.sort) refused.push(WAITING_UNDECIDED);
+  const kinds = planByKind(q, table, sort);
+  if (kinds) return { ...kinds, ...countOf(q, table, where, counting), refused };
   const moved = movedOf(q, table);
   return {
     sql: `SELECT *${moved.column} FROM ${table} ${where.clause} ORDER BY ${orderOf(sort, q, table)} LIMIT ? OFFSET ?`,
@@ -883,6 +885,61 @@ export function planList(
     ...(letterWalk(q) ? letterCount(q, table) : countOf(q, table, where, counting)),
     refused,
     ...(where.direct ? { direct: where.direct } : {}),
+  };
+}
+
+/** How far down a newest-first list is still read a program and status at a time (planByKind). */
+const KINDS_DEEPEST = 2000;
+
+/**
+ * A list of programs and statuses in date order, read a program and status at a time: each pair's own index
+ * (program, status_group, the date) holds its cases in order, so each read stops after the page and the few rows left
+ * are put in order. Null where the date walk is the cheap way (planList).
+ *
+ * The walk passes every case newer than the first match. A PERM or a wage request takes months to decide, so the
+ * approved ones begin months down: on Dec 23 2026 the live list of approved PERM cases, newest filing first, was still
+ * walking after 0.7 s, and this read took 17 ms (approved wage requests the same, 28 ms). Oldest first had no walk at
+ * all, since a case with no filing day goes last: it sorted every case (over 0.7 s; the longest waiting PERM cases, 22 ms).
+ *
+ * Newest decision first keeps the walk, since cases are decided every day, except the closed ones, which are rare.
+ */
+function planByKind(q: SearchQuery, table: IndexTable, sort: Sort): { sql: string; args: Arg[] } | null {
+  if (!countsOnly(q)) return null;
+  const last = q.page * q.per;
+  const oldest = sort === "filed-asc";
+  if (!oldest) {
+    const picked = q.programs.length > 0 && q.groups.length > 0 && last <= KINDS_DEEPEST;
+    const rare = sort === "decided-desc" && q.groups.every((g) => g === "closed");
+    if (!picked || !(sort === "filed-desc" || rare)) return null;
+  }
+  // Every program, even one this table doesn't hold: a read that finds nothing costs nothing.
+  const programs = PROGRAMS.filter((p) => p !== "uscis" && (!q.programs.length || q.programs.includes(p)));
+  const groups = STATUS_GROUPS.filter((g) => !q.groups.length || q.groups.includes(g));
+  if (!programs.length) return null;
+  const date = sort === "decided-desc" ? "decided_on" : "filed_on";
+  const from = `FROM ${table} INDEXED BY ${table}_prog_grp_${date === "filed_on" ? "filed" : "decided"}`;
+  const reads: string[] = [];
+  const args: Arg[] = [];
+  for (const p of programs) {
+    for (const g of groups) {
+      const one = whereOf({ ...q, programs: [p], groups: [g] }, table);
+      if (!oldest) {
+        reads.push(`SELECT * FROM (SELECT * ${from} ${one.clause} ORDER BY ${date} DESC, case_number DESC LIMIT ?)`);
+        args.push(...one.args, last);
+        continue;
+      }
+      // The ones with a filing day in its order, then the ones without by number, read only when the first run short.
+      const dated = andWhere(one.clause, "filed_on IS NOT NULL");
+      reads.push(`SELECT * FROM (SELECT * ${from} ${dated} ORDER BY filed_on ASC, case_number ASC LIMIT ?)`);
+      args.push(...one.args, last);
+      const short = `CASE WHEN (SELECT COUNT(*) FROM (SELECT 1 ${from} ${dated} LIMIT ?)) < ? THEN ? ELSE 0 END`;
+      reads.push(`SELECT * FROM (SELECT * ${from} ${andWhere(one.clause, "filed_on IS NULL")} ORDER BY case_number ASC LIMIT ${short})`);
+      args.push(...one.args, ...one.args, last, last, last);
+    }
+  }
+  return {
+    sql: `SELECT * FROM (${reads.join(" UNION ALL ")}) ORDER BY ${orderOf(sort, q, table)} LIMIT ? OFFSET ?`,
+    args: [...args, q.per, (q.page - 1) * q.per],
   };
 }
 
