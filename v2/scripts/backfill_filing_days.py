@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Set every PERM case's, or every wage request's, filing day by the one rule (`queue_date`), after the rule changes.
+"""Set every case's filing day in one program by the one rule (`queue_date`), after the rule changes.
 
 For PERM the sweep's own heal does the same for the few rows a pass can move, and refuses more than 10,000 at once. This
 reads every case, 20,000 numbers at a time, and prints what would change per filing month. It writes only with --write.
 
     python3 scripts/backfill_filing_days.py            # what would change, nothing written
     python3 scripts/backfill_filing_days.py --write
-    python3 scripts/backfill_filing_days.py --program pwd            # the same for wage requests
+    python3 scripts/backfill_filing_days.py --program pwd            # wage requests; seasonal for H-2A, H-2B and CW-1
 
 After a write, rebuild what's counted by filing day (printed at the end).
 """
@@ -26,8 +26,11 @@ SCRIPT = "backfill_filing_days.py"
 SLICE = 20_000
 PROGRAMS = {
     "perm": {"table": "perm_case_status", "file": "perm_cases", "docs": "python3 scripts/ingest_case_status_direct.py --docs"},
-    # The daytime pass writes the wage requests' line and summary with what it finds.
+    # The daytime pass writes every other program's summary, and the wage requests' line, with what it finds.
     "pwd": {"table": "pwd_case_status", "file": "pwd_cases", "docs": "python3 scripts/ingest_pwd_status_direct.py --active"},
+    # DOL's prevailing wage file holds the H-2B and CW-1 wage requests.
+    "seasonal": {"table": "seasonal_case_status", "file": "seasonal_cases", "file2": "pwd_cases",
+                 "docs": "python3 scripts/ingest_pwd_status_direct.py --active"},
 }
 AFTER = ("python3 scripts/build_filings_by_day.py", "python3 scripts/build_entity_detail.py --live-recent-only",
          "python3 scripts/build_case_index.py")
@@ -39,10 +42,13 @@ def read_moves(db, size: int = SLICE, program: str = "perm") -> tuple[list[tuple
     held: collections.Counter = collections.Counter()
     last = ""
     cfg = PROGRAMS[program]
+    received, join2 = "p.received_date", ""
+    if "file2" in cfg:
+        received, join2 = "COALESCE(p.received_date, q.received_date)", f"LEFT JOIN {cfg['file2']} q ON q.case_number = s.case_number"
     while True:
         rows = query_rows(db, f"""
-            SELECT s.case_number, s.filing_date, s.submitted_date, p.received_date
-              FROM {cfg["table"]} s LEFT JOIN {cfg["file"]} p ON p.case_number = s.case_number
+            SELECT s.case_number, s.filing_date, s.submitted_date, {received}
+              FROM {cfg["table"]} s LEFT JOIN {cfg["file"]} p ON p.case_number = s.case_number {join2}
              WHERE s.case_number > ? ORDER BY s.case_number LIMIT ?""", [last, size])
         if not rows:
             return moves, held

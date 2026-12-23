@@ -120,6 +120,9 @@ PROGRAMS: dict[str, dict] = {
     "seasonal": {
         "label": "H-2A, H-2B and CW-1",
         "table": "seasonal_case_status",
+        # DOL's submitted time agrees with its files on 162,844 of 162,848 cases, the file read too on all but one. The
+        # number's day is wrong on nine H-2A applications in ten, which take their job order's number.
+        "filed_by_time": True,
         "events": "seasonal_case_events",
         # The temporary-labor programs, from the same counter and the same
         # endpoint: H-300 is an H-2A application (ETA-9142A),

@@ -307,12 +307,15 @@ def filing_day_by_program() -> None:
             {"caseNumber": "P-200-26275-000102", "caseStatus": "IN PROCESS", "submittedDate": "2026-10-02T15:30:00Z"},
             {"caseNumber": "P-100-26275-000103", "caseStatus": "IN PROCESS"},
             {"caseNumber": "I-200-26275-000104", "caseStatus": "IN PROCESS", "submittedDate": "2026-10-02T01:30:00.26Z"},
+            {"caseNumber": "H-300-26275-000105", "caseStatus": "IN PROCESS", "submittedDate": "2026-10-21T01:30:00.26Z"},
+            {"caseNumber": "H-300-26275-000106", "caseStatus": "IN PROCESS"},
         ], "test")
     finally:
         ingest.run_stmts, ingest.stmt = saved
     check("each new case's filing day", stored, [
         ("P-100-26275-000101", "2026-10-01"), ("P-200-26275-000102", "2026-10-02"),
-        ("P-100-26275-000103", "2026-10-02"), ("I-200-26275-000104", "2026-10-02")])
+        ("P-100-26275-000103", "2026-10-02"), ("I-200-26275-000104", "2026-10-02"),
+        ("H-300-26275-000105", "2026-10-20"), ("H-300-26275-000106", None)])
 
 
 def backfill_reads_wage_requests() -> None:

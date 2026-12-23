@@ -5,7 +5,7 @@ import { exec, one, rows, rowsPaged } from "./client";
 import { mergeDisclosureSummaries } from "@/lib/disclosureSummary";
 import { slugify } from "@/lib/entitySlug";
 import { parseCaseNumber } from "@/lib/permCaseNumber";
-import { permFilingDay } from "@convex/lib/filingDay";
+import { flagFilingDay } from "@convex/lib/filingDay";
 import { LIVE_SEARCH_MAX, narrowingClauses } from "./cases";
 import { askDol, logBudgetRefusal, underDailyBudget, type DiscoveryMiss } from "./caseDiscovery";
 import { withFirmPages } from "./entityLinks";
@@ -333,7 +333,7 @@ export const FLAG_COLS =
 
 export const toFlagRow = (r: FlagDbRow): FlagCaseRow => ({
   caseNumber: r.case_number,
-  filingDate: r.filing_date,
+  filingDate: flagFilingDay(r.case_number, r.submitted_date, r.filing_date),
   status: r.current_status,
   // libSQL may hand an integer back as a string; Boolean("0") is true.
   isFinal: Number(r.is_final) === 1,
@@ -601,7 +601,7 @@ export function makeFlagProgram(config: FlagProgramConfig): FlagProgram {
     const isFinal = config.finalStatuses.has(status.toUpperCase());
     const numberDay = parseCaseNumber(caseNumber)?.filingDate ?? null;
     const filingDate = config.filedByTime
-      ? permFilingDay(rec.submittedDate, numberDay)
+      ? flagFilingDay(caseNumber, rec.submittedDate, numberDay)
       : (numberDay ?? rec.submittedDate?.slice(0, 10) ?? null);
     const nowIso = now.toISOString();
     const name = rec.employerName?.trim() || null;

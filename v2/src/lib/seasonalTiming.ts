@@ -184,6 +184,16 @@ export interface TimingView {
   anyDayNow: boolean;
 }
 
+/**
+ * The day an estimate counts from: the filing day, except on an H-2B application, which counts from the day DOL prints
+ * (UTC, so an evening filing's is the next day). Over 23,663 decided H-2B applications the filing day missed by slightly
+ * more, and over the 1,776 filed in the evening by 27 days against 26 (scripts/backtest_seasonal.py --filing-days). The
+ * page still shows the filing day.
+ */
+export function estimateDay(caseNumber: string, submitted: string | null, filingDate: string | null): string | null {
+  return (caseNumber.startsWith("H-400-") ? submitted?.slice(0, 10) : null) ?? filingDate?.slice(0, 10) ?? null;
+}
+
 /** An H-2A first day more than this many days after filing is counted from filing. */
 export const H2A_FAR_FIRST_DAY_DAYS = 75;
 
