@@ -1200,7 +1200,7 @@ export const UpdateCaseInputSchema = z.object({
   isFavorite: z.boolean().optional(),
   isPinned: z.boolean().optional(),
   calendarSyncEnabled: z.boolean().optional(),
-  showOnTimeline: z.boolean().optional(),
+  showOnTimeline: z.boolean().optional().describe('false takes the case off the timeline, true puts it back'),
 
   // Case numbers
   caseNumber: z.string().max(100).optional().describe('DOL case number'),

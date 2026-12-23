@@ -277,7 +277,8 @@ Parameter: query (search query, include "PERM" for relevance).`;
 
 const NAVIGATE_DESCRIPTION = `Navigate to a specific page in the PERM Tracker application.
 Use for: going to dashboard, cases list, calendar, settings, or creating a new case.
-Parameters: path (required), reason (optional).`;
+To import cases from a file, or export (download) them: path "/cases" with list.open "import" or "export". The person picks the file or presses the download: say so, never that it's done. An export holds the cases the list shows, so add the filter they asked for.
+Parameters: path (required), list (with "/cases" only), reason (optional).`;
 
 const VIEW_CASE_DESCRIPTION = `Navigate to view a specific PERM case's detail page.
 Use for: showing case details after finding a case via queryCases, editing a case.
