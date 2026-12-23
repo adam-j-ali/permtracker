@@ -28,6 +28,7 @@ import {
   type PlanFigures,
   type QueueDating,
 } from "@/lib/perm";
+import { i140PremiumCounts } from "@convex/lib/perm/calculators/premiumClock";
 import { workPermitOnAsylum } from "@convex/lib/perm/greenCard";
 import { parseCaseNumber } from "@/lib/permCaseNumber";
 import { casePlaceHref } from "@/lib/placeInLine";
@@ -206,7 +207,7 @@ function runPlan(
   if (Object.keys(known).length === 0) return { kind: "none", note: "Add the dates your case has, and each step is dated from them." };
   const category = planCategoryOf(f);
   const country = (bulletinLineOf(f)?.country ?? null) as PlanCountry | null;
-  const premium = f.i140PremiumProcessing === true;
+  const premium = i140PremiumCounts(f);
   const dating = datingOf(dol, perDay);
   const built = buildPlan(
     {
@@ -614,7 +615,7 @@ function i140Usual(c: CaseFields | null, filed: string | null): UsualTime | null
   const range = getI140ProcessingTime(kind.category);
   if (!range) return null;
   const read = longDate(PROCESSING_TIMES_AS_OF) ?? PROCESSING_TIMES_AS_OF;
-  if (c?.i140PremiumProcessing === true) {
+  if (c && i140PremiumCounts(c)) {
     const days = getPremiumBusinessDays(kind.category);
     if (!days || !filed) return null;
     // Premium asked for after filing counts from the day USCIS received the I-907 (8 CFR 106.4(f)(2)).

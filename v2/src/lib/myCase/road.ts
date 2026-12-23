@@ -330,13 +330,14 @@ export function myCaseRoad(
           numbers: [
             one("i140ReceiptNumber", "number", `${form} receipt number`),
             one("i140ServiceCenter", "choice", "Service center"),
-            one("i140PremiumProcessing", "yesno", "Premium processing"),
+            // Never on an EB-4's I-360 or an EB-5's I-526, which can't have it (8 CFR 106.4(c)).
+            ...(form === "I-140" ? [one("i140PremiumProcessing", "yesno", "Premium processing")] : []),
           ],
           dates: [
             one("i140FilingDate", "date", "Filed"),
             // Premium asked for after filing: its clock counts from the day USCIS received the I-907. Asked only once
             // premium is a yes, and shown while a day is kept.
-            ...(val("i140PremiumProcessing") === "yes" || val("i140I907ReceivedDate")
+            ...(form === "I-140" && (val("i140PremiumProcessing") === "yes" || val("i140I907ReceivedDate"))
               ? [one("i140I907ReceivedDate", "date", "I-907 received, if premium was asked for after filing")]
               : []),
             one("i140ApprovalDate", "date", "Approved"),

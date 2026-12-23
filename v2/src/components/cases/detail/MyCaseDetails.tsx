@@ -91,7 +91,7 @@ import { COUNTRY_OPTIONS, countryName } from "@/lib/countries";
 import { normaliseFlagCaseNumber } from "@/lib/flagCaseNumber";
 import type { MyCaseField } from "@/lib/myCase/fields";
 import { END, myCaseRoad, type MyRoadAsk, type MyRoadStep } from "@/lib/myCase/road";
-import { EB_CATEGORIES, EB_CATEGORY_LABELS, GREEN_CARD_PATH_LABELS, GREEN_CARD_PATHS } from "@/lib/perm";
+import { EB_CATEGORIES, EB_CATEGORY_LABELS, GREEN_CARD_PATH_LABELS, GREEN_CARD_PATHS, i140PremiumCounts } from "@/lib/perm";
 import { cn } from "@/lib/utils";
 import { MY_CASE_CHOICES, choiceLabel } from "@/lib/myCase/choices";
 import { postNameFromSlug, useConsularPosts } from "@/lib/consular/useConsularPosts";
@@ -1630,7 +1630,7 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
     return <PostStatusNote slug={caseData.consularPost} forCase className="mt-3" />;
   }
   // An I-140 marked premium: its clock from the case's own dates (the one rule, convex/lib/perm casePremium).
-  if (step.key === "petition" && caseData && caseData.i140PremiumProcessing === true) {
+  if (step.key === "petition" && caseData && i140PremiumCounts(caseData)) {
     return <PremiumNote caseData={caseData} className="mt-3" />;
   }
   // A TPS road's last step: the country's designation and its re-registration window, from the Federal Register.

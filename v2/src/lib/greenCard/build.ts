@@ -5,7 +5,7 @@ import { programNoun, programOf } from "@/lib/flagCaseNumber";
 import { reachedLine, shownStatus, type ReceiptFigures, type ReceiptWatchReading } from "@/lib/myReceipts";
 import type { ReceiptVisits } from "@/lib/db/uscisSample";
 import { easternDay } from "@/lib/time";
-import { daysBetween, estimatePwdDay } from "@convex/lib/perm";
+import { daysBetween, estimatePwdDay, i140PremiumCounts } from "@convex/lib/perm";
 import { FILING_CHART, type AlertChart } from "@convex/lib/bulletinChartWords";
 import { LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "@convex/lib/bulletinLineNames";
 import { DAILY_MOVES } from "@convex/lib/blockUpdate";
@@ -406,8 +406,8 @@ const POSTED_STEP: Readonly<Record<string, EstimateStep>> = {
  * a premium petition, which its own clock dates.
  */
 function postedPeers(c: HomeCaseInput, step: RoadViewStep, figures: StepFiguresPayload | null, today: string): HomePeers | null {
-  const premium = c as { i140PremiumProcessing?: unknown; o1Premium?: unknown };
-  if ((step.id === "i140" && premium.i140PremiumProcessing) || (step.id === "o1Decision" && premium.o1Premium === "yes")) return null;
+  const premium = c as { i140PremiumProcessing?: unknown; ebCategory?: unknown; o1Premium?: unknown };
+  if ((step.id === "i140" && i140PremiumCounts(premium)) || (step.id === "o1Decision" && premium.o1Premium === "yes")) return null;
   const posted = POSTED_STEP[step.id];
   const at = figures && posted ? postedStanding(posted, figures, c as unknown as EstimateCaseDates, today) : null;
   if (!at) return null;

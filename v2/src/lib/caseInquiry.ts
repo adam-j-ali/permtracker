@@ -16,7 +16,7 @@
 import { longDate } from "../../convex/lib/months";
 import { RECEIPT_DATE_FIELDS, type ReceiptChecks } from "../../convex/lib/receiptReconcile";
 import { workPermitOnAsylum } from "../../convex/lib/perm/greenCard";
-import { caseRoadOf, type FamilyCategory } from "../../convex/lib/perm";
+import { caseRoadOf, i140PremiumCounts, type FamilyCategory } from "../../convex/lib/perm";
 import type { LongWaits } from "../../convex/lib/sampleMonths";
 import { inquiryAnswer, type InquiryAnswer } from "./uscisInquiry";
 import { officeByCode, officePlace } from "./uscisOffices";
@@ -246,7 +246,7 @@ export function inquiryAsks(c: CaseLike, today: string): InquiryAsk[] {
   if (petition?.step === "i130") {
     const dates = RECEIPT_DATE_FIELDS.i130ReceiptNumber;
     add("i130", petition.form, petition.category, null, [dates.receipt, dates.filed], ["i130ApprovalDate", "i130DenialDate"], i485PostedRow(c).office);
-  } else if (petition?.step === "i140" && c.i140PremiumProcessing !== true) {
+  } else if (petition?.step === "i140" && !i140PremiumCounts(c)) {
     const dates = RECEIPT_DATE_FIELDS.i140ReceiptNumber;
     add("i140", petition.form, petition.category, null, [dates.receipt, dates.filed], ["i140ApprovalDate", "i140DenialDate"]);
   }
