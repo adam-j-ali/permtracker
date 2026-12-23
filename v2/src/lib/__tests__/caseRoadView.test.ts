@@ -120,12 +120,25 @@ describe("roadEstimateLines", () => {
     const lines = roadEstimateLines(
       { step: "perm", perm: { estimate: { kind: "date", estimatedDate: "2026-05-01", earliestDate: "2026-04-01", latestDate: "2026-06-15" } } },
       day,
+      "2026-03-01",
     );
     expect(lines).toEqual({ perm: "Likely decided around 2026-05-01, between 2026-04-01 and 2026-06-15." });
   });
 
   it("puts the wage request's likely day under its step", () => {
-    expect(roadEstimateLines({ step: "pwd", pwd: { date: "2026-02-10" } }, day)).toEqual({ pwd: "Likely determined around 2026-02-10." });
+    expect(roadEstimateLines({ step: "pwd", pwd: { date: "2026-02-10" } }, day, "2026-02-01")).toEqual({ pwd: "Likely determined around 2026-02-10." });
+  });
+
+  it("never puts a day behind the reader ahead of them", () => {
+    const perm = (today: string) =>
+      roadEstimateLines({ step: "perm", perm: { estimate: { kind: "date", estimatedDate: "2026-05-01", earliestDate: "2026-04-01", latestDate: "2026-06-15" } } }, day, today).perm;
+    expect(perm("2026-04-01")).toBe("Likely decided around 2026-05-01, and by 2026-06-15.");
+    expect(perm("2026-05-01")).toBe("A decision is likely any day now, and by 2026-06-15.");
+    expect(perm("2026-06-15")).toBe("A decision is likely any day now.");
+    expect(perm("2026-06-16")).toBe("A decision was likely by 2026-06-15. That day has passed.");
+    const pwd = (today: string) => roadEstimateLines({ step: "pwd", pwd: { date: "2026-02-10" } }, day, today).pwd;
+    expect(pwd("2026-02-10")).toBe("A determination is likely any day now.");
+    expect(pwd("2026-02-11")).toBe("A determination was likely by 2026-02-10. That day has passed.");
   });
 
   it("says nothing without a dated estimate", () => {
@@ -388,6 +401,6 @@ describe("roadWindowWords", () => {
     expect(words("2026-12-10")).toBe("2026-12-11 to 2027-04-12");
     expect(words("2026-12-11")).toBe("Any day now, likely by 2027-04-12");
     expect(words("2027-04-12")).toBe("Any day now, likely by 2027-04-12");
-    expect(words("2027-04-13")).toBe("2026-12-11 to 2027-04-12");
+    expect(words("2027-04-13")).toBe("Was likely by 2027-04-12");
   });
 });

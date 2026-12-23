@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { windowPicture, windowWords, type StepWindow } from "@/lib/greenCard/window";
+import { likelyLabel, windowPicture, windowWords, type StepWindow } from "@/lib/greenCard/window";
 import { shortDate } from "@convex/lib/months";
 
 /**
@@ -40,7 +40,7 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
               className={cn("absolute top-0 whitespace-nowrap font-mono text-foreground", anchor(pic.likely))}
               style={{ left: `${pic.likely}%` }}
             >
-              {`Likely ${day(w.likely!)}`}
+              {likelyLabel(w.likely!, today)}
             </span>
           ) : null}
         </div>

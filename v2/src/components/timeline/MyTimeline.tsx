@@ -144,7 +144,7 @@ function Answer({ heading, title, glance, path, window, finished, today }: { hea
   if (window && here && WINDOW_STEP[window.step] === here.key) {
     facts.push({
       key: "window",
-      term: window.source === "posted" ? "USCIS's posted time" : "Likely decided",
+      term: window.source === "posted" ? "USCIS's posted time" : window.to < today ? "Decision" : "Likely decided",
       body: <span className="font-mono font-bold">{roadWindowWords(window, day, today)}</span>,
     });
   }
@@ -345,7 +345,7 @@ function PathRow({
         ) : null}{" "}
         {window ? (
           <p className="mt-2 text-sm text-muted-foreground">
-            {window.source === "posted" ? "Hatched: USCIS's posted time for a decision" : "Hatched: when it's likely decided"}
+            {window.source === "posted" ? "Hatched: USCIS's posted time for a decision" : window.to < today ? "Hatched: when it was likely to be decided" : "Hatched: when it's likely decided"}
           </p>
         ) : null}{" "}
         {past.length > 0 || upcoming.length > 0 ? (

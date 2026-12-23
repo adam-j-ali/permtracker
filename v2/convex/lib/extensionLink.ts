@@ -24,7 +24,6 @@ import { extractDeadlines } from "./dashboardHelpers";
 import { bulletinCategoryOf, bulletinCountryOf, chargeabilityOf, petitionFormOf, type EbCategory } from "./perm/greenCard";
 import { isCaseOpen } from "./perm/statusTypes";
 import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
-import type { CaseStatus } from "./perm/statusTypes";
 
 import { EXTENSION_ID_RE } from "./extensionIds";
 
