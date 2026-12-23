@@ -73,6 +73,10 @@ def main() -> int:
     page_a = ('<a href="/sites/default/files/document/data/appropriation_requirement_september_2026_v1.csv">x</a>'
               '<a href="/sites/default/files/document/data/Appropriation_Requirement_November_2022.csv">y</a>'
               '<a href="/sites/default/files/document/data/eb_inventory_october_2026_v1.xlsx">z</a>')
+    others = ('<a href="/sites/default/files/document/reports/appropriation_requirement_march_2024.csv">x</a>'
+              '<a href="/sites/default/files/document/resource-information-center-queries/Appropriation_Requirement_March_2023.csv">y</a>')
+    check("listing: a month filed in another of USCIS's folders is found",
+          [mo for _, mo in m.discover_files([others])] == ["2023-03", "2024-03"])
     page_b = '<a href="/sites/default/files/document/data/appropriation_requirement_september_2026_v1.csv">x</a>'
     found = m.discover_files([page_a, page_b])
     check("discover: one file a month, oldest first", [mo for _, mo in found] == ["2022-11", "2026-09"], str(found))

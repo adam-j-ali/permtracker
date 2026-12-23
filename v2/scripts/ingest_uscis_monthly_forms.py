@@ -16,9 +16,10 @@ WHAT THE FILE SAYS ABOUT ITSELF (its own notes, read Nov 18 2026), which the pag
 
 DISCOVERED, NEVER CONSTRUCTED: the files have five spellings so far (`Appropriation_Requirement_November_2022.csv`,
 `AppropriationRequirementFebruary2023.csv`, `appropriation_requirement_september%202025.csv`, `_v1.0`, `_v1`), so
-every address comes from USCIS's own listing, searched under both of the report's names. The listing carried 34
-months from Nov 2022 to Sep 2026 on Nov 18 2026, with 13 between them that it doesn't list under any name; the doc
-names those months instead of drawing them as zero.
+every address comes from USCIS's own listing, searched under both of the report's names. They sit in three folders: most in /data/, twelve months of 2023 and
+2024 in /reports/ and March 2023 in /resource-information-center-queries/ (reading /data/ alone left those 13 out until
+Dec 23 2026). The listing carried all 49 months from Nov 2022 to Nov 2026 that day. A month it ever lacks is named in
+the doc, never drawn as zero.
 
     python3 scripts/ingest_uscis_monthly_forms.py                 # every month the listing carries (daily, on the server)
     python3 scripts/ingest_uscis_monthly_forms.py --file x.csv --month 2026-09   # one local copy, for a check
@@ -48,7 +49,7 @@ SCRIPT = "ingest_uscis_monthly_forms.py"
 
 MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
           "november", "december"]
-LINK_RE = re.compile(r'href="(/sites/default/files/document/data/[^"]*ppropriation[^"]*\.csv)"', re.I)
+LINK_RE = re.compile(r'href="(/sites/default/files/document/[a-z0-9-]+/[^"]*ppropriation[^"]*\.csv)"', re.I)
 NAME_RE = re.compile(r"(" + "|".join(MONTHS) + r")[\s_]*(\d{4})", re.I)
 TITLE_RE = re.compile(r"^For the Month of ([A-Za-z]+) (\d{4})\s*$")
 FORM_RE = re.compile(r"^[A-Z]-\d{2,4}[A-Z]?$")
