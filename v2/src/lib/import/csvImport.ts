@@ -7,7 +7,8 @@
  * place is reported, never dropped quietly.
  */
 
-import { GREEN_CARD_DATE_FIELDS, GREEN_CARD_TEXT_FIELDS } from "@convex/lib/perm/greenCard";
+import { GREEN_CARD_DATE_FIELDS, GREEN_CARD_TEXT_FIELDS, PERSONAL_ONLY_DATE_FIELDS, PERSONAL_ONLY_FIELDS } from "@convex/lib/perm/greenCard";
+import { WORK_VISA_DATE_FIELDS, WORK_VISA_TEXT_FIELDS } from "@convex/lib/perm/workVisa";
 
 /** A header reduced to letters and digits, so "PWD filed", "pwd_filed" and "PWD Filed:" read the same. */
 function headerKey(header: string): string {
@@ -79,6 +80,11 @@ const ALIASES: Record<string, readonly string[]> = {
   ebCategory: ["ebcategory"],
   // The I-130 and every date, receipt number and country past the I-140, by their own names
   ...Object.fromEntries(GREEN_CARD_TEXT_FIELDS.map((f) => [f, [] as readonly string[]])),
+  // Every detail of another kind of case, by the name this app's own CSV gives it
+  ...Object.fromEntries(PERSONAL_ONLY_FIELDS.filter((f) => f !== "offeredWageAmount").map((f) => [f, [] as readonly string[]])),
+  immigrationCourt: [],
+  // And an H-1B, H-2 or CW-1 case's kind, dates and numbers
+  ...Object.fromEntries(["caseType", "h1bRecapturedDays", ...WORK_VISA_TEXT_FIELDS].map((f) => [f, [] as readonly string[]])),
 };
 
 /** Export columns that are the system's own bookkeeping: read, then set aside without a word. */
@@ -88,7 +94,7 @@ const FIELD_BY_KEY: ReadonlyMap<string, string> = new Map(
   Object.entries(ALIASES).flatMap(([field, keys]) => [[headerKey(field), field] as const, ...keys.map((k) => [k, field] as const)]),
 );
 
-const NUMBER_FIELDS = new Set(["pwdWageAmount", "offeredWageAmount", "recruitmentApplicantsCount"]);
+const NUMBER_FIELDS = new Set(["pwdWageAmount", "offeredWageAmount", "recruitmentApplicantsCount", "h1bRecapturedDays"]);
 const BOOLEAN_FIELDS = new Set(["isProfessionalOccupation", "sundayAdSecondInJournal", "isFavorite", "isPinned", "calendarSyncEnabled", "showOnTimeline", "i140PremiumProcessing"]);
 export const CSV_DATE_FIELDS = new Set([
   "pwdFilingDate", "pwdDeterminationDate", "pwdExpirationDate", "jobOrderStartDate", "jobOrderEndDate",
@@ -99,6 +105,8 @@ export const CSV_DATE_FIELDS = new Set([
   "i140ApprovalDate", "i140DenialDate", "i140I907ReceivedDate", "closedAt",
   // The I-130's and the green card's dates (convex/lib/perm/greenCard.ts)
   ...GREEN_CARD_DATE_FIELDS,
+  ...PERSONAL_ONLY_DATE_FIELDS,
+  ...WORK_VISA_DATE_FIELDS,
 ]);
 
 /** The case field a column header names, or undefined. */

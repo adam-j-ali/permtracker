@@ -56,6 +56,13 @@ export function officeCode(raw: unknown): string | null {
 /** "Hartford, Connecticut" for a field office; the center's own name otherwise. */
 export const officePlace = (o: UscisOffice): string => (o.state ? `${o.name}, ${o.state}` : o.name);
 
+/** The code of an office named as officePlace prints it, or by a code or a name a source uses; anything else as it came. */
+export function officeCodeFor(place: string): string {
+  const s = place.trim();
+  const named = USCIS_OFFICES.find((o) => officePlace(o).toLowerCase() === s.toLowerCase());
+  return named?.code || officeCode(s) || s;
+}
+
 /** A field office (it holds interviews) or one of the centers that decide cases on paper. */
 export const isCenter = (o: UscisOffice): boolean => o.state === "";
 

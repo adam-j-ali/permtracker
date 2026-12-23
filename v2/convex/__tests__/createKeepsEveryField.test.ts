@@ -10,7 +10,14 @@ import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { CASE_CREATE_FIELDS, importedCase, insertCaseByCreateRules, planCaseCreate } from "../cases";
 import schema from "../schema";
+import { ASYLUM_COURT_FIELDS } from "../lib/asylumCourt";
+import { CITIZENSHIP_FIELDS } from "../lib/citizenship";
+import { COURT_DETAIL_FIELDS } from "../lib/courtHearings";
+import { I539_FIELDS } from "../lib/i539";
 import { PERSONAL_ONLY_FIELDS } from "../lib/perm/greenCard";
+import { PERSONAL_DOC_DATE_FIELDS } from "../lib/personalDocDates";
+import { PREMIUM_START_FIELDS } from "../lib/premiumForms";
+import { STEM_REPORT_FIELDS } from "../lib/stemReports";
 import { createAuthenticatedContext, createTestContext } from "../../test-utils/convex";
 
 const OPEN = ["TPS_ROAD", "DACA_ROAD", "N400_ROAD", "O1_ROAD", "OPT_ROAD", "I751_ROAD", "H4_ROAD", "K1_ROAD", "FIRM_ROADS_OPEN"];
@@ -105,6 +112,11 @@ const sorted = (v: unknown): unknown =>
       ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)).map(([k, x]) => [k, sorted(x)]))
       : v;
 
+/** What an import keeps only when its own rule takes it (switchedDetailsForImport): a made-up value would be left out. */
+const HELD_TO_A_RULE = [
+  ...COURT_DETAIL_FIELDS, ...ASYLUM_COURT_FIELDS, ...PERSONAL_DOC_DATE_FIELDS, ...CITIZENSHIP_FIELDS, ...PREMIUM_START_FIELDS, ...STEM_REPORT_FIELDS, ...I539_FIELDS,
+] as string[];
+
 describe("every field a new case accepts is stored", () => {
   it("create: whatever the kind of case", async () => {
     const t = createTestContext();
@@ -122,16 +134,43 @@ describe("every field a new case accepts is stored", () => {
   });
 
   it("an import file: every part of every field, but the old second job title", async () => {
-    for (const name of ["OFFERED_WAGE_OPEN", "I485J_RECEIPTS_OPEN", "WORK_VISA_DETAILS_OPEN", "H2_APPEAL_OPEN", "CW1_CASES_OPEN", "FIRM_ROADS_OPEN"]) vi.stubEnv(name, "on");
+    for (const name of ["OFFERED_WAGE_OPEN", "I485J_RECEIPTS_OPEN", "WORK_VISA_DETAILS_OPEN", "H2_APPEAL_OPEN", "CW1_CASES_OPEN", "FIRM_ROADS_OPEN", ...OPEN]) vi.stubEnv(name, "on");
     const t = createTestContext();
     const user = await createAuthenticatedContext(t, "Person");
-    const sent = samplesOf(importedCase.fields, ["jobTitle", "employerFein", "consularPost", "visaIssuedDate", "usEntryDate"]);
+    const sent = samplesOf(importedCase.fields, ["jobTitle", "employerFein", "consularPost", "visaIssuedDate", "usEntryDate", ...HELD_TO_A_RULE]);
     await user.mutation(api.cases.importCases, { cases: [sent] } as never);
     const stored = await t.run(async (ctx) => (await ctx.db.query("cases").first()) as Record<string, unknown> | null);
     vi.unstubAllEnvs();
     // `reason` is the older name of an entry's notes: it's kept under the newer one.
     for (const list of ["rfiEntries", "rfeEntries"]) for (const e of sent[list] as Record<string, unknown>[]) delete e.reason;
     expect(lostFrom(sent, stored).filter((f) => f !== "showOnTimeline")).toEqual([]);
+  });
+
+  it("an import file's case of another kind keeps its days, and loses only the detail that can't be kept, by name", async () => {
+    for (const name of [...OPEN, "ASYLUM_COURT_CLOCK_OPEN", "PERSONAL_DOC_DATES_OPEN", "CITIZENSHIP_OPEN", "STEM_REPORTS_OPEN", "PREMIUM_FORMS_OPEN", "I539_OPEN"]) vi.stubEnv(name, "on");
+    const t = createTestContext();
+    const user = await createAuthenticatedContext(t, "Person");
+    const base = { employerName: "", beneficiaryIdentifier: "" };
+    const asylum = {
+      ...base, caseBasis: "asylum", caseStatus: "complete", progressStatus: "filed", i589FilingDate: "2026-07-28", asylumOffice: "ZHN",
+      immigrationCourt: "annandale-virginia-was", courtHearings: [{ id: "hearing-1790000000000-abc1234", date: "2027-03-02", kind: "master" }],
+    };
+    // A STEM report on a TPS case has nowhere to go; the TPS days stay.
+    const documents = { ...Object.fromEntries(PERSONAL_DOC_DATE_FIELDS.map((f) => [f, "2028-05-01"])), ...Object.fromEntries(CITIZENSHIP_FIELDS.map((f) => [f, "LB"])) };
+    const tps = { ...base, caseBasis: "tps", tpsCountry: "LB", i821FilingDate: "2026-06-10", ...documents, optTrainingPlanDate: "2026-08-01" };
+    const res = await user.mutation(api.cases.importCases, { cases: [asylum, tps] } as never);
+    const stored = await t.run((ctx) => ctx.db.query("cases").collect());
+    expect(stored[1]).toMatchObject(documents);
+    expect(stored[0]).toMatchObject({ i589FilingDate: "2026-07-28", asylumOffice: "ZHN", immigrationCourt: "annandale-virginia-was", courtHearings: asylum.courtHearings });
+    expect(stored[1]).toMatchObject({ tpsCountry: "LB", i821FilingDate: "2026-06-10" });
+    expect(stored[1]).not.toHaveProperty("optTrainingPlanDate");
+    expect(res.validationWarnings.flatMap((w) => w.errors.map((e) => e.ruleId))).toContain("V-STEM-01");
+
+    // A closed road refuses the file before anything is written, as the form refuses the case.
+    vi.stubEnv("TPS_ROAD", "off");
+    await expect(user.mutation(api.cases.importCases, { cases: [asylum, tps] } as never)).rejects.toThrow(/Temporary Protected Status/);
+    expect(await t.run(async (ctx) => (await ctx.db.query("cases").collect()).length)).toBe(2);
+    vi.unstubAllEnvs();
   });
 
   it("an import file's wage determination without its end gets the day a new case's would", async () => {

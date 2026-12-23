@@ -93,7 +93,7 @@ import { caseGonePhrase, caseGoneWords, caseInSentence, duplicateKey, personKey 
 import { pickAc21Source } from "./lib/perm/ac21";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN, consularDetailsHeld, consularDetailsRefused, petitionFormOf } from "./lib/perm/greenCard";
 import { CASE_TYPES, WORK_VISA_CASES_OPEN, WORK_VISA_DATE_FIELDS, WORK_VISA_TEXT_FIELDS, caseTypeOf, pickWorkVisaFields, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
-import { HEARING_DATES_OPEN, courtDetailsRefused, courtHearingsProblem } from "./lib/courtHearings";
+import { COURT_DETAIL_FIELDS, HEARING_DATES_OPEN, courtDetailsRefused, courtHearingsProblem } from "./lib/courtHearings";
 import { sideOf } from "./lib/audience";
 import { FIRM_ROADS_CLOSED, firmRoadRefused, firmRoadsOpen } from "./lib/firmRoads";
 import { readWithMainFacts } from "./lib/derivativeRead";
@@ -579,6 +579,48 @@ function ownKindFieldsForCreate(args: OwnKindStored): OwnKindStored {
   return out;
 }
 
+/** The court and its hearings as a new case stores them, read only by the reminders and the person's calendar. */
+function courtOf(c: Pick<StoredCase, "immigrationCourt" | "courtHearings">): Pick<StoredCase, "immigrationCourt" | "courtHearings"> {
+  return {
+    ...(c.immigrationCourt ? { immigrationCourt: c.immigrationCourt } : {}),
+    ...(c.courtHearings && c.courtHearings.length > 0 ? { courtHearings: c.courtHearings } : {}),
+  };
+}
+
+/**
+ * The details of an import file's case that a switch, or a rule of their own, decides: what's kept, and a sentence for
+ * each that can't be. `create` refuses the whole case for one of these; a file's case loses only the detail, named to
+ * the person, since the rest of the file is theirs to keep.
+ */
+function switchedDetailsForImport(c: Infer<typeof importedCase>, today: string): { kept: Partial<StoredCase>; leftOut: { ruleId: string; message: string }[] } {
+  const kept: Partial<StoredCase> = {};
+  const leftOut: { ruleId: string; message: string }[] = [];
+  const take = (ruleId: string, refusal: string | null | undefined, fields: Partial<StoredCase>) => {
+    if (refusal) leftOut.push({ ruleId, message: `${refusal} It was left out.` });
+    else Object.assign(kept, fields);
+  };
+  const court = courtDetailsRefused(c, HEARING_DATES_OPEN) ?? courtHearingsProblem(c);
+  take("V-CT-01", court, courtOf(c));
+  // A judge's decision is read against the hearings, so it's judged on the ones that stay.
+  const heard = court ? { ...c, courtHearings: undefined } : c;
+  take(
+    "V-CT-02",
+    asylumCourtRefused(heard, asylumCourtClockOpen(), c.caseBasis === "asylum") ?? asylumCourtProblems(heard, today)[0]?.message,
+    asylumCourtOf(c),
+  );
+  take("V-DOC-01", personalDocDatesRefused(c, personalDocDatesOpen()), personalDocDatesOf(c));
+  take("V-CIT-01", citizenshipRefused(c, citizenshipOpen()), citizenshipOf(c));
+  take("V-PRM-01", premiumStartRefused(c, premiumFormsOpen(), hasOtherPremiumClock(c)), premiumStartOf(c));
+  take("V-OFW-01", offeredWageRefused(c, offeredWageOpen()), offeredWageOf(c));
+  take(
+    "V-STEM-01",
+    stemReportsRefused(c, stemReportsOpen(), c.caseBasis === "opt" && isStemOpt(c)) ?? validateStemReports(c, today).errors[0]?.message,
+    stemReportsKept(c),
+  );
+  take("V-I539-01", i539Refused(c, i539Open(), holdsI539(c)) ?? validateI539(c, today).errors[0]?.message, i539Of(c));
+  return { kept, leftOut };
+}
+
 /**
  * The older I-140 category, kept in step with the preference category: what the caller sent when it sent one,
  * otherwise the one the subclass belongs to (none for EB-4 and EB-5). `keep` is what the case holds now.
@@ -913,8 +955,7 @@ export async function insertCaseByCreateRules(
     ...i539Of(args),
     // An immigration court case (lib/courtHearings.ts): the court and its hearings, read only by the reminders and
     // the person's calendar.
-    ...(args.immigrationCourt ? { immigrationCourt: args.immigrationCourt } : {}),
-    ...(args.courtHearings && args.courtHearings.length > 0 ? { courtHearings: args.courtHearings } : {}),
+    ...courtOf(args),
 
     // Optional text fields. A DOL number typed only in a step's box becomes the case's DOL number, so it's
     // watched wherever it was entered (convex/lib/dolCaseNumber.ts).
@@ -2880,6 +2921,10 @@ export const importedCase = v.object({
       "eadReceivedDate",
       "apBiometricsDate",
       "apReceivedDate",
+      // A TPS, DACA, asylum, citizenship, O-1, OPT, I-751, H-4 or K-1 case's own details, and the other facts kept for
+      // the person alone: each switched one is held to create's rule (switchedDetailsForImport)
+      ...PERSONAL_ONLY_FIELDS,
+      ...COURT_DETAIL_FIELDS,
     )
     .partial().fields,
   // A second job title the case once carried beside the position title. No case held one on
@@ -2955,6 +3000,12 @@ export const importCases = mutation({
     for (const c of args.cases) {
       const refused = i485jReceiptRefused(c, i485jOpen);
       if (refused) throw new ConvexError(`${refused} Remove it from the file and import the rest.`);
+    }
+    // And a kind of case, or its details, whose road is closed (lib/roadSwitches.ts).
+    const roadsOpen = openRoads();
+    for (const c of args.cases) {
+      const closed = SWITCHED.find((road) => !roadsOpen[road] && (c.caseBasis === road || SWITCHED_ROADS[road].fields.some((f) => !!c[f])));
+      if (closed) throw new ConvexError(`${SWITCHED_ROADS[closed].closed} Remove it from the file and import the rest.`);
     }
     // And the H-1B and H-2 kinds and fields (WORK_VISA_CASES_OPEN).
     for (const c of args.cases) {
@@ -3115,12 +3166,9 @@ export const importCases = mutation({
         recruitmentEndDate: derivedDates.recruitmentEndDate,
       });
       const validationResult = validateCase(validationInput, { today: easternDay() });
-      // An offered wage that can't be kept is left out of the case and named, never a reason to refuse the file.
-      const offerRefused = offeredWageRefused(caseData, offeredWageOpen());
-      const issues = [
-        ...(validationResult.valid ? [] : validationResult.errors),
-        ...(offerRefused ? [{ ruleId: "V-OFW-01", message: `${offerRefused} It was left out.` }] : []),
-      ];
+      // A detail that can't be kept is left out of the case and named, never a reason to refuse the file.
+      const details = switchedDetailsForImport(caseData, easternDay());
+      const issues = [...(validationResult.valid ? [] : validationResult.errors), ...details.leftOut];
       if (issues.length > 0) {
         // Collect validation warnings to return to user
         validationWarnings.push({
@@ -3133,12 +3181,8 @@ export const importCases = mutation({
           })),
         });
         // Also log for server-side debugging
-        log.warn('Import case validation warnings', {
-          caseIndex: i,
-          employerName: caseData.employerName,
-          beneficiaryIdentifier: caseData.beneficiaryIdentifier,
-          warnings: issues.map((e) => `[${e.ruleId}] ${e.message}`).join('; '),
-        });
+        // The rules alone: a name in a person's file stays out of the logs.
+        log.warn('Import case validation warnings', { caseIndex: i, rules: issues.map((e) => e.ruleId).join(', ') });
       }
 
       const caseId = await ctx.db.insert("cases", {
@@ -3201,7 +3245,6 @@ export const importCases = mutation({
         pwdRfiSubmittedDate: caseData.pwdRfiSubmittedDate,
         pwdCaseNumber: caseData.pwdCaseNumber,
         pwdWageAmount: caseData.pwdWageAmount,
-        ...(offerRefused ? {} : offeredWageOf(caseData)),
         pwdWageLevel: caseData.pwdWageLevel,
         jobOrderStartDate: caseData.jobOrderStartDate,
         jobOrderEndDate: caseData.jobOrderEndDate,
@@ -3246,7 +3289,10 @@ export const importCases = mutation({
         retainedPriorityDate: caseData.retainedPriorityDate,
         // Past the I-140: the path, the category, the countries, the I-485 or consulate, the card
         ...greenCardFieldsForCreate(caseData),
+        ...ownKindFieldsForCreate(caseData),
         ...pickWorkVisaFields(caseData),
+        // The offered wage, the court, the passport's days and the rest a switch holds, less what was left out
+        ...details.kept,
 
         // Optional text fields (the DOL number as in create: convex/lib/dolCaseNumber.ts)
         caseNumber: dolCaseNumberOnCreate(caseData),

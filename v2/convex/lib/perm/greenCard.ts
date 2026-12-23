@@ -461,6 +461,10 @@ export const PERSONAL_ONLY_FIELDS = [
   ...OFFERED_WAGE_FIELDS,
 ] as const;
 
+/** The days among them, for a file read back in: each is checked and written YYYY-MM-DD like every other date. */
+export const PERSONAL_ONLY_DATE_FIELDS: readonly PersonalOnlyField[] = PERSONAL_ONLY_FIELDS.filter((f) => f.endsWith("Date"));
+export type PersonalOnlyField = (typeof PERSONAL_ONLY_FIELDS)[number];
+
 /** What a case keeps beside its fields that repeats personal-only ones (lib/receiptReconcile.ts, the calendar sync). */
 export const PERSONAL_ONLY_COPIES = ["receiptChecks", "calendarEventIds"] as const;
 

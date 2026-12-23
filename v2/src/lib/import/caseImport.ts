@@ -17,6 +17,9 @@
  */
 
 import type { CaseCardData } from "@convex/lib/caseListTypes";
+import { I140_CATEGORIES, isCaseBasis, isFamilyCategory, isGreenCardPath, PERSONAL_ONLY_DATE_FIELDS } from "@convex/lib/perm/greenCard";
+import { CASE_TYPE_LABELS, isCaseType, WORK_VISA_DATE_FIELDS } from "@convex/lib/perm/workVisa";
+import { officeCodeFor } from "@/lib/uscisOffices";
 import { CASE_STATUSES, GREEN_CARD_DATE_FIELDS, PROGRESS_STATUSES, firstStageOf, isEbCategory } from "@/lib/perm";
 import { calculateI140FilingDeadline, namedRfeForm } from "@/lib/perm";
 import { captureError } from "@/lib/sentry";
@@ -409,6 +412,16 @@ function normalizeDate(value: unknown): string | undefined {
   return undefined;
 }
 
+/** The fields that hold one of a few choices, with what says a value is one of them. */
+const CHOICE_FIELDS: Record<string, (value: unknown) => boolean> = {
+  caseType: isCaseType,
+  caseBasis: isCaseBasis,
+  familyCategory: isFamilyCategory,
+  greenCardPath: isGreenCardPath,
+  ebCategory: isEbCategory,
+  i140Category: (value) => (I140_CATEGORIES as readonly unknown[]).includes(value),
+};
+
 /**
  * List of all date fields in v2 schema
  */
@@ -444,6 +457,10 @@ const V2_DATE_FIELDS = [
   "i140I907ReceivedDate",
   // Past the I-140 (convex/lib/perm/greenCard.ts)
   ...GREEN_CARD_DATE_FIELDS,
+  // A TPS, DACA, asylum, citizenship or other kind of case's own days
+  ...PERSONAL_ONLY_DATE_FIELDS,
+  // An H-1B, H-2 or CW-1 case's
+  ...WORK_VISA_DATE_FIELDS,
   "closedAt",
 ];
 
@@ -977,6 +994,31 @@ function normalizeAndValidateCase(
       }
     }
   }
+
+  // Step 5b: A choice this app doesn't have (a sheet's own "Case type" column saying "PERM") is left out and named. Sent
+  // on, it would make the server refuse the whole file.
+  const typed = typeof normalized.caseType === "string" ? normalized.caseType.trim() : undefined;
+  if (typed) normalized.caseType = Object.entries(CASE_TYPE_LABELS).find(([id, label]) => [id, label.toLowerCase()].includes(typed.toLowerCase()))?.[0] || typed;
+  // "EB2" and "eb 2" are how a sheet writes EB-2.
+  for (const field of ["i140Category", "ebCategory"]) {
+    const value = normalized[field];
+    if (typeof value === "string" && !CHOICE_FIELDS[field]!(value)) normalized[field] = value.trim().toUpperCase().replace(/^EB[\s-]*(\d)/, "EB-$1");
+  }
+  for (const [field, known] of Object.entries(CHOICE_FIELDS)) {
+    const value = normalized[field];
+    if (value === undefined || value === null || value === "" || known(value)) continue;
+    delete normalized[field];
+    // A PERM or green card case needs no kind of its own, so saying so is no news.
+    if (field === "caseType" && /perm|green|eb-?\d/i.test(String(value))) continue;
+    warnings.push({
+      row: rowIndex,
+      field,
+      message: `${field} "${String(value)}" isn't one of this app's choices, so it was left empty`,
+      employerName: typeof employerName === "string" ? employerName : undefined,
+      originalValue: String(value),
+    });
+  }
+  if (typeof normalized.i485FieldOffice === "string") normalized.i485FieldOffice = officeCodeFor(normalized.i485FieldOffice);
 
   // Step 6: Handle legacy RFE arrays (perm-tracker-new format)
   if (normalized.rfes && Array.isArray(normalized.rfes)) {

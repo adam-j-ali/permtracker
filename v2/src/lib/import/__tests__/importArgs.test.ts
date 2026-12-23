@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import type { Id } from "@convex/_generated/dataModel";
-import { buildFullCasesJSON, type FullCaseData } from "@/lib/export/caseExport";
+import { addDaysToISO } from "@convex/lib/dateValidation";
+import { PERSONAL_ONLY_FIELDS } from "@convex/lib/perm/greenCard";
+import { buildFullCasesCSV, buildFullCasesJSON, type FullCaseData } from "@/lib/export/caseExport";
 import { parseCaseImportFile } from "../caseImport";
 import { toImportCaseArgs } from "../importArgs";
 
@@ -207,5 +209,36 @@ describe("an export read back through the import", () => {
     const json = buildFullCasesJSON([adjusting]);
     const parsed = await parseCaseImportFile(new File([json], "perm-cases.json", { type: "application/json" }));
     expect(toImportCaseArgs(parsed.valid[0] as Record<string, unknown>)).toMatchObject(ends);
+  });
+
+  it("keeps every detail of another kind of case, in the JSON and in the spreadsheet", async () => {
+    const text: Record<string, string> = {
+      asylumOffice: "ZHN", tpsCountry: "LB", dacaRequestType: "renewal", naturalizationPath: "five-year", o1Premium: "yes", o1StatusPath: "change",
+      optCategory: "c3c", optUnemploymentDaysBefore: "12", h4Basis: "i140", i485FieldOffice: "HOU", nvcCaseNumber: "BMB2026123456", roadName: "Mom's case",
+      citizenshipCountry: "LB",
+    };
+    const own: Record<string, unknown> = Object.fromEntries(
+      PERSONAL_ONLY_FIELDS.map((f, i) => [f, f === "offeredWageAmount" ? 120000 : f.endsWith("Date") ? addDaysToISO("2026-01-05", i) : text[f] ?? `IOE00000000${10 + i}`.slice(0, 13)]),
+    );
+    const hearings = [{ id: "hearing-1790000000000-abc1234", date: "2027-03-02", kind: "master" as const }];
+    const held = { ...FULL, ...own, immigrationCourt: "annandale-virginia-was", courtHearings: hearings } as FullCaseData;
+
+    const json = await parseCaseImportFile(new File([buildFullCasesJSON([held])], "perm-cases.json", { type: "application/json" }));
+    expect(toImportCaseArgs(json.valid[0] as Record<string, unknown>)).toMatchObject({ ...own, immigrationCourt: "annandale-virginia-was", courtHearings: hearings });
+
+    const csv = buildFullCasesCSV([held]);
+    // A person reads the office by its name.
+    expect(csv).toContain("Houston, Texas");
+    const sheet = await parseCaseImportFile(new File([csv], "perm-cases.csv", { type: "text/csv" }));
+    expect(toImportCaseArgs(sheet.valid[0] as Record<string, unknown>)).toMatchObject({ ...own, immigrationCourt: "annandale-virginia-was" });
+  });
+
+  it("leaves out a choice this app doesn't have, and names it, so one word can't refuse the file", async () => {
+    const sheet = "Employer,Beneficiary,Case type,Category,Path\nExample Co,A. B.,PERM,EB2,Sideways\nOther Co,C. D.,H-1B,EB-9,consular";
+    const parsed = await parseCaseImportFile(new File([sheet], "cases.csv", { type: "text/csv" }));
+    const [first, second] = parsed.valid.map((c) => toImportCaseArgs(c as Record<string, unknown>));
+    expect([first!.caseType, first!.i140Category, first!.greenCardPath]).toEqual([undefined, "EB-2", undefined]);
+    expect([second!.caseType, second!.i140Category, second!.greenCardPath]).toEqual(["h1b", undefined, "consular"]);
+    expect(parsed.warnings.filter((w) => /isn't one of this app's choices/.test(w.message)).map((w) => w.originalValue)).toEqual(["Sideways", "EB-9"]);
   });
 });
