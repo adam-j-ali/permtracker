@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { getFunctionName } from "convex/server";
 
 const add = vi.fn();
+const answer = vi.hoisted(() => ({ current: undefined as unknown }));
 vi.mock("convex/react", () => ({
   useConvex: () => ({ query: async () => null }),
   // Which switched roads are offered (myRoad.openRoads): not yet answered, so none is.
-  useQuery: () => undefined,
+  useQuery: (q: never) => (getFunctionName(q) === "receiptPaste:room" ? answer.current : undefined),
  useMutation: () => add }));
 
 import { AddToMyRoad } from "../AddToMyRoad";
@@ -15,6 +17,15 @@ vi.stubGlobal("fetch", async () => ({ ok: false, json: async () => ({}) }));
 
 
 describe("adding a number to your road", () => {
+  it("offers someone waiting on their own case the box for several receipts, once it's open", () => {
+    const { rerender } = render(<AddToMyRoad />);
+    expect(screen.queryByText("Follow many receipts by email")).toBeNull();
+    answer.current = { email: "owner@example.com", verified: true, left: 100 };
+    rerender(<AddToMyRoad className="again" />);
+    expect(screen.getByText("Follow many receipts by email")).toBeInTheDocument();
+    answer.current = undefined;
+  });
+
   it("asks a receipt's form once, then adds it and says so", async () => {
     add.mockResolvedValueOnce({ ok: false, needs: "form", message: "Which form is this receipt for?" });
     add.mockResolvedValueOnce({ ok: true, message: "Added your I-485 receipt to your road." });

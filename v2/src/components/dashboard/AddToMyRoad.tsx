@@ -2,8 +2,12 @@
 
 import type { ReactNode } from "react";
 import { PathIcon } from "@phosphor-icons/react";
+import { useQuery } from "convex/react";
 
+import { api } from "@convex/_generated/api";
 import { AccountPasteButton } from "@/components/cases/AccountPasteButton";
+import { ReceiptPasteBox } from "@/components/receipts/ReceiptPasteBox";
+import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { cn } from "@/lib/utils";
 import { RoadNumberForm } from "./RoadNumberForm";
 import { WIDGET_CONTAINER_CLASSES } from "./widget-primitives";
@@ -34,7 +38,16 @@ export function AddToMyRoad({ className, initialNumber, quiet = false }: { class
         <AccountPasteButton from="home" className="text-base">
           Or add everything from your USCIS account
         </AccountPasteButton>
-      </div>
+      </div>{" "}
+      <ErrorBoundary fallback={<></>}>
+        <ManyReceipts />
+      </ErrorBoundary>
     </section>
   );
+}
+
+/** Several receipts at once, each followed by email without a place on the road: a family's, a group's. */
+function ManyReceipts(): ReactNode {
+  const room = useQuery(api.receiptPaste.room);
+  return room ? <ReceiptPasteBox room={room} /> : null;
 }
