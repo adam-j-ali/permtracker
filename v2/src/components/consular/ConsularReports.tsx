@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CalendarCheckIcon, ChatsCircleIcon, ClockCountdownIcon, FastForwardIcon, HourglassMediumIcon } from "@phosphor-icons/react/ssr";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
@@ -272,7 +273,11 @@ export function ConsularReports({
               <p className="text-base text-muted-foreground">
                 {TOO_FEW}: no week in the last {REPORT_WEEKS} has {MIN_REPORTS} interviews reported.
               </p>
-            )}
+            )}{" "}
+            {/* Never a week's own list: a report made here is counted in its column and never shown alone. */}
+            <Link href="/case-search?programs=consulate-reports" className="link mt-3 inline-flex min-h-11 items-center font-semibold">
+              Search the interviews people posted in public, at every consulate
+            </Link>
           </FigurePlate>
 
           <FigurePlate
