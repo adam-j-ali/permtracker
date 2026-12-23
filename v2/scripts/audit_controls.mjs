@@ -60,7 +60,7 @@ function read(longRows) {
     if (!seen(a)) continue;
     const href = a.getAttribute("href");
     const id = href?.startsWith("#") ? decodeURIComponent(href.slice(1)) : null;
-    if (href === null || href === "" || href === "#" || /^(javascript|data|vbscript):/.test(href.trim().toLowerCase()) || (id && !document.getElementById(id))) {
+    if (href === null || href === "" || href === "#" || (/^(javascript|data|vbscript):/.test(href.trim().toLowerCase()) && !a.hasAttribute("download")) || (id && !document.getElementById(id))) {
       found.push(["dead", `a link leads nowhere (href ${JSON.stringify(href)}): "${words(a).slice(0, 60)}"`]);
     }
   }
