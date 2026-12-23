@@ -22,6 +22,7 @@ export function receiptPasteOpen(): boolean {
 /** The receipt numbers in pasted text, each once, in order; a number typed with spaces or dashes inside is read too. */
 export function receiptsInText(text: string): string[] {
   const seen = new Set<string>();
+  // eslint-disable-next-line security/detect-unsafe-regex -- fixed counts, one optional character each: linear on any input
   for (const [found] of text.matchAll(/(?<![A-Za-z0-9])[A-Za-z]{3}(?:[ \t-]?\d){10}(?!\d)/g)) {
     const receipt = watchableReceipt(found);
     if (receipt) seen.add(receipt);

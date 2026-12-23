@@ -366,7 +366,7 @@ describe("a USCIS office's page", () => {
       median: 295, p25: 250, p75: 330, before: null, allTime: 20, months: [],
     };
     getOfficeSummary.mockResolvedValue({ today: "2026-11-25", cases: 30, steps: [gc] });
-    const { container, text } = await page("hartford-connecticut");
+    const { container } = await page("hartford-connecticut");
     const section = container.querySelector("#timelines")!;
     expect(section.textContent).toContain("5 timelines");
     expect(section.querySelectorAll("tbody tr")).toHaveLength(5);
