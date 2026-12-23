@@ -17,7 +17,7 @@ import { addDays, format, parseISO } from "date-fns";
 import { MONTH_NAMES } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
 import { casePremium, i140PremiumClock, petitionFormOf, rfeFormOf, type CasePremium, type PremiumCountedFrom, type RfeEntryForm } from "@convex/lib/perm";
-import { i485PostedKey, i485PostedRow, petitionPostedKey, petitionPostedRow, type I485PostedRow } from "@/lib/caseInquiry";
+import { i485PostedKey, i485PostedRow, petitionPostedKey, petitionPostedRow, postedAtOffice, type I485PostedRow } from "@/lib/caseInquiry";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatWholeShare } from "@/lib/format";
 import { readerToday } from "@/lib/readerToday";
@@ -525,7 +525,8 @@ export function officialTimeFor(step: EstimateStep, figures: StepFiguresPayload,
   if (step === "i485") {
     const row = i485PostedRow(c as Record<string, unknown>);
     const posted = figures.i485Posted;
-    if (posted) return posted[i485PostedKey(row)] ?? posted[row.category] ?? null;
+    const at = (office: string | null) => posted?.[i485PostedKey({ category: row.category, office })];
+    if (posted) return (row.office ? postedAtOffice(row.office, at) : undefined) ?? at(null) ?? null;
     // An answer kept from before the times came by category holds one for its employment or family group alone.
     return row.category === "131B" ? null : figures.steps.i485.official;
   }

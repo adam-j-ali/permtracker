@@ -71,9 +71,9 @@ describe("inquiryAsks: the posting each pending step reads", () => {
     expect(inquiryAsks({ caseBasis: "family", i130FilingDate: "2024-05-01" }, TODAY)).toEqual([]);
   });
 
-  it("reads an employment I-485 at all field offices together, or at Service Center Operations for a center", () => {
+  it("asks about an employment I-485 at its own field office, or at Service Center Operations for a center", () => {
     const i485 = (i485FieldOffice?: string) => inquiryAsks({ ebCategory: "EB-2", i140ApprovalDate: "2025-01-01", i485FilingDate: "2025-06-01", i485FieldOffice }, TODAY);
-    expect(i485("HAR")).toEqual([{ step: "i485", form: "I-485", category: "131A", office: "FOD", receipt: "2025-06-01" }]);
+    expect(i485("HAR")).toEqual([{ step: "i485", form: "I-485", category: "131A", office: "HAR", receipt: "2025-06-01" }]);
     expect(i485("SSC")[0]?.office).toBe("SCD");
     // No office saved, or the National Benefits Center, which hands cases on: every office USCIS posts the row under.
     expect(i485()[0]?.office).toBeNull();
@@ -89,6 +89,7 @@ describe("inquiryAsks: the posting each pending step reads", () => {
   it("reads an asylee's I-485 as based on a grant of asylum", () => {
     const c = { caseBasis: "asylum", asylumDecisionDate: "2024-01-01", i485FilingDate: "2025-06-01" };
     expect(inquiryAsks(c, TODAY)).toEqual([{ step: "i485", form: "I-485", category: "131B", office: null, receipt: "2025-06-01" }]);
+    expect(inquiryAsks({ ...c, i485FieldOffice: "HAR" }, TODAY)[0]?.office).toBe("HAR");
   });
 
   it("reads the work permit and the travel document filed with an I-485 by their own filing days", () => {
@@ -162,6 +163,17 @@ describe("cutoffsFrom: the posting's date fields for one ask", () => {
       ],
     });
     expect(cutoffsFrom(doc, { form: "I-485", category: "131A-FAM", office: "HAR" })?.rows).toEqual([{ office: "HAR", officeLabel: "Hartford CT", requestDate: "2024-12-01" }]);
+  });
+
+  it("answers a field office by its own row, else by the one for all field offices together, never by a center's", () => {
+    const own = { ...doc.newest[0]!, office: "HAR", officeLabel: "Hartford CT", requestDate: "2025-02-02" };
+    const at = (d: UscisPosted, office: string) => cutoffsFrom(d, { form: "I-485", category: "131A", office })?.rows;
+    expect(at({ ...doc, newest: [...doc.newest, own] } as UscisPosted, "HAR")).toEqual([{ office: "HAR", officeLabel: "Hartford CT", requestDate: "2025-02-02" }]);
+    expect(at(doc, "HAR")).toEqual([{ office: "FOD", officeLabel: "All Field Offices", requestDate: "2025-03-05" }]);
+    // A family I-485's time is posted office by office: an office USCIS leaves out has none.
+    expect(cutoffsFrom(doc, { form: "I-485", category: "131A-FAM", office: "CHI" })?.rows).toEqual([]);
+    // A center is never read as a field office.
+    expect(at({ ...doc, newest: doc.newest.filter((r) => r.office !== "SCD") } as UscisPosted, "SCD")).toEqual([]);
   });
 
   it("says when USCIS posts nothing at all for the form", () => {
@@ -274,6 +286,11 @@ describe("inquirySentence: the words each answer shows", () => {
     );
     const fam: InquiryAsk = { step: "i485", form: "I-485", category: "131A-FAM", office: "HAR", receipt: "2024-06-01" };
     expect(words(fam, got([{ office: "HAR", officeLabel: "Hartford CT", requestDate: "2024-12-01" }]))).toMatch(/\(Hartford, Connecticut, posted December 9, 2026\)\.$/);
+  });
+
+  it("says it read all field offices together when USCIS posts none for the case's own", () => {
+    expect(words({ ...ask, office: "HAR" }, got([fod]))).toMatch(/\(all field offices together, as USCIS posts no separate time for Hartford, Connecticut; posted December 9, 2026\)\.$/);
+    expect(words({ ...ask, office: "HAR" }, got([{ office: "HAR", officeLabel: "Hartford CT", requestDate: "2025-03-05" }]))).toMatch(/\(Hartford, Connecticut, posted December 9, 2026\)\.$/);
   });
 
   it("two offices that agree, and two that don't", () => {
