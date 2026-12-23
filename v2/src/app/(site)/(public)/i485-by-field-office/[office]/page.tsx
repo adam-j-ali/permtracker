@@ -577,6 +577,22 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         </header>{" "}
 
         <OfficeGroupSwitch label="Figures for" className="mt-6" />{" "}
+        {/* The forms USCIS decides at its service centers, so it posts no time for them by field office. */}
+        <p className="mt-4 max-w-3xl text-base">
+          <KeepWhole>{"USCIS service centers decide these, so they have their own pages: "}</KeepWhole>
+          <Link href="/uscis-processing-times/i-140" className="link inline-flex min-h-11 items-center font-bold">
+            <KeepWhole>{"I-140 petitions"}</KeepWhole>
+          </Link>
+          {", "}
+          <Link href="/uscis-processing-times/i-765" className="link inline-flex min-h-11 items-center font-bold">
+            <KeepWhole>{"work permits (I-765)"}</KeepWhole>
+          </Link>
+          {" and "}
+          <Link href="/uscis-processing-times/i-131" className="link inline-flex min-h-11 items-center font-bold">
+            <KeepWhole>{"travel documents (I-131)"}</KeepWhole>
+          </Link>
+          .
+        </p>{" "}
 
         {answerShown ? (
           <section id="how-long" aria-label={`How long an I-485 takes at ${theOffice(office)}`} className="mt-4">
