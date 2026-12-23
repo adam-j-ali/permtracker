@@ -751,7 +751,8 @@ def health_lines(out: str) -> list[str]:
         elif s.startswith("::error::"):
             keep.append(s[len("::error::"):])
         elif s.startswith(("FAIL", "OUR INGEST HAS STOPPED", "THE SOURCE HAS BEEN SILENT",
-                           "RUNS BROKEN")) or " BROKEN" in s[:40]:
+                           "RUNS BROKEN", "A REBUILD HAS STOPPED", "THE CASE INDEX", "COVERAGE:",
+                           "UNREADABLE")) or " BROKEN" in s[:40]:
             keep.append(s)
         # The run that broke, by name and with its own note: "RUNS BROKEN: 1" alone says nothing to act on.
         elif ": last run finished '" in s:
@@ -759,9 +760,13 @@ def health_lines(out: str) -> list[str]:
         # The verdicts the other checks print: a stalled frontier, a missing,
         # empty or stale doc, a dry walk, a sweep that probed nothing. Without
         # them the email said only "the health check failed".
-        elif any(w in s for w in (" STALLED", " MISSING", " EMPTY", " STALE", " DRY", " ZERO")) \
+        elif any(w in s for w in (" STALLED", " MISSING", " EMPTY", " STALE", " DRY", " ZERO", " BEHIND",
+                                    " DIFFERENT")) \
                 or s.startswith(("STALLED", "STALE", "Discovery has not")):
             keep.append(s)
+    # Twelve lines at most, and a wait or a watch never pushes a failure out of them.
+    if len(keep) > 12:
+        keep.sort(key=lambda line: line.startswith((WAITING, WATCHING)))
     return keep[:12]
 
 

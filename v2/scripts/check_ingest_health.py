@@ -93,7 +93,8 @@ RUN_FAILURE_WINDOW_DAYS = 40
 # the alert. It is still recorded and printed. A genuine hang is not a
 # cancellation either: the workflows wrap each sweep in a `timeout` below the
 # job cap, so a hang exits 124 and lands as `failed`.
-BROKEN_STATUSES = frozenset({"failed", "partial", "mismatch"})
+# `error` is build_case_index.py's word for a run that raised or was refused.
+BROKEN_STATUSES = frozenset({"failed", "error", "partial", "mismatch"})
 # A run that stops on its own request cap records `ok` and names the cap in its
 # note. Byte-identical to CAP_NOTE in sweep_serial_gaps.py and
 # ingest_case_status_direct.py (test_ingest_health pins it), so a `partial` row
@@ -530,7 +531,7 @@ PRECOMPUTED_DOCS = {
     "soc_codes": (125, "the job code finder and its title pages"),
     # Rebuilt after each quarterly PERM load: the pointer to the newest quarter's report.
     "quarter_report": (100, "the quarterly PERM file posts"),
-    "live_census": (8, "the case lookup's queue position"),
+    "live_census": (3, "the case lookup's queue position"),
     "review_stages": (5, "the review-stage cohort pages"),
     "wage_filter_options": (100, "the PERM salary explorer's facets"),
     # Rebuilt with each PERM disclosure load (quarterly, checked monthly).
@@ -572,13 +573,44 @@ PRECOMPUTED_DOCS = {
     "seasonal_timing": (45, "the seasonal case page's decision-timing panel"),
     # Rebuilt twice a day by ingest_uscis_posted_times.py; the pages fall back to the typed I-140 figures without it.
     "uscis_posted_times": (3, "USCIS's posted processing times and their history on /uscis-processing-times"),
+    # Written by the monthly PERM disclosure run with the entities, or by a builder of that run that keeps no run row
+    # of its own (build_state_profiles.py, build_wage_bands.py).
+    "cases_meta": (100, "the PERM case search's totals and file dates"),
+    "disclosure_stats": (100, "the national PERM figures from DOL's files"),
+    "wage_meta": (100, "the PERM wage pages' totals and dates"),
+    "denial_years": (100, "denials by fiscal year"),
+    "state_profiles": (100, "the state pages"),
+    "state_months": (100, "the state map's counts by decision month"),
+    "wage_denial_bands": (100, "denials by wage"),
+    "case_field_options": (100, "the case search's pick lists"),
+    "entity_facets": (100, "the filters and shares on the employer, law firm and job pages"),
+    # Written by the full sweep and the rebuilds after it, every night.
+    "decided_month_percentiles": (3, "how long each month's decisions took, on a case's page"),
+    "entity_times": (3, "the twelve-month waits on the employer, law firm and job pages"),
+    "live_remainder": (3, "the count of cases newer than DOL's files"),
+    "perm_day_queue": (3, "the PERM line by filing day"),
+    "stage_stats": (3, "how long each review stage lasts"),
+    "sweep_coverage": (3, "when every pending case was last asked about"),
+    # Every 15 minutes; the banner says nothing when it's gone.
+    "flag_notice": (1, "DOL's own notice about its case system"),
+    # The backtests behind the ranges we print. A failure there only warns in the sweep's log, so this is what says so.
+    "pwd_backtest": (3, "the measured range on a wage request's estimated day"),
+    "seasonal_backtest": (16, "the H-2A, H-2B and CW-1 estimates' measured record, weekly"),
+    "bulletin_backtest": (16, "the visa bulletin forecast's measured record, weekly"),
+    # With their siblings above, after each LCA load.
+    "h1b_metros": (45, "the H-1B employer ranking by metro area"),
+    "soc_title_pages": (125, "the job title pages"),
 }
+
+# Docs a load writes for the first time after the release that added them. Until then a missing one is a warning that
+# names it, never a failure; once stored, it's held to its age like the rest.
+FIRST_LOAD_DOCS = frozenset({"denial_years", "state_months", "entity_times", "h1b_metros"})
 
 # A doc under this many bytes carries nothing ("{}", "null", a bare stamp).
 MIN_DOC_BYTES = 100
 # Docs small by design say their own floor, still above "{}". The EB split is five
 # counts and two dates (93 bytes); the quarter report is a pointer (47 bytes).
-DOC_FLOORS = {"eb_split": 40, "quarter_report": 30, "filing_months": 40}
+DOC_FLOORS = {"eb_split": 40, "quarter_report": 30, "filing_months": 40, "entity_facets": 20, "flag_notice": 40}
 # A pointer doc names, in this field, the doc that holds its figures. A pointer to a
 # missing or empty doc is the same slow page as a missing doc.
 POINTER_DOCS = {"quarter_report": "key", "filing_months": "key"}
@@ -607,6 +639,10 @@ def check_precomputed_docs(db) -> int:
 
     for key, (budget, what) in sorted(PRECOMPUTED_DOCS.items()):
         got = rows.get(key)
+        if got is None and key in FIRST_LOAD_DOCS:
+            print(f"::warning::{key} ({what}) isn't stored yet: the next load writes it, and its part of the page is "
+                  "left out until then")
+            continue
         if got is None:
             print(f"  {key:22s} MISSING - {what} is being served by its slow fallback")
             bad = 1
@@ -751,10 +787,50 @@ NIGHTLY_BUILDERS = {
 }
 
 
+# What says a table or doc the site reads has stopped being refreshed, one line each (`fresh` in the file, whose
+# _about says the forms). scripts/test_table_retention.py fails when the site reads one with no line.
+FRESH_LIST = pathlib.Path(__file__).resolve().parent / "data" / "table_retention.json"
+
+
+def fresh_lines(path: pathlib.Path | None = None) -> dict[str, str]:
+    """{'main:perm_groups': 'run:build_groups.py:100', 'doc:latest_check': ...}: every line of the list."""
+    held = json.loads((path or FRESH_LIST).read_text(encoding="utf8"))
+    lines = {k: e["fresh"] for k, e in held["tables"].items() if e.get("fresh")}
+    return {**lines, **{f"doc:{k}": v for k, v in held.get("docs", {}).items()}}
+
+
+def listed_builders(lines: dict[str, str]) -> dict[str, int]:
+    """{script as ingest_runs names it: days} from the list's run: lines, the shortest budget when several name one."""
+    out: dict[str, int] = {}
+    for line in lines.values():
+        if line.startswith("run:"):
+            script, days = line[len("run:"):].rsplit(":", 1)
+            out[script] = min(int(days), out.get(script, int(days)))
+    return out
+
+
+def check_listed_datasets(db) -> int:
+    """Warn when a line names a dataset the freshness register doesn't hold: nothing would age that table. A warning,
+    because a source shipped before its first load reads the same."""
+    want = {ds: key for key, line in fresh_lines().items() if line.startswith("dataset:")
+            for ds in line[len("dataset:"):].split(",")}
+    try:
+        have = {str(r[0]) for r in query_rows(db, "SELECT dataset FROM data_freshness")}
+    except RuntimeError as exc:
+        return unreadable("data_freshness (the page list)", exc)
+    gone = sorted(set(want) - have)
+    print(f"page list         : {len(want)} datasets named, {len(gone)} not in the freshness register")
+    for ds in gone:
+        print(f"::warning::{ds} has no freshness row, so nothing says when {want[ds]} is late: load it once, or correct "
+              "its line in scripts/data/table_retention.json")
+    return 0
+
+
 def check_nightly_builders(db) -> int:
-    """Fail when a nightly rebuild has gone longer than its budget without a
-    clean run: the page it feeds keeps yesterday's figures without a word."""
-    names = list(NIGHTLY_BUILDERS)
+    """Fail when a rebuild has gone longer than its budget without a clean run: the page it feeds keeps its last
+    figures without a word. The nightly ones above, and every one the page list names with its own days."""
+    budgets = {**listed_builders(fresh_lines()), **NIGHTLY_BUILDERS}
+    names = list(budgets)
     try:
         res = db.execute(
             "SELECT script, MAX(finished_at) FROM ingest_runs WHERE status = 'ok' "
@@ -763,15 +839,15 @@ def check_nightly_builders(db) -> int:
     except RuntimeError as exc:
         return unreadable("nightly builders", exc)
     late = []
-    for script, budget in NIGHTLY_BUILDERS.items():
+    for script, budget in budgets.items():
         ms = last.get(script)
         age = None if ms is None else (NOW_MS - ms) / 86_400_000
         shown = "never" if age is None else f"{age:.1f}d ago"
-        print(f"nightly rebuild   : {script:42s} last clean {shown}")
+        print(f"rebuild           : {script:42s} last clean {shown}, due within {budget}d")
         if age is None or age > budget:
             late.append(f"{script} ({shown}, budget {budget}d)")
     if late:
-        print(f"\nNIGHTLY REBUILD HAS STOPPED for: {', '.join(late)}. The pages and checks these "
+        print(f"\nA REBUILD HAS STOPPED for: {', '.join(late)}. The pages and checks these "
               "jobs feed keep their last figures without saying so.")
         return 1
     return 0
@@ -1678,6 +1754,7 @@ def main() -> int:
     check_browser_timers(db)          # a warning only; see its docstring
     check_posted_vs_typed(db)         # a warning only; see its docstring
     check_consular_facts()            # a warning only; see its docstring
+    listed_bad = check_listed_datasets(db)
     demand_bad = check_lookup_demand(db)
     coverage_bad = check_coverage_stated(db)
     docs_bad = check_precomputed_docs(db)
@@ -1732,7 +1809,7 @@ def main() -> int:
     # compute an age either, so the page silently stops warning about that row.
     if (runs_bad or frontier_bad or yield_bad or backfill_bad or demand_bad
             or coverage_bad or gapsweep_bad or builders_bad or watched_bad or daytime_bad or docs_bad or views_bad
-            or lca_numbers_bad or lca_years_bad or handread_bad or intervals_bad or index_bad or unparseable):
+            or lca_numbers_bad or lca_years_bad or handread_bad or intervals_bad or index_bad or listed_bad or unparseable):
         return 1
     print("All datasets within their declared freshness budgets, every ingest's "
           "most recent run finished clean, the discovery frontier is moving, the "
