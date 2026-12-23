@@ -10,6 +10,8 @@ import { routeOfReason } from "@convex/lib/serverWatch";
 
 export interface AlertLatest {
   watch: { down: boolean; since: number; reason: string; blips: number[] } | null;
+  /** The followed receipts' own row; absent from an answer read before it was watched. */
+  receipts?: AlertLatest["watch"];
   errors: { route: string; at: number; operation: string }[];
   report: { day: string; sections: { key: string; status: string; summary: string }[] } | null;
 }
@@ -25,7 +27,7 @@ export interface AlertState {
 const REPORT_WORD: Record<string, string> = { fail: "Failing", warn: "Watch", unknown: "Unread", off: "Off", ok: "OK" };
 
 export function alertState(route: AlertRoute, latest: AlertLatest): AlertState {
-  const { watch } = latest;
+  const watch = route.id === "watch.receipts" ? (latest.receipts ?? null) : latest.watch;
   if (route.id === "watch.blip") {
     if (!watch) return { tone: "unknown", text: "No check recorded yet." };
     const n = watch.blips.length;

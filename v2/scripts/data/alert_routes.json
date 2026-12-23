@@ -9,7 +9,7 @@
   "runs": {
     "alarm": "The server's alarm, every 5 minutes",
     "defense": "The automatic defense, every minute",
-    "watch": "Convex's outside watch on the server, every 15 minutes",
+    "watch": "Convex's outside watch on the server and the followed receipts, every 15 minutes",
     "errors": "Convex's recorded errors, as they happen",
     "notices": "Convex's admin notices",
     "mail": "Convex's mail to you",
@@ -45,6 +45,15 @@
       "remindHours": 24,
       "what": "The server's own report says its disk is 90% full or more.",
       "repeat": "Once when it starts and once when it clears. The email comes again once a day while it lasts."
+    },
+    {
+      "id": "watch.receipts",
+      "runs": "watch",
+      "channel": "phone",
+      "level": "high",
+      "remindHours": null,
+      "what": "The USCIS receipts people follow stopped updating: half of them or more were last checked over 90 minutes ago.",
+      "repeat": "Once when it starts and once when it clears."
     },
     {
       "id": "watch.blip",

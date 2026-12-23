@@ -120,3 +120,65 @@ describe("the server watch", () => {
     log.mockRestore();
   });
 });
+
+describe("the followed receipts' watch", () => {
+  const MIN = 60_000;
+  const checked = (t: ReturnType<typeof trackedTestContext>, minutesAgo: number, n = 10) =>
+    t.run(async (ctx) => {
+      for (const r of await ctx.db.query("uscisReceipts").collect()) await ctx.db.delete(r._id);
+      for (let i = 0; i < n; i += 1) {
+        await ctx.db.insert("uscisReceipts", { receipt: `LIN590000000${i}`, watchers: 1, status: "Case Was Received", checkedAt: Date.now() - minutesAgo * MIN });
+      }
+    });
+  const alarms = async (t: ReturnType<typeof trackedTestContext>) => {
+    const s = await t.run(async (ctx) => ctx.db.system.query("_scheduled_functions").collect());
+    return s.filter((f) => f.name.includes("sendAdminNotificationEmail")).map((f) => f.args[0] as { subject: string; body: string; route: string });
+  };
+
+  it("hears a job that runs on time and sends nothing, once, and once more when it's fixed", async () => {
+    vi.stubEnv("SERVER_WATCH", "on");
+    const t = trackedTestContext();
+    await checked(t, 168);
+    // The job's posts keep arriving on time: one empty, one with a single receipt's answer. Neither is a round.
+    await t.run(async (ctx) => {
+      await ctx.db.insert("uscisWatchMeta", { key: "main", receipts: 10 });
+    });
+    await t.mutation(internal.uscisAlerts.recordResults, { results: [] });
+    await t.mutation(internal.uscisAlerts.recordResults, {
+      results: [{ receipt: "LIN5900000003", status: "Case Was Received", group: "waiting", form: null, checkedAt: Date.now() }],
+    });
+
+    await t.action(internal.serverWatch.checkReceipts, {});
+    await t.action(internal.serverWatch.checkReceipts, {});
+    const started = await alarms(t);
+    expect(started.map((a) => [a.subject, a.route])).toEqual([["Receipt alerts: stopped updating", "watch.receipts"]]);
+    expect(started[0]!.body).toMatch(/haven't been updated for 168 minutes.*The last round was \w{3} \w{3} \d{1,2}, \d{1,2}:\d{2} [AP]M E[SD]T/);
+    expect(started[0]!.body).toContain("the beta-sync job's log");
+    expect(started[0]!.body, "never a receipt number").not.toMatch(/[A-Z]{3}\d{10}/);
+
+    await checked(t, 5);
+    await t.action(internal.serverWatch.checkReceipts, {});
+    await t.action(internal.serverWatch.checkReceipts, {});
+    expect((await alarms(t)).map((a) => a.subject)).toEqual(["Receipt alerts: stopped updating", "Receipt alerts: updating again"]);
+  });
+
+  it("stays quiet at the hourly pace, and with nobody following", async () => {
+    vi.stubEnv("SERVER_WATCH", "on");
+    const t = trackedTestContext();
+    await t.action(internal.serverWatch.checkReceipts, {});
+    await checked(t, 75);
+    await t.action(internal.serverWatch.checkReceipts, {});
+    expect(await alarms(t)).toEqual([]);
+  });
+
+  it("keeps its state apart from the server's", async () => {
+    vi.stubEnv("SERVER_WATCH", "on");
+    const t = trackedTestContext();
+    await checked(t, 168);
+    await t.action(internal.serverWatch.checkReceipts, {});
+    mirrorAnswers({ computed_at: Date.now(), json: JSON.stringify({ now: { diskPct: 40 } }) });
+    await t.action(internal.serverWatch.check, {});
+    const rows = await t.run(async (ctx) => ctx.db.query("serverWatch").collect());
+    expect(Object.fromEntries(rows.map((r) => [r.key, r.down]))).toEqual({ receipts: true, server: false });
+  });
+});

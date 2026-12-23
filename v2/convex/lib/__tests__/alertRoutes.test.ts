@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ALERT_ROUTES, CHANNEL_ORDER, CHANNEL_WORDS, RUNS_WORDS, channelOf, isSentNow, levelOf, remindMsOf, routeOf } from "../alertRoutes";
 import { errorRoute } from "../errorRecording";
+import { judgeReceipts } from "../receiptWatch";
 import { DB_MISS, routeOfReason } from "../serverWatch";
 
 /**
@@ -34,7 +35,7 @@ describe("the routing list, read by Convex", () => {
   });
 
   it("lists every kind the outside watch and the recorded errors can raise", () => {
-    const watch = [`${DB_MISS} (fetch failed)`, "the server's disk is 93% full", "the server has never written its health report"];
+    const watch = [`${DB_MISS} (fetch failed)`, "the server's disk is 93% full", "the server has never written its health report", judgeReceipts([0], 6_000_000)!.reason];
     for (const reason of watch) expect(routeOf(routeOfReason(reason)), reason).toBeDefined();
     for (const k of [errorRoute("boom", false), errorRoute("libsql HTTP 502 Bad Gateway", false), errorRoute("boom", true)]) {
       expect(routeOf(k), k).toBeDefined();
