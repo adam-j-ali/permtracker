@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: { params: Promise<{ month: st
   const { month } = await params;
   await monthData(month);
   const label = formatMonth(month) ?? month;
-  const title = `${label} Wage Requests: Where They Stand`;
+  const title = `${label} Wage Requests: How Many Issued`;
   return withSocialCard({
     title,
     description: `Wage requests filed in ${label}, day by day: how many are closed, how many still wait, and each day's list of requests.`,
