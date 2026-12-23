@@ -361,6 +361,14 @@ def moved_entities(held: dict[tuple[str, str, str], dict], rows: list[dict], tod
     return sorted(s for s in out if s)
 
 
+def gone_rows(held: dict[tuple[str, str, str], dict], rows: list[dict], today: dt.date) -> list[tuple[str, str, str]]:
+    """The held debarments still in force, or yet to start, that DOL's lists no longer carry, by key. DOL lifted or
+    corrected them, or our reading of the list lost one: the site goes on naming the entity as debarred either way, so a
+    person looks at the list. One whose end date has passed is history, and DOL drops those itself."""
+    now = {(r["program"], r["entity"], r["start_date"]) for r in rows}
+    return sorted(k for k, r in held.items() if k not in now and str(r.get("end_date") or "") >= today.isoformat())
+
+
 def shows(page_slug: str, entity_slug: str) -> bool:
     """Whether a page prints this debarment: debarmentsForSlug's rule, line for line."""
     stem = SUFFIX.sub("", page_slug)
@@ -398,6 +406,8 @@ def main() -> int:
     ap.add_argument("--pdf", help="parse a saved OFLC PDF instead of fetching")
     ap.add_argument("--html", help="parse a saved WHD page instead of fetching")
     ap.add_argument("--dry-run", action="store_true", help="parse and report, write nothing")
+    ap.add_argument("--drop-gone", action="store_true",
+                    help="delete the debarments in force that DOL's lists no longer carry, once a person has read the lists")
     args = ap.parse_args()
 
     t0 = time.time()
@@ -427,11 +437,19 @@ def main() -> int:
         "SELECT name FROM sqlite_master WHERE type='table' AND name='debarments'") else 0
     held = held_rows(db)
     n = write(db, rows)
-    after = int(db.scalar("SELECT COUNT(*) FROM debarments") or 0)
     today = today_et()
+    gone = gone_rows(held, rows, today)
+    for program, _, start in gone:
+        log(f"::warning::a {program} debarment from {start} is still in force on this site and is no longer on DOL's list")
+    if args.drop_gone:
+        for key in gone:
+            db.execute("DELETE FROM debarments WHERE program = ? AND entity = ? AND start_date = ?", list(key))
+    after = int(db.scalar("SELECT COUNT(*) FROM debarments") or 0)
     as_of = today.isoformat()
     # The employer and law firm pages that print a debarment that's new, changed, or started or ended this week.
     moved = moved_entities(held, rows, today)
+    if args.drop_gone:
+        moved = sorted({*moved, *(str(held[k]["entity_slug"]) for k in gone)})
     employers, attorneys = debarment_pages(db, moved)
     refreshed = dol.refresh_pages(employers, "debarments", attorneys=attorneys)
     doc = {"asOf": as_of, "pdfDate": pdf_date, "h1bEffective": effective,
@@ -447,8 +465,12 @@ def main() -> int:
                     max_age_days=10)
     note = (f"{len(oflc)} OFLC + {len(whd)} H-1B rows; table {before} -> {after}; {len(moved)} moved or turned "
             f"({len(employers)} employer, {len(attorneys)} attorney pages); {refreshed}; {time.time() - t0:.0f}s")
-    # Stored but not shown is a run someone hears about: partial, with the reason in the note.
-    record_run(db, SCRIPT, status="partial" if dol.refresh_refused(refreshed) else "ok", rows_written=n, note=note)
+    left = 0 if args.drop_gone else len(gone)
+    if gone:
+        note = (f"{len(gone)} in force here and no longer on DOL's list "
+                + ("deleted" if args.drop_gone else "(read the lists, then run with --drop-gone)") + f"; {note}")
+    # Stored but not shown, or shown and no longer on the list, is a run someone hears about: partial, with the reason.
+    record_run(db, SCRIPT, status="partial" if left or dol.refresh_refused(refreshed) else "ok", rows_written=n, note=note)
     log(f"wrote {n} rows; table {before} -> {after}; freshness {as_of}; {refreshed}")
     return 0
 

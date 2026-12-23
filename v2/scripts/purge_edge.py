@@ -103,7 +103,11 @@ def main(argv: list[str], post: Opener = _post) -> int:
     paths = paths_from_answer(answer)
     tags = sorted({t for p in paths if (t := page_tag(p))})
     if not tags:
-        print("edge purge: no pages in the answer; nothing to purge")
+        if '"paths"' in answer:
+            print("edge purge: no pages in the answer; nothing to purge")
+        else:
+            print("::warning::edge purge: the refresh's answer named no pages or couldn't be read, so nothing was purged; "
+                  "the copies at the edge age out on their own")
         return 0
     env = read_env(pathlib.Path(os.environ.get("PT_PURGE_ENV", DEFAULT_ENV)))
     token, zone = env.get("CF_PURGE_TOKEN"), env.get("CF_ZONE_ID")
