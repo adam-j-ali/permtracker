@@ -4,15 +4,9 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { finishScheduledNow, settleScheduled, trackedTestContext as createTestContext } from "../../test-utils/convexSettle";
-import { internal } from "../_generated/api";
+import { api, internal } from "../_generated/api";
 import { cleanGroups, followsItem, groupWords, withFollowed } from "../lib/policyAlerts";
 import { makeUnsubscribeToken } from "../lib/unsubscribeToken";
-
-const sw = vi.hoisted(() => ({ open: true }));
-vi.mock("../lib/policyGroups", async (original) => {
-  const real = await original<typeof import("../lib/policyGroups")>();
-  return { ...real, get TPS_FOLLOW_OPEN() { return sw.open; } };
-});
 
 const SECRET = "test-unsubscribe-secret";
 const WHO = "reader@example.com";
@@ -20,11 +14,11 @@ const originalFetch = global.fetch;
 let sends: { subject: string; text: string }[] = [];
 
 beforeEach(() => {
-  sw.open = true;
   sends = [];
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-22T17:00:00Z"));
   vi.stubEnv("UNSUBSCRIBE_SECRET", SECRET);
+  vi.stubEnv("TPS_FOLLOW_OPEN", "on");
   vi.stubEnv("CONVEX_SITE_URL", "https://example.convex.site");
   vi.stubEnv("AUTH_RESEND_KEY", "re_test_key");
   vi.stubEnv("BLOCKED_EMAILS", "");
@@ -104,11 +98,24 @@ describe("following a country from /tps", () => {
 
   it("is refused while the switch is off, and for a country with no designation", async () => {
     expect(cleanGroups(["tps:FR"])).toBeNull();
-    sw.open = false;
-    expect(cleanGroups(["tps:SV"])).toBeNull();
     const t = createTestContext();
+    expect(await t.query(api.policyAlerts.tpsOpen, {})).toBe(true);
+    vi.stubEnv("TPS_FOLLOW_OPEN", "");
+    expect(await t.query(api.policyAlerts.tpsOpen, {})).toBe(false);
+    expect(cleanGroups(["tps:SV"])).toBeNull();
     await signUp(t, ["tps:SV"]);
     expect(await rowOf(t)).toBeNull();
     expect(sends).toEqual([]);
+  });
+
+  it("keeps a country already followed when the switch goes off and the kinds change", async () => {
+    const t = createTestContext();
+    await signUp(t, ["tps:SV"]);
+    await confirm(t);
+    vi.stubEnv("TPS_FOLLOW_OPEN", "");
+    vi.setSystemTime(Date.now() + 3_600_000);
+    await signUp(t, ["rules"]);
+    await confirm(t);
+    expect((await rowOf(t))!.groups).toEqual(["rules", "tps:SV"]);
   });
 });

@@ -164,6 +164,7 @@ export default function CalculatorsPage() {
                 { s: "I-140 approved, waiting on the bulletin", q: "Is my date current, how many are ahead of me, and when will it come current?", href: "/tools/i485-queue-position", tool: "Your place in the green card line" },
                 { s: "In the US on a K-1 visa", q: "By what day do we have to marry?", href: "/guides/marrying-a-us-citizen#the-day-to-marry-by-on-a-k-1", tool: "K-1 marriage date" },
                 { s: "Two-year green card from a marriage", q: "When do I file to remove the conditions?", href: "/tools/i751-filing-window", tool: "I-751 filing window" },
+                { s: "Ten-year green card about to expire", q: "When can I renew it?", href: "/tools/green-card-renewal", tool: "Green card renewal window" },
                 { s: "Green card in hand", q: "When can I apply for citizenship?", href: "/tools/n400-early-filing", tool: "N-400 early filing date" },
                 { s: "Deciding between EB-2 and EB-3", q: "Which line has fewer people ahead of my date?", href: "/tools/eb2-vs-eb3", tool: "EB-2 vs EB-3" },
                 { s: "Before the PERM", q: "Which employment green card could my job lead to?", href: "/tools/which-green-card", tool: "Which green card fits" },

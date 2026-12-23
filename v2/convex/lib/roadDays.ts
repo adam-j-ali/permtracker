@@ -79,9 +79,12 @@ export function roadDaysDue(c: Facts, today: string, reminderDays: readonly numb
   });
 }
 
+/** Days after day 150 its Monday line still goes: the two emails after the day, then it stops repeating itself. */
+export const PAST_DAY_150_DAYS = 14;
+
 /**
- * What an asylum road says this week, for the Monday email: day 150 while it's close or has just come and the work
- * permit isn't filed; once it's filed and still undecided, day 180, before which USCIS can't issue the card. `day`
+ * What an asylum road says this week, for the Monday email: day 150 while it's close or came within two weeks and the
+ * work permit isn't filed; once it's filed and still undecided, day 180, before which USCIS can't issue the card. `day`
  * writes a date the way the email does.
  */
 export function asylumWeekLines(c: Facts, today: string, day: (iso: string) => string, courtOpen?: boolean): string[] {
@@ -92,6 +95,7 @@ export function asylumWeekLines(c: Facts, today: string, day: (iso: string) => s
     if (days.applyOn > today) {
       return soon(days.applyOn) ? [`If nothing stops your asylum clock, you can apply for your work permit from ${day(days.applyOn)}, day ${ASYLUM_RULES.applyAfterDays}.`] : [];
     }
+    if (daysBetween(days.applyOn, today) > PAST_DAY_150_DAYS) return [];
     return [`Your asylum clock is past day ${ASYLUM_RULES.applyAfterDays} if nothing stopped it. Check your day count before you apply for a work permit.`];
   }
   if (held(c, "eadApprovalDate") || days.cardOn <= today || !soon(days.cardOn)) return [];

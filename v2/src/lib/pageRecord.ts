@@ -543,6 +543,14 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "The 90 days to file the I-751 that removes the conditions on a two-year green card, from the date the card expires (8 CFR 216.4(a)(1)), counted as USCIS's own calculator counts them, with what happens when the window is missed.",
   },
   {
+    path: "/tools/green-card-renewal",
+    sitemap: 133,
+    card: "green-card-renewal",
+    llms: "data",
+    about:
+      "The first day a ten-year green card can be renewed with Form I-90: six months before the date it expires (8 CFR 264.5(b)(2) and the form's own instructions), with what filing earlier risks, how long the receipt notice extends the card, and where a two-year card goes instead.",
+  },
+  {
     path: "/tools/n400-early-filing",
     sitemap: 63,
     card: "n400-early-filing",

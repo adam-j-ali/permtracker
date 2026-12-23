@@ -272,6 +272,7 @@ import type * as lib_perm_calculators_h2 from "../lib/perm/calculators/h2.js";
 import type * as lib_perm_calculators_h4Ead from "../lib/perm/calculators/h4Ead.js";
 import type * as lib_perm_calculators_i140 from "../lib/perm/calculators/i140.js";
 import type * as lib_perm_calculators_i140Queue from "../lib/perm/calculators/i140Queue.js";
+import type * as lib_perm_calculators_greenCardRenewal from "../lib/perm/calculators/greenCardRenewal.js";
 import type * as lib_perm_calculators_index from "../lib/perm/calculators/index.js";
 import type * as lib_perm_calculators_jobChange from "../lib/perm/calculators/jobChange.js";
 import type * as lib_perm_calculators_jobChangeRules from "../lib/perm/calculators/jobChangeRules.js";
@@ -803,6 +804,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/calculators/h4Ead": typeof lib_perm_calculators_h4Ead;
   "lib/perm/calculators/i140": typeof lib_perm_calculators_i140;
   "lib/perm/calculators/i140Queue": typeof lib_perm_calculators_i140Queue;
+  "lib/perm/calculators/greenCardRenewal": typeof lib_perm_calculators_greenCardRenewal;
   "lib/perm/calculators/index": typeof lib_perm_calculators_index;
   "lib/perm/calculators/jobChange": typeof lib_perm_calculators_jobChange;
   "lib/perm/calculators/jobChangeRules": typeof lib_perm_calculators_jobChangeRules;

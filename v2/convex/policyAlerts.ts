@@ -12,7 +12,7 @@
  */
 import { v } from "convex/values";
 
-import { internalAction, internalMutation, internalQuery, type ActionCtx, type QueryCtx } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery, query, type ActionCtx, type QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
@@ -30,7 +30,7 @@ import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmation
 import { MS_PER_DAY, easternDay } from "./lib/time";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
-import { cleanGroups, followsItem, groupWords, policyNews, withFollowed } from "./lib/policyAlerts";
+import { cleanGroups, followsItem, groupWords, policyNews, tpsFollowOpen, withFollowed } from "./lib/policyAlerts";
 
 const log = createLogger("PolicyAlerts");
 
@@ -48,6 +48,13 @@ function unsubscribeSecret(): string {
   if (!secret) throw new Error("UNSUBSCRIBE_SECRET is not configured");
   return secret;
 }
+
+/** For /tps: whether one country's TPS can be followed yet (TPS_FOLLOW_OPEN). False until it's on. */
+export const tpsOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => tpsFollowOpen(),
+});
 
 /** A follow that hears about new items: confirmed and not stopped. */
 export const isLive = (r: Doc<"policyAlerts">) => r.confirmedAt !== undefined && r.unsubscribedAt === undefined;

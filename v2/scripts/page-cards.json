@@ -972,6 +972,28 @@
   "maxWidth": 1100
  },
  {
+  "slug": "green-card-renewal",
+  "path": "/tools/green-card-renewal",
+  "title": "Green card renewal window",
+  "label": "The first day to file the I-90, from the date the card expires.",
+  "shot": "green-card-renewal.png",
+  "crop": [
+   0,
+   0,
+   2200,
+   1466
+  ],
+  "fill": [
+   [
+    "Card expires",
+    "2028-09-30"
+   ]
+  ],
+  "css": "main figure > p:last-child, main details, main section ~ section, [data-shell-column] > section[aria-label='Check your case'], footer{display:none!important}",
+  "viewport": 1440,
+  "maxWidth": 1100
+ },
+ {
   "slug": "n400-early-filing",
   "path": "/tools/n400-early-filing",
   "title": "N-400 early filing date",

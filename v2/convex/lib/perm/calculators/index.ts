@@ -323,6 +323,7 @@ export {
   type TripsCheck,
 } from './naturalizationTrips';
 export { i751FilingWindow, i751WindowDays, I751_FILING_WINDOW_DAYS, type I751WindowInput, type I751WindowResult } from './conditionalResidence';
+export { greenCardRenewalWindow, GREEN_CARD_RENEWAL_MONTHS, type GreenCardRenewalResult } from './greenCardRenewal';
 export { k1MarriageDeadline, K1_MARRIAGE_DAYS, type K1MarriageResult } from './k1Marriage';
 export {
   rfeResponseDeadline,
