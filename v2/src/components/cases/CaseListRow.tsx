@@ -40,7 +40,7 @@ export interface CaseListRowProps {
   onArchiveRequest?: (caseId: string, caseName: string) => void;
 }
 
-/** The first letter of a name's first two words, legal endings and marks left aside. */
+/** The first letter or digit of each of a name's first two words. */
 const initials = (name: string) =>
   name
     .split(/\s+/)
