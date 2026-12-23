@@ -223,7 +223,23 @@ function latest(a: string | null | undefined, b: string | null | undefined): str
  * - V-I751-04: The I-751 can't be filed before the 90 days before the conditional card ends (8 CFR 216.4(a)(1))
  */
 export function validateGreenCard(input: GreenCardValidationInput): ValidationResult {
+  return judge(input).result;
+}
+
+/**
+ * The first day each field may hold by the same rules, whether or not it holds one yet, so a date box offers what a
+ * save takes. A field no rule holds to an earlier step is absent.
+ */
+export function earliestGreenCardDays(input: GreenCardValidationInput): Readonly<Record<string, string>> {
+  return judge(input).earliest;
+}
+
+function judge(input: GreenCardValidationInput): { result: ValidationResult; earliest: Record<string, string> } {
   const errors: ValidationIssue[] = [];
+  const earliest: Record<string, string> = {};
+  const holdTo = (field: string, first: string) => {
+    if (!earliest[field] || first > earliest[field]) earliest[field] = first;
+  };
 
   const notBefore = (
     ruleId: string,
@@ -234,6 +250,7 @@ export function validateGreenCard(input: GreenCardValidationInput): ValidationRe
   ) => {
     const a = day(later);
     const b = day(earlier);
+    if (b) holdTo(field, b);
     if (a && b && a < b) errors.push(error(ruleId, field, message));
   };
 
@@ -291,6 +308,7 @@ export function validateGreenCard(input: GreenCardValidationInput): ValidationRe
   ];
   let before: { at: string; name: string } | null = null;
   for (const [field, name] of consular) {
+    if (before) holdTo(field, before.at);
     const at = day(input[field] as string | null | undefined);
     if (!at) continue;
     if (before && at < before.at && !errors.some((e) => e.field === field)) {
@@ -437,5 +455,5 @@ export function validateGreenCard(input: GreenCardValidationInput): ValidationRe
     }
   }
 
-  return createValidationResult(errors, []);
+  return { result: createValidationResult(errors, []), earliest };
 }

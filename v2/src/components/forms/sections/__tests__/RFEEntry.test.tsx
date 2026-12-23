@@ -310,8 +310,10 @@ describe("RFEEntry", () => {
     it("accepts an answer sent after the due date, with a warning and no error", () => {
       renderRFEEntry({});
       const submitted = screen.getByLabelText(/response submitted/i);
-      expect(submitted).not.toHaveAttribute("max");
+      // The due day caps nothing: only a mistyped year is out of reach, as on Save.
+      expect(submitted).toHaveAttribute("max", "2031-06-15");
       fireEvent.change(submitted, { target: { value: "2024-04-20" } });
+      fireEvent.blur(submitted);
       expect((submitted as HTMLInputElement).value).toBe("2024-04-20");
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
       expect(submitted).not.toHaveAttribute("aria-invalid", "true");
@@ -340,6 +342,24 @@ describe("RFEEntry", () => {
     it("shows hint about date constraints when provided", () => {
       renderRFEEntry({ minReceivedDate: "2024-01-10" });
       expect(screen.getByLabelText(/received date/i)).toHaveAccessibleDescription(/must be after i-140 filing/i);
+    });
+
+    it("offers only days Save takes: received by today, due after it came, answered from that day on", () => {
+      renderRFEEntry({ minReceivedDate: "2024-01-10" });
+      expect(screen.getByLabelText(/received date/i)).toHaveAttribute("max", "2024-06-15");
+      expect(screen.getByLabelText(/response due/i)).toHaveAttribute("min", "2024-01-16");
+      expect(screen.getByLabelText(/response submitted/i)).toHaveAttribute("min", "2024-01-15");
+    });
+
+    it("says a day Save refuses under its box once the box is left, and not while it's typed", () => {
+      renderRFEEntry({ minReceivedDate: "2024-01-10" });
+      const received = screen.getByLabelText(/received date/i);
+      fireEvent.change(received, { target: { value: "2024-01-05" } });
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      fireEvent.blur(received);
+      expect(screen.getByRole("alert")).toHaveTextContent("Date must be on or after Jan 10, 2024.");
+      fireEvent.change(received, { target: { value: "2024-01-12" } });
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
   });
 });

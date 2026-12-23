@@ -32,7 +32,13 @@ export function tooFarAhead(value: string, today: string, years: number): string
   return `${value} is more than ${years} years from now, so the year looks mistyped. Check it, or leave the date empty until it's closer.`;
 }
 
+/** A day something was decided, issued or received: never after today (V-DT-02). */
 const DECIDED = /_(approval|certification|determination|denial|decision|issued|received|receipt|produced|withdrawal|oath|since)_date$|^k1_(entry|marriage)_date$/;
+
+/** The last day a date field may hold, by V-DT-02 and V-DT-03, so a date box offers what a save takes. */
+export function latestDayFor(field: string, today: string): string {
+  return DECIDED.test(field) ? today : yearsAfter(today, PERM_STEP.test(field) ? PERM_STEP_YEARS_AHEAD : VISA_WAIT_YEARS_AHEAD);
+}
 
 export function isCalendarDay(v: string): boolean {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
