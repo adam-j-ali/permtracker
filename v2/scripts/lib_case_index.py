@@ -130,9 +130,9 @@ EARLIEST_DAY = "1990-01-01"
 
 
 def plausible_days(row: dict, today: str) -> dict:
-    """The row with a filing or decision day that can't be real (after `today`, the Eastern day, or before EARLIEST_DAY)
+    """The row with a filing, received or decision day that can't be real (after `today`, the Eastern day, or before EARLIEST_DAY)
     left empty: a reader's timeline once said a case was filed on Oct 21, 2924, and it led every newest-first list."""
-    for column in ("filed_on", "decided_on"):
+    for column in ("filed_on", "decided_on", "received_on"):
         d = row.get(column)
         if d and (d > today or d < EARLIEST_DAY):
             row[column] = None

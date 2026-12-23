@@ -702,6 +702,7 @@ describe("policy", () => {
       ["2026-12-11", "federal-register", "Employment and Training Administration, Labor Department"],
       ["2026-11-02", "oflc", null],
     ]);
+    expect((await page(ask("policy-notices"))).rows.map((r) => r.sourceUrl)).toEqual(["https://www.federalregister.gov/d/2026-25224", undefined]);
     expect(vals(await page(ask("policy-notices"), "prevailing"), "title")).toEqual([["Improving Wage Protections"]]);
     const rules = await page(ask("rule-pipeline"));
     expect(vals(rules, "rin", "review", "proposed")).toEqual([

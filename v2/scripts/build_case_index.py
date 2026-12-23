@@ -255,6 +255,9 @@ class Source:
     key_from: str = ""
     key_to: str | None = None
     drives: bool = True     # its rows bound a slice (events and slugs only ever add to a case another source has)
+    # A condition the database applies to every read, so rows the build would throw away never leave it. Written with a
+    # leading "+" on its column, so it's a test on each row the key range reads and never picks an index.
+    only: str = ""
 
     def clip(self, lo: str, hi: str | None) -> tuple[str, str | None] | None:
         """[lo, hi) inside the source's own range, or None when they don't meet."""
@@ -351,7 +354,8 @@ def with_received_day(db, fam: Family) -> Family:
     if fam.name != "uscis" or RECEIVED_DAY not in table_columns(db, fam.target):
         return fam
     return dataclasses.replace(fam, columns=(*fam.columns, RECEIVED_DAY), sources=(
-        *fam.sources, Source("received", "uscis_sample_history", "status, usc_on", key="receipt", drives=False)))
+        *fam.sources, Source("received", "uscis_sample_history", "status, usc_on", key="receipt", drives=False,
+                             only="+status LIKE 'Case Was Received%'")))
 
 
 def add_receipt_days(db, log=print) -> None:
@@ -446,7 +450,7 @@ def read_range(db, src: Source, lo: str, hi: str | None) -> list[dict]:
     if span is None:
         return []
     a, b = span
-    cond = f"{src.key} >= ?" + (f" AND {src.key} < ?" if b is not None else "")
+    cond = f"{src.key} >= ?" + (f" AND {src.key} < ?" if b is not None else "") + (f" AND {src.only}" if src.only else "")
     # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
     return query_dicts(db, f"SELECT {src.key} AS _key, {src.select} FROM {src.table} WHERE {cond}",
                        [a] + ([b] if b is not None else []))
@@ -459,7 +463,8 @@ def read_keys(db, src: Source, keys: list[str]) -> list[dict]:
         chunk = mine[i:i + DELETE_CHUNK]
         # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
         out += query_dicts(db, f"SELECT {src.key} AS _key, {src.select} FROM {src.table} "
-                               f"WHERE {src.key} IN ({','.join('?' * len(chunk))})", chunk)
+                               f"WHERE {src.key} IN ({','.join('?' * len(chunk))})"
+                               + (f" AND {src.only}" if src.only else ""), chunk)
     return out
 
 

@@ -161,6 +161,8 @@ export interface RecordSet {
    * a field's key) on the server.
    */
   rowLink?: { path: string } | { to: RowPage; cols: readonly string[] };
+  /** The column holding the address of the official document a row stands for: the row's name opens it. */
+  sourceUrl?: string;
   /** Columns that tell two rows apart, the last order of every read. */
   tie: readonly string[];
   sort: RecordSort;
@@ -852,6 +854,7 @@ export function planRecords(
     for (const f of columnsOf(set)) cols.set(f.key, f.sql);
     if (set.link && !cols.has(set.link.slug)) cols.set(set.link.slug, set.link.slug);
     if (set.link?.linked) cols.set("linked", set.link.linked);
+    if (set.sourceUrl) cols.set("source_url", set.sourceUrl);
     const select = [...cols].map(([alias, sql]) => (alias === sql ? sql : `${sql} AS ${alias}`)).join(", ");
     const f = fieldOf(set, sort.key)!;
     const nocase = f.kind === "text" ? " COLLATE NOCASE" : "";
@@ -912,6 +915,8 @@ export function planRecords(
 export interface RecordRow {
   values: Record<string, string | number | null>;
   href?: string;
+  /** The official document's own address, off this site (RecordSet.sourceUrl). */
+  sourceUrl?: string;
 }
 
 export interface RecordAnswer {
@@ -972,7 +977,8 @@ export function recordRowOf(set: RecordSet, r: Record<string, unknown>, ask: Pic
       if (set.link.linked) values.linked = num(r.linked);
     }
   }
-  return { values };
+  const official = !group.length && set.sourceUrl ? String(r.source_url ?? "") : "";
+  return /^https?:\/\//.test(official) ? { values, sourceUrl: official } : { values };
 }
 
 /**
@@ -1011,7 +1017,7 @@ export function recordCsv(set: RecordSet, ask: Pick<RecordAsk, "group" | "filter
   if (!group.length) {
     const cols = columnsOf(set);
     return {
-      header: [...cols.map((f) => f.label), "Page"],
+      header: [...cols.map((f) => f.label), "Page", ...(set.sourceUrl ? ["Source"] : [])],
       row: (r: RecordRow): (string | number | null)[] => [
         ...cols.map((f) => {
           const v = r.values[f.key];
@@ -1020,6 +1026,7 @@ export function recordCsv(set: RecordSet, ask: Pick<RecordAsk, "group" | "filter
           return f.kind === "choice" && !f.numeric && v !== null && v !== undefined ? (f.choices?.[String(v)] ?? v) : (v ?? null);
         }),
         r.href ? `${origin}${r.href}` : null,
+        ...(set.sourceUrl ? [r.sourceUrl ?? null] : []),
       ],
     };
   }

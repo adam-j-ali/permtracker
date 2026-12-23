@@ -1164,7 +1164,7 @@ export const RecordSearchSchema = z
       })
       .describe("Over every match, not the page."),
     rows: z
-      .array(z.record(z.string(), recordValue).describe("A row's field values, or a group's values, count (n) and figures; url is its page."))
+      .array(z.record(z.string(), recordValue).describe("A row's field values, or a group's values, count (n) and figures; url is its page, sourceUrl the official document's own address where the list holds one."))
       .describe("One page."),
     refused: z.array(z.string()).describe("What was left out or narrowed, in words."),
   })

@@ -267,6 +267,7 @@ def check_receipt_days() -> None:
         ("TST0000000001", "2026-11-01", "Case Was Received and A Receipt Notice Was Sent", "2026-04-09"),
         ("TST0000000001", "2026-11-20", "Case Was Approved", "2026-11-19"),
         ("TST0000000002", "2026-11-01", "Case Was Received At My Local Office", "2026-10-02"),
+        ("TST0000000002", "2026-11-01", "Case Was Received and A Receipt Notice Was Sent", "2924-10-21"),
         ("TST0000000002", "2026-11-02", "Response To USCIS' Request For Evidence Was Received", "2026-10-20")])
     m.commit()
     run(db, "--family", "uscis")
@@ -277,7 +278,7 @@ def check_receipt_days() -> None:
     check("the index waits for the days", "uscis_search_received" in names(), False)
     run(db, "--family", "uscis")
     got = {k[1]: r["received_on"] for k, r in rows(ix, "uscis_search").items()}
-    check("only the filing's own words give the day, never a move to an office or an answer received",
+    check("only the filing's own words give the day, never a move to an office, an answer received or a day still to come",
           (got["TST0000000001"], got["TST0000000002"]), ("2026-04-09", None))
     run(db, "--receipt-days")
     check("then the index is built", "uscis_search_received" in names(), True)
