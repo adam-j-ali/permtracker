@@ -345,7 +345,7 @@ describe("eraseLoggedWords", () => {
     const t = createTestContext();
     await t.run(async (ctx) => {
       const userId = await ctx.db.insert("users", { name: "Owner" });
-      const row = (tableName: string, action: "create" | "delete", documentId: string, changes: { field: string; oldValue?: string; newValue?: string }[]) =>
+      const row = (tableName: string, action: "create" | "update" | "delete", documentId: string, changes: { field: string; oldValue?: string; newValue?: string }[]) =>
         ctx.db.insert("auditLogs", { userId, tableName, documentId, action, timestamp: 1, changes });
       await row("notifications", "delete", "n1", [val("title", '"T"'), val("message", '"M"'), val("isRead", "true")]);
       await row("notifications", "delete", "n2", [val("type", '"system"'), val("isRead", "false")]);
