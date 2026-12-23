@@ -85,7 +85,7 @@ export function FilingRows({
                   {withWage && r.wage ? (
                     <span className="max-w-full shrink-0 font-mono text-sm font-bold text-foreground sm:hidden">{r.wage}</span>
                   ) : null}{" "}
-                  <span className="min-w-0 truncate text-base text-soft sm:block" title={r.job ?? undefined}>
+                  <span className="min-w-0 break-words text-base text-soft sm:block sm:truncate" title={r.job ?? undefined}>
                     {r.job ?? ""}
                   </span>
                 </span>{" "}
