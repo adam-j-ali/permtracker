@@ -16,6 +16,8 @@
  * USCIS's, with USCIS's own dates.
  */
 
+import { PhonePart } from "@/components/ui/phone-part";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
@@ -395,267 +397,275 @@ export default async function UscisProcessingTimesPage() {
 
           {i140 && i140.medianMonths !== null ? (
             <section id="median-or-80" className="mt-12 scroll-mt-24">
-              <FigurePlate
-                title="Two USCIS numbers for one form"
-                subject="The I-140: the quarterly median beside the processing-times page"
-                caption={
-                  <>
-                    <KeepWhole>
-                      {"The processing-times page publishes one figure per subtype: the time USCIS took to finish " +
-                        "80% of the petitions it decided over the past six months, and it tells you to wait that " +
-                        "long before asking about a case. The quarterly file publishes one median over every I-140 " +
-                        "decided in the quarter. Both are USCIS's. Only the second says what the typical case took."}
-                    </KeepWhole>
-                  </>
-                }
-                source={
-                  <>
-                    Left: USCIS quarterly data, {quarterLabel(quarter.fy, quarter.quarter)}. Right:{" "}
-                    <a href={PROCESSING_TIMES_SOURCE_URL} target="_blank" rel="noopener noreferrer" className="link">
-                      USCIS processing times
-                    </a>
-                    {egov.from === "posted" ? `, posted ${formatAsOf(egov.asOf)}` : `, read ${formatAsOf(egov.asOf)}`}.
-                  </>
-                }
-              >
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] [&>*]:min-w-0">
-                  <div className="bg-sage p-5 border-2 border-border">
-                    <p className="text-sm font-bold text-muted-foreground"><KeepWhole>{"Quarterly median, all I-140s"}</KeepWhole></p>{" "}
-                    <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{monthsLabel(i140.medianMonths)}</p>{" "}
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      months, over {(i140.completed ?? 0).toLocaleString("en-US")} petitions decided in the quarter
-                    </p>
+              <PhonePart title="Median or the posted time">
+                <FigurePlate
+                  title="Two USCIS numbers for one form"
+                  subject="The I-140: the quarterly median beside the processing-times page"
+                  caption={
+                    <>
+                      <KeepWhole>
+                        {"The processing-times page publishes one figure per subtype: the time USCIS took to finish " +
+                          "80% of the petitions it decided over the past six months, and it tells you to wait that " +
+                          "long before asking about a case. The quarterly file publishes one median over every I-140 " +
+                          "decided in the quarter. Both are USCIS's. Only the second says what the typical case took."}
+                      </KeepWhole>
+                    </>
+                  }
+                  source={
+                    <>
+                      Left: USCIS quarterly data, {quarterLabel(quarter.fy, quarter.quarter)}. Right:{" "}
+                      <a href={PROCESSING_TIMES_SOURCE_URL} target="_blank" rel="noopener noreferrer" className="link">
+                        USCIS processing times
+                      </a>
+                      {egov.from === "posted" ? `, posted ${formatAsOf(egov.asOf)}` : `, read ${formatAsOf(egov.asOf)}`}.
+                    </>
+                  }
+                >
+                  <div className="grid grid-cols-1 gap-6 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] [&>*]:min-w-0">
+                    <div className="bg-sage p-5 border-2 border-border">
+                      <p className="text-sm font-bold text-muted-foreground"><KeepWhole>{"Quarterly median, all I-140s"}</KeepWhole></p>{" "}
+                      <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{monthsLabel(i140.medianMonths)}</p>{" "}
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        months, over {(i140.completed ?? 0).toLocaleString("en-US")} petitions decided in the quarter
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-muted-foreground">Processing-times page, 80% within</p>{" "}
+                      <ul className="mt-2 divide-y divide-border">
+                        {egovSubtypes.map((s) => (
+                          <Fragment key={s.code}>{" "}
+                          <li className="flex items-baseline justify-between gap-4 py-2">
+                            <span className="text-base">{keepWhole(s.label)} <span className="font-mono text-sm text-muted-foreground">({s.code})</span></span>{" "}
+                            <span className="whitespace-nowrap font-mono text-base font-bold tabular-nums">{`${s.months80} mo`}</span>
+                          </li>
+                          </Fragment>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-sm font-bold text-muted-foreground">Processing-times page, 80% within</p>{" "}
-                    <ul className="mt-2 divide-y divide-border">
-                      {egovSubtypes.map((s) => (
-                        <Fragment key={s.code}>{" "}
-                        <li className="flex items-baseline justify-between gap-4 py-2">
-                          <span className="text-base">{keepWhole(s.label)} <span className="font-mono text-sm text-muted-foreground">({s.code})</span></span>{" "}
-                          <span className="whitespace-nowrap font-mono text-base font-bold tabular-nums">{`${s.months80} mo`}</span>
-                        </li>
-                        </Fragment>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </FigurePlate>
+                </FigurePlate>
+              </PhonePart>
             </section>
           ) : null}
 
           {postedSeries.length > 0 && posted ? (
             <section id="posted-history" className="mt-12 scroll-mt-24">
-              <FigurePlate
-                title="How the posted I-140 times moved"
-                subject={`Every posting since ${formatAsOf(postedSeries[0]?.points[0]?.[0] ?? posted.published)}, by petition subtype`}
-                caption={
-                  <>
-                    Each line is one subtype&apos;s figure on the processing-times page, posting by posting, on its own
-                    scale. The dot is USCIS&apos;s newest posting, {formatAsOf(posted.published)}.
-                  </>
-                }
-                source={
-                  <>
-                    USCIS processing times, as copied each day by the open-source{" "}
-                    <a href={posted.project} target="_blank" rel="noopener noreferrer" className="link">
-                      jzebedee/uscis project
-                    </a>
-                    . USCIS keeps no history of its own.
-                  </>
-                }
-              >
-                <PostedHistory series={postedSeries} />
-              </FigurePlate>
+              <PhonePart title="How the posted I-140 times moved">
+                <FigurePlate
+                  title="How the posted I-140 times moved"
+                  subject={`Every posting since ${formatAsOf(postedSeries[0]?.points[0]?.[0] ?? posted.published)}, by petition subtype`}
+                  caption={
+                    <>
+                      Each line is one subtype&apos;s figure on the processing-times page, posting by posting, on its own
+                      scale. The dot is USCIS&apos;s newest posting, {formatAsOf(posted.published)}.
+                    </>
+                  }
+                  source={
+                    <>
+                      USCIS processing times, as copied each day by the open-source{" "}
+                      <a href={posted.project} target="_blank" rel="noopener noreferrer" className="link">
+                        jzebedee/uscis project
+                      </a>
+                      . USCIS keeps no history of its own.
+                    </>
+                  }
+                >
+                  <PostedHistory series={postedSeries} />
+                </FigurePlate>
+              </PhonePart>
             </section>
           ) : null}
 
           {factsheetSeries.length > 0 && historical ? (
             <section id="history" className="mt-12 scroll-mt-24">
-              <FigurePlate
-                title="Median months, FY2016 to FY2024"
-                subject="USCIS's historical factsheet, then its quarterly reports"
-                caption={
-                  <>
-                    <KeepWhole>
-                      {"Five of the sixteen lines in USCIS's historical factsheet. The employment-based I-485 " +
-                        "peaked at 11 months in FY2022 and read 7.2 in the part of FY2024 the sheet covers. "}
-                    </KeepWhole>{keepWhole(historical.note)}
-                  </>
-                }
-                source={
-                  <>
-                    The chart: USCIS historical processing times factsheet, data as of {formatAsOf(historical.asOf)}.
-                    {i140History.length > 0 || i485ebHistory.length > 0 ? " The quarters since: USCIS's quarterly report on all forms." : null}
-                  </>
-                }
-              >
-                <MedianHistoryChart years={historical.years} series={factsheetSeries} />
-                <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-                  {factsheetSeries.map((s, i) => (
-                    <Fragment key={s.label}>{" "}
-                    <li className="flex items-center gap-1.5">
-                      <span className={`inline-block w-5 ${seriesStyle(i).swatch}`} aria-hidden="true" />{" "}
-                      <span>{keepWhole(s.label)}</span>{" "}
-                      <span className="font-mono font-bold tabular-nums">{monthsLabel(s.months[s.months.length - 1] ?? null)}</span>
-                    </li>
-                    </Fragment>
-                  ))}
-                </ul>
-                {i140History.length > 0 || i485ebHistory.length > 0 ? (
-                  <div className="mt-6 border-t border-border/60 pt-4">
-                    <p className="text-sm font-bold text-muted-foreground">Since the factsheet, by quarter</p>{" "}
-                    <ScrollBox label="Medians by quarter since the factsheet" className="mt-2">
-                      <table className="w-full max-w-lg text-sm">
-                        <thead>
-                          <tr className="border-b-2 border-border text-left">
-                            <th className="py-1.5 pr-4 font-bold">Quarter{" "}</th>
-                            <th className="py-1.5 pr-4 text-right font-bold"><KeepWhole>{"I-140"}</KeepWhole>{" "}</th>
-                            <th className="py-1.5 text-right font-bold"><KeepWhole>{"I-485, employment"}</KeepWhole>{" "}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {[...new Set([...i140History, ...i485ebHistory].map((p) => `${p.fy}-${p.quarter}`))].sort().map((k) => {
-                            const [fy, qn] = k.split("-").map(Number) as [number, number];
-                            const a = i140History.find((p) => p.fy === fy && p.quarter === qn);
-                            const b = i485ebHistory.find((p) => p.fy === fy && p.quarter === qn);
-                            return (
-                              <tr key={k} className="border-b border-border/60">
-                                <td className="py-1.5 pr-3">{quarterLabel(fy, qn)}{" "}</td>
-                                <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono tabular-nums">{a ? `${monthsLabel(a.medianMonths)} mo` : "n/a"}{" "}</td>
-                                <td className="whitespace-nowrap py-1.5 text-right font-mono tabular-nums">{b ? `${monthsLabel(b.medianMonths)} mo` : "n/a"}{" "}</td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </ScrollBox>
-                  </div>
-                ) : null}
-              </FigurePlate>
+              <PhonePart title="Median months since FY2016">
+                <FigurePlate
+                  title="Median months, FY2016 to FY2024"
+                  subject="USCIS's historical factsheet, then its quarterly reports"
+                  caption={
+                    <>
+                      <KeepWhole>
+                        {"Five of the sixteen lines in USCIS's historical factsheet. The employment-based I-485 " +
+                          "peaked at 11 months in FY2022 and read 7.2 in the part of FY2024 the sheet covers. "}
+                      </KeepWhole>{keepWhole(historical.note)}
+                    </>
+                  }
+                  source={
+                    <>
+                      The chart: USCIS historical processing times factsheet, data as of {formatAsOf(historical.asOf)}.
+                      {i140History.length > 0 || i485ebHistory.length > 0 ? " The quarters since: USCIS's quarterly report on all forms." : null}
+                    </>
+                  }
+                >
+                  <MedianHistoryChart years={historical.years} series={factsheetSeries} />
+                  <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                    {factsheetSeries.map((s, i) => (
+                      <Fragment key={s.label}>{" "}
+                      <li className="flex items-center gap-1.5">
+                        <span className={`inline-block w-5 ${seriesStyle(i).swatch}`} aria-hidden="true" />{" "}
+                        <span>{keepWhole(s.label)}</span>{" "}
+                        <span className="font-mono font-bold tabular-nums">{monthsLabel(s.months[s.months.length - 1] ?? null)}</span>
+                      </li>
+                      </Fragment>
+                    ))}
+                  </ul>
+                  {i140History.length > 0 || i485ebHistory.length > 0 ? (
+                    <div className="mt-6 border-t border-border/60 pt-4">
+                      <p className="text-sm font-bold text-muted-foreground">Since the factsheet, by quarter</p>{" "}
+                      <ScrollBox label="Medians by quarter since the factsheet" className="mt-2">
+                        <table className="w-full max-w-lg text-sm">
+                          <thead>
+                            <tr className="border-b-2 border-border text-left">
+                              <th className="py-1.5 pr-4 font-bold">Quarter{" "}</th>
+                              <th className="py-1.5 pr-4 text-right font-bold"><KeepWhole>{"I-140"}</KeepWhole>{" "}</th>
+                              <th className="py-1.5 text-right font-bold"><KeepWhole>{"I-485, employment"}</KeepWhole>{" "}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {[...new Set([...i140History, ...i485ebHistory].map((p) => `${p.fy}-${p.quarter}`))].sort().map((k) => {
+                              const [fy, qn] = k.split("-").map(Number) as [number, number];
+                              const a = i140History.find((p) => p.fy === fy && p.quarter === qn);
+                              const b = i485ebHistory.find((p) => p.fy === fy && p.quarter === qn);
+                              return (
+                                <tr key={k} className="border-b border-border/60">
+                                  <td className="py-1.5 pr-3">{quarterLabel(fy, qn)}{" "}</td>
+                                  <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono tabular-nums">{a ? `${monthsLabel(a.medianMonths)} mo` : "n/a"}{" "}</td>
+                                  <td className="whitespace-nowrap py-1.5 text-right font-mono tabular-nums">{b ? `${monthsLabel(b.medianMonths)} mo` : "n/a"}{" "}</td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </ScrollBox>
+                    </div>
+                  ) : null}
+                </FigurePlate>
+              </PhonePart>
             </section>
           ) : null}
 
           {owed && owed.total !== null ? (
             <section id="backlog" className="mt-12 scroll-mt-24">
-              <h2 className="font-heading text-2xl font-bold">USCIS&apos;s net backlog</h2>{" "}
-              <p className="mt-2 max-w-3xl text-lg leading-relaxed">
-                {`USCIS's net backlog was ${formatInt(owed.total)} cases on ${longDate(owed.end)}, every form together.`}
-              </p>{" "}
-              <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
-                <KeepWhole>
-                  {"That's the cases pending longer than USCIS's own target time, less those waiting on the applicant or on a visa number, rounded to the hundred."}
-                </KeepWhole>
-              </p>{" "}
-              <div className="mt-4">
-                <SearchParamsBoundary>
-                  <NetBacklog series={backlog} pages={Object.fromEntries(FORM_PAGES.map((f) => [f.form, `/uscis-processing-times/${f.slug}`]))} search={searchOn()} />
-                </SearchParamsBoundary>
-              </div>
+              <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold">USCIS&apos;s net backlog</h2>}>
+                <p className="mt-2 max-w-3xl text-lg leading-relaxed">
+                  {`USCIS's net backlog was ${formatInt(owed.total)} cases on ${longDate(owed.end)}, every form together.`}
+                </p>{" "}
+                <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
+                  <KeepWhole>
+                    {"That's the cases pending longer than USCIS's own target time, less those waiting on the applicant or on a visa number, rounded to the hundred."}
+                  </KeepWhole>
+                </p>{" "}
+                <div className="mt-4">
+                  <SearchParamsBoundary>
+                    <NetBacklog series={backlog} pages={Object.fromEntries(FORM_PAGES.map((f) => [f.form, `/uscis-processing-times/${f.slug}`]))} search={searchOn()} />
+                  </SearchParamsBoundary>
+                </div>
+              </PhoneFold>
             </section>
           ) : null}{" "}
           <section id="every-form" className="mt-12 scroll-mt-24">
-            <h2 className="font-heading text-2xl font-bold">Every form USCIS reports</h2>{" "}
-            <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-              {forms.length} form lines in {categories.length} categories, as USCIS
-              groups them. Open a category for its table. The figures are the
-              quarter&apos;s, and the median is the months from receipt to decision.
-            </p>{" "}
-            <div className="mt-4 space-y-3">
-              {categories.map((cat) => {
-                const rowsIn = forms.filter((r) => r.category === cat);
-                return (
-                  <Fragment key={cat}>{" "}
-                  <details className="group bg-sage">
-                    <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 font-heading text-lg font-bold [&::-webkit-details-marker]:hidden">
-                      <span>{cat}</span>{" "}
-                      <span className="font-mono text-sm font-bold text-muted-foreground">{rowsIn.length} lines</span>
-                    </summary>{" "}
-                    <ScrollBox cue label="Every form USCIS reports" className="@container border-t border-border">
-                      <table className="min-w-[760px] w-full text-sm">
-                        <thead>
-                          <tr className="border-b border-border text-left">
-                            <th className="px-4 py-2 font-bold">Form{" "}</th>
-                            <th className="px-2 py-2 text-right font-bold">Median{" "}</th>
-                            <th className="px-2 py-2 font-bold">Title{" "}</th>
-                            <th className="px-2 py-2 text-right font-bold">Received{" "}</th>
-                            <th className="px-2 py-2 text-right font-bold">Decided{" "}</th>
-                            <th className="px-4 py-2 text-right font-bold">Pending{" "}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {rowsIn.map((r) => {
-                            const daca = dacaLine(r);
-                            return (
-                              <Fragment key={`${r.form}|${r.title}`}>
-                                <tr id={daca?.id} className={daca ? "scroll-mt-24" : "border-b border-border/50"}>
-                                  <td className="px-4 py-1.5 font-mono font-bold">
-                                    {/* A form with no page of its own opens its quarters in the search. */}
-                                    {searchOn() && !FORM_PAGES.some((f) => f.form === r.form) ? (
-                                      <Link href={searchRows("uscis-form-quarters", { form: r.form })} className={cn(ROW_LINK, "whitespace-nowrap")}>
-                                        {r.form}
-                                      </Link>
-                                    ) : (
-                                      r.form
-                                    )}{" "}
-                                  </td>
-                                  <td className="px-2 py-1.5 text-right font-mono font-bold tabular-nums">{monthsLabel(r.medianMonths)}{" "}</td>
-                                  <td className="px-2 py-1.5">{keepWhole(r.title)}{daca?.suffix}{" "}</td>
-                                  <td className="px-2 py-1.5 text-right font-mono tabular-nums">{r.received === null ? "n/a" : r.received.toLocaleString("en-US")}{" "}</td>
-                                  <td className="px-2 py-1.5 text-right font-mono tabular-nums">{r.completed === null ? "n/a" : r.completed.toLocaleString("en-US")}{" "}</td>
-                                  <td className="px-4 py-1.5 text-right font-mono tabular-nums">{r.pending === null ? "n/a" : r.pending.toLocaleString("en-US")}{" "}</td>
-                                </tr>
-                                {daca ? (
-                                  <tr className="border-b border-border/50">
-                                    <td colSpan={6} className="p-0">
-                                      {/* As wide as the box shows, pinned left, so a phone reads it without scrolling the table. */}
-                                      <p className="sticky left-0 w-[100cqw] px-4 pb-2 text-sm text-muted-foreground">
-                                        {daca.firstTime ? (
-                                          <>
-                                            Pending includes first-time DACA requests. USCIS still accepts them but
-                                            doesn&apos;t process them, as{" "}
-                                            <a href={USCIS_DACA_PAGE} target="_blank" rel="noopener noreferrer" className="link">
-                                              its DACA page
-                                            </a>{" "}
-                                            says (last updated January 24, 2025).{" "}
-                                            <Link href="/daca" className="link">
-                                              When to file a DACA renewal
-                                            </Link>
-                                            .
-                                          </>
-                                        ) : (
-                                          <>
-                                            A first-time DACA request is filed with this work permit, so its pending count
-                                            includes those requests too.
-                                          </>
-                                        )}{" "}
-                                      </p>
+            <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold">Every form USCIS reports</h2>}>
+              <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
+                {forms.length} form lines in {categories.length} categories, as USCIS
+                groups them. Open a category for its table. The figures are the
+                quarter&apos;s, and the median is the months from receipt to decision.
+              </p>{" "}
+              <div className="mt-4 space-y-3">
+                {categories.map((cat) => {
+                  const rowsIn = forms.filter((r) => r.category === cat);
+                  return (
+                    <Fragment key={cat}>{" "}
+                    <details className="group bg-sage">
+                      <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 font-heading text-lg font-bold [&::-webkit-details-marker]:hidden">
+                        <span>{cat}</span>{" "}
+                        <span className="font-mono text-sm font-bold text-muted-foreground">{rowsIn.length} lines</span>
+                      </summary>{" "}
+                      <ScrollBox cue label="Every form USCIS reports" className="@container border-t border-border">
+                        <table className="min-w-[760px] w-full text-sm">
+                          <thead>
+                            <tr className="border-b border-border text-left">
+                              <th className="px-4 py-2 font-bold">Form{" "}</th>
+                              <th className="px-2 py-2 text-right font-bold">Median{" "}</th>
+                              <th className="px-2 py-2 font-bold">Title{" "}</th>
+                              <th className="px-2 py-2 text-right font-bold">Received{" "}</th>
+                              <th className="px-2 py-2 text-right font-bold">Decided{" "}</th>
+                              <th className="px-4 py-2 text-right font-bold">Pending{" "}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {rowsIn.map((r) => {
+                              const daca = dacaLine(r);
+                              return (
+                                <Fragment key={`${r.form}|${r.title}`}>
+                                  <tr id={daca?.id} className={daca ? "scroll-mt-24" : "border-b border-border/50"}>
+                                    <td className="px-4 py-1.5 font-mono font-bold">
+                                      {/* A form with no page of its own opens its quarters in the search. */}
+                                      {searchOn() && !FORM_PAGES.some((f) => f.form === r.form) ? (
+                                        <Link href={searchRows("uscis-form-quarters", { form: r.form })} className={cn(ROW_LINK, "whitespace-nowrap")}>
+                                          {r.form}
+                                        </Link>
+                                      ) : (
+                                        r.form
+                                      )}{" "}
                                     </td>
+                                    <td className="px-2 py-1.5 text-right font-mono font-bold tabular-nums">{monthsLabel(r.medianMonths)}{" "}</td>
+                                    <td className="px-2 py-1.5">{keepWhole(r.title)}{daca?.suffix}{" "}</td>
+                                    <td className="px-2 py-1.5 text-right font-mono tabular-nums">{r.received === null ? "n/a" : r.received.toLocaleString("en-US")}{" "}</td>
+                                    <td className="px-2 py-1.5 text-right font-mono tabular-nums">{r.completed === null ? "n/a" : r.completed.toLocaleString("en-US")}{" "}</td>
+                                    <td className="px-4 py-1.5 text-right font-mono tabular-nums">{r.pending === null ? "n/a" : r.pending.toLocaleString("en-US")}{" "}</td>
                                   </tr>
-                                ) : null}
-                              </Fragment>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </ScrollBox>
-                  </details>
-                  </Fragment>
-                );
-              })}
-            </div>{" "}
-            <FinePrint summary="How USCIS defines these columns" className="mt-4">
-              <p>
-                Received is new filings entered in the quarter. Decided is approvals
-                plus denials, with a few forms also counting administrative closures.
-                Pending is what was awaiting a decision on the quarter&apos;s last day.
-                The median is the months from receipt to completion for the cases
-                completed that quarter, so a quarter that cleared old cases reads
-                slower than one that cleared new ones. USCIS&apos;s own notes on the
-                sheet say the counts can differ from earlier reports as cases are
-                re-queried.
-              </p>
-            </FinePrint>
+                                  {daca ? (
+                                    <tr className="border-b border-border/50">
+                                      <td colSpan={6} className="p-0">
+                                        {/* As wide as the box shows, pinned left, so a phone reads it without scrolling the table. */}
+                                        <p className="sticky left-0 w-[100cqw] px-4 pb-2 text-sm text-muted-foreground">
+                                          {daca.firstTime ? (
+                                            <>
+                                              Pending includes first-time DACA requests. USCIS still accepts them but
+                                              doesn&apos;t process them, as{" "}
+                                              <a href={USCIS_DACA_PAGE} target="_blank" rel="noopener noreferrer" className="link">
+                                                its DACA page
+                                              </a>{" "}
+                                              says (last updated January 24, 2025).{" "}
+                                              <Link href="/daca" className="link">
+                                                When to file a DACA renewal
+                                              </Link>
+                                              .
+                                            </>
+                                          ) : (
+                                            <>
+                                              A first-time DACA request is filed with this work permit, so its pending count
+                                              includes those requests too.
+                                            </>
+                                          )}{" "}
+                                        </p>
+                                      </td>
+                                    </tr>
+                                  ) : null}
+                                </Fragment>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </ScrollBox>
+                    </details>
+                    </Fragment>
+                  );
+                })}
+              </div>{" "}
+              <FinePrint summary="How USCIS defines these columns" className="mt-4">
+                <p>
+                  Received is new filings entered in the quarter. Decided is approvals
+                  plus denials, with a few forms also counting administrative closures.
+                  Pending is what was awaiting a decision on the quarter&apos;s last day.
+                  The median is the months from receipt to completion for the cases
+                  completed that quarter, so a quarter that cleared old cases reads
+                  slower than one that cleared new ones. USCIS&apos;s own notes on the
+                  sheet say the counts can differ from earlier reports as cases are
+                  re-queried.
+                </p>
+              </FinePrint>
+            </PhoneFold>
           </section>
         </>
       )}
@@ -663,8 +673,9 @@ export default async function UscisProcessingTimesPage() {
       {posted && isCurrent(posted, easternDay()) ? <CenterPostedTimes rows={postedAtCenters(posted)} published={posted.published} /> : null}{" "}
 
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>
-        <FaqList items={FAQS} />
+        <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold">FAQs</h2>}>
+          <FaqList items={FAQS} />
+        </PhoneFold>
       </section>
 
       <section className="mt-12 border-2 shadow-hard p-6 sm:p-8 bg-card border-border">
