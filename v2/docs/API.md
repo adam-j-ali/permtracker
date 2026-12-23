@@ -77,6 +77,12 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > Each row of `places` has `cases`, `medianDays` and `nineInTenDays`, the days null under five cases. It reads the
 > build's `stepplaces` summary and works nothing out from cases.
 >
+> **Every list of records (1.17.0).** `/v1/records` lists the master search's lists and fields, and
+> `/v1/records/{list}` reads one with the search's own parser and reader (`parseSearch`, `readRecords`): each field as
+> an argument (or several in `filters`), `by` up to four fields, `sort`, `q`, `page`, `per` (100 at most). What can't
+> be read is in `refused`; withheld names stay out. A call costs one page of the site's search; a key's pages aren't
+> counted against the site's per-address paging allowance, only its plan's calls. At /mcp: `search_records`.
+>
 > **USCIS's posted times and filing charts (1.4.0).** `/v1/uscis/processing-times` reads perm_docs
 > `uscis_posted_times` (the newest posting) and, with `office=`, each row's postings since March 2022 from the
 > `uscis_posted_times` table by its key (`getPostedHistory`). `/v1/visa-bulletin/uscis-charts` reads USCIS's chart

@@ -8,6 +8,8 @@
  * EVERY READ OPERATION IS IN EXACTLY ONE TOOL (openapi.test.ts), and every name a tool ever had is still answered
  * (`currentToolCall`), so an assistant or a script that learned an older list keeps working.
  */
+import { RECORD_SETS } from "@/lib/search/recordSets";
+
 import { QUARTERLY_FAMILIES } from "./quarterlyFamilies";
 import type { EndpointDoc, ParamDoc } from "./openapi";
 
@@ -208,6 +210,22 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     selector: { name: "kind", required: true, description: "Courts or judges.", enum: ["court", "judge"] },
     words: { slug: "One court or judge, by its slug in the list.", court: "A court's slug, for that court's judges." },
     example: { kind: "court", slug: "miami-florida" },
+  },
+  {
+    name: "search_records",
+    title: "Search the records",
+    description: `Any list the site's search holds, as rows or counts. Without list, the lists and their fields: read that first. Lists: ${RECORD_SETS.map((s) => s.key).join(", ")}.`,
+    ops: { listRecordLists: {}, searchRecords: {} },
+    pick: (a) => (a.list ? "searchRecords" : "listRecordLists"),
+    words: {
+      list: "A list's key. Left out, the lists and their fields.",
+      filters: "Field filters as a query string: state=CA&fy=2026.",
+      by: "Count by these fields, comma-joined, four at most.",
+      sort: "field-asc or field-desc.",
+      q: "Words in the names.",
+      page: "Page of results.",
+    },
+    example: { list: "reported-steps", by: "step" },
   },
   {
     name: "get_timelines",
