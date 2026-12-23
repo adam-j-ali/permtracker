@@ -1,8 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useQuery } from "convex/react";
 import { WarningIcon } from "@phosphor-icons/react";
 
+import { api } from "@convex/_generated/api";
 import { greenCardPathOf, type GreenCardFields } from "@convex/lib/perm/greenCard";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
@@ -24,7 +26,7 @@ const READ_FROM: Record<TravelBanSource, string> = {
  * proclamation one tap away. The line says which country it read. Nothing for an adjustment, an undecided path or a
  * country not listed.
  */
-export function TravelBanNote({ caseData, className }: { caseData: Record<string, unknown>; className?: string }): ReactNode {
+export function TravelBanNote({ caseData, className, who }: { caseData: Record<string, unknown>; className?: string; who?: string }): ReactNode {
   const consular = greenCardPathOf(caseData as GreenCardFields) === "consular";
   const caution = travelBanCaution({
     countryOfBirth: caseData.countryOfBirth as string | null | undefined,
@@ -32,13 +34,13 @@ export function TravelBanNote({ caseData, className }: { caseData: Record<string
     consular,
   });
   if (!caution) return null;
-  const w = whoseOf(caseData);
+  const about = who ?? whoseOf(caseData).who;
   return (
     <div role="note" aria-label="Travel restrictions" className={cn("flex gap-3 border-2 border-data-warn-ink bg-data-warn/10 p-4 text-base", className)}>
       <WarningIcon className="mt-0.5 size-5 shrink-0" weight="bold" aria-hidden="true" />{" "}
       <div className="min-w-0 space-y-2">
         <p className="font-semibold">
-          <KeepWhole>{`This may apply to ${w.who}: ${caution.listed}`}</KeepWhole>
+          <KeepWhole>{`This may apply to ${about}: ${caution.listed}`}</KeepWhole>
         </p>{" "}
         <p className="text-muted-foreground">{READ_FROM[caution.from]}</p>{" "}
         <p>
@@ -49,4 +51,15 @@ export function TravelBanNote({ caseData, className }: { caseData: Record<string
       </div>
     </div>
   );
+}
+
+/**
+ * The same caution on the case manager's green card tab, about the person the case is for. It reads the country of birth
+ * alone: the country of citizenship is kept for a person's own case, whose road says the caution itself, so a case that
+ * holds one shows nothing here rather than a caution read from the wrong country.
+ */
+export function ClientTravelBanNote({ caseData }: { caseData: Record<string, unknown> }): ReactNode {
+  const open = useQuery(api.myRoad.travelCautionOpen, {}) === true;
+  if (!open || caseData.citizenshipCountry) return null;
+  return <TravelBanNote caseData={caseData} who="the person this case is for" />;
 }
