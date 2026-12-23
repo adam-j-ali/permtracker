@@ -49,52 +49,41 @@ export function auditAnswerLapsed(c: AuditFacts, daysUntil: number): boolean {
 export const UNDER_AUDIT = "Under audit";
 
 interface RequestDays {
-  receivedDate?: string;
   responseDueDate?: string;
   responseSubmittedDate?: string;
 }
 type AuditCase = AuditFacts & { rfiEntries?: readonly RequestDays[] | null };
 
-/** How long after its own date the letter may be entered as received and still be that letter. */
-const LETTER_ARRIVES_WITHIN_DAYS = 7;
-
-/** Whether a request logged on the ETA 9089 is the audit letter itself: due the same day, or received as it arrived. */
+/**
+ * Whether a request logged on the ETA 9089 is the audit letter itself: only when it's due the very day the audit's
+ * answer is. Any other day is another request, whenever it was received: an audit with no answer is a denial, so a
+ * line said twice is safer than a deadline left out.
+ */
 function isAuditLetter(c: AuditFacts, e: RequestDays): boolean {
   const due = auditAnswerDue(c);
-  if (!due) return false;
-  if (e.responseDueDate === due) return true;
-  const letter = c.eta9089AuditDate;
-  if (!letter || !e.receivedDate) return false;
-  return e.receivedDate >= letter && e.receivedDate <= format(addDays(parseISO(letter), LETTER_ARRIVES_WITHIN_DAYS), "yyyy-MM-dd");
+  return !!due && e.responseDueDate === due;
 }
 
 /**
- * The case with its audit said once. A letter entered as the audit's and logged again as a request for information is
- * one letter with one answer: the request leaves the list, and an answer on either answers both. The day typed for the
- * audit counts; without one, the earlier of the two, so nobody is told the later. Other requests are untouched.
+ * The case with its audit said once. A letter entered as the audit's and logged again as a request for information due
+ * the same day is one letter with one answer: the request leaves the list, and an answer on either answers both. Every
+ * other request is untouched.
  */
 export function auditAsOne<T extends AuditCase>(c: T): T {
-  const due = auditAnswerDue(c);
-  const same = due ? (c.rfiEntries ?? []).filter((e) => isAuditLetter(c, e)) : [];
-  if (!due || same.length === 0) return c;
+  const same = (c.rfiEntries ?? []).filter((e) => isAuditLetter(c, e));
+  if (same.length === 0) return c;
   const answered = c.eta9089AuditResponseDate || same.map((e) => e.responseSubmittedDate).find(Boolean);
-  const earliest = same.map((e) => e.responseDueDate).filter((d): d is string => !!d).sort()[0];
   return {
     ...c,
     ...(answered ? { eta9089AuditResponseDate: answered } : {}),
-    ...(!c.eta9089AuditDueDate && earliest && earliest < due ? { eta9089AuditDueDate: earliest } : {}),
     rfiEntries: (c.rfiEntries ?? []).filter((e) => !same.includes(e)),
   };
 }
 
-/** The logged requests as a list shows them: the one that is the audit letter carries the audit's day and its answer. */
-export function requestsWithAuditDay<E extends RequestDays>(c: AuditFacts & { rfiEntries?: readonly E[] | null }): E[] {
-  const one = auditAsOne(c);
-  return (c.rfiEntries ?? []).map((e) =>
-    isAuditLetter(c, e)
-      ? { ...e, responseDueDate: auditAnswerDue(one), ...(one.eta9089AuditResponseDate ? { responseSubmittedDate: one.eta9089AuditResponseDate } : {}) }
-      : e,
-  );
+/** The logged requests as a list shows them: the one that is the audit letter reads answered once the audit is. */
+export function requestsWithAuditAnswer<E extends RequestDays>(c: AuditFacts & { rfiEntries?: readonly E[] | null }): E[] {
+  const answered = c.eta9089AuditResponseDate;
+  return (c.rfiEntries ?? []).map((e) => (answered && !e.responseSubmittedDate && isAuditLetter(c, e) ? { ...e, responseSubmittedDate: answered } : e));
 }
 
 /** The audit still waiting for its answer, with its last day: null once it's answered, DOL decided, or the day lapsed. */

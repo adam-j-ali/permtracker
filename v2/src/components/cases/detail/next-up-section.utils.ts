@@ -314,6 +314,17 @@ export function getUrgencyLevel(daysUntil: number): UrgencyLevel {
   return getUrgencyLevelExtended(daysUntil);
 }
 
+/** DOL's audit letter, still to be answered by `due`. */
+function answerTheAudit(due: string): NextAction {
+  const daysUntil = calculateDaysUntil(due);
+  return {
+    action: "Answer the audit",
+    description: `Audit answer due ${formatDaysText(daysUntil)}`,
+    icon: createElement(AlertTriangle, { className: "h-5 w-5" }),
+    urgency: getUrgencyLevel(daysUntil),
+  };
+}
+
 /**
  * Calculate the next required action based on case data.
  *
@@ -334,9 +345,11 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
     return greenCardNextAction(caseData);
   }
 
-  // Check for active RFI/RFE first (highest priority)
+  // Check for active RFI/RFE first (highest priority). With an audit open too, the sooner of the two is next.
   const activeRfi = findActiveEntry(caseData.rfiEntries);
+  const audit = openAudit(caseData, readerToday());
   if (activeRfi) {
+    if (audit && activeRfi.responseDueDate && audit.due < activeRfi.responseDueDate) return answerTheAudit(audit.due);
     const daysUntil = calculateDaysUntil(activeRfi.responseDueDate);
     return {
       action: "Respond to RFI",
@@ -555,16 +568,7 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
   }
 
   // DOL's audit letter, until it's answered (convex/lib/perm/deadlines/auditAnswer.ts)
-  const audit = openAudit(caseData, readerToday());
-  if (audit) {
-    const daysUntil = calculateDaysUntil(audit.due);
-    return {
-      action: "Answer the audit",
-      description: `Audit answer due ${formatDaysText(daysUntil)}`,
-      icon: createElement(AlertTriangle, { className: "h-5 w-5" }),
-      urgency: getUrgencyLevel(daysUntil),
-    };
-  }
+  if (audit) return answerTheAudit(audit.due);
 
   if (!caseData.eta9089CertificationDate) {
     return {

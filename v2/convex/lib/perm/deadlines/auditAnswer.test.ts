@@ -3,14 +3,19 @@ import type { Doc } from "../../../_generated/dataModel";
 import { calendarCaseRow, calendarSyncCase } from "../../caseDates";
 import { extractCalendarEvents, getDefaultCalendarPreferences } from "../../calendarEventExtractor";
 import { emailsDeadlineReminder, type UserNotificationPrefs } from "../../notificationHelpers";
+import { projectCaseForCard } from "../../caseListHelpers";
 import { calculateAutoStatus, shownProgress } from "../statusCalculation";
-import { auditAnswerDue, auditAnswerProblems, auditAsOne, openAudit, requestsWithAuditDay } from "./auditAnswer";
+import { auditAnswerDue, auditAnswerProblems, auditAsOne, openAudit, requestsWithAuditAnswer } from "./auditAnswer";
 import { buildDeadlineInput } from "./buildDeadlineInput";
 import { extractActiveDeadlines, extractReminderDeadlines } from "./extractActiveDeadlines";
 
 const audited = { caseStatus: "eta9089" as const, eta9089FilingDate: "2026-06-01", eta9089AuditDate: "2026-12-10" };
 const due = (over: Record<string, unknown> = {}, today = "2026-12-22") =>
   extractActiveDeadlines(buildDeadlineInput({ ...audited, ...over }), today).filter((d) => d.type === "audit_answer_due");
+
+/** What a case with calendar sync on puts on the calendar, "type day" each. */
+const onCalendar = (doc: Doc<"cases">) =>
+  extractCalendarEvents(calendarSyncCase({ ...doc, calendarSyncEnabled: true }), getDefaultCalendarPreferences(), "2026-12-22").events.map((e) => `${e.eventType} ${e.date}`);
 
 describe("the answer to DOL's audit letter", () => {
   it("is due 30 calendar days from the letter's date, a weekend or holiday included", () => {
@@ -46,7 +51,7 @@ describe("the answer to DOL's audit letter", () => {
     expect(extractReminderDeadlines(doc, "2026-12-22").map((d) => d.type)).toContain("audit_answer_due");
     expect(calendarCaseRow(doc)).toMatchObject({ eta9089AuditDate: "2026-12-10" });
     expect(calendarSyncCase(doc)).toMatchObject({ eta9089AuditDate: "2026-12-10" });
-    expect(JSON.stringify(extractCalendarEvents(calendarSyncCase(doc), getDefaultCalendarPreferences(), "2026-12-22"))).toContain("audit_answer_due");
+    expect(onCalendar(doc)).toContain("audit_answer_due 2027-01-09");
     const prefs = { emailNotificationsEnabled: true, emailDeadlineReminders: true, emailDeadlineReminderEta9089: false } as unknown as UserNotificationPrefs;
     expect(emailsDeadlineReminder("audit_answer_due", prefs)).toBe(false);
     expect(emailsDeadlineReminder("audit_answer_due", { ...prefs, emailDeadlineReminderEta9089: true } as UserNotificationPrefs)).toBe(true);
@@ -70,13 +75,26 @@ describe("an audit logged again as a request for information", () => {
 
   it("is one deadline, the audit's", () => {
     expect(all(both())).toEqual([`audit_answer_due ${auditAnswerDue(audited)}`]);
-    // Entered as received when the letter arrived: still the letter's own day.
-    expect(all(both({}, { receivedDate: "2026-12-15", responseDueDate: "2027-01-14" }))).toEqual([`audit_answer_due ${auditAnswerDue(audited)}`]);
+    expect(all(both({ eta9089AuditDueDate: "2027-02-08" }, { responseDueDate: "2027-02-08" }))).toEqual(["audit_answer_due 2027-02-08"]);
   });
 
-  it("follows the day typed for the audit, and without one the earlier of the two", () => {
-    expect(all(both({ eta9089AuditDueDate: "2027-02-08" }))).toEqual(["audit_answer_due 2027-02-08"]);
-    expect(all(both({}, { responseDueDate: "2027-01-04" }))).toEqual(["audit_answer_due 2027-01-04"]);
+  it("leaves a request due another day its own deadline, however soon after the letter it came", () => {
+    // Received 3 days after the letter, due before the audit's answer.
+    const second = both({}, { receivedDate: "2026-12-13", responseDueDate: "2027-01-04" });
+    const two = ["audit_answer_due 2027-01-09", "rfi_due 2027-01-04"];
+    expect(all(second).sort()).toEqual(two);
+    // The case list and the calendar say both too.
+    const doc = { _id: "c1", employerName: "Example", progressStatus: "filed", rfeEntries: [], ...second } as unknown as Doc<"cases">;
+    const card = projectCaseForCard(doc as never, "2026-12-22");
+    expect(card).toMatchObject({ hasActiveRfi: true, underAudit: true, nextDeadline: "2027-01-04" });
+    expect(onCalendar(doc).sort()).toEqual(two);
+    // Its own row keeps its own day.
+    expect(requestsWithAuditAnswer(second)).toEqual(second.rfiEntries);
+    // Answering it answers nothing of the audit, and the other way round.
+    const answered = both({}, { receivedDate: "2026-12-13", responseDueDate: "2027-01-04", responseSubmittedDate: "2026-12-20" });
+    expect(all(answered)).toEqual(["audit_answer_due 2027-01-09"]);
+    expect(openAudit(answered, "2026-12-22")).toEqual({ due: "2027-01-09" });
+    expect(all({ ...second, eta9089AuditResponseDate: "2026-12-20" })).toEqual(["rfi_due 2027-01-04"]);
   });
 
   it("is answered by an answer on either", () => {
@@ -84,7 +102,7 @@ describe("an audit logged again as a request for information", () => {
     expect(all(both({}, { responseSubmittedDate: "2026-12-20" }))).toEqual([]);
     const c = both({ eta9089AuditResponseDate: "2026-12-20" });
     expect(calculateAutoStatus(c as never)).toEqual({ caseStatus: "eta9089", progressStatus: "filed" });
-    expect(requestsWithAuditDay(c)).toMatchObject([{ responseSubmittedDate: "2026-12-20" }]);
+    expect(requestsWithAuditAnswer(c)).toMatchObject([{ responseSubmittedDate: "2026-12-20" }]);
   });
 
   it("leaves another request its own deadline", () => {

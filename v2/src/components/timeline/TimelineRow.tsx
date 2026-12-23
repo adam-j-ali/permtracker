@@ -31,7 +31,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { TimelineMilestoneMarker } from "./TimelineMilestoneMarker";
 import { TimelineRangeBar } from "./TimelineRangeBar";
 import { caseTitle } from "@convex/lib/caseLabel";
-import { requestsWithAuditDay } from "@convex/lib/perm/deadlines/auditAnswer";
+import { requestsWithAuditAnswer } from "@convex/lib/perm/deadlines/auditAnswer";
 
 // ============================================================================
 // Types
@@ -154,7 +154,7 @@ export function TimelineRow({
     i140ApprovalDate: caseData.i140ApprovalDate,
     // Past the I-140: the I-485 or the consulate, and the card
     ...pickGreenCardDates(caseData),
-    rfiEntries: requestsWithAuditDay(caseData),
+    rfiEntries: requestsWithAuditAnswer(caseData),
     rfeEntries: caseData.rfeEntries,
   };
 

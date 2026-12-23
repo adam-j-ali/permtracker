@@ -127,9 +127,13 @@ describe("calculateNextAction", () => {
       eta9089FilingDate: "2025-04-01",
       eta9089AuditDate: "2025-06-01",
       eta9089AuditDueDate: "2099-07-01",
-      rfiEntries: [{ receivedDate: "2025-06-01", responseDueDate: "2025-07-01" }],
+      rfiEntries: [{ receivedDate: "2025-06-01", responseDueDate: "2099-07-01" }],
     };
     expect(calculateNextAction(audited)!.action).toBe("Answer the audit");
+    // Another request open beside it: the sooner of the two is next.
+    const beside = (responseDueDate: string) => calculateNextAction({ ...audited, rfiEntries: [{ receivedDate: "2025-06-04", responseDueDate }] })!.action;
+    expect(beside("2099-06-20")).toBe("Respond to RFI");
+    expect(beside("2099-07-15")).toBe("Answer the audit");
     expect(calculateNextAction({ ...audited, eta9089AuditResponseDate: "2025-06-20" })!.action).toBe("Wait for certification");
   });
 

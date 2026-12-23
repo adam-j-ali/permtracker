@@ -1,6 +1,6 @@
 "use client";
 
-import { auditAnswerDue, auditAsOne, openAudit, requestsWithAuditDay } from "@convex/lib/perm/deadlines/auditAnswer";
+import { auditAnswerDue, auditAsOne, openAudit, requestsWithAuditAnswer } from "@convex/lib/perm/deadlines/auditAnswer";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ClockIcon, FileTextIcon } from "@phosphor-icons/react";
@@ -54,7 +54,7 @@ export function ETA9089Tab({
   employer = null,
 }: ETA9089TabProps) {
   // An audit logged as a request too: one letter, its day and its answer the same in both places.
-  const rfiEntries = requestsWithAuditDay(caseData);
+  const rfiEntries = requestsWithAuditAnswer(caseData);
   const audited = auditAsOne(caseData);
   const audit = openAudit(caseData, readerToday());
 
