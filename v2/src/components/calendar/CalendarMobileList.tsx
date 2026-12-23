@@ -232,7 +232,7 @@ export function CalendarMobileList({
                         ) : null}
                       </span>{" "}
                       {sub ? (
-                        <span className="mt-0.5 block truncate text-sm text-muted-foreground" data-private>
+                        <span className="mt-0.5 line-clamp-2 break-words text-sm text-muted-foreground" data-private>
                           {sub}
                         </span>
                       ) : null}

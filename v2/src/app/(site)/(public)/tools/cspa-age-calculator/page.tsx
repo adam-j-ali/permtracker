@@ -24,7 +24,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 
 const TITLE = "CSPA Age Calculator: Will My Child Age Out?";
 const DESCRIPTION =
-  "Will a child age out of a parent's green card? See the CSPA age, the day the visa counted as available and the last day to file, by USCIS's rules.";
+  "A CSPA calculator for a child on a parent's green card: the CSPA age, the day the visa counted as available and the last day to file, by USCIS's rules.";
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,
@@ -73,7 +73,7 @@ export default async function CspaAgeCalculatorPage() {
       <header>
         <h1 className={PAGE_TITLE}>CSPA age calculator: will my child age out?</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          The Child Status Protection Act age for a child on a parent&apos;s green card, from the dates on your notices and
+          A CSPA calculator for a child on a parent&apos;s green card: the Child Status Protection Act age, from the dates on your notices and
           every visa bulletin since 2005.
         </p>
       </header>

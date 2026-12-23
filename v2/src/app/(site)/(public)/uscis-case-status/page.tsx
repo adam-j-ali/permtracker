@@ -85,7 +85,7 @@ import { USCIS_STATUS_FRAME, UscisStatusAlso, UscisStatusHeading, UscisStatusInt
 
 const TITLE = "USCIS Case Status Tracker by Receipt Number";
 const DESCRIPTION =
-  "Track an I-485, I-140 or any USCIS receipt: its last status in our sample, an email when it changes, and how many cases ahead of yours are still open.";
+  "USCIS case status for an I-485, I-140 or any receipt: the last status our sample saw, an email when it changes, and how many ahead are still open.";
 
 const USCIS_STATUS_URL = "https://egov.uscis.gov/casestatus/landing.do";
 const USCIS_EMMA_URL = "https://www.uscis.gov/tools/meet-emma-our-virtual-assistant";
@@ -409,7 +409,10 @@ export default async function UscisCaseStatusPage({
         </Fold>
       </FoldList>
 
-      <TimelinePictureLink className="mt-14" />
+      <TimelinePictureLink className="mt-14" />{" "}
+      <p className="mt-6 text-base">
+        Choosing an app to follow a receipt? <Link href="/compare/uscis-apps" className={link}>See the USCIS case tracker apps compared</Link>.
+      </p>
 
       <section className="mt-14">
         <h2 className="font-heading text-2xl font-bold">FAQs</h2>{" "}

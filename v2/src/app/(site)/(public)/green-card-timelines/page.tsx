@@ -77,11 +77,11 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
  */
 
 // The searched phrase first (Search Console, Nov 2026: "green card timeline", "perm timeline tracker").
-const TITLE = "Reported Green Card Timelines, Step by Step";
+const TITLE = "PERM and Green Card Timeline Tracker";
 // The places in kinds, not one by one: the full list (REPORTED_PLACES, said in the questions below) passed the 155
 // characters a search result shows once Discord's servers joined it (Dec 14 2026).
 const DESCRIPTION =
-  "Each green card step's days, PERM to the card, from cases people reported in chat groups, Reddit, community sheets, VisaStats and here.";
+  "A PERM timeline tracker: each step's days to the card, from cases people reported in chat groups, Reddit, community sheets, VisaStats and here.";
 const PATH = "/green-card-timelines";
 
 export const metadata: Metadata = withSocialCard({
@@ -235,8 +235,8 @@ export default async function GreenCardTimelinesPage() {
         {/* Two lines on a wide screen. The places the cases come from are "Where they were reported", further down. */}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {summary
-            ? `How long each step took, from ${formatInt(summary.headline.cases)} employment-based cases people reported, each person once. Self-reported, because USCIS doesn't publish it case by case.`
-            : "How long each step after PERM took, from the people who went through it. Self-reported, because USCIS doesn't publish it case by case."}
+            ? `How long each step from PERM to the green card took, from ${formatInt(summary.headline.cases)} employment-based cases people reported, each person once. Self-reported, because USCIS doesn't publish it case by case.`
+            : "How long each step from PERM to the green card took, from the people who went through it. Self-reported, because USCIS doesn't publish it case by case."}
         </p>
       </header>
 
