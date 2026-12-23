@@ -24,7 +24,9 @@ import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { easternDay } from "@/lib/time";
 import { NewTabLink } from "@/components/ui/new-tab-link";
-import { TPS_FOLLOW_OPEN } from "@convex/lib/policyGroups";
+import { api } from "@convex/_generated/api";
+import { queryStatic } from "@/lib/convexStatic";
+import { softFail } from "@/lib/softRead";
 import { TpsFollowForm } from "@/components/policy/TpsFollowForm";
 import { courtOrderGroups, newerNotices, openWindows, tpsCsv, tpsNews, tpsRows, type TpsRow } from "@/lib/tpsPage";
 import { CsvLink } from "@/components/ui/csv-link";
@@ -103,9 +105,15 @@ export default async function TpsPage() {
   const { now, ended } = tpsRows(today);
   const open = openWindows(now);
   const orders = courtOrderGroups();
-  // Every read throws on a failure, so the page keeps its last good render: without the notices it can't tell whether a
-  // country's dates are still its newest.
-  const [posted, quarter, tps, notices] = await Promise.all([getUscisPosted(), getUscisFormQuarter(), getTpsApplications(), listPolicyNotices()]);
+  // Every read of the figures throws on a failure, so the page keeps its last good render: without the notices it can't
+  // tell whether a country's dates are still its newest. The follow form is left out while its switch can't be read.
+  const [posted, quarter, tps, notices, followOpen] = await Promise.all([
+    getUscisPosted(),
+    getUscisFormQuarter(),
+    getTpsApplications(),
+    listPolicyNotices(),
+    queryStatic(api.policyAlerts.tpsOpen, {}, revalidate).catch(softFail("tps.followOpen", false)),
+  ]);
   const news = tpsNews(notices);
   const newer = newerNotices(notices);
   const times = tpsPostedTimes(posted, today);
@@ -225,7 +233,7 @@ export default async function TpsPage() {
         </div>
       </section>{" "}
       {/* The countries with TPS now first: theirs are the notices still to come. */}
-      {TPS_FOLLOW_OPEN ? <TpsFollowForm countries={[...now, ...ended].map((r) => ({ value: r.d.country, label: r.d.name }))} className="mt-10 max-w-4xl" /> : null}{" "}
+      {followOpen ? <TpsFollowForm countries={[...now, ...ended].map((r) => ({ value: r.d.country, label: r.d.name }))} className="mt-10 max-w-4xl" /> : null}{" "}
       <section id="ended" className="mt-12 scroll-mt-24" aria-labelledby="ended-title">
         <h2 id="ended-title" className="font-heading text-2xl font-bold">
           Countries whose TPS ended

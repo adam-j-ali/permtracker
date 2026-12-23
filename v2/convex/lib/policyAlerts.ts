@@ -4,7 +4,7 @@
  */
 import { SITE_URL } from "./links";
 import { longDate } from "./months";
-import { isTpsFollow, POLICY_GROUPS, TPS_FOLLOW_OPEN, tpsFollow, type PolicyGroup, type TpsFollow } from "./policyGroups";
+import { isTpsFollow, POLICY_GROUPS, tpsFollow, type PolicyGroup, type TpsFollow } from "./policyGroups";
 import { countriesNamedIn, TPS_COUNTRY_CHOICES } from "./tps";
 
 export { DEFAULT_GROUPS, POLICY_GROUPS, type PolicyGroup } from "./policyGroups";
@@ -33,20 +33,30 @@ const TYPES: Readonly<Record<string, { group: PolicyGroup; name: string }>> = {
 
 export const policyGroupOf = (type: string): PolicyGroup | null => TYPES[type]?.group ?? null;
 
+/** Whether one country's TPS can be followed (the Convex setting TPS_FOLLOW_OPEN): off until the live Privacy Policy names it. */
+export function tpsFollowOpen(): boolean {
+  return process.env.TPS_FOLLOW_OPEN === "on";
+}
+
+/** The kinds and countries of a list that we offer, in the list's own order, the countries last. */
+function known(keys: readonly unknown[]): (PolicyGroup | TpsFollow)[] {
+  return [...POLICY_GROUPS.map((g) => g.key), ...TPS_COUNTRY_CHOICES.map((c) => tpsFollow(c.value))].filter((k) => keys.includes(k));
+}
+
 /** The kinds asked for, checked and in the list's own order, the countries last; null when none is one we offer. */
 export function cleanGroups(asked: readonly unknown[]): (PolicyGroup | TpsFollow)[] | null {
-  const countries = TPS_FOLLOW_OPEN ? TPS_COUNTRY_CHOICES.map((c) => tpsFollow(c.value)).filter((k) => asked.includes(k)) : [];
-  const picked = [...POLICY_GROUPS.map((g) => g.key).filter((k) => asked.includes(k)), ...countries];
+  const picked = known(asked).filter((k) => tpsFollowOpen() || !isTpsFollow(k));
   return picked.length > 0 ? picked : null;
 }
 
 /**
  * What an address follows once `asked` joins what it already does. An address has one follow and two forms: the policy
- * page's kinds replace its kinds and leave its countries alone; a country picked on /tps joins the rest.
+ * page's kinds replace its kinds and leave its countries alone, whatever the switch says; a country picked on /tps
+ * joins the rest. `asked` has been through cleanGroups.
  */
 export function withFollowed(asked: readonly string[], held: readonly string[]): string[] {
   const kinds = asked.filter((k) => !isTpsFollow(k));
-  return cleanGroups([...(kinds.length > 0 ? kinds : held.filter((k) => !isTpsFollow(k))), ...asked.filter(isTpsFollow), ...held.filter(isTpsFollow)]) ?? [];
+  return known([...(kinds.length > 0 ? kinds : held.filter((k) => !isTpsFollow(k))), ...asked.filter(isTpsFollow), ...held.filter(isTpsFollow)]);
 }
 
 /** Whether a change is one these follows hear about: its kind, or a TPS notice naming a country they picked. */

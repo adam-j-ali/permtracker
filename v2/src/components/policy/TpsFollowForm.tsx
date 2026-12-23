@@ -2,7 +2,8 @@
 
 /**
  * Follow one country's TPS by email, on /tps: a notice that names it, recorded in the policy feed (convex/policyAlerts.ts,
- * the same follow, confirmation and stop links as /policy-changes). Drawn only while TPS_FOLLOW_OPEN is on.
+ * the same follow, confirmation and stop links as /policy-changes). Drawn only while the Convex setting
+ * TPS_FOLLOW_OPEN is on.
  */
 import { useId, useState } from "react";
 

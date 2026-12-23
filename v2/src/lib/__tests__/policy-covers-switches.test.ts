@@ -19,7 +19,6 @@ import { APPOINTMENT_SYNC_OPEN, CALENDAR_FEED_OPEN } from "@convex/lib/calendarT
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { SESSION_DAYS } from "@convex/lib/extensionLink";
 import { LATER_DATES_COUNTED, LATER_DATES_VERSION } from "@convex/lib/countedCaseDates";
-import { TPS_FOLLOW_OPEN } from "@convex/lib/policyGroups";
 import { POLICY_CHANGE_SUMMARIES, POLICY_CONSENT_VERSION } from "@convex/lib/policyConsent";
 import { GA4_COUNTS_OPEN } from "@/lib/ga4";
 import { USCIS_READING_ENABLED } from "../../../extension/src/uscis/flags";
@@ -47,7 +46,8 @@ function passage(first: string, second: string, gap = 1200): RegExp {
 const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] = [
   {
     name: "TPS_FOLLOW_OPEN (emails about one country's TPS)",
-    on: TPS_FOLLOW_OPEN,
+    // A Convex setting, so the text stays whatever it says (convex/lib/policyAlerts.ts tpsFollowOpen).
+    on: true,
     heading: "Email Alerts Without an Account",
     says: phrase("If you follow one country's TPS, we keep your email address and the country"),
   },
