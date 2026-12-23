@@ -814,14 +814,15 @@
  {
   "slug": "job-change-check",
   "path": "/tools/job-change-check",
+  "viewport": 1280,
   "title": "Changing jobs or laid off?",
   "label": "What a new employer or a layoff does to your priority date, I-140, PERM and I-485, from the rules' own text.",
   "shot": "job-change-check.png",
   "crop": [
    0,
    0,
-   1504,
-   526
+   2016,
+   1790
   ]
  },
  {
