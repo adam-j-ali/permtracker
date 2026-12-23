@@ -665,7 +665,7 @@ function accountEvents(c: RoadCase, id: CaseRoadStepId, steps: readonly CaseRoad
   const list = Array.isArray(c.accountNotices) ? (c.accountNotices as AccountNotice[]) : [];
   return list.flatMap((n) => {
     const step = noticeStep(n.form);
-    return step === id && steps.includes(step) && /^\d{4}-\d{2}-\d{2}$/.test(n.on) ? [{ label: noticeLabel(n), date: n.on }] : [];
+    return step === id && steps.includes(step) && /^\d{4}-\d{2}-\d{2}$/.test(n.on) ? [{ label: noticeLabel(n, c.accountNoticesOfClient === true), date: n.on }] : [];
   });
 }
 
