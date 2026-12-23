@@ -4047,7 +4047,6 @@ export default defineSchema({
     lastDeliveryAt: v.optional(v.number()),
     lastStatusCode: v.optional(v.number()),
   })
-    .index("by_user", ["userId"])
     .index("by_account", ["account"]),
 
   /**
@@ -4068,7 +4067,6 @@ export default defineSchema({
     lastCheckedAt: v.optional(v.number()),
   })
     .index("by_account", ["account"])
-    .index("by_user", ["userId"])
     .index("by_kind_and_checked", ["kind", "lastCheckedAt"])
     .index("by_account_kind_target", ["account", "kind", "target"]),
 
