@@ -31,7 +31,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { parseCaseImportFile, type ImportResult as ParseResult, BENEFICIARY_PLACEHOLDER } from "@/lib/import";
+import { IMPORT_DATE_LABELS, parseCaseImportFile, type ImportResult as ParseResult, BENEFICIARY_PLACEHOLDER } from "@/lib/import";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
 import { cn } from "@/lib/utils";
 import { formatDeadlineDate } from "@/components/cases/case-card.utils";
@@ -146,6 +146,9 @@ export function ImportModal({
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   // The dates the open row offers, fixed when it opens so clearing one doesn't take its box away.
   const [editingDates, setEditingDates] = useState<{ field: string; label: string }[]>([]);
+  // What the file held for a date that couldn't be read, by field, for one row.
+  const unreadIn = (index: number) => parseResult?.unreadableDates?.filter((u) => u.index === index) ?? [];
+  const unreadHere = editingIndex === null ? [] : unreadIn(editingIndex);
   const badDate = editingDates.find(({ field }) => {
     const v = (editingCase as Record<string, unknown> | null)?.[field];
     return typeof v === "string" && v !== "" && !isValidDateString(v);
@@ -218,7 +221,7 @@ export function ImportModal({
       if (!caseData) return;
       setEditingIndex(index);
       const row = editableRow(caseData as Record<string, unknown>);
-      setEditingDates(rowDateFields(row));
+      setEditingDates(rowDateFields(row, parseResult.unreadableDates?.filter((u) => u.index === index).map((u) => u.field)));
       setEditingCase(row as Partial<CaseCardData>);
     },
     [parseResult]
@@ -719,7 +722,7 @@ export function ImportModal({
                                   :
                                 </span>{" "}
                                 <span className="text-foreground">{warning.message}</span>
-                                {warning.originalValue && (
+                                {warning.originalValue && !warning.message.endsWith("isn't a date") && (
                                   <span className="text-muted-foreground ml-auto shrink-0">
                                     (was: &ldquo;{warning.originalValue}&rdquo;)
                                   </span>
@@ -809,7 +812,12 @@ export function ImportModal({
                                   >
                                     {caseData?.employerName || (
                                       <span className="text-muted-foreground italic">-</span>
-                                    )}
+                                    )}{" "}
+                                    {caseData && unreadIn(index).map((u) => (
+                                      <span key={u.field} className="block whitespace-normal text-destructive-text">
+                                        {`${IMPORT_DATE_LABELS[u.field] ?? u.field}: ${u.value} isn't a date`}{" "}
+                                      </span>
+                                    ))}
                                   {" "}</td>
                                   <td
                                     className="px-3 py-3 text-sm truncate max-w-[150px]"
@@ -1030,21 +1038,26 @@ export function ImportModal({
                           </CharLimit>
                         </div>
 
-                        {editingDates.map(({ field, label }) => (
+                        {editingDates.map(({ field, label }) => {
+                          const value = String((editingCase as Record<string, unknown>)[field] || "");
+                          const unread = value ? undefined : unreadHere.find((u) => u.field === field);
+                          return (
                           <div key={field} className="space-y-2">
                             <Label htmlFor={`edit-${field}`} className="text-sm font-medium">
                               <KeepWhole>{label}</KeepWhole>
                             </Label>
                             <DateInput
                               id={`edit-${field}`}
-                              value={String((editingCase as Record<string, unknown>)[field] || "")}
+                              value={value}
                               onChange={(e) => handleEditFieldChange(field, e.target.value)}
                               onClear={() => handleEditFieldChange(field, "")}
-                              error={badDate?.field === field}
+                              error={badDate?.field === field || unread !== undefined}
                               disabled={isSavingEdit}
-                            />
+                            />{" "}
+                            {unread ? <p className="text-sm text-destructive-text" data-private>{`The file held "${unread.value}", which isn't a date.`}</p> : null}
                           </div>
-                        ))}
+                          );
+                        })}
                       </div>
 
                       {otherDates(editingCase as Record<string, unknown>) > 0 ? (

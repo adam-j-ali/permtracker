@@ -16,6 +16,8 @@
  * - Track cases needing user attention
  */
 
+import { GREEN_CARD_FIELD_LABELS } from "@/lib/perm";
+import { WORK_VISA_FIELD_LABELS } from "@convex/lib/perm/workVisa";
 import { WORKER_PLACEHOLDER } from "@convex/lib/caseLabel";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
 import { i140Filed, type FiledInput } from "@convex/lib/perm/filed";
@@ -36,6 +38,14 @@ export interface ImportError {
   row: number;
   field: string;
   message: string;
+}
+
+export interface UnreadableDate {
+  /** The case's place in `valid`. */
+  index: number;
+  field: string;
+  /** What the file held. */
+  value: string;
 }
 
 export interface ImportWarning {
@@ -69,6 +79,8 @@ export interface ImportResult {
   duplicates: DuplicateCase[];
   errors: ImportError[];
   warnings: ImportWarning[];
+  /** Dates the file held that couldn't be read, by the case they belong to. */
+  unreadableDates?: UnreadableDate[];
   detectedFormat: DetectedFormat;
   isLegacyFormat: boolean;
   /** Count of cases that need beneficiary identifier to be filled in */
@@ -338,6 +350,41 @@ const FIELD_NAME_MAP: Record<string, string> = {
 // DATE NORMALIZATION
 // ============================================================================
 
+const PERM_LABELS: Record<string, string> = {
+  pwdFilingDate: "Wage request filed",
+  pwdDeterminationDate: "Wage determination issued",
+  pwdExpirationDate: "Wage determination expires",
+  pwdRfiReceivedDate: "Wage request RFI received",
+  pwdRfiDueDate: "Wage request RFI due",
+  pwdRfiSubmittedDate: "Wage request RFI answered",
+  jobOrderStartDate: "Job order starts",
+  jobOrderEndDate: "Job order ends",
+  sundayAdFirstDate: "First Sunday ad",
+  sundayAdSecondDate: "Second Sunday ad",
+  additionalRecruitmentStartDate: "Additional recruitment starts",
+  additionalRecruitmentEndDate: "Additional recruitment ends",
+  noticeOfFilingStartDate: "Notice of filing posted",
+  noticeOfFilingEndDate: "Notice of filing taken down",
+  eta9089FilingDate: "ETA 9089 filed",
+  eta9089AuditDate: "Audit letter",
+  eta9089AuditDueDate: "Audit answer due",
+  eta9089AuditResponseDate: "Audit answered",
+  eta9089CertificationDate: "ETA 9089 certified",
+  eta9089ExpirationDate: "ETA 9089 expires",
+  eta9089DenialDate: "ETA 9089 denied",
+  eta9089ReconsiderationDate: "Reconsideration requested",
+  eta9089ReconsiderationDeniedDate: "Reconsideration denied",
+  eta9089BalcaRequestDate: "Appeal to BALCA",
+  i140FilingDate: "I-140 filed",
+  i140ReceiptDate: "I-140 receipt date",
+  i140ApprovalDate: "I-140 approved",
+  i140DenialDate: "I-140 denied",
+  i140I907ReceivedDate: "Premium request received",
+};
+
+/** Each importable date as a person reads it. */
+export const IMPORT_DATE_LABELS: Record<string, string> = { ...GREEN_CARD_FIELD_LABELS, ...WORK_VISA_FIELD_LABELS, ...PERM_LABELS };
+
 /**
  * Normalize a date value to YYYY-MM-DD format
  * Handles:
@@ -355,6 +402,12 @@ function normalizeDate(value: unknown): string | undefined {
   // Already YYYY-MM-DD format
   if (typeof value === "string") {
     const trimmed = value.trim();
+
+    // A day the calendar doesn't have (2026-13-40, February 30) is no date: the browser's own reading would roll it on
+    // to another day, so it's refused here and named to the person.
+    const written = /^(\d{4}-\d{2}-\d{2})/.exec(trimmed)?.[1];
+    if (written && !csvDate(written)) return undefined;
+    if (/^(\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}|[A-Za-z]{3,9}\.? +\d{1,2},? +\d{4}|\d{1,2}[ -][A-Za-z]{3,9}\.?[ -]\d{2,4})$/.test(trimmed) && !csvDate(trimmed)) return undefined;
 
     // YYYY-MM-DD format
     if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
@@ -757,7 +810,7 @@ export async function parseCaseImportFile(file: File): Promise<ImportResult> {
 
     // 5. Process each case
     cases.forEach((caseData, index) => {
-      const { normalized, errors, warnings, needsBeneficiary } = normalizeAndValidateCase(
+      const { normalized, errors, warnings, needsBeneficiary, unread } = normalizeAndValidateCase(
         caseData,
         index,
         format
@@ -768,6 +821,7 @@ export async function parseCaseImportFile(file: File): Promise<ImportResult> {
       } else {
         const filled = fillMissingExpiration(normalized as unknown as Record<string, unknown>, index);
         if (filled) result.filledExpirations.push(filled);
+        for (const u of unread ?? []) (result.unreadableDates ??= []).push({ index: result.valid.length, ...u });
         result.valid.push(normalized);
         if (needsBeneficiary) {
           result.casesNeedingBeneficiary++;
@@ -817,6 +871,7 @@ interface NormalizeResult {
   normalized: Partial<CaseCardData>;
   errors: ImportError[];
   warnings: ImportWarning[];
+  unread?: { field: string; value: string }[];
   needsBeneficiary: boolean;
 }
 
@@ -827,6 +882,7 @@ function normalizeAndValidateCase(
 ): NormalizeResult {
   const errors: ImportError[] = [];
   const warnings: ImportWarning[] = [];
+  const unread: { field: string; value: string }[] = [];
   let needsBeneficiary = false;
 
   // Must be an object
@@ -1012,10 +1068,11 @@ function normalizeAndValidateCase(
         warnings.push({
           row: rowIndex,
           field: dateField,
-          message: `Couldn't parse date value "${value}", so the field will be empty`,
+          message: `${IMPORT_DATE_LABELS[dateField] ?? dateField}: ${value} isn't a date`,
           employerName: typeof employerName === "string" ? employerName : undefined,
           originalValue: String(value),
         });
+        unread.push({ field: dateField, value: String(value) });
         delete normalized[dateField];
       }
     }
@@ -1246,6 +1303,6 @@ function normalizeAndValidateCase(
     }
   }
 
-  return { normalized: normalized as Partial<CaseCardData>, errors, warnings, needsBeneficiary };
+  return { normalized: normalized as Partial<CaseCardData>, errors, warnings, needsBeneficiary, unread };
 }
 
