@@ -6,18 +6,27 @@
  */
 import { ConvexError, v } from "convex/values";
 
-import { mutation, query } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import { mutation, query, type QueryCtx } from "./_generated/server";
 import { accountEmail, turnOnWatch } from "./caseReceipts";
 import { getCurrentUserId, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
+import { receiptsOfCase } from "./lib/caseReceipts";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
 import { MAX_PASTED_RECEIPTS, MAX_RECEIPTS_A_PASTE, PASTE_SOURCE, receiptPasteOpen } from "./lib/receiptPaste";
 import { MAX_RECEIPTS_ON_SAVED_CASES, watchableReceipt } from "./lib/uscisWatch";
+import { readUserCases } from "./lib/userCases";
 import { adoptWatch, watchesFor } from "./lib/uscisWatchStore";
 import { rateLimiter } from "./rateLimitConfig";
 
-/** How many more numbers an address may paste: its own limit for pasted ones, inside its limit for everything. */
-function roomLeft(rows: readonly { source?: string }[]): number {
-  const pasted = rows.filter((r) => r.source === PASTE_SOURCE).length;
+/**
+ * How many more numbers an address may paste: its own limit for pasted ones, inside its limit for everything. A pasted
+ * number now saved on one of the account's cases is that case's, so it no longer counts as pasted; it still counts once
+ * in the total.
+ */
+async function roomLeft(ctx: QueryCtx, userId: Id<"users">, rows: readonly { source?: string; receipt: string }[]): Promise<number> {
+  const listed = rows.filter((r) => r.source === PASTE_SOURCE);
+  const onCases = new Set(listed.length > 0 ? (await readUserCases(ctx, userId)).cases.flatMap((c) => receiptsOfCase(c).map((r) => r.receipt)) : []);
+  const pasted = listed.filter((r) => !onCases.has(r.receipt)).length;
   return Math.max(0, Math.min(MAX_PASTED_RECEIPTS - pasted, MAX_RECEIPTS_ON_SAVED_CASES - rows.length));
 }
 
@@ -32,7 +41,7 @@ export const room = query({
     if (!userId || !email) return null;
     const verified = await isEmailVerified(ctx, userId);
     // An address anyone could have typed: its follows are its owner's, so not even their count is told.
-    return { email, verified, left: verified ? roomLeft(await watchesFor(ctx, email)) : 0 };
+    return { email, verified, left: verified ? await roomLeft(ctx, userId, await watchesFor(ctx, email)) : 0 };
   },
 });
 
@@ -62,7 +71,7 @@ export const add = mutation({
     // One read of the address's follows for the whole paste, never one a number.
     const rows = await watchesFor(ctx, email);
     const byReceipt = new Map(rows.map((r) => [r.receipt, r]));
-    let left = roomLeft(rows);
+    let left = await roomLeft(ctx, userId, rows);
     const out = { added: 0, already: 0, unreadable: 0, overLimit: 0, full: 0 };
     const seen = new Set<string>();
     for (const typed of args.receipts) {
