@@ -70,7 +70,7 @@ export function RecordStrip({
               {f.value.toLocaleString("en-US")}
             </dt>{" "}
             <dd className="text-base leading-snug">
-              <Link href={f.href} className="link">
+              <Link href={f.href} className="link inline-flex min-h-11 items-center sm:min-h-0">
                 {keepWhole(f.label)}
               </Link>
               {f.trend ? (
