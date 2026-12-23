@@ -168,15 +168,42 @@ def main() -> int:
     check("a second flush of empty lists adds nothing",
           csd.written["u"] == 4 and csd.written["e"] == 2, str(csd.written))
 
+    # A lock (or any failure) between a case's move and its event takes the move back too, so sending it again writes
+    # both, once. Each committed alone, the move stayed, the event was never written and its alert was lost.
+    def one(case: str) -> tuple:
+        return (db.conn.execute("SELECT current_status FROM perm_case_status WHERE case_number = ?", [case]).fetchone()[0],
+                db.conn.execute("SELECT COUNT(*) FROM perm_case_events WHERE case_number = ?", [case]).fetchone()[0],
+                db.conn.execute("SELECT status FROM perm_live_recent WHERE case_number = ?", [case]).fetchone()[0])
+    db.script(["UPDATE perm_case_status SET current_status = 'A' WHERE case_number IN ('G-3', 'G-4')",
+               "CREATE TRIGGER no_event BEFORE INSERT ON perm_case_events WHEN NEW.case_number = 'G-4' "
+               "BEGIN SELECT RAISE(FAIL, 'database is locked'); END"])
+    ups = [["B", 0, "E", "J", "src", 11, c, "A"] for c in ("G-3", "G-4")]
+    evs = [[c, 11, "A", "B", 0, "src"] for c in ("G-3", "G-4")]
+    try:
+        csd.flush(db, ups, evs)
+        refused = False
+    except RuntimeError as exc:
+        refused = "database is locked" in str(exc)
+    check("an event that can't be written stops the flush, with its moves still held", refused and len(ups) == len(evs) == 2)
+    check("and no move in that request is kept without its event", (one("G-3"), one("G-4")) == (("A", 0, "A"),) * 2,
+          str((one("G-3"), one("G-4"))))
+    db.script(["DROP TRIGGER no_event"])
+    csd.flush(db, list(ups), list(evs))
+    check("sent again, each move and its event are written", (one("G-3"), one("G-4")) == (("B", 1, "B"),) * 2)
+    csd.flush(db, ups, evs)
+    check("and once more adds no second event", (one("G-3")[1], one("G-4")[1]) == (1, 1))
+
     # An update and its event never land in different requests, whatever comes before them.
     from lib_db import run_groups
     class Recorder:
         def __init__(self): self.sizes = []
         def pipeline(self, reqs, **kw):
-            self.sizes.append(len(reqs) - 1)
-            return {"results": [{"type": "ok", "response": {"result": {"affected_row_count": 1}}}] * len(reqs)}
+            steps = reqs[0]["batch"]["steps"]
+            self.sizes.append(len(steps) - 3)      # less BEGIN, COMMIT and ROLLBACK
+            return {"results": [{"type": "ok", "response": {"result": {"step_results": [{"affected_row_count": 1}] * len(steps)}}}]}
     rec = Recorder()
-    groups = [[{"x": 1}]] + [[{"u": i}, {"e": i}] for i in range(150)]
+    one_stmt = {"type": "execute", "stmt": {"sql": "SELECT 1", "args": []}}
+    groups = [[one_stmt]] + [[one_stmt, one_stmt] for _ in range(150)]
     out = run_groups(rec, groups, per_request=200)
     # A single and 99 pairs fill 199; the 100th pair would be split at 200, so it starts the next request.
     check("groups are never split across requests", rec.sizes == [199, 102], str(rec.sizes))
