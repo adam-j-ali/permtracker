@@ -8,12 +8,10 @@ import { DateInput } from "@/components/forms/DateInput";
 import { Label } from "@/components/ui/label";
 import { DateRuler } from "@/components/tools/DateRuler";
 import { RuleNotes } from "@/components/tools/RuleNotes";
-import { calculateH1bMaxOut, PERM_ADVANCE_DAYS, type H1bMaxOutResult } from "@/lib/perm";
+import { DAYS_OUTSIDE_MAX, h1bSixYear, permVerdict, type H1bSixYear } from "@/lib/h1bSixYear";
 import { formatInt } from "@/lib/format";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { readerToday } from "@/lib/readerToday";
-
-type Outcome = { kind: "error"; error: string } | { kind: "ok"; r: H1bMaxOutResult; warnings: string[] };
 
 /**
  * The H-1B six-year limit against the PERM 365-day rule.
@@ -40,24 +38,11 @@ export function H1bMaxOutCalculator() {
   const [perm, setPerm] = useState("");
   const today = useMemo(() => readerToday(), []);
 
-  const result = useMemo((): Outcome | null => {
+  const result = useMemo((): H1bSixYear | null => {
     if (!DATE_RE.test(start)) return null;
-    const days = outside.trim() === "" ? 0 : Number(outside);
-    if (!Number.isFinite(days) || days < 0 || days > 2200) return { kind: "error", error: "Days outside must be a whole number between 0 and 2,200." };
-    try {
-      const r = calculateH1bMaxOut({ h1bStart: start, daysOutside: Math.floor(days), ...(DATE_RE.test(perm) ? { permFiled: perm } : {}) }, today);
-      const warnings: string[] = [];
-      if (start > today) warnings.push("The H-1B start date is in the future. The dates below assume status begins then.");
-      if (DATE_RE.test(perm) && perm < start) warnings.push("The PERM filing date is before H-1B status began. Check both dates.");
-      if (r.daysOfMargin !== null && r.daysOfMargin < 0) {
-        warnings.push(
-          `The last day to file a PERM under the 365-day rule was ${long(r.permFileBy)}. A one-year extension under section 106(a) now depends on a filing already made, while a three-year extension under 104(c) needs an approved I-140 with no visa number available.`,
-        );
-      }
-      return { kind: "ok", r, warnings };
-    } catch {
-      return { kind: "error", error: "Enter dates as YYYY-MM-DD." };
-    }
+    // A year still being typed is 0002 for a moment: nothing to answer yet.
+    if (start < "1000") return null;
+    return h1bSixYear({ start, daysOutside: outside.trim() === "" ? 0 : Number(outside), ...(DATE_RE.test(perm) && perm >= "1000" ? { permFiled: perm } : {}) }, today);
   }, [start, outside, perm, today]);
 
   return (
@@ -75,7 +60,7 @@ export function H1bMaxOutCalculator() {
             type="number"
             inputMode="numeric"
             min={0}
-            max={2200}
+            max={DAYS_OUTSIDE_MAX}
             value={outside}
             onChange={(e) => setOutside(e.target.value)}
             placeholder="0"
@@ -92,13 +77,13 @@ export function H1bMaxOutCalculator() {
 
       <DateRuler
         className="mt-6"
-        from={result?.kind === "ok" ? start : null}
-        to={result?.kind === "ok" ? result.r.maxOutDate : null}
+        from={result?.ok ? start : null}
+        to={result?.ok ? result.r.maxOutDate : null}
         fromLabel="H-1B status began"
         toLabel={Number(outside) > 0 ? "Six years end, with days recaptured" : "Six years end"}
         today={today}
         marks={
-          result?.kind === "ok"
+          result?.ok
             ? [
                 { at: result.r.permFileBy, label: "File the PERM by", tone: "warn" as const },
                 ...(result.r.perm
@@ -110,13 +95,13 @@ export function H1bMaxOutCalculator() {
         emptyHint="Enter the first day of H-1B status"
       />{" "}
 
-      {result?.kind === "error" ? (
+      {result && !result.ok ? (
         <p className="mt-5 flex items-start gap-2 bg-tint p-3 text-sm border-2 border-border">
           <WarningIcon size={18} weight="bold" className="mt-0.5 shrink-0" aria-hidden="true" /> {result.error}
         </p>
       ) : null}{" "}
 
-      {result?.kind === "ok" ? (
+      {result?.ok ? (
         <div className="mt-4">
           {result.warnings.length > 0 ? (
             <ul className="mb-4 space-y-2">
@@ -134,7 +119,7 @@ export function H1bMaxOutCalculator() {
                   A PERM filed {long(result.r.perm.filed)} is {formatInt(result.r.perm.daysBeforeMaxOut)} days before the limit
                 </dt>{" "}
                 <dd className={`font-heading text-xl font-bold ${result.r.perm.qualifies ? "" : "text-muted-foreground"}`}>
-                  {result.r.perm.qualifies ? "Meets the 365-day rule" : `Short by ${formatInt(PERM_ADVANCE_DAYS - result.r.perm.daysBeforeMaxOut)} days`}
+                  {permVerdict(result.r.perm)}
                 </dd>
               </div>
             </dl>

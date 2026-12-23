@@ -57,6 +57,7 @@ import {
   UscisI485Schema,
   UscisDecisionsSchema,
   UscisMonthSoFarSchema,
+  H1bLimitSchema,
   UscisPremiumSchema,
   UscisProcessingTimesSchema,
   LcaWagesSchema,
@@ -89,7 +90,7 @@ import {
 import { ASSISTANT_TOOLS, toolFor } from "./mcpTools";
 
 /** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
-export const API_VERSION = "1.21.0";
+export const API_VERSION = "1.22.0";
 
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
 
@@ -809,6 +810,23 @@ export const ENDPOINTS: EndpointDoc[] = [
     counted: true,
     response: { schema: UscisI485Schema, schemaName: "UscisI485", ...sample("/uscis/i485") },
     tool: { title: "Get USCIS's I-485 figures" },
+  },
+  {
+    id: "getSixYearLimit",
+    tag: "USCIS",
+    path: "/uscis/h1b-limit",
+    summary: "Get the H-1B six-year limit from your dates",
+    description:
+      "The day six years of H-1B status end, and the last day a PERM can be filed and still allow one-year extensions past it (365 days before). Send start, the first day in H-1B status, or in L-1 status when that came first, since the two count together. Days spent outside the United States can be added back with daysOutside. Send permFiled to check a filing day against the 365 days. Worked out from the dates sent alone, and none of them is kept.",
+    example: "/uscis/h1b-limit?start=2023-03-01&daysOutside=10&permFiled=2028-01-15",
+    params: [
+      { name: "start", in: "query", required: true, description: "The first day in H-1B status, or in L-1 status when that came first, as YYYY-MM-DD.", example: "2023-03-01", format: "date" },
+      { name: "daysOutside", in: "query", required: false, description: "Whole days spent outside the United States in that status, 0 to 2,200.", example: 10, type: "integer", minimum: 0, maximum: 2200 },
+      { name: "permFiled", in: "query", required: false, description: "The day the PERM was filed, or is planned for, as YYYY-MM-DD.", example: "2028-01-15", format: "date" },
+    ],
+    counted: true,
+    response: { schema: H1bLimitSchema, schemaName: "H1bLimit", ...sample("/uscis/h1b-limit?start=2023-03-01&daysOutside=10&permFiled=2028-01-15") },
+    tool: { title: "Get the H-1B six-year limit from your dates" },
   },
   {
     id: "getUscisPremium",

@@ -56,6 +56,7 @@ const figures = vi.hoisted(() => ({
   readUscisProcessingTimes: vi.fn(),
   readUscisRfeRates: vi.fn(),
   readUscisQuarterlyFigures: vi.fn(),
+  readH1bLimit: vi.fn(),
   readLcaWages: vi.fn(),
   readUscisFilingCharts: vi.fn(),
   readUscisMonthSoFar: vi.fn(),
@@ -261,8 +262,9 @@ describe("the tools are the API's read operations", () => {
 
   it("keeps the whole list small: an assistant reads it before every conversation", async () => {
     // It had grown to 211 KB over 34 tools. search_records names every record list in its description (about 1 KB).
+    // The H-1B six-year limit's three dates of its own added 350 bytes.
     const { body } = await rpc("tools/list");
-    expect(JSON.stringify(body.result.tools).length).toBeLessThan(25_500);
+    expect(JSON.stringify(body.result.tools).length).toBeLessThan(26_000);
     expect(body.result.tools.length).toBeLessThanOrEqual(16);
   });
 
@@ -404,6 +406,7 @@ describe("a call under a name a tool used to have is still answered", () => {
       "get_uscis_decisions",
       "get_uscis_relatives",
       "get_uscis_quarterly_figures",
+      "get_six_year_limit",
       "list_record_lists",
     ];
     const current = new Set(MCP_TOOLS.map((t) => t.name));

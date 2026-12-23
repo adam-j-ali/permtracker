@@ -56,6 +56,7 @@ export const TOOL_PERMISSIONS: Partial<Record<ChatToolName, PermissionLevel>> = 
   sponsorProfile: 'autonomous',
   findSocCode: 'autonomous',
   uscisFigures: 'autonomous',
+  h1bSixYearLimit: 'autonomous',
   receiptSample: 'autonomous',
   uscisStepTimes: 'autonomous',
   uscisProcessingTimes: 'autonomous',

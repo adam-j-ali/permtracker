@@ -17,6 +17,7 @@ export const CHAT_TOOL_NAMES = [
   "sponsorProfile",
   "findSocCode",
   "uscisFigures",
+  "h1bSixYearLimit",
   "receiptSample",
   "uscisStepTimes",
   "uscisProcessingTimes",

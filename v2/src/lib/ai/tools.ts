@@ -32,6 +32,7 @@ import { LIST_SORTS } from '@/lib/cases/caseListAddress';
 import { FINDER_PROGRAMS } from '@/lib/caseFinder';
 import { FINDER_SORTS } from '@/lib/finderQuery';
 import { INPUT_LIMITS } from '@convex/lib/validation';
+import { DAYS_OUTSIDE_MAX } from '@/lib/h1bSixYear';
 
 /**
  * The server's own job-description limit (cases and templates both). The chat
@@ -2253,6 +2254,11 @@ export const UscisFiguresInputSchema = z.object({
   visa: z.string().max(20).optional().describe('For the I-129 alone: h1b, l1a, l1b, l1, l1_blanket, o, p, r1, tn, h2a or h2b, for its months too. Every visa when left out.'),
   family: z.enum(QUARTERLY_FAMILIES).optional().describe("USCIS's quarterly figures instead: people with DACA or DACA requests, TPS, U visa, T visa, VAWA or juvenile (SIJ) petitions, waivers, or EB-5 petitions (I-526, I-526E). A withheld count is null, never zero."),
 });
+export const H1bSixYearLimitInputSchema = z.object({
+  start: z.string().max(10).describe('First day in H-1B status, or in L-1 status when that came first, YYYY-MM-DD.'),
+  daysOutside: z.number().int().min(0).max(DAYS_OUTSIDE_MAX).optional().describe('Whole days spent outside the U.S. in that status, if they said.'),
+  permFiled: z.string().max(10).optional().describe('The day the PERM was filed or is planned for, YYYY-MM-DD, if they said.'),
+});
 export const ReceiptSampleInputSchema = z.object({
   block: z
     .string()
@@ -2349,6 +2355,10 @@ export const receiptSampleTool = tool({
   description: chatRecordWords.receiptSample,
   inputSchema: ReceiptSampleInputSchema,
 });
+export const h1bSixYearLimitTool = tool({
+  description: chatRecordWords.h1bSixYearLimit,
+  inputSchema: H1bSixYearLimitInputSchema,
+});
 export const uscisStepTimesTool = tool({
   description: chatRecordWords.uscisStepTimes,
   inputSchema: UscisStepTimesInputSchema,
@@ -2407,6 +2417,7 @@ export const chatTools = {
   sponsorProfile: sponsorProfileTool,
   findSocCode: findSocCodeTool,
   uscisFigures: uscisFiguresTool,
+  h1bSixYearLimit: h1bSixYearLimitTool,
   receiptSample: receiptSampleTool,
   uscisStepTimes: uscisStepTimesTool,
   uscisProcessingTimes: uscisProcessingTimesTool,

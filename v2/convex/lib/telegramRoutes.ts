@@ -145,6 +145,8 @@ const COMMAND_READS: Record<BotCommandName, (rest: string) => Ask | null> = {
   // A job's four wage levels in a place, and a form's premium clock.
   wages: (rest) => ({ act: "lookup", kind: "wages", text: rest }),
   premium: (rest) => ({ act: "lookup", kind: "premium", text: rest }),
+  // The H-1B six-year limit, from the dates the chat sends.
+  h1b: (rest) => ({ act: "lookup", kind: "h1b", text: rest }),
   // How many of a form's cases USCIS approved, and the months they were filed.
   approvals: (rest) => ({ act: "lookup", kind: "approvals", text: rest }),
   // An immigration court's cases waiting, its median wait and its asylum decisions.

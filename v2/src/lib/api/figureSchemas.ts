@@ -569,6 +569,28 @@ export const UscisI130Schema = z
   })
   .describe("USCIS's I-130 counts: where the waiting petitions are held, and each office's quarter.");
 
+export const H1bLimitSchema = z
+  .looseObject({
+    start: day("The first day in H-1B status, as sent"),
+    daysOutside: count("The days outside the United States added back."),
+    limitDate: day("The last day of six years in H-1B status"),
+    filePermBy: day("The last day a PERM filing is still 365 days before the limit"),
+    today: day("The Eastern day the answer was worked out for"),
+    daysLeftToFile: count("Days from today to filePermBy. Negative once it has passed."),
+    perm: z
+      .looseObject({
+        filed: day("The PERM's filing day, as sent"),
+        daysBeforeLimit: count("Days from that filing to the limit."),
+        meets365Days: z.boolean().describe("Whether it was filed 365 days or more before the limit, the rule for one-year extensions."),
+        verdict: z.string().describe("The same in words, with how many days short it is."),
+      })
+      .nullable()
+      .describe("Null when no permFiled was sent."),
+    warnings: z.array(z.string()).describe("Doubts about the dates sent, or a filing day already past. Show them with the dates."),
+    rules: z.array(z.string()).describe("The rules the dates rest on."),
+  })
+  .describe("The H-1B six-year limit, from the dates sent.");
+
 export const UscisPremiumSchema = z
   .looseObject({
     form: z.string().nullable().describe("The form asked for, or null for every one."),

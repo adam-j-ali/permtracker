@@ -158,6 +158,7 @@ describe("PermTracker", () => {
     await pt.timelines({ office: "SFV" });
     await pt.timelines({ office: "SFV", basis: "family" });
     await pt.stepTimes({ form: "I-485" });
+    await pt.h1bLimit("2023-03-01", { daysOutside: 10, permFiled: "2028-01-15" });
     await pt.receiptBlock("eac359021");
     await pt.accuracy();
     expect(f.mock.calls.map(([url]) => String(url).replace("https://permtracker.app/v1", ""))).toEqual([
@@ -178,6 +179,7 @@ describe("PermTracker", () => {
       "/timelines?office=SFV",
       "/timelines?office=SFV&basis=family",
       "/uscis/step-times?form=I-485",
+      "/uscis/h1b-limit?start=2023-03-01&daysOutside=10&permFiled=2028-01-15",
       "/uscis/receipt-blocks/EAC359021",
       "/accuracy",
     ]);

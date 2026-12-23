@@ -49,6 +49,7 @@ const USCIS_ABOUT = {
   premium: "getUscisPremium",
   rfe_rates: "getUscisRfeRates",
   quarterly: "getUscisQuarterlyFigures",
+  h1b_limit: "getSixYearLimit",
 } as const;
 
 const LOOK_UP = { employer: "lookupEmployer", soc_code: "lookupSoc", answer: "lookupAnswer" } as const;
@@ -179,7 +180,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_uscis_figures",
     title: "Get USCIS processing times and form figures",
     description:
-      `USCIS only; DOL's PERM and wage times are get_queue. about picks the figures. processing_times: ${W.getUscisProcessingTimes}. step_times: ${W.getUscisStepTimes} (people's own reports: get_timelines). month_so_far: ${W.getUscisMonthSoFar}. decisions: ${W.getUscisDecisions}. i130: ${W.getUscisRelatives}. filing_charts: ${W.getUscisFilingCharts}. i140 and i485: ${W.uscisCounts}. premium: ${W.getUscisPremium}. rfe_rates: ${W.getUscisRfeRates}. quarterly: ${W.getUscisQuarterlyFigures}, by family. Each part carries its own date.`,
+      `USCIS only; DOL's PERM and wage times are get_queue. about picks the figures. processing_times: ${W.getUscisProcessingTimes}. step_times: ${W.getUscisStepTimes} (people's own reports: get_timelines). month_so_far: ${W.getUscisMonthSoFar}. decisions: ${W.getUscisDecisions}. i130: ${W.getUscisRelatives}. filing_charts: ${W.getUscisFilingCharts}. i140 and i485: ${W.uscisCounts}. premium: ${W.getUscisPremium}. rfe_rates: ${W.getUscisRfeRates}. quarterly: ${W.getUscisQuarterlyFigures}, by family. h1b_limit: ${W.getSixYearLimit}. Each part carries its own date.`,
     ops: byValue("about", USCIS_ABOUT),
     pick: (a) => USCIS_ABOUT[String(a.about) as keyof typeof USCIS_ABOUT] ?? "getUscisProcessingTimes",
     selector: { name: "about", required: true, description: "Which figures.", enum: Object.keys(USCIS_ABOUT) },
@@ -189,6 +190,9 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
       office: "An office's code like NBC, for processing_times or step_times.",
       visa: "h1b, l1a, l1b, l1, l1_blanket, o, p, r1, tn, h2a or h2b, for rfe_rates.",
       family: `${QUARTERLY_FAMILIES.join(", ")}, for quarterly.`,
+      start: "First day in H-1B or L-1, for h1b_limit.",
+      daysOutside: "Days abroad, for h1b_limit.",
+      permFiled: "For h1b_limit.",
     },
     example: { about: "processing_times", form: "I-485", office: "NBC" },
   },

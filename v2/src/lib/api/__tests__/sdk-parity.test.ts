@@ -55,6 +55,7 @@ const METHODS: Record<string, { js: string; py: string }> = {
   getUscisDecisions: { js: "decisions", py: "decisions" },
   getUscisMonthSoFar: { js: "monthSoFar", py: "month_so_far" },
   getUscisPremium: { js: "premium", py: "premium" },
+  getSixYearLimit: { js: "h1bLimit", py: "h1b_limit" },
   getUscisRfeRates: { js: "rfeRates", py: "rfe_rates" },
   getUscisQuarterlyFigures: { js: "quarterlyFigures", py: "quarterly_figures" },
   getAccuracy: { js: "accuracy", py: "accuracy" },

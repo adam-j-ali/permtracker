@@ -161,6 +161,7 @@ import {
   readUscisI485, readUscisProcessingTimes,
   readUscisDecisions,
   readUscisMonthSoFar,
+  readH1bLimit,
   readUscisPremium,
   readWageLevels,
   readUscisRfeRates,
@@ -1040,6 +1041,17 @@ describe("the estimates' own record", () => {
 
 /* ---------------------------------------------------------------- receipts */
 
+describe("the H-1B six-year limit", () => {
+  it("answers from the dates sent, and refuses one it can't read rather than leave it out", async () => {
+    const r = await readH1bLimit({ start: "2023-03-01", daysOutside: "10", permFiled: "2028-06-01" });
+    fits("getSixYearLimit", r);
+    expect(r).toMatchObject({ ok: true, data: { limitDate: "2029-03-10", filePermBy: "2028-03-10", perm: { meets365Days: false, verdict: "Short by 83 days" } } });
+    for (const ask of [{ start: null }, { start: "2023-02-30" }, { start: "2023-03-01", daysOutside: "ten" }, { start: "2023-03-01", daysOutside: "-5" }, { start: "2023-03-01", permFiled: "06/01/2028" }]) {
+      expect(await readH1bLimit(ask), JSON.stringify(ask)).toMatchObject({ ok: false, status: 400 });
+    }
+  });
+});
+
 describe("no answer holds a receipt number", () => {
   const reads: [string, () => Promise<ReadResult<unknown>>][] = [
     ["getReceiptBlocks", () => readReceiptBlocks()],
@@ -1055,6 +1067,7 @@ describe("no answer holds a receipt number", () => {
     ["getUscisMonthSoFar", () => { getMonthSoFar.mockResolvedValue(MONTH_DOC); return readUscisMonthSoFar(); }],
     ["getUscisDecisions", () => { getFormDecisions.mockResolvedValue(DECISIONS); return readUscisDecisions(); }],
     ["getUscisPremium", () => readUscisPremium(null)],
+    ["getSixYearLimit", () => readH1bLimit({ start: "2023-03-01", permFiled: "2028-01-15" })],
     ["getUscisRfeRates", () => readUscisRfeRates("h1b")],
     ["getUscisProcessingTimes", () => readUscisProcessingTimes()],
     ["getUscisRelatives", () => readUscisI130()],

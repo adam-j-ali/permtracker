@@ -62,6 +62,7 @@ for call, want in [
     (lambda: figures.timelines(office="SFV"), "/v1/timelines?office=SFV"),
     (lambda: figures.timelines(office="SFV", basis="family"), "/v1/timelines?office=SFV&basis=family"),
     (lambda: figures.step_times("I-485"), "/v1/uscis/step-times?form=I-485"),
+    (lambda: figures.h1b_limit("2023-03-01", 10, "2028-01-15"), "/v1/uscis/h1b-limit?start=2023-03-01&daysOutside=10&permFiled=2028-01-15"),
     (lambda: figures.receipt_block("eac359021"), "/v1/uscis/receipt-blocks/EAC359021"),
     (lambda: figures.accuracy(), "/v1/accuracy"),
 ]:

@@ -2,7 +2,8 @@
  * The Telegram bot's lookups: /office (a USCIS office's I-485 and citizenship times), /nvc (where the National Visa
  * Center is this week), /consulate (where NVC is scheduling at one consulate), /wages (DOL's four wage levels for a job
  * in a place), /premium (a form's premium processing clock), /approvals (how many of a form's cases USCIS approved, and
- * the months they were filed: convex/lib/telegramApprovals.ts) and /court (an immigration court's cases waiting). A form
+ * the months they were filed: convex/lib/telegramApprovals.ts) /court (an immigration court's cases waiting) and /h1b
+ * (the H-1B six-year limit from the chat's dates). A form
  * and a filing month sent with no command ("I-485 November 2025") ask "month": where that month's cases stand. One list for both sides, as the day's figures are
  * (convex/lib/telegramDailyParts.ts): the site matches the name and words the answer from the same readings its
  * pages print (src/lib/telegramLookup.ts, /api/telegram-lookup), and Convex checks the words, charges the chat and
@@ -18,7 +19,7 @@ import { APPROVALS_WORDS_MAX, readApprovalsAsk } from "./telegramApprovals";
 import { escapeHtml, partHtml } from "./telegramDailyParts";
 import { easternDay } from "./time";
 
-export const LOOKUP_KINDS = ["office", "nvc", "consulate", "wages", "premium", "approvals", "court", "month"] as const;
+export const LOOKUP_KINDS = ["office", "nvc", "consulate", "wages", "premium", "approvals", "court", "month", "h1b"] as const;
 export type LookupKind = (typeof LOOKUP_KINDS)[number];
 
 /** The longest place name a chat may ask for: the longest office or consulate name is under 30 letters. */
@@ -67,10 +68,11 @@ export const LOOKUP_HOW: Record<LookupKind, string> = {
   approvals: "Send /approvals and one form, such as /approvals I-485. Add a month or a range for another time: /approvals I-140 October, or /approvals I-765 2026-10 to 2026-11.",
   court: "Send /court and an immigration court's city or state, such as /court Miami or /court San Francisco.",
   month: "Send a USCIS form and the month you filed it, such as I-485 November 2025.",
+  h1b: "Send /h1b and your first day in H-1B status, such as /h1b 2023-03-01. Add your days outside the U.S. and the day the PERM was filed if you have them: /h1b 2023-03-01 45 2028-01-15.",
 };
 
 /** What a chat asked about, in a sentence. */
-const NOUN: Record<LookupKind, string> = { office: "USCIS office", nvc: "place", consulate: "consulate", wages: "wage area", premium: "form", approvals: "form", court: "immigration court", month: "filing month" };
+const NOUN: Record<LookupKind, string> = { office: "USCIS office", nvc: "place", consulate: "consulate", wages: "wage area", premium: "form", approvals: "form", court: "immigration court", month: "filing month", h1b: "date" };
 
 export const LOOKUP_UNREAD_REPLY = "That couldn't be read just now. Ask again in a few minutes.";
 export const LOOKUP_PAUSED_REPLY = "Lookups are paused for today. Try again tomorrow.";
@@ -94,6 +96,8 @@ export function readMonthWords(words: string): { form: string; month: string } |
 export function readLookupWords(kind: LookupKind, text: string): string | null {
   if (kind === "nvc") return "";
   const words = text.replace(/\s+/g, " ").trim();
+  // Dates, which may have no letter in them; the site reads them (src/lib/h1bSixYear.ts).
+  if (kind === "h1b") return words.length <= lookupWordsMax(kind) && /\d/.test(words) ? words : null;
   if (!words || words.length > lookupWordsMax(kind) || !/\p{L}/u.test(words)) return null;
   if (kind === "wages" && !/\S in \S/i.test(words)) return null;
   // The reader made these (convex/telegramAlerts.ts monthAsked): a form and a month, "I-485 2025-11".
