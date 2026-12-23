@@ -48,6 +48,8 @@ const SUBPART: Record<string, string> = {
   "5.8": "A",
   "5.11": "A",
   "5.21": "B",
+  // 22 CFR Part 42, read from the ancestry API on Dec 23 2026.
+  "42.12": "B",
 };
 
 const ROOTS = ["content", "src", "convex", "scripts"];
