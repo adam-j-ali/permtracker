@@ -223,6 +223,10 @@ export default async function UscisReceiptBlocksPage() {
             <Link href="/uscis-decisions" className="link">
               Every case it saw decided each day
             </Link>
+            .{" "}
+            <Link href="/guides/uscis-receipt-number" className="link">
+              How to read a USCIS receipt number
+            </Link>
             .
           </p>
         </>
