@@ -189,7 +189,7 @@ def main() -> int:
     check([x["id"] for x in rs.SIDE_STEPS] == [
         "rfe-answer", "rfe-decision", "i485-rfe-answer", "i485-rfe-decision", "i485j", "h4-i539", "h4-ead-together", "h4-ead-alone",
         "i539-visitor", "i539-l2", "i539-student-premium", "i539-student-regular", "opt-premium", "opt-regular", "opt-card",
-        "stem-premium", "stem-regular", "stem-card"]
+        "stem-premium", "stem-regular", "stem-card", "i140-denied-niw", "i485-denied"]
           and all(x["group"] == "side" for x in rs.SIDE_STEPS), "the side figures, in their group")
     side = lambda sid: next(x for x in rs.SIDE_STEPS if x["id"] == sid)  # noqa: E731
     both = {"i140_rfe_issued": ago(300), "i140_rfe_answered": ago(270), "i140_decided": ago(250), "i140_decision": "approved",
@@ -199,6 +199,13 @@ def main() -> int:
     check(days("rfe-decision") == [20] and days("i485-rfe-decision") == [40], "each answered to its own form's approval")
     refused = dict(both, i140_decision="denied", i485_decision="denied")
     check(days("rfe-decision", refused) == [] and days("i485-rfe-decision", refused) == [], "a denial after the answer is never an approval")
+    # A denial's own wait: only a decision people report as denied, never an approval or an unsaid one.
+    no = {"category": "EB-2 NIW", "i140_receipt": ago(300), "i140_decided": ago(100), "i140_decision": "denied",
+          "i485_receipt": ago(280), "i485_decided": ago(30), "i485_decision": "denied"}
+    check(days("i140-denied-niw", no) == [200] and days("i485-denied", no) == [250], "a denial, filed to denied")
+    check(days("i140-denied-niw", dict(no, category="EB-2")) == [], "the NIW row holds NIWs alone")
+    check(all(days(s, dict(no, i140_decision=d, i485_decision=d)) == [] for s in ("i140-denied-niw", "i485-denied")
+              for d in ("approved", None)), "an approval, or a decision nobody named, is never a denial")
     rfe_cases = [dict(both, i140_rfe_issued=ago(100 + k), i140_rfe_answered=ago(60 + k)) for k in range(10)]
     check(rs.step_figure(rfe_cases, side("rfe-answer"), TODAY)["n"] == 10, "ten people's I-140 RFEs, their I-485's left out")
     h4 = {"h4_filed": ago(200), "h4_approved": ago(100), "h4_ead_filed": ago(200), "h4_ead_approved": ago(50)}
