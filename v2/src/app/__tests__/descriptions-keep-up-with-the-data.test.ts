@@ -89,6 +89,7 @@ const NOT_A_FIGURE_TO_QUOTE: Record<string, "agency" | "compilation" | "file" | 
   "uscis-i907-premium": "agency",
   "uscis-n400-offices": "agency",
   "sevp-top-employers": "agency",
+  "sevp-schools": "agency",
   onet: "agency",
   "bls-oews": "agency",
   "bls-projections": "agency",

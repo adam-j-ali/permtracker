@@ -516,6 +516,11 @@
    "rule": "kept: the record, one row per seasonal job posting DOL published; it grows with the source's own activity",
    "by": "scripts/ingest_seasonal_jobs.py"
   },
+  "main:sevp_schools": {
+   "kind": "record",
+   "rule": "kept: one row per certified campus; a campus that leaves the list is marked, never deleted",
+   "by": "scripts/ingest_sevp_schools.py"
+  },
   "main:sevp_top_employers": {
    "kind": "mirror",
    "rule": "SEVP's published list, replaced each load",

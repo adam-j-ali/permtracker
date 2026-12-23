@@ -63,3 +63,12 @@ export const getSevpLists = cache(async (): Promise<SevpList[]> => {
   }
   return [...out.values()];
 });
+
+/** The certified school list's campus count and date (scripts/ingest_sevp_schools.py); null before its first run. */
+export const getSevpSchoolCount = cache(async (): Promise<{ campuses: number; listedOn: string } | null> => {
+  if (!(await tableColumns("sevp_schools")).has("campus_code")) return null;
+  const got = await one<{ campuses: number | string; listed: string | null }>(
+    "SELECT count(*) AS campuses, max(listed_on) AS listed FROM sevp_schools WHERE dropped = 0",
+  );
+  return got?.listed ? { campuses: Number(got.campuses), listedOn: got.listed } : null;
+});
