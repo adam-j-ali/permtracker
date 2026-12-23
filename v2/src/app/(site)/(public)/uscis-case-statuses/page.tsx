@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { FormEndingsTable } from "@/components/uscis/FormEndingsTable";
 import { I130CategoryNote } from "@/components/uscis/I130Categories";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -9,7 +10,7 @@ import { NextStatusMethod, StatusKindNext } from "@/components/uscis/NextStatuse
 import { StatusBranches } from "@/components/uscis/StatusBranches";
 import { StatusPath } from "@/components/uscis/StatusPath";
 import { SITE_URL } from "@/lib/constants/site";
-import { getSampleNext } from "@/lib/db/uscisSample";
+import { getSampleMonths, getSampleNext } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
@@ -64,7 +65,10 @@ function headingBand(kind: string): string {
 }
 
 export default async function UscisCaseStatusesPage() {
-  const nextDoc = await getSampleNext().catch(softFail("uscis-case-statuses.getSampleNext", null));
+  const [nextDoc, monthsDoc] = await Promise.all([
+    getSampleNext().catch(softFail("uscis-case-statuses.getSampleNext", null)),
+    getSampleMonths().catch(softFail("uscis-case-statuses.getSampleMonths", null)),
+  ]);
   const base = SITE_URL;
   const termSet = {
     "@context": "https://schema.org",
@@ -168,6 +172,7 @@ export default async function UscisCaseStatusesPage() {
             </section>
           ))
         : null}{" "}
+      {monthsDoc ? <FormEndingsTable doc={monthsDoc} /> : null}{" "}
       <section className="mt-10 max-w-2xl" aria-labelledby="tps-asylum-h">
         <h2 id="tps-asylum-h" className="font-heading text-2xl font-bold">
           <KeepWhole>{"TPS (Form I-821) and asylum (Form I-589)"}</KeepWhole>
