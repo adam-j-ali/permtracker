@@ -338,3 +338,48 @@ describe("deleted cases' copies", () => {
     expect(left[0]!.erasedAt).toBe(now);
   });
 });
+
+describe("eraseDeletedWords", () => {
+  const val = (field: string, oldValue: string) => ({ field, oldValue });
+  async function seeded() {
+    const t = createTestContext();
+    await t.run(async (ctx) => {
+      const userId = await ctx.db.insert("users", { name: "Owner" });
+      const row = (tableName: string, action: "create" | "delete", documentId: string, changes: { field: string; oldValue?: string; newValue?: string }[]) =>
+        ctx.db.insert("auditLogs", { userId, tableName, documentId, action, timestamp: 1, changes });
+      await row("notifications", "delete", "n1", [val("title", '"T"'), val("message", '"M"'), val("isRead", "true")]);
+      await row("notifications", "delete", "n2", [val("type", '"system"'), val("isRead", "false")]);
+      await row("conversations", "delete", "c1", [val("title", '"First words"'), val("summary", '"S"'), val("createdAt", "1")]);
+      await row("jobDescriptionTemplates", "delete", "j1", [val("name", '"N"'), val("description", '"D"'), val("usageCount", "2")]);
+      // Not a deletion, and not one of the three tables: neither is touched.
+      await row("jobDescriptionTemplates", "create", "j2", [{ field: "name", newValue: '"Kept"' }]);
+      await row("cases", "delete", "k1", [val("title", '"Kept"')]);
+    });
+    const rows = () => t.run(async (ctx) => await ctx.db.query("auditLogs").collect());
+    return { t, rows };
+  }
+
+  it("counts the rows and changes nothing when only asked to count, or when the count isn't the one approved", async () => {
+    const { t, rows } = await seeded();
+    const before = await rows();
+    const counted = { rows: 3, erased: 0, byTable: { notifications: 1, conversations: 1, jobDescriptionTemplates: 1 } };
+    expect(await t.mutation(internal.retention.eraseDeletedWords, {})).toEqual(counted);
+    await expect(t.mutation(internal.retention.eraseDeletedWords, { approvedRows: 4 })).rejects.toThrow("3 rows hold words, 4 were approved");
+    expect(await rows()).toEqual(before);
+  });
+
+  it("takes the words out of those rows, keeps every other fact and row, and finds none the second time", async () => {
+    const { t, rows } = await seeded();
+    expect(await t.mutation(internal.retention.eraseDeletedWords, { approvedRows: 3 })).toMatchObject({ rows: 3, erased: 3 });
+    const after = await rows();
+    expect(after).toHaveLength(6);
+    const of = (id: string) => after.find((r) => r.documentId === id)!.changes;
+    expect(of("n1")).toEqual([val("isRead", "true")]);
+    expect(of("n2")).toEqual([val("type", '"system"'), val("isRead", "false")]);
+    expect(of("c1")).toEqual([val("createdAt", "1")]);
+    expect(of("j1")).toEqual([val("usageCount", "2")]);
+    expect(of("j2")).toEqual([{ field: "name", newValue: '"Kept"' }]);
+    expect(of("k1")).toEqual([val("title", '"Kept"')]);
+    expect(await t.mutation(internal.retention.eraseDeletedWords, {})).toMatchObject({ rows: 0 });
+  });
+});
