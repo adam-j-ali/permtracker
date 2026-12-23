@@ -375,6 +375,22 @@ html:has(.chapter-ground) {
   scroll-padding-top: calc(var(--site-header-h) + 60px + 1rem);
 }
 
+/* An open fold says where it starts and where it ends (components/ui/phone-fold.tsx, components/entities/ChapterFold.tsx):
+   its title turns to an ink bar that stays under the header while its part is read, over the "On this page" bar, and a
+   button closes it at its foot. */
+.fold-live[open] > summary {
+  position: sticky;
+  top: var(--site-header-h);
+  z-index: 30;
+  min-height: 60px;
+  padding-inline: 1rem;
+  background: var(--foreground);
+  color: var(--background);
+}
+.fold-live[open] > summary * {
+  color: inherit;
+}
+
 /* A link in running text: green ink, always underlined (so it never rests on
    colour alone), the underline thickening on hover. The one link style for
    prose, notes and answers; navigation and buttons have their own. */

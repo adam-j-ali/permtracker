@@ -12,6 +12,7 @@ import { SourceNote } from "@/components/queue/SourceNote";
 import { OctoberNote, OCTOBER_2025 } from "@/components/queue/OctoberNote";
 import { PendingCensus } from "@/components/queue/PendingCensus";
 import { AlphabetEffect } from "@/components/queue/AlphabetEffect";
+import { MonthBoard } from "@/components/queue/MonthBoard";
 import { StageBar, StageLegend } from "@/components/queue/StageBar";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { ChapterFold } from "@/components/entities/ChapterFold";
@@ -25,6 +26,7 @@ import { MIRROR_COMPLETE, PROVISIONAL_NOTICE } from "@/lib/liveQueueGate";
 import { censusFrom, getBacklogCensus, getCensusDays, getCensusOn, getStatusByDay } from "@/lib/db/backlog";
 import { LineChart } from "@/components/numbers/LineChart";
 import { ANALYST_REVIEW } from "@/lib/searchStages";
+import { homeMonths } from "@/lib/homeMonths";
 import { queueLead, statusShift } from "@/lib/backlogMonths";
 import { SinceDay } from "@/components/queue/SinceDay";
 import { monthDay } from "@convex/lib/months";
@@ -262,12 +264,13 @@ export async function PermBoard({
   const startedText =
     nextStart && started && reading ? startedSentence(formatMonth(nextStart.est.month) ?? nextStart.est.month, started, reading, now) : null;
   const sections = [
-    { id: "months", label: "Filing months" },
-    ...(daily?.kind === "day" ? [{ id: "today", label: "Today" }] : []),
-    { id: "decisions", label: "Decisions" },
-    { id: "filings", label: "Filings" },
-    { id: "wait", label: "How long" },
+    { id: "your-month", label: "Your month" },
+    { id: "pace", label: "How fast" },
+    { id: "still-waiting", label: "Still waiting" },
+    { id: "how-long", label: "How long" },
   ];
+  // The first screens' buttons: every open filing month, and a page behind each.
+  const monthTiles = homeMonths(census.months, frontMonth, today.slice(0, 7));
 
   // The step pages' one layout: the pick reads the day DOL is in, today's reading's own day (7 AM to 7 AM).
   const stepToday = reading?.day ?? today;
@@ -296,7 +299,11 @@ export async function PermBoard({
           </span>
         }
       >
-        {children}
+        {/* On a phone the open fold's bar is the part's title, so its own heading is for screen readers and its card
+            gives up its edges: one frame, never a box in a box. */}
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section]:border-0 max-sm:[&>section]:bg-transparent max-sm:[&>section]:p-0 max-sm:[&>section]:shadow-none max-sm:[&>section>h2]:sr-only">
+          {children}
+        </div>
       </PhoneFold>
     ) : (
       children
@@ -324,7 +331,14 @@ export async function PermBoard({
       answer={
         <>
           <StepAnswer step="perm" h={heads.perm} also={dolAverageLine(dolNow(snapshot, line))} />{" "}
-          <SkipTheWait from="perm" wait={heads.perm?.wait ? `about ${heads.perm.wait.value}` : undefined} />
+          {/* The way in to a month of one's own, on the first screens: a page for each filing month. */}
+          {monthTiles.length ? (
+            <section id="your-filing-month" aria-labelledby="your-filing-month-h" className="scroll-mt-24">
+              <h2 id="your-filing-month-h" className="font-heading text-2xl font-bold">When did you file?</h2>{" "}
+              <p className="mt-1 text-base text-soft">Tap your month: how much DOL has decided, and when it should reach you.</p>{" "}
+              <MonthBoard months={monthTiles} earlierHref="#earlier-months" className="mt-5" />
+            </section>
+          ) : null}
         </>
       }
       lead={queueLead(census.pending, dolMonth, dolAsOf, line)}
@@ -382,7 +396,7 @@ export async function PermBoard({
         </section>
       }
       pick={fold(
-        "Pick a day, a range or a month",
+        "Look up any day, week or month",
         lastDay,
         <SearchParamsBoundary>
           <StepPickPanel
@@ -394,26 +408,7 @@ export async function PermBoard({
       )}
       pictures={
         <>
-          {fold("Decided each working day", pace, <StepPicturesBoundary scheme={PERM_STEP} records={records} today={stepToday} />)}{" "}
-
-          {/* Every filing month as one bar, or every month of decisions: the board's picture of the whole line. Each
-              filing month opens its own page, its days and its cases. */}
-          {fold(
-            "Every filing month",
-            `${formatInt(census.pending)} still waiting, ${census.months.length} months`,
-            <section id="months" aria-labelledby="months-h" className="mt-16 scroll-mt-24">
-            <h2 id="months-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
-              Every filing month
-            </h2>{" "}
-            <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-              PERM cases by the month they were filed: decided, and still waiting.
-            </p>{" "}
-            <div className="mt-6">
-              <PackedMonthBars packed={packBars(bars)} />
-            </div>
-          </section>,
-          )}{" "}
-
+          <BoardPart id="your-month" title="Your filing month">
           {/* The question asked every day in the applicants' groups, answered from DOL's own record: when it'll start the
               month after the one it's working. Under the figures it dates, above the email box for a month of one's own. */}
           {nextStart
@@ -434,12 +429,74 @@ export async function PermBoard({
             </section>,
           )}{" "}
 
+          {/* Every filing month as one bar, or every month of decisions: the board's picture of the whole line. Each
+              filing month opens its own page, its days and its cases. */}
           {fold(
-            `What those ${formatInt(census.pending)} cases were doing`,
+            "Every filing month, older ones too",
+            `${formatInt(census.pending)} still waiting, ${census.months.length} months`,
+            <section id="months" aria-labelledby="months-h" className="mt-10 scroll-mt-24">
+            <h2 id="months-h" className="font-heading text-2xl font-bold leading-tight sm:text-3xl">
+              Every filing month
+            </h2>{" "}
+            <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+              PERM cases by the month they were filed: decided, and still waiting.
+            </p>{" "}
+            <div className="mt-6">
+              <PackedMonthBars packed={packBars(bars)} />
+            </div>
+          </section>,
+          )}{" "}
+
+          {fold(
+            "DOL\u2019s October 2025 shutdown",
+            "Why one month reads differently",
+            <div className="mt-12">
+              <OctoberNote />
+            </div>,
+          )}{" "}
+          <SectionNext
+            label="Next steps for a filing month"
+            steps={[
+              { href: "#month-alert", label: "Email me when DOL reaches my month" },
+              { href: "/tools/perm-timeline-calculator", label: "Estimate my decision date" },
+            ]}
+          />{" "}
+
+          </BoardPart>{" "}
+
+          <BoardPart id="pace" title="How fast DOL is moving">
+          {/* Today: the newest DOL day on one screen (once /perm-updates), its figures from today's one reading. */}
+          {daily?.kind === "day"
+            ? fold(
+                "Today's decisions",
+                todayDecided,
+                <>
+                  <DailyUpdateView {...daily.props} cases={[]} soFar={reading} variant="section" />{" "}
+                  <SectionNext
+                    label="Next steps for today's decisions"
+                    steps={[
+                      { href: "/perm-case-alerts", label: "Email me the day my case is decided" },
+                      { href: "/today", label: "Where every step stands today" },
+                    ]}
+                  />
+                </>,
+              )
+            : null}{" "}
+
+          {fold("Decided each working day", pace, <StepPicturesBoundary scheme={PERM_STEP} records={records} today={stepToday} />)}{" "}
+
+          {/* Every decision, day by day and over the years: the page's slot (an embed leaves it out). */}
+          {decisions ? fold("Every decision, by month and year", yearSaid, <PermRecordProvider record={records[0]}>{decisions}</PermRecordProvider>) : null}{" "}
+
+          </BoardPart>{" "}
+
+          <BoardPart id="still-waiting" title="Who's still waiting">
+          {fold(
+            `What the ${formatInt(census.pending)} waiting cases are doing`,
             reviewSaid,
           <section className="mt-6 border-2 shadow-hard p-4 sm:p-8 bg-card border-border">
             <h2 className="font-heading text-2xl font-bold sm:text-3xl">
-              What those {formatInt(census.pending)} cases were doing
+              What the {formatInt(census.pending)} waiting cases are doing
             </h2>{" "}
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
               Analyst review moves in filing order, and the other two don&rsquo;t.
@@ -462,11 +519,11 @@ export async function PermBoard({
           )}{" "}
 
           {fold(
-            "The wall, by filing month",
+            "Still waiting, month by month",
             oldest,
           <section className="mt-6 border-2 shadow-hard p-4 sm:p-8 bg-card border-border">
             <h2 className="font-heading text-2xl font-bold sm:text-3xl">
-              The wall, by filing month
+              Still waiting, month by month
             </h2>{" "}
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
               Each bar is one filing month&rsquo;s cases still waiting, in the colours above.
@@ -517,7 +574,7 @@ export async function PermBoard({
 
           {alphabet ? (
             longFold(
-              "Your employer\u2019s first letter",
+              "Does your employer\u2019s first letter matter?",
               `About ${Math.round(alphabet.spreadDays)} days from A to Z`,
             <section className="mt-6 border-2 shadow-hard p-4 sm:p-8 bg-card border-border">
               <h2 className="font-heading text-2xl font-bold sm:text-3xl">
@@ -544,40 +601,15 @@ export async function PermBoard({
             )
           ) : null}{" "}
 
-          <SectionNext
-            label="Next steps for a filing month"
-            steps={[
-              { href: "#month-alert", label: "Email me when DOL reaches my month" },
-              { href: "/tools/perm-timeline-calculator", label: "Estimate my decision date" },
-            ]}
-          />{" "}
-
-          {/* Today: the newest DOL day on one screen (once /perm-updates), its figures from today's one reading. */}
-          {daily?.kind === "day"
-            ? fold(
-                "Today's decisions",
-                todayDecided,
-                <>
-                  <DailyUpdateView {...daily.props} cases={[]} soFar={reading} variant="section" />{" "}
-                  <SectionNext
-                    label="Next steps for today's decisions"
-                    steps={[
-                      { href: "/perm-case-alerts", label: "Email me the day my case is decided" },
-                      { href: "/today", label: "Where every step stands today" },
-                    ]}
-                  />
-                </>,
-              )
-            : null}{" "}
-
-          {/* Every decision, day by day and over the years: the page's slot (an embed leaves it out). */}
-          {decisions ? fold("PERM decisions over time", yearSaid, <PermRecordProvider record={records[0]}>{decisions}</PermRecordProvider>) : null}{" "}
-
           {/* How many were filed each day: the page's slot (an embed leaves it out). */}
           {filings ? fold("Cases filed each day", newestCensus ? `${formatInt(newestCensus.total)} filed in ${formatMonth(newestCensus.month) ?? newestCensus.month} so far` : null, filings) : null}{" "}
 
+          </BoardPart>{" "}
+
+          <BoardPart id="how-long" title="How long PERM takes">
           {/* How long PERM takes: our measured wait first, then DOL's own figures (once /perm-processing-times). */}
           {longFold("PERM processing times", lead.headline ? lead.headline.replace(/^about /, "About ") : null, <WaitSection />)}{" "}
+            <SkipTheWait from="perm" wait={heads.perm?.wait ? `about ${heads.perm.wait.value}` : undefined} />{" "}
           <SectionNext
             label="Next steps after PERM"
             steps={[
@@ -586,13 +618,7 @@ export async function PermBoard({
             ]}
           />{" "}
 
-          {fold(
-            "DOL\u2019s October 2025 shutdown",
-            "Why one month reads differently",
-            <div className="mt-12">
-              <OctoberNote />
-            </div>,
-          )}
+          </BoardPart>
         </>
       }
       how={
@@ -738,4 +764,15 @@ export async function PermBoard({
   );
 }
 
-/** One headline figure: its label, the number, and what the number counts. */
+/** One of the board's four plain-worded groups: a heading over its parts, each folded to a line on a phone. */
+function BoardPart({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section id={id} aria-labelledby={`${id}-h`} className="mt-12 scroll-mt-24 border-t-3 border-border pt-6 sm:mt-20 sm:pt-8">
+      <h2 id={`${id}-h`} className="font-heading text-2xl font-bold sm:text-4xl">
+        {title}
+      </h2>{" "}
+      {children}
+    </section>
+  );
+}
+

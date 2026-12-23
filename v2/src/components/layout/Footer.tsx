@@ -104,7 +104,7 @@ export default function Footer({ audience = "public" }: { audience?: "public" | 
           {FOOTER_COLUMNS.map((col) => (
             // Folded on a phone, so the three columns don't run for screens; open from 640px up.
             <nav key={col.title} aria-label={col.title} className="border-b border-border sm:border-b-0">
-              <PhoneFold title={<span className="font-heading text-base font-bold text-foreground">{keepWhole(col.title)}</span>}>
+              <PhoneFold plain title={<span className="font-heading text-base font-bold text-foreground">{keepWhole(col.title)}</span>}>
                 <ul className="pb-2 sm:mt-2 sm:pb-0">
                   {col.pages.map((p) => (
                     <li key={p.href}>
