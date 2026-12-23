@@ -15,9 +15,9 @@ counted once, by case number:
 
 * on its live filing day when the live record holds it;
 * otherwise on the file's received day (the first file that holds it);
-* `mismatch` counts the day's cases whose file gives another day (most are one
-  day apart: 8,303 PERM cases on Nov 5 2026, the live service dating by when
-  DOL indexed the filing);
+* `mismatch` counts the day's cases whose file gives another day (for a PERM,
+  mostly the cases DOL re-entered, since `queue_date` reads DOL's submitted
+  time as an Eastern day; the other programs still take the number's day);
 * `fileOnly` counts the day's cases only a file holds; `waiting` the live ones
   DOL hasn't decided (a file only holds decided cases).
 
