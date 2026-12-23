@@ -859,6 +859,17 @@ describe("what people report", () => {
   });
 });
 
+describe("a date some rows print as a month alone", () => {
+  it("is in its month's range, and in no later one", async () => {
+    db.exec("INSERT INTO warn_notices (id, state, notice_date, company, source_url, fetched_at) VALUES ('nj-1', 'NJ', '2019-10', 'Month Alone Co', 'https://nj.gov', '2019-11-01')");
+    const held = async (range: string) => (await page(ask("warn-notices", { filters: { notice_date: [range] } }))).total.n;
+    expect(await held("2019-10-01..2019-10-31")).toBe(1);
+    expect(await held("2019-09-01..2019-09-30")).toBe(0);
+    expect(await held("2019-11-01..2019-11-30")).toBe(0);
+    db.exec("DELETE FROM warn_notices WHERE id = 'nj-1'");
+  });
+});
+
 describe("every list", () => {
   // The value a bound set opens on, as the read layer finds it (src/lib/db/records.ts newestOf).
   const opening = (key: string): number | string | null => {

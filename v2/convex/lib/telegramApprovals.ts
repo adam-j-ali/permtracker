@@ -172,6 +172,15 @@ export function readApprovalsAsk(words: string, today: string): ApprovalsAsk | n
   return { form: forms[0]!, time, filed, byFiling: filed !== null || /\b(?:filed|filings?|filers?|which|whose)\b/i.test(rest) };
 }
 
+/** The one month a line names ("October 2025", "2025-10", "last month"), or null when it names none or more than one. */
+export function monthSaid(line: string, today: string): string | null {
+  const dates = datesIn(line);
+  if (dates.length === 1) return monthOf(yearFor(dates[0]!, today), dates[0]!.month);
+  if (dates.length > 1) return null;
+  if (/\bthis month\b/i.test(line)) return today.slice(0, 7);
+  return /\b(?:last|previous) month\b/i.test(line) ? shiftMonth(today.slice(0, 7), -1) : null;
+}
+
 const APPROVALS = /\bapprov(?:als?|ed|ing)\b/i;
 const COUNTED = /\b(?:which|what|how many|whose|being approved|approving)\b/i;
 /** A month, a stretch of them, or the present. */

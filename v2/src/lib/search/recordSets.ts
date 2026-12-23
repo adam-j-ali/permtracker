@@ -1563,8 +1563,8 @@ const WARN_NOTICES: RecordSet = {
   fields: [
     { key: "company", label: "Company", kind: "text", sql: "company", words: true, group: true },
     { key: "state", label: "State", kind: "choice", sql: "state", choices: STATES, pattern: STATE_RE, note: "The state that published the notice." },
-    { key: "notice_date", label: "Notice day", kind: "date", sql: "notice_date" },
-    { key: "effective_date", label: "Layoff day", kind: "date", sql: "effective_date" },
+    { key: "notice_date", label: "Notice day", kind: "date", sql: "notice_date", stored: "either" },
+    { key: "effective_date", label: "Layoff day", kind: "date", sql: "effective_date", stored: "either" },
     { key: "kind", label: "Kind, as the state wrote it", kind: "text", sql: "kind", group: true },
     count("employees", "Workers affected", { bands: [1, 50, 100, 500, 1000] }),
     { key: "county", label: "County", kind: "text", sql: "county", group: true },

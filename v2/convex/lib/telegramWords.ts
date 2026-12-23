@@ -124,6 +124,7 @@ export function helpReply(on: { account: boolean; month: boolean }): string {
     "/h1b and your first day in H-1B status, such as /h1b 2023-03-01, sends the day its six years end and the last day to file the PERM. Add your days outside the U.S. and the PERM's filing day if you have them.",
     "/approvals and a form, such as /approvals I-485, sends how many USCIS approved this month and the months they were filed. Add a month or a range for another time. You can also just ask: which I-485s are being approved this month?",
     "/court and a city, such as /court Miami, sends how many cases that immigration court has waiting and its median wait.",
+    "/records and a list, such as /records layoffs or /records detention October 2026, sends that month's ICE detention, border encounters or layoff notices. /records courts sends a year of the immigration courts.",
     "/nvc sends where the National Visa Center is this week.",
     "/list shows what this chat follows. Add words to narrow or sort it: /list receipts approved, /list newest.",
     ...(on.account
