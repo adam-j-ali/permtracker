@@ -72,7 +72,9 @@ export function caseOneLine(c: CaseNameParts, fallback = "Your case"): string {
 export function caseInSentence(c: CaseNameParts, fallback: string): string {
   if (given(c)) return given(c);
   const employer = part(c.employerName);
-  const who = shownWorker(c.beneficiaryIdentifier) || part(c.positionTitle);
+  // A sentence never reads "Name needed at Acme": an unnamed worker is left out of it.
+  const worker = part(c.beneficiaryIdentifier) === WORKER_PLACEHOLDER ? "" : part(c.beneficiaryIdentifier);
+  const who = worker || part(c.positionTitle);
   if (who && employer) return `${who} at ${employer}`;
   return who || employer || fallback;
 }

@@ -53,6 +53,7 @@ describe("caseInSentence", () => {
   it("drops the half that's missing", () => {
     expect(caseInSentence({ beneficiaryIdentifier: "J.D." }, "your case")).toBe("J.D.");
     expect(caseInSentence({ employerName: "Acme Corp", positionTitle: "Engineer" }, "your case")).toBe("Engineer at Acme Corp");
+    expect(caseInSentence({ employerName: "Acme Corp", beneficiaryIdentifier: "[NEEDS ENTRY]" }, "your case")).toBe("Acme Corp");
     expect(caseInSentence({ employerName: "Acme Corp" }, "your case")).toBe("Acme Corp");
     expect(caseInSentence({ positionTitle: "Engineer" }, "your case")).toBe("Engineer");
     expect(caseInSentence({}, "your case")).toBe("your case");
