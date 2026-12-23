@@ -14,6 +14,13 @@ describe("CaseRoadView", () => {
     i485FilingDate: "2026-03-02",
   });
 
+  it("puts the current step's note under the whole track, headed by its name, when the road runs sideways", () => {
+    const { container } = render(<CaseRoadView steps={steps} extra={{ i485: "A long note" }} notesBelow />);
+    expect(screen.getByRole("heading", { name: /I-485/ })).toBeTruthy();
+    expect(container.querySelector("ol")?.textContent).not.toContain("A long note");
+    expect(container.textContent).toContain("A long note");
+  });
+
   it("lists every step in order, the one the case is on marked as the current step", () => {
     render(<CaseRoadView steps={steps} />);
     const items = screen.getAllByRole("listitem").filter((li) => li.parentElement?.tagName === "OL");

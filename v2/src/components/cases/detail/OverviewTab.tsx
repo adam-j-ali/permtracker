@@ -183,7 +183,7 @@ export function OverviewTab({
         <h2 id="road-title" className="font-heading text-xl font-bold">
           The road to the green card
         </h2>{" "}
-        <CaseRoadView steps={caseRoadView(withAccountNotices({ ...caseData, _id: caseId }, accountNotices))} extra={roadExtra} className="mt-5" client />
+        <CaseRoadView steps={caseRoadView(withAccountNotices({ ...caseData, _id: caseId }, accountNotices))} extra={roadExtra} className="mt-5" client notesBelow={!isMobile} />
       </section>
 
       <div className="grid [&>*]:min-w-0 grid-cols-1 gap-6">
