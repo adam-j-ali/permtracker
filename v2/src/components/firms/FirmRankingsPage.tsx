@@ -466,6 +466,9 @@ export async function FirmRankingsPage({ state }: { state: string }) {
           <Link href="/perm-attorneys" className="link inline-flex min-h-11 items-center">
             Every PERM law firm
           </Link>{" "}
+          <Link href="/blog/what-law-firm-volume-tells-you" className="link inline-flex min-h-11 items-center">
+            What a law firm&apos;s PERM volume tells you
+          </Link>{" "}
           <Link href="/h1b-employers" className="link inline-flex min-h-11 items-center">
             <KeepWhole>{"Top H-1B employers"}</KeepWhole>
           </Link>{" "}

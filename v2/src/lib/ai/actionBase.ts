@@ -45,6 +45,7 @@ export interface ActionOutcome {
   summary: string;
 }
 
+/** "Acme for J.D. (Engineer)", each part only when the case has it; a case with no employer is "A case". */
 export function caseLabel(c: { employerName?: string; beneficiaryIdentifier?: string; positionTitle?: string }): string {
   const who = c.beneficiaryIdentifier ? ` for ${shownWorker(c.beneficiaryIdentifier)}` : '';
   const job = c.positionTitle?.trim() ? ` (${c.positionTitle})` : '';

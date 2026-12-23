@@ -1,3 +1,4 @@
+import { PhonePart } from "@/components/ui/phone-part";
 import { LinePicture } from "@/components/tools/LinePicture";
 import type { ReactNode } from "react";
 
@@ -454,35 +455,41 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
         ]}
       />{" "}
 
-      <SeasonalTodaySection
-        reading={v.reading}
-        days={v.days}
-        filedByDay={v.decidedFiled}
-        flow={v.flow}
-        nouns={v.nouns}
-        withheld={v.withheld}
-        filedWords={v.program === "h-2a" ? "applications" : "applications and wage requests"}
-      />{" "}
+      <PhonePart title="The last working day">
+        <SeasonalTodaySection
+          reading={v.reading}
+          days={v.days}
+          filedByDay={v.decidedFiled}
+          flow={v.flow}
+          nouns={v.nouns}
+          withheld={v.withheld}
+          filedWords={v.program === "h-2a" ? "applications" : "applications and wage requests"}
+        />
+      </PhonePart>{" "}
 
-      <SeasonalWaitSection
-        wage={v.wageWaits}
-        certified={v.appWaits}
-        dol={{ queues: v.dolQueues, asOf: formatAsOf(times?.pwdAsOf) }}
-        timing={v.timing}
-        asOf={asOf}
-        withheld={v.withheld}
-      />{" "}
+      <PhonePart title="How long it takes">
+        <SeasonalWaitSection
+          wage={v.wageWaits}
+          certified={v.appWaits}
+          dol={{ queues: v.dolQueues, asOf: formatAsOf(times?.pwdAsOf) }}
+          timing={v.timing}
+          asOf={asOf}
+          withheld={v.withheld}
+        />
+      </PhonePart>{" "}
 
-      <SeasonalFormsSection
-        forms={v.forms}
-        total={summary?.total ?? 0}
-        since={firstDay}
-        decided={v.decidedDays}
-        perVisa={v.perVisa}
-        published={published
-          .filter((p) => programVisas(v.program).includes(p.visa))
-          .map((p) => ({ visa: p.visa, rows: p.summary.rows, latestDecision: p.summary.latestDecision }))}
-      />{" "}
+      <PhonePart title="By form">
+        <SeasonalFormsSection
+          forms={v.forms}
+          total={summary?.total ?? 0}
+          since={firstDay}
+          decided={v.decidedDays}
+          perVisa={v.perVisa}
+          published={published
+            .filter((p) => programVisas(v.program).includes(p.visa))
+            .map((p) => ({ visa: p.visa, rows: p.summary.rows, latestDecision: p.summary.latestDecision }))}
+        />
+      </PhonePart>{" "}
       <SectionNext
         label="Next steps"
         steps={[

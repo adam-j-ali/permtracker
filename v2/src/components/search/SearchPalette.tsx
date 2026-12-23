@@ -38,7 +38,7 @@ import { useArticles } from "@/lib/search/articleList";
 import { useCities } from "@/lib/search/cityList";
 import { useConsulates } from "@/lib/search/consulateList";
 import { rankGroups, type RankGroup, type Rankable } from "@/lib/search/paletteRank";
-import { questionFor, readsAsQuestion, TYPED_QUESTIONS } from "@/lib/search/questions";
+import { questionFor, readsAsQuestion, TYPED_QUESTIONS, type TypedQuestion } from "@/lib/search/questions";
 import { socTitleLabel, useSocTitles } from "@/lib/search/socTitleList";
 import { GROUPS } from "@/lib/siteMap";
 import { useNameSuggestions } from "@/components/search/DidYouMean";
@@ -132,15 +132,17 @@ function groupsOf(pages: readonly { group: string }[]): string[] {
   return [...head, ...extra, ...(used.includes("Learn") ? ["Learn"] : [])];
 }
 
-/** The questions people ask, each row opening the place that answers it. */
-const QUESTION_ROWS: readonly PaletteRow[] = TYPED_QUESTIONS.map((q) => ({
+const questionRow = (q: TypedQuestion): PaletteRow => ({
   kind: "words",
   id: `question ${q.id}`,
   href: q.page,
-  label: q.question,
+  label: q.says?.short ?? q.question,
   name: q.question,
   whole: true,
-}));
+});
+
+/** The questions people ask, each row opening the place that answers it. */
+const QUESTION_ROWS: readonly PaletteRow[] = TYPED_QUESTIONS.map(questionRow);
 
 /** Rows per kind in the palette. The route says whether more match. */
 const PALETTE_PER_KIND = 5;
@@ -467,9 +469,9 @@ export function SearchPalette({
     }
     // The question the line asks, however it's worded: first when the line reads as one, else among the rest.
     const asked = questionFor(ranked);
-    const listed = asked ? QUESTION_ROWS.find((q) => q.id === `question ${asked.id}`) : undefined;
-    // A question about one office carries that office's page and name, so the row takes the answer's own.
-    const answered = asked && listed ? { ...listed, href: asked.page, label: asked.says?.short ?? asked.question, name: asked.question } : undefined;
+    // Its row is the answer's own: a question about one office, or one filing month, carries that page and that name,
+    // and the month's is in no list.
+    const answered = asked ? questionRow(asked) : undefined;
     const groups: RankGroup<PaletteRow>[] = [
       // Kept on the list whatever the ranking says: the closest names to a search that matched none exactly.
       { heading: "Did you mean", rows: suggestionRows, priority: PRIORITY.guesses, given: true },

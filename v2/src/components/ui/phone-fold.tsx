@@ -45,7 +45,8 @@ export function PhoneFold({
       if (!fold) return;
       // A link straight to something inside keeps its group open.
       const target = document.getElementById(window.location.hash.slice(1));
-      fold.open = wide.matches || (target !== null && (fold.contains(target) || (anchored && target.contains(fold))));
+      // An embedded view is the section itself on someone's page: nothing in it starts shut.
+      fold.open = wide.matches || window.location.pathname.startsWith("/embed/") || (target !== null && (fold.contains(target) || (anchored && target.contains(fold))));
       const summary = fold.querySelector("summary");
       if (wide.matches) summary?.setAttribute("tabindex", "-1");
       else summary?.removeAttribute("tabindex");

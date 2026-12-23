@@ -6,7 +6,7 @@ import type { SiteReview } from "@/lib/reviews/senjaParse";
 import { buttonVariants } from "@/components/ui/button";
 import { ReviewCard } from "@/components/reviews/ReviewCard";
 import { cardDay } from "@/lib/reviews/cardDay";
-import { wordsFirst } from "@/lib/reviews/rows";
+import { sentencesFirst } from "@/lib/reviews/rows";
 
 /**
  * The site's review rating, the newest reviews, and the link to leave one.
@@ -39,7 +39,7 @@ export function ReviewStars({ value, className = "size-5" }: { value: number; cl
   );
 }
 
-/** How many reviews the homepage shows: the newest with words first (`wordsFirst`). The count and "See all" cover every one. */
+/** How many reviews the homepage shows: the newest that say something first (`sentencesFirst`). The count and "See all" cover every one. */
 const SHOWN_REVIEWS = 3;
 /** The tiles' columns from a tablet up, by how many there are, so two never leave a third column empty. */
 const COLUMNS: Record<number, string> = { 1: "md:max-w-md", 2: "md:grid-cols-2", 3: "md:grid-cols-3" };
@@ -58,7 +58,7 @@ export function ReviewsLine({
 } = {}) {
   const advertise = shouldAdvertiseRating(rating.count);
   const count = Number(rating.count) || 0;
-  const newest = advertise ? wordsFirst(reviews).slice(0, SHOWN_REVIEWS) : [];
+  const newest = advertise ? sentencesFirst(reviews).slice(0, SHOWN_REVIEWS) : [];
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
@@ -85,9 +85,14 @@ export function ReviewsLine({
         </div>
       </div>{" "}
       {newest.length ? (
-        <ul aria-label="The newest reviews" className={`mt-6 grid grid-cols-1 gap-5 [&>*]:min-w-0 ${COLUMNS[newest.length] ?? ""}`}>
+        // A phone swipes through them, the next one showing at the edge; a wider screen sets them side by side.
+        <ul
+          aria-label="Reviews"
+          tabIndex={0}
+          className={`-mx-4 mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 focus-visible:outline-2 focus-visible:outline-ring sm:-mx-8 sm:px-8 md:mx-0 md:grid md:gap-5 md:overflow-visible md:px-0 md:pb-0 md:[&>*]:min-w-0 ${COLUMNS[newest.length] ?? ""}`}
+        >
           {newest.map((r) => (
-            <li key={r.id} className="flex">
+            <li key={r.id} className="flex w-[82%] shrink-0 snap-center md:w-auto">
               <ReviewCard
                 review={{ id: r.id, rating: r.rating, text: r.text, name: r.name, day: cardDay(r.date, r.viaAlert), viaAlert: r.viaAlert }}
                 lines={5}

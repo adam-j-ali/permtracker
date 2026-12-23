@@ -16,6 +16,7 @@
  * above the figures, never beneath them.
  */
 
+import { PhonePart } from "@/components/ui/phone-part";
 import type { Metadata } from "next";
 import { cache } from "react";
 import { CaseNextStep } from "@/components/tools/CaseNextStep";
@@ -116,7 +117,6 @@ import { UscisH2aRecord } from "@/components/entities/UscisH2aRecord";
 import { getAcwiaAnswer } from "@/lib/db/capExempt";
 import { UscisH1bRecord } from "@/components/entities/UscisH1bRecord";
 import { getEmployerLottery } from "@/lib/db/h1bLotteryFoia";
-import { PhoneFold } from "@/components/ui/phone-fold";
 import { H1bLotteryHistory } from "@/components/entities/H1bLotteryHistory";
 import { CapExemptNote } from "@/components/entities/CapExemptNote";
 import { unifiedRows } from "@/lib/flagMerge";
@@ -205,20 +205,6 @@ const RECENT_LIVE_SHOWN = 8;
 const CARD = "border-2 border-border bg-card p-5 shadow-hard-sm sm:p-6";
 
 /** "Oct 8", or "Nov 1, 2027" when the year isn't this one. */
-/** A long part of the profile, folded on a phone under one line that says what's inside; open on a wider screen. */
-function PhonePart({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <PhoneFold
-      phoneOnly
-      anchored
-      className="max-sm:border-y-2 max-sm:border-border"
-      title={<span className="py-2 font-heading text-lg font-bold">{title}</span>}
-    >
-      {children}
-    </PhoneFold>
-  );
-}
-
 function recentDay(iso: string): string {
   const sameYear = iso.slice(0, 4) === easternDay().slice(0, 4);
   return (sameYear ? monthDay(iso) : shortDate(iso)) ?? iso;

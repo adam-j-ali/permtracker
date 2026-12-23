@@ -3,6 +3,8 @@
  * live in `lib/siteMap.ts`.
  */
 
+import { HEADER_PAGES } from "@/lib/siteMap";
+
 export interface NavLink {
   href: string;
   label: string;
@@ -41,6 +43,13 @@ export const WAITING_NAV_LINKS = [
   { href: "/calendar", label: "Calendar" },
   { href: "/timeline", label: "Timeline" },
 ] as const satisfies readonly NavLink[];
+
+/** The public pages the app's header opens: the site's home page, then the header's own pages, named as it names them. */
+export const PUBLIC_SITE_LINKS: readonly NavLink[] = [
+  { href: "/", label: "Home page" },
+  ...Object.values(HEADER_PAGES).map((p) => ({ href: p.href, label: p.name })),
+  { href: "/case-search", label: "Search every case" },
+];
 
 /**
  * Admin navigation link (conditionally shown based on user email)

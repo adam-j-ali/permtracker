@@ -240,8 +240,8 @@ export function inquiryAsks(c: CaseLike, today: string): InquiryAsk[] {
     if (receipt) asks.push({ step, form, category, office, receipt, ...(fieldOffice ? { fieldOffice } : {}) });
   };
 
-  // No line for an I-589: whether USCIS's case inquiry takes one, and from when, couldn't be read in USCIS's own words
-  // (Dec 13 2026: its pages refused the reader), and its asylum pages send some questions to the asylum office instead.
+  // No line for an I-589: USCIS posts no time for one, and its own answer (read Dec 23 2026) is to write to or visit the
+  // asylum office that has the case. The I-589 page says so (components/uscis/AsylumOffices.tsx).
   const petition = petitionPostedRow(c);
   if (petition?.step === "i130") {
     const dates = RECEIPT_DATE_FIELDS.i130ReceiptNumber;

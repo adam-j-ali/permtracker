@@ -174,7 +174,7 @@ describe("the answer", () => {
       answers["cases:list"] = [{ ...mine, rfeEntries }];
       return (await readHomeForChat("token")).data as { requestForEvidence: string };
     };
-    expect((await first([])).requestForEvidence).toMatch(/^No request for evidence is saved on this case\./);
+    expect((await first([])).requestForEvidence).toMatch(/^No request for evidence was typed on this case\. One seen in a saved copy of their USCIS account isn.t read here/);
     const open = await first([{ id: "r1", form: "I-485", receivedDate: "2090-01-02", responseDueDate: "2090-03-15" }]);
     expect(open.requestForEvidence).toMatch(/^Request for evidence on file: your I-485, answer by March 15, 2090, in /);
     const petition = await first([{ id: "r1", form: "I-140", responseDueDate: "2090-03-15" }]);

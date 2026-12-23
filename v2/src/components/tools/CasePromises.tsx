@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
  * the lime read as an unticked checkbox.
  */
 /** `anyNumber`: the box takes a USCIS receipt too (the homepage's), so the alert isn't DOL's alone. */
-export function CasePromises({ compact = false, anyNumber = false, className }: { compact?: boolean; anyNumber?: boolean; className?: string }) {
+export function CasePromises({ compact = false, pair = false, anyNumber = false, className }: { compact?: boolean; /** Side by side at every width, for a box that has to stay short on a phone. */ pair?: boolean; anyNumber?: boolean; className?: string }) {
   const text = cn("text-balance font-semibold leading-snug", compact ? "text-sm" : "text-base");
   const tile = cn("grid shrink-0 place-items-center border-2 border-foreground", compact ? "size-9" : "size-11");
   const icon = compact ? "size-6" : "size-7";
@@ -26,14 +26,14 @@ export function CasePromises({ compact = false, anyNumber = false, className }: 
     <div className={cn("@container", className)}>
       {/* A row that wraps, the two promises side by side at their own width:
           a two-column grid spread them to opposite edges of a wide box. */}
-      <ul className={cn("flex flex-col gap-2.5", !compact && "@md:flex-row @md:flex-wrap @md:gap-x-10 @md:gap-y-3")}>
-        <li className="flex items-center gap-3">
+      <ul className={cn(pair ? "grid grid-cols-2 gap-3 [&>*]:min-w-0" : "flex flex-col gap-2.5", !compact && !pair && "@md:flex-row @md:flex-wrap @md:gap-x-10 @md:gap-y-3")}>
+        <li className={cn("flex items-center", pair ? "gap-2" : "gap-3")}>
           <span aria-hidden="true" className={cn(tile, "bg-foreground text-background")}>
             <CalendarCheckIcon weight="bold" className={icon} />
           </span>{" "}
           <span className={text}>When it&apos;ll likely be decided</span>
         </li>{" "}
-        <li className="flex items-center gap-3">
+        <li className={cn("flex items-center", pair ? "gap-2" : "gap-3")}>
           <span aria-hidden="true" className={cn(tile, "bg-primary text-black")}>
             <BellRingingIcon weight="bold" className={icon} />
           </span>{" "}

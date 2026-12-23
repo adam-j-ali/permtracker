@@ -1,3 +1,4 @@
+import { PhonePart } from "@/components/ui/phone-part";
 import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
 
@@ -44,12 +45,18 @@ export default function ForAttorneysPage() {
       {/* What DOL calls a job, for the person preparing the case: moved here from the homepage (Dec 2 2026), which
           leads with the steps people wait on. */}
       <JobLookupBand />
-      <FirmSiteSection />
-      <StakesSection />
+      <PhonePart title="Put PERM Tracker on your firm's site" className="max-sm:px-4">
+        <FirmSiteSection />
+      </PhonePart>
+      <PhonePart title="What a missed deadline costs" className="max-sm:px-4">
+        <StakesSection />
+      </PhonePart>
       {/* Stepped seams between the grey stakes, the ink security band and the
           lime close (round 2: the original's dividers). */}
       <SectionDivider kind="ledger" above="var(--muted)" fill="#141414" />
-      <SecuritySection />
+      <PhonePart title="Your client data, protected" className="dark max-sm:bg-[#141414] max-sm:px-4 max-sm:text-foreground">
+        <SecuritySection />
+      </PhonePart>
       <SectionDivider kind="notch" above="#141414" fill="var(--primary)" />
       <CTASection lead="app" />
     </>

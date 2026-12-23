@@ -107,6 +107,56 @@ export function movesFrom(exits: readonly Move[], from: string): { total: number
   return { total, rows };
 }
 
+const WITH_BALCA = new Set(["REQUEST FOR REVIEW", "BALCA APPEALS"]);
+
+type Standing = "certified" | "denied" | "withdrawn" | "dol" | "balca" | "here";
+
+const STANDING: readonly { key: Standing; label: string; tone: MoveTone }[] = [
+  { key: "certified", label: "Certified", tone: "good" },
+  { key: "denied", label: "Denied, final", tone: "bad" },
+  { key: "withdrawn", label: "Withdrawn", tone: "withdrawn" },
+  { key: "dol", label: "Back with DOL", tone: "other" },
+  { key: "balca", label: "With BALCA for review", tone: "aside" },
+  { key: "here", label: "Still at this step", tone: "line" },
+];
+
+/**
+ * How every case that was at a step since our record began stands today: the ones still there, and the ones that left
+ * by the status they hold now, each case once. A refused reconsideration still has a review open to it, so from that
+ * step a NORD counts with BALCA's and the label says so. Null under `MIN_MOVES` cases, or while none has left.
+ */
+export function standingNow(
+  status: string,
+  here: number,
+  exits: readonly { caseNumber: string; to: string; nowStatus: string | null }[],
+): { total: number; rows: MoveRow[] } | null {
+  const step = status.trim().toUpperCase();
+  const reconsidering = step === "RECONSIDERATION APPEALS";
+  const n: Record<Standing, number> = { certified: 0, denied: 0, withdrawn: 0, dol: 0, balca: 0, here };
+  const seen = new Set<string>();
+  for (const e of exits) {
+    const now = (e.nowStatus ?? e.to).trim().toUpperCase();
+    // Back at the step, so already counted among the ones still there.
+    if (now === step || seen.has(e.caseNumber)) continue;
+    seen.add(e.caseNumber);
+    if (now.startsWith("CERTIFIED")) n.certified++;
+    else if (now.startsWith("DENIED")) n.denied++;
+    else if (now === "WITHDRAWN") n.withdrawn++;
+    else if (WITH_BALCA.has(now) || (reconsidering && now === "NORD ISSUED")) n.balca++;
+    else n.dol++;
+  }
+  const total = seen.size + here;
+  if (seen.size === 0 || total < MIN_MOVES) return null;
+  const rows = STANDING.filter((r) => n[r.key] > 0).map((r) => ({
+    to: r.key,
+    label: r.key === "balca" && reconsidering ? "Refused, a review still open" : r.label,
+    n: n[r.key],
+    share: n[r.key] / total,
+    tone: r.tone,
+  }));
+  return { total, rows };
+}
+
 /**
  * Motions to reconsider, decided: granted (certified outright, or sent back
  * into review or on hold) against refused (a NORD or a denial). A move to BALCA

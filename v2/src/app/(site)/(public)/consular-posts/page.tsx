@@ -141,15 +141,29 @@ export default async function ConsularPostsPage() {
   const behind = behindIn("employment");
   const charts = IV_CATEGORIES.map((cat) => ({ cat, rows: cat === "employment" ? behind : behindIn(cat) }));
 
+  // The newest month State has posted, from the same monthly counts the table reads: all visas and employment-based.
+  const newestMonth = issuedByMonth?.months.at(-1);
+  const newestSum = (at: 0 | 1) => {
+    const i = (issuedByMonth?.months.length ?? 0) - 1;
+    return Object.values(issuedByMonth?.posts ?? {}).reduce((a, own) => a + (own[i * 2 + at] ?? 0), 0);
+  };
+  const newestAll = newestSum(1);
+
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
       <header>
         <h1 className={PAGE_TITLE}>US consulates and immigrant visas</h1>{" "}
         <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground">
-          Pick your consulate to see the month the National Visa Center (NVC) is scheduling.
-          {pauseActive(CONSULAR_PAUSE) ? ` Most interviews have been paused since ${CONSULAR_PAUSE.sinceLabel}.` : null}
+          {newestMonth && newestAll > 0
+            ? `Consulates issued ${formatInt(newestAll)} immigrant visas in ${monthName(newestMonth)}, ${formatInt(newestSum(0))} employment-based. Pick yours for the month the National Visa Center (NVC) is scheduling.`
+            : "Pick your consulate to see the month the National Visa Center (NVC) is scheduling."}
         </p>
+        {pauseActive(CONSULAR_PAUSE) ? (
+          <p className="mt-2 max-w-3xl text-lg leading-relaxed text-muted-foreground">
+            {`Most interviews have been paused since ${CONSULAR_PAUSE.sinceLabel}.`}
+          </p>
+        ) : null}
       </header>
 
       {/* One's own consulate first: the picker, then the pause and the overview. */}

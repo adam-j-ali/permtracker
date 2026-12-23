@@ -1,3 +1,5 @@
+import { PhoneFold } from "@/components/ui/phone-fold";
+import { PhonePart } from "@/components/ui/phone-part";
 import type { Metadata } from "next";
 
 import { BulletinBoard } from "@/components/bulletin/BulletinBoard";
@@ -244,37 +246,43 @@ export default async function PlaceInLinePage() {
         {/* A date current abroad isn't an interview yet: the pause qualifies the answer, so it follows it. */}
         <ConsularPauseNote className="mt-6" />{" "}
         <section id={PLACE_SECTION.bulletin} data-embed="priority-date" className="mt-12 scroll-mt-24">
-          <PriorityDateEstimator
-            bulletins={bulletins}
-            categoryCodes={categoryCodes}
-            today={today}
-            currentBulletinMonth={uscis?.month ?? null}
-            currentEmploymentChart={uscis?.employment ?? null}
-            provenance={provenance}
-          />
+          <PhonePart title="When your date could be current">
+            <PriorityDateEstimator
+              bulletins={bulletins}
+              categoryCodes={categoryCodes}
+              today={today}
+              currentBulletinMonth={uscis?.month ?? null}
+              currentEmploymentChart={uscis?.employment ?? null}
+              provenance={provenance}
+            />
+          </PhonePart>
         </section>{" "}
         <section id={PLACE_SECTION.line} className="mt-12 scroll-mt-24">
           <GreenCardLine snapshot={snapshot} pace={pace} filingPace={filingPace} paceMonth={board?.lastMonth ?? null} check={check} />
         </section>{" "}
         <section id={PLACE_SECTION.i485} data-embed="i485-position" className="mt-12 scroll-mt-24">
-          {/* useSearchParams needs a boundary; its fallback is the tool with no parameters (see SearchParamsBoundary). */}
-          <SearchParamsBoundary>
-            <I485QueuePosition
-              cells={cells}
-              options={options}
-              asOf={i485AsOf}
-              trend={trend}
-              change={change}
-              filingChart={newestBulletin?.datesForFiling ?? null}
-              filingChartMonth={newestBulletin?.bulletinMonth ?? null}
-              pace={i485Pace}
-              check={check}
-            />
-          </SearchParamsBoundary>
+          <PhonePart title="I-485s waiting ahead of you">
+            {/* useSearchParams needs a boundary; its fallback is the tool with no parameters (see SearchParamsBoundary). */}
+            <SearchParamsBoundary>
+              <I485QueuePosition
+                cells={cells}
+                options={options}
+                asOf={i485AsOf}
+                trend={trend}
+                change={change}
+                filingChart={newestBulletin?.datesForFiling ?? null}
+                filingChartMonth={newestBulletin?.bulletinMonth ?? null}
+                pace={i485Pace}
+                check={check}
+              />
+            </SearchParamsBoundary>
+          </PhonePart>
         </section>{" "}
         {board ? (
           <section id={PLACE_SECTION.board} data-embed="visa-bulletin" className="mt-12 scroll-mt-24">
-            <BulletinBoard board={boardSummary(board)} />
+            <PhonePart title="The visa bulletin">
+              <BulletinBoard board={boardSummary(board)} />
+            </PhonePart>
           </section>
         ) : null}{" "}
         {/* The alert, after the answer: a bulletin watcher's next question is "will you tell me when it moves". */}
@@ -283,8 +291,9 @@ export default async function PlaceInLinePage() {
         </section>{" "}
         <StepBothSources here={PLACE_IN_LINE_PATH} groups={["i485"]} />{" "}
         <section className="mt-12">
-          <h2 className="font-heading text-2xl font-bold">FAQs</h2>{" "}
-          <FaqList items={FAQS} />
+          <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold">FAQs</h2>}>
+            <FaqList items={FAQS} />
+          </PhoneFold>
         </section>
         <DataProvenance
           datasets={["visa-bulletin", "uscis-eb-awaiting-visa", "uscis-i140-class-country", "i485-inventory", "visa-annual-limits"]}

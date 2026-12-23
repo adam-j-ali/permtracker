@@ -67,6 +67,10 @@ const FAQS = [
     a: "The median is the time by which half of cases were decided, from USCIS's quarterly report, across every office. The posted time is the time by which 80% were, for one office. Most cases finish between the two.",
   },
   {
+    q: "How do I ask about a pending asylum application?",
+    a: "Write to the asylum office that has your case, or go there in person. USCIS posts no processing time for the I-589, so there's no inquiry date to work out here. Put your A-Number, legal name, date of birth, and the date and place of your interview if you've had one in the letter.",
+  },
+  {
     q: "Does asking speed up my case?",
     a: "It gets you an answer about where the case stands. USCIS decides the timing, and an inquiry or a congressional request doesn't move a case ahead of others.",
   },
