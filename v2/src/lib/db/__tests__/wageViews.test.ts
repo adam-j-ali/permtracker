@@ -246,3 +246,29 @@ describe("the LCA readers", () => {
     expect(rowsMock).not.toHaveBeenCalled();
   });
 });
+
+describe("an H-1B selection that names no job", () => {
+  const f = { state: "OR", fiscalYear: "2026", status: "certified" as const };
+  const stored = (whole: boolean) =>
+    oneMock.mockImplementation(async (sql: string, args: unknown[]) =>
+      isViewRead(sql) && args[0] === "lca|certified|||" ? { json: JSON.stringify({ ...VIEW, ...(whole ? { everyPlace: true } : {}) }) } : null,
+    );
+
+  it("holds nothing when it isn't stored and the build stored them all, without reading the whole table", async () => {
+    stored(true);
+    const { getLcaWageStats } = await import("../lcaWages");
+    expect((await getLcaWageStats(f)).n).toBe(0);
+    expect(oneMock.mock.calls.every(([sql]) => isViewRead(sql))).toBe(true);
+  });
+
+  it("is still read live until a build says so, and a job's small selection always is", async () => {
+    const { getLcaWageStats } = await import("../lcaWages");
+    stored(false);
+    await getLcaWageStats(f);
+    expect(oneMock.mock.calls.some(([sql]) => String(sql).includes("FROM lca_cases"))).toBe(true);
+    oneMock.mockClear();
+    stored(true);
+    await getLcaWageStats({ ...f, socCode: "15-1252" });
+    expect(oneMock.mock.calls.some(([sql]) => String(sql).includes("FROM lca_cases"))).toBe(true);
+  });
+});

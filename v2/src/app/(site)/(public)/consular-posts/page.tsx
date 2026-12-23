@@ -25,7 +25,7 @@ import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
 import { WorkPostList } from "@/components/consular/WorkPostList";
 import { NivByPost } from "@/components/consular/NivByPost";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
-import { ConsularPostsTable } from "@/components/consular/ConsularPostsTable";
+import { ConsularPostsTable, ConsularVisaCount } from "@/components/consular/ConsularPostsTable";
 import { onlyName, searchRows } from "@/lib/search/rowsHref";
 import { searchOn } from "@/lib/search/switch";
 import type { PostSummary } from "@/lib/db/consularPosts";
@@ -154,6 +154,9 @@ export default async function ConsularPostsPage() {
 
       {/* One's own consulate first: the picker, then the pause and the overview. */}
       <InterviewPostPicker className="mt-6 scroll-mt-24" posts={listed.map((p) => ({ slug: p.slug, name: p.name }))} />{" "}
+      <SearchParamsBoundary>
+        <ConsularVisaCount posts={posts} byMonth={issuedByMonth} className="mt-6" />
+      </SearchParamsBoundary>{" "}
       <ConsularPauseNote variant="full" className="mt-8" />{" "}
       <p className="mt-6 max-w-3xl text-base leading-relaxed text-muted-foreground">
         Here&apos;s where each consulate stands for employment, family preference and immediate relative cases, from
@@ -288,7 +291,7 @@ export default async function ConsularPostsPage() {
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base text-muted-foreground">
           The month NVC is scheduling in each category, and the immigrant visas each post issued in the newest 12 months
-          State has published, or the months you pick. A post&apos;s page has its history.
+          State has published, or the months you pick at the top of the page. A post&apos;s page has its history.
         </p>{" "}
         <p className="text-base">
           <Link href="/case-search?programs=iv-issued" className="link inline-flex min-h-11 items-center font-bold">

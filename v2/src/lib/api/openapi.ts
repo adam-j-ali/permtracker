@@ -817,7 +817,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/uscis/h1b-limit",
     summary: "Get the H-1B six-year limit from your dates",
     description:
-      "The day six years of H-1B status end, and the last day a PERM can be filed and still allow one-year extensions past it (365 days before). Send start, the first day in H-1B status, or in L-1 status when that came first, since the two count together. Days spent outside the United States can be added back with daysOutside. Send permFiled to check a filing day against the 365 days. Worked out from the dates sent alone, and none of them is kept.",
+      "The day six years of H-1B status end, and the last day a PERM can be filed and still allow one-year extensions past it (365 days before). Send start, the first day in H-1B status, or in L-1 status when that came first, since the two count together. Days spent outside the United States can be added back with daysOutside. Send permFiled to check a filing day against the 365 days. Worked out from the dates sent alone, and never saved to a case.",
     example: "/uscis/h1b-limit?start=2023-03-01&daysOutside=10&permFiled=2028-01-15",
     params: [
       { name: "start", in: "query", required: true, description: "The first day in H-1B status, or in L-1 status when that came first, as YYYY-MM-DD.", example: "2023-03-01", format: "date" },

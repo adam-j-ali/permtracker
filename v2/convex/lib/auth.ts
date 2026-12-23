@@ -10,7 +10,7 @@
  * All helpers respect soft-delete (deletedAt) semantics.
  */
 
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./authUserId";
 import { QueryCtx, MutationCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 

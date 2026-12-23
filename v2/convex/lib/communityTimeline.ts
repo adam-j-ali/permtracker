@@ -124,11 +124,11 @@ export const FILERS = [
 export type FilerId = (typeof FILERS)[number]["id"];
 
 /**
- * Whether a timeline may add the three details. Off until the Privacy Policy's line for them is live
- * (policy-covers-switches.test.ts holds this to that text). While off, the form doesn't ask, the HTTP layer drops them
+ * Whether a timeline may add the three details. On since the Privacy Policy's line for them went live
+ * (policy-covers-switches.test.ts holds this to that text). Off, the form doesn't ask, the HTTP layer drops them
  * (timelineTextFields), no save writes them, no read hands one back, and the NIW page shows nothing about them.
  */
-export const WORK_DETAILS_OPEN = false as boolean;
+export const WORK_DETAILS_OPEN = true as boolean;
 
 /** The three details' fields, in the order the form asks them. */
 export const WORK_DETAILS = ["workField", "workSector", "filedBy"] as const;

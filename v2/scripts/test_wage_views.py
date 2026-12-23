@@ -146,10 +146,20 @@ def main() -> int:
                     print(f"  mismatch {k}: live n={live['n']} p50={live['p50']} vs view n={s['n']} p50={s['p50']}")
         check(bad == 0, f"{program}: every view equals the live SQL ({len(views)} compared)")
 
-    # Heavy only: nothing under MIN_ROWS is precomputed.
-    rows = bwv.read_rows(db, "perm")
-    views = bwv.build("perm", rows, 30)
-    check(all(v["stats"]["n"] >= bwv.MIN_ROWS for v in views.values()), "no view under MIN_ROWS")
+    # A job's selection is precomputed from MIN_ROWS up; one that names no job always is, since no index narrows it.
+    for program in ("perm", "lca"):
+        rows = bwv.read_rows(db, program)
+        views = bwv.build(program, rows, 30)
+        check(all(v["stats"]["n"] >= bwv.MIN_ROWS for k, v in views.items() if k.split("|")[2]), f"{program}: no job's view under MIN_ROWS")
+        want = {bwv.key(program, st, "", a, b) for _, sts, _, state, fy in rows for st in sts
+                for a in ("", state or "") for b in ("", fy or "")}
+        check(want == {k for k in views if not k.split("|")[2]}, f"{program}: every selection with no job picked is stored ({len(want)})")
+        check(min(v["stats"]["n"] for v in views.values()) < bwv.MIN_ROWS, f"{program}: small ones among them")
+        marked = {k for k, v in views.items() if v.get(bwv.EVERY_PLACE)}
+        check(marked == {k for k in views if k.endswith("||||"[1:])}, f"{program}: each outcome's own view says so, and no other: {sorted(marked)}")
+    older = bwv.build("perm", bwv.read_rows(db, "perm"), 30, min_rows=1, fy_only=True)
+    check(not any(v.get(bwv.EVERY_PLACE) for v in older.values()), "an older year's build marks nothing")
+    check(f"{bwv.EVERY_PLACE}?: boolean" in (HERE.parent / "src" / "lib" / "db" / "wageViews.ts").read_text(), "the reader knows the mark by the same name")
 
     # The key format is the TypeScript reader's.
     ts = (HERE.parent / "src" / "lib" / "db" / "wageViews.ts").read_text()

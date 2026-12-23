@@ -13,7 +13,7 @@
 
 import { action } from "./_generated/server";
 import { v } from "convex/values";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/authUserId";
 
 import { rows } from "./lib/publicMirror";
 import { maskerForEnv } from "./lib/withheldNames";
