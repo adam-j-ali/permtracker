@@ -25,7 +25,7 @@ import type { FlagSummary } from "@/lib/db/flagCases";
 import { listPolicyNotices } from "@/lib/db/policyNotices";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { getDailyDecisions, type DailyDecisions } from "@/lib/db/publicData";
-import { getSeasonalBoardReads, getSeasonalDecisionHours, MOVE_DAYS, type SeasonalBoardReads } from "@/lib/db/seasonalBoard";
+import { filedSince, getSeasonalBoardReads, getSeasonalDecisionHours, MOVE_DAYS, type SeasonalBoardReads } from "@/lib/db/seasonalBoard";
 import { getSeasonalPublishedSummary, getSeasonalSummary } from "@/lib/db/seasonalCases";
 import { getSeasonalTiming } from "@/lib/db/seasonalTiming";
 import { formatAsOf, formatMonth } from "@/lib/dolFormat";
@@ -38,6 +38,7 @@ import { lineFromDays, waitPhrase, type PwdLine } from "@/lib/pwdLine";
 import {
   counts,
   fileDecidedBars,
+  formStages,
   h2aShortFrom,
   programDays,
   programFiledBars,
@@ -177,6 +178,9 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
   const asOf = reads?.asOf ?? null;
   const readDay = asOf !== null ? seasonalDayOf(asOf) : null;
   const since = reads?.since ?? null;
+  // The board's first fiscal year: filings before it are never drawn as a stage of today's line.
+  const firstDay = since ?? filedSince(now);
+  const stagesFy = Number(firstDay.slice(0, 4)) + 1;
   const wholeFrom = since ? since.slice(0, 7) : null;
   const shortFrom = reads ? h2aShortFrom(reads.filed) : null;
   const filesOf = (visa: SeasonalVisa) => published.find((p) => p.visa === visa)?.summary ?? null;
@@ -266,6 +270,7 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
       prefix: p,
       n: summary?.byPrefix[p] ?? 0,
       pending: summary?.pendingByPrefix[p] ?? 0,
+      stages: formStages(summary?.openByForm?.[p], stagesFy),
     }));
 
     return {
@@ -471,6 +476,7 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
       <SeasonalFormsSection
         forms={v.forms}
         total={summary?.total ?? 0}
+        since={firstDay}
         decided={v.decidedDays}
         perVisa={v.perVisa}
         published={published

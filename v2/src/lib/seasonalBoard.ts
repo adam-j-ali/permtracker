@@ -540,3 +540,32 @@ export function fileDecidedBars(series: readonly FileSeries[], grain: BoardGrain
 export function programVisas(program: SeasonalProgram): SeasonalVisa[] {
   return program === "all" ? ["H-2A", "H-2B", "CW-1"] : [PROGRAM_VISA[program]];
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// The waiting filings, stage by stage
+// ---------------------------------------------------------------------------------------------------------------
+
+/** One form's open filings by DOL's status, largest first, and those filed before `sinceFy`, which are never a stage. */
+export interface FormStages {
+  stages: { status: string; n: number }[];
+  older: number;
+}
+
+/**
+ * A form's open filings by stage. Filings from before the fiscal year `sinceFy`, or with no filing day, are counted
+ * apart: DOL's service still reads IN PROCESS on H-2B applications whose seasons ended years ago. The stages and
+ * `older` add up to the form's waiting count.
+ */
+export function formStages(years: Readonly<Record<string, Readonly<Record<string, number>>>> | undefined, sinceFy: number): FormStages | null {
+  if (!years) return null;
+  const by = new Map<string, number>();
+  let older = 0;
+  for (const [fy, statuses] of Object.entries(years)) {
+    for (const [status, n] of Object.entries(statuses)) {
+      if (Number(fy) >= sinceFy) by.set(status, (by.get(status) ?? 0) + n);
+      else older += n;
+    }
+  }
+  const stages = [...by].filter(([, n]) => n > 0).map(([status, n]) => ({ status, n }));
+  return { stages: stages.sort((a, b) => b.n - a.n || a.status.localeCompare(b.status)), older };
+}

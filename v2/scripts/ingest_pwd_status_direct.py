@@ -1005,6 +1005,21 @@ def perm_wage_block(db: Database, table: str) -> dict:
     }
 
 
+def open_by_form(db: Database, table: str) -> dict[str, dict[str, dict[str, int]]]:
+    """Each form's open filings by DOL's status, the filing's fiscal year apart: {"H-300": {"2027": {"NOD ISSUED": 99}}}.
+    DOL's service still reads IN PROCESS on H-2B applications filed years ago, so a page has to be able to leave the
+    old years out. A filing with no day is under "none". The three levels add up to pendingByPrefix."""
+    found = query_rows(
+        db, "SELECT substr(case_number, 1, length(case_number) - 13) AS p, CASE WHEN filing_date IS NULL THEN 'none' ELSE "
+            "CAST(substr(filing_date, 1, 4) AS INTEGER) + (CAST(substr(filing_date, 6, 2) AS INTEGER) >= 10) END AS fy, "
+            f"current_status, COUNT(*) FROM {table} WHERE is_final = 0 GROUP BY p, fy, current_status")
+    out: dict[str, dict[str, dict[str, int]]] = {}
+    for form, fy, status, n in found:
+        if form:
+            out.setdefault(form, {}).setdefault(str(fy), {})[status or "UNKNOWN"] = int(n)
+    return out
+
+
 def write_summary_doc(db: Database, program: str = "pwd") -> bool:
     """perm_docs[<program>_live_summary]: counts by status, program tag and
     filing month, so the pages never count the table per request. Reconciled
@@ -1050,6 +1065,8 @@ def write_summary_doc(db: Database, program: str = "pwd") -> bool:
     }
     if program == "pwd":
         doc["perm"] = perm_wage_block(db, table)
+    if program == "seasonal":
+        doc["openByForm"] = open_by_form(db, table)
     payload = json.dumps(doc, separators=(",", ":"))
     write_doc(db, key, payload)
     got = query_rows(db, "SELECT length(json) FROM perm_docs WHERE key = ?", [key])
