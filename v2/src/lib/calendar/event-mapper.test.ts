@@ -718,3 +718,41 @@ describe("caseToCalendarEvents", () => {
     });
   });
 });
+
+describe("a case off the PERM and family roads", () => {
+  it("shows its saved filings and appointments once each, beside the days worked out for it", () => {
+    const events = caseToCalendarEvents({
+      _id: "c1" as never,
+      employerName: "",
+      roadName: "My citizenship",
+      positionTitle: "",
+      caseStatus: "i485",
+      progressStatus: "working",
+      caseBasis: "n400",
+      eadBiometricsDate: "2031-02-03",
+      ownDates: [
+        { field: "n400FilingDate", label: "N-400 filed", date: "2026-03-02" },
+        { field: "n400InterviewDate", label: "Interview", date: "2031-02-03" },
+        // The calendar draws this field itself, and a day with no field is worked out elsewhere.
+        { field: "eadBiometricsDate", label: "Work permit biometrics", date: "2031-02-03" },
+        { label: "You can file", date: "2026-01-01" },
+      ],
+    } as never);
+    const own = events.filter((e) => e.deadlineType === "ownDate");
+    expect(own.map((e) => [e.title, e.stage, e.urgency])).toEqual([
+      ["N-400 filed: My citizenship", "i485", "done"],
+      ["Interview: My citizenship", "i485", "normal"],
+    ]);
+    expect(events.filter((e) => e.deadlineType === "eadBiometrics")).toHaveLength(1);
+    expect(new Set(events.map((e) => e.id)).size).toBe(events.length);
+  });
+
+  it("leaves a saved day to the deadline already on it", () => {
+    const events = caseToCalendarEvents({
+      _id: "c2" as never, employerName: "", positionTitle: "", caseStatus: "i485", progressStatus: "working", caseBasis: "daca",
+      roadDays: [{ type: "daca_ends", date: "2031-02-03" }],
+      ownDates: [{ field: "dacaRenewalFilingDate", label: "Renewal filed", date: "2031-02-03" }],
+    } as never);
+    expect(events.map((e) => e.deadlineType)).toEqual(["dacaEnds"]);
+  });
+});

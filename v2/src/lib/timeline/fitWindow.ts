@@ -25,6 +25,7 @@ export function caseDates(c: object): string[] {
   const out: string[] = [];
   for (const [k, v] of Object.entries(c)) {
     if (k.endsWith("Date") && typeof v === "string") out.push(v.slice(0, 10));
+    if (k === "ownDates" && Array.isArray(v)) out.push(...(v as { date: string }[]).map((d) => d.date));
     if ((k === "rfiEntries" || k === "rfeEntries") && Array.isArray(v)) {
       for (const e of v) for (const [ek, ev] of Object.entries(e as object)) if (ek.endsWith("Date") && typeof ev === "string") out.push(ev.slice(0, 10));
     }

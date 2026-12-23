@@ -198,7 +198,9 @@ export type DeadlineType =
   | "tpsReregistrationOpens"
   | "tpsReregistrationCloses"
   | "tpsEnds"
-  | "asylumWorkPermitOpens";
+  | "asylumWorkPermitOpens"
+  // A saved filing, decision or appointment on a case off the PERM and family roads (convex/lib/ownDates.ts)
+  | "ownDate";
 
 /**
  * Mapping from milestone field names to DeadlineType.
@@ -310,6 +312,7 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   tpsReregistrationCloses: "TPS re-registration closes",
   tpsEnds: "TPS ends",
   asylumWorkPermitOpens: "Asylum clock day 150",
+  ownDate: "Date on the case",
 } as const;
 
 /**
@@ -342,6 +345,7 @@ export const RECORDED_EVENT_TYPES: ReadonlySet<DeadlineType> = new Set<DeadlineT
   "apBiometrics",
   "i485Interview",
   "consularInterview",
+  "ownDate",
 ]);
 
 // ============================================================================
@@ -527,6 +531,8 @@ export interface CalendarCaseData
   /** The name its owner gave the case (convex/lib/caseLabel.ts) */
   roadName?: string;
   positionTitle?: string;
+  /** The saved filings, decisions and appointments of a case off the PERM and family roads (convex/lib/ownDates.ts) */
+  ownDates?: { label: string; date: string; field?: string }[];
   /** A DACA, TPS or asylum case's own days ahead (convex/lib/roadDays.ts), sent only while their switch is on */
   roadDays?: { type: CalendarRoadDayType; date: string }[];
 

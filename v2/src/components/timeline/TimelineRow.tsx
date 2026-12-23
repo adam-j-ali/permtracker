@@ -17,7 +17,7 @@
 
 import { parseISO } from "date-fns";
 import { cn } from "@/lib/utils";
-import { pickGreenCardDates, type CaseStatus, type GreenCardDates, type ProgressStatus } from "@/lib/perm";
+import type { CaseStatus, GreenCardDates, ProgressStatus } from "@/lib/perm";
 import { extractMilestones, extractRangeBars } from "@/lib/timeline/milestones";
 import {
   calculatePosition,
@@ -137,26 +137,8 @@ export function TimelineRow({
     }
   };
 
-  // Convert case data to CaseWithDates format for milestone extraction
-  const caseWithDates: CaseWithDates = {
-    pwdFilingDate: caseData.pwdFilingDate,
-    pwdDeterminationDate: caseData.pwdDeterminationDate,
-    pwdExpirationDate: caseData.pwdExpirationDate,
-    sundayAdFirstDate: caseData.sundayAdFirstDate,
-    sundayAdSecondDate: caseData.sundayAdSecondDate,
-    sundayAdSecondInJournal: caseData.sundayAdSecondInJournal,
-    jobOrderStartDate: caseData.jobOrderStartDate,
-    jobOrderEndDate: caseData.jobOrderEndDate,
-    eta9089FilingDate: caseData.eta9089FilingDate,
-    eta9089CertificationDate: caseData.eta9089CertificationDate,
-    eta9089ExpirationDate: caseData.eta9089ExpirationDate,
-    i140FilingDate: caseData.i140FilingDate,
-    i140ApprovalDate: caseData.i140ApprovalDate,
-    // Past the I-140: the I-485 or the consulate, and the card
-    ...pickGreenCardDates(caseData),
-    rfiEntries: requestsWithAuditAnswer(caseData),
-    rfeEntries: caseData.rfeEntries,
-  };
+  // Every date the case holds; an answered audit reads as its request answered.
+  const caseWithDates: CaseWithDates = { ...caseData, _id: undefined, rfiEntries: requestsWithAuditAnswer(caseData) } as CaseWithDates;
 
   // Extract milestones and range bars
   const milestones = extractMilestones(caseWithDates);

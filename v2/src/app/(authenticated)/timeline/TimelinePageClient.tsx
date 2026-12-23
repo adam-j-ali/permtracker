@@ -306,7 +306,7 @@ function CaseManagerTimeline() {
   // The legend names the steps the shown cases hold, in the road's order: a family case's I-130 and I-485 beside PERM's.
   const legendStages = useMemo(() => {
     const held = new Set(displayedCases.flatMap((c) => extractMilestones(c as never).map((m) => m.stage)));
-    const order: Stage[] = ["pwd", "recruitment", "eta9089", "i130", "i140", "i485", "consular"];
+    const order: Stage[] = ["pwd", "recruitment", "eta9089", "i130", "i140", "i485", "consular", "other"];
     const shown = order.filter((s) => held.has(s));
     return shown.length > 0 ? shown : undefined;
   }, [displayedCases]);
