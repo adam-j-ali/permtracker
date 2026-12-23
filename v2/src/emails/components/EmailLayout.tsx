@@ -311,7 +311,8 @@ export function EmailLayout({
                 Terms
               </Link>
             </Text>
-            {footerExtra}
+            {/* An email's own stop link is its own row, clear of the address under it. */}
+            {footerExtra ? <Section style={{ marginBottom: "24px" }}>{footerExtra}</Section> : null}
             <Text className="em-footer-muted" style={styles.copyright}>
               {`PERM Tracker, ${POSTAL_ADDRESS}`}
             </Text>

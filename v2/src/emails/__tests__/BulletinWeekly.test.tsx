@@ -33,12 +33,12 @@ describe("BulletinWeekly", () => {
   });
 
   it("sets the queue stamp's provenance in its own paragraph, clear of the offset shadow", async () => {
-    // Sep 22 2026 preview: "DOL's own stamp: Aug 31, 2026." rendered as a bare
+    // Sep 22 2026 preview: the DOL date line rendered as a bare
     // text node straight after the stamp table, and the table's 6px box-shadow
     // painted over it. The line has to sit in a <p> with a top margin.
     const html = await render(BulletinWeekly(base));
-    expect(html).not.toMatch(/<\/table>\s*DOL&#x27;s own stamp/);
-    expect(html).toMatch(/<p[^>]*margin-top:14px[^>]*>DOL&#x27;s own stamp/);
+    expect(html).not.toMatch(/<\/table>\s*From DOL&#x27;s page dated/);
+    expect(html).toMatch(/<p[^>]*margin-top:14px[^>]*>From DOL&#x27;s page dated/);
   });
 
   it("opens with the recipient's watched case when one is supplied, and not otherwise", async () => {

@@ -93,9 +93,6 @@ export function BulletinWeekly(d: DigestData) {
         </table>
       </Section>
 
-      <Text className="em-text-secondary" style={weekStyles.small}>
-        Nothing above is predicted.
-      </Text>
     </EmailLayout>
   );
 }

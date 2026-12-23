@@ -128,6 +128,20 @@ export interface CaseStatusChangedProps {
   alsoLinks?: readonly NextLink[];
 }
 
+/** Terms a newcomer won't know, each said in the glossary's own sense (src/lib/glossary.ts). */
+const TERMS: readonly [RegExp, string][] = [
+  [/\bRFI\b/, "RFI is a request for information: DOL's question to the employer before it decides."],
+  [/\bBALCA\b/, "BALCA is the panel of DOL judges that reviews PERM denials."],
+  [/\bLCA\b/, "An LCA is a labor condition application: the wage and conditions filing an H-1B petition needs."],
+  [/\bprevailing wage\b/i, "The prevailing wage is the wage DOL sets for the job before recruitment."],
+  [/\bpriority date\b/i, "Your priority date is your place in the visa line."],
+];
+
+function termNotes(texts: readonly (string | null | undefined)[]): string[] {
+  const all = texts.filter(Boolean).join(" ");
+  return TERMS.filter(([term]) => term.test(all)).map(([, note]) => note);
+}
+
 export function CaseStatusChanged({
   caseNumber,
   employerName = null,
@@ -207,6 +221,18 @@ export function CaseStatusChanged({
 
       <StatusRail fromStatus={fromStatus} toStatus={toStatus} tone={tone} />
 
+      {termNotes([
+        fromStatus,
+        toStatus,
+        meaning,
+        ...(next?.steps.flatMap((s) => [s.title, s.body, s.link?.text]) ?? []),
+        ...(next?.links.map((l) => l.text) ?? []),
+      ]).map((note) => (
+        <Text key={note} className="em-text-secondary" style={styles.caveat}>
+          {note}
+        </Text>
+      ))}
+
       {meaning ? (
         <Text className="em-text-body" style={styles.body}>
           {meaning}
@@ -215,8 +241,9 @@ export function CaseStatusChanged({
         // With "What comes next" below, the reader has the step that follows;
         // saying we won't guess at the status right above it read as a contradiction.
         <Text className="em-text-body" style={styles.body}>
-          DOL doesn&rsquo;t publish what this status means, and we&rsquo;re not
-          going to guess at it. The counts below are what we can say.
+          We don&rsquo;t have DOL&rsquo;s or USCIS&rsquo;s meaning for this status yet,
+          so ask your attorney or employer what it means for you. The counts below
+          are what we can say.
         </Text>
       )}
 
