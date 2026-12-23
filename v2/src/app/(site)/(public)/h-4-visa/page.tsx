@@ -62,7 +62,6 @@ const NEXT = [
   { href: "/uscis-processing-times/i-765", label: "Every work permit's posted time (I-765)" },
   { href: "/uscis-processing-times/i-539", label: "Every I-539 posted time" },
   { href: "/uscis-processing-times/i-129", label: "The H-1B petition's own posted time (I-129)" },
-  { href: "/tools/ead-extension", label: "Was my work permit extended?" },
   { href: "/green-card-timelines", label: "Add your own H-4 dates" },
 ] as const;
 

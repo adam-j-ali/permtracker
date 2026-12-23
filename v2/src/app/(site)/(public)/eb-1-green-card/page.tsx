@@ -12,7 +12,6 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { BulletinAlertForm } from "@/components/tools/BulletinAlertForm";
 import { FaqList } from "@/components/tools/FaqList";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { ScrollBox } from "@/components/ui/scroll-box";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
 import { BOARD_COUNTRIES, getBulletinBoard } from "@/lib/db/bulletin";
 import { getI140Trends } from "@/lib/db/publicData";
@@ -187,43 +186,32 @@ export default async function Eb1Page() {
       ) : null}{" "}
 
       <PageSection id="kinds" title="Which EB-1 is yours" lede="What each one asks for, from the federal regulation.">
-        <ScrollBox label="The three kinds of EB-1 side by side" className="object">
-          <table className="w-full min-w-[40rem] border-collapse text-left text-base">
-            <thead>
-              <tr className="border-b-2 border-border">
-                <th scope="col" className="p-3">
-                  <span className="sr-only">What</span>
-                </th>
-                {EB1_KINDS.map((k) => (
-                  <th key={k.code} scope="col" className="p-3 align-top">
-                    <KeepWhole>{k.short}</KeepWhole>{" "}
-                    <span className="block text-sm font-normal text-soft">{k.name}</span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {EB1_FACTS.map((f) => (
-                <tr key={f.label} className="border-b border-border">
-                  <th scope="row" className="p-3 align-top">{keepWhole(f.label)}{" "}</th>
-                  {f.cells.map((c, i) => (
-                    <td key={EB1_KINDS[i]!.code} className="p-3 align-top">{keepWhole(c)}{" "}</td>
+        {/* A card a kind: three columns of text don't fit a phone, and a sideways table hid two of the three. */}
+        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+          {EB1_KINDS.map((k, i) => (
+            <Fragment key={k.code}>
+              <li className="object p-5">
+                <h3 className="font-heading text-lg font-bold leading-tight">
+                  <KeepWhole>{k.short}</KeepWhole>{" "}
+                  <span className="block text-sm font-normal text-soft">{k.name}</span>
+                </h3>{" "}
+                <dl className="mt-3 space-y-3 text-base leading-relaxed">
+                  {EB1_FACTS.map((f) => (
+                    <Fragment key={f.label}>
+                      <div>
+                        <dt className="font-semibold">{keepWhole(f.label)}</dt>{" "}
+                        <dd>{keepWhole(f.cells[i]!)}</dd>
+                      </div>{" "}
+                    </Fragment>
                   ))}
-                </tr>
-              ))}
-              <tr>
-                <th scope="row" className="p-3 align-top">The rule{" "}</th>
-                {EB1_SECTIONS.map((s) => (
-                  <td key={s.href} className="p-3 align-top">
-                    <a href={s.href} {...outside} className="link inline-flex min-h-[44px] items-center">
-                      {s.text}
-                    </a>
-                  </td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
-        </ScrollBox>
+                </dl>{" "}
+                <a href={EB1_SECTIONS[i]!.href} {...outside} className="link mt-2 inline-flex min-h-[44px] items-center">
+                  {EB1_SECTIONS[i]!.text}
+                </a>
+              </li>{" "}
+            </Fragment>
+          ))}
+        </ul>
       </PageSection>{" "}
 
       {lines.length > 0 && board ? (
@@ -238,7 +226,8 @@ export default async function Eb1Page() {
                 <li className="object p-4">
                   <p className="text-sm text-soft">{COUNTRY_LABEL[l.country]}</p>{" "}
                   <p className="mt-1 font-heading text-xl font-bold">{l.cutoff}</p>{" "}
-                  <p className="mt-1 text-sm">{l.move}</p>
+                  {/* "Current" under "Current" says nothing twice. */}
+                  {l.move.toLowerCase() === l.cutoff.toLowerCase() ? null : <p className="mt-1 text-sm">{l.move}</p>}
                 </li>{" "}
               </Fragment>
             ))}
