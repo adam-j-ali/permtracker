@@ -315,7 +315,10 @@ export const CASE_STATUS_LABELS: Record<CaseStatus, string> = {
   closed: "Closed",
 };
 
-export function formatCaseStatus(status: string): string {
+/** A stage in words. The petition stage is named by its own form, which `petitionForm` gives (petitionFormOf): an EB-4's is
+ * the I-360 and an EB-5's the I-526. */
+export function formatCaseStatus(status: string, petitionForm?: string): string {
+  if (status === "i140" && petitionForm) return petitionForm;
   return (CASE_STATUS_LABELS as Record<string, string>)[status] || status;
 }
 

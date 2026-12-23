@@ -10,6 +10,7 @@
 
 import type { Id } from "../_generated/dataModel";
 import { givenNameOf } from "./caseLabel";
+import { formatCaseStatus } from "./notificationHelpers";
 import { DEADLINE_LABELS, JOURNAL_AD_DEADLINE_LABEL, type DeadlineType } from "./perm/deadlines/types";
 import { digestItemWords } from "./deadlineDigestWords";
 import { HEARING_REMINDER_LABEL, HEARING_REMINDER_TYPE } from "./courtHearings";
@@ -151,6 +152,8 @@ export interface RawCaseUpdateData {
   roadName?: string;
   caseStatus: string;
   progressStatus?: string;
+  /** The petition's own form (petitionFormOf), which names the petition stage. */
+  petitionForm?: string;
   updatedAt: number;
 }
 
@@ -214,19 +217,12 @@ export function formatDeadlineType(deadlineType: string, requestForm?: string, j
  */
 export function formatCaseStatusChange(
   caseStatus: string,
-  progressStatus?: string
+  progressStatus?: string,
+  petitionForm?: string,
 ): string {
   // The real status keys (convex/lib/perm/statusTypes.ts) and the words the
   // app's badges use. The old map keyed "eta_9089" and six progress states
   // that do not exist, so a digest printed "eta9089" and never the progress.
-  const statusDisplay: Record<string, string> = {
-    pwd: "PWD stage",
-    recruitment: "Recruitment stage",
-    eta9089: "ETA 9089 stage",
-    i140: "I-140 stage",
-    closed: "Closed",
-  };
-
   const progressDisplay: Record<string, string> = {
     working: "Working on it",
     waiting_intake: "Waiting for intake",
@@ -237,7 +233,7 @@ export function formatCaseStatusChange(
     rfi_rfe: "RFI/RFE",
   };
 
-  const statusText = statusDisplay[caseStatus] ?? caseStatus;
+  const statusText = caseStatus === "closed" || caseStatus === "complete" ? formatCaseStatus(caseStatus) : `${formatCaseStatus(caseStatus, petitionForm)} stage`;
   if (progressStatus && progressDisplay[progressStatus]) {
     return `${statusText}: ${progressDisplay[progressStatus]}`;
   }
@@ -316,7 +312,7 @@ export function transformCaseUpdate(raw: RawCaseUpdateData): DigestCaseUpdate {
     ...givenNameOf(raw),
     caseStatus: raw.caseStatus,
     updatedAt: raw.updatedAt,
-    changeDescription: formatCaseStatusChange(raw.caseStatus, raw.progressStatus),
+    changeDescription: formatCaseStatusChange(raw.caseStatus, raw.progressStatus, raw.petitionForm),
   };
 }
 

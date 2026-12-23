@@ -18,6 +18,7 @@ import { h1bDeniedOn } from "@convex/lib/perm/workVisa";
 import { h1bRequests } from "@convex/lib/road/h1bSteps";
 
 import { myCaseRoad, type MyRoadStep } from "./road";
+import { seasonalSteps } from "./seasonalSteps";
 
 export interface TimelineBar {
   start: string;
@@ -257,6 +258,32 @@ export function visaTimeline(c: Record<string, unknown>, today: string, sixYears
     .sort((a, b) => a.date.localeCompare(b.date));
   const first = events[0]?.date ?? today;
   const last = [events.at(-1)?.date ?? today, sixYearsEnd ?? today].sort().at(-1)!;
+  const fromMonth = month(first < today ? first : today);
+  const toMonth = addMonths(month(last > today ? last : today), 2);
+  const months: string[] = [];
+  for (let m = fromMonth; m <= toMonth; m = addMonths(m, 1)) months.push(m);
+  return { from: `${fromMonth}-01`, to: lastDay(toMonth), months, rows, events };
+}
+
+/** A worker's own H-2A, H-2B or CW-1 case by date: DOL's certification, then the employer's petition with USCIS. */
+export function seasonalTimeline(c: Record<string, unknown>, today: string): MyTimeline {
+  const d = (f: string): string | null => (typeof c[f] === "string" && c[f] !== "" ? (c[f] as string) : null);
+  const steps = seasonalSteps(c);
+  const dates = {
+    certification: [["h2ApplicationDate", "Filed"], ["h2CertificationDate", "Certified"]],
+    petition: [["h2PetitionFilingDate", "Filed"], ["h2PetitionApprovalDate", "Approved"]],
+  } as const;
+  const rows = steps.map((s): TimelineRow => {
+    const [start, end] = dates[s.key].map(([f]) => d(f));
+    const bar = start && (end || s.state !== "done") ? { start, end: end ?? today, open: !end } : null;
+    return { key: s.key as TimelineRow["key"], title: s.name, state: s.state, bar, marks: [] };
+  });
+  const events: TimelineEvent[] = steps
+    .flatMap((s): TimelineEvent[] => dates[s.key].flatMap(([f, label]) => (d(f) ? [{ label, step: s.name, date: d(f)!, ahead: d(f)! > today }] : [])))
+    .concat(d("h2DenialDate") ? [{ label: "Denied", step: steps.find((s) => s.state === "now")?.name ?? "Petition", date: d("h2DenialDate")!, ahead: false }] : [])
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const first = events[0]?.date ?? today;
+  const last = events.at(-1)?.date ?? today;
   const fromMonth = month(first < today ? first : today);
   const toMonth = addMonths(month(last > today ? last : today), 2);
   const months: string[] = [];

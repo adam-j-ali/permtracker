@@ -12,9 +12,9 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { getCurrentUserId } from "./lib/auth";
 import { caseOneLine, givenNameOf, whoseCaseTitle } from "./lib/caseLabel";
-import { CASE_RECEIPT_FIELDS } from "./lib/caseReceipts";
+import { CASE_RECEIPT_FIELDS, receiptFormOn } from "./lib/caseReceipts";
 import { readWithMainFacts } from "./lib/derivativeRead";
-import { caseBasisOf, PERSONAL_ONLY_BASES } from "./lib/perm/greenCard";
+import { caseBasisOf, PERSONAL_ONLY_BASES, petitionFormOf } from "./lib/perm/greenCard";
 import { caseTypeOf, CASE_TYPE_LABELS, isCaseType } from "./lib/perm/workVisa";
 import { canMatch, possibleMatch } from "./lib/possibleMatches";
 import { greenCardKindName, nowStepLabel, ownRoadShortName } from "./lib/road/caseRoadView";
@@ -42,6 +42,8 @@ const summaryValidator = v.object({
   name: v.string(),
   employerName: v.string(),
   caseStatus: v.string(),
+  /** The petition's own form, when it isn't the I-140 (petitionFormOf). */
+  petitionForm: v.optional(v.string()),
   /** Where the case stands in its own road's words; absent when it has none. */
   step: v.optional(v.string()),
   /** Its kind has no PERM stage, so `step` names it on every side; otherwise a case manager reads `caseStatus`. */
@@ -76,10 +78,13 @@ function kindOf(c: Doc<"cases">): string {
   return c.caseBasis ? greenCardKindName(c.caseBasis) : "A case";
 }
 
+const otherPetition = (c: Doc<"cases">) => (petitionFormOf(c) === "I-140" ? {} : { petitionForm: petitionFormOf(c) });
+
 /** What a household row shows: who, where the case stands, and its numbers. */
 export function householdSummary(c: Doc<"cases">, role: HouseholdRole | null) {
   const receipts: { form: string; receipt: string }[] = c.lcaCaseNumber ? [{ form: "LCA", receipt: c.lcaCaseNumber }] : [];
-  for (const { field, form } of CASE_RECEIPT_FIELDS) {
+  for (const { field, form: held } of CASE_RECEIPT_FIELDS) {
+    const form = receiptFormOn(c, { field, form: held });
     const receipt = c[field];
     if (receipt && !receipts.some((r) => r.receipt === receipt)) receipts.push({ form: FORM_NAMES[form] ?? form, receipt });
   }
@@ -91,6 +96,7 @@ export function householdSummary(c: Doc<"cases">, role: HouseholdRole | null) {
     ...givenNameOf(c),
     employerName: c.employerName ?? "",
     caseStatus: String(c.caseStatus),
+    ...otherPetition(c),
     ...(step ? { step } : {}),
     ...(caseTypeOf(c) !== "green-card" || PERSONAL_ONLY_BASES.has(caseBasisOf(c)) ? { stepOnly: true } : {}),
     role,
@@ -159,7 +165,7 @@ const MATCH_READ_MAX = 1_000;
 export const possibleOthers = query({
   args: { caseId: v.id("cases") },
   returns: v.object({
-    matches: v.array(v.object({ caseId: v.id("cases"), name: v.string(), kind: v.string(), caseStatus: v.string(), number: v.union(v.string(), v.null()) })),
+    matches: v.array(v.object({ caseId: v.id("cases"), name: v.string(), kind: v.string(), caseStatus: v.string(), petitionForm: v.optional(v.string()), number: v.union(v.string(), v.null()) })),
     more: v.boolean(),
   }),
   handler: async (ctx, args) => {
@@ -175,6 +181,7 @@ export const possibleOthers = query({
         name: caseOneLine(o, "A case"),
         kind: isCaseType(o.caseType) && o.caseType !== "green-card" ? CASE_TYPE_LABELS[o.caseType] : greenCardKindName(o.caseBasis),
         caseStatus: String(o.caseStatus),
+        ...otherPetition(o),
         number: why.by === "number" ? why.number : null,
       }];
     });

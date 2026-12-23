@@ -170,7 +170,7 @@ export function extractMilestones(caseData: CaseWithDates): Milestone[] {
   milestones.push(...rfiDeadlines);
 
   // Extract active RFE deadlines
-  const rfeDeadlines = extractRfeDeadlines(caseData.rfeEntries ?? []);
+  const rfeDeadlines = extractRfeDeadlines(caseData.rfeEntries ?? [], petitionFormOf(caseData));
   milestones.push(...rfeDeadlines);
 
   // Sort by date ascending
@@ -461,6 +461,7 @@ export function extractRfiDeadlines(entries: RfiEntry[]): Milestone[] {
  * the I-485's (rfeForms.ts), so two requests on one row read apart; several on one form are numbered within it.
  *
  * @param entries - Array of RFE entries from case data
+ * @param petitionForm - The petition's own form (petitionFormOf), named where the entry is kept as the I-140's
  * @returns Array of Milestone objects for active RFE deadlines
  *
  * @example
@@ -469,7 +470,7 @@ export function extractRfiDeadlines(entries: RfiEntry[]): Milestone[] {
  * ])
  * // Returns the milestone "I-140 RFE due" for the active RFE
  */
-export function extractRfeDeadlines(entries: RfeEntry[]): Milestone[] {
+export function extractRfeDeadlines(entries: RfeEntry[], petitionForm = "I-140"): Milestone[] {
   const milestones: Milestone[] = [];
 
   // Filter to active entries (has due date, no submitted date)
@@ -485,7 +486,8 @@ export function extractRfeDeadlines(entries: RfeEntry[]): Milestone[] {
   sortedEntries.forEach((entry, index) => {
     const form = rfeFormOf(entry);
     const onForm = sortedEntries.filter((e) => rfeFormOf(e) === form);
-    const named = namedRfeForm(entry);
+    const own = namedRfeForm(entry);
+    const named = own === "I-140" ? petitionForm : own;
     const number = onForm.length > 1 ? ` #${onForm.indexOf(entry) + 1}` : "";
     milestones.push({
       field: `rfeDeadline_${entry.id}`,

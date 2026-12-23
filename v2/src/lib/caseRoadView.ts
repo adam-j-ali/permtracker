@@ -38,7 +38,7 @@ export function roadStepLines(
       const w = figures ? bestWindow(estimate, figures, c, today) : null;
       // USCIS posts one figure for most of these rows: one day, said as one day.
       if (w && w.basis === "premium") out[step] = windowLine(w, day, today);
-      else if (w) out[step] = `USCIS's posted time puts ${words} ${w.from === w.to ? `around ${day(w.from)}` : `between ${day(w.from)} and ${day(w.to)}`}.`;
+      else if (w) out[step] = ownWindowLine(w, words, day, today);
     }
     return out;
   }
@@ -122,6 +122,13 @@ function n400QuarterLine(q: NonNullable<StepFiguresPayload["n400Quarter"]>): str
     second = `At the quarter's end ${formatInt(now.pending)} were waiting${move}${was === null ? "" : " the quarter before"}.`;
   }
   return [first, second].filter(Boolean).join(" ") || null;
+}
+
+/** A posted time on a road of its own, in a sentence naming what it dates ("the work permit", "the decision"). */
+function ownWindowLine(w: BestWindow, words: string, day: (iso: string) => string, today: string): string {
+  if (w.to < today) return `By USCIS's posted time, ${words} was likely by ${day(w.to)}. That day has passed.`;
+  if (w.from <= today) return `By USCIS's posted time, ${words} is likely any day now${w.from < w.to ? `, and by ${day(w.to)}` : ""}.`;
+  return `USCIS's posted time puts ${words} ${w.from === w.to ? `around ${day(w.from)}` : `between ${day(w.from)} and ${day(w.to)}`}.`;
 }
 
 /** A best window in one sentence under its step. Once it has begun, its first day is behind the reader and isn't said. */
@@ -250,27 +257,31 @@ export function roadEstimateWindow(e: RoadEstimate, figures: StepFiguresPayload 
 
 /**
  * A window in words: "Feb 1, 2027 to Apr 3, 2027", or "Around Mar 2, 2027" for one likely day. Once it has begun its
- * first day says nothing about what's ahead: "Any day now, likely by Apr 3, 2027".
+ * first day says nothing about what's ahead: "Any day now, likely by Apr 3, 2027". Once it's over: "Was likely by Apr 3, 2027".
  */
 export function roadWindowWords(w: RoadWindow, day: (iso: string) => string, today: string): string {
-  if (w.from === w.to) return `Around ${day(w.from)}`;
+  if (w.to < today) return `Was likely by ${day(w.to)}`;
+  if (w.from === w.to) return w.from === today ? "Any day now" : `Around ${day(w.from)}`;
   return w.from <= today && today <= w.to ? `Any day now, likely by ${day(w.to)}` : `${day(w.from)} to ${day(w.to)}`;
 }
 
 /**
  * The line under the step a case is on, from the same estimate as the DOL decision card: when DOL likely decides the
- * PERM (with its range) or the wage request. Nothing for any other step, or when there's no dated estimate.
+ * PERM (with its range) or the wage request. Nothing for any other step, or when there's no dated estimate. A day that
+ * has come is "any day now", and one that has passed is said so, as windowLine says a USCIS step's.
  */
-export function roadEstimateLines(e: RoadEstimate, day: (iso: string) => string): Partial<Record<CaseRoadStepId, string>> {
+export function roadEstimateLines(e: RoadEstimate, day: (iso: string) => string, today: string = readerToday()): Partial<Record<CaseRoadStepId, string>> {
   if (e.step === "perm" && e.perm.estimate?.kind === "date" && e.perm.estimate.estimatedDate) {
     const { estimatedDate, earliestDate, latestDate } = e.perm.estimate;
-    return {
-      perm:
-        `Likely decided around ${day(estimatedDate)}` +
-        (earliestDate && latestDate ? `, between ${day(earliestDate)} and ${day(latestDate)}` : "") +
-        ".",
-    };
+    const last = latestDate && latestDate > estimatedDate ? latestDate : estimatedDate;
+    if (last < today) return { perm: `A decision was likely by ${day(last)}. That day has passed.` };
+    if (estimatedDate <= today) return { perm: `A decision is likely any day now${last > today ? `, and by ${day(last)}` : ""}.` };
+    const range = earliestDate && latestDate ? (earliestDate <= today ? `, and by ${day(latestDate)}` : `, between ${day(earliestDate)} and ${day(latestDate)}`) : "";
+    return { perm: `Likely decided around ${day(estimatedDate)}${range}.` };
   }
-  if (e.step === "pwd") return { pwd: `Likely determined around ${day(e.pwd.date)}.` };
+  if (e.step === "pwd") {
+    if (e.pwd.date < today) return { pwd: `A determination was likely by ${day(e.pwd.date)}. That day has passed.` };
+    return { pwd: e.pwd.date === today ? "A determination is likely any day now." : `Likely determined around ${day(e.pwd.date)}.` };
+  }
   return {};
 }

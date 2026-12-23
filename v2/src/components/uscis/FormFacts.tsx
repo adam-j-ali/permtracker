@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { FinePrint } from "@/components/data/FinePrint";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
@@ -35,6 +37,11 @@ export function FormFacts({ form }: { form: string }) {
               <NewTabLink href={f.fee.source} className="min-h-11 text-base">
                 <KeepWhole>{`Every ${form} fee, in USCIS's schedule`}</KeepWhole>
               </NewTabLink>
+            </dd>{" "}
+            <dd>
+              <Link href="/uscis-filing-fees" className="link inline-flex min-h-11 items-center text-base">
+                Every form&apos;s fee, side by side
+              </Link>
             </dd>
           </div>
         ) : null}{" "}

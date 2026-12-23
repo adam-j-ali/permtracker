@@ -51,7 +51,7 @@ export const CaseListRow = memo(function CaseListRow({
   onDeleteRequest,
   onArchiveRequest,
 }: CaseListRowProps) {
-  const actions = useCardMutations(c._id);
+  const actions = useCardMutations(c._id, c.petitionForm);
   // An H-1B or H-2 case's row names its kind: it has no PERM stage.
   const stage = caseStageVisual(c);
   const isClosed = c.caseStatus === "closed";

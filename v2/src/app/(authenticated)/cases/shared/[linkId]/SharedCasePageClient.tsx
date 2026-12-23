@@ -47,7 +47,7 @@ import { Switch } from "@/components/ui/switch";
 import { needsStepFigures, roadEstimateLines, roadStepLines } from "@/lib/caseRoadView";
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { normaliseCaseNumber } from "@/lib/caseNumberShape";
-import { caseRoadOf, greenCardPathOf, shownProgress } from "@/lib/perm";
+import { caseRoadOf, greenCardPathOf, petitionFormOf, shownProgress } from "@/lib/perm";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { readerToday } from "@/lib/readerToday";
 import { easternDay } from "@/lib/time";
@@ -297,12 +297,12 @@ function SharedCase({ shared }: { shared: Shared }) {
               {dolNumber}
             </a>
           ) : null}{" "}
-          <CaseStageBadge stage={c.caseStatus} />{" "}
+          <CaseStageBadge stage={c.caseStatus} petitionForm={petitionFormOf(c)} />{" "}
           <ProgressStatusBadge status={shown.progressStatus} waitingDaysLeft={shown.waitingDaysLeft} />{" "}
           {c.liveStatus ? <LiveStatusChip status={c.liveStatus} /> : null}{" "}
           <Badge className="font-normal">Read-only</Badge>
         </div>
-        {c.caseStatus !== "closed" ? <StageProgress caseStatus={c.caseStatus} path={greenCardPathOf(c)} road={road} /> : null}
+        {c.caseStatus !== "closed" ? <StageProgress caseStatus={c.caseStatus} path={greenCardPathOf(c)} road={road} petitionForm={petitionFormOf(c)} /> : null}
       </header>
 
       <section aria-labelledby="road-title" className="object p-4 sm:p-6">
