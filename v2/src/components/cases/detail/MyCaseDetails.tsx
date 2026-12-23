@@ -40,6 +40,7 @@ import { OwnCourt } from "./OwnCourt";
 import { SavedFactAsk } from "./SavedFactAsk";
 import { InvestorConditionsNote } from "./InvestorConditionsNote";
 import { TpsDesignationNote } from "./TpsDesignationNote";
+import { PausedCountNote } from "./PausedCountNote";
 import { TravelBanNote } from "./TravelBanNote";
 import { BulletinLineCard } from "./GreenCardTab";
 import { casePlaceHref } from "@/lib/placeInLine";
@@ -595,7 +596,8 @@ export function MyCaseDetails({
           </ul>{" "}
           {/* Beside the countries it's read from: a case abroad whose country the travel proclamation lists. Closed
               until the Privacy Policy names that use of the country of birth (TRAVEL_CAUTION_OPEN). */}
-          <SwitchedTravelBanNote caseData={caseData} citizenship={citizenship} />
+          <SwitchedTravelBanNote caseData={caseData} citizenship={citizenship} />{" "}
+          <SwitchedPausedCountNote caseData={caseData} />
         </div>{" "}
         <YourDocuments caseId={caseId} caseData={caseData} open={open} onToggle={toggle} onClose={() => setOpen(null)} />{" "}
         <YourI539 caseId={caseId} caseData={caseData} today={today} open={open} onToggle={toggle} onClose={() => setOpen(null)} />{" "}
@@ -1731,6 +1733,12 @@ export function Tile({ f, onOpen, mono = false, short = false, waiting = false }
 /** "About you", or about the spouse or child whose case this is. */
 function aboutHeading(c: { householdRole?: unknown }): string {
   return c.householdRole === "spouse" ? "About your spouse" : c.householdRole === "child" ? "About your child" : "About you";
+}
+
+/** The visa count reads the case's country only once the Privacy Policy names that use (PAUSE_COUNT_OPEN). */
+function SwitchedPausedCountNote({ caseData }: { caseData: Record<string, unknown> }) {
+  const open = useQuery(api.myRoad.pauseCountOpen, {}) === true;
+  return open ? <PausedCountNote caseData={caseData} className="mt-3" /> : null;
 }
 
 /** The caution reads the country of citizenship only while a case may keep it (CITIZENSHIP_OPEN). */
