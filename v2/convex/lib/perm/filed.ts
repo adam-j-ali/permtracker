@@ -62,7 +62,7 @@ const begun = (c: FiledInput) => stepsBegun(c as StepsBegunInput);
 
 /** The ETA 9089 is filed. A wage request's number or an office's own reference in the DOL case number box isn't one. */
 export function eta9089Filed(c: FiledInput): boolean {
-  return begun(c).eta9089 || !!c.eta9089CertificationDate || !!c.eta9089DenialDate;
+  return begun(c).eta9089;
 }
 
 /** A family case's I-130 is filed. */
@@ -85,7 +85,7 @@ export function filedWithoutDay(c: FiledInput): string[] {
 
 /** The I-140 is filed. */
 export function i140Filed(c: FiledInput): boolean {
-  return begun(c).i140 || !!c.i140ReceiptDate || !!c.i140ApprovalDate || !!c.i140DenialDate;
+  return begun(c).i140;
 }
 
 /**
