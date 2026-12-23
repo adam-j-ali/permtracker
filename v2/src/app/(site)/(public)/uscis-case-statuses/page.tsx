@@ -291,6 +291,11 @@ export default async function UscisCaseStatusesPage() {
           <NextStatusMethod doc={nextDoc} />
         </div>
       ) : null}
+      <p className="mt-8 text-base">
+        <Link href="/guides/what-uscis-case-statuses-mean" className="link inline-flex min-h-11 items-center">
+          Guide: what USCIS case statuses mean
+        </Link>
+      </p>{" "}
       {/* The shared end of a data page: an email or a free account. */}
       <StageClosingBox stage="uscis" source="data-page-end" className="mt-16 max-w-5xl" />
     </div>

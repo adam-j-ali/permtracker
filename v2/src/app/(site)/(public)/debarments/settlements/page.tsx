@@ -174,7 +174,12 @@ export default async function SettlementsPage() {
             demands on non-citizens (Whirlpool, among others) are left out: they aren&apos;t about visa
             sponsorship.
           </p>
-        </FinePrint>
+        </FinePrint>{" "}
+        <p className="mt-4 text-base">
+        <Link href="/guides/employer-barred-from-perm" className="link inline-flex min-h-11 items-center">
+          Guide: when an employer is barred from PERM
+        </Link>
+      </p>
       </section>
     </div>
   );

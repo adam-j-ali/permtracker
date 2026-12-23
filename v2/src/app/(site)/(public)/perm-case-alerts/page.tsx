@@ -255,6 +255,11 @@ export default function Page() {
         </div>
       </PageSection>{" "}
       <p className="mt-14 text-base">
+        <Link href="/guides/tracking-a-case-without-an-account" className="link inline-flex min-h-11 items-center">
+          Guide: tracking a case without an account
+        </Link>
+      </p>{" "}
+      <p className="mt-2 text-base">
         Weighing alerts from more than one tracker?{" "}
         <Link href="/compare" className="link">
           See the PERM trackers compared
