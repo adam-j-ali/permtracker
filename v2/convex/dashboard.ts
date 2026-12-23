@@ -452,6 +452,8 @@ export const getRecentActivity = query({
       liveStatus: c.liveStatus,
       ...(c.caseBasis ? { caseBasis: c.caseBasis } : {}),
       ...(c.i485FilingDate ? { i485FilingDate: c.i485FilingDate } : {}),
+      ...(c.i485ReceiptDate ? { i485ReceiptDate: c.i485ReceiptDate } : {}),
+      ...(c.i485ReceiptNumber ? { i485ReceiptNumber: c.i485ReceiptNumber } : {}),
     }));
   },
 });

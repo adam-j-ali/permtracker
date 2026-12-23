@@ -328,4 +328,6 @@ export interface RecentActivityItem {
   /** What the tag needs to name a road with no I-485 (caseStageVisual). */
   caseBasis?: CaseBasis;
   i485FilingDate?: string;
+  i485ReceiptDate?: string;
+  i485ReceiptNumber?: string;
 }
