@@ -60,7 +60,7 @@ describe("adminTelegram.getTelegram", () => {
     expect(d.people).toBe(3);
     expect(d.chatsEver).toBe(4);
     expect(d.daily).toBe(2);
-    expect(d.open).toEqual({ case: 1, receipt: 2, block: 1, bulletin: 1, queue: 0, employer: 0 });
+    expect(d.open).toEqual({ case: 1, receipt: 2, block: 1, bulletin: 1, queue: 0, month: 0, employer: 0 });
     expect(d.stoppedLast7d).toBe(1);
     expect(d.sentLast24h).toBe(12);
     expect(d.sendLimit).toBe(TELEGRAM_BUDGETS.send.limit);
@@ -95,6 +95,7 @@ describe("followStatus: what each kind of follow last saw", () => {
   it("says whether DOL reached a queue month, and that a block or an employer is being watched", () => {
     expect(followStatus({ kind: "queue", toldKeys: ["queue-reached"] })).toBe("DOL reached the month, told");
     expect(followStatus({ kind: "queue", lastCheckedAt: 1 })).toBe("Waiting for DOL to reach the month");
+    expect(followStatus({ kind: "month" })).toBe("Waiting for USCIS to reach the month");
     expect(followStatus({ kind: "block", toldKeys: ["a"], lastCheckedAt: 1 })).toBe("Watching for moves");
     expect(followStatus({ kind: "employer" })).toBeNull();
   });

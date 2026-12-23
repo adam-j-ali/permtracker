@@ -49,9 +49,11 @@ import {
   consulateOfKey,
   filingMonthAlertsOpen,
   formMonthWords,
+  isMonthForm,
   isReached,
   monthFollowRefusal,
   monthTarget,
+  telegramMonthOpen,
 } from "./lib/monthAlerts";
 
 const log = createLogger("MonthAlerts");
@@ -93,6 +95,11 @@ async function stateOf(ctx: Pick<QueryCtx, "db">, form: string): Promise<Doc<"mo
 }
 
 const placeOf = (s: Doc<"monthReached"> | null) => (s ? { reached: s.reached ?? null, newest: s.newest ?? null } : null);
+
+/** Why a chat can't follow a form's month (convex/telegramAlerts.ts), by the sign-up's own rule; null when it can. */
+export async function monthRefusalNow(ctx: Pick<QueryCtx, "db">, form: string, month: string): Promise<string | null> {
+  return monthFollowRefusal(form, month, placeOf(await stateOf(ctx, form)), easternDay().slice(0, 7));
+}
 
 /**
  * A follow that is owed its one email: confirmed, not stopped, not answered. A new month staged on the row
@@ -365,7 +372,8 @@ export const pendingForToken = internalQuery({
 /**
  * Each followable form's place after a USCIS sample load (POST /month-update): kept, and a send scheduled for each
  * form whose reached month answers a follow. Kept whether the switch is on or not, so the form opens on the newest
- * months; the sends wait for the switch.
+ * months; the sends wait for the switch. The chats following a form's month hear from the same place, behind their
+ * own switch (convex/telegramSend.ts `sendForMonth`).
  */
 export const recordReached = internalMutation({
   args: {
@@ -384,6 +392,9 @@ export const recordReached = internalMutation({
       if (had) await ctx.db.patch(had._id, row);
       else await ctx.db.insert("monthReached", row);
       stored++;
+      if (f.reached !== null && isMonthForm(f.form) && telegramMonthOpen()) {
+        await ctx.scheduler.runAfter(0, internal.telegramSend.sendForMonth, { form: f.form });
+      }
       if (!target.open || f.reached === null) continue;
       if ((await owedFollows(ctx, f.form, f.reached, 1)).rows.length > 0) {
         await ctx.scheduler.runAfter(0, internal.monthAlerts.sendForForm, { form: f.form });

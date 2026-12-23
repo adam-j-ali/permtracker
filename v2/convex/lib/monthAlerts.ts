@@ -35,6 +35,14 @@ export function filingMonthAlertsOpen(): boolean {
   return process.env.FILING_MONTH_ALERTS_OPEN === "on";
 }
 
+/**
+ * Whether a form's filing month can be followed in Telegram (/month, convex/telegramAlerts.ts): only "on" opens it, once
+ * the live Privacy Policy names it. Its own switch, since the email's has been on since before the chat could.
+ */
+export function telegramMonthOpen(): boolean {
+  return process.env.TELEGRAM_MONTH_OPEN === "on";
+}
+
 // ---- A consulate's month: the second thing a month is followed for ----
 
 /**

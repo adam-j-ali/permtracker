@@ -20,6 +20,7 @@ import {
   caseMessage,
   employerMessage,
   matchMessage,
+  monthMessage,
   queueMessage,
   receiptMessage,
   REVIEW_BUTTON,
@@ -36,6 +37,7 @@ import { ratingsOn } from "./alertRatings";
 import { reviewUrlWithRating } from "../src/lib/constants/externalLinks";
 import { MATCH_CAP, matchWindowOpen } from "./lib/pipelineMatch";
 import { REQUESTS_PER_RUN, matchesToTell, wageRequests } from "./lib/pipelineMatchReads";
+import { telegramMonthOpen } from "./lib/monthAlerts";
 import { easternDay, easternHour } from "./lib/time";
 import { SITE_URL } from "./lib/links";
 import { longDate, weekdayName } from "./lib/months";
@@ -74,6 +76,8 @@ import { LOOKUP_UNREAD_REPLY, lookupMessage, readLookupAnswer, type LookupAnswer
  *   follows, by the email's rules; it ends such a follow once the wage determination expires.
  * - `sendForQueue`: scheduled wherever the queue email's run is (`scheduleQueueChannels` in convex/queueAlerts.ts),
  *   one message when DOL's queue reaches the month a chat follows, then the follow ends.
+ * - `sendForMonth`: scheduled by each USCIS sample load (`recordReached` in convex/monthAlerts.ts), one message when
+ *   the sample shows USCIS has reached the form and month a chat follows, then the follow ends.
  * - `sweepEmployers`: a few minutes after the employer email's twice-daily sweep, the employer-wide moves a chat
  *   following an employer hasn't been told.
  * - `sweepDaily`: each evening, the day's figures to every chat that asked with /daily, the parts it chose
@@ -460,6 +464,46 @@ export const sweepBulletin = internalAction({
   },
 });
 
+type MonthRow = { id: Id<"telegramFollows">; chatId: string; filingMonth: string };
+
+/** The follows that hear once: each claimed and charged before its message goes, freed if it fails, closed once it's sent. */
+async function sendOneTime(ctx: ActionCtx, name: string, rows: readonly MonthRow[], messageFor: (row: MonthRow) => TelegramMessage | null): Promise<Counts> {
+  const out = { sent: 0, closed: 0, failed: 0 };
+  const token = await tokenReady(ctx, name);
+  if (!token) return out;
+  const run = new Run(ctx, token, `${name}.delivery`);
+  let held = 0;
+  for (const row of rows) {
+    const message = messageFor(row);
+    if (!message) continue;
+    if (out.sent >= TELEGRAM_SEND_CAP || run.flooded) {
+      held = 1;
+      break;
+    }
+    const claim = await ctx.runMutation(internal.telegramAlerts.claimQueue, { id: row.id });
+    if (claim.spent) {
+      log.error("the day's Telegram messages are spent; the rest wait for the next run", { name, ...out });
+      held = 1;
+      break;
+    }
+    if (!claim.send) continue;
+    const outcome = await run.send(row.chatId, message);
+    if (outcome.outcome === "sent") {
+      out.sent++;
+      // The one message went: the follow is done.
+      await ctx.runMutation(internal.telegramAlerts.delivered, { id: row.id, close: true }).catch(() => undefined);
+    } else if (outcome.outcome === "gone") {
+      out.closed++;
+    } else {
+      out.failed++;
+      await ctx.runMutation(internal.telegramAlerts.unclaimQueue, { id: row.id, count: counts5(outcome) });
+    }
+  }
+  log.info("one-time Telegram send", { name, ...out });
+  await countRun(ctx, "telegram", { ...out, held });
+  return out;
+}
+
 /** Every chat whose month DOL's queue has now reached: its one message, then the follow ends, as the email is one email. */
 export const sendForQueue = internalAction({
   args: {
@@ -474,40 +518,21 @@ export const sendForQueue = internalAction({
     if (!TELEGRAM_ON || !QUEUE_CHANNELS_ON) return out;
     const rows = await ctx.runQuery(internal.telegramAlerts.queueFollows, { queue: a.queue, frontier: a.frontier });
     if (rows.length === 0) return out;
-    const token = await tokenReady(ctx, "telegramSend.sendForQueue");
-    if (!token) return out;
-    const run = new Run(ctx, token, "telegramSend.sendForQueue.delivery");
-    let held = 0;
-    for (const row of rows) {
-      if (out.sent >= TELEGRAM_SEND_CAP || run.flooded) {
-        held = 1;
-        break;
-      }
-      const claim = await ctx.runMutation(internal.telegramAlerts.claimQueue, { id: row.id });
-      if (claim.spent) {
-        log.error("the day's Telegram messages are spent; queue alerts wait for the next run", out);
-        held = 1;
-        break;
-      }
-      if (!claim.send) continue;
-      const outcome = await run.send(
-        row.chatId,
-        queueMessage({ queue: a.queue, frontier: a.frontier, filingMonth: row.filingMonth, asOf: a.asOf, source: a.source ?? "dol" }),
-      );
-      if (outcome.outcome === "sent") {
-        out.sent++;
-        // The one message went: the follow is done.
-        await ctx.runMutation(internal.telegramAlerts.delivered, { id: row.id, close: true }).catch(() => undefined);
-      } else if (outcome.outcome === "gone") {
-        out.closed++;
-      } else {
-        out.failed++;
-        await ctx.runMutation(internal.telegramAlerts.unclaimQueue, { id: row.id, count: counts5(outcome) });
-      }
-    }
-    log.info("queue Telegram send", out);
-    await countRun(ctx, "telegram", { ...out, held });
-    return out;
+    return await sendOneTime(ctx, "telegramSend.sendForQueue", rows, (row) =>
+      queueMessage({ queue: a.queue, frontier: a.frontier, filingMonth: row.filingMonth, asOf: a.asOf, source: a.source ?? "dol" }),
+    );
+  },
+});
+
+/** Every chat whose form and filing month USCIS has now reached, by our sample: its one message, then the follow ends. */
+export const sendForMonth = internalAction({
+  args: { form: v.string() },
+  returns: counts,
+  handler: async (ctx, a): Promise<Counts> => {
+    if (!TELEGRAM_ON || !telegramMonthOpen()) return { sent: 0, closed: 0, failed: 0 };
+    const { reached, asOf, rows } = await ctx.runQuery(internal.telegramAlerts.monthFollows, { form: a.form });
+    if (reached === null || rows.length === 0) return { sent: 0, closed: 0, failed: 0 };
+    return await sendOneTime(ctx, "telegramSend.sendForMonth", rows, (row) => monthMessage({ form: a.form, filingMonth: row.filingMonth, reached, asOf }));
   },
 });
 
