@@ -15,6 +15,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { officeMove, sinceFirst, type OfficeLine, type OfficeTimes } from "@/lib/postedOffices";
 import type { PostedFaq, PostedSubject } from "@/lib/postedTimePage";
+import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
 import { PROCESSING_TIMES_SOURCE_URL } from "@/lib/processing-times/i140ProcessingTimes";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { POSTED_PROJECT } from "@/lib/uscisPosted";
@@ -154,6 +155,8 @@ export function PostedTimePage({ path, name, subject, times, lead, faqs, figures
           </>
         ) : null}
       </FigureRow>{" "}
+      {/* Beside the figure it watches: an email when USCIS posts a different one (convex/postedAlerts.ts). */}
+      <PostedFollowForm form={subject.posted.form} source={path.slice(1)} className="mt-5 max-w-3xl border-2 border-border bg-card p-5" />{" "}
 
       {times ? (
         <PageSection
