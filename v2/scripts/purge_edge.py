@@ -60,6 +60,8 @@ def read_env(path: pathlib.Path) -> dict[str, str]:
 
 
 Opener = Callable[[urllib.request.Request], dict]
+#: Cloudflare's free plan allows 5 purges a minute, so a long list meets a refusal or two on its way.
+TRIES = 3
 
 
 def _post(req: urllib.request.Request) -> dict:
@@ -68,12 +70,12 @@ def _post(req: urllib.request.Request) -> dict:
 
 
 def purge(tags: list[str], token: str, zone: str, post: Opener = _post, pause: float = 10.0) -> tuple[int, int]:
-    """Purge `tags` in requests of TAGS_PER_REQUEST, each tried twice. Returns (requests sent, requests refused)."""
+    """Purge `tags` in requests of TAGS_PER_REQUEST, each tried up to TRIES times. Returns (requests sent, requests refused)."""
     sent = refused = 0
     for i in range(0, len(tags), TAGS_PER_REQUEST):
         body = json.dumps({"tags": tags[i:i + TAGS_PER_REQUEST]}).encode()
         ok = False
-        for attempt in range(2):
+        for attempt in range(TRIES):
             req = urllib.request.Request(
                 f"https://api.cloudflare.com/client/v4/zones/{zone}/purge_cache", data=body, method="POST",
                 headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json", "User-Agent": UA})
@@ -83,7 +85,7 @@ def purge(tags: list[str], token: str, zone: str, post: Opener = _post, pause: f
                 ok = False
             if ok:
                 break
-            if attempt == 0:
+            if attempt < TRIES - 1:
                 time.sleep(pause)  # Cloudflare's free plan allows 5 purges a minute
         sent += 1
         refused += 0 if ok else 1

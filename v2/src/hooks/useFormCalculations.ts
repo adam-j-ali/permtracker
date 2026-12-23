@@ -67,6 +67,7 @@ export function calculateAutoStatus(formData: Partial<CaseFormData>): AutoStatus
     i140ApprovalDate: formData.i140ApprovalDate,
     i140DenialDate: formData.i140DenialDate,
     i140FilingDate: formData.i140FilingDate,
+    i140ReceiptDate: formData.i140ReceiptDate,
     // ETA 9089 dates
     eta9089CertificationDate: formData.eta9089CertificationDate,
     eta9089FilingDate: formData.eta9089FilingDate,

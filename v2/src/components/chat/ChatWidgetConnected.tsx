@@ -44,6 +44,8 @@ export function ChatWidgetConnected() {
   const [actionModeLoading, setActionModeLoading] = useState(false);
   const { isSigningOut } = useAuthContext();
 
+  const side = useOnboardingOptional()?.side ?? null;
+
   // Get current page context for AI awareness
   const pageContext = usePageContext();
 
@@ -99,6 +101,7 @@ export function ChatWidgetConnected() {
     stop,
     retry,
     continueReply,
+    ask,
   } = useChatWithPersistence({
     actionMode: actionMode,
     pageContext: pageContext,
@@ -211,6 +214,8 @@ export function ChatWidgetConnected() {
     <>
       <ChatWidget
         consent={chatConsent && !chatConsent.accepted ? { onAccept: () => acceptAiChat({}) } : undefined}
+        side={side}
+        onAsk={ask}
         messages={messages}
         input={input}
         onInputChange={setInput}

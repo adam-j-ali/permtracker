@@ -17,6 +17,7 @@ import type { DisplayMessage } from '@/hooks/useChatWithPersistence';
 import { chatErrorText, cutShortNotice } from '@/lib/ai/limits';
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ChatConsentCard } from './ChatConsentCard';
+import { ChatStart } from './ChatStart';
 
 /**
  * Props for the ChatPanel component
@@ -73,8 +74,12 @@ interface ChatPanelProps {
     summary: string;
     facts?: string | null;
   };
-  /** The saved conversation is still loading: say so instead of "Start a conversation" (owner, Nov 2 2026). */
+  /** The saved conversation is still loading: say so instead of the empty chat's questions. */
   historyLoading?: boolean;
+  /** Which side the account is on, for the questions an empty chat offers. */
+  side?: 'waiting' | 'managing' | null;
+  /** Send one of those questions. */
+  onAsk?: (question: string) => void;
   /** Set until the person agrees to the chat's AI providers' terms: the card replaces the message box. */
   consent?: { onAccept: () => Promise<unknown> };
 }
@@ -204,6 +209,8 @@ export function ChatPanel({
   onDenyConfirmation,
   summaryMetadata,
   historyLoading = false,
+  side = null,
+  onAsk,
   consent,
 }: ChatPanelProps) {
   const { scrollRef, contentRef, onScroll, showJump, stick, jump, toBottom } = useStickToBottom();
@@ -372,13 +379,7 @@ export function ChatPanel({
               Loading your conversation…
             </div>
           ) : messages.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center text-muted-foreground">
-              <ChatTextIcon className="h-12 w-12 mb-4 opacity-30" />
-              <p className="text-sm">Start a conversation</p>{" "}
-              <p className="text-sm mt-1">
-                Ask about PERM process, deadlines, or the app
-              </p>
-            </div>
+            <ChatStart side={side} onAsk={consent ? undefined : onAsk} />
           ) : (
             <div className="space-y-4" aria-live="polite" aria-busy={isProcessing}>
               {firstShown > 0 && (

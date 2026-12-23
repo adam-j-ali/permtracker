@@ -44,6 +44,8 @@ interface ChatWidgetProps {
   historyLoading?: boolean;
   /** Set until the person agrees to the chat's AI providers' terms (ChatConsentCard). */
   consent?: { onAccept: () => Promise<unknown> };
+  side?: 'waiting' | 'managing' | null;
+  onAsk?: (question: string) => void;
   /** Summary metadata for the compaction divider (passed through to ChatPanel) */
   summaryMetadata?: {
     messageCountAtSummary: number;
@@ -74,6 +76,8 @@ export function ChatWidget({
   summaryMetadata,
   historyLoading = false,
   consent,
+  side,
+  onAsk,
 }: ChatWidgetProps) {
   const [isOpen, setIsOpen] = useState(false);
   // Focus goes back to the bubble when the panel closes (the bubble is
@@ -156,6 +160,8 @@ export function ChatWidget({
             summaryMetadata={summaryMetadata}
             historyLoading={historyLoading}
             consent={consent}
+            side={side}
+            onAsk={onAsk}
           />
         )}
       </AnimatePresence>

@@ -45,15 +45,14 @@ export function I130Moved({ move }: { move: I130Move }) {
         The office decides it, with or without an interview. USCIS posts no time for the step after a move, so your office&apos;s own pace is the closest guide: how many it decides in a quarter, against how many it has waiting.
       </p>{" "}
       <p className="mt-2 text-base leading-relaxed">
-        It can wait there because{" "}
         <a href="https://www.uscis.gov/about-us/find-a-uscis-office/field-offices" target="_blank" rel="noopener noreferrer" className="link">
-          field offices hold the interviews
+          Field offices hold the interviews
         </a>
-        , and USCIS keeps{" "}
+        . When the relative is in the U.S. and can apply for the green card here,{" "}
         <a href="https://www.uscis.gov/i-130" target="_blank" rel="noopener noreferrer" className="link">
-          {keepWhole("an I-130 for green card filing inside the U.S.")}
+          {keepWhole("USCIS generally keeps the approved I-130")}
         </a>{" "}
-        with that application.
+        for that application.
       </p>{" "}
       <p className="mt-2 text-base leading-relaxed">
         If USCIS asks for more evidence, send it the way the notice says, all at once and with the request, under{" "}

@@ -90,11 +90,11 @@ def main() -> int:
 
     cf = Cloudflare([{"success": False}])
     code, _ = run(answer, env, cf)
-    check("a refusal is tried once more before it counts", code == 0 and len(cf.bodies) == 2, f"{code} {len(cf.bodies)}")
+    check("a refusal is tried again before it counts", code == 0 and len(cf.bodies) == 2, f"{code} {len(cf.bodies)}")
 
-    cf = Cloudflare([{"success": False}, OSError("down")])
+    cf = Cloudflare([{"success": False}, OSError("down"), {"success": False}])
     code, out = run(answer, env, cf)
-    check("a purge refused twice ends red and says so", code == 1 and "1 refused" in out, f"{code} {out}")
+    check("a purge refused three times ends red and says so", code == 1 and "1 refused" in out, f"{code} {out}")
 
     cf = Cloudflare()
     code, out = run(answer, None, cf)

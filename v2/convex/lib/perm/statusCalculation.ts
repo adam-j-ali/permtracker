@@ -51,7 +51,8 @@ export interface StatusCalculationInput extends GreenCardFields, AuditFacts {
   rfeEntries?: Array<{ form?: string; receivedDate?: string; responseSubmittedDate?: string }>;
 
   // An asylum case's I-589 (greenCard.ts ASYLUM_TEXT_FIELDS).
-  i589FilingDate?: string;
+  i589FilingDate?: string | null;
+  i589ReceiptNumber?: string | null;
 
   // A TPS case's I-821 (greenCard.ts TPS_TEXT_FIELDS).
   i821ReceiptNumber?: string | null;
@@ -106,6 +107,7 @@ export interface StatusCalculationInput extends GreenCardFields, AuditFacts {
   i140ApprovalDate?: string | null;
   i140DenialDate?: string | null;
   i140FilingDate?: string | null;
+  i140ReceiptDate?: string | null;
 
   // ETA 9089 dates
   eta9089CertificationDate?: string | null;
@@ -214,7 +216,7 @@ export interface WaitingPeriod {
 
 /**
  * The 30-day waiting period after the last recruitment step (20 CFR 656.17(e)), while it runs: complete recruitment,
- * no ETA 9089 filed and the filing day still ahead. Null before recruitment is complete, from the day filing opens, and
+ * no ETA 9089 filed (stepsBegun) and the filing day still ahead. Null before recruitment is complete, from the day filing opens, and
  * once the ETA 9089 is filed. Today is an Eastern day unless given.
  *
  * @example
@@ -225,7 +227,7 @@ export function getWaitingPeriod(
   input: StatusCalculationInput,
   todayISO: string = getTodayInTimezone(DEFAULT_USER_TIMEZONE),
 ): WaitingPeriod | null {
-  if (input.eta9089FilingDate) return null;
+  if (stepsBegun(input).eta9089) return null;
   const opensOn = filingOpensOn(input);
   if (!opensOn) return null;
   const daysLeft = daysBetweenOrNull(todayISO, opensOn);
@@ -286,20 +288,21 @@ const held = (v: string | null | undefined): boolean => typeof v === 'string' &&
 export type StepsBegunInput = Pick<
   StatusCalculationInput,
   | 'caseNumber' | 'eta9089CaseNumber' | 'pwdCaseNumber' | 'i130ReceiptNumber' | 'i140ReceiptNumber' | 'i485ReceiptNumber' | 'i485jReceiptNumber'
-  | 'eadReceiptNumber' | 'apReceiptNumber' | 'pwdFilingDate' | 'eta9089FilingDate' | 'i130FilingDate' | 'i130ReceiptDate' | 'i140FilingDate'
+  | 'eadReceiptNumber' | 'apReceiptNumber' | 'pwdFilingDate' | 'eta9089FilingDate' | 'eta9089CertificationDate' | 'eta9089DenialDate'
+  | 'i130FilingDate' | 'i130ReceiptDate' | 'i140FilingDate' | 'i140ReceiptDate' | 'i140ApprovalDate' | 'i140DenialDate'
 >;
 
 /**
- * Which filings have been made, by the filing's day or by the number the agency gave it. The stage below and the next
+ * Which filings have been made, by the filing's day, the agency's answer to it, or the number the agency gave it. The stage below and the next
  * step a case page names (next-up-section.utils.ts) both read this, so a pending case is never told to file it again.
  * `i485` is its numbers alone: its dates are greenCard.ts's (hasGreenCardDates, greenCardPathOf).
  */
 export function stepsBegun(c: StepsBegunInput): { pwd: boolean; eta9089: boolean; i130: boolean; i140: boolean; i485: boolean } {
   return {
     pwd: !!c.pwdFilingDate || held(c.pwdCaseNumber) || holdsWageRequest(c),
-    eta9089: !!c.eta9089FilingDate || holdsPermNumber(c),
+    eta9089: !!c.eta9089FilingDate || !!c.eta9089CertificationDate || !!c.eta9089DenialDate || holdsPermNumber(c),
     i130: !!c.i130FilingDate || !!c.i130ReceiptDate || held(c.i130ReceiptNumber),
-    i140: !!c.i140FilingDate || held(c.i140ReceiptNumber),
+    i140: !!c.i140FilingDate || !!c.i140ReceiptDate || !!c.i140ApprovalDate || !!c.i140DenialDate || held(c.i140ReceiptNumber),
     // Its Supplement J, or the work permit or travel document filed with it, says the I-485 is in too.
     i485: held(c.i485ReceiptNumber) || held(c.i485jReceiptNumber) || held(c.eadReceiptNumber) || held(c.apReceiptNumber),
   };
@@ -406,7 +409,7 @@ function calculateAsylumStatus(input: StatusCalculationInput): AutoStatusResult 
   if (openI485Rfe(input)) return ANSWERING_I485_RFE;
   const greenCard = greenCardStage(input);
   if (greenCard) return greenCard;
-  return { caseStatus: 'i485', progressStatus: input.i589FilingDate ? 'filed' : 'working' };
+  return { caseStatus: 'i485', progressStatus: input.i589FilingDate || held(input.i589ReceiptNumber) ? 'filed' : 'working' };
 }
 
 /**

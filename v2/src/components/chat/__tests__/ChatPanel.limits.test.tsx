@@ -124,11 +124,21 @@ describe('ChatPanel as a dialog', () => {
     expect(onActionModeChange).not.toHaveBeenCalled();
   });
 
-  it('says the saved conversation is loading, not "Start a conversation"', () => {
+  it('says the saved conversation is loading, not the empty chat\'s questions', () => {
     const { rerender } = render(<ChatPanel {...base} status="ready" messages={[]} historyLoading />);
     expect(screen.getByText('Loading your conversation…')).toBeInTheDocument();
-    expect(screen.queryByText('Start a conversation')).not.toBeInTheDocument();
+    expect(screen.queryByText('What do you want to know?')).not.toBeInTheDocument();
     rerender(<ChatPanel {...base} status="ready" messages={[]} />);
-    expect(screen.getByText('Start a conversation')).toBeInTheDocument();
+    expect(screen.getByText('What do you want to know?')).toBeInTheDocument();
+  });
+
+  it('offers questions for the account\'s side, and none before the person agrees to the chat', () => {
+    const onAsk = vi.fn();
+    const { rerender } = render(<ChatPanel {...base} status="ready" messages={[]} side="managing" onAsk={onAsk} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Which deadlines come next?' }));
+    expect(onAsk).toHaveBeenCalledWith('Which deadlines come next?');
+    rerender(<ChatPanel {...base} status="ready" messages={[]} side="managing" onAsk={onAsk} consent={{ onAccept: async () => undefined }} />);
+    expect(screen.queryByRole('button', { name: 'Which deadlines come next?' })).not.toBeInTheDocument();
+    expect(screen.getByText('What it can read')).toBeInTheDocument();
   });
 });
