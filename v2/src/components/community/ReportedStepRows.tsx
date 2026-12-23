@@ -45,8 +45,9 @@ export function ReportedStepRows({ rows, name, all }: {
           { key: "kind", label: "Category", className: TH, keys: rows.map((r) => kindOf(r) || null), fold: true },
           { key: "place", label: "Office or consulate", className: TH, keys: rows.map((r) => r.place), fold: true },
         ]}
-        rows={rows.map((r) => (
-          <tr key={r.id} className="border-b border-border">
+        rows={rows.map((r, i) => (
+          // Its place in the list: a report's own id names the post it came from, so it never leaves the server.
+          <tr key={i} className="border-b border-border">
             <th scope="row" className={`${TD} text-left font-semibold max-sm:w-full max-sm:whitespace-normal max-sm:align-top`}>
               {keepWhole(r.step)}{" "}
               <FoldedFigures
