@@ -752,7 +752,7 @@ export async function WaitSection() {
           {snapshot.pwdPermBacklog.length > 0 ? (
             <div className="mt-10">
               <h3 className="font-heading text-xl font-bold">
-                Prevailing wage requests still pending
+                Prevailing wage determination processing: requests still pending
               </h3>{" "}
               <p className="mt-2 max-w-2xl text-muted-foreground">
                 Requests DOL hasn&apos;t decided yet, by the month it received
