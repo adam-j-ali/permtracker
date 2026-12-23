@@ -58,7 +58,7 @@ function RankedRows({
           <li data-tip={`${plainText(it.label)}\n${formatInt(it.n)} ${it.n === 1 ? "case" : "cases"}\n#${from + i + 1} of ${of} shown`}>
             <span className="flex items-baseline justify-between gap-3">
               {/* The name is one clipped line, link or plain text: the clip is on the child, so a link's tap box isn't cut. */}
-              <span className="min-w-0 text-sm font-bold [&>*]:block [&>*]:truncate">
+              <span className="min-w-0 text-sm font-bold [&>*]:block [&>*]:truncate max-sm:[&>*]:break-words max-sm:[&>*]:whitespace-normal">
                 {typeof it.label === "string" ? <span>{keepWhole(it.label)}</span> : it.label}
               </span>{" "}
               <span className="shrink-0 font-mono text-sm tabular-nums text-muted-foreground">{formatInt(it.n)}</span>
