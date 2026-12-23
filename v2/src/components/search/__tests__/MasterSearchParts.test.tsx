@@ -160,12 +160,13 @@ describe("FilterPanel", () => {
     const onChange = vi.fn();
     const facets = { state: [{ value: "CA", n: 900 }, { value: "TX", n: 400 }, { value: "NY", n: 300 }] };
     const { rerender } = render(<FilterPanel query={EMPTY_QUERY} onChange={onChange} facets={facets} onNeed={vi.fn()} idPrefix="t" />);
-    fireEvent.click(screen.getByRole("checkbox", { name: /Texas/ }));
+    // A reported I-140's service center is a Texas of its own: the state is the one with its count.
+    fireEvent.click(screen.getByRole("checkbox", { name: /Texas.*400/ }));
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ states: ["TX"], page: 1 }));
     rerender(<FilterPanel query={{ ...EMPTY_QUERY, states: ["TX"] }} onChange={onChange} facets={facets} onNeed={vi.fn()} idPrefix="t" />);
     fireEvent.click(screen.getByRole("checkbox", { name: /California/ }));
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ states: ["TX", "CA"] }));
-    const names = screen.getAllByRole("checkbox").map((b) => b.closest("label")?.textContent ?? "").filter((t) => /California|Texas|New York/.test(t));
+    const names = screen.getAllByRole("checkbox").map((b) => b.closest("label")?.textContent ?? "").filter((t) => /(California|Texas|New York).*\d/.test(t));
     expect(names.map((t) => t.replace(/[\d,]+$/, "").trim())).toEqual(["California", "Texas", "New York"]);
     // A picked state this search counts none of still shows, first, so it can be taken off.
     rerender(<FilterPanel query={{ ...EMPTY_QUERY, states: ["WY"] }} onChange={onChange} facets={facets} onNeed={vi.fn()} idPrefix="t" />);
