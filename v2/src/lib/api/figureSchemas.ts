@@ -1068,7 +1068,7 @@ const step = z
   .looseObject({
     id: z.string().describe("The step's id, e.g. perm-decision."),
     label: z.string().describe("The step in words."),
-    stage: z.string().describe("Its stage: h1b, pwd, perm, i140, i485 or consular."),
+    stage: z.string().describe("Its stage: h1b, pwd, perm, i140, i485 or consular; side for a filing beside the case."),
     verified: z.boolean().describe("True when the figure counts only timelines PERM Tracker checked."),
     cases: count("Cases behind the figure, in its window."),
     windowDays: z.number().int().nullable().describe("The days this figure covers: 183 or 365, or the time frame asked for. Null when even a year holds too few cases."),
@@ -1181,6 +1181,10 @@ export const TimelinesSchema = z
     asOf: day("The day the figures were worked out"),
     cases: count("Reported cases behind the figures, each person once. Null with view=places, where each row has its own.").nullable(),
     steps: z.array(step).describe("Each step with enough cases for a figure."),
+    beside: z
+      .array(step)
+      .optional()
+      .describe("All only: filings outside the employer's road, worked out the same way: OPT and STEM OPT work permits, H-4 papers, I-539s and evidence requests among them."),
     places: z
       .array(
         z

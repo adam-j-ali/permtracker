@@ -11,6 +11,11 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.20.0",
+    date: "2026-12-23",
+    changes: ["/timelines gains beside, the filings outside the employer's road that people reported: OPT and STEM OPT work permits, H-4 papers, I-539s and evidence requests. Assistants have the same in get_timelines."],
+  },
+  {
     version: "1.19.0",
     date: "2026-12-23",
     changes: ["/consulates gains entryProclamation, the countries whose nationals the entry proclamation restricts and the day the list was checked, and seventyFiveCountries, the immigrant visas issued each month to nationals of the 75 countries State refused from January 2026, beside everyone else."],
