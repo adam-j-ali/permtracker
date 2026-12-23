@@ -549,7 +549,8 @@ export default function NotificationPreferencesSection({
           />
 
           <WarningBanner visible={!emailEnabled}>
-            All email notifications are turned off
+            Emails about your cases are off. Sign-in codes still come, and the alerts you set up on the site&apos;s pages have
+            their own switches.
           </WarningBanner>
 
           <div className="space-y-4 pt-2">
