@@ -13,6 +13,10 @@ describe("splitShareLine", () => {
       words: "IOE09360, I-485: 12,091 cases. 47% approved.",
       path: "/uscis-receipt-blocks/IOE09360#i-485",
     });
+    expect(splitShareLine("A DOL H-1B LCA: Certified, decided July 9, 2026. https://permtracker.app/lca-cases")).toEqual({
+      words: "A DOL H-1B LCA: Certified, decided July 9, 2026.",
+      path: "/lca-cases",
+    });
   });
 
   it("leaves a line with no address of ours whole", () => {
