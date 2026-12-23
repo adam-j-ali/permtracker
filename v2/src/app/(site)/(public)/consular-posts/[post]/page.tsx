@@ -38,6 +38,7 @@ import { BehindByUpdate } from "@/components/consular/BehindByUpdate";
 import { PostVisasByMonth, type PostMonth } from "@/components/consular/PostVisasByMonth";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import ShareButtons from "@/components/content/ShareButtons";
+import { Neighbours } from "@/components/content/Neighbours";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { CrumbData } from "@/components/seo/CrumbData";
@@ -516,6 +517,12 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
         className="mt-12 border-t-2 border-border pt-10"
       />
 
+      <Neighbours
+        label="The consulates before and after this one"
+        list={index.posts.map((p) => ({ href: `/consular-posts/${p.slug}`, name: p.name }))}
+        href={path}
+        className="mt-10"
+      />
       <ToolPageFooter
         currentHref={path}
         reading={[
