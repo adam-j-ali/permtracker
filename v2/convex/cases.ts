@@ -2148,7 +2148,7 @@ export const bulkUpdateStatus = mutation({
     let unchangedCount = 0;
     const errors: string[] = [];
     const successfulCaseIds: Id<"cases">[] = [];
-    const results: { id: Id<"cases">; caseStatus: string; progressStatus: string }[] = [];
+    const results: { id: Id<"cases">; caseStatus: string; progressStatus: string; petitionForm: string }[] = [];
 
     for (const id of args.ids) {
       try {
@@ -2247,7 +2247,7 @@ export const bulkUpdateStatus = mutation({
 
         successCount++;
         successfulCaseIds.push(id);
-        results.push({ id, ...newStatus });
+        results.push({ id, ...newStatus, petitionForm: petitionFormOf(oldDoc) });
       } catch (error) {
         failedCount++;
         errors.push(`Case ${id}: ${error instanceof Error ? error.message : "Unknown error"}`);

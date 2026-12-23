@@ -215,6 +215,24 @@ describe('prepareUpdateCase: the stage follows the dates', () => {
     expect(fetchMutation).not.toHaveBeenCalled();
   });
 
+  it("names an EB-5 petition by its own form, the category the change sets included", async () => {
+    let current: Record<string, unknown> = { ebCategory: 'EB-5' };
+    fetchQuery.mockImplementation(async (fn: unknown) => {
+      if (is(fn, api.cases.get)) return { ...caseDoc(), caseStatus: 'i140', progressStatus: 'working', ...current };
+      if (is(fn, api.cases.previewUpdate)) return { valid: true, errors: [], caseStatus: 'i140', progressStatus: 'filed', stageFollowsDates: true };
+      throw new Error('unexpected query');
+    });
+    const stage = async (p: Record<string, unknown>) => {
+      const out = await prepareUpdateCase(params(p), 't');
+      if (out.kind !== 'plan') throw new Error('expected a plan');
+      return out.changes.find((x) => x.startsWith('Stage: '));
+    };
+    expect(await stage({ i140FilingDate: '2026-10-09' })).toMatch(/^Stage: I-526.* to I-526, filed$/);
+    expect(await stage({ i140FilingDate: '2026-10-09', ebCategory: 'EB-4' })).toMatch(/^Stage: I-526.* to I-360, filed$/);
+    current = {};
+    expect(await stage({ i140FilingDate: '2026-10-09', ebCategory: 'EB-5' })).toMatch(/^Stage: I-140.* to I-526, filed$/);
+  });
+
   it('plans the change when the date gives the stage asked for', async () => {
     fetchQuery.mockImplementation(async (fn: unknown) => {
       if (is(fn, api.cases.get)) return caseDoc();
