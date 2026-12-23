@@ -328,7 +328,7 @@ export default async function MethodologyPage() {
                 text: row.value,
                 tone: row.source.startsWith("DOL") ? ("ink" as const) : ("primary" as const),
               }))}
-            label="Average PERM processing time, as six sources reported it on 2026-08-24"
+            label="Average PERM processing time, as six sources reported it on August 24, 2026"
           />
         </div>
         <MoreText gist={"Four choices explain nearly every difference between tools' numbers."} className="mt-4">
