@@ -526,4 +526,32 @@ describe("the work per cell", () => {
     expect(JSON.stringify(twice)).not.toContain("Jane Q Example");
     expect(JSON.stringify(twice)).not.toContain("Example Law Group");
   });
+
+  it("answers every spelling the same from memory as worked out fresh, in any order and past the memory's limit", () => {
+    const spellings = entries
+      .flatMap((e) => [e.name, ...e.names, ...e.slugs])
+      .flatMap((s) => [s, s.toUpperCase(), s.toLowerCase(), `The ${s}`, `${s} & Co.`, s.replace(/e/g, "\u00e9"), ` ${s} `, `Note about ${s} for the record`]);
+    const texts = [...spellings, "Ordinary Employer Inc", "Plain Firm LLP", "Software Engineer", "law", "jane", ""];
+    const columns = ["employer_name", "employer_slug", "attorney_name", "attorney_slug", "job_title", "name", "slug"];
+    const sql = `SELECT ${columns.join(", ")} FROM perm_cases WHERE state = ?`;
+    const one = (masker: typeof m, column: string, text: string) => {
+      const { ctx } = masker.prepare(sql, ["CA"]);
+      return masker.mask([{ [column]: text }], ctx);
+    };
+    const fresh = new Map(columns.flatMap((c) => texts.map((x) => [`${c}|${x}`, one(makeMasker(entries), c, x)] as const)));
+    const warm = makeMasker(entries);
+    const pass = (cols: string[], list: string[]) => {
+      for (const c of cols) for (const x of list) expect(one(warm, c, x), `${c}: ${x}`).toEqual(fresh.get(`${c}|${x}`));
+    };
+    pass(columns, texts);
+    pass([...columns].reverse(), [...texts].reverse());
+    // Past its limit the memory starts over; nothing it forgot is printed.
+    const { ctx } = warm.prepare(sql, ["CA"]);
+    warm.mask(Array.from({ length: 20_001 }, (_, i) => ({ employer_name: `Filler Employer ${i}` })), ctx);
+    pass(columns, texts);
+    // And the comparison means something: both kinds are masked in their own column.
+    expect(JSON.stringify(fresh.get(`employer_name|${JANE.name}`))).not.toContain(JANE.name);
+    expect(JSON.stringify(fresh.get(`attorney_name|${FIRM.name}`))).not.toContain(FIRM.name);
+    expect(fresh.get("employer_name|Ordinary Employer Inc")).toEqual([{ employer_name: "Ordinary Employer Inc" }]);
+  });
 });

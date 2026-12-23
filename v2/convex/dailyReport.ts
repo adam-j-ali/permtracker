@@ -18,7 +18,7 @@ import { v } from "convex/values";
 
 import { DailyReport as DailyReportEmail } from "../src/emails/DailyReport";
 import { internal } from "./_generated/api";
-import { internalAction, internalMutation, internalQuery, query } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery, query, type QueryCtx } from "./_generated/server";
 import { getSecurityAlertEmail, requireAdmin } from "./lib/admin";
 import { sendOwnerMail } from "./lib/ownerMail";
 import {
@@ -31,6 +31,7 @@ import {
   reportSubject,
   reportText,
   worstStatus,
+  type ReceiptLag,
 } from "./lib/dailyReportCompose";
 import { getResend } from "./lib/email";
 import { channelOf } from "./lib/alertRoutes";
@@ -45,6 +46,7 @@ import { heldSummary } from "./inboundFilter";
 import { keyCounts } from "./lib/apiKeyStats";
 import { readResetCounts } from "./lib/authOutcomes";
 import { nameSourcesIn, sourceNames } from "./lib/sourceNames";
+import { receiptRow } from "./lib/uscisWatchStore";
 import { webhookHealth } from "./webhookDelivery";
 
 const log = loggers.email;
@@ -66,6 +68,28 @@ const HISTORY_DAYS = 14;
 interface Sub {
   confirmedAt?: number;
   unsubscribedAt?: number;
+}
+
+/**
+ * How long after the checker read a receipt's change its email went, over the last seven days: null with none sent. A
+ * receipt that moved again since its email is left out, its first reading's time being gone.
+ */
+async function receiptLag(ctx: QueryCtx, now: number): Promise<ReceiptLag | null> {
+  const lags: number[] = [];
+  for (const w of await ctx.db.query("uscisWatches").take(TABLE_READ)) {
+    if (w.lastAlertedAt === undefined || w.lastAlertedAt < now - 7 * MS_PER_DAY) continue;
+    const held = await receiptRow(ctx, w.receipt);
+    if (held?.changedAt === undefined || held.status !== w.lastAlertedStatus || held.changedAt > w.lastAlertedAt) continue;
+    lags.push(w.lastAlertedAt - held.changedAt);
+  }
+  if (lags.length === 0) return null;
+  lags.sort((a, b) => a - b);
+  const mid = lags.length >> 1;
+  return {
+    alerts: lags.length,
+    medianMs: lags.length % 2 === 1 ? lags[mid]! : (lags[mid - 1]! + lags[mid]!) / 2,
+    longestMs: lags[lags.length - 1]!,
+  };
 }
 
 /** Everything Convex knows about the last 24 hours, as counts only. */
@@ -128,6 +152,7 @@ export const facts = internalQuery({
       blockDayAt: newestDay?.createdAt ?? null,
       receiptResultsAt: receiptMeta?.lastResultsAt ?? null,
       receiptsWatched: receiptMeta?.receipts ?? 0,
+      receiptLag: await receiptLag(ctx, now),
       passes: (await ctx.db.query("newsPasses").take(10)).map((r) => ({ pass: r.pass, askedAt: r.askedAt, ranAt: r.ranAt ?? null })),
     };
     // Browser notifications and Telegram messages since yesterday (convex/channelSends.ts): counts only.

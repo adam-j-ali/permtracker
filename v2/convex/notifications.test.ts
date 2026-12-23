@@ -545,6 +545,33 @@ describe("Notifications", () => {
         expect(notification).toBeNull();
       });
 
+      it("leaves none of its words in the change log, which nothing deletes while the account is open", async () => {
+        const t = createTestContext();
+        const { ctx: user, userId } = await createAuthenticatedContext(t, "User 1");
+        const notificationId = await user.run(async (ctx) =>
+          ctx.db.insert("notifications", {
+            userId,
+            type: "status_change",
+            title: "Mom's case was approved",
+            message: "Acme Corp moved to approved",
+            priority: "normal",
+            isRead: true,
+            emailSent: false,
+            createdAt: 5,
+            updatedAt: 5,
+          }),
+        );
+        await user.mutation(api.notifications.deleteNotification, { notificationId });
+        await finishScheduledFunctions(t);
+        const logged = await t.run(async (ctx) =>
+          (await ctx.db.query("auditLogs").collect()).filter((r) => r.tableName === "notifications"),
+        );
+        expect(logged).toHaveLength(1);
+        expect(logged[0]).toMatchObject({ userId, action: "delete", documentId: notificationId });
+        expect(logged[0]!.changes!.map((c) => c.field).sort()).toEqual(["createdAt", "isRead", "type"]);
+        expect(JSON.stringify(logged)).not.toMatch(/Mom|Acme/);
+      });
+
       it("fails for non-owned", async () => {
         const t = createTestContext();
         const { ctx: userA, userId: userAId } = await createAuthenticatedContext(t, "User A");

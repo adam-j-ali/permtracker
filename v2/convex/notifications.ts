@@ -425,8 +425,13 @@ export const deleteNotification = mutation({
       throw new Error("Access denied: you do not own this notification");
     }
 
-    // Audit: notification deletion
-    await logDelete(ctx, "notifications", notificationId, notification as Record<string, unknown>);
+    // The change log is kept while the account is open, so it gets the fact of the deletion and never the words: a
+    // notification's title and message name the case and the person.
+    await logDelete(ctx, "notifications", notificationId, {
+      type: notification.type,
+      isRead: notification.isRead,
+      createdAt: notification.createdAt,
+    });
 
     // Actually delete from database (no soft delete for notifications)
     await ctx.db.delete(notificationId);

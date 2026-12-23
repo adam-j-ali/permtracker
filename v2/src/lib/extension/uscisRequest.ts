@@ -1,12 +1,13 @@
 /**
  * The body of POST /api/extension/uscis, read before anything else runs: a length cap, then JSON, then each field's
- * shape. Convex checks every field again (convex/lib/uscisAccountReads.ts); this only keeps a malformed or oversized
- * body from reaching it. The extension builds the same three shapes (extension/src/uscis/reading.ts).
+ * shape. A field outside the allowlist the browser scrubs with (src/lib/uscis/scrub.ts) refuses the whole request, so
+ * nothing the extension had no right to send is read, saved or logged. Convex checks every field again
+ * (convex/lib/uscisAccountReads.ts). The extension builds the same shapes (extension/src/uscis/reading.ts).
  */
 
 import type { AccountNotice } from "@/lib/uscis/accountNotices";
 import { easternDay, readAccountValue } from "@/lib/uscis/accountReader";
-import { caseBody } from "@/lib/uscis/scrub";
+import { caseBody, onlyAllowed } from "@/lib/uscis/scrub";
 import { officeCode } from "@/lib/uscisOffices";
 import { MAX_READS, USCIS_FORM, estimateDays, estimateStep, isNoticeTitle, type AccountEstimate } from "@convex/lib/uscisAccountReads";
 
@@ -57,9 +58,16 @@ export type Parsed = { ok: true; value: UscisRequest } | { ok: false; message: s
 const strOrNull = (v: unknown, max: number): string | null | undefined =>
   v === null || v === undefined ? null : typeof v === "string" && v.length <= max ? v : undefined;
 
+/** Whether an object holds only these fields. */
+const holdsOnly = (o: Record<string, unknown>, fields: readonly string[]): boolean => Object.keys(o).every((k) => fields.includes(k));
+
+/** The refusal's words name no field and no value: what arrived may be a person's detail. */
+const NOT_ALLOWED = "That held something the extension isn't allowed to send, so nothing was saved. Update the extension and try again.";
+
 function readOf(r: unknown): ReadBody | null {
   if (!r || typeof r !== "object" || Array.isArray(r)) return null;
   const o = r as Record<string, unknown>;
+  if (!holdsOnly(o, ["receipt", "form", "status", "receivedOn", "updates"])) return null;
   if (typeof o.receipt !== "string" || o.receipt.length > 20 || !Array.isArray(o.updates) || o.updates.length > MAX_UPDATES) return null;
   const form = strOrNull(o.form, 12);
   const status = strOrNull(o.status, 160);
@@ -69,6 +77,7 @@ function readOf(r: unknown): ReadBody | null {
   for (const u of o.updates) {
     if (!u || typeof u !== "object") return null;
     const x = u as Record<string, unknown>;
+    if (!holdsOnly(x, ["on", "code"])) return null;
     const code = strOrNull(x.code, 6);
     if (typeof x.on !== "string" || x.on.length > 10 || code === undefined) return null;
     updates.push({ on: x.on, code });
@@ -113,6 +122,7 @@ export function parseUscisRequest(text: string): Parsed {
       const o = x as Record<string, unknown>;
       // An older extension's address must still be one on the account's own site; it goes no further than this check.
       if (o.url !== undefined && (typeof o.url !== "string" || o.url.length > 2_000 || !o.url.startsWith("/") || o.url.startsWith("//"))) return bad;
+      if (!holdsOnly(o, ["url", "body"]) || !onlyAllowed(o.body)) return { ok: false, message: NOT_ALLOWED };
       items.push({ body: o.body });
     }
     return { ok: true, value: { do: "capture", items } };

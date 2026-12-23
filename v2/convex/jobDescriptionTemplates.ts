@@ -15,6 +15,7 @@
  */
 
 import { v, ConvexError } from "convex/values";
+import type { Doc } from "./_generated/dataModel";
 import { query, mutation } from "./_generated/server";
 import { getCurrentUserId, getCurrentUserIdOrNull, verifyOwnership } from "./lib/auth";
 import { logCreate, logUpdate, logDelete } from "./lib/audit";
@@ -257,6 +258,12 @@ export const update = mutation({
 });
 
 /**
+ * What the change log keeps of a deleted template: that it was one and how much it was used, never its name or text.
+ * The log is kept while the account is open, so words in it would outlive the deletion.
+ */
+const deletedFacts = (t: Doc<"jobDescriptionTemplates">) => ({ usageCount: t.usageCount, createdAt: t.createdAt });
+
+/**
  * Delete a job description template (soft delete).
  *
  * @throws {Error} If template not found or not owned
@@ -274,9 +281,6 @@ export const remove = mutation({
       throw new ConvexError("Template already deleted");
     }
 
-    // Capture old state for audit
-    const oldDoc = { ...template };
-
     // Soft delete
     const now = Date.now();
     await ctx.db.patch(args.id, {
@@ -285,7 +289,7 @@ export const remove = mutation({
     });
 
     // Audit log
-    await logDelete(ctx, "jobDescriptionTemplates", args.id, oldDoc);
+    await logDelete(ctx, "jobDescriptionTemplates", args.id, deletedFacts(template));
 
     return { success: true };
   },
@@ -327,7 +331,7 @@ export const hardDelete = mutation({
     }
 
     // Audit log before deletion
-    await logDelete(ctx, "jobDescriptionTemplates", args.id, template);
+    await logDelete(ctx, "jobDescriptionTemplates", args.id, deletedFacts(template));
 
     // Hard delete the template
     await ctx.db.delete(args.id);
