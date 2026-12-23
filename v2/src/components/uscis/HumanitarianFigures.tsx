@@ -1,3 +1,5 @@
+import { searchRows } from "@/lib/search/rowsHref";
+import { searchOn } from "@/lib/search/switch";
 import { BarRows } from "@/components/data/BarRows";
 import { barRow, cell, countWords } from "@/components/uscis/figurePoints";
 import { UscisFigurePart } from "@/components/uscis/UscisFigurePart";
@@ -39,7 +41,11 @@ export function PetitionsByYear({ family, data }: { family: HumanitarianFamily; 
       month: soFar ? data.report.quarterEnd.slice(0, 7) : `${f.period}-09`,
       cells: {},
     };
-    point.cells[f.measure] = cell(f);
+    // One row of the search holds this year's counts for the petition.
+    const href = searchOn()
+      ? searchRows("uscis-humanitarian", { petition: family, who: "all", fy: f.period, covers: f.span })
+      : undefined;
+    point.cells[f.measure] = { ...cell(f), href };
     years.set(f.period, point);
   }
   const points = [...years.values()].sort((a, b) => (a.key < b.key ? -1 : 1));
