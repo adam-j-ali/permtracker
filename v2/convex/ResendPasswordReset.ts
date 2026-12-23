@@ -1,14 +1,11 @@
 import { Email } from "@convex-dev/auth/providers/Email";
 import { ConvexError } from "convex/values";
-import { mailClient } from "./lib/realMail";
-import { render } from "react-email";
 import { generateSecureOTP } from "./lib/crypto";
 import { isEmailBlocked } from "./lib/emailBlocklist";
 import { chargeAuthMail, recordAuthSend, type ChargeCtx } from "./lib/authMailGate";
 import { noteResetOutcome } from "./lib/authOutcomes";
 import { recordError } from "./lib/errorRecording";
 import { AUTH_CODE_MAX_AGE_S } from "./lib/authCodeTtl";
-import { PasswordResetCode } from "../src/emails/PasswordResetCode";
 
 // See ResendOTP.ts: @convex-dev/auth passes the Convex action ctx as a 2nd arg
 // at runtime under its own @ts-expect-error (the @auth/core EmailConfig type
@@ -40,6 +37,13 @@ export const ResendPasswordReset = Email({
     // day site-wide (convex/authMail.ts). Throws a "too many" ConvexError.
     await chargeAuthMail(ctx, email);
 
+    // Loaded only when a code is sent. This file is part of every sign-in and session refresh, and the email renderer is
+    // most of a megabyte, which each cold start waited nearly two seconds for.
+    const [{ mailClient }, { render }, { PasswordResetCode }] = await Promise.all([
+      import("./lib/realMail"),
+      import("react-email"),
+      import("../src/emails/PasswordResetCode"),
+    ]);
     const resend = mailClient(process.env.AUTH_RESEND_KEY!);
 
     const html = await render(PasswordResetCode({ code: token }));
