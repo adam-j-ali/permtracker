@@ -4,7 +4,8 @@
  * The growth signals, split by what the admin is looking for: every alert
  * subscription (searchable, one collapsible list per kind), the latest
  * signups and in-app cases, and the weekly digest. Data from
- * `adminSignals.getSignals`, read once by the dashboard and handed down.
+ * `adminSignals.getSignals`, read once by the dashboard and handed down, and every case added
+ * from `adminSignals.getCaseAdditions`, a page at a time.
  *
  * Growth signal belongs on the admin page, not in a database query. What
  * "searched" data is NOT here is deliberate: public lookups redact case
@@ -15,9 +16,10 @@
  * filters all of them, so the panel does not grow with every subscriber.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { usePaginatedQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import type { api } from "@convex/_generated/api";
+import { api } from "@convex/_generated/api";
 import { between, sourceWords } from "./elapsed";
 import { formatDay } from "@/lib/dolFormat";
 import { EASTERN_TIMEZONE } from "@/lib/time";
@@ -132,37 +134,26 @@ export function SubscriptionsPanel({ signals }: { signals: Signals }) {
   );
 }
 
-export function ActivityPanel({ signals }: { signals: Signals }) {
-  const { totals, policy, recentUsers, recentCases } = signals;
+/** Cases read per page. Each page is its own query, so no one read grows with the table. */
+const CASE_PAGE = 100;
+
+/** Every case added in the app: the pages load one after another, then the pager's total is the whole count. */
+function CaseAdditions() {
+  const { results, status, loadMore } = usePaginatedQuery(api.adminSignals.getCaseAdditions, {}, { initialNumItems: CASE_PAGE });
+  useEffect(() => {
+    if (status === "CanLoadMore") loadMore(CASE_PAGE);
+  }, [status, loadMore]);
+  const done = status === "Exhausted";
   return (
-    <section aria-labelledby="activity-h" className="border-2 border-border bg-card p-5 sm:p-6 shadow-hard">
-      <h2 id="activity-h" className="font-heading text-xl font-bold">
-        Recent activity
-      </h2>{" "}
-      <p className="mt-1 text-sm text-muted-foreground">
-        {`${totals.users ?? "200+"} accounts, ${totals.signupsLast14d} new in 14 days, ${totals.activeLast7d} signed in this week.`}
-      </p>{" "}
-      {policy && (
-        <p className="mt-1 text-sm text-muted-foreground">
-          {`Privacy Policy change of ${formatDay(policy.version)}: ${policy.accepted.toLocaleString("en-US")} of ${policy.accounts.toLocaleString("en-US")} accounts have accepted it${policy.partial ? " (the oldest 5,000 only)" : ""}, ${policy.acceptedWhenAsked.toLocaleString("en-US")} when the banner asked and ${(policy.accepted - policy.acceptedWhenAsked).toLocaleString("en-US")} by signing up since.`}
-        </p>
-      )}
-      <div className="mt-4 grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
-        <div>
-          <h3 className="text-base font-bold">Latest signups</h3>
-          <PagedList listClassName="mt-1 divide-y divide-border" items={recentUsers} noun="sign-ups" label="Latest signups" render={(u) => (
-              <li key={`${u.email}-${u.createdAt}`} className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
-                <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{u.email}</span>{" "}
-                <span className="text-sm tabular-nums text-muted-foreground">{when(u.createdAt)}</span>
-              </li>
-            )} />
-        </div>
-        <div>
-          <h3 className="text-base font-bold">Latest cases added in the app</h3>
-          {recentCases.length === 0 ? (
-            <p className="mt-1 text-sm text-muted-foreground">None yet.</p>
-          ) : (
-            <PagedList listClassName="mt-1 divide-y divide-border" items={recentCases} noun="cases" label="Latest cases" render={(c, i) => (
+    <div>
+      <h3 className="text-base font-bold">Cases added in the app</h3>{" "}
+      <p className="text-sm tabular-nums text-muted-foreground" aria-live="polite">
+        {done ? `${results.length.toLocaleString("en-US")} cases` : `Counting, ${results.length.toLocaleString("en-US")} read so far`}
+      </p>
+      {results.length === 0 ? (
+        done ? <p className="mt-1 text-sm text-muted-foreground">None yet.</p> : null
+      ) : (
+        <PagedList listClassName="mt-1 divide-y divide-border" items={results} noun="cases" label="Cases added" render={(c, i) => (
                 <li key={`${c.email}-${i}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-1.5 text-sm">
                   <span className="min-w-0 font-medium [overflow-wrap:anywhere]" data-private>
                     {c.email}
@@ -191,8 +182,37 @@ export function ActivityPanel({ signals }: { signals: Signals }) {
                   <span className="ml-auto text-sm tabular-nums text-muted-foreground">{when(c.createdAt)}</span>
                 </li>
               )} />
-          )}
+      )}
+    </div>
+  );
+}
+
+export function ActivityPanel({ signals }: { signals: Signals }) {
+  const { totals, policy, recentUsers } = signals;
+  return (
+    <section aria-labelledby="activity-h" className="border-2 border-border bg-card p-5 sm:p-6 shadow-hard">
+      <h2 id="activity-h" className="font-heading text-xl font-bold">
+        Recent activity
+      </h2>{" "}
+      <p className="mt-1 text-sm text-muted-foreground">
+        {`${totals.users ?? "200+"} accounts, ${totals.signupsLast14d} new in 14 days, ${totals.activeLast7d} signed in this week.`}
+      </p>{" "}
+      {policy && (
+        <p className="mt-1 text-sm text-muted-foreground">
+          {`Privacy Policy change of ${formatDay(policy.version)}: ${policy.accepted.toLocaleString("en-US")} of ${policy.accounts.toLocaleString("en-US")} accounts have accepted it${policy.partial ? " (the oldest 5,000 only)" : ""}, ${policy.acceptedWhenAsked.toLocaleString("en-US")} when the banner asked and ${(policy.accepted - policy.acceptedWhenAsked).toLocaleString("en-US")} by signing up since.`}
+        </p>
+      )}
+      <div className="mt-4 grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
+        <div>
+          <h3 className="text-base font-bold">Latest signups</h3>
+          <PagedList listClassName="mt-1 divide-y divide-border" items={recentUsers} noun="sign-ups" label="Latest signups" render={(u) => (
+              <li key={`${u.email}-${u.createdAt}`} className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
+                <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{u.email}</span>{" "}
+                <span className="text-sm tabular-nums text-muted-foreground">{when(u.createdAt)}</span>
+              </li>
+            )} />
         </div>
+        <CaseAdditions />{" "}
       </div>
     </section>
   );

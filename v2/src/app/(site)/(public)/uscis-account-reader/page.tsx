@@ -11,6 +11,7 @@ import { UscisAccountReader } from "@/components/tools/UscisAccountReader";
 import { AccountCodeList } from "@/components/tools/AccountCodeList";
 import { AccountReaderInvite } from "@/components/tools/AccountReaderInvite";
 import { AccountAnswerLinks } from "@/components/uscis/AccountAnswerLinks";
+import { ReceiptCadenceLine } from "@/components/uscis/ReceiptCadenceLine";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { AccountCodeTimes } from "@/components/uscis/AccountCodeTimes";
 import { SilentUpdateDays } from "@/components/uscis/SilentUpdateDays";
@@ -118,7 +119,8 @@ export default function UscisAccountReaderPage() {
       />{" "}
 
       <section className="mt-8 max-w-4xl" aria-label="The reader" data-answer>
-        <UscisAccountReader />
+        <UscisAccountReader />{" "}
+        <ReceiptCadenceLine className="mt-4 max-w-2xl text-base leading-relaxed text-soft" />
       </section>{" "}
 
       <section id="get" className="mt-12 max-w-4xl scroll-mt-28" aria-labelledby="get-h">

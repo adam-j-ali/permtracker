@@ -30,6 +30,9 @@ describe("adminSignals.getSignals", () => {
     await expect(auth.query(api.adminSignals.getSignals, {})).rejects.toThrow(
       /Admin access required/,
     );
+    await expect(auth.query(api.adminSignals.getCaseAdditions, { paginationOpts: { numItems: 10, cursor: null } })).rejects.toThrow(
+      /Admin access required/,
+    );
   });
 
   it("counts the accounts on the current policy, by signing up or by accepting, and holds no address there", async () => {

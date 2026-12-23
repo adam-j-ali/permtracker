@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
-import { ImageSquareIcon, ShareNetworkIcon } from "@phosphor-icons/react";
+import { Fragment, useEffect, useId, useState, type ReactNode } from "react";
+import { ImageSquareIcon, ShareNetworkIcon, WhatsappLogoIcon, XLogoIcon } from "@phosphor-icons/react";
 
+import { BrandMark } from "@/components/ui/brand-mark";
 import { buttonVariants } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -13,11 +14,32 @@ import { analytics } from "@/lib/analytics";
  *
  * People pass these counts around in group chats every evening. The line is plain text with the page's address
  * typed out (no link preview needed, and a chat that strips links still shows where it came from), it's on the
- * page as text so it can be selected by hand, and on a phone the Share button hands it to the chat app.
+ * page as text so it can be selected by hand, and on a phone the Share button hands it to the chat app. WhatsApp,
+ * Telegram and X are plain links carrying that same line, so nothing of theirs loads until one is pressed.
  *
  * Where the line's facts also make a picture (`picture`), "Make a picture" opens it under the line. The picture is a
  * part loaded only when asked for (next/dynamic), so the page carries none of its drawing code until then.
  */
+/** Where each app's link goes: the line "Copy this line" gives, and nothing else. */
+function shareTargets(line: string) {
+  const whole = encodeURIComponent(line);
+  // Telegram takes the address apart from the words: a line ends with it, after a space.
+  const cut = line.lastIndexOf(" ");
+  const last = line.slice(cut + 1);
+  const address = last.includes("permtracker.app") ? last : undefined;
+  const words = address ? line.slice(0, cut) : "";
+  return [
+    { name: "WhatsApp", via: "whatsapp", href: `https://wa.me/?text=${whole}`, mark: <WhatsappLogoIcon size={16} weight="bold" aria-hidden="true" /> },
+    {
+      name: "Telegram",
+      via: "telegram",
+      href: `https://t.me/share/url?url=${encodeURIComponent(address ?? line)}&text=${encodeURIComponent(words)}`,
+      mark: <BrandMark brand="telegram" />,
+    },
+    { name: "X", via: "x", href: `https://x.com/intent/post?text=${whole}`, mark: <XLogoIcon size={16} weight="bold" aria-hidden="true" /> },
+  ];
+}
+
 export function ShareLine({
   line,
   day,
@@ -69,6 +91,20 @@ export function ShareLine({
           variant={canShare || quiet ? "outline" : "default"}
           onCopied={() => analytics.capture(event, { day, via: "copy" })}
         />{" "}
+        {shareTargets(line).map((t) => (
+          <Fragment key={t.via}>
+            <a
+              href={t.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => analytics.capture(event, { day, via: t.via })}
+              className={buttonVariants({ variant: "outline", size: "default", className: "min-w-11" })}
+            >
+              {t.mark} {t.name}
+              <span className="sr-only">, share this line (opens in a new tab)</span>
+            </a>{" "}
+          </Fragment>
+        ))}
         {picture ? (
           // Never the lime: the line's own share stays the action here.
           <button
