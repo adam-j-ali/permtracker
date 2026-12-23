@@ -18,12 +18,13 @@
 
 import { firmOfFollow } from "./lib/firmFollow";
 import { v } from "convex/values";
+import { paginationOptsValidator, paginationResultValidator } from "convex/server";
 import { monthLabel } from "./lib/newsletterCompose";
 import { summarizeNewsletter } from "./lib/newsletterSummary";
 import { adminSummaryValidator } from "./lib/newsletterValidators";
 
 
-import { query } from "./_generated/server";
+import { query, type QueryCtx } from "./_generated/server";
 import { requireAdmin } from "./lib/admin";
 import { MS_PER_DAY, MS_PER_MINUTE } from "./lib/time";
 import { needsConsent, POLICY_CONSENT_VERSION } from "./lib/policyConsent";
@@ -119,6 +120,76 @@ const clock = (r: { confirmedAt?: number; unsubscribedAt?: number; source?: stri
   source: r.source ?? null,
 });
 
+/** One case added in the app, as the admin list shows it. */
+const caseAdditionValidator = v.object({
+  email: v.string(),
+  employerName: v.string(),
+  caseNumber: v.union(v.string(), v.null()),
+  createdAt: v.number(),
+  /** Which side the owner's account opens on. */
+  side: v.union(v.literal("waiting"), v.literal("managing")),
+  /** What the case is: its green card road's kind, or its visa. */
+  kind: v.string(),
+  /** Where its road stands ("Now: I-140"), for a green card case. */
+  step: v.union(v.string(), v.null()),
+  /** The number that names it, from whichever field holds one, and what that number is. */
+  number: v.union(v.string(), v.null()),
+  numberLabel: v.union(v.string(), v.null()),
+  /** Whose it is: the person's road, another case of their own, their H-1B, or none of those (a client's). */
+  own: v.union(v.literal("road"), v.literal("own case"), v.literal("own H-1B"), v.null()),
+  household: v.union(v.string(), v.null()),
+  /** Why it shows no number, so an empty-looking row says what it holds. */
+  missing: v.union(v.string(), v.null()),
+});
+
+/**
+ * Cases as the admin list shows them, with the owner's email and side joined. Every kind of case shows as what it is
+ * (a road started from a USCIS receipt or from dates alone looked empty with only the DOL number shown), and deleted
+ * cases and the onboarding sample are left out.
+ */
+async function caseAdditions(ctx: QueryCtx, cases: Doc<"cases">[]) {
+  const rows = [];
+  const sides = new Map<string, "waiting" | "managing">();
+  for (const c of cases) {
+    if (c.deletedAt || c.isSample === true) continue;
+    const owner = await ctx.db.get(c.userId);
+    let side = sides.get(c.userId);
+    if (!side) {
+      const profile = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", c.userId)).unique();
+      side = sideOf(profile);
+      sides.set(c.userId, side);
+    }
+    const named = NUMBER_FIELDS.find(([f]) => typeof c[f] === "string" && (c[f] as string).trim() !== "");
+    const green = (c.caseType ?? "green-card") === "green-card";
+    rows.push({
+      email: owner?.email ?? "(deleted user)",
+      employerName: c.employerName,
+      caseNumber: c.caseNumber ?? null,
+      createdAt: c._creationTime,
+      side,
+      kind: green ? greenCardKindName(c.caseBasis) : String(c.caseType).toUpperCase().replace(/^H(\d)/, "H-$1"),
+      step: green ? nowStepLabel(c as never) : null,
+      number: named ? (c[named[0]] as string) : null,
+      numberLabel: named ? named[1] : null,
+      own: c.ownRoad === true ? ("road" as const) : c.ownCase === true ? ("own case" as const) : c.ownVisa === true ? ("own H-1B" as const) : null,
+      household: c.householdRole ?? null,
+      missing: named ? null : DATE_FIELDS.some((f) => typeof c[f] === "string" && c[f]) ? "no number yet, dates only" : "no number or dates yet",
+    });
+  }
+  return rows;
+}
+
+/** Every case added in the app, newest first, a page at a time: the admin list reads pages until it has them all. */
+export const getCaseAdditions = query({
+  args: { paginationOpts: paginationOptsValidator },
+  returns: paginationResultValidator(caseAdditionValidator),
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+    const result = await ctx.db.query("cases").order("desc").paginate(args.paginationOpts);
+    return { ...result, page: await caseAdditions(ctx, result.page) };
+  },
+});
+
 export const getSignals = query({
   args: {},
   returns: v.object({
@@ -147,28 +218,7 @@ export const getSignals = query({
       news: subValidator,
     }),
     newsletter: adminSummaryValidator,
-    recentCases: v.array(
-      v.object({
-        email: v.string(),
-        employerName: v.string(),
-        caseNumber: v.union(v.string(), v.null()),
-        createdAt: v.number(),
-        /** Which side the owner's account opens on. */
-        side: v.union(v.literal("waiting"), v.literal("managing")),
-        /** What the case is: its green card road's kind, or its visa. */
-        kind: v.string(),
-        /** Where its road stands ("Now: I-140"), for a green card case. */
-        step: v.union(v.string(), v.null()),
-        /** The number that names it, from whichever field holds one, and what that number is. */
-        number: v.union(v.string(), v.null()),
-        numberLabel: v.union(v.string(), v.null()),
-        /** Whose it is: the person's road, another case of their own, their H-1B, or none of those (a client's). */
-        own: v.union(v.literal("road"), v.literal("own case"), v.literal("own H-1B"), v.null()),
-        household: v.union(v.string(), v.null()),
-        /** Why it shows no number, so an empty-looking row says what it holds. */
-        missing: v.union(v.string(), v.null()),
-      }),
-    ),
+    recentCases: v.array(caseAdditionValidator),
   }),
   handler: async (ctx) => {
     await requireAdmin(ctx);
@@ -253,39 +303,9 @@ export const getSignals = query({
       }),
     );
 
-    // In-app case additions, newest first, with the owner's email and side joined. Every kind of case shows as what
-    // it is (a road started from a USCIS receipt or from dates alone looked empty with only the DOL number shown), and
-    // the onboarding sample is left out.
+    // In-app case additions, newest first. getCaseAdditions below reads every one, a page at a time.
     const cases = await ctx.db.query("cases").order("desc").take(CASES_SCANNED);
-    const recentCases = [];
-    const sides = new Map<string, "waiting" | "managing">();
-    for (const c of cases) {
-      if (c.deletedAt || c.isSample === true) continue;
-      if (recentCases.length >= CASES_SHOWN) break;
-      const owner = await ctx.db.get(c.userId);
-      let side = sides.get(c.userId);
-      if (!side) {
-        const profile = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", c.userId)).unique();
-        side = sideOf(profile);
-        sides.set(c.userId, side);
-      }
-      const named = NUMBER_FIELDS.find(([f]) => typeof c[f] === "string" && (c[f] as string).trim() !== "");
-      const green = (c.caseType ?? "green-card") === "green-card";
-      recentCases.push({
-        email: owner?.email ?? "(deleted user)",
-        employerName: c.employerName,
-        caseNumber: c.caseNumber ?? null,
-        createdAt: c._creationTime,
-        side,
-        kind: green ? greenCardKindName(c.caseBasis) : String(c.caseType).toUpperCase().replace(/^H(\d)/, "H-$1"),
-        step: green ? nowStepLabel(c as never) : null,
-        number: named ? (c[named[0]] as string) : null,
-        numberLabel: named ? named[1] : null,
-        own: c.ownRoad === true ? ("road" as const) : c.ownCase === true ? ("own case" as const) : c.ownVisa === true ? ("own H-1B" as const) : null,
-        household: c.householdRole ?? null,
-        missing: named ? null : DATE_FIELDS.some((f) => typeof c[f] === "string" && c[f]) ? "no number yet, dates only" : "no number or dates yet",
-      });
-    }
+    const recentCases = (await caseAdditions(ctx, cases)).slice(0, CASES_SHOWN);
 
     const everyone = await ctx.db.query("users").take(POLICY_ACCOUNTS_READ);
     const accounts = everyone.filter((u) => !u.deletedAt);
