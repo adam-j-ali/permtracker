@@ -1,6 +1,6 @@
 # CLAUDE.md - PERM Tracker
 
-**Status:** Production | **Version:** 2.0.0 | **Last Updated:** 2026-12-22
+**Status:** Production | **Version:** 2.0.0 | **Last Updated:** 2026-12-23
 
 **Private notes stay on this machine** (owner, Nov 9 2026): `CLAUDE.local.md` (the private standing decisions),
 `v2/docs/notes/` and `.planning/` (all but `codebase/` and `github-audit-history.md`) are gitignored, because the
@@ -23,9 +23,8 @@ either CLAUDE.md passes its limit):
   (never in this public file);
 - a rule every change must follow: one line in v2/CLAUDE.md's "Rules every change follows".
 
-> The codebase-map table below is a dated snapshot (2026-02-21). STACK.md's versions and TESTING.md's counts were
-> read again on 2026-11-29; the rest is orientation. The suite's current counts are in `v2/CLAUDE.md`'s Commands table
-> (`pnpm test:run`).
+> The codebase map below was rewritten from the code on 2026-12-23; a count in it is that day's. The suite's current
+> counts are in `v2/CLAUDE.md`'s Commands table (`pnpm test:run`).
 
 ## Production URLs
 
@@ -51,17 +50,17 @@ either CLAUDE.md passes its limit):
 
 ## Codebase Map
 
-Deep-dive documentation in `.planning/codebase/` (3,946 lines, written 2026-02-21; versions and counts 2026-11-29). **Read these before making significant changes.**
+Deep-dive documentation in `.planning/codebase/` (1,030 lines, written 2026-12-23). **Read these before making significant changes.**
 
 | Document | Lines | What It Covers | When To Read |
 |----------|-------|----------------|--------------|
-| [STACK.md](.planning/codebase/STACK.md) | 317 | All dependencies with versions, config files inventory, runtime details, CI/CD, pnpm overrides, version compatibility notes | Adding/upgrading dependencies, debugging build issues |
-| [INTEGRATIONS.md](.planning/codebase/INTEGRATIONS.md) | 459 | Every external API (AI, email, push, calendar, search, Sentry), env vars inventory, webhook flows, auth providers, sequence diagrams | Working with external services, adding integrations, env var questions |
-| [ARCHITECTURE.md](.planning/codebase/ARCHITECTURE.md) | 595 | System architecture with Mermaid diagrams, data flows (case CRUD, auth, AI chat, notifications), state management, API layer, database tables, dependency graph | Understanding how systems connect, planning new features, debugging data flow |
-| [STRUCTURE.md](.planning/codebase/STRUCTURE.md) | 720 | Every directory and file with descriptions, naming conventions, import patterns, barrel exports, module boundaries, where to add new code | Finding files, understanding organization, adding new features |
-| [CONVENTIONS.md](.planning/codebase/CONVENTIONS.md) | 580 | TypeScript patterns, React patterns, Convex patterns, error handling, date protocol, form patterns, CSS/styling, naming rules, anti-patterns with examples | Writing new code, code review, understanding project patterns |
-| [TESTING.md](.planning/codebase/TESTING.md) | 806 | The Feb 21 test inventory, Vitest config (5 projects), test utilities inventory, mocking patterns, coverage setup, flaky tests, factory patterns | Writing tests, debugging test failures, understanding test infrastructure |
-| [CONCERNS.md](.planning/codebase/CONCERNS.md) | 423 | Risk matrix, tech debt (SWC bug, disabled React Compiler), dead code audit, security concerns, performance bottlenecks, dependency vulnerabilities, prioritized recommendations | Before refactoring, sprint planning, addressing tech debt |
+| [STACK.md](.planning/codebase/STACK.md) | 134 | Every main dependency with its version, the config files, the runtimes, CI | Adding/upgrading dependencies, debugging build issues |
+| [INTEGRATIONS.md](.planning/codebase/INTEGRATIONS.md) | 141 | Every outside service (AI, email, push, calendar, search, errors), what we offer other sites, the names of the environment variables | Working with external services, adding integrations, env var questions |
+| [ARCHITECTURE.md](.planning/codebase/ARCHITECTURE.md) | 180 | The server and its two databases, shipping, the page groups, the data flows (a page, a case, sign-in, alerts, the assistant, search), the tables | Understanding how systems connect, planning new features, debugging data flow |
+| [STRUCTURE.md](.planning/codebase/STRUCTURE.md) | 152 | What each folder holds, naming, and where new code goes | Finding files, understanding organization, adding new features |
+| [CONVENTIONS.md](.planning/codebase/CONVENTIONS.md) | 174 | The patterns with examples: TypeScript, pages, Convex, public data, dates, errors, styling, copy, Python, traps | Writing new code, code review, understanding project patterns |
+| [TESTING.md](.planning/codebase/TESTING.md) | 132 | The five Vitest projects, which command when, the helpers, patterns, what CI runs, common failures | Writing tests, debugging test failures, understanding test infrastructure |
+| [CONCERNS.md](.planning/codebase/CONCERNS.md) | 117 | What's open (the minifier fault, large files, reads with no limit, pinned packages) and what closed since February | Before refactoring, sprint planning, addressing tech debt |
 
 ---
 
