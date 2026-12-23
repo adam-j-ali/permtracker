@@ -23,6 +23,8 @@ import type { CaseDetailData } from "./case-detail-types";
 import { fmtISODate, fmtISOShort, computeWindowStatus } from "./case-detail-utils";
 import { WindowCard } from "./WindowCard";
 import { CardEditLink } from "./CardEditLink";
+import { FactButtons } from "./Fact";
+import { US_STATES } from "@/components/forms/sections/recruitment-section.constants";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ShowAll } from "@/components/ui/show-all";
 
@@ -249,6 +251,14 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                     <div className="detail-empty-state-desc">Job order dates will appear here.</div>
                   </div>
                 )}
+                <FactButtons
+                  caseData={caseData}
+                  facts={[
+                    { field: "jobOrderStartDate", label: "Job order start" },
+                    { field: "jobOrderEndDate", label: "Job order end" },
+                    { field: "jobOrderState", label: "State", kind: US_STATES },
+                  ]}
+                />
               </div>
             </div>
           </CardEditLink>
@@ -297,6 +307,14 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                     <div className="detail-empty-state-desc">Sunday ad dates will appear here.</div>
                   </div>
                 )}
+                <FactButtons
+                  caseData={caseData}
+                  facts={[
+                    { field: "sundayAdFirstDate", label: "First Sunday ad" },
+                    { field: "sundayAdSecondDate", label: journalAd ? "Journal ad" : "Second Sunday ad" },
+                    { field: "sundayAdNewspaper", label: "Newspaper", kind: "text" },
+                  ]}
+                />
               </div>
             </div>
           </CardEditLink>
@@ -333,6 +351,13 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                     <div className="detail-empty-state-desc">Notice of Filing dates will appear here.</div>
                   </div>
                 )}
+                <FactButtons
+                  caseData={caseData}
+                  facts={[
+                    { field: "noticeOfFilingStartDate", label: "Posting start" },
+                    { field: "noticeOfFilingEndDate", label: "Posting end" },
+                  ]}
+                />
               </div>
             </div>
           </CardEditLink>

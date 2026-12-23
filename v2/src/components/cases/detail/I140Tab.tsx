@@ -14,6 +14,8 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { PremiumNote } from "./PremiumNote";
 import { PublicNumber } from "./PublicNumber";
 import { CardEditLink } from "./CardEditLink";
+import { Fact } from "./Fact";
+import { SERVICE_CENTER_CHOICES } from "@/lib/caseChoices";
 import { BULLETIN_CATEGORIES_HREF, receiptPageHref } from "@/lib/cases/publicLinks";
 import { i140Filed } from "@convex/lib/perm/filed";
 import { casePriorityDate, i140PremiumCounts, needsLaborCertification, petitionFormOf, prioritySourceWords, rfeEntriesOn } from "@/lib/perm";
@@ -130,10 +132,9 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
                 <PublicNumber value={caseData.i140Category} href={caseData.i140Category ? BULLETIN_CATEGORIES_HREF : null} />
               </div>
             </div>
-            <div className="field-cell">
-              <div className="fc-label">Filing date</div>
+            <Fact caseData={caseData} field="i140FilingDate" label="Filing date">
               <div className={`fc-val num ${!caseData.i140FilingDate ? "dim" : ""}`}>{fmtISODate(caseData.i140FilingDate)}</div>
-            </div>
+            </Fact>
             <div className="field-cell">
               <div className="fc-label">Priority date</div>
               <div className={`fc-val num ${!priority ? "dim" : ""}`} title={priority ? prioritySourceWords(priority.from, caseData).replace(/^\w/, (ch) => ch.toUpperCase()) : undefined}>
@@ -141,64 +142,52 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
               </div>
             </div>
             {form === "I-140" ? (
-              <div className="field-cell">
-                <div className="fc-label">Premium processing</div>
+              <Fact caseData={caseData} field="i140PremiumProcessing" label="Premium processing" kind="yesno">
                 <div className={`fc-val ${!caseData.i140PremiumProcessing ? "dim" : ""}`}>
                   {caseData.i140PremiumProcessing ? "Yes" : "No"}
                 </div>
-              </div>
+              </Fact>
             ) : null}
           </div>
 
           {/* Receipt & Processing */}
           <div className="detail-subhead" style={{ borderTop: "1px solid var(--border)" }}>Receipt &amp; Processing</div>
           <div className="field-grid" style={{ padding: 0, borderTop: "1px solid var(--border)" }}>
-            <div className="field-cell">
-              <div className="fc-label">Receipt date</div>
+            <Fact caseData={caseData} field="i140ReceiptDate" label="Receipt date">
               <div className={`fc-val num ${!caseData.i140ReceiptDate ? "dim" : ""}`}>{fmtISODate(caseData.i140ReceiptDate)}</div>
-            </div>
-            <div className="field-cell">
-              <div className="fc-label">Receipt number</div>
+            </Fact>
+            <Fact caseData={caseData} field="i140ReceiptNumber" label="Receipt number" kind="number">
               <div className={`fc-val fc-val-text mono ${!caseData.i140ReceiptNumber ? "dim" : ""}`} title={caseData.i140ReceiptNumber || undefined} data-private>
                 <PublicNumber isPrivate value={caseData.i140ReceiptNumber} href={receiptPageHref(caseData.i140ReceiptNumber)} />
               </div>
-            </div>
-            <div className="field-cell">
-              <div className="fc-label">Service center</div>
+            </Fact>
+            <Fact caseData={caseData} field="i140ServiceCenter" label="Service center" kind={SERVICE_CENTER_CHOICES}>
               <div className={`fc-val fc-val-text mono ${!caseData.i140ServiceCenter ? "dim" : ""}`} title={caseData.i140ServiceCenter || undefined}>
                 {caseData.i140ServiceCenter || "-"}
               </div>
-            </div>
+            </Fact>
             {/* Premium asked for after filing: the premium clock counts from this day (PremiumNote). */}
             {form === "I-140" && (caseData.i140PremiumProcessing || caseData.i140I907ReceivedDate) ? (
-              <div className="field-cell">
-                <div className="fc-label">
-                  <KeepWhole>I-907 received</KeepWhole>
-                </div>
+              <Fact caseData={caseData} field="i140I907ReceivedDate" label="I-907 received">
                 <div className={`fc-val num ${!caseData.i140I907ReceivedDate ? "dim" : ""}`}>{fmtISODate(caseData.i140I907ReceivedDate)}</div>
-              </div>
+              </Fact>
             ) : null}
             {form === "I-140" && caseData.i907ReceiptNumber ? (
-              <div className="field-cell">
-                <div className="fc-label">
-                  <KeepWhole>I-907 receipt number</KeepWhole>
-                </div>
+              <Fact caseData={caseData} field="i907ReceiptNumber" label="I-907 receipt number" kind="number">
                 <div className="fc-val fc-val-text mono" data-private>{caseData.i907ReceiptNumber}</div>
-              </div>
+              </Fact>
             ) : null}
           </div>
 
           {/* Outcome */}
           <div className="detail-subhead" style={{ borderTop: "1px solid var(--border)" }}>Outcome</div>
           <div className="field-grid" style={{ padding: 0, borderTop: "1px solid var(--border)" }}>
-            <div className="field-cell">
-              <div className="fc-label">Approval date</div>
+            <Fact caseData={caseData} field="i140ApprovalDate" label="Approval date">
               <div className={`fc-val num ${!isApproved ? "dim" : ""}`}>{fmtISODate(caseData.i140ApprovalDate)}</div>
-            </div>
-            <div className="field-cell">
-              <div className="fc-label">Denial date</div>
+            </Fact>
+            <Fact caseData={caseData} field="i140DenialDate" label="Denial date">
               <div className={`fc-val num ${!isDenied ? "dim" : ""}`}>{fmtISODate(caseData.i140DenialDate)}</div>
-            </div>
+            </Fact>
             <div className="field-cell">
               <div className="fc-label">Status</div>
               <div className="fc-val">

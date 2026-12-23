@@ -2,8 +2,8 @@
 
 /**
  * An H-1B or H-2 case's overview: what's ahead first (each filing window, the stay's end, the limit on time in
- * status, from convex/lib/perm/deadlines/workVisaDeadlines.ts), then what the case holds, each line a link to its box
- * in the case form. Shown in place of the green card overview for a case of those kinds (WORK_VISA_CASES_OPEN).
+ * status, from convex/lib/perm/deadlines/workVisaDeadlines.ts), then what the case holds, each line changed in place
+ * (Fact). Shown in place of the green card overview for a case of those kinds (WORK_VISA_CASES_OPEN).
  */
 
 import type { ReactNode } from "react";
@@ -34,6 +34,8 @@ import { h1bDeniedOn } from "@convex/lib/perm/workVisa";
 import { PublicNumber } from "./PublicNumber";
 import { fmtISODate } from "./case-detail-utils";
 import { CardEditLink } from "./CardEditLink";
+import { FactEditor, useFactEditing } from "./Fact";
+import type { Id } from "@convex/_generated/dataModel";
 import { cn } from "@/lib/utils";
 
 type Field = WorkVisaTextField | "h1bRecapturedDays" | PremiumStartField | "i907ReceiptNumber";
@@ -140,7 +142,33 @@ function shown(c: OverviewCase, field: Field): string | null {
   if (field === "h1bRecapturedDays") return typeof c.h1bRecapturedDays === "number" ? `${c.h1bRecapturedDays} days` : null;
   const value = c[field];
   if (!value) return null;
-  return field.endsWith("Date") || field === "h2DateOfNeed" || field === "h2RecruitmentReportDue" ? fmtISODate(value) : value;
+  return isDay(field) ? fmtISODate(value) : value;
+}
+
+const isDay = (field: Field) => field.endsWith("Date") || field === "h2DateOfNeed" || field === "h2RecruitmentReportDue";
+
+/** One saved fact, changed in place: pressing its value opens its box in the row (Fact). */
+function HeldRow({ caseId, caseData, field, label }: { caseId: string; caseData: OverviewCase; field: Field; label: string }) {
+  const { open, root, start, done } = useFactEditing();
+  const value = shown(caseData, field);
+  const kind = isDay(field) ? "date" : field === "h1bRecapturedDays" ? "days" : "number";
+  return (
+    <div ref={root} className={open ? "py-3" : "flex items-center justify-between gap-4"}>
+      <dt className={open ? "sr-only" : "text-sm"}>{keepWhole(label)}</dt>{" "}
+      <dd className={open ? undefined : "text-right"}>
+        {open ? (
+          <FactEditor caseData={{ ...caseData, _id: caseId as Id<"cases"> }} field={field} label={label} kind={kind} onDone={done} />
+        ) : (
+          <button type="button" data-fact={field} onClick={() => start(field)} className="link inline-flex min-h-11 items-center font-mono text-sm">
+            {/* A receipt or case number is the client's: the privacy mask blurs it. */}
+            {value && /(ReceiptNumber|CaseNumber)$/.test(field) ? <span data-private>{value}</span> : (value ?? "Add")}
+            {/* The visible words first, so a spoken name holds what the eye reads. */}
+            <span className="sr-only">{value ? `, change ${label}` : ` ${label}`}</span>
+          </button>
+        )}
+      </dd>
+    </div>
+  );
 }
 
 export interface WorkVisaOverviewProps {
@@ -235,22 +263,9 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
             <div key={group.title}>
               <h3 className="font-heading text-base font-semibold">{keepWhole(group.title)}</h3>{" "}
               <dl className="mt-2 divide-y divide-border">
-                {group.fields.filter(offered).map((field) => {
-                  const value = shown(caseData, field);
-                  return (
-                    <div key={field} className="flex items-center justify-between gap-4">
-                      <dt className="text-sm">{keepWhole(labelOf(field, kind))}</dt>{" "}
-                      <dd className="text-right">
-                        <Link className="link inline-flex min-h-11 items-center font-mono text-sm" href={buildEditUrl(caseId, field)}>
-                          {/* A receipt or case number is the client's: the privacy mask blurs it. */}
-                          {value && /(ReceiptNumber|CaseNumber)$/.test(field) ? <span data-private>{value}</span> : (value ?? "Add")}
-                          {/* The visible words first, so a spoken name holds what the eye reads. */}
-                          <span className="sr-only">{value ? `, change ${labelOf(field, kind)}` : ` ${labelOf(field, kind)}`}</span>
-                        </Link>
-                      </dd>
-                    </div>
-                  );
-                })}
+                {group.fields.filter(offered).map((field) => (
+                  <HeldRow key={field} caseId={caseId} caseData={caseData} field={field} label={labelOf(field, kind)} />
+                ))}
               </dl>{" "}
               {kind === "h1b" && group.fields[0] === "lcaCaseNumber" ? <LcaPetition caseId={caseId} c={caseData} /> : null}
             </div>

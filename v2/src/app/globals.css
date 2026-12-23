@@ -1013,6 +1013,8 @@ html:has(.chapter-ground) {
   .field-cell .fc-label { margin-bottom: 0; flex-shrink: 0; max-width: 50%; }
   .field-cell .fc-val { min-width: 0; text-align: right; }
 }
+/* A field being changed where it's shown (Fact) takes the grid's whole row. */
+.field-cell.is-editing { display: block; grid-column: 1 / -1; border-right: none; }
 
 /* Figures grid */
 .stats-grid { display: grid; grid-template-columns: 1fr 1fr; }

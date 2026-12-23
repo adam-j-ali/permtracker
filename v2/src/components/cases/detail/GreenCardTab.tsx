@@ -64,6 +64,7 @@ import { ClientTravelBanNote } from "./TravelBanNote";
 import { CaseTimelineShare } from "./CaseTimelineShare";
 import { CourtHearingsCard } from "./CourtHearingsCard";
 import { CardEditLink } from "./CardEditLink";
+import { Fact } from "./Fact";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 
 interface GreenCardTabProps {
@@ -166,21 +167,19 @@ function Cells({ rows, caseData, office }: { rows: readonly Row[]; caseData: Cas
         if ("receipt" in row) {
           const value = caseData[row.receipt];
           return (
-            <div key={row.receipt} className="field-cell">
-              <div className="fc-label">{GREEN_CARD_FIELD_LABELS[row.receipt]}</div>
+            <Fact key={row.receipt} caseData={caseData} field={row.receipt} label={GREEN_CARD_FIELD_LABELS[row.receipt]} kind="number">
               <div className={`fc-val fc-val-text mono ${!value ? "dim" : ""}`} title={value || undefined} data-private>
                 <PublicNumber isPrivate value={value} href={receiptPageHref(value)} />
               </div>
-            </div>
+            </Fact>
           );
         }
         const value = caseData[row.field];
         if (row.onlyWhenHeld && !value) return null;
         return (
-          <div key={row.field} className="field-cell">
-            <div className="fc-label">{keepWhole(SHORT_LABELS[row.field] ?? GREEN_CARD_FIELD_LABELS[row.field as GreenCardDateField])}</div>
+          <Fact key={row.field} caseData={caseData} field={row.field} label={SHORT_LABELS[row.field] ?? GREEN_CARD_FIELD_LABELS[row.field as GreenCardDateField]}>
             <div className={`fc-val num ${!value ? "dim" : ""}`}>{fmtISODate(value)}</div>
-          </div>
+          </Fact>
         );
       })}
     </div>
