@@ -15,6 +15,8 @@ import { EmailLayout, NextStepsBlock } from "./components";
 import { SANS_STACK } from "./components/QueueStamp";
 import { bulletinNextSteps } from "../../convex/lib/alertNextSteps";
 import { chartName, cutoffName, type AlertChart } from "../../convex/lib/bulletinChartWords";
+import { TermNotes } from "./components/TermNotes";
+import { stepTexts } from "../lib/emailTerms";
 
 export interface BulletinMovedProps {
   /** "EB2 India". */
@@ -102,6 +104,7 @@ export function BulletinMoved({
         isn&rsquo;t advice and it isn&rsquo;t a prediction of your case.
       </Text>
 
+      <TermNotes texts={[ownDate, acceptedChart, ...stepTexts(bulletinNextSteps(category))]} />
       <NextStepsBlock next={bulletinNextSteps(category)} />
     </EmailLayout>
   );

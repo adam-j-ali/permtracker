@@ -68,7 +68,7 @@ export function PossiblePermMatch({
           {one ? "A PERM application that may be yours" : "PERM applications that may be yours"}
         </Text>
         <Text className="em-text-body" style={styles.lead}>
-          {`DOL issued the prevailing wage for ${pwdCaseNumber} on ${issuedOn}. Since then, ${employerName} has filed ${
+          {`DOL issued the prevailing wage (the wage DOL sets for the job) for ${pwdCaseNumber} on ${issuedOn}. Since then, ${employerName} has filed ${
             one ? "a PERM application" : `${candidates.length} PERM applications`
           } for the same job title.`}
         </Text>
