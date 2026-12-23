@@ -15,6 +15,7 @@ import {
   type PremiumForm,
 } from "@convex/lib/perm";
 import { wilsonInterval } from "@convex/lib/wilson";
+import { longDate } from "@convex/lib/months";
 import { formatInt, formatShareOf } from "@/lib/format";
 
 export interface PremiumPeriod {
@@ -247,6 +248,26 @@ export function premiumLeadSentences(lead: PremiumLead): string[] {
     out.push(`It missed ${lead.missed.n > 0 ? `${lead.missed.share} (${formatInt(lead.missed.n)})` : "none of them"}${after}.`);
   }
   return out;
+}
+
+/** The forms premium processing is sold on, in the order a page names them. */
+const PREMIUM_SOLD_ON = ["I-129", "I-140", "I-539", "I-765"] as const;
+
+/** A form's measured answer for its card: how long a decision usually takes, and how often USCIS acted in time. Null while the sample can't say how long. */
+export function premiumMeasured(doc: PremiumClocksDoc | null, form: string): { decided: string; onTime: string | null } | null {
+  const lead = doc ? premiumLead(premiumFigures(doc, form), doc.floor) : null;
+  return lead?.decidedIn ? { decided: decidedInWords(lead.decidedIn), onTime: lead.met?.share ?? null } : null;
+}
+
+/** "How long does premium processing really take?", answered for each form the sample can time; null while it can time none. */
+export function premiumReallyTakes(doc: PremiumClocksDoc | null): { q: string; a: string } | null {
+  if (!doc) return null;
+  const leads = PREMIUM_SOLD_ON.map((f) => premiumLead(premiumFigures(doc, f), doc.floor)).filter((l) => l?.decidedIn);
+  if (leads.length === 0) return null;
+  return {
+    q: "How long does premium processing really take?",
+    a: `${leads.flatMap((l) => premiumLeadSentences(l!)).join(" ")} Read ${longDate(doc.as_of)}.`,
+  };
 }
 
 /**

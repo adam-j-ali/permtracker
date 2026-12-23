@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { premiumDatasetSchema, premiumLlmsLines } from "@/lib/premiumDataset";
-import { premiumLead, premiumLeadSentences, type PremiumClocksDoc, type PremiumFormFigures, type PremiumPeriod } from "@/lib/premiumSample";
+import { premiumLead, premiumLeadSentences, premiumMeasured, premiumReallyTakes, type PremiumClocksDoc, type PremiumFormFigures, type PremiumPeriod } from "@/lib/premiumSample";
 import { checkJsonLd } from "@/lib/seo/jsonLdCheck";
 
 /**
@@ -83,5 +83,27 @@ describe("the premium figures for machines", () => {
     const lines = premiumLlmsLines(doc, "https://permtracker.app");
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatch(/^- Premium I-129s, .*\(https:\/\/permtracker\.app\/uscis-processing-times\/i-129#premium-sample\)$/);
+  });
+});
+
+describe("the premium page's measured answer", () => {
+  const doc = { as_of: "2026-12-21", window_from: "2026-11-25", floor: 30, slack: 5, forms: [I129, figures({ form: "I-539" })] } as unknown as PremiumClocksDoc;
+
+  it("gives a form's days and how often USCIS acted in time", () => {
+    expect(premiumMeasured(doc, "I-129")).toEqual({ decided: "about 6 business days (likely 5 to 7 business days)", onTime: "97%" });
+  });
+
+  it("says nothing for a form it can't time, or before the first night", () => {
+    expect(premiumMeasured(doc, "I-539")).toBeNull();
+    expect(premiumMeasured(null, "I-129")).toBeNull();
+    expect(premiumReallyTakes(null)).toBeNull();
+    expect(premiumReallyTakes({ ...doc, forms: [figures({ form: "I-539" })] } as PremiumClocksDoc)).toBeNull();
+  });
+
+  it("answers the question with the forms it can time, and the day they were read", () => {
+    const { a } = premiumReallyTakes(doc)!;
+    expect(a).toContain("A premium I-129 is usually decided in about 6 business days");
+    expect(a).not.toContain("I-539");
+    expect(a).toMatch(/Read December 21, 2026\.$/);
   });
 });
