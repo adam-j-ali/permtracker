@@ -76,12 +76,12 @@ const faqData = [
       {
         question: "How is this different from using a spreadsheet?",
         answer:
-          "A spreadsheet needs its deadline math done by hand. It doesn’t send reminders, and it breaks when the regulations change. PERM Tracker works out 11 deadline types per case from DOL’s regulations (20 CFR 656) and sends an alert before each one. It checks each case against the rules, and when one date changes it updates every date that follows.",
+          "A spreadsheet needs its deadline math done by hand. It doesn’t send reminders, and it breaks when the regulations change. PERM Tracker works out each case’s deadlines from DOL’s regulations (20 CFR 656) and sends an alert before each one. It checks each case against the rules, and when one date changes it updates every date that follows.",
       },
       {
         question: "What happens if DOL changes regulations?",
         answer:
-          "We watch for changes to DOL’s regulations and update the deadline calculations to match. Your existing cases are then recalculated automatically, so you don’t need to update formulas or check for rule changes yourself.",
+          "We watch for changes to DOL’s regulations and update the deadline calculations to match. We then recalculate the cases you’ve already saved, so you don’t need to update formulas or check for rule changes yourself.",
       },
     ],
   },
