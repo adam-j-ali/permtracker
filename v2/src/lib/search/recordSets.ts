@@ -2831,9 +2831,9 @@ const CBP_ENCOUNTERS: RecordSet = {
 const REPORTS = "Cases people report";
 const REPORTED_IN = "Telegram, WhatsApp and Facebook groups, Discord servers, community sheets and Reddit";
 const FORM_WORDS: Record<string, string> = {
-  "ETA-9141": "Wage request (Form ETA-9141)", "ETA-9089": "PERM (Form ETA-9089)", "I-129": "H-1B (Form I-129)", "I-140": "Form I-140",
+  "ETA-9141": "Wage request (Form ETA-9141)", "ETA-9089": "PERM (Form ETA-9089)", "I-129": "H-1B or O-1 petition (Form I-129)", "I-140": "Form I-140",
   "I-485": "Form I-485", "I-485J": "Form I-485 Supplement J", "I-765": "Work permit (Form I-765)", "I-131": "Travel document (Form I-131)",
-  "I-539": "Form I-539", "I-130": "Form I-130", NVC: "National Visa Center", "DS-260": "Consulate (Form DS-260)",
+  "I-539": "Form I-539", "I-130": "Form I-130", "I-129F": "Form I-129F", "I-751": "Form I-751", "N-400": "Form N-400", NVC: "National Visa Center", "DS-260": "Consulate (Form DS-260)",
 };
 const PREMIUM_WORDS = { "with-filing": "Yes, with the filing", "after-filing": "Yes, added later", yes: "Yes, not said when", none: "No" };
 const CONSULATE_OUTCOMES = { issued: "Visa issued", refused: "Refused", "221g": "221(g)", pending: "Pending" };

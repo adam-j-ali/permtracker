@@ -21,6 +21,7 @@ import { WorkVisasAtPost } from "@/components/consular/WorkVisasAtPost";
 import { ConsularReports } from "@/components/consular/ConsularReports";
 import { HoldsAtPost } from "@/components/consular/HoldsAtPost";
 import { WorkPostPage } from "@/components/consular/WorkPostPage";
+import { ReportedRowsLink } from "@/components/community/ReportedRowsLink";
 import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { EmptyState } from "@/components/data/EmptyState";
@@ -423,6 +424,9 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
           <ShareFirstGate>
             <StepFigures steps={summary.steps} allHref="/green-card-timelines" className="mt-5" />
           </ShareFirstGate>{" "}
+          <ReportedRowsLink set="consulate-reports" filters={{ consulate: post.name }}>
+            {`See each case people reported in ${post.name}, with its dates`}
+          </ReportedRowsLink>{" "}
           {/* A step with too few reports here is listed with its ask: the report form is on this page. */}
           {thinSteps.length ? (
             <div className="mt-3">
