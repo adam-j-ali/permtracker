@@ -565,10 +565,11 @@ def summary_rows(cases: list[dict], today, reports: list[dict] | None = None,
     leaves it out."""
     import lib_reported_summary as rs
     once = [c["figures"] for c in cases if not c["adds_nothing"]]
+    listed = public_cases(cases)
     return {k: json.dumps(v, sort_keys=True, separators=(",", ":"))
-            for k, v in {**rs.all_summaries(once, today, reports=reports, events=events, silent=silent),
-                         **rs.step_days(rs.prepared(public_cases(cases)), today),
-                         **rs.place_days(rs.prepared(public_cases(cases)), today)}.items()}
+            for k, v in {**rs.all_summaries(once, today, reports=reports, events=events, silent=silent, listed=listed),
+                         **rs.step_days(rs.prepared(listed), today),
+                         **rs.place_days(rs.prepared(listed), today)}.items()}
 
 
 def write_summaries(db, bodies: dict[str, str], keep: tuple[str, ...] = ()) -> set[str]:
