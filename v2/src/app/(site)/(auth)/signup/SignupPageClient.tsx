@@ -63,7 +63,9 @@ import { afterSignIn } from "@/lib/auth/returnTo";
 import { useAuthPageHref } from "@/hooks/useAuthPageHref";
 import { AuthAudienceLine } from "@/components/auth/AuthAudienceLine";
 import { pushWithProgress } from "@/lib/navigationProgress";
-import { GOOGLE_UNFINISHED_TEXT, googleDidNotFinish, markGoogleStarted, onReturnFromGoogle } from "@/lib/auth/googleAttempt";
+import { GOOGLE_UNFINISHED_TEXT, googleDidNotFinish, onReturnFromGoogle } from "@/lib/auth/googleAttempt";
+import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
+import { GoogleWindowNote } from "@/components/auth/GoogleWindowNote";
 
 type SignupStep = "credentials" | "verification";
 
@@ -88,7 +90,8 @@ export function SignupPageClient() {
   // The server refused the sign-up in a way that may mean the address already has an account (signupRefusal).
   const [refused, setRefused] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const google = useGoogleSignIn("signup");
+  const { connecting: isGoogleLoading, setConnecting: setIsGoogleLoading } = google;
 
   // Field values
   const [email, setEmail] = useState("");
@@ -107,7 +110,7 @@ export function SignupPageClient() {
       setIsGoogleLoading(false);
       say();
     });
-  }, []);
+  }, [setIsGoogleLoading]);
 
   useEffect(() => {
     let handed: string | null = null;
@@ -380,12 +383,10 @@ export function SignupPageClient() {
     }
   };
 
-  const handleGoogleSignIn = async () => {
-    setIsGoogleLoading(true);
+  const handleGoogleSignIn = async (here = false) => {
     authBreadcrumb("signup_google_initiated");
     try {
-      markGoogleStarted();
-      await signIn("google", { redirectTo: afterSignIn("signup") });
+      await google.start({ here });
     } catch (error) {
       if (handleStaleDeployment(error)) return;
       const message = error instanceof Error ? error.message : String(error);
@@ -401,7 +402,6 @@ export function SignupPageClient() {
         console.warn("[Google Sign Up] Unhandled error type:", message);
         toast.error("Couldn’t sign up with Google. Try again, or contact support.");
       }
-      setIsGoogleLoading(false);
     }
   };
 
@@ -487,7 +487,7 @@ export function SignupPageClient() {
           type="button"
           variant="outline"
           className="w-full"
-          onClick={handleGoogleSignIn}
+          onClick={() => handleGoogleSignIn()}
           loading={isGoogleLoading}
           loadingText="Connecting..."
           disabled={isLoading}
@@ -512,6 +512,7 @@ export function SignupPageClient() {
           </svg>
           Sign up with Google
         </Button>{" "}
+        <GoogleWindowNote waiting={google.waiting} onHere={() => handleGoogleSignIn(true)} />{" "}
 
         <div className="relative">
           <div className="absolute inset-0 flex items-center">

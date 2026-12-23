@@ -20,6 +20,7 @@ import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { courtNames } from "@/lib/db/eoirDecisions";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
+import { APPEALS_PATH } from "@/lib/eoirAppeals";
 import { COURTS_PATH, fiscalYears, outcomeRows, shownCourts } from "@/lib/eoirCourts";
 import { JUDGES_PATH, judgeHref, MIN_SHARE_DECISIONS, packJudges, shownJudges } from "@/lib/eoirJudges";
 import { formatInt, formatShare } from "@/lib/format";
@@ -225,6 +226,10 @@ export default async function ImmigrationJudgesPage() {
           wait for a decision, are on{" "}
           <Link href={COURTS_PATH} className="link">
             the immigration court backlog
+          </Link>
+          . What happens when a decision is appealed is on{" "}
+          <Link href={APPEALS_PATH} className="link">
+            the BIA appeals page
           </Link>
           .
         </p>

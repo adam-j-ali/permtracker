@@ -79,7 +79,8 @@ vi.mock("convex/react", async () => {
       // By name, never by call order: a slow run renders in another order and gave the case the profile's answer.
       if (getFunctionName(ref) === "users:currentUserProfile") return mockUserProfile();
       mutationPositionInRender = 0;
-      return mockCaseData();
+      // Every other part's own query is still loading here: the case's record answers for the case alone.
+      return getFunctionName(ref).startsWith("cases:") ? mockCaseData() : undefined;
     },
     useMutation: () => {
       // Return mutations in order they are called in component:

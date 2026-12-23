@@ -660,6 +660,15 @@ function makeUscisFigures(db: DatabaseSync): void {
       ('2026-11', 'Northern Land Border', 'WA', 'FMUA', 'CANADA', 'Title 8', 2027, 35),
       ('2026-10', 'Other', 'FL', 'UAC', 'GUATEMALA', 'Title 8', 2027, 12);
 
+    CREATE TABLE eoir_appeal_counts (fy_filed INTEGER, fy_decided INTEGER, kind TEXT NOT NULL, filed_by TEXT NOT NULL,
+      custody TEXT NOT NULL, outcome TEXT NOT NULL, decision TEXT, nationality TEXT, appeals INTEGER NOT NULL);
+    INSERT INTO eoir_appeal_counts VALUES
+      (2026, NULL, 'removal', 'person', 'not_detained', 'waiting', NULL, 'MEXICO', 21000),
+      (2026, NULL, 'bond', 'person', 'detained', 'waiting', NULL, NULL, 3),
+      (2025, 2026, 'removal', 'government', 'not_detained', 'remanded', 'Remand', 'MEXICO', 1),
+      (2024, 2026, 'removal', 'person', 'detained', 'ended', 'Termination', 'HAITI', 40),
+      (1984, 1986, 'removal', 'person', 'unknown', 'other', 'Dismiss Soriano', 'CUBA', 7);
+
     CREATE TABLE reported_steps (row_id TEXT PRIMARY KEY, case_id TEXT, step TEXT, form TEXT, started TEXT, finished TEXT, days INTEGER,
       premium TEXT, kind TEXT, category_code TEXT, country TEXT, status_held TEXT, office_name TEXT, center TEXT, post_name TEXT, found_in TEXT);
     INSERT INTO reported_steps VALUES

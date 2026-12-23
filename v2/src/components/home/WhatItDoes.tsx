@@ -6,6 +6,23 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * One side's "What it does", folded under its film: the list and the full description (`ABOUT_TWO_HALVES`), in the
  * HTML for search and for answer engines, shut until asked.
  */
+/** The list itself: what the site does, a line each, and the sentence that sums it up. */
+export function DoesList({ items, lede }: { items: readonly string[]; lede: string }) {
+  return (
+    <>
+      <ul className="flex flex-col gap-2.5">
+        {items.map((item) => (
+          <li key={item} className="flex gap-3 text-base leading-relaxed text-soft">
+            <span aria-hidden="true" className="mt-[0.6em] block size-2 shrink-0 bg-primary" />
+            <span>{item}{" "}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4 text-base leading-relaxed text-soft">{keepWhole(lede)}</p>
+    </>
+  );
+}
+
 export function WhatItDoes({ items, lede }: { items: readonly string[]; lede: string }) {
   return (
     <details className="group mt-4 border-y-2 border-border">
@@ -14,15 +31,7 @@ export function WhatItDoes({ items, lede }: { items: readonly string[]; lede: st
         <CaretDownIcon className="size-4 transition-transform group-open:rotate-180" aria-hidden="true" />
       </summary>{" "}
       <div className="pb-4">
-        <ul className="flex flex-col gap-2.5">
-          {items.map((item) => (
-            <li key={item} className="flex gap-3 text-base leading-relaxed text-soft">
-              <span aria-hidden="true" className="mt-[0.6em] block size-2 shrink-0 bg-primary" />
-              <span>{item}{" "}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-4 text-base leading-relaxed text-soft">{keepWhole(lede)}</p>
+        <DoesList items={items} lede={lede} />
       </div>
     </details>
   );

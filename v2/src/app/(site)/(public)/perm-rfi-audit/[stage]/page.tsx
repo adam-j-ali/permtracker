@@ -55,7 +55,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { furthestWatched, reconsiderationPosted } from "@/lib/reconsiderationPosted";
 import { softFail } from "@/lib/softRead";
 import { withSocialCard } from "@/lib/socialCard";
-import { moveLabel, movesFrom, reconsiderationOutcome, type Move } from "@/lib/stageMoves";
+import { moveLabel, movesFrom, reconsiderationOutcome, standingNow, type Move } from "@/lib/stageMoves";
 import { exitAges, knownWaitSummary, waitBuckets, weeklyExits, type StageExit } from "@/lib/stageWait";
 import { easternDay } from "@convex/lib/time";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -140,6 +140,14 @@ const IS_IT_THE_END: Record<string, { text: string; sources: readonly { label: s
   },
 };
 
+/** The steps after a denial whose first screen says how their cases ended, each with its question. */
+const WHAT_HAPPENS_AFTER: Record<string, string> = {
+  "NORD ISSUED": "What happens after a NORD?",
+  "RECONSIDERATION APPEALS": "What happens after a motion to reconsider?",
+  "REQUEST FOR REVIEW": "What happens after a request for review?",
+  "BALCA APPEALS": "What happens after a BALCA appeal?",
+};
+
 /** Moves out of the stage, counted by destination, in the shape `movesFrom` reads. */
 function movesOf(status: string, exits: readonly StageExit[]): Move[] {
   const n = new Map<string, number>();
@@ -201,6 +209,9 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
   const exits = history.exits;
   const moves = movesFrom(movesOf(status, exits), status);
   const recon = isRecon ? reconsiderationOutcome(movesOf(status, exits)) : null;
+  const standing = WHAT_HAPPENS_AFTER[status]
+    ? standingNow(status, history.cases.length < STAGE_FEED_MAX ? history.cases.length : cases, exits)
+    : null;
   const weeks = weeklyExits(exits, today, 12);
   // An appeal comes long after the filing, so how old the case was when it ended is the length a reader can use.
   const [aged, ...agedBy] = meta.group === "appeal" ? exitAges(exits) : [];
@@ -303,6 +314,19 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
                 <p className="border-l-4 border-[var(--data-warn)] bg-tint px-4 py-3 text-base">
                   <b className="font-bold">Deadline.</b> {entry.deadline}
                 </p>
+              ) : null}{" "}
+              {standing ? (
+                <div id="after" className="mt-4 scroll-mt-24">
+                  <h2 className="font-heading text-xl font-bold">{WHAT_HAPPENS_AFTER[status]}</h2>{" "}
+                  <p className="mb-2 mt-1 text-base leading-relaxed">
+                    Where the {formatInt(standing.total)} cases at this step since August 30, 2026 stand today.
+                  </p>{" "}
+                  <MoveBar
+                    rows={standing.rows}
+                    label={`${meta.label}: ${standing.rows.map((x) => `${formatInt(x.n)} ${x.label.toLowerCase()}`).join(", ")}`}
+                  />{" "}
+                  <MoveKey rows={standing.rows} />
+                </div>
               ) : null}{" "}
               {end ? (
                 <div className="mt-4">

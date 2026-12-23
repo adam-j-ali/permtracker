@@ -296,7 +296,7 @@ export const FORM_PAGES: readonly FormPage[] = [
       { key: "other", label: "Every other relative", inSentence: "I-130s for every other relative", titles: ["Petition for Alien Relative (All Other Relative)"] },
       { key: "all-old", label: "Every relative (one row until FY2024)", inSentence: "I-130s", titles: ["Petition for Alien Relative"] },
     ],
-    links: [MARRIAGE, { href: "/visa-bulletin/family", label: "The family visa bulletin" }, HUB],
+    links: [MARRIAGE, { href: "/visa-bulletin/family", label: "The family visa bulletin" }, { href: "/immigration-appeals#visa-petitions", label: "Appeals of denied I-130s" }, HUB],
     terms: "i-130 i130 family petition relative spouse parent processing time backlog pending waiting how many",
   },
   {

@@ -332,6 +332,8 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   // --- EOIR's immigration courts (added Dec 6 2026) ------------------------------
   "eoir-courts":
     measured("Immigration court totals worked out here from the Justice Department's monthly EOIR case file: cases pending, received and decided at each court in each fiscal year, how the decisions ended, how long they took and how often people had a representative. Court totals only; no judge, person or case is named. The decisions counted are immigration judges'; appeals to the Board of Immigration Appeals aren't in these counts."),
+  "eoir-appeals":
+    measured("Appeals to the Board of Immigration Appeals, worked out here from the same monthly EOIR case file: how many are waiting, how many were filed and decided each fiscal year, how long a decision takes and how appeals end, by kind of appeal, by who filed it and by whether the person was detained. Totals only; no person or case is named. Our yearly filed and decided counts sit within 5% of EOIR's own, or the figures aren't replaced."),
   "eoir-hearing-links":
     official("Each immigration judge's Webex hearing room and phone access code, court by court, as EOIR's hearing directory lists them, with the one number every telephonic hearing is joined from. It says how to join a hearing, not whether a hearing is in person or online."),
   // --- CBP nationwide encounters (added Dec 21 2026) ---------------------------
@@ -566,6 +568,7 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "sevp-schools": "SEVP certified schools",
   "sevp-top-employers": "ICE top OPT and CPT employers",
   "eoir-courts": "Immigration court figures",
+  "eoir-appeals": "Immigration appeal figures",
   "eoir-hearing-links": "EOIR hearing rooms",
   "ice-detention": "ICE detention statistics",
   "cbp-encounters": "CBP border encounters",

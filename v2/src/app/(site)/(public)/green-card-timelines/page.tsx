@@ -1,3 +1,4 @@
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { ReportedRowsLink } from "@/components/community/ReportedRowsLink";
 import { StepPlacesSection } from "@/components/community/StepPlacesSection";
 import { packStepPlaces } from "@/lib/stepPlaces";
@@ -378,25 +379,26 @@ export default async function GreenCardTimelinesPage() {
 
           {familySteps.length ? (
             <section className="mt-10" aria-labelledby="family-h">
-              <h2 id="family-h" className="font-heading text-2xl font-bold sm:text-3xl">
+              <PhoneFold anchored title={<h2 id="family-h" className="font-heading text-2xl font-bold sm:text-3xl">
                 Family-based cases
-              </h2>{" "}
-              <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-                The same steps for people whose green card comes through a relative, counted on their own and never in
-                the employment-based figures above.
-              </p>{" "}
-              <div className="mt-5">
-                {/* Its stages named apart, so the page never holds two headings with the same words. */}
-                <ShareFirstGate>
-                  <StepsByStage steps={familySteps} agency={agencyNotes} stages={FAMILY_STAGES} shareHref="#share" />
-                </ShareFirstGate>{" "}
-                {/* The I-485's RFEs alone: a family case has no I-140, and its H-4 papers aren't part of it. */}
-                <BesideTheCase
-                  side={family?.side?.filter((s) => s.id.startsWith("i485-rfe-"))}
-                  title="I-485 RFEs, family-based"
-                />{" "}
-                {family?.i130Months ? <I130ByFilingMonth months={family.i130Months} asOf={family.today} /> : null}
-              </div>
+              </h2>}>
+                <p className="mt-2 max-w-2xl text-base text-muted-foreground">
+                  The same steps for people whose green card comes through a relative, counted on their own and never in
+                  the employment-based figures above.
+                </p>{" "}
+                <div className="mt-5">
+                  {/* Its stages named apart, so the page never holds two headings with the same words. */}
+                  <ShareFirstGate>
+                    <StepsByStage steps={familySteps} agency={agencyNotes} stages={FAMILY_STAGES} shareHref="#share" />
+                  </ShareFirstGate>{" "}
+                  {/* The I-485's RFEs alone: a family case has no I-140, and its H-4 papers aren't part of it. */}
+                  <BesideTheCase
+                    side={family?.side?.filter((s) => s.id.startsWith("i485-rfe-"))}
+                    title="I-485 RFEs, family-based"
+                  />{" "}
+                  {family?.i130Months ? <I130ByFilingMonth months={family.i130Months} asOf={family.today} /> : null}
+                </div>
+              </PhoneFold>
             </section>
           ) : null}
 
@@ -406,32 +408,33 @@ export default async function GreenCardTimelinesPage() {
           <PriorityDateCohorts />{" "}
 
           <section className="mt-12" aria-labelledby="waiting-h">
-            <h2 id="waiting-h" className="font-heading text-2xl font-bold sm:text-3xl">
+            <PhoneFold anchored title={<h2 id="waiting-h" className="font-heading text-2xl font-bold sm:text-3xl">
               Who&apos;s waiting, and where
-            </h2>{" "}
-            <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-              {summary?.waiting.open
-                ? `The ${formatInt(summary.waiting.heard)} people heard from in the last year, at the furthest step each reported, then by category and country.`
-                : "Each timeline at the furthest step it reports, by category and country."}
-            </p>{" "}
-            <FinePrint summary="Who's counted" className="mt-1">
-              <p>
+            </h2>}>
+              <p className="mt-2 max-w-2xl text-base text-muted-foreground">
                 {summary?.waiting.open
-                  ? "Someone who last posted two years ago isn't counted as still waiting. Counts only, so no line can be traced to a person."
-                  : "Counts only, from every timeline here, so no line can be traced to a person."}
-              </p>
-            </FinePrint>
-            <div className="mt-5">
-              {summary?.waiting.open ? (
-                <WhoIsWaiting waiting={summary.waiting} total={summary.waiting.heard} noun={["person", "people"]} />
-              ) : /* Optional chaining: a backend older than this page sends no `waiting`. */ board?.waiting?.open ? (
-                <WhoIsWaiting waiting={board.waiting} total={board.total} />
-              ) : board ? (
-                <p className="text-base text-muted-foreground">
-                  Opens at {board.opensAt} timelines, like the board. {board.total.toLocaleString("en-US")} so far.
+                  ? `The ${formatInt(summary.waiting.heard)} people heard from in the last year, at the furthest step each reported, then by category and country.`
+                  : "Each timeline at the furthest step it reports, by category and country."}
+              </p>{" "}
+              <FinePrint summary="Who's counted" className="mt-1">
+                <p>
+                  {summary?.waiting.open
+                    ? "Someone who last posted two years ago isn't counted as still waiting. Counts only, so no line can be traced to a person."
+                    : "Counts only, from every timeline here, so no line can be traced to a person."}
                 </p>
-              ) : null}
-            </div>
+              </FinePrint>
+              <div className="mt-5">
+                {summary?.waiting.open ? (
+                  <WhoIsWaiting waiting={summary.waiting} total={summary.waiting.heard} noun={["person", "people"]} />
+                ) : /* Optional chaining: a backend older than this page sends no `waiting`. */ board?.waiting?.open ? (
+                  <WhoIsWaiting waiting={board.waiting} total={board.total} />
+                ) : board ? (
+                  <p className="text-base text-muted-foreground">
+                    Opens at {board.opensAt} timelines, like the board. {board.total.toLocaleString("en-US")} so far.
+                  </p>
+                ) : null}
+              </div>
+            </PhoneFold>
           </section>
 
           <ReportedOverview overview={reported} counted={summary?.headline.cases ?? null} />{" "}
@@ -439,105 +442,109 @@ export default async function GreenCardTimelinesPage() {
           {board ? (
           <>
           <section className="mt-12" aria-labelledby="board-h">
-            <h2 id="board-h" className="font-heading text-2xl font-bold sm:text-3xl">
+            <PhoneFold anchored title={<h2 id="board-h" className="font-heading text-2xl font-bold sm:text-3xl">
               Timelines shared here
-            </h2>{" "}
-            <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-              {`${formatInt(board.total)} ${board.total === 1 ? "timeline was" : "timelines were"} shared on this site and checked by us before ${board.total === 1 ? "it counts" : "they count"}, and ${formatInt(board.shared)} of them chose to be listed. Every one counts in the figures above. The RFE reasons, account updates and contacts below come only from these, because only this form asks.`}
-            </p>{" "}
-            {board.open ? (
-              <>
-                <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-                  {board.shared > board.rows.length
-                    ? `The newest ${board.rows.length.toLocaleString("en-US")} of ${board.shared.toLocaleString("en-US")} shared timelines, one row each. `
-                    : "One row per shared timeline, newest first. "}
-                  Each mark sits at the day it happened, counted from the PERM filing. No case number or employer is
-                  shown.
-                </p>
-                <div className="mt-4">
-                  <BoardKey />
-                </div>
-                <div className="mt-4">
-                  <BoardTable rows={board.rows} />
-                </div>
-              </>
-            ) : (
-              <NoteBanner className="mt-4 [&_p]:max-w-3xl">
-                <p className="font-heading text-xl font-bold">
-                  Opens at {board.opensAt} shared timelines. {board.shared.toLocaleString("en-US")} so far.
-                </p>{" "}
-                <p className="mt-2">
-                  A list with a handful of rows lets anyone pick one person out, so it stays shut until there are
-                  enough to read as a crowd. The figures above already count every case, these included.
-                </p>
-              </NoteBanner>
-            )}
-            <p className="mt-4 max-w-3xl text-base leading-relaxed text-soft">
-              {offices.length > 0 ? (
+            </h2>}>
+              <p className="mt-2 max-w-2xl text-base text-muted-foreground">
+                {`${formatInt(board.total)} ${board.total === 1 ? "timeline was" : "timelines were"} shared on this site and checked by us before ${board.total === 1 ? "it counts" : "they count"}, and ${formatInt(board.shared)} of them chose to be listed. Every one counts in the figures above. The RFE reasons, account updates and contacts below come only from these, because only this form asks.`}
+              </p>{" "}
+              {board.open ? (
                 <>
-                  By USCIS office:{" "}
-                  {offices.map((o, i) => (
-                    <span key={o.href}>
-                      {i > 0 ? ", " : ""}
-                      <Link href={o.href} className="link font-bold">
-                        {o.name}
-                      </Link>{" "}
-                      ({o.shared.toLocaleString("en-US")})
-                    </span>
-                  ))}
-                  .{" "}
+                  <p className="mt-2 max-w-2xl text-base text-muted-foreground">
+                    {board.shared > board.rows.length
+                      ? `The newest ${board.rows.length.toLocaleString("en-US")} of ${board.shared.toLocaleString("en-US")} shared timelines, one row each. `
+                      : "One row per shared timeline, newest first. "}
+                    Each mark sits at the day it happened, counted from the PERM filing. No case number or employer is
+                    shown.
+                  </p>
+                  <div className="mt-4">
+                    <BoardKey />
+                  </div>
+                  <div className="mt-4">
+                    <BoardTable rows={board.rows} />
+                  </div>
                 </>
-              ) : null}
-              <Link href="/i485-by-field-office" className="link font-bold">
-                Every USCIS office&apos;s page
-              </Link>{" "}
-              has its own list, which opens at {OFFICE_LIST_OPENS_AT} shared timelines from that office.
-            </p>
+              ) : (
+                <NoteBanner className="mt-4 [&_p]:max-w-3xl">
+                  <p className="font-heading text-xl font-bold">
+                    Opens at {board.opensAt} shared timelines. {board.shared.toLocaleString("en-US")} so far.
+                  </p>{" "}
+                  <p className="mt-2">
+                    A list with a handful of rows lets anyone pick one person out, so it stays shut until there are
+                    enough to read as a crowd. The figures above already count every case, these included.
+                  </p>
+                </NoteBanner>
+              )}
+              <p className="mt-4 max-w-3xl text-base leading-relaxed text-soft">
+                {offices.length > 0 ? (
+                  <>
+                    By USCIS office:{" "}
+                    {offices.map((o, i) => (
+                      <span key={o.href}>
+                        {i > 0 ? ", " : ""}
+                        <Link href={o.href} className="link font-bold">
+                          {o.name}
+                        </Link>{" "}
+                        ({o.shared.toLocaleString("en-US")})
+                      </span>
+                    ))}
+                    .{" "}
+                  </>
+                ) : null}
+                <Link href="/i485-by-field-office" className="link font-bold">
+                  Every USCIS office&apos;s page
+                </Link>{" "}
+                has its own list, which opens at {OFFICE_LIST_OPENS_AT} shared timelines from that office.
+              </p>
+            </PhoneFold>
           </section>
 
           <section className="mt-12" aria-labelledby="rfe-h">
-            <h2 id="rfe-h" className="font-heading text-2xl font-bold sm:text-3xl">
+            <PhoneFold anchored title={<h2 id="rfe-h" className="font-heading text-2xl font-bold sm:text-3xl">
               Requests for evidence
-            </h2>{" "}
-            <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-              What the RFEs on the timelines shared here asked about, and how they ended. It&apos;s self-reported, and people who got one
-              are likelier to say so than people who didn&apos;t. So read it as a list of reasons. It isn&apos;t a rate.
-            </p>
-            <div className="mt-5">
-              <RfeBars rfe={board.rfe} />
-            </div>
+            </h2>}>
+              <p className="mt-2 max-w-2xl text-base text-muted-foreground">
+                What the RFEs on the timelines shared here asked about, and how they ended. It&apos;s self-reported, and people who got one
+                are likelier to say so than people who didn&apos;t. So read it as a list of reasons. It isn&apos;t a rate.
+              </p>
+              <div className="mt-5">
+                <RfeBars rfe={board.rfe} />
+              </div>
+            </PhoneFold>
           </section>
 
           {/* Optional: a backend older than Nov 17 2026 sends no codes and no third-FTA0 count. */}
           {board.codes?.length || board.thirdFta0?.reported ? (
             <section className="mt-12" aria-labelledby="codes-h">
-              <h2 id="codes-h" className="font-heading text-2xl font-bold sm:text-3xl">
+              <PhoneFold anchored title={<h2 id="codes-h" className="font-heading text-2xl font-bold sm:text-3xl">
                 Account updates
-              </h2>{" "}
-              {board.thirdFta0 ? (
-                <div className="mt-4">
-                  <ThirdFta0Line r={board.thirdFta0} />
-                </div>
-              ) : null}{" "}
-              <AccountCodes codes={board.codes ?? []} where="shared timelines" className="mt-4" />
+              </h2>}>
+                {board.thirdFta0 ? (
+                  <div className="mt-4">
+                    <ThirdFta0Line r={board.thirdFta0} />
+                  </div>
+                ) : null}{" "}
+                <AccountCodes codes={board.codes ?? []} where="shared timelines" className="mt-4" />
+              </PhoneFold>
             </section>
           ) : null}
 
           {/* Optional: a backend older than Nov 18 2026 sends no contacts and no interview answers. */}
           {board.contacts?.some((o) => o.reported > 0) || board.interviews || board.biometrics ? (
             <section className="mt-12" aria-labelledby="contacts-h">
-              <h2 id="contacts-h" className="font-heading text-2xl font-bold sm:text-3xl">
+              <PhoneFold anchored title={<h2 id="contacts-h" className="font-heading text-2xl font-bold sm:text-3xl">
                 Interviews, and what people did to move a case
-              </h2>{" "}
-              {board.interviews ? (
+              </h2>}>
+                {board.interviews ? (
+                  <div className="mt-4">
+                    <InterviewLine r={board.interviews} />
+                  </div>
+                ) : null}{" "}
+                {board.biometrics ? <BiometricsLine r={board.biometrics} /> : null}{" "}
                 <div className="mt-4">
-                  <InterviewLine r={board.interviews} />
+                  <ContactOutcomes outcomes={board.contacts ?? []} />
                 </div>
-              ) : null}{" "}
-              {board.biometrics ? <BiometricsLine r={board.biometrics} /> : null}{" "}
-              <div className="mt-4">
-                <ContactOutcomes outcomes={board.contacts ?? []} />
-              </div>
+              </PhoneFold>
             </section>
           ) : null}
           </>
@@ -597,8 +604,9 @@ export default async function GreenCardTimelinesPage() {
       <ReportedRowsLink set="reported-cases">See every reported case, date by date</ReportedRowsLink>{" "}
       <StepBothSources here="/green-card-timelines" groups={["pwd", "perm", "i140", "i485", "consular"]} reported={false} />{" "}
       <section className="mt-12 max-w-3xl">
-        <h2 className="font-heading text-2xl font-bold sm:text-3xl">Questions about these timelines</h2>{" "}
-        <FaqList items={FAQS} />
+        <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold sm:text-3xl">Questions about these timelines</h2>}>
+          <FaqList items={FAQS} />
+        </PhoneFold>
       </section>{" "}
       <DataProvenance
         datasets={["reported-cases", "community-posts-telegram", "community-posts-reddit", "community-posts-facebook", "community-visastats", "uscis-posted-times"]}

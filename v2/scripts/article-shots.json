@@ -38,7 +38,7 @@
   "width": 1280,
   "height": 820,
   "settle": 1500,
-  "clip": "main section:has-text(\"The wall, by filing month\")"
+  "clip": "main section:has-text(\"Still waiting, month by month\")"
  },
  {
   "name": "processing-times",

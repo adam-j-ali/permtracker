@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import { render, screen, act } from "@testing-library/react";
 import { renderHook } from "@testing-library/react";
 import { AuthProvider, useAuthContext } from "../AuthContext";
+import { readCarried, readCarriedNumber, rememberCarried, rememberCarriedNumber } from "@/lib/carriedCase";
 import { RECENT_SEARCHES_KEY } from "@/lib/search/recentSearches";
 import { carryPasted, PASTED_KEY } from "@/lib/uscis/pastedCarry";
 
@@ -151,6 +152,20 @@ describe("useAuthContext", () => {
       });
 
       expect(window.localStorage.getItem(RECENT_SEARCHES_KEY)).toBeNull();
+    });
+
+    it("signing out by hand drops the number and dates carried from a lookup; the idle sign-out keeps them, like a draft", () => {
+      const now = Date.now();
+      rememberCarriedNumber({ number: "G-100-26125-000077" }, now);
+      rememberCarried({ pwd: "2026-01-15" }, now);
+      const idle = renderHook(() => useAuthContext(), { wrapper });
+      act(() => idle.result.current.beginSignOut("idle"));
+      expect(readCarriedNumber("", now)).toEqual({ number: "G-100-26125-000077" });
+
+      const byHand = renderHook(() => useAuthContext(), { wrapper });
+      act(() => byHand.result.current.beginSignOut());
+      expect(readCarriedNumber("", now)).toBeNull();
+      expect(readCarried("", now)).toBeNull();
     });
   });
 

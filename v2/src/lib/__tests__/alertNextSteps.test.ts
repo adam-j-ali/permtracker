@@ -215,6 +215,8 @@ describe("what comes next after a case alert", () => {
 
   it("reads the filing day DOL recorded, as an Eastern date", () => {
     expect(filingDayOnRecord("2026-10-16T02:30:00.10Z", "2026-10-16")).toBe("2026-10-15");
+    // A date with no time is that date, never the evening before.
+    expect(filingDayOnRecord("2024-02-29T00:00:00", "2024-02-29")).toBe("2024-02-29");
     expect(filingDayOnRecord(null, "2026-10-16")).toBe("2026-10-16");
     expect(filingDayOnRecord("garbage", "nope")).toBeNull();
   });

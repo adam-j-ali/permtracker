@@ -118,6 +118,15 @@ export function summarizeToolResult(tool: string, result?: string): string {
       case 'labelDocument':
         return parsed.success ? 'Saved' : 'Not saved';
 
+      case 'followCase':
+      case 'followReceipt':
+      case 'exportCases':
+      case 'addReminderRecipient':
+      case 'removeReminderRecipient':
+      case 'inviteClient':
+        // The result's own sentence: what was sent or stopped, or why it wasn't.
+        return truncate(String(parsed.message ?? parsed.error ?? 'Done'), 90);
+
       case 'updateCase': {
         if (parsed.error) return 'Not saved';
         if (parsed.success === false) return Array.isArray(parsed.notSaved) && parsed.notSaved.length ? 'Partly saved' : 'Not saved';
@@ -291,6 +300,13 @@ function getToolPriorityKeys(tool: string): string[] {
       return ['goal'];
     case 'labelDocument':
       return ['documentName', 'category', 'step'];
+    case 'followReceipt':
+      return ['receipt'];
+    case 'exportCases':
+      return ['format', 'status', 'searchQuery'];
+    case 'addReminderRecipient':
+    case 'inviteClient':
+      return ['email'];
     case 'reopenCase':
       return ['caseId', 'reason'];
     case 'deleteCase':

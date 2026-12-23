@@ -169,6 +169,10 @@ describe("discoverCase", () => {
     const insert = execMock.mock.calls.find(([sql, args]) =>
       String(sql).includes("INSERT OR IGNORE INTO perm_case_status") && (args as unknown[])[0] === "G-300-26138-923577");
     expect((insert![1] as unknown[])[1]).toBe("2025-11-03");
+    // Filed at 9:53 PM Eastern on Aug 18: DOL's time is UTC, and the number carries the next day.
+    const evening = { value: [{ ...DOL_HIT.value[0], caseNumber: "G-300-26231-177999", submittedDate: "2026-08-19T01:53:42" }] };
+    const e = await discoverCase("G-300-26231-177999", vi.fn().mockImplementation(() => ok(evening)) as never);
+    expect(e?.filingDate).toBe("2026-08-18");
     const garbled = { value: [{ ...DOL_HIT.value[0], submittedDate: "2026-02-30T00:00:00" }] };
     const b = await discoverCase("G-100-26125-868956", vi.fn().mockImplementation(() => ok(garbled)) as never);
     expect(b?.filingDate).toBe("2026-05-05");

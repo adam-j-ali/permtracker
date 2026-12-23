@@ -375,6 +375,22 @@ html:has(.chapter-ground) {
   scroll-padding-top: calc(var(--site-header-h) + 60px + 1rem);
 }
 
+/* An open fold says where it starts and where it ends (components/ui/phone-fold.tsx, components/entities/ChapterFold.tsx):
+   its title turns to an ink bar that stays under the header while its part is read, over the "On this page" bar, and a
+   button closes it at its foot. */
+.fold-live[open] > summary {
+  position: sticky;
+  top: var(--site-header-h);
+  z-index: 30;
+  min-height: 60px;
+  padding-inline: 1rem;
+  background: var(--foreground);
+  color: var(--background);
+}
+.fold-live[open] > summary * {
+  color: inherit;
+}
+
 /* A link in running text: green ink, always underlined (so it never rests on
    colour alone), the underline thickening on hover. The one link style for
    prose, notes and answers; navigation and buttons have their own. */
@@ -854,6 +870,9 @@ html:has(.chapter-ground) {
   -webkit-mask-image: linear-gradient(to right, rgb(0 0 0 / 0) 0%, rgb(0 0 0 / 0.043) 0.625%, rgb(0 0 0 / 0.156) 1.25%, rgb(0 0 0 / 0.316) 1.875%, rgb(0 0 0 / 0.5) 2.5%, rgb(0 0 0 / 0.684) 3.125%, rgb(0 0 0 / 0.844) 3.75%, rgb(0 0 0 / 0.957) 4.375%, #000 5%, #000 95%, rgb(0 0 0 / 0.957) 95.625%, rgb(0 0 0 / 0.844) 96.25%, rgb(0 0 0 / 0.684) 96.875%, rgb(0 0 0 / 0.5) 97.5%, rgb(0 0 0 / 0.316) 98.125%, rgb(0 0 0 / 0.156) 98.75%, rgb(0 0 0 / 0.043) 99.375%, rgb(0 0 0 / 0) 100%);
   mask-image: linear-gradient(to right, rgb(0 0 0 / 0) 0%, rgb(0 0 0 / 0.043) 0.625%, rgb(0 0 0 / 0.156) 1.25%, rgb(0 0 0 / 0.316) 1.875%, rgb(0 0 0 / 0.5) 2.5%, rgb(0 0 0 / 0.684) 3.125%, rgb(0 0 0 / 0.844) 3.75%, rgb(0 0 0 / 0.957) 4.375%, #000 5%, #000 95%, rgb(0 0 0 / 0.957) 95.625%, rgb(0 0 0 / 0.844) 96.25%, rgb(0 0 0 / 0.684) 96.875%, rgb(0 0 0 / 0.5) 97.5%, rgb(0 0 0 / 0.316) 98.125%, rgb(0 0 0 / 0.156) 98.75%, rgb(0 0 0 / 0.043) 99.375%, rgb(0 0 0 / 0) 100%);
 }
+/* The homepage's first screen on the header's black, the dots and grain drawn in white on it in both themes. */
+.hero-ground.hero-ink { background-color: #141414; border-bottom-color: #141414; }
+.hero-ink::before,
 .dark .hero-ground::before {
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),

@@ -43,7 +43,7 @@ export interface DeviceFacts {
 /** In-app browsers: Facebook, Instagram, Messenger, LinkedIn, Snapchat, Line, TikTok, and Android's web view. */
 const IN_APP = /FBAN|FBAV|FB_IAB|Instagram|MessengerForiOS|LinkedInApp|Snapchat|\bLine\/|musical_ly|BytedanceWebview|; wv\)/;
 
-function isIos(f: DeviceFacts): boolean {
+export function isIos(f: Pick<DeviceFacts, "userAgent" | "platform" | "maxTouchPoints">): boolean {
   if (/iPhone|iPad|iPod/.test(f.userAgent)) return true;
   // iPadOS asks for the desktop site and reports a Mac; only the touch screen gives it away.
   return f.platform === "MacIntel" && f.maxTouchPoints > 1;

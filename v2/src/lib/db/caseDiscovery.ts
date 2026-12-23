@@ -34,6 +34,7 @@ import { parseCaseNumber } from "@/lib/permCaseNumber";
 import { slugify } from "@/lib/entitySlug";
 import { shownName } from "@/lib/privacy/withheld";
 import { FINAL_STATUSES } from "@convex/lib/dolFinal";
+import { permFilingDay } from "@convex/lib/filingDay";
 import { exec, one } from "./client";
 
 /** The one list of DOL statuses that end a PERM case (convex/lib/dolFinal.ts). */
@@ -263,17 +264,11 @@ export async function discoverCaseOutcome(
   const rec = answer.rec;
 
   const isFinal = FINAL_STATUSES.has(rec.caseStatus.trim().toUpperCase());
-  // DOL's own submitted day leads, the number's YYDDD day is the fallback:
-  // `queue_date` in scripts/lib_flag_serials.py, which the sweep inserts and
-  // heals by, so a case found here sits in the same month there. DOL queues by
-  // the submitted day (a re-entered case keeps it while its number is months
-  // newer, and DOL decided 429 of them with the earlier month, Oct 27 2026).
-  const submittedDay = /^\d{4}-\d{2}-\d{2}/.exec(rec.submittedDate ?? "")?.[0] ?? null;
-  const filingDate =
-    (submittedDay && !Number.isNaN(Date.parse(`${submittedDay}T00:00:00Z`)) &&
-    new Date(`${submittedDay}T00:00:00Z`).toISOString().slice(0, 10) === submittedDay
-      ? submittedDay
-      : null) ?? parseCaseNumber(caseNumber)?.filingDate ?? null;
+  // DOL's own submitted time leads, as an Eastern day; the number's YYDDD day is the fallback: the sweep's own rule
+  // (`queue_date` in scripts/lib_flag_serials.py), so a case found here sits in the same month there. DOL queues by the
+  // submitted day (a re-entered case keeps it while its number is months newer, and DOL decided 429 of them with the
+  // earlier month, Oct 27 2026).
+  const filingDate = permFilingDay(rec.submittedDate, parseCaseNumber(caseNumber)?.filingDate);
   const lastCheckedAt = now.toISOString();
 
   // A withheld employer's case is answered and never recorded: a recorded row

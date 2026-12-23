@@ -58,6 +58,16 @@ describe("the tools a message brings", () => {
     expect(onDashboard("Stop sending I-140 dates to my calendar")).toContain("updateSettings");
   });
 
+  it("brings following, an export and an invitation once asked, and never while actions are off", () => {
+    const reach = ["followCase", "followReceipt", "exportCases", "addReminderRecipient", "removeReminderRecipient", "inviteClient"];
+    for (const t of reach) expect(onDashboard("How long is the PERM queue?"), t).not.toContain(t);
+    expect(onDashboard("Follow this case at DOL")).toEqual(expect.arrayContaining(["followCase", "followReceipt"]));
+    expect(onDashboard("Download my closed cases as CSV")).toContain("exportCases");
+    expect(onDashboard("Send the paralegal these reminders too")).toEqual(expect.arrayContaining(["addReminderRecipient", "removeReminderRecipient"]));
+    expect(onDashboard("Invite my client to this case")).toContain("inviteClient");
+    for (const t of reach) expect(onDashboard("follow, export, invite and remind sam@example.com", "off"), t).not.toContain(t);
+  });
+
   it("offers cases by number to the managing side alone, as the page does", () => {
     const tools = (side: "waiting" | "managing") => Object.keys(createTools("token", null, undefined, "confirm", undefined, side, "Add G-100-25324-425560"));
     expect(tools("managing")).toContain("addCasesByNumber");

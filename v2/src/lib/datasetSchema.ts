@@ -58,6 +58,8 @@ export const DATASET_ORIGINS: Readonly<Record<string, DatasetOrigin>> = {
   "seasonal-status": { basedOn: DOL_CASE_STATUS },
   // EOIR's monthly case file, counted here court by court.
   "eoir-courts": { basedOn: EOIR_FOIA_LIBRARY },
+  // Its appeals table, counted here for the Board of Immigration Appeals.
+  "eoir-appeals": { basedOn: EOIR_FOIA_LIBRARY },
   "ice-detention": { basedOn: ICE_DETENTION_MANAGEMENT },
   "cbp-encounters": { basedOn: CBP_NATIONWIDE_ENCOUNTERS },
   // O*NET's occupations, joined to DOL's files here.

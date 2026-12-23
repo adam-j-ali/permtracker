@@ -22,6 +22,7 @@ import { eoirShare } from "@/lib/eoirShare";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
+import { APPEALS_PATH } from "@/lib/eoirAppeals";
 import { courtHref, OUTCOMES, outcomeRows, shownCourts } from "@/lib/eoirCourts";
 import { judgeAllYears, judgeAsylum, judgeHref, judgesAt, judgeShares, judgeYears, JUDGES_PATH, MIN_SHARE_DECISIONS, shownJudges, type ShownJudge } from "@/lib/eoirJudges";
 import { firstThatFits } from "@/lib/describe";
@@ -313,6 +314,12 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
               </Link>
             </li>
           ))}{" "}
+          <li>
+            {" "}
+            <Link href={APPEALS_PATH} className="link inline-flex min-h-11 items-center">
+              How long an appeal of a judge&apos;s decision takes
+            </Link>
+          </li>{" "}
           <li>
             {" "}
             <Link href={JUDGES_PATH} className="link inline-flex min-h-11 items-center gap-2 font-semibold">

@@ -12,7 +12,7 @@ import { usePrivacyMask } from "@/components/security/PrivacyMask";
 import { PRIVACY_MASK_SHORTCUT, privacyMaskLabel } from "@/lib/privacyMask";
 import { api } from "@convex/_generated/api";
 import { cn } from "@/lib/utils";
-import { AUTHENTICATED_NAV_LINKS, ADMIN_NAV_LINK, WAITING_NAV_LINKS } from "@/lib/constants/navigation";
+import { AUTHENTICATED_NAV_LINKS, ADMIN_NAV_LINK, PUBLIC_SITE_LINKS, WAITING_NAV_LINKS } from "@/lib/constants/navigation";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { useAdminAuth } from "@/lib/admin/adminAuth";
@@ -143,6 +143,33 @@ function UserMenu({ userName }: UserMenuProps) {
 }
 
 // ============================================================================
+// THE WAY OUT TO THE PUBLIC SITE
+// ============================================================================
+
+/**
+ * The app's way to the public pages: its home page and the pages people look things up on, one tap from any screen. The
+ * logo goes to the person's own home in here, so without this nothing in the header led back out. On a public page the
+ * header's "My account" is the way in again.
+ */
+function PublicSiteMenu() {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="group flex h-11 cursor-pointer items-center gap-1.5 border-b-2 border-transparent px-3 text-base text-soft transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <span className="hover-underline">Public site</span>
+        <CaretDownIcon className="size-4 transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-[230px] border-2 border-black bg-popover p-0 text-popover-foreground shadow-hard">
+        {PUBLIC_SITE_LINKS.map((link) => (
+          <DropdownMenuItem key={link.href} asChild className="flex min-h-11 cursor-pointer items-center border-b border-border px-4 text-base last:border-b-0 hover:bg-muted">
+            <Link href={link.href}>{keepWhole(link.label)}</Link>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+// ============================================================================
 // HEADER COMPONENT
 // ============================================================================
 
@@ -249,6 +276,7 @@ export default function Header(): React.ReactElement {
                 </Fragment>
               );
             })}
+            <PublicSiteMenu />
           </div>
 
           <AppSearch />
@@ -306,6 +334,21 @@ export default function Header(): React.ReactElement {
                 </NavLink>
               );
             })}
+
+            <div className="py-3">
+              <p id="app-menu-public" className="text-sm text-muted-foreground">Public site</p>{" "}
+              <ul aria-labelledby="app-menu-public" className="grid grid-cols-2 gap-x-4">
+                {PUBLIC_SITE_LINKS.map((link) => (
+                  <Fragment key={link.href}>
+                    <li>
+                      <Link href={link.href} onClick={() => setIsMobileMenuOpen(false)} className="flex min-h-11 items-center text-base text-soft">
+                        {keepWhole(link.label)}
+                      </Link>
+                    </li>{" "}
+                  </Fragment>
+                ))}
+              </ul>
+            </div>
 
             {user && (
               <div className="pt-3">

@@ -5,6 +5,7 @@ import {
   exportFullCasesJSON,
   buildFullCasesJSON,
   exportFullCasesCSV,
+  buildFullCasesCSV,
   EXPORT_VERSION,
 } from "../caseExport";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
@@ -861,5 +862,15 @@ describe("exportFullCasesCSV", () => {
     // Should not throw and should have data row
     expect(csvContent).toContain("case_minimal");
     expect(csvContent).toContain("Minimal Corp");
+  });
+});
+
+describe("a case imported with no worker's name", () => {
+  it("reads Name needed in the CSV file, and the case given is left as stored", () => {
+    const stored = { ...mockFullCaseData, beneficiaryIdentifier: "[NEEDS ENTRY]" };
+    const csv = buildFullCasesCSV([stored]);
+    expect(csv).toContain("Name needed");
+    expect(csv).not.toContain("[NEEDS ENTRY]");
+    expect(stored.beneficiaryIdentifier).toBe("[NEEDS ENTRY]");
   });
 });

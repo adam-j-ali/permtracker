@@ -34,6 +34,7 @@
 
 'use client';
 
+import { shownWorker } from '@convex/lib/caseLabel';
 import {
   createContext,
   useContext,
@@ -439,7 +440,7 @@ export function summarizePageContext(context: PageContext): string {
     if (context.currentCaseData) {
       const { employerName, beneficiaryIdentifier } = context.currentCaseData;
       if (employerName || beneficiaryIdentifier) {
-        lines.push(`Case: ${employerName || 'Unknown'} - ${beneficiaryIdentifier || 'Unknown'}`);
+        lines.push(`Case: ${employerName || 'Unknown'} - ${shownWorker(beneficiaryIdentifier) || 'Unknown'}`);
       }
     }
   }

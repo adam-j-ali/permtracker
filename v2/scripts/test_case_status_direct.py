@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import datetime
 import importlib.util
+import json
 import pathlib
 import sys
 
@@ -450,28 +451,34 @@ def main() -> int:
     check("tail_steps puts the walk first when asked, ahead of the census",
           names[:3] == ["discovery", "filing_dates", "live_census"], str(names[:3]))
     check("the line by filing day is written right after the census",
-          names[2:4] == ["live_census", "perm_day_queue"], str(names[2:4]))
+          names[2:5] == ["live_census", "perm_day_queue", "perm_number_months"], str(names[2:5]))
 
     # --- the filing date is DOL's submitted day -----------------------------
     qd = csd.queue_date if hasattr(csd, "queue_date") else None
-    check("a case is dated by DOL's submitted day, as printed",
+    check("a case is dated by DOL's submitted time, as an Eastern day",
           qd is not None and qd("G-300-26138-923577", "2025-11-03T05:00:00") == "2025-11-03"
-          and qd("G-300-26231-177999", "2026-08-19T01:53:42") == "2026-08-19")
+          and qd("G-300-26231-177999", "2026-08-19T01:53:42") == "2026-08-18")
+    shared = json.loads((pathlib.Path(__file__).resolve().parent / "data" / "filing_day_cases.json").read_text())["cases"]
+    for c in shared:
+        got_day = qd(c["number"], c["submitted"], c["file"])
+        check(f"filing day: {c['why']}", got_day == c["day"], str(got_day))
     check("with no usable submitted date, the number's own day",
           qd is not None and qd("G-100-26240-000101", None) == "2026-08-28"
           and qd("G-100-26240-000101", "not a date") == "2026-08-28"
           and qd("G-100-26240-000101", "2026-02-30T00:00:00") == "2026-08-28")
     import sqlite3
 
-    class LiteDB:
+    from lib_db import Database
+    from lib_local_db import run_pipeline
+
+    class LiteDB(Database):
         def __init__(self):
-            self.c = sqlite3.connect(":memory:")
+            self.c = sqlite3.connect(":memory:", isolation_level=None)
             self.c.execute("CREATE TABLE perm_case_status (case_number TEXT PRIMARY KEY, filing_date TEXT, submitted_date TEXT)")
-        def scalar(self, sql, args=None):
-            return self.c.execute(sql, args or []).fetchone()[0]
-        def execute(self, sql, args=None):
-            self.c.execute(sql, args or [])
-            return {}
+            self.c.execute("CREATE TABLE perm_cases (case_number TEXT PRIMARY KEY, received_date TEXT)")
+            self.c.execute("CREATE TABLE perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
+        def pipeline(self, requests, **_kw):
+            return run_pipeline(self.c, requests)
     lite = LiteDB()
     lite.c.executemany("INSERT INTO perm_case_status VALUES (?,?,?)", [
         ("G-300-25305-355744", "2025-10-31", "2025-11-01T16:58:41"),   # mirror-seeded, a day off
@@ -480,14 +487,44 @@ def main() -> int:
         ("G-100-26240-000102", "2026-08-28", None),                    # DOL gave no date
         ("G-100-26240-000103", "2026-08-28", "garbage"),
         ("G-100-26240-000104", None, "2026-08-28T09:00:00"),
+        ("G-100-25274-350755", "2025-10-01", "2025-10-01T00:02:03"),   # 8:02 PM Eastern the day before
+        ("G-100-25274-350756", "2025-10-01", "2025-10-01T00:02:09"),   # the same evening, but DOL's file keeps the day
+        ("G-100-25274-350757", "2025-09-30", "2025-10-01T00:02:11"),   # already on its Eastern day
+        ("G-300-26138-923578", "2025-11-03", "2025-11-03T05:00:00"),   # re-entered; the file's later day is not taken
+        ("G-100-26191-000101", "2026-07-10", "2026-07-10T04:30:00"),   # half past midnight Eastern, in summer
+        ("G-100-26010-000101", "2026-01-10", "2026-01-10T04:30:00"),   # half past 11 PM Eastern, in winter
     ])
+    lite.c.executemany("INSERT INTO perm_cases VALUES (?,?)", [
+        ("G-100-25274-350756", "2025-10-01"), ("G-300-26138-923578", "2026-05-18"), ("G-100-26240-000102", "2026-08-27")])
     moved = csd.heal_filing_dates(lite)
     got = dict(lite.c.execute("SELECT case_number, filing_date FROM perm_case_status").fetchall())
     check("the heal moves exactly the rows whose day differs from DOL's",
-          moved == 3 and got["G-300-25305-355744"] == "2025-11-01" and got["G-300-26138-923577"] == "2025-11-03"
-          and got["G-100-26240-000102"] == "2026-08-28" and got["G-100-26240-000103"] == "2026-08-28"
+          moved == 6 and got["G-300-25305-355744"] == "2025-11-01" and got["G-300-26138-923577"] == "2025-11-03"
+          and got["G-100-26240-000102"] == "2026-08-27" and got["G-100-26240-000103"] == "2026-08-28"
           and got["G-100-26240-000104"] == "2026-08-28", f"moved={moved} {got}")
+    check("an evening filing moves to its Eastern day, unless DOL's file keeps the printed one",
+          got["G-100-25274-350755"] == "2025-09-30" and got["G-100-25274-350756"] == "2025-10-01"
+          and got["G-100-25274-350757"] == "2025-09-30" and got["G-300-26138-923578"] == "2025-11-03"
+          and got["G-100-26191-000101"] == "2026-07-10" and got["G-100-26010-000101"] == "2026-01-09", str(got))
     check("a second heal writes nothing", csd.heal_filing_dates(lite) == 0)
+    # DOL's file arrives later and keeps the printed day: the evening row goes back to it, once.
+    lite.c.execute("INSERT INTO perm_cases VALUES ('G-100-25274-350757', '2025-10-01')")
+    check("a file that arrives later is followed", csd.heal_filing_dates(lite) == 1 and csd.heal_filing_dates(lite) == 0)
+    import backfill_filing_days as bf
+    lite.c.execute("INSERT INTO perm_case_status VALUES ('G-100-23170-000101', '2023-06-19', '2023-06-19T00:00:00')")
+    lite.c.execute("INSERT INTO perm_cases VALUES ('G-100-23170-000101', '2023-06-18')")
+    moves, held = bf.read_moves(lite, size=3)
+    check("the backfill reads every row in slices and finds the date-only row the file dates a day before",
+          moves == [("G-100-23170-000101", "2023-06-19", "2023-06-18")] and sum(held.values()) == 13, f"{moves} {held}")
+    check("the backfill's month table counts the rows that change and each month's net",
+          bf.month_table([("a", "2025-10-01", "2025-09-30"), ("b", "2025-10-02", "2025-10-01"), ("c", None, "2025-10-05")],
+                         {"2025-09": 5, "2025-10": 7}) == [("2025-09", 5, 0, 1), ("2025-10", 7, 2, 0)])
+    csd.write_filing_days(lite, moves)
+    check("the heal keeps what the backfill wrote", csd.heal_filing_dates(lite) == 0 and not bf.read_moves(lite)[0])
+    csd.write_number_months(lite)
+    numbered = json.loads(lite.scalar("SELECT json FROM perm_docs WHERE key = 'perm_number_months'"))["moved"]
+    check("the months a number and its filing day disagree on are counted",
+          numbered == [["2025-10", "2025-09", 1], ["2026-05", "2025-11", 2]], str(numbered))
     real_max = csd.FILING_DATE_HEAL_MAX
     csd.FILING_DATE_HEAL_MAX = 0
     lite.c.execute("UPDATE perm_case_status SET filing_date = '2020-01-01' WHERE case_number = 'G-100-26240-000101'")
@@ -556,8 +593,8 @@ def main() -> int:
     src_text = pathlib.Path(csd.__file__).read_text()
     check("no document stamps today's date itself: each asks as_of_day",
           '"asOf": et_today()' not in src_text and "perm_day_queue_doc(rows, et_today())" not in src_text
-          # Seven since Dec 1 2026: the daytime pass's month recount of live_census stamps its doc too.
-          and src_text.count('"asOf": as_of_day()') == 7)
+          # Eight since Dec 23 2026: perm_number_months joined the daytime pass's month recount of live_census.
+          and src_text.count('"asOf": as_of_day()') == 8)
     import pathlib as _pl, re as _re
     wf = (_pl.Path(__file__).resolve().parents[2] / ".github/workflows/case-status-direct.yml").read_text()
     m_pass = _re.search(r'timeout (\d+)m python3 scripts/ingest_case_status_direct.py --"\$MODE"', wf)

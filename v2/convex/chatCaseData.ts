@@ -9,6 +9,7 @@
  * @module chatCaseData
  */
 
+import { shownWorker, WORKER_PLACEHOLDER } from "./lib/caseLabel";
 import { FUZZY_MATCH_MIN, everyWordScore } from "./lib/fuzzy";
 import { casesTable } from "./lib/casesTable";
 import { query } from "./_generated/server";
@@ -163,6 +164,10 @@ const HIDDEN_FIELDS = new Set<string>([
 function filesInWords(documents: CaseDoc["documents"] | undefined) {
   return (documents ?? []).map(({ name, category, step, uploadedAt }) => ({ name, category, step, uploadedAt }));
 }
+
+/** The import's placeholder reads "Name needed" to the assistant too. */
+const workerAsShown = <T extends Record<string, unknown>>(out: T): T =>
+  out.beneficiaryIdentifier === WORKER_PLACEHOLDER ? { ...out, beneficiaryIdentifier: shownWorker(WORKER_PLACEHOLDER) } : out;
 
 function projectFields(
   caseData: CaseDoc,
@@ -380,7 +385,7 @@ export const queryCases = query({
       const minimalCases = filteredCases.map((c) => ({
         _id: c._id,
         employerName: c.employerName,
-        beneficiaryIdentifier: c.beneficiaryIdentifier,
+        beneficiaryIdentifier: c.beneficiaryIdentifier === WORKER_PLACEHOLDER ? shownWorker(WORKER_PLACEHOLDER) : c.beneficiaryIdentifier,
         calendarSyncEnabled: c.calendarSyncEnabled,
         caseStatus: c.caseStatus,
       }));
@@ -448,7 +453,7 @@ export const queryCases = query({
 
     // The answer names the same progress the filter and the card go by.
     const projectedCases = limitedCases.map((c) => {
-      const out = projectFields(c, fieldsToProject, returnAllFields);
+      const out = workerAsShown(projectFields(c, fieldsToProject, returnAllFields));
       // A filing the case knows by its number alone, so the assistant doesn't read a missing day as a missing filing.
       const undated = filedWithoutDay(withoutPersonalOnlyDetails(c));
       const filed = undated.length > 0 ? { filedWithoutDay: undated } : {};
