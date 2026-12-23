@@ -274,6 +274,8 @@ export function projectCaseForCard(caseData: CaseDataForProjection, todayISO: st
     petitionForm: petitionFormOf(caseData),
     caseBasis: caseData.caseBasis,
     i485FilingDate: caseData.i485FilingDate,
+    i485ReceiptDate: caseData.i485ReceiptDate,
+    i485ReceiptNumber: caseData.i485ReceiptNumber,
     progressStatus: progress.progressStatus,
     waitingDaysLeft: progress.waitingDaysLeft,
     underAudit: progress.underAudit,

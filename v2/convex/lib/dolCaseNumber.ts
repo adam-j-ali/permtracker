@@ -7,7 +7,7 @@
  * A number typed in the DOL case number box itself is kept: it's only replaced while it's empty or the same number as
  * one of the step boxes (so it moves on when the case moves from its wage request to its ETA 9089 filing).
  */
-import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
+import { normaliseFlagCaseNumber, normaliseRecordCaseNumber } from "../../src/lib/flagCaseNumber";
 
 export interface CaseNumbers {
   caseNumber?: string | null;
@@ -66,8 +66,9 @@ export function holdsWageRequest(n: { caseNumber?: unknown }): boolean {
 
 /**
  * Whether the case holds a PERM case number, DOL's own receipt of the ETA 9089. The DOL case number box can hold a wage
- * request's number (above) or an office's own reference, and neither one means a PERM was filed.
+ * request's number (above) or an office's own reference, and neither one means a PERM was filed. A number from DOL's
+ * older filing system (A-23043-00641) is one too.
  */
 export function holdsPermNumber(n: CaseNumbers): boolean {
-  return [n.eta9089CaseNumber, n.caseNumber].some((v) => typeof v === "string" && normaliseFlagCaseNumber(v)?.program === "perm");
+  return [n.eta9089CaseNumber, n.caseNumber].some((v) => typeof v === "string" && normaliseRecordCaseNumber(v)?.program === "perm");
 }
