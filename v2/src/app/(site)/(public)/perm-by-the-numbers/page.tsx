@@ -47,6 +47,7 @@ import { getPwdSummary, permScope } from "@/lib/db/pwdCases";
 import { getPermWaitTrend, getPwdLine } from "@/lib/db/pwdDayQueue";
 import { WaitTrendChart } from "@/components/numbers/WaitTrendChart";
 import { yearOnYear } from "@/lib/pwdNow";
+import { ChartTips } from "@/components/data/ChartTips";
 import { Tile } from "@/components/numbers/Tile";
 import { ProgramGlance } from "@/components/numbers/ProgramGlance";
 import { getProgramGlance } from "@/lib/db/programGlance";
@@ -323,7 +324,9 @@ export default async function PermByTheNumbersPage() {
           }
           more={{ href: "/perm-queue", label: "Every filing month" }}
         >
-          <StageBar stages={lineStages} scale="composition" tipHeading="Waiting now" />{" "}
+          <ChartTips label="Pending PERM cases by queue">
+            <StageBar stages={lineStages} scale="composition" tipHeading="Waiting now" />
+          </ChartTips>{" "}
           <StageLegend stages={lineStages} className="mt-4" />{" "}
           <FilingMonthBars
             months={census.months.map((m) => ({ month: m.month, total: m.total, pending: m.pending }))}
