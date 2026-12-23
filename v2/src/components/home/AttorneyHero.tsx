@@ -88,7 +88,7 @@ export function AttorneyHero() {
             </div>{" "}
             {/* What else a case manager tracks beside PERM. */}
             <p className="mt-5 text-base text-white/80 dark:text-soft">
-              <KeepWhole>H-1B, H-2A and H-2B cases too, and a read-only link to share a case with your client.</KeepWhole>
+              <KeepWhole>H-1B, H-2A, H-2B and CW-1 cases too, and a read-only link to share a case with your client.</KeepWhole>
             </p>{" "}
             {/* The other professional reader: someone at an employer who keeps track of its cases and files none. */}
             <p className="mt-5 text-base text-white/80 dark:text-soft">
