@@ -2227,6 +2227,11 @@ export default defineSchema({
     receipts: v.number(),
     /** When the checker last posted results. */
     lastResultsAt: v.optional(v.number()),
+    /**
+     * Our own lag, for the owner's report: for each move of the last week, the whole minutes between the check that saw
+     * it and the one before, and the Eastern day. Kept here, never on the receipt, so it says nothing of whose it was.
+     */
+    moveGaps: v.optional(v.array(v.object({ day: v.string(), minutes: v.number() }))),
   }).index("by_key", ["key"]),
 
   /**
@@ -3768,8 +3773,8 @@ export default defineSchema({
     .index("by_user", ["userId"]),
 
   /**
-   * The off-server check on the server (convex/serverWatch.ts): one row, the
-   * alarm's state, so it emails when trouble starts, every 6 hours while it
+   * The off-server checks (convex/serverWatch.ts): a row each for the server
+   * ("server") and the followed receipts ("receipts"), the alarm's state, so it emails when trouble starts, every 6 hours while it
    * lasts, and once on recovery.
    */
   serverWatch: defineTable({

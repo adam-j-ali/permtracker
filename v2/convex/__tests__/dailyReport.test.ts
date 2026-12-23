@@ -64,7 +64,7 @@ describe("dailyReport.facts", () => {
   it("reads when the server last posted block counts and receipt results", async () => {
     const t = createTestContext();
     const now = Date.now();
-    expect((await t.query(internal.dailyReport.facts, {})).feeds).toEqual({ blockDayAt: null, receiptResultsAt: null, receiptsWatched: 0, receiptLag: null, passes: [] });
+    expect((await t.query(internal.dailyReport.facts, {})).feeds).toEqual({ blockDayAt: null, receiptResultsAt: null, receiptsWatched: 0, receiptLag: null, receiptGap: null, passes: [] });
     await t.run(async (ctx) => {
       await ctx.db.insert("blockDayMoves", { day: "2026-11-29", total: 5, blocks: 1, top: [], createdAt: now - 50 * 3_600_000 });
       await ctx.db.insert("blockDayMoves", { day: "2026-11-30", total: 9, blocks: 2, top: [], createdAt: now - 2 * 3_600_000 });
@@ -73,7 +73,7 @@ describe("dailyReport.facts", () => {
     expect((await t.query(internal.dailyReport.facts, {})).feeds).toEqual({
       blockDayAt: now - 2 * 3_600_000,
       receiptResultsAt: now - 3_600_000,
-      receiptsWatched: 7, receiptLag: null, passes: [],
+      receiptsWatched: 7, receiptLag: null, receiptGap: null, passes: [],
     });
   });
 
@@ -96,6 +96,31 @@ describe("dailyReport.facts", () => {
       await add(6, now - 5 * MIN, now - 50 * MIN, "Case Was Received");
     });
     expect((await t.query(internal.dailyReport.facts, {})).feeds.receiptLag).toEqual({ alerts: 3, medianMs: 10 * MIN, longestMs: 60 * MIN });
+  });
+
+  it("measures how long a change could have waited for us: the gap before the check that saw it, a minute count alone", async () => {
+    const t = createTestContext();
+    const now = Date.now();
+    const MIN = 60_000;
+    await t.run(async (ctx) => {
+      const base = { watchers: 1, status: "Case Was Received", group: "waiting", form: "I-485" };
+      await ctx.db.insert("uscisWatchMeta", { key: "main", receipts: 4 });
+      await ctx.db.insert("uscisReceipts", { ...base, receipt: "LIN5900000001", checkedAt: now - 58 * MIN });
+      await ctx.db.insert("uscisReceipts", { ...base, receipt: "LIN5900000002", checkedAt: now - 168 * MIN });
+      // No move this time, and a first reading: neither is a wait.
+      await ctx.db.insert("uscisReceipts", { ...base, receipt: "LIN5900000003", checkedAt: now - 300 * MIN });
+      await ctx.db.insert("uscisReceipts", { receipt: "LIN5900000004", watchers: 1 });
+    });
+    const read = (receipt: string, status: string) => ({ receipt, status, group: "approved" as const, form: "I-485", checkedAt: now });
+    await t.mutation(internal.uscisAlerts.recordResults, {
+      results: [
+        read("LIN5900000001", "Case Was Approved"),
+        read("LIN5900000002", "Case Was Approved"),
+        read("LIN5900000003", "Case Was Received"),
+        read("LIN5900000004", "Case Was Approved"),
+      ],
+    });
+    expect((await t.query(internal.dailyReport.facts, {})).feeds.receiptGap).toEqual({ changes: 2, medianMinutes: 113, longestMinutes: 168 });
   });
 
   it("counts held mail by subject and domain, never an address", async () => {

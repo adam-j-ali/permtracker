@@ -77,7 +77,7 @@ import { prefsLink } from "./lib/prefsLink";
 import { checkAndRecordRateLimit, checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { connectionThrottleReply } from "./lib/throttleReply";
-import { checkedLabel, easternDay, MS_PER_DAY, MS_PER_HOUR } from "./lib/time";
+import { checkedLabel, easternDay, MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from "./lib/time";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
 import { hookAccountsByEmail } from "./lib/alertWebhooks";
 import { enqueueEvent } from "./lib/webhookQueue";
@@ -519,6 +519,10 @@ export const watchedReceipts = internalQuery({
   },
 });
 
+/** The moves' gaps kept for the owner's report: a week of them, the newest this many. */
+const MOVE_GAPS_KEEP_MS = 7 * MS_PER_DAY;
+const MOVE_GAPS_MAX = 1_000;
+
 /**
  * What the checker found, for POST /uscis-watched/results. Records the newest status per receipt, marks every
  * confirmed watch whose status moved since it last told its person, and schedules one email per address.
@@ -549,6 +553,7 @@ export const recordResults = internalMutation({
     const telegrams = new Set<string>();
     /** The API accounts whose endpoints hear of receipt moves, by their proved address: read at the run's first move. */
     let hooks: Map<string, string[]> | null = null;
+    const gaps: { day: string; minutes: number }[] = [];
 
     for (const r of args.results) {
       // Checked again here: the route checked the shape, and this is the one place a status is written.
@@ -569,6 +574,10 @@ export const recordResults = internalMutation({
 
       const moved = held.status !== r.status;
       const final = isFinalGroup(r.group);
+      // How long the change could have waited for us. The first status found is no move: nothing came before it.
+      if (moved && held.status !== undefined && held.checkedAt !== undefined) {
+        gaps.push({ day: easternDay(r.checkedAt), minutes: Math.round((r.checkedAt - held.checkedAt) / MS_PER_MINUTE) });
+      }
       // Its history (plan N27 E), before the row takes the new status: off until its Privacy Policy line ships.
       if (moved && receiptHistoryOn()) await recordStep(ctx, held, r);
       await ctx.db.patch(held._id, {
@@ -650,7 +659,13 @@ export const recordResults = internalMutation({
     }
 
     const meta = await metaRow(ctx);
-    if (meta) await ctx.db.patch(meta._id, { lastResultsAt: now });
+    if (meta) {
+      const from = easternDay(now - MOVE_GAPS_KEEP_MS);
+      await ctx.db.patch(meta._id, {
+        lastResultsAt: now,
+        ...(gaps.length > 0 ? { moveGaps: [...(meta.moveGaps ?? []), ...gaps].filter((g) => g.day > from).slice(-MOVE_GAPS_MAX) } : {}),
+      });
+    }
 
     // One email per address, a few minutes on, so receipts that moved in the same run share it.
     for (const email of owed) {
