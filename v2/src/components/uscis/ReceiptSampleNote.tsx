@@ -90,7 +90,12 @@ export async function ReceiptSampleNote({ receipt, form }: { receipt: string; fo
           ) : null}
           .
         </p>
-      ) : null}
+      ) : null}{" "}
+      <p className="mt-1 text-base leading-relaxed">
+        <Link href="/guides/which-uscis-office-has-your-case#what-the-letters-on-your-receipt-number-say" className="link inline-flex min-h-11 items-center">
+          What the three letters on your receipt number say
+        </Link>
+      </p>
     </section>
   );
 }
