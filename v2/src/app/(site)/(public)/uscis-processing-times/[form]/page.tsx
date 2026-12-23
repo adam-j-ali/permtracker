@@ -30,7 +30,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
 import { HowSoon } from "@/components/community/HowSoon";
-import { getFamilySummary, getReportedSummary, getStepChoices } from "@/lib/db/reportedSummary";
+import { getCenterSummaries, getFamilySummary, getReportedSummary, getStepChoices } from "@/lib/db/reportedSummary";
 import { howSoonFigure, withinRows } from "@/lib/reportedSummary";
 import { getStepMarks } from "@/lib/db/stepMarks";
 import { StepFigures } from "@/components/community/StepFigures";
@@ -129,7 +129,8 @@ import { softFail } from "@/lib/softRead";
 import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
 import { decisionsReach } from "@/lib/decisionsOverTime";
 import { getFormDecisions, getTwoWeeks } from "@/lib/db/uscisDecisions";
-import { getSampleMonths, getSamplePremium, getSampleSteps } from "@/lib/db/uscisSample";
+import { getSampleCenters, getSampleMonths, getSamplePremium, getSampleSteps } from "@/lib/db/uscisSample";
+import { ServiceCenters } from "@/components/uscis/ServiceCenters";
 import type { PremiumClocksDoc } from "@/lib/premiumSample";
 import { premiumDatasetSchema } from "@/lib/premiumDataset";
 import { ShareLine } from "@/components/updates/ShareLine";
@@ -538,6 +539,14 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           .then((r) => officeMove(officeTimes(r.readings, r.newest)))
           .catch(softFail("uscis-processing-times/[form]/page.movedOffices", null))
       : null;
+  // The I-140 at each service center, people's reports and our receipt checks. A failed read loses only its part.
+  const [centerReports, centerChecks] =
+    page.form === "I-140"
+      ? await Promise.all([
+          getCenterSummaries().catch(softFail("uscis-processing-times/[form]/page.centers", null)),
+          getSampleCenters().catch(softFail("uscis-processing-times/[form]/page.sampleCenters", null)),
+        ])
+      : [null, null];
   // Which way USCIS's newest posting moved this form's times. The hand-read I-140 figures aren't a posting we hold.
   const moves = i140Read ? null : postedMoves(await getPostedPair(page.form).catch(softFail("uscis-processing-times/[form]/page.postedPair", null)));
   // Where the waiting I-130s are held, and the quarter they left the service centers.
@@ -719,6 +728,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           ) : null}
         </PageSection>
       ) : null}
+      {page.form === "I-140" ? <ServiceCenters reports={centerReports} checks={centerChecks} /> : null}{" "}
       {(page.form === "I-140" && summary) || reportedSteps.some((st) => st.median !== null) ? shareYours : null}
     </>
   );

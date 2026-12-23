@@ -710,6 +710,38 @@ def fit_doc(key: str, doc: dict) -> dict:
     return {**{k: v for k, v in doc.items() if k != "by_block"}, "blocks": len(doc["by_block"])}
 
 
+# The paper receipts that name a service center, and the forms whose figures a page shows by center.
+CENTER_PREFIXES = {"LIN": "NSC", "SRC": "TSC"}
+CENTER_FORMS = ("I-140",)
+
+
+def center_figures(paper: dict) -> dict:
+    """Each service center's checks by form, summed over its paper blocks' figures: cases checked, and the block
+    figures' own estimate of how many of the center's cases are approved, denied or still waiting. Read from the
+    figures in hand, so no page adds up blocks or reads the cases."""
+    out: dict[str, dict] = {}
+    for block, forms in paper.items():
+        code = CENTER_PREFIXES.get(str(block)[:3])
+        if not code:
+            continue
+        for form in CENTER_FORMS:
+            f = forms.get(form) if isinstance(forms, dict) else None
+            if not isinstance(f, dict) or not f.get("counted"):
+                continue
+            to = out.setdefault(code, {}).setdefault(form, {"counted": 0, "total": 0.0, **{
+                g: {"estimated": 0.0, "low": 0.0, "high": 0.0} for g in ("approved", "denied", "waiting")}})
+            total = sum(g.get("estimated") or 0 for g in f["groups"].values())
+            to["counted"] += f["counted"]
+            to["total"] += total
+            for grp in ("approved", "denied", "waiting"):
+                g = f["groups"].get(grp) or {}
+                to[grp]["estimated"] += g.get("estimated") or 0
+                # Each block's range in cases, added up: wider than the true range of the sum, never narrower.
+                to[grp]["low"] += (g.get("low") or 0) * total
+                to[grp]["high"] += (g.get("high") or 0) * total
+    whole = lambda v: {k: round(x) for k, x in v.items()} if isinstance(v, dict) else round(v)  # noqa: E731
+    return {code: {form: {k: whole(v) for k, v in f.items()} for form, f in by.items()} for code, by in out.items()}
+
 def write_figures(db, figures: dict, cases: int, mix: dict[str, list[list]] | None = None,
                   reached: dict[str, list[dict]] | None = None, eb: dict[str, dict] | None = None) -> None:
     from lib_db import stamp_freshness, write_doc
@@ -718,6 +750,8 @@ def write_figures(db, figures: dict, cases: int, mix: dict[str, list[list]] | No
     # Each block's rows first, so a document stored without its by_block always has them to stand on.
     write_block_rows(db, figures["as_of"], {"online": figures["by_block"], "paper": paper if isinstance(paper, dict) else None,
                                             **({"mix": mix} if mix is not None else {})})
+    if isinstance(paper, dict):
+        write_doc(db, "uscis_sample_centers", {"as_of": figures["as_of"], "centers": center_figures(paper)})
     if eb is not None:
         write_doc(db, "uscis_sample_eb_split", {"as_of": figures["as_of"], "by_block": eb})
     if mix is not None:
