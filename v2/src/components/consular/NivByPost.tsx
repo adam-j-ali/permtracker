@@ -7,6 +7,8 @@ import { nivClass, RANKED_CLASSES, rankPosts, type RankedClass } from "@/lib/con
 import { classesByPost, nivSummary } from "@/lib/db/nivIssuances";
 import { monthName } from "@/lib/db/visaIssuances";
 import { formatInt } from "@/lib/format";
+import { onlyName, searchRows } from "@/lib/search/rowsHref";
+import { searchOn } from "@/lib/search/switch";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /**
@@ -48,6 +50,11 @@ export async function NivByPost({ pages, className }: { pages: ReadonlyMap<strin
         text: formatInt(r.n),
         tone: cls === "K1" ? ("blue" as const) : ("primary" as const),
         tip: `${r.post}\n${formatInt(r.n)} ${TAB_LABEL[cls]} visas, ${monthName(month)}`,
+        // The class filter matches words, and "H1B" would bring H-1B1's rows too: that bar opens nothing.
+        href:
+          cls !== "H1B" && searchOn() && onlyName(r.post, got.map((g) => g.post))
+            ? searchRows("niv-issued", { post: r.post, month, visa_class: cls })
+            : undefined,
       };
     });
     if (rest > 0) {

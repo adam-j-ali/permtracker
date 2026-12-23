@@ -406,7 +406,7 @@ describe("case email templates", () => {
     // DOL publishes no definition list for these strings. A plausible wrong
     // explanation of a government status is worse than none, because the reader
     // cannot tell them apart and will act on it.
-    expect(html).toContain("not going to guess");
+    expect(html).toContain("meaning for this status yet");
   });
 
   it("renders a confirmation for a case we don't hold yet", async () => {

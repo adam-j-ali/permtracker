@@ -76,6 +76,12 @@ def test_a_link_with_four_parameters_is_a_finding_and_named_once() -> None:
     assert len([f for f in got if "query parameters" in f]) == 1, got
 
 
+def test_a_search_address_robots_closes_is_left_out() -> None:
+    body = '<a href="/case-search?a=1&amp;b=2&amp;c=3&amp;d=4">one</a>'
+    assert apm.audit_html("/x", page(ORG, body=body)) == []
+    assert "'/case-search?'" in (apm.ROOT / "src/app/robots.ts").read_text()
+
+
 def test_a_page_over_the_budget_is_a_finding() -> None:
     heavy = page(ORG, body="x" * (apm.PAGE_BUDGET + 1))
     assert any("over the" in f and "budget" in f for f in apm.audit_html("/heavy", heavy))

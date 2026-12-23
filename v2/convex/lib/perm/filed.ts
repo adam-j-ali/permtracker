@@ -6,7 +6,7 @@
  * Each reads its own step's facts and no other's: a later step says more on the road (road/caseRoadView.ts PROOFS), but
  * a deadline dropped on a guess is one missed.
  */
-import { workPermitOnAsylum } from "./greenCard";
+import { hasNoGreenCard, workPermitOnAsylum } from "./greenCard";
 import { stepsBegun, type StepsBegunInput } from "./statusCalculation";
 
 /** What the filings are read from, as a case or a page holds it: an empty string or a null says nothing. */
@@ -90,9 +90,10 @@ export function i140Filed(c: FiledInput): boolean {
 
 /**
  * The I-485 is filed. Its Supplement J, or a work permit or travel document filed on it, says so too; an asylum
- * applicant's work permit rides on the I-589, so it doesn't.
+ * applicant's work permit rides on the I-589, and one on a road with no green card (TPS, DACA, an H-4's) on that road's
+ * own form, so neither does.
  */
 export function i485Filed(c: FiledInput): boolean {
-  const own = workPermitOnAsylum(c) ? { ...c, eadReceiptNumber: undefined, apReceiptNumber: undefined } : c;
+  const own = workPermitOnAsylum(c) || hasNoGreenCard(c) ? { ...c, eadReceiptNumber: undefined, apReceiptNumber: undefined } : c;
   return begun(own).i485 || !!c.i485FilingDate || !!c.i485ReceiptDate || !!c.i485ApprovalDate || !!c.i485DenialDate;
 }

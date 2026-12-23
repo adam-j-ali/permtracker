@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 
+import { ChartTips } from "@/components/data/ChartTips";
 import { PagedTable } from "@/components/ui/paged-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import type { StageCohort } from "@/lib/db/rfi";
@@ -48,6 +49,7 @@ export function StageCohortsChart({
 
   return (
     <figure className="m-0">
+      <ChartTips label="Cases filed and cases at each review stage, by filing month">
       <ScrollBox label="Cases filed and cases at each review stage, by filing month">
         <div style={{ minWidth: `${Math.max(34, months.length * 2.2)}rem` }}>
           <Strip
@@ -106,6 +108,7 @@ export function StageCohortsChart({
           </div>
         </div>
       </ScrollBox>
+      </ChartTips>{" "}
       <figcaption className="mt-3 text-sm text-muted-foreground">
         Cases at each stage as of their own last read, by the month they were
         filed. Every row is
@@ -198,7 +201,7 @@ function Strip({
               <div
                 className={n > 0 ? undefined : "z"}
                 style={n > 0 ? { height: `${Math.round(Math.max(3, (n / max) * 34) * 10) / 10}px` } : undefined}
-                title={`${months[i]}: ${n.toLocaleString("en-US")}`}
+                data-tip={n > 0 ? `${label}\n${months[i]}: ${n.toLocaleString("en-US")}` : undefined}
               />
             </div>
             </Fragment>

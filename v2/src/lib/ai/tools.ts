@@ -2314,6 +2314,7 @@ export const LcaWagesInputSchema = z.object({
 export const UscisFilingChartsInputSchema = z.object({});
 export const EstimateAccuracyInputSchema = z.object({});
 export const MyRoadInputSchema = z.object({});
+export const MY_ROAD_DESCRIPTION = "What the person's own home page answers: the step they're at and for how long, when it should end, what's next and when, their place in line, their priority date against the newest visa bulletin, every deadline still ahead with its day, how others like them did, and what to do now. Call it first for any question about their own case.";
 
 export const lookupDolCaseTool = tool({
   description: chatRecordWords.lookupDolCase,
@@ -2397,7 +2398,7 @@ export const estimateAccuracyTool = tool({
 });
 
 export const myRoadTool = tool({
-  description: `Everything the person's own home page answers about their road: the step they're at and for how long, when it should end, what's next and when, their place in line, how others like them did, and the one thing to do now. The same figures as the page.`,
+  description: MY_ROAD_DESCRIPTION,
   inputSchema: MyRoadInputSchema,
 });
 

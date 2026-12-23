@@ -294,7 +294,7 @@ describe("the Monday summary folds in the week's digest", () => {
     const html = sent.mail[0]!.html;
     expect(html).toContain("The week in PERM and the visa bulletin");
     expect(html).toContain("OIRA received the PERM modernization rule for review on December 9.");
-    expect(html).toContain("Analyst review is deciding cases filed in");
+    expect(html).toContain("analysts are deciding cases filed in");
     expect(html.indexOf("Acme Corp")).toBeLessThan(html.indexOf("The week in PERM and the visa bulletin"));
     expect(html).not.toContain("/prefs?token=");
     expect(await foldedWeekOf(t, email)).toBe(WEEK_OF);

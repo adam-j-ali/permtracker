@@ -30,7 +30,7 @@ export function WatchedCaseSection({ watchedCase }: { watchedCase: WatchedCase }
   const next = watchedCaseNext(watchedCase);
   return (
     <Section style={weekStyles.yours}>
-      <Text className="em-text-secondary" style={weekStyles.eyebrow}>
+      <Text className="em-text-secondary" style={{ ...weekStyles.eyebrow, marginTop: 0 }}>
         Your case
       </Text>
       <Text className="em-text" style={weekStyles.caseNumber}>
@@ -66,8 +66,8 @@ export function QueueSection({ d }: { d: DigestData }) {
         DOL&apos;s queue
       </Text>
       {d.frontierMonth ? (
-        <QueueStamp eyebrow="Analyst review is deciding cases filed in" month={monthLabel(d.frontierMonth)}>
-          {d.dolAsOf ? `DOL's own stamp: ${dateLabel(d.dolAsOf)}.` : null}
+        <QueueStamp eyebrow="DOL's analysts are deciding cases filed in" month={monthLabel(d.frontierMonth)}>
+          {d.dolAsOf ? `From DOL's page dated ${dateLabel(d.dolAsOf)}.` : null}
         </QueueStamp>
       ) : null}
       {queueRows.length > 0 ? (

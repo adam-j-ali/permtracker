@@ -532,7 +532,8 @@ export function homeAlertsFrom(state: HomeFollowState | null | undefined): HomeA
   const one = (label: string, confirmed: boolean): HomeAlert => ({ label, email: confirmed, phone: false, telegram: false, href });
   return [
     ...state.caseAlerts.filter((a) => a.active).map((a) => {
-      const noun = programNoun(programOf(a.caseNumber));
+      // DOL's I-200 numbers are the H-1B's own LCAs; the other I-prefixes (H-1B1, E-3) stay "LCA".
+      const noun = /^I-200-/.test(a.caseNumber) ? "H-1B LCA" : programNoun(programOf(a.caseNumber));
       return one(`${noun.charAt(0).toUpperCase()}${noun.slice(1)} ${a.caseNumber}`, a.confirmed);
     }),
     ...state.uscisAlerts.filter((a) => a.active).map((a) => one(`Receipt ${a.receipt}`, a.confirmed)),

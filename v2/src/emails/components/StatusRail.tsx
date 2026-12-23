@@ -114,7 +114,7 @@ export function StatusRail({ fromStatus, toStatus, tone, nowLabel = "Now" }: Sta
                       Same device as QueueStamp's spacer, and for the same
                       reason: a stamp is an object with edges.
                     */}
-                    <td style={styles.spacer}>&nbsp;</td>
+                    <td className="cs-spacer" style={styles.spacer}>&nbsp;</td>
                   </tr>
                 </tbody>
               </table>

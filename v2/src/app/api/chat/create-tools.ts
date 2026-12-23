@@ -80,6 +80,7 @@ import {
   UscisFilingChartsInputSchema,
   EstimateAccuracyInputSchema,
   MyRoadInputSchema,
+  MY_ROAD_DESCRIPTION,
 } from '@/lib/ai/tools';
 import { findCases, readBulletin, readCase, readEntity, readEstimate, readQueue, searchEntities, type ReadResult } from '@/lib/api/reads';
 import { lookupSoc } from '@/lib/api/socLookup';
@@ -842,7 +843,7 @@ AUTONOMOUS: No confirmation needed.`,
     ...(side === 'waiting'
       ? {
           myRoad: {
-            description: "What the person's own home page answers: the step they're at and for how long, when it should end, what's next and when, their place in line, how others like them did, and what to do now.",
+            description: MY_ROAD_DESCRIPTION,
             inputSchema: MyRoadInputSchema,
             execute: async (): Promise<Record<string, unknown>> => {
               try {

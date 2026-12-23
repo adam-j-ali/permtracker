@@ -3,8 +3,12 @@ import "server-only";
 import { fetchQuery } from "convex/nextjs";
 
 import { api } from "@convex/_generated/api";
+import { lineName } from "@convex/lib/bulletinLineNames";
 import { withoutCourtDetails } from "@convex/lib/courtHearings";
-import { hasNoGreenCard, isCaseBasis, PERSONAL_ONLY_BASES, PERSONAL_ONLY_FIELDS, withoutPersonalOnlyDetails } from "@convex/lib/perm/greenCard";
+import { longDate, monthYear } from "@convex/lib/months";
+import { greenCardPathOf } from "@convex/lib/perm";
+import { i485Filed } from "@convex/lib/perm/filed";
+import { bulletinLineOf, hasNoGreenCard, isCaseBasis, PERSONAL_ONLY_BASES, PERSONAL_ONLY_FIELDS, withoutPersonalOnlyDetails } from "@convex/lib/perm/greenCard";
 import { GET as bulletinLine } from "@/app/api/bulletin-line/route";
 import { GET as consularScheduling } from "@/app/api/consular-scheduling/route";
 import { GET as myReceipts } from "@/app/api/my-receipts/route";
@@ -17,16 +21,19 @@ import type { PostScheduling } from "@/hooks/useConsularScheduling";
 import { inquiryAsks, stepInquiry, type PostedCutoffs, type StepInquiry } from "@/lib/caseInquiry";
 import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { readHomeFigures } from "@/lib/db/homeFigures";
+import { bulletinsOf } from "@/lib/bulletinLineHistory";
 import { inquiryHref } from "@/lib/inquiryHref";
 import type { MyReceiptsPayload } from "@/lib/myReceipts";
+import { casePriorityDate, estimatePriorityDate, type ChartKind } from "@/lib/perm";
 import { planQueryHref, type PlanAnswer } from "@/lib/planQuery";
 import { softFail } from "@/lib/softRead";
 import { SITE_URL } from "@/lib/constants/site";
 import { stepFiguresQuery } from "@/lib/stepFiguresRequest";
 import { easternDay } from "@/lib/time";
-import { lineKeyOf, withVisaCurrent, type LineReading } from "@/lib/visaAvailability";
+import { bulletinSentence, i485FilingSentence, lineKeyOf, withVisaCurrent, type LineReading } from "@/lib/visaAvailability";
 
 import { buildGreenCardHome, mainCaseOf, type HomeCaseInput, type HomeInput, type HomeReceiptInput } from "./build";
+import { deadlineLine, roadDeadlines, type DoNowCase } from "./doNow";
 import { consulateAsk, lineAsk } from "./forecast";
 import type { GreenCardHomeData } from "./home";
 
@@ -72,6 +79,45 @@ export function homeWords(home: GreenCardHomeData) {
     placeInLine: (home.places ?? []).map((p) => ({ line: p.title, ahead: p.ahead ? `${p.ahead.figure} ${p.ahead.words}` : null, details: p.lines })),
     othersLikeYou: home.peers ? { line: home.peers.line, source: home.peers.source } : null,
     toDoNow: home.doNow?.label ?? null,
+  };
+}
+
+/**
+ * The case's priority date against the newest bulletin's two charts, in words: what "is my priority date current?" and
+ * "who's ahead of me?" are answered from. Null when the case holds no priority date; without a category or a country of
+ * birth, or a bulletin that could be read, it says which is missing instead of a verdict.
+ */
+export function priorityDateWords(c: HomeCaseInput, reading: LineReading | null, today: string): Record<string, unknown> | null {
+  const f = c as unknown as Parameters<typeof bulletinLineOf>[0] & Parameters<typeof casePriorityDate>[0];
+  const own = casePriorityDate(f);
+  if (!own) return null;
+  const yours = longDate(own.date) ?? own.date;
+  const line = bulletinLineOf(f);
+  if (!line) return { yours, missing: "The case doesn't hold both the green card category and the country of birth, so its line in the visa bulletin isn't known." };
+  const name = lineName(line.category, line.country);
+  if (!reading?.line) return { yours, line: name, missing: "The visa bulletin couldn't be read just now." };
+  const bulletins = bulletinsOf(reading.line);
+  const read = (chart: ChartKind) => estimatePriorityDate({ priorityDate: own.date, category: line.category, country: line.country, chart, bulletins });
+  const [finalAction, datesForFiling] = [read("finalAction"), read("datesForFiling")];
+  if (!finalAction.latest || !finalAction.asOfBulletin) return { yours, line: name, missing: "The newest visa bulletin prints no date for this line." };
+  const said = ({ latest }: typeof finalAction) =>
+    !latest ? null : latest.kind === "date" ? longDate(latest.iso) : latest.kind === "current" ? "Current (everyone)" : "Unavailable (no one)";
+  const month = monthYear(finalAction.asOfBulletin) ?? finalAction.asOfBulletin;
+  const path = greenCardPathOf(c as never);
+  const current = { finalAction: finalAction.isCurrent, datesForFiling: datesForFiling.isCurrent };
+  const charts = reading.uscisChart ? [reading.uscisChart] : null;
+  return {
+    yours,
+    line: name,
+    bulletin: month,
+    finalActionCutoff: said(finalAction),
+    currentForApproval: current.finalAction,
+    datesForFilingCutoff: said(datesForFiling),
+    currentForFiling: current.datesForFiling,
+    whatItMeans:
+      bulletinSentence({ path: path ?? undefined, i485Filed: i485Filed(c as never), month, current }) ??
+      i485FilingSentence({ bulletins, charts, category: line.category, country: line.country, priorityDate: own.date, today }),
+    ...(current.finalAction ? {} : { whoIsAhead: `Everyone in ${name} whose priority date is earlier than ${yours}, those after the cutoff included.` }),
   };
 }
 
@@ -152,7 +198,16 @@ export async function readHomeForChat(token: string): Promise<Record<string, unk
     source: "Their home page on PERM Tracker",
     asOf: today,
     page: PAGE,
-    data: homeWords(home),
+    data: {
+      ...homeWords(home),
+      ...(main
+        ? {
+            priorityDate: priorityDateWords(main, visa, today),
+            // Every dated thing still to do, the letter's own day for a request for evidence among them.
+            deadlines: roadDeadlines(main as unknown as DoNowCase, today).map((d) => deadlineLine(d, today)),
+          }
+        : {}),
+    },
     ...(road.kind === "case" && road.detailLeftOut
       ? { note: "The home page also counts a detail of the case that isn't read here, so its dates can differ a little. If they do, the home page's are the ones to go by." }
       : {}),

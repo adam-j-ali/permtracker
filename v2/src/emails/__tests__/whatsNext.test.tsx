@@ -112,13 +112,13 @@ describe("what comes next, in the email", () => {
     expect(loose).not.toMatch(/\bI-\d{3}\b/);
   });
 
-  it("drops the we-won't-guess line when the next step follows, and keeps it when nothing does", async () => {
+  it("drops the no-meaning line when the next step follows, and keeps it when nothing does", async () => {
     const lca = { program: "lca" as const, caseNumber: "I-200-26118-846661", status: "CERTIFIED", isFinal: true, approved: true };
     const withNext = await renderFlat(CaseStatusChanged({ ...base, caseNumber: lca.caseNumber, next: nextStepsFor(lca) }));
     expect(withNext).toContain("What comes next");
-    expect(withNext).not.toContain("going to guess");
+    expect(withNext).not.toContain("meaning for this status yet");
     const withoutNext = await renderFlat(CaseStatusChanged({ ...base, toStatus: "IN PROCESS", isFinal: false, next: null }));
-    expect(withoutNext).toContain("going to guess");
+    expect(withoutNext).toContain("meaning for this status yet");
   });
 
   it("never ends the preview line with two periods after a name ending in one", async () => {

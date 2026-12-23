@@ -133,8 +133,8 @@ const FAQS = [
   },
 ];
 
-/** The address that opens "how soon" (below) on a step over the last so many months. */
-const howSoonHref = (step: string, months: 1 | 6 | 12) => `?step=${step}&time=${months}&by=finished&cases=employment#how-soon`;
+/** The address that opens "how soon" (below) on a step over the last so many months; its other two picks stay as they open. */
+const howSoonHref = (step: string, months: 1 | 6 | 12) => `?step=${step}&time=${months}#how-soon`;
 
 /**
  * The headline: the three steps people ask about most, each against the 6 months before. The count of cases is the
