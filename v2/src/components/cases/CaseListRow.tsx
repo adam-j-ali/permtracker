@@ -40,6 +40,16 @@ export interface CaseListRowProps {
   onArchiveRequest?: (caseId: string, caseName: string) => void;
 }
 
+/** The first letter of a name's first two words, legal endings and marks left aside. */
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .map((w) => /[\p{L}\p{N}]/u.exec(w)?.[0] ?? "")
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
 const NO_COLUMNS: readonly ListColumn[] = [];
 
 export const CaseListRow = memo(function CaseListRow({
@@ -88,6 +98,14 @@ export const CaseListRow = memo(function CaseListRow({
       ) : null}
       {/* The stage's colour down the row's edge, as on the folder tabs. */}
       <span aria-hidden="true" className={cn("absolute inset-y-0 left-0 w-1.5", stage?.fill ?? "bg-muted")} />
+      {/* The name's initials in a square, so a row is found by sight on a computer. The name follows in words. */}
+      <span
+        aria-hidden="true"
+        data-private
+        className="hidden size-9 shrink-0 items-center justify-center border-2 border-border bg-muted font-heading text-sm font-bold lg:flex"
+      >
+        {initials(title)}
+      </span>
       <div className="min-w-0 flex-1">
         {/* The name alone is masked for screen sharing: the chips beside it say nothing about the client. They wrap
             under the name when the row is narrow, so a phone never cuts the name to make room for them. */}
