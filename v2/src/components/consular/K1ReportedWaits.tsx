@@ -9,27 +9,39 @@ import { softFail } from "@/lib/softRead";
 import { SELF_REPORTED } from "@convex/lib/consularReport";
 import { longDate } from "@convex/lib/months";
 
-const note = (what: string, n: number, asOf: string) =>
-  `Median over ${formatInt(n)} K-1 cases people reported whose ${what} in the last year, as of ${longDate(asOf) ?? asOf}. ${SELF_REPORTED}.`;
+/** How many reports a step needs before one consulate's page shows it. */
+const AT_A_CONSULATE_FLOOR = 5;
+
+const note = (what: string, n: number, asOf: string, place: string | undefined) =>
+  `Median over ${formatInt(n)} K-1 cases people reported${place ? ` at ${place}` : ""} whose ${what} in the last year, as of ${longDate(asOf) ?? asOf}. ${SELF_REPORTED}.`;
 
 /** The two waits a K-1 has before the consulate's own steps, from people's reports; each needs enough of them. */
-export function K1ReportedWaitsView({ k1, asOf }: { k1: K1View; asOf: string }) {
+export function K1ReportedWaitsView({ k1, asOf, place, className = "mt-14" }: { k1: K1View; asOf: string; place?: string; className?: string }) {
   const { petition, interview } = k1;
   return (
-    <section className="mt-14" aria-labelledby="k1-reported">
+    <section className={className} aria-labelledby="k1-reported">
       <h2 id="k1-reported" className="font-heading text-2xl font-bold sm:text-3xl">
         <KeepWhole>{"What people with a K-1 report"}</KeepWhole>
       </h2>{" "}
       <FigureRow className="mt-6">
         {petition.median !== null && petition.n !== null ? (
-          <Figure kind="community" icon={<EnvelopeSimpleIcon weight="bold" />} label="I-129F filed to approved" value={`${formatInt(petition.median)} days`} note={note("I-129F was approved", petition.n, asOf)} />
+          <Figure kind="community" icon={<EnvelopeSimpleIcon weight="bold" />} label="I-129F filed to approved" value={`${formatInt(petition.median)} days`} note={note("I-129F was approved", petition.n, asOf, place)} />
         ) : null}{" "}
         {interview.median !== null && interview.n !== null ? (
-          <Figure kind="community" icon={<HourglassMediumIcon weight="bold" />} label="I-129F approved to the interview" value={`${formatInt(interview.median)} days`} note={note("interview was held", interview.n, asOf)} />
+          <Figure kind="community" icon={<HourglassMediumIcon weight="bold" />} label="I-129F approved to the interview" value={`${formatInt(interview.median)} days`} note={note("interview was held", interview.n, asOf, place)} />
         ) : null}
       </FigureRow>
     </section>
   );
+}
+
+/** The steps at one consulate with enough reports of their own; null when neither has. */
+export function k1AtConsulate(k1: K1View | null): K1View | null {
+  if (!k1) return null;
+  const enough = (step: K1View["petition"]) => (step.n !== null && step.n >= AT_A_CONSULATE_FLOOR ? step : { n: null, median: null });
+  const petition = enough(k1.petition);
+  const interview = enough(k1.interview);
+  return petition.n === null && interview.n === null ? null : { ...k1, petition, interview };
 }
 
 /** On the I-129F's page. Nothing until enough people report (K1_PETITION_DATES_OPEN), or when the read fails. */
