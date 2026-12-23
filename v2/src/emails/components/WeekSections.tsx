@@ -30,7 +30,7 @@ export function WatchedCaseSection({ watchedCase }: { watchedCase: WatchedCase }
   const next = watchedCaseNext(watchedCase);
   return (
     <Section style={weekStyles.yours}>
-      <Text className="em-text-secondary" style={weekStyles.eyebrow}>
+      <Text className="em-text-secondary" style={{ ...weekStyles.eyebrow, marginTop: 0 }}>
         Your case
       </Text>
       <Text className="em-text" style={weekStyles.caseNumber}>
