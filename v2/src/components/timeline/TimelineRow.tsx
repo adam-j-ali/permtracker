@@ -257,7 +257,7 @@ export function TimelineRow({
       {/* Timeline content. No z-index of its own, on purpose: its bars and
           markers then stack against the sticky label column one by one
           (Z_INDEX.stickyLabel), and pass under it when the grid scrolls. */}
-      <div className="flex-1 relative">
+      <div className="flex-1 relative" role="gridcell">
         {/* Month grid lines */}
         <div className="absolute inset-0 flex">
           {months.map((month) => (
