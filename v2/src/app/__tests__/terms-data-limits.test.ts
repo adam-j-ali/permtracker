@@ -24,6 +24,7 @@ describe("the Terms on our data", () => {
 
   it("are dated for the change, or a later one", () => {
     // Nov 30 2026 added the data limits; Dec 13 2026 the session replay window; Dec 14 2026 training on the open data files.
-    expect(page).toContain("Last Updated: December 22, 2026");
+    const m = /Last Updated: ([A-Z][a-z]+ \d{1,2}, \d{4})/.exec(page);
+    expect(Date.parse(m![1]!)).toBeGreaterThanOrEqual(Date.parse("December 22, 2026"));
   });
 });
