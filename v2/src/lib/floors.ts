@@ -1,9 +1,9 @@
 /**
  * The floors and the margin rule for new figures: the USCIS receipt sample's, and any figure added after Nov 23 2026.
  *
- * The numbers and the words a page shows instead live once, in scripts/data/floors.json, which the data scripts read
- * too (scripts/lib_floors.py); both halves are held to scripts/data/floor_cases.json. A floor that guards a figure
- * readers already see keeps its own value where it is, because raising one would hide that figure.
+ * The numbers and the words a page shows instead live once, in scripts/data/floors.json, and are held to
+ * scripts/data/floor_cases.json. A floor that guards a figure readers already see keeps its own value where it is,
+ * because raising one would hide that figure.
  *
  * Every measured share prints its margin: the wider side of its 95% Wilson interval (convex/lib/wilson.ts), in
  * percentage points, rounded up to a tenth so it's never smaller than the truth.

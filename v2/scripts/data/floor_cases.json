@@ -1,5 +1,5 @@
 {
-  "about": "Shared answers for the floors and the margin rule in scripts/data/floors.json. src/lib/floors.ts and scripts/lib_floors.py both test against this file. A share case gives k of n and either the share and its margin in points, or the words a page shows instead.",
+  "about": "Shared answers for the floors and the margin rule in scripts/data/floors.json. src/lib/floors.ts tests against this file. A share case gives k of n and either the share and its margin in points, or the words a page shows instead.",
   "shares": [
     {"k": 1000, "n": 2000, "unit": "receipts", "pct": 50, "margin": 2.2},
     {"k": 44, "n": 2000, "unit": "receipts", "pct": 2.2, "margin": 0.8},

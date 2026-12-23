@@ -1,5 +1,5 @@
 {
-  "about": "The one table of reporting floors for new figures (the USCIS receipt sample's, and any figure added after Nov 23 2026), and the one margin rule every measured share prints. src/lib/floors.ts and scripts/lib_floors.py both read it, and both are held to scripts/data/floor_cases.json. Floors that guard a figure readers already see keep their own values where they are: a raised floor would hide it.",
+  "about": "The one table of reporting floors for new figures (the USCIS receipt sample's, and any figure added after Nov 23 2026), and the one margin rule every measured share prints. src/lib/floors.ts reads it and is held to scripts/data/floor_cases.json. Floors that guard a figure readers already see keep their own values where they are: a raised floor would hide it.",
   "floors": {
     "share": {
       "min": 100,

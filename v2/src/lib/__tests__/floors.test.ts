@@ -6,8 +6,7 @@ import table from "../../../scripts/data/floors.json";
 import { FLOORS, marginPoints, marginWords, meetsFloor, sampleShare, tooFewWords } from "../floors";
 
 /**
- * The floors and the margin rule for new figures, held to scripts/data/floor_cases.json. The Python half
- * (scripts/lib_floors.py) tests against the same file.
+ * The floors and the margin rule for new figures, held to scripts/data/floor_cases.json.
  */
 describe("floors for new figures", () => {
   it("read the one table", () => {
