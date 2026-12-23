@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatWholeShare } from "@/lib/format";
 
 import { PageSection } from "@/components/data/PageSection";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -82,7 +83,7 @@ export function PwdLikelySection({ likely, jobTitle, state }: { likely: PwdLikel
             <p className="mt-1 text-sm text-muted-foreground">
               {soc.basis === "employer"
                 ? `The code DOL used on ${Math.round((soc.share ?? 1) * past.length)} of this employer's ${past.length} past determinations for the title.`
-                : `The code employers file this title under most often${soc.share ? `, ${Math.round(soc.share * 100)}% of filings` : ""}. DOL may choose another from the duties.`}
+                : `The code employers file this title under most often${soc.share ? `, ${formatWholeShare(soc.share)} of filings` : ""}. DOL may choose another from the duties.`}
             </p>
           </div>
         ) : null}{" "}

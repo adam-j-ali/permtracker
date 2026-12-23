@@ -1,6 +1,6 @@
 import { keepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
-import { formatShareOf } from "@convex/lib/format";
+import { formatShareOf, formatWholeShare } from "@convex/lib/format";
 import { BLOCK_MIX_GROUPS, type BlockForm, type SampleGroup } from "@/lib/uscisSample";
 
 /**
@@ -42,7 +42,7 @@ export function BlockFormBars({ forms, block, exact }: { forms: BlockForm[]; blo
           </ul>{" "}
           {exact ? null : (
             <p className="mt-3 text-sm text-muted-foreground">
-              Approved is likely between {Math.round(f.approved.low * 100)}% and {Math.round(f.approved.high * 100)}%.
+              Approved is likely between {formatWholeShare(f.approved.low)} and {formatWholeShare(f.approved.high)}.
             </p>
           )}
         </li>

@@ -1,11 +1,10 @@
 import Link from "next/link";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatWholeShare } from "@/lib/format";
 import type { DecidedMonth } from "@/lib/uscisSample";
 import { monthYear } from "@convex/lib/months";
 
-const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 /**
  * One form's "which receipt month USCIS has reached" (`decidedThrough`): the newest month whose cases the sample
@@ -35,12 +34,12 @@ export function ReachedMonthCard({
       <p className="mt-2 font-heading text-3xl font-bold leading-none">{monthYear(reached.month)}</p>{" "}
       <p className="mt-2 text-base">
         {reached.full
-          ? `${pct(reached.decided)} decided, of ${formatInt(reached.counted)} cases, every one checked.`
-          : `${pct(reached.decided)} decided (${pct(reached.low)} to ${pct(reached.high)}), of ${formatInt(reached.counted)} cases checked.`}
+          ? `${formatWholeShare(reached.decided)} decided, of ${formatInt(reached.counted)} cases, every one checked.`
+          : `${formatWholeShare(reached.decided)} decided (${formatWholeShare(reached.low)} to ${formatWholeShare(reached.high)}), of ${formatInt(reached.counted)} cases checked.`}
       </p>{" "}
       {next ? (
         <p className="mt-1 text-base text-muted-foreground">
-          {`${monthYear(next.month)}: ${pct(next.decided)} decided, of ${formatInt(next.counted)}.`}
+          {`${monthYear(next.month)}: ${formatWholeShare(next.decided)} decided, of ${formatInt(next.counted)}.`}
         </p>
       ) : null}{" "}
       {blocks ? (

@@ -16,7 +16,7 @@ import {
   type ProgressPart,
   type SampleMonthsDoc,
 } from "@convex/lib/sampleMonths";
-import { lowerFirst } from "@convex/lib/format";
+import { formatWholeShare, lowerFirst } from "@convex/lib/format";
 
 /**
  * The USCIS sample's figures as the site reads them (Batch 3). The sample is a spread of receipt numbers checked on
@@ -729,7 +729,7 @@ export function receiptBlocksFaq(
       q: "Which receipt numbers is USCIS processing now for I-485 cases?",
       a:
         `For I-485s filed online, the newest receipt month USCIS has decided at least half of is ${monthYear(reached.month)}: ` +
-        `${Math.round(reached.decided * 100)}% of the ${formatInt(reached.counted)} cases we checked from that month are decided${where}` +
+        `${formatWholeShare(reached.decided)} of the ${formatInt(reached.counted)} cases we checked from that month are decided${where}` +
         `${day ? `, as of ${day}` : ""}. Field offices and service centers move at their own pace, so it isn't a place in a line. ` +
         "The page for each block shows how its own cases are moving.",
     });

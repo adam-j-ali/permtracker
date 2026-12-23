@@ -33,7 +33,7 @@ import { getSeasonalCheck } from "@/lib/db/seasonalTiming";
 import { getScorecard } from "@/lib/db/scorecard";
 import { getSweepCoverage } from "@/lib/db/sweepCoverage";
 import { withSocialCard } from "@/lib/socialCard";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatWholeShare } from "@/lib/format";
 import { softFail } from "@/lib/softRead";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -86,7 +86,7 @@ const longNoYear = (iso: string) =>
 // A calendar day, as given: the string formatter does no zone arithmetic, so no server zone can move it.
 const long = (iso: string) => formatDay(iso) ?? iso;
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
-const pct = (x: number | null) => (x === null ? "none yet" : `${Math.round(x * 100)}%`);
+const pct = (x: number | null) => (x === null ? "none yet" : formatWholeShare(x));
 /** A figure over graded predictions, or that there are too few of them to read it from. */
 const earlyOr = (graded: number, text: string) => (graded > 0 && tooEarly(graded) ? "Too early to read" : text);
 /** A share that came out right, as a bar: green for the part that did. No share yet draws nothing. */

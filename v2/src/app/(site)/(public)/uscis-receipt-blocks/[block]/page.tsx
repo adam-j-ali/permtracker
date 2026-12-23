@@ -71,11 +71,10 @@ import {
   topForms,
 } from "@/lib/uscisSample";
 import { yearNotStarted } from "@convex/lib/receiptBlocks";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatWholeShare } from "@/lib/format";
 
 export const revalidate = 3600;
 
-const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 /** The forms a green card timeline has a date for, so only their blocks ask for one. */
 const GREEN_CARD_FORMS = new Set(["I-130", "I-140", "I-485", "I-765", "I-131"]);
@@ -273,7 +272,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
               <div className="border-2 border-border bg-card p-5">
                 <p className="text-sm font-bold text-muted-foreground">{keepWhole(lead.form)} cases approved</p>{" "}
-                <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{pct(lead.approved.share)}</p>{" "}
+                <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{formatWholeShare(lead.approved.share)}</p>{" "}
                 <p className="mt-2 text-base">
                   {countedExactly(lead.approved, coverage.every) ? (
                     <>
@@ -282,8 +281,8 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
                     </>
                   ) : (
                     <>
-                      {formatInt(lead.approved.count)} of {formatInt(lead.counted)} sampled, likely between {pct(lead.approved.low)} and{" "}
-                      {pct(lead.approved.high)} of the block&apos;s {keepWhole(lead.form)} cases.
+                      {formatInt(lead.approved.count)} of {formatInt(lead.counted)} sampled, likely between {formatWholeShare(lead.approved.low)} and{" "}
+                      {formatWholeShare(lead.approved.high)} of the block&apos;s {keepWhole(lead.form)} cases.
                     </>
                   )}
                 </p>
@@ -326,14 +325,14 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
                       <tr key={f.form} className="border-t-2 border-border">
                         <th scope="row" className="px-4 py-2 font-mono font-bold">{keepWhole(f.form)}{" "}</th>
                         <td className="px-4 py-2 text-right tabular-nums">{formatInt(f.counted)}{" "}</td>
-                        <td className="px-4 py-2 text-right tabular-nums">{pct(f.approved.share)}{" "}</td>
+                        <td className="px-4 py-2 text-right tabular-nums">{formatWholeShare(f.approved.share)}{" "}</td>
                         {exact ? null : (
                           <td className="px-4 py-2 tabular-nums text-muted-foreground">
-                            {pct(f.approved.low)} to {pct(f.approved.high)}{" "}
+                            {formatWholeShare(f.approved.low)} to {formatWholeShare(f.approved.high)}{" "}
                           </td>
                         )}
-                        <td className="px-4 py-2 text-right tabular-nums">{pct(f.figure.groups.rfe.share)}{" "}</td>
-                        <td className="px-4 py-2 text-right tabular-nums">{pct(f.figure.groups.waiting.share)}{" "}</td>
+                        <td className="px-4 py-2 text-right tabular-nums">{formatWholeShare(f.figure.groups.rfe.share)}{" "}</td>
+                        <td className="px-4 py-2 text-right tabular-nums">{formatWholeShare(f.figure.groups.waiting.share)}{" "}</td>
                       </tr>
                     ))}
                   </tbody>

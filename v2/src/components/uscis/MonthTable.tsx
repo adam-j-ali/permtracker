@@ -7,11 +7,10 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { Pagination, usePagedRows } from "@/components/ui/pagination";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { unpackLine, type PackedLine } from "@/lib/uscisMonthBars";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatWholeShare } from "@/lib/format";
 
 // A year to a page by default, on any screen; two or four years on a pick.
 const SIZES = { wide: 12, narrow: 12, options: [12, 24, 48] } as const;
-const pct = (x: number) => `${Math.round(x * 100)}%`;
 const label = (m: string) =>
   new Date(`${m}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -65,16 +64,16 @@ export function MonthTable({ series, form: picked }: { series: { form: string; r
                 <th scope="row" className="px-4 py-2 font-bold">{label(r.month)}{" "}</th>
                 <td className="px-4 py-2 text-right tabular-nums">{formatInt(r.counted)}{" "}</td>
                 <td className="px-4 py-2 text-right tabular-nums">
-                  <b>{pct(r.approved)}</b>
+                  <b>{formatWholeShare(r.approved)}</b>
                   {r.full ? null : (
                     <>
                       {" "}
-                      <span className="text-sm text-muted-foreground">({pct(r.low)} to {pct(r.high)})</span>
+                      <span className="text-sm text-muted-foreground">({formatWholeShare(r.low)} to {formatWholeShare(r.high)})</span>
                     </>
                   )}
                 {" "}</td>
-                <td className="px-4 py-2 text-right tabular-nums">{pct(r.closed)}{" "}</td>
-                <td className="px-4 py-2 text-right tabular-nums">{pct(r.waiting)}{" "}</td>
+                <td className="px-4 py-2 text-right tabular-nums">{formatWholeShare(r.closed)}{" "}</td>
+                <td className="px-4 py-2 text-right tabular-nums">{formatWholeShare(r.waiting)}{" "}</td>
                 <td className="px-4 py-2" aria-hidden="true">
                   <span className="flex h-3 w-full overflow-hidden border border-border">
                     <span className="block h-full bg-chart-green" style={{ width: `${r.approved * 100}%` }} />

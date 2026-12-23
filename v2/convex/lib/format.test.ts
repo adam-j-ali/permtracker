@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCompact, formatDollars, formatInt, formatPercent, formatShare, formatShareOf, lowerFirst } from "./format";
+import { formatCompact, formatDollars, formatInt, formatPercent, formatShare, formatShareOf, formatWholeShare, lowerFirst } from "./format";
 
 describe("formatInt", () => {
   it("groups digits the US way", () => {
@@ -47,6 +47,16 @@ describe("formatShareOf", () => {
     expect(formatShareOf(0, 5172)).toBe("0.0%");
     expect(formatShareOf(5172, 5172)).toBe("100%");
     expect(formatShareOf(1737, 5172)).toBe("34%");
+  });
+});
+
+describe("formatWholeShare", () => {
+  it("rounds to a whole number and never to a 0% or 100% the counts don't have", () => {
+    expect(formatWholeShare(0.424)).toBe("42%");
+    expect(formatWholeShare(0.003)).toBe("under 1%");
+    expect(formatWholeShare(0.998)).toBe("over 99%");
+    expect(formatWholeShare(0)).toBe("0%");
+    expect(formatWholeShare(1)).toBe("100%");
   });
 });
 

@@ -55,6 +55,17 @@ export function formatShareOf(n: number, total: number): string {
   return text;
 }
 
+/**
+ * A share as a whole number ("42%"), for a sample's shares and an axis: never a clean 0% or 100% the counts don't have,
+ * so 3 in 1,000 is "under 1%" and 998 in 1,000 "over 99%".
+ */
+export function formatWholeShare(ratio: number): string {
+  const whole = Math.round(ratio * 100);
+  if (whole === 0 && ratio > 0) return "under 1%";
+  if (whole === 100 && ratio < 1) return "over 99%";
+  return `${whole}%`;
+}
+
 /** 1 to "1 day", 1200 to "1,200 days". */
 export function formatDays(n: number): string {
   return `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
