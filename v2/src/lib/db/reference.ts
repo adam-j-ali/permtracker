@@ -558,6 +558,60 @@ export async function wageLevelsInState(code: string, stateAb: string): Promise<
   return { wageYear, areas };
 }
 
+export interface StateLevels {
+  state: string;
+  /** How many of DOL's wage areas in the state have a figure. */
+  areas: number;
+  /** Each level, Level I first: the middle area's yearly wage, and the lowest and highest. */
+  middle: (number | null)[];
+  low: (number | null)[];
+  high: (number | null)[];
+}
+
+/** The middle of a sorted list: the average of the two middle figures of an even count. */
+function middleOf(sorted: readonly number[]): number {
+  const at = Math.floor(sorted.length / 2);
+  return Math.round(sorted.length % 2 ? sorted[at]! : (sorted[at - 1]! + sorted[at]!) / 2);
+}
+
+/**
+ * One occupation's four levels in every state, the newest wage year, all industries: each state's wage areas as its
+ * middle, lowest and highest yearly figure. Two keyed reads (the job's rows by code, the year's areas by year).
+ */
+export async function wageLevelsByState(code: string): Promise<{ wageYear: number; states: StateLevels[] } | null> {
+  const soc = socGroup(code);
+  if (!soc) return null;
+  const year = await rows<{ y: unknown }>("SELECT max(wage_year) AS y FROM oflc_wage_levels");
+  const wageYear = Number(year[0]?.y);
+  if (!Number.isFinite(wageYear)) return null;
+  const [levels, places] = await Promise.all([
+    rows<Record<string, unknown>>(
+      "SELECT area, l1, l2, l3, l4, label FROM oflc_wage_levels WHERE soc7 = ? AND collection = 'alc' AND wage_year = ?",
+      [soc, wageYear],
+    ),
+    rows<{ state_ab: unknown; area: unknown }>("SELECT DISTINCT state_ab, area FROM oflc_wage_geography WHERE wage_year = ?", [wageYear]),
+  ]);
+  const byArea = new Map(levels.map((r) => [String(r.area), levelYear({ ...r, wage_year: wageYear }).yearly]));
+  const byState = new Map<string, (number | null)[][]>();
+  for (const p of places) {
+    const yearly = byArea.get(String(p.area));
+    if (!yearly) continue;
+    const state = String(p.state_ab);
+    byState.set(state, [...(byState.get(state) ?? []), yearly]);
+  }
+  const states = [...byState].map(([state, list]) => {
+    const columns = [0, 1, 2, 3].map((i) => list.map((y) => y[i]).filter((v): v is number => v != null).sort((a, b) => a - b));
+    return {
+      state,
+      areas: list.length,
+      middle: columns.map((c) => (c.length ? middleOf(c) : null)),
+      low: columns.map((c) => (c.length ? Math.round(c[0]!) : null)),
+      high: columns.map((c) => (c.length ? Math.round(c[c.length - 1]!) : null)),
+    };
+  });
+  return { wageYear, states: states.sort((a, b) => a.state.localeCompare(b.state)) };
+}
+
 /* ------------------------------------------------------------ Census, BEA */
 
 export interface CityGeo {

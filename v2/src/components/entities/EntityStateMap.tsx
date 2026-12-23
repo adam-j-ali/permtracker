@@ -34,7 +34,21 @@ const SHAPES = new Map(US_STATES.map((s) => [s.abbr, s]));
 /** A state reached by its tile rather than its shape: a small state, or a territory the drawing has no shape for. */
 const byTile = (state: string) => SMALL.has(state) || !SHAPES.has(state);
 
+/** A figure that isn't a count (a wage): how it's shaded, keyed and said. Without one the map counts filings. */
+export interface MapMeasure {
+  /** The three cuts between the four shades. */
+  breaks: readonly number[];
+  legend: readonly { step: number; text: string }[];
+  /** A state's figure in a sentence, after its name. */
+  say: (s: MapState) => string;
+  /** The line under the map before a state is picked. */
+  headline: string;
+  /** A state's figure as its tile prints it. */
+  short: (s: MapState) => string;
+}
+
 export interface EntityStateMapProps {
+  measure?: MapMeasure;
   /** One span of years, or two the reader can switch between. */
   eras: MapEra[];
   /** The drawing's name, before the years: "Filings by worksite state". */
@@ -45,7 +59,7 @@ export interface EntityStateMapProps {
   className?: string;
 }
 
-export function EntityStateMap({ eras, label, noun = "filings", office = null, className }: EntityStateMapProps) {
+export function EntityStateMap({ eras, label, noun = "filings", office = null, className, measure }: EntityStateMapProps) {
   const [eraId, setEraId] = useState(eras[0]?.id ?? "");
   const [pinned, setPinned] = useState<string | null>(null);
   const [previewed, setPreviewed] = useState<string | null>(null);
@@ -58,7 +72,7 @@ export function EntityStateMap({ eras, label, noun = "filings", office = null, c
 
   const order = era.states;
   const byState = new Map(order.map((s) => [s.state, s]));
-  const breaks = stepBreaks(order[0]?.n ?? 1);
+  const breaks = measure?.breaks ?? stepBreaks(order[0]?.n ?? 1);
   const fillOf = (s: MapState) => blueFill(stepOf(s.n, breaks));
   const share = (n: number) => formatShareOf(n, Math.max(era.total, 1));
   const tabStop = [cursor, pinned].find((s) => s && byState.has(s)) ?? order[0]?.state ?? null;
@@ -68,14 +82,16 @@ export function EntityStateMap({ eras, label, noun = "filings", office = null, c
   const territories = order.filter((s) => !SHAPES.has(s.state)).map((s) => stateName(s.state));
 
   const describe = (s: MapState) =>
-    [
+    measure
+      ? `${stateName(s.state)}: ${measure.say(s)}`
+      : [
       `${stateName(s.state)}: ${formatInt(s.n)} ${noun}, ${share(s.n)} of ${formatInt(era.total)} ${era.label}.`,
       s.certified + s.denied > 0 ? `${formatInt(s.certified)} certified, ${formatInt(s.denied)} denied.` : "",
       s.extra ? `${s.extra}.` : "",
       office?.state === s.state ? `${office.label}.` : "",
     ]
-      .filter(Boolean)
-      .join(" ");
+          .filter(Boolean)
+          .join(" ");
 
   const toggle = (state: string) => setPinned((p) => (p === state ? null : state));
 
@@ -170,7 +186,7 @@ export function EntityStateMap({ eras, label, noun = "filings", office = null, c
       <svg
         viewBox={`0 0 ${US_MAP_VIEWBOX.w} ${US_MAP_VIEWBOX.h}`}
         role="group"
-        aria-label={`${label}, ${era.label}`}
+        aria-label={measure ? label : `${label}, ${era.label}`}
         aria-describedby={hintId}
         className="block h-auto w-full"
       >
@@ -212,7 +228,7 @@ export function EntityStateMap({ eras, label, noun = "filings", office = null, c
         {previewed !== pinned ? outline(previewed) : null}
       </svg>{" "}
       <p id={hintId} className="sr-only">
-        The arrow keys move between the states with {noun}, busiest first. Enter keeps one under the map, and Escape
+        The arrow keys move between the states {measure ? "shown, highest first" : `with ${noun}, busiest first`}. Enter keeps one under the map, and Escape
         lets it go.
       </p>{" "}
       {tiles.length > 0 ? (
@@ -225,7 +241,7 @@ export function EntityStateMap({ eras, label, noun = "filings", office = null, c
                   type="button"
                   {...control(s.state)}
                   // A tile's name starts with the words it shows, so voice control finds it by them (WCAG 2.5.3).
-                  aria-label={`${s.state} ${formatInt(s.n)}, ${describe(s)}`}
+                  aria-label={`${s.state} ${measure ? measure.short(s) : formatInt(s.n)}, ${describe(s)}`}
                   className={cn(
                     "inline-flex min-h-11 items-center gap-2 border-2 bg-card px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                     pinned === s.state || previewed === s.state ? "border-foreground" : "border-input hover:border-foreground",
@@ -233,7 +249,7 @@ export function EntityStateMap({ eras, label, noun = "filings", office = null, c
                 >
                   <span aria-hidden="true" className="size-3.5 shrink-0 border border-input" style={{ background: fillOf(s) }} />{" "}
                   <span>{s.state}</span>{" "}
-                  <span className="font-mono tabular-nums text-muted-foreground">{formatInt(s.n)}</span>
+                  <span className="font-mono tabular-nums text-muted-foreground">{measure ? measure.short(s) : formatInt(s.n)}</span>
                 </button>
               </li>
             </Fragment>
@@ -241,7 +257,7 @@ export function EntityStateMap({ eras, label, noun = "filings", office = null, c
         </ul>
       ) : null}{" "}
       <ul aria-label="Key" className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-        {legendSteps(busiest.n).map((l) => (
+        {(measure?.legend ?? legendSteps(busiest.n)).map((l) => (
           <Fragment key={l.step}>
             {" "}
             <li className="inline-flex items-center gap-1.5">
@@ -260,7 +276,7 @@ export function EntityStateMap({ eras, label, noun = "filings", office = null, c
           </li>
         ) : null}{" "}
         <li className="font-semibold text-foreground">
-          {`In ${inStates} of ${US_STATES.length} states${territories.length ? ` and ${territories.join(", ")}` : ""}`}
+          {`${measure ? "Shown for" : "In"} ${inStates} of ${US_STATES.length} states${territories.length ? ` and ${territories.join(", ")}` : ""}`}
         </li>
       </ul>{" "}
       <div className="mt-4 min-h-28 bg-tint p-4 sm:p-5">
@@ -268,7 +284,7 @@ export function EntityStateMap({ eras, label, noun = "filings", office = null, c
           <>
             <p className="font-heading text-lg font-bold">{stateName(shown.state)}</p>{" "}
             <p className="mt-1 text-base">
-              <KeepWhole>{`${formatInt(shown.n)} ${noun}, ${share(shown.n)} of ${formatInt(era.total)} ${era.label}`}</KeepWhole>
+              <KeepWhole>{measure ? measure.say(shown) : `${formatInt(shown.n)} ${noun}, ${share(shown.n)} of ${formatInt(era.total)} ${era.label}`}</KeepWhole>
             </p>{" "}
             {shown.certified + shown.denied > 0 ? (
               <p className="text-sm text-muted-foreground">
@@ -285,7 +301,7 @@ export function EntityStateMap({ eras, label, noun = "filings", office = null, c
           </>
         ) : (
           <p className="text-base">
-            <KeepWhole>{`${stateName(busiest.state)} has the most: ${formatInt(busiest.n)} of ${formatInt(era.total)} ${noun} ${era.label}, or ${share(busiest.n)}.`}</KeepWhole>
+            <KeepWhole>{measure ? measure.headline : `${stateName(busiest.state)} has the most: ${formatInt(busiest.n)} of ${formatInt(era.total)} ${noun} ${era.label}, or ${share(busiest.n)}.`}</KeepWhole>
           </p>
         )}
       </div>

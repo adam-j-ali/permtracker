@@ -14,6 +14,7 @@ import { SOC_CODE_RE } from "@/lib/socCode";
 import { buttonVariants } from "@/components/ui/button";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { WageAcrossAreas } from "@/components/tools/WageAcrossAreas";
+import { WageStateMap } from "@/components/tools/WageStateMap";
 import { SocCodeText } from "@/components/data/SocCodeText";
 import { SocPicker } from "@/components/soc/SocPicker";
 import { AreaLoadFailure, areaPlaceholder, useWageAreas } from "@/components/tools/WageAreas";
@@ -410,6 +411,9 @@ export function WageLevelsTool({
           ) : null}
         </div>
       ) : null}
+
+      {/* Every state, shaded: the job's wage beyond the one area asked about. */}
+      {result.kind === "levels" ? <WageStateMap key={result.soc} soc={result.soc} startLevel={estimated ?? undefined} /> : null}{" "}
 
       {/* The state's every area comes after the looked-up area's own figures, its ladder and its years. */}
       {result.kind === "levels" && state ? (
