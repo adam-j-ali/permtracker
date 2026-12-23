@@ -54,7 +54,7 @@ export const LOOK: Partial<Record<DataGroup, BandLook>> = {
   "I-140": {
     lead: "After certification the employer has 180 days to file with USCIS. These cover its queue and what keeps the priority date.",
     picture: CALCULATOR_SHOTS.i140,
-    url: "permtracker.app/tools/i140-calculator",
+    url: "permtracker.app/uscis-processing-times/i-140",
     caption: "Captured December 22, 2026, from USCIS's own quarterly counts.",
   },
   "Visa availability": {

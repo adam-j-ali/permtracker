@@ -31,7 +31,6 @@ export const PAGE_CARD_ALT = {
   "cap-gap-calculator": "Cap-gap and OPT days: how far a pending H-1B carries F-1 status and OPT, and the unemployment days left.",
   "cspa-age-calculator": "Will my child age out? The CSPA age for a child on a parent's green card, and the last day to file.",
   "h1b-six-year-limit": "H-1B six-year limit and the PERM 365-day rule. The day H-1B status runs out, and the last day a PERM can be filed to keep the extensions open.",
-  "i140-calculator": "I-140 processing time and queue calculator. USCIS's published times and its receipts by category, computed for your filing.",
   "i140-trends": "I-140 trends by category. Receipts, approvals and denials by category and quarter, from USCIS's own counts.",
   "green-card-line": "Your place in the green card line. A priority date against both visa bulletin charts, the people and the I-485s ahead of it, and when it should come current.",
   "eb2-vs-eb3": "EB-2 or EB-3 for one priority date. Both lines side by side: this month's cutoffs and the people ahead in each.",

@@ -229,7 +229,8 @@ export const SECTIONS: DataNavSection[] = [
 
   s("uscis-times", "I-140", "USCIS processing times", "/uscis-processing-times"),
   t("uscis-inquiry", "I-140", "When will USCIS decide my case?", "/tools/uscis-case-inquiry", "When USCIS decides cases like yours, and when you can ask."),
-  t("i140-wait", "I-140", "I-140 wait", "/tools/i140-calculator", "Petitions waiting against how fast USCIS clears them."),
+  // The queue calculator's own page until Dec 23 2026; its address answers 308 to the queue on the form's page.
+  t("i140-wait", "I-140", "I-140 processing time", "/uscis-processing-times/i-140", "USCIS's times, the queue by category, and the premium clock."),
   // The I-140 step's page for one category (Dec 9 2026): the NIW's own time, answered on its first screen.
   s("niw-time", "I-140", "NIW processing time", "/niw-processing-time"),
   // USCIS's quarterly series, asking nothing of the reader: a data page, listed on /calculators with the explorers.
@@ -446,8 +447,7 @@ const OTHER_PAGES: readonly SitePage[] = [
   { href: "/for-employers", name: "For employers" },
   { href: "/visa-bulletin/family", name: "Family-sponsored cutoffs" },
   { href: "/uscis-processing-times/i-130", name: "I-130 processing time" },
-  // Two form pages the steps' links name (src/lib/stageLinks.ts): PERM leads to the I-140, the green card to citizenship.
-  { href: "/uscis-processing-times/i-140", name: "I-140 processing time" },
+  // A form page the steps' links name (src/lib/stageLinks.ts): the green card leads to citizenship.
   { href: "/uscis-processing-times/n-400", name: "N-400 processing time" },
   // Form pages that hold USCIS's own reports of one kind of case, linked by /open-data.
   { href: "/uscis-processing-times/i-360", name: "I-360 processing time" },

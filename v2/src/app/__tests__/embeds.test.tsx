@@ -22,6 +22,12 @@ const APP = join(__dirname, "..");
 const EMBED_DIR = join(APP, "embed");
 const PUBLIC = join(APP, "(site)", "(public)");
 
+/** The page file that answers a public path: its own folder, or the USCIS form pages' one `[form]` file. */
+function pageFile(path: string): string {
+  const own = join(PUBLIC, ...path.split("/").filter(Boolean), "page.tsx");
+  return !existsSync(own) && path.startsWith("/uscis-processing-times/") ? join(PUBLIC, "uscis-processing-times", "[form]", "page.tsx") : own;
+}
+
 function routeSource(slug: string): string {
   return readFileSync(join(EMBED_DIR, slug, "page.tsx"), "utf8");
 }
@@ -43,9 +49,9 @@ describe("the embed registry", () => {
       const m = /import ToolPage from "@\/app\/\(site\)\/\(public\)(\/[^"]+)\/page";/.exec(src);
       // The page whose marked section shows: the one the route imports, or (for a shared component) the one it links.
       const pagePath = m ? m[1]! : def.href.split("#")[0]!;
-      const page = pageSource(join(PUBLIC, ...pagePath.split("/").filter(Boolean), "page.tsx"));
-      // A section component the embed frames carries its own marker (the PERM board's wait section, Dec 2026).
-      const framed = m ? null : /import \{ (\w+) \} from "@\/(components\/board\/[^"]+)";/.exec(src);
+      const page = pageSource(pageFile(pagePath));
+      // A section component the embed frames carries its own marker (the PERM board's wait section, the I-140 queue).
+      const framed = m ? null : /import \{ (\w+) \} from "@\/(components\/(?:board|uscis)\/[^"]+)";/.exec(src);
       const framedSrc = framed ? readFileSync(join(__dirname, "..", "..", `${framed[2]}.tsx`), "utf8") : "";
       const markers = [...`${page}\n${framedSrc}`.matchAll(/data-embed="([^"]+)"/g)].flatMap((x) => x[1]!.split(" "));
       expect(markers, `${pagePath} marks the section ${slug} shows`).toContain(slug);
@@ -59,7 +65,7 @@ describe("the embed registry", () => {
         const c = /import \{ (\w+) \} from "(@\/components\/[^"]+)";/.exec(src.replace(/import \{ EmbedFrame[^\n]+\n/, ""));
         expect(c, `${slug} frames a public page or a shared component`).not.toBeNull();
         expect(src).toContain(`<${c![1]} />`);
-        expect(page).toContain(`import { ${c![1]} } from "${c![2]}";`);
+        expect(page).toMatch(new RegExp(`import \\{ ${c![1]}(, \\w+)* \\} from "${c![2]}";`));
         const section = new RegExp(`data-embed="[^"]*\\b${slug}\\b[^"]*"[^>]*>[\\s\\S]{0,400}<${c![1]} />`);
         if (framed) {
           // The component marks its own section, and the page renders the component whole.
@@ -78,7 +84,7 @@ describe("the embed registry", () => {
   it("links every entry to a page that exists", () => {
     for (const e of EMBEDS) {
       const path = e.href.split("#")[0]!;
-      expect(existsSync(join(PUBLIC, ...path.split("/").filter(Boolean), "page.tsx")), e.href).toBe(true);
+      expect(existsSync(pageFile(path)), e.href).toBe(true);
     }
   });
 

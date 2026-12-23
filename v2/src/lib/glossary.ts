@@ -278,7 +278,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     slug: "i-140",
     definition:
       "The immigrant petition the employer files with USCIS on the certified PERM. Its approval fixes the priority date and the category. USCIS publishes quarterly receipt, approval and denial counts. Premium processing is available.",
-    see: [{ label: "I-140 queue", href: "/tools/i140-calculator" }],
+    see: [{ label: "I-140 processing time", href: "/uscis-processing-times/i-140" }],
   },
   {
     term: "I-693",

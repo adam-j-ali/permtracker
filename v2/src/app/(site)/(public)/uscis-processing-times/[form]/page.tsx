@@ -152,6 +152,9 @@ import { I130_MOVED_ID, I130_MOVED_QUESTION, i130Move, i130MovedAnswer } from "@
 import { I130CategoryNote, IR_F2A_ANCHOR, IR_F2A_FAQ, IrOrF2a } from "@/components/uscis/I130Categories";
 import { FormFacts } from "@/components/uscis/FormFacts";
 import { PremiumSample } from "@/components/uscis/PremiumSample";
+import { I140Queue, I140_QUEUE_FAQS } from "@/components/uscis/I140Queue";
+import { I140PremiumWorth } from "@/components/uscis/I140PremiumWorth";
+import { FaqList } from "@/components/tools/FaqList";
 import { isPremiumForm } from "@convex/lib/perm";
 import { longDate } from "@convex/lib/months";
 
@@ -472,6 +475,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const premiumDataset = premium && isPremiumForm(page.form) ? premiumDatasetSchema(SITE_URL, premium, page.form, path) : null;
   const answerStep = ANSWER_STEP[page.form];
   const isI130 = page.form === "I-130";
+  // The queue by category and when premium is worth paying for, once a calculator page of their own.
+  const isI140 = page.form === "I-140";
   // For someone with no receipt number: the months this form can be followed for, those USCIS hasn't reached.
   const followMonths = monthAlertsOpen && sample ? followableMonths(sample, page.form) : [];
   // The sample's section shows where it holds this form's cases in a month that has ended.
@@ -787,6 +792,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const faqs = [
     ...waits,
     ...(isI130 ? [IR_F2A_FAQ] : []),
+    ...(isI140 ? I140_QUEUE_FAQS : []),
     ...(moves ? [{ q: postedMovesQuestion(page.form), a: postedMovesAnswer(page.form, moves) }] : []),
     ...(page.form === "I-130" ? [{ q: FAMILY_PAROLE_QUESTION, a: FAMILY_PAROLE_ANSWER }] : []),
     ...(i130Moved ? [{ q: I130_MOVED_QUESTION, a: i130MovedAnswer(i130Moved) }] : []),
@@ -798,6 +804,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ...(waitedLong ? [{ id: LONG_WAITS_ID, label: "Waiting over a year" }] : []),
     ...(categories.length > 0 && posted ? [{ id: "posted", label: "Posted times" }] : []),
     ...(isI130 ? [{ id: IR_F2A_ANCHOR, label: "IR or F2A" }] : []),
+    ...(isI140 && rows.length > 0 ? [{ id: "queue", label: "The queue" }] : []),
     ...(waitAnswers(page.form).length > 0 ? [{ id: "waits", label: waitSection(page.form).label }] : []),
     ...(rows.length > 0 ? [page.noTime ? { id: "workload", label: "Each quarter" } : { id: "median", label: "Each quarter" }] : []),
     ...(month && monthly && monthRows.length > 0 ? [{ id: "monthly", label: "Each month" }] : []),
@@ -1175,7 +1182,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             <>
           {postedSection}{" "}
               {irOrF2a}{" "}
+              {isI140 ? <I140Queue /> : null}{" "}
               <WaitAnswers form={page.form} />{" "}
+              {isI140 ? <I140PremiumWorth /> : null}{" "}
           {page.noTime ? null : <PageSection
             id="median"
             title="Median months, quarter by quarter"
@@ -1554,22 +1563,25 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       }
       questions={
         faqs.length > 0 ? (
-          <ul className="mt-2 space-y-2 text-base">
-            {isI130 ? (
-              <li>
-                <a href={`#${IR_F2A_ANCHOR}`} className="link inline-flex min-h-11 items-center">
-                  {keepWhole(IR_F2A_FAQ.q)}
-                </a>{" "}
-              </li>
-            ) : null}{" "}
-            {waitAnswers(page.form).map((a) => (
-              <li key={a.id}>
-                <a href={`#${a.id}`} className="link inline-flex min-h-11 items-center">
-                  {keepWhole(a.question)}
-                </a>{" "}
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="mt-2 space-y-2 text-base">
+              {isI130 ? (
+                <li>
+                  <a href={`#${IR_F2A_ANCHOR}`} className="link inline-flex min-h-11 items-center">
+                    {keepWhole(IR_F2A_FAQ.q)}
+                  </a>{" "}
+                </li>
+              ) : null}{" "}
+              {waitAnswers(page.form).map((a) => (
+                <li key={a.id}>
+                  <a href={`#${a.id}`} className="link inline-flex min-h-11 items-center">
+                    {keepWhole(a.question)}
+                  </a>{" "}
+                </li>
+              ))}
+            </ul>{" "}
+            {isI140 ? <FaqList items={I140_QUEUE_FAQS} /> : null}
+          </>
         ) : (
           <p className="mt-2 text-base">{keepWhole(`Each figure's source is under Sources and dates.`)}</p>
         )
@@ -1577,7 +1589,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       sources={
         <>
   <DataProvenance
-    datasets={[...(page.postedOnly ? [] : ["uscis-form-quarters"]), "uscis-posted-times", ...(owed.length > 0 ? ["uscis-net-backlog"] : []), ...(pendingNow ? ["uscis-i765-pending-days"] : []), ...(sampleSection || isPremiumForm(page.form) ? ["uscis-sample"] : [])]}
+    datasets={[...(page.postedOnly ? [] : ["uscis-form-quarters"]), "uscis-posted-times", ...(isI140 ? (["uscis-i140-counts"] as const) : []), ...(owed.length > 0 ? ["uscis-net-backlog"] : []), ...(pendingNow ? ["uscis-i765-pending-days"] : []), ...(sampleSection || isPremiumForm(page.form) ? ["uscis-sample"] : [])]}
   />
         </>
       }

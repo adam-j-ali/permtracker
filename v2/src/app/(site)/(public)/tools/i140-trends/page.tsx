@@ -17,12 +17,12 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 /**
  * I-140 outcomes by category, quarter by quarter.
  *
- * A SEPARATE ROUTE FROM /tools/i140-calculator ON PURPOSE. That page answers
- * "how deep is the queue at my priority date", which is a position question
- * about one person. This one answers "how have receipts and outcomes moved by
+ * A SEPARATE ROUTE FROM /uscis-processing-times/i-140 ON PURPOSE. That page answers
+ * "how long does an I-140 take, and how many are waiting", which is one person's
+ * question. This one answers "how have receipts and outcomes moved by
  * category", which is a trend question about the programme. Someone searching
  * for I-140 trends should land on the page that answers it rather than on a
- * queue-position calculator they have to scroll past.
+ * long page they have to scroll through.
  */
 
 const TITLE = "I-140 Trends by Category";
@@ -135,9 +135,9 @@ export default async function I140TrendsPage() {
         currentHref={"/tools/i140-trends"}
         reading={[
           {
-            href: "/tools/i140-calculator",
-            label: "I-140 queue position",
-            note: "How deep the backlog is at a given priority date.",
+            href: "/uscis-processing-times/i-140#queue",
+            label: "I-140 queue by category",
+            note: "How many petitions wait in each category, and USCIS's posted time.",
           },
           {
             href: "/tools/green-card-timeline",

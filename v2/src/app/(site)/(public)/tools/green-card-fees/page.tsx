@@ -168,7 +168,7 @@ export default function GreenCardFeesPage() {
         reading={[
           { href: "/uscis-filing-fees", label: "USCIS filing fees", note: "every form's fee, paper and online" },
           { href: "/tools/green-card-timeline", label: "Green card timeline", note: "how long each of these stages takes" },
-          { href: "/tools/i140-calculator", label: "I-140 queue", note: "what premium processing skips" },
+          { href: "/uscis-processing-times/i-140#queue", label: "I-140 queue", note: "what premium processing skips" },
           { href: "/tools/i485-queue-position", label: "Your place in the green card line", note: "the wait no fee shortens" },
         ]}
       />

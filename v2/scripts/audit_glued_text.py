@@ -81,7 +81,7 @@ WORD = re.compile(r"[A-Za-z0-9]")
 # cannot be fetched.
 FALLBACK_PAGES = [
     "/", "/today", "/tools/perm-timeline-calculator", "/tools/pwd-calculator",
-    "/tools/perm-deadline-calculator", "/tools/i140-calculator",
+    "/tools/perm-deadline-calculator", "/uscis-processing-times/i-140",
     "/tools/i485-queue-position", "/tools/green-card-timeline",
     "/blog", "/tutorials", "/guides", "/changelog",
     "/resources", "/faq", "/login", "/signup", "/privacy", "/terms",

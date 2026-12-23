@@ -145,8 +145,8 @@ function SampleCells({ cell, since }: { cell: Cell; since: string | null }) {
 /** Estimates the site shows that this page doesn't grade yet, and why (Batch 4, Nov 25 2026). */
 const UNGRADED: readonly { name: string; href: string; why: string }[] = [
   {
-    name: "I-140 wait",
-    href: "/tools/i140-calculator",
+    name: "The I-140 queue",
+    href: "/uscis-processing-times/i-140#queue",
     why: "Built from USCIS's published counts. Grading it needs the decision days of the petitions it was made for, which our USCIS sample starts to record from November 29.",
   },
   {

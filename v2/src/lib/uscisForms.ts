@@ -98,13 +98,14 @@ export const FORM_PAGES: readonly FormPage[] = [
     links: [
       { href: "/premium-processing", label: "Premium processing by form: days, fee and refund" },
       { href: "/niw-processing-time", label: "The NIW's posted time at every posting, premium processing and people's reports" },
-      { href: "/tools/i140-calculator", label: "When to file the I-140, and its deadline" },
+      { href: "/guides/eta-9089-expiration-and-i140-deadline", label: "When to file the I-140, and its deadline" },
+      { href: "/tools/perm-deadline-calculator", label: "The PERM filing window that comes before it" },
       { href: "/i140-awaiting-visa", label: "Approved I-140s waiting for a visa number" },
       LOOKUP,
       REACHED,
       TIMELINE,
     ],
-    terms: "i-140 i140 immigrant petition employer green card petition processing time backlog pending waiting how many",
+    terms: "i-140 i140 immigrant petition employer green card petition processing time backlog pending waiting how many queue wait calculator tracker premium clock",
   },
   {
     slug: "i-485",

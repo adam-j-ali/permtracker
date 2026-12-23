@@ -528,7 +528,7 @@ export const BASICS: Record<string, BasicsEntry[]> = {
               "months for an advanced-degree professional to nearly three years for extraordinary ability, because " +
               "it measures the slow tail. The"}
           </KeepWhole>{" "}
-          <Link href="/tools/i140-calculator" className={link}>
+          <Link href="/uscis-processing-times/i-140#queue" className={link}>
             <KeepWhole>{"I-140 queue page"}</KeepWhole>
           </Link>{" "}
           shows how many are pending in each category.
@@ -743,7 +743,7 @@ export const BASICS: Record<string, BasicsEntry[]> = {
               "then the I-485 adjustment of status once a visa number is available. Each gets its own receipt " +
               "number. The"}
           </KeepWhole>{" "}
-          <Link href="/tools/i140-calculator" className={link}>
+          <Link href="/uscis-processing-times/i-140#queue" className={link}>
             <KeepWhole>{"I-140 queue"}</KeepWhole>
           </Link>{" "}
           and{" "}

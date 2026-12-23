@@ -89,7 +89,7 @@ describe("what comes next after a case alert", () => {
     const next = nextStepsFor(base)!;
     expect(next.steps.map((s) => s.title)).toEqual(["The I-140", "The receipt number", "Your priority date", "The rest of the way"]);
     expect(next.steps.map((s) => s.link?.href)).toEqual([
-      "https://permtracker.app/tools/i140-calculator",
+      "https://permtracker.app/uscis-processing-times/i-140",
       "https://permtracker.app/uscis-case-status",
       "https://permtracker.app/visa-bulletin?pd=2026-03-11#bulletin-alert",
       "https://permtracker.app/tools/green-card-timeline",
@@ -106,8 +106,8 @@ describe("what comes next after a case alert", () => {
     const hrefs = next.links.map((l) => l.href);
     expect(hrefs[0]).toBe("https://permtracker.app/guides/perm-certified-what-next");
     expect(hrefs).toContain("https://permtracker.app/tools/i485-queue-position#people-ahead");
-    // USCIS's I-140 figures are on the I-140 wait page, the first step's link.
-    expect(allLinks(next).map((l) => l.href)).toContain("https://permtracker.app/tools/i140-calculator");
+    // USCIS's I-140 figures are on the I-140 processing time page, the first step's link.
+    expect(allLinks(next).map((l) => l.href)).toContain("https://permtracker.app/uscis-processing-times/i-140");
   });
 
   it("still says what's next without the certification day or the filing day", () => {
@@ -307,7 +307,7 @@ describe("what comes next after a USCIS receipt moves", () => {
       href: "https://permtracker.app/uscis-processing-times/i-485",
       text: "I-485 processing time: USCIS's own figures",
     });
-    expect(one("I-140", "neutral", false)!.steps[0]?.link?.href).toBe("https://permtracker.app/tools/i140-calculator");
+    expect(one("I-140", "neutral", false)!.steps[0]?.link?.href).toBe("https://permtracker.app/uscis-processing-times/i-140");
     // A form with no page of its own gets the index, and an unreadable one too.
     expect(one("I-9999", "neutral", false)!.steps[0]?.link?.href).toBe("https://permtracker.app/uscis-processing-times");
     expect(one(null, "neutral", false)!.steps[0]?.link?.href).toBe("https://permtracker.app/uscis-processing-times");
