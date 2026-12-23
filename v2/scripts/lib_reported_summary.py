@@ -816,8 +816,9 @@ PLACE_KINDS = (
 def step_places(cases: list[dict], today: dt.date, listed: list[dict] | None = None) -> dict:
     """For every step, every place with OFFICE_FLOOR cases or more: how many took that step, the middle wait and the days nine in ten took or
     less (null under the floor), and the window used. A figure is step_figure over the same cases as that place's own
-    page: employment-based and family-based apart, and a consulate's over every category, as its page does."""
-    out: dict = {"today": today.isoformat()}
+    page: employment-based and family-based apart, and a consulate's over every category, as its page does.
+    "thin" names each step no place could be listed for, with how many finished it anywhere."""
+    out: dict = {"today": today.isoformat(), "thin": {}}
     for basis in ("employment", "family"):
         own = [c for c in cases if case_basis(c) == basis]
         shown = [c for c in listed or [] if case_basis(c) == basis]
@@ -828,11 +829,13 @@ def step_places(cases: list[dict], today: dt.date, listed: list[dict] | None = N
             groups[kind] = {code: g for code, g in by_place(cases if every else own, kind).items()
                             if len(g) >= OFFICE_FLOOR and (kind != "center" or code in CENTERS)}
             seen[kind] = by_place((listed or []) if every else shown, kind)
-        steps = []
+        steps, thin = [], []
         for s in STEPS + (CENTER_STEPS + SIDE_STEPS if basis == "employment" else ()):
             if basis == "employment" and s.get("family_only"):
                 continue
             places = []
+            if not any(takes(s) for _, takes in PLACE_KINDS):
+                continue
             for kind, takes in PLACE_KINDS:
                 if not takes(s):
                     continue
@@ -843,7 +846,13 @@ def step_places(cases: list[dict], today: dt.date, listed: list[dict] | None = N
                                        "p90": fig.get("p90"), "windowDays": fig["windowDays"]})
             if places:
                 steps.append({"id": s["id"], "label": s["label"], "group": s["group"], "places": places})
+            else:
+                every = s["group"] == "consular" and basis == "employment"
+                n = place_figure(cases if every else own, (listed or []) if every else shown, s, today)["n"]
+                if n:
+                    thin.append({"id": s["id"], "label": s["label"], "n": n})
         out[basis] = steps
+        out["thin"][basis] = thin
     return out
 
 

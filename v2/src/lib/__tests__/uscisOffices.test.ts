@@ -84,6 +84,7 @@ describe("the one code map", () => {
     expect([officeKey("CSC"), officeKey("VSC"), officeKey("TSC"), officeKey("NSC")]).toEqual(["WSC", "ESC", "SSC", "NSC"]);
     expect(placeHref("CSC")).toBe(officeHref("WSC"));
     expect(placeHref("IPO")).toBe("/i485-by-field-office/immigrant-investor-program-office");
+    expect(placeHref("FOD")).toBe("/i485-by-field-office#all-field-offices");
   });
 
   it("lists every code a source may write for one office", () => {

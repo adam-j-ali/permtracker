@@ -84,7 +84,7 @@ import {
   standing,
   type OfficeRow,
 } from "@/lib/uscisQuarterlyShape";
-import { officeKey, placeHref, postedPlaceBySlug, POSTED_PLACES, sourceCodes, USCIS_OFFICES, isCenter, officeBySlug, officePlace, theOffice, type UscisOffice } from "@/lib/uscisOffices";
+import { ALL_FIELD_OFFICES, officeKey, placeHref, postedPlaceBySlug, POSTED_PLACES, sourceCodes, USCIS_OFFICES, isCenter, officeBySlug, officePlace, theOffice, type UscisOffice } from "@/lib/uscisOffices";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { formatInt, formatDays } from "@/lib/format";
@@ -99,8 +99,7 @@ const INDEX = "/i485-by-field-office";
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["uscis-i485-offices"] as const;
 const USCIS_OFFICE_FINDER = "https://www.uscis.gov/about-us/find-a-uscis-office/field-offices";
-/** USCIS posts one employment-based I-485 time for every field office together, under this office code. */
-const ALL_FIELD_OFFICES = "FOD";
+/** USCIS's category for an employment-based I-485; it posts one time for it for every field office together. */
 const EB_I485 = "131A";
 /**
  * The steps people reported that answer "how long here" on the first screen, in this order, each only while it has a

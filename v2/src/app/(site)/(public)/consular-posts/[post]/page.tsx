@@ -19,6 +19,7 @@ import { ArrowSquareOutIcon, BriefcaseIcon, CalendarBlankIcon, HeartIcon, Megaph
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { WorkVisasAtPost } from "@/components/consular/WorkVisasAtPost";
 import { ConsularReports } from "@/components/consular/ConsularReports";
+import { k1AtConsulate, K1ReportedWaitsView } from "@/components/consular/K1ReportedWaits";
 import { HoldsAtPost } from "@/components/consular/HoldsAtPost";
 import { WorkPostPage } from "@/components/consular/WorkPostPage";
 import { ReportedRowsLink } from "@/components/community/ReportedRowsLink";
@@ -204,6 +205,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
     ? []
     : (merged?.steps ?? []).filter((st) => st.group === "consular" && st.median !== null);
   const thinSteps = postMeasured ? (summary?.steps ?? []).filter((st) => st.median === null) : [];
+  const k1 = k1AtConsulate(reports?.k1 ?? null);
   const path = `/consular-posts/${post.slug}`;
   const asOf = index.asOf;
   const now = post.now;
@@ -464,6 +466,12 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
           </FinePrint>
         </section>
       ) : null}
+
+      {k1 && reports ? (
+        <ShareFirstGate>
+          <K1ReportedWaitsView k1={k1} asOf={reports.today} place={post.name} className="mt-12 border-t-2 border-border pt-10" />
+        </ShareFirstGate>
+      ) : null}{" "}
 
       <HoldsAtPost holds={holds} post={post.slug} />
 

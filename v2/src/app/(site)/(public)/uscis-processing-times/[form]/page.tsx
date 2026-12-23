@@ -512,8 +512,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         : postedRows(postedForms.flatMap((f) => postedByCategory(fresh, f)))
     : [];
   const officeLists = byOffice?.lists ?? [];
-  // The pages of the centers and directorates USCIS's newest posting names for this form. The field offices have their
-  // own list under it (`officeLists`), and one with no page ("FOD") is left out.
+  // The pages of the centers, directorates and all field offices together that USCIS's newest posting names for this
+  // form. Each field office has its own list under it (`officeLists`).
   const placesHere = [
     ...new Map(
       (posted?.newest ?? [])

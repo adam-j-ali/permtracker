@@ -623,6 +623,10 @@ def main() -> int:
     at = nyc_cases + two + [alone, hidden, fam] + pending("BOS") + pending("MIA") + pending("MIA")[:1]
     at += [{**c, "category": "Family"} for c in pending("NYC")]
     sp = rs.step_places(at, TODAY, listed)
+    unplaced = rs.step_places(two + [alone], TODAY, two)
+    thin = {t["id"]: t["n"] for t in unplaced["thin"]["employment"]}
+    check(not unplaced["employment"] and thin.get("i485-gc") == 2,
+          f"a step no place can list is named, a count under the floor from listed cases alone: {thin}")
     rows = {r["code"]: r for r in next(s for s in sp["employment"] if s["id"] == "i485-gc")["places"]}
     own = rs.office_summaries(at, TODAY, listed=listed)
     gc = lambda code: next(s for s in own[code]["steps"] if s["id"] == "i485-gc")
