@@ -220,7 +220,7 @@ export default async function Eb1Page() {
           title="Where the EB-1 line stands"
           lede={`Final action dates in the ${bulletinMonthLabel(board.lastMonth)} visa bulletin, and what each did from the month before. A priority date before the cutoff can get its visa number.`}
         >
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <ul className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             {lines.map((l) => (
               <Fragment key={l.country}>
                 <li className="object p-4">
