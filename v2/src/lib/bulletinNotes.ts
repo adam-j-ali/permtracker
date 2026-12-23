@@ -13,7 +13,7 @@ export const BULLETIN_NOTES: Readonly<Record<string, BulletinNotes>> = {
     sourceUrl:
       "https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin/2027/visa-bulletin-for-january-2027.html",
     lines: [
-      "Fewer immigrant visas are being issued after government actions, including Presidential Proclamations 10949 and 10998. So State moved dates forward in recent months to use fiscal year 2027's visa numbers.",
+      "Fewer immigrant visas are being issued because of government actions that include Presidential Proclamations 10949 and 10998. State moved dates forward in recent months so that fiscal year 2027's visa numbers can be used.",
       "Dates may have to move back in the coming months. A category may become unavailable before the fiscal year ends if it reaches a limit.",
       "The religious workers (SR) category now runs through March 19, 2027.",
     ],
