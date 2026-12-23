@@ -757,7 +757,7 @@ describe("the receipt-number sample", () => {
     getMonthSoFar.mockResolvedValue(MONTH_DOC);
     getUscisMonthly.mockRejectedValueOnce(new Error("down"));
     expect(await readUscisMonthSoFar("I-485")).toMatchObject({ ok: true, data: { uscisOwnCount: null, unreadable: ["uscisOwnCount"] } });
-    expect(await readUscisMonthSoFar("I-90")).toMatchObject({ ok: false, status: 400 });
+    expect(await readUscisMonthSoFar("I-360")).toMatchObject({ ok: false, status: 400 });
   });
 
   it("says the sample isn't loaded yet, never that it holds nothing", async () => {
