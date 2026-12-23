@@ -18,7 +18,7 @@ export interface PostStatus {
   source: string;
 }
 
-/** When the list was last read from State's pages. */
+/** When the list was last read from State's pages. A post changed below gets its dated row in postStatusHistory.ts. */
 export const POST_STATUS_READ_ON = "2026-12-21";
 
 /** NVC's Public Inquiry Form, where a transfer to another post is asked for. */
