@@ -9,6 +9,7 @@ import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
 import type { FamilyLinePace } from "@/lib/db/bulletin";
 import { lineName } from "@/lib/bulletinLines";
 import { formatInt } from "@/lib/format";
+import { percentBehind } from "@/lib/queueAhead";
 import {
   addBusinessDays,
   buildPlan,
@@ -425,8 +426,10 @@ function placesFor(input: ForecastInput, dol: CaseStepResult, run: PlanRun, nowI
       const ahead = dol.perm.casesAhead;
       const pace = corpus.decisionPace?.pace ?? null;
       if (ahead !== null) place.ahead = { figure: formatInt(Math.round(ahead)), words: "cases ahead of yours" };
-      const checked = corpus.sweepFinishedOn ? ` on ${dayWords(corpus.sweepFinishedOn)}` : "";
       const live = dol.liveStatus ? canonicalStatus(dol.liveStatus) : null;
+      // Only a case in the line has a place in it: one on hold or at an RFI isn't being passed or passing anyone.
+      if (dol.perm.percentBehind !== null && live === "ANALYST REVIEW") place.behind = { figure: `${dol.perm.percentBehind}%`, words: "of DOL's line is behind you" };
+      const checked = corpus.sweepFinishedOn ? ` on ${dayWords(corpus.sweepFinishedOn)}` : "";
       if (live === "ANALYST REVIEW" && dol.perm.lineAhead && dol.perm.lineAhead.length > 0) {
         place.months = dol.perm.lineAhead;
         place.perDay = pace;
@@ -445,6 +448,8 @@ function placesFor(input: ForecastInput, dol: CaseStepResult, run: PlanRun, nowI
     else if (dol.step === "pwd") {
       const checked = corpus.pwdDay?.queue.asOf ? ` on ${dayWords(corpus.pwdDay.queue.asOf)}` : "";
       place.ahead = { figure: formatInt(Math.round(dol.pwd.requestsAhead)), words: "wage requests filed before yours, still in line" };
+      const pct = pwdPercentBehind(input);
+      if (pct !== null) place.behind = { figure: `${pct}%`, words: "of DOL's wage request line is behind you" };
       place.lines = [lines.pwd!, `Counted from our check of DOL's records${checked}. DOL finishes about ${formatInt(Math.round(dol.pwd.pace))} a working day.`];
     } else place.lines = ["Add your wage request's filing date or its DOL case number to the case, and this shows how many requests are ahead of yours."];
     out.push(place);
@@ -456,6 +461,15 @@ function placesFor(input: ForecastInput, dol: CaseStepResult, run: PlanRun, nowI
   const lineRoad = caseRoadOf(fieldsOf(main));
   if (visa && visa.state !== "done" && input.plan !== undefined && (lineRoad === "perm" || lineRoad === "family")) out.push(linePlace(input, run));
   return out;
+}
+
+/** The share of the wage request line filed after this case's request, by filing day, the counts its estimate reads. */
+function pwdPercentBehind({ main, corpus }: ForecastInput): number | null {
+  const filed = fieldsOf(main).pwdFilingDate;
+  const days = corpus?.pwdDay?.queue.byDay;
+  if (!filed || !days) return null;
+  const line = days.reduce((n, [, c]) => n + c, 0);
+  return percentBehind(days.reduce((n, [d, c]) => (d > filed ? n + c : n), 0), line);
 }
 
 /** The family bulletin's own page: the place-in-line page reads the employment charts only. */

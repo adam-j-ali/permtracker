@@ -465,7 +465,7 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
         </div>
       ) : null}
 
-      {lineAhead ? <QueueBar rows={lineAhead} perDay={perDay} /> : null}
+      {lineAhead ? <QueueBar rows={lineAhead} perDay={perDay} behind={result.step === "perm" ? result.perm.percentBehind : null} /> : null}
 
       {pwd ? (
         <div className="border-t border-border px-5 py-4 text-sm text-muted-foreground">

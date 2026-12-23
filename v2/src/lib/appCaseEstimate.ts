@@ -40,6 +40,8 @@ export interface AppCaseEstimateResult {
   estimate: CaseEstimate | null;
   lineAhead: LineAheadRow[] | null;
   casesAhead: number | null;
+  /** The whole percent of DOL's line filed after this case (percentBehindDay). */
+  percentBehind: number | null;
 }
 
 /** Compose the estimate for one saved case from the shared corpus. */
@@ -51,7 +53,7 @@ export function appCaseEstimate({
   today,
   rfiEnteredOn = null,
 }: AppCaseEstimateInput): AppCaseEstimateResult {
-  const { casesAhead, sweepAgeDays, lineAhead } = caseEstimateInputs({
+  const { casesAhead, sweepAgeDays, lineAhead, percentBehind } = caseEstimateInputs({
     backlog: corpus.backlog,
     filingDate,
     sweepFinishedOn: corpus.sweepFinishedOn,
@@ -76,5 +78,5 @@ export function appCaseEstimate({
     today,
   });
 
-  return { estimate, lineAhead, casesAhead };
+  return { estimate, lineAhead, casesAhead, percentBehind };
 }

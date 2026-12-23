@@ -11,7 +11,7 @@
  */
 
 import { estimateByPace, type MeasuredPace, type RangeCoverage } from "@/lib/perm";
-import { casesAheadOfDay, deriveQueueAhead, inLine, lineAheadByMonth, type DayCounts, type LineAheadRow, type MonthQueue } from "@/lib/queueAhead";
+import { casesAheadOfDay, deriveQueueAhead, inLine, lineAheadByMonth, percentBehindDay, type DayCounts, type LineAheadRow, type MonthQueue } from "@/lib/queueAhead";
 import { dayFromNumber, dayNumber, daysBetween } from "@/lib/time";
 
 export interface BacklogRow {
@@ -31,7 +31,7 @@ export function caseEstimateInputs(input: {
   today: string;
   /** The line by filing day (`getPermDayQueue`); the month is spread evenly without it. */
   byDay?: DayCounts | null;
-}): { casesAhead: number | null; sweepAgeDays: number | null; lineAhead: LineAheadRow[] | null } {
+}): { casesAhead: number | null; sweepAgeDays: number | null; lineAhead: LineAheadRow[] | null; percentBehind: number | null } {
   const { backlog, filingDate, sweepFinishedOn, today, byDay } = input;
   // A MISSING SWEEP RECORD IS NOT TREATED AS STALE: `getDecisionPace` refuses
   // a series whose newest day is more than three days old, and the same sweep
@@ -51,7 +51,7 @@ export function caseEstimateInputs(input: {
   const casesAhead = filingDate ? casesAheadOfDay(months, filingDate, byDay) : null;
   // The same count split by month, for the page's bars; its rows add up to it.
   const lineAhead = filingDate ? lineAheadByMonth(months, filingDate, 8, byDay) : null;
-  return { casesAhead, sweepAgeDays, lineAhead };
+  return { casesAhead, sweepAgeDays, lineAhead, percentBehind: filingDate ? percentBehindDay(months, filingDate, byDay) : null };
 }
 
 export type MonthEnd =

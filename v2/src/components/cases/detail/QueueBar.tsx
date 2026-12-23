@@ -18,10 +18,13 @@ const int = (n: number) => Math.round(n).toLocaleString("en-US");
 export function QueueBar({
   rows,
   perDay,
+  behind = null,
   className = "border-t border-border px-5 py-4",
 }: {
   rows: readonly LineAheadRow[];
   perDay: number | null;
+  /** The whole percent of the line filed after this case (percentBehindDay), said beside the count ahead. */
+  behind?: number | null;
   /** The frame around it: the card's footer here; the green card home sets its own. */
   className?: string;
 }) {
@@ -34,6 +37,11 @@ export function QueueBar({
         <p className="text-sm text-muted-foreground">
           <b className="font-heading text-xl font-bold text-foreground tabular-nums">{int(total)}</b>{" "}
           cases ahead of yours in line
+          {behind !== null ? (
+            <>
+              , and <b className="font-semibold text-foreground tabular-nums">{behind}%</b> of the line is behind you
+            </>
+          ) : null}
         </p>{" "}
         {perDay && perDay > 0 ? (
           <p className="text-sm text-muted-foreground">

@@ -19,6 +19,7 @@
  */
 
 import { DAYS_PER_MONTH_2DP, MS_PER_DAY, daysBetween } from "@/lib/time";
+import { addDaysToISO } from "@convex/lib/dateValidation";
 import { MONTH_ABBR } from "@convex/lib/months";
 
 export interface MonthQueue {
@@ -330,6 +331,28 @@ export function casesAheadOfDay(
   // (day - 1), not day: cases filed on your own day are not ahead of you.
   const share = Math.min(1, Math.max(0, (day - 1) / daysInMonth));
   return ahead + Math.round(sameMonth * share);
+}
+
+/** A line shorter than this has no share worth telling someone. */
+const LINE_SHARE_MIN = 100;
+
+/** The whole percent of a line behind one place in it, rounded down so it never says more than there is; null under 1%. */
+export function percentBehind(behind: number, line: number): number | null {
+  if (line < LINE_SHARE_MIN) return null;
+  const pct = Math.floor((behind / line) * 100);
+  return pct >= 1 ? Math.min(pct, 99) : null;
+}
+
+/**
+ * The share of DOL's line filed after this day: what the person is ahead of. The cases filed the same day are neither
+ * ahead nor behind, so they count in the line and on no side of it.
+ */
+export function percentBehindDay(months: readonly MonthQueue[], filingDate: string, byDay?: DayCounts | null): number | null {
+  if (casesAheadOfDay(months, filingDate, byDay) === null) return null;
+  const throughDay = aheadOfDay(months, addDaysToISO(filingDate, 1), { byDay });
+  if (!throughDay) return null;
+  const line = months.reduce((n, m) => n + inLine(m), 0);
+  return percentBehind(line - throughDay.pending, line);
 }
 
 /**

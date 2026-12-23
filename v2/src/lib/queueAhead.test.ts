@@ -11,6 +11,8 @@ import {
   inLine,
   measureFilingRate,
   parseDayQueue,
+  percentBehind,
+  percentBehindDay,
   shareBeforeDay,
 } from "./queueAhead";
 
@@ -372,5 +374,31 @@ describe("lineAheadByMonth", () => {
   it("leaves out the own month on its first day, and is null for a month it doesn't hold", () => {
     expect(lineAheadByMonth(months, "2025-12-01")!.some((r) => r.own)).toBe(false);
     expect(lineAheadByMonth(months, "2026-03-10")).toBeNull();
+  });
+});
+
+describe("the share of the line behind a case", () => {
+  const LINE = [m("2026-01", 1_000, 200), m("2026-02", 1_000, 400), m("2026-03", 1_000, 400)];
+
+  it("counts later months and the later days of its own month, and never its own day", () => {
+    const byDay = { "2026-02-02": 100, "2026-02-10": 200, "2026-02-20": 100 };
+    // Behind Feb 10: Feb 20's 100 and March's 400, of 1,000 in line. The 200 filed the same day are on neither side.
+    expect(casesAheadOfDay(LINE, "2026-02-10", byDay)).toBe(300);
+    expect(percentBehindDay(LINE, "2026-02-10", byDay)).toBe(50);
+  });
+
+  it("carries a case filed on a month's last day into the next month", () => {
+    expect(percentBehindDay(LINE, "2026-02-28", null)).toBe(40);
+  });
+
+  it("says nothing for the newest cases, a short line, or a day outside the count", () => {
+    expect(percentBehindDay(LINE, "2026-03-31", null)).toBeNull();
+    expect(percentBehind(40, 99)).toBeNull();
+    expect(percentBehindDay(LINE, "2024-05-01", null)).toBeNull();
+  });
+
+  it("rounds down, and never says everyone", () => {
+    expect(percentBehind(729, 1_000)).toBe(72);
+    expect(percentBehind(1_000, 1_000)).toBe(99);
   });
 });

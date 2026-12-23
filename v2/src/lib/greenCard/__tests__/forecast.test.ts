@@ -207,6 +207,7 @@ describe("the person's place in line", () => {
     const place = h.places!.find((p) => p.key === "perm")!;
     expect(place.title).toBe("DOL's PERM line");
     expect(place.ahead).toEqual({ figure: formatInt(Math.round(own.perm.casesAhead)), words: "cases ahead of yours" });
+    expect(place.behind ?? null).toEqual(own.perm.percentBehind === null ? null : { figure: `${own.perm.percentBehind}%`, words: "of DOL's line is behind you" });
     expect(place.lines).toEqual([
       roadEstimateLines(own, (d) => shortDate(d) ?? d, today).perm,
       "Counted from our check of DOL's case records on Oct 28, 2026.",

@@ -63,6 +63,8 @@ export interface HomePlace {
   title: string;
   /** How many are ahead ("18,240", "41,000 to 58,000") and what they are. */
   ahead: { figure: string; words: string } | null;
+  /** The share of DOL's line they're ahead of ("72%") and what it's a share of; absent when it can't be counted. */
+  behind?: { figure: string; words: string } | null;
   /** The estimate and what it rests on, dated, a sentence or two each. */
   lines: string[];
   /** The filing months ahead of a PERM in DOL's analyst queue, the case page's queue bar, with DOL's pace a day. */

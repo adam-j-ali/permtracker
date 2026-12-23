@@ -335,6 +335,7 @@ export function Hero({
   const figures = [
     data.now.days !== null && !mapAbove ? { figure: data.now.days.toLocaleString("en-US"), words: data.now.days === 1 ? "day in" : "days in" } : null,
     perm?.ahead ? { figure: perm.ahead.figure, words: perm.ahead.words, moved: moves.ahead } : null,
+    perm?.behind ? { figure: perm.behind.figure, words: perm.behind.words } : null,
     decided !== null && !mapAbove ? { figure: `${decided}%`, words: "of your filing month decided", moved: moves.decided } : null,
   ].filter((f): f is { figure: string; words: string; moved?: Moved } => f !== null);
   const nextShown = mapAbove ? null : next;
@@ -392,7 +393,7 @@ export function Hero({
         </p>
       ) : null}{" "}
       {figures.length > 0 ? (
-        <dl className={cn("mt-6 grid gap-2 sm:gap-3", figures.length === 1 ? "grid-cols-1 sm:max-w-xs" : figures.length === 2 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3")}>
+        <dl className={cn("mt-6 grid gap-2 sm:gap-3", figures.length === 1 ? "grid-cols-1 sm:max-w-xs" : figures.length === 2 ? "grid-cols-2" : figures.length === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2 sm:grid-cols-3")}>
           {figures.map((f, i) => (
             <div key={f.words} className={cn("flex flex-col-reverse bg-tint p-3 sm:p-4", figures.length === 3 && i === 2 && "col-span-2 sm:col-span-1")}>
               {f.moved ? (

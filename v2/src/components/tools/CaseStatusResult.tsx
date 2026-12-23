@@ -151,6 +151,8 @@ export interface CaseStatusResultProps {
   estimator: Parameters<typeof CaseEstimate>[0]["estimator"];
   /** Undecided cases filed before this one, or null when uncountable. */
   casesAhead?: number | null;
+  /** The whole percent of DOL's normal queue filed after this case (percentBehindDay). */
+  percentBehind?: number | null;
   /** The same line split by filing month (lineAheadByMonth); drawn for a case in analyst review. */
   lineAhead?: LineAheadRow[] | null;
   /** DOL's measured decision rate, or null when unmeasurable. */
@@ -211,6 +213,7 @@ export function CaseStatusResult({
   duration,
   estimator,
   casesAhead = null,
+  percentBehind = null,
   lineAhead = null,
   decisionPace = null,
   sweepAgeDays = null,
@@ -327,6 +330,7 @@ export function CaseStatusResult({
         publishedAsOf={publishedAsOf}
         deciding={deciding}
         casesAhead={casesAhead}
+        percentBehind={percentBehind}
         estimate={estimate}
         progress={progress}
         seenFinalOn={isFinal && status && history ? seenInStatusSince(history, status) : null}
@@ -550,6 +554,7 @@ function Answer({
   publishedAsOf,
   deciding,
   casesAhead,
+  percentBehind,
   estimate,
   progress,
   seenFinalOn = null,
@@ -569,6 +574,7 @@ function Answer({
    * and the estimate below must give one number.
    */
   casesAhead: number | null;
+  percentBehind: number | null;
   decided: CaseLookupResult["decided"];
   check: ReturnType<typeof statusCheckAge>;
   publishedFront: string | null;
@@ -584,6 +590,8 @@ function Answer({
   seenFinalFrom?: string | null;
 }) {
   const verdict = meaning ? KIND_LABEL[meaning.kind] : isFinal ? "Decided" : "Pending";
+  // Only a case in the line has a share of it behind it.
+  const after = percentBehind !== null && status?.trim().toUpperCase() === "ANALYST REVIEW" ? `, and ${percentBehind}% of that queue was filed after it` : "";
 
   /*
    * A DENIAL IS NOT GOOD NEWS.
@@ -709,7 +717,7 @@ function Answer({
             <>
               DOL is deciding cases filed in {formatMonth(deciding.month)}, by our check of {formatAsOf(deciding.asOf)}, and{" "}
               <b className="font-semibold">{formatInt(casesAhead ?? wall.ahead)}</b> cases in DOL&apos;s normal queue were
-              filed before this one. The oldest month DOL hasn&apos;t substantially decided is {formatMonth(wall.frontMonth)}.
+              filed before this one{after}. The oldest month DOL hasn&apos;t substantially decided is {formatMonth(wall.frontMonth)}.
             </>
           ) : (
             <>
@@ -722,7 +730,7 @@ function Answer({
                 </>
               ) : null}
               , and <b className="font-semibold">{formatInt(casesAhead ?? wall.ahead)}</b> cases in DOL&apos;s normal
-              queue were filed before this one.
+              queue were filed before this one{after}.
             </>
           )}
         </>
