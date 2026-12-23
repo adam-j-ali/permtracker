@@ -18,8 +18,15 @@ export function OpenOnHash() {
       const id = decodeURIComponent(hash.slice(1));
       const target = id ? document.getElementById(id) : null;
       const fold = target?.closest("details") ?? target?.querySelector("details[data-anchored]");
-      if (!target || !fold || fold.hasAttribute("open")) return;
-      fold.setAttribute("open", "");
+      if (!target || !fold) return;
+      // A fold can sit inside a folded list, so each one around it opens too.
+      let opened = false;
+      for (let f: Element | null | undefined = fold; f; f = f.parentElement?.closest("details")) {
+        if (f.hasAttribute("open")) continue;
+        f.setAttribute("open", "");
+        opened = true;
+      }
+      if (!opened) return;
       // The browser jumped while the fold was shut, so the jump is made again.
       target.scrollIntoView?.();
     };

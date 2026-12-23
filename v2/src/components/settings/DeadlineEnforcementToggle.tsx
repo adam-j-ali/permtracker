@@ -30,6 +30,7 @@ import { analytics } from "@/lib/analytics";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { handleOperationError } from "@/lib/errors";
 import { Skeleton } from "@/components/ui/skeleton";
+import { KeepWhole } from "@/components/ui/keep-whole";
 
 export default function DeadlineEnforcementToggle() {
   const { isSigningOut } = useAuthContext();
@@ -101,7 +102,7 @@ export default function DeadlineEnforcementToggle() {
         <p className="font-medium text-foreground">What it does</p>
         <ul className="mt-2 list-disc space-y-1 pl-5">
           <li>A case closes when its wage determination expires before the ETA 9089 is filed, unless recruitment began while it was valid</li>{" "}
-          <li>It also closes when recruitment, the ETA 9089 or the I-140 misses its last day and the wage determination has expired too, so nothing can start again</li>{" "}
+          <li><KeepWhole>{"It also closes when recruitment, the ETA 9089 or the I-140 misses its last day and the wage determination has expired too, so nothing can start again"}</KeepWhole></li>{" "}
           <li>You&apos;ll see a notification when a case closes this way</li>{" "}
           <li>You can still open a closed case, and reopen it from its page</li>
         </ul>

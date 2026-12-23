@@ -24,7 +24,7 @@ export function UscisWatchEnded({ receipts, lookupUrl, prefsUrl }: UscisWatchEnd
       previewText={`We've stopped watching ${which}, a year after its final status.`}
       settingsUrl={prefsUrl}
       settingsLabel="Email preferences"
-      footerText="This is the last email about these receipts."
+      footerText={`This is the last email about ${several ? "these receipts" : "this receipt"}.`}
     >
       <Text className="em-text-body" style={styles.lede}>
         {several

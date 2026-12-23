@@ -168,6 +168,31 @@ export default async function UscisCaseStatusesPage() {
             </section>
           ))
         : null}{" "}
+      <section className="mt-10 max-w-2xl" aria-labelledby="tps-asylum-h">
+        <h2 id="tps-asylum-h" className="font-heading text-2xl font-bold">
+          <KeepWhole>{"TPS (Form I-821) and asylum (Form I-589)"}</KeepWhole>
+        </h2>{" "}
+        <p className="mt-2 text-base leading-relaxed">
+          <KeepWhole>{"An I-821 receipt's status is read on USCIS's Case Status page. USCIS posts no processing time for the I-589."}</KeepWhole>
+        </p>{" "}
+        <ul className="mt-1">
+          <li>
+            <Link href="/tps" className="link inline-flex min-h-11 items-center">
+              <KeepWhole>{"TPS: each country's dates, and the I-821 decisions"}</KeepWhole>
+            </Link>{" "}
+          </li>{" "}
+          <li>
+            <Link href="/uscis-processing-times/i-589" className="link inline-flex min-h-11 items-center">
+              <KeepWhole>{"The I-589: USCIS's figures and the immigration courts'"}</KeepWhole>
+            </Link>{" "}
+          </li>{" "}
+          <li>
+            <Link href="/tools/asylum-clock" className="link inline-flex min-h-11 items-center">
+              When you can file for a work permit: the asylum clock
+            </Link>{" "}
+          </li>
+        </ul>
+      </section>{" "}
       <div className="mt-10 grid grid-cols-1 gap-8">
         {USCIS_STATUS_GROUPS.map((g) => {
           const asking = askingLines(g.titles);

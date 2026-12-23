@@ -21,6 +21,8 @@ interface DocumentsTabProps {
   onDelete?: (documentId: string) => Promise<void>;
   /** Moves a saved file to another category. */
   onCategory?: (documentId: string, category: DocumentCategory) => Promise<void>;
+  /** The petition's own form, which names its category (petitionFormOf: the I-360 for EB-4, the I-526 for EB-5). */
+  petitionForm?: string;
 }
 
 const ITEMS_PER_PAGE = 10;
@@ -268,7 +270,9 @@ export function DocumentsTab({
   onUpload,
   onDelete,
   onCategory,
+  petitionForm = "I-140",
 }: DocumentsTabProps) {
+  const categoryLabel = (c: DocumentCategory) => (c === "i140" ? petitionForm : DOCUMENT_CATEGORY_LABELS[c]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [pending, setPending] = useState<PendingFile[]>([]);
@@ -435,7 +439,7 @@ export function DocumentsTab({
               >
                 <option value="all">All ({documents.length})</option>
                 {DOCUMENT_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>{DOCUMENT_CATEGORY_LABELS[c]}</option>
+                  <option key={c} value={c}>{categoryLabel(c)}</option>
                 ))}
               </select>{" "}
               {onUpload && (
@@ -475,7 +479,7 @@ export function DocumentsTab({
                     >
                       {DOCUMENT_CATEGORIES.map((c) => (
                         <option key={c} value={c}>
-                          {DOCUMENT_CATEGORY_LABELS[c]}
+                          {categoryLabel(c)}
                         </option>
                       ))}
                     </select>{" "}
@@ -511,7 +515,7 @@ export function DocumentsTab({
                   {pagedDocs.map((doc) => {
                     const typeLabel = getFileTypeLabel(doc.mimeType);
                     const catLabel = doc.category
-                      ? DOCUMENT_CATEGORY_LABELS[doc.category]
+                      ? categoryLabel(doc.category)
                       : null;
                     return (
                       // The name is the row's one button, stretched over the row, so a keyboard opens it too.
@@ -678,7 +682,7 @@ export function DocumentsTab({
                           className={SELECT}
                         >
                           {DOCUMENT_CATEGORIES.map((c) => (
-                            <option key={c} value={c}>{DOCUMENT_CATEGORY_LABELS[c]}</option>
+                            <option key={c} value={c}>{categoryLabel(c)}</option>
                           ))}
                         </select>
                       </span>
@@ -692,9 +696,7 @@ export function DocumentsTab({
                           background: "var(--muted)",
                         }}
                       >
-                        {DOCUMENT_CATEGORY_LABELS[
-                          selectedDoc.category as DocumentCategory
-                        ] || selectedDoc.category}
+                        {categoryLabel(selectedDoc.category as DocumentCategory) || selectedDoc.category}
                       </span>
                     ) : null}
                   </div>

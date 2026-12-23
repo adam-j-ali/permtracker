@@ -13,6 +13,7 @@ import {
   type SitePage,
 } from "@/lib/siteMap";
 import { MONTH_FORMS } from "@convex/lib/monthAlerts";
+import { searchRows } from "@/lib/search/rowsHref";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { offersPremium } from "@/lib/uscisPremium";
 import { POSTED_PLACES, USCIS_OFFICES, isCenter } from "@/lib/uscisOffices";
@@ -167,6 +168,21 @@ const OTHER_GO_TO = [
   "/soc-codes/browse",
 ];
 
+/** USCIS's quarterly lines with no form page, each with the words people would type for it. */
+const HUB_ONLY_FORMS: readonly (readonly [string, string])[] = [
+  ["I-870", "i-870 i870 credible fear determination"],
+  ["I-881", "i-881 i881 nacara suspension of deportation cancellation of removal"],
+  ["I-899", "i-899 i899 reasonable fear determination"],
+  ["I-924", "i-924 i924 regional center designation"],
+  ["I-956G", "i-956g i956g regional center annual statement"],
+  ["I-956H", "i-956h i956h regional center bona fides"],
+  ["I-956K", "i-956k i956k regional center promoters registration"],
+  ["N-336", "n-336 n336 naturalization hearing appeal denied citizenship"],
+  ["N-648", "n-648 n648 medical certification disability exception citizenship test"],
+  ["I-941", "i-941 i941 entrepreneur parole"],
+  ["DS-230", "ds-230 ds230 immigrant visa application"],
+];
+
 /**
  * Features that live inside a page, under the words people type for them: each opens where it's switched on or used
  * (an account page asks for sign-in first).
@@ -212,6 +228,10 @@ export function staticIndex(): SiteIndexEntry[] {
   for (const f of FORM_PAGES) {
     const words = offersPremium(f.form) ? `${f.terms} ${PREMIUM_WORDS}` : f.terms;
     add({ href: `/uscis-processing-times/${f.slug}`, name: `${f.form} processing time` }, "USCIS processing times", words);
+  }
+  // The forms USCIS counts each quarter that have no page of their own: each opens its rows in the one search.
+  for (const [form, words] of HUB_ONLY_FORMS) {
+    add({ href: searchRows("uscis-form-quarters", { form }), name: `${form} filings and decisions` }, "USCIS processing times", words);
   }
   // The month so far for each form a filing month can be followed for ("i-485 approvals this month").
   for (const f of MONTH_FORMS) {
