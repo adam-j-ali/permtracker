@@ -3,9 +3,11 @@
  * green card step.
  */
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
-const state: { cases: unknown[]; mine: unknown } = { cases: [], mine: { receipts: [], followed: [] } };
+import { FORM_PAGES } from "@/lib/uscisForms";
+
+const state: { cases: unknown[]; mine: unknown; prefs: unknown } = { cases: [], mine: { receipts: [], followed: [] }, prefs: null };
 vi.mock("@/components/share/ShareMyCasesButton", () => ({ useCaseCards: () => [], ShareMyCasesButton: () => null }));
 vi.mock("convex/react", async () => {
   const { getFunctionName } = await import("convex/server");
@@ -13,7 +15,7 @@ vi.mock("convex/react", async () => {
   return {
     useQuery: (q: Parameters<typeof getFunctionName>[0]) => {
       const name = getFunctionName(q);
-      return name === "users:currentUserProfile" ? null : name === "caseReceipts:mine" ? state.mine : state.cases;
+      return name === "users:currentUserProfile" ? null : name === "caseReceipts:mine" ? state.mine : name === "emailPrefs:mine" ? state.prefs : state.cases;
     },
     useMutation: () => vi.fn(),
   };
@@ -23,6 +25,7 @@ vi.mock("../YourGreenCardHome", () => ({
 }));
 
 const { WaitingHome } = await import("../WaitingHome");
+const { POSTED_FORM, postedFollowHref } = await import("../YourAlerts");
 
 const VISA = {
   _id: "v1",
@@ -53,6 +56,39 @@ describe("the waiting side's home: Your journey, as the menu names it", () => {
     // Assert
     expect(screen.getByTestId("gc-home")).toBeInTheDocument();
     state.mine = { receipts: [], followed: [] };
+  });
+
+  it.each([
+    ["tps", "I-821"],
+    ["daca", "I-821D"],
+    ["n400", "N-400"],
+  ])("gives someone whose only case is %s their alerts, with the start of one on its receipt", (caseBasis, form) => {
+    const receipt = (id: string, over: object = {}) => ({ caseId: "p1", field: "x", form, receipt: id, watch: { state: "off" }, days: { approved: null, denied: null }, ...over });
+    state.cases = [{ _id: "p1", ownRoad: true, caseType: "green-card", caseBasis }, { _id: "s1", isSample: true, caseType: "green-card" }];
+    state.mine = {
+      canWatch: true,
+      followed: [],
+      receipts: [
+        receipt("IOE0000000001"),
+        receipt("IOE0000000002", { days: { approved: "2026-05-01", denied: null } }),
+        receipt("IOE0000000003", { caseId: "s1" }),
+      ],
+    };
+    state.prefs = { caseAlerts: [], uscisAlerts: [], queueAlerts: [], bulletinAlerts: [], employerAlerts: [], blockAlerts: [], policyAlerts: [{ what: "rules", confirmed: true, active: true }] };
+    render(<WaitingHome />);
+    const alerts = within(screen.getByRole("region", { name: "Your alerts" }));
+    expect(alerts.getByRole("link", { name: "Rules" })).toBeInTheDocument();
+    // One start: never on a receipt USCIS has decided, nor the sample case's.
+    expect(alerts.getAllByRole("button")).toHaveLength(1);
+    expect(alerts.getByText("IOE0000000001")).toBeInTheDocument();
+    expect(alerts.getByRole("link", { name: new RegExp(`posts a new time for the ${form}`) })).toHaveAttribute("href", `/uscis-processing-times/${form.toLowerCase()}#posted-follow`);
+    expect(screen.queryByTestId("gc-home")).not.toBeInTheDocument();
+    state.mine = { receipts: [], followed: [] };
+    state.prefs = null;
+  });
+
+  it("links the posted time only to a form that has its page", () => {
+    for (const form of Object.values(POSTED_FORM)) expect(FORM_PAGES.map((p) => `/uscis-processing-times/${p.slug}#posted-follow`)).toContain(postedFollowHref(form));
   });
 
   it("asks for a case number when nothing is saved yet", () => {

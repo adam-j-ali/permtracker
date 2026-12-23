@@ -69,6 +69,12 @@ describe("asking for a reset code", () => {
 });
 
 describe("back from the email with a code", () => {
+  it("keeps every character of a code pasted with a space before it", () => {
+    render(<ResetPasswordPageClient />);
+    fireEvent.click(screen.getByRole("button", { name: "Enter it" }));
+    expect((screen.getByLabelText(/Reset Code/i) as HTMLInputElement).maxLength).toBeGreaterThan(" ABCD EFGH 2345 ".length);
+  });
+
   it("takes the address with the code, so nobody asks again and voids the code they have", async () => {
     signIn.mockResolvedValue(undefined);
     render(<ResetPasswordPageClient />);

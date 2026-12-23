@@ -34,6 +34,7 @@ const base = {
 };
 const FIRST = { ...base, _id: "k577zsgc2hqkypgjp070hhnh458g4dyg", employerName: "Acme Corp" };
 const SECOND = { ...base, _id: "k57a3bn0nqfh5zq3v0r6m2x9ph8g5e1c", employerName: "Birch LLC" };
+const ELSEWHERE = { ...base, _id: "k57elsewhere0000000000000000000", employerName: "Cedar Inc" };
 const LIST = {
   cases: [FIRST, SECOND],
   pagination: { currentPage: 1, totalPages: 1, totalCount: 2, pageSize: 12, totalUnfilteredCount: 2, truncated: false },
@@ -49,7 +50,8 @@ vi.mock("convex/react", () => ({
     return undefined;
   },
   useMutation: () => mutation,
-  useConvex: () => ({ query: vi.fn() }),
+  // The whole list, which holds a case on another page.
+  useConvex: () => ({ query: vi.fn().mockResolvedValue({ cases: [FIRST, SECOND, ELSEWHERE] }) }),
 }));
 
 // The drag library's context, kept as a way to drop a card from the test: it hands the page's own drop handler out.
@@ -85,7 +87,7 @@ describe("dropping a case card", () => {
       await drop?.({ active: { id: FIRST._id }, over: { id: SECOND._id } });
     });
 
-    expect(mutation).toHaveBeenCalledWith(expect.objectContaining({ caseIds: [SECOND._id, FIRST._id] }));
+    expect(mutation).toHaveBeenCalledWith(expect.objectContaining({ caseIds: [SECOND._id, FIRST._id, ELSEWHERE._id] }));
     expect(screen.getByRole("button", { name: /Custom order/ })).toBeTruthy();
   });
 

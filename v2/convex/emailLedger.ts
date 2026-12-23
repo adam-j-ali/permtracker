@@ -31,6 +31,7 @@ import {
   utcDay,
 } from "./lib/emailLimits";
 import { createLogger } from "./lib/logging";
+import { accountRetryStillWanted } from "./lib/accountMailWanted";
 import { reminderRetryStillWanted } from "./lib/reminderRecipientStore";
 import { MS_PER_MINUTE } from "./lib/time";
 
@@ -207,6 +208,12 @@ export const claimRetries = internalMutation({
       if (!(await reminderRetryStillWanted(ctx, r))) {
         await ctx.db.delete(r._id);
         log.info("dropped a queued email for a second reminder recipient who is gone", { kind: r.kind });
+        continue;
+      }
+      // An account email goes only while its Settings switch is still on.
+      if (!(await accountRetryStillWanted(ctx, r))) {
+        await ctx.db.delete(r._id);
+        log.info("dropped a queued email its reader has turned off", { kind: r.kind });
         continue;
       }
       await ctx.db.patch(r._id, { claimedAt: now, attempts: r.attempts + 1 });

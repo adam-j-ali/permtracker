@@ -23,6 +23,7 @@ import type { Side } from "@/lib/audience";
 import { readSignupSide, saveSignupSide } from "@/lib/onboarding/signupSide";
 import { AuthTurnstile } from "@/components/auth/AuthTurnstile";
 import {
+  CODE_BOX_LENGTH,
   validateEmailValue,
   validateNameValue,
   validatePasswordValue,
@@ -40,6 +41,7 @@ import {
   blockedResponseMessage,
   signupRefusal,
   isInvalidEmailError,
+  nameRefusalText,
   SIGNUP_REFUSED_TEXT,
 } from "@/lib/auth/auth-errors";
 import {
@@ -59,7 +61,7 @@ import { afterSignIn } from "@/lib/auth/returnTo";
 import { useAuthPageHref } from "@/hooks/useAuthPageHref";
 import { AuthAudienceLine } from "@/components/auth/AuthAudienceLine";
 import { pushWithProgress } from "@/lib/navigationProgress";
-import { GOOGLE_UNFINISHED_TEXT, googleDidNotFinish, markGoogleStarted } from "@/lib/auth/googleAttempt";
+import { GOOGLE_UNFINISHED_TEXT, googleDidNotFinish, markGoogleStarted, onReturnFromGoogle } from "@/lib/auth/googleAttempt";
 
 type SignupStep = "credentials" | "verification";
 
@@ -102,7 +104,14 @@ export function SignupPageClient() {
   // the first render, so the server's HTML and the first paint agree.
   // A Google attempt from this tab that came back without signing in says so once (src/lib/auth/googleAttempt.ts).
   useEffect(() => {
-    if (googleDidNotFinish()) toast.error(GOOGLE_UNFINISHED_TEXT);
+    const say = () => {
+      if (googleDidNotFinish()) toast.error(GOOGLE_UNFINISHED_TEXT);
+    };
+    say();
+    return onReturnFromGoogle(() => {
+      setIsGoogleLoading(false);
+      say();
+    });
   }, []);
 
   useEffect(() => {
@@ -283,7 +292,6 @@ export function SignupPageClient() {
       if (handleStaleDeployment(error)) return;
 
       const message = error instanceof Error ? error.message : String(error);
-      const lower = message.toLowerCase();
 
       // A challenge or rate-limit page answered instead of the auth proxy.
       if (isBlockedResponseError(message)) {
@@ -300,9 +308,10 @@ export function SignupPageClient() {
       }
 
       // Server-level validation rejections — surface at the right field
-      if (lower.includes("names can’t contain") || lower.includes("invalid characters") || lower.includes("repeated content") || (lower.includes("names must be") && lower.includes("characters"))) {
+      const badName = nameRefusalText(message);
+      if (badName) {
         setNameTouched(true);
-        toast.error(message);
+        toast.error(badName);
         return;
       }
       if (isInvalidEmailError(message)) {
@@ -442,7 +451,7 @@ export function SignupPageClient() {
                 type="text"
                 autoComplete="one-time-code"
                 placeholder="XXXXXXXXXXXX"
-                maxLength={12}
+                maxLength={CODE_BOX_LENGTH}
                 required
                 disabled={isLoading}
                 className="mono text-lg text-center"

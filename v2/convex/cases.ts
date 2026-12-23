@@ -21,6 +21,7 @@ import {
   isSortOrder,
 } from "./lib/caseListTypes";
 import { filterBySearch, projectCaseForCard, sortCases, determineReopenStatus } from "./lib/caseListHelpers";
+import { compareByCustomOrder, orderLookup } from "./lib/customOrder";
 import {
   calculateDerivedDates,
   expirationAfterDayChange,
@@ -3469,7 +3470,22 @@ export const listFiltered = query({
     // 9. Sort results using helper function
     const sortByField = isCaseListSortField(args.sortBy) ? args.sortBy : "deadline";
     const sortOrderDir = isSortOrder(args.sortOrder) ? args.sortOrder : "asc";
-    const sortedCases = sortCases(searchFilteredCases, sortByField, sortOrderDir);
+    let sortedCases: typeof searchFilteredCases;
+    if (sortByField === "custom") {
+      // The dragged order, before the list is cut into pages: applied to one page alone, it left each page holding
+      // whichever cases came first in the account, and a card just placed first could be on page 2.
+      const saved = await ctx.db
+        .query("userCaseOrder")
+        .withIndex("by_user_id", (q) => q.eq("userId", userId))
+        .first();
+      const order = orderLookup(saved?.caseIds ?? []);
+      // The sort is stable, so a case with no place of its own keeps the order it was dragged over.
+      sortedCases = [
+        ...sortCases(searchFilteredCases, saved?.baseSortMethod ?? "deadline", saved?.baseSortOrder ?? "asc"),
+      ].sort((a, b) => compareByCustomOrder(order, a._id, b._id) ?? 0);
+    } else {
+      sortedCases = sortCases(searchFilteredCases, sortByField, sortOrderDir);
+    }
 
     // 10. Apply pagination (pageSize: 0 means no limit)
     const page = args.page ?? 1;

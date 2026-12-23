@@ -23,6 +23,8 @@ import {
   validatePasswordValue,
   validateConfirmPassword,
   fieldMessage,
+  CODE_BOX_LENGTH,
+  CODE_LENGTH,
 } from "@/lib/auth/signup-validation";
 import {
   isNetworkError,
@@ -92,7 +94,7 @@ export function ResetPasswordPageClient() {
   const [newPasswordTouched, setNewPasswordTouched] = useState(false);
   // An autofilled field must enable the button: see useFormDomSync.
   const emailFormRef = useFormDomSync({ email: setEmail });
-  const resetFormRef = useFormDomSync({ newPassword: setNewPassword, confirmPassword: setConfirmPassword });
+  const resetFormRef = useFormDomSync({ resetEmail: setEmail, code: setCode, newPassword: setNewPassword, confirmPassword: setConfirmPassword });
   const [confirmTouched, setConfirmTouched] = useState(false);
 
   const emailValidation = validateEmailValue(email, emailTouched);
@@ -111,7 +113,7 @@ export function ResetPasswordPageClient() {
 
   const resetFirstMissing = useMemo<null | "email" | "code" | "password" | "confirm">(() => {
     if (codeFirst && validateEmailValue(email, true).state !== "valid") return "email";
-    if (!code || code.length < 12) return "code";
+    if (code.replace(/\s+/g, "").length < CODE_LENGTH) return "code";
     if (newPasswordValidation.state !== "valid") return "password";
     if (confirmValidation.state !== "valid") return "confirm";
     return null;
@@ -224,9 +226,14 @@ export function ResetPasswordPageClient() {
       formData.set("newPassword", newPassword);
       formData.set("flow", "reset-verification");
 
-      await signIn("password", formData);
+      const result = await signIn("password", formData);
       trackPasswordResetCompleted();
-      toast.success("Password reset. Please sign in.");
+      // The code proved the address, so finishing a reset signs this browser in and signs every other one out.
+      toast.success(
+        result?.signingIn
+          ? "Your password is changed, and you're signed in."
+          : "Your password is changed. Sign in with the new one.",
+      );
       // Back through sign-in, which sends a signed-in visitor on to the page they first asked for.
       pushWithProgress(router, authPageHref("/login", window.location.search, window.location.hash));
     } catch (error) {
@@ -306,7 +313,7 @@ export function ResetPasswordPageClient() {
                 type="text"
                 autoComplete="one-time-code"
                 placeholder="XXXXXXXXXXXX"
-                maxLength={12}
+                maxLength={CODE_BOX_LENGTH}
                 required
                 disabled={isLoading}
                 value={code}

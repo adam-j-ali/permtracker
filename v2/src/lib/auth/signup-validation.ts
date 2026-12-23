@@ -53,6 +53,12 @@ export function fieldMessage(v: FieldValidation): string | undefined {
   return v.state === "invalid" ? v.message : undefined;
 }
 
+/** The characters in an emailed code (generateSecureOTP, convex/lib/crypto.ts). */
+export const CODE_LENGTH = 12;
+/** What a code box holds: room for the spaces a paste brings, which the server drops (codeAsSent). A box of exactly 12
+ * cut the end off a code pasted with a space before it. */
+export const CODE_BOX_LENGTH = 32;
+
 // Permissive RFC-5322-compatible pattern. Good enough for UX feedback —
 // the server is still authoritative.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
