@@ -267,7 +267,8 @@ export function UscisCaseTimeline({ rows, published, formNames }: { rows: Inquir
             office&apos;s privacy release, because USCIS answers an office only with one. Find yours at{" "}
             <a href={HOUSE} className="link" target="_blank" rel="noopener noreferrer">house.gov</a> or{" "}
             <a href={SENATE} className="link" target="_blank" rel="noopener noreferrer">senate.gov</a>. The release form is on the office&apos;s own
-            site. The note below drafts the message.
+            site. Many House offices take it online instead of on paper, through the House&apos;s Digital Privacy Release Form
+            (digitalprf.house.gov), which you open from your representative&apos;s casework page. The note below drafts the message.
           </Step>{" "}
           <Step n={3} title="Ask the CIS Ombudsman">
             The{" "}
