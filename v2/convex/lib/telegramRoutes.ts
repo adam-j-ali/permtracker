@@ -19,6 +19,7 @@
  *   sender, scheduled.
  */
 import type { HttpRouter } from "convex/server";
+import { bulletinDatesLine, latestFinalAction } from "./bulletinChart";
 import { newestChartSentence } from "./bulletinChartWords";
 import { readFinalActionJson } from "./road/finalActionRead";
 import { readUscisCharts } from "./uscisChartNotice";
@@ -364,10 +365,13 @@ export function addTelegramRoutes(http: HttpRouter, corsHeaders: (origin: string
           break;
         case "follow":
           out = await ctx.runMutation(internal.telegramAlerts.followText, { ...chat, text: asked.text, ...(asked.kind ? { kind: asked.kind } : {}) }).then(async (f) => {
-            // A visa bulletin line just followed also says which chart USCIS takes filings by this month. Read only
-            // after the follow passed its limits; when USCIS's notice can't be read, the reply goes without it.
-            const chart = f.reply && f.bulletinCategory ? newestChartSentence(await readUscisCharts(), f.bulletinCategory) : null;
-            return { reply: chart ? `${f.reply}\n\n${chart}` : f.reply };
+            // A visa bulletin line just followed also gets its two dates now, and which chart USCIS takes filings by.
+            // Read only after the follow passed its limits; a part that can't be read is left out of the reply.
+            if (!f.reply || !f.bulletinLine) return { reply: f.reply };
+            const { category, country } = f.bulletinLine;
+            const [bulletin, charts] = await Promise.all([latestFinalAction().catch(() => null), readUscisCharts()]);
+            const parts = [bulletinDatesLine(bulletin, category, country), newestChartSentence(charts, category)];
+            return { reply: [f.reply, ...parts.filter((p) => p !== null)].join("\n\n") };
           });
           break;
       }

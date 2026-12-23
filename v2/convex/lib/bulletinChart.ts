@@ -4,7 +4,9 @@
  * all three on the same read.
  */
 
+import { cutoffInWords } from "./alertChangeWords";
 import { FILING_CHART, type AlertChart } from "./bulletinChartWords";
+import { monthYear } from "./months";
 import { one } from "./publicMirror";
 
 /** Category, then country, then the cell as State prints it ("01APR25", "C" or "U"). */
@@ -20,6 +22,18 @@ export interface LatestBulletin {
 /** The cells of the chart an alert follows. */
 export function chartCells(b: LatestBulletin, chart: AlertChart | undefined): BulletinCells {
   return chart === FILING_CHART ? b.datesForFiling : b.finalAction;
+}
+
+/**
+ * A line's two dates in the newest bulletin, for a line someone just followed: the final action date, then the date for
+ * filing, each named. A chart that doesn't hold the line is left out, and null when neither does.
+ */
+export function bulletinDatesLine(b: LatestBulletin | null, category: string, country: string): string | null {
+  const dates = [
+    ["Final action date", b?.finalAction[category]?.[country]],
+    ["Date for filing", b?.datesForFiling[category]?.[country]],
+  ].flatMap(([name, cell]) => (cell ? [`${name}: ${cutoffInWords(cell)}`] : []));
+  return b && dates.length > 0 ? [`In the ${monthYear(b.month)} visa bulletin:`, ...dates].join("\n") : null;
 }
 
 /**

@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestContext } from "../../test-utils/convex";
 import { internal } from "../_generated/api";
-import { chartCells, latestFinalAction } from "../lib/bulletinChart";
+import { bulletinDatesLine, chartCells, latestFinalAction } from "../lib/bulletinChart";
 import { uscisChartSentence, type UscisChartMonth } from "../lib/bulletinChartWords";
 import { ownDateVerdict } from "../lib/bulletinDate";
 import { one } from "../lib/publicMirror";
@@ -41,6 +41,22 @@ describe("the chart an alert reads", () => {
   it("holds no filing cell when the bulletin's filing chart isn't in, never the final-action one", async () => {
     vi.mocked(one).mockResolvedValue({ ...BULLETIN, dates_for_filing: null, family_dates_for_filing: null });
     expect(chartCells((await latestFinalAction())!, "filing")).toEqual({});
+  });
+});
+
+describe("the two dates a chat gets when it follows a line", () => {
+  it("names each chart's own date, and a family line that's current in words", async () => {
+    vi.mocked(one).mockResolvedValue(BULLETIN);
+    const b = await latestFinalAction();
+    expect(bulletinDatesLine(b, "EB2", "india")).toBe("In the January 2027 visa bulletin:\nFinal action date: September 1, 2013\nDate for filing: December 1, 2013");
+    expect(bulletinDatesLine(b, "F2A", "worldwide")).toContain("Date for filing: Current (open to every priority date)");
+  });
+  it("leaves out a chart that isn't in, and says nothing for a line neither holds or a bulletin that wasn't read", async () => {
+    vi.mocked(one).mockResolvedValue({ ...BULLETIN, dates_for_filing: null });
+    const b = await latestFinalAction();
+    expect(bulletinDatesLine(b, "EB2", "india")).toBe("In the January 2027 visa bulletin:\nFinal action date: September 1, 2013");
+    expect(bulletinDatesLine(b, "EB3", "india")).toBeNull();
+    expect(bulletinDatesLine(null, "EB2", "india")).toBeNull();
   });
 });
 
