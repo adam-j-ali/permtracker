@@ -14,7 +14,7 @@ export const COLUMNS = `program TEXT, case_number TEXT, status TEXT, status_grou
   decided_on TEXT, decided_seen INTEGER, employer TEXT, employer_slug TEXT, job_title TEXT, soc TEXT, soc_group TEXT,
   state TEXT, city TEXT, wage REAL, wage_unit TEXT, wage_yearly REAL, firm TEXT, firm_slug TEXT, visa_class TEXT,
   form TEXT, category TEXT, country TEXT, sources TEXT, status_from TEXT, detail_from TEXT, updated_at INTEGER,
-  PRIMARY KEY (program, case_number)`;
+  office TEXT, center TEXT, post TEXT, premium TEXT, PRIMARY KEY (program, case_number)`;
 
 export type Row = Partial<Record<string, string | number | null>> & { program: string; case_number: string };
 export const ROWS: Row[] = [

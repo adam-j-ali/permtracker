@@ -18,6 +18,7 @@ import { normaliseRecordCaseNumber, programOf } from "@/lib/flagCaseNumber";
 import { bucketSql, type Grain } from "./periods";
 import { SORTS, type Program, type SearchQuery, type Sort } from "./query";
 import { statusSpellings } from "./statusWords";
+import { LIKE_ESCAPE, likeContains } from "@/lib/db/like";
 
 /**
  * The index's tables: DOL's cases in two (the LCAs apart), and the USCIS receipts our sample checked in a third
@@ -67,6 +68,13 @@ export const receiptFiltersAsked = (q: SearchQuery): boolean =>
   q.movedFrom !== null ||
   q.movedTo !== null;
 
+/** The search asks something only a reported case has: the place it names, its I-140's center or its premium. */
+export const reportFiltersAsked = (q: SearchQuery): boolean => q.place !== null || q.i140Centers.length > 0 || q.premium.length > 0;
+
+/** Only the main table holds reported cases, and only that program can match a filter of theirs. */
+const reportsCanMatch = (q: SearchQuery, table: IndexTable): boolean =>
+  table === "case_search" && (q.programs.length === 0 || q.programs.includes("report"));
+
 /**
  * The search asks something only DOL's cases have: words (an employer's, a job's or a law firm's), an employer, a law
  * firm, a first letter, a worksite, an occupation, a wage, a visa class or a move DOL's live record logged. USCIS
@@ -86,6 +94,8 @@ const dolFiltersAsked = (q: SearchQuery): boolean =>
 
 const RECEIPT_ONLY_WORDS =
   "A form, a service center, a receipt block, a received month or day and the day a status last moved are a USCIS receipt's, so no DOL case is listed";
+const REPORT_ONLY_WORDS =
+  "The office or consulate, the I-140's service center and premium processing are known only for cases people reported, so nothing else is listed";
 const DOL_ONLY_WORDS =
   "USCIS publishes no employer, job, law firm, worksite, occupation, wage or visa class for a receipt, so no receipt is listed";
 
@@ -119,6 +129,7 @@ export function tablesFor(q: SearchQuery): IndexTable[] {
   const any = q.programs.length === 0;
   const dol = q.programs.filter((p) => p !== "uscis");
   const receiptsOnly = receiptFiltersAsked(q);
+  if (any && !receiptsOnly && reportFiltersAsked(q) && q.numbers === null) return ["case_search"];
   if (any ? !receiptsOnly : dol.length > 0) {
     if (any || dol.some((p) => p !== "lca")) out.push("case_search");
     if (any || dol.includes("lca")) out.push("lca_search");
@@ -470,6 +481,16 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: L
     parts.push("0");
     refused.push(RECEIPT_ONLY_WORDS);
   }
+  if (reportFiltersAsked(q)) {
+    if (reportsCanMatch(q, table)) {
+      // People's reports are one range of the primary key, read there whatever the list's order: about 26,000 rows.
+      const one = reportWhere(q);
+      add(`rowid IN (SELECT rowid FROM ${table} WHERE ${one.sql})`, ...one.args);
+    } else {
+      parts.push("0");
+      refused.push(REPORT_ONLY_WORDS);
+    }
+  }
   if (listed) {
     const mine = listedIn(q, table);
     if (mine.length) {
@@ -539,6 +560,25 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: L
   return { clause: parts.length ? `WHERE ${parts.join(" AND ")}` : "", args, refused };
 }
 
+/** The reports a place, a center and premium ask for. Every word of the place is in the office's or consulate's name. */
+function reportWhere(q: SearchQuery): Test {
+  const parts = ["program = 'report'"];
+  const args: Arg[] = [];
+  for (const word of (q.place ?? "").split(/[\s,]+/).filter(Boolean).slice(0, MAX_WORDS)) {
+    parts.push(`(office LIKE ? ${LIKE_ESCAPE} OR post LIKE ? ${LIKE_ESCAPE})`);
+    args.push(likeContains(word), likeContains(word));
+  }
+  if (q.i140Centers.length) {
+    parts.push(`center IN (${marks(q.i140Centers)})`);
+    args.push(...q.i140Centers);
+  }
+  if (q.premium.length) {
+    parts.push(`premium IN (${marks(q.premium)})`);
+    args.push(...q.premium);
+  }
+  return { sql: parts.join(" AND "), args };
+}
+
 /** The first number past every receipt that starts with `prefix`: a center's or a block's numbers are [prefix, end). */
 const prefixEnd = (prefix: string) => `${prefix}~`;
 
@@ -584,6 +624,10 @@ function receiptWhereOf(q: SearchQuery, omit?: FacetField, shape?: ListShape): W
   if (dolFiltersAsked(q)) {
     parts.push("0");
     refused.push(DOL_ONLY_WORDS);
+  }
+  if (reportFiltersAsked(q)) {
+    parts.push("0");
+    refused.push(REPORT_ONLY_WORDS);
   }
   if (listed) {
     const mine = listedIn(q, "uscis_search");
@@ -671,6 +715,7 @@ export function countsOnly(q: SearchQuery): boolean {
     !q.visas.length &&
     !changedAsked(q) &&
     !receiptFiltersAsked(q) &&
+    !reportFiltersAsked(q) &&
     q.sources.length === 0
   );
 }

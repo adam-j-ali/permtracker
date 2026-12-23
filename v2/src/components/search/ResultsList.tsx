@@ -196,7 +196,15 @@ function Sources({ list }: { list: string[] }) {
 }
 
 function CaseNumber({ c }: { c: SearchCase }) {
-  if (c.program === "report") return <span className="font-mono text-base">Reported timeline</span>;
+  if (c.program === "report") {
+    const where = [c.place, c.premium === "yes" ? "premium processing" : null].filter(Boolean).join(", ");
+    return (
+      <span className="font-mono text-base">
+        Reported timeline{" "}
+        {where ? <span className="block font-sans text-sm text-soft">{where}</span> : null}
+      </span>
+    );
+  }
   return (
     <IntentLink
       href={isReceipt(c) ? receiptHref(c.caseNumber) : caseHref(c.caseNumber)}

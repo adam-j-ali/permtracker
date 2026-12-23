@@ -210,6 +210,13 @@ def check_report_rows() -> None:
     check("an I-130 on its own", pick(r, "status", "form", "decided_on"), ("DENIED", "I-130", "2025-02-01"))
     r = ci.report_row({**base, "opt_filed": "2026-03-01", "i140_receipt": "2024-02-01"})
     check("the road's own step stands before a filing beside it", pick(r, "status", "form"), ("PENDING", "I-140"))
+    r = ci.report_row({**base, "i485_receipt": "2025-05-01", "office_name": "San Jose, California", "center": "NSC",
+                       "premium": "with filing", "opt_premium": "none"})
+    check("where it's handled, and premium on any of its petitions",
+          pick(r, "office", "center", "post", "premium"), ("San Jose, California", "NSC", None, "yes"))
+    r = ci.report_row({**base, "consular_interview": "2025-02-01", "post_name": "Mumbai", "premium": "none"})
+    check("a consulate's name; premium said and not paid is a no", pick(r, "office", "post", "premium"), (None, "Mumbai", "no"))
+    check("premium it never mentions is neither", ci.report_row({**base, "i140_receipt": "2024-02-01"})["premium"], None)
     check("a report that isn't listed is never a row", ci.report_row({**base, "listed": "0"}), None)
     check("a report with no id is never listed", ci.report_row({"shows": "1", "listed": "1"}), None)
     check("a timeline or a consulate report shared on this site is never a row: the policy says a list never shows its "

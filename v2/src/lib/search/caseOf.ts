@@ -67,5 +67,6 @@ export function caseOf(r: SearchRow): SearchCase {
     wageUnit: r.wage_unit || null,
     ...(typeof r.moved === "string" ? { moved: movedOf(r.moved) } : {}),
     ...(r.program === "uscis" ? receiptOf(r) : {}),
+    ...(r.program === "report" ? { place: textOrNull(r.office) ?? textOrNull(r.post), premium: textOrNull(r.premium) } : {}),
   };
 }

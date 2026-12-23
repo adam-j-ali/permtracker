@@ -29,6 +29,7 @@ from collections.abc import Iterable, Mapping, Sequence
 
 from lib_days import real_day as day
 from lib_db import canon, et_date
+from lib_reported_cases import PREMIUM_FIELDS
 from lib_status_groups import (
     FINAL_GROUPS, canonical_status, dol_final, dol_group, uscis_group,
 )
@@ -42,6 +43,9 @@ COLUMNS: tuple[str, ...] = (
 )
 # Every column but the stamp of the write: a row whose values didn't change is never rewritten.
 DIFF_COLUMNS: tuple[str, ...] = tuple(c for c in COLUMNS if c != "updated_at")
+# Where a report is handled and whether a petition of it was premium (Dec 22 2026): people's reports alone have them. The
+# table has them once `build_case_index.py --report-places` has added the columns, and a build writes them only then.
+REPORT_PLACES: tuple[str, ...] = ("office", "center", "post", "premium")
 SOURCE_ORDER: tuple[str, ...] = ("file", "history", "live", "posting", "sample", "report", "app")
 PROGRAMS: tuple[str, ...] = ("perm", "pwd", "lca", "h2a", "h2b", "cw1", "uscis", "report")
 
@@ -326,7 +330,6 @@ RECEIPT_COLUMNS: tuple[str, ...] = (
 RECEIVED_DAY = "received_on"
 # USCIS's own words for a filing that came in. "Case Was Received At My Local Office" is a move, never the filing.
 _WAS_RECEIVED = re.compile(r"^case was received(?: and a receipt notice was sent)?\W*$", re.I)
-RECEIPT_DIFF_COLUMNS: tuple[str, ...] = tuple(c for c in RECEIPT_COLUMNS if c != "updated_at")
 _MONTH = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 
 
@@ -418,6 +421,12 @@ def report_reading(report: Mapping) -> dict:
             "decided_on": day(decided) if final else None}
 
 
+def report_premium(report: Mapping) -> str | None:
+    """"yes" when any petition of the case was premium, "no" when the report says none was, None when it doesn't say."""
+    said = {str(v).strip().lower() for v in (report.get(f) for f in PREMIUM_FIELDS) if v}
+    return "yes" if said - {"none"} else "no" if said else None
+
+
 def report_row(report: Mapping) -> dict | None:
     """A listed report with no DOL number or receipt, as its own row: "report:<case_id>". `listed`
     (lib_reported_steps.listed) is the one rule for which report may be a row with its dates: shown, no repeat, and
@@ -429,5 +438,7 @@ def report_row(report: Mapping) -> dict | None:
     row = empty_row("report", f"report:{case_id}")
     row.update(status=rep["status"], status_group=rep["group"], is_final=rep["is_final"], filed_on=rep["filed_on"],
                decided_on=rep["decided_on"], form=rep["form"], category=text(report.get("category")),
-               country=text(report.get("chargeability")), sources="report", status_from="report")
+               country=text(report.get("chargeability")), sources="report", status_from="report",
+               office=text(report.get("office_name")), center=text(report.get("center")),
+               post=text(report.get("post_name")), premium=report_premium(report))
     return row

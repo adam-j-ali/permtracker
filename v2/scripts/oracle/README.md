@@ -190,7 +190,9 @@ file is why there's no sqld here. It's built whole away from the server and put 
 
 1. On the Mac, from the night's dumps (`/srv/permtracker/backups/db-*.sql.zst` and the newest `lca-*.sql.zst`),
    restored into `main.db` and `lca.db` in one folder: `python3 scripts/build_case_index.py --local DIR`, then
-   `--local DIR --indexes` (about 7 and 3 minutes on the new Mac). `PRAGMA quick_check` on `DIR/search.db`, then
+   `--local DIR --indexes` (about 7 and 3 minutes on the new Mac), and the columns added since:
+   `--local DIR --report-places`, `--local DIR --family report`. Without them a search by a reported case's place fails
+   while `REPORT_PLACES_ON` (src/lib/search/reportPlaces.ts) is true. `PRAGMA quick_check` on `DIR/search.db`, then
    `PRAGMA journal_mode=WAL` on it.
 2. Here: upload it beside the old one as `search.db.new` (owner permtracker), compare checksums, then
    `mv search.db.new search.db` (a rename: each web copy's reader notices the new file on its next read) and remove

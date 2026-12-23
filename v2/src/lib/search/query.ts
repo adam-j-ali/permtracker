@@ -7,6 +7,7 @@
  * read. Any filter works on its own; nothing here asks for an employer first.
  */
 import { RECEIVED_DAYS_ON } from "./receivedDays";
+import { I140_CENTER_IDS, PLACE_RE, PREMIUM_IDS, REPORT_PLACES_ON, type I140Center, type Premium } from "./reportPlaces";
 import { INITIAL_RE } from "@/lib/employerInitial";
 import { blockOfInput } from "@convex/lib/receiptBlocks";
 import { COURTS_PROGRAM, EMPTY_COURT, readCourtAsk, writeCourtAsk, type CourtAsk } from "./courts";
@@ -141,6 +142,13 @@ export interface SearchQuery {
   receivedDayTo: string | null;
   movedFrom: string | null;
   movedTo: string | null;
+  /**
+   * A reported case's own filters (reportPlaces.ts): the USCIS office or consulate it names, by any part of the name,
+   * its I-140's service center, and whether a petition of it was premium.
+   */
+  place: string | null;
+  i140Centers: I140Center[];
+  premium: Premium[];
   sources: Source[];
   sort: Sort;
   page: number;
@@ -199,6 +207,9 @@ export const EMPTY_QUERY: SearchQuery = {
   receivedDayTo: null,
   movedFrom: null,
   movedTo: null,
+  place: null,
+  i140Centers: [],
+  premium: [],
   sources: [],
   sort: DEFAULT_SORT,
   page: 1,
@@ -486,6 +497,18 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
   const movedOne = get("moved");
   const [movedFrom, movedTo] = rangeOf(get("moved_from") || movedOne, get("moved_to") || movedOne, "move", refused);
 
+  // Read only once the server's table can answer them, so an address never fails a search whole.
+  const placeRaw = REPORT_PLACES_ON ? get("place") : null;
+  const place = placeRaw && PLACE_RE.test(placeRaw) ? placeRaw : null;
+  if (placeRaw && !place) refused.push(`"${placeRaw.slice(0, 60)}" isn't an office's or a consulate's name`);
+  const i140Centers = !REPORT_PLACES_ON
+    ? []
+    : (values(
+        "i140_center",
+        (v) => I140_CENTER_IDS.find((c) => c === v.toUpperCase()) ?? null,
+        (v) => `"${v}" isn't a service center this search knows (${I140_CENTER_IDS.join(", ")})`,
+      ) as I140Center[]);
+
   let wageMin = numberOf(get("wage_min"), "wage", refused);
   let wageMax = numberOf(get("wage_max"), "wage", refused);
   // Given backwards: the smaller first, as a range of days is read.
@@ -532,6 +555,9 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
     receivedDayTo,
     movedFrom,
     movedTo,
+    place,
+    i140Centers,
+    premium: listOf(REPORT_PLACES_ON ? get("premium") : null, PREMIUM_IDS, "premium answer", refused),
     sources: listOf(get("sources"), SOURCES, "source", refused),
     sort,
     page,
@@ -603,6 +629,9 @@ export function searchToParams(q: SearchQuery): URLSearchParams {
   }
   span("received_day", q.receivedDayFrom, q.receivedDayTo);
   span("moved", q.movedFrom, q.movedTo);
+  set("place", q.place);
+  many("i140_center", q.i140Centers);
+  many("premium", q.premium);
   many("sources", q.sources);
   if (q.sort !== sortFor(q)) out.set("sort", q.sort);
   if (q.page !== 1) out.set("page", String(q.page));
