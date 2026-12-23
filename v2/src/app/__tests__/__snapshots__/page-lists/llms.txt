@@ -77,6 +77,21 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [Which green card fits my job?](https://permtracker.app/tools/which-green-card)
 - [Which calculators are there?](https://permtracker.app/calculators)
 - [How are these figures worked out?](https://permtracker.app/methodology)
+- [Where is my H-1B LCA at DOL?](https://permtracker.app/lca-cases)
+- [Who files the most H-1B applications?](https://permtracker.app/h1b-employers)
+- [Which employers are H-1B cap-exempt?](https://permtracker.app/h1b-cap-exempt-employers)
+- [What immigration rules have changed lately?](https://permtracker.app/policy-changes)
+- [Can I download the data?](https://permtracker.app/open-data)
+- [Is there an API?](https://permtracker.app/developers)
+- [Can I put these figures on my own website?](https://permtracker.app/badges)
+- [What do the PERM and green card terms mean?](https://permtracker.app/glossary)
+- [Which employers owe H-1B or H-2 back wages?](https://permtracker.app/wage-violations)
+- [Will my child age out?](https://permtracker.app/tools/cspa-age-calculator)
+- [Which fast-growing jobs get sponsored?](https://permtracker.app/bright-outlook-jobs)
+- [How many people were encountered at the border?](https://permtracker.app/border-encounters)
+- [How many people is ICE holding in detention?](https://permtracker.app/ice-detention)
+- [How often does USCIS send an RFE on work visas?](https://permtracker.app/uscis-rfe-rates)
+- [Is the site or its data down?](https://permtracker.app/status)
 
 ### The wage request and PERM
 
@@ -211,6 +226,18 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [What do PERM jobs pay?](https://permtracker.app/perm-wages)
 - [Is my job offer's pay fair?](https://permtracker.app/tools/compare-my-offer)
 - [Where is my wage request?](https://permtracker.app/pwd-cases)
+- [How many PERM cases did DOL decide today?](https://permtracker.app/perm-decision-activity)
+- [Which companies have settled with the government over PERM hiring?](https://permtracker.app/debarments/settlements)
+- [How many PERM cases are waiting at reconsideration or appeal?](https://permtracker.app/perm-rfi-audit/reconsideration-appeals)
+- [Which states file the most PERM cases?](https://permtracker.app/perm-by-state)
+- [Where can I browse decided PERM cases?](https://permtracker.app/perm-cases)
+- [How do two PERM sponsors compare?](https://permtracker.app/perm-employers/compare)
+- [When does my prevailing wage determination expire?](https://permtracker.app/tools/pwd-validity)
+- [Where do H-1B prevailing wages come from?](https://permtracker.app/lca-wage-sources)
+- [Where do employers recruit for PERM?](https://permtracker.app/perm-recruitment)
+- [Which cities file the most PERM cases?](https://permtracker.app/perm-cities)
+- [Which industries file the most PERM cases?](https://permtracker.app/perm-industries)
+- [Which countries do PERM workers come from?](https://permtracker.app/perm-countries)
 
 ### The I-140 and premium processing
 
@@ -234,6 +261,9 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [Why do USCIS's two processing times disagree?](https://permtracker.app/guides/uscis-processing-times-median-vs-80-percent#why-they-differ)
 - [Should I read the median or the 80% processing time?](https://permtracker.app/guides/uscis-processing-times-median-vs-80-percent#which-to-read)
 - [How many EB-5 investors are filing?](https://permtracker.app/uscis-processing-times/i-526e#eb5)
+- [Are more I-140s being denied in EB-2 or EB-3?](https://permtracker.app/tools/i140-trends)
+- [Should I file in EB-2 or EB-3 for my priority date?](https://permtracker.app/tools/eb2-vs-eb3)
+- [How many approved I-140s are waiting for a visa number?](https://permtracker.app/i140-awaiting-visa)
 
 ### The visa bulletin
 
@@ -256,6 +286,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [How many people are ahead of me for a visa number?](https://permtracker.app/tools/i485-queue-position)
 - [Should I downgrade from EB-2 to EB-3, or upgrade?](https://permtracker.app/guides/eb2-vs-eb3-perm#downgrading-and-upgrading)
 - [Which chart does USCIS use this month, dates for filing or final action?](https://permtracker.app/visa-bulletin#uscis-chart-h)
+- [What are this month's green card cutoffs for every category?](https://permtracker.app/visa-bulletin/categories)
 
 ### The I-485, work permit and travel
 
@@ -318,6 +349,9 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [Why is my visa on hold for a social media check?](https://permtracker.app/221g-administrative-processing#what-to-do)
 - [When do I get my passport back after the visa interview?](https://permtracker.app/221g-administrative-processing#questions)
 - [How long is the visa interview wait at my consulate?](https://permtracker.app/visa-wait-times)
+- [How many people are on the NVC waiting list?](https://permtracker.app/nvc-waiting-list)
+- [How many immigrant visas are issued abroad each month?](https://permtracker.app/visa-issuances)
+- [Why are visas refused?](https://permtracker.app/visa-refusals)
 
 ### Family
 
@@ -334,6 +368,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [When do I file the I-751 to remove conditions?](https://permtracker.app/tools/i751-filing-window)
 - [How many VAWA petitions are approved?](https://permtracker.app/uscis-processing-times/i-360#vawa-decisions)
 - [How long are juvenile (SIJ) petitions waiting?](https://permtracker.app/uscis-processing-times/i-360#sij-waits)
+- [How have the family visa bulletin cutoffs moved over the years?](https://permtracker.app/visa-bulletin/family)
 
 ### H-1B and H-4
 
@@ -356,6 +391,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [How long does an O-1 visa take?](https://permtracker.app/o1-visa-processing-time)
 - [What do H-1B jobs pay?](https://permtracker.app/lca-wages)
 - [What are the H-1B lottery odds?](https://permtracker.app/h1b-lottery-odds)
+- [When can I ask USCIS about my pending case?](https://permtracker.app/tools/uscis-case-inquiry)
 
 ### Asylum, TPS, DACA and court
 
