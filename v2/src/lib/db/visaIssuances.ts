@@ -128,6 +128,14 @@ export async function lineIssuance(bulletinCategory: string, country: string): P
   };
 }
 
+/** Every country's immigrant visas by month from `from`, all categories together; a failed read throws. */
+export async function issuedByCountryMonth(from: string): Promise<{ month: string; key: string; n: number }[]> {
+  const got = await rows<{ month: string; group_key: string; n: unknown }>(
+    "SELECT month, group_key, sum(n) AS n FROM visa_issuances WHERE dim = 'fsc' AND month >= ? GROUP BY month, group_key",
+    [from],
+  );
+  return got.map((r) => ({ month: r.month, key: r.group_key, n: Number(r.n) }));
+}
 
 /**
  * Immigrant visas issued abroad each month from `from`, split between nationals of the countries

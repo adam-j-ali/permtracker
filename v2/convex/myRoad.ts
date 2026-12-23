@@ -59,6 +59,17 @@ export const travelCautionOpen = query({
 });
 
 /**
+ * For the pages: whether a consular case may show State's monthly visa count for its country
+ * (src/components/cases/detail/PausedCountNote.tsx). Closed until the Privacy Policy names that use: the Convex env var
+ * PAUSE_COUNT_OPEN, set with `npx convex env set PAUSE_COUNT_OPEN on`; anything but "on" is off.
+ */
+export const pauseCountOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => process.env.PAUSE_COUNT_OPEN === "on",
+});
+
+/**
  * For Settings: whether a naturalization case's first day to file may be reminded and sent to an outside calendar yet
  * (N400_REMINDERS_OPEN, and the account allowing it: lib/savedFactUses.ts). False until then, so Settings shows no line for it.
  */

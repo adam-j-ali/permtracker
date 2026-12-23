@@ -5,6 +5,7 @@ import { Fragment, useMemo } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
+import { searchRows } from "@/lib/search/rowsHref";
 import { formatInt } from "@/lib/format";
 import { unpackGroups, type PackedGroups } from "@/lib/warnPack";
 import { entityHref } from "@/lib/entityPayload";
@@ -40,7 +41,7 @@ const STATES_DRAWN = 12;
 const monthShort = (d: string) =>
   new Date(`${d.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 
-export function WarnOverview({ groups, tableHoldsAll, thisMonth }: { groups: PackedGroups; tableHoldsAll: boolean; thisMonth: string }) {
+export function WarnOverview({ groups, tableHoldsAll, thisMonth, search = false }: { groups: PackedGroups; tableHoldsAll: boolean; thisMonth: string; search?: boolean }) {
   const all = useMemo(() => unpackGroups(groups), [groups]);
   const first = groups.months[0] ?? thisMonth;
   const { pick, span, set } = useMonthFrame(first, thisMonth);
@@ -102,6 +103,12 @@ export function WarnOverview({ groups, tableHoldsAll, thisMonth }: { groups: Pac
             {states.map(([st, b]) => (
               <Fragment key={st}>
                 <li
+                  data-href={
+                    search
+                      ? searchRows("warn-notices", { state: st, matched: "1", ...(span ? { notice_date: `${span.from}..${span.to}` } : {}) })
+                      : undefined
+                  }
+                  data-open={`${warnStateName(st)} notices`}
                   data-tip={`${warnStateName(st)}\n${formatInt(b.notices)} ${b.notices === 1 ? "notice" : "notices"}\n${formatInt(b.employees)} employees\n${monthShort(b.first)} to ${monthShort(b.last)}`}
                   className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_4.5rem] items-center gap-3 [&>*]:min-w-0"
                 >

@@ -1,3 +1,4 @@
+import { searchOn } from "@/lib/search/switch";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
@@ -200,7 +201,7 @@ export default async function PremiumProcessingPage() {
           lede={`In the quarter ending ${longDate(newest.end)}, USCIS received ${formatInt(newest.total)} premium processing requests: ${formatInt(newest.concurrent)} filed with the petition and ${formatInt(newest.upgrade)} added to one already pending.`}
         >
           <SearchParamsBoundary>
-            <PremiumRequests quarters={requests} />
+            <PremiumRequests quarters={requests} search={searchOn()} />
           </SearchParamsBoundary>
         </PageSection>
       ) : null}{" "}

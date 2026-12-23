@@ -21,6 +21,8 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { PageBasics } from "@/components/data/PageBasics";
 import { QuarterlyEmpty } from "@/components/data/BarRows";
+import { searchRows } from "@/lib/search/rowsHref";
+import { searchOn } from "@/lib/search/switch";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { CaveatFold } from "@/components/ui/note";
@@ -143,7 +145,7 @@ function MonthChart({ points, label }: { points: RfeMonthPoint[]; label: string 
 const CAP = 2;
 
 /** One visa's RFE share by fiscal year, on the scale every card shares. */
-function YearBars({ label, years, top }: { label: string; years: RfeYear[]; top: number }) {
+function YearBars({ label, visa, years, top }: { label: string; visa: string; years: RfeYear[]; top: number }) {
   const W = 320, H = 96, B = 22;
   const bw = W / Math.max(years.length, 1);
   return (
@@ -158,7 +160,7 @@ function YearBars({ label, years, top }: { label: string; years: RfeYear[]; top:
             yr.rfeCompletions > 0 ? `${pct(yr.approvedAfterRfe)} of those approved` : "none had an RFE",
           ].join("\n");
           return (
-            <ChartHit key={yr.fy} tip={tip} x={i * bw} width={bw} y={0} height={H - B}>
+            <ChartHit key={yr.fy} tip={tip} href={searchOn() ? searchRows("uscis-i129-rfe", { visa, fy: String(yr.fy) }) : undefined} opens={`${label} months in FY${yr.fy}`} x={i * bw} width={bw} y={0} height={H - B}>
               <rect x={i * bw + 1} y={H - B - h} width={Math.max(bw - 2, 1)} height={h} className="fill-chart-blue" />
               {h > 0 ? <rect x={i * bw + 1} y={H - B - h} width={Math.max(bw - 2, 1)} height={CAP} className="fill-data-info-ink" /> : null}
             </ChartHit>
@@ -379,7 +381,7 @@ export default async function UscisRfeRatesPage() {
                     {latest.approvedAfterRfe !== null ? `, ${pct(latest.approvedAfterRfe)} of those approved` : ""}
                   </p>{" "}
                   <div className="mt-3">
-                    <YearBars label={v.label} years={v.years} top={cardTop} />
+                    <YearBars label={v.label} visa={v.key} years={v.years} top={cardTop} />
                   </div>{" "}
                   {v.key === "l1" ? (
                     <p className="mt-2 text-sm text-muted-foreground">

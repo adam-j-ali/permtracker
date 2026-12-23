@@ -8,12 +8,13 @@ import { NO_QUARTER, QuarterTable } from "@/components/uscis/QuarterLoadParts";
 import { useQuarterPick } from "@/components/uscis/useQuarterPick";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
+import { searchRows } from "@/lib/search/rowsHref";
 import { formatInt } from "@/lib/format";
 import { LONG_WAIT_DAYS, PENDING_SERIES, pendingTotals, type PendingQuarter } from "@/lib/uscisLoads";
 import { longDate } from "@convex/lib/months";
 
 /** Pending work permits by how long they had waited on each quarter's last day, over the quarters picked. */
-export function PendingWorkPermits({ quarters }: { quarters: PendingQuarter[] }) {
+export function PendingWorkPermits({ quarters, search = false }: { quarters: PendingQuarter[]; search?: boolean }) {
   const { first, newest, pick, set, picked } = useQuarterPick(quarters);
   const [series, setSeries] = useState<string>(PENDING_SERIES[0].key);
   const shown = PENDING_SERIES.find((s) => s.key === series) ?? PENDING_SERIES[0];
@@ -48,6 +49,7 @@ export function PendingWorkPermits({ quarters }: { quarters: PendingQuarter[] })
                 key: q.month,
                 label: name,
                 value: t.all,
+                href: search ? searchRows("uscis-i765-pending-days", { filing: shown.filing, scope: shown.scope, as_of: q.month }) : undefined,
                 parts: [
                   { value: t.all - t.long, fill: "bg-chart-blue", label: under },
                   { value: t.long, fill: "bg-chart-yellow", label: over },

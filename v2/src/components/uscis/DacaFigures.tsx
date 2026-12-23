@@ -2,6 +2,8 @@ import { BarRows } from "@/components/data/BarRows";
 import { barRow, byCount, cell, countWords } from "@/components/uscis/figurePoints";
 import { UscisFigurePart } from "@/components/uscis/UscisFigurePart";
 import type { FigurePoint } from "@/components/uscis/UscisFigureChart";
+import { searchOn } from "@/lib/search/switch";
+import { onlyName, searchRows } from "@/lib/search/rowsHref";
 import type { DacaActive, DacaRequests } from "@/lib/db/uscisFigures";
 import { figureText, type UscisFigure } from "@/lib/uscisFigures";
 import { longDate, monthYear } from "@convex/lib/months";
@@ -15,19 +17,22 @@ const DATA_PAGE = "https://www.uscis.gov/tools/reports-and-studies/immigration-a
 const TOP = 10;
 
 /** The biggest places on the newest day, the report's own "Total" row aside. */
-function Places({ title, figures, asOf }: { title: string; figures: readonly UscisFigure[]; asOf: string }) {
+function Places({ title, figures, asOf, counted }: { title: string; figures: readonly UscisFigure[]; asOf: string; counted: "country" | "state" }) {
   const top = figures
     .filter((f) => f.item !== "Total")
     .sort(byCount)
     .slice(0, TOP);
   if (top.length === 0) return null;
+  const names = figures.map((f) => f.item);
+  const rowsOf = (item: string) =>
+    searchOn() && onlyName(item, names) ? searchRows("uscis-daca-active", { counted, who: item, quarter_end: asOf.slice(0, 7) }) : undefined;
   return (
     <div className="min-w-0">
       <h3 className="font-heading text-lg font-bold">{title}</h3>{" "}
       <BarRows
         className="mt-3"
         label={`${title}, people with DACA on ${longDate(asOf)}`}
-        rows={top.map((f) => barRow(f.item, f.item, f))}
+        rows={top.map((f) => ({ ...barRow(f.item, f.item, f), href: rowsOf(f.item) }))}
       />
     </div>
   );
@@ -60,8 +65,8 @@ export function DacaHolders({ byCountry, byState }: { byCountry: DacaActive | nu
       source={{ label: "USCIS's active DACA recipients report", href: DATA_PAGE, quarterEnd: active.report.quarterEnd }}
     >
       <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2 [&>*]:min-w-0">
-        {byCountry ? <Places title="Where they were born" figures={byCountry.groups} asOf={byCountry.asOf} /> : null}{" "}
-        {byState ? <Places title="Where they live" figures={byState.groups} asOf={byState.asOf} /> : null}
+        {byCountry ? <Places title="Where they were born" figures={byCountry.groups} asOf={byCountry.asOf} counted="country" /> : null}{" "}
+        {byState ? <Places title="Where they live" figures={byState.groups} asOf={byState.asOf} counted="state" /> : null}
       </div>
     </UscisFigurePart>
   );

@@ -1,5 +1,6 @@
 import { KeepWhole } from "@/components/ui/keep-whole";
 import type { Metadata } from "next";
+import { searchOn } from "@/lib/search/switch";
 import { softFail } from "@/lib/softRead";
 import Link from "next/link";
 
@@ -85,7 +86,7 @@ export default async function LayoffsPage() {
 
       {matched.length > 0 ? (
         <SearchParamsBoundary>
-          <WarnOverview groups={packGroups(groups)} tableHoldsAll={matched.length >= totals.matched} thisMonth={easternDay().slice(0, 7)} />
+          <WarnOverview groups={packGroups(groups)} tableHoldsAll={matched.length >= totals.matched} thisMonth={easternDay().slice(0, 7)} search={searchOn()} />
         </SearchParamsBoundary>
       ) : null}{" "}
 

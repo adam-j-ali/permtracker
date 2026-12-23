@@ -3,6 +3,8 @@ import { countryBar } from "@/components/data/countryBar";
 import { FinePrint } from "@/components/data/FinePrint";
 import { ColumnChart } from "@/components/numbers/ColumnChart";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { searchOn } from "@/lib/search/switch";
+import { searchRows } from "@/lib/search/rowsHref";
 import type { FamilyAwaitingVisa } from "@/lib/db/uscisQuarterly";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
@@ -47,6 +49,7 @@ export function FamilyAwaiting({ data, names }: { data: FamilyAwaitingVisa; name
               label: month(h.asOf),
               tip: `${month(h.asOf)}\n${formatInt(h.count)} waiting`,
               now: i === totals.length - 1,
+              href: searchOn() ? searchRows("uscis-family-awaiting", { quarter_end: h.asOf.slice(0, 7) }) : undefined,
             }))}
             tone="blue"
             label={`Approved family petitions waiting for a visa number, ${month(totals[0]!.asOf)} to ${month(data.asOf)}`}

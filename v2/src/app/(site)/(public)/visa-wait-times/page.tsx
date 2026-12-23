@@ -23,6 +23,8 @@ import { VisaWaitTable } from "@/components/consular/VisaWaitTable";
 import { IndiaWaitMonths, type IndiaPost } from "@/components/consular/IndiaWaitMonths";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { longDate, monthYear } from "@convex/lib/months";
+import { searchOn } from "@/lib/search/switch";
+import { onlyName, searchRows } from "@/lib/search/rowsHref";
 import { getVisaWaits } from "@/lib/db/visaWaits";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
@@ -52,11 +54,14 @@ export const revalidate = 86400;
 
 const WORK = "H,L,O,P,Q|next";
 
-function workRow(c: WaitCell, longest: number): BarRow {
+function workRow(c: WaitCell, longest: number, reading: string, names: readonly string[]): BarRow {
   const words = waitWords(c);
   const days = waitBarDays(c);
+  // The search's choice for this visa and wait: its key in lowercase, hyphenated (recordSets.ts).
+  const column = cellKey(c).replace(/[^A-Za-z0-9]+/g, "-").toLowerCase();
   return {
     key: c.post,
+    href: searchOn() && onlyName(c.post, names) ? searchRows("visa-waits", { reading, post: c.post, column }) : undefined,
     label: c.post,
     value: days,
     text: words,
@@ -184,7 +189,7 @@ export default async function VisaWaitTimesPage() {
                 <p className="font-heading text-lg font-bold">{g.country}{" "}</p>{" "}
                 <BarRows
                   label={`${g.country}: the next work-visa interview at each consulate`}
-                  rows={g.cells.map((c) => workRow(c, longest))}
+                  rows={g.cells.map((c) => workRow(c, longest, reading, posts))}
                   max={longest}
                   className="mt-3"
                 />{" "}

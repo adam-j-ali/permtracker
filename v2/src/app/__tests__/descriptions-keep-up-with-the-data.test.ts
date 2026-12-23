@@ -64,6 +64,7 @@ const NOT_A_FIGURE_TO_QUOTE: Record<string, "agency" | "compilation" | "file" | 
   "firm-email-domains": "compilation",
   "processing-times": "file",
   "visa-bulletin": "file",
+  "uscis-filing-charts": "agency",
   "uscis-h2a-hub": "agency",
   "uscis-case-status": "lookup",
   "nvc-timeframes": "agency",

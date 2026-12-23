@@ -5,6 +5,7 @@ import { Fragment, useState } from "react";
 import { monthTick, monthYear } from "@convex/lib/months";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { choiceVariants } from "@/components/ui/choice";
+import { searchRows } from "@/lib/search/rowsHref";
 import { flowTotals, type FlowMonth } from "@/lib/byTheNumbers";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -44,7 +45,7 @@ export function namedMonths(months: readonly string[]): string {
   return names.length <= 2 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
-export function MonthlyFlow({ months, gapReason }: { months: readonly FlowMonth[]; /** Why a month has no record, from the sources' own dates. */ gapReason: string }) {
+export function MonthlyFlow({ months, gapReason, search = false }: { months: readonly FlowMonth[]; /** Why a month has no record, from the sources' own dates. */ gapReason: string; search?: boolean }) {
   const [period, setPeriod] = useState("all");
   const shown = monthsIn(months, period);
   if (shown.length === 0) return null;
@@ -72,6 +73,7 @@ export function MonthlyFlow({ months, gapReason }: { months: readonly FlowMonth[
       label: monthLong(m.month),
       tip: `${monthLong(m.month)}${m.current ? " so far" : ""}\n${lines.join("\n")}`,
       partial: m.current,
+      href: search && m.source ? searchRows("daily-decisions", { date: m.month, source: m.source }) : undefined,
       parts: OUTCOMES.map((o) => ({ value: d[o.key], fill: o.fill })),
     };
   });

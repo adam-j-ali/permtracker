@@ -28,6 +28,8 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { EmptyState } from "@/components/data/EmptyState";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { InterviewEstimate } from "@/components/consular/InterviewEstimate";
+import { searchOn } from "@/lib/search/switch";
+import { onlyName } from "@/lib/search/rowsHref";
 import { schedulingReadings } from "@/lib/consular/interviewEstimate";
 import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -368,7 +370,11 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
 
       {issued.length ? (
         <SearchParamsBoundary>
-          <PostVisasByMonth post={post.name} months={issued} />
+          <PostVisasByMonth
+            post={post.name}
+            months={issued}
+            search={searchOn() && onlyName(post.name, index.posts.map((p) => p.name))}
+          />
         </SearchParamsBoundary>
       ) : null}
 

@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { searchOn } from "@/lib/search/switch";
 import { getPermLine } from "@/lib/db/permLine";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -440,7 +441,7 @@ export default async function PermByTheNumbersPage() {
           claim="Filed and decided, month by month"
           sub="Filed counts each case in the month it was filed. Decided counts each decision in the month DOL made it. Each month opens its filing month."
         >
-          <MonthlyFlow months={flow} gapReason={gapReason} />
+          <MonthlyFlow months={flow} gapReason={gapReason} search={searchOn()} />
         </Tile>{" "}
 
         {jobRows.length > 0 ? (

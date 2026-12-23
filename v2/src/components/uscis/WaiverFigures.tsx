@@ -3,6 +3,8 @@ import { barRow, byCount, cell, countWords, quarterPoint } from "@/components/us
 import { UscisFigurePart } from "@/components/uscis/UscisFigurePart";
 import type { FigurePoint } from "@/components/uscis/UscisFigureChart";
 import type { WaiverApplications } from "@/lib/db/uscisFigures";
+import { onlyName, searchRows } from "@/lib/search/rowsHref";
+import { searchOn } from "@/lib/search/switch";
 
 /**
  * USCIS's quarterly waiver report: every waiver form together on the I-601's page, and one form's own row on the
@@ -37,6 +39,11 @@ export function WaiverFigures({ form, data }: { form: "I-601" | "I-212" | "I-612
   if (!newest || !approved || !denied) return null;
   const what = every ? "waiver applications, across every waiver form" : `${form} applications`;
   const byForm = every ? data.forms.filter((f) => f.period === newest.key && f.measure === "approved").sort(byCount) : [];
+  // The newest quarter is "2026Q3": the search counts by fiscal year and quarter.
+  const [, fy, q] = /^(\d{4})Q([1-4])$/.exec(newest.key) ?? [];
+  const forms = byForm.map((f) => f.item);
+  const rowsOf = (item: string) =>
+    searchOn() && fy && q && onlyName(item, forms) ? searchRows("uscis-waivers", { form: item, fy, quarter: q }) : undefined;
   return (
     <UscisFigurePart
       id="waivers"
@@ -48,7 +55,7 @@ export function WaiverFigures({ form, data }: { form: "I-601" | "I-212" | "I-612
       {byForm.length > 0 ? (
         <div className="mt-8 max-w-xl">
           <h3 className="font-heading text-lg font-bold">{`Approved by form, ${newest.label}`}</h3>{" "}
-          <BarRows className="mt-3" label={`Waivers approved by form, ${newest.label}`} rows={byForm.map((f) => barRow(f.item, f.item, f))} />
+          <BarRows className="mt-3" label={`Waivers approved by form, ${newest.label}`} rows={byForm.map((f) => ({ ...barRow(f.item, f.item, f), href: rowsOf(f.item) }))} />
         </div>
       ) : null}
     </UscisFigurePart>

@@ -2,7 +2,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/db/uscisPosted", () => ({ getPostedReadings: vi.fn() }));
-vi.mock("@/lib/db/reportedSummary", () => ({ getReportedSummary: vi.fn() }));
+vi.mock("@/lib/db/reportedSummary", () => ({
+  getReportedSummary: vi.fn(),
+  getWorkDetailOutcomes: vi.fn(async () => null),
+}));
 // Reads the database for the freshness line; not what this file is about.
 vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => <div data-testid="provenance" /> }));
 // The timeline form is its own component, tested on its own.

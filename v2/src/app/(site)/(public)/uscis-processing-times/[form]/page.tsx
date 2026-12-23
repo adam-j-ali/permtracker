@@ -10,6 +10,7 @@
  * `src/lib/uscisForms.ts`.
  */
 
+import { searchOn } from "@/lib/search/switch";
 import { LinePicture } from "@/components/tools/LinePicture";
 import type { Metadata } from "next";
 import { buttonVariants } from "@/components/ui/button";
@@ -1218,7 +1219,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 </div>
               ) : null}{" "}
               <SearchParamsBoundary>
-                <OptWorkPermits quarters={optQuarters} />
+                <OptWorkPermits quarters={optQuarters} search={searchOn()} />
               </SearchParamsBoundary>{" "}
               <p className="mt-3 max-w-3xl text-base leading-relaxed">
                 <Link href="/premium-processing" className="link font-bold inline-flex min-h-11 items-center">
@@ -1234,7 +1235,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               lede={`${formatInt(firstCards.all)} first work permit applications were pending on ${longDate(pendingNow.end)}, and ${formatInt(firstCards.long)} of them had waited ${LONG_WAIT_DAYS} days or more.`}
             >
               <SearchParamsBoundary>
-                <PendingWorkPermits quarters={pending} />
+                <PendingWorkPermits quarters={pending} search={searchOn()} />
               </SearchParamsBoundary>
             </PageSection>
           ) : null}{" "}
