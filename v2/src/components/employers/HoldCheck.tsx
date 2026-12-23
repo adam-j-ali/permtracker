@@ -9,7 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { useClearanceFor } from "@/hooks/useClearanceFor";
-import { HOLD_NO_REASON, HOLD_PERM_ONLY, holdAnswer, holdRecordLine, holdShareLine, type EmployerStageRow } from "@/lib/employerStages";
+import { behindLine, HOLD_NO_REASON, HOLD_PERM_ONLY, holdAnswer, holdRecordLine, holdShareLine, type BehindMonths, type EmployerStageRow } from "@/lib/employerStages";
 import { entityHref } from "@/lib/entityPayload";
 import { cn } from "@/lib/utils";
 
@@ -40,17 +40,22 @@ export function HoldCheck({
   alsoHeld,
   asOf,
   logFrom,
+  behind = null,
 }: {
   employers: EmployerStageRow[];
   alsoHeld: EmployerStageRow[] | null;
   asOf: string;
   logFrom: string | null;
+  /** The employers slower than their filing months, already on the page below. */
+  behind?: BehindMonths | null;
 }) {
   // The picker asks the employer search, which sits behind Cloudflare's browser check.
   useClearanceFor("/api/perm-entities/employer");
   const [picked, setPicked] = useState<PickedEmployer | null>(null);
   const answer = useMemo(() => (picked ? holdAnswer(picked, { employers, alsoHeld, logFrom, asOf }) : null), [picked, employers, alsoHeld, logFrom, asOf]);
   const line = answer && picked ? holdShareLine(answer, asOf, entityHref("employer", picked.slug)) : null;
+
+  const slower = answer && picked ? behindLine(picked.slug, behind) : null;
 
   return (
     <div className="mt-4">
@@ -71,6 +76,11 @@ export function HoldCheck({
               )}
             </p>{" "}
             {answer.certified ? <p className="mt-2 text-base leading-relaxed">{keepWhole(answer.certified)}</p> : null}{" "}
+            {slower ? (
+              <p className="mt-2 text-base leading-relaxed" data-behind-line="">
+                {keepWhole(slower)}
+              </p>
+            ) : null}{" "}
             <p className="mt-1.5 text-sm text-muted-foreground">
               {`${holdRecordLine(asOf)}${answer.kind === "held" ? ` ${HOLD_NO_REASON}` : ""} ${HOLD_PERM_ONLY}`}
             </p>
