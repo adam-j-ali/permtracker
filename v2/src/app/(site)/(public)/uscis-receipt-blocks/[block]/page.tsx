@@ -18,6 +18,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FigurePlate } from "@/components/tools/FigurePlate";
+import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
 import { BlockApprovalChart } from "@/components/uscis/BlockApprovalChart";
 import { BlockApprovalDays } from "@/components/uscis/BlockApprovalDays";
 import { BlockFollowAndCheck } from "@/components/uscis/BlockFollowAndCheck";
@@ -338,7 +339,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
             {forms.some((f) => GREEN_CARD_FORMS.has(f.form)) ? (
               <p className="mt-4 max-w-2xl text-base leading-relaxed">
                 {keepWhole("Is your case part of a green card? Share your dates, with no account and no case number, so others can see how long each step took.")}{" "}
-                <Link href="/green-card-timelines#share" className="link inline-flex min-h-11 items-center">
+                <Link href={shareTimelineHref()} className="link inline-flex min-h-11 items-center">
                   Add my dates
                 </Link>
               </p>
