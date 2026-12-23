@@ -766,6 +766,7 @@ export function planCaseCreate(args: CaseCreateArgs) {
     i140ApprovalDate: args.i140ApprovalDate,
     i140DenialDate: args.i140DenialDate,
     i140FilingDate: args.i140FilingDate,
+    i140ReceiptDate: args.i140ReceiptDate,
     // ETA 9089 dates
     eta9089CertificationDate: args.eta9089CertificationDate,
     eta9089FilingDate: args.eta9089FilingDate,
@@ -1387,6 +1388,7 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     i140ApprovalDate: fullCaseData.i140ApprovalDate,
     i140DenialDate: fullCaseData.i140DenialDate,
     i140FilingDate: fullCaseData.i140FilingDate,
+    i140ReceiptDate: resolve(args.i140ReceiptDate, caseDoc.i140ReceiptDate),
     // ETA 9089 dates (merged)
     eta9089CertificationDate: fullCaseData.eta9089CertificationDate,
     eta9089FilingDate: fullCaseData.eta9089FilingDate,

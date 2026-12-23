@@ -36,6 +36,16 @@ describe("the next step, by what has been filed", () => {
     expect(next({ i485BiometricsDate: "2026-04-06" })).toBe("Wait for I-485 decision");
     expect(next({ i140ApprovalDate: "2026-01-05", greenCardPath: "adjustment" })).toBe("File I-485");
   });
+  it("asks for the day of a decision DOL's record already shows, never to wait for it", () => {
+    const filed = { eta9089CaseNumber: "G-100-26212-140019" };
+    expect(next({ ...filed, liveStatus: "CERTIFIED" })).toBe("Add the certification date");
+    expect(next({ ...filed, liveStatus: "Certified - Expired" })).toBe("Add the certification date");
+    expect(next({ ...filed, liveStatus: "DENIED" })).toBe("Add the denial date");
+    expect(next({ ...filed, liveStatus: "ANALYST REVIEW" })).toBe("Wait for certification");
+    expect(next({ ...filed, liveStatus: "CERTIFIED", eta9089CertificationDate: "2026-11-01" })).toBe("File I-140");
+    expect(next({ caseNumber: "P-100-26152-966538", liveStatus: "DETERMINATION ISSUED" })).toBe("Add the determination date");
+    expect(next({ caseNumber: "P-100-26152-966538", liveStatus: "IN PROCESS" })).toBe("Wait for PWD");
+  });
   it("starts a new case at the wage request", () => {
     expect(next({})).toBe("File PWD");
     expect(next({ caseNumber: "2026-114" })).toBe("File PWD");

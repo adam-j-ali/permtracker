@@ -35,6 +35,7 @@ import {
 import { getUrgencyLevelExtended, type UrgencyLevelExtended } from "@/lib/status/urgency";
 import type { AdditionalRecruitmentMethod } from "@/lib/shared/types";
 import { afterVisa } from "@/lib/afterVisa";
+import { canonicalStatus } from "@/lib/caseStatusVocabulary";
 import { readerToday } from "@/lib/readerToday";
 import { daysBetween, easternDay } from "@/lib/time";
 
@@ -83,6 +84,8 @@ export interface NextUpCaseData extends GreenCardFields {
   caseNumber?: string | null;
   eta9089CaseNumber?: string | null;
   pwdCaseNumber?: string | null;
+  // DOL's own status for the case's number, as our check last read it: a decision it shows may have no day typed yet
+  liveStatus?: string | null;
   // RFI/RFE
   rfiEntries?: Array<{
     id?: string;
@@ -116,7 +119,8 @@ export type NextActionName =
   | "Pay the NVC fees" | "Submit DS-260" | "Wait for documentarily complete" | "Wait for the interview" | "Pay the immigrant fee and enter the US" | "Wait for the card"
   | "Case complete" | "Respond to RFI" | "Respond to RFE"
   | "Answer the audit" | "Respond to denial" | "Wait for reconsideration" | "Request BALCA review"
-  | "Wait for BALCA decision";
+  | "Wait for BALCA decision"
+  | "Add the determination date" | "Add the certification date" | "Add the denial date";
 
 export interface NextAction {
   action: NextActionName;
@@ -326,9 +330,17 @@ function answerTheAudit(due: string): NextAction {
   };
 }
 
+/** DOL's record already shows the decision and the case has no day for it: the day starts the next clock, so it's asked for. */
+function addTheDay(action: NextActionName, description: string): NextAction {
+  return { action, description, icon: createElement(AlertTriangle, { className: "h-5 w-5" }), urgency: "soon" };
+}
+
 /** The next step of a case whose ETA 9089 isn't filed: the wage request, the recruitment, the 30 days, then the filing. */
 function beforeTheEta9089(caseData: NextUpCaseData, pwdFiled: boolean): NextAction {
   // 1. PWD
+  if (!caseData.pwdDeterminationDate && canonicalStatus(caseData.liveStatus ?? "") === "DETERMINATION ISSUED") {
+    return addTheDay("Add the determination date", "DOL's record shows the wage determination issued. Its date starts the recruitment and filing dates");
+  }
   if (!pwdFiled && !caseData.pwdDeterminationDate) {
     return {
       action: "File PWD",
@@ -580,6 +592,13 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
   if (audit && !petitionMade) return answerTheAudit(audit.due);
 
   if (!caseData.eta9089CertificationDate && !petitionMade) {
+    const live = canonicalStatus(caseData.liveStatus ?? "");
+    if (live.startsWith("CERTIFIED")) {
+      return addTheDay("Add the certification date", "DOL's record shows this case certified. The date on the certification sets the last day to file the I-140");
+    }
+    if (live === "DENIED") {
+      return addTheDay("Add the denial date", "DOL's record shows this case denied. The date on the letter sets the last day to ask for a review");
+    }
     return {
       action: "Wait for certification",
       description: "Awaiting DOL certification decision",
