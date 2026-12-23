@@ -287,9 +287,9 @@ export default function Header(): React.ReactElement {
         />
       )}
 
-      {/* The phone's menu: one sheet */}
+      {/* The phone's menu: one sheet, and from md a narrow panel at the right edge, as the public menu is. */}
       {isMobileMenuOpen && (
-        <div id="app-mobile-menu" className="absolute inset-x-0 top-full z-50 border-b border-border bg-background px-4 pb-6 lg:hidden">
+        <div id="app-mobile-menu" className="absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-4rem-2px)] overflow-y-auto overscroll-contain border-b-2 border-black bg-background px-4 pb-6 md:left-auto md:right-[calc(1rem_+_env(safe-area-inset-right,0px))] md:w-[26rem] md:border-x-2 lg:hidden">
           <nav aria-label="Menu" className="divide-y divide-border">
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
