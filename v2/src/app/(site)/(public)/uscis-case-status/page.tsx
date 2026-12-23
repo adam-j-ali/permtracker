@@ -409,7 +409,10 @@ export default async function UscisCaseStatusPage({
         </Fold>
       </FoldList>
 
-      <TimelinePictureLink className="mt-14" />
+      <TimelinePictureLink className="mt-14" />{" "}
+      <p className="mt-6 text-base">
+        Choosing an app to follow a receipt? <Link href="/compare/uscis-apps" className={link}>See the USCIS case tracker apps compared</Link>.
+      </p>
 
       <section className="mt-14">
         <h2 className="font-heading text-2xl font-bold">FAQs</h2>{" "}

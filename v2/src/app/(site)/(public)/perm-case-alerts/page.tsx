@@ -253,6 +253,13 @@ export default function Page() {
           <DigestSignupForm source="alerts-page" />
         </div>
       </PageSection>{" "}
+      <p className="mt-14 text-base">
+        Weighing alerts from more than one tracker?{" "}
+        <Link href="/compare" className="link">
+          See the PERM trackers compared
+        </Link>
+        .
+      </p>{" "}
       <section className="mt-14">
         <h2 className="font-heading text-2xl font-bold">FAQs</h2>
         <FaqList items={FAQS} openFirst={false} />
