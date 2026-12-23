@@ -34,6 +34,7 @@ const getFormDecisions = vi.fn(async (_form: string) => ({}) as unknown);
 const getTwoWeeks = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/uscisDecisions", () => ({ getMonthSoFar: () => getMonthSoFar(), getFormDecisions: (f: string) => getFormDecisions(f), getTwoWeeks: () => getTwoWeeks() }));
 const getUscisMonthly = vi.fn(async () => null as unknown);
+vi.mock("@/lib/db/visaIssuances", () => ({ issuedByPauseGroup: async () => [{ month: "2026-02", eb75: 3, all75: 20, ebOther: 90, allOther: 400 }] }));
 vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly: () => getUscisMonthly() }));
 vi.mock("@/lib/db/uscisI140", () => ({ getI140Snapshot: (...a: unknown[]) => getI140Snapshot(...a) }));
 const getI140Trends = vi.fn();
@@ -835,6 +836,8 @@ describe("the consulates", () => {
     const r = await readConsulates();
     fits("listConsulates", r);
     expect(r.ok && r.data.refusalsWorldwide).toMatchObject({ fiscalYear: 2025, scope: "worldwide", immigrantVisaFindings: 10, grounds: [expect.objectContaining({ code: "221(g)", immigrantFound: 7, nonimmigrantFound: null })] });
+    expect(r.ok && r.data.seventyFiveCountries).toMatchObject({ months: [{ month: "2026-02", issued: 20, employment: 3, everyoneElseIssued: 400, everyoneElseEmployment: 90 }] });
+    expect(r.ok && r.data.entryProclamation).toMatchObject({ countries: expect.arrayContaining([expect.objectContaining({ code: "AF", listed: "full" })]) });
     expect(r.ok && r.data.posts).toEqual([
       expect.objectContaining({
         slug: "mumbai",

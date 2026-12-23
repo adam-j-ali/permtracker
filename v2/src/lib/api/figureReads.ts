@@ -26,7 +26,10 @@ import { refusalSummary, refusalsYear } from "@/lib/db/visaRefusals";
 import { getVisaHolds } from "@/lib/db/visaHolds";
 import { getVisaWaits } from "@/lib/db/visaWaits";
 import { postNiv } from "@/lib/db/nivIssuances";
-import { CONSULAR_PAUSE, pauseActive, type ConsularPause } from "@/lib/consular/facts";
+import { CONSULAR_PAUSE, pauseActive, SEVENTY_FIVE, SEVENTY_FIVE_KEYS, type ConsularPause } from "@/lib/consular/facts";
+import { PAUSE_CHART_FROM } from "@/lib/consular/seventyFive";
+import { issuedByPauseGroup } from "@/lib/db/visaIssuances";
+import { TRAVEL_BAN, TRAVEL_BAN_COUNTRIES } from "@/lib/travelBan";
 import { k1Months } from "@/lib/consular/niv";
 import { holdsAt, type HoldFigures, type VisaHolds } from "@/lib/visaHolds";
 import { nextInterviewsAt } from "@/lib/visaWaits";
@@ -1169,6 +1172,28 @@ const holdFigures = (f: HoldFigures) => ({
 const holdsOut = (h: VisaHolds | null, f: HoldFigures | null) =>
   h && f ? { basis: "self-reported" as const, asOf: h.asOf, since: h.since, ...holdFigures(f), url: `${SITE_URL}/221g-administrative-processing` } : null;
 
+/** The countries whose nationals the entry proclamation restricts, as the case page and the guide read them. */
+const entryProclamationOut = () => ({
+  name: TRAVEL_BAN.name,
+  citation: TRAVEL_BAN.citation,
+  effective: TRAVEL_BAN.effective,
+  checkedOn: TRAVEL_BAN.checked,
+  source: TRAVEL_BAN.url,
+  countries: TRAVEL_BAN_COUNTRIES.map((c) => ({ code: c.code, name: c.name, listed: c.scope, section: c.section })),
+});
+
+/** Immigrant visas issued each month to nationals of the 75 countries State refused from January 2026, beside everyone else. */
+async function seventyFiveOut() {
+  const months = await issuedByPauseGroup(SEVENTY_FIVE_KEYS, PAUSE_CHART_FROM);
+  if (months.length === 0) return null;
+  return {
+    refusedFrom: SEVENTY_FIVE.effective,
+    courtEndedOn: SEVENTY_FIVE.vacated,
+    months: months.map((m) => ({ month: m.month, issued: m.all75, employment: m.eb75, everyoneElseIssued: m.allOther, everyoneElseEmployment: m.ebOther })),
+    url: `${SITE_URL}/visa-issuances`,
+  };
+}
+
 /** Refusals by ground, worldwide, for the newest year State's table holds; null before the first load. */
 async function worldwideRefusals() {
   const summary = await refusalSummary();
@@ -1226,15 +1251,16 @@ export async function readConsulates(): Promise<ReadResult<Record<string, unknow
     const index = await getConsularIndex();
     if (!index.posts.length) return notLoaded("State's consulate figures");
     const { unreadable, soft } = partsReader("readConsulates");
-    const [refusalsWorldwide, work, holds, nvc] = await Promise.all([
+    const [refusalsWorldwide, seventyFive, work, holds, nvc] = await Promise.all([
       soft("refusalsWorldwide", worldwideRefusals()),
+      soft("seventyFiveCountries", seventyFiveOut()),
       soft("workVisaPosts", getWorkPosts()),
       soft("administrativeProcessing", getVisaHolds()),
       soft("nationalVisaCenter", doc<{ readings?: NvcReading[] }>("nvc_timeframes")),
     ]);
     return {
       ok: true,
-      data: { interviewPause: pauseOut(), refusalsWorldwide, unreadable, asOf: index.asOf, issuedFrom: index.issuedFrom, issuedTo: index.issuedTo, posts: index.posts.map((p) => postOut(p, index.asOf)),
+      data: { interviewPause: pauseOut(), entryProclamation: entryProclamationOut(), refusalsWorldwide, seventyFiveCountries: seventyFive, unreadable, asOf: index.asOf, issuedFrom: index.issuedFrom, issuedTo: index.issuedTo, posts: index.posts.map((p) => postOut(p, index.asOf)),
         workVisaPosts: work?.map((p) => ({ slug: p.slug, name: p.name, url: `${SITE_URL}/consular-posts/${p.slug}` })) ?? null,
         administrativeProcessing: holdsOut(holds, holds),
         nationalVisaCenter: nvcOut(nvc?.readings?.[0]) },

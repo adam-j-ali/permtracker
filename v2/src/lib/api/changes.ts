@@ -11,6 +11,11 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.19.0",
+    date: "2026-12-23",
+    changes: ["/consulates gains entryProclamation, the countries whose nationals the entry proclamation restricts and the day the list was checked, and seventyFiveCountries, the immigrant visas issued each month to nationals of the 75 countries State refused from January 2026, beside everyone else."],
+  },
+  {
     version: "1.18.0",
     date: "2026-12-23",
     changes: ["/wages/levels gains h1bLottery: how many times each wage level is entered in the H-1B cap lottery, and DHS's estimated chance of selection at it. Assistants have the same."],

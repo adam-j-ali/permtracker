@@ -24,7 +24,7 @@ import { FigurePlate } from "@/components/tools/FigurePlate";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { SEVENTY_FIVE, SEVENTY_FIVE_KEYS } from "@/lib/consular/facts";
-import { changeTrend, changeWords, yearOnYear } from "@/lib/consular/seventyFive";
+import { changeTrend, changeWords, PAUSE_CHART_FROM, yearOnYear } from "@/lib/consular/seventyFive";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -63,8 +63,6 @@ export const metadata: Metadata = withSocialCard(
 );
 
 const SPARK_MONTHS = 36;
-/** The 75-country chart starts a year before the pause, so a month of it has its year-earlier month. */
-const PAUSE_CHART_FROM = "2024-10";
 
 /** One category's months as small bars in green (visas issued), the newest in the stronger green. */
 function Spark({ label, points, max }: { label: string; points: { month: string; n: number }[]; max: number }) {

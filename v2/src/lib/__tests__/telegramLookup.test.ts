@@ -248,7 +248,7 @@ describe("a consulate's answer", () => {
 
   it("names a post State says isn't holding interviews, and where it sends them", () => {
     const a = consulateAnswer(POSTS[5]!, INDEX, PAUSED);
-    expect(a.lines.at(-1)).toBe("The US embassy or consulate in Kabul isn't holding immigrant visa interviews now. State sends immigrant visa cases from there to Islamabad.");
+    expect(a.lines).toContain("The US embassy or consulate in Kabul isn't holding immigrant visa interviews now. State sends immigrant visa cases from there to Islamabad.");
   });
 
   it("gives the visas issued when State's scheduling table doesn't list the post", () => {
@@ -256,6 +256,16 @@ describe("a consulate's answer", () => {
     expect(a.lines).toEqual([
       "State's scheduling table doesn't list London, so there's no month to show for it yet.",
       "The consulate in London issued 12,000 immigrant visas from October 2025 to September 2026, 3,400 of them employment-based.",
+    ]);
+  });
+});
+
+describe("a consulate in a country the entry proclamation lists", () => {
+  it("adds the line by nationality, and none for one it doesn't list", () => {
+    const line = (slug: string, name: string) => consulateAnswer(post(slug, name, { now: null }), INDEX, RESUMED).lines.filter((l) => l.includes("Proclamation 10998"));
+    expect(line("addis-ababa", "Addis Ababa")).toHaveLength(0);
+    expect(line("rangoon", "Rangoon")).toEqual([
+      "Proclamation 10998 also restricts immigrant visas for Burmese nationals, whichever consulate they apply at, with exceptions. In effect since January 1, 2026.",
     ]);
   });
 });

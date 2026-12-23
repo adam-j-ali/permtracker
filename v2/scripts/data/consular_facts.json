@@ -76,6 +76,12 @@
       "date": "2026-12-11"
     }
   },
+  "entryProclamation": {
+    "_about": "Proclamation 10998's list of countries is src/lib/travelBan.ts, whose checked day equals this one (travelBan.test.ts). To re-read it: the Federal Register's presidential documents since the last check, for one that changes who may enter by nationality.",
+    "status": "in effect",
+    "checked": "2026-12-23",
+    "recheckBy": "2027-01-23"
+  },
   "seventyFive": {
     "label": "The 75-country pause",
     "summary": "From January 21, 2026, consular officers refused immigrant visas to nationals of 75 countries under INA 221(g). Interviews went on; nothing was issued. A federal court struck the policy down on August 21, 2026.",
