@@ -4,7 +4,7 @@ import { CourtContact } from "@/components/courts/CourtContact";
 import { EoirCaseLookup } from "@/components/courts/EoirCaseLookup";
 import Link from "next/link";
 import { format } from "date-fns";
-import { GavelIcon, PencilSimpleIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, GavelIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 
 import { buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import { courtClock, courtClockWords, hearingClockStart } from "@/lib/courtClock";
@@ -102,6 +102,13 @@ export function CourtHearingsCard({ caseData, onEdit }: { caseData: CaseDetailDa
         </p>{" "}
         {courtRef ? <CourtContact address={courtRef.address} phone={courtRef.phone} /> : null}{" "}
         {courtRef ? <CourtFigures court={courtRef} /> : null}{" "}
+        {courtRef ? (
+          <p>
+            <Link href={`${COURTS_PATH}/explore?court=${court}&group_by=outcome`} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
+              How cases at this court ended, by any mix <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+            </Link>
+          </p>
+        ) : null}{" "}
         {clockWords ? (
           <p>
             <span className="font-semibold">{clockWords.headline}</span>{" "}

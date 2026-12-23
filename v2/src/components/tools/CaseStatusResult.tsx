@@ -891,7 +891,7 @@ function Position({
           label="Filed in earlier months"
           icon={<QueueIcon weight="bold" />}
           value={formatInt(wall.ahead)}
-          note="still waiting in DOL's normal queue"
+          note="at least this many are still open ahead of yours"
         />
         <Figure kind="measured"
           label="Filed the same month"
