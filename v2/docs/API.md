@@ -72,6 +72,11 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > `all`, and `countedBy` counts people by the day the step `finished` (the default) or `started`. It reads the build's
 > `days:<basis>:<step>`, which holds publicly listed timelines only.
 >
+> **Figures by place (1.17.0).** `/v1/timelines?view=places&step=i485-ead` answers that step at every office, service
+> center and consulate; `view=places` with `office=`, `center=` (`NSC`, `TSC`) or `consulate=` answers every step there.
+> Each row of `places` has `cases`, `medianDays` and `nineInTenDays`, the days null under five cases. It reads the
+> build's `stepplaces` summary and works nothing out from cases.
+>
 > **USCIS's posted times and filing charts (1.4.0).** `/v1/uscis/processing-times` reads perm_docs
 > `uscis_posted_times` (the newest posting) and, with `office=`, each row's postings since March 2022 from the
 > `uscis_posted_times` table by its key (`getPostedHistory`). `/v1/visa-bulletin/uscis-charts` reads USCIS's chart

@@ -1,4 +1,5 @@
 import "server-only";
+import { packAwaiting, type AwaitingHistory } from "@/lib/awaitingHistory";
 
 import { cache } from "react";
 
@@ -510,6 +511,18 @@ export const getEbAwaitingVisa = cache(async (): Promise<EbAwaitingVisa | null> 
       ? { asOf: String(prevHead.as_of), cells: previous.map(({ country, category, count }) => ({ country, category, count })) }
       : null,
   };
+});
+
+/**
+ * Every count of approved petitions waiting that's held, packed for a reader to compare the newest with any of them:
+ * the counts' days oldest first, each "country|category" key once, and a row of counts per day (null where a cell
+ * wasn't published). The table holds a few dozen rows a count.
+ */
+export const getEbAwaitingHistory = cache(async (): Promise<AwaitingHistory> => {
+  const got = await rows<{ as_of: string; country: string; category: string; count: number | string }>(
+    "SELECT as_of, country, category, count FROM uscis_eb_awaiting_visa ORDER BY as_of",
+  ).catch(beforeFirstLoad([]));
+  return packAwaiting(got.map((r) => ({ asOf: String(r.as_of), country: String(r.country), category: String(r.category), count: Number(r.count) })));
 });
 
 // ---------------------------------------------------------------------------

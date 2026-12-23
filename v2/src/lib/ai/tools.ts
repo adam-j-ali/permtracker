@@ -2259,7 +2259,10 @@ export const ReportedTimelinesInputSchema = z.object({
   basis: z
     .enum(['employment', 'family'])
     .optional()
-    .describe("With office only: family for that office's family-based cases, kept apart from its employment-based ones."),
+    .describe("With office, or with view places: family for family-based cases, kept apart from employment-based ones."),
+  view: z.enum(['places']).optional().describe('places: figures by place. Send one of step, office, center or consulate with it.'),
+  step: z.string().max(30).optional().describe('With view places: a step id, like i485-ead, for that step at every place.'),
+  center: z.string().max(3).optional().describe('With view places: a service center, NSC or TSC (Texas).'),
 });
 export const UscisStepTimesInputSchema = z.object({
   form: z.string().max(12).optional().describe('A USCIS form, like I-485 or I-765. Every form when left out.'),

@@ -91,12 +91,28 @@ const getReportedSummary = vi.fn();
 const getOfficeSummary = vi.fn();
 const getOfficeFamilySummary = vi.fn();
 const getFamilySummary = vi.fn();
+const getStepPlaces = vi.fn(async () => ({
+  today: "2026-12-22",
+  employment: [
+    {
+      id: "i485-ead",
+      label: "I-485 filed to work permit",
+      places: [
+        { kind: "office", code: "SNJ", n: 28, median: 120, p90: 240, windowDays: 183 },
+        { kind: "office", code: "SFV", n: 3, median: null, p90: null, windowDays: null },
+        { kind: "center", code: "TSC", n: 9, median: 60, p90: 90, windowDays: 365 },
+      ],
+    },
+  ],
+  family: [],
+}));
 const getPostSummary = vi.fn();
 vi.mock("@/lib/db/reportedSummary", () => ({
   getReportedSummary: () => getReportedSummary(),
   getOfficeSummary: (...a: unknown[]) => getOfficeSummary(...a),
   getOfficeFamilySummary: (...a: unknown[]) => getOfficeFamilySummary(...a),
   getFamilySummary: () => getFamilySummary(),
+  getStepPlaces: () => getStepPlaces(),
   getPostSummary: (...a: unknown[]) => getPostSummary(...a),
 }));
 const getReportedOverview = vi.fn();
@@ -902,6 +918,24 @@ describe("the timelines people reported", () => {
     expect(await readTimelines({ consulate: "mumbai" })).toMatchObject({ ok: false, status: 404 });
     expect(await readTimelines({ office: "SFV", consulate: "mumbai" })).toMatchObject({ ok: false, status: 400 });
     expect(await readTimelines({ office: "SF" })).toMatchObject({ ok: false, status: 400 });
+  });
+
+  it("gives one step at every place, and every step at one, with no days under five cases", async () => {
+    const step = await readTimelines({ view: "places", step: "i485-ead" });
+    fits("getTimelines", step);
+    expect(step.ok && step.data).toMatchObject({ scope: "places", cases: null });
+    const rows = (step.ok ? step.data.places : []) as Record<string, unknown>[];
+    expect(rows.find((r) => r.code === "SFV")).toMatchObject({ cases: 3, medianDays: null, nineInTenDays: null });
+    const texas = await readTimelines({ view: "places", center: "SSC" });
+    expect(texas.ok && texas.data.places).toMatchObject([{ kind: "center", code: "TSC", medianDays: 60 }]);
+  });
+
+  it("says in words when a step or a place is unknown, and refuses two of them", async () => {
+    expect(await readTimelines({ view: "places", step: "nothing" })).toMatchObject({ ok: false, status: 404, message: expect.stringContaining("nothing") });
+    expect(await readTimelines({ view: "places", office: "ZZZ" })).toMatchObject({ ok: false, status: 404 });
+    expect(await readTimelines({ view: "places", step: "i485-ead", office: "SNJ" })).toMatchObject({ ok: false, status: 400 });
+    expect(await readTimelines({ view: "places" })).toMatchObject({ ok: false, status: 400 });
+    expect(await readTimelines({ center: "NSC" })).toMatchObject({ ok: false, status: 400 });
   });
 
   it("still answers when the merged list can't be read, and says so", async () => {

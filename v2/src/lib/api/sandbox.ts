@@ -629,6 +629,24 @@ const SAMPLE_HOLDS = {
   url: `${SITE}/221g-administrative-processing`,
 };
 
+const SAMPLE_PLACES = {
+  scope: "places",
+  place: null,
+  basis: "employment",
+  asOf: AS_OF,
+  cases: null,
+  steps: [],
+  places: [
+    { step: "i485-ead", label: "I-485 filed to work permit", kind: "office", code: "SNJ", name: "San Jose, California", url: null, cases: 28, windowDays: 183, medianDays: 120, nineInTenDays: 240 },
+    { step: "i485-ead", label: "I-485 filed to work permit", kind: "office", code: "FRE", name: "Fresno, California", url: null, cases: 3, windowDays: null, medianDays: null, nineInTenDays: null },
+  ],
+  lastWeek: null,
+  waiting: null,
+  i140: null,
+  overview: null,
+  unreadable: [],
+};
+
 const SAMPLE_TIMELINES = {
   scope: "all",
   place: null,
@@ -794,6 +812,7 @@ export function sandboxAnswer(url: URL, params: Record<string, string>): ReadRes
   if (head === "visa-bulletin" && second === "uscis-charts") return { ok: true, data: SAMPLE_FILING_CHARTS, meta: meta("/visa-bulletin", null) };
   if (head === "visa-bulletin") return { ok: true, data: SAMPLE_BULLETIN, meta: meta("/visa-bulletin/2026-10", "2026-10-01") };
   if (head === "estimate") return { ok: true, data: SAMPLE_ESTIMATE, meta: meta("/tools/perm-timeline-calculator") };
+  if (head === "timelines" && url.searchParams.get("view") === "places") return { ok: true, data: SAMPLE_PLACES, meta: meta("/green-card-timelines") };
   const figures = sandboxFigures(head, second, params);
   if (figures) return head === "uscis" && second === "rfe-rates" ? withPeriod(figures, url, { visas: [{ visa: "h1b", label: "H-1B", monthsHeld: 3, ...SAMPLE_RFE_COUNTS }] }) : figures;
   const kind = head ? KIND_BY_SEGMENT[head] : undefined;
