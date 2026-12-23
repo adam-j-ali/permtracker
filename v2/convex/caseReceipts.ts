@@ -256,22 +256,38 @@ export async function startReceiptAlert(
         message: `Your address already watches ${MAX_RECEIPTS_ON_SAVED_CASES} receipts, the most one account can. Stop one to watch this.`,
       };
     }
-    // The receipt's row first: a full beta writes nothing, the way a confirm click on a full beta does.
-    const held = await addWatcher(ctx, receipt);
-    if (!held) {
+    if (!(await turnOnWatch(ctx, email, receipt, source, existing))) {
       return {
         state: existing ? "pending" : "off",
         message: "We're watching as many receipts as we can right now. Try again in a few days, when we've made room.",
       };
     }
-    const now = Date.now();
-    // The status the receipt shows now, when the checker has read it, is the baseline: the first email is a change.
-    const confirmed = { confirmedAt: now, confirmationOwed: undefined, lastAlertedStatus: held.status, alertDue: undefined };
-    if (existing) await ctx.db.patch(existing._id, confirmed);
-    else await ctx.db.insert("uscisWatches", { email, receipt, createdAt: now, source, ...confirmed });
     await recordConsentAtConfirm(ctx, email);
     return { state: "on", message: `We'll email ${email} when USCIS changes the status of ${receipt}.` };
   }
+}
+
+/**
+ * Start one receipt's alert at an address already proved, with no confirmation email: `existing` is its sign-up still
+ * waiting for one, if any. False when the receipt is new and the site watches as many as it can, and then nothing is
+ * written. The caller has checked the address's limits and records its consent.
+ */
+export async function turnOnWatch(
+  ctx: MutationCtx,
+  email: string,
+  receipt: string,
+  source: string,
+  existing: Doc<"uscisWatches"> | null,
+): Promise<boolean> {
+  // The receipt's row first: a full beta writes nothing, the way a confirm click on a full beta does.
+  const held = await addWatcher(ctx, receipt);
+  if (!held) return false;
+  const now = Date.now();
+  // The status the receipt shows now, when the checker has read it, is the baseline: the first email is a change.
+  const confirmed = { confirmedAt: now, confirmationOwed: undefined, lastAlertedStatus: held.status, alertDue: undefined };
+  if (existing) await ctx.db.patch(existing._id, confirmed);
+  else await ctx.db.insert("uscisWatches", { email, receipt, createdAt: now, source, ...confirmed });
+  return true;
 }
 
 /** Stop the account's own alert for one receipt, confirmed or still waiting for its confirmation. */

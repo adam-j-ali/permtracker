@@ -14,7 +14,9 @@ import { signupVerdict, type SignupMethods } from "./signupMethods";
 import { channelOf } from "./alertRoutes";
 import type { KeyCounts } from "./apiKeyStats";
 import { audienceLine, type AudienceCounts } from "./audience";
+import { formatInt } from "./format";
 import { SITE_URL } from "./links";
+import { WATCHED_RECEIPTS_CAP, WATCHED_RECEIPTS_LOOK } from "./uscisWatch";
 import { emailDailyLimit } from "./emailAllowance";
 import { MS_PER_DAY, checkedLabel } from "./time";
 import { MONTH_ABBR } from "./months";
@@ -283,6 +285,10 @@ export function feedSection(f: Facts, now: number): ReportSection | null {
   if (feeds.blockDayAt !== null) {
     lines.push(`Receipt block counts last posted ${checkedLabel(feeds.blockDayAt)}`);
     if (now - feeds.blockDayAt > BLOCK_FEED_STALE_MS) stale.push(`block counts ${hours(now - feeds.blockDayAt)} old`);
+  }
+  // Said whether or not the checker has posted: the cap refuses new follows either way.
+  if (feeds.receiptsWatched > WATCHED_RECEIPTS_LOOK) {
+    stale.push(`${formatInt(feeds.receiptsWatched)} receipts watched, of the ${formatInt(WATCHED_RECEIPTS_CAP)} the site can hold: raise the cap before it fills`);
   }
   if (feeds.receiptResultsAt !== null) {
     lines.push(

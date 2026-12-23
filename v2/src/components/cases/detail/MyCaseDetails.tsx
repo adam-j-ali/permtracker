@@ -98,6 +98,7 @@ import { useAsylumCourtClockOpen } from "@/hooks/useAsylumCourtClockOpen";
 import { buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import { COURT_CARD_STEPS, HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { BASIS_CHOICES } from "@/lib/myCase/choices";
+import { followableOffice, officeRow } from "@convex/lib/postedAlerts";
 import { isCenter, officeByCode, officeHref, officePlace, USCIS_OFFICES } from "@/lib/uscisOffices";
 import { MY_ROAD_STEP, type StepInquiry, waitsToAsk } from "@/lib/caseInquiry";
 import { useCaseInquiries } from "@/hooks/useCaseInquiries";
@@ -1652,6 +1653,8 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
     const office = code ? officeByCode(code) : undefined;
     const pending = step.state === "now" && caseData;
     const denied = Boolean(caseData?.i485DenialDate) && !caseData?.i485ApprovalDate;
+    // USCIS posts one office's time for family-based I-485s alone, so only a family case is offered the follow of it.
+    const follow = pending && caseData.caseBasis === "family" && code && followableOffice(code) ? officeRow("I-485") : undefined;
     if (!pending && !denied && (!href || !office)) return null;
     return (
       <div className="mt-3 space-y-2">
@@ -1671,7 +1674,12 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
           <p className="text-base">
             <Link href={href} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
               <KeepWhole>{`I-485s at ${office.name}: USCIS's own figures`}</KeepWhole> <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
-            </Link>
+            </Link>{" "}
+            {follow ? (
+              <Link href={`${href}${follow.anchor}`} className="link flex min-h-11 w-fit items-center font-semibold">
+                {`Email me when USCIS posts a new time for ${office.name}`}
+              </Link>
+            ) : null}
           </p>
         ) : null}
       </div>
