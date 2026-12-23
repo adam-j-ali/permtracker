@@ -7,7 +7,6 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { PlainCaseNextStep } from "@/components/tools/PlainCaseNextStep";
 import { FinePrint } from "@/components/data/FinePrint";
 import { PageBasics } from "@/components/data/PageBasics";
-import { QueueDayPicker } from "@/components/queue/QueueDayPicker";
 import { CaveatBox, NoteBanner } from "@/components/ui/note";
 import { SourceNote } from "@/components/queue/SourceNote";
 import { OctoberNote, OCTOBER_2025 } from "@/components/queue/OctoberNote";
@@ -52,7 +51,7 @@ import { getNextStart } from "@/lib/db/monthStarts";
 import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
-import { MonthBars } from "@/components/board/MonthBars";
+import { packBars, PackedMonthBars, PackedQueueDayPicker, packToday } from "@/components/board/perm/PackedBoard";
 import { NowStrip, SectionNext } from "@/components/board/perm/BoardParts";
 import { WaitSection } from "@/components/board/perm/WaitSection";
 import { DailyUpdateView } from "@/components/updates/DailyUpdateView";
@@ -409,7 +408,7 @@ export async function PermBoard({
               PERM cases by the month they were filed: decided, and still waiting.
             </p>{" "}
             <div className="mt-6">
-              <MonthBars bars={bars} />
+              <PackedMonthBars packed={packBars(bars)} />
             </div>
           </section>,
           )}{" "}
@@ -473,9 +472,9 @@ export async function PermBoard({
             </p>{" "}
 
             <div data-embed="perm-queue" className="mt-6">
-              <QueueDayPicker
+              <PackedQueueDayPicker
                 days={pastDays}
-                today={{
+                today={packToday({
                   // Two decimals: the wall prints whole percents, and the long fraction travelled with every month.
                   months: census.months.map((m) => (m.decidedPct === null ? m : { ...m, decidedPct: Math.round(m.decidedPct * 100) / 100 })),
                   // Today's wall marks the month our daily check sees, as the lead says; a past day keeps DOL's table then.
@@ -484,7 +483,7 @@ export async function PermBoard({
                   frontMonth: front?.month ?? null,
                   anomalies,
                   noteAnchors: { [OCTOBER_2025.month]: OCTOBER_2025.anchorId },
-                }}
+                })}
               />
             </div>{" "}
 

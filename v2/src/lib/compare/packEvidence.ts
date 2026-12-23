@@ -29,5 +29,22 @@ export function packRival(t: Tracker): PackedRival {
   };
 }
 
+/** The packed trackers with each page's address written once, in `urls`, and named by number in the cells. */
+export function shareUrls(packed: readonly PackedRival[]): { rivals: PackedRival[]; urls: string[] } {
+  const urls: string[] = [];
+  const at = new Map<string, number>();
+  const numbered = (url: string): number => {
+    const known = at.get(url);
+    if (known !== undefined) return known;
+    at.set(url, urls.length);
+    return urls.push(url) - 1;
+  };
+  const rivals = packed.map((t) => ({
+    ...t,
+    cells: t.cells.map((c) => (typeof c[3] === "string" ? (c.map((v, i) => (i === 3 ? numbered(v as string) : v)) as PackedCell) : c)),
+  }));
+  return { rivals, urls };
+}
+
 /** The row labels the cells line up with. */
 export const ROW_LABELS: readonly string[] = ROWS.map((r) => r.label);
