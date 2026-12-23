@@ -43,8 +43,9 @@ interface RequestKindCopy {
 
 /**
  * What differs between the two kinds of request. An RFI comes from DOL during
- * ETA 9089 review and is due a strict 30 days after it arrives, so its due
- * date is calculated and locked. An RFE comes from USCIS during I-140 review
+ * ETA 9089 review. Its due date is calculated as 30 days after it arrives and
+ * locked; 20 CFR 656.20(d) names no number of days, so the hint says the
+ * letter's own day comes first. An RFE comes from USCIS during I-140 review
  * and is due when its notice says (typically 30 to 90 days, standard 87), so
  * the user enters the due date.
  */
@@ -56,7 +57,7 @@ export const REQUEST_KINDS: Record<RequestKind, RequestKindCopy> = {
     agency: "DOL",
     priorFiling: "ETA 9089",
     titlePlaceholder: "e.g., Clarification on job duties",
-    dueHint: "Strict 30 days from received (auto-calculated, not editable)",
+    dueHint: "Worked out as 30 days from the day you received it. If DOL's letter names an earlier day, go by the letter.",
     calculateDueDate: calculateRFIDueDate,
   },
   rfe: {

@@ -177,7 +177,7 @@ export function FormHelpPanel() {
               <li><strong className="text-foreground">Job order end</strong>: Start date + 30 calendar days</li>{" "}
               <li><strong className="text-foreground">NOF end</strong>: Start date + 10 business days (skips weekends & federal holidays)</li>{" "}
               <li><strong className="text-foreground">ETA 9089 expiration</strong>: Certification date + 179 days (the date DOL prints)</li>{" "}
-              <li><strong className="text-foreground">RFI due date</strong>: Received date + 30 days (strict)</li>
+              <li><strong className="text-foreground">RFI due date</strong>: Received date + 30 days. If DOL&apos;s letter names an earlier day, go by the letter</li>
             </ul>
             <Example>Auto-calculated fields update instantly. You can manually override them if the auto value isn&rsquo;t right for your case.</Example>
           </section>

@@ -145,9 +145,9 @@ describe("RFIEntry", () => {
       expect(dueInput).toBeDisabled();
     });
 
-    it("shows hint that due date is strict +30 days", () => {
+    it("says the day is worked out as 30 days, and that an earlier day in DOL's letter comes first", () => {
       renderRFIEntry({});
-      expect(screen.getByText(/strict 30 days/i)).toBeInTheDocument();
+      expect(screen.getByText(/worked out as 30 days.*names an earlier day, go by the letter/i)).toBeInTheDocument();
     });
 
     it("displays auto-calculated due date value", () => {
