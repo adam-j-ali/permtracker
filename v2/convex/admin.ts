@@ -739,17 +739,30 @@ export const deleteUserAdmin = mutation({
   },
 });
 
+/** Profiles one transaction of the orphan sweep reads. */
+const ORPHAN_PAGE = 200;
+
 /**
  * Delete orphaned userProfiles whose userId points to a deleted user.
- * Safety net for incomplete deletion flows.
+ * Safety net for incomplete deletion flows. Reads a page at a time and
+ * schedules the next one itself, with the counts so far.
  */
 export const cleanupOrphanedProfiles = internalMutation({
-  args: {},
-  handler: async (ctx) => {
-    const profiles = await ctx.db.query("userProfiles").collect();
-    let deleted = 0;
+  args: {
+    cursor: v.optional(v.string()),
+    deleted: v.optional(v.number()),
+    totalChecked: v.optional(v.number()),
+    /** Smaller in tests. */
+    pageSize: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const page = await ctx.db
+      .query("userProfiles")
+      .paginate({ numItems: args.pageSize ?? ORPHAN_PAGE, cursor: args.cursor ?? null });
+    let deleted = args.deleted ?? 0;
+    const totalChecked = (args.totalChecked ?? 0) + page.page.length;
 
-    for (const profile of profiles) {
+    for (const profile of page.page) {
       const user = await ctx.db.get(profile.userId);
       if (!user) {
         await ctx.db.delete(profile._id);
@@ -758,7 +771,15 @@ export const cleanupOrphanedProfiles = internalMutation({
       }
     }
 
-    return { deleted, totalChecked: profiles.length };
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(0, internal.admin.cleanupOrphanedProfiles, {
+        ...args,
+        cursor: page.continueCursor,
+        deleted,
+        totalChecked,
+      });
+    }
+    return { deleted, totalChecked };
   },
 });
 

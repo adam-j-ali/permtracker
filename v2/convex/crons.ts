@@ -222,7 +222,8 @@ crons.hourly(
 crons.daily(
   "orphaned-profile-cleanup",
   { hourUTC: 3, minuteUTC: 30 },
-  internal.admin.cleanupOrphanedProfiles
+  internal.admin.cleanupOrphanedProfiles,
+  {}
 );
 
 // ============================================================================
@@ -237,7 +238,8 @@ crons.daily(
 crons.daily(
   "reengagement-check",
   { hourUTC: 16, minuteUTC: 0 },
-  internal.reengagement.runReengagementCheck
+  internal.reengagement.runReengagementCheck,
+  {}
 );
 
 // ============================================================================

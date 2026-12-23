@@ -11,8 +11,7 @@ weakness that isn't fixed goes through [`SECURITY.md`](../../SECURITY.md), never
 | TD-02 | Module concatenation is off in browser bundles | Medium | Waiting on upstream |
 | TD-03 | React Compiler is off | Low | Waiting on upstream |
 | TD-04 | Three unused fields stay in `userProfiles` | Low | Small |
-| PERF-01 | 94 `.collect()` calls in 26 Convex files | Medium | Medium |
-| PERF-02 | Two functions read every profile at once | Medium | Small |
+| PERF-01 | About 90 `.collect()` calls in Convex | Medium | Medium |
 | PERF-03 | `public/` is 107 MB in git | Low | Medium |
 | FRAG-01 | Very large files | Medium | Medium |
 | FRAG-02 | One rule written in TypeScript and Python | Medium | Ongoing |
@@ -41,11 +40,10 @@ It's commented out in `next.config.ts` with the reason and the upstream issue. M
 `adminNotifyNewUser`, `adminNotifyFirstCase` and `adminNotifyAnyCase` in `convex/schema.ts` are read by nothing. One old
 profile still carries values. Clear them, then drop the fields.
 
-### PERF-01 and PERF-02: reads with no limit
+### PERF-01: reads with no limit
 
-Many of the 94 `.collect()` calls sit behind a narrow index and are fine. The ones to change first read the whole
-`userProfiles` table: `convex/admin.ts` and `convex/reengagement.ts`. They grow with every account. Five reads also stop
-at exactly 1,000 rows (`blockRequests.ts`, `countDefaultFix.ts`, `webhookDelivery.ts`, `webhooks.ts`), so check
+Most of the roughly 90 `.collect()` calls sit behind a narrow index and are fine. A read of a whole table goes a page at a time
+(`candidatePage` in `convex/reengagement.ts`). Five reads stop at exactly 1,000 rows (`blockRequests.ts`, `countDefaultFix.ts`, `webhookDelivery.ts`, `webhooks.ts`), so check
 what each does when there are more. Lists of a person's cases already go through `readUserCases`, which reports a cut.
 
 ### PERF-03: images in git
