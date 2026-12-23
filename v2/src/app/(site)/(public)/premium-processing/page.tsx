@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
+import { SectionNext } from "@/components/board/perm/BoardParts";
 import { PageSection } from "@/components/data/PageSection";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
@@ -98,6 +99,7 @@ export default async function PremiumProcessingPage() {
           )}
         </p>
       </header>{" "}
+      <SectionNext label="Follow by email" steps={[{ href: "/uscis-case-status", label: "Email me when my receipt's status changes" }]} />{" "}
       <ul aria-label="Premium processing by form" className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {PREMIUM_ROWS.map((r) => ({ r, measured: measuredOf(r) })).map(({ r, measured }) => (
           <li key={r.key} className="object flex min-w-0 flex-col p-5">
