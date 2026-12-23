@@ -8,15 +8,18 @@
  *   typedReceipt.ts), its own last status too, from POST /api/extension/receipt, which the site charges against the
  *   account's daily share; otherwise that status is on the receipt page;
  * - an employer: GET /v1/lookup/employer, the job-posting panel's lookup, cached for six hours (lookup.ts);
- * - a bulletin line: GET /api/extension/bulletin.
+ * - a bulletin line: GET /api/extension/bulletin;
+ * - an immigration court, named with those words: GET /api/extension/court.
  */
 import {
   blockView,
   bulletinView,
   caseView,
+  courtView,
   parseBlock,
   parseBulletin,
   parseCase,
+  parseCourt,
   parseTypedReceipt,
   receiptView,
   typedReceiptView,
@@ -101,6 +104,10 @@ export function createLookups(deps: {
       }
       case "receipt":
         return receipt(routed);
+      case "court": {
+        const r = await getJson(deps.fetch, `/api/extension/court?${new URLSearchParams({ name: routed.name })}`, parseCourt, opts);
+        return r.ok ? { ok: true, view: courtView(r.data, r.meta), blocks: r.view ?? null } : { ok: false, message: r.message };
+      }
       case "employer": {
         const r = await employer(routed.name);
         return r.ok ? { ok: true, view: fromPanel(panelFor({ kind: "answer", answer: r.answer })), blocks: r.view ?? null } : { ok: false, message: r.message };

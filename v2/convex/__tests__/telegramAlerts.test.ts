@@ -672,7 +672,7 @@ describe("setting the bot up", () => {
       "daily",
       "office",
       "nvc",
-      "consulate", "wages", "premium", "approvals",
+      "consulate", "wages", "premium", "approvals", "court",
       "list",
       "help",
       "stop",

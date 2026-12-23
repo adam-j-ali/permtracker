@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const reads = vi.hoisted(() => ({
   getConsularIndex: vi.fn(),
+  getEoirCourts: vi.fn(),
   doc: vi.fn(),
   getOfficeSummary: vi.fn(),
   getI485OfficeQuarters: vi.fn(),
@@ -10,6 +11,7 @@ const reads = vi.hoisted(() => ({
   getUscisPosted: vi.fn(),
 }));
 vi.mock("@/lib/db/consularPosts", () => ({ getConsularIndex: reads.getConsularIndex, getWorkPosts: vi.fn(async () => [{ key: "hyderabad", slug: "hyderabad", name: "Hyderabad" }]) }));
+vi.mock("@/lib/db/eoirCourts", () => ({ getEoirCourts: reads.getEoirCourts }));
 vi.mock("@/lib/db/visaHolds", () => ({ getVisaHolds: async () => null }));
 vi.mock("@/lib/db/visaWaits", () => ({
   getVisaWaits: async () => ({
@@ -127,6 +129,11 @@ describe("POST /api/telegram-lookup", () => {
     expect((await call({ kind: "office", q: "Hartford" })).status).toBe(503);
     reads.doc.mockRejectedValue(new Error("sqld down"));
     expect((await call({ kind: "nvc" })).status).toBe(503);
+  });
+
+  it("answers 503, never no such court, when the court figures can't be read", async () => {
+    reads.getEoirCourts.mockResolvedValue(null);
+    expect((await call({ kind: "court", q: "Miami" })).status).toBe(503);
   });
 
   it("does without people's reports when they can't be read", async () => {

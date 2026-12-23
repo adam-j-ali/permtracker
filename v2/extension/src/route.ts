@@ -7,6 +7,7 @@
  * - a USCIS receipt: `normaliseReceipt` and `decodeReceipt`, the receipt lookup's own; a half-typed or mistyped one
  *   gets the lookup box's own sentence (`describeTypedReceipt`), an A-number its own;
  * - a receipt block, online or paper: `blockFromInput`, the block pages' rule;
+ * - words with "immigration court" in them ("Miami immigration court"): that court's figures;
  * - anything else of 2 to 120 characters: an employer's name, for the employer lookup.
  */
 import { normaliseRecordCaseNumber, type FlagProgram } from "../../src/lib/flagCaseNumber";
@@ -18,6 +19,7 @@ export type Routed =
   | { kind: "case"; number: string; program: FlagProgram }
   | { kind: "receipt"; receipt: string; decoded: DecodedReceipt; block: string | null }
   | { kind: "block"; block: string }
+  | { kind: "court"; name: string }
   | { kind: "employer"; name: string }
   | { kind: "invalid"; message: string };
 
@@ -42,6 +44,12 @@ export function routeQuery(input: string): Routed {
   }
   if (/^[A-Z]{1,4}-\d/i.test(text)) {
     return { kind: "invalid", message: "That isn't the shape of a DOL case number. PERM numbers look like G-100-26045-123456." };
+  }
+  // The place alone goes on, so "immigration court" by itself is told to name one.
+  if (/\bimmigration courts?\b/i.test(text)) {
+    const name = text.replace(/\b(?:the )?immigration courts?\b/gi, " ").replace(/^\s*(?:in|at|of)\s|\s(?:in|at|of)\s*$/gi, " ").replace(/\s+/g, " ").trim();
+    if (!/\p{L}{2}/u.test(name) || name.length > 80) return { kind: "invalid", message: "Name the court's city, such as Miami immigration court." };
+    return { kind: "court", name };
   }
   if (text.length < 2) return { kind: "invalid", message: "Type at least two letters of the employer's name." };
   return { kind: "employer", name: text };

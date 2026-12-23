@@ -119,6 +119,14 @@ export function fiscalYears(f: EoirFigures): string[] {
   return [...new Set([...Object.keys(f.received_by_fy), ...Object.keys(f.completed_by_fy)])].sort();
 }
 
+/** A name that already says what it is ("500 Jefferson Street Immigration Court", "Atlanta Detained Location"). */
+export const COURT_NAMED = /\b(court|location|center|centre)\b/i;
+
+/** The court as its page's heading names it: "Miami, Florida immigration court". */
+export function courtHeading(c: Pick<ShownCourt, "place" | "codeNote">): string {
+  return (COURT_NAMED.test(c.place) ? c.place : `${c.place} immigration court`) + c.codeNote;
+}
+
 export function courtHref(c: Pick<ShownCourt, "slug">): string {
   return `${COURTS_PATH}/${c.slug}`;
 }

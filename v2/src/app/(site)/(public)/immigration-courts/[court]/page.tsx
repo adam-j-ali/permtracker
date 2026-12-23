@@ -30,7 +30,7 @@ import { judgeHref, judgesAt, shownJudges } from "@/lib/eoirJudges";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getEoirHearingLinks } from "@/lib/db/eoirHearingLinks";
 import { courtNames } from "@/lib/db/eoirDecisions";
-import { COURTS_PATH, courtHref, fiscalYears, OUTCOMES, outcomeRows, shownCourts, type ShownCourt } from "@/lib/eoirCourts";
+import { COURTS_PATH, COURT_NAMED, courtHeading as heading, courtHref, fiscalYears, OUTCOMES, outcomeRows, shownCourts, type ShownCourt } from "@/lib/eoirCourts";
 import { firstThatFits } from "@/lib/describe";
 import { hearingCourtsFor } from "@/lib/eoirHearingLinks";
 import { formatInt, formatShare } from "@/lib/format";
@@ -46,13 +46,6 @@ export const revalidate = 86400;
 export async function generateStaticParams() {
   const doc = await getEoirCourts().catch(softFail("immigrationCourts.params", null));
   return doc ? shownCourts(doc).map((c) => ({ court: c.slug })) : [];
-}
-
-/** A name that already says what it is ("500 Jefferson Street Immigration Court", "Atlanta Detained Location"). */
-const NAMED = /\b(court|location|center|centre)\b/i;
-
-function heading(c: ShownCourt): string {
-  return (NAMED.test(c.place) ? c.place : `${c.place} immigration court`) + c.codeNote;
 }
 
 async function findCourt(slug: string): Promise<{ court: ShownCourt; courts: ShownCourt[] } | null> {
@@ -71,7 +64,7 @@ export async function generateMetadata({ params }: { params: Promise<{ court: st
   const note = c.codeNote;
   const t = fitTitle(
     c.place,
-    NAMED.test(c.place)
+    COURT_NAMED.test(c.place)
       ? [(n) => `${n} Backlog and Decisions${note}`, (n) => `${n} Backlog${note}`, (n) => `${n}${note}`]
       : [(n) => `${n} Immigration Court Backlog${note}`, (n) => `${n} Immigration Court${note}`, (n) => `${n}${note}`],
   );

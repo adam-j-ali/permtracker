@@ -58,6 +58,31 @@ vi.mock("@/lib/db/publicData", () => ({
   ],
 }));
 
+vi.mock("@/lib/db/eoirCourts", () => {
+  const figures = {
+    pending: 900,
+    received_by_fy: {},
+    completed_by_fy: { "2026": 300 },
+    median_days: null,
+    outcomes: { removal: 1, protection: 0, relief: 0, voluntary_departure: 0, terminated: 0, other: 0 },
+    in_absentia: null,
+    represented_share: null,
+    asylum: null,
+  };
+  return {
+    getEoirCourts: async () => ({
+      as_of: "2026-12-01",
+      fy: 2026,
+      source: {},
+      national: { ...figures, decisions: 1 },
+      courts: [
+        { ...figures, code: "MIA", name: "MIAMI, FLORIDA", city: "MIAMI", state: "FL" },
+        { ...figures, code: "ORL", name: "ORLANDO, FLORIDA", city: "ORLANDO", state: "FL", pending: 100 },
+      ],
+    }),
+  };
+});
+
 import { resetUsageMemoryForTests } from "@/lib/api/usage";
 import { GET as account, DELETE as signOut } from "../account/route";
 import { POST as alerts } from "../alerts/route";
@@ -65,6 +90,7 @@ import { POST as uscis } from "../uscis/route";
 import { POST as receipt } from "../receipt/route";
 import { GET as caseLookup } from "../case/route";
 import { GET as bulletin } from "../bulletin/route";
+import { GET as court } from "../court/route";
 
 const TOKEN = `pt_ext_${"a".repeat(40)}`;
 const EXT = "chrome-extension://abcdefghijklmnopabcdefghijklmnop";
@@ -215,6 +241,20 @@ describe("the keyless lookups", () => {
     expect(body.data.finalAction).toBe("01FEB13");
     expect(body.meta.url).toBe("https://permtracker.app/visa-bulletin/categories/eb2-india");
     expect((await bulletin(req("https://permtracker.app/api/extension/bulletin?category=EB2&country=brazil"))).status).toBe(400);
+  });
+
+  it("answers an immigration court with its figures and page, and names the courts a state holds", async () => {
+    const ask = (name: string) => court(req(`https://permtracker.app/api/extension/court?name=${encodeURIComponent(name)}`));
+    const res = await ask("Miami");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      data: { name: "Miami, Florida immigration court", rows: [{ label: "Cases waiting", value: "900" }, { value: "300" }] },
+      meta: { asOf: "2026-12-01", url: "https://permtracker.app/immigration-courts/miami-florida" },
+    });
+    const state = await ask("Florida");
+    expect(state.status).toBe(404);
+    expect(((await state.json()) as { error: { message: string } }).error.message).toContain("Miami, Florida; Orlando, Florida");
+    expect((await ask("")).status).toBe(400);
   });
 });
 

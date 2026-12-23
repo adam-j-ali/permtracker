@@ -27,14 +27,18 @@ import type { ReadResult } from "@/lib/api/reads";
 import { lineOf, LINE_COUNTRIES } from "@/lib/bulletinLineHistory";
 import { receiptPageHref } from "@/lib/cases/publicLinks";
 import { SITE_URL } from "@/lib/constants/site";
+import { courtRows, matchCourt, type CourtRow } from "@/lib/courtAnswer";
 import { categoriesIn } from "@/lib/db/bulletin";
+import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getVisaBulletinSeries } from "@/lib/db/publicData";
 import { getReceiptLastStatus, getSampleMonths, type ReceiptLastStatus } from "@/lib/db/uscisSample";
+import { courtHeading, courtHref } from "@/lib/eoirCourts";
 import type { CountryKey } from "@/lib/perm";
 import { softFail } from "@/lib/softRead";
 import { blockFromInput, monthFigures, SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, type SampleMonthsDoc } from "@/lib/uscisSample";
 
 const STATE_SOURCE = "U.S. Department of State, Visa Bulletin";
+const EOIR_SOURCE = "Justice Department, immigration court case data";
 const SAMPLE_SOURCE = "PERM Tracker's sample of USCIS case statuses";
 
 /** Calls a minute one signed-in browser may make: a person opening the popup makes a few. */
@@ -126,6 +130,29 @@ export async function readBulletinLine(category: string, country: string): Promi
       previous: before ? { month: before.month, finalAction: before.finalAction, datesForFiling: before.datesForFiling } : null,
     },
     meta: { source: STATE_SOURCE, asOf: `${newest.month}-01`, url: `${SITE_URL}/visa-bulletin/categories/${lineSlug(cat, where)}` },
+  };
+}
+
+export interface CourtAnswer {
+  name: string;
+  rows: CourtRow[];
+}
+
+/** One immigration court's figures, as its page prints them, or the courts the words could be. */
+export async function readCourt(asked: string): Promise<ReadResult<CourtAnswer>> {
+  const doc = await getEoirCourts();
+  // No document is a failed read (a 500), never "no such court".
+  if (!doc) throw new Error("no immigration court figures could be read");
+  const picked = matchCourt(asked, doc);
+  if ("none" in picked) return { ok: false, status: 404, code: "not_found", message: "No immigration court matches that. Type its city, such as Miami immigration court." };
+  if ("some" in picked) {
+    return { ok: false, status: 404, code: "not_found", message: `That could be ${picked.some.map((c) => c.title).join("; ")}${picked.more > 0 ? `; or ${picked.more} more` : ""}. Type one of them with "immigration court" after it.` };
+  }
+  const c = picked.one;
+  return {
+    ok: true,
+    data: { name: courtHeading(c), rows: courtRows(c, doc) },
+    meta: { source: EOIR_SOURCE, asOf: doc.as_of, url: `${SITE_URL}${courtHref(c)}` },
   };
 }
 
