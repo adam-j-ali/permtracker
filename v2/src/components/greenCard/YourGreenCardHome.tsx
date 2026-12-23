@@ -2,12 +2,14 @@
 
 import { needsStepFigures, stepAt } from "@/lib/caseRoadView";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { createPortal } from "react-dom";
 import { useQuery } from "convex/react";
 
 import { api } from "@convex/_generated/api";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { useAccountNotices } from "@/components/cases/useAccountNotices";
 import { PageUseful } from "@/components/greenCard/PageUseful";
+import { TodayCard } from "@/components/greenCard/TodayCard";
 import { YourGreenCard } from "@/components/greenCard/YourGreenCard";
 import { useHomeFigures } from "@/components/greenCard/HomeFiguresProvider";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
@@ -67,7 +69,16 @@ function trackClick(e: MouseEvent<HTMLElement>) {
   analytics.capture("green_card_link_followed", { section, to });
 }
 
-export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { headingAs?: "h1" | "h2"; mapAbove?: boolean } = {}) {
+export function YourGreenCardHome({
+  headingAs = "h2",
+  mapAbove = false,
+  todaySlot = null,
+}: {
+  headingAs?: "h1" | "h2";
+  mapAbove?: boolean;
+  /** Where the "Today" card goes, at the top of the page that holds this home: what to do then shows there, once. */
+  todaySlot?: HTMLElement | null;
+} = {}) {
   // Today, Eastern, read once when the home mounts: the clock is never read while rendering.
   const [today] = useState(() => easternDay(Date.now()));
   // Green card roads only: a TPS or DACA road (no green card at its end) is drawn on the journey map and its own page.
@@ -153,6 +164,7 @@ export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { head
       headingAs={headingAs}
       mapAbove={mapAbove}
       roadKey={roadKey}
+      todaySlot={todaySlot}
     />
   );
 }
@@ -165,6 +177,7 @@ function Tracked({
   headingAs,
   mapAbove = false,
   roadKey = null,
+  todaySlot = null,
 }: {
   home: GreenCardHomeData | null;
   steps: StepTimesDoc | null;
@@ -172,6 +185,7 @@ function Tracked({
   headingAs: "h1" | "h2";
   mapAbove?: boolean;
   roadKey?: string | null;
+  todaySlot?: HTMLElement | null;
 }) {
   const viewedRef = useRef(false);
   useEffect(() => {
@@ -190,7 +204,15 @@ function Tracked({
   }
   return (
     <section aria-label="Your case" onClickCapture={trackClick}>
-      <YourGreenCard data={home} steps={steps} headingAs={headingAs} onTour={onTour} mapAbove={mapAbove} roadKey={roadKey} />{" "}
+      {todaySlot && home.sample !== true ? createPortal(<TodayCard numbers={home.numbers} doNow={home.doNow} whose={home.whose} />, todaySlot) : null}{" "}
+      <YourGreenCard
+        data={todaySlot && home.sample !== true ? { ...home, doNow: null } : home}
+        steps={steps}
+        headingAs={headingAs}
+        onTour={onTour}
+        mapAbove={mapAbove}
+        roadKey={roadKey}
+      />{" "}
       {home.sample === true ? null : <PageUseful />}
     </section>
   );
