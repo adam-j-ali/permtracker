@@ -48,6 +48,8 @@ const sharedConfig = {
 const ISOLATED_UNIT_FILES = [
   // A search by part of a withheld name, its database client mocked (Dec 23 2026).
   "src/lib/db/__tests__/partialNameWithheld.test.ts",
+  // An employer's newest filings, the statement read through a mocked client (Dec 23 2026).
+  "src/lib/db/__tests__/newestRows.test.ts",
   // The filing charts held by month, their table read through a mocked client (Dec 23 2026).
   "src/lib/__tests__/uscisChartMonths.test.ts",
   // The page guard's rule for a ?code= in an address, its sign-in library mocked (Dec 23 2026).
