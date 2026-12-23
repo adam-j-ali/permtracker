@@ -15,7 +15,7 @@ import { calculateRecruitmentStatus } from "@/lib/recruitment";
 const TODAY = "2026-12-22";
 const PERM_NUMBER = "G-100-26142-123456";
 const WAGE_NUMBER = "P-100-26005-123456";
-const RECEIPT = "IOE0123456789";
+const RECEIPT = "IOE0000000011";
 
 const RECRUITED = {
   pwdFilingDate: "2026-01-05",

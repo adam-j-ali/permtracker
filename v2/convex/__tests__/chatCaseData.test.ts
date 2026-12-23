@@ -829,12 +829,12 @@ describe("queryCases", () => {
       const t = createTestContext();
       const asUser = await createAuthenticatedContext(t, "Test User");
       await asUser.run(async (ctx) => {
-        await ctx.db.insert("cases", { ...createCaseData({ employerName: "Test Company", caseStatus: "i140", progressStatus: "filed" }), i140ReceiptNumber: "IOE0123456789", userId: asUser.userId });
+        await ctx.db.insert("cases", { ...createCaseData({ employerName: "Test Company", caseStatus: "i140", progressStatus: "filed" }), i140ReceiptNumber: "IOE0000000011", userId: asUser.userId });
       });
       for (const fields of [undefined, ["i140FilingDate"]]) {
         const [row] = getCases(await asUser.query(api.chatCaseData.queryCases, fields ? { fields } : {}));
         expect((row as Record<string, unknown>).filedWithoutDay).toContain("I-140");
-        expect(JSON.stringify(row)).not.toContain("IOE0123456789");
+        expect(JSON.stringify(row)).not.toContain("IOE0000000011");
       }
     });
 

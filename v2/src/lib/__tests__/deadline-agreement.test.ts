@@ -160,11 +160,11 @@ const CASES: Record<string, Record<string, unknown>> = {
   }),
   "certified, the I-140 held only by its receipt": saved({
     caseStatus: "i140", eta9089FilingDate: "2024-03-01", eta9089CertificationDate: "2024-06-01",
-    eta9089ExpirationDate: "2024-11-28", i140ReceiptNumber: "IOE0123456789",
+    eta9089ExpirationDate: "2024-11-28", i140ReceiptNumber: "IOE0000000011",
   }),
   "the I-485 held only by its receipt: the work permit and travel document dates": saved({
     caseStatus: "i485", progressStatus: "filed", eta9089FilingDate: "2023-08-01", eta9089CertificationDate: "2024-05-01",
-    i140FilingDate: "2024-06-01", i485ReceiptNumber: "IOE0123456780", eadExpirationDate: "2025-08-01", apExpirationDate: "2025-03-15",
+    i140FilingDate: "2024-06-01", i485ReceiptNumber: "IOE0000000012", eadExpirationDate: "2025-08-01", apExpirationDate: "2025-03-15",
   }),
   // An H-1B or H-2 case's own dates (workVisaDeadlines.ts): an LCA and a petition six months before the start
   // (20 CFR 655.730(b), 8 CFR 214.2(h)(2)(i)(J)), an H-2B application 90 to 75 days before the date of need
