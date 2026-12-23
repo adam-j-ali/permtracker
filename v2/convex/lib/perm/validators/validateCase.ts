@@ -13,7 +13,7 @@ import { validateWorkVisa, type WorkVisaDates } from './workVisa';
 import { validatePremiumStart } from './premium';
 import type { CasePremiumFacts } from '../calculators/casePremium';
 import { validateDates } from './dates';
-import { needsLaborCertification } from '../greenCard';
+import { needsLaborCertification, petitionFormOf } from '../greenCard';
 import { RFE_ENTRY_FORMS, RFE_FIELD_PREFIX } from '../rfeForms';
 
 /**
@@ -33,6 +33,7 @@ function validateRFEs(caseData: ValidationCaseData): ValidationResult {
       const prefix = RFE_FIELD_PREFIX[form];
       return validateRFE({
         form,
+        petition_form: petitionFormOf({ ebCategory: caseData.eb_category }),
         i140_filing_date: caseData.i140_filing_date,
         i485_filing_date: caseData.i485_filing_date || null,
         // An OPT or an H-4 case's own I-765 is its work permit (greenCard.ts OPT_TEXT_FIELDS, H4_TEXT_FIELDS).
@@ -76,6 +77,7 @@ export function validateCase(caseData: ValidationCaseData, options: { today?: st
   if (!needsLaborCertification({ caseBasis: caseData.case_basis, ebCategory: caseData.eb_category })) {
     return mergeResults([
       validateI140({
+        petition_form: petitionFormOf({ ebCategory: caseData.eb_category }),
         eta9089_certification_date: null,
         eta9089_expiration_date: null,
         i140_filing_date: caseData.i140_filing_date,
@@ -125,6 +127,7 @@ export function validateCase(caseData: ValidationCaseData, options: { today?: st
       eta9089_balca_request_date: caseData.eta9089_balca_request_date,
     }),
     validateI140({
+      petition_form: petitionFormOf({ ebCategory: caseData.eb_category }),
       eta9089_certification_date: caseData.eta9089_certification_date,
       eta9089_expiration_date: caseData.eta9089_expiration_date,
       i140_filing_date: caseData.i140_filing_date,

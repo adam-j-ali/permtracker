@@ -37,8 +37,8 @@ import { format, parseISO } from 'date-fns';
 import { fetchMutation, fetchQuery } from 'convex/nextjs';
 import { api } from '@convex/_generated/api';
 import type { Doc, Id } from '@convex/_generated/dataModel';
-import { calculateRFIDueDate, firstStageOf } from '@/lib/perm';
-import { RFE_FORM_WORDS, rfeEntriesOn, rfeFormsFor, type RfeEntryForm } from '@convex/lib/perm/rfeForms';
+import { calculateRFIDueDate, firstStageOf, petitionFormOf } from '@/lib/perm';
+import { rfeEntriesOn, rfeFormsFor, rfeFormWords, type RfeEntryForm } from '@convex/lib/perm/rfeForms';
 import { captureError } from '@/lib/sentry';
 import { caseDeleteWarning, caseRestoreLine } from '@/lib/cases/deleteWarning';
 import { DATE_RANGE_METHODS } from '@convex/lib/perm/recruitment/methodCategories';
@@ -117,10 +117,10 @@ export function dollars(n: unknown): string {
   return `$${n.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 }
 
-export function stageWords(caseStatus: string, progressStatus: string): string {
+export function stageWords(caseStatus: string, progressStatus: string, petitionForm?: string): string {
   if (caseStatus === 'closed') return 'Closed';
   if (caseStatus === 'complete') return 'Complete, the green card arrived';
-  return `${formatCaseStatus(caseStatus)}, ${formatProgressStatus(progressStatus).toLowerCase()}`;
+  return `${formatCaseStatus(caseStatus, petitionForm)}, ${formatProgressStatus(progressStatus).toLowerCase()}`;
 }
 
 /** "Acme for J.D. (Engineer)", each part only when the case has it; a case with no employer is "A case". */
@@ -549,13 +549,14 @@ export function buildCaseUpdate(
     // Each request belongs to its form: one naming none is the I-140's (convex/lib/perm/rfeForms.ts).
     // A green card case's forms, or an H-1B's or H-2's petition: a request on any other form isn't this case's.
     const own = rfeFormsFor(current);
+    const petition = petitionFormOf(current);
     if (params.rfeForm && !own.includes(params.rfeForm)) {
-      return ask(`This case can't have an RFE on the ${RFE_FORM_WORDS[params.rfeForm]}. It can have one on ${own.map((f) => `the ${RFE_FORM_WORDS[f]}`).join(' or ')}.`);
+      return ask(`This case can't have an RFE on the ${rfeFormWords(params.rfeForm, petition)}. It can have one on ${own.map((f) => `the ${rfeFormWords(f, petition)}`).join(' or ')}.`);
     }
     const openOn = (form: RfeEntryForm) => rfeEntriesOn(list, form).filter((e) => !e.responseSubmittedDate);
     if (params.rfeResponseSubmittedDate) {
       const forms = params.rfeForm ? [params.rfeForm] : own.filter((f) => openOn(f).length > 0);
-      if (forms.length > 1) return ask(`This case has an open RFE on each of these: ${forms.map((f) => `the ${RFE_FORM_WORDS[f]}`).join(', ')}. Ask which was answered (rfeForm).`);
+      if (forms.length > 1) return ask(`This case has an open RFE on each of these: ${forms.map((f) => `the ${rfeFormWords(f, petition)}`).join(', ')}. Ask which was answered (rfeForm).`);
       const open = forms.length === 0 ? undefined : openOn(forms[0]!).sort((a, b) => b.receivedDate.localeCompare(a.receivedDate))[0];
       if (!open) return ask('This case has no open RFE to mark answered.');
       if (params.rfeResponseSubmittedDate < open.receivedDate) return ask('The RFE response date is before the RFE was received.');
@@ -708,7 +709,7 @@ export async function prepareUpdateCase(params: UpdateCaseInput, token: string):
         response: {
           needsInfo: true,
           changed: false,
-          stageNow: stageWords(current.caseStatus, current.progressStatus),
+          stageNow: stageWords(current.caseStatus, current.progressStatus, petitionFormOf(current)),
           stageTheDatesGive: stageWords(preview.caseStatus, preview.progressStatus),
           message:
             `Nothing was changed. The stage follows the case's dates, and with ${changesSomething ? 'this change' : 'its dates'} the case is at ` +
@@ -728,7 +729,7 @@ export async function prepareUpdateCase(params: UpdateCaseInput, token: string):
 
   if (preview.caseStatus !== current.caseStatus || preview.progressStatus !== current.progressStatus) {
     changes.push(
-      `Stage: ${stageWords(current.caseStatus, current.progressStatus)} to ${stageWords(preview.caseStatus, preview.progressStatus)}${preview.stageFollowsDates ? '' : ' (set by hand)'}`,
+      `Stage: ${stageWords(current.caseStatus, current.progressStatus, petitionFormOf(current))} to ${stageWords(preview.caseStatus, preview.progressStatus)}${preview.stageFollowsDates ? '' : ' (set by hand)'}`,
     );
   }
 
@@ -953,7 +954,7 @@ async function prepareArchiveCase(params: ArchiveCaseInput, token: string): Prom
     args: { ids: [c._id], status: 'closed', closureReason: params.reason ?? 'manual' },
     description: `Close ${caseLabel(c)}`,
     changes: [
-      `Stage: ${stageWords(c.caseStatus, c.progressStatus)} to Closed`,
+      `Stage: ${stageWords(c.caseStatus, c.progressStatus, petitionFormOf(c))} to Closed`,
       'Everything on the case stays, and reopening it puts it back at the stage its dates support.',
     ],
     caseId: c._id,
@@ -967,7 +968,7 @@ async function prepareReopenCase(params: ReopenCaseInput, token: string): Promis
   if (c === UNREADABLE) return unreadable();
   if (!c) return notFound();
   if (c.caseStatus !== 'closed') {
-    return { kind: 'answer', response: { changed: false, message: `${caseLabel(c)} isn't closed. It's at ${stageWords(c.caseStatus, c.progressStatus)}.` } };
+    return { kind: 'answer', response: { changed: false, message: `${caseLabel(c)} isn't closed. It's at ${stageWords(c.caseStatus, c.progressStatus, petitionFormOf(c))}.` } };
   }
   return {
     kind: 'plan',

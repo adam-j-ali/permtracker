@@ -2,6 +2,7 @@ import { parseISO, isAfter, isValid } from 'date-fns';
 import type { ValidationResult, ValidationIssue } from '../types';
 import { createValidationResult } from '../types';
 import { calculateI140FilingDeadline } from '../calculators/i140';
+import type { PetitionForm } from '../greenCard';
 import { error } from '../utils/validation';
 
 /**
@@ -16,6 +17,8 @@ export interface I140ValidationInput {
   i140_denial_date?: string | null;
   /** The PERM application's filing day, for a petition that rests on one (blank for a self-petition). */
   eta9089_filing_date?: string | null;
+  /** The form the petition is filed on (petitionFormOf); none reads as the I-140. */
+  petition_form?: PetitionForm;
 }
 
 /**
@@ -34,10 +37,11 @@ export function validateI140(input: I140ValidationInput): ValidationResult {
   const errors: ValidationIssue[] = [];
   const warnings: ValidationIssue[] = [];
   const { eta9089_certification_date, eta9089_expiration_date, i140_filing_date, i140_approval_date, eta9089_filing_date } = input;
+  const form = input.petition_form ?? 'I-140';
 
   // V-I140-05: one decision
   if (i140_approval_date && input.i140_denial_date) {
-    errors.push(error('V-I140-05', 'i140_denial_date', 'An I-140 has one decision: keep the approval date or the denial date, and clear the other'));
+    errors.push(error('V-I140-05', 'i140_denial_date', `An ${form} has one decision: keep the approval date or the denial date, and clear the other`));
   }
 
   // V-I140-04: an I-140 resting on a PERM application is never filed before that application.
@@ -45,7 +49,7 @@ export function validateI140(input: I140ValidationInput): ValidationResult {
     const perm = parseISO(eta9089_filing_date);
     const filing = parseISO(i140_filing_date);
     if (isValid(perm) && isValid(filing) && !isAfter(filing, perm)) {
-      errors.push(error('V-I140-04', 'i140_filing_date', 'I-140 filing date must be after the PERM application was filed'));
+      errors.push(error('V-I140-04', 'i140_filing_date', `${form} filing date must be after the PERM application was filed`));
     }
   }
 
@@ -67,7 +71,7 @@ export function validateI140(input: I140ValidationInput): ValidationResult {
       errors.push(error(
         'V-I140-01',
         'i140_filing_date',
-        'I-140 filing date must be after ETA 9089 certification date'
+        `${form} filing date must be after ETA 9089 certification date`
       ));
     }
   }
@@ -88,7 +92,7 @@ export function validateI140(input: I140ValidationInput): ValidationResult {
         errors.push(error(
           'V-I140-02',
           'i140_filing_date',
-          `I-140 must be filed on or before the ETA 9089 expiration date (${lastDay}). Filed: ${i140_filing_date}`
+          `${form} must be filed on or before the ETA 9089 expiration date (${lastDay}). Filed: ${i140_filing_date}`
         ));
       }
     }
@@ -107,7 +111,7 @@ export function validateI140(input: I140ValidationInput): ValidationResult {
       errors.push(error(
         'V-I140-03',
         'i140_approval_date',
-        'I-140 approval date must be after filing date'
+        `${form} approval date must be after filing date`
       ));
     }
   }

@@ -6,6 +6,7 @@
  * alert reads one (`watchableReceipt`), so a number the alert can't watch (too short, masked) isn't listed as one.
  * The same number in two fields is listed once, under the first.
  */
+import { petitionFormOf, type EbCategory } from "./perm/greenCard";
 import { watchableReceipt } from "./uscisWatch";
 
 /**
@@ -85,7 +86,12 @@ export interface CaseReceipt {
   receipt: string;
 }
 
-export type CaseReceiptSource = Partial<Record<CaseReceiptField, string | null | undefined>>;
+export type CaseReceiptSource = Partial<Record<CaseReceiptField, string | null | undefined>> & { ebCategory?: string | null };
+
+/** The form a case files a receipt field under: the petition's is its category's own (petitionFormOf). */
+export function receiptFormOn(c: { ebCategory?: string | null }, f: { field: string; form: string }): string {
+  return f.field === "i140ReceiptNumber" ? petitionFormOf({ ebCategory: (c.ebCategory ?? undefined) as EbCategory | undefined }) : f.form;
+}
 
 /** The receipts a case holds that can be looked up and watched, in field order, each number once. */
 export function receiptsOfCase(c: CaseReceiptSource): CaseReceipt[] {
@@ -96,7 +102,7 @@ export function receiptsOfCase(c: CaseReceiptSource): CaseReceipt[] {
     const receipt = typeof raw === "string" ? watchableReceipt(raw) : null;
     if (!receipt || seen.has(receipt)) continue;
     seen.add(receipt);
-    out.push({ field, form, receipt });
+    out.push({ field, form: receiptFormOn(c, { field, form }), receipt });
   }
   return out;
 }

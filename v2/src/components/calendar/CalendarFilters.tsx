@@ -132,12 +132,13 @@ const DEADLINE_TYPE_GROUPS: {
     ],
   },
   {
-    stage: "I-140",
+    // One filter for every case's petition, which is an I-360 on an EB-4 and an I-526 on an EB-5 (petitionFormOf).
+    stage: "I-140, I-360 or I-526",
     color: "#059669",
     types: [
-      { value: "i140Filed", label: "I-140 filed" },
+      { value: "i140Filed", label: "Petition filed" },
       { value: "premiumActionDue", label: "USCIS premium day" },
-      { value: "i140Approved", label: "I-140 approved" },
+      { value: "i140Approved", label: "Petition approved" },
     ],
   },
   {

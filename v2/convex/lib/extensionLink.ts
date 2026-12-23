@@ -19,9 +19,9 @@
  * case, see documents or notes, or change anything else.
  */
 
-import { CASE_STATUS_LABELS, formatProgressStatus } from "./notificationHelpers";
+import { formatCaseStatus, formatProgressStatus } from "./notificationHelpers";
 import { extractDeadlines } from "./dashboardHelpers";
-import { bulletinCategoryOf, bulletinCountryOf, chargeabilityOf } from "./perm/greenCard";
+import { bulletinCategoryOf, bulletinCountryOf, chargeabilityOf, petitionFormOf, type EbCategory } from "./perm/greenCard";
 import { isCaseOpen } from "./perm/statusTypes";
 import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
 import type { CaseStatus } from "./perm/statusTypes";
@@ -126,7 +126,7 @@ export function summarizeCase(c: CaseForExtension, todayISO: string, accountWatc
   const receipts: CaseSummary["receipts"] = [];
   for (const [field, form] of RECEIPT_FIELDS) {
     const raw = c[field]?.toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (raw && RECEIPT_SHAPE.test(raw)) receipts.push({ form, receipt: raw });
+    if (raw && RECEIPT_SHAPE.test(raw)) receipts.push({ form: field === "i140ReceiptNumber" ? petitionFormOf(c as { ebCategory?: EbCategory }) : form, receipt: raw });
   }
   const category = bulletinCategoryOf({ ebCategory: c.ebCategory, i140Category: c.i140Category } as Parameters<typeof bulletinCategoryOf>[0]);
   const country = bulletinCountryOf(chargeabilityOf(c));
@@ -136,7 +136,7 @@ export function summarizeCase(c: CaseForExtension, todayISO: string, accountWatc
     position: c.positionTitle,
     beneficiary: c.beneficiaryIdentifier?.trim() || null,
     caseNumber: parsed?.caseNumber ?? null,
-    stage: CASE_STATUS_LABELS[c.caseStatus as CaseStatus] ?? c.caseStatus,
+    stage: formatCaseStatus(c.caseStatus, petitionFormOf(c as { ebCategory?: EbCategory })),
     progress: formatProgressStatus(c.progressStatus),
     open,
     sample,

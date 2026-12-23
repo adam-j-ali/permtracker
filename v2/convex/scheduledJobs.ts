@@ -20,6 +20,7 @@
  * @module
  */
 
+import { petitionFormOf } from "./lib/perm/greenCard";
 import { DEFAULT_REMINDER_DAYS } from "./lib/userDefaults";
 import { internalAction, internalQuery, internalMutation } from "./_generated/server";
 import { v } from "convex/values";
@@ -935,6 +936,7 @@ export const getRecentlyUpdatedCases = internalQuery({
       ...givenNameOf(c),
       caseStatus: c.caseStatus,
       progressStatus: c.progressStatus,
+      petitionForm: petitionFormOf(c),
       updatedAt: c.updatedAt,
     }));
   },

@@ -4,7 +4,7 @@ import * as React from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CaseStageBadge } from "@/components/status/case-stage-badge";
 import { cn } from "@/lib/utils";
-import type { CaseStatus, ProgressStatus } from "@/lib/perm";
+import { petitionFormOf, type CaseStatus, type EbCategory, type ProgressStatus } from "@/lib/perm";
 import { caseTitle } from "@convex/lib/caseLabel";
 
 export interface CaseForSelection {
@@ -14,6 +14,8 @@ export interface CaseForSelection {
   roadName?: string;
   positionTitle: string;
   caseStatus: CaseStatus;
+  /** Says the form the petition is on (petitionFormOf). */
+  ebCategory?: EbCategory | null;
   progressStatus: ProgressStatus;
   createdAt: number;
 }
@@ -84,7 +86,7 @@ export function CaseSelectionItem({
       </div>
 
       {/* Status Badge */}
-      <CaseStageBadge stage={caseData.caseStatus} className="shrink-0" />
+      <CaseStageBadge stage={caseData.caseStatus} petitionForm={petitionFormOf(caseData)} className="shrink-0" />
     </div>
   );
 }

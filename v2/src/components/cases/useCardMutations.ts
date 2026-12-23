@@ -15,7 +15,7 @@ import type { Id } from "@convex/_generated/dataModel";
 
 type Action = "favorite" | "pinned" | "reopening";
 
-export function useCardMutations(caseId: Id<"cases">) {
+export function useCardMutations(caseId: Id<"cases">, petitionForm?: string) {
   const toggleFavorite = useMutation(api.cases.toggleFavorite);
   const togglePinned = useMutation(api.cases.togglePinned);
   const reopenCase = useMutation(api.cases.reopenCase);
@@ -44,7 +44,7 @@ export function useCardMutations(caseId: Id<"cases">) {
         async () => {
           const result = await reopenCase({ id: caseId });
           toast.success(
-            `Case reopened: ${formatCaseStatus(result.newCaseStatus)} (${formatProgressStatus(result.newProgressStatus)})`,
+            `Case reopened: ${formatCaseStatus(result.newCaseStatus, petitionForm)} (${formatProgressStatus(result.newProgressStatus)})`,
           );
         },
         "Couldn’t reopen the case. Try again.",
