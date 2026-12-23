@@ -298,7 +298,7 @@ function SharedCase({ shared }: { shared: Shared }) {
             </a>
           ) : null}{" "}
           <CaseStageBadge stage={c.caseStatus} petitionForm={petitionFormOf(c)} />{" "}
-          <ProgressStatusBadge status={shown.progressStatus} waitingDaysLeft={shown.waitingDaysLeft} />{" "}
+          <ProgressStatusBadge status={shown.progressStatus} waitingDaysLeft={shown.waitingDaysLeft} underAudit={shown.underAudit} />{" "}
           {c.liveStatus ? <LiveStatusChip status={c.liveStatus} /> : null}{" "}
           <Badge className="font-normal">Read-only</Badge>
         </div>

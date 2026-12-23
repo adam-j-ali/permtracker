@@ -19,6 +19,7 @@ import {
 import { createCaseCardData } from "./caseListTypes";
 import { calculateFilingWindowFromCase } from "./perm/dates/filingWindow";
 import { caseTypeOf } from "./perm/workVisa";
+import { auditAsOne } from "./perm/deadlines/auditAnswer";
 import { petitionFormOf } from "./perm/greenCard";
 import { easternDay } from "./time";
 import { givenNameOf } from "./caseLabel";
@@ -273,13 +274,15 @@ export function projectCaseForCard(caseData: CaseDataForProjection, todayISO: st
     petitionForm: petitionFormOf(caseData),
     progressStatus: progress.progressStatus,
     waitingDaysLeft: progress.waitingDaysLeft,
+    underAudit: progress.underAudit,
     filingInHand: filingInHand(caseData, todayISO) ?? undefined,
     nextDeadline: workVisaNext ? workVisaNext.date : nextDeadline?.date,
     nextDeadlineLabel: workVisaNext ? workVisaNext.label : nextDeadline ? (nextDeadline.journalAd ? "Journal ad by" : getDeadlineCardLabel(nextDeadline.type)) : undefined,
     isFavorite: caseData.isFavorite ?? false,
     isPinned: caseData.isPinned ?? false,
     isProfessionalOccupation: caseData.isProfessionalOccupation,
-    hasActiveRfi: (caseData.rfiEntries ?? []).some(
+    // An audit logged as a request too is said once, as the audit.
+    hasActiveRfi: (auditAsOne(caseData).rfiEntries ?? []).some(
       (e: { receivedDate?: string; responseSubmittedDate?: string }) => !!e.receivedDate && !e.responseSubmittedDate
     ),
     hasActiveRfe: (caseData.rfeEntries ?? []).some(

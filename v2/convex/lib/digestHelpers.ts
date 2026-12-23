@@ -8,6 +8,7 @@
  * @module
  */
 
+import { UNDER_AUDIT } from "./perm/deadlines/auditAnswer";
 import type { Id } from "../_generated/dataModel";
 import { givenNameOf } from "./caseLabel";
 import { formatCaseStatus } from "./notificationHelpers";
@@ -152,6 +153,8 @@ export interface RawCaseUpdateData {
   roadName?: string;
   caseStatus: string;
   progressStatus?: string;
+  /** An audit letter still waits for its answer (shownProgress). */
+  underAudit?: boolean;
   /** The petition's own form (petitionFormOf), which names the petition stage. */
   petitionForm?: string;
   updatedAt: number;
@@ -219,6 +222,7 @@ export function formatCaseStatusChange(
   caseStatus: string,
   progressStatus?: string,
   petitionForm?: string,
+  underAudit?: boolean,
 ): string {
   // The real status keys (convex/lib/perm/statusTypes.ts) and the words the
   // app's badges use. The old map keyed "eta_9089" and six progress states
@@ -234,6 +238,7 @@ export function formatCaseStatusChange(
   };
 
   const statusText = caseStatus === "closed" || caseStatus === "complete" ? formatCaseStatus(caseStatus) : `${formatCaseStatus(caseStatus, petitionForm)} stage`;
+  if (underAudit) return `${statusText}: ${UNDER_AUDIT}`;
   if (progressStatus && progressDisplay[progressStatus]) {
     return `${statusText}: ${progressDisplay[progressStatus]}`;
   }
@@ -312,7 +317,7 @@ export function transformCaseUpdate(raw: RawCaseUpdateData): DigestCaseUpdate {
     ...givenNameOf(raw),
     caseStatus: raw.caseStatus,
     updatedAt: raw.updatedAt,
-    changeDescription: formatCaseStatusChange(raw.caseStatus, raw.progressStatus, raw.petitionForm),
+    changeDescription: formatCaseStatusChange(raw.caseStatus, raw.progressStatus, raw.petitionForm, raw.underAudit),
   };
 }
 

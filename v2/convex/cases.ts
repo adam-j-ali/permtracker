@@ -61,7 +61,7 @@ import { validateStemReports } from "./lib/perm/validators/stemReports";
 import { isStemOpt } from "./lib/optRoad";
 import { STEM_REPORT_FIELDS, stemReportsKept, stemReportsOpen, stemReportsRefused } from "./lib/stemReports";
 import { requestEntryProblems } from "./lib/perm/validators/requestEntries";
-import { AUDIT_ANSWER_FIELDS, auditAnswerProblems, type AuditFacts } from "./lib/perm/deadlines/auditAnswer";
+import { AUDIT_ANSWER_FIELDS, auditAnswerProblems, auditFieldsOf, type AuditFacts } from "./lib/perm/deadlines/auditAnswer";
 import { PWD_RFI_FIELDS, pwdRfiProblems, type PwdRfiFacts } from "./lib/perm/deadlines/pwdRfi";
 import { holdsI539, I539_FIELDS, i539Of, i539Open, i539Refused, type I539Facts } from "./lib/i539";
 import { validateI539 } from "./lib/perm/validators/i539";
@@ -701,6 +701,7 @@ export function planCaseCreate(args: CaseCreateArgs) {
     // RFI/RFE entries
     rfiEntries: args.rfiEntries,
     rfeEntries: args.rfeEntries,
+    ...auditFieldsOf(args),
     // I-140 dates
     i140ApprovalDate: args.i140ApprovalDate,
     i140DenialDate: args.i140DenialDate,
@@ -1257,13 +1258,14 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   }
   // One open RFI, and one open RFE a form, only when this save sends the entries.
   for (const e of requestEntryProblems(args)) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
+  // The audit's days as this save leaves them (lib/perm/deadlines/auditAnswer.ts).
+  const mergedAudit: AuditFacts = Object.fromEntries((["eta9089AuditDate", ...AUDIT_ANSWER_FIELDS] as const).map((f) => [f, resolve(args[f], caseDoc[f])]));
   // A wage request's RFI days (lib/perm/deadlines/pwdRfi.ts), judged together as this save leaves them.
   if (!isMetadataOnlyUpdate) {
     const pwdRfi: PwdRfiFacts = Object.fromEntries(PWD_RFI_FIELDS.map((f) => [f, resolve(args[f], caseDoc[f])]));
     for (const e of pwdRfiProblems(pwdRfi, easternDay())) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
     // And the answer to an audit letter (lib/perm/deadlines/auditAnswer.ts).
-    const audit: AuditFacts = Object.fromEntries((["eta9089AuditDate", ...AUDIT_ANSWER_FIELDS] as const).map((f) => [f, resolve(args[f], caseDoc[f])]));
-    for (const e of auditAnswerProblems(audit, easternDay())) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
+    for (const e of auditAnswerProblems(mergedAudit, easternDay())) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
   }
   // And the person's own I-539 (lib/i539.ts), its days judged together as this save leaves them.
   const i539Refusal = i539Refused(args, i539Open(), holdsI539(caseDoc), caseDoc);
@@ -1307,6 +1309,7 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     apReceiptNumber: resolve(args.apReceiptNumber, caseDoc.apReceiptNumber),
     // RFI/RFE entries (merged)
     rfiEntries: fullCaseData.rfiEntries,
+    ...auditFieldsOf(mergedAudit),
     rfeEntries: fullCaseData.rfeEntries,
     // I-140 dates (merged)
     i140ApprovalDate: fullCaseData.i140ApprovalDate,

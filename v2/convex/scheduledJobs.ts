@@ -81,6 +81,7 @@ import {
   VIOLATION_TO_DEADLINE_TYPE,
 } from "./lib/deadlineEnforcementHelpers";
 import { MS_PER_DAY, daysBetween, easternDay, emailStamp } from "./lib/time";
+import { shownProgress } from "./lib/perm/statusCalculation";
 import { countLiveCases } from "./lib/liveCases";
 import { givenNameOf } from "./lib/caseLabel";
 import { titleForCase } from "./lib/caseNameInTitles";
@@ -935,7 +936,7 @@ export const getRecentlyUpdatedCases = internalQuery({
       beneficiaryIdentifier: c.beneficiaryIdentifier ?? "",
       ...givenNameOf(c),
       caseStatus: c.caseStatus,
-      progressStatus: c.progressStatus,
+      ...((p) => ({ progressStatus: p.progressStatus, underAudit: p.underAudit }))(shownProgress(c, easternDay())),
       petitionForm: petitionFormOf(c),
       updatedAt: c.updatedAt,
     }));

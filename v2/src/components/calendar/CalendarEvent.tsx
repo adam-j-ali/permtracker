@@ -65,6 +65,7 @@ function CaseSummary({ event }: { event: CalendarEventType }) {
               <ProgressStatusBadge
                 status={event.progress.progressStatus}
                 waitingDaysLeft={event.progress.waitingDaysLeft}
+                underAudit={event.progress.underAudit}
                 className="border-transparent"
               />
             </dd>

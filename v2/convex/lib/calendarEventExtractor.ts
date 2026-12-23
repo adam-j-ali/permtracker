@@ -13,7 +13,6 @@
 import { isFutureDate } from "./calendarHelpers";
 import { buildDeadlineInput } from "./perm/deadlines/buildDeadlineInput";
 import { extractActiveDeadlines } from "./perm/deadlines/extractActiveDeadlines";
-import { getActiveRfiEntry } from "./perm/deadlines/isDeadlineActive";
 import type { DeadlineType } from "./perm/deadlines/types";
 import type { CaseStatus, ProgressStatus } from "./perm/statusTypes";
 import {
@@ -255,7 +254,7 @@ export function extractCalendarEvents(
   for (const d of whileSwitchesOpen(extractActiveDeadlines(input, todayISO), options)) {
     if (added.has(d.type)) continue;
     added.add(d.type);
-    const entryId = d.type === "rfi_due" ? getActiveRfiEntry(input.rfiEntries ?? [])?.id : d.type === "rfe_due" ? d.entryId : undefined;
+    const entryId = d.type === "rfi_due" || d.type === "rfe_due" ? d.entryId : undefined;
     tryAddEvent(CENTRAL_TO_EVENT[d.type], d.date, entryId, undefined, d.journalAd);
   }
 

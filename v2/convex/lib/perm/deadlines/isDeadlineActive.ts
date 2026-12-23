@@ -25,6 +25,7 @@ import { denialReviewStep } from "../calculators/denialReview";
 import { rfeEntriesOn, rfeFormsFor } from "../rfeForms";
 import { casePremium } from "../calculators/casePremium";
 import { needsLaborCertification } from "../greenCard";
+import { auditAsOne } from "./auditAnswer";
 import { caseTypeOf } from "../workVisa";
 import { isWorkVisaDeadlineType } from "./workVisaDeadlines";
 import { RENEWAL_DEADLINE_TYPES, i485Standing, isRenewalDeadlineType, renewalDeadlineDate, type RenewalDeadlineType } from "./renewalDeadlines";
@@ -88,8 +89,10 @@ import { OPT_DEADLINE_TYPES, isOptDeadlineType, optDeadlineDate, type OptDeadlin
  */
 export function isDeadlineActive(
   deadlineType: DeadlineType,
-  caseData: CaseDataForDeadlines
+  asStored: CaseDataForDeadlines
 ): DeadlineActiveStatus {
+  // An audit logged again as a request is the audit's one deadline (auditAnswer.ts).
+  const caseData = auditAsOne(asStored);
   // Global filters: closed or deleted cases have no active deadlines
   if (caseData.caseStatus === "closed") {
     return { isActive: false, supersededReason: SUPERSESSION_REASONS.CASE_CLOSED };

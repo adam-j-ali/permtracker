@@ -21,6 +21,7 @@ import { getLastRecruitmentDate } from './dates/filingWindow';
 import { denialReviewStep } from './calculators/denialReview';
 import { caseRoadShown, greenCardPathOf, hasGreenCardDates, isFamilyBased, type GreenCardFields } from './greenCard';
 import { DEFAULT_USER_TIMEZONE, getTodayInTimezone } from './deadlines/timezones';
+import { auditAsOne, openAudit, type AuditFacts } from './deadlines/auditAnswer';
 import { daysBetweenOrNull } from '../time';
 import { PERMIT_RFE_FORMS, rfeEntriesOn } from './rfeForms';
 import { format, parseISO, addDays } from 'date-fns';
@@ -34,7 +35,7 @@ import { isDerivative } from '../derivative';
  * Input for status calculation.
  * Supports both camelCase (frontend) and snake_case (backend validators).
  */
-export interface StatusCalculationInput extends GreenCardFields {
+export interface StatusCalculationInput extends GreenCardFields, AuditFacts {
   /** The person's own road, or a family member's: its road follows caseRoadShown (greenCard.ts). */
   ownRoad?: boolean;
   ownCase?: boolean;
@@ -45,7 +46,7 @@ export interface StatusCalculationInput extends GreenCardFields {
   // Past the I-140 (lib/perm/greenCard.ts): the path, the I-485 or consulate dates, the card.
 
   // RFI/RFE entries (for active status detection); an RFE names its form, none being the I-140's (rfeForms.ts)
-  rfiEntries?: Array<{ receivedDate?: string; responseSubmittedDate?: string }>;
+  rfiEntries?: Array<{ receivedDate?: string; responseDueDate?: string; responseSubmittedDate?: string }>;
   rfeEntries?: Array<{ form?: string; receivedDate?: string; responseSubmittedDate?: string }>;
 
   // An asylum case's I-589 (greenCard.ts ASYLUM_TEXT_FIELDS).
@@ -242,15 +243,20 @@ function isEta9089WindowOpen(input: StatusCalculationInput): boolean {
 /**
  * A case's progress as the app shows it today. A recruitment-stage case in its waiting period reads "Waiting period"
  * with the days left, whether it stored that or the "filed" every such case stored before Dec 1 2026; anything else
- * shows what it stored. The case card, its row and the case page all read this.
+ * shows what it stored, except that an ETA 9089 with an audit letter still to answer is under audit, whatever stage was
+ * set by hand: it's kept with the requests (RFI/RFE), and its chip says "Under audit". The case card, its row, the
+ * calendar and the case page all read this.
  */
 export function shownProgress(
   c: StatusCalculationInput & { caseStatus: CaseStatus; progressStatus: ProgressStatus },
   todayISO?: string,
-): { progressStatus: ProgressStatus; waitingDaysLeft?: number } {
+): { progressStatus: ProgressStatus; waitingDaysLeft?: number; underAudit?: true } {
   if (c.caseStatus === 'recruitment' && (c.progressStatus === 'waiting_period' || c.progressStatus === 'filed')) {
     const waiting = getWaitingPeriod(c, todayISO);
     if (waiting) return { progressStatus: 'waiting_period', waitingDaysLeft: waiting.daysLeft };
+  }
+  if (c.caseStatus === 'eta9089' && openAudit(c, todayISO ?? getTodayInTimezone(DEFAULT_USER_TIMEZONE))) {
+    return { progressStatus: 'rfi_rfe', underAudit: true };
   }
   return { progressStatus: c.progressStatus };
 }
@@ -470,7 +476,9 @@ export function calculateAutoStatus(input: StatusCalculationInput): AutoStatusRe
     return { caseStatus: 'i140', progressStatus: 'rfi_rfe' };
   }
   if (openI485Rfe(input)) return ANSWERING_I485_RFE;
-  if (hasActiveEntry(input.rfiEntries)) {
+  // An audit logged as a request too is answered once either one is (deadlines/auditAnswer.ts).
+  const audit = auditAsOne(input);
+  if (hasActiveEntry(audit.eta9089AuditResponseDate ? audit.rfiEntries : input.rfiEntries)) {
     return { caseStatus: 'eta9089', progressStatus: 'rfi_rfe' };
   }
 

@@ -5,7 +5,7 @@
  * extracted for better maintainability and testing.
  */
 
-import { auditAnswerDue, auditAnswerLapsed } from "@convex/lib/perm/deadlines/auditAnswer";
+import { auditAsOne, openAudit } from "@convex/lib/perm/deadlines/auditAnswer";
 import { createElement, type ReactNode } from "react";
 import { BriefcaseIcon, CertificateIcon as Award, CheckCircleIcon as CheckCircle2, ClockIcon, FileArrowUpIcon as FileCheck, FileTextIcon, GraduationCapIcon, HourglassIcon as HourglassIcon, WarningIcon as AlertTriangle } from "@phosphor-icons/react/ssr";
 import {
@@ -32,6 +32,7 @@ import {
 } from "@/lib/perm";
 import { getUrgencyLevelExtended, type UrgencyLevelExtended } from "@/lib/status/urgency";
 import type { AdditionalRecruitmentMethod } from "@/lib/shared/types";
+import { readerToday } from "@/lib/readerToday";
 import { MS_PER_DAY } from "@/lib/time";
 
 // ============================================================================
@@ -320,7 +321,9 @@ export function getUrgencyLevel(daysUntil: number): UrgencyLevel {
  * NOT by gating on caseStatus. This handles broken/out-of-sync states
  * gracefully (e.g. status reverted to "pwd" but recruitment dates exist).
  */
-export function calculateNextAction(caseData: NextUpCaseData): NextAction | null {
+export function calculateNextAction(asStored: NextUpCaseData): NextAction | null {
+  // An audit logged as a request too is one letter: "Answer the audit", never "Respond to RFI" for the same one.
+  const caseData = auditAsOne(asStored);
   // Case is closed - no next action
   if (caseData.caseStatus === "closed") {
     return null;
@@ -552,17 +555,15 @@ export function calculateNextAction(caseData: NextUpCaseData): NextAction | null
   }
 
   // DOL's audit letter, until it's answered (convex/lib/perm/deadlines/auditAnswer.ts)
-  const auditDue = caseData.eta9089CertificationDate || caseData.eta9089AuditResponseDate ? undefined : auditAnswerDue(caseData);
-  if (auditDue) {
-    const daysUntil = calculateDaysUntil(auditDue);
-    if (!auditAnswerLapsed(caseData, daysUntil)) {
-      return {
-        action: "Answer the audit",
-        description: `Audit answer due ${formatDaysText(daysUntil)}`,
-        icon: createElement(AlertTriangle, { className: "h-5 w-5" }),
-        urgency: getUrgencyLevel(daysUntil),
-      };
-    }
+  const audit = openAudit(caseData, readerToday());
+  if (audit) {
+    const daysUntil = calculateDaysUntil(audit.due);
+    return {
+      action: "Answer the audit",
+      description: `Audit answer due ${formatDaysText(daysUntil)}`,
+      icon: createElement(AlertTriangle, { className: "h-5 w-5" }),
+      urgency: getUrgencyLevel(daysUntil),
+    };
   }
 
   if (!caseData.eta9089CertificationDate) {

@@ -237,6 +237,8 @@ export interface CaseCardData {
   readonly filingInHand?: FilingInHand;
   /** Days until the ETA 9089 may be filed, while the 30-day waiting period after recruitment runs. */
   readonly waitingDaysLeft?: number;
+  /** DOL's audit letter on the ETA 9089 still waits for its answer (shownProgress). */
+  readonly underAudit?: true;
   readonly nextDeadline?: string; // ISO date string (YYYY-MM-DD)
   readonly nextDeadlineLabel?: string; // Human-readable label (e.g., "PWD expires", "RFI due")
   readonly isFavorite: boolean;
@@ -280,6 +282,7 @@ export function createCaseCardData(params: {
   caseType?: CaseType;
   progressStatus: ProgressStatus;
   waitingDaysLeft?: number;
+  underAudit?: true;
   filingInHand?: FilingInHand;
   nextDeadline?: string;
   nextDeadlineLabel?: string;
@@ -333,6 +336,7 @@ export function createCaseCardData(params: {
     ...(params.caseType && params.caseType !== "green-card" ? { caseType: params.caseType } : {}),
     progressStatus: params.progressStatus,
     waitingDaysLeft: params.waitingDaysLeft,
+    underAudit: params.underAudit,
     ...(params.filingInHand ? { filingInHand: params.filingInHand } : {}),
     nextDeadline: params.nextDeadline,
     nextDeadlineLabel: params.nextDeadlineLabel,

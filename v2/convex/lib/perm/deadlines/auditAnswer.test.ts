@@ -3,7 +3,8 @@ import type { Doc } from "../../../_generated/dataModel";
 import { calendarCaseRow, calendarSyncCase } from "../../caseDates";
 import { extractCalendarEvents, getDefaultCalendarPreferences } from "../../calendarEventExtractor";
 import { emailsDeadlineReminder, type UserNotificationPrefs } from "../../notificationHelpers";
-import { auditAnswerDue, auditAnswerProblems } from "./auditAnswer";
+import { calculateAutoStatus, shownProgress } from "../statusCalculation";
+import { auditAnswerDue, auditAnswerProblems, auditAsOne, openAudit, requestsWithAuditDay } from "./auditAnswer";
 import { buildDeadlineInput } from "./buildDeadlineInput";
 import { extractActiveDeadlines, extractReminderDeadlines } from "./extractActiveDeadlines";
 
@@ -58,5 +59,49 @@ describe("the answer to DOL's audit letter", () => {
     expect(bad({ eta9089AuditResponseDate: "2026-12-09" })).toEqual(["eta9089AuditResponseDate"]);
     expect(bad({ eta9089AuditResponseDate: "2026-12-23" })).toEqual(["eta9089AuditResponseDate"]);
     expect(bad({ eta9089AuditDueDate: "2027-01-11", eta9089AuditResponseDate: "2026-12-10" })).toEqual([]);
+  });
+});
+
+describe("an audit logged again as a request for information", () => {
+  const rfi = (over: Record<string, unknown> = {}) => ({ id: "r1", receivedDate: "2026-12-10", responseDueDate: "2027-01-09", createdAt: 0, ...over });
+  const both = (over: Record<string, unknown> = {}, entry: Record<string, unknown> = {}) => ({ ...audited, rfiEntries: [rfi(entry)], ...over });
+  const all = (c: Record<string, unknown>, today = "2026-12-22") =>
+    extractActiveDeadlines(buildDeadlineInput(c as never), today).map((d) => `${d.type} ${d.date}`);
+
+  it("is one deadline, the audit's", () => {
+    expect(all(both())).toEqual([`audit_answer_due ${auditAnswerDue(audited)}`]);
+    // Entered as received when the letter arrived: still the letter's own day.
+    expect(all(both({}, { receivedDate: "2026-12-15", responseDueDate: "2027-01-14" }))).toEqual([`audit_answer_due ${auditAnswerDue(audited)}`]);
+  });
+
+  it("follows the day typed for the audit, and without one the earlier of the two", () => {
+    expect(all(both({ eta9089AuditDueDate: "2027-02-08" }))).toEqual(["audit_answer_due 2027-02-08"]);
+    expect(all(both({}, { responseDueDate: "2027-01-04" }))).toEqual(["audit_answer_due 2027-01-04"]);
+  });
+
+  it("is answered by an answer on either", () => {
+    expect(all(both({ eta9089AuditResponseDate: "2026-12-20" }))).toEqual([]);
+    expect(all(both({}, { responseSubmittedDate: "2026-12-20" }))).toEqual([]);
+    const c = both({ eta9089AuditResponseDate: "2026-12-20" });
+    expect(calculateAutoStatus(c as never)).toEqual({ caseStatus: "eta9089", progressStatus: "filed" });
+    expect(requestsWithAuditDay(c)).toMatchObject([{ responseSubmittedDate: "2026-12-20" }]);
+  });
+
+  it("leaves another request its own deadline", () => {
+    expect(all(both({}, { receivedDate: "2026-12-18", responseDueDate: "2027-01-17" }))).toEqual(["audit_answer_due 2027-01-09", "rfi_due 2027-01-17"]);
+    expect(all({ ...audited, eta9089AuditDate: undefined, rfiEntries: [rfi()] })).toEqual(["rfi_due 2027-01-09"]);
+    const plain = { ...audited, rfiEntries: [rfi({ receivedDate: "2026-12-01", responseDueDate: "2026-12-31" })] };
+    expect(auditAsOne(plain)).toBe(plain);
+  });
+
+  it("reads under audit while the answer is owed, whatever progress was set, and its own progress after", () => {
+    const shown = (over: Record<string, unknown> = {}, today = "2026-12-22") => shownProgress({ ...audited, progressStatus: "under_review", ...over } as never, today);
+    expect(shown()).toEqual({ progressStatus: "rfi_rfe", underAudit: true });
+    expect(shown({ eta9089AuditResponseDate: "2026-12-20" })).toEqual({ progressStatus: "under_review" });
+    expect(shown({ eta9089CertificationDate: "2026-12-21" })).toEqual({ progressStatus: "under_review" });
+    expect(shown({ eta9089DenialDate: "2026-12-21" })).toEqual({ progressStatus: "under_review" });
+    expect(shown({ caseStatus: "closed" })).toEqual({ progressStatus: "under_review" });
+    expect(openAudit(audited, "2027-02-08")).toEqual({ due: "2027-01-09" });
+    expect(openAudit(audited, "2027-02-09")).toBeNull();
   });
 });

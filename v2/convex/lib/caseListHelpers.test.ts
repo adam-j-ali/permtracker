@@ -509,6 +509,26 @@ describe("projectCaseForCard", () => {
     }
   });
 
+  it("says an audit logged as a request too once, as the audit, and drops it once answered", () => {
+    const audited = {
+      caseStatus: "eta9089" as const,
+      progressStatus: "under_review" as const,
+      eta9089FilingDate: "2024-10-01",
+      eta9089AuditDate: "2025-01-02",
+      rfiEntries: [{ id: "r1", receivedDate: "2025-01-02", responseDueDate: "2025-02-01", createdAt: 0 }],
+    };
+    expect(projectCaseForCard(createMockCase(audited), TODAY)).toMatchObject({
+      progressStatus: "rfi_rfe",
+      underAudit: true,
+      hasActiveRfi: false,
+      nextDeadline: "2025-02-01",
+      nextDeadlineLabel: "Audit answer due",
+    });
+    const answered = projectCaseForCard(createMockCase({ ...audited, eta9089AuditResponseDate: "2025-01-10" }), TODAY);
+    expect(answered).toMatchObject({ progressStatus: "under_review", hasActiveRfi: false });
+    expect(answered.underAudit).toBeUndefined();
+  });
+
   it("projects case with next deadline", () => {
     const caseData = createMockCase({
       pwdExpirationDate: "2025-06-30",

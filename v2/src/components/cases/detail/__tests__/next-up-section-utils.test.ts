@@ -119,6 +119,20 @@ describe("calculateNextAction", () => {
     expect(result!.action).toBe("Respond to RFI");
   });
 
+  it("asks for the audit's answer once when the letter is also logged as an RFI", () => {
+    const audited = {
+      ...baseCaseData,
+      ...recruitmentDone,
+      caseStatus: "eta9089" as const,
+      eta9089FilingDate: "2025-04-01",
+      eta9089AuditDate: "2025-06-01",
+      eta9089AuditDueDate: "2099-07-01",
+      rfiEntries: [{ receivedDate: "2025-06-01", responseDueDate: "2025-07-01" }],
+    };
+    expect(calculateNextAction(audited)!.action).toBe("Answer the audit");
+    expect(calculateNextAction({ ...audited, eta9089AuditResponseDate: "2025-06-20" })!.action).toBe("Wait for certification");
+  });
+
   it("prioritizes active RFE over stage actions", () => {
     const result = calculateNextAction({
       ...baseCaseData,
