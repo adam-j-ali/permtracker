@@ -29,7 +29,15 @@ export const OWN_NUMBERS_FRESH_MS = 5 * 60 * 1000;
 export interface OwnNumber {
   number: string;
   label: string;
+  /** The case it's on; absent from an answer that didn't name one. */
+  caseId?: string;
 }
+
+/**
+ * Whether a lookup's result tells a signed-in reader the number is already theirs. Off until the Privacy Policy's
+ * line for the mark names it (it says the boxes offer your numbers, and nothing yet of a result).
+ */
+export const OWN_RESULTS_OPEN: boolean = false;
 
 /** The bulletin categories and countries a saved case's line can be in (convex/lib/perm/greenCard.ts). */
 export type OwnLineCategory = "EB1" | "EB2" | "EB3" | "EW3" | "EB4" | "EB5";
@@ -52,6 +60,7 @@ export interface OwnNumbers {
 const CATEGORIES = new Set<string>(["EB1", "EB2", "EB3", "EW3", "EB4", "EB5"]);
 const COUNTRIES = new Set<string>(["worldwide", "china", "india", "mexico", "philippines"]);
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const CASE_ID = /^[A-Za-z0-9_;-]{1,64}$/;
 const MAX = 30;
 
 export function markSignedIn(store: KeyValueStore | null = browserStore()): void {
@@ -87,7 +96,25 @@ function numbersOf(list: unknown): OwnNumber[] {
   return list
     .filter((n): n is OwnNumber => !!n && isText((n as OwnNumber).number) && typeof (n as OwnNumber).label === "string")
     .slice(0, MAX)
-    .map((n) => ({ number: n.number, label: n.label }));
+    .map((n) => ({
+      number: n.number,
+      label: n.label,
+      ...(typeof n.caseId === "string" && CASE_ID.test(n.caseId) ? { caseId: n.caseId } : {}),
+    }));
+}
+
+const plain = (n: string) => n.trim().toUpperCase();
+
+/** The reader's own saved number that a looked-up one is, whichever kind it is, or null. */
+export function ownMatch(own: OwnNumbers | null, number: string): OwnNumber | null {
+  if (!own) return null;
+  const wanted = plain(number);
+  return [...own.cases, ...own.receipts].find((n) => plain(n.number) === wanted) ?? null;
+}
+
+/** Where a saved number's case opens: its own page, or the list when the answer didn't name it. */
+export function ownCaseHref(n: OwnNumber): string {
+  return n.caseId ? `/cases/${n.caseId}` : "/cases";
 }
 
 /** The route's answer as the boxes use it, past anything malformed; null for anything that isn't one. */

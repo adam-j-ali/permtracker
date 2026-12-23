@@ -38,7 +38,7 @@ import { getH2bGroupTiming, h2bGroupOf } from "@/lib/db/h2bGroups";
 import { pickGroup } from "@/lib/h2bGroups";
 import { decidedInFileOnly } from "@/lib/seasonalDetails";
 import { isSeasonalApplication, isSeasonalWageRequest } from "@/lib/seasonalForms";
-import { awaitingFirstDecision, backtestSupport, timingView, viewEstimate } from "@/lib/seasonalTiming";
+import { awaitingFirstDecision, backtestSupport, estimateDay, timingView, viewEstimate } from "@/lib/seasonalTiming";
 import { getPwdEstimatorData } from "@/lib/db/estimate";
 import { getPwdDayData } from "@/lib/db/pwdDayQueue";
 import { isOtherVisaRequest, pwdCaseDetermination } from "@/lib/pwdCaseEstimate";
@@ -624,7 +624,7 @@ async function readSeasonalEstimate(caseNumber: string, today: string): Promise<
       meta: { source: DOL_SOURCE, asOf: day(row?.lastCheckedAt) ?? record?.decisionDate ?? null, url },
     };
   }
-  const filingDate = (row.submittedDate ?? row.filingDate)?.slice(0, 10) ?? null;
+  const filingDate = row.filingDate?.slice(0, 10) ?? null;
   const status = row.status;
   const meta: ApiMeta = {
     source: "PERM Tracker's estimate, from how long DOL took on the applications it has decided. An estimate, not a promise.",
@@ -641,7 +641,7 @@ async function readSeasonalEstimate(caseNumber: string, today: string): Promise<
   if (!awaitingFirstDecision(status)) return none("No date: DOL has already made its first decision on this application, and what follows has no tested estimate.");
   const view = timingView({
     caseNumber,
-    filingDate,
+    filingDate: estimateDay(caseNumber, row.submittedDate, filingDate),
     firstDay: posting?.beginDate ?? record?.beginDate ?? null,
     today,
     timing,

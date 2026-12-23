@@ -1,5 +1,5 @@
 {
-  "note": "The day a PERM counts as filed, one rule in two languages: queue_date (scripts/lib_flag_serials.py) and permFilingDay (convex/lib/filingDay.ts). `file` is DOL's quarterly file's received day; only the Python rule reads it.",
+  "note": "The day a DOL case counts as filed, one rule in two languages: queue_date (scripts/lib_flag_serials.py) and flagFilingDay (convex/lib/filingDay.ts). `file` is DOL's quarterly file's received day; only the Python rule reads it.",
   "cases": [
     { "why": "filed at 8:02 PM Eastern in summer", "number": "G-100-25274-350755", "submitted": "2025-10-01T00:02:03", "file": null, "day": "2025-09-30" },
     { "why": "filed at 7:59 PM Eastern in summer", "number": "G-100-25273-350754", "submitted": "2025-09-30T23:59:10", "file": null, "day": "2025-09-30" },
@@ -19,6 +19,10 @@
     { "why": "no submitted date: the number's own day", "number": "G-100-26240-000101", "submitted": null, "file": null, "day": "2026-08-28" },
     { "why": "no submitted date, and the file is one day before", "number": "G-100-26240-000101", "submitted": null, "file": "2026-08-27", "day": "2026-08-27" },
     { "why": "an impossible day falls back to the number", "number": "G-100-26240-000101", "submitted": "2026-02-30T00:00:00", "file": null, "day": "2026-08-28" },
+    { "why": "an H-2A application on its job order's number, submitted weeks later in the evening", "number": "H-300-26300-000101", "submitted": "2026-11-18T01:15:00.5Z", "file": null, "day": "2026-11-17" },
+    { "why": "an H-2A application with no submitted date: its number is the job order's, so no day", "number": "H-300-26300-000101", "submitted": null, "file": null, "day": null },
+    { "why": "an H-2A application with no submitted date, dated by the file", "number": "H-300-26300-000101", "submitted": null, "file": "2026-11-17", "day": "2026-11-17" },
+    { "why": "an H-2B application with no submitted date: the number's own day", "number": "H-400-26240-000101", "submitted": null, "file": null, "day": "2026-08-28" },
     { "why": "words fall back to the number", "number": "G-100-26240-000101", "submitted": "not a date", "file": null, "day": "2026-08-28" }
   ]
 }

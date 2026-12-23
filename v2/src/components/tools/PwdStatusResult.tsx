@@ -43,6 +43,7 @@ import { CalendarBlankIcon, QueueIcon } from "@phosphor-icons/react/ssr";
 import { isLookupGap } from "@/lib/dolMiss";
 import { formatInt } from "@/lib/format";
 import { formatDay } from "@/lib/dolFormat";
+import { permFilingDay } from "@convex/lib/filingDay";
 import { PWD_STATUSES } from "@/lib/statusDictionary";
 import { statusDates, statusRecordRows, statusSourceLine } from "@/lib/statusDates";
 import { ShareLine } from "@/components/updates/ShareLine";
@@ -249,7 +250,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
           {
             status: row?.status ?? disclosed?.status ?? null,
             decided: disclosed?.decisionDate ?? null,
-            filed: row?.filingDate ?? disclosed?.receivedDate ?? null,
+            filed: permFilingDay(row?.submittedDate, row?.filingDate) ?? disclosed?.receivedDate ?? null,
           },
         ).catch(softFail("PwdStatusResult.getEmployerPermsForWageRequest", null))
       : null;
@@ -381,8 +382,9 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
   // What the word means, from the one dictionary of DOL's status words.
   const statusSummary = PWD_STATUSES.find((e) => e.status === upper.trim())?.summary ?? "";
   const issuedNow = ISSUED.test(upper);
-  const filed = formatDay(row.submittedDate) ?? formatDay(row.filingDate);
-  const filedDay = (row.filingDate ?? row.submittedDate)?.slice(0, 10) ?? null;
+  // DOL's submitted time is in UTC, so an evening filing prints the next day there: its Eastern day is the filing day.
+  const filedDay = permFilingDay(row.submittedDate, row.filingDate?.slice(0, 10));
+  const filed = formatDay(filedDay);
   const oews = est?.frontier?.oewsMonth ?? null;
   // Decided in DOL's live record, its own determination day not out yet.
   const undated = row.isFinal && !detail?.determinedOn && !disclosed?.decisionDate;
@@ -455,7 +457,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
           : pending && !notPerm && oews
             ? ` DOL is working requests received in ${formatMonth(oews)} where the wage comes from the OEWS survey.`
             : ""}{" "}
-        {undated ? <SeenDecision status={row.status} seen={seen} filedOn={row.submittedDate ?? row.filingDate} /> : null}
+        {undated ? <SeenDecision status={row.status} seen={seen} filedOn={filedDay} /> : null}
       </AnswerPanel>{" "}
       {!notPerm ? (
         <AddToMyCases
@@ -463,7 +465,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
             caseNumber: row.caseNumber,
             ...(row.employerName ? { employer: row.employerName } : {}),
             ...(row.jobTitle ? { title: row.jobTitle } : {}),
-            ...(row.filingDate ? { filed: row.filingDate.slice(0, 10) } : {}),
+            ...(filedDay ? { filed: filedDay } : {}),
             ...(disclosed?.decisionDate || detail?.determinedOn ? { decided: (detail?.determinedOn ?? disclosed?.decisionDate)!.slice(0, 10) } : {}),
             outcome: row.status,
             ...(detail?.level ? { level: detail.level } : {}),

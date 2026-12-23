@@ -1,13 +1,11 @@
 "use client";
 
+import { handEmailOver } from "@/lib/auth/handedEmail";
 import { rememberCarriedNumber, roadAuthHref, type CarriedNumber } from "@/lib/carriedCase";
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-
-/** Where the sign-up page finds the address an alert form just used: this tab's session storage, never the link. */
-export const SIGNUP_EMAIL_KEY = "pt:signup-email";
 
 /**
  * Under every alert form's "check your email" line: a free account for the address just typed, or sign in. People
@@ -15,13 +13,7 @@ export const SIGNUP_EMAIL_KEY = "pt:signup-email";
  * Public pages can't tell who's signed in (no auth provider on them, so they stay static), hence both choices.
  */
 export function AccountOffer({ email, carry = null, className }: { email: string; carry?: CarriedNumber | null; className?: string }) {
-  const handOver = () => {
-    try {
-      window.sessionStorage.setItem(SIGNUP_EMAIL_KEY, email);
-    } catch {
-      // Storage refused (a private window): sign-up simply starts with an empty box.
-    }
-  };
+  const handOver = () => handEmailOver(email);
   // The number just followed, carried through sign-up onto the person's road (src/lib/carriedCase.ts), with what the
   // road adds for it. Of 1,133 people who asked for an alert in the 30 days to Dec 13 2026, 24 made an account.
   if (carry) {
@@ -40,7 +32,14 @@ export function AccountOffer({ email, carry = null, className }: { email: string
         </Link>{" "}
         <span className="text-soft">
           Or{" "}
-          <Link href={roadAuthHref("/login", carry)} onClick={() => rememberCarriedNumber(carry)} className="underline underline-offset-4">
+          <Link
+            href={roadAuthHref("/login", carry)}
+            onClick={() => {
+              handOver();
+              rememberCarriedNumber(carry);
+            }}
+            className="underline underline-offset-4"
+          >
             sign in
           </Link>{" "}
           if you have an account.
@@ -58,7 +57,7 @@ export function AccountOffer({ email, carry = null, className }: { email: string
       </Link>{" "}
       <span className="text-soft">
         Or{" "}
-        <Link href="/login" className="underline underline-offset-4">
+        <Link href="/login" onClick={handOver} className="underline underline-offset-4">
           sign in
         </Link>{" "}
         if you have one.

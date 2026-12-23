@@ -61,15 +61,15 @@ describe("a person's own numbers for the lookup boxes", () => {
   it("lists the caller's own case numbers, receipts and line, each once with its label", async () => {
     const t = createTestContext();
     const user = await createAuthenticatedContext(t, "Owner");
-    await user.mutation(api.cases.create, OWN);
+    const caseId = await user.mutation(api.cases.create, OWN);
     await finishScheduledFunctions(t);
 
     const got = await user.query(api.lookupNumbers.mine, {});
     expect(got!.cases).toEqual([
-      { number: "G-100-23213-123456", label: "PERM, Acme Robotics" },
-      { number: "P-100-23001-654321", label: "Wage request, Acme Robotics" },
+      { number: "G-100-23213-123456", label: "PERM, Acme Robotics", caseId },
+      { number: "P-100-23001-654321", label: "Wage request, Acme Robotics", caseId },
     ]);
-    expect(got!.receipts).toEqual([{ number: "LIN7490000001", label: "I-140, Acme Robotics" }]);
+    expect(got!.receipts).toEqual([{ number: "LIN7490000001", label: "I-140, Acme Robotics", caseId }]);
     expect(got!.lines).toEqual([{ category: "EB2", country: "india", priorityDate: "2023-08-01", label: "Acme Robotics" }]);
   });
 

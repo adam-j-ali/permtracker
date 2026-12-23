@@ -1,5 +1,6 @@
 import SiteHeader from "@/components/layout/SiteHeader";
 import Footer from "@/components/layout/Footer";
+import { PublicSignIn } from "@/components/auth/PublicSignIn";
 import { DataClearance } from "@/components/security/DataClearance";
 
 /**
@@ -27,6 +28,8 @@ export default function SiteLayout({
         Skip to main content
       </a>
 
+      {/* Before the header, which reads the signed-in mark this may set. */}
+      <PublicSignIn />
       <SiteHeader />
 
       {children}

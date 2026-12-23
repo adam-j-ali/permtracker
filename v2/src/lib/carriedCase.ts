@@ -231,7 +231,8 @@ export function carriedNumberHref(path: string, n: CarriedNumber): string {
  * sends them on to the dashboard with the number (afterAuthPath), where "Add to my road" waits.
  */
 export function roadAuthHref(path: "/signup" | "/login", n: CarriedNumber | null): string {
-  const q = new URLSearchParams(path === "/signup" ? { side: "waiting" } : {});
+  // Sign-in with no number still means the road, never the page the link was on (src/lib/auth/signInFrom.ts).
+  const q = new URLSearchParams(path === "/signup" ? { side: "waiting" } : n ? {} : { next: "/dashboard" });
   if (n) q.set(ROAD_PARAM, encodeCarriedNumber(n));
   const query = q.toString();
   return query ? `${path}?${query}` : path;

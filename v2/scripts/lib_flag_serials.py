@@ -78,18 +78,20 @@ EASTERN = ZoneInfo("America/New_York")
 
 
 def queue_date(case_number: str, submitted: str | None, received: str | None = None) -> str | None:
-    """The day a PERM counts as filed, which is the day DOL queues it by. `received` is DOL's quarterly file's day.
+    """The day a case counts as filed, which for a PERM is the day DOL queues it by. `received` is DOL's quarterly file's day.
 
     DOL prints submittedDate as a time in UTC, often with no zone, so a case filed after 8 PM Eastern (7 PM in winter)
     carries the next day, in the time and in its number. The filing day is the priority date, so the time is read as an
-    Eastern day: on Dec 23 2026 that equalled the quarterly file's day for 149,482 cases. A time of exactly 00:00:00
+    Eastern day: on Dec 23 2026 that equalled the quarterly file's day for 149,482 PERMs, and
+    on the Dec 2 2026 copy for 712,817 of the 712,824 wage requests, LCAs and seasonal cases checked. A time of exactly 00:00:00
     (most rows up to mid-2024) is a date with no time and stands as printed.
 
     The quarterly file wins when it gives the printed day or the day before it, and never otherwise: about 1,120 cases
     numbered in 2026 keep a submittedDate of late 2025 (re-entered by DOL) while the file gives a later day, and DOL
     decided them with the 2025 filings (measured Oct 27 2026), so the earlier date is kept.
 
-    The number's own day is the fallback when DOL gives no date. The site's half of this rule is
+    The number's own day is the fallback when DOL gives no date, except on an H-2A application (H-300): it takes its job
+    order's number, filed days or weeks before it, so with no date from DOL its day isn't known. The site's half of this rule is
     convex/lib/filingDay.ts; scripts/data/filing_day_cases.json holds the two together.
     """
     printed = None
@@ -100,9 +102,9 @@ def queue_date(case_number: str, submitted: str | None, received: str | None = N
             pass
     clock = submitted[11:19] if printed and submitted else ""
     if printed is None:
-        own = decode_filing_date(case_number)
+        own = None if case_number.startswith("H-300-") else decode_filing_date(case_number)
         if own is None:
-            return None
+            return received[:10] if received else None
         printed = datetime.date.fromisoformat(own)
     if received and received[:10] in (printed.isoformat(), (printed - datetime.timedelta(days=1)).isoformat()):
         return received[:10]

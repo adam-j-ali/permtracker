@@ -112,7 +112,7 @@ export function AccountReaderInvite() {
             <Link href="/signup?side=waiting" className={cn(buttonVariants({ size: "lg" }), "min-h-11")}>
               Make a free account
             </Link>{" "}
-            <Link href="/login" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "min-h-11")}>
+            <Link href="/login?next=%2Fdashboard" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "min-h-11")}>
               Sign in
             </Link>{" "}
             <Link href="/extension" className="link inline-flex min-h-11 items-center text-base">

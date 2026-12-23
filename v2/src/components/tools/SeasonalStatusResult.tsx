@@ -29,7 +29,7 @@ import {
 import { isLookupGap } from "@/lib/dolMiss";
 import { SEASONAL_STATUSES, statusAnchor } from "@/lib/statusDictionary";
 import { seasonalForm, isSeasonalWageRequest } from "@/lib/seasonalForms";
-import { awaitingFirstDecision, timingView } from "@/lib/seasonalTiming";
+import { awaitingFirstDecision, estimateDay, timingView } from "@/lib/seasonalTiming";
 import { easternDay } from "@convex/lib/time";
 import { jobOrderView } from "@/lib/jobOrderTiming";
 import { getJobOrderTiming, getSeasonalCheck, getSeasonalTiming } from "@/lib/db/seasonalTiming";
@@ -411,7 +411,7 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
   const done = row.isFinal || fileDecided;
   // When DOL usually decides a case like this one, for a pending application
   // only; null when there's no measured basis, and nothing is drawn.
-  const timingFiled = (row.submittedDate ?? row.filingDate)?.slice(0, 10) ?? null;
+  const filedDay = row.filingDate?.slice(0, 10) ?? null;
   const timingFirstDay = posting?.beginDate ?? record?.beginDate ?? null;
   // An H-2B application in one of DOL's assignment groups is dated by its group.
   const firstDecision = awaitingFirstDecision(row.status);
@@ -420,7 +420,7 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
     ? null
     : timingView({
         caseNumber: row.caseNumber,
-        filingDate: timingFiled,
+        filingDate: estimateDay(row.caseNumber, row.submittedDate, filedDay),
         firstDay: timingFirstDay,
         today: easternDay(),
         timing,
@@ -436,11 +436,11 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
     : null;
   // An H-2A job order DOL hasn't acted on: how long the approvals our check saw took.
   const orderWait = /^JO-A-/i.test(row.caseNumber) && !done
-    ? jobOrderView({ status: row.status, filed: timingFiled, today: easternDay(), timing: await getJobOrderTiming() })
+    ? jobOrderView({ status: row.status, filed: filedDay, today: easternDay(), timing: await getJobOrderTiming() })
     : null;
   const u = row.status.toUpperCase();
   const granted = u === "FULL CERTIFICATION" || u === "PARTIAL CERTIFICATION" || u === "DETERMINATION ISSUED";
-  const filed = formatDay(row.submittedDate) ?? formatDay(row.filingDate);
+  const filed = formatDay(filedDay);
   const share = dolShareWhen(row, record?.decisionDate);
   return (
     <div>
@@ -476,7 +476,7 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
         ) : (
           <>
             {entry?.summary ?? null}{" "}
-            {undated ? <SeenDecision status={row.status} seen={seen} filedOn={row.submittedDate ?? row.filingDate} daily={false} /> : null}
+            {undated ? <SeenDecision status={row.status} seen={seen} filedOn={filedDay} daily={false} /> : null}
           </>
         )}
       </AnswerPanel>
@@ -485,7 +485,7 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
         <SeasonalTimingPanel
           view={view}
           firstDay={timingFirstDay}
-          filingDate={timingFiled}
+          filingDate={filedDay}
           checked={view.group ? (checks?.groups ?? null) : (checks?.[view.visa] ?? null)}
         />
       ) : null}{" "}
@@ -509,7 +509,7 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
           <QueueAlertForm
             source="seasonal-status"
             newestMonth={currentMonthEastern()}
-            defaultMonth={timingFiled?.slice(0, 7)}
+            defaultMonth={filedDay?.slice(0, 7)}
             queue={wageVisa === "H-2B" ? "h2b-oews" : "cw1-oews"}
             bare
           />

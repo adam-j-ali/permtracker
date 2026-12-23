@@ -47,10 +47,10 @@ from lib_db import (  # noqa: E402
     run_groups, run_independently, run_stmts, stamp_freshness, stmt, write_doc,
 )
 from ingest_case_status_direct import (  # noqa: E402
-    BATCH, PACE_S, decode_filing_date, log, lookup_with_retry,
+    BATCH, PACE_S, log, lookup_with_retry,
 )
 from lib_days import today_et  # noqa: E402
-from lib_flag_serials import SERIAL_MOD, case_number, day_code, prefix_of, serial_of  # noqa: E402
+from lib_flag_serials import SERIAL_MOD, case_number, day_code, prefix_of, queue_date, serial_of  # noqa: E402
 from lib_holidays import decided_on  # noqa: E402
 from lib_slugs import slugify  # noqa: E402
 
@@ -499,7 +499,7 @@ def insert_hits(db: Database, hits: list[dict], source: str) -> int:
         note_status(program, status)
         name = (v.get("employerName") or "").strip() or None
         stmts.append(stmt(_insert_sql(PROGRAMS[program]["table"]), [
-            cn, decode_filing_date(cn), status, is_final(status, program), name,
+            cn, queue_date(cn, v.get("submittedDate")), status, is_final(status, program), name,
             slugify(name) if name else None, v.get("jobTitle"),
             (v.get("visaType") or "").strip() or None, v.get("submittedDate"),
             now_iso, now_iso, source, stamp]))

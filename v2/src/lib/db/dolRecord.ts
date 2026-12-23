@@ -8,6 +8,7 @@ import { lookupPwdCaseOutcome } from "@/lib/db/pwdCases";
 import { lookupSeasonalCaseOutcome, lookupSeasonalRecord } from "@/lib/db/seasonalCases";
 import type { DolCarried } from "@/lib/dolCarried";
 import { parseCaseNumber } from "@/lib/permCaseNumber";
+import { flagFilingDay } from "@convex/lib/filingDay";
 import { isSeasonalApplication } from "@/lib/seasonalForms";
 import { softFail } from "@/lib/softRead";
 
@@ -19,7 +20,7 @@ import { softFail } from "@/lib/softRead";
 export async function readDolRecord(caseNumber: string): Promise<{ record: DolCarried; fromDol: boolean }> {
   const isLca = /^I-20[0-3]-\d{5}-\d+$/.test(caseNumber);
   const isSeasonal = isSeasonalApplication(caseNumber);
-  const fromNumber = parseCaseNumber(caseNumber)?.filingDate ?? null;
+  const fromNumber = flagFilingDay(caseNumber, null, parseCaseNumber(caseNumber)?.filingDate);
   let record: DolCarried = { caseNumber };
   if (isSeasonal) {
     // An H-2A, H-2B or CW-1 application: DOL's live status, and its days from DOL's file. The live record's filing day
