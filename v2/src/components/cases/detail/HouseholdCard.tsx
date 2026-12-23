@@ -192,6 +192,9 @@ export function HouseholdCard({ caseId, own = false, h1b = false, k1 = false }: 
   const [role, setRole] = useState<HouseholdRole>("spouse");
   const [busy, setBusy] = useState(false);
   const { h4: h4Open, k1: k1Open } = useOpenRoads();
+  // A K-1 brings children on a K-2 (8 CFR 214.2(k)(3)), never a spouse.
+  const roles: readonly HouseholdRole[] = k1 ? ["child"] : ["spouse", "child"];
+  const linkRole: HouseholdRole = k1 ? "child" : role;
 
   if (!view) return null;
   // Nothing linked, nothing to link and nothing to start: no card.
@@ -201,7 +204,7 @@ export function HouseholdCard({ caseId, own = false, h1b = false, k1 = false }: 
     if (!pick) return;
     setBusy(true);
     try {
-      const r = await link({ mainCaseId: view.main.caseId, caseId: pick as Id<"cases">, role });
+      const r = await link({ mainCaseId: view.main.caseId, caseId: pick as Id<"cases">, role: linkRole });
       if (r.ok) {
         setPick("");
         toast.success("Linked to this household");
@@ -301,15 +304,15 @@ export function HouseholdCard({ caseId, own = false, h1b = false, k1 = false }: 
               <fieldset>
                 <legend className="text-sm font-bold">Whose case is it?</legend>
                 <div className="mt-2 flex gap-2">
-                  {(["spouse", "child"] as const).map((r) => (
+                  {roles.map((r) => (
                     <label
                       key={r}
                       className={cn(
-                        choiceVariants({ on: role === r }),
+                        choiceVariants({ on: linkRole === r }),
                         "min-h-11 cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
                       )}
                     >
-                      <input type="radio" name={`${id}-role`} value={r} checked={role === r} onChange={() => setRole(r)} className="sr-only" />
+                      <input type="radio" name={`${id}-role`} value={r} checked={linkRole === r} onChange={() => setRole(r)} className="sr-only" />
                       {ROLE_LABEL[r]}
                     </label>
                   ))}

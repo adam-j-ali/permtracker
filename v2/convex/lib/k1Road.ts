@@ -55,7 +55,7 @@ export function k1MarryLines(c: K1Facts, today: string, day: (iso: string) => st
   if (!r) return [];
   if (r.stage === "open") {
     return [
-      `Marry by ${day(r.marryBy)}: ${r.daysLeft} ${r.daysLeft === 1 ? "day" : "days"} left.`,
+      `Marry by ${day(r.marryBy)}: ${r.daysLeft} ${r.daysLeft === 1 ? "day" : "days"} left, counting today.`,
       "That's 90 days with the day you entered as the first. If your I-94 ends sooner, go by that day.",
       "It has to be the citizen who filed the I-129F. The I-485 can be filed after the wedding.",
     ];

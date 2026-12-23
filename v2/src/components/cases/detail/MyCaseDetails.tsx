@@ -655,7 +655,8 @@ const I539_AFTER: readonly I539Field[] = ["i539BiometricsDate", "i539RfeDate", "
 
 /**
  * "Your I-539": the person's own application to extend their stay or change status, optional and folded, whatever the
- * case is for (convex/lib/i539.ts). Shown only while its switch is on, never to a permanent resident; open from the start
+ * case is for (convex/lib/i539.ts). Shown only while its switch is on, never to a permanent resident or on a
+ * K-1 case, whose holder can't extend or change status (8 CFR 214.1(c)(3), 248.2(a)); open from the start
  * once anything is kept. An answer USCIS asked for is listed and reminded like any other.
  */
 function YourI539({
@@ -677,7 +678,7 @@ function YourI539({
   const facts = caseData as I539Facts & { i94ExpirationDate?: string | null };
   const filed = i539Filed(facts);
   const decided = i539Decided(facts);
-  if (!i539Open || !holdsI539(caseData) || (!filed && isPermanentResident(caseData))) return null;
+  if (!i539Open || !holdsI539(caseData) || (!filed && (isPermanentResident(caseData) || caseData.caseBasis === "k1"))) return null;
   const fields: MyCaseField[] = [...I539_FILING, ...I539_AFTER]
     // Nothing past the filing is asked before it, and a decided one asks only what it already holds.
     .filter((f) => !!facts[f] || f === open || I539_FILING.includes(f) || (filed && !decided))
