@@ -201,6 +201,15 @@ def check_report_rows() -> None:
     r = ci.report_row({**base, "i140_receipt": "2024-02-01", "i140_decided": "2024-03-01"})
     check("a decision day with no word: decided, outcome unknown",
           pick(r, "status", "status_group", "is_final", "decided_on"), ("DECIDED", "other", 1, "2024-03-01"))
+    r = ci.report_row({**base, "opt_filed": "2026-03-01", "opt_approved": "2026-05-02"})
+    check("a work permit on its own: its approval day is its decision",
+          pick(r, "status", "is_final", "form", "filed_on", "decided_on"), ("APPROVED", 1, "I-765", "2026-03-01", "2026-05-02"))
+    r = ci.report_row({**base, "pwd_filed": "2026-03-01"})
+    check("a wage request on its own waits", pick(r, "status", "form"), ("PENDING", "ETA-9141"))
+    r = ci.report_row({**base, "i130_receipt": "2024-01-05", "i130_decided": "2025-02-01", "i130_decision": "denied"})
+    check("an I-130 on its own", pick(r, "status", "form", "decided_on"), ("DENIED", "I-130", "2025-02-01"))
+    r = ci.report_row({**base, "opt_filed": "2026-03-01", "i140_receipt": "2024-02-01"})
+    check("the road's own step stands before a filing beside it", pick(r, "status", "form"), ("PENDING", "I-140"))
     check("a report that doesn't show is never listed", ci.report_row({**base, "shows": "0"}), None)
     check("a report with no id is never listed", ci.report_row({"shows": "1"}), None)
     r = ci.report_row(base)

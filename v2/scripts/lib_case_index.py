@@ -371,13 +371,21 @@ def receipt_row(receipt: str, sample: Mapping | None, events: Sequence[Mapping] 
 # People's reports (reported_cases)
 # ---------------------------------------------------------------------------
 
-# The road's steps, in order: (form, filed field(s), decided field, decision field). The last step a report has a date
-# for is the one its row shows.
-REPORT_STEPS: tuple[tuple[str | None, tuple[str, ...], str, str], ...] = (
-    ("ETA-9089", ("perm_filed",), "perm_decided", "perm_decision"),
-    ("I-140", ("i140_receipt",), "i140_decided", "i140_decision"),
-    (None, ("nvc_complete", "consular_scheduled", "consular_interview"), "visa_issued", "consular_outcome"),
-    ("I-485", ("i485_receipt",), "i485_decided", "i485_decision"),
+# Each filing a report can hold: (form, filed field(s), decided field, decision field, the word its decided day means
+# where a report gives no decision). A row shows the last one it has a date for, so the filings beside the road come
+# first and the road's own steps after them, in order.
+REPORT_STEPS: tuple[tuple[str | None, tuple[str, ...], str, str | None, str | None], ...] = (
+    ("I-129", ("h1b_filed",), "h1b_decided", "h1b_decision", None),
+    ("I-765", ("opt_filed",), "opt_approved", None, "approved"),
+    ("I-765", ("stem_filed",), "stem_approved", None, "approved"),
+    ("I-539", ("h4_filed",), "h4_approved", None, "approved"),
+    ("I-539", ("i539_filed",), "i539_approved", None, "approved"),
+    ("ETA-9141", ("pwd_filed",), "pwd_issued", None, "issued"),
+    ("ETA-9089", ("perm_filed",), "perm_decided", "perm_decision", None),
+    ("I-130", ("i130_receipt",), "i130_decided", "i130_decision", None),
+    ("I-140", ("i140_receipt",), "i140_decided", "i140_decision", None),
+    (None, ("nvc_complete", "consular_scheduled", "consular_interview"), "visa_issued", "consular_outcome", None),
+    ("I-485", ("i485_receipt",), "i485_decided", "i485_decision", None),
 )
 # A report's own words (lib_reported_cases.DECISIONS and CONSULAR_OUTCOMES), as a status and its group.
 REPORT_WORDS: dict[str, tuple[str, str]] = {
@@ -392,10 +400,12 @@ def report_reading(report: Mapping) -> dict:
     """The furthest step a report has a date for, as a status: its decision word, PENDING with no decision yet, or
     DECIDED when only a decision date was given. Dates are the person's own (decided_seen stays 0)."""
     chosen = None
-    for form, filed_fields, decided_field, decision_field in REPORT_STEPS:
+    for form, filed_fields, decided_field, decision_field, implied in REPORT_STEPS:
         filed = next((report.get(f) for f in filed_fields if report.get(f)), None)
-        if filed or report.get(decided_field) or report.get(decision_field):
-            chosen = (form, filed, report.get(decided_field), report.get(decision_field))
+        decided = report.get(decided_field)
+        decision = report.get(decision_field) if decision_field else (implied if decided else None)
+        if filed or decided or decision:
+            chosen = (form, filed, decided, decision)
     if chosen is None:
         return {"status": None, "group": "other", "is_final": 0, "form": None, "filed_on": None, "decided_on": None}
     form, filed, decided, decision = chosen

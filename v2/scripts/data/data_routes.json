@@ -129,7 +129,7 @@
       "nginx": "search",
       "paths": ["/api/search"],
       "challenge": true,
-      "hiddenIn": { "embed/estimate-checks": "The page's closing box (StageClosingBox) sits outside the frame's section, so the frame hides its search box and nothing there asks." }
+      "hiddenIn": { "embed/estimate-checks": "The page's closing box (StageClosingBox) sits outside the frame's section, so the frame hides its search box and nothing there asks.", "embed/reported-timelines": "The page only builds links to the search page (src/lib/stepPlaces.ts); nothing in it asks this route." }
     },
     { "nginx": "uscis-posted-history", "paths": ["/api/uscis-posted-history"], "challenge": true }
   ]

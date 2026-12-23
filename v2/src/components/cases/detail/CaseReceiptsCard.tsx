@@ -14,6 +14,7 @@ import { ReceiptIcon } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import type { Doc, Id } from "@convex/_generated/dataModel";
 import { ReceiptPanel, ReceiptStatusBadge, type AppReceipt } from "@/components/receipts/ReceiptParts";
+import { ReceiptCadenceLine } from "@/components/uscis/ReceiptCadenceLine";
 import { useReceiptFigures } from "@/components/receipts/useReceiptFigures";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { andList } from "@/lib/describe";
@@ -122,6 +123,7 @@ export function CaseReceiptsCard({ caseId, neighbours }: { caseId: Id<"cases">; 
             }
           />
         ))}
+        <ReceiptCadenceLine className="text-base" />{" "}
         {[...blocks].map(([block, at]) => (
           <div key={block} className="border-2 border-border bg-tint p-4">
             <h3 className="font-heading text-lg font-bold">{`Follow ${block}`}</h3>{" "}
