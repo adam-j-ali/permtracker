@@ -214,6 +214,17 @@ export default async function UscisCaseStatusesPage() {
             </KeepWhole>
           </p>
         </Fold>{" "}
+        <Fold id="interview-waiver-cancelled" title="My interview waiver was cancelled" hint="USCIS's Policy Manual, read Dec 22, 2026">
+          <p className="text-base leading-relaxed">
+            USCIS says every green card applicant filing Form I-485 is interviewed unless it waives the interview, and that
+            it decides that case by case.{" "}
+            <a href="https://www.uscis.gov/policy-manual/volume-7-part-a-chapter-5" target="_blank" rel="noopener noreferrer" className="link">
+              <KeepWhole>{"USCIS's interview guidelines"}</KeepWhole>
+            </a>
+            . So if you&apos;re told a waiver was cancelled, expect to be interviewed. It isn&apos;t a denial, and USCIS
+            publishes no case status with that name. The day and time come in an interview notice.
+          </p>
+        </Fold>{" "}
         <Fold id="card-in-mail" title="My card was mailed and it isn't here" hint="USCIS's delivery page, read Dec 22, 2026">
           <p className="text-base leading-relaxed">
             USCIS says it mails green cards and work permits by Priority Mail with delivery confirmation, and that your
