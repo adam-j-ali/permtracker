@@ -40,6 +40,8 @@ RUNNERS = [
 
 # Run by hand on purpose, each with its reason. Keep this short.
 HAND_ONLY = {
+    "scripts/release_notes.py": "a draft of the morning's release notes for a person to edit, from what's live; it "
+    "has no pass or fail, sends nothing and nothing schedules it",
     "scripts/audit_visible_text.py": "a measurement for design work (words a reader faces against the DOM, prose "
     "against data); it has no pass or fail",
     "scripts/oracle/bin/permtracker-db-compact": "the database's offline compaction, run once by hand in the night "
@@ -108,6 +110,7 @@ def checks() -> list[str]:
         # The whole site's weekly audit, a seventh of the sitemap a night on the server.
         V2 / "scripts" / "site_audit.py",
         V2 / "scripts" / "every_test_file_runs.mjs",
+        V2 / "scripts" / "release_notes.py",
         V2 / "run-e2e-tests.sh",
         *V2.glob("tests/e2e/*.spec.ts"),
         *(p for p in (V2 / "scripts" / "oracle" / "bin").iterdir() if p.is_file()),
