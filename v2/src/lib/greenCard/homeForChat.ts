@@ -7,8 +7,9 @@ import { lineName } from "@convex/lib/bulletinLineNames";
 import { withoutCourtDetails } from "@convex/lib/courtHearings";
 import { longDate, monthYear } from "@convex/lib/months";
 import { greenCardPathOf } from "@convex/lib/perm";
+import { i539AnswerDue } from "@convex/lib/i539";
 import { i485Filed } from "@convex/lib/perm/filed";
-import { bulletinLineOf, hasNoGreenCard, isCaseBasis, PERSONAL_ONLY_BASES, PERSONAL_ONLY_FIELDS, petitionFormOf, withoutPersonalOnlyDetails } from "@convex/lib/perm/greenCard";
+import { bulletinLineOf, hasNoGreenCard, isCaseBasis, isFamilyBased, PERSONAL_ONLY_BASES, PERSONAL_ONLY_FIELDS, petitionFormOf, withoutPersonalOnlyDetails } from "@convex/lib/perm/greenCard";
 import { rfeFormOf, rfeFormWords, type RfeEntryForm } from "@convex/lib/perm/rfeForms";
 import { GET as bulletinLine } from "@/app/api/bulletin-line/route";
 import { GET as consularScheduling } from "@/app/api/consular-scheduling/route";
@@ -81,6 +82,11 @@ interface SavedRequest {
  */
 export function requestWords(c: HomeCaseInput, today: string): string {
   const entries = (c as { rfeEntries?: readonly SavedRequest[] | null }).rfeEntries ?? [];
+  // The person's own I-539 keeps its request apart from the case's (convex/lib/i539.ts).
+  const own = i539AnswerDue(c as never);
+  if (own && own >= today && !entries.some((e) => !e.responseSubmittedDate)) {
+    return `Request for evidence on file: your I-539, answer by ${longDate(own) ?? own}, ${inDays(own, today)}. The day on the letter is the one that counts.`;
+  }
   if (entries.length === 0) {
     return "No request for evidence is saved on this case. If one came, its letter names the last day: offer to add it, then give the general rule.";
   }
@@ -111,6 +117,10 @@ export function homeWords(home: GreenCardHomeData) {
   };
 }
 
+/** An immediate relative of a US citizen: no yearly limit, so no priority date to wait for (INA 201(b)(2)(A)(i)). */
+const immediateRelative = (c: HomeCaseInput): boolean =>
+  isFamilyBased(c as never) && (c as { familyCategory?: string | null }).familyCategory === "IR";
+
 /**
  * The home's answers, opening with what decides the case next as a ready sentence. A filed I-485 can't be approved
  * before its priority date is current, so until it's known to be, the times that don't count that wait (USCIS's posted
@@ -119,6 +129,12 @@ export function homeWords(home: GreenCardHomeData) {
 export function withWhatDecides(words: ReturnType<typeof homeWords>, c: HomeCaseInput, priority: Record<string, unknown> | null) {
   const next = (what: string, then: string) => ({ whatDecidesThisCaseNext: `What decides this case next: ${what}. ${then}` });
   if (!i485Filed(c as never)) return { ...next(words.whereYouAre, words.whenItShouldEnd ?? "No honest date can be given for it yet."), ...words };
+  if (immediateRelative(c)) {
+    return {
+      ...next("USCIS's review of the I-485", `An immediate relative of a US citizen doesn't wait for a priority date.${words.whenItShouldEnd ? ` ${words.whenItShouldEnd}` : ""}`),
+      ...words,
+    };
+  }
   if (priority?.currentForApproval === true) {
     return {
       ...next("USCIS's review of the I-485", `Its priority date, ${priority.yours}, is current, so USCIS can approve it.${words.whenItShouldEnd ? ` ${words.whenItShouldEnd}` : ""}`),
@@ -141,13 +157,13 @@ export function withWhatDecides(words: ReturnType<typeof homeWords>, c: HomeCase
 
 /**
  * The case's priority date against the newest bulletin's two charts, in words: what "is my priority date current?" and
- * "who's ahead of me?" are answered from. Null when the case holds no priority date; without a category or a country of
+ * "who's ahead of me?" are answered from. Null when the case holds no priority date or waits for none; without a category or a country of
  * birth, or a bulletin that could be read, it says which is missing instead of a verdict.
  */
 export function priorityDateWords(c: HomeCaseInput, reading: LineReading | null, today: string): Record<string, unknown> | null {
   const f = c as unknown as Parameters<typeof bulletinLineOf>[0] & Parameters<typeof casePriorityDate>[0];
   const own = casePriorityDate(f);
-  if (!own) return null;
+  if (!own || immediateRelative(c)) return null;
   const yours = longDate(own.date) ?? own.date;
   const line = bulletinLineOf(f);
   if (!line) return { yours, missing: "The case doesn't hold both the green card category and the country of birth, so its line in the visa bulletin isn't known." };
