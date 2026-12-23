@@ -7,6 +7,7 @@ import { ArrowRightIcon, ChartBarHorizontalIcon, CheckIcon, XIcon } from "@phosp
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { AccountUpdateList } from "@/components/uscis/AccountUpdateList";
 import { useRoadWindow } from "@/components/cases/useRoadWindow";
+import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { shortDate } from "@convex/lib/months";
 import { dayNumber, daysBetween } from "@convex/lib/time";
 import { restingLabel, roadWindowWords, type RoadWindow } from "@/lib/caseRoadView";
@@ -55,7 +56,8 @@ export function MyTimeline({
   // (convex/lib/road/caseRoadView.ts), its form as USCIS names it.
   const ownForm = !timeline && hasNoGreenCard(caseData) ? uscisFormOf(OWN_ROAD_FORM[caseData.caseBasis as keyof typeof OWN_ROAD_FORM]) : null;
   // The estimate belongs to the green card road; an H-1B has none.
-  const window = useRoadWindow(caseData, !timeline);
+  const withVisa = useVisaCurrent(timeline ? null : [caseData]);
+  const window = useRoadWindow(withVisa(caseData), !timeline);
   const windowRow = window ? (WINDOW_STEP[window.step] ?? null) : null;
   const path = timelinePath(t, today, { until: window?.to });
   const glance = roadGlance(

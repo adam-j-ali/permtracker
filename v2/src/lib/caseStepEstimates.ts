@@ -220,6 +220,8 @@ export interface EstimateCaseDates {
   i485BiometricsDate?: string | null;
   i485InterviewDate?: string | null;
   i485TransferDate?: string | null;
+  /** Whether the priority date is current on the newest Final Action chart, once a caller read it (src/lib/visaAvailability.ts). */
+  visaCurrent?: boolean | null;
   i140FilingDate?: string | null;
   i140ReceiptDate?: string | null;
   i140ApprovalDate?: string | null;
@@ -587,6 +589,14 @@ const RFE_STEP_FORM: Partial<Record<EstimateStep, RfeEntryForm>> = {
 };
 
 /**
+ * A pending I-485 whose priority date isn't current: USCIS can't approve it until a visa number is available (8 CFR
+ * 245.2(a)(5)(ii)), whatever the days since filing say. False until a caller has read the bulletin for the case.
+ */
+export function i485WaitsForVisa(c: EstimateCaseDates): boolean {
+  return c.visaCurrent === false && estimatePending("i485", c);
+}
+
+/**
  * When a pending step is likely decided, from the best figure that holds enough people, in this order: the case's own
  * field office after its interview, the office from the filing, everyone's reports from the filing, and USCIS's posted
  * time last (it covers every office together, lags, and counts 8 cases in 10). A narrower group with enough recent
@@ -601,6 +611,7 @@ export function bestWindow(
 ): BestWindow | null {
   const { filed, reportedFrom, decided } = caseClock(step, c);
   if (decided || !filed) return null;
+  if (step === "i485" && i485WaitsForVisa(c)) return null;
   // A request for evidence after the filing takes the step out of the normal group: dated from the answer by the
   // people whose case met one, or not at all until it's answered (the home says when the answer is due).
   // The people counted are the I-140's and the I-485's: a work permit or travel document that met one isn't dated.

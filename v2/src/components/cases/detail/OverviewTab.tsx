@@ -15,9 +15,11 @@ import { CaseEstimateSection, useCaseStepEstimate } from "./CaseEstimateSection"
 import { QuickStatsPanel } from "./QuickStatsPanel";
 import { CaseRoadView } from "./CaseRoadView";
 import { caseRoadView, needsStepFigures, roadEstimateLines, roadStepLines } from "@/lib/caseRoadView";
+import { estimatePending } from "@/lib/caseStepEstimates";
 import { withAccountNotices } from "@/lib/uscis/accountNotices";
 import { useAccountNotices } from "@/components/cases/useAccountNotices";
 import { useStepFigures } from "@/hooks/useStepFigures";
+import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { useCaseInquiries } from "@/hooks/useCaseInquiries";
 import { ROAD_VIEW_STEP, waitsToAsk } from "@/lib/caseInquiry";
 import { StepInquiryLines } from "./StepInquiryLines";
@@ -68,9 +70,11 @@ export function OverviewTab({
   const stepFigures = useStepFigures(needsStepFigures(caseData as unknown as Record<string, unknown>), caseData.i485FieldOffice ?? null, caseData.caseBasis ?? null);
   // The notices the person's own USCIS account lists for this case, on the road beside its own dates.
   const accountNotices = useAccountNotices();
+  // A pending I-485 is dated only while its priority date is current, so the bulletin is read for it.
+  const withVisa = useVisaCurrent(estimatePending("i485", caseData) ? [caseData] : null);
   const lines: Partial<Record<string, string>> = {
     ...roadEstimateLines(useCaseStepEstimate(caseData), dayOf),
-    ...roadStepLines(stepFigures.figures, caseData, dayOf),
+    ...roadStepLines(stepFigures.figures, withVisa(caseData), dayOf),
   };
   // Whether each pending USCIS step can be asked about yet, under the step it belongs to, after that step's estimate.
   // The client's office and the dates from their receipt are marked for the privacy mask.

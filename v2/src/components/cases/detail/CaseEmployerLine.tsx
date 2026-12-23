@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
+import { KeepWhole } from "@/components/ui/keep-whole";
 import type { LookupEmployer } from "@/lib/api/employerLookup";
 import { formatInt, formatShareOf } from "@/lib/format";
 
@@ -59,7 +60,7 @@ export function CaseEmployerLine({ employer }: { employer: LookupEmployer | null
       <Link href={`/perm-employers/${employer.slug}`} className="link font-semibold" data-private>
         {`${employer.name} on PERM Tracker`}
       </Link>
-      {parts.length ? `. ${parts.map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join(". ")}.` : "."}
+      <KeepWhole>{parts.length ? `. ${parts.map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join(". ")}.` : "."}</KeepWhole>
     </p>
   );
 }

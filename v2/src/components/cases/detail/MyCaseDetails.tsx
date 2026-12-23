@@ -505,7 +505,7 @@ export function MyCaseDetails({
   const deadlines = roadDeadlines(caseData, today);
   // When the step they're at is likely decided: the cases list's and the timeline's own estimate. The DOL card above
   // the road draws the PERM's and the wage request's, so the step box draws every other step's.
-  const estimate = useRoadWindow(caseData);
+  const estimate = useRoadWindow(roadData);
   const window = estimate && estimate.step !== "perm" && estimate.step !== "pwd" && estimate.from < estimate.to ? estimate : null;
   const current = road.steps.findIndex((x) => x.state === "now" || x.state === "stopped");
   // A date just saved that clears a step is said at once, and only once: the home reads the same record by case id.

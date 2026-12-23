@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { caseRoadView, nowStepLabel, roadEstimateLines, roadEstimateWindow, roadStepFacts, roadStepLines, roadWindowWords } from "../caseRoadView";
+import { caseRoadView, nowStepLabel, roadEstimateLines, roadEstimateWindow, roadStepFacts, roadStepLines, roadStepWindow, roadWindowWords } from "../caseRoadView";
 import type { StepFiguresPayload } from "../caseStepEstimates";
 import { ROAD } from "../road";
 
@@ -168,6 +168,19 @@ describe("roadStepLines", () => {
     expect(roadStepLines(figures, { i485FilingDate: "2026-07-15" }, day)).toEqual({
       i485: "USCIS's posted time puts the decision between 2027-04-30 and 2028-07-15.",
     });
+  });
+
+  it("dates no pending I-485 while its priority date isn't current, and says what it waits for", () => {
+    const filed = { i485FilingDate: "2026-07-15", visaCurrent: false };
+    const waits = { i485: "USCIS can't approve it until the priority date is current on the Final Action chart." };
+    expect(roadStepLines(figures, filed, day)).toEqual(waits);
+    expect(roadStepLines(null, filed, day)).toEqual(waits);
+    expect(roadStepWindow(figures, filed, "i485")).toBeNull();
+    expect(roadEstimateWindow({ step: null }, figures, filed)).toBeNull();
+    // Current, unread, or decided: as before.
+    expect(roadStepWindow(figures, { ...filed, visaCurrent: true }, "i485")).not.toBeNull();
+    expect(roadStepWindow(figures, { ...filed, visaCurrent: null }, "i485")).not.toBeNull();
+    expect(roadStepLines(figures, { ...filed, i485ApprovalDate: "2027-01-02" }, day)).toEqual({});
   });
 
   it("says a posted window has passed once its last day is behind the reader, never as days to come", () => {

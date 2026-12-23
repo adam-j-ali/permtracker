@@ -5,7 +5,7 @@
  */
 import { initialRequestWaiting } from "@convex/lib/daca";
 import { ownRoadStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
-import { bestWindow, estimatePending, type BestWindow, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload, type WindowBasis } from "./caseStepEstimates";
+import { bestWindow, estimatePending, i485WaitsForVisa, type BestWindow, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload, type WindowBasis } from "./caseStepEstimates";
 import { formatInt } from "./format";
 import { readerToday } from "./readerToday";
 import { monthsPhrase, quarterMonths } from "./uscisQuarterlyShape";
@@ -43,8 +43,9 @@ export function roadStepLines(
     }
     return out;
   }
-  if (!figures) return {};
   const out: Partial<Record<CaseRoadStepId, string>> = {};
+  if (i485WaitsForVisa(c)) out.i485 = "USCIS can't approve it until the priority date is current on the Final Action chart.";
+  if (!figures) return out;
   for (const step of ["i130", "i140", "i485"] as const) {
     const w = bestWindow(step, figures, c, today);
     if (w) out[step] = windowLine(w, day, today);

@@ -5,6 +5,7 @@ import { CalendarBlankIcon, CalendarPlusIcon } from "@phosphor-icons/react";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { useRoadWindow } from "@/components/cases/useRoadWindow";
+import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import type { CalendarQueryRow } from "@/lib/calendar/fromQuery";
 import { caseRoadView, roadWindowWords, type RoadWindow } from "@/lib/caseRoadView";
 import { accountCalendar, type AccountCase, type CalendarCase, type CalendarDay } from "@/lib/myCase/accountCalendar";
@@ -34,7 +35,8 @@ interface CaseWindow extends RoadWindow {
 
 /** Reads one case's estimate (the case page's own) and hands it up, so the nearest can be shown first. Draws nothing. */
 function EstimateOf({ c, today, onRead }: { c: CalendarCase; today: string; onRead: (id: string, w: CaseWindow | null) => void }): null {
-  const w = useRoadWindow(c.row, !c.visa);
+  const withVisa = useVisaCurrent(c.visa ? null : [c.row]);
+  const w = useRoadWindow(withVisa(c.row), !c.visa);
   const id = String(c.row._id);
   const stepName = w ? (caseRoadView(c.row as never).find((s) => s.id === w.step)?.name ?? null) : null;
   const read: CaseWindow | null = w && stepName && w.to >= today ? { ...w, caseId: id, stepName, of: c.of } : null;

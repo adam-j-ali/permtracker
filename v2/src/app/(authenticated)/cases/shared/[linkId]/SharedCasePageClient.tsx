@@ -273,7 +273,7 @@ function SharedCase({ shared }: { shared: Shared }) {
   const stepFigures = useStepFigures(needsStepFigures(fields), office, c.caseBasis ?? null);
   const estimates = {
     ...roadEstimateLines(useCaseStepEstimate(c), dayOf),
-    ...roadStepLines(stepFigures.figures, c, dayOf),
+    ...roadStepLines(stepFigures.figures, { ...c, visaCurrent }, dayOf),
   };
 
   return (
