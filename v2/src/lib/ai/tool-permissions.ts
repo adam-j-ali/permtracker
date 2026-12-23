@@ -12,7 +12,10 @@
  * @module tool-permissions
  */
 
-import type { ChatToolName } from './tools';
+import type { CHAT_TOOL_NAMES } from '@convex/lib/chatTools';
+
+/** A tool's name, from the one list of them. */
+type ChatToolName = (typeof CHAT_TOOL_NAMES)[number];
 
 /**
  * Permission level for a tool

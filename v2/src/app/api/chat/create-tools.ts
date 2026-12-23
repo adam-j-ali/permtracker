@@ -278,7 +278,7 @@ Parameter: query (search query, include "PERM" for relevance).`;
 const NAVIGATE_DESCRIPTION = `Navigate to a specific page in the PERM Tracker application.
 Use for: going to dashboard, cases list, calendar, settings, or creating a new case.
 To import cases from a file, or export (download) them: path "/cases" with list.open "import" or "export". The person picks the file or presses the download: say so, never that it's done. An export holds the cases the list shows, so add the filter they asked for.
-Parameters: path (required), list (with "/cases" only), reason (optional).`;
+Parameters: path (required), list (with "/cases" only: sort or filter it when they ask), reason (optional).`;
 
 const VIEW_CASE_DESCRIPTION = `Navigate to view a specific PERM case's detail page.
 Use for: showing case details after finding a case via queryCases, editing a case.
@@ -1094,7 +1094,7 @@ function selectRelevantTools(
   said = '',
 ): Record<string, Tool> {
   // Core tools — always included. The public records are read-only and answer on any page.
-  const coreNames = ['queryCases', 'searchKnowledge', 'searchWeb', 'getPageContext', 'navigate', 'viewCase', 'myRoad', ...Object.values(PUBLIC_RECORD_TOOLS)];
+  const coreNames = ['queryCases', 'searchKnowledge', 'searchWeb', 'getPageContext', 'navigate', 'viewCase', 'myRoad', 'timesAtPlace', ...Object.values(PUBLIC_RECORD_TOOLS)];
 
   // CRUD tools — included when actions are enabled
   const crudNames = ['createCase', 'updateCase', 'archiveCase', 'reopenCase', 'deleteCase'];
