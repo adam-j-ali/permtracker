@@ -402,7 +402,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
                   {stayShare(stay)} of the cases that arrive here leave within {formatDays(stay.p50)}.
                 </b>{" "}
                 It&apos;s from the {formatInt(stay.eligible)} cases our daily check saw arrive and has followed at least that long.
-                {watched && watched.days > stay.p50
+                {watched && watched.days > stay.p50 && stay.share < 0.9
                   ? ` By ${formatDays(watched.days)}, ${formatInt(watched.left)} of the ${formatInt(watched.eligible)} followed that long had left.`
                   : ""}
               </p>

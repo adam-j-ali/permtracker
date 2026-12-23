@@ -47,7 +47,7 @@ export const KIND_HEADING: Record<StatusKind, { title: string; lede: string }> =
   },
   action: {
     title: "Something is due",
-    lede: "DOL has asked the employer for something and a clock is running. These are the statuses with a deadline in the regulation.",
+    lede: "DOL has asked the employer for something, or sent a notice the employer can answer, and a clock is running. The date is on the letter.",
   },
   appeal: {
     title: "Under appeal",
