@@ -14,7 +14,8 @@ vi.mock("next/image", () => ({
 }));
 
 const { HeroSection } = await import("../HeroSection");
-const { heroFigures, monthColumns } = await import("../HeroSection");
+const { heroFigures } = await import("../HeroSection");
+const { MonthBoard } = await import("@/components/queue/MonthBoard");
 const { ExplainerFilm } = await import("../ExplainerFilm");
 const { FILM_ATTORNEYS, FILM_WAITING } = await import("@/lib/constants/films");
 
@@ -72,23 +73,29 @@ describe("the answer and the figures at the top of the homepage", () => {
     ]);
   });
 
-  it("draws one column a month, marks DOL's month, and links only months with cases", () => {
-    const cols = monthColumns(months);
-    expect(cols.map((c) => c.key)).toEqual(["2025-11", "2025-12", "2026-01"]);
-    expect(cols.filter((c) => c.now).map((c) => c.key)).toEqual(["2025-12"]);
-    expect(cols[1]!.top).toBe("DOL is here");
-    expect(cols[1]!.href).toBe("/perm-queue/2025-12");
-    expect(cols[2]!.href).toBeUndefined();
-    expect(cols[1]!.tip).toContain("30% decided");
-    expect(cols[2]!.tip).toContain("No cases on DOL's record");
+  it("draws one button a month, marks DOL's month, and links only months with cases", () => {
+    const board = renderToStaticMarkup(<MonthBoard months={months} earlierHref="/perm-queue#earlier-months" />);
+    expect([...board.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1])).toEqual([
+      "/perm-queue/2025-11",
+      "/perm-queue/2025-12",
+      "/perm-queue#earlier-months",
+    ]);
+    // The flag sits in the month it names, once, and each button says its count in words.
+    expect(board.split("DOL is here")).toHaveLength(2);
+    const front = board.slice(board.indexOf('href="/perm-queue/2025-12"'), board.indexOf("Before November 2025"));
+    expect(front).toContain("DOL is here");
+    expect(textOf(front)).toContain("decided: 300 of 1,000 cases filed in December 2025");
+    expect(renderToStaticMarkup(<MonthBoard months={[]} />)).toBe("");
   });
 
-  it("puts the case box right after the answer, then the steps after PERM, the chart and the figures (Nov 10 2026)", () => {
-    const order = ["</h1>", "Where&#x27;s my case?", "Past PERM already?", "Still waiting", "In the PERM backlog"].map((needle) => html.indexOf(needle));
+  it("puts the case box right after the answer, then the figures, the pictures, the steps after PERM and the months", () => {
+    const order = ["</h1>", "Where&#x27;s my case?", "In the PERM backlog", "How long it takes", "Past PERM already?", "When did you file?", "Still waiting"].map((needle) =>
+      html.indexOf(needle),
+    );
     expect(order.every((at) => at > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     // One copy of each part: a second, hidden copy reaches a search engine as repeated or glued words.
-    for (const once of ["Where&#x27;s my case?", "Past PERM already?", "In the PERM backlog"]) expect(html.split(once)).toHaveLength(2);
+    for (const once of ["Where&#x27;s my case?", "Past PERM already?", "In the PERM backlog", "When did you file?"]) expect(html.split(once)).toHaveLength(2);
   });
 
   it("offers the three steps after PERM as links, each name written once", () => {

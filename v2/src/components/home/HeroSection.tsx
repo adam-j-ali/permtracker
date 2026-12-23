@@ -260,7 +260,10 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
             <div>
               {approval ? <ApprovalBar parts={approval.parts} /> : null}{" "}
               {/* What the site is, in one sentence: search engines read it in the page's opening. */}
-              <p className="mt-8 border-t-2 border-border pt-5 text-base leading-normal text-soft">{ABOUT_ONE_LINER}</p>
+              <p className="mt-8 border-t-2 border-border pt-5 text-base leading-normal text-soft">
+                {ABOUT_ONE_LINER} It&apos;s also a free{" "}
+                <Link href="/for-attorneys" className="link">case-management app for attorneys, paralegals and HR teams</Link>.
+              </p>
             </div>
           </div>
         </div>

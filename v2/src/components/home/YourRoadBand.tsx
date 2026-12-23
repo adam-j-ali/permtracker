@@ -5,7 +5,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { GreenCardCollage } from "@/components/greenCard/GreenCardCollage";
 import { HOME_WIDTH } from "@/components/home/homeWidth";
 import { ExplainerFilm } from "@/components/home/ExplainerFilm";
-import { WhatItDoes } from "@/components/home/WhatItDoes";
+import { PhonePart } from "@/components/ui/phone-part";
+import { DoesList } from "@/components/home/WhatItDoes";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ABOUT_TWO_HALVES } from "@/lib/constants/about";
 import { FILM_WAITING } from "@/lib/constants/films";
@@ -81,8 +82,10 @@ export function YourRoadBand() {
         <div className="mt-6 border-t-2 border-border pt-8 lg:grid lg:grid-cols-[1.1fr_1fr] lg:items-start lg:gap-10 lg:[grid-area:film] [&>*]:min-w-0">
           <ExplainerFilm film={FILM_WAITING} />{" "}
           <div className="mt-6 lg:mt-0">
-            <h3 className="font-heading text-xl font-bold">{keepWhole("No account? You can still do all of this")}</h3>{" "}
-            <WhatItDoes items={WAITING_ITEMS} lede={ABOUT_TWO_HALVES.waiting} />
+            <PhonePart title="No account? You can still do all of this">
+              <h3 className="mb-4 font-heading text-xl font-bold max-sm:hidden">No account? You can still do all of this</h3>{" "}
+              <DoesList items={WAITING_ITEMS} lede={ABOUT_TWO_HALVES.waiting} />
+            </PhonePart>
           </div>
         </div>
       </div>
