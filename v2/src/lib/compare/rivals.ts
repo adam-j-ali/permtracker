@@ -296,7 +296,7 @@ export const RIVALS: readonly Tracker[] = [
       seasonal: { mark: "no", note: "DOL's published H-2B and CW-1 wage-queue months only. No H-2A, H-2B or CW-1 case data", evidence: { url: `${PK}/pwd`, quote: "Prevailing Wage Queue PERM H-1B H-2B CW-1" } },
       alerts: { mark: "partial", note: "On the paid plan only, after a 3-day free trial", evidence: { url: `${PK}/terms`, quote: "Our subscription plan costs $9.99 per month, plus any applicable tax." } },
       employers: { mark: "partial", note: "50 employer pages", evidence: { url: `${PK}/employers/microsoft-corporation`, quote: "Microsoft Corporation PERM Report" } },
-      bulletin: { mark: "yes", note: "The December 2026 bulletin, matching State's", evidence: { url: `${PK}/api/stats/timeline-data`, quote: '"month": "December 2026"' } },
+      bulletin: { mark: "partial", note: "Still December 2026. State's January 2027 bulletin is out", evidence: { url: `${PK}/api/stats/timeline-data`, quote: '"month": "December 2026"' } },
       attorney: { mark: "no", note: "No deadline or filing-window tool in its app code", evidence: { url: PK } },
       firmLink: { mark: "no", note: "No way to link a case to an attorney or firm in its app code", evidence: { url: PK } },
       noAccount: { mark: "yes", note: "No account for public pages. Alerts need one and a card", evidence: { url: `${PK}/privacy` } },
@@ -787,7 +787,7 @@ export const RIVALS: readonly Tracker[] = [
         note: "64,112 employer pages in its sitemaps",
         evidence: { url: `${IM}/llms.txt`, quote: "Everything on one employer: H-1B approvals by year since FY2009, LCAs, green card filings and WARN layoffs." },
       },
-      bulletin: { mark: "yes", note: "Both charts every month since 2015, and the December 2026 bulletin", evidence: { url: `${IM}/visa-bulletin`, quote: "Visa bulletin for December 2026" } },
+      bulletin: { mark: "partial", note: "Both charts every month since 2015. Still December 2026 while State's January 2027 bulletin is out", evidence: { url: `${IM}/visa-bulletin`, quote: "Visa bulletin for December 2026" }, checkedOn: D22 },
       forms: {
         mark: "yes",
         note: "53 form pages with each form's fee (from USCIS's 10/26/26 fee schedule, checked November 14) and edition date, and USCIS's processing times for every form",
