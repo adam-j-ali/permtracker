@@ -120,6 +120,26 @@ export async function generateMetadata({ params }: { params: Promise<{ stage: st
   );
 }
 
+const H1B_EXTENSION =
+  "An H-1B past its sixth year can still be extended in that time, up to one year at a time, if the PERM was filed at least 365 days before.";
+const CFR_656 = "https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-";
+const H1B_SOURCE = {
+  label: "8 CFR 214.2(h)(13)(iii)(D)",
+  href: "https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/section-214.2#p-214.2(h)(13)(iii)(D)",
+};
+
+/** Whether a denial at this stage is the end of the case: the answer and the rules it rests on. */
+const IS_IT_THE_END: Record<string, { text: string; sources: readonly { label: string; href: string }[] }> = {
+  "NORD ISSUED": {
+    text: `No. The employer can ask the appeals board, BALCA, to review the denial within those 30 days. The denial isn't final during the 30 days or while an appeal is pending. ${H1B_EXTENSION} If nobody asks for a review, the denial becomes final, and the employer can file a new PERM at any time.`,
+    sources: [{ label: "20 CFR 656.24(e)", href: `${CFR_656}656.24` }, { label: "20 CFR 656.26", href: `${CFR_656}656.26` }, H1B_SOURCE],
+  },
+  "BALCA APPEALS": {
+    text: `Not yet. The denial isn't final while an appeal is pending. ${H1B_EXTENSION} The employer can't file a new PERM for the same job and person while the appeal is pending.`,
+    sources: [{ label: "20 CFR 656.24(e)(6)", href: `${CFR_656}656.24` }, H1B_SOURCE],
+  },
+};
+
 /** Moves out of the stage, counted by destination, in the shape `movesFrom` reads. */
 function movesOf(status: string, exits: readonly StageExit[]): Move[] {
   const n = new Map<string, number>();
@@ -239,6 +259,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
   ];
 
   const guide = GUIDE[status];
+  const end = IS_IT_THE_END[status];
   const datasetSchema = {
     "@context": "https://schema.org",
     "@type": "Dataset",
@@ -282,6 +303,19 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
                 <p className="border-l-4 border-[var(--data-warn)] bg-tint px-4 py-3 text-base">
                   <b className="font-bold">Deadline.</b> {entry.deadline}
                 </p>
+              ) : null}{" "}
+              {end ? (
+                <div className="mt-4">
+                  <h2 className="font-heading text-xl font-bold">Is it the end of the case?</h2>{" "}
+                  <p className="mt-1 text-base leading-relaxed">{keepWhole(end.text)}</p>{" "}
+                  <p className="mt-1 flex flex-wrap gap-x-4 font-mono text-sm">
+                    {end.sources.map((source) => (
+                      <a key={source.label} href={source.href} className="link inline-flex min-h-11 items-center" rel="noopener noreferrer" target="_blank">
+                        {keepWhole(source.label)}{" "}
+                      </a>
+                    ))}
+                  </p>
+                </div>
               ) : null}{" "}
               {OPEN_APPEALS.has(status) ? (
                 <Link href="/perm-case-status" className={`${buttonVariants()} mt-3`}>

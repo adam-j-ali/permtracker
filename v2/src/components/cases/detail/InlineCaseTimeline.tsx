@@ -352,11 +352,11 @@ export function InlineCaseTimeline({
                       style={{ zIndex: Z_INDEX.stickyLabel }}
                     >
                       <span className="min-w-0">
-                        <span className={cn("block truncate text-sm font-bold", row.textClass)}>
+                        <span className={cn("block text-sm font-bold leading-tight", row.textClass)}>
                           {keepWhole(row.stage === "i140" ? petitionFormOf(caseData) : row.label)}
                         </span>{" "}
                         {row.span ? (
-                          <span className="block text-sm tabular-nums text-muted-foreground">{row.span.days}</span>
+                          <span className="block text-sm leading-tight tabular-nums text-muted-foreground">{row.span.days}</span>
                         ) : null}
                       </span>
                     </div>

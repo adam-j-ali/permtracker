@@ -9,9 +9,10 @@ export const MARK_CODES: readonly Mark[] = ["yes", "partial", "no", "unknown"];
 
 /**
  * A mark's code, then its note, the tracker's own words, the page they're on, and the day it was read in words when
- * that's later than its tracker's (Cell.checkedOn), each optional.
+ * that's later than its tracker's (Cell.checkedOn), each optional. A page may stand as its number in a shared list
+ * (`shareUrls`), so an address cited by many cells travels once.
  */
-export type PackedCell = [mark: number, note?: string | null, quote?: string | null, url?: string | null, checked?: string | null];
+export type PackedCell = [mark: number, note?: string | null, quote?: string | null, url?: string | number | null, checked?: string | null];
 
 export interface PackedRival {
   slug: string;

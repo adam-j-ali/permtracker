@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PhoneFold } from "@/components/ui/phone-fold";
 
 /**
  * A main section of a page: a heavy ink rule (the original's border-t-4), a
@@ -16,6 +17,7 @@ export function PageSection({
   aside,
   children,
   className,
+  foldOnPhone = false,
 }: {
   title: ReactNode;
   /** One sentence under the heading saying what the section shows. */
@@ -25,19 +27,38 @@ export function PageSection({
   aside?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** On a phone the heading opens the part, shut until then: for what sits below a page's answer. */
+  foldOnPhone?: boolean;
 }) {
   const headingId = id ? `${id}-title` : undefined;
+  const heading = (
+    <h2 id={headingId} className="font-heading text-2xl font-bold sm:text-[1.75rem]">
+      {keepWhole(title)}
+    </h2>
+  );
+  const body = (
+    <>
+      {lede ? <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">{keepWhole(lede)}</p> : null}{" "}
+      <div className="mt-5">{children}</div>
+    </>
+  );
   return (
     <section id={id} aria-labelledby={headingId} className={cn("relative mt-10 border-t-4 border-border pt-6 sm:mt-14 sm:pt-7", className)}>
       <span aria-hidden="true" className="absolute -top-1 left-0 h-1 w-16 bg-primary" />
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h2 id={headingId} className="font-heading text-2xl font-bold sm:text-[1.75rem]">
-          {keepWhole(title)}
-        </h2>{" "}
-        {aside ?? null}
-      </div>{" "}
-      {lede ? <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">{keepWhole(lede)}</p> : null}{" "}
-      <div className="mt-5">{children}</div>
+      {foldOnPhone ? (
+        <PhoneFold anchored title={heading}>
+          {aside ?? null}
+          {body}
+        </PhoneFold>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            {heading}{" "}
+            {aside ?? null}
+          </div>{" "}
+          {body}
+        </>
+      )}
     </section>
   );
 }

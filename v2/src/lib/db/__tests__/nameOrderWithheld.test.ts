@@ -3,8 +3,8 @@ import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * A masked row's place in a list comes from what the page prints, never from the name it stands for: no list is put in
- * order by a stored name or slug in SQL, where the real one would place it. Every name here is made up.
+ * A list of names is put in order by the names the page prints, never by a stored name or slug in SQL. Every name here is
+ * made up.
  */
 vi.mock("server-only", () => ({}));
 vi.mock("react", async () => ({ ...(await vi.importActual<typeof import("react")>("react")), cache: <T,>(f: T) => f }));

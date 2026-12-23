@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ListPages } from "@/components/ui/list-pages";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { FinePrint } from "@/components/data/FinePrint";
 import { RecordStrip } from "@/components/home/RecordStrip";
 import { DocRow } from "@/components/policy/DocRow";
@@ -214,7 +215,7 @@ export default async function PolicyChangesPage() {
 
           <section className="mt-12" id="agencies">
             <span id="oflc" aria-hidden="true" />
-            <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">From the agencies</h2>{" "}
+            <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">From the agencies</h2>}>
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
               {feed.announcements.length} announcements from USCIS&apos;s newsroom and
               Policy Manual, ICE&apos;s newsroom, DOL&apos;s newsroom, OFLC, the State Department&apos;s visa news,
@@ -223,34 +224,37 @@ export default async function PolicyChangesPage() {
               often appears here before it reaches the Federal Register.
             </p>{" "}
             <OflcArchive feed={feed} list="agencies" today={today} explainers={explainers} />
+            </PhoneFold>
           </section>{" "}
 
           {feed.decisions.length > 0 ? (
             <section className="mt-12" id="decisions">
-              <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">From the courts and BALCA</h2>{" "}
+              <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">From the courts and BALCA</h2>}>
               <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
                 {feed.decisions.length} federal court opinions and decisions of DOL&apos;s Board of Alien Labor
                 Certification Appeals on these programs, newest first. A person named in a case is shown by initials.
               </p>{" "}
               <OflcArchive feed={feed} list="decisions" today={today} explainers={explainers} />
+              </PhoneFold>
             </section>
           ) : null}{" "}
 
           {feed.refugee.length > 0 ? (
             <section className="mt-12" id="refugee-asylum-rulings">
-              <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">Refugee and asylum rulings</h2>{" "}
+              <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">Refugee and asylum rulings</h2>}>
               <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
                 {feed.refugee.length} federal court rulings on refugee and asylum policy, newest first: suits that
                 challenge a rule or a practice for a whole group, kept apart from the work-visa decisions above. A
                 person named in a case is shown by initials.
               </p>{" "}
               <OflcArchive feed={feed} list="refugee" today={today} explainers={explainers} />
+              </PhoneFold>
             </section>
           ) : null}{" "}
 
           {feed.bills.length > 0 ? (
             <section className="mt-12" id="congress">
-              <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">In Congress</h2>{" "}
+              <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">In Congress</h2>}>
               <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
                 {feed.bills.length} {feed.bills.length === 1 ? "bill" : "bills"} whose titles name a work visa
                 or an employment-based green card, newest action first. Each one&apos;s latest action
@@ -263,12 +267,13 @@ export default async function PolicyChangesPage() {
               </div>{" "}
               {/* A phone pages it; a wide screen shows the lot, and every row stays in the HTML. */}
               <ListPages listId="bills-list" total={feed.bills.length} perPage={Math.max(1, feed.bills.length)} phonePerPage={8} paramKey="congress" noun="bills" />
+              </PhoneFold>
             </section>
           ) : null}
           </PolicySearch>{" "}
 
           <section className="mt-12">
-            <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">How documents are selected</h2>{" "}
+            <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">How documents are selected</h2>}>
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
               Documents are picked by the rules below. A missing document
               wasn&apos;t matched, and that doesn&apos;t mean it doesn&apos;t matter.
@@ -314,6 +319,7 @@ export default async function PolicyChangesPage() {
                 is a separate page.
               </p>
             </FinePrint>
+            </PhoneFold>
           </section>
         </>
       )}{" "}

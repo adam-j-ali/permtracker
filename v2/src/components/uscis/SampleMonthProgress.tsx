@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { FinePrint } from "@/components/data/FinePrint";
-import { LandOn } from "@/components/ui/land-on";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { NoteBanner } from "@/components/ui/note";
 import { ReceiptMonthShare, type ReceiptMonthShareProps } from "@/components/uscis/ReceiptMonthShare";
@@ -57,6 +56,14 @@ const tip = (r: MonthProgress) =>
     `${cases(r.counted)}${r.full ? ", every one checked" : " checked"}`,
   ].join("\n");
 
+/** One filing month's figures in a sentence, or null where the sample holds no such row. */
+export function monthRowLine(doc: SampleMonthsDoc, form: string, month: string): string | null {
+  const r = monthProgress(doc, form).find((row) => row.month === month);
+  if (!r) return null;
+  const counted = r.full ? `of ${formatInt(r.counted)} online ${form}s, every one checked` : `of ${formatInt(r.counted)} online ${form}s we checked`;
+  return `${monthWords(month)}: ${shareOf(r.approved, r.counted)} approved and ${shareOf(r.open, r.counted)} still open, ${counted}, as of ${formatAsOf(doc.as_of) ?? doc.as_of}.`;
+}
+
 /**
  * Which filing months USCIS is deciding, for one form's online cases (Nov 30 2026, replacing three cards of the newest
  * months alone, which always read low because their cases had barely started): the newest month at least half
@@ -64,7 +71,8 @@ const tip = (r: MonthProgress) =>
  * the cases still open. Every figure is in the row's text, so the bar is never the only way to read it.
  *
  * On a form's own page (`share`), each month has a Share button (ReceiptMonthShare), and the month a shared link
- * names (`marked`) carries a lime edge on the tint, says so in words, and is brought into view.
+ * names (`marked`) carries a lime edge on the tint and says so in words; the page's first screen repeats its figures
+ * and links to it (`monthRowLine`), so a shared link opens at the page's title.
  */
 export function SampleMonthProgress({
   doc,
@@ -184,7 +192,6 @@ export function SampleMonthProgress({
           })}
         </ol>
       </ChartTips>{" "}
-      {landOn ? <LandOn id={monthRowId(landOn)} /> : null}{" "}
       {/* What is counted and when stays open under the bars; how a month is counted is folded. */}
       <p className="mt-4 max-w-3xl text-sm leading-relaxed text-soft">
         {keepWhole(

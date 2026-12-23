@@ -107,7 +107,9 @@ describe("/policy-changes", () => {
   it("collapses every row: no <details> renders open", async () => {
     const html = await render();
     expect((html.match(/<details/g) ?? []).length).toBeGreaterThan(5);
-    expect(html).not.toMatch(/<details[^>]*\bopen\b/);
+    // The parts' own folds are served open and shut on a phone once live (PhoneFold); every row's starts shut.
+    const rowsAndRules = html.replace(/<details[^>]*group\/phonefold[^>]*>/g, "<div>");
+    expect(rowsAndRules).not.toMatch(/<details[^>]*\bopen\b/);
   });
 
   it("states the date that matters on the row: in effect, and comments closed", async () => {

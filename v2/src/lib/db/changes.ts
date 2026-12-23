@@ -504,7 +504,7 @@ export async function getChangeDay(
         filingDate: text(row.filing_date),
       });
     }
-    // By the name the page prints, blanks last, before the cap: a masked row's place never comes from its stored name.
+    // By the name the page prints, blanks last, before the cap.
     seen.sort((a, b) => Number(!a.employerName) - Number(!b.employerName) || (a.employerName ?? "").localeCompare(b.employerName ?? "") || a.caseNumber.localeCompare(b.caseNumber));
     changes.push(...seen);
     for (const t of part.transitions) {
