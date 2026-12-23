@@ -51,6 +51,9 @@ export const TOOL_ICONS: Record<string, PhosphorIcon> = {
   archiveCase: ArchiveIcon,
   reopenCase: RotateCcw,
   deleteCase: Trash2,
+  addCasesByNumber: PlusIcon,
+  setRoadGoal: PathIcon,
+  labelDocument: TagIcon,
 
   // Other action tools
   syncCalendar: CalendarIcon,
@@ -108,6 +111,9 @@ export const TOOL_COLORS: Record<string, string> = {
   archiveCase: 'text-muted-foreground ',
   reopenCase: 'text-data-info-ink ',
   deleteCase: 'text-destructive ',
+  addCasesByNumber: 'text-primary ',
+  setRoadGoal: 'text-primary ',
+  labelDocument: 'text-primary ',
 
   // Other action tools
   syncCalendar: 'text-primary ',
@@ -180,6 +186,9 @@ export const TOOL_DISPLAY_NAMES: Record<string, string> = {
   archiveCase: 'Close case',
   reopenCase: 'Reopen case',
   deleteCase: 'Delete case',
+  addCasesByNumber: 'Add cases by number',
+  setRoadGoal: 'Set the road',
+  labelDocument: 'File a document',
 
   // Other action tools
   syncCalendar: 'Sync calendar',
@@ -252,6 +261,9 @@ export const TOOL_LOADING_MESSAGES: Record<string, string> = {
   archiveCase: 'Closing case...',
   reopenCase: 'Reopening case...',
   deleteCase: 'Deleting case...',
+  addCasesByNumber: 'Adding cases...',
+  setRoadGoal: 'Setting the road...',
+  labelDocument: 'Filing the document...',
 
   // Other action tools
   syncCalendar: 'Syncing calendar...',

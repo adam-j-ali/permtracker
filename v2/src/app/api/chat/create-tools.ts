@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { type Tool, type ModelMessage } from 'ai';
 import { fetchQuery, fetchAction, fetchMutation } from 'convex/nextjs';
 import { api } from '@convex/_generated/api';
+import { calendarPreferencesOf } from '@convex/lib/calendarTypes';
 import type { Id } from '@convex/_generated/dataModel';
 import {
   QueryCasesInputSchema,
@@ -35,6 +36,9 @@ import {
   DeleteNotificationInputSchema,
   ClearAllNotificationsInputSchema,
   UpdateSettingsInputSchema,
+  AddCasesByNumberInputSchema,
+  SetRoadGoalInputSchema,
+  LabelDocumentInputSchema,
   GetSettingsInputSchema,
   BulkUpdateStatusInputSchema,
   BulkArchiveCasesInputSchema,
@@ -318,6 +322,14 @@ const CLEAR_ALL_NOTIFICATIONS_DESCRIPTION = `Delete every read notification for 
 Use for: cleaning up notification history, clearing old notifications.
 Parameters: none.`;
 
+const ADD_CASES_BY_NUMBER_DESCRIPTION = `Add cases from DOL case numbers (PERM, wage request, H-1B LCA, H-2), each filled in from DOL's record. Up to 10 at once.
+Use when the person gives numbers to add to their cases. To look a number up without adding it, use lookupDolCase.`;
+
+const SET_ROAD_GOAL_DESCRIPTION = `Set what the person's own green card case is toward: perm (through a job), niw, eb1a or family. Only while the case has no step filled in.`;
+
+const LABEL_DOCUMENT_DESCRIPTION = `File a document already on a case under a category, or under the recruitment step it proves. The file isn't changed.
+documentName is its name in the case's documents (queryCases). Send category or step.`;
+
 const UPDATE_SETTINGS_DESCRIPTION = `Update user settings and preferences.
 Use for: changing notification settings, calendar settings, UI preferences.
 Parameters: settings object with fields to change.`;
@@ -371,6 +383,12 @@ export interface PageContext {
   selectedCaseIds?: string[];
   timestamp?: string;
   [key: string]: unknown;
+}
+
+/** The calendar settings the assistant reads: every switch but the court hearings', the N-400's and OPT's, whose cases it never reads. */
+function calendarSettingsOf(profile: Parameters<typeof calendarPreferencesOf>[0] & { googleCalendarConnected?: boolean }) {
+  const { calendarSyncHearings: _hearings, calendarSyncN400: _n400, calendarSyncOpt: _opt, ...shown } = calendarPreferencesOf(profile);
+  return { ...shown, googleCalendarConnected: profile.googleCalendarConnected };
 }
 
 // =============================================================================
@@ -932,6 +950,10 @@ AUTONOMOUS: No confirmation needed.`,
     archiveCase: actionTool('archiveCase', text(archiveCaseTool.description), ArchiveCaseInputSchema),
     reopenCase: actionTool('reopenCase', text(reopenCaseTool.description), ReopenCaseInputSchema),
     deleteCase: actionTool('deleteCase', text(deleteCaseTool.description), DeleteCaseInputSchema),
+    // The managing side's, as its paste box is: a number someone adds to their own road also starts its alert.
+    ...(side === 'waiting' ? {} : { addCasesByNumber: actionTool('addCasesByNumber', ADD_CASES_BY_NUMBER_DESCRIPTION, AddCasesByNumberInputSchema) }),
+    setRoadGoal: actionTool('setRoadGoal', SET_ROAD_GOAL_DESCRIPTION, SetRoadGoalInputSchema),
+    labelDocument: actionTool('labelDocument', LABEL_DOCUMENT_DESCRIPTION, LabelDocumentInputSchema),
 
     // =========================================================================
     // CALENDAR, NOTIFICATIONS, SETTINGS
@@ -962,6 +984,7 @@ AUTONOMOUS: No confirmation needed.`,
           }
 
           const category = params.category || 'all';
+          const calendar = calendarSettingsOf(profile);
 
           if (category === 'all') {
             return {
@@ -976,14 +999,10 @@ AUTONOMOUS: No confirmation needed.`,
                   quietHoursStart: profile.quietHoursStart,
                   quietHoursEnd: profile.quietHoursEnd,
                 },
-                calendar: {
-                  calendarSyncEnabled: profile.calendarSyncEnabled,
-                  calendarSyncPwd: profile.calendarSyncPwd,
-                  calendarSyncEta9089: profile.calendarSyncEta9089,
-                  googleCalendarConnected: profile.googleCalendarConnected,
-                },
+                calendar,
                 preferences: {
                   darkModeEnabled: profile.darkModeEnabled,
+                  privacyModeEnabled: profile.privacyModeEnabled === true,
                   timezone: profile.timezone,
                 },
               },
@@ -1008,12 +1027,7 @@ AUTONOMOUS: No confirmation needed.`,
           if (category === 'calendar') {
             return {
               success: true,
-              settings: {
-                calendarSyncEnabled: profile.calendarSyncEnabled,
-                calendarSyncPwd: profile.calendarSyncPwd,
-                calendarSyncEta9089: profile.calendarSyncEta9089,
-                googleCalendarConnected: profile.googleCalendarConnected,
-              },
+              settings: calendar,
             };
           }
 
@@ -1022,6 +1036,7 @@ AUTONOMOUS: No confirmation needed.`,
               success: true,
               settings: {
                 darkModeEnabled: profile.darkModeEnabled,
+                privacyModeEnabled: profile.privacyModeEnabled === true,
                 timezone: profile.timezone,
               },
             };

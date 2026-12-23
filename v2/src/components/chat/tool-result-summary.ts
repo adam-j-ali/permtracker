@@ -109,6 +109,14 @@ export function summarizeToolResult(tool: string, result?: string): string {
         return parsed.stage ? `Case created, ${parsed.stage}` : 'Case created';
       }
 
+      case 'addCasesByNumber': {
+        const n = (parsed as { successCount?: number }).successCount || 0;
+        return n ? `Added ${n} case${n === 1 ? '' : 's'}` : 'Not added';
+      }
+      case 'setRoadGoal':
+      case 'labelDocument':
+        return parsed.success ? 'Saved' : 'Not saved';
+
       case 'updateCase': {
         if (parsed.error) return 'Not saved';
         if (parsed.success === false) return Array.isArray(parsed.notSaved) && parsed.notSaved.length ? 'Partly saved' : 'Not saved';
@@ -278,6 +286,10 @@ function getToolPriorityKeys(tool: string): string[] {
       return ['caseId', 'updates'];
     case 'archiveCase':
       return ['caseId', 'reason'];
+    case 'setRoadGoal':
+      return ['goal'];
+    case 'labelDocument':
+      return ['documentName', 'category', 'step'];
     case 'reopenCase':
       return ['caseId', 'reason'];
     case 'deleteCase':

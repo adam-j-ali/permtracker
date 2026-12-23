@@ -9,7 +9,7 @@ const ASKS: readonly (readonly [words: RegExp, tools: readonly string[]])[] = [
     /\b(all|every|each|both|these|those|them|selected|several|multiple|bulk|cases)\b/i,
     ["bulkUpdateStatus", "bulkArchiveCases", "bulkDeleteCases", "bulkCalendarSync", "bulkMarkCases"],
   ],
-  [/\b(calendars?|sync\w*|unsync\w*)\b/i, ["syncToCalendar", "unsyncFromCalendar", "bulkCalendarSync"]],
+  [/\b(calendars?|sync\w*|unsync\w*)\b/i, ["syncToCalendar", "unsyncFromCalendar", "bulkCalendarSync", "updateSettings", "getSettings"]],
   [/\b(settings?|preferences?|remind\w*|notif\w*|emails?|quiet|dark|light|theme|urgent)\b/i, ["updateSettings", "getSettings"]],
   [/\b(notif\w*|alerts?|unread)\b/i, ["markNotificationRead", "markAllNotificationsRead", "deleteNotification", "clearAllNotifications"]],
   [
@@ -17,6 +17,11 @@ const ASKS: readonly (readonly [words: RegExp, tools: readonly string[]])[] = [
     ["listJobDescriptionTemplates", "createJobDescriptionTemplate", "updateJobDescriptionTemplate", "deleteJobDescriptionTemplate"],
   ],
   [/\b(refresh|reload)\b/i, ["refreshPage"]],
+  [/\b(blur\w*|mask\w*|screen.?shar\w*|shar\w* my screen)\b/i, ["updateSettings", "getSettings"]],
+  // A DOL number as it's pasted, dashes or not.
+  [/\b[cghip][\s-]?\d{3}[\s-]?\d{5}[\s-]?\d{4,}|\bby number\b/i, ["addCasesByNumber"]],
+  [/\b(goal|road|journey|niw|national interest|self.?petition\w*|eb.?1a?|family|kind of case|working toward)\b/i, ["setRoadGoal"]],
+  [/\b(documents?|files|uploads?|uploaded|label\w*|proof|proves?)\b/i, ["labelDocument"]],
 ];
 
 /** How many of the person's latest messages are read: "yes, do that" follows the message that named the change. */

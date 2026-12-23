@@ -69,8 +69,10 @@ describe("the names a tool's count is filed under", () => {
   it("are the chat's own tools, every one", () => {
     // A case page and words that ask for everything bring every tool there is.
     const page = { path: "/cases/x", pageType: "case-detail", timestamp: 1 } as never;
-    const tools = createTools("token", null, undefined, "confirm", page, "waiting", "all my cases, notifications, settings, templates, calendar, refresh");
-    expect([...CHAT_TOOL_NAMES].sort()).toEqual(Object.keys(tools).sort());
+    const said = "all my cases, notifications, settings, templates, calendar, refresh, documents, my road, by number";
+    // Each side has a tool of its own: the waiting side's home, the managing side's cases from DOL numbers.
+    const names = (["waiting", "managing"] as const).flatMap((side) => Object.keys(createTools("token", null, undefined, "confirm", page, side, said)));
+    expect([...CHAT_TOOL_NAMES].sort()).toEqual([...new Set(names)].sort());
   });
 });
 
