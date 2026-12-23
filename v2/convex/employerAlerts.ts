@@ -105,7 +105,6 @@ import {
   EXPIRY_TO,
   closingLine,
   filedLabel,
-  followPromise,
   followScope,
   groupCaseMoves,
   newestAt,
