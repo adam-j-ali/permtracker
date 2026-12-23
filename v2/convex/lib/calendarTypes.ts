@@ -407,6 +407,9 @@ export interface CalendarEventInput {
 
   /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts), which names its event */
   journalAd?: boolean;
+
+  /** The petition's own form when it isn't the I-140 (petitionFormOf), which names its events */
+  petitionForm?: string;
 }
 
 /**

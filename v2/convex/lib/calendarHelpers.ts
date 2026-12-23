@@ -102,7 +102,10 @@ export function toGoogleCalendarDate(dateStr: string): GoogleCalendarDate {
 /** What an event is called: its type's label, or for a court hearing the hearing's kind (lib/courtHearings.ts). */
 function eventLabel(input: CalendarEventInput): string {
   if (input.journalAd) return JOURNAL_AD_DEADLINE_LABEL;
-  return input.eventType === "court_hearing" ? hearingTitle(input.hearingKind) : CALENDAR_EVENT_LABELS[input.eventType];
+  if (input.eventType === "court_hearing") return hearingTitle(input.hearingKind);
+  const label = CALENDAR_EVENT_LABELS[input.eventType];
+  // An EB-4's petition is the I-360 and an EB-5's the I-526.
+  return input.petitionForm ? label.replace("I-140", input.petitionForm) : label;
 }
 
 /**
