@@ -17,7 +17,8 @@
  * @module
  */
 
-import { differenceInDays, format, max, min, parseISO, isValid } from "date-fns";
+import { differenceInDays, format, max, min, parseISO, isValid, startOfDay } from "date-fns";
+import { easternDay } from "../../time";
 import { getFirstRecruitmentStepForPwd, pwdFilingLimitFromCase } from "./pwdValidity";
 
 // ============================================================================
@@ -189,7 +190,7 @@ export function calculateFilingWindow(
  * Get the current status of the filing window.
  *
  * @param input - Dates needed for calculation
- * @param referenceDate - Date to check against (defaults to today)
+ * @param referenceDate - Date to check against (defaults to today, Eastern)
  * @returns Filing window status with timing information
  *
  * @example
@@ -204,8 +205,8 @@ export function getFilingWindowStatus(
   referenceDate?: Date
 ): FilingWindowStatus {
   const window = calculateFilingWindow(input);
-  const today = referenceDate ?? new Date();
-  today.setHours(0, 0, 0, 0);
+  // The ETA 9089 is filed with DOL, so the window opens and closes on DOL's calendar, whatever the reader's clock says.
+  const today = startOfDay(referenceDate ?? parseISO(easternDay()));
 
   if (!window) {
     return {

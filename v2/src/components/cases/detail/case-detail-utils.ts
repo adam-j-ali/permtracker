@@ -6,6 +6,7 @@
  */
 import { format, parseISO, differenceInDays } from "date-fns";
 
+import { readerToday } from "@/lib/readerToday";
 import type React from "react";
 
 /** ISO date string -> "MMM d, yyyy" */
@@ -52,12 +53,13 @@ export interface WindowStatus {
  * @param options.filed  The window's filing is in: a "Filed" chip at 100%,
  *   whatever the dates say. A filed case's window never reads "Expired".
  * @param options.filedLabel  What was filed, under the chip ("ETA 9089 filed").
+ * @param options.today  The day to count from: the reader's own unless given (DOL's, for a window filed with DOL).
  * @param options.done  What the window was for is finished, before anything was filed: a "Complete" chip at 100%.
  */
 export function computeWindowStatus(
   startDate: string | undefined | null,
   endDate: string | undefined | null,
-  options?: { filed?: boolean; filedLabel?: string; done?: string },
+  options?: { filed?: boolean; filedLabel?: string; done?: string; today?: string },
 ): WindowStatus | null {
   if (!startDate || !endDate) return null;
 
@@ -66,7 +68,7 @@ export function computeWindowStatus(
   if (isNaN(start.getTime()) || isNaN(end.getTime())) return null;
   // Whole calendar days in the reader's own date: a window is open through its
   // last day, so the end date itself is still "Active", never "Expired".
-  const now = parseISO(format(new Date(), "yyyy-MM-dd"));
+  const now = parseISO(options?.today ?? readerToday());
   const total = differenceInDays(end, start);
 
   if (options?.filed) {

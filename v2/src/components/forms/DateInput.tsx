@@ -5,6 +5,8 @@ import { useState, useRef, useEffect, useEffectEvent, useMemo, useCallback } fro
 import { CalendarIcon, XIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { parsePastedDate } from "@/lib/forms/pastedDate";
+import { addDaysToISO } from "@convex/lib/dateValidation";
+import { readerToday } from "@/lib/readerToday";
 
 // ============================================================================
 // HELPERS
@@ -26,40 +28,18 @@ function isValidDateString(str: string): boolean {
 /** Exported for use by QuickEditFields validation */
 export { isValidDateString };
 
-/**
- * Get the next Sunday on or after a given date string (YYYY-MM-DD)
- * Returns undefined if no date provided
- */
-function getNextSunday(dateStr: string | undefined): string | undefined {
-  if (!dateStr) return undefined;
-  const date = new Date(dateStr + "T00:00:00");
-  const dayOfWeek = date.getDay();
-  if (dayOfWeek === 0) return dateStr; // Already Sunday
-  const daysUntilSunday = 7 - dayOfWeek;
-  date.setDate(date.getDate() + daysUntilSunday);
-  return date.toISOString().split("T")[0];
+/** The Sunday on or after a day, counted on the calendar: through the reader's clock and UTC it came out a Saturday east of Greenwich. */
+function sundayFrom(day: string): string {
+  if (!isValidDateString(day)) return day;
+  return addDaysToISO(day, (7 - new Date(`${day}T00:00:00Z`).getUTCDay()) % 7);
 }
 
 /**
- * Get a recent Sunday date (within 7 days of today).
- * Returns last Sunday if today is Sun-Wed, next Sunday if Thu-Sat.
- * Used as fallback for Sunday-only date picker when no minDate is provided.
+ * Where a Sunday-only box counts its weeks from with no earliest day set: the nearest Sunday, last week's until
+ * Wednesday. The box offers every seventh day from it, so in the evening, when UTC is a day ahead, it offered only Mondays.
  */
-function getRecentSunday(): string {
-  const today = new Date();
-  const dayOfWeek = today.getDay(); // 0 = Sunday, 6 = Saturday
-
-  if (dayOfWeek <= 3) {
-    // Sunday through Wednesday - use last Sunday
-    const lastSunday = new Date(today);
-    lastSunday.setDate(today.getDate() - dayOfWeek);
-    return lastSunday.toISOString().split("T")[0]!;
-  } else {
-    // Thursday through Saturday - use next Sunday
-    const nextSunday = new Date(today);
-    nextSunday.setDate(today.getDate() + (7 - dayOfWeek));
-    return nextSunday.toISOString().split("T")[0]!;
-  }
+function nearestSunday(): string {
+  return sundayFrom(addDaysToISO(readerToday(), -3));
 }
 
 // ============================================================================
@@ -183,7 +163,7 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
     // For Sunday-only mode, adjust min date to next Sunday and use step="7"
     const effectiveMinDate = useMemo(() => {
       if (sundayOnly) {
-        return minDate ? getNextSunday(minDate) : getRecentSunday();
+        return minDate ? sundayFrom(minDate) : nearestSunday();
       }
       return minDate;
     }, [sundayOnly, minDate]);

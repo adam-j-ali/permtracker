@@ -8,7 +8,8 @@ import { DateInput } from "@/components/forms/DateInput";
 import { FilingWindowIndicator, type FilingWindowData } from "@/components/forms/FilingWindowIndicator";
 import { Input } from "@/components/ui/input";
 import { RequestEntryList } from "@/components/forms/sections/RequestEntryList";
-import { differenceInDays, format, addDays } from "date-fns";
+import { format, addDays } from "date-fns";
+import { daysBetween, easternDay } from "@/lib/time";
 import { useETA9089Section } from "@/components/forms/useCaseFormSection";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import type { DateConstraint } from "@/lib/forms/date-constraints";
@@ -88,11 +89,9 @@ export interface ETA9089SectionProps {
 // HELPERS
 // ============================================================================
 
-/** "in 12 days", "today", "3 days ago". */
+/** "in 12 days", "today", "3 days ago", on DOL's day (Eastern), where the request is made. */
 function whenFromToday(isoDate: string): string {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const days = differenceInDays(new Date(isoDate + "T00:00:00"), today);
+  const days = daysBetween(easternDay(), isoDate);
   if (days === 0) return "today";
   if (days === 1) return "tomorrow";
   if (days > 1) return `in ${days} days`;
@@ -109,7 +108,7 @@ function denialStatusLine(values: Partial<CaseFormData>): { text: string; late: 
   const due = denialReviewDeadline(values);
   if (due) {
     const what = due.kind === "review" ? "Reconsideration or BALCA review" : "BALCA review";
-    const late = differenceInDays(new Date(due.date + "T00:00:00"), new Date(new Date().toDateString())) < 0;
+    const late = due.date < easternDay();
     const date = format(new Date(due.date + "T00:00:00"), "MMMM d, yyyy");
     return {
       text: late
@@ -163,15 +162,11 @@ function buildFilingWindowData(
   }
 
   // Everything below is presentation math (how the window sits relative to
-  // today), not regulation, so it stays local. Preserved byte-for-byte from
-  // the previous implementation.
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const opensDate = new Date(window.opens + "T00:00:00");
-  const closesDate = new Date(window.closes + "T00:00:00");
-
-  const daysUntilOpen = differenceInDays(opensDate, today);
-  const daysUntilClose = differenceInDays(closesDate, today);
+  // today), not regulation, so it stays here. Today is DOL's (Eastern), where
+  // the application is filed.
+  const today = easternDay();
+  const daysUntilOpen = daysBetween(today, window.opens);
+  const daysUntilClose = daysBetween(today, window.closes);
 
   const isOpen = daysUntilOpen <= 0 && daysUntilClose >= 0;
 

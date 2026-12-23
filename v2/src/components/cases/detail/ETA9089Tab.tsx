@@ -4,7 +4,7 @@ import { auditAnswerDue, auditAsOne, openAudit, requestsWithAuditAnswer } from "
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ClockIcon, FileTextIcon } from "@phosphor-icons/react";
-import { readerToday } from "@/lib/readerToday";
+import { easternDay } from "@/lib/time";
 import { FILING_WINDOW_WAIT_DAYS, denialReviewDeadline, denialReviewStep, isRecruitmentComplete, pwdFilingLimitFromCase } from "@/lib/perm";
 import { FILING_WINDOW_RULE, FILING_WINDOW_RULE_LIMITED } from "@/lib/cases/dateRules";
 import { DolStepNow } from "./DolStepNow";
@@ -20,11 +20,11 @@ import { LayoffCheckCard } from "./LayoffCheckCard";
 import type { LookupEmployer } from "@/lib/api/employerLookup";
 
 /**
- * The status line of an ETA 9089 not filed yet, on the reader's own day: what's left of recruitment, when the window
+ * The status line of an ETA 9089 not filed yet, on DOL's day (Eastern), where it's filed: what's left of recruitment, when the window
  * opens, that it's open and the last day to file, or that it closed. It read "Recruitment must be completed first"
  * under every unfiled case, finished recruitment and an open window included.
  */
-export function notFiledLine(opens: string | undefined, closes: string | undefined, today: string = readerToday()): ReactNode {
+export function notFiledLine(opens: string | undefined, closes: string | undefined, today: string = easternDay()): ReactNode {
   const day = (iso: string) => <strong className="whitespace-nowrap text-foreground">{fmtISODate(iso)}</strong>;
   if (!opens || !closes) return "Awaiting filing. Recruitment must be completed first.";
   if (today < opens) return <>Recruitment is done. Ready to file from {day(opens)}, when the {FILING_WINDOW_WAIT_DAYS}-day quiet period ends.</>;
@@ -33,7 +33,7 @@ export function notFiledLine(opens: string | undefined, closes: string | undefin
 }
 
 /** The status line of a filed ETA 9089 with no decision: the audit first, when DOL sent one, then the wait. */
-export function filedLine(auditDue: string | undefined, answered: string | null | undefined, today: string = readerToday()): ReactNode {
+export function filedLine(auditDue: string | undefined, answered: string | null | undefined, today: string = easternDay()): ReactNode {
   const day = (iso: string) => <strong className="whitespace-nowrap text-foreground">{fmtISODate(iso)}</strong>;
   if (auditDue) return <>ETA 9089 filed and under audit. The answer {auditDue < today ? "was" : "is"} due {day(auditDue)}.</>;
   if (answered) return <>ETA 9089 filed. Audit answered {day(answered)}. Awaiting DOL decision.</>;
@@ -57,7 +57,7 @@ export function ETA9089Tab({
   // An audit logged as a request too: one letter, its day and its answer the same in both places.
   const rfiEntries = requestsWithAuditAnswer(caseData);
   const audited = auditAsOne(caseData);
-  const audit = openAudit(caseData, readerToday());
+  const audit = openAudit(caseData, easternDay());
 
   // Filing window only shown if recruitment is complete (or ETA already filed)
   const recruitDone = isRecruitmentComplete(caseData);
@@ -66,7 +66,7 @@ export function ETA9089Tab({
 
   // Filing window calc
   const ws = showFilingWindow
-    ? computeWindowStatus(filingWindowOpens, filingWindowCloses, { filed: !!caseData.eta9089FilingDate, filedLabel: `ETA 9089 filed ${fmtISODate(caseData.eta9089FilingDate)}` })
+    ? computeWindowStatus(filingWindowOpens, filingWindowCloses, { filed: !!caseData.eta9089FilingDate, filedLabel: `ETA 9089 filed ${fmtISODate(caseData.eta9089FilingDate)}`, today: easternDay() })
     : null;
 
   // The window ends on the determination's expiry: that's the rule to say.
@@ -196,7 +196,7 @@ export function ETA9089Tab({
       <DolStepNow
         step={denialStep ?? (audit ? "audit" : null)}
         since={denialStep === "at-balca" ? caseData.eta9089BalcaRequestDate : denialStep === "reconsidering" ? caseData.eta9089ReconsiderationDate : null}
-        today={readerToday()}
+        today={easternDay()}
       />{" "}
 
       {/* RFI Section */}
