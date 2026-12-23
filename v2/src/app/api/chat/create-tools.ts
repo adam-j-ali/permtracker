@@ -67,6 +67,7 @@ import {
   SponsorProfileInputSchema,
   FindSocCodeInputSchema,
   UscisFiguresInputSchema,
+  H1bSixYearLimitInputSchema,
   ReceiptSampleInputSchema,
   ConsulatesInputSchema,
   ImmigrationCourtsInputSchema,
@@ -101,6 +102,7 @@ import {
   readUscisI485,
   readUscisDecisions,
   readUscisMonthSoFar,
+  readH1bLimit,
   readUscisPremium,
   readUscisProcessingTimes,
   readLcaWages,
@@ -212,6 +214,7 @@ export const PUBLIC_RECORD_TOOLS = {
   get_uscis_month_so_far: 'uscisFigures',
   get_uscis_decisions: 'uscisFigures',
   get_uscis_premium: 'uscisFigures',
+  get_six_year_limit: 'h1bSixYearLimit',
   get_uscis_rfe_rates: 'uscisFigures',
   get_uscis_quarterly_figures: 'uscisFigures',
   get_receipt_blocks: 'receiptSample',
@@ -760,6 +763,13 @@ AUTONOMOUS: No confirmation needed.`,
       inputSchema: UscisFiguresInputSchema,
       execute: async ({ form, visa, premium, thisMonth, time, family }: { form?: 'I-130' | 'I-140' | 'I-485' | 'I-129'; visa?: string; premium?: boolean; thisMonth?: boolean; time?: string; family?: string }) =>
         publicRecord(() => (family ? readUscisQuarterlyFigures(family) : time && form === 'I-129' ? readUscisRfeRates(visa ?? null, time) : time ? readUscisDecisions(form ?? null, time) : premium ? readUscisPremium(null) : thisMonth ? readUscisMonthSoFar(form ?? null) : form === 'I-129' ? readUscisRfeRates(visa ?? null) : form === 'I-130' ? readUscisI130() : form === 'I-485' ? readUscisI485() : readUscisI140())),
+    },
+
+    h1bSixYearLimit: {
+      description: chatRecordWords.h1bSixYearLimit,
+      inputSchema: H1bSixYearLimitInputSchema,
+      execute: async ({ start, daysOutside, permFiled }: { start: string; daysOutside?: number; permFiled?: string }) =>
+        publicRecord(() => readH1bLimit({ start, daysOutside, permFiled })),
     },
 
     receiptSample: {

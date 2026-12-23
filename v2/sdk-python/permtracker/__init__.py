@@ -305,6 +305,11 @@ class PermTracker:
         unless form says."""
         return self.get("/uscis/premium", {"form": form})
 
+    def h1b_limit(self, start: str, days_outside: Optional[int] = None, perm_filed: Optional[str] = None) -> Answer:
+        """The day six years of H-1B status end and the last day to file the PERM, from your dates: start (the first
+        day in H-1B, or earlier L-1, status), days abroad to add back, and a PERM filing day to check against the 365 days."""
+        return self.get("/uscis/h1b-limit", {"start": start, "daysOutside": days_outside, "permFiled": perm_filed})
+
     def rfe_rates(self, visa: Optional[str] = None, time: Optional[str] = None) -> Answer:
         """How often USCIS sent a request for evidence on an I-129, by visa and fiscal year; one visa's months too with
         visa, like h1b. time adds sums over the months picked."""

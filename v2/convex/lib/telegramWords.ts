@@ -121,6 +121,7 @@ export function helpReply(on: { account: boolean; month: boolean }): string {
     "/consulate and a city, such as /consulate Mumbai, sends where NVC is scheduling interviews there.",
     "/wages, a job and a place, such as /wages software developer in Austin, sends DOL's four wage levels there and the H-1B lottery chance DHS estimated at each.",
     "/premium and a form, such as /premium I-140, sends its premium processing clock.",
+    "/h1b and your first day in H-1B status, such as /h1b 2023-03-01, sends the day its six years end and the last day to file the PERM. Add your days outside the U.S. and the PERM's filing day if you have them.",
     "/approvals and a form, such as /approvals I-485, sends how many USCIS approved this month and the months they were filed. Add a month or a range for another time. You can also just ask: which I-485s are being approved this month?",
     "/court and a city, such as /court Miami, sends how many cases that immigration court has waiting and its median wait.",
     "/nvc sends where the National Visa Center is this week.",

@@ -97,6 +97,10 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > use), so it holds the months the notice states now: the month in force and, once posted, the next. No older month
 > is stored yet.
 >
+> **The H-1B six-year limit (1.22.0).** `/v1/uscis/h1b-limit` works from the caller's dates through `h1bSixYear`
+> (`src/lib/h1bSixYear.ts`), the reader the calculator page, the site's assistant and the Telegram bot's `/h1b` share.
+> The rule is `calculateH1bMaxOut` (`convex/lib/perm`). Nothing sent is kept.
+>
 > **Request for evidence rates (1.7.0).** `/v1/uscis/rfe-rates` reads `uscis_i129_rfe` through the RFE page's own reads
 > and sums (`src/lib/db/uscisRfe.ts`, `src/lib/uscisRfe.ts`): each visa's fiscal years, and with `visa=` its months.
 >

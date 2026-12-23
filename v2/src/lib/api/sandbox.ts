@@ -12,6 +12,7 @@
  * Pure and synchronous: no database, no Convex, no network.
  */
 import { lotteryByLevel } from "@/lib/h1bLottery";
+import { h1bSixYear, permVerdict } from "@/lib/h1bSixYear";
 import { recordCatalogue } from "./recordCatalogue";
 import { TIME_WORDS } from "./timeAsked";
 import { parseTimeFrame, timeFrameKey } from "@/lib/timeFrame";
@@ -481,6 +482,24 @@ const SAMPLE_PREMIUM = {
   unreadable: [],
 };
 
+/** Worked out by the calculator from the docs' example dates, for the sandbox's fixed day. */
+const sampleH1bLimit = () => {
+  const start = "2023-03-01";
+  const a = h1bSixYear({ start, daysOutside: 10, permFiled: "2028-01-15" }, AS_OF);
+  if (!a.ok || !a.r.perm) throw new Error("the sandbox's H-1B dates aren't readable");
+  return {
+    start,
+    daysOutside: a.daysOutside,
+    limitDate: a.r.maxOutDate,
+    filePermBy: a.r.permFileBy,
+    today: AS_OF,
+    daysLeftToFile: a.r.daysOfMargin,
+    perm: { filed: a.r.perm.filed, daysBeforeLimit: a.r.perm.daysBeforeMaxOut, meets365Days: a.r.perm.qualifies, verdict: permVerdict(a.r.perm) },
+    warnings: a.warnings,
+    rules: a.r.citations,
+  };
+};
+
 const SAMPLE_RFE_RATES = {
   visa: "h1b",
   visas: [{ key: "h1b", label: "H-1B" }, { key: "o", label: "O-1 and O-2" }],
@@ -776,6 +795,7 @@ function sandboxFigures(head: string | undefined, second: string | undefined, pa
   if (head === "wages" && second === "lca") return { ok: true, data: SAMPLE_LCA_WAGES, meta: meta("/lca-wages", null) };
   if (head === "wages" && second === "levels") return { ok: true, data: SAMPLE_WAGE_LEVELS, meta: meta("/tools/wage-levels", null) };
   if (head === "uscis" && second === "premium") return { ok: true, data: SAMPLE_PREMIUM, meta: meta("/premium-processing") };
+  if (head === "uscis" && second === "h1b-limit") return { ok: true, data: sampleH1bLimit(), meta: meta("/tools/h1b-six-year-limit") };
   if (head === "uscis" && second === "rfe-rates") return { ok: true, data: SAMPLE_RFE_RATES, meta: meta("/uscis-rfe-rates", "2026-06-30") };
   if (head === "uscis" && second === "figures") return { ok: true, data: SAMPLE_QUARTERLY, meta: meta("/uscis-processing-times/i-918#u-decisions", "2026-06-30") };
   if (head === "uscis" && second === "i130") return { ok: true, data: SAMPLE_I130, meta: meta("/uscis-processing-times/i-130", "2026-06-30") };
