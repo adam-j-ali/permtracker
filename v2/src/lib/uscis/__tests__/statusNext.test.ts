@@ -21,7 +21,7 @@ describe("what to do at each USCIS status", () => {
 
   it("gives every listed status a line, and no line to a status that isn't listed", () => {
     for (const t of TITLES) expect(whatToDo(t), t).toBeTruthy();
-    expect(whatToDo("Interview Cancelled And Notice Ordered")).toBeNull();
+    expect(whatToDo("Not A USCIS Status")).toBeNull();
     for (const t of STATUSES_WITH_OWN_LINE) expect(TITLES, t).toContain(t);
     const shown = USCIS_STATUS_GROUPS.flatMap((g) => askingLines(g.titles).flatMap((a) => a.titles));
     expect([...shown].sort()).toEqual([...STATUSES_WITH_OWN_LINE].sort());
