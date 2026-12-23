@@ -8,10 +8,11 @@ import { caseRoadShown, GREEN_CARD_FIELD_LABELS, petitionFormOf } from "@/lib/pe
 import { holdsWageRequest } from "@convex/lib/dolCaseNumber";
 import { hasNoGreenCard, workPermitOnAsylum, type CaseBasis, type NoGreenCardBasis } from "@convex/lib/perm/greenCard";
 import { eta9089Filed, i140Filed, type FiledInput } from "@convex/lib/perm/filed";
-import { greenCardStepStatesOf, ownRoadStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
+import { greenCardStepStatesOf, isH4StatusOnly, ownRoadStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
 import {
   DACA_ROAD,
   H4_ROAD,
+  H4_STAY_ROAD,
   I751_ROAD,
   K1_ROAD,
   N400_ROAD,
@@ -19,6 +20,7 @@ import {
   OPT_ROAD,
   TPS_ROAD,
   type DacaStepId,
+  type H4StayStepId,
   type H4StepId,
   type I751StepId,
   type K1StepId,
@@ -73,6 +75,7 @@ export interface MyRoadStep {
     | O1StepId
     | OptStepId
     | H4StepId
+    | H4StayStepId
     | K1StepId
     | I751StepId;
   title: string;
@@ -148,6 +151,8 @@ export const END: Record<MyRoadStep["key"], string> = {
   h4Decision: "h4ApprovalDate",
   h4Card: "h4CardReceivedDate",
   h4Renewal: "h4RenewalFilingDate",
+  h4StayFiled: "i539FilingDate",
+  h4StayDecision: "i539ApprovalDate",
   k1Filed: "k1FilingDate",
   k1Decision: "k1ApprovalDate",
   k1Nvc: "k1NvcReceivedDate",
@@ -217,7 +222,7 @@ export function myCaseRoad(
   const basis = (c.caseBasis as CaseBasis | null | undefined) ?? null;
   const pick = { caseBasis: basis, ebCategory: (c.ebCategory as never) ?? null };
   const road = caseRoadShown({ ...c, ...pick } as never);
-  if (hasNoGreenCard({ caseBasis: road })) return ownCaseRoad(c, OWN_CASE_ROADS[road as NoGreenCardBasis], one, val, skip, { premium, stemReports });
+  if (hasNoGreenCard({ caseBasis: road })) return ownCaseRoad(c, isH4StatusOnly(c) ? H4_STAY : OWN_CASE_ROADS[road as NoGreenCardBasis], one, val, skip, { premium, stemReports });
   const form = road === "family" ? "I-130" : petitionFormOf(pick);
   // An asylee adjusts in the US: the I-485 is the only path, with no visa bulletin wait.
   const asylum = road === "asylum";
@@ -456,6 +461,31 @@ interface OwnCaseRoad {
 }
 
 const filedOrBiometrics = (now: MyRoadStep | null, filed: string, biometrics: string) => now?.key === filed || now?.key === biometrics;
+
+/** An H-4 spouse's or child's status with no work permit (convex/lib/h4Status.ts), in the I-539's own fields. */
+const H4_STAY: OwnCaseRoad = {
+  road: H4_STAY_ROAD,
+  about: () => [],
+  fields: {
+    h4StayFiled: { numbers: [["i539ReceiptNumber", "number", "I-539 receipt number"]], dates: [["i539FilingDate", "Filed"]] },
+    h4StayDecision: {
+      numbers: [],
+      dates: [
+        ["i539BiometricsDate", "Biometrics"], ["i539RfeDate", "Evidence asked for"], ["i539RfeDueDate", "Answer due"], ["i539RfeAnsweredDate", "Answer sent"],
+        ["i539ApprovalDate", "Approved"], ["i539DenialDate", "Denied"],
+      ],
+    },
+  },
+  denied: { step: "h4StayDecision", field: "i539DenialDate" },
+  asks: (now, _steps, val) => {
+    const w = whoseOf({ householdRole: val("householdRole") });
+    const waiting = now !== null;
+    return [
+      { field: "i539ReceiptNumber", kind: "number", question: `What's ${w.whose} I-539 receipt number?`, help: "Three letters and ten digits, at the top of the I-797C receipt notice. We'll email you when USCIS moves it.", step: "I-539 for H-4 status", reached: waiting },
+      { field: "i539FilingDate", kind: "date", question: `When was ${w.whose} I-539 filed?`, help: "The day on the receipt notice. It dates the estimate after it.", step: "I-539 for H-4 status", reached: waiting },
+    ];
+  },
+};
 
 const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
   tps: {

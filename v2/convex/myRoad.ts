@@ -26,6 +26,7 @@ import { firstStageOf } from "./lib/perm/statusCalculation";
 import { greenCardKindName, ownRoadShortName } from "./lib/road/caseRoadView";
 import { closedRoadMessage, openRoads as switchedRoadsOpen } from "./lib/roadSwitches";
 import { optRemindersFor } from "./lib/optRoad";
+import { H4_STATUS_CLOSED, h4StatusOpen as h4StatusSwitch } from "./lib/h4Status";
 import { i539Open as i539Switch } from "./lib/i539";
 import { stemReportsOpen as stemReportsSwitch } from "./lib/stemReports";
 import { asylumCourtClockOpen as asylumCourtClockSwitch } from "./lib/asylumCourt";
@@ -146,6 +147,16 @@ export const i539Open = query({
   handler: async () => i539Switch(),
 });
 
+/**
+ * For the pages: whether a spouse's or child's H-4 status may be followed beside an H-1B yet (H4_STATUS_OPEN,
+ * lib/h4Status.ts). False until it's on.
+ */
+export const h4StatusOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => h4StatusSwitch(),
+});
+
 /** For the pages: whether a case may keep the wage the employer offers yet (OFFERED_WAGE_OPEN, lib/offeredWage.ts). */
 export const offeredWageOpen = query({
   args: {},
@@ -249,6 +260,7 @@ async function startHouseholdCase(
   role: HouseholdRole,
   mainCaseId: Id<"cases"> | undefined,
   derivative = false,
+  statusOnly = false,
 ): Promise<Id<"cases">> {
   if (!HOUSEHOLD_OPEN) throw new ConvexError("The household view isn't available yet.");
   const main = mainCaseId ? await ctx.db.get(mainCaseId) : await ownRoad(ctx, userId);
@@ -260,10 +272,12 @@ async function startHouseholdCase(
     throw new ConvexError(`A household holds up to ${HOUSEHOLD_MAX} linked cases.`);
   }
   // An H-1B has no green card petition to ride on. A spouse's case beside it is their H-4 work permit's, while that road
-  // is open; a child has no case of that kind.
+  // is open, or their H-4 status alone; a child's is only ever the status (lib/h4Status.ts).
   const besideH1b = caseTypeOf(main) === "h1b";
-  if (besideH1b) {
-    if (role !== "spouse") throw new ConvexError("Add your child's case from Your cases, then link it to your H-1B.");
+  const h4StatusOnly = besideH1b && (statusOnly || role === "child");
+  if (h4StatusOnly) {
+    if (!h4StatusSwitch()) throw new ConvexError(role === "child" ? "Add your child's case from Your cases, then link it to your H-1B." : H4_STATUS_CLOSED);
+  } else if (besideH1b) {
     const closed = closedFor("h4");
     if (closed) throw new ConvexError(closed);
   }
@@ -289,7 +303,7 @@ async function startHouseholdCase(
     : main.caseBasis === "family"
       ? { caseBasis: "family" as const, ...(main.familyCategory ? { familyCategory: main.familyCategory } : {}) }
       : {};
-  const link = { householdOf: main._id, householdRole: role, ...(rides ? { derivative: true } : {}) };
+  const link = { householdOf: main._id, householdRole: role, ...(rides ? { derivative: true } : {}), ...(h4StatusOnly ? { h4StatusOnly: true } : {}) };
   return await insertCaseByCreateRules(
     ctx,
     userId,
@@ -316,6 +330,8 @@ export const start = mutation({
     mainCaseId: v.optional(v.id("cases")),
     /** A spouse or child on the main applicant's petition (convex/lib/derivative.ts), not one with a case of their own. */
     derivative: v.optional(v.boolean()),
+    /** Beside an H-1B: a spouse's H-4 status alone, with no work permit (a child's always is). */
+    statusOnly: v.optional(v.boolean()),
   },
   returns: v.object({ caseId: v.id("cases") }),
   handler: async (ctx, args) => {
@@ -324,7 +340,7 @@ export const start = mutation({
     if (closed) throw new ConvexError(closed);
     await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
     if (args.whose === "spouse" || args.whose === "child") {
-      return { caseId: await startHouseholdCase(ctx, userId, args.whose, args.mainCaseId, args.derivative === true) };
+      return { caseId: await startHouseholdCase(ctx, userId, args.whose, args.mainCaseId, args.derivative === true, args.statusOnly === true) };
     }
     if (args.whose === "own") {
       const found = await ownRoad(ctx, userId);

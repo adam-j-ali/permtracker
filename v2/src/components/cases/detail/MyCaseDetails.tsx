@@ -17,7 +17,7 @@ import { ShareYourCaseCard } from "./ClientLinkCard";
 import { holdsI539, I539_LABELS, I539_RECEIPT_FIELD, I539_RFE_DAYS, I539_RFE_MAIL_DAYS, i539Decided, i539Filed, type I539Facts, type I539Field } from "@convex/lib/i539";
 import { isPermanentResident } from "@convex/lib/perm/deadlines/personalDocDeadlines";
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
-import { caseRoadView, OWN_ROAD_ESTIMATED_STEPS, type CaseRoadStepId, stepAt } from "@/lib/caseRoadView";
+import { caseRoadView, isH4StatusOnly, OWN_ROAD_ESTIMATED_STEPS, type CaseRoadStepId, stepAt } from "@/lib/caseRoadView";
 import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCard";
 import type { CaseBasis } from "@convex/lib/perm/greenCard";
 import { DacaInitialNote, DacaRenewalNote } from "./DacaNote";
@@ -708,7 +708,8 @@ function YourI539({
   const facts = caseData as I539Facts & { i94ExpirationDate?: string | null };
   const filed = i539Filed(facts);
   const decided = i539Decided(facts);
-  if (!i539Open || !holdsI539(caseData) || (!filed && (isPermanentResident(caseData) || caseData.caseBasis === "k1"))) return null;
+  // An H-4 status case's own road is its I-539.
+  if (!i539Open || isH4StatusOnly(caseData) || !holdsI539(caseData) || (!filed && (isPermanentResident(caseData) || caseData.caseBasis === "k1"))) return null;
   const fields: MyCaseField[] = [...I539_FILING, ...I539_AFTER]
     // Nothing past the filing is asked before it, and a decided one asks only what it already holds.
     .filter((f) => !!facts[f] || f === open || I539_FILING.includes(f) || (filed && !decided))
@@ -944,6 +945,8 @@ const OWN_ROAD_NEXT: Partial<Record<MyRoadStep["key"], string | null>> = {
   optCard: null,
   optJob: null,
   optPeriod: null,
+  h4StayFiled: null,
+  h4StayDecision: "We'll email you when USCIS moves the I-539.",
   h4Filed: null,
   h4Decision: "We'll email you when USCIS moves your I-765.",
   h4Card: null,
