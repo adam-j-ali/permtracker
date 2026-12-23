@@ -119,7 +119,8 @@ export default async function VisaWaitTimesPage() {
       if (!cell || days === null) {
         return { month: s.month, days: null, words: s.reading ? "State printed no figure" : "No copy of State's table from this month is held" };
       }
-      return { month: s.month, days, words: waitWords(cell) };
+      const href = searchOn() && onlyName(c.post, [...byPost.keys()]) ? searchRows("visa-waits", { reading: cell.reading, post: c.post }) : undefined;
+      return { month: s.month, days, words: waitWords(cell), href };
     }),
   }));
   const posts = [...byPost.keys()].sort((a, b) => a.localeCompare(b));

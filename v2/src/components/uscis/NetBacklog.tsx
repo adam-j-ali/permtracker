@@ -8,6 +8,7 @@ import { NO_QUARTER, QuarterTable } from "@/components/uscis/QuarterLoadParts";
 import { useQuarterPick } from "@/components/uscis/useQuarterPick";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
+import { searchRows } from "@/lib/search/rowsHref";
 import type { BacklogSeries } from "@/lib/uscisLoads";
 import { longDate } from "@convex/lib/months";
 
@@ -15,7 +16,7 @@ const CELL = "px-3 py-2 text-right tabular-nums";
 const shown = (n: number | null) => (n === null ? "Not tracked" : formatInt(n));
 
 /** USCIS's net backlog each quarter, and by form on the last quarter picked. `pages` names the forms with a page. */
-export function NetBacklog({ series, pages }: { series: BacklogSeries; pages: Record<string, string> }) {
+export function NetBacklog({ series, pages, search = false }: { series: BacklogSeries; pages: Record<string, string>; search?: boolean }) {
   const { first, newest, pick, set, picked } = useQuarterPick(series.quarters);
   const last = picked.at(-1);
   const byForm = last
@@ -43,6 +44,7 @@ export function NetBacklog({ series, pages }: { series: BacklogSeries; pages: Re
               value: q.total ?? 0,
               gap: q.total === null,
               tip: `FY${q.fy} Q${q.quarter}\nNet backlog ${shown(q.total)}\nNot yet opened ${shown(q.frontlog)}`,
+              href: search && q.total !== null ? searchRows("uscis-net-backlog", { measure: "net_backlog", as_of: q.month }) : undefined,
             }))}
           />{" "}
           <QuarterTable label="Net backlog and applications not yet opened, each quarter" head={["Quarter", "Net backlog", "Not yet opened"]}>
