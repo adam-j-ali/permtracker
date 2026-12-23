@@ -39,7 +39,7 @@ type Search = Record<string, string | string[] | undefined>;
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { block } = await params;
   const one = parseSlice(block)?.kind === "block";
-  const title = one ? `Receipt Numbers Checked in USCIS Block ${block}` : `USCIS Receipt Numbers Checked That Start ${block}`;
+  const title = one ? `Receipt Numbers Checked: USCIS Block ${block}` : `Receipt Numbers Checked Starting ${block}`;
   const description = one
     ? `Each receipt number our sample checked in USCIS receipt block ${block}, with the last status we saw and the day.`
     : `Each USCIS receipt number our sample checked that starts ${block}, with the last status we saw and the day.`;
