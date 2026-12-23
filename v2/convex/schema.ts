@@ -2748,7 +2748,7 @@ export default defineSchema({
 
   employerAlerts: defineTable({
     email: v.string(),
-    /** The `/perm-employers/<slug>` slug, or a law firm's or H-1B follow's key (convex/lib/followKinds.ts). */
+    /** The `/perm-employers/<slug>` slug, or a law firm's, H-1B or court follow's key (convex/lib/followKinds.ts). */
     slug: v.string(),
     /** The employer's name as the page printed it at subscribe time. */
     employerName: v.string(),

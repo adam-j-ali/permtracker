@@ -179,6 +179,7 @@ import type * as lib_congratsNote from "../lib/congratsNote.js";
 import type * as lib_consularReport from "../lib/consularReport.js";
 import type * as lib_contactMessageRef from "../lib/contactMessageRef.js";
 import type * as lib_countedCaseDates from "../lib/countedCaseDates.js";
+import type * as lib_courtFollow from "../lib/courtFollow.js";
 import type * as lib_courtHearings from "../lib/courtHearings.js";
 import type * as lib_crypto from "../lib/crypto.js";
 import type * as lib_customOrder from "../lib/customOrder.js";
@@ -734,6 +735,7 @@ declare const fullApi: ApiFromModules<{
   "lib/consularReport": typeof lib_consularReport;
   "lib/contactMessageRef": typeof lib_contactMessageRef;
   "lib/countedCaseDates": typeof lib_countedCaseDates;
+  "lib/courtFollow": typeof lib_courtFollow;
   "lib/courtHearings": typeof lib_courtHearings;
   "lib/crypto": typeof lib_crypto;
   "lib/customOrder": typeof lib_customOrder;
