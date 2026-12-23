@@ -32,6 +32,7 @@ export function ReportedI140({
   marks,
   share = true,
   soon,
+  rows,
   nameThin = false,
 }: {
   figures: readonly I140Summary[];
@@ -42,6 +43,8 @@ export function ReportedI140({
   share?: boolean;
   /** "How soon?" for any step over any time (HowSoon), first in the section. */
   soon?: { title: string; body: ReactNode };
+  /** The newest reports themselves, last in the section (ReportedStepRows). */
+  rows?: ReactNode;
   /** Name each step with too few reports, with its count (the form pages). */
   nameThin?: boolean;
 }) {
@@ -141,6 +144,7 @@ export function ReportedI140({
           {`, ${REPORTED_COMMUNITY_PLACES} and the timelines shared here, each case counted once. Premium added later is counted from the filing day too, so its bar includes the wait before premium was asked for.`}
         </p>
       </FinePrint>{" "}
+      {rows}{" "}
       {share ? (
         <p className="mt-4 text-base">
           <Link href={shareTimelineHref({ basis: "employment", route: null })} className="link inline-flex min-h-11 items-center font-bold">

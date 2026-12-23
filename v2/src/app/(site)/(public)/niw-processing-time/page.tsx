@@ -4,6 +4,7 @@ import { Fragment } from "react";
 import { UsersIcon } from "@phosphor-icons/react/ssr";
 
 import { ShareTimeline } from "@/components/community/ShareTimeline";
+import { ReportedStepRows } from "@/components/community/ReportedStepRows";
 import { StepFigures } from "@/components/community/StepFigures";
 import { WorkDetailOutcomes } from "@/components/community/WorkDetailOutcomes";
 import { Figure } from "@/components/data/FigureRow";
@@ -12,6 +13,7 @@ import { PostedTimePage } from "@/components/uscis/PostedTimePage";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { HowSoon } from "@/components/community/HowSoon";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
+import { getNewestReportedSteps, stepsOfForm } from "@/lib/db/communityReports";
 import { getReportedSummary, getStepChoices, getWorkDetailOutcomes } from "@/lib/db/reportedSummary";
 import { WORK_DETAILS_OPEN } from "@/lib/communityTimeline";
 import { getPostedReadings } from "@/lib/db/uscisPosted";
@@ -63,11 +65,13 @@ const NEXT = [
 ] as const;
 
 export default async function NiwProcessingTimePage() {
-  const [{ newest, readings }, summary, details] = await Promise.all([
+  const [{ newest, readings }, summary, newestSteps, details] = await Promise.all([
     // Throws on a failed read, so the page keeps its last good render rather than showing no posting.
     getPostedReadings(NIW.posted.form, NIW.posted.subtype),
     // People's reports sit beside USCIS's figure; the page stands without them, so a failed read is recorded.
     getReportedSummary().catch(softFail<ReportedSummary | null>("niw-processing-time/page.summary", null)),
+    // The newest NIW reports themselves, under their figures: a failed read loses only the table.
+    getNewestReportedSteps(stepsOfForm("I-140"), { category: "eb2-niw" }).catch(softFail("niw-processing-time/page.newestSteps", [])),
     // The NIW's decisions by field of work, research or industry, and who filed: totals only, and the page stands without them.
     // Nothing is asked for or shown while the switch is off.
     WORK_DETAILS_OPEN ? getWorkDetailOutcomes().catch(softFail<WorkDetailTotals | null>("niw-processing-time/page.details", null)) : null,
@@ -115,6 +119,7 @@ export default async function NiwProcessingTimePage() {
               </div>
             ) : null}{" "}
             <StepFigures steps={reports} allHref="/green-card-timelines" />{" "}
+            <ReportedStepRows rows={newestSteps} name="NIW I-140" all={{ form: "I-140", category: "eb2-niw" }} />{" "}
             {details ? (
               <div className="mt-8">
                 <WorkDetailOutcomes groups={details.niw} floor={details.floor} />

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { HourglassMediumIcon } from "@phosphor-icons/react/ssr";
 
+import { ReportedStepRows } from "@/components/community/ReportedStepRows";
 import { StepFigures } from "@/components/community/StepFigures";
 import { BarRows } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -14,6 +15,7 @@ import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import { getNewestReportedSteps } from "@/lib/db/communityReports";
 import { getReportedSummary } from "@/lib/db/reportedSummary";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -65,16 +67,20 @@ const NEXT = [
   { href: "/green-card-timelines", label: "Add your own H-4 dates" },
 ] as const;
 
+/** The H-4 steps people report, by id. */
+const H4_STEPS = ["h4-ead-together", "h4-ead-alone", "h4-i539"] as const;
+
 export default async function H4VisaPage() {
   const today = easternDay();
   // Throws on a failed read, so the page keeps its last good render rather than showing no posted time.
-  const [posted, summary] = await Promise.all([
+  const [posted, summary, newestSteps] = await Promise.all([
     getUscisPosted(),
     getReportedSummary().catch(softFail<ReportedSummary | null>("h-4-visa/page.summary", null)),
+    getNewestReportedSteps(H4_STEPS).catch(softFail("h-4-visa/page.newestSteps", [])),
   ]);
   const { ead, stay } = h4Times(posted, today);
   const published = ead?.published ?? (stay.length > 0 ? posted?.published : undefined);
-  const reports = ["h4-ead-together", "h4-ead-alone", "h4-i539"]
+  const reports = H4_STEPS
     .map((id) => summary?.side?.find((f) => f.id === id))
     .filter((f): f is NonNullable<typeof f> => Boolean(f && f.median !== null));
   const bars = [...(ead?.rows.map((r) => ({ key: r.key, name: `Work permit ${r.key === "with-i539" ? "filed with the extension" : "filed on its own"} (I-765)`, months: r.months, text: r.text })) ?? []), ...stay];
@@ -143,7 +149,8 @@ export default async function H4VisaPage() {
 
       {reports.length > 0 ? (
         <PageSection id="reported" title="What people reported" lede={`Days from filing to approval in cases people reported in ${REPORTED_PLACES} and on this site. Self-reported, beside USCIS's figures and never in place of them.`}>
-          <StepFigures steps={reports} allHref="/green-card-timelines" />
+          <StepFigures steps={reports} allHref="/green-card-timelines" />{" "}
+          <ReportedStepRows rows={newestSteps} name="H-4" />
         </PageSection>
       ) : null}{" "}
 
