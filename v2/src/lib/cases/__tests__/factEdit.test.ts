@@ -52,7 +52,9 @@ describe("a fact changed on the case page", () => {
   });
 
   it("names the order of the edited date itself before what it upsets further on", () => {
-    const p = plan("pwdDeterminationDate", "2025-01-02");
+    // The added method is the first thing the form's own check would name.
+    const over = { isProfessionalOccupation: true, additionalRecruitmentMethods: [{ method: "job_fair", date: "2025-07-20", description: "" }] };
+    const p = plan("pwdDeterminationDate", "2025-01-02", over);
     expect(p.problem).toBeTruthy();
     expect(p.problem).not.toMatch(/Recruitment|Sunday|Job Order|Notice/i);
     expect(p.doubt).toBeNull();

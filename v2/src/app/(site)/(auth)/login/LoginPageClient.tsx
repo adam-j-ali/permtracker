@@ -367,7 +367,7 @@ export function LoginPageClient() {
               <circle cx="12" cy="12" r="10" />
               <polyline points="12 6 12 12 16 14" />
             </svg>
-            Your session expired. Please sign in again.
+            You&apos;re signed out. Sign in to go on.
           </div>
         )}
         <form ref={credentialsFormRef} onSubmit={handleSubmit} className="space-y-5" noValidate>
