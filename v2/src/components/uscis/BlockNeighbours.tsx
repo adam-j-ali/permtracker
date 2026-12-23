@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { ChartTips } from "@/components/data/ChartTips";
 import { BlockMixBar } from "@/components/uscis/BlockMixBar";
 import { BLOCK_FORM_EVENT } from "@/components/uscis/BlockStatusChooser";
 import { formatInt } from "@/lib/format";
@@ -31,6 +32,8 @@ export function BlockNeighbours({ block, rows }: { block: string; rows: Neighbou
   const hash = form === "all" ? "" : `#form=${form}`;
   return (
     <div className="mt-4">
+      {/* Each bar's groups answer a hover, a tap or the arrow keys with their figures. */}
+      <ChartTips label={`${block} and the blocks either side, by status`}>
       <ul className="m-0 list-none space-y-4 p-0" aria-label={`${block} and the blocks either side`}>
         {rows.map((r) => {
           const choice = r.choices.find((c) => c.key === form);
@@ -63,7 +66,8 @@ export function BlockNeighbours({ block, rows }: { block: string; rows: Neighbou
             </li>
           );
         })}
-      </ul>{" "}
+      </ul>
+      </ChartTips>{" "}
       <ul className="mt-4 flex list-none flex-wrap gap-x-5 gap-y-2 p-0 text-base" aria-label="What the colours mean">
         {BLOCK_MIX_GROUPS.map((g) => (
           <li key={g.key} className="flex items-center gap-2">
