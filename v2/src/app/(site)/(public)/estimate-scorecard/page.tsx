@@ -362,11 +362,6 @@ export default async function EstimateScorecardPage() {
                   text: days(permNowByHorizon[h].typicalMissDays),
                 }))}
               />
-            ) : null}{" "}
-            {permNow.graded > 0 && tooEarly(permNowByHorizon["91-180"].graded) && tooEarly(permNowByHorizon["181+"].graded) ? (
-              <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
-                Estimates dated more than three months out haven&apos;t been tested yet: too few of them have been decided.
-              </p>
             ) : null}
             {sample && sample.recent.length > 0 ? (
               <ScrollBox cue label="Newest graded estimates" className="mt-6">
