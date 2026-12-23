@@ -93,9 +93,9 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > **USCIS's posted times and filing charts (1.4.0).** `/v1/uscis/processing-times` reads perm_docs
 > `uscis_posted_times` (the newest posting) and, with `office=`, each row's postings since March 2022 from the
 > `uscis_posted_times` table by its key (`getPostedHistory`). `/v1/visa-bulletin/uscis-charts` reads USCIS's chart
-> notice through `getUscisChartMonths` (`src/lib/uscisChartsFetch.ts`, the same daily read the visa bulletin pages
-> use), so it holds the months the notice states now: the month in force and, once posted, the next. No older month
-> is stored yet.
+> answers through `getUscisChartMonths` (`src/lib/uscisChartsFetch.ts`), which the visa bulletin pages use too: the
+> table `uscis_chart_months`, read from USCIS's notice once a day since October 2026
+> (`scripts/ingest_uscis_charts.py`). Older months are pictures on USCIS's page and aren't held.
 >
 > **The H-1B six-year limit (1.22.0).** `/v1/uscis/h1b-limit` works from the caller's dates through `h1bSixYear`
 > (`src/lib/h1bSixYear.ts`), the reader the calculator page, the site's assistant and the Telegram bot's `/h1b` share.

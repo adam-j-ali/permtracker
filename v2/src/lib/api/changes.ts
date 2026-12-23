@@ -15,6 +15,7 @@ export const API_CHANGES: readonly ApiChange[] = [
     date: "2026-12-23",
     changes: [
       "A new endpoint, /uscis/h1b-limit: the day six years of H-1B status end and the last day to file the PERM, from your own dates, with days abroad added back and a filing day checked against the 365 days. Assistants get it from get_uscis_figures with about: h1b_limit.",
+      "/visa-bulletin/uscis-charts keeps every month since October 2026 instead of only the months USCIS's page states now, and the same answers are a list in /records/uscis-filing-charts.",
     ],
   },
   {

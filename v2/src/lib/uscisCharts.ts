@@ -85,3 +85,15 @@ export function parseUscisChartMonths(html: string): UscisCharts[] {
 export function parseUscisCharts(html: string): UscisCharts | null {
   return parseUscisChartMonths(html)[0] ?? null;
 }
+
+/** The stored months (`uscis_chart_months`: a row per month and kind of filing), one entry a month in the rows' order. */
+export function chartMonthsOf(rows: readonly { month: string; filing: string; chart: string }[]): UscisCharts[] {
+  const out = new Map<string, UscisCharts>();
+  for (const r of rows) {
+    if (r.filing !== "employment" && r.filing !== "family") continue;
+    const m = out.get(r.month) ?? { month: r.month, employment: null, family: null };
+    m[r.filing] = r.chart === "final" ? "Final Action Dates" : r.chart === "filing" ? "Dates for Filing" : null;
+    out.set(r.month, m);
+  }
+  return [...out.values()];
+}

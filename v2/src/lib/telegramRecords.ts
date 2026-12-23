@@ -12,6 +12,7 @@ import type { RecordsAsk } from "@convex/lib/telegramRecords";
 import { BORDER_ENCOUNTERS_PATH, cbpYearEarlier, regionName, type CbpEncountersDoc } from "@/lib/cbpEncounters";
 import { COURTS_PATH, type EoirDoc } from "@/lib/eoirCourts";
 import { ICE_DETENTION_PATH, newestWholeMonth, yearEarlier, type IceDetentionDoc } from "@/lib/iceDetention";
+import { WARN_STATE_COUNT } from "@/lib/warnStates";
 import { stateName } from "@/lib/usStateNames";
 
 const name = (month: string) => monthYear(month) ?? month;
@@ -93,7 +94,7 @@ export function layoffsAnswer(got: WarnMonth, today: string): LookupFound {
         : []),
       ...(sponsors > 0 ? [`${formatInt(sponsors)} ${sponsors === 1 ? "is" : "are"} from ${sponsors === 1 ? "a company" : "companies"} that sponsored green cards.`] : []),
       `The most: ${top.map((s) => `${stateName(s.state)} ${formatInt(s.notices)}`).join(", ")}.`,
-      "From the WARN Act notices 47 states and DC publish, some of them weeks late.",
+      `From the WARN Act notices ${WARN_STATE_COUNT - 1} states and DC publish, some of them weeks late.`,
     ],
     link,
   };

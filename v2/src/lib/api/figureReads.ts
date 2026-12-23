@@ -1145,8 +1145,8 @@ export async function readUscisPremium(rawForm: string | null): Promise<ReadResu
 
 /**
  * Which visa bulletin chart USCIS accepts for an adjustment of status filing, employment-based and family-sponsored,
- * for every month its notice states: the month in force and, once posted, the next. Read from USCIS's own page at
- * most a day before (src/lib/uscisChartsFetch.ts), the read every visa bulletin page shows it from.
+ * for every month read since October 2026 (src/lib/uscisChartsFetch.ts), the read every visa bulletin page shows it
+ * from.
  */
 export async function readUscisFilingCharts(): Promise<ReadResult<Record<string, unknown>>> {
   return keep("uscis-charts", async () => {
@@ -1160,7 +1160,7 @@ export async function readUscisFilingCharts(): Promise<ReadResult<Record<string,
         notice: USCIS_CHARTS_URL,
       },
       meta: {
-        source: `${USCIS}: Adjustment of Status Filing Charts from the Visa Bulletin, read from USCIS's page at most a day ago.`,
+        source: `${USCIS}: Adjustment of Status Filing Charts from the Visa Bulletin, read from USCIS's page once a day.`,
         asOf: null,
         url: `${SITE_URL}/visa-bulletin`,
       },
