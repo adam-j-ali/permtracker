@@ -1312,3 +1312,15 @@ describe("parseCaseImportFile", () => {
     });
   });
 });
+
+describe("a date in the file that isn't one", () => {
+  const row = (value: string) =>
+    new File([`employerName,beneficiaryIdentifier,positionTitle,pwdFilingDate,pwdDeterminationDate\nA Co,B-1,Engineer,2026-05-01,${value}\n`], "t.csv");
+
+  it.each(["2026-13-40", "13/13/2026", "2026-02-30", "2/30/2026", "soon"])("names %s and leaves it empty", async (value) => {
+    const result = await parseCaseImportFile(row(value));
+    expect(result.valid[0]).not.toHaveProperty("pwdDeterminationDate");
+    expect(result.unreadableDates).toEqual([{ index: 0, field: "pwdDeterminationDate", value }]);
+    expect(result.warnings.map((w) => w.message)).toContain(`Wage determination issued: ${value} isn't a date`);
+  });
+});

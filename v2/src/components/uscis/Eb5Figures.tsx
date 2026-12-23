@@ -1,4 +1,6 @@
 import { BarRows } from "@/components/data/BarRows";
+import { onlyName, searchRows } from "@/lib/search/rowsHref";
+import { searchOn } from "@/lib/search/switch";
 import { barRow, byCount, cell } from "@/components/uscis/figurePoints";
 import { UscisFigurePart } from "@/components/uscis/UscisFigurePart";
 import type { FigurePoint } from "@/components/uscis/UscisFigureChart";
@@ -30,14 +32,22 @@ export function Eb5Figures({ form, data }: { form: "I-526" | "I-526E"; data: Eb5
   if (!data) return null;
   const fy = String(data.report.fy);
   const inYear = (f: UscisFigure) => f.span !== "month" && f.period === fy;
+  // The search holds every month's petitions by category and country, which add up to these counts.
+  const rowsOf = (filters: Record<string, string>) => (searchOn() ? searchRows("uscis-eb5-receipts", { form, ...filters }) : undefined);
   const points: FigurePoint[] = data.total
     .filter((f) => f.span === "month")
-    .map((f) => ({ key: f.period, label: monthYear(f.period) ?? f.period, month: f.period, cells: { received: cell(f) } }));
+    .map((f) => ({ key: f.period, label: monthYear(f.period) ?? f.period, month: f.period, cells: { received: { ...cell(f), href: rowsOf({ month: f.period }) } } }));
   const year = data.total.find(inYear);
   if (!year || year.kind !== "counted" || points.length === 0) return null;
   const through = data.report.quarter < 4 ? `, through ${longDate(data.report.quarterEnd)}` : "";
   const categories = data.categories.filter(inYear).sort(byCount);
-  const countries = byCountry(data.countries.filter(inYear));
+  const inFy = `${Number(fy) - 1}-10..${fy}-09`;
+  const countryNames = data.countries.map((f) => f.item2);
+  const categoryNames = data.categories.map((f) => f.item);
+  const countries = byCountry(data.countries.filter(inYear)).map((c) => ({
+    ...c,
+    href: onlyName(c.key, countryNames) ? rowsOf({ country: c.key, month: inFy }) : undefined,
+  }));
   return (
     <UscisFigurePart
       id="eb5"
@@ -57,7 +67,7 @@ export function Eb5Figures({ form, data }: { form: "I-526" | "I-526E"; data: Eb5
         {categories.length > 0 ? (
           <div>
             <h3 className="font-heading text-lg font-bold">{`By investment category, FY${fy}`}</h3>{" "}
-            <BarRows className="mt-3" label={`${form} petitions by investment category, FY${fy}`} rows={categories.map((f) => barRow(f.item, f.item, f))} />
+            <BarRows className="mt-3" label={`${form} petitions by investment category, FY${fy}`} rows={categories.map((f) => ({ ...barRow(f.item, f.item, f), href: onlyName(f.item, categoryNames) ? rowsOf({ category: f.item, month: inFy }) : undefined }))} />
           </div>
         ) : null}{" "}
         {countries.length > 0 ? (

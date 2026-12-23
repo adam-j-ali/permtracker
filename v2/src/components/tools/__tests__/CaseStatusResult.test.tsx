@@ -197,10 +197,10 @@ describe("CaseStatusResult, pending case", () => {
         today={TODAY}
       />,
     );
-    expect(container.textContent).toMatch(/75,048 cases in DOL.s normal queue\s+were filed before this one/);
+    expect(container.textContent).toMatch(/75,048 cases filed before this one are\s+still\s+waiting in DOL.s line/);
   });
 
-  it("says how far behind DOL's work front the filing month sits", () => {
+  it("says how far behind DOL's oldest busy month the filing month sits", () => {
     renderPending();
     expect(screen.getAllByText(/September 2025/).length).toBeGreaterThan(0);
     expect(screen.getByText("8 months")).toBeInTheDocument();
@@ -296,7 +296,8 @@ describe("CaseStatusResult, pending case", () => {
     const answer = container.querySelector("section")!;
     expect(wall.frontMonth).not.toBe("2026-03");
     expect(answer.textContent).toMatch(/DOL is deciding cases filed in March 2026, by our check of December 20, 2026/);
-    expect(answer.textContent).toMatch(/The oldest month DOL hasn.t substantially decided is/);
+    expect(answer.textContent).not.toMatch(/oldest month/i);
+    expect(document.body.textContent).toMatch(/The oldest month where more than 10% of the cases are still open is/);
     const flag = within(answer).getByText("DOL is here");
     expect(flag.parentElement?.textContent).toMatch(/Mar/);
   });
