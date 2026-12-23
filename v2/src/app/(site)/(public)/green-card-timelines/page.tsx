@@ -238,8 +238,8 @@ export default async function GreenCardTimelinesPage() {
         {/* Two lines on a wide screen. The places the cases come from are "Where they were reported", further down. */}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {summary
-            ? `How long each step from PERM to the green card took, from ${formatInt(summary.headline.cases)} employment-based cases people reported, each person once. Self-reported, because USCIS doesn't publish it case by case.`
-            : "How long each step from PERM to the green card took, from the people who went through it. Self-reported, because USCIS doesn't publish it case by case."}
+            ? `How long each step from PERM to the green card took, from ${formatInt(summary.headline.cases)} employment-based cases people reported themselves, each person once.`
+            : "How long each step from PERM to the green card took, as the people who went through it reported it."}
         </p>
       </header>
 

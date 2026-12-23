@@ -24,6 +24,7 @@ export const BULLETIN_PAGES = [
   // The green card quiz shows each fit's final action date in the newest bulletin.
   "/tools/which-green-card",
   "/self-petition",
+  "/eb-1-green-card",
   // The USCIS and visas hub's road shows the bulletin's stop.
   "/after-perm",
   // The embeds other sites carry: the bulletin's board, the priority date check, the planner and the queue position.

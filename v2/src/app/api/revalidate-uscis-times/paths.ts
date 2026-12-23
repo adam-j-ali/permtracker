@@ -11,6 +11,8 @@ export const USCIS_TIMES_PAGES = [
   "/green-card-timelines",
   // The field office index opens on the employment-based I-485 time posted for every field office.
   "/i485-by-field-office",
+  "/eb-1-green-card",
+  "/h-4-visa",
   "/niw-processing-time",
   "/o1-visa-processing-time",
   // The OPT employers page opens with the OPT work permit's posted time.

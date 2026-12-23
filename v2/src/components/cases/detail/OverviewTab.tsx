@@ -29,7 +29,7 @@ import { ClientAccountsBesideFirm } from "@/components/cases/shared/AccountBesid
 import { ClientLinkCard, ShareYourCaseCard } from "./ClientLinkCard";
 import { isOwnCaseMarked } from "@convex/lib/clientCaseLinks";
 import { JobDescriptionCard, type JobDescEditProps } from "./JobDescriptionCard";
-import { caseRoadOf, isRecruitmentComplete } from "@/lib/perm";
+import { caseRoadOf, isRecruitmentComplete, petitionFormOf } from "@/lib/perm";
 import { I130Card } from "./GreenCardTab";
 import { I140PetitionCard } from "./I140Tab";
 import { cn } from "@/lib/utils";
@@ -115,7 +115,7 @@ export function OverviewTab({
             </span>{" "}
             <span className="min-w-0 flex-1">
               <span className="next-up-label block">Next up</span>{" "}
-              <h3>{nextAction.action}</h3>{" "}
+              <h3>{keepWhole(nextAction.action.replace("I-140", petitionFormOf(caseData)))}</h3>{" "}
               <p>{keepWhole(nextAction.description)}</p>
             </span>{" "}
             {canExpand ? (

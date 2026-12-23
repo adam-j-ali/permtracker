@@ -44,6 +44,7 @@ export const USCIS_QUARTERLY_PAGES = [
   "/tools/i140-calculator",
   "/self-petition",
   "/tools/i140-trends",
+  "/eb-1-green-card",
   "/tools/eb2-vs-eb3",
   "/tools/i485-queue-position",
   "/tools/green-card-timeline",

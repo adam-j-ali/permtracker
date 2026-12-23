@@ -34,8 +34,9 @@ export async function ReceiptSampleNote({ receipt, form }: { receipt: string; fo
   const listPage = Math.floor(place.place / BLOCK_NUMBERS_PER[0]) + 1;
   // An I-485J's lower numbers all read as waiting because USCIS's page never moves them: no count of them is a line.
   const ahead = form && !decidedOn(form) && place.checked > 0 ? place : null;
+  // The list marks the reader's row from the page's memory (RememberReceipt), so the address never carries the number.
   const listHref = block
-    ? `/uscis-receipt-blocks/${block}/numbers?${new URLSearchParams({ ...(listPage > 1 ? { page: String(listPage) } : {}), at: receipt })}`
+    ? `/uscis-receipt-blocks/${block}/numbers${listPage > 1 ? `?page=${listPage}` : ""}`
     : null;
   return (
     <section className="mt-8 border-2 border-border bg-card p-5 sm:p-6" aria-labelledby="sample-note-title">

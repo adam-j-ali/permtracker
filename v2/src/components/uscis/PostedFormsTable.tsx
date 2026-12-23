@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { KeepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { formPage } from "@/lib/uscisForms";
 import { cn } from "@/lib/utils";
@@ -44,7 +44,7 @@ export function PostedFormsTable({ rows, label }: { rows: readonly PostedFormRow
                   <KeepWhole>{r.form}</KeepWhole>
                 )}{" "}
               </td>
-              <td className="py-2 pr-4">{r.label ?? r.subtype}{" "}</td>
+              <td className="py-2 pr-4">{keepWhole(r.label ?? r.subtype)}{" "}</td>
               <td className={cn("py-2 font-mono", r.posted !== null && "whitespace-nowrap")}>
                 {r.posted === null ? (r.postedText ?? "No figure posted") : `${r.posted} ${r.posted === 1 ? "month" : "months"}`}{" "}
               </td>

@@ -1,0 +1,220 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Fragment } from "react";
+import { HourglassMediumIcon } from "@phosphor-icons/react/ssr";
+
+import { StepFigures } from "@/components/community/StepFigures";
+import { BarRows } from "@/components/data/BarRows";
+import { DataProvenance } from "@/components/data/DataProvenance";
+import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { PageSection } from "@/components/data/PageSection";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { FaqList } from "@/components/tools/FaqList";
+import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
+import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import { getReportedSummary } from "@/lib/db/reportedSummary";
+import { getUscisPosted } from "@/lib/db/uscisPosted";
+import { formatAsOf } from "@/lib/dolFormat";
+import { h4Lead, h4Times } from "@/lib/h4";
+import { openGraphBase } from "@/lib/openGraphBase";
+import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PROCESSING_TIMES_SOURCE_URL } from "@/lib/processing-times/i140ProcessingTimes";
+import { REPORTED_PLACES } from "@/lib/reportedCases";
+import type { ReportedSummary } from "@/lib/reportedSummary";
+import { withSocialCard } from "@/lib/socialCard";
+import { softFail } from "@/lib/softRead";
+import { getFAQPageSchema } from "@/lib/structuredData";
+import { easternDay } from "@convex/lib/time";
+
+/**
+ * "How long does an H-4 EAD take?" The first screen is USCIS's posted times for the H-4 spouse's work permit (both ways
+ * of filing it) and the H-4 extension, with their date; then people's reports, how the H-4 filing differs from the
+ * H-1B's own, the renewal question (answered by the extension check, never restated here), and receipt tracking.
+ */
+
+const PATH = "/h-4-visa";
+const NAME = "H-4 visa and work permit";
+const TITLE = "H-4 EAD and Visa Processing Time";
+const DESCRIPTION =
+  "H-4 EAD and extension processing times USCIS posts for Forms I-765 and I-539, what people reported, who can get a work permit, and case tracking.";
+
+export const metadata: Metadata = withSocialCard(
+  {
+    title: TITLE,
+    description: DESCRIPTION,
+    alternates: { canonical: PATH },
+    openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: PATH },
+  },
+  "uscis-processing-times",
+);
+
+// The posted-times and reported-cases loaders each expire this page; a day bounds it otherwise.
+export const revalidate = 86400;
+
+const day = (iso: string) => formatAsOf(iso) ?? iso;
+const outside = { target: "_blank", rel: "noopener noreferrer" } as const;
+const H4_RULE_URL = "https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/section-214.2#p-214.2(h)(9)(iv)";
+const EXTENSION_RULE_URL = "https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/section-214.1#p-214.1(c)";
+
+const NEXT = [
+  { href: "/uscis-processing-times/i-765", label: "Every work permit's posted time (I-765)" },
+  { href: "/uscis-processing-times/i-539", label: "Every I-539 posted time" },
+  { href: "/uscis-processing-times/i-129", label: "The H-1B petition's own posted time (I-129)" },
+  { href: "/tools/ead-extension", label: "Was my work permit extended?" },
+  { href: "/green-card-timelines", label: "Add your own H-4 dates" },
+] as const;
+
+export default async function H4VisaPage() {
+  const today = easternDay();
+  // Throws on a failed read, so the page keeps its last good render rather than showing no posted time.
+  const [posted, summary] = await Promise.all([
+    getUscisPosted(),
+    getReportedSummary().catch(softFail<ReportedSummary | null>("h-4-visa/page.summary", null)),
+  ]);
+  const { ead, stay } = h4Times(posted, today);
+  const published = ead?.published ?? (stay.length > 0 ? posted?.published : undefined);
+  const reports = ["h4-ead-together", "h4-ead-alone", "h4-i539"]
+    .map((id) => summary?.side?.find((f) => f.id === id))
+    .filter((f): f is NonNullable<typeof f> => Boolean(f && f.median !== null));
+  const bars = [...(ead?.rows.map((r) => ({ key: r.key, name: `Work permit ${r.key === "with-i539" ? "filed with the extension" : "filed on its own"} (I-765)`, months: r.months, text: r.text })) ?? []), ...stay];
+
+  const faqs = [
+    ...(ead
+      ? [{ q: "How long does an H-4 EAD take?", a: `In its ${day(ead.published)} posting USCIS posts ${ead.rows.map((r) => `${r.text} ${r.key === "with-i539" ? "filed with the H-4 extension" : "filed on its own"}`).join(" and ")}: it decided 8 in 10 of those it finished over the past six months within that.` }]
+      : []),
+    {
+      q: "Who can get an H-4 work permit?",
+      a: "An H-4 spouse of an H-1B worker, when the worker has an approved I-140 or has H-1B status authorized under sections 106(a) and (b) of AC21 (8 CFR 214.2(h)(9)(iv)). H-4 status alone doesn't allow work.",
+    },
+  ];
+
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
+      <div className="pt-10 sm:pt-12" />
+      <JsonLdScript schema={breadcrumbSchema(PATH, NAME)} />
+      <JsonLdScript schema={getFAQPageSchema(faqs)} />
+
+      <header>
+        <h1 className={PAGE_TITLE}>
+          <KeepWhole>{NAME}</KeepWhole>
+        </h1>{" "}
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
+          {keepWhole(h4Lead(ead, day))}
+        </p>
+      </header>
+
+      {published ? (
+        <FigureRow className="mt-6">
+          {bars.slice(0, 3).map((r) => (
+            <Fragment key={r.key}>
+              <Figure
+                kind="official"
+                label={r.name}
+                icon={<HourglassMediumIcon weight="bold" className="text-primary-text" />}
+                value={r.text}
+                note={`USCIS's ${day(published)} posting.`}
+              />{" "}
+            </Fragment>
+          ))}
+        </FigureRow>
+      ) : (
+        <p className="mt-6 max-w-2xl text-base leading-relaxed">
+          USCIS&apos;s current times are on{" "}
+          <a href={PROCESSING_TIMES_SOURCE_URL} {...outside} className="link">
+            its processing-times page
+          </a>
+          .
+        </p>
+      )}{" "}
+
+      {bars.length > 0 && published ? (
+        <PageSection
+          id="times"
+          title="Every H-4 time USCIS posts"
+          lede={`Months within which USCIS decided 8 in 10 of each kind over the past six months, from its posting of ${day(published)}.`}
+        >
+          <BarRows
+            label="USCIS's posted months for each H-4 filing"
+            rows={bars.map((r, i) => ({ key: r.key, label: keepWhole(r.name), value: r.months, text: r.text, tone: i < 2 ? "primary" : "blue" }))}
+          />
+        </PageSection>
+      ) : null}{" "}
+
+      {reports.length > 0 ? (
+        <PageSection id="reported" title="What people reported" lede={`Days from filing to approval in cases people reported in ${REPORTED_PLACES} and on this site. Self-reported, beside USCIS's figures and never in place of them.`}>
+          <StepFigures steps={reports} allHref="/green-card-timelines" />
+        </PageSection>
+      ) : null}{" "}
+
+      <PageSection id="difference" title="How it differs from the H-1B's own petition">
+        <div className="max-w-3xl space-y-3 text-base leading-relaxed">
+          <p>
+            <KeepWhole>
+              {"The employer files the H-1B worker's extension on Form I-129. A spouse or child files their own H-4 extension on Form I-539, unless the I-129 is for one worker and its form version provides for including them ("}
+            </KeepWhole>
+            <a href={EXTENSION_RULE_URL} {...outside} className="link">
+              8 CFR 214.1(c)
+            </a>
+            ).
+          </p>{" "}
+          <p>
+            <KeepWhole>
+              {"H-4 status alone doesn't allow work. A spouse may qualify for a work permit, on Form I-765, only if the H-1B worker has an approved I-140 or has H-1B status authorized under sections 106(a) and (b) of AC21 ("}
+            </KeepWhole>
+            <a href={H4_RULE_URL} {...outside} className="link">
+              8 CFR 214.2(h)(9)(iv)
+            </a>
+            ).
+          </p>
+        </div>
+      </PageSection>{" "}
+
+      <PageSection id="renewal" title="Is a renewal extended automatically?" lede="The answer depends on the day USCIS received the renewal. Check yours.">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <li>
+            <Link href="/tools/ead-extension" className="object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint">
+              Was my work permit extended?
+            </Link>{" "}
+          </li>{" "}
+          <li>
+            <Link href="/guides/ead-renewal-no-automatic-extension" className="object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint">
+              <KeepWhole>{"The guide to EAD renewals"}</KeepWhole>
+            </Link>
+          </li>
+        </ul>
+      </PageSection>{" "}
+
+      <PageSection id="track" title="Track your H-4 case" lede="Type the receipt number from your notice to see where USCIS has it, and ask for an email when it moves.">
+        <div className="max-w-3xl border-2 border-border bg-tint p-5 shadow-hard sm:p-6">
+          <UscisReceiptForm compact />
+        </div>{" "}
+        <PostedFollowForm form="I-765" source="h-4-visa" className="mt-5 max-w-3xl border-2 border-border bg-card p-5" />
+      </PageSection>{" "}
+
+      <PageSection id="next" title="Where to go next">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {NEXT.map((l) => (
+            <Fragment key={l.href}>
+              <li>
+                <Link href={l.href} className="object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint">
+                  {keepWhole(l.label)}
+                </Link>{" "}
+              </li>
+            </Fragment>
+          ))}
+        </ul>
+      </PageSection>{" "}
+
+      <section className="mt-12" aria-labelledby="faq-h" id="questions">
+        <h2 id="faq-h" className="font-heading text-2xl font-bold">
+          Questions
+        </h2>{" "}
+        <FaqList items={faqs} />
+      </section>{" "}
+
+      <DataProvenance datasets={["uscis-posted-times", "reported-cases"]} />
+    </div>
+  );
+}

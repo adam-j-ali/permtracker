@@ -107,7 +107,13 @@ export function extractMilestones(caseData: CaseWithDates): Milestone[] {
     if (typeof dateValue === "string" && dateValue) {
       milestones.push({
         field: config.field,
-        label: config.field === "sundayAdSecondDate" && secondAdInJournal(caseData) ? "Journal ad" : config.label,
+        label:
+          config.field === "sundayAdSecondDate" && secondAdInJournal(caseData)
+            ? "Journal ad"
+            : // An EB-4's petition is the I-360 and an EB-5's the I-526.
+              config.stage === "i140"
+              ? config.label.replace("I-140", petitionFormOf(caseData))
+              : config.label,
         date: dateValue,
         stage: config.stage,
         color: STAGE_COLORS[config.stage],

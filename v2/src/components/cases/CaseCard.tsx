@@ -187,7 +187,7 @@ export const CaseCard = memo(function CaseCard({
             <CaretDownIcon className="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
           </summary>
           <div className="px-5 pb-5">
-            <CaseDates dates={c.dates} notes={c.notes} />
+            <CaseDates dates={c.dates} notes={c.notes} petitionForm={c.petitionForm} />
           </div>
         </details>
       ) : null}

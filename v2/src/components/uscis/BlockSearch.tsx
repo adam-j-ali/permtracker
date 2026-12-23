@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { sliceFromInput } from "@/lib/uscisSample";
+import { rememberReceipt } from "@/lib/yourReceipt";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { SubmitSpinner } from "@/components/ui/submit-spinner";
 
@@ -40,6 +41,7 @@ export function BlockSearch({ defaultValue = "" }: { defaultValue?: string }) {
           return;
         }
         setProblem(null);
+        rememberReceipt(value);
         pushWithProgress(router, `/uscis-receipt-blocks/${slice}`);
       }}
     >

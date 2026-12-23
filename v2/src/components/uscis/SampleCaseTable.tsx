@@ -1,4 +1,5 @@
 import { keepWhole } from "@/components/ui/keep-whole";
+import { ListedReceipt } from "@/components/uscis/YourReceipt";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { ServerSortChoices, ServerSortHead } from "@/components/ui/server-sort-head";
 import { BLOCK_NUMBER_COLUMNS } from "@/lib/blockNumbers";
@@ -7,10 +8,14 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 
+// The row holding the reader's number, however it was marked, drawn in ink with its quiet lines in the paper colour.
+const OWN_ROW = "group/row has-[[data-yours]]:bg-foreground has-[[data-yours]]:text-background";
+const QUIET = "text-muted-foreground group-has-[[data-yours]]/row:text-background";
+
 /**
  * Receipt numbers the sample checked, one row each: the number, its form, the last status the sample saw (the group in
  * words beside its colour, then USCIS's own words), the day the sample first saw that status and the day it last
- * checked. A row named in `mark` (the reader's own number) is drawn in ink. Server-rendered, a table that scrolls
+ * checked. The reader's own row (named in `mark`, or the number just looked up: ListedReceipt) is drawn in ink. Server-rendered, a table that scrolls
  * sideways on a phone. With `sort`, every column's header is a link to the whole list in that order (a block's list,
  * ordered by the database), and a phone gets the same orders as a row of choices above its cards.
  */
@@ -47,18 +52,17 @@ export function SampleCaseTable({
           const tint = SAMPLE_GROUP_TINT[r.grp] ?? "flat";
           const own = r.receipt === mark;
           return (
-            <li key={r.receipt} className={`border-2 border-border p-3 ${own ? "bg-foreground text-background" : "bg-card"}`}>
+            <li key={r.receipt} className={`border-2 border-border bg-card p-3 ${OWN_ROW}`}>
               <p className="font-mono font-semibold">
-                {r.receipt}
-                {own ? <span className="ml-2 font-sans text-sm font-semibold">(yours)</span> : null}
+                <ListedReceipt receipt={r.receipt} marked={own} />
               </p>{" "}
               <p className="text-sm">{r.form ? keepWhole(r.form) : "Form not shown"}</p>{" "}
               <p className="mt-1 inline-flex items-center gap-2 font-semibold">
                 <span aria-hidden="true" className={`inline-block size-3 shrink-0 border border-foreground ${CASE_STATUS_FILL[tint]}`} />
                 {SAMPLE_GROUP_WORD[r.grp] ?? r.grp}
               </p>{" "}
-              <p className={`text-sm ${own ? "" : "text-muted-foreground"}`}>{r.status}</p>{" "}
-              <p className={`mt-1 text-sm ${own ? "" : "text-muted-foreground"}`}>
+              <p className={`text-sm ${QUIET}`}>{r.status}</p>{" "}
+              <p className={`mt-1 text-sm ${QUIET}`}>
                 We first saw it {formatAsOf(r.since_on) ?? r.since_on}, last checked it {formatAsOf(r.checked_on) ?? r.checked_on}
               </p>{" "}
             </li>
@@ -92,10 +96,9 @@ export function SampleCaseTable({
             const tint = SAMPLE_GROUP_TINT[r.grp] ?? "flat";
             const own = r.receipt === mark;
             return (
-              <tr key={r.receipt} className={`border-b border-border ${own ? "bg-foreground text-background" : ""}`}>
+              <tr key={r.receipt} className={`border-b border-border ${OWN_ROW}`}>
                 <th scope="row" className="px-4 py-2 font-mono font-semibold">
-                  {r.receipt}
-                  {own ? <span className="ml-2 font-sans text-sm font-semibold">(yours)</span> : null}{" "}
+                  <ListedReceipt receipt={r.receipt} marked={own} />{" "}
                 </th>
                 <td className="px-4 py-2">{r.form ? keepWhole(r.form) : "Not shown"}{" "}</td>
                 <td className="px-4 py-2">
@@ -103,7 +106,7 @@ export function SampleCaseTable({
                     <span aria-hidden="true" className={`inline-block size-3 shrink-0 border border-foreground ${CASE_STATUS_FILL[tint]}`} />
                     {SAMPLE_GROUP_WORD[r.grp] ?? r.grp}
                   </span>{" "}
-                  <span className={`block text-sm ${own ? "" : "text-muted-foreground"}`}>{r.status}</span>{" "}
+                  <span className={`block text-sm ${QUIET}`}>{r.status}</span>{" "}
                 </td>
                 <td className="px-4 py-2 whitespace-nowrap">{formatAsOf(r.since_on) ?? r.since_on}{" "}</td>
                 <td className="px-4 py-2 whitespace-nowrap">{formatAsOf(r.checked_on) ?? r.checked_on}{" "}</td>
