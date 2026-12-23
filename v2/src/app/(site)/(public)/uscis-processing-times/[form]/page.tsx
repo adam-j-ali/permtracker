@@ -474,8 +474,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const followMonths = monthAlertsOpen && sample ? followableMonths(sample, page.form) : [];
   // The sample's section shows where it holds this form's cases in a month that has ended.
   const sampleShown = sample !== null && monthProgress(sample, page.form).length > 0;
-  // The I-140's question by receipt month, answered under the lead as well as in the sample's section below.
-  const byMonth = page.form === "I-140" && sample ? monthReached(monthProgress(sample, page.form)) : null;
+  // Which filing month USCIS has reached, answered under the lead as well as in the sample's section below.
+  const byMonth = sample ? monthReached(monthProgress(sample, page.form)) : null;
   const waitedLong = sample ? longWaits(sample, page.form) : null;
   const reportedSteps = (FORM_STEPS[page.form] ?? []).flatMap((id) => summary?.steps.find((st) => st.id === id) ?? []);
   const sideSteps = (FORM_SIDE[page.form] ?? []).flatMap((id) => summary?.side?.find((st) => st.id === id) ?? []);
@@ -486,6 +486,11 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const month = leadLine(monthly, page.form);
   const monthRows = month && monthly ? recentMonths(monthly, month, 12) : [];
   const monthNow = monthRows[0]?.point ?? null;
+  // How many are waiting, from the same report, under the lead. The I-485's step headline already says its own.
+  const waitingNow =
+    page.form !== "I-485" && monthNow?.pending != null && monthRows[0]
+      ? `${formatInt(monthNow.pending)} ${page.form}s pending at USCIS at the end of ${monthWords(monthRows[0].month)}, the agency's figure.`
+      : null;
   const monthWhat = page.form === "I-485" ? "employment-based I-485s" : `${page.form}s`;
   // The newest month against the year before: the first thing to check when decisions fall (the N-400, Nov 2026).
   const trend = month && monthly ? decisionTrend(monthly, month) : null;
@@ -923,7 +928,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   return (
     <StepPage
       answer={
-        answerStep || RECEIPT_JUMP.has(page.form) ? (
+        answerStep || RECEIPT_JUMP.has(page.form) || byMonth || waitingNow ? (
           <>
             {RECEIPT_JUMP.has(page.form) ? (
               <a href="#your-receipt" className={`${buttonVariants()} justify-self-start lg:col-span-2`}>
@@ -931,10 +936,15 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               </a>
             ) : null}{" "}
             {answerStep ? <StepAnswer step={answerStep} h={heads[answerStep]} /> : null}{" "}
+            {waitingNow ? (
+              <p className="object p-4 text-base leading-relaxed sm:p-5">
+                <KeepWhole>{waitingNow}</KeepWhole>
+              </p>
+            ) : null}{" "}
             {byMonth && sample ? (
               <div className="object p-4 sm:p-5">
                 <p className="text-base leading-relaxed">
-                  <KeepWhole>{`By filing month: USCIS has decided at least half the online ${page.form}s filed through ${monthWords(byMonth.reached.month)}, ${progressShare(byMonth.reached.decided, byMonth.reached.counted)} of that month's cases in our sample on ${formatAsOf(sample.as_of) ?? sample.as_of}. Premium cases are counted too.`}</KeepWhole>
+                  <KeepWhole>{`By filing month: USCIS has decided at least half the online ${page.form}s filed through ${monthWords(byMonth.reached.month)}, ${progressShare(byMonth.reached.decided, byMonth.reached.counted)} of that month's cases in our sample on ${formatAsOf(sample.as_of) ?? sample.as_of}.${page.form === "I-140" ? " Premium cases are counted too." : ""}`}</KeepWhole>
                 </p>{" "}
                 <a href="#sample" className="link inline-flex min-h-11 items-center font-bold">
                   Every filing month
