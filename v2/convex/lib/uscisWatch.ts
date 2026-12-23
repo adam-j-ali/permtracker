@@ -21,6 +21,8 @@ import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from "./time";
 
 /** Receipts the beta watches at most, in all; the list the checker reads stops here. */
 export const WATCHED_RECEIPTS_CAP = 2_000;
+/** The daily report asks for a look once more than this many are watched, while there's still room to raise the cap. */
+export const WATCHED_RECEIPTS_LOOK = 1_500;
 /** Receipts one address may watch from the public sign-up: a household's filings and some, never a firm's caseload. */
 export const MAX_RECEIPTS_PER_ADDRESS = 25;
 /**

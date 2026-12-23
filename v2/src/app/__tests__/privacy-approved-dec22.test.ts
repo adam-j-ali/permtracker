@@ -55,6 +55,11 @@ const APPROVED: readonly (readonly [heading: string, text: string])[] = [
   ["id=\"consulate-reports\"", "and on the I-129F processing time page"],
   ["Case Data", "On a DACA, TPS or asylum case, the dates you entered, to remind you before your recommended DACA renewal window opens, before your DACA ends, before your country's TPS re-registration closes, and before the day your asylum clock reaches 150 days, and to put your asylum clock's days in your Monday email. Reminders come by email and in your notifications. We send them only to you, never to someone else you've added to your reminders, and never to a calendar you connect"],
   ["id=\"email-alerts\"", "If you follow one country's TPS, we keep your email address and the country, to email you when a new notice about that country's TPS is recorded, until you stop"],
+  ["Case Data", "We also keep the last estimate your Monday email gave for each case, so the next email can tell you when it moved"],
+  ["Case Data", "If you gave a case a name, that name is in the emails and notifications we send you about it, including the subject line and a notification's title, which can show on a locked screen"],
+  ["id=\"uscis-receipt-alerts\"", "The same is true of receipt numbers you paste into your account's list"],
+  ["Case Data", "We use them only to show your case's steps, to show when USCIS recommends filing your renewal, to remind you of them, and to email you when USCIS moves your I-821D"],
+  ["Case Data", "We use them only to show your case's steps, to show the re-registration window the Federal Register sets for your country, to remind you of it, and in your Monday email"],
 ];
 
 describe("the privacy lines approved on December 22 2026", () => {

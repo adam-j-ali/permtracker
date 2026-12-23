@@ -4,14 +4,16 @@ import { render, screen } from "@testing-library/react";
 import MyReceiptsWidget from "../MyReceiptsWidget";
 
 const useQuery = vi.fn();
+const room = { value: null as unknown };
+const answer = (...a: unknown[]) => (a[0] === "receiptPaste:room" ? room.value : useQuery.call(null, ...a));
 vi.mock("convex/react", () => ({
   useConvex: () => ({ query: async () => null }),
 
-  useQuery: (...a: unknown[]) => useQuery(...a),
+  useQuery: (...a: unknown[]) => answer(...a),
   useMutation: () => vi.fn(),
 }));
 vi.mock("@convex/_generated/api", () => ({
-  api: { caseReceipts: { mine: "caseReceipts:mine", watch: "caseReceipts:watch", stop: "caseReceipts:stop" } },
+  api: { caseReceipts: { mine: "caseReceipts:mine", watch: "caseReceipts:watch", stop: "caseReceipts:stop" }, receiptPaste: { room: "receiptPaste:room", add: "receiptPaste:add" } },
 }));
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -55,9 +57,21 @@ beforeEach(() => {
   fetchMock.mockReset().mockImplementation(async () => new Response(JSON.stringify(FIGURES), { status: 200 }));
   vi.stubGlobal("fetch", fetchMock);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  room.value = null;
+  vi.unstubAllGlobals();
+});
 
 describe("MyReceiptsWidget", () => {
+  it("shows an account with no receipts nothing, until the paste box is open", () => {
+    useQuery.mockReturnValue({ ...LIST, receipts: [] });
+    const { container, rerender } = render(<MyReceiptsWidget />);
+    expect(container).toBeEmptyDOMElement();
+    room.value = { email: "owner@example.com", verified: true, left: 100 };
+    rerender(<MyReceiptsWidget />);
+    expect(screen.getByText("Follow many receipts by email")).toBeInTheDocument();
+  });
+
   it("counts the days on a receipt from its filing day once its status is read", async () => {
     vi.setSystemTime(new Date("2026-12-22T17:00:00Z"));
     const days = { filed: "2026-05-22", received: null, approved: null, denied: null };

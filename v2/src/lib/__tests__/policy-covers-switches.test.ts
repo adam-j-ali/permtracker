@@ -45,6 +45,34 @@ function passage(first: string, second: string, gap = 1200): RegExp {
 
 const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] = [
   {
+    name: "TELEGRAM_MONTH_OPEN (a form and filing month followed in Telegram)",
+    // A Convex setting, so the text stays whatever it says (convex/lib/monthAlerts.ts telegramMonthOpen).
+    on: true,
+    heading: "Telegram Messages",
+    says: phrase("a USCIS form and the month you filed it"),
+  },
+  {
+    name: "RECEIPT_PASTE_OPEN (many receipt numbers followed from one paste)",
+    // A Convex setting (convex/lib/receiptPaste.ts receiptPasteOpen).
+    on: true,
+    heading: "Receipt alerts",
+    says: phrase("The same is true of receipt numbers you paste into your account's list"),
+  },
+  {
+    name: "ESTIMATE_MOVED_OPEN (the Monday email says an estimate moved)",
+    // A Convex setting (convex/lib/emailedEstimate.ts).
+    on: true,
+    heading: "Case Data",
+    says: phrase("We also keep the last estimate your Monday email gave for each case"),
+  },
+  {
+    name: "ROAD_DAYS_REMINDERS_OPEN (reminders of a DACA, TPS or asylum case's dates)",
+    // A Convex setting too (convex/lib/roadDays.ts).
+    on: true,
+    heading: "Case Data",
+    says: phrase("On a DACA, TPS or asylum case, the dates you entered, to remind you before your recommended DACA renewal window opens"),
+  },
+  {
     name: "TPS_FOLLOW_OPEN (emails about one country's TPS)",
     // A Convex setting, so the text stays whatever it says (convex/lib/policyAlerts.ts tpsFollowOpen).
     on: true,
