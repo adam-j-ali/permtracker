@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import http.client
 import json
 import os
 import pathlib
@@ -98,6 +99,8 @@ MORE = " More on the admin page."
 # read "unknown" for the day. The waits are seconds before each retry.
 RETRY_CODES = frozenset({429, 500, 502, 503, 504})
 RETRY_WAITS = (5, 15)
+# No answer at all: the line dropped, the name didn't resolve or the wait ran out.
+NO_ANSWER = (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException)
 
 
 def fit(line: str, limit: int = LINE_MAX) -> str:
@@ -131,7 +134,7 @@ def section(key: str, title: str, status: str, summary: str, lines=None) -> dict
 
 
 def http_json(url: str, headers=None, data=None, timeout=45, waits=RETRY_WAITS):
-    """Read a JSON answer, trying again after a busy or failed reply."""
+    """Read a JSON answer, trying again after a busy or failed reply, or none."""
     for wait in (*waits, None):
         req = urllib.request.Request(url, headers=headers or {}, data=data)
         try:
@@ -142,6 +145,10 @@ def http_json(url: str, headers=None, data=None, timeout=45, waits=RETRY_WAITS):
                 raise
             asked = str(e.headers.get("Retry-After") or "") if e.headers else ""
             time.sleep(min(int(asked), 30) if asked.isdigit() else wait)
+        except NO_ANSWER:
+            if wait is None:
+                raise
+            time.sleep(wait)
 
 
 def spike_note(today: float, prior: list[float], unit: str, *, drop: bool = False, usual: str = "day") -> str | None:
