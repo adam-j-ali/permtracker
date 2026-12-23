@@ -17,7 +17,7 @@
 
 "use client";
 
-import { countdownWords } from "@/components/cases/case-card.utils";
+import { eventSentence } from "@/components/cases/case-card.utils";
 import { useCallback, useMemo, useState } from "react";
 import {
   Calendar,
@@ -226,7 +226,7 @@ export function CalendarView({
       formats={formats}
       popup
       selectable={false}
-      tooltipAccessor={(event) => `${masked ? splitEventTitle(event).what : event.title}\n${countdownWords(event.daysUntil)}`}
+      tooltipAccessor={(event) => eventSentence(masked ? splitEventTitle(event).what : event.title, event.daysUntil)}
       style={{ minHeight: 700 }}
     />
   );

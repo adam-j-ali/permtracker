@@ -50,6 +50,7 @@ import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PendingLink } from "@/components/ui/pending-link";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases", "lca-disclosure"] as const;
@@ -471,9 +472,9 @@ export async function FirmRankingsPage({ state }: { state: string }) {
           <Link href="/sponsor-finder" className="link inline-flex min-h-11 items-center">
             Find a green card sponsor
           </Link>{" "}
-          <Link href="/case-search" className="link inline-flex min-h-11 items-center">
+          <PendingLink href="/case-search" className="link inline-flex min-h-11 items-center">
             Search a firm&apos;s filings
-          </Link>
+          </PendingLink>
         </nav>{" "}
         <DataProvenance datasets={DATASETS} />
       </div>

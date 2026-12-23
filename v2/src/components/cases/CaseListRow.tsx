@@ -85,11 +85,11 @@ export const CaseListRow = memo(function CaseListRow({
             under the name when the row is narrow, so a phone never cuts the name to make room for them. */}
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
           {selectionMode ? (
-            <button type="button" onClick={() => onSelect?.(c._id)} title={title} data-private className="min-w-0 max-w-full truncate text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">
+            <button type="button" data-case-open onClick={() => onSelect?.(c._id)} title={title} data-private className="min-w-0 max-w-full truncate text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">
               {title}
             </button>
           ) : (
-            <Link href={`/cases/${c._id}`} title={title} data-private className="min-w-0 max-w-full truncate after:absolute after:inset-0 hover:text-primary-text focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">
+            <Link data-case-open href={`/cases/${c._id}`} title={title} data-private className="min-w-0 max-w-full truncate after:absolute after:inset-0 hover:text-primary-text focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">
               {title}
             </Link>
           )}

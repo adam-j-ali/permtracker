@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { PendingLink } from "@/components/ui/pending-link";
 
 /**
  * The homepage FAQ, single-sourced: SIX questions, three per audience.
@@ -91,7 +92,7 @@ export const HOME_FAQS: HomeFaqItem[] = [
             "the matching cases from DOL's record, pending ones included, and picking one shows its status. Without " +
             "dates, "}
         </KeepWhole>
-        <Link href="/case-search" className="link">the case search</Link>{" "}
+        <PendingLink href="/case-search" className="link">the case search</PendingLink>{" "}
         finds every filing by the employer&apos;s name.
       </>
     ),

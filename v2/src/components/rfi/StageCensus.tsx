@@ -12,6 +12,7 @@ import {
 import { formatShareOf } from "@convex/lib/format";
 import { MONTH_ABBR } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PendingLink } from "@/components/ui/pending-link";
 
 /**
  * How many cases sit at each stage right now.
@@ -214,9 +215,9 @@ export function CensusLinks() {
         the queue page
       </Link>
       , and the employers behind these filings have their own pages under{" "}
-      <Link href="/perm-employers" className="link">
+      <PendingLink href="/perm-employers" className="link">
         employers
-      </Link>
+      </PendingLink>
       .
     </p>
   );

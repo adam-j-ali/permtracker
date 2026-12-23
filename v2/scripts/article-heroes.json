@@ -2032,6 +2032,15 @@
     "credit": "Screenshot of permtracker.app, December 21, 2026",
     "alt": "The ICE detention page: people held on an average day each month, as columns, with the newest month marked"
   },
+  "changelog/every-step-at-every-office": {
+    "capture": {
+      "url": "/green-card-timelines",
+      "scroll": "#step-places",
+      "wait": 6000
+    },
+    "credit": "Screenshot of permtracker.app, December 22, 2026",
+    "alt": "PERM Tracker's table of one green card step at every USCIS office, with how many people reported it, the middle wait and the days 9 in 10 were within"
+  },
   "changelog/work-visa-cases-and-a-fuller-today": {
     "capture": {
       "url": "/pwd-cases",

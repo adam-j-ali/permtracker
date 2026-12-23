@@ -41,6 +41,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 /** The section's datasets, for its Dataset node; the board's source line names them with the rest (./datasets.ts). */
 import { FILINGS_DATASETS } from "./datasets";
+import { PendingLink } from "@/components/ui/pending-link";
 export { FILINGS_DATASETS };
 
 
@@ -158,10 +159,10 @@ export async function FilingsSection() {
                       />
                     </th>
                     <td className="py-2 text-right font-mono tabular-nums max-sm:pl-3">
-                      <Link href={dayHref(today, p)} className="link inline-flex min-h-11 items-center justify-end">{formatInt(s.today)}</Link>{" "}
+                      <PendingLink href={dayHref(today, p)} className="link inline-flex min-h-11 items-center justify-end">{formatInt(s.today)}</PendingLink>{" "}
                     </td>
                     <td className="py-2 text-right font-mono tabular-nums max-sm:pl-3">
-                      <Link href={dayHref(yesterday, p)} className="link inline-flex min-h-11 items-center justify-end">{formatInt(s.yesterday)}</Link>{" "}
+                      <PendingLink href={dayHref(yesterday, p)} className="link inline-flex min-h-11 items-center justify-end">{formatInt(s.yesterday)}</PendingLink>{" "}
                     </td>
                     <td className="hidden py-2 text-right font-mono tabular-nums sm:table-cell">{formatInt(s.week)}{" "}</td>
                     <td className="hidden py-2 text-right font-mono tabular-nums sm:table-cell">{formatInt(s.month)}{" "}</td>

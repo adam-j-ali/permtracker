@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const day = dayOf(await params);
   if (!day) notFound();
   return {
-    title: `Cases Filed ${longDate(day)}: PERM, Wage Requests, H-1B`,
+    title: `Filed ${longDate(day)}: PERM, PWD, H-1B`,
     description: `Every PERM case, wage request and H-1B LCA filed on ${longDate(day)}, with each one's status at DOL today.`,
     alternates: { canonical: href(day) },
     robots: { index: false, follow: true },

@@ -24,6 +24,7 @@ import { monthTick } from "@convex/lib/months";
 import { HOME_WIDTH } from "./homeWidth";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { formatShareOf } from "@convex/lib/format";
+import { PendingLink } from "@/components/ui/pending-link";
 
 /**
  * The home page's first screen answers before it explains (owner, Oct 27 2026:
@@ -163,9 +164,9 @@ export function heroFigures(board: HeroBoard | undefined, wait: HeroWait | null,
             <>
               .{" "}
               {/* 44px tall to tap on a phone; the negative margin keeps the line's height. */}
-              <Link href={`/perm-updates/${last.day}`} className="link -my-3 inline-flex min-h-11 items-center">
+              <PendingLink href={`/perm-updates/${last.day}`} className="link -my-3 inline-flex min-h-11 items-center">
                 {`${dayName(last.day)}: ${formatInt(last.counts.decided)}`}
-              </Link>
+              </PendingLink>
             </>
           ) : null}
         </>

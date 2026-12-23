@@ -40,6 +40,7 @@ import {
 } from "@/lib/sponsorFinder";
 import { US_STATE_NAMES, stateName } from "@/lib/usStateNames";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { PendingLink } from "@/components/ui/pending-link";
 
 /**
  * Find a green card sponsor by job, place and what its record shows: the
@@ -412,9 +413,9 @@ export default async function SponsorFinderPage({
           depends on the job and on them. DOL&apos;s
           records can&apos;t say. Debarred employers are left out unless you ask for them. To look one employer up by
           its name, use the{" "}
-          <Link href="/perm-employers" className="link">
+          <PendingLink href="/perm-employers" className="link">
             PERM employer search
-          </Link>
+          </PendingLink>
           .
         </p>
 
