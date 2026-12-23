@@ -28,8 +28,8 @@ export function UscisWatchEnded({ receipts, lookupUrl, prefsUrl }: UscisWatchEnd
     >
       <Text className="em-text-body" style={styles.lede}>
         {several
-          ? `We've stopped watching ${receipts.join(", ")}. Each reached a final status a year ago, and nothing has changed since.`
-          : `We've stopped watching ${which}. It reached a final status a year ago, and nothing has changed since.`}
+          ? `We've stopped watching ${receipts.join(", ")}. Each reached a final status a year ago.`
+          : `We've stopped watching ${which}. It reached a final status a year ago.`}
       </Text>{" "}
       <Text className="em-text-body" style={styles.lede}>
         You can sign a receipt up again at any time, and we&apos;ll email you when its status changes.
