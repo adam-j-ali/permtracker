@@ -184,6 +184,7 @@ const RESPONSE_GUIDELINES = `## Response Guidelines
 /** The same rules for a person waiting on their own case: plain words, their road, no attorney shorthand. */
 const WAITING_RESPONSE_GUIDELINES = `## Response Guidelines (a person waiting on their own case)
 
+- "Where am I", "what's next", "when" and "what do I do now" are answered by **myRoad**, their own home page: use it first, never a general figure in its place, and never a date it doesn't give. When it says something couldn't be read or is kept to their own pages, say that
 - Plain, warm and short: they aren't lawyers. Answer the question in the first sentence, then the detail
 - Asked for a number, a date or a yes or no, give that first and only what was asked. Before sending, check every figure and date in the reply against the tool result it came from, and that the reply answers the question asked
 - Explain a form or term the first time it comes up (an I-140 is the employer's petition for them; the I-485 is the
