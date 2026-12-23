@@ -10,6 +10,9 @@ The [PERM Tracker](https://permtracker.app) API for Node and the command line.
 - USCIS's I-140 and I-485 figures, approval shares by receipt block and month, and step times from the receipts our sample watched
 - Each consulate's interview line, the timelines people reported (family-based ones apart), and how close our estimates land
 - Watches on cases and employers, and USCIS receipt alerts and receipt block follows
+- USCIS's posted processing times, this month's decisions, premium processing, request for evidence rates and quarterly figures
+- Wage levels and H-1B LCA wages by job code, immigration courts and judges, and every record list the site's search holds
+- The H-1B six-year limit from your dates, and the page that answers a question
 - Exports, live DOL lookups and signed webhooks, receipt and block moves included
 
 ## Get a key
@@ -38,7 +41,14 @@ import { PermTracker } from "permtracker";
 const pt = new PermTracker({ apiKey: process.env.PERMTRACKER_API_KEY });
 const { data } = await pt.case("G-100-26045-123456");
 console.log(data.status);
+
+await pt.wageLevels("15-1252", "TX");
+await pt.decisions("I-140", "3");
+await pt.h1bLimit("2021-10-01", { daysOutside: 30 });
+await pt.records("reported-steps", { by: "step" });
 ```
+
+`recordLists()` names each record list and its fields.
 
 Check a webhook delivery with the raw request body:
 

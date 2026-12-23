@@ -1,0 +1,26 @@
+# Changelog
+
+## 0.7.0
+
+### New methods
+
+- `uscis_charts()`: Which visa bulletin chart USCIS accepts I-485 filings by, month by month.
+- `processing_times()`: USCIS's posted processing times, by form and office.
+- `month_so_far()`: A busy form's approvals and denials this month, by day.
+- `decisions()`: A form's approvals and denials over a time you pick.
+- `premium()`: Premium processing's clock and fee.
+- `h1b_limit()`: The day six years of H-1B status end, and the last day to file the PERM.
+- `rfe_rates()`: How often USCIS sent a request for evidence on an I-129.
+- `i130_figures()`: USCIS's I-130 counts.
+- `quarterly_figures()`: USCIS's quarterly figures for one family, such as DACA or TPS.
+- `lca_wages()`: What employers offered in certified H-1B LCAs for a job code.
+- `wage_levels()`: DOL's four prevailing wage levels for a job code in a state.
+- `courts()`, `court()`: Immigration courts and their backlogs.
+- `judges()`, `judge()`: Immigration judges.
+- `record_lists()`, `records()`: Every list of records the site's search holds, with filters, counts and sorting.
+- `lookup_answer()`: The page that answers a question in plain words. No key needed.
+
+### Changed
+
+- `employer(slug, time)` takes a time frame and then adds a `period` for those months.
+- `timelines()` takes a step and a time (`step`, `time`, `countedBy`), and a places view (`view`, `center`).

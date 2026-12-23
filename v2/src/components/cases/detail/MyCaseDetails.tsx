@@ -121,6 +121,7 @@ import { MY_ROAD_STEP, type StepInquiry, waitsToAsk } from "@/lib/caseInquiry";
 import { useCaseInquiries } from "@/hooks/useCaseInquiries";
 import { StepInquiryLines } from "./StepInquiryLines";
 import { WagesBeside } from "./WagesBeside";
+import { JobLevelCard } from "./JobLevelCard";
 import { useOfferedWageOpen } from "@/hooks/useOfferedWageOpen";
 import { dollars } from "@convex/lib/offeredWage";
 import { deadlineLine, roadDeadlines } from "@/lib/greenCard/doNow";
@@ -615,6 +616,8 @@ export function MyCaseDetails({
             <InlineCaseTimeline caseData={roadData as CaseWithDates} className="mt-4" />
           </div>
         ) : null}{" "}
+        {/* Optional, and only on a PERM's road: the case page's own questions, never setup's. */}
+        {caseData.isSample !== true && road.steps.some((s) => s.key === "pwd") ? <JobLevelCard caseId={caseId} caseData={caseData} skip={skip} onSkip={addSkip} /> : null}{" "}
         {/* What the road reads from the person: after the road itself, which is what they came for. */}
         <div>
           <h3 className="font-heading text-xl font-bold">{aboutHeading(caseData)}</h3>{" "}

@@ -1835,10 +1835,10 @@ const MAX_OPTIONS = 400;
  * equality filter will then miss.
  *
  * NEVER A SCAN PER REQUEST. The lists come from `perm_docs['case_field_options']`,
- * which the ingest writes after a load. Until it exists, citizenship falls back
+ * which the ingest writes after a load. Without it, citizenship falls back
  * to `perm_country_years` (about 200 countries x 8 years, grouped once per page
  * render, and the page renders once a day), and country of birth borrows those
- * names without a count. The rest stay free text until the doc lands.
+ * names without a count. The rest stay free text.
  */
 export async function getCaseFieldOptions(): Promise<CaseFieldOptions> {
   const out: CaseFieldOptions = {

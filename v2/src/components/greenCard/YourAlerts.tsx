@@ -43,6 +43,27 @@ function AlertChip({ a }: { a: HomeAlert }) {
   );
 }
 
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
+
+/**
+ * The one line the alerts fold behind: how many are on, in words, any still waiting to be turned on, and by name each
+ * that follows something "Your numbers" doesn't show (an employer, a bulletin line): the first two, then how many more.
+ */
+export function alertsLine(alerts: readonly HomeAlert[], numbers: readonly { number: string }[]): string {
+  const word = (n: number) => WORDS[n] ?? String(n);
+  const on = alerts.filter((a) => a.email || a.phone || a.telegram).length;
+  const off = alerts.length - on;
+  const count =
+    on === 0
+      ? `${word(off)} ${off === 1 ? "alert" : "alerts"} not on yet`
+      : `${word(on)} ${on === 1 ? "alert" : "alerts"} on${off > 0 ? `, ${word(off).toLowerCase()} not on yet` : ""}`;
+  const others = alerts.filter((a) => !numbers.some((n) => a.label.endsWith(` ${n.number}`)));
+  if (others.length === 0) return count;
+  const named = others.slice(0, 2).map((a) => a.label);
+  if (others.length > 2) named.push(`and ${word(others.length - 2).toLowerCase()} more`);
+  return `${count}, ${others.length < alerts.length ? "also for" : "for"} ${named.join("; ")}`;
+}
+
 /** Everything the account follows, or how a follow starts when there's none: the list under "Your alerts". */
 export function AlertList({ alerts, dolRoad }: { alerts: readonly HomeAlert[]; dolRoad: boolean }) {
   if (alerts.length > 0) {
