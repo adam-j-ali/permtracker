@@ -408,6 +408,7 @@ async function readEmployerSlice<Db, Out>(
     `SELECT ${plan.columns} FROM ${plan.table} NOT INDEXED WHERE ${conds.join(" AND ")} ` +
       `ORDER BY ${plan.orderColumn} ${dir}, case_number ${dir} LIMIT ?`,
     [...ids.map((r) => r.rowid), ...plan.restParams, plan.limit],
+    { typedStart: { kind: "employer", text: plan.range.lo } },
   );
   return { rows: found.map(map), windowed: hasRest && ids.length >= SLICE_CAP };
 }

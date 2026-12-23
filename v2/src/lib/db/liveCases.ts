@@ -207,6 +207,8 @@ export async function listLiveCases(args: LiveListArgs): Promise<LiveListPage> {
       `ORDER BY ${liveOrderBy(args.sort, dir)} LIMIT ? OFFSET ?`,
     [...plan.params, take + 1, offset],
     take,
+    // Under its first letter, a withheld employer's masked row would give the letter away.
+    { withheld: args.letter ? "drop" : "mask" },
   );
 
   return {
