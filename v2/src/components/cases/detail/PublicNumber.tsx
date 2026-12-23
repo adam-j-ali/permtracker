@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+
 import { cn } from "@/lib/utils";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 
@@ -18,7 +20,18 @@ export function PublicNumber({
   isPrivate?: boolean;
 }) {
   if (!value) return <>-</>;
-  const shown = isPrivate ? <span data-private>{value}</span> : value;
+  // In a narrow cell a long number breaks after a hyphen, never inside its digits.
+  const whole = value.split("-").map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 ? (
+        <>
+          -<wbr />
+        </>
+      ) : null}
+      {part}
+    </Fragment>
+  ));
+  const shown = isPrivate ? <span data-private>{whole}</span> : whole;
   if (!href) return <span className={className}>{shown}</span>;
   return (
     <NewTabLink href={href} className={cn("relative z-20", className)}>
