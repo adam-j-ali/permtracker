@@ -165,7 +165,7 @@ export default async function I140CalculatorPage() {
                   "205.1(a)(3)(iii)(C)), and the priority date carries to a new petition (8 CFR 204.5(e)). Premium " +
                   "processing starts that clock sooner."}
               </KeepWhole>{" "}
-              <Link href="/tools/priority-date-retention" className="link">
+              <Link href="/tools/job-change-check#exact-days" className="link">
                 Check a priority date
               </Link>
             </p>

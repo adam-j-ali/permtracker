@@ -88,7 +88,7 @@ export default async function CspaAgeCalculatorPage() {
         currentHref="/tools/cspa-age-calculator"
         reading={[
           { href: "/tools/i485-queue-position#bulletin", label: "Your place in the green card line", note: "the line's cutoff, month by month" },
-          { href: "/tools/priority-date-retention", label: "Priority date retention", note: "when a date is kept across petitions" },
+          { href: "/tools/job-change-check#exact-days", label: "Priority date retention", note: "when a date is kept across petitions" },
           { href: "/visa-bulletin", label: "Visa bulletin", note: "this month's cutoffs and what moved" },
         ]}
       />

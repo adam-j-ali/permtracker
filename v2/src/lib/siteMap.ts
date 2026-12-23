@@ -240,7 +240,7 @@ export const SECTIONS: DataNavSection[] = [
   t("rfe-deadline", "I-140", "USCIS RFE response deadline", "/tools/rfe-response-deadline", "The day USCIS must receive your answer."),
   // Changing jobs turns on the I-140's clocks, so the check sits beside the retention calculator's exact days.
   t("job-change", "I-140", "Changing jobs or laid off?", "/tools/job-change-check", "What a new job or a layoff does to your case."),
-  t("retention", "I-140", "Priority date retention", "/tools/priority-date-retention", "When the date is kept, and when an I-485 can move."),
+  t("retention", "I-140", "Priority date retention", "/tools/job-change-check#exact-days", "When the date is kept, and when an I-485 can move."),
   // The age-out rule subtracts the time the I-140 was pending, so it sits with the I-140 tools.
   t("cspa-age", "I-140", "Will my child age out?", "/tools/cspa-age-calculator", "Whether a child still counts as under 21."),
 

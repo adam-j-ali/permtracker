@@ -276,7 +276,7 @@ export default async function CompareEmployersPage({
             </li>
           </ul>{" "}
           <p className="mt-3 text-base">
-            <Link href="/tools/priority-date-retention" className="link">
+            <Link href="/tools/job-change-check#exact-days" className="link">
               Check your own dates
             </Link>
             , read{" "}

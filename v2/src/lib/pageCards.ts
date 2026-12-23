@@ -66,7 +66,6 @@ export const PAGE_CARD_ALT = {
   "perm-timeline-calculator": "PERM timeline calculator. The day DOL will likely decide a case, from its filing date and the cases still ahead of it.",
   "perm-wages-browse": "Every PERM occupation, A to Z. Browse the occupations in DOL's disclosure files by title.",
   "job-change-check": "Changing jobs or laid off? What a new employer or a layoff does to a green card case: the priority date, the I-140, the PERM, the I-485 and the 60 days, from the rules' own text.",
-  "priority-date-retention": "Priority date retention and I-485 portability. Which dates survive a new employer or a new petition, under USCIS's own rules.",
   "pwd-calculator": "Wage request wait. Where the National Prevailing Wage Center's queue stands and when a wage request is likely to issue.",
   "pwd-validity": "Prevailing wage determination validity. The window a determination stays usable, and the last day to file the PERM inside it.",
   "rfi-deadline": "PERM RFI and audit response deadline. The day a request for information or an audit response is due, from the date on DOL's letter.",
