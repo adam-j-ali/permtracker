@@ -389,7 +389,10 @@ export default async function MethodologyPage() {
           </h2>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
             Every source this site reads, when we last read it, the newest data it holds, and whether that&apos;s as new
-            as the source&apos;s own schedule says it should be. A source past its schedule that we&apos;ve read
+            as the source&apos;s own schedule says it should be.
+          </p>{" "}
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
+            A source past its schedule that we&apos;ve read
             lately (in the last day, or the last five weeks for a yearly one) has posted nothing newer; one whose own
             site is offline says so; one we haven&apos;t read is overdue. A source that grows only when people share
             their posts or sheets with us keeps no schedule, so it&apos;s marked when shared. Each page names the same

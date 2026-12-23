@@ -31,6 +31,13 @@ describe("the family priority date check", () => {
     fireEvent.change(screen.getByLabelText("Country of birth"), { target: { value: "mexico" } });
     expect(container.textContent).toContain("Closed this month");
   });
+  it("says so when there's no estimate, and only for a date the cutoff hasn't passed", () => {
+    const { container } = show();
+    type("2025-01-01");
+    expect(container.textContent).toContain("We don't have an estimate");
+    type("2023-12-31");
+    expect(container.textContent).not.toMatch(/estimate/);
+  });
   it("compares nothing for a date still ahead", () => {
     const { container } = show();
     type("2027-01-01");
