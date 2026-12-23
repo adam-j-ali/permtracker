@@ -416,7 +416,11 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
     return v === null || v.trim() === "" ? null : v.trim();
   };
 
-  const text = get("q") ?? get("text");
+  const typed = get("q") ?? get("text");
+  // Punctuation alone names no case: searched as words it read every table and timed out.
+  const wordless = typed !== null && !/[\p{L}\p{N}]/u.test(typed);
+  if (wordless) refused.push(`"${typed.slice(0, 40)}" has no words to search for, so it was left out`);
+  const text = wordless ? null : typed;
   // Words holding two or more case numbers are that list (a box sent before its page's code loaded, an old link),
   // read whole before the words' cap; a list given as `numbers` wins.
   const listed = text && !params.has("numbers") ? batchParam(text) : null;

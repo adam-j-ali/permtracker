@@ -256,3 +256,13 @@ describe("parseSearch: a list of case numbers (Dec 2 2026)", () => {
     expect(searchToParams(EMPTY_QUERY).toString()).toBe("");
   });
 });
+
+describe("words that are punctuation alone", () => {
+  it("are left out and said, never searched", () => {
+    for (const typed of ["%%%", "…", "--"]) {
+      const { query, refused } = parseSearch(new URLSearchParams({ q: typed }));
+      expect(query.text).toBeNull();
+      expect(refused).toContain(`"${typed}" has no words to search for, so it was left out`);
+    }
+  });
+});
