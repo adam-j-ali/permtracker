@@ -329,7 +329,7 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
     official("The 200 employers with the most F-1 students on OPT or STEM OPT, and on CPT, for each year ICE published a list, under ICE's own employer names. Top 200 only. A student in two programs at one employer is counted in each."),
   // --- EOIR's immigration courts (added Dec 6 2026) ------------------------------
   "eoir-courts":
-    measured("Immigration court totals worked out here from the Justice Department's monthly EOIR case file: cases pending, received and decided at each court in each fiscal year, how the decisions ended, how long they took and how often people had a representative. Court totals only; no judge, person or case is named."),
+    measured("Immigration court totals worked out here from the Justice Department's monthly EOIR case file: cases pending, received and decided at each court in each fiscal year, how the decisions ended, how long they took and how often people had a representative. Court totals only; no judge, person or case is named. The decisions counted are immigration judges'; appeals to the Board of Immigration Appeals aren't in these counts."),
   "eoir-hearing-links":
     official("Each immigration judge's Webex hearing room and phone access code, court by court, as EOIR's hearing directory lists them, with the one number every telephonic hearing is joined from. It says how to join a hearing, not whether a hearing is in person or online."),
   // --- CBP nationwide encounters (added Dec 21 2026) ---------------------------
