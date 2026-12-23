@@ -7,6 +7,7 @@
  * 3. getRecentActivity - the cases changed most recently
  */
 
+import { ownKindTag } from "./lib/road/caseRoadView";
 import { query } from "./_generated/server";
 import { getCurrentUserIdOrNull } from "./lib/auth";
 import { readUserCases } from "./lib/userCases";
@@ -119,6 +120,9 @@ export const getDeadlines = query({
   },
 });
 
+/** The tile for cases with no I-485 (ownKindTag), present only when there is one. */
+type OtherKinds = { otherKinds?: { count: number; subtext: string; progress?: number } };
+
 /**
  * Get case counts by status with subtexts
  * Returns summary of cases grouped by caseStatus with progress breakdowns
@@ -144,6 +148,8 @@ export const getSummary = query({
         closed: { count: 0, subtext: "" },
         duplicates: { count: 0, subtext: "" },
         workVisa: { count: 0, subtext: "" },
+        // Never sent empty; named here so the answer's type carries it.
+        ...({} as OtherKinds),
       };
     }
 
@@ -176,6 +182,7 @@ export const getSummary = query({
       workVisa: { total: 0, h1b: 0, h2: 0, cw1: 0 },
     };
 
+    const others = new Map<string, number>();
     for (const c of cases) {
       const status = c.caseStatus;
       const progress = c.progressStatus;
@@ -189,6 +196,14 @@ export const getSummary = query({
           else if (kind === "cw1") counts.workVisa.cw1++;
           else counts.workVisa.h2++;
         }
+        continue;
+      }
+
+      // A road with no I-485 (and an asylum case before one) counts by its kind, never under the stage its field holds.
+      const own = status === "closed" || status === "complete" ? null : ownKindTag(c);
+      if (own !== null) {
+        others.set(own, (others.get(own) ?? 0) + 1);
+        if (c.duplicateOf !== undefined) counts.duplicates++;
         continue;
       }
 
@@ -329,7 +344,11 @@ export const getSummary = query({
       ? Math.round((counts.i130.filed / counts.i130.total) * 100)
       : 0;
 
+    const otherCount = [...others.values()].reduce((n, v) => n + v, 0);
+
     return {
+      // Sent only when there is one, so the answer keeps its old shape for everyone else.
+      ...((otherCount > 0 ? { otherKinds: { count: otherCount, subtext: [...others].map(([name, n]) => `${n} ${name}`).join(", "), progress: 0 } } : {}) as OtherKinds),
       pwd: {
         count: counts.pwd.total,
         subtext: pwdSubtext,

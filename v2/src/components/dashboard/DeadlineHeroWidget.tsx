@@ -44,7 +44,7 @@ const GROUPS = [
 export function openCaseCount(
   summary:
     | (Record<"pwd" | "recruitment" | "eta9089" | "i140", { count: number }> &
-        Partial<Record<"i485" | "consular", { count: number }>>)
+        Partial<Record<"i485" | "consular" | "otherKinds", { count: number }>>)
     | undefined,
 ): number | undefined {
   if (summary === undefined) return undefined;
@@ -54,7 +54,8 @@ export function openCaseCount(
     summary.eta9089.count +
     summary.i140.count +
     (summary.i485?.count || 0) +
-    (summary.consular?.count || 0)
+    (summary.consular?.count || 0) +
+    (summary.otherKinds?.count || 0)
   );
 }
 

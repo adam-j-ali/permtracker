@@ -701,3 +701,25 @@ describe("dashboard.getRecentActivity", () => {
     expect(resultB.every((c: { beneficiaryIdentifier: string }) => c.beneficiaryIdentifier.startsWith("USER-B"))).toBe(true);
   });
 });
+
+describe("dashboard.getSummary, roads with no I-485", () => {
+  setupSchedulerTests();
+
+  test("counts a DACA case and an unfiled asylum case apart, and a filed asylum case under the I-485", async () => {
+    const t = createTestContext();
+    const auth = await createAuthenticatedContext(t, "User A");
+    const make = async (caseBasis: "daca" | "asylum", patch: Record<string, unknown> = {}) => {
+      const id = await auth.mutation(api.cases.create, {});
+      await t.run((ctx) => ctx.db.patch(id, { caseBasis, caseStatus: "i485", ...patch }));
+    };
+    await make("daca");
+    await make("asylum");
+    await make("asylum", { i485FilingDate: daysAgo(30) });
+    await finishScheduledFunctions(t);
+
+    const result = await auth.query(api.dashboard.getSummary, {});
+    expect(result.otherKinds).toMatchObject({ count: 2, subtext: expect.stringContaining("1 DACA") });
+    expect(result.otherKinds?.subtext).toContain("1 Asylum");
+    expect(result.i485.count).toBe(1);
+  });
+});
