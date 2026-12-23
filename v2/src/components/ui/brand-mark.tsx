@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { SiteImage } from "@/components/ui/site-image";
 
 import { cn } from "@/lib/utils";
 
@@ -26,5 +26,5 @@ export type Brand = keyof typeof BRANDS;
 
 export function BrandMark({ brand, className }: { brand: Brand; className?: string }) {
   const { src, width, height } = BRANDS[brand];
-  return <Image src={src} width={width} height={height} alt="" aria-hidden="true" unoptimized className={cn("size-4 shrink-0 object-contain", className)} />;
+  return <SiteImage src={src} width={width} height={height} alt="" aria-hidden="true" unoptimized className={cn("size-4 shrink-0 object-contain", className)} />;
 }
