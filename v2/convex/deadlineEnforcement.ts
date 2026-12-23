@@ -596,7 +596,7 @@ export const closeExpiredCase = mutation({
       userId: c.userId,
       caseId,
       type: "status_change",
-      title: "Case status updated",
+      title: "Stage updated",
       message: `${caseInSentence(c, "Your case")} moved from ${formatCaseStatus(c.caseStatus)} to Closed.`,
       priority: "normal",
     });

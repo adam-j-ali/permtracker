@@ -75,7 +75,7 @@ describe("notices for a person's own case changes: in the app, never by email", 
         await authT.mutation(api.cases.update, { id, pwdFilingDate: "2026-01-05", pwdDeterminationDate: "2026-03-02" });
         expect(await statusEmailsQueued(t)).toHaveLength(0);
         const titles = (await noticesOf(t, userId)).map((n) => n.title);
-        expect(titles.filter((x) => x === "Case status updated")).toHaveLength(1);
+        expect(titles.filter((x) => x === "Stage updated")).toHaveLength(1);
       });
 
       it("any other change leaves one notice, and a save that changes nothing leaves none", async () => {
@@ -118,7 +118,7 @@ describe("notices for a person's own case changes: in the app, never by email", 
         await finishScheduledFunctions(t);
         await authT.mutation(api.cases.bulkUpdateStatus, { ids: [a, b], status: "closed" });
         expect(await statusEmailsQueued(t)).toHaveLength(0);
-        const closed = (await noticesOf(t, userId)).filter((n) => n.title === "Case status updated");
+        const closed = (await noticesOf(t, userId)).filter((n) => n.title === "Stage updated");
         expect(closed.map((n) => n.caseId).sort()).toEqual([a, b].sort());
       });
 

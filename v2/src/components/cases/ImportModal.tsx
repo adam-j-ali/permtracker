@@ -766,7 +766,7 @@ export function ImportModal({
                           <tr className="border-b-2 border-border bg-muted">
                             <th className="px-3 py-3 text-left text-sm font-semibold w-[25%]">Employer</th>
                             <th className="px-3 py-3 text-left text-sm font-semibold w-[25%]">Foreign worker</th>
-                            <th className="px-3 py-3 text-left text-sm font-semibold w-[35%]">Status</th>
+                            <th className="px-3 py-3 text-left text-sm font-semibold w-[35%]">Stage</th>
                             <th className="px-3 py-3 text-left text-sm font-semibold w-[15%]">Date</th>
                           </tr>
                         </thead>
@@ -960,7 +960,7 @@ export function ImportModal({
                         {/* Case Status */}
                         <div className="space-y-2">
                           <Label htmlFor="edit-case-status" className="text-sm font-medium">
-                            Case status
+                            Stage
                           </Label>
                           <select
                             id="edit-case-status"
