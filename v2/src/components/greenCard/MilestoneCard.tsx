@@ -10,7 +10,6 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { analytics } from "@/lib/analytics";
 import { milestoneFor, milestonePicture, spanWords, tookWords, type Milestone, type MilestoneRoadStep, type MilestoneSeen } from "@/lib/greenCard/milestone";
 import { readerToday } from "@/lib/readerToday";
-import { longDate } from "@convex/lib/months";
 
 // Drawn only when asked for, as the case page's own timeline picture is, so the home doesn't carry the picture code.
 const TimelinePictures = dynamic(() => import("@/components/tools/TimelinePictures").then((m) => m.TimelinePictures), {
@@ -20,29 +19,28 @@ const TimelinePictures = dynamic(() => import("@/components/tools/TimelinePictur
 
 /** Each step's news in the person's own words, for them to copy and send where they like. */
 const MILESTONE_SAYS: Readonly<Record<string, string>> = {
-  pwd: "My wage determination was issued",
-  perm: "My PERM was certified",
-  i130: "My I-130 was approved",
-  i140: "My I-140 was approved",
-  i485: "My green card was approved",
-  consular: "My immigrant visa was issued",
-  card: "My green card arrived",
-  asylum: "My asylum case was decided",
-  tpsDecision: "My TPS was approved",
-  dacaDecision: "My DACA was approved",
-  n400Decision: "My N-400 was approved",
-  n400Oath: "I took the oath of citizenship",
-  o1Decision: "My O-1 was approved",
-  h4Decision: "My H-4 work permit was approved",
-  k1Decision: "Our I-129F was approved",
-  optDecision: "My OPT was approved",
+  pwd: "My wage determination was just issued",
+  perm: "My case was just certified",
+  i130: "My I-130 was just approved",
+  i140: "My I-140 was just approved",
+  i485: "My green card was just approved",
+  consular: "My immigrant visa was just issued",
+  card: "My green card just arrived",
+  asylum: "My asylum case was just decided",
+  tpsDecision: "My TPS was just approved",
+  dacaDecision: "My DACA was just approved",
+  n400Decision: "My N-400 was just approved",
+  n400Oath: "I just took the oath of citizenship",
+  o1Decision: "My O-1 was just approved",
+  h4Decision: "My H-4 work permit was just approved",
+  k1Decision: "Our I-129F was just approved",
+  optDecision: "My OPT was just approved",
 };
 
-/** "My PERM was certified after 412 days.": only what the card says, with no name or number. */
+/** "My case was just certified, notice from PERM Tracker.": no name, number or date. */
 function newsWords(m: Milestone): string {
-  const said = m.id === "i140" ? `My ${m.name} was approved` : (MILESTONE_SAYS[m.id] ?? `${m.title} on my case`);
-  if (m.days === null) return `${said} on ${longDate(m.ended)}.`;
-  return `${said} after ${m.days.toLocaleString("en-US")} ${m.days === 1 ? "day" : "days"}.`;
+  const said = m.id === "i140" ? `My ${m.name} was just approved` : (MILESTONE_SAYS[m.id] ?? `${m.title} on my case`);
+  return `${said}, notice from PERM Tracker.`;
 }
 
 const storeKey = (road: string) => `pt-milestones-${road}`;
