@@ -4,26 +4,24 @@ import { Fragment, type ReactNode } from "react";
 import { TrendChip, type FigureTrend } from "@/components/data/FigureRow";
 import { ABOUT_ONE_LINER } from "@/lib/constants/about";
 import Link from "next/link";
-import { FolderSimpleIcon, MagnifyingGlassIcon, PathIcon, SquaresFourIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
+import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
-import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
+import { MonthBoard } from "@/components/queue/MonthBoard";
 import { NoNumber } from "@/components/tools/CaseLookupForm";
 import { FindBox } from "@/components/search/FindBox";
 import { FIND_EXAMPLES } from "@/lib/search/findExamples";
 import { CasePromises } from "@/components/tools/CasePromises";
 import { HeroSteps } from "@/components/home/HeroSteps";
 import { aboutMonths } from "@/lib/board";
-import { checkedPhrase, type CheckTimes } from "@/lib/checkTimes";
+import type { CheckTimes } from "@/lib/checkTimes";
 import { formatMonth, formatMonthDay } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import type { HomeMonth } from "@/lib/homeMonths";
 import { dayName, soFarLabel, type TodaySoFar } from "@/lib/todaySoFar";
+import { checkedLabel } from "@/lib/time";
 import { easternDay } from "@convex/lib/time";
-import { cn } from "@/lib/utils";
-import { monthTick } from "@convex/lib/months";
 import { HOME_WIDTH } from "./homeWidth";
-import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { formatShareOf } from "@convex/lib/format";
+import { keepWhole } from "@/components/ui/keep-whole";
 import { PendingLink } from "@/components/ui/pending-link";
 
 /**
@@ -32,11 +30,10 @@ import { PendingLink } from "@/components/ui/pending-link";
  *
  *   1. the answer, as the H1: which filing month DOL is deciding;
  *   2. four figures from DOL's records, dated;
- *   3. the picture: PERM cases by filing month, decided and still waiting,
- *      with DOL's month marked;
- *   4. the one box, directly under it: a case number, a receipt, an employer,
- *      a law firm or a job;
- *   5. what the site is, both halves, in two short lines.
+ *   3. the one box: a case number, a receipt, an employer, a law firm or a job;
+ *   4. the picture, "When did you file?": every open filing month as a button to its own page, how much of it DOL has
+ *      decided drawn on it, DOL's month marked;
+ *   5. what the site is, in one sentence.
  *
  * The box is a plain GET into /find?q=, which answers with the page for what
  * was typed (src/app/find/route.ts), so it works before hydration and reads
@@ -48,27 +45,6 @@ import { PendingLink } from "@/components/ui/pending-link";
  * about-surfaces.test.ts hold both).
  */
 
-
-/** What the site does, each half and each road past PERM, one line each with its way in (Dec 9 2026: the list named two). */
-const WHAT_IT_DOES = [
-  { Icon: MagnifyingGlassIcon, text: "A lookup of any PERM, wage request, LCA, H-2A or H-2B case, and any USCIS receipt.", link: null },
-  {
-    Icon: SquaresFourIcon,
-    text: "The USCIS cases filed beside yours as they move, the visa bulletin, and each consulate's wait.",
-    link: { href: "/after-perm", label: "USCIS and visas" },
-  },
-  { Icon: UsersThreeIcon, text: "Green card timelines people share, with how long each step took.", link: { href: "/green-card-timelines", label: "See them" } },
-  {
-    Icon: PathIcon,
-    text: "A free account for your own green card: your road, when each step is likely, an email the day it changes.",
-    link: { href: "/signup?side=waiting", label: "Make one" },
-  },
-  {
-    Icon: FolderSimpleIcon,
-    text: "A case-management app for attorneys, paralegals and HR teams.",
-    link: { href: "/for-attorneys", label: "How it works" },
-  },
-] as const;
 
 export interface HeroBoard {
   /** The filing month DOL's analysts are deciding, "YYYY-MM" (a day part is ignored). */
@@ -134,13 +110,6 @@ export interface HeroTrends {
 /** "2026-10-05" -> "Oct 5": a date, never a weekday ("Decided Mon" read as "decided month"). */
 const boardDay = (iso: string) => formatMonthDay(iso) ?? iso;
 
-// The site's status colours (Oct 27 2026): decided green, still waiting yellow.
-// A soft yellow sits near 1.3:1 on paper, so the waiting part carries an ink cap
-// (WCAG 1.4.11's 3:1), as every ColumnChart column does.
-const DECIDED_FILL = "bg-data-good-ink";
-const WAITING_SWATCH = "bg-chart-yellow";
-const WAITING_FILL = `${WAITING_SWATCH} border-t-2 border-data-warn-ink`;
-
 /** "about 9½ months" as a figure's value: "9½ months". */
 const waitValue = (days: number) => aboutMonths(days).replace(/^about /, "");
 
@@ -182,38 +151,9 @@ export function heroFigures(board: HeroBoard | undefined, wait: HeroWait | null,
   return rows;
 }
 
-/** The chart's columns: decided at the bottom in green, still waiting above in blue. */
-export function monthColumns(months: readonly HomeMonth[]): Column[] {
-  return months.map((m) => {
-    const name = formatMonth(m.month) ?? m.month;
-    const lines = [`Filed in ${name}`];
-    if (m.isFront) lines.push("DOL is deciding this month");
-    if (m.total === 0) lines.push("No cases on DOL's record");
-    else {
-      lines.push(`${formatInt(m.decided)} decided`, `${formatInt(m.waiting)} waiting`);
-      lines.push(`${formatShareOf(m.decided, m.total)} decided`);
-    }
-    if (m.isPartial) lines.push("Still taking filings");
-    return {
-      key: m.month,
-      value: m.total,
-      label: name,
-      tip: lines.join("\n"),
-      now: m.isFront,
-      top: m.isFront ? "DOL is here" : undefined,
-      href: m.total > 0 ? `/perm-queue/${m.month}` : undefined,
-      parts: [
-        { value: m.decided, fill: DECIDED_FILL },
-        { value: m.waiting, fill: WAITING_FILL },
-      ],
-    };
-  });
-}
-
 export function HeroSection({ wait = null, board, months = [], trends = {}, approval = null }: HeroSectionProps) {
   const figures = heroFigures(board, wait, trends);
   const front = board?.frontierMonth ? formatMonth(board.frontierMonth.slice(0, 7)) : null;
-  const columns = monthColumns(months);
 
   return (
     // Its own ground (Oct 15 to 16 2026): the page's colour, fine dots and
@@ -238,9 +178,14 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
           {front ? (
             <>
               DOL is deciding PERM cases filed in{" "}
-              <span className="relative whitespace-nowrap px-2 text-primary-foreground before:absolute before:inset-x-0 before:top-[0.06em] before:bottom-[-0.02em] before:-z-10 before:bg-primary before:shadow-hard before:content-['']">
+              {/* The month is the way to its own page: every day of it, every status, who filed. */}
+              <Link
+                href={`/perm-queue/${board!.frontierMonth!.slice(0, 7)}`}
+                className="group/month relative inline-flex items-center gap-2 whitespace-nowrap px-2 text-primary-foreground before:absolute before:inset-x-0 before:top-[0.06em] before:bottom-[-0.02em] before:-z-10 before:bg-primary before:shadow-hard before:content-[''] hover:before:bg-primary-hover"
+              >
                 {front}
-              </span>
+                <ArrowRightIcon aria-hidden="true" weight="bold" className="size-[0.7em] shrink-0" />
+              </Link>
             </>
           ) : wait && wait.days > 0 ? (
             <>A PERM case takes {aboutMonths(wait.days)}</>
@@ -249,8 +194,7 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
           )}
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-base text-soft sm:text-lg lg:text-base">
-          From the Department of Labor&apos;s own records
-          {board?.checks ? <>, {checkedPhrase(board.checks)}</> : null}.
+          From the Department of Labor&apos;s own records{board?.checks ? <>, checked {checkedLabel(board.checks.newest)}</> : null}.
         </p>{" "}
         </div>{" "}
         <div className="lg:[grid-area:box]">
@@ -258,13 +202,13 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
         <div id="wheres-my-case" className="object scroll-mt-24 p-5 sm:p-6">
           <p className="font-heading text-lg font-bold lg:text-base">Where&apos;s my case?</p>{" "}
           {/* What the number gets: the two reasons people come (owner, Oct 15). */}
-          <CasePromises compact anyNumber className="mt-3" />{" "}
+          <CasePromises compact pair anyNumber className="mt-3" />{" "}
           {/* The one box (U1, Dec 2026): a case number, a receipt, an employer, a law firm or a job, answered by /find.
               The placeholder is kept short: the field is 212px wide at 320 (hero-placeholder.test.ts). */}
           <FindBox className="mt-4" examples={FIND_EXAMPLES} source="home-hero" />{" "}
           <NoNumber
-            searchHref="/tools/perm-timeline-calculator"
-            searchLabel="Estimate your wait from your filing month"
+            searchHref="#your-filing-month"
+            searchLabel="Pick your filing month"
             source="home-hero"
             footnote="Free, and no account needed."
             boxed
@@ -273,33 +217,22 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
         </div>{" "}
           <HeroSteps className="mt-5" />
         </div>{" "}
-        {columns.length ? (
-          <figure className="lg:self-end lg:[grid-area:figs]">
-            <ColumnChart
-              label="PERM cases by the month they were filed, decided and still waiting"
-              unit="Cases"
-              first={monthTick(months[0]!.month) ?? ""}
-              last={monthTick(months[months.length - 1]!.month) ?? ""}
-              height="h-24 sm:h-36 lg:h-40"
-              showMax={false}
-              columns={columns}
-            />{" "}
-            <figcaption className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-soft">
-              <span className="inline-flex items-center gap-1.5">
-                <span aria-hidden="true" className={cn("size-3", DECIDED_FILL)} />
-                Decided
-              </span>{" "}
-              <span className="inline-flex items-center gap-1.5">
-                <span aria-hidden="true" className={cn("size-3 border-2 border-data-warn-ink", WAITING_SWATCH)} />
-                Still waiting
-              </span>{" "}
-              <span className="hidden sm:inline">Each bar is one filing month. Tap one to see its cases.</span>{" "}
-              {/* 44px tall to tap on a phone; the negative margin keeps the caption's line height. */}
-              <Link href="/perm-queue" className="link -my-3 inline-flex min-h-11 items-center">
+        {months.length ? (
+          <section id="your-filing-month" aria-labelledby="your-filing-month-h" className="scroll-mt-24 lg:self-end lg:[grid-area:figs]">
+            <h2 id="your-filing-month-h" className="font-heading text-2xl font-bold lg:text-xl">
+              When did you file?
+            </h2>{" "}
+            <p className="mt-1 text-base text-soft">Tap your month: how much DOL has decided, and when it should reach you.</p>{" "}
+            <MonthBoard months={months} earlierHref="/perm-queue#earlier-months" className="mt-5" />{" "}
+            <p className="mt-2 flex flex-wrap items-center gap-x-6">
+              <Link href="/perm-queue" className="link inline-flex min-h-11 items-center">
                 PERM backlog
+              </Link>{" "}
+              <Link href="/tools/perm-timeline-calculator" className="link inline-flex min-h-11 items-center">
+                Estimate my date
               </Link>
-            </figcaption>
-          </figure>
+            </p>
+          </section>
         ) : null}{" "}
         </div>{" "}
         {figures.length ? (
@@ -333,28 +266,8 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
         {/* DOL's own approval rate with its count and dates, then our check's newest 30 days (owner, Nov 4 2026),
             drawn as a bar (Nov 5 2026: the sentences read as a wall of text). */}
         {approval ? <ApprovalBar parts={approval.parts} /> : null}{" "}
-        {/* What the site is, both halves, after the figures: search engines still read it in the first section. */}
-        <div className="mt-8 max-w-3xl border-t-2 border-border pt-6">
-          <p className="text-base leading-normal text-soft sm:text-lg lg:text-base">{ABOUT_ONE_LINER}</p>{" "}
-          <ul aria-label="Free on both sides" className="mt-3 flex flex-col gap-2 text-base">
-            {WHAT_IT_DOES.map(({ Icon, text, link }) => (
-              <li key={text} className="flex items-start gap-2.5">
-                <Icon size={20} weight="bold" aria-hidden="true" className="mt-0.5 shrink-0 text-primary-text" />{" "}
-                <span>
-                  <KeepWhole>{text}</KeepWhole>
-                  {link ? (
-                    <>
-                      {" "}
-                      <Link href={link.href} className="link">
-                        {link.label}
-                      </Link>
-                    </>
-                  ) : null}
-                </span>{" "}
-              </li>
-            ))}
-          </ul>
-        </div>
+        {/* What the site is, in one sentence, after the figures: search engines still read it in the first section. */}
+        <p className="mt-8 max-w-3xl border-t-2 border-border pt-6 text-base leading-normal text-soft">{ABOUT_ONE_LINER}</p>
       </div>
     </section>
   );

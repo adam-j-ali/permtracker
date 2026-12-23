@@ -10,7 +10,8 @@ import {
 } from "@phosphor-icons/react/ssr";
 
 import { FormPicture, type FormPictureKey } from "@/components/board/step/FormPicture";
-import { loadBandCards, ROAD_LIST, RoadStop } from "@/components/home/EverythingBand";
+import { loadBandCards } from "@/components/home/EverythingBand";
+import { RoadBoard } from "@/components/home/RoadBoard";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -150,11 +151,7 @@ export default async function AfterPermPage() {
             <p className="mt-2 max-w-2xl text-base text-soft">
               Each step with the answer to its biggest question, from the agencies&apos; own figures. Tap one for the rest.
             </p>{" "}
-            <ol className={`mt-6 ${ROAD_LIST}`}>
-              {cards.map((c, i) => (
-                <RoadStop key={c.key} card={c} flip={i % 2 === 1} />
-              ))}
-            </ol>
+            <RoadBoard cards={cards} className="mt-6" />
           </section>
         ) : null}{" "}
         {before.map((step) => (

@@ -38,11 +38,14 @@ export function RecordStrip({
   record,
   className = "mt-10",
   label = "Data stored on PERM Tracker",
+  foldedOnPhone = false,
 }: {
   record: RecordFigure[];
   className?: string;
   /** The band's words: what this ledger counts on the page it sits on. */
   label?: string;
+  /** Inside a phone's fold, whose title already names it: the band shows from a tablet up. */
+  foldedOnPhone?: boolean;
 }) {
   if (record.length === 0) return null;
   return (
@@ -53,7 +56,10 @@ export function RecordStrip({
           an h2 on others, and a fixed level would skip one. */}
       <p
         id="record-ledger"
-        className="flex items-center gap-2 border-b-2 border-black bg-[#141414] px-5 py-3 font-heading text-base font-bold text-white"
+        className={cn(
+          "flex items-center gap-2 border-b-2 border-black bg-[#141414] px-5 py-3 font-heading text-base font-bold text-white",
+          foldedOnPhone && "max-sm:sr-only",
+        )}
       >
         <DatabaseIcon aria-hidden="true" weight="bold" className="size-5 text-[#2ECC40]" />
         {keepWhole(label)}
