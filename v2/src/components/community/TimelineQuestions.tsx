@@ -24,6 +24,7 @@ import {
   CATEGORIES,
   COUNTRIES,
   DATE_FIELDS,
+  FILERS,
   H4_DATES,
   I140_CENTERS,
   I485_CENTERS,
@@ -36,8 +37,13 @@ import {
   NVC_TIMELINE_OPEN,
   PERM_CASE,
   ROUTES,
+  WORK_DETAILS,
+  WORK_DETAILS_OPEN,
+  WORK_FIELDS,
+  WORK_SECTORS,
   basisOf,
   stepsFor,
+  takesWorkDetails,
   type Basis,
   type TimelineInput,
 } from "@/lib/communityTimeline";
@@ -69,7 +75,8 @@ import {
 /**
  * The share form, one question a screen, the way the signed-in setup asks (the bar and the choices are its parts,
  * QuestionParts): which road first (a job or family, then where it finishes), then each step of the road in its order
- * (stepsFor), then the country, whose case it is, anything else to add, and a last screen to check and save.
+ * (stepsFor), then the country, whose case it is, on an NIW or EB-1 timeline its three details (the field of work,
+ * research or industry, who filed), anything else to add, and a last screen to check and save.
  *
  * - A step's filing and its decision share one screen, the filing first: the I-140 (or I-130) filed and approved, the
  *   I-485 filed and the green card approved, and abroad the interview and the visa. The work permit and the travel
@@ -134,6 +141,8 @@ const BASES: readonly { id: Basis; label: string; note: string; icon: ChoiceIcon
   { id: "family", label: "Family", note: "A spouse, parent, child, brother or sister", icon: UsersThreeIcon },
 ];
 const ROUTE_ICON: Record<string, ChoiceIcon> = { adjustment: HouseLineIcon, consular: AirplaneTiltIcon };
+/** Under each of an NIW or EB-1 timeline's three details: what the Privacy Policy promises about them. */
+const DETAIL_HELP = "Optional. It's shown only in totals, never with your dates.";
 const APPROVAL_WORDS = ["filing day", "approval day"] as const;
 
 const has = (form: TimelineInput, f: Field): boolean => {
@@ -227,7 +236,10 @@ function planFor(form: TimelineInput, c: Context): Item[] {
         items.push({ key: id, fields: [id], dates: [id], after });
     }
   }
-  items.push({ key: "country", fields: ["country"] }, { key: "applicant", fields: ["applicant"] }, { key: "extras", fields: [] });
+  items.push({ key: "country", fields: ["country"] }, { key: "applicant", fields: ["applicant"] });
+  // An NIW or EB-1 timeline's three details, one a screen, each skippable.
+  if (WORK_DETAILS_OPEN && takesWorkDetails(form.category)) for (const f of WORK_DETAILS) items.push({ key: f, fields: [f] });
+  items.push({ key: "extras", fields: [] });
   for (const x of EXTRAS) {
     if (x.employment && family) continue;
     if (c.extras[x.key] ?? x.fields.some((f) => has(form, f))) items.push({ key: x.key, fields: x.fields });
@@ -774,6 +786,20 @@ export function TimelineQuestions({
         );
       case "applicant":
         return choices("applicant", "Whose case this is", APPLICANTS, form.applicant, (v) => choose("applicant", v), skipChip("Not saying", () => skipChoice("applicant")));
+      case "workField":
+        return menu("workField", "Your field of work", WORK_FIELDS, "Not saying", DETAIL_HELP);
+      case "workSector":
+        return choices(
+          "workSector",
+          "Your work is mostly",
+          WORK_SECTORS,
+          form.workSector,
+          (v) => choose("workSector", v),
+          skipChip("Not saying", () => skipChoice("workSector")),
+          DETAIL_HELP,
+        );
+      case "filedBy":
+        return choices("filedBy", "Who filed it", FILERS, form.filedBy, (v) => choose("filedBy", v), skipChip("Not saying", () => skipChoice("filedBy")), DETAIL_HELP);
       case "extras":
         return (
           <div role="group" aria-labelledby={qid("extras")}>
@@ -903,6 +929,12 @@ export function TimelineQuestions({
         return row("Country of chargeability", label(COUNTRIES, form.country));
       case "applicant":
         return row("Whose case this is", label(APPLICANTS, form.applicant));
+      case "workField":
+        return row("Field of work", label(WORK_FIELDS, form.workField), `${uid}-workField`);
+      case "workSector":
+        return row("Your work is mostly", label(WORK_SECTORS, form.workSector));
+      case "filedBy":
+        return row("Who filed it", label(FILERS, form.filedBy));
       case "extras":
       case "share":
         return [];

@@ -7,7 +7,7 @@ import { BULLETIN_DATE_OPEN } from "./lib/bulletinDateOpen";
 import { FILING_CHART } from "./lib/bulletinChartWords";
 import { ALERT_CATEGORIES, LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT, LINE_PAGE_COUNTRIES } from "./lib/bulletinLineNames";
 import type { CountryKey } from "./lib/perm/calculators/priorityDate";
-import { MAX_ACCOUNT_EVENTS, MAX_CONTACTS, MAX_MORE_RFES, MAX_PAPERS, NVC_TIMELINE_OPEN, PAPERS_OPEN, timelineTextFields } from "./lib/communityTimeline";
+import { BIOMETRICS_OUTCOME_OPEN, MAX_ACCOUNT_EVENTS, MAX_CONTACTS, MAX_MORE_RFES, MAX_PAPERS, NVC_TIMELINE_OPEN, PAPERS_OPEN, timelineTextFields, WORK_DETAILS_OPEN } from "./lib/communityTimeline";
 import { consulateListed, type ReportWire } from "./consularReports";
 import { POST_SLUG, REPORT_FIELD_KEYS } from "./lib/consularReport";
 import { auth } from "./auth";
@@ -3269,7 +3269,7 @@ http.route({
     // validates meaning. A field not in the list is dropped: the National Visa
     // Center's steps are, until their switch is on.
     const input: Record<string, string | boolean | null> = {};
-    for (const k of timelineTextFields(NVC_TIMELINE_OPEN)) {
+    for (const k of timelineTextFields(NVC_TIMELINE_OPEN, BIOMETRICS_OUTCOME_OPEN, WORK_DETAILS_OPEN)) {
       const x = b[k];
       if (x === undefined || x === null || x === "") continue;
       if (typeof x !== "string" || x.length > 24) return json({ ok: false, message: "Malformed request." }, 400);
@@ -3995,15 +3995,17 @@ http.route({
   handler: httpAction(async (ctx, req) => {
     const refused = await watchedGate(req);
     if (refused) return refused;
-    const [timelines, consular, cases, reports] = await Promise.all([
+    const [timelines, consular, cases, reports, details] = await Promise.all([
       ctx.runQuery(internal.communityTimelines.exportForMerge, {}),
       ctx.runQuery(internal.consularReports.exportForMerge, {}),
       // The saved cases of accounts that chose to count them in the public figures: dates only.
       ctx.runQuery(internal.caseFigures.exportForMerge, {}),
       // Every consulate report, any kind of visa, for the reports' own figures on each consulate's page.
       ctx.runQuery(internal.consularReports.exportReports, {}),
+      // The NIW and EB-1 details, in their own list with no date, for their totals only.
+      ctx.runQuery(internal.communityTimelines.exportDetails, {}),
     ]);
-    return serverJson({ ok: true, timelines, consular, cases, reports }, 200);
+    return serverJson({ ok: true, timelines, consular, cases, reports, details }, 200);
   }),
 });
 

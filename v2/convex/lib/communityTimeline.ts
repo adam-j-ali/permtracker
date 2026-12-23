@@ -91,6 +91,67 @@ export const APPLICANTS = [
 ] as const;
 export type ApplicantId = (typeof APPLICANTS)[number]["id"];
 
+/**
+ * Three details an NIW or EB-1 timeline may add: the field of work, whether the work is mostly research or industry,
+ * and who filed. Each is optional, from a fixed list, and kept only on a timeline in WORK_DETAIL_CATEGORIES. The Privacy
+ * Policy promises they're shown only in totals and never with the timeline's dates, so no row a page, the API or an
+ * export reads carries them (toBoardRow, toOfficeRow and communityTimelines.exportForMerge name their fields one by
+ * one), and the server's summary reads them from their own export, which holds no date (workDetailsRow).
+ */
+export const WORK_FIELDS = [
+  { id: "computing", label: "Computer science and software" },
+  { id: "engineering", label: "Engineering" },
+  { id: "life-sciences", label: "Life sciences and medicine" },
+  { id: "physical-sciences", label: "Physical sciences and mathematics" },
+  { id: "business", label: "Business, finance and economics" },
+  { id: "social-sciences", label: "Social sciences, law and education" },
+  { id: "arts", label: "Arts and humanities" },
+  { id: "other", label: "Other" },
+] as const;
+export type WorkFieldId = (typeof WORK_FIELDS)[number]["id"];
+
+export const WORK_SECTORS = [
+  { id: "research", label: "Research (a university, hospital or lab)" },
+  { id: "industry", label: "Industry" },
+  { id: "both", label: "Both" },
+] as const;
+export type WorkSectorId = (typeof WORK_SECTORS)[number]["id"];
+
+export const FILERS = [
+  { id: "self", label: "I did, without a lawyer" },
+  { id: "lawyer", label: "A lawyer" },
+] as const;
+export type FilerId = (typeof FILERS)[number]["id"];
+
+/**
+ * Whether a timeline may add the three details. Off until the Privacy Policy's line for them is live
+ * (policy-covers-switches.test.ts holds this to that text). While off, the form doesn't ask, the HTTP layer drops them
+ * (timelineTextFields), no save writes them, no read hands one back, and the NIW page shows nothing about them.
+ */
+export const WORK_DETAILS_OPEN = false as boolean;
+
+/** The three details' fields, in the order the form asks them. */
+export const WORK_DETAILS = ["workField", "workSector", "filedBy"] as const;
+export type WorkDetailField = (typeof WORK_DETAILS)[number];
+
+/** The categories whose timelines may carry the three details: the national interest waiver and every EB-1. */
+export const WORK_DETAIL_CATEGORIES = ["eb2-niw", "eb1"] as const satisfies readonly CategoryId[];
+export type WorkDetailCategory = (typeof WORK_DETAIL_CATEGORIES)[number];
+
+export const takesWorkDetails = (category: string | null | undefined): category is WorkDetailCategory =>
+  (WORK_DETAIL_CATEGORIES as readonly string[]).includes(category ?? "");
+
+/**
+ * The form as it may be sent: once its category is no longer one that takes the three details, they leave it, so
+ * nothing the person can't see on a screen is posted. A form without them comes back as it was, the same object.
+ */
+export function withoutStrayDetails(form: TimelineInput): TimelineInput {
+  if (takesWorkDetails(form.category) || WORK_DETAILS.every((k) => form[k] === undefined)) return form;
+  const out = { ...form };
+  for (const k of WORK_DETAILS) delete out[k];
+  return out;
+}
+
 export const I140_CENTERS = [
   { id: "nebraska", label: "Nebraska Service Center" },
   { id: "texas", label: "Texas Service Center" },
@@ -419,6 +480,10 @@ export interface TimelineInput {
   route?: string | null;
   /** Whose case it is: the main applicant or a spouse or child (APPLICANTS). */
   applicant?: string | null;
+  /** An NIW or EB-1 timeline's details (WORK_FIELDS, WORK_SECTORS, FILERS); dropped from any other. */
+  workField?: string | null;
+  workSector?: string | null;
+  filedBy?: string | null;
   premium?: boolean | null;
   i140Center?: string | null;
   /** The USCIS office holding the I-485, by USCIS's three-letter code. */
@@ -477,6 +542,9 @@ export interface TimelineFields {
   country?: CountryId;
   route?: RouteId;
   applicant?: ApplicantId;
+  workField?: WorkFieldId;
+  workSector?: WorkSectorId;
+  filedBy?: FilerId;
   premium?: boolean;
   i140Center?: I140CenterId;
   fieldOffice?: string;
@@ -537,16 +605,16 @@ export const TIMELINE_TEXT_FIELDS = [
   "rfeForm", "rfeReason", "rfeIssuedOn", "rfeRespondedOn", "rfeOutcome",
 ] as const satisfies readonly (keyof TimelineFields & keyof TimelineInput)[];
 
-export type TimelineTextField = (typeof TIMELINE_TEXT_FIELDS)[number] | NvcDateId | "biometrics";
+export type TimelineTextField = (typeof TIMELINE_TEXT_FIELDS)[number] | NvcDateId | WorkDetailField | "biometrics";
 
 /**
  * The text fields a save takes, an edit reads back and the HTTP layer narrows: TIMELINE_TEXT_FIELDS, and the National
- * Visa Center's steps and how biometrics went, each once its switch is on. The caller passes the switch it imported, so a
- * test can turn it.
+ * Visa Center's steps, how biometrics went and an NIW or EB-1 timeline's details, each once its switch is on. The caller
+ * passes the switch it imported, so a test can turn it.
  */
-export function timelineTextFields(open: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN): readonly TimelineTextField[] {
-  if (!open && !biometricsOpen) return TIMELINE_TEXT_FIELDS;
-  return [...TIMELINE_TEXT_FIELDS, ...(open ? NVC_DATES.map((f) => f.id) : []), ...(biometricsOpen ? (["biometrics"] as const) : [])];
+export function timelineTextFields(open: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, workOpen: boolean = WORK_DETAILS_OPEN): readonly TimelineTextField[] {
+  if (!open && !biometricsOpen && !workOpen) return TIMELINE_TEXT_FIELDS;
+  return [...TIMELINE_TEXT_FIELDS, ...(open ? NVC_DATES.map((f) => f.id) : []), ...(biometricsOpen ? (["biometrics"] as const) : []), ...(workOpen ? WORK_DETAILS : [])];
 }
 
 /** The choice fields, each checked against its own list. */
@@ -555,6 +623,7 @@ export type TimelineChoiceField =
   | "country"
   | "route"
   | "applicant"
+  | WorkDetailField
   | "interview"
   | "biometrics"
   | "h4EadRoute"
@@ -654,6 +723,9 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
     ["country", COUNTRIES, input.country, "country"],
     ["route", ROUTES, input.route, "route"],
     ["applicant", APPLICANTS, input.applicant, "applicant"],
+    ["workField", WORK_FIELDS, input.workField, "field of work"],
+    ["workSector", WORK_SECTORS, input.workSector, "kind of work"],
+    ["filedBy", FILERS, input.filedBy, "answer about who filed"],
     ["interview", INTERVIEW_OUTCOMES, input.interview, "interview answer"],
     ["biometrics", BIOMETRICS_OUTCOMES, input.biometrics, "biometrics answer"],
     ["h4EadRoute", H4_EAD_ROUTES, input.h4EadRoute, "H-4 work permit route"],
@@ -767,6 +839,8 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
   if (!DATE_FIELDS.some((f) => out[f.id] !== undefined)) {
     return { ok: false, code: "no-dates", message: "Add at least one date to record a timeline." };
   }
+  // The three details belong to an NIW or EB-1 timeline only: on any other they're dropped, as the other kind's dates are.
+  if (!takesWorkDetails(out.category)) for (const k of WORK_DETAILS) delete out[k];
   if (before(out.i140FiledOn, out.i140ApprovedOn)) {
     return { ok: false, code: "i140-order", message: "The I-140 approval is dated before its filing." };
   }
@@ -957,6 +1031,40 @@ export function rfesOf(r: Pick<TimelineFields, "rfeForm" | "rfeReason" | "rfeIss
     ? [{ form: r.rfeForm, reason: r.rfeReason, issuedOn: r.rfeIssuedOn, respondedOn: r.rfeRespondedOn, outcome: r.rfeOutcome }]
     : [];
   return [...first, ...(r.moreRfes ?? [])];
+}
+
+/**
+ * An NIW or EB-1 timeline's details as the server's summary reads them (communityTimelines.exportDetails): the category,
+ * the details given, whose case it is, and how the I-140 ended as plain yes-or-no answers. No date, no id and no case
+ * number, so a row can't be put back beside the timeline's dates. Null for a timeline in another category or with
+ * none of the three.
+ */
+export interface WorkDetailsRow {
+  category: WorkDetailCategory;
+  workField?: WorkFieldId;
+  workSector?: WorkSectorId;
+  filedBy?: FilerId;
+  applicant?: ApplicantId;
+  /** The I-140's approval day is reported. */
+  i140Approved: boolean;
+  /** The green card, or the immigrant visa abroad, is reported. */
+  greenCard: boolean;
+  /** An RFE on the I-140 ended in a denial. */
+  i140RfeDenied: boolean;
+}
+
+export function workDetailsRow(r: TimelineFields): WorkDetailsRow | null {
+  if (!takesWorkDetails(r.category) || WORK_DETAILS.every((k) => r[k] === undefined)) return null;
+  return {
+    category: r.category,
+    ...(r.workField ? { workField: r.workField } : {}),
+    ...(r.workSector ? { workSector: r.workSector } : {}),
+    ...(r.filedBy ? { filedBy: r.filedBy } : {}),
+    ...(r.applicant ? { applicant: r.applicant } : {}),
+    i140Approved: r.i140ApprovedOn !== undefined,
+    greenCard: r.greenCardOn !== undefined,
+    i140RfeDenied: rfesOf(r).some((e) => e.form === "i140" && e.outcome === "denied"),
+  };
 }
 
 /** What the person did, as sent: each needs a day and a kind from CONTACT_KINDS. Sorted by day; an exact repeat is dropped. */
