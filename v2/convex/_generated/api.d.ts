@@ -102,6 +102,7 @@ import type * as inboundFilter from "../inboundFilter.js";
 import type * as inquiryReminders from "../inquiryReminders.js";
 import type * as jobDescriptionTemplates from "../jobDescriptionTemplates.js";
 import type * as knowledge from "../knowledge.js";
+import type * as legacyPassword from "../legacyPassword.js";
 import type * as lib_accountBesideFirm from "../lib/accountBesideFirm.js";
 import type * as lib_accountFirm from "../lib/accountFirm.js";
 import type * as lib_accountLinks from "../lib/accountLinks.js";
@@ -642,6 +643,7 @@ declare const fullApi: ApiFromModules<{
   inquiryReminders: typeof inquiryReminders;
   jobDescriptionTemplates: typeof jobDescriptionTemplates;
   knowledge: typeof knowledge;
+  legacyPassword: typeof legacyPassword;
   "lib/accountBesideFirm": typeof lib_accountBesideFirm;
   "lib/accountFirm": typeof lib_accountFirm;
   "lib/accountLinks": typeof lib_accountLinks;
