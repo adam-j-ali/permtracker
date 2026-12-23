@@ -169,6 +169,7 @@ export const MILESTONE_CONFIG: readonly MilestoneConfig[] = [
   // A family case's petition, the I-130
   { field: "i130FilingDate", label: "I-130 filed", stage: "i130" },
   { field: "i130ReceiptDate", label: "I-130 receipt", stage: "i130" },
+  { field: "i130InterviewDate", label: "I-130 interview", stage: "i130" },
   { field: "i130ApprovalDate", label: "I-130 approved", stage: "i130" },
   { field: "i130DenialDate", label: "I-130 denied", stage: "i130" },
 
@@ -281,6 +282,7 @@ export interface CaseWithDates {
   // A family case's I-130 (convex/lib/perm/greenCard.ts)
   i130FilingDate?: string | null;
   i130ReceiptDate?: string | null;
+  i130InterviewDate?: string | null;
   i130ApprovalDate?: string | null;
   i130DenialDate?: string | null;
 

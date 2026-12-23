@@ -271,6 +271,15 @@ export function extractCalendarEvents(
     if (!caseData.cardProducedDate && !caseData.cardReceivedDate) {
       tryAddEvent("consular_interview", caseData.consularInterviewDate);
     }
+    // An asylum case's, until the asylum office decides, and an I-130's, until USCIS does. The case carries these days
+    // only while their switch is on (lib/caseDates.ts calendarSyncCase).
+    if (caseData.caseBasis === "asylum" && !caseData.asylumDecisionDate) {
+      tryAddEvent("asylum_biometrics", caseData.asylumBiometricsDate);
+      tryAddEvent("asylum_interview", caseData.asylumInterviewDate);
+    }
+    if (caseData.caseBasis === "family" && !caseData.i130ApprovalDate && !caseData.i130DenialDate) {
+      tryAddEvent("i130_interview", caseData.i130InterviewDate);
+    }
   }
 
   // An immigration court case's hearings ahead, soonest first, one event each, up to the slots the sync keeps.

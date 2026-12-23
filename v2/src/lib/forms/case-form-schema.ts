@@ -34,6 +34,7 @@ import {
 import { workVisaDatesOf } from '@convex/lib/perm/utils/fieldMapper';
 import { premiumCheckOf } from '@convex/lib/perm/calculators/casePremium';
 import { PREMIUM_START_LABELS } from '@convex/lib/premiumForms';
+import { STEP_DETAIL_LABELS } from '@convex/lib/stepDetails';
 import { namedRfeForm, RFE_ENTRY_FORMS, RFE_FIELD_PREFIX, rfeFormOf, rfeValidatorDates } from '@convex/lib/perm/rfeForms';
 import {
   validateCase,
@@ -404,6 +405,10 @@ export const caseFormSchema = z
     // The day USCIS received the I-907 on an H-1B or H-2B petition, offered only while PREMIUM_FORMS_OPEN is on
     // (convex/lib/premiumForms.ts).
     premiumStartDate: optionalIsoDateSchema,
+    // An asylum case's fingerprints, an I-130's interview and an I-907's receipt (STEP_DETAILS_OPEN, convex/lib/stepDetails.ts).
+    asylumBiometricsDate: optionalIsoDateSchema,
+    i130InterviewDate: optionalIsoDateSchema,
+    i907ReceiptNumber: z.string().optional(),
     h1bRecapturedDays: z
       .number()
       .int('Days abroad are whole days')
@@ -777,6 +782,7 @@ export const FIELD_LABELS: Record<string, string> = {
   // An H-1B or H-2 case
   ...WORK_VISA_FIELD_LABELS,
   premiumStartDate: PREMIUM_START_LABELS["I-129"],
+  ...STEP_DETAIL_LABELS,
 };
 
 /**

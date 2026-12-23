@@ -178,6 +178,14 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
                 <div className={`fc-val num ${!caseData.i140I907ReceivedDate ? "dim" : ""}`}>{fmtISODate(caseData.i140I907ReceivedDate)}</div>
               </div>
             ) : null}
+            {form === "I-140" && caseData.i907ReceiptNumber ? (
+              <div className="field-cell">
+                <div className="fc-label">
+                  <KeepWhole>I-907 receipt number</KeepWhole>
+                </div>
+                <div className="fc-val fc-val-text mono" data-private>{caseData.i907ReceiptNumber}</div>
+              </div>
+            ) : null}
           </div>
 
           {/* Outcome */}

@@ -162,6 +162,7 @@ export function caseToCalendarEvents(
     i140ApprovalDate: caseData.i140ApprovalDate,
     // Past the I-140: the I-485 or the consulate, and the card
     ...pickGreenCardDates(caseData),
+    i130InterviewDate: caseData.i130InterviewDate,
     rfiEntries: caseData.rfiEntries ?? undefined,
     rfeEntries: caseData.rfeEntries ?? undefined,
   };

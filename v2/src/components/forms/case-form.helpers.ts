@@ -164,6 +164,10 @@ export function initializeFormData(
     citizenshipCountry: base.citizenshipCountry,
     // The day premium processing started on an H-1B or H-2B petition (convex/lib/premiumForms.ts), the same way
     premiumStartDate: base.premiumStartDate,
+    // An asylum case's fingerprints, an I-130's interview and an I-907's receipt (convex/lib/stepDetails.ts), the same way
+    asylumBiometricsDate: base.asylumBiometricsDate,
+    i130InterviewDate: base.i130InterviewDate,
+    i907ReceiptNumber: base.i907ReceiptNumber,
     // An H-1B or H-2 case's kind, dates and numbers (convex/lib/perm/workVisa.ts)
     ...pickWorkVisaFields(base),
     // Job description
