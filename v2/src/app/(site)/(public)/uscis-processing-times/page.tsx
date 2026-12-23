@@ -67,6 +67,8 @@ import { FORM_PAGES, slotNamed } from "@/lib/uscisForms";
 import { monthsVs, pointBefore } from "@/lib/uscisTrends";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { cn } from "@/lib/utils";
+import { ROW_LINK } from "@/components/entities/caseRows";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
 const TITLE = "USCIS Processing Times by Form (Median)";
@@ -587,7 +589,16 @@ export default async function UscisProcessingTimesPage() {
                             return (
                               <Fragment key={`${r.form}|${r.title}`}>
                                 <tr id={daca?.id} className={daca ? "scroll-mt-24" : "border-b border-border/50"}>
-                                  <td className="px-4 py-1.5 font-mono font-bold">{r.form}{" "}</td>
+                                  <td className="px-4 py-1.5 font-mono font-bold">
+                                    {/* A form with no page of its own opens its quarters in the search. */}
+                                    {searchOn() && !FORM_PAGES.some((f) => f.form === r.form) ? (
+                                      <Link href={searchRows("uscis-form-quarters", { form: r.form })} className={cn(ROW_LINK, "whitespace-nowrap")}>
+                                        {r.form}
+                                      </Link>
+                                    ) : (
+                                      r.form
+                                    )}{" "}
+                                  </td>
                                   <td className="px-2 py-1.5 text-right font-mono font-bold tabular-nums">{monthsLabel(r.medianMonths)}{" "}</td>
                                   <td className="px-2 py-1.5">{keepWhole(r.title)}{daca?.suffix}{" "}</td>
                                   <td className="px-2 py-1.5 text-right font-mono tabular-nums">{r.received === null ? "n/a" : r.received.toLocaleString("en-US")}{" "}</td>
