@@ -91,6 +91,9 @@ describe("the Monday email's asylum line", () => {
     expect(asylumWeekLines(asylum, "2026-10-05", day)).toEqual([]);
     expect(asylumWeekLines(asylum, "2026-12-21", day)[0]).toContain("from 2026-12-31, day 150");
     expect(asylumWeekLines(asylum, "2027-01-04", day)[0]).toContain("past day 150 if nothing stopped it");
+    // Day 150 is 2026-12-31: the line's last day is two weeks later, 2027-01-14.
+    expect(asylumWeekLines(asylum, "2027-01-14", day)).toHaveLength(1);
+    expect(asylumWeekLines(asylum, "2027-01-15", day)).toEqual([]);
     const filed = { ...asylum, eadFilingDate: "2027-01-02" };
     expect(asylumWeekLines(filed, "2027-01-04", day)[0]).toContain("day 180 is 2027-01-30");
     expect(asylumWeekLines(filed, "2027-02-01", day)).toEqual([]);
