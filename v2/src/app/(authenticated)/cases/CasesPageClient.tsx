@@ -62,6 +62,7 @@ import { ImportModal } from "@/components/cases/ImportModal";
 import { AddByNumberDialog } from "@/components/cases/AddByNumberDialog";
 import { ViewToggle, type ViewMode } from "@/components/cases/ViewToggle";
 import { CaseListView } from "@/components/cases/CaseListView";
+import { onCaseArrowKeys } from "@/components/cases/caseArrowKeys";
 import { CaseCapNotice } from "@/components/cases/CaseCapNotice";
 import { CaseListEmptyState } from "@/components/cases/CaseListEmptyState";
 import { SharedWithYouList } from "@/components/cases/shared/SharedWithYouList";
@@ -1122,7 +1123,11 @@ function CaseManagerCases() {
 
       {/* Case Cards/List View, or the empty state when the filters match nothing */}
       {noResults ? (
-        <CaseListEmptyState type="no-results" onClearFilters={clearFilters} />
+        <CaseListEmptyState
+          type="no-results"
+          onClearFilters={clearFilters}
+          closedTab={filters.status === "closed"}
+        />
       ) : (
       <div
         className="transition-opacity duration-150"
@@ -1143,7 +1148,7 @@ function CaseManagerCases() {
                 >
                   {/* Each folder its own height: stretched to its row, a folder kept open on its dates made its two
                       neighbours tall empty slabs. A little more room between rows for the tabs. */}
-                  <div className="grid grid-cols-1 items-start gap-x-6 gap-y-8 md:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 items-start gap-x-6 gap-y-8 md:grid-cols-2 lg:grid-cols-3" onKeyDown={onCaseArrowKeys}>
                     {paginatedCases.map((caseData) => (
                       <SortableCaseCard
                         key={caseData._id}

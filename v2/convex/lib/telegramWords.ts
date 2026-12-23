@@ -17,6 +17,7 @@ import { groupTone, isFinalGroup, receiptPageUrl } from "./uscisWatch";
 import type { TelegramTarget } from "./telegramKinds";
 import type { ChatFollow, ListAsk } from "./telegramList";
 import { FOLLOWS_PER_CHAT } from "./alertBudgets";
+import { formMonthPage, formMonthWords, isMonthForm, MONTH_FORMS, monthTarget } from "./monthAlerts";
 import { isProgramApproval, programNoun, programOf } from "../../src/lib/flagCaseNumber";
 import { reviewUrlWithRating } from "../../src/lib/constants/externalLinks";
 import { CASE_LIFETIME, decisionEnds } from "./caseWatchRules";
@@ -98,10 +99,10 @@ export const NOTHING_TO_STOP_REPLY = "This chat had no alerts to stop.";
 
 /**
  * The answer to a bare /start, /help or any other command: what the bot follows and how to ask, one line for each
- * command in the menu (convex/lib/telegramCommands.ts). `account`: the account commands are on
- * (convex/lib/telegramAccount.ts), so their lines are in it as they're in the menu.
+ * command in the menu (convex/lib/telegramCommands.ts). `on`: which switched commands are on, the account's
+ * (convex/lib/telegramAccount.ts) and /month (convex/lib/monthAlerts.ts), so their lines are in it as they're in the menu.
  */
-export function helpReply(account: boolean): string {
+export function helpReply(on: { account: boolean; month: boolean }): string {
   return [
     "PERM Tracker's alerts, here in Telegram.",
     "",
@@ -111,6 +112,7 @@ export function helpReply(account: boolean): string {
     "/block and a receipt block, such as /block IOE09366",
     "/bulletin and a visa bulletin line, such as /bulletin EB-2 India or /bulletin F2A Mexico",
     "/queue, DOL's queue and the month you filed, such as /queue PERM 2025-11",
+    ...(on.month ? ["/month, a USCIS form and the month you filed it, such as /month I-485 2025-11"] : []),
     "You can also send a number or a line on its own. To follow an employer, use Get it on Telegram on its page.",
     "",
     "/today (or /daily now) sends the day's figures so far: PERM, wage requests, USCIS decisions, the bulletin and more. /today uscis perm sends just those parts.",
@@ -123,7 +125,7 @@ export function helpReply(account: boolean): string {
     "/court and a city, such as /court Miami, sends how many cases that immigration court has waiting and its median wait.",
     "/nvc sends where the National Visa Center is this week.",
     "/list shows what this chat follows. Add words to narrow or sort it: /list receipts approved, /list newest.",
-    ...(account
+    ...(on.account
       ? [
           "/mine shows your PERM Tracker account's road and alerts, once this chat is linked: choose Connect Telegram in Settings on permtracker.app, then send /link and the code. /unlink undoes it.",
         ]
@@ -132,7 +134,7 @@ export function helpReply(account: boolean): string {
     STOP_LINE,
   ].join("\n");
 }
-export const HELP_REPLY = helpReply(false);
+export const HELP_REPLY = helpReply({ account: false, month: false });
 
 /**
  * How to use a follow command, when the words after it aren't what it follows (or there are none). An employer can't
@@ -144,14 +146,15 @@ export const FOLLOW_HOW: Record<TelegramTarget["kind"], string> = {
   block: "Send /block and the receipt block, such as /block IOE09366. To hear about one form's cases only, add the form: /block IOE09366 I-485.",
   bulletin: "Send /bulletin and the visa bulletin line, such as /bulletin EB-2 India or /bulletin F2A Mexico.",
   queue: "Send /queue, DOL's queue and the month you filed, such as /queue PERM 2025-11. The wage queues are OEWS and non-OEWS: /queue OEWS 2025-11, /queue H-1B OEWS 2025-11 for an H-1B job's request, or /queue H-2B 2026-10 or /queue CW-1 2026-10 for those jobs' requests.",
+  month: `Send /month, the USCIS form and the month you filed it online, such as /month I-485 2025-11. The forms are ${MONTH_FORMS.join(", ")}.`,
   employer: `To follow an employer's PERM cases, find it at ${SITE_URL}/perm-employers and use Get it on Telegram on its page.`,
 };
 
 /** The answer to a message the bot can't read as anything to follow. Nothing in it is kept. */
-export function unknownReply(account: boolean): string {
-  return `I didn't recognize that.\n\n${helpReply(account)}`;
+export function unknownReply(on: Parameters<typeof helpReply>[0]): string {
+  return `I didn't recognize that.\n\n${helpReply(on)}`;
 }
-export const UNKNOWN_REPLY = unknownReply(false);
+export const UNKNOWN_REPLY = unknownReply({ account: false, month: false });
 
 /** A question the site answers, said back with the page that answers it. */
 export function questionReply(asked: { question: string; page: string }): string {
@@ -205,6 +208,8 @@ export function followLine(t: TelegramTarget): string {
       return lineName(t.category ?? "", (t.country ?? "worldwide") as CountryKey);
     case "queue":
       return `DOL's ${queueLabel(asQueue(t.queue))} reaching ${formatMonth(t.filingMonth) ?? t.filingMonth}`;
+    case "month":
+      return `USCIS reaching ${formMonthWords(t.form ?? "", t.filingMonth ?? "")}`;
     case "employer":
       return `DOL's moves on the PERM cases at ${t.employerName ?? t.employer}`;
   }
@@ -309,6 +314,18 @@ export function queueMessage(a: QueueReached & { asOf: string; source: QueueSour
     text: compose([...queueReachedLines(a), "", "This is the only message about this month, so this alert has ended."], STOP_LINE),
     url: QUEUE_PAGE_URL,
     button: "Open the queue",
+    figures: true,
+  };
+}
+
+/** USCIS reached the filing month the chat follows: the email's own lines and links, and the end of this one-time alert. */
+export function monthMessage(a: { form: string; filingMonth: string; reached: string; asOf: string | null }): TelegramMessage | null {
+  const target = isMonthForm(a.form) ? monthTarget(a.form) : null;
+  if (!target) return null;
+  return {
+    text: compose([...target.news(a.filingMonth, a.reached, a.asOf), "", "This is the only message about this month, so this alert has ended."], STOP_LINE),
+    url: `${SITE_URL}${formMonthPage(a.form, a.filingMonth)}`,
+    button: "Open the month",
     figures: true,
   };
 }
@@ -422,6 +439,9 @@ export function linkedReply(t: TelegramTarget): string {
       break;
     case "queue":
       what = `once, when DOL's ${queueLabel(asQueue(t.queue))} reaches ${formatMonth(t.filingMonth) ?? t.filingMonth}.`;
+      break;
+    case "month":
+      what = `once, when our sample of USCIS's Case Status page shows at least half the ${formMonthWords(t.form ?? "", t.filingMonth ?? "")} decided. It's about the month as a whole, so your own case may be decided sooner or later.`;
       break;
     case "employer":
       what = `on a day DOL moves the PERM cases at ${t.employerName ?? t.employer} as a group.`;

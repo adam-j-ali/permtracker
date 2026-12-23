@@ -20,6 +20,8 @@ import { SpotPicture } from "@/components/ui/spot-picture";
 // ============================================================================
 
 interface CaseListEmptyStateProps {
+  /** The Closed tab is open, which sets the stage itself. */
+  closedTab?: boolean;
   type: "new-user" | "no-results";
   onAddCase?: () => void;
   /** The add-a-case button shows its spinner while the form opens. */
@@ -42,6 +44,7 @@ export function CaseListEmptyState({
   onAddByNumber,
   onImport,
   onClearFilters,
+  closedTab = false,
 }: CaseListEmptyStateProps) {
   if (type === "new-user") {
     return (
@@ -98,10 +101,12 @@ export function CaseListEmptyState({
       className="flex flex-col items-center justify-center bg-tint px-6 py-16 border-2 shadow-hard border-border"
     >
       <h2 className="font-heading text-2xl font-bold mb-2">
-        No cases match these filters
+        {closedTab ? "No closed cases to show" : "No cases match these filters"}
       </h2>{" "}
       <p className="text-muted-foreground text-center max-w-md mb-6">
-        Clear them to see every case again.
+        {closedTab
+          ? "The Closed tab lists closed cases only, so a stage picked on another tab doesn't apply here. Pick All to filter by stage, or clear the filters."
+          : "Clear them to see every case again."}
       </p>
 
       <Button onClick={onClearFilters} variant="outline">

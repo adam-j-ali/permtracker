@@ -115,13 +115,14 @@ export const CaseCard = memo(function CaseCard({
             {selectionMode ? (
               <button
                 type="button"
+                data-case-open
                 onClick={() => onSelect?.(c._id)}
                 className="text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
               >
                 {title}
               </button>
             ) : (
-              <Link href={`/cases/${c._id}`} className="after:absolute after:inset-0 hover:text-primary-text focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">
+              <Link data-case-open href={`/cases/${c._id}`} className="after:absolute after:inset-0 hover:text-primary-text focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">
                 {title}
               </Link>
             )}

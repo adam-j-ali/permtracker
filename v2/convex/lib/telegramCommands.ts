@@ -18,6 +18,7 @@ export const BOT_COMMANDS = [
   { command: "block", menu: "Follow a receipt block: /block IOE09366, or one form's cases: /block IOE09366 I-485" },
   { command: "bulletin", menu: "Follow a visa bulletin line: /bulletin EB-2 India" },
   { command: "queue", menu: "Hear when DOL's queue reaches your month: /queue PERM 2025-11" },
+  { command: "month", menu: "Hear when USCIS reaches the month you filed: /month I-485 2025-11", filingMonth: true },
   { command: "today", menu: "The day's figures now. Add parts: /today uscis perm" },
   { command: "daily", menu: "The day's figures each evening. /daily off, /daily +lca, /daily -pwd" },
   { command: "office", menu: "A USCIS office's I-485 and citizenship times: /office Hartford, or its code" },
@@ -35,17 +36,20 @@ export const BOT_COMMANDS = [
   { command: "stop", menu: "Stop one alert: /stop and its number. /stop alone stops them all" },
   { command: "start", menu: null },
   { command: "employer", menu: null },
-] as const satisfies readonly { command: string; menu: string | null; account?: true }[];
+] as const satisfies readonly { command: string; menu: string | null; account?: true; filingMonth?: true }[];
 
 export type BotCommandName = (typeof BOT_COMMANDS)[number]["command"];
 
 /**
  * The bot's menu, as setMyCommands takes it. The account commands (`account: true`, convex/telegramAccount.ts) are in
- * it only while linking is on (convex/lib/telegramAccount.ts `telegramAccountLinkOn`); the reader answers them always.
+ * it only while linking is on (convex/lib/telegramAccount.ts `telegramAccountLinkOn`), and /month only while its switch
+ * is (convex/lib/monthAlerts.ts `telegramMonthOpen`); the reader answers them always.
  */
-export function menuCommands(account: boolean): { command: BotCommandName; description: string }[] {
-  return BOT_COMMANDS.flatMap((c) => (c.menu === null || ("account" in c && !account) ? [] : [{ command: c.command, description: c.menu }]));
+export function menuCommands(on: { account: boolean; month: boolean }): { command: BotCommandName; description: string }[] {
+  return BOT_COMMANDS.flatMap((c) =>
+    c.menu === null || ("account" in c && !on.account) || ("filingMonth" in c && !on.month) ? [] : [{ command: c.command, description: c.menu }],
+  );
 }
 
-/** The menu while linking is off. */
-export const MENU_COMMANDS = menuCommands(false);
+/** The menu while both are off. */
+export const MENU_COMMANDS = menuCommands({ account: false, month: false });

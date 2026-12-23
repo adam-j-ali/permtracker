@@ -40,6 +40,8 @@ export function followTarget(f: TelegramTarget): string {
       return f.category && f.country ? lineName(f.category, f.country as CountryKey) : "a bulletin line";
     case "queue":
       return [f.queue ?? "perm", f.filingMonth ?? "a month"].join(", ");
+    case "month":
+      return [f.form ?? "a USCIS form", f.filingMonth ?? "a month"].join(", ");
     case "employer":
       return f.employerName ?? f.employer ?? "an employer";
   }
@@ -71,6 +73,9 @@ export function followStatus(f: {
     case "queue":
       if ((f.toldKeys ?? []).includes(QUEUE_TOLD)) return "DOL reached the month, told";
       return f.lastCheckedAt ? "Waiting for DOL to reach the month" : null;
+    case "month":
+      if ((f.toldKeys ?? []).includes(QUEUE_TOLD)) return "USCIS reached the month, told";
+      return "Waiting for USCIS to reach the month";
     case "block":
     case "employer":
       return f.lastCheckedAt ? "Watching for moves" : null;
@@ -83,6 +88,7 @@ const kindCounts = v.object({
   block: v.number(),
   bulletin: v.number(),
   queue: v.number(),
+  month: v.number(),
   employer: v.number(),
 });
 
@@ -136,7 +142,7 @@ export const getTelegram = query({
     const chatNo = new Map<string, number>();
     for (const f of all) if (!chatNo.has(f.chatId)) chatNo.set(f.chatId, chatNo.size + 1);
 
-    const open = { case: 0, receipt: 0, block: 0, bulletin: 0, queue: 0, employer: 0 };
+    const open = { case: 0, receipt: 0, block: 0, bulletin: 0, queue: 0, month: 0, employer: 0 };
     const openChats = new Set<string>();
     let stoppedLast7d = 0;
     for (const f of all) {

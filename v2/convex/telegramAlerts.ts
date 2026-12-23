@@ -52,10 +52,12 @@ import { keepsLookingForPerm } from "./lib/caseWatchRules";
 import { MATCH_CAP } from "./lib/pipelineMatch";
 import { SLUG_RE } from "./employerAlerts";
 import { frontierFor, isPlausibleFilingMonth } from "./queueAlerts";
+import { monthRefusalNow } from "./monthAlerts";
+import { isMonthForm, isReached, telegramMonthOpen } from "./lib/monthAlerts";
 import { isQueue, queueValidator } from "./queuePushAlerts";
 import { internal } from "./_generated/api";
 import { easternDay } from "./lib/time";
-import { MONTH_ABBR, MONTH_NAMES } from "./lib/months";
+import { ISO_MONTH_RE, MONTH_ABBR, MONTH_NAMES } from "./lib/months";
 import {
   DAILY_NOW_PAUSED_REPLY,
   dailyNowLimitReply,
@@ -81,7 +83,7 @@ import { closeDailyForChat } from "./telegramDaily";
  * WHAT A CHAT CAN DO (the commands are one list, convex/lib/telegramCommands.ts). Start with a code; send a DOL case
  * number (PERM, wage request, LCA, H-2), a USCIS receipt (with its form after it if the person likes: "IOE... I-485",
  * "... EAD"), a receipt block or a visa bulletin line to follow it, on its own or after /case, /uscis, /block or
- * /bulletin, or a queue and a filing month after /queue (`followText`, under the same checks as a form's link, the
+ * /bulletin, a queue and a filing month after /queue, or a USCIS form and the month it was filed after /month (`followText`, under the same checks as a form's link, the
  * chat's hourly share standing in for the address's); /employer says to follow from the employer's page; /today (or
  * /daily now) for the day's figures at once and /daily for them each evening (`dailyChat`); /list what it follows,
  * narrowed and sorted by its words (`listChat`, convex/lib/telegramList.ts); /stop and a number or a line to stop that
@@ -105,6 +107,7 @@ const CHAT_READ = 2 * FOLLOWS_PER_CHAT;
 const CLOSE_AFTER_FAILURES = 5;
 
 export const OFF_REPLY = "Telegram alerts aren't available yet. Email alerts work today.";
+export const MONTH_OFF_REPLY = "Following a USCIS filing month here isn't open yet. /help lists what this chat can follow.";
 
 const isCategory = (c: string): boolean => (CATEGORIES as readonly string[]).includes(c);
 const isCountry = (c: string): boolean => (COUNTRIES as readonly string[]).includes(c);
@@ -142,6 +145,10 @@ export function checkTarget(a: TelegramTarget): { ok: true; target: TelegramTarg
       return a.queue && isQueue(a.queue) && a.filingMonth && isPlausibleFilingMonth(a.filingMonth)
         ? { ok: true, target: { kind: "queue", queue: a.queue, filingMonth: a.filingMonth } }
         : { ok: false, message: "Pick one of DOL's queues and the month you filed." };
+    case "month":
+      return a.form && isMonthForm(a.form) && a.filingMonth && ISO_MONTH_RE.test(a.filingMonth)
+        ? { ok: true, target: { kind: "month", form: a.form, filingMonth: a.filingMonth } }
+        : { ok: false, message: "Pick a USCIS form and the month you filed it." };
     case "employer":
       // The name is ours: the link's route looks it up from the slug (convex/lib/telegramRoutes.ts).
       return a.employer && SLUG_RE.test(a.employer)
@@ -233,6 +240,18 @@ const MONTH_WORDS = new Map<string, number>(
 );
 
 /**
+ * A month in a list of lower-case words, from word `i`: "2025-11", or "november 2025". `used` is how many words it took;
+ * null when none starts there.
+ */
+function monthAt(words: readonly string[], i: number): { month: string; used: number } | null {
+  const iso = /^(\d{4})-(\d{1,2})$/.exec(words[i]!);
+  if (iso) return { month: `${iso[1]}-${iso[2]!.padStart(2, "0")}`, used: 1 };
+  const named = MONTH_WORDS.get(words[i]!.replace(/\.$/, ""));
+  const year = words[i + 1];
+  return named !== undefined && year && /^\d{4}$/.test(year) ? { month: `${year}-${String(named + 1).padStart(2, "0")}`, used: 2 } : null;
+}
+
+/**
  * The words after /queue as the queue form's fields: one of DOL's queues and the month the person filed, as
  * "PERM 2025-11", "OEWS November 2025", "pwd non-oews Nov 2025", "H-1B OEWS Aug 2026" or "H-2B Oct 2026". Null when either is missing
  * or a word is neither.
@@ -266,19 +285,10 @@ export function parseQueueText(text: string): { queue: string; filingMonth: stri
       queue = named;
       continue;
     }
-    const iso = /^(\d{4})-(\d{1,2})$/.exec(w);
-    if (iso) {
-      filingMonth = `${iso[1]}-${iso[2]!.padStart(2, "0")}`;
-      continue;
-    }
-    const month = MONTH_WORDS.get(w.replace(/\.$/, ""));
-    const year = words[i + 1];
-    if (month !== undefined && year && /^\d{4}$/.test(year)) {
-      filingMonth = `${year}-${String(month + 1).padStart(2, "0")}`;
-      i++;
-      continue;
-    }
-    return null;
+    const at = monthAt(words, i);
+    if (!at) return null;
+    filingMonth = at.month;
+    i += at.used - 1;
   }
   // DOL prints one wage row for an H-2B or CW-1 job, so the visa alone names it; the PERM queue isn't its.
   if (seasonal) queue = !h1b && (queue === undefined || queue === "pwd-oews") ? seasonal : undefined;
@@ -290,6 +300,22 @@ export function parseQueueText(text: string): { queue: string; filingMonth: stri
 function queueTarget(text: string): TelegramTarget | null {
   const asked = parseQueueText(text);
   return asked ? { kind: "queue", ...asked } : null;
+}
+
+/**
+ * The words after /month: a USCIS form, by its number or a name people use, and the month it was filed, in either
+ * order: "I-485 2025-11", "EAD October 2026". Null without exactly one of each. Read only for its shape, as /queue is.
+ */
+function monthFollowTarget(text: string): TelegramTarget | null {
+  const words = text.trim().toLowerCase().split(/[\s,]+/).filter(Boolean);
+  const at = words.flatMap((_, i) => {
+    const m = monthAt(words, i);
+    return m ? [{ i, ...m }] : [];
+  });
+  if (at.length !== 1) return null;
+  const { i, month, used } = at[0]!;
+  const form = formOfWords([...words.slice(0, i), ...words.slice(i + used)].join(" "));
+  return form ? { kind: "month", form, filingMonth: month } : null;
 }
 
 const linkResult = v.object({ ok: v.boolean(), message: v.string(), throttled: v.optional(v.boolean()), full: v.optional(v.boolean()) });
@@ -384,8 +410,8 @@ export const linkChat = internalMutation({
 export async function startFollow(ctx: MutationCtx, chatId: string, target: TelegramTarget): Promise<string> {
   const mine = await ctx.db.query("telegramFollows").withIndex("by_chat", (q) => q.eq("chatId", chatId)).take(CHAT_READ);
   const same = mine.find((r) => sameTarget({ ...r }, target));
-  // A queue alert for a new month replaces the open one; the same month again is already on.
-  const replacing = same !== undefined && same.closedAt === undefined && target.kind === "queue" && same.filingMonth !== target.filingMonth;
+  // A queue's or a form's new month replaces the open one; the same month again is already on.
+  const replacing = same !== undefined && same.closedAt === undefined && (target.kind === "queue" || target.kind === "month") && same.filingMonth !== target.filingMonth;
   if (same && same.closedAt === undefined && !replacing) {
     // A receipt followed again with its form named keeps that form as its label (/list shows and filters by it).
     if (target.kind === "receipt" && target.form && same.form !== target.form) await ctx.db.patch(same._id, { form: target.form });
@@ -431,6 +457,7 @@ export async function startFollow(ctx: MutationCtx, chatId: string, target: Tele
 function kindOn(kind: TelegramTarget["kind"]): boolean {
   if (kind === "queue") return QUEUE_CHANNELS_ON;
   if (kind === "employer") return EMPLOYER_CHANNELS_ON;
+  if (kind === "month") return telegramMonthOpen();
   return true;
 }
 
@@ -456,6 +483,9 @@ async function afterFollow(ctx: MutationCtx, id: Doc<"telegramFollows">["_id"], 
   }
 }
 
+/** Which of the bot's switched commands the help and the menu name. */
+export const helpParts = () => ({ account: telegramAccountLinkOn(), month: telegramMonthOpen() });
+
 const chatArgs = {
   chatId: v.string(),
   /** The chat ID's keyed hash, for the per-chat limits: the limiter never stores the ID itself. */
@@ -480,14 +510,19 @@ export const followText = internalMutation({
     const question = a.kind ? null : questionFor(a.text);
     if (question && readsAsQuestion(a.text)) return await say(questionReply(question));
 
+    if (a.kind === "month" && !kindOn("month")) return await say(MONTH_OFF_REPLY);
     // Shape first, before any limit is charged.
-    const asked = a.kind === "queue" ? queueTarget(a.text) : a.kind === "employer" ? null : parseChatText(a.text);
+    const asked =
+      a.kind === "queue" ? queueTarget(a.text) : a.kind === "month" ? monthFollowTarget(a.text) : a.kind === "employer" ? null : parseChatText(a.text);
     if (a.kind && asked?.kind !== a.kind) return await say(FOLLOW_HOW[a.kind]);
-    if (!asked) return await say(question ? questionReply(question) : unknownReply(telegramAccountLinkOn()));
+    if (!asked) return await say(question ? questionReply(question) : unknownReply(helpParts()));
     const checked = checkTarget(asked);
     if (!checked.ok) return await say(a.kind ? FOLLOW_HOW[a.kind] : checked.message);
     const target = checked.target;
     if (!kindOn(target.kind)) return await say(OFF_REPLY);
+    // A month USCIS has reached already, or one our sample doesn't hold, is answered in words and never followed.
+    const refusal = target.kind === "month" ? await monthRefusalNow(ctx, target.form!, target.filingMonth!) : null;
+    if (refusal) return await say(refusal);
 
     const perChat = await checkAndRecordRateLimit(ctx, a.chatHash, "telegram-chat-follow", TELEGRAM_CHAT_FOLLOW_LIMIT);
     if (!perChat.allowed) return await say("That's enough for one hour. Try again later.");
@@ -554,7 +589,7 @@ export const unfollowChat = internalMutation({
     if (a.chatHash.length !== 64 || !chatIdOk(a.chatId) || a.text.length > 200) return { reply: null };
     const say = async (text: string) => ({ reply: (await mayReply(ctx, a.chatHash)) ? text : null });
     const { follows, rows } = await chatFollows(ctx, a.chatId);
-    const target = parseChatText(a.text) ?? queueTarget(a.text);
+    const target = parseChatText(a.text) ?? queueTarget(a.text) ?? monthFollowTarget(a.text);
     const named = pickToStop(target, a.text, follows);
     if (named.length === 0) return await say(notFollowedReply(a.text));
     if (named.length > 1) return await say(stopWhichReply(named));
@@ -571,7 +606,7 @@ export const helpChat = internalMutation({
   handler: async (ctx, a) => {
     if (!TELEGRAM_ON) return { reply: null };
     if (a.chatHash.length !== 64 || !chatIdOk(a.chatId)) return { reply: null };
-    return { reply: (await mayReply(ctx, a.chatHash)) ? helpReply(telegramAccountLinkOn()) : null };
+    return { reply: (await mayReply(ctx, a.chatHash)) ? helpReply(helpParts()) : null };
   },
 });
 
@@ -1072,20 +1107,45 @@ export const queueFollows = internalQuery({
   },
 });
 
-/** Claim a queue follow's one message and charge the day's sends. `send` false: told already, closed, or `spent`. */
+/** The open follows of a form whose month USCIS has now reached, with its place: `sendForMonth`'s list. */
+export const monthFollows = internalQuery({
+  args: { form: v.string() },
+  returns: v.object({
+    reached: v.union(v.string(), v.null()),
+    asOf: v.union(v.string(), v.null()),
+    rows: v.array(v.object({ id: v.id("telegramFollows"), chatId: v.string(), filingMonth: v.string() })),
+  }),
+  handler: async (ctx, a) => {
+    const place = await ctx.db.query("monthReached").withIndex("by_form", (q) => q.eq("form", a.form)).first();
+    const reached = place?.reached ?? null;
+    if (!place || reached === null) return { reached: null, asOf: null, rows: [] };
+    const open = await ctx.db
+      .query("telegramFollows")
+      .withIndex("by_kind_closed", (q) => q.eq("kind", "month").eq("closedAt", undefined))
+      .take(2000);
+    const rows = open.flatMap((r) =>
+      r.form === a.form && r.filingMonth && isReached(r.filingMonth, reached) && !(r.toldKeys ?? []).includes(QUEUE_TOLD)
+        ? [{ id: r._id, chatId: r.chatId, filingMonth: r.filingMonth }]
+        : [],
+    );
+    return { reached, asOf: place.asOf, rows };
+  },
+});
+
+/** Claim a queue or USCIS month follow's one message and charge the day's sends. `send` false: told already, closed, or `spent`. */
 export const claimQueue = internalMutation({
   args: { id: v.id("telegramFollows") },
   returns: v.object({ send: v.boolean(), spent: v.boolean() }),
   handler: async (ctx, a) => {
     const row = await ctx.db.get(a.id);
-    if (!row || row.closedAt !== undefined || row.kind !== "queue" || (row.toldKeys ?? []).includes(QUEUE_TOLD)) return { send: false, spent: false };
+    if (!row || row.closedAt !== undefined || (row.kind !== "queue" && row.kind !== "month") || (row.toldKeys ?? []).includes(QUEUE_TOLD)) return { send: false, spent: false };
     if (!(await chargeSend(ctx))) return { send: false, spent: true };
     await ctx.db.patch(a.id, { toldKeys: [QUEUE_TOLD], lastCheckedAt: Date.now() });
     return { send: true, spent: false };
   },
 });
 
-/** A queue follow's message that didn't go: due again, counting the failure unless it was a flood. */
+/** A queue or USCIS month follow's message that didn't go: due again, counting the failure unless it was a flood. */
 export const unclaimQueue = internalMutation({
   args: { id: v.id("telegramFollows"), count: v.boolean() },
   returns: v.null(),
