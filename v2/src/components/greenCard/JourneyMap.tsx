@@ -21,6 +21,8 @@ export interface JourneyLane {
   href: string;
   /** `ended`: the step's last date once it's done or stopped (caseRoadView), so a stopped step's days stop with it. */
   steps: { key: string; name: string; state: LaneState; started: string | null; ended?: string | null }[];
+  /** What comes next inside the step the road is at, when that's sooner than the step after it (an asylum interview). */
+  next?: string | null;
 }
 
 /** A lane's title as it reads after "your": no second "Your", lower case unless it opens with a form or program name. */
@@ -148,7 +150,7 @@ function Lane({ lane, today, first }: { lane: JourneyLane; today: string; first:
   const at = atIndex(lane.steps);
   const here = at >= 0 ? lane.steps[at]! : null;
   const done = lane.steps.filter((s) => s.state === "done").length;
-  const next = here && here.state === "now" ? (lane.steps.slice(at + 1).find((s) => s.state === "ahead") ?? null) : null;
+  const nextName = here?.state === "now" ? (lane.next ?? lane.steps.slice(at + 1).find((s) => s.state === "ahead")?.name ?? null) : null;
   // A stopped step's days stop on its last date (the denial); a step under way counts to today.
   const until = here?.state === "stopped" && here.ended ? here.ended : today;
   const days = here?.started && here.started <= until ? daysBetween(here.started, until) : null;
@@ -191,9 +193,9 @@ function Lane({ lane, today, first }: { lane: JourneyLane; today: string; first:
               <span className="inline-flex w-fit items-center border-2 border-foreground bg-data-bad px-2 py-0.5 text-sm font-semibold text-black">
                 <KeepWhole>{`Stopped at ${here.name}`}</KeepWhole>
               </span>
-            ) : next ? (
+            ) : nextName ? (
               <span className="inline-flex w-fit items-center gap-1.5 border-2 border-foreground bg-card px-2 py-0.5 text-sm font-semibold">
-                <KeepWhole>{`Next: ${next.name}`}</KeepWhole>
+                <KeepWhole>{`Next: ${nextName}`}</KeepWhole>
               </span>
             ) : null}{" "}
             <Link href={lane.href} className="link inline-flex min-h-11 items-center gap-1 font-semibold">

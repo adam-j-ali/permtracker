@@ -136,7 +136,7 @@ export function heldInCourt(c: object): boolean {
  * day has passed, then the asylum office's decision. Null once it's decided, and where a judge's order is saved with
  * no word of what it did for the claim.
  */
-export function asylumNextStep(c: CaseOutcomeFacts & { asylumInterviewDate?: string | null }, today: string): string | null {
+export function asylumClaimNext(c: CaseOutcomeFacts & { asylumInterviewDate?: string | null }, today: string): string | null {
   if (asylumStanding(c) !== "open") return null;
   if (c.asylumJudgeDecisionDate && !(c.asylumRemandDate && c.asylumRemandDate >= c.asylumJudgeDecisionDate)) return null;
   if (heldInCourt(c) || c.asylumOfficeOutcome === "referred" || c.noticeToAppearDate) return "Immigration judge's decision";

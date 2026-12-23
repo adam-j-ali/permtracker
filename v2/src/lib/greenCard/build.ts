@@ -1,7 +1,6 @@
-import { asylumNextStep } from "@convex/lib/caseOutcomes";
 import { holdsWageRequest } from "@convex/lib/dolCaseNumber";
 import { roadShownOf, type OwnRoadCandidate } from "@convex/lib/ownRoad";
-import { caseRoadView, stepAt, type RoadCase, type RoadViewStep } from "@/lib/caseRoadView";
+import { asylumNextStep, caseRoadView, stepAt, type RoadCase, type RoadViewStep } from "@/lib/caseRoadView";
 import { programNoun, programOf } from "@/lib/flagCaseNumber";
 import { reachedLine, shownStatus, type ReceiptFigures, type ReceiptWatchReading } from "@/lib/myReceipts";
 import type { ReceiptVisits } from "@/lib/db/uscisSample";
@@ -475,7 +474,7 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
   const stopped = road.some((s) => s.state === "stopped");
   const labelsOnly = road.filter((s) => s.state === "ahead").slice(0, 3).map((s): HomeNextStep => ({ label: s.name, window: null }));
   // An undecided asylum claim's own next step comes before the I-485, which can't be filed until it's granted.
-  const asylumNext = main?.c.caseBasis === "asylum" && nowStep?.id === "asylum" ? asylumNextStep(main.c as Parameters<typeof asylumNextStep>[0], input.today) : null;
+  const asylumNext = main ? asylumNextStep(main.c, input.today) : null;
   const ahead = [...(asylumNext ? [{ label: asylumNext, window: null }] : []), ...(forecast?.next ?? labelsOnly)].slice(0, 3);
   return {
     firstName: input.firstName ?? null,

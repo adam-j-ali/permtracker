@@ -47,6 +47,16 @@ describe("the waiting side's home: Your journey, as the menu names it", () => {
     expect(screen.getByTestId("gc-home")).toHaveAttribute("data-heading", "h2");
   });
 
+  it("says a pending asylum case's next step is its interview, not the I-485", () => {
+    state.cases = [{ _id: "a1", ownRoad: true, caseBasis: "asylum", caseStatus: "i485", i589FilingDate: "2025-01-10" }];
+    const { unmount } = render(<WaitingHome />);
+    expect(screen.getByText("Next: Asylum interview")).toBeInTheDocument();
+    unmount();
+    state.cases = [{ _id: "a1", ownRoad: true, caseBasis: "asylum", caseStatus: "i485", i589FilingDate: "2023-01-10", asylumDecisionDate: "2025-02-01", asylumOfficeOutcome: "granted" }];
+    render(<WaitingHome />);
+    expect(screen.getByText("Next: Green card")).toBeInTheDocument();
+  });
+
   it("shows what the person follows when they follow receipts but have no road (Dec 10 2026: two follows were invisible)", () => {
     // Arrange: no case saved, two receipts followed from the case status page
     state.cases = [];

@@ -20,7 +20,7 @@ import { k1MarryEvents } from "../k1Road";
 import { n400EligibilityEvents } from "../naturalization";
 import { o1ExtensionInTime, o1RfeEvents } from "../o1Road";
 import { designationEvents, reregisteredForCurrentPeriod } from "../tps";
-import { asylumStanding, judgeOutcomeLabel, standingJudgeOutcome, type CaseOutcomeFacts } from "../caseOutcomes";
+import { asylumClaimNext, asylumStanding, judgeOutcomeLabel, standingJudgeOutcome, type CaseOutcomeFacts } from "../caseOutcomes";
 import { ASYLEE_RELATIVE_DATE_FIELDS, ASYLEE_RELATIVE_LABELS } from "../asyleeRelative";
 import { refusalGroundLabel, type VisaRefusalFacts } from "../visaRefusal";
 import { isDerivative } from "../derivative";
@@ -1194,6 +1194,15 @@ export function stepAt<T extends { id?: string; state: string }>(steps: readonly
   const now = steps.filter((s) => s.state === "now");
   if (now.length === 0) return null;
   return now.every((s) => s.id !== undefined && GREEN_CARD_STEP_IDS.has(s.id)) ? now[now.length - 1]! : now[0]!;
+}
+
+/**
+ * What comes next for a case at its asylum step, sooner than the I-485 (asylumClaimNext): the home's next steps and the
+ * journey map read it. Null for any other case, and once anything on the case shows the claim was decided.
+ */
+export function asylumNextStep(c: RoadCase, today: string): string | null {
+  if (c.caseBasis !== "asylum" || stepAt(caseRoadView(c))?.id !== "asylum") return null;
+  return asylumClaimNext(c as Parameters<typeof asylumClaimNext>[0], today);
 }
 
 /** Step names in one line: "I-140 and I-485", "I-130, visa availability and I-485" (a form's name keeps its capitals). */

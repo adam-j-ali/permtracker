@@ -7,7 +7,7 @@ import { h1bSteps } from "@/lib/myCase/h1bSteps";
 import { isOwnSeasonal, seasonalSteps } from "@/lib/myCase/seasonalSteps";
 import { caseNameOf } from "@/lib/myCase/whose";
 import { SeasonalCard } from "./SeasonalCard";
-import { caseRoadView, greenCardRoadTitle, ownRoadNameOf, roadNameOf } from "@/lib/caseRoadView";
+import { asylumNextStep, caseRoadView, greenCardRoadTitle, ownRoadNameOf, roadNameOf } from "@/lib/caseRoadView";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { JourneyMap, type JourneyLane } from "./JourneyMap";
 import { useState, type ReactNode } from "react";
@@ -73,9 +73,9 @@ export function WaitingHome(): ReactNode {
   // The person's own H-2A, H-2B and CW-1 cases, one for each season's number (myRoad.add).
   const seasonal = rows.filter((c) => isOwnSeasonal(c) && c.isSample !== true && !c.duplicateOf);
   const lanes: JourneyLane[] = [
-    ...(road ? [laneOf(road)] : []),
-    ...others.map((c) => laneOf(c)),
-    ...household.map((c) => familyLaneOf(c)),
+    ...(road ? [laneOf(road, today)] : []),
+    ...others.map((c) => laneOf(c, today)),
+    ...household.map((c) => familyLaneOf(c, today)),
     ...(visa
       ? [
           {
@@ -124,8 +124,8 @@ export function WaitingHome(): ReactNode {
 }
 
 /** A spouse's or child's road: its own lane, named for them ("Your spouse's case"), their own name for it first. */
-function familyLaneOf(c: CaseRow): JourneyLane {
-  const lane = laneOf(c);
+function familyLaneOf(c: CaseRow, today: string): JourneyLane {
+  const lane = laneOf(c, today);
   const kind = ownRoadNameOf(c as { caseBasis?: unknown; h4StatusOnly?: unknown }) ?? "case";
   const whose = c.householdRole === "spouse" ? `spouse's ${kind}` : `child's ${kind}`;
   return { ...lane, title: roadNameOf(c, `Your ${whose}`), datesOf: whose };
@@ -136,11 +136,11 @@ function familyLaneOf(c: CaseRow): JourneyLane {
  * how it finishes ("Employment (PERM)", "Family, consular processing"), and every date of it is "your case"; a TPS,
  * DACA or naturalization road, with no green card at its end, by its own short name. The person's own name wins.
  */
-function laneOf(c: CaseRow): JourneyLane {
+function laneOf(c: CaseRow, today: string): JourneyLane {
   const steps = caseRoadView(c as never).map((s) => ({ key: s.id, name: s.name, state: s.state, started: s.started, ended: s.ended }));
   const short = ownRoadNameOf(c as { caseBasis?: unknown; h4StatusOnly?: unknown });
   const title = roadNameOf(c, short ? short.charAt(0).toUpperCase() + short.slice(1) : (greenCardRoadTitle(c as never) ?? "Your case"));
-  return { key: String(c._id), title, named: roadNameOf(c, "") !== "", href: `/cases/${c._id}`, steps, ...(short ? {} : { datesOf: "case" }) };
+  return { key: String(c._id), title, named: roadNameOf(c, "") !== "", href: `/cases/${c._id}`, steps, next: asylumNextStep(c as never, today), ...(short ? {} : { datesOf: "case" }) };
 }
 
 /**
