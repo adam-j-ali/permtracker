@@ -16,7 +16,7 @@ import { GET as planLine } from "@/app/api/plan/route";
 import { GET as stepEstimates } from "@/app/api/step-estimates/route";
 import { GET as uscisInquiry } from "@/app/api/uscis-inquiry/route";
 import type { HomeFigures } from "@/components/greenCard/HomeFiguresProvider";
-import { missFrom } from "@/components/tools/planner/assumptions";
+import { missFrom } from "@/lib/bulletinCheck";
 import type { PostScheduling } from "@/hooks/useConsularScheduling";
 import { inquiryAsks, stepInquiry, type PostedCutoffs, type StepInquiry } from "@/lib/caseInquiry";
 import type { StepFiguresPayload } from "@/lib/caseStepEstimates";

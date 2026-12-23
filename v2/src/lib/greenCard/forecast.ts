@@ -6,8 +6,9 @@ import { canonicalStatus } from "@/lib/caseStatusVocabulary";
 import { estimateScheduling, ivKindOf, type SchedulingReading } from "@/lib/consular/interviewEstimate";
 import type { IvCategory } from "@/lib/consular/scheduling";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
-import type { FamilyLinePace } from "@/lib/db/bulletin";
+import { familyReach, reachWords, type FamilyLinePace } from "@/lib/familyReach";
 import { lineName } from "@/lib/bulletinLines";
+import { linePath } from "@convex/lib/bulletinLineNames";
 import { formatInt } from "@/lib/format";
 import { percentBehind } from "@/lib/queueAhead";
 import {
@@ -29,7 +30,7 @@ import {
 } from "@/lib/perm";
 import { workPermitOnAsylum } from "@convex/lib/perm/greenCard";
 import { parseCaseNumber } from "@/lib/permCaseNumber";
-import { casePlaceHref, reachOf } from "@/lib/placeInLine";
+import { casePlaceHref } from "@/lib/placeInLine";
 import type { PlanAnswer, PlanCategory, PlanCountry, PlanQuery } from "@/lib/planQuery";
 import { getI140ProcessingTime, getPremiumBusinessDays, PROCESSING_TIMES_AS_OF, type I140Category } from "@/lib/processing-times/i140ProcessingTimes";
 import { windowText } from "@/lib/reportedSummary";
@@ -500,13 +501,14 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
     return place;
   }
   place.title = `The green card line, ${lineName(bl.category, bl.country)}`;
+  if (family) place.href = linePath(bl.category, bl.country);
   // The bar reads the bulletin the road's visa step reads (withVisaCurrent), whatever the planner could read.
   if (input.main.visaFinalAction) place.bulletin = input.main.visaFinalAction;
   if (input.plan === null) {
     place.lines = ["The green card line couldn't be read just now."];
     return place;
   }
-  if (bl.set === "family") return familyLinePlace(place, input.plan?.family, pd.date, `${bl.category}|${bl.country}`, input.today);
+  if (bl.set === "family") return familyLinePlace(place, input.plan?.family, pd.date, bl, input.today);
   if (run.kind !== "plan") {
     place.lines = [run.note ?? "No estimate for this line here yet."];
     return place;
@@ -544,33 +546,26 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
   return place;
 }
 
-/** When the cutoff should reach the date, after "reach your priority date": "in December 2028", "from May to July 2029". */
-function reachWords(reach: { low: string; high: string }, today: string): string {
-  const w = windowFromToday(reach.low, reach.high, today);
-  return w.startsWith("by ") ? w : `${w.includes(" to ") ? "from" : "in"} ${w}`;
-}
-
 /**
- * A family line's place: the family chart's cutoff at its own pace (reachOf, the place-in-line page's rule) from the
- * family bulletins' newest month. The bulletin backtest measured the employment lines only, so this window is never
- * widened by it, and the card says the pace is untested.
+ * A family line's place: the family chart's cutoff at its own pace, widened by the family lines' own backtest and never
+ * the employment one (familyReach, the family pages' rule), with how that pace held on past bulletins said beside it.
  */
-function familyLinePlace(place: HomePlace, family: FamilyLinePace | null | undefined, pd: string, key: string, today: string): HomePlace {
+function familyLinePlace(place: HomePlace, family: FamilyLinePace | null | undefined, pd: string, line: { category: string; country: string }, today: string): HomePlace {
   if (family === undefined) return place;
   if (family === null) {
     place.lines = ["The green card line couldn't be read just now."];
     return place;
   }
   const month = monthYear(family.month);
-  const reach = reachOf(family.pace[key], pd, family.month, null);
-  if (!reach) place.lines = ["The family bulletins we hold print no cutoff for this line yet."];
+  const reach = familyReach(family, line.category, line.country, pd, today);
+  if (reach.kind === "none") place.lines = ["The family bulletins we hold print no cutoff for this line yet."];
   else if (reach.kind === "now") place.lines = [`Your priority date is current${month ? ` in the ${month} visa bulletin` : ""}.`];
   else if (reach.kind === "shut") place.lines = [`The ${month ? `${month} ` : "latest "}bulletin has no visa numbers for this line, so no date can be given.`];
-  else if (reach.kind === "stalled") place.lines = [`The cutoff hasn't moved enough in the family bulletins${month ? ` to ${month}` : " so far"} to give a date.`];
+  else if (reach.kind !== "ahead") place.lines = [`The cutoff hasn't moved enough in the family bulletins${month ? ` to ${month}` : " so far"} to give a date.`];
   else {
     place.lines = [
-      `At the cutoff's pace in the family bulletins${month ? ` to ${month}` : ""}, the Final Action date should reach your priority date ${reachWords(reach, today)}.`,
-      "That pace hasn't been tested against past family bulletins, so take the month as a rough guide.",
+      `At the cutoff's pace in the family bulletins${month ? ` to ${month}` : ""}, the Final Action date should reach your priority date ${reach.when}.`,
+      reach.tested ?? "That pace hasn't been tested against past family bulletins, so take the month as a rough guide.",
     ];
   }
   return place;

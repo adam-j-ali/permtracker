@@ -4,7 +4,7 @@ import { useMemo, type ReactNode } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
 
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { missFrom } from "@/components/tools/planner/assumptions";
+import { missFrom } from "@/lib/bulletinCheck";
 import type { BulletinCheck } from "@/lib/bulletinCheck";
 import { formatAsOf, formatMonth } from "@/lib/dolFormat";
 import { monthWindow } from "@/lib/greenCard/home";

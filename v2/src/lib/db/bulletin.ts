@@ -28,7 +28,9 @@ import { rows } from "./client";
 import { unstable_cache } from "next/cache";
 
 import { getFamilyBulletinSeries, getVisaBulletins } from "./publicData";
-import { paceByLine, parseCutoff, type BulletinMonth, type CountryKey, type ChartKind, type Cutoff, type PaceBasis } from "@/lib/perm";
+import { paceByLine, parseCutoff, type BulletinMonth, type CountryKey, type ChartKind, type Cutoff } from "@/lib/perm";
+import type { FamilyLinePace } from "@/lib/familyReach";
+import { getFamilyBulletinCheck } from "./bulletinCheck";
 import { DAYS_PER_MONTH, daysBetween } from "@/lib/time";
 import { shiftMonth } from "@convex/lib/months";
 
@@ -277,13 +279,6 @@ export async function getNewestBulletin(): Promise<{ month: string; finalAction:
   return { month: String(newest.bulletin_month), finalAction };
 }
 
-/** Each family line's Final Action pace, keyed `F2A|mexico`, and the bulletin month every pace ends at. */
-export interface FamilyLinePace {
-  /** The newest bulletin month the family charts hold, `YYYY-MM`. */
-  month: string;
-  pace: Record<string, PaceBasis>;
-}
-
 /**
  * The family charts' pace for every line, by the board's own measure (the movement /visa-bulletin/family prints), for
  * the place-in-line card on a family road. Null when the archive holds no family chart. A failed read throws, and a
@@ -294,11 +289,12 @@ export interface FamilyLinePace {
  */
 export const getFamilyLinePace = unstable_cache(
   async (): Promise<FamilyLinePace | null> => {
-    const board = summariseBulletins(await getFamilyBulletinSeries());
+    const [series, check] = await Promise.all([getFamilyBulletinSeries(), getFamilyBulletinCheck()]);
+    const board = summariseBulletins(series);
     if (!board) return null;
-    return { month: board.lastMonth, pace: paceByLine(board.finalAction, (c) => `${c.category}|${c.country}`) };
+    return { month: board.lastMonth, pace: paceByLine(board.finalAction, (c) => `${c.category}|${c.country}`), check };
   },
-  ["family-line-pace"],
+  ["family-line-pace-tested"],
   { revalidate: 86400 },
 );
 

@@ -33,6 +33,11 @@ const LINE_CATEGORY: Record<string, string> = {
   "eb5-rural": "EB-5 Rural",
   "eb5-high-unemployment": "EB-5 High Unemployment",
   "eb5-infrastructure": "EB-5 Infrastructure",
+  f1: "F1",
+  f2a: "F2A",
+  f2b: "F2B",
+  f3: "F3",
+  f4: "F4",
 };
 const LINE_COUNTRY: Record<string, string> = {
   india: "India",

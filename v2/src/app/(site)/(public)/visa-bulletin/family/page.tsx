@@ -16,9 +16,11 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { bulletinKindSearchHref, bulletinSearchHref } from "@/lib/bulletinSearch";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { COUNTRY_LABEL, cutoffLabel, gapLabel, sameMonthMoves } from "@/lib/bulletinNext";
+import { FAMILY_WHO, LINE_CATEGORY_SHORT } from "@/lib/bulletinLines";
 import { formatMonth } from "@/lib/dolFormat";
+import { FAMILY_ALERT_CATEGORIES, linePath } from "@convex/lib/bulletinLineNames";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { BOARD_COUNTRIES, pastYearMove, summariseBulletins, type BoardCell } from "@/lib/db/bulletin";
+import { BOARD_COUNTRIES, getFamilyLinePace, pastYearMove, summariseBulletins, type BoardCell } from "@/lib/db/bulletin";
 import { getFamilyBulletinSeries } from "@/lib/db/publicData";
 import { getFamilyAwaitingVisa } from "@/lib/db/uscisQuarterly";
 import { softFail } from "@/lib/softRead";
@@ -34,7 +36,8 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
  * The counterpart of the employment-based tools, built from the same 84-plus
  * bulletins, and deliberately smaller: USCIS publishes no I-485 inventory by
  * priority date for family categories, so there is no queue position to
- * compute and none is offered. What the archive does hold is every cutoff
+ * compute and none is offered. The date check's estimate is the cutoff's own
+ * pace, shown only with its test on past family bulletins. What the archive does hold is every cutoff
  * State printed, which is what a family petitioner can actually check.
  */
 
@@ -52,14 +55,10 @@ export const metadata: Metadata = withSocialCard({
 
 export const revalidate = 86400;
 
-const CATEGORY: Record<string, { label: string; who: string }> = {
-  F1: { label: "F1", who: "unmarried sons and daughters of U.S. citizens" },
-  F2A: { label: "F2A", who: "spouses and children of permanent residents" },
-  F2B: { label: "F2B", who: "unmarried sons and daughters (21 or over) of permanent residents" },
-  F3: { label: "F3", who: "married sons and daughters of U.S. citizens" },
-  F4: { label: "F4", who: "brothers and sisters of adult U.S. citizens" },
-};
-const ORDER = ["F1", "F2A", "F2B", "F3", "F4"];
+const ORDER: readonly string[] = FAMILY_ALERT_CATEGORIES;
+const CATEGORY: Record<string, { label: string; who: string }> = Object.fromEntries(
+  ORDER.map((c) => [c, { label: LINE_CATEGORY_SHORT[c] ?? c, who: FAMILY_WHO[c] ?? "" }]),
+);
 
 /** "13 years, 8 months". */
 const monthsInWords = (months: number) => gapLabel({ years: Math.floor(months / 12), rest: months % 12 });
@@ -71,7 +70,7 @@ function yearWords(days: number): string {
   return `${size} ${days > 0 ? "forward" : "back"}`;
 }
 
-function Movement({ cell, name, href, lastMonth }: { cell: BoardCell | null; name: string; href: string; lastMonth: string }) {
+function Movement({ cell, name, href, page, lastMonth }: { cell: BoardCell | null; name: string; href: string; page: string; lastMonth: string }) {
   if (!cell) return <span className="text-muted-foreground">not listed</span>;
   const moved =
     cell.movedDays === null || cell.spanMonths === null
@@ -84,7 +83,10 @@ function Movement({ cell, name, href, lastMonth }: { cell: BoardCell | null; nam
     cell.movedDays === null || !cell.spanMonths ? null : cell.movedDays / (cell.spanMonths * 30.44);
   return (
     <>
-      <span className="font-mono">{cutoffLabel(cell.latest)}</span>{" "}
+      <Link href={page} className="link inline-flex min-h-11 items-center font-mono">
+        <span className="sr-only">{`${name}: `}</span>
+        {cutoffLabel(cell.latest)}
+      </Link>{" "}
       {year !== null ? (
         <span className="mt-1 block text-sm font-semibold">{`Past 12 months: ${yearWords(year)}`}</span>
       ) : null}{" "}
@@ -149,6 +151,7 @@ function Board({ cells, lastMonth, title, note }: { cells: BoardCell[]; lastMont
                       cell={cells.find((x) => x.category === cat && x.country === country) ?? null}
                       name={`${CATEGORY[cat]?.label ?? cat} ${COUNTRY_LABEL[country]}`}
                       href={bulletinSearchHref(cat, country, "family")}
+                      page={linePath(cat, country)}
                       lastMonth={lastMonth}
                     />{" "}
                   </td>
@@ -172,11 +175,12 @@ function Board({ cells, lastMonth, title, note }: { cells: BoardCell[]; lastMont
 }
 
 export default async function FamilyBulletinPage() {
-  const [series, uscisCharts, awaiting] = await Promise.all([
+  const [series, uscisCharts, awaiting, pace] = await Promise.all([
     getFamilyBulletinSeries(),
     getUscisCharts(),
     // How many approved petitions wait behind these cutoffs. A failed read loses only its section.
     getFamilyAwaitingVisa().catch(softFail("visa-bulletin/family.awaiting", null)),
+    getFamilyLinePace().catch(softFail("visa-bulletin/family.pace", null)),
   ]);
   const board = summariseBulletins(series);
   // The date check reads the newest bulletin alone, so only that month travels to the browser.
@@ -244,6 +248,7 @@ export default async function FamilyBulletinPage() {
               today={easternDay()}
               uscisMonth={uscisCharts?.month ?? null}
               uscisChart={uscisCharts?.family ?? null}
+              pace={pace}
               className="mt-8"
             />
           ) : null}{" "}
@@ -292,9 +297,9 @@ export default async function FamilyBulletinPage() {
         <h2 className="font-heading text-2xl font-bold">What this page doesn&apos;t do</h2>{" "}
         <p className="mt-3 text-base leading-relaxed text-soft">
           <KeepWhole>
-            {"It gives no queue position and no forecast. USCIS publishes its I-485 inventory by priority date " +
-              "only for employment categories, so a family “queue position” from any source is a guess. The " +
-              "cutoffs above are what can be measured, and the check reads your date against them."}
+            {"It gives no queue position. USCIS publishes its I-485 inventory by priority date only for employment " +
+              "categories, so a family “queue position” from any source is a guess. When the date check says when a " +
+              "cutoff may reach your date, it's the cutoff's own past pace, with how far off that pace has been."}
           </KeepWhole>
         </p>{" "}
         <p className="mt-3 text-base leading-relaxed text-soft">

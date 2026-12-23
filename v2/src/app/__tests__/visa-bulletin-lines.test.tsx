@@ -1,17 +1,19 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/db/publicData", () => ({ getVisaBulletins: vi.fn() }));
+vi.mock("@/lib/db/publicData", () => ({ getVisaBulletins: vi.fn(), getFamilyBulletinSeries: vi.fn() }));
+// The pace is kept in Next's data cache, which a test doesn't have.
+vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
 // USCIS's chart notice is read over the network; a test never asks.
 vi.mock("@/lib/uscisChartsFetch", () => ({ getUscisCharts: async () => null }));
-vi.mock("@/lib/db/bulletinLine", () => ({ getLineCounts: vi.fn() }));
+vi.mock("@/lib/db/bulletinLine", () => ({ getLineCounts: vi.fn(), getFamilyLineCounts: vi.fn() }));
 // Reads Turso for the freshness line; not what this file is about.
 vi.mock("@/components/data/DataProvenance", () => ({
   DataProvenance: () => <div data-testid="provenance" />,
 }));
 
-import { getVisaBulletins } from "@/lib/db/publicData";
-import { getLineCounts } from "@/lib/db/bulletinLine";
+import { getFamilyBulletinSeries, getVisaBulletins } from "@/lib/db/publicData";
+import { getFamilyLineCounts, getLineCounts } from "@/lib/db/bulletinLine";
 import LinePage, { generateMetadata, generateStaticParams } from "../(site)/(public)/visa-bulletin/categories/[line]/page";
 import HubPage from "../(site)/(public)/visa-bulletin/categories/page";
 
@@ -40,7 +42,19 @@ const ARCHIVE = [
   month("2026-09", "U", "01APR22"),
 ];
 
+/** Two family lines, from the bulletin's own family charts. */
+const FAMILY = [
+  { m: "2025-10", f4: "01NOV06" },
+  { m: "2026-09", f4: "01NOV07" },
+].map(({ m, f4 }) => ({
+  bulletinMonth: m,
+  finalAction: { F4: { india: f4, worldwide: "01JAN09" }, F2A: { india: "01FEB24", worldwide: "01FEB24" } },
+  datesForFiling: { F4: { india: "15DEC07", worldwide: "01MAR09" }, F2A: { india: "C", worldwide: "C" } },
+}));
+
 beforeEach(() => {
+  vi.mocked(getFamilyBulletinSeries).mockResolvedValue(FAMILY as never);
+  vi.mocked(getFamilyLineCounts).mockResolvedValue({ awaiting: { asOf: "2026-06", count: 12345 }, inventory: null });
   vi.mocked(getVisaBulletins).mockResolvedValue(ARCHIVE as never);
   vi.mocked(getLineCounts).mockResolvedValue({
     awaiting: { asOf: "2026-06", count: 43689 },
@@ -57,7 +71,8 @@ async function page(line: string) {
 describe("a bulletin line page", () => {
   it("lists a page for every category and country the archive holds, and nothing else", async () => {
     const slugs = (await generateStaticParams()).map((p) => p.line);
-    expect(slugs).toHaveLength(2 * 5);
+    expect(slugs).toHaveLength((2 + 2) * 5);
+    expect(slugs).toContain("f4-india");
     expect(slugs).toContain("eb2-india");
     expect(slugs).toContain("eb3-other-workers-rest-of-world");
     expect(slugs.some((s) => s.startsWith("eb1"))).toBe(false);
@@ -124,11 +139,23 @@ describe("a bulletin line page", () => {
   });
 });
 
+describe("a family line's page", () => {
+  it("reads the family charts, says who the line is for, and never offers an employment tool", async () => {
+    const html = await page("f4-india");
+    expect(html).toContain("For brothers and sisters of adult U.S. citizens.");
+    expect(html).toContain("Nov 1, 2007");
+    expect(html).toContain("12,345");
+    expect(html).toContain('href="/visa-bulletin/categories/f2a-india"');
+    expect(html).not.toContain("DOL received the PERM");
+    expect(html).not.toContain("/tools/i485-queue-position?");
+  });
+});
+
 describe("the categories hub", () => {
   it("links every line the archive holds, once in the grid and once in the list", async () => {
     const html = renderToStaticMarkup(await HubPage());
     const hrefs = [...html.matchAll(/href="(\/visa-bulletin\/categories\/[a-z0-9-]+)"/g)].map((m) => m[1]);
-    expect(new Set(hrefs).size).toBe(10);
+    expect(new Set(hrefs).size).toBe(14);
     expect(hrefs.filter((h) => h === "/visa-bulletin/categories/eb2-india")).toHaveLength(2);
   });
 });

@@ -7,6 +7,8 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
 import { COUNTRY_LABEL, cutoffLabel } from "@/lib/bulletinNext";
 import { formatAsOf, formatMonth } from "@/lib/dolFormat";
+import { familyReach, type FamilyLinePace } from "@/lib/familyReach";
+import { upperFirst } from "@convex/lib/format";
 import { estimatePriorityDate, type BulletinMonth, type ChartKind, type CountryKey } from "@/lib/perm";
 import { filingVerdict, gapWords } from "@/lib/placeInLine";
 import type { UscisChart } from "@/lib/uscisCharts";
@@ -32,7 +34,8 @@ function against(newest: BulletinMonth, chart: ChartKind, category: string, coun
 
 /**
  * A family priority date read against the newest bulletin's two charts: whether the case can be approved, and whether
- * an I-485 can be filed by the chart USCIS takes that month. Printed cutoffs only: no queue position and no forecast.
+ * an I-485 can be filed by the chart USCIS takes that month. For a date still behind the final action cutoff, when the
+ * cutoff may reach it at its own past pace, shown only once that pace has been tested on past family bulletins.
  */
 export function FamilyDateCheck({
   newest,
@@ -40,6 +43,9 @@ export function FamilyDateCheck({
   today,
   uscisMonth,
   uscisChart,
+  pace = null,
+  initialCategory,
+  initialCountry = "worldwide",
   className,
 }: {
   /** The newest bulletin's family charts. */
@@ -50,11 +56,16 @@ export function FamilyDateCheck({
   /** The month USCIS's own notice names and the chart it takes for family filings; null when it couldn't be read. */
   uscisMonth: string | null;
   uscisChart: UscisChart | null;
+  /** The family charts' pace and its test (getFamilyLinePace); null shows no estimate. */
+  pace?: FamilyLinePace | null;
+  /** The line to open on, for a page about one line. */
+  initialCategory?: string;
+  initialCountry?: CountryKey;
   className?: string;
 }) {
   const id = useId();
-  const [category, setCategory] = useState(categories[0]?.code ?? "F1");
-  const [country, setCountry] = useState<CountryKey>("worldwide");
+  const [category, setCategory] = useState(initialCategory ?? categories[0]?.code ?? "F1");
+  const [country, setCountry] = useState<CountryKey>(initialCountry);
   const [date, setDate] = useState("");
 
   const typed = DATE_RE.test(date);
@@ -63,6 +74,7 @@ export function FamilyDateCheck({
   const approval = typed && !future ? against(newest, "finalAction", category, country, date) : null;
   const filing = typed && !future ? against(newest, "datesForFiling", category, country, date) : null;
   const uscis = typed && !future ? filingVerdict([newest], uscisMonth, uscisChart, category, country, date) : null;
+  const ahead = typed && !future && pace?.check ? familyReach(pace, category, country, date, today) : null;
   const cards = [
     { key: "approval", ask: "Can the green card be approved?", chart: `Final action dates, ${month}`, answer: approval, after: null as string | null },
     {
@@ -142,6 +154,15 @@ export function FamilyDateCheck({
           </div>
         ) : typed ? (
           <p className="mt-4 text-base">The newest bulletin prints no cutoff for this line.</p>
+        ) : null}{" "}
+        {ahead?.kind === "ahead" ? (
+          <div className="mt-4 border-2 border-border bg-card p-4 sm:p-5">
+            <p className="text-sm font-bold text-muted-foreground">When may the final action date reach it?</p>{" "}
+            <p className="mt-1 font-heading text-2xl font-bold">{upperFirst(ahead.when)}</p>{" "}
+            <p className="mt-2 text-base">
+              {`That's the cutoff at its own past pace, from the family bulletins to ${formatMonth(pace!.month)}.`} {ahead.tested}
+            </p>
+          </div>
         ) : null}
       </div>
     </section>

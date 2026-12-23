@@ -4,7 +4,7 @@ import { createContext, useContext, type ReactNode } from "react";
 
 import type { BulletinCheck } from "@/lib/bulletinCheck";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
-import type { FamilyLinePace } from "@/lib/db/bulletin";
+import type { FamilyLinePace } from "@/lib/familyReach";
 import type { EmployerMove } from "@/lib/employerStages";
 import type { PlanBase, PlanReading } from "@/lib/db/planFigures";
 
