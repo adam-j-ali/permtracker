@@ -4,6 +4,7 @@
  * bulletin's final action cutoff on top, dates for filing under it.
  */
 
+import { BulletinAlertForm } from "@/components/tools/BulletinAlertForm";
 import { CountryColumns } from "@/components/bulletin/CountryColumns";
 import type { Metadata } from "next";
 import { Fragment } from "react";
@@ -154,6 +155,10 @@ export default async function BulletinCategoriesPage() {
                 "fill. Under it: the dates for filing, when USCIS allows it for filing an I-485."}
             </KeepWhole>
           </p>{" "}
+          {/* The next step for the reader's own line, right under the table it watches. */}
+          <div id="bulletin-alert" className="mt-8 max-w-3xl scroll-mt-24">
+            <BulletinAlertForm source="visa-bulletin/categories" channels />
+          </div>{" "}
           <p className="mt-3 text-base leading-relaxed">
             What two of these lines mean for a wait:{" "}
             <Link href="/guides/eb3-other-workers" className="link font-bold">
