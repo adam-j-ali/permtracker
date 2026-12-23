@@ -114,6 +114,19 @@ STEPS = (
 GROUPS = ("i130", "h1b", "pwd", "perm", "i140", "i485", "consular")
 # Beside the case, never a step of it: each form's own RFEs (the two were one figure until Dec 22 2026, and every
 # employment RFE in it was an I-140's), and a spouse's H-4 papers, which can come before PERM or after the I-485.
+# A work permit that rests on a pending asylum case, TPS or parole, only from timelines shared here
+# (STATUS_PAPERS_OPEN in convex/lib/communityTimeline.ts). Each says a person's footing here, so these count in the one
+# median over everyone and nowhere finer: no office, no reader's own time frame (PLACED_SIDE), no row or step of the
+# search (scripts/data/reported_steps.json). A first card and a renewal run at different speeds, so each is apart.
+STATUS_STEPS = tuple(
+    x for k, name in (("asylum", "Work permit from a pending asylum case, (c)(8)"), ("tps", "Work permit from TPS"),
+                      ("parole", "Work permit from parole, (c)(11)"))
+    for x in (
+        *(_s(f"ead-{k}-{r}", f"{name}, {words}, filed to approved", f"ead_{k}_filed", f"ead_{k}_approved", "side",
+             round=(f"ead_{k}_round", r)) for r, words in (("first", "first card"), ("renewal", "renewal"))),
+        _s(f"ead-{k}-card", f"{name}, approved to the card in hand", f"ead_{k}_approved", f"ead_{k}_card", "side"),
+    )
+)
 SIDE_STEPS = (
     _s("rfe-answer", "I-140 RFE issued to answered", "i140_rfe_issued", "i140_rfe_answered", "side"),
     # The decision after an RFE is its own form's approval: a denial after the answer never counts.
@@ -158,6 +171,7 @@ SIDE_STEPS = (
        premium_field="o1_premium", premium_since=None),
     _s("i751", "I-751, filed to approved", "i751_filed", "i751_approved", "side"),
     _s("n400", "N-400, filed to the oath", "n400_filed", "n400_oath", "side"),
+    *STATUS_STEPS,
     # The filing window by category, for the reports that name one (the step itself counts every report).
     _s("cert-to-i140-eb2", "PERM certified to I-140 filed, EB-2", "perm_decided", "i140_receipt", "side", categories=("EB-2",)),
     _s("cert-to-i140-eb3", "PERM certified to I-140 filed, EB-3", "perm_decided", "i140_receipt", "side", categories=("EB-3", "EB-3 EW")),
@@ -167,6 +181,7 @@ SIDE_STEPS = (
        denied=True, note="NIWs with and without premium together, counted from the filing."),
     _s("i485-denied", "I-485 filed to denied", "i485_receipt", "i485_decided", "side", denied=True),
 )
+PLACED_SIDE = tuple(s for s in SIDE_STEPS if s not in STATUS_STEPS)
 # The steps an office's own summary carries (the I-485's), and a consulate's (its own two).
 OFFICE_STEPS = tuple(x["id"] for x in STEPS if x["group"] == "i485" or x["id"] in ("i485-rfe-answer", "i485-rfe-decision", "i485j"))
 POST_STEPS = tuple(x["id"] for x in STEPS if x["group"] == "consular")
@@ -325,6 +340,8 @@ def spans(cases: list[dict], step: dict) -> list[tuple[dt.date, int]]:
         if route and c.get("h4_ead_route") != route:
             continue
         if step.get("premium_is") and c.get("premium") != step["premium_is"]:
+            continue
+        if step.get("round") and c.get(step["round"][0]) != step["round"][1]:
             continue
         if step.get("i539") and c.get("i539_kind") != step["i539"]:
             continue
@@ -679,7 +696,8 @@ def summarize(cases: list[dict], today: dt.date, basis: str = "employment") -> d
         return fig
     return {"today": today.isoformat(), "basis": basis, "headline": headline(own, today), "week": week(own, today),
             "steps": [figure(s) for s in STEPS if family or not s.get("family_only")],
-            "side": [step_figure(own, s, today) for s in SIDE_STEPS],
+            # Under the floor, a work permit from asylum, TPS or parole isn't named at all, not even as "too few".
+            "side": [f for s in SIDE_STEPS if (f := step_figure(own, s, today))["median"] is not None or s not in STATUS_STEPS],
             "waiting": waiting(own, today), "i140": i140_figures(own, today),
             **({"i130Months": i130_months(own, today)} if family else {})}
 
@@ -698,7 +716,7 @@ def step_days(cases: list[dict], today: dt.date) -> dict[str, dict]:
     out, index = {}, {}
     for basis in ("employment", "family"):
         own = [c for c in cases if case_basis(c) == basis]
-        for s in STEPS + (SIDE_STEPS if basis == "employment" else ()):
+        for s in STEPS + (PLACED_SIDE if basis == "employment" else ()):
             if basis == "employment" and s.get("family_only"):
                 continue
             pool = cases if s["group"] == "consular" and basis == "employment" else own
@@ -806,7 +824,7 @@ def step_places(cases: list[dict], today: dt.date) -> dict:
             groups[kind] = {code: g for code, g in by_place(cases if every else own, kind).items()
                             if len(g) >= OFFICE_FLOOR and (kind != "center" or code in CENTERS)}
         steps, thin = [], []
-        for s in STEPS + (CENTER_STEPS + SIDE_STEPS if basis == "employment" else ()):
+        for s in STEPS + (CENTER_STEPS + PLACED_SIDE if basis == "employment" else ()):
             if basis == "employment" and s.get("family_only"):
                 continue
             places = []

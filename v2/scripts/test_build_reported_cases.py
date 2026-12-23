@@ -149,6 +149,11 @@ def main() -> int:
                                                {"kind": "n400", "filedOn": "2026-04-02", "decidedOn": "2026-09-02"}]})
     check((more["i130_rfe_issued"], more["i130_rfe_answered"], more["i129f_filed"], more["o1_filed"], more["o1_premium"], more["n400_oath"]) ==
           ("2026-01-02", "2026-02-02", "2025-01-02", "2026-03-02", "yes", "2026-09-02"), "an I-130's request, an I-129F and an O-1 petition")
+    ead = b.timeline_record({**tl, "papers": [{"kind": "ead-asylum-renewal", "filedOn": "2026-01-02", "decidedOn": "2026-05-02", "cardOn": "2026-05-12"}]})
+    check((ead["ead_asylum_filed"], ead["ead_asylum_approved"], ead["ead_asylum_card"], ead["ead_asylum_round"]) ==
+          ("2026-01-02", "2026-05-02", "2026-05-12", "renewal"), "a (c)(8) work permit's days, and that it's a renewal")
+    check({k for k in b.PAPER_COLUMNS if k.startswith("ead-")} == {f"ead-{k}-{r}" for k in ("asylum", "tps", "parole") for r in ("first", "renewal")},
+          "the three kinds of work permit, first and renewal")
     b.build_cases({"timelines": [{**tl, "id": "p1", "papers": [{"kind": "stem-opt", "filedOn": "2026-01-02"}]}]})
     private = b.timeline_record({**tl, "public": False})
     check(private["shows"] is False, "a private timeline doesn't show")
