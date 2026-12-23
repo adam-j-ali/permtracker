@@ -275,6 +275,18 @@ describe("calculateNextAction", () => {
       ).toBe("Wait for the card");
     });
 
+    it("after an issued visa: the immigrant fee and the entry by the visa's own date, then the card", () => {
+      const abroad = { ...approved, greenCardPath: "consular" as const, ds260SubmittedDate: "2025-07-01" };
+      const issued = calculateNextAction({ ...abroad, consularInterviewDate: "2025-10-01", visaIssuedDate: "2025-10-06" })!;
+      expect(issued.action).toBe("Pay the immigrant fee and enter the US");
+      expect(issued.description).toMatch(/expiration date printed on the visa/);
+      // The visa proves the interview was held, so a skipped interview day doesn't hold the step back.
+      expect(calculateNextAction({ ...abroad, visaIssuedDate: "2025-10-06" })!.action).toBe("Pay the immigrant fee and enter the US");
+      const entered = calculateNextAction({ ...abroad, visaIssuedDate: "2025-10-06", usEntryDate: "2025-11-02" })!;
+      expect(entered.action).toBe("Wait for the card");
+      expect(entered.description).toMatch(/90 days/);
+    });
+
     it("asks for the NVC fees after the welcome letter, in State's order, before the DS-260", () => {
       const consular = { ...approved, greenCardPath: "consular" as const };
       expect(calculateNextAction({ ...consular, nvcWelcomeLetterDate: "2025-06-01" })!.action).toBe("Pay the NVC fees");
