@@ -3,6 +3,7 @@
  * TypeScript type definitions for case list functionality.
  */
 
+import type { FilingInHand } from "./filingInHand";
 import type { Id } from "../_generated/dataModel";
 import type { CaseStatus, ProgressStatus } from "./dashboardTypes";
 import type { CaseType } from "./perm/workVisa";
@@ -231,6 +232,8 @@ export interface CaseCardData {
   /** An H-1B or H-2 case's kind; absent for a green card case. Its card shows the kind, never the PERM stage. */
   readonly caseType?: CaseType;
   readonly progressStatus: ProgressStatus;
+  /** The filing the case waits on an agency for (lib/filingInHand.ts); absent once it's decided. */
+  readonly filingInHand?: FilingInHand;
   /** Days until the ETA 9089 may be filed, while the 30-day waiting period after recruitment runs. */
   readonly waitingDaysLeft?: number;
   readonly nextDeadline?: string; // ISO date string (YYYY-MM-DD)
@@ -274,6 +277,7 @@ export function createCaseCardData(params: {
   caseType?: CaseType;
   progressStatus: ProgressStatus;
   waitingDaysLeft?: number;
+  filingInHand?: FilingInHand;
   nextDeadline?: string;
   nextDeadlineLabel?: string;
   isFavorite: boolean;
@@ -325,6 +329,7 @@ export function createCaseCardData(params: {
     ...(params.caseType && params.caseType !== "green-card" ? { caseType: params.caseType } : {}),
     progressStatus: params.progressStatus,
     waitingDaysLeft: params.waitingDaysLeft,
+    ...(params.filingInHand ? { filingInHand: params.filingInHand } : {}),
     nextDeadline: params.nextDeadline,
     nextDeadlineLabel: params.nextDeadlineLabel,
     isFavorite: params.isFavorite,

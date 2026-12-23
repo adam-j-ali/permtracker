@@ -72,6 +72,21 @@ describe("a case's receipts in the app", () => {
     expect(got!.receipts[0]!.caseLabel).toBe("Acme");
   });
 
+  it("carries each receipt's own filing and decision days", async () => {
+    const { t, user } = await owner(true);
+    const caseId = await user.mutation(api.cases.create, CASE);
+    await finishScheduledFunctions(t);
+    const days = async () => (await user.query(api.caseReceipts.forCase, { caseId }))!.receipts.map((r) => r.days);
+
+    expect(await days()).toEqual([
+      { filed: "2024-06-01", received: null, approved: "2024-09-01", denied: null },
+      { filed: "2025-01-10", received: null, approved: null, denied: null },
+      { filed: null, received: null, approved: null, denied: null },
+    ]);
+    await t.run((ctx) => ctx.db.patch(caseId, { i485DenialDate: "2025-08-01" }));
+    expect((await days())[1]!.denied).toBe("2025-08-01");
+  });
+
   it("watches a receipt at once for a proved address, on the receipt alert's own table", async () => {
     const { t, user, email } = await owner(true);
     const caseId = await user.mutation(api.cases.create, CASE);

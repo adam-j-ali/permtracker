@@ -22,6 +22,7 @@ import type { ReceiptVisits } from "@/lib/db/uscisSample";
 import { receiptRoad, type StepTimesDoc } from "@/lib/uscisSteps";
 import {
   ReceiptAlertControl,
+  ReceiptDays,
   ReceiptStatusBadge,
   type AppReceipt,
   type FiguresState,
@@ -93,6 +94,7 @@ export function MyReceiptRow({
             {item.caseLabel}
           </Link>
         </p>{" "}
+        <ReceiptDays item={item} figures={figures} state={state} className="mb-2" />{" "}
         <p className="flex flex-wrap items-center gap-2 text-sm">
           {shown ? <ReceiptStatusBadge grp={shown.grp} /> : null}{" "}
           <span className={state === "failed" || sampleUnreadable ? "text-data-warn-ink" : ""}>{statusWords}</span>{" "}

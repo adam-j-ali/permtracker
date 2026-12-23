@@ -35,6 +35,20 @@ describe("QuickStatsPanel", () => {
     expect(screen.getByText("days since PWD filed")).toBeInTheDocument();
   });
 
+  it("stops a filing's count at its decision", () => {
+    const at = (extra: object) => {
+      const { container, unmount } = renderWithProviders(
+        <QuickStatsPanel caseData={{ _id: "c", createdAt: Date.now(), pwdFilingDate: "2024-01-01", pwdDeterminationDate: "2024-06-01", eta9089FilingDate: "2025-01-01", ...extra } as unknown as CaseDetailData} />,
+      );
+      const first = Number(container.querySelector(".stat-val")!.textContent);
+      unmount();
+      return first;
+    };
+    expect(at({ eta9089CertificationDate: "2025-04-11" })).toBe(100);
+    expect(at({ eta9089DenialDate: "2025-04-11" })).toBe(100);
+    expect(at({ eta9089DenialDate: "2025-04-11", eta9089ReconsiderationDate: "2025-04-20" })).toBeGreaterThan(400);
+  });
+
   // Dec 14 2026: once recruitment began inside the PWD's validity, the central deadline list drops the expiry, and
   // the panel fell back to 0: "0 days left" on a determination good for another 200 days, in the warning colour.
   it("still counts the PWD's days left once recruitment began inside it, never 0", () => {

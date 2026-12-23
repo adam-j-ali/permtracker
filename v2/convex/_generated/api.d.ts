@@ -206,6 +206,7 @@ import type * as lib_expiringToken from "../lib/expiringToken.js";
 import type * as lib_extensionIds from "../lib/extensionIds.js";
 import type * as lib_extensionLink from "../lib/extensionLink.js";
 import type * as lib_extensionSession from "../lib/extensionSession.js";
+import type * as lib_filingInHand from "../lib/filingInHand.js";
 import type * as lib_fillGuard from "../lib/fillGuard.js";
 import type * as lib_firmClaimPages from "../lib/firmClaimPages.js";
 import type * as lib_firmFollow from "../lib/firmFollow.js";
@@ -733,6 +734,7 @@ declare const fullApi: ApiFromModules<{
   "lib/extensionIds": typeof lib_extensionIds;
   "lib/extensionLink": typeof lib_extensionLink;
   "lib/extensionSession": typeof lib_extensionSession;
+  "lib/filingInHand": typeof lib_filingInHand;
   "lib/fillGuard": typeof lib_fillGuard;
   "lib/firmClaimPages": typeof lib_firmClaimPages;
   "lib/firmFollow": typeof lib_firmFollow;

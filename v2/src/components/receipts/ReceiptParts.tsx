@@ -28,6 +28,8 @@ import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { caseWriteErrorMessage } from "@/lib/caseWriteErrors";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatShareOf } from "@/lib/format";
+import { receiptDayCount } from "@/lib/receiptDays";
+import { easternDay } from "@/lib/time";
 import { formName, shownStatus, type ReceiptBlockView, type ReceiptFigures, type ReceiptWatchReading } from "@/lib/myReceipts";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, QUEUED_READ_MINUTES } from "@/lib/uscisSample";
@@ -53,6 +55,21 @@ export function ReceiptStatusBadge({ grp, className = "" }: { grp: string; class
     <span className={`inline-flex items-center border-2 border-foreground px-2 py-0.5 text-sm font-bold ${CASE_STATUS_FILL[tint]} ${className}`}>
       {SAMPLE_GROUP_WORD[grp] ?? grp}
     </span>
+  );
+}
+
+/** The receipt's day count, large, with what it counts from; nothing until its status is read, since a decision stops it. */
+export function ReceiptDays({ item, figures, state, className = "" }: { item: AppReceipt; figures: ReceiptFigures | undefined; state: FiguresState; className?: string }) {
+  if (state === "loading") return null;
+  const shown = shownStatus(item.watch.state === "on" ? item.watch : null, figures?.seen ?? null);
+  const count = receiptDayCount(item.days, shown?.grp ?? null, easternDay());
+  if (!count) return null;
+  return (
+    <p className={className}>
+      <span className="font-heading text-4xl font-bold leading-none tabular-nums">{formatInt(count.days)}</span>{" "}
+      <span className="text-base font-semibold">{count.words}</span>{" "}
+      <span className="block text-sm text-muted-foreground">{count.span}</span>
+    </p>
   );
 }
 
@@ -274,6 +291,7 @@ export function ReceiptPanel({
         )}
       </header>
       <div className="space-y-5 p-4">
+        <ReceiptDays item={item} figures={figures} state={state} />{" "}
         <ReceiptStatusLine item={item} figures={figures} state={state} sampleUnreadable={sampleUnreadable} />{" "}
         <ReceiptAlertControl item={item} canWatch={canWatch} />{" "}
         {beside}{" "}

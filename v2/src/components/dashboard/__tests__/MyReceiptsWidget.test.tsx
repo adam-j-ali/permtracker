@@ -58,6 +58,17 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("MyReceiptsWidget", () => {
+  it("counts the days on a receipt from its filing day once its status is read", async () => {
+    vi.setSystemTime(new Date("2026-12-22T17:00:00Z"));
+    const days = { filed: "2026-05-22", received: null, approved: null, denied: null };
+    useQuery.mockReturnValue({ ...LIST, receipts: [{ ...LIST.receipts[0]!, days }] });
+    render(<MyReceiptsWidget />);
+    expect(await screen.findByText("days since filing")).toBeInTheDocument();
+    expect(screen.getByText("214")).toBeInTheDocument();
+    expect(screen.getByText("Counted from May 22, 2026")).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
   it("shows nothing while it loads or for an account with no receipt", () => {
     useQuery.mockReturnValue(undefined);
     const { container, rerender } = render(<MyReceiptsWidget />);

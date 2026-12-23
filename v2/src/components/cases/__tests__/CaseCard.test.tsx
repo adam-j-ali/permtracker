@@ -4,6 +4,7 @@ import { screen } from "@testing-library/react";
 import { renderWithProviders } from "../../../../test-utils/render-utils";
 import { CaseCard } from "../CaseCard";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
+import { easternDay } from "@/lib/time";
 import { localDay } from "@/lib/readerToday";
 
 // One spy for every mutation, so a test can prove none ran.
@@ -48,6 +49,20 @@ describe("CaseCard - a case without an employer", () => {
     unmount();
     renderWithProviders(<CaseCard case={createMockCaseCardData({ employerName: "", beneficiaryIdentifier: "", positionTitle: "" })} />);
     expect(screen.getByRole("link", { name: "Your case" })).toBeInTheDocument();
+  });
+});
+
+describe("CaseCard - days waited", () => {
+  const filed = easternDay(new Date(Date.now() - 214 * 86_400_000));
+  const inHand = { filingInHand: { what: "the ETA 9089", filed } };
+
+  it("counts the days since the filing it waits on, and says which", () => {
+    const { unmount } = renderWithProviders(<CaseCard case={createMockCaseCardData(inHand)} />);
+    expect(screen.getByText("214")).toBeInTheDocument();
+    expect(screen.getByText(/days since the ETA 9089 was filed/)).toBeInTheDocument();
+    unmount();
+    renderWithProviders(<CaseCard case={createMockCaseCardData({ ...inHand, caseStatus: "closed" })} />);
+    expect(screen.queryByText(/days since/)).not.toBeInTheDocument();
   });
 });
 
