@@ -109,6 +109,9 @@ import { ALL_CASES_PARAM, OPEN_PARAM, caseListParams } from "@/lib/cases/caseLis
 import { rememberCasesView, useListParams } from "@/lib/cases/casesView";
 import { plainError } from "@/lib/caseWriteErrors";
 
+/** The panels an address can open on the full list. */
+const PANELS: ReadonlySet<string> = new Set(["import", "export"]);
+
 const AccountPasteDialog = dynamic(() => import("@/components/cases/AccountPasteDialog"), { ssr: false });
 
 // ============================================================================
@@ -125,7 +128,9 @@ export function CasesPageClient() {
   const router = useRouter();
   // The full list is its own address (?all=1), so Back from a case opened there returns to it (Dec 10 2026: it lived
   // in the page's memory, and every way back landed on the person's own cases). The case page's way back reads it too.
-  const everyCase = useSearchParams().get(ALL_CASES_PARAM) === "1";
+  const params = useSearchParams();
+  // ?open=import or ?open=export (the assistant's way here) opens the full list's own panel, on either side.
+  const everyCase = params.get(ALL_CASES_PARAM) === "1" || PANELS.has(params.get(OPEN_PARAM) ?? "");
   useEffect(() => {
     if (side === "waiting") rememberCasesView(everyCase ? "all" : "mine");
   }, [side, everyCase]);
@@ -222,8 +227,10 @@ function CaseManagerCases() {
     else setExportMenuOpen(true);
     const rest = new URLSearchParams(window.location.search);
     rest.delete(OPEN_PARAM);
+    // The waiting side's own cases have no such panel: it stays on the full list it was brought to.
+    if (!managing) rest.set(ALL_CASES_PARAM, "1");
     window.history.replaceState(null, "", `/cases${rest.size > 0 ? `?${rest}` : ""}`);
-  }, [panel]);
+  }, [panel, managing]);
   // A client's USCIS account, pasted or dropped, saved on the cases picked for it. Offered once a client's case may take it.
   const cw1Open = useCw1CasesOpen();
   const pasteOpen = useQuery(api.uscisAccountReads.pasteClientIsOpen) === true;
