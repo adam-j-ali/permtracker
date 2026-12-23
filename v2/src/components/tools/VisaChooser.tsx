@@ -459,7 +459,7 @@ export function VisaChooser({
                               ? "No wait for a visa number: anyone can file."
                               : cell.kind === "unavailable"
                                 ? "No visa numbers this month, for anyone."
-                                : "Final action date: a priority date before it is current."}
+                                : "Final action date: a priority date before it's current."}
                           </p>
                         </div>
                       ) : null}{" "}
