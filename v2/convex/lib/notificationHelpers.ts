@@ -169,6 +169,8 @@ export interface UserNotificationPrefs {
   emailDeadlineReminderN400?: boolean;
   /** An OPT case's days: the card's end, the unemployment limit, a STEM extension's reports. */
   emailDeadlineReminderOpt?: boolean;
+  /** An immigration court hearing and an asylum interview: days the person has to appear. */
+  emailDeadlineReminderCourt?: boolean;
   /** Settings' "Urgent deadline threshold": days before a deadline it's urgent, 1 to 30, 7 when unset. */
   urgentDeadlineDays?: number;
 }
@@ -183,16 +185,16 @@ export type DeadlineReminderSwitch =
   | "emailDeadlineReminderEadAp"
   | "emailDeadlineReminderI751"
   | "emailDeadlineReminderN400"
-  | "emailDeadlineReminderOpt";
+  | "emailDeadlineReminderOpt"
+  | "emailDeadlineReminderCourt";
 
 /**
  * Which of Settings' deadline switches covers each reminder, by the name the reminder is shown under
  * (formatDeadlineType): the certification's expiry reads "ETA 9089 expiration", so it's the ETA 9089 switch's. An RFE
  * answers the I-140, so its response reminder is the I-140 switch's (owner, Dec 1 2026; perm_flow.md takes RFE out of
- * the notification types): the RFE switch Settings showed until then is no longer read. A court hearing has no switch
- * of its own: its reminder follows the email switch and "Deadline reminders".
+ * the notification types): the RFE switch Settings showed until then is no longer read.
  */
-export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, "court_hearing" | "asylum_interview" | RoadDayType>, DeadlineReminderSwitch> = {
+export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, RoadDayType>, DeadlineReminderSwitch> = {
   pwd_expiration: "emailDeadlineReminderPwd",
   recruitment_window: "emailDeadlineReminderRecruitment",
   recruitment_window_closes: "emailDeadlineReminderRecruitment",
@@ -249,6 +251,9 @@ export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, 
   opt_unemployment_limit: "emailDeadlineReminderOpt",
   stem_validation_due: "emailDeadlineReminderOpt",
   stem_evaluation_due: "emailDeadlineReminderOpt",
+  // The days the person has to appear, one switch for both.
+  court_hearing: "emailDeadlineReminderCourt",
+  asylum_interview: "emailDeadlineReminderCourt",
 };
 
 /** False only when the person switched off the deadline switch that covers this reminder. */
@@ -358,6 +363,7 @@ export function buildUserNotificationPrefs(
     emailDeadlineReminderI751: userProfile?.emailDeadlineReminderI751,
     emailDeadlineReminderN400: userProfile?.emailDeadlineReminderN400,
     emailDeadlineReminderOpt: userProfile?.emailDeadlineReminderOpt,
+    emailDeadlineReminderCourt: userProfile?.emailDeadlineReminderCourt,
     urgentDeadlineDays: userProfile?.urgentDeadlineDays,
   };
 }

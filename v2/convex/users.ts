@@ -480,6 +480,7 @@ export const updateUserProfile = mutation({
     emailDeadlineReminderI751: v.optional(v.boolean()),
     emailDeadlineReminderN400: v.optional(v.boolean()),
     emailDeadlineReminderOpt: v.optional(v.boolean()),
+    emailDeadlineReminderCourt: v.optional(v.boolean()),
     emailStatusUpdates: v.optional(v.boolean()),
     emailRfeAlerts: v.optional(v.boolean()),
     emailWeeklyDigest: v.optional(v.boolean()),

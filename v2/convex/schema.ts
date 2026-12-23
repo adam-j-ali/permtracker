@@ -144,6 +144,8 @@ export default defineSchema({
     emailDeadlineReminderN400: v.optional(v.boolean()),
     // An OPT case's days, their own switch: absent means on (lib/optRoad.ts optRemindersOpen)
     emailDeadlineReminderOpt: v.optional(v.boolean()),
+    // An immigration court hearing's and an asylum interview's reminders, their own switch: absent means on.
+    emailDeadlineReminderCourt: v.optional(v.boolean()),
     emailStatusUpdates: v.boolean(),
     emailRfeAlerts: v.boolean(),
     emailWeeklyDigest: v.optional(v.boolean()), // Weekly case summary email (Mondays at 15:00 UTC: 10 AM EST, 11 AM EDT): absent means on
