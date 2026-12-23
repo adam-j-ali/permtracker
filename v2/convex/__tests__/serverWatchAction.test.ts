@@ -153,7 +153,7 @@ describe("the followed receipts' watch", () => {
     const started = await alarms(t);
     expect(started.map((a) => [a.subject, a.route])).toEqual([["Receipt alerts: stopped updating", "watch.receipts"]]);
     expect(started[0]!.body).toMatch(/haven't been updated for 168 minutes.*The last round was \w{3} \w{3} \d{1,2}, \d{1,2}:\d{2} [AP]M E[SD]T/);
-    expect(started[0]!.body).toContain("the beta-sync job's log");
+    expect(started[0]!.body).toContain("the log of the job that sends the answers");
     expect(started[0]!.body, "never a receipt number").not.toMatch(/[A-Z]{3}\d{10}/);
 
     await checked(t, 5);

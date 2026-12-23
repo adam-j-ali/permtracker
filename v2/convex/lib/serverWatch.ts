@@ -86,7 +86,7 @@ export type WatchMail = { kind: "start" | "still" | "clear"; reason: string; sin
 
 /** What to do about receipts that stopped updating. */
 export const RECEIPTS_TODO =
-  "On the new Mac, check that the kit's browsers are open and saving, then the beta-sync job's log: \"sent\": 0 run after run means the kit has no new answers.";
+  "On the Mac that checks them, see that its browsers are open and saving, then the log of the job that sends the answers: \"sent\": 0 run after run means it has no new ones, or thinks it isn't the host.";
 
 /**
  * The push for this email, or null: a start or a clear pushes when the routing list sends its kind by phone, at the
