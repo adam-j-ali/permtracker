@@ -1536,7 +1536,7 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   return (
     <>
       <StepFacts step={step} caseData={caseData} />{" "}
-      {step.key === "asylum" && caseData ? <AnnualFeeNote caseData={caseData} className="mt-3 text-base leading-relaxed" /> : null}{" "}
+      {step.key === "asylum" && caseData ? <AnnualFeeNote caseData={caseData} today={easternDay()} className="mt-3 text-base leading-relaxed" /> : null}{" "}
       {court ? <div className="mt-3">{court}</div> : null}
     </>
   );
