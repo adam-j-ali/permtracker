@@ -63,7 +63,9 @@ export function NameSpellings({
       </h3>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
         DOL prints the name that went on the form, so one {subject} can appear
-        under several.{" "}
+        under several.
+      </p>{" "}
+      <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
         {absorbed > 0 ? (
           <>
             {formatInt(absorbed)} other spelling{absorbed === 1 ? "" : "s"} of this
