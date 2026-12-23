@@ -20,6 +20,7 @@ export function ChapterFold({
   children,
   className,
   anchored,
+  phoneRow = false,
 }: {
   /** What opening it shows: "Sponsors like this one". */
   summary: string;
@@ -29,14 +30,21 @@ export function ChapterFold({
   className?: string;
   /** A link to the part this fold sits in opens it too (OpenOnHash). */
   anchored?: boolean;
+  /** On a phone, a plain row like the folds it stands among (PhoneFold), its tint kept for a wide screen. */
+  phoneRow?: boolean;
 }) {
   return (
     // A link to something inside has the browser open the fold before React arrives: that's no mismatch.
     <details className={cn("fold-live group mt-6", className)} data-anchored={anchored ? "" : undefined} suppressHydrationWarning>
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 bg-tint px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+      <summary
+        className={cn(
+          "flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 bg-tint px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden",
+          phoneRow && "max-sm:bg-transparent max-sm:px-0 max-sm:py-2",
+        )}
+      >
         <span className="min-w-0">
           <span className="block font-heading text-lg font-bold underline-offset-4 group-hover:underline">{summary}</span>{" "}
-          {hint ? <span className="mt-0.5 block text-sm text-muted-foreground">{hint}</span> : null}
+          {hint ? <span className={cn("mt-0.5 block text-sm text-muted-foreground", phoneRow && "max-sm:mt-0 max-sm:text-base max-sm:text-soft")}>{hint}</span> : null}
         </span>{" "}
         <CaretDownIcon
           aria-hidden="true"

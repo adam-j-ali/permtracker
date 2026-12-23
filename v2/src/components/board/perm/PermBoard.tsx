@@ -312,7 +312,7 @@ export async function PermBoard({
   // The long parts wait behind one line at every width, not only on a phone.
   const longFold = (title: string, figure: string | null, children: ReactNode) =>
     folded ? (
-      <ChapterFold summary={title} hint={figure} className="mt-3 sm:mt-6">
+      <ChapterFold summary={title} hint={figure} phoneRow className="mt-3 max-sm:border-b-2 max-sm:border-border sm:mt-6">
         {children}
       </ChapterFold>
     ) : (
@@ -456,10 +456,7 @@ export async function PermBoard({
           )}{" "}
           <SectionNext
             label="Next steps for a filing month"
-            steps={[
-              { href: "#month-alert", label: "Email me when DOL reaches my month" },
-              { href: "/tools/perm-timeline-calculator", label: "Estimate my decision date" },
-            ]}
+            steps={[{ href: "/tools/perm-timeline-calculator", label: "Estimate my decision date" }]}
           />{" "}
 
           </BoardPart>{" "}
@@ -612,10 +609,7 @@ export async function PermBoard({
             <SkipTheWait from="perm" wait={heads.perm?.wait ? `about ${heads.perm.wait.value}` : undefined} />{" "}
           <SectionNext
             label="Next steps after PERM"
-            steps={[
-              { href: "#month-alert", label: "Email me when DOL reaches my month" },
-              { href: "/uscis-processing-times/i-140", label: "The step after PERM: the I-140" },
-            ]}
+            steps={[{ href: "/uscis-processing-times/i-140", label: "The step after PERM: the I-140" }]}
           />{" "}
 
           </BoardPart>
