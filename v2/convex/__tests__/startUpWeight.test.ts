@@ -2,7 +2,9 @@
  * Three parts no ordinary function needs when it starts: the sign-in library (270 KB, for one read of the user's id:
  * lib/authUserId.ts), the whole schema (every table, for the cases table's validators: lib/casesTable.ts) and the mail
  * client's library (170 KB, loaded when an email goes out: lib/realMail.ts). Convex loads everything a file imports each
- * time it starts cold, about 1.8 seconds a megabyte, so one import of any of them slows every person's first click.
+ * time it starts cold. Size alone costs little (1.5 MB of our own code starts in about 0.2 s, read on production Dec 23
+ * 2026); a library that does work as it loads costs seconds (the email renderer took 1.8 s of every sign-in), so none of
+ * them belongs in a function that doesn't use it.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
