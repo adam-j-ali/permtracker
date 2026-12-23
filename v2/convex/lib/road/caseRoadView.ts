@@ -1076,6 +1076,23 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
 }
 
 /**
+ * Every date an asylum case or a case on its own road holds, step by step as caseRoadView lists them: the saved ones
+ * with their field, then the requests for evidence and the days ahead it works out. The notices from the person's USCIS
+ * account are left out. Null for a PERM or family road.
+ */
+export function ownRoadDates(c: RoadCase): (RoadEvent & { field?: string })[] | null {
+  const states = ownRoadStepStates(c);
+  if (!states && c.caseBasis !== "asylum") return null;
+  const ids = states ? (Object.keys(states) as CaseRoadStepId[]) : ROADS.asylum;
+  const saved = ids.flatMap((id) => eventsOf(c, id).flatMap(([field, label]) => {
+    const date = dateOf(c, field);
+    return date ? [{ field, label, date }] : [];
+  }));
+  const beside = states ? caseRoadView(c).flatMap((s) => s.events) : ids.flatMap((id) => noticeEvents(c, id));
+  return [...saved, ...beside.filter((e) => !saved.some((s) => s.label === e.label && s.date === e.date))];
+}
+
+/**
  * What a person's own case is at, in a few words for its page's header and the weekly email: the road's step now
  * ("Now: I-140"), every one of them on a green card road where several are under way ("Now: I-140 and I-485"), "Green
  * card received" once every step is done, or null. The waiting side shows this, never the case manager's stage badge:

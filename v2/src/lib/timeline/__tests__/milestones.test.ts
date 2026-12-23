@@ -610,3 +610,17 @@ describe("extractStepSpans", () => {
     ]);
   });
 });
+
+describe("a case off the PERM and family roads", () => {
+  it("draws its own dates in the ink and the day an open request is due, never the PERM days it may still hold", () => {
+    const marks = extractMilestones({
+      eta9089FilingDate: "2024-05-04",
+      ownDates: [{ label: "I-589 filed", date: "2026-03-04" }],
+      rfeEntries: [{ id: "a", receivedDate: "2026-05-01", responseDueDate: "2026-07-24", createdAt: 0 }],
+    });
+    expect(marks.map((m) => [m.label, m.date, m.stage])).toEqual([
+      ["I-589 filed", "2026-03-04", "other"],
+      ["RFE due", "2026-07-24", "rfe"],
+    ]);
+  });
+});

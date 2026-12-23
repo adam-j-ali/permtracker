@@ -1,9 +1,9 @@
 /**
  * Password hashes. Convex Auth hashes and checks a password inside a mutation, which has a 1-second limit, and Lucia's
  * Scrypt (the library's default, pure JavaScript) ran past it from Dec 19 2026: every password sign-in failed. New hashes
- * are PBKDF2-HMAC-SHA-512 over Web Crypto (native, milliseconds). An older Scrypt hash still verifies here, and a sign-in
- * upgrades it first, in the sign-in action where that limit doesn't apply (convex/auth.ts upgradeLegacyPassword), so
- * nobody has to reset a password.
+ * are PBKDF2-HMAC-SHA-512 over Web Crypto (native, milliseconds). A sign-in to an account with an older Scrypt hash checks
+ * it in Node (convex/legacyPassword.ts) and upgrades it first (convex/auth.ts upgradeLegacyPassword), so nobody has to
+ * reset a password. The check here reads an older hash too, in 15 to 20 seconds: it's the way back if Node can't answer.
  */
 
 import { Scrypt } from "lucia";

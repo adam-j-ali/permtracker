@@ -27,6 +27,8 @@ import {
 import { calendarRoadDays } from "./lib/roadDays";
 import type { CalendarRoadDayType } from "./lib/roadDayWords";
 import { savedFactUseOpen } from "./lib/savedFactUses";
+import { ownDatesOf, type OwnDate } from "./lib/ownDates";
+import type { RoadCase } from "./lib/road/caseRoadView";
 import { easternDay } from "./lib/time";
 import { isCaseComplete, type CaseStatus, type ProgressStatus } from "./lib/perm/statusTypes";
 import { buildDefaultProfile } from "./lib/userDefaults";
@@ -63,6 +65,8 @@ interface CalendarEventData extends CaseDeadlineDates, CaseGreenCardDates, CaseP
   rfeEntries: CalendarRfiRfeEntry[];
   /** A DACA, TPS or asylum case's own days ahead (lib/roadDays.ts), sent only while their switch is on. */
   roadDays?: { type: CalendarRoadDayType; date: string }[];
+  /** The saved filings, decisions and appointments of a case off the PERM and family roads (lib/ownDates.ts). */
+  ownDates?: OwnDate[];
 }
 
 /**
@@ -107,11 +111,16 @@ export const getCalendarEvents = query({
     }
 
     // Map to calendar event data format
-    if (!savedFactUseOpen("roadDays")) return filteredCases.map(calendarCaseRow);
+    const daysOpen = savedFactUseOpen("roadDays");
     const today = easternDay();
     return filteredCases.map((c) => {
-      const days = c.caseStatus === "closed" ? [] : calendarRoadDays(c, today);
-      return days.length > 0 ? { ...calendarCaseRow(c), roadDays: days } : calendarCaseRow(c);
+      const days = !daysOpen || c.caseStatus === "closed" ? [] : calendarRoadDays(c, today);
+      const own = (ownDatesOf(c as unknown as RoadCase, today) ?? []).filter((d) => d.field);
+      return {
+        ...calendarCaseRow(c),
+        ...(days.length > 0 ? { roadDays: days } : {}),
+        ...(own.length > 0 ? { ownDates: own } : {}),
+      };
     });
   },
 });

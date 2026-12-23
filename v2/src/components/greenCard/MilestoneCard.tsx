@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { analytics } from "@/lib/analytics";
-import { milestoneFor, milestonePicture, spanWords, tookWords, type Milestone, type MilestoneRoadStep, type MilestoneSeen } from "@/lib/greenCard/milestone";
+import { milestoneFor, milestonePicture, spanWords, tookWords, waitShareLine, type Milestone, type MilestoneRoadStep, type MilestoneSeen } from "@/lib/greenCard/milestone";
 import { readerToday } from "@/lib/readerToday";
 
 // Drawn only when asked for, as the case page's own timeline picture is, so the home doesn't carry the picture code.
@@ -110,6 +110,7 @@ export function MilestoneCard({
   headingAs?: "h2" | "h3";
 }): ReactNode {
   const [picture, setPicture] = useState(false);
+  const waitLine = waitShareLine(m);
   return (
     <section aria-labelledby="milestone-title" className="object relative p-5 sm:p-7" data-milestone={m.id}>
       <button
@@ -167,6 +168,15 @@ export function MilestoneCard({
             <ImageSquareIcon aria-hidden="true" weight="bold" className="size-[18px]" /> Make a picture to share
           </Button>
         )}
+        {waitLine ? (
+          <>
+            {" "}
+            <p className="min-w-0 basis-full break-words text-base">
+              <KeepWhole>{waitLine}</KeepWhole>
+            </p>{" "}
+            <CopyButton text={waitLine} label="Copy the line with your wait" className="min-h-11" />
+          </>
+        ) : null}
       </div>
       {picture ? <TimelinePictures cards={[milestonePicture(m)]} event="milestone_picture_shared" className="mt-6" /> : null}
     </section>

@@ -1,13 +1,10 @@
 import { Email } from "@convex-dev/auth/providers/Email";
 import { ConvexError } from "convex/values";
-import { mailClient } from "./lib/realMail";
-import { render } from "react-email";
 import { generateSecureOTP } from "./lib/crypto";
 import { isEmailBlocked } from "./lib/emailBlocklist";
 import { chargeAuthMail, recordAuthSend, type ChargeCtx } from "./lib/authMailGate";
 import { recordError } from "./lib/errorRecording";
 import { AUTH_CODE_MAX_AGE_S } from "./lib/authCodeTtl";
-import { VerificationCode } from "../src/emails/VerificationCode";
 
 // At runtime @convex-dev/auth passes the Convex action ctx as a 2nd arg to the
 // email provider's sendVerificationRequest (see node_modules/@convex-dev/auth/
@@ -44,6 +41,13 @@ export const ResendOTP = Email({
     // day site-wide (convex/authMail.ts). Throws a "too many" ConvexError.
     await chargeAuthMail(ctx, email);
 
+    // Loaded only when a code is sent. This file is part of every sign-in and session refresh, and the email renderer is
+    // most of a megabyte, which each cold start waited nearly two seconds for.
+    const [{ mailClient }, { render }, { VerificationCode }] = await Promise.all([
+      import("./lib/realMail"),
+      import("react-email"),
+      import("../src/emails/VerificationCode"),
+    ]);
     const resend = mailClient(process.env.AUTH_RESEND_KEY!);
 
     const html = await render(VerificationCode({ code: token }));

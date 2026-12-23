@@ -233,6 +233,25 @@ def main() -> int:
           raised is not None and "SQLITE_NOMEM" in str(raised), str(raised))
     check("bounded at four attempts", s.posts == 4, f"{s.posts} POSTs")
 
+    # A database another writer holds is waited on for minutes: the nightly sweep's writes outlast 43 seconds.
+    BUSY = {"message": "SQLite error: database is locked", "code": "SQLITE_BUSY"}
+    slept: list[float] = []
+    lib_db.time.sleep = slept.append
+    s = FakeHrana(fail_posts=6, error=BUSY, apply_then_fail=False)
+    db = with_server(s)
+    err = attempt(lambda: db.execute("CREATE TABLE t (id INTEGER)"))
+    check("a locked database is asked again past four attempts", err is None and s.posts == 7, f"{s.posts} POSTs, {err!r}")
+    check("a minute apart once the short waits are spent", slept == [3, 10, 30, 60, 60, 60], str(slept))
+    s = FakeHrana(fail_posts=99, error=BUSY, apply_then_fail=False)
+    db = with_server(s)
+    raised = attempt(lambda: db.execute("CREATE TABLE t (id INTEGER)"))
+    check("and still gives up, naming the lock", "SQLITE_BUSY" in str(raised) and s.posts == lib_db.BUSY_ATTEMPTS, f"{s.posts} POSTs")
+    s = FakeHrana(fail_posts=99, error=BUSY, apply_then_fail=False)
+    db = with_server(s)
+    attempt(lambda: db.pipeline([lib_db.stmt("SELECT 1")], retries=1))
+    check("a caller that asks for one try gets one", s.posts == 1, f"{s.posts} POSTs")
+    lib_db.time.sleep = lambda *_: None
+
     # --- deterministic errors must NOT be retried -------------------------
     s = FakeHrana(fail_posts=99, error=CONSTRAINT, apply_then_fail=False)
     db = with_server(s)

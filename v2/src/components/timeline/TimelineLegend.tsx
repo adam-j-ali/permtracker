@@ -34,6 +34,7 @@ const STAGE_NAMES: Partial<Record<Stage, string>> = {
   i140: "I-140",
   i485: "I-485",
   consular: "Consular processing",
+  other: "Other cases",
 };
 
 /** PERM's four, the legend a page names when it doesn't say which steps it draws. */

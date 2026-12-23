@@ -622,6 +622,10 @@ TRANSIENT_STREAM_CODES = frozenset({"STREAM_EXPIRED", "STREAM_NOT_FOUND"})
 # 3s, then 10s, then 30s. See the note in Turso.pipeline for why this is not
 # the old 1.5/3/4.5.
 RETRY_BACKOFF_S = (3, 10, 30)
+# Another writer holds the database: DOL's nightly sweep writes for minutes at a time, and on Dec 23 2026 it ended a
+# USCIS load 55 minutes in. A locked database is waited on for about five and a half minutes, a minute at a time.
+BUSY_ATTEMPTS = 9
+BUSY_BACKOFF_S = (*RETRY_BACKOFF_S, 60)
 
 
 def transient_code(err) -> str | None:
@@ -720,12 +724,15 @@ class Database:
         body = json.dumps({"requests": requests}).encode()
         url = self.url_for(requests)
         last: BaseException | None = None
-        for attempt in range(retries):
+        attempt, busy = -1, False
+        while (attempt := attempt + 1) < (max(retries, BUSY_ATTEMPTS) if busy and retries > 1 else retries):
             if attempt:
                 # A transient error is usually the far end under pressure, which a
                 # retry a second later is likely to meet again; RETRY_BACKOFF_S spans
                 # 43 seconds, nothing against a long sweep.
-                time.sleep(RETRY_BACKOFF_S[min(attempt - 1, len(RETRY_BACKOFF_S) - 1)])
+                waits = BUSY_BACKOFF_S if busy else RETRY_BACKOFF_S
+                time.sleep(waits[min(attempt - 1, len(waits) - 1)])
+            busy = False
             req = urllib.request.Request(
                 url + "/v2/pipeline", data=body,
                 headers={"Authorization": f"Bearer {self.token}",
@@ -760,7 +767,8 @@ class Database:
                 # read-only token's BLOCKED. Retrying only delays the real error.
                 raise RuntimeError(detail)
             last = RuntimeError(detail)
-            print(f"  [db] {code} on attempt {attempt + 1}/{retries}; "
+            busy = code == "SQLITE_BUSY"
+            print(f"  [db] {code} on attempt {attempt + 1}/{max(retries, BUSY_ATTEMPTS) if busy and retries > 1 else retries}; "
                   f"retrying", flush=True)
         raise last if last is not None else RuntimeError(  # pragma: no cover
             "database pipeline exhausted its retries with no recorded error")

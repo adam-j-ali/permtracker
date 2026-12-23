@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { caseRoadView } from "@/lib/caseRoadView";
 import { pictureAlt } from "@/lib/timelinePicture";
-import { milestoneFor, milestonePicture, MILESTONE_RECENT_DAYS, type MilestoneRoadStep } from "../milestone";
+import { milestoneFor, milestonePicture, waitShareLine, type Milestone, MILESTONE_RECENT_DAYS, type MilestoneRoadStep } from "../milestone";
 
 /**
  * A step on the person's own road that just cleared is said once: only an agency's decision, only one dated in the last
@@ -98,5 +98,26 @@ describe("milestonePicture", () => {
     expect(card.name).toBe("Certified in about 8 months");
     expect(alt).toContain("234 days from filing to certification");
     expect(JSON.stringify(card)).not.toMatch(/G-100/);
+  });
+});
+
+describe("waitShareLine", () => {
+  const of = (id: string, name: string, days: number | null): Milestone => ({ id, title: name, name, started: null, ended: "2026-12-04", days, next: null });
+
+  it("words a PERM certification around the wait and DOL's dated month", () => {
+    expect(waitShareLine(of("perm", "PERM", 214))).toBe(
+      "My PERM was certified after 7 months. https://permtracker.app/perm-queue",
+    );
+  });
+
+  it("words an I-140 approval in days under two months, with no DOL month", () => {
+    expect(waitShareLine(of("i140", "I-140", 15))).toBe(
+      "My I-140 was approved after 15 days. https://permtracker.app/uscis-processing-times/i-140",
+    );
+  });
+
+  it("words an I-485 approval, leaving the wait out when the filing day isn't known", () => {
+    expect(waitShareLine(of("i485", "I-485", null))).toBe("My I-485 was approved. https://permtracker.app/uscis-processing-times/i-485");
+    expect(waitShareLine(of("card", "Green card", 90))).toBeNull();
   });
 });

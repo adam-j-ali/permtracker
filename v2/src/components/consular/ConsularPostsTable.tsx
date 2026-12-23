@@ -109,7 +109,7 @@ export function ConsularPostsTable({ posts, asOf, byMonth = null, rowsFor }: {
             fold: true,
             render: (p: PostSummary) =>
               rowsFor[p.key] ? (
-                <Link href={rowsFor[p.key]!} prefetch={false} className="link inline-flex min-h-11 items-center" aria-label={`Every scheduling update for ${p.name}`}>
+                <Link href={rowsFor[p.key]!} prefetch={false} className="link inline-flex min-h-11 items-center" aria-label={`See rows: every scheduling update for ${p.name}`}>
                   See rows
                 </Link>
               ) : null,

@@ -127,9 +127,19 @@ export function NotesTab({ notes, onUpdateNotes }: NotesTabProps) {
     setPage(Math.floor(next / ITEMS_PER_PAGE));
   }
 
+
+  // Below 768px the preview replaces the list, so the row that opened it is gone and focus falls to the page:
+  // it goes to the preview's Close button, and closing hands it back to the row.
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (selectedId && document.activeElement === document.body) closeRef.current?.focus();
+  }, [selectedId]);
+
   function closePreview() {
+    const opened = selectedId;
     setSelectedId(null);
     setIsEditing(false);
+    setTimeout(() => document.querySelector<HTMLElement>(`[data-row="${opened}"]`)?.focus(), 0);
   }
 
   const startEdit = useCallback(() => {
@@ -294,6 +304,7 @@ export function NotesTab({ notes, onUpdateNotes }: NotesTabProps) {
                         {/* The row's one button, over the whole row and named by the note's text, so a keyboard opens it too. */}
                         <button
                           type="button"
+                          data-row={note.id}
                           aria-labelledby={bodyId}
                           aria-current={isSelected ? "true" : undefined}
                           onClick={() => { setSelectedId(note.id); setIsEditing(false); }}
@@ -359,7 +370,7 @@ export function NotesTab({ notes, onUpdateNotes }: NotesTabProps) {
                         <CaretRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     </div>
-                    <button type="button" className="icon-btn" onClick={closePreview} title="Close" aria-label="Close the note">
+                    <button ref={closeRef} type="button" className="icon-btn" onClick={closePreview} title="Close" aria-label="Close the note">
                       <XIcon className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>

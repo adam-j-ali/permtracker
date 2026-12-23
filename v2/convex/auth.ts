@@ -6,7 +6,7 @@ import { ResendOTP } from "./ResendOTP";
 import { ResendPasswordReset } from "./ResendPasswordReset";
 import { DataModel } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import type { MutationCtx } from "./_generated/server";
+import type { ActionCtx, MutationCtx } from "./_generated/server";
 import { recordError } from "./lib/errorRecording";
 import { validateUserName } from "./lib/nameValidation";
 import { guardCodeFlows, requireSignupPass } from "./lib/turnstilePass";
@@ -316,7 +316,7 @@ function oneAddress(authorize: GuardedPassword["options"]["authorize"]): Guarded
  * A sign-in to an account whose hash is still Lucia's Scrypt checks the password here, in the action, and swaps the hash
  * for the new one before the library checks it inside its 1-second mutation (convex/lib/passwordHash.ts). Each check
  * uses up one of the account's sign-in attempts first, under the library's own limit; a wrong password keeps the hash
- * and goes on to the library's refusal.
+ * and is refused here.
  */
 function upgradeLegacyPassword(
   authorize: GuardedPassword["options"]["authorize"],
@@ -325,7 +325,9 @@ function upgradeLegacyPassword(
     if (params.flow === "signIn" && typeof params.email === "string" && typeof params.password === "string") {
       // The attempt is counted against the account's sign-in limit before the check (legacyPasswordAttempt).
       const attempt = await ctx.runMutation(internal.users.legacyPasswordAttempt, { email: params.email });
-      if (attempt && (await verifyPassword(params.password, attempt.secret))) {
+      if (attempt) {
+        // The library's own words for a wrong password. Its check of an older hash can only run out of time.
+        if (!(await matchesOlderHash(ctx, params.password, attempt.secret))) throw new Error("InvalidSecret");
         await ctx.runMutation(internal.users.upgradePasswordHash, {
           email: params.email,
           previous: attempt.secret,
@@ -335,6 +337,17 @@ function upgradeLegacyPassword(
     }
     return authorize(params, ctx);
   };
+}
+
+/** The older hash's check: native in Node, or the slow one in this runtime if Node couldn't answer. */
+async function matchesOlderHash(ctx: Pick<ActionCtx, "runAction">, password: string, stored: string): Promise<boolean> {
+  try {
+    return await ctx.runAction(internal.legacyPassword.matches, { password, stored });
+  } catch (error) {
+    // The error's name only: a validation error's text repeats its arguments, and one of them is the password.
+    console.warn("[auth] the native password check failed", error instanceof Error ? error.name : "unknown");
+    return verifyPassword(password, stored);
+  }
 }
 
 export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({

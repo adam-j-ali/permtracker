@@ -104,6 +104,7 @@ import { dolCaseNumberOnCreate, dolCaseNumberOnUpdate } from "./lib/dolCaseNumbe
 import { watchedNumberOf } from "./lib/watchedNumber";
 import { timelineSwitchForEdit, timelineSwitchForNewCase } from "./lib/timelineShow";
 import { caseGonePhrase, caseGoneWords, caseInSentence, duplicateKey, personKey } from "./lib/caseLabel";
+import { unnamedRowName } from "./lib/caseWhose";
 import { pickAc21Source } from "./lib/perm/ac21";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN, consularDetailsHeld, consularDetailsRefused, petitionFormOf } from "./lib/perm/greenCard";
 import { CASE_TYPES, WORK_VISA_CASES_OPEN, WORK_VISA_DATE_FIELDS, WORK_VISA_TEXT_FIELDS, caseTypeOf, pickWorkVisaFields, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
@@ -3451,9 +3452,13 @@ export const listFiltered = query({
 
     // 7. Project each case to CaseCardData using helper function
     const todayISO = easternDay();
-    const caseCardDataList = filteredCases.map((caseDoc) =>
-      projectCaseForCard(caseDoc, todayISO)
-    );
+    // A case with no name and no employer is called what the calendar and timeline call it, told apart by all the
+    // account's cases, not only the filtered ones.
+    const caseCardDataList = filteredCases.map((caseDoc) => {
+      const card = projectCaseForCard(caseDoc, todayISO);
+      const ownTitle = unnamedRowName(caseDoc, read.cases);
+      return ownTitle ? { ...card, ownTitle } : card;
+    });
 
     // 8. Apply fuzzy search filter (on CaseCardData for relevance ranking)
     const searchFilteredCases =
