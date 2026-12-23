@@ -4,6 +4,7 @@ import { cache } from "react";
 
 import type { PostedPair } from "@/lib/postedMoves";
 import type { PostedReading } from "@/lib/postedOffices";
+import type { PostedFormRow } from "@/components/uscis/PostedFormsTable";
 import { parseUscisPosted, type UscisPosted } from "@/lib/uscisPosted";
 import { one, rows } from "./client";
 
@@ -125,4 +126,37 @@ export const getPostedPair = cache(async (form: string): Promise<PostedPair | nu
         : [];
     }),
   };
+});
+
+/**
+ * The last figures USCIS posted at one office, under any code a source wrote for it: every row of its own newest
+ * posting. A center that has stopped posting keeps those figures, always shown with their date. A failed read throws.
+ */
+export const getLastPosted = cache(async (codes: string): Promise<{ published: string; rows: PostedFormRow[] } | null> => {
+  const list = codes.split(",");
+  const marks = list.map(() => "?").join(", ");
+  try {
+    const got = await rows<{ form: string; subtype: string; published: string; posted: number | string | null; posted_text: string | null; label: string | null }>(
+      `SELECT t.form, t.subtype, t.published, t.posted, t.posted_text, l.label
+         FROM uscis_posted_times t
+         LEFT JOIN uscis_posted_labels l ON l.kind = 'subtype' AND l.code = t.subtype AND l.form = t.form
+        WHERE t.office IN (${marks}) AND t.published = (SELECT MAX(published) FROM uscis_posted_times WHERE office IN (${marks}))
+        ORDER BY t.form, t.subtype`,
+      [...list, ...list],
+    );
+    if (got.length === 0) return null;
+    return {
+      published: String(got[0]!.published),
+      rows: got.map((r) => ({
+        form: String(r.form),
+        subtype: String(r.subtype),
+        label: textOf(r.label),
+        posted: r.posted === null ? null : Number(r.posted),
+        postedText: textOf(r.posted_text),
+      })),
+    };
+  } catch (e) {
+    if (/no such table/i.test(String(e))) return null;
+    throw e;
+  }
 });

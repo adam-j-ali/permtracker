@@ -5,6 +5,7 @@ import type { SampleCentersDoc } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatShareOf } from "@/lib/format";
 import type { StepFigure } from "@/lib/reportedSummary";
+import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
 
 const NAMES: Record<string, { name: string; prefix: string }> = {
   NSC: { name: "Nebraska Service Center", prefix: "LIN" },
@@ -20,13 +21,14 @@ export interface CenterSummaries {
  * The I-140 at each service center, from two sources kept apart: what people reported (a row a kind of premium, never
  * one median over two) and our own checks of that center's paper receipt numbers.
  */
-export function ServiceCenters({ reports, checks }: { reports: CenterSummaries | null; checks: SampleCentersDoc | null }) {
-  const codes = Object.keys(NAMES).filter((c) => reports?.centers[c] || checks?.centers[c]?.["I-140"]);
+export function ServiceCenters({ reports, checks, only }: { reports: CenterSummaries | null; checks: SampleCentersDoc | null; only?: string }) {
+  // `only` is one center under the sources' own code ("TSC" for Texas), on that center's page.
+  const codes = (only ? [only] : Object.keys(NAMES)).filter((c) => reports?.centers[c] || checks?.centers[c]?.["I-140"]);
   if (codes.length === 0) return null;
   return (
-    <PageSection id="service-centers" title="By service center">
+    <PageSection id="service-centers" title={only ? "I-140s at this center" : "By service center"}>
       <p className="max-w-3xl text-base leading-relaxed">
-        {keepWhole("USCIS posts no time for either center on its own. These are people's reports and our own receipt checks, each said apart.")}
+        {keepWhole(`USCIS posts no time for ${only ? "this center" : "either center"} on its own. These are people's reports and our own receipt checks, each said apart.`)}
       </p>{" "}
       {codes.map((code) => {
         const place = NAMES[code]!;
@@ -35,11 +37,11 @@ export function ServiceCenters({ reports, checks }: { reports: CenterSummaries |
         const rows = (said?.steps ?? []).filter((s) => s.n > 0);
         return (
           <div key={code} className="mt-8">
-            <h3 className="font-heading text-xl font-bold">{place.name}</h3>{" "}
+            {only ? null : <h3 className="font-heading text-xl font-bold">{place.name}</h3>}{" "}
             {said && rows.length > 0 ? (
               <div className="mt-3">
                   <PlaceSteps
-                    shareHref="/green-card-timelines#share"
+                    shareHref={shareTimelineHref()}
                     place={`center:${code}`}
                     today={reports!.today}
                     caption={`I-140 times people reported at the ${place.name}`}

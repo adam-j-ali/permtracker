@@ -129,6 +129,7 @@ import { softFail } from "@/lib/softRead";
 import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
 import { decisionsReach } from "@/lib/decisionsOverTime";
 import { getFormDecisions, getTwoWeeks } from "@/lib/db/uscisDecisions";
+import { placeHref } from "@/lib/uscisOffices";
 import { getSampleCenters, getSampleMonths, getSamplePremium, getSampleSteps } from "@/lib/db/uscisSample";
 import { ServiceCenters } from "@/components/uscis/ServiceCenters";
 import type { PremiumClocksDoc } from "@/lib/premiumSample";
@@ -510,6 +511,17 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         : postedRows(postedForms.flatMap((f) => postedByCategory(fresh, f)))
     : [];
   const officeLists = byOffice?.lists ?? [];
+  // The pages of the places USCIS's newest posting names for this form; one with no page ("FOD") is left out.
+  const placesHere = [
+    ...new Map(
+      (posted?.newest ?? [])
+        .filter((r) => r.form === page.form)
+        .flatMap((r) => {
+          const href = placeHref(r.office);
+          return href ? [[href, { href, name: r.officeLabel ?? r.office }] as const] : [];
+        }),
+    ).values(),
+  ];
   const postedFirst = page.postedOnly && fresh ? postedLead(page.form, atOffices, fresh.published) : null;
   // The row most people on the I-765 and I-131 pages wait on while an I-485 is pending, answered first.
   const papers = waitPapers(fresh);
@@ -802,6 +814,20 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             {keepWhole(
               `${movedOffices.centers.replace(/^t/, "T")} stopped posting times of their own after the ${formatAsOf(movedOffices.until)} posting. Since ${formatAsOf(movedOffices.since)}, USCIS posts one time, under ${movedOffices.under}.`,
             )}
+          </p>
+        ) : null}{" "}
+        {placesHere.length > 0 ? (
+          <p className="mt-3 max-w-3xl text-base leading-relaxed">
+            Each place&apos;s own page:{" "}
+            {placesHere.map((o, i) => (
+              <span key={o.href}>
+                {i > 0 ? ", " : ""}
+                <Link href={o.href} className="link inline-flex min-h-11 items-center">
+                  {o.name}
+                </Link>
+              </span>
+            ))}
+            .
           </p>
         ) : null}{" "}
         {officeLists.map((l) => (

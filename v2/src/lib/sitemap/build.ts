@@ -48,7 +48,7 @@ import { pickAuditPaths, splitPages, type AuditFamily } from "@/lib/sitemap/audi
 import { MONTH_FORMS } from "@convex/lib/monthAlerts";
 import { RIVALS } from "@/lib/compare/rivals";
 import { FORM_PAGES } from "@/lib/uscisForms";
-import { USCIS_OFFICES } from "@/lib/uscisOffices";
+import { POSTED_PLACES, USCIS_OFFICES } from "@/lib/uscisOffices";
 import { softFail } from "@/lib/softRead";
 import { getConsularIndex, getWorkPosts } from "@/lib/db/consularPosts";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
@@ -371,7 +371,7 @@ export async function pagesEntries(): Promise<Entry[]> {
       lastModified: at("/uscis-decisions/[form]"),
     })),
     // One page per USCIS office, a fixed list (`USCIS_OFFICES`), each dated by the template.
-    "/i485-by-field-office": USCIS_OFFICES.map((o) => ({
+    "/i485-by-field-office": [...USCIS_OFFICES, ...POSTED_PLACES].map((o) => ({
       url: `${base}/i485-by-field-office/${o.slug}`,
       lastModified: at("/i485-by-field-office/[office]"),
     })),
