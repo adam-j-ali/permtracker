@@ -63,3 +63,11 @@ export function dolCaseNumberOnUpdate(before: CaseNumbers, after: CaseNumbers): 
 export function holdsWageRequest(n: { caseNumber?: unknown }): boolean {
   return typeof n.caseNumber === "string" && normaliseFlagCaseNumber(n.caseNumber)?.program === "pwd";
 }
+
+/**
+ * Whether the case holds a PERM case number, DOL's own receipt of the ETA 9089. The DOL case number box can hold a wage
+ * request's number (above) or an office's own reference, and neither one means a PERM was filed.
+ */
+export function holdsPermNumber(n: CaseNumbers): boolean {
+  return [n.eta9089CaseNumber, n.caseNumber].some((v) => typeof v === "string" && normaliseFlagCaseNumber(v)?.program === "perm");
+}

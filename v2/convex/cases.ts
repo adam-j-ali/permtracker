@@ -750,6 +750,7 @@ export function planCaseCreate(args: CaseCreateArgs) {
   const autoStatus = calculateAutoStatus({
     // A step's own number starts the step (statusCalculation.ts)
     caseNumber: args.caseNumber,
+    eta9089CaseNumber: args.eta9089CaseNumber,
     pwdCaseNumber: args.pwdCaseNumber,
     i130ReceiptNumber: args.i130ReceiptNumber,
     i140ReceiptNumber: args.i140ReceiptNumber,
@@ -1370,6 +1371,7 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     householdOf: caseDoc.householdOf,
     // A step's own number starts the step (statusCalculation.ts)
     caseNumber: resolve(args.caseNumber, caseDoc.caseNumber),
+    eta9089CaseNumber: resolve(args.eta9089CaseNumber, caseDoc.eta9089CaseNumber),
     pwdCaseNumber: resolve(args.pwdCaseNumber, caseDoc.pwdCaseNumber),
     i130ReceiptNumber: resolve(args.i130ReceiptNumber, caseDoc.i130ReceiptNumber),
     i140ReceiptNumber: resolve(args.i140ReceiptNumber, caseDoc.i140ReceiptNumber),

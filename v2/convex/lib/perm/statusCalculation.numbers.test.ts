@@ -27,4 +27,18 @@ describe("a step's number places the road there", () => {
   it("still lets a date say more than a number: an approved I-140 is approved", () => {
     expect(calculateAutoStatus({ i140ReceiptNumber: "IOE0000000086", i140FilingDate: "2026-03-01", i140ApprovalDate: "2026-06-01" }).progressStatus).toBe("approved");
   });
+  it("never reads a wage request's number in the DOL case number box as a filed PERM", () => {
+    const n = "P-100-26152-966538";
+    expect(calculateAutoStatus({ caseNumber: n, pwdCaseNumber: n, pwdFilingDate: "2026-06-01" })).toEqual({ caseStatus: "pwd", progressStatus: "filed" });
+    expect(calculateAutoStatus({ caseNumber: n })).toEqual({ caseStatus: "pwd", progressStatus: "filed" });
+    expect(calculateAutoStatus({ caseNumber: n, pwdDeterminationDate: "2026-11-01" }).caseStatus).toBe("recruitment");
+  });
+  it("never reads an H-1B LCA, a USCIS receipt or an office's own reference as a filed PERM", () => {
+    for (const caseNumber of ["I-200-26152-966538", "IOE0000000086", "A-7", "2026-114"]) {
+      expect(calculateAutoStatus({ caseNumber }), caseNumber).toEqual({ caseStatus: "pwd", progressStatus: "working" });
+    }
+  });
+  it("reads a PERM number typed only in the ETA 9089's own box", () => {
+    expect(calculateAutoStatus({ caseNumber: "2026-114", eta9089CaseNumber: "G-100-26212-140019" }).caseStatus).toBe("eta9089");
+  });
 });
