@@ -21,6 +21,7 @@ import { BulletinStation, type BulletinLine } from "@/components/board/BulletinS
 import { StagePicker, type StageCard } from "@/components/board/StagePicker";
 import { DecisionPeriods } from "@/components/pulse/DecisionPeriods";
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { DataTour } from "@/components/tools/DataTour";
 import { loadTourReadings } from "@/components/tools/tourReadings";
 import { QueueTape } from "@/components/tools/QueueTape";
@@ -555,13 +556,18 @@ export default async function TodayPage() {
           </Link>
         </div>
       </section>{" "}
-      <h2 id="pages" className="mt-16 scroll-mt-24 border-t-2 border-border pt-10 font-heading text-2xl font-bold">
-        Every page, step by step
-      </h2>
     </div>{" "}
-    {/* Every data page, group by group from the site map, each band beside a preview drawn from its page's own figures. */}
-    <div className="mt-8">
-      <DataTour readings={readings} />
+    {/* Every data page, group by group from the site map, each band beside a preview drawn from its page's own figures.
+        A phone opens it from its handle; the link above lands on it and opens it. */}
+    <div id="pages" className="mt-16 scroll-mt-24">
+      <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
+        <h2 className="border-t-2 border-border pt-10 font-heading text-2xl font-bold">Every page, step by step</h2>
+      </div>{" "}
+      <PhoneFold phoneOnly anchored className="max-sm:px-4" title={<span className="py-2 text-base font-semibold">All the pages</span>}>
+        <div className="mt-8">
+          <DataTour readings={readings} />
+        </div>
+      </PhoneFold>
     </div>{" "}
     <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 sm:px-6">
       <section aria-label="Alerts and tracking" className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 [&>*]:min-w-0">

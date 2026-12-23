@@ -735,6 +735,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       ) : reportedSteps.length > 0 || sideSteps.length > 0 ? (
         <PageSection
           id="reported"
+          foldOnPhone
           title={`What people reported about their own ${page.form}s`}
         >
           {drawnSteps.length ? <StepFigures steps={drawnSteps} marks={marks} allHref="/green-card-timelines" /> : null}{" "}
@@ -1264,6 +1265,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             </PageSection>
           ) : null}{" "}
           <PageSection
+            foldOnPhone
             id="workload"
             title="What USCIS took in, decided and had waiting"
             lede={`Every ${page.form} line together, each quarter.`}
@@ -1377,6 +1379,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       {month && monthly && monthRows.length > 0 ? (
         <PageSection
           id="monthly"
+          foldOnPhone
           title="Each month, as USCIS reports it to Congress"
           lede={`${page.form === "I-485" ? "Employment-based I-485s" : `Every ${page.form}`}: what came in, what USCIS decided and what was still waiting at each month's end, from the monthly report USCIS files with Congress.`}
         >
@@ -1507,6 +1510,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       {factsheet.length > 0 && history ? (
         <PageSection
           id="history"
+          foldOnPhone
           title="Medians from FY2016"
           lede="The only longer history USCIS has published for its medians, one figure a fiscal year."
         >

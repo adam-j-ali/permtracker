@@ -27,6 +27,7 @@ import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
 import Link from "next/link";
 import { CaretRightIcon } from "@phosphor-icons/react/ssr";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { FinePrint } from "@/components/data/FinePrint";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -347,6 +348,7 @@ export default async function PermRfiAuditPage() {
         {stageStats || rfiClock ? (
           <Section
             id="step-by-step"
+            foldOnPhone
             title="What happens next, step by step"
             lede={
               <>
@@ -433,6 +435,7 @@ export default async function PermRfiAuditPage() {
         {occupations ? (
           <Section
             id="occupations"
+            foldOnPhone
             title="Which jobs are carrying the open RFIs"
             lede={
               <>
@@ -466,6 +469,7 @@ export default async function PermRfiAuditPage() {
         {/* 7. GLOSSARY ---------------------------------------------------- */}
         <Section
           id="glossary"
+          foldOnPhone
           title="What each status means"
           lede={
             <>
@@ -501,7 +505,7 @@ export default async function PermRfiAuditPage() {
         </Section>
 
         {/* 8. THE REFUSALS ------------------------------------------------ */}
-        <Section id="limits" title="What this page won&rsquo;t tell you">
+        <Section id="limits" foldOnPhone title="What this page won&rsquo;t tell you">
           <Limits funnelTracked={funnel?.totalTracked ?? null} auditQueue={auditQueue} auditAsOf={dol?.permAsOf ?? null} />
         </Section>
 
@@ -575,6 +579,7 @@ function Section({
   lede,
   more,
   children,
+  foldOnPhone = false,
 }: {
   id: string;
   title: string;
@@ -582,12 +587,12 @@ function Section({
   /** The reasoning behind the lede, folded under it. */
   more?: React.ReactNode;
   children: React.ReactNode;
+  /** On a phone the heading opens the part, shut until then. */
+  foldOnPhone?: boolean;
 }) {
-  return (
-    <section id={id} className="mt-14 scroll-mt-32 sm:mt-20">
-      <h2 className="font-heading text-2xl font-bold leading-tight sm:text-3xl">
-        {title}
-      </h2>{" "}
+  const heading = <h2 className="font-heading text-2xl font-bold leading-tight sm:text-3xl">{title}</h2>;
+  const body = (
+    <>
       {lede ? (
         <p className="mt-3 max-w-3xl text-base leading-relaxed text-muted-foreground">
           {lede}
@@ -599,6 +604,20 @@ function Section({
         </FinePrint>
       ) : null}
       <div className="mt-6">{children}</div>
+    </>
+  );
+  return (
+    <section id={id} className="mt-14 scroll-mt-32 sm:mt-20">
+      {foldOnPhone ? (
+        <PhoneFold anchored title={heading}>
+          {body}
+        </PhoneFold>
+      ) : (
+        <>
+          {heading}{" "}
+          {body}
+        </>
+      )}
     </section>
   );
 }
