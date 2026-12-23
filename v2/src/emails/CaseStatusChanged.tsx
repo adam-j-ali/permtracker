@@ -221,6 +221,20 @@ export function CaseStatusChanged({
 
       <StatusRail fromStatus={fromStatus} toStatus={toStatus} tone={tone} />
 
+      {meaning ? (
+        <Text className="em-text-body" style={styles.body}>
+          {meaning}
+        </Text>
+      ) : next ? null : (
+        // With "What comes next" below, the reader has the step that follows;
+        // saying we won't guess at the status right above it read as a contradiction.
+        <Text className="em-text-body" style={styles.body}>
+          We don&rsquo;t have DOL&rsquo;s meaning for this status yet,
+          so ask your attorney or employer what it means for you. The counts below
+          are what we can say.
+        </Text>
+      )}
+
       {termNotes([
         fromStatus,
         toStatus,
@@ -232,20 +246,6 @@ export function CaseStatusChanged({
           {note}
         </Text>
       ))}
-
-      {meaning ? (
-        <Text className="em-text-body" style={styles.body}>
-          {meaning}
-        </Text>
-      ) : next ? null : (
-        // With "What comes next" below, the reader has the step that follows;
-        // saying we won't guess at the status right above it read as a contradiction.
-        <Text className="em-text-body" style={styles.body}>
-          We don&rsquo;t have DOL&rsquo;s or USCIS&rsquo;s meaning for this status yet,
-          so ask your attorney or employer what it means for you. The counts below
-          are what we can say.
-        </Text>
-      )}
 
       <Text className="em-text-secondary" style={styles.caveat}>
         {observedAt
