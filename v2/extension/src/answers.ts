@@ -331,6 +331,8 @@ export interface BulletinData {
   finalAction: string | null;
   datesForFiling: string | null;
   previous: { month: string; finalAction: string | null; datesForFiling: string | null } | null;
+  /** The site's sentence on which chart USCIS accepts for the line; absent from an older answer. */
+  uscisChart?: string;
 }
 
 export function parseBulletin(d: unknown): BulletinData | null {
@@ -346,6 +348,7 @@ export function parseBulletin(d: unknown): BulletinData | null {
     finalAction: strOrNull(d.finalAction),
     datesForFiling: strOrNull(d.datesForFiling),
     previous: prev,
+    ...(isStr(d.uscisChart) ? { uscisChart: d.uscisChart } : {}),
   };
 }
 
@@ -390,7 +393,7 @@ export function bulletinView(b: BulletinData, meta: Meta): View {
       { label: "Dates for filing", value: cell(b.datesForFiling), ...(df ? { note: df } : {}) },
     ],
     notice: {
-      text: "A priority date before the final action date can be approved; before the date for filing, the I-485 can usually be filed. USCIS says each month which chart it accepts.",
+      text: `A priority date before the final action date can be approved; before the date for filing, the I-485 can usually be filed. ${b.uscisChart ?? "USCIS says each month which chart it accepts."}`,
       tone: "plain",
     },
     links: [{ href: meta.url, text: `See the ${b.name} line's history` }],
