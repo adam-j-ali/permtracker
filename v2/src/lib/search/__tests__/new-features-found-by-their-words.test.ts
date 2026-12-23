@@ -27,6 +27,8 @@ describe("features are found by the words people use for them", () => {
     ["myuscis extension", "/extension"],
     ["read my uscis account", "/extension"],
     ["immigration judge asylum grant rate", "/immigration-judges"],
+    ["bia appeal how long", "/immigration-appeals"],
+    ["board of immigration appeals", "/immigration-appeals"],
   ])("“%s” finds %s", (typed, href) => {
     expect(found(typed)).toContain(href);
   });

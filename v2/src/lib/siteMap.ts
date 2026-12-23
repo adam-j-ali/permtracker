@@ -107,6 +107,7 @@ export type DataSection =
   | "border-encounters"
   | "court-decisions"
   | "immigration-judges"
+  | "immigration-appeals"
   | "asylum-clock"
   | "green-card-renewal"
   | "pwd-validity"
@@ -320,6 +321,8 @@ export const SECTIONS: DataNavSection[] = [
   // EOIR's decisions counted any way, the master search opened on the courts (Dec 14 2026).
   s("court-decisions", "Asylum, TPS and DACA", "Immigration court decisions", "/immigration-courts/explore"),
   s("immigration-judges", "Asylum, TPS and DACA", "Immigration judges", "/immigration-judges"),
+  // The Board that reviews the judges' decisions (Dec 23 2026).
+  s("immigration-appeals", "Asylum, TPS and DACA", "BIA appeals", "/immigration-appeals"),
   // ICE's detention statistics beside the courts (Dec 21 2026): people held each month and each facility.
   s("ice-detention", "Asylum, TPS and DACA", "ICE detention", "/ice-detention"),
   s("border-encounters", "Asylum, TPS and DACA", "Border encounters", "/border-encounters"),

@@ -21,6 +21,7 @@ import { ListPages } from "@/components/ui/list-pages";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
+import { APPEALS_PATH } from "@/lib/eoirAppeals";
 import { COURTS_PATH, courtHref, fiscalYears, OUTCOMES, outcomeRows, shownCourts } from "@/lib/eoirCourts";
 import { JUDGES_PATH } from "@/lib/eoirJudges";
 import { ICE_DETENTION_PATH } from "@/lib/iceDetention";
@@ -271,6 +272,10 @@ export default async function ImmigrationCourtsPage() {
           To check your own case with EOIR, read{" "}
           <Link href="/guides/check-an-immigration-court-case" className="link">
             how to check an immigration court case
+          </Link>
+          . Appeals of a judge&apos;s decision are on{" "}
+          <Link href={APPEALS_PATH} className="link">
+            the BIA appeals page
           </Link>
           . How many people ICE holds in detention, month by month and facility by
           facility, is on{" "}

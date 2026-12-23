@@ -33,6 +33,7 @@ import { judgeHref, judgesAt, shownJudges } from "@/lib/eoirJudges";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getEoirHearingLinks } from "@/lib/db/eoirHearingLinks";
 import { courtNames } from "@/lib/db/eoirDecisions";
+import { APPEALS_PATH } from "@/lib/eoirAppeals";
 import { COURTS_PATH, COURT_NAMED, courtAddress, courtHeading as heading, courtHref, fiscalYears, OUTCOMES, outcomeRows, shownCourts, type ShownCourt } from "@/lib/eoirCourts";
 import { firstThatFits } from "@/lib/describe";
 import { hearingCourtsFor } from "@/lib/eoirHearingLinks";
@@ -305,6 +306,12 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
               </Link>
             </li>
           ))}{" "}
+          <li>
+            {" "}
+            <Link href={APPEALS_PATH} className="link inline-flex min-h-11 items-center">
+              How long an appeal of a judge&apos;s decision takes
+            </Link>
+          </li>{" "}
           <li>
             {" "}
             <Link href={COURTS_PATH} className="link inline-flex min-h-11 items-center gap-2 font-semibold">

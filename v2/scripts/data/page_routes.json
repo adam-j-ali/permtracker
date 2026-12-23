@@ -215,6 +215,10 @@
       "day": "2026-12-08",
       "reason": "How does my immigration judge decide cases? Every immigration judge who decided removal cases this fiscal year, how many each decided and how the decisions ended, from EOIR's case file, with a finder by name or court."
     },
+    "/immigration-appeals": {
+      "day": "2026-12-23",
+      "reason": "How long does a BIA appeal take? The share of appeals to the Board of Immigration Appeals decided within 90 days, 180 days and a year, detained or not and by who filed, how many of each quarter's appeals are decided so far, how many wait and how they end, with bond appeals, motions and denied family visa petitions, from EOIR's case file. The court and judge pages count judges' decisions only."
+    },
     "/immigration-judges/[judge]": {
       "day": "2026-12-08",
       "reason": "One immigration judge's decisions: how many this fiscal year and their rank, how they ended beside every court's, removal orders in absentia, the court where the judge decided most, and each year's count."
