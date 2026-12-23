@@ -22,6 +22,7 @@ import {
 } from "@/lib/stageMoves";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { statusAnchor } from "@/lib/statusDictionary";
 
 /**
  * What happens next at each step, from our own sweep of every PERM case: the
@@ -298,7 +299,7 @@ export function StageMoves({
         {rows.map((s) => (
           <Fragment key={s.status}>
             {" "}
-            <li className="p-4 sm:p-5">
+            <li id={`step-${statusAnchor(s.status)}`} className="scroll-mt-32 p-4 sm:p-5">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <h3 className="font-heading text-lg font-bold">{keepWhole(s.title)}</h3>{" "}
                 <p className="text-sm text-muted-foreground">

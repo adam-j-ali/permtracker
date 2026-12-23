@@ -247,7 +247,7 @@ export default async function PermRecruitmentPage() {
 
           <section className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-2 [&>*]:min-w-0" aria-label="Steps and notice">
             <div>
-              <h2 className="font-heading text-2xl font-bold">Additional steps</h2>{" "}
+              <h2 id="additional-steps" className="scroll-mt-32 font-heading text-2xl font-bold">Additional steps</h2>{" "}
               <p className="mt-2 text-base text-muted-foreground">
                 A professional job needs three of these beyond the job order and the ads. Share of cases using each.
               </p>
@@ -261,7 +261,7 @@ export default async function PermRecruitmentPage() {
               />
             </div>{" "}
             <div>
-              <h2 className="font-heading text-2xl font-bold">Notice of filing</h2>{" "}
+              <h2 id="notice-of-filing" className="scroll-mt-32 font-heading text-2xl font-bold">Notice of filing</h2>{" "}
               <p className="mt-2 text-base text-muted-foreground">How the notice reached the workers. A case can use several.</p>
               <BarRows
                 className="mt-4"
