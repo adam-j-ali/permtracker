@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SCRUB_MAX_BYTES, caseBody, keyPaths, scrubAccount } from "../scrub";
+import { SCRUB_MAX_BYTES, caseBody, keyPaths, onlyAllowed, scrubAccount } from "../scrub";
 
 // Made-up account data: every person, number and place is invented; the receipt is the site's own example.
 const ACCOUNT = {
@@ -213,5 +213,21 @@ describe("a case's notices and documents (the documents answer, wrapped in its r
     const info = { data: { receipt_details: { receipt_number: "IOE0000000001", form: "I-485", location: "NBC", subtype: "147-C3", receipt_date: "Wed, 15 Jan 2025 00:00:00 GMT" } } };
     expect(caseBody(info)).toEqual({ data: { receipt_details: { receipt_number: "IOE0000000001", form: "I-485", location: "NBC", receipt_date: "Wed, 15 Jan 2025 00:00:00 GMT" } } });
     expect(scrubAccount({ receipt_number: "IOE0000000001", location: "123 Main Street Springfield" })).toEqual({ receipt_number: "IOE0000000001" });
+  });
+});
+
+describe("onlyAllowed", () => {
+  it("passes everything the scrub hands on, whatever the browser read, and nothing it would drop", () => {
+    const answers = [
+      { data: [{ receiptNumber: "IOE0000000000", formType: "I-485", status: "Case Was Received", updatedAtTimestamp: "2026-12-08T20:12:00.000Z", applicantName: "EXAMPLE, JANE", closed: false, events: [] }] },
+      { receiptNumber: "IOE0000000000", documents: { data: [{ type: " Appointment Scheduled ", fileName: "x.pdf", createDate: "2026-06-04T02:09:53.542+0000", sourceType: "USCIS Generated" }] } },
+      { receiptNumber: "IOE0000000000", processingTimes: { overall_days_remaining: 90, milestone_days_remaining: -0.5, display_text: " Interview scheduled " } },
+      { data: Array.from({ length: 250 }, () => ({ receiptNumber: "IOE0000000000", jurisdictionDescription: "NATIONAL BENEFITS CENTER" })) },
+    ];
+    for (const a of answers) {
+      expect(onlyAllowed(a)).toBe(false);
+      // As it travels: written and read back once.
+      expect(onlyAllowed(JSON.parse(JSON.stringify(caseBody(a))))).toBe(true);
+    }
   });
 });
