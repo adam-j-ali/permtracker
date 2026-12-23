@@ -323,6 +323,14 @@ export interface CaseData {
   h4_card_end_date?: string | null;
   h4_renewal_filing_date?: string | null;
   h4_basis?: string | null;
+  k1_filing_date?: string | null;
+  k1_approval_date?: string | null;
+  k1_denial_date?: string | null;
+  k1_nvc_received_date?: string | null;
+  k1_interview_date?: string | null;
+  k1_visa_issued_date?: string | null;
+  k1_entry_date?: string | null;
+  k1_marriage_date?: string | null;
   conditional_card_end_date?: string | null;
   country_of_birth?: string | null;
   chargeability_country?: string | null;

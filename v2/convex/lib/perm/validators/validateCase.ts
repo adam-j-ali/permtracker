@@ -41,6 +41,7 @@ function validateRFEs(caseData: ValidationCaseData): ValidationResult {
         // An H-1B's or an H-2's petition (workVisa.ts), by the form's own field names.
         i129_filing_date: caseData.work_visa?.h1bFilingDate || caseData.work_visa?.h2PetitionFilingDate || null,
         i130_filing_date: caseData.i130_filing_date || null,
+        i129f_filing_date: caseData.k1_filing_date || null,
         rfe_received_date: caseData[`${prefix}rfe_received_date`] || null,
         rfe_due_date: caseData[`${prefix}rfe_due_date`] || null,
         rfe_submitted_date: caseData[`${prefix}rfe_submitted_date`] || null,

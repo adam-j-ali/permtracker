@@ -19,7 +19,7 @@ import { FaqList } from "@/components/tools/FaqList";
 import { FinderDock, FinderDockPanel } from "@/components/tools/FinderDock";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { SiteImage } from "@/components/ui/site-image";
-import { alternativeAnswer, alternativeFaq, alternativeTitle, oursAlone, pairRows } from "@/lib/compare/alternative";
+import { alternativeAnswer, alternativeDescription, alternativeFaq, alternativeTitle, oursAlone, pairRows } from "@/lib/compare/alternative";
 import { APPS_NAME, APPS_PATH, COMPARE_NAME, coversDol, nearest } from "@/lib/compare/categories";
 import { HOME_SHOTS } from "@/lib/compare/homeShots";
 import { STORES_READ, storesOf } from "@/lib/compare/phones";
@@ -58,7 +58,7 @@ export async function generateMetadata({ params }: { params: Promise<{ tracker: 
   const t = find((await params).tracker);
   if (!t) notFound();
   const title = alternativeTitle(t);
-  const description = `${alternativeAnswer(t).split(". ")[0]}. What ${t.name} costs, what it does that PERM Tracker doesn't, and what PERM Tracker does free, each mark sourced.`;
+  const description = alternativeDescription(t);
   const url = `/compare/${t.slug}`;
   return withSocialCard({ title: { absolute: title }, description, alternates: { canonical: url }, openGraph: { ...openGraphBase, title, description, url } }, "compare");
 }

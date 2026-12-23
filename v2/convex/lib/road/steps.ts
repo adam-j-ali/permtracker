@@ -145,6 +145,26 @@ export const H4_ROAD = [
 export type H4StepId = (typeof H4_ROAD)[number]["id"];
 
 /**
+ * A K-1 fiancé(e)'s road: the I-129F filed by the citizen (its receipt and day), USCIS's decision, the National Visa
+ * Center, the interview and the visa, the entry, the wedding within 90 days of it (convex/lib/k1Road.ts), then the
+ * I-485 and the card. A K-2 child walks K2_STEPS of it. One list, in order, read by the same two places.
+ */
+export const K1_ROAD = [
+  { id: "k1Filed", name: "I-129F petition" },
+  { id: "k1Decision", name: "I-129F decision" },
+  { id: "k1Nvc", name: "National Visa Center" },
+  { id: "k1Visa", name: "Interview and visa" },
+  { id: "k1Entry", name: "Entry to the US" },
+  { id: "k1Wedding", name: "Wedding" },
+  { id: "k1GreenCard", name: "Green card (I-485)" },
+] as const;
+
+export type K1StepId = (typeof K1_ROAD)[number]["id"];
+
+/** A K-2 child's own steps: the petition and the wedding are the parent's (convex/lib/derivative.ts). */
+export const K2_STEPS: ReadonlySet<K1StepId> = new Set<K1StepId>(["k1Visa", "k1Entry", "k1GreenCard"]);
+
+/**
  * Removing the conditions on a two-year green card (Form I-751), the family road's next step after a marriage-based
  * card: the I-751 filed (its receipt and day) in the 90 days before the card ends, the biometrics appointment, the
  * interview (USCIS waives many, 8 CFR 216.4(b)(1)), then USCIS's decision (convex/lib/i751Road.ts). One list, in

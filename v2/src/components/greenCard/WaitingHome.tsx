@@ -10,7 +10,7 @@ import { SeasonalCard } from "./SeasonalCard";
 import { caseRoadView, greenCardRoadTitle, ownRoadShortName, roadNameOf } from "@/lib/caseRoadView";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { JourneyMap, type JourneyLane } from "./JourneyMap";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
 import { ArrowRightIcon, CheckIcon } from "@phosphor-icons/react";
@@ -51,6 +51,8 @@ export function WaitingHome(): ReactNode {
   const withVisa = useVisaCurrent(cases?.filter((c) => c.isSample !== true));
   const today = readerToday();
   const cards = useCaseCards(cases ?? NO_CASES, today);
+  // The "Today" card is drawn by the green card home, which holds its figures, into the top of this page.
+  const [todaySlot, setTodaySlot] = useState<HTMLDivElement | null>(null);
   if (cases === undefined) return null;
   const follows = (mine?.followed?.length ?? 0) > 0;
   const rows = cases.map((c) => withVisa(c)) as unknown as (CaseRow & { _creationTime: number })[];
@@ -103,11 +105,12 @@ export function WaitingHome(): ReactNode {
           <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">{WAITING_HOME_NAME}</h1>{" "}
           {lanes.length === 0 ? <p className="mt-2 max-w-2xl text-base text-muted-foreground">Add a case number and your road fills in.</p> : null}
         </header>{" "}
+        <div ref={setTodaySlot} className="empty:hidden" />{" "}
         <RoadAsk cases={rows as never} />{" "}
         <JourneyMap lanes={lanes} today={today} />{" "}
         <ShareMyCasesButton cards={cards} today={today} />
       </div>{" "}
-      {greenCardRoad || follows ? <YourGreenCardHome headingAs="h2" mapAbove /> : null}{" "}
+      {greenCardRoad || follows ? <YourGreenCardHome headingAs="h2" mapAbove todaySlot={todaySlot} /> : null}{" "}
       {opt ? <OptCard c={opt} visa={visa} /> : null}{" "}
       {visa ? <H1bCard c={visa} titled compact /> : null}{" "}
       {seasonal.map((c) => (

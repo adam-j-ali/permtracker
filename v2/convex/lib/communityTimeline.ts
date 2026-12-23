@@ -262,7 +262,7 @@ export const MAX_PAPERS = new Set(PAPER_KINDS.map((k) => paperSlot(k.id))).size;
  * (policy-covers-switches.test.ts holds this to that text). While off, the form doesn't ask, the HTTP layer drops them,
  * every save refuses them, and no read hands one back.
  */
-export const PAPERS_OPEN = false as boolean;
+export const PAPERS_OPEN = true as boolean;
 
 /** What a person did to move a case along, each with its day. */
 export const CONTACT_KINDS = [

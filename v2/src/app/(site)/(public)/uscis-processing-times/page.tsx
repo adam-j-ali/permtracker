@@ -470,7 +470,7 @@ export default async function UscisProcessingTimesPage() {
             <section id="history" className="mt-12 scroll-mt-24">
               <FigurePlate
                 title="Median months, FY2016 to FY2024"
-                subject="The only history USCIS publishes for medians"
+                subject="USCIS's historical factsheet, then its quarterly reports"
                 caption={
                   <>
                     <KeepWhole>
@@ -479,7 +479,12 @@ export default async function UscisProcessingTimesPage() {
                     </KeepWhole>{keepWhole(historical.note)}
                   </>
                 }
-                source={<>USCIS historical processing times factsheet, data as of {formatAsOf(historical.asOf)}.</>}
+                source={
+                  <>
+                    The chart: USCIS historical processing times factsheet, data as of {formatAsOf(historical.asOf)}.
+                    {i140History.length > 0 || i485ebHistory.length > 0 ? " The quarters since: USCIS's quarterly report on all forms." : null}
+                  </>
+                }
               >
                 <MedianHistoryChart years={historical.years} series={factsheetSeries} />
                 <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
@@ -497,7 +502,7 @@ export default async function UscisProcessingTimesPage() {
                   <div className="mt-6 border-t border-border/60 pt-4">
                     <p className="text-sm font-bold text-muted-foreground">Since the factsheet, by quarter</p>{" "}
                     <ScrollBox label="Medians by quarter since the factsheet" className="mt-2">
-                      <table className="min-w-[420px] text-sm">
+                      <table className="w-full max-w-lg text-sm">
                         <thead>
                           <tr className="border-b-2 border-border text-left">
                             <th className="py-1.5 pr-4 font-bold">Quarter{" "}</th>
@@ -512,9 +517,9 @@ export default async function UscisProcessingTimesPage() {
                             const b = i485ebHistory.find((p) => p.fy === fy && p.quarter === qn);
                             return (
                               <tr key={k} className="border-b border-border/60">
-                                <td className="py-1.5 pr-4">{quarterLabel(fy, qn)}{" "}</td>
-                                <td className="py-1.5 pr-4 text-right font-mono tabular-nums">{a ? `${monthsLabel(a.medianMonths)} mo` : "n/a"}{" "}</td>
-                                <td className="py-1.5 text-right font-mono tabular-nums">{b ? `${monthsLabel(b.medianMonths)} mo` : "n/a"}{" "}</td>
+                                <td className="py-1.5 pr-3">{quarterLabel(fy, qn)}{" "}</td>
+                                <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono tabular-nums">{a ? `${monthsLabel(a.medianMonths)} mo` : "n/a"}{" "}</td>
+                                <td className="whitespace-nowrap py-1.5 text-right font-mono tabular-nums">{b ? `${monthsLabel(b.medianMonths)} mo` : "n/a"}{" "}</td>
                               </tr>
                             );
                           })}

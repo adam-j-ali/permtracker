@@ -55,15 +55,16 @@ export function storedRfeEntries(entries: unknown): StoredRfeEntry[] {
 
 /**
  * The forms whose requests the road's steps record. An H-1B's or H-2's I-129 is entered in the case form, beside its
- * petition, and so is an I-129F's, beside the I-130. An entry that names no form is the I-140's (rfeFormOf), so the petition's step reads and edits it too.
+ * petition; an I-129F's is on a K-1 case's own step. An entry that names no form is the I-140's (rfeFormOf), so the petition's step reads and edits it too.
  */
-export type StepRfeForm = Exclude<RfeEntryForm, "I-129" | "I-129F">;
+export type StepRfeForm = Exclude<RfeEntryForm, "I-129">;
 
 /** The fields that say each form is filed and not decided yet: a request can be added only then. */
 const STANDING: Record<StepRfeForm, { filed: readonly string[]; decided: readonly string[] }> = {
   "I-140": { filed: ["i140FilingDate", "i140ReceiptNumber"], decided: ["i140ApprovalDate", "i140DenialDate"] },
   "I-130": { filed: ["i130FilingDate", "i130ReceiptNumber"], decided: ["i130ApprovalDate", "i130DenialDate"] },
   "I-485": { filed: ["i485FilingDate", "i485ReceiptNumber"], decided: ["i485ApprovalDate", "i485DenialDate"] },
+  "I-129F": { filed: ["k1FilingDate", "k1ReceiptNumber"], decided: ["k1ApprovalDate", "k1DenialDate", "k1NvcReceivedDate", "k1InterviewDate", "k1VisaIssuedDate", "k1EntryDate"] },
   // An OPT or an H-4 case's own I-765 is the same form under its own fields (convex/lib/perm/rfeForms.ts).
   "I-765": {
     filed: ["eadFilingDate", "eadReceiptNumber", "optFilingDate", "optReceiptNumber", "h4FilingDate", "h4ReceiptNumber"],
@@ -88,6 +89,7 @@ const FILING_WORDS: Record<StepRfeForm, string> = {
   // An EB-4's or an EB-5's petition is another form in the same fields, so it's named by what it is.
   "I-140": "petition",
   "I-130": "I-130",
+  "I-129F": "I-129F",
   "I-485": "I-485",
   "I-765": "work permit application (I-765)",
   "I-131": "travel document application (I-131)",

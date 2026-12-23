@@ -1,6 +1,6 @@
 /**
- * The other kinds of case on the managing side: a client's asylum, TPS, DACA, naturalization, O-1, OPT, I-751 or H-4
- * work permit case, beside the green card, H-1B and H-2 kinds a firm keeps now.
+ * The other kinds of case on the managing side: a client's asylum, TPS, DACA, naturalization, O-1, OPT, I-751, H-4
+ * work permit or K-1 case, beside the green card, H-1B and H-2 kinds a firm keeps now.
  *
  * Closed until the Privacy Policy names them there. Its lines for these kinds speak of the person's own case; none
  * covers a firm keeping a client's. The switch is the Convex env var FIRM_ROADS_OPEN, set with

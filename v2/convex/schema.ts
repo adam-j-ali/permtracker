@@ -827,6 +827,18 @@ export default defineSchema({
     h4CardReceivedDate: v.optional(v.string()),
     h4CardEndDate: v.optional(v.string()),
     h4RenewalFilingDate: v.optional(v.string()),
+    // A K-1 fiancé(e)'s case (convex/lib/perm/greenCard.ts K1_TEXT_FIELDS): the I-129F's receipt and days, the National
+    // Visa Center, the interview, the visa, the entry and the wedding, which has to be within 90 days of it
+    // (convex/lib/k1Road.ts). Kept only while K1_ROAD is on and the Privacy Policy names them (convex/lib/roadSwitches.ts).
+    k1ReceiptNumber: v.optional(v.string()),
+    k1FilingDate: v.optional(v.string()),
+    k1ApprovalDate: v.optional(v.string()),
+    k1DenialDate: v.optional(v.string()),
+    k1NvcReceivedDate: v.optional(v.string()),
+    k1InterviewDate: v.optional(v.string()),
+    k1VisaIssuedDate: v.optional(v.string()),
+    k1EntryDate: v.optional(v.string()),
+    k1MarriageDate: v.optional(v.string()),
     conditionalCardEndDate: v.optional(v.string()),
     // The USCIS field office handling the I-485 (its code), and NVC's case number (CASE_DETAIL_TEXT_FIELDS).
     i485FieldOffice: v.optional(v.string()),

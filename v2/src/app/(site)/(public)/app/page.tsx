@@ -131,6 +131,13 @@ export default function AppPage() {
             email alerts
           </Link>{" "}
           for any case.
+        </p>{" "}
+        <p className="mt-2 max-w-prose text-base leading-relaxed text-soft">
+          Looking at other apps first? See the{" "}
+          <Link href="/compare/uscis-apps" className="link font-bold">
+            USCIS case tracker apps compared
+          </Link>
+          .
         </p>
       </section>
     </div>
