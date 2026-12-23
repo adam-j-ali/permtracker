@@ -28,7 +28,7 @@ import { isValidISODate } from "./dateTypes";
 import { easternDay } from "./time";
 import { loggers } from "./logging";
 import { SITE_URL } from "./links";
-import { caseTitle } from "./caseLabel";
+import { caseTitle, shownWorker } from "./caseLabel";
 import { hearingTitle } from "./courtHearings";
 
 const log = loggers.calendar;
@@ -186,7 +186,7 @@ export function formatEventDescription(input: CalendarEventInput): string {
 
   // Case details
   if (input.employerName.trim()) lines.push(`Employer: ${input.employerName}`);
-  if (input.beneficiaryIdentifier.trim()) lines.push(`Beneficiary: ${input.beneficiaryIdentifier}`);
+  if (input.beneficiaryIdentifier.trim()) lines.push(`Beneficiary: ${shownWorker(input.beneficiaryIdentifier)}`);
 
   if (input.caseNumber) {
     lines.push(`Case number: ${input.caseNumber}`);

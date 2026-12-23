@@ -21,6 +21,7 @@
  * and the wage went in as cents. Each is fixed below, with a test.
  */
 
+import { shownWorker } from "@convex/lib/caseLabel";
 import { BULK_CHANGE_BATCH, BULK_DELETE_BATCH, inBatches } from '@/lib/cases/bulkBatches';
 import { createHash } from 'node:crypto';
 import {
@@ -125,7 +126,7 @@ export function stageWords(caseStatus: string, progressStatus: string, petitionF
 
 /** "Acme for J.D. (Engineer)", each part only when the case has it; a case with no employer is "A case". */
 export function caseLabel(c: { employerName?: string; beneficiaryIdentifier?: string; positionTitle?: string }): string {
-  const who = c.beneficiaryIdentifier ? ` for ${c.beneficiaryIdentifier}` : '';
+  const who = c.beneficiaryIdentifier ? ` for ${shownWorker(c.beneficiaryIdentifier)}` : '';
   const job = c.positionTitle?.trim() ? ` (${c.positionTitle})` : '';
   return `${c.employerName?.trim() || 'A case'}${who}${job}`;
 }
@@ -911,7 +912,7 @@ export async function prepareCreateCase(params: CreateCaseInput, token: string):
     );
     const first = dup.duplicates[0];
     if (first) {
-      warning = `There's already a case for ${first.employerName}${first.beneficiaryIdentifier ? ` and ${first.beneficiaryIdentifier}` : ''}${first.existingPositionTitle ? ` (${first.existingPositionTitle})` : ''}. Creating this makes a second one.`;
+      warning = `There's already a case for ${first.employerName}${first.beneficiaryIdentifier ? ` and ${shownWorker(first.beneficiaryIdentifier)}` : ''}${first.existingPositionTitle ? ` (${first.existingPositionTitle})` : ''}. Creating this makes a second one.`;
     }
   } catch {
     // The duplicate check is advice; the create itself doesn't depend on it.
@@ -1092,7 +1093,7 @@ async function resolveBulk(
 }
 
 function namesPreview(cases: MinimalCase[]): string[] {
-  const shown = cases.slice(0, 8).map((c) => `${c.employerName.trim() || 'A case'}${c.beneficiaryIdentifier ? ` for ${c.beneficiaryIdentifier}` : ''}`);
+  const shown = cases.slice(0, 8).map((c) => `${c.employerName.trim() || 'A case'}${c.beneficiaryIdentifier ? ` for ${shownWorker(c.beneficiaryIdentifier)}` : ''}`);
   if (cases.length > shown.length) shown.push(`and ${cases.length - shown.length} more`);
   return shown;
 }

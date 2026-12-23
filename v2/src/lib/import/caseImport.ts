@@ -16,6 +16,7 @@
  * - Track cases needing user attention
  */
 
+import { WORKER_PLACEHOLDER } from "@convex/lib/caseLabel";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
 import { I140_CATEGORIES, isCaseBasis, isFamilyCategory, isGreenCardPath, PERSONAL_ONLY_DATE_FIELDS } from "@convex/lib/perm/greenCard";
 import { CASE_TYPE_LABELS, isCaseType, WORK_VISA_DATE_FIELDS } from "@convex/lib/perm/workVisa";
@@ -629,7 +630,7 @@ function convertV1RFEList(rfeList: unknown): V2RFEEntry[] {
 // PLACEHOLDER FOR MISSING BENEFICIARY
 // ============================================================================
 
-export const BENEFICIARY_PLACEHOLDER = "[NEEDS ENTRY]";
+export const BENEFICIARY_PLACEHOLDER = WORKER_PLACEHOLDER;
 
 // ============================================================================
 // VALIDATION CONSTANTS

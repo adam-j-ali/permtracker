@@ -11,7 +11,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { getCurrentUserId } from "./lib/auth";
-import { caseOneLine, givenNameOf, whoseCaseTitle, yourCaseOfKind } from "./lib/caseLabel";
+import { caseOneLine, givenNameOf, whoseCaseTitle, yourCaseOfKind, shownWorker } from "./lib/caseLabel";
 import { CASE_RECEIPT_FIELDS, receiptFormOn } from "./lib/caseReceipts";
 import { readWithMainFacts } from "./lib/derivativeRead";
 import { caseBasisOf, PERSONAL_ONLY_BASES, petitionFormOf } from "./lib/perm/greenCard";
@@ -93,7 +93,7 @@ export function householdSummary(c: Doc<"cases">, role: HouseholdRole | null) {
   return {
     caseId: c._id,
     // The name its owner gave it comes first, as everywhere the app names a case (lib/caseLabel.ts).
-    name: givenNameOf(c).roadName || (c.ownVisa === true ? "Your H-1B" : "") || c.beneficiaryIdentifier || c.employerName || "A case",
+    name: givenNameOf(c).roadName || (c.ownVisa === true ? "Your H-1B" : "") || shownWorker(c.beneficiaryIdentifier) || c.employerName || "A case",
     ...givenNameOf(c),
     employerName: c.employerName ?? "",
     caseStatus: String(c.caseStatus),
@@ -144,7 +144,7 @@ export const forCase = query({
       if (caseTypeOf(main) === "h1b" && (o.ownRoad || o.ownVisa || o.ownCase)) continue;
       // A person's own road takes the app's one name for it ("Your green card through family"); a managed case keeps the
       // person and employer it's filed for.
-      candidates.push({ caseId: o._id, name: whoseCaseTitle(o) ?? (o.beneficiaryIdentifier || o.employerName || kindOf(o)) });
+      candidates.push({ caseId: o._id, name: whoseCaseTitle(o) ?? (shownWorker(o.beneficiaryIdentifier) || o.employerName || kindOf(o)) });
       if (candidates.length >= 50) break;
     }
     return {

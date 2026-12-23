@@ -13,7 +13,7 @@ import { Text, Section } from "react-email";
 import { EmailLayout, EmailButton, EmailHeader } from "./components";
 import { labelStyle, valueStyle, detailsSectionStyle, ctaSectionStyle } from "./components/emailStyles";
 import { SITE_URL } from "../../convex/lib/links";
-import { caseInSentence } from "../../convex/lib/caseLabel";
+import { caseInSentence, shownWorker } from "../../convex/lib/caseLabel";
 
 export interface AutoClosureProps {
   /** Beneficiary name */
@@ -69,7 +69,7 @@ export function AutoClosure({
         {beneficiaryName ? (
           <>
             <Text className="em-text-secondary" style={labelStyle}>Foreign worker</Text>
-            <Text className="em-text" style={valueStyle}>{beneficiaryName}</Text>
+            <Text className="em-text" style={valueStyle}>{shownWorker(beneficiaryName)}</Text>
           </>
         ) : null}
 

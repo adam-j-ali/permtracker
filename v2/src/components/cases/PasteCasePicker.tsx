@@ -1,5 +1,6 @@
 "use client";
 
+import { shownWorker } from "@convex/lib/caseLabel";
 import { useId, useState } from "react";
 import { useQuery } from "convex/react";
 
@@ -43,7 +44,7 @@ export function PasteCasePicker({ form, busy, onPick }: { form: string | null; b
                 onClick={() => onPick(c._id)}
                 className="flex min-h-11 w-full flex-col items-start border-2 border-border bg-card px-3 py-2 text-left hover:bg-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
               >
-                <span className="text-base font-semibold">{c.beneficiaryIdentifier || c.employerName}</span>{" "}
+                <span className="text-base font-semibold">{shownWorker(c.beneficiaryIdentifier) || c.employerName}</span>{" "}
                 <span className="text-sm text-soft">{[c.beneficiaryIdentifier ? c.employerName : null, c.positionTitle].filter(Boolean).join(", ")}</span>
               </button>{" "}
             </li>

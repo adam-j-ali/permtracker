@@ -24,7 +24,7 @@ import { formatClosureReasonLabel, formatDeadlineDate } from "./case-card.utils"
 import { CountdownChip } from "./DeadlineCountdown";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { caseTitle } from "@convex/lib/caseLabel";
+import { caseTitle, shownWorker } from "@convex/lib/caseLabel";
 import { CaseMenu } from "./CaseMenu";
 import { LIST_COLUMNS, type ListColumn } from "./listColumns";
 import { useCardMutations } from "./useCardMutations";
@@ -59,7 +59,7 @@ export const CaseListRow = memo(function CaseListRow({
   // A person's own case may carry no employer or job title: the heading falls back (convex/lib/caseLabel.ts).
   const title = c.ownTitle ?? caseTitle(c);
   const subtitle = c.positionTitle;
-  const role = c.employerName.trim() ? c.positionTitle || c.beneficiaryIdentifier : c.positionTitle;
+  const role = c.employerName.trim() ? c.positionTitle || shownWorker(c.beneficiaryIdentifier) : c.positionTitle;
   const caseName = role ? `${title} - ${role}` : title;
   // A closed case says when and why, as its card does: its progress chip is
   // the stage it stopped at ("Working on it"), which reads as still open.

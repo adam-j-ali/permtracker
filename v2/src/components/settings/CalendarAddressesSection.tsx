@@ -1,5 +1,6 @@
 "use client";
 
+import { shownWorker } from "@convex/lib/caseLabel";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { CopyIcon } from "@phosphor-icons/react";
@@ -86,7 +87,7 @@ export function CalendarAddressesSection() {
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-foreground" data-private>{name}</p>{" "}
                     {c.beneficiaryIdentifier ? (
-                      <p className="truncate text-sm text-muted-foreground" data-private>{c.beneficiaryIdentifier}</p>
+                      <p className="truncate text-sm text-muted-foreground" data-private>{shownWorker(c.beneficiaryIdentifier)}</p>
                     ) : null}{" "}
                     <p className="text-sm text-muted-foreground">
                       {c.onSince

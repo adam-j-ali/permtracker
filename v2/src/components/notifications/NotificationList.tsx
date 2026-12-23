@@ -42,7 +42,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import type { NotificationTabType } from "./NotificationTabs";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { pushWithProgress } from "@/lib/navigationProgress";
-import { caseOneLine } from "@convex/lib/caseLabel";
+import { caseOneLine, shownWorker } from "@convex/lib/caseLabel";
 
 // Types
 type NotificationType =
@@ -180,7 +180,7 @@ function NotificationListItem({
   const caseLine = notification.caseInfo?.roadName
     ? caseOneLine(notification.caseInfo)
     : notification.caseInfo?.employerName
-      ? [notification.caseInfo.employerName, notification.caseInfo.positionTitle || notification.caseInfo.beneficiaryIdentifier]
+      ? [notification.caseInfo.employerName, notification.caseInfo.positionTitle || shownWorker(notification.caseInfo.beneficiaryIdentifier)]
           .filter(Boolean)
           .join(" - ")
       : null;
