@@ -129,7 +129,8 @@ import { LongWaitsBySpan } from "@/components/uscis/LongWaitsBySpan";
 import { WEEK_AGAINST_LAST_ID, WeekAgainstLast, weekAnswer, weekQuestion } from "@/components/uscis/WeekAgainstLast";
 import { PostedMoves, postedMovesAnswer, postedMovesQuestion } from "@/components/uscis/PostedMoves";
 import { postedMoves } from "@/lib/postedMoves";
-import { SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
+import { monthRowId } from "@/lib/uscisMonthShare";
+import { monthRowLine, SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
 import { api } from "@convex/_generated/api";
@@ -379,7 +380,7 @@ const monthCount = (n: number | null) => (n === null ? "Not given" : formatInt(n
 
 /**
  * The page, and the same page marked at one receipt month when a shared link names it (the [month] route,
- * /uscis-processing-times/i-765/2026-04): that month's row in our sample's section is marked and brought into view.
+ * /uscis-processing-times/i-765/2026-04): that month's row in our sample's section is marked, its figures linked from the first screen.
  */
 /** The forms whose step has a headline answer (src/lib/db/officialHeadlines.ts), drawn under the lead. */
 const ANSWER_STEP: Partial<Record<string, StepGroup>> = { "I-140": "i140", "I-485": "i485", "I-129": "h1b" };
@@ -709,6 +710,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         />
       </SearchParamsBoundary>
     ) : null;
+  // A shared month's figures on the first screen, linked to its marked row below.
+  const markedLine = marked && sampleSection && sample ? monthRowLine(sample, page.form, marked) : null;
   // The cases behind those figures: the newest finished steps, as posted. A failed read loses only the table.
   const newestSteps = reportedSteps.length > 0 || sideSteps.length > 0
     ? await getNewestReportedSteps(stepsOfForm(page.form), { family: FAMILY_FORMS.has(page.form) }).catch(softFail("uscis-processing-times/[form]/page.newestSteps", []))
@@ -954,8 +957,16 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   return (
     <StepPage
       answer={
-        answerStep || RECEIPT_JUMP.has(page.form) || byMonth || waitingNow ? (
+        answerStep || RECEIPT_JUMP.has(page.form) || byMonth || waitingNow || markedLine ? (
           <>
+            {markedLine && marked ? (
+              <p className="border-l-4 border-primary bg-tint py-2 pl-3 pr-4 text-lg leading-relaxed lg:col-span-2">
+                <KeepWhole>{markedLine}</KeepWhole>{" "}
+                <a href={`#${monthRowId(marked)}`} className="link inline-flex min-h-11 items-center font-bold">
+                  See the row
+                </a>
+              </p>
+            ) : null}{" "}
             {RECEIPT_JUMP.has(page.form) ? (
               <a href="#your-receipt" className={`${buttonVariants()} justify-self-start lg:col-span-2`}>
                 Check my receipt

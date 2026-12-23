@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { IntentLink } from "./intent-link";
-import { LandOn } from "./land-on";
 import { OpenAtEnd } from "./open-at-end";
 import { LinkPending, PendingLink } from "./pending-link";
 import { SiteImage } from "./site-image";
@@ -71,16 +70,5 @@ export const WideOpensAtEnd: Story = {
     <OpenAtEnd className="max-w-xs border-2 border-border">
       <p className="w-[40rem] p-3 text-base">The oldest months sit at the left. The newest sit at the right, in view first.</p>
     </OpenAtEnd>
-  ),
-};
-
-export const LandsOnAPart: Story = {
-  render: () => (
-    <div>
-      <p id="story-landing" className="text-base">
-        The part a shared link names comes into view when the page opens.
-      </p>
-      <LandOn id="story-landing" />
-    </div>
   ),
 };
