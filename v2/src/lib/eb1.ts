@@ -23,7 +23,7 @@ export const EB1_FACTS: readonly { label: string; cells: readonly [string, strin
     label: "Job offer",
     cells: [
       "None needed, with clear evidence you're coming to keep working in your field",
-      "A tenured or tenure-track teaching job, or a permanent research job",
+      "A tenured or tenure-track teaching job, or a permanent research job. A private employer needs at least 3 full-time researchers",
       "A job in the US as a manager or executive",
     ],
   },
@@ -33,7 +33,7 @@ export const EB1_FACTS: readonly { label: string; cells: readonly [string, strin
     cells: [
       "A major international award, or at least 3 of 10 listed kinds of evidence",
       "At least 2 of 6 listed kinds of evidence of international recognition, and 3 years of teaching or research",
-      "1 year abroad as a manager or executive in the 3 years before, for the same company or its affiliate or subsidiary, which has done business in the US for at least a year",
+      "At least 1 year abroad as a manager or executive for the same company, its affiliate or its subsidiary, in the 3 years before the petition is filed, or before you came to work for it in the US. The US employer has done business for at least a year",
     ],
   },
 ];

@@ -68,7 +68,8 @@ def main() -> int:
           "each mark counts everyone at or under it, and the long wait past a year in none")
     check(rs.step_figure(spread, step("i485-gc"), TODAY)["within"][-1][1] <= rs.step_figure(spread, step("i485-gc"), TODAY)["n"]
           and rs.step_figure(old + few[:3], step("i485-gc"), TODAY)["within"] is None, "the marks count the figure's own cases, none under the floor")
-    check(rs._average([5]) == {"mean": 5, "p90": 5} and rs._average(list(range(1, 12)))["p90"] == 10, "one case, and eleven (ten of them within 10)")
+    check(rs._average(list(range(1, 10))) == {"mean": 5, "p90": None} and rs._average(list(range(1, 12)))["p90"] == 10,
+          "nine cases give no 'nine in ten' (it would be the longest wait), eleven do (ten of them within 10)")
     # A reader's own time frame counts from the same cases as the figure: the same window, the same count, and the
     # figures src/lib/stepTimes.ts works out are these (one fixture, read by its test too).
     kept = rs.step_days(spread, TODAY)["days:employment:i485-gc"]

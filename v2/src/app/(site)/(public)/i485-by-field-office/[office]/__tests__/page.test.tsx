@@ -223,6 +223,23 @@ describe("a USCIS office's page", () => {
     expect(nbc.container.querySelector("#how-long")).toBeNull();
   });
 
+  it("says a center USCIS's file only lists as deciding cases holds none, once, and never ranks or paces a pile of zero", async () => {
+    const nbc = (approved: number, denied: number) =>
+      row("NBC", "National Benefits Center", "Service Center", [0, approved, denied, 0], 0, [0, 814, 5577]);
+    getI485OfficeQuarters.mockResolvedValueOnce([
+      quarter(2026, 3, "2026-06-30", [nbc(3531, 993)]),
+      quarter(2026, 4, "2026-09-30", [nbc(761, 1527)]),
+    ]);
+    getUscisPosted.mockResolvedValueOnce(null);
+    const { container, text } = await page("national-benefits-center");
+    expect(lead(container)).toBe(
+      "The National Benefits Center decided 2,288 employment-based I-485s in the three months to September 30, 2026, by USCIS's own count: 761 approved, 1,527 denied.",
+    );
+    expect(lead(container).split(/\s+/).length).toBeLessThanOrEqual(25);
+    expect(text).toContain("USCIS's file lists no I-485 as received by or waiting at this center in any of these quarters, only the ones it decided.");
+    expect(text).not.toMatch(/0\.0 quarters|largest pile|cases were waiting here|held 0/);
+  });
+
   it("keeps every method, caveat and explainer word for word in a fold under what it explains, shut to start", async () => {
     getOfficeSummary.mockResolvedValueOnce({ today: "2026-11-25", cases: 30, steps: [step("i485-gc", "I-485 filed to green card", 295)] });
     const { container } = await page("hartford-connecticut");
@@ -366,7 +383,7 @@ describe("a USCIS office's page", () => {
       median: 295, p25: 250, p75: 330, before: null, allTime: 20, months: [],
     };
     getOfficeSummary.mockResolvedValue({ today: "2026-11-25", cases: 30, steps: [gc] });
-    const { container, text } = await page("hartford-connecticut");
+    const { container } = await page("hartford-connecticut");
     const section = container.querySelector("#timelines")!;
     expect(section.textContent).toContain("5 timelines");
     expect(section.querySelectorAll("tbody tr")).toHaveLength(5);

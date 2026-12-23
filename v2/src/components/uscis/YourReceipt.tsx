@@ -13,7 +13,7 @@ export function RememberReceipt({ receipt }: { receipt: string }) {
 const never = () => () => {};
 
 /**
- * A listed receipt number, with "(yours)" beside it when it's the one this tab looked up. The server draws the number
+ * A listed receipt number, with "(yours)" beside it when it's the one the reader just looked up. The server draws the number
  * alone; the mark is read after mount. `marked` is the server's own mark (an address that already names the number).
  */
 export function ListedReceipt({ receipt, marked = false }: { receipt: string; marked?: boolean }) {

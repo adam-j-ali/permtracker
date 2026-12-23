@@ -24,6 +24,7 @@ from lib_reported_cases import on_the_road
 from lib_shares import approved_share_of_decisions
 
 FLOOR = 5           # no figure from fewer cases (the board's METRIC_MIN_N)
+NINE_IN_TEN_FLOOR = 10  # under ten cases, "nine in ten" is the one longest wait (NINE_IN_TEN_FLOOR in stepTimes.ts)
 PREFER = 20          # the 6-month window is used once it holds this many
 RECENT_DAYS = 183
 WIDE_DAYS = 365
@@ -332,9 +333,9 @@ def _quartiles(xs: list[int]) -> tuple[int, int, int]:
 
 def _average(xs: list[int]) -> dict:
     """The average beside the median, and the days nine in ten were done within: the smallest number of days that at
-    least 90% of the cases took or less, so the sentence is true of the cases it counts."""
+    least 90% of the cases took or less, so the sentence is true of the cases it counts. None under ten cases."""
     s = sorted(xs)
-    return {"mean": round(statistics.fmean(s)), "p90": s[-(-9 * len(s) // 10) - 1]}
+    return {"mean": round(statistics.fmean(s)), "p90": s[-(-9 * len(s) // 10) - 1] if len(s) >= NINE_IN_TEN_FLOOR else None}
 
 
 #: "Did anyone get it within 2 months?": the marks people ask about, in months, each with the most days it can hold.

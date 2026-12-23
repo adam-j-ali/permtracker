@@ -743,11 +743,11 @@ function sampleValue(f: RecordField): string | null {
 }
 
 describe("what people report", () => {
-  it("opens on every step with its middle wait, the one 9 in 10 are within, and too few said as such", async () => {
+  it("opens on every step with its middle wait, and too few said as such: the one 9 in 10 are within needs ten", async () => {
     const got = await page(ask("reported-steps", { group: ["step"] }));
     expect(got.rows.map((r) => [r.values.step, r.values.n, r.values.mid_days, r.values.p90_days])).toEqual([
-      // 10, 100, 120, 140, 161, 200 and 300 days: the 4th, and the 7th (at least 90% of 7).
-      ["i485-gc", 7, 140, 300],
+      // 10, 100, 120, 140, 161, 200 and 300 days: the 4th. Nine in ten of seven would be the longest wait, so none.
+      ["i485-gc", 7, 140, null],
       ["consular-visa", 1, null, null],
       ["i140", 1, null, null],
     ]);
@@ -760,8 +760,8 @@ describe("what people report", () => {
     const sanJose = { step: ["i485-gc"], office: ["san jose"] };
     const got = await page(ask("reported-steps", { filters: sanJose, group: ["office", "form"] }));
     // 100, 120, 140, 161, 200 and 300: halfway between the 3rd and the 4th, 150.5, in whole days.
-    expect(got.rows.map((r) => r.values)).toEqual([{ office: "San Jose, California", form: "I-485", n: 6, mid_days: 151, p90_days: 300 }]);
-    expect(got.total.wait).toEqual({ middle: 151, p90: 300 });
+    expect(got.rows.map((r) => r.values)).toEqual([{ office: "San Jose, California", form: "I-485", n: 6, mid_days: 151, p90_days: null }]);
+    expect(got.total.wait).toEqual({ middle: 151, p90: null });
     const spring = await page(ask("reported-steps", { filters: { ...sanJose, finished: ["2026-04-01..2026-05-31"] } }));
     expect(spring.rows.map((r) => r.values.days)).toEqual([140, 120, 100]);
     // Three is too few for a middle value.
@@ -795,7 +795,8 @@ describe("what people report", () => {
     const csv = recordCsv(recordSet("reported-steps")!, a, "");
     const rows = (await page(a)).rows.map(csv.row);
     expect(csv.header).toEqual(["USCIS office", "Finished steps", "Middle wait (days)", "9 in 10 within (days)"]);
-    expect(rows[0]).toEqual(["San Jose, California", 6, 151, 300]);
+    // Six cases have a middle; nine in ten needs ten of them.
+    expect(rows[0]).toEqual(["San Jose, California", 6, 151, "Too few"]);
     expect(rows[1]!.slice(2)).toEqual(["Too few", "Too few"]);
   });
 

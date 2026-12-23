@@ -93,12 +93,13 @@ export function TimelineControls({
           </div>
         )}
 
-        {/* Four ranges, one tap each, the one shown lime (a menu hid them behind a second tap). */}
+        {/* The ranges, one tap each, the one shown lime (a menu hid them behind a second tap). On a phone the
+            label sits above them, so the last one is never cut off. */}
         <ChoiceRow
-          className="flex items-center gap-2 min-[360px]:col-span-2 sm:col-span-1"
+          className="flex flex-col items-start gap-1 min-[360px]:col-span-2 sm:col-span-1 sm:flex-row sm:items-center sm:gap-2"
           label="Months"
           labelClassName="text-sm font-semibold text-muted-foreground"
-          rowClassName="mt-0 flex-nowrap gap-1"
+          rowClassName="mt-0 flex-wrap gap-1"
           options={TIME_RANGE_OPTIONS.map((o) => ({ value: String(o.value), label: String(o.value), ariaLabel: o.label }))}
           value={String(timeRange)}
           onChange={(v) => onTimeRangeChange(Number(v) as TimeRange)}

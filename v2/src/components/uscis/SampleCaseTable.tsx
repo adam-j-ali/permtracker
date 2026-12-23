@@ -15,7 +15,7 @@ const QUIET = "text-muted-foreground group-has-[[data-yours]]/row:text-backgroun
 /**
  * Receipt numbers the sample checked, one row each: the number, its form, the last status the sample saw (the group in
  * words beside its colour, then USCIS's own words), the day the sample first saw that status and the day it last
- * checked. The reader's own row (named in `mark`, or the number this tab looked up: ListedReceipt) is drawn in ink. Server-rendered, a table that scrolls
+ * checked. The reader's own row (named in `mark`, or the number just looked up: ListedReceipt) is drawn in ink. Server-rendered, a table that scrolls
  * sideways on a phone. With `sort`, every column's header is a link to the whole list in that order (a block's list,
  * ordered by the database), and a phone gets the same orders as a row of choices above its cards.
  */

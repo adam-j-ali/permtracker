@@ -20,6 +20,7 @@ import { hashApiKey, randomBase62 } from "./lib/apiKeyFormat";
 import { extractUserIdFromAction, getCurrentUserId } from "./lib/auth";
 import { calendarSyncCase } from "./lib/caseDates";
 import { caseTitle, whoseCaseTitle } from "./lib/caseLabel";
+import { greenCardRoadTitle, type RoadCase } from "./lib/road/caseRoadView";
 import { extractCalendarEvents } from "./lib/calendarEventExtractor";
 import { formatCalendarEvent } from "./lib/calendarHelpers";
 import { APPOINTMENT_SYNC_OPEN, CALENDAR_FEED_OPEN, calendarPreferencesOf } from "./lib/calendarTypes";
@@ -66,7 +67,7 @@ export const listMine = query({
       out.push({
         caseId: c._id,
         // The app's one name for a case: whose it is first, then the employer, the person or the number.
-        name: whoseCaseTitle(c) ?? caseTitle(c),
+        name: whoseCaseTitle(c) ?? caseTitle(c, c.caseType && c.caseType !== "green-card" ? undefined : greenCardRoadTitle(c as unknown as RoadCase) ?? "Your case"),
         employerName: c.employerName ?? "",
         beneficiaryIdentifier: c.beneficiaryIdentifier ?? "",
         onSince: on.get(c._id) ?? null,
