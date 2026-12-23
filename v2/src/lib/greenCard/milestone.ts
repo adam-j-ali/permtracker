@@ -114,11 +114,10 @@ const WAIT_LINES: Readonly<Record<string, { thing: string; verb: string; page: s
 };
 
 /**
- * The news worded around the wait, for someone still in line: "My PERM was certified after 7 months. DOL is at May
- * 2026 filings, as of December 5, 2026. <link>". Only the wait, the step, DOL's own dated month (PERM alone) and a
- * public page: never a number, an employer or a name. Null for every other step.
+ * The news worded around the wait, for someone still in line: "My PERM was certified after 7 months. <link>". Only the
+ * step, the wait and a public page: never a number, an employer or a name. Null for every other step.
  */
-export function waitShareLine(m: Milestone, dol: { month: string; asOf: string } | null = null): string | null {
+export function waitShareLine(m: Milestone): string | null {
   const step = WAIT_LINES[m.id];
   if (!step) return null;
   const months = m.days === null ? 0 : Math.round(m.days / 30.44);
@@ -126,8 +125,7 @@ export function waitShareLine(m: Milestone, dol: { month: string; asOf: string }
     m.days === null ? "" : m.days >= 60 ? ` after ${months} months` : ` after ${m.days} ${m.days === 1 ? "day" : "days"}`;
   // The petition step carries its own form's name (I-360, I-526): the line and the link are the I-140's alone.
   if (m.id === "i140" && m.name !== step.thing) return null;
-  const front = m.id === "perm" && dol ? ` DOL is at ${dol.month} filings, as of ${dol.asOf}.` : "";
-  return `My ${step.thing} was ${step.verb}${wait}.${front} ${SITE_URL}${step.page}`;
+  return `My ${step.thing} was ${step.verb}${wait}. ${SITE_URL}${step.page}`;
 }
 
 /** The milestone as one of the timeline pictures (src/lib/timelinePicture.ts): the step, its two days, no number. */
