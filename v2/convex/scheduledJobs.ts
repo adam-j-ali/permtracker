@@ -83,6 +83,7 @@ import {
 import { MS_PER_DAY, daysBetween, easternDay, emailStamp } from "./lib/time";
 import { shownProgress } from "./lib/perm/statusCalculation";
 import { countLiveCases } from "./lib/liveCases";
+import { employersWeek, employerWeekOpen } from "./lib/employerWeek";
 import { givenNameOf } from "./lib/caseLabel";
 import { titleForCase } from "./lib/caseNameInTitles";
 import { ASYLUM_INTERVIEW_REMINDER_TYPE, asylumInterviewReminderDue } from "./lib/asylumInterview";
@@ -724,6 +725,7 @@ export const sendWeeklyDigest = internalAction({
         // Someone waiting on their own green card gets their roads first (convex/lib/digestRoads.ts); a case
         // manager's summary, or a waiting account with no green card road, goes exactly as before.
         let content: DigestContent = digestContent;
+        const onRoads = new Set<string>();
         const told: (EmailedEstimate & { caseId: Id<"cases"> })[] = [];
         if (sideOf(profile) === "waiting") {
           step = "fetching roads";
@@ -778,11 +780,26 @@ export const sendWeeklyDigest = internalAction({
             );
             const roads: DigestRoad[] = roadRows.map(({ caseNumber, decision: _decision, ...road }, i) => {
               const slug = caseNumber ? slugs.get(caseNumber) : undefined;
+              if (slug) onRoads.add(slug);
               const employer = slug ? employerWeekLines(employerMovesBySlug.get(slug), today) : [];
               const dated = withDecisionLine(road, decisionLines[i]?.line ?? null, decisionLines[i]?.moved ?? null);
               return employer.length > 0 ? { ...dated, employer } : dated;
             });
             content = { ...digestContent, roads };
+          }
+        }
+
+        // The employers they follow and, for someone managing cases, the ones on them. An extra: a read that fails
+        // leaves the lines out, never the email.
+        if (employerWeekOpen() && employerMovesBySlug.size > 0) {
+          step = "reading their employers' week";
+          try {
+            const { followed, caseNumbers } = await ctx.runQuery(internal.employerWeek.sourcesFor, { userId, email, withCases: sideOf(profile) === "managing" });
+            const theirs = caseNumbers.length > 0 ? await employerSlugsOf(caseNumbers) : new Map<string, string>();
+            const employers = employersWeek([...followed, ...theirs.values()], employerMovesBySlug, easternDay(), onRoads);
+            if (employers.length > 0) content = { ...content, employers };
+          } catch (error) {
+            log.warn("Weekly digest: the employers' week failed, left out", { error: error instanceof Error ? error.message : String(error) });
           }
         }
 

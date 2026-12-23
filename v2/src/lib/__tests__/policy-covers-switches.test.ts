@@ -4,7 +4,9 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { CASE_CONSULATE_STEPS_OPEN } from "@/lib/stepPlaces";
+import { FIRM_ROAD_ESTIMATES_OPEN } from "@/lib/firmRoadFigures";
 import { SEARCH_MISS_ON } from "@/lib/funnelEvents";
+import { UPDATES_SEEN_ON } from "@/lib/uscis/updatesSeen";
 import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
 import { EMPLOYER_CHANNELS_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON, TELEGRAM_RATINGS_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
 import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
@@ -46,6 +48,74 @@ function passage(first: string, second: string, gap = 1200): RegExp {
 }
 
 const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] = [
+  {
+    name: "UPDATES_SEEN_ON (which USCIS updates this browser has shown)",
+    on: UPDATES_SEEN_ON,
+    heading: "Case Numbers You Look Up or Save",
+    says: phrase("your browser keeps the days and codes it showed you last time"),
+  },
+  {
+    name: "PAUSE_COUNT_OPEN (State's monthly visa count for the case's country)",
+    // A Convex setting (convex/myRoad.ts pauseCountOpen), so the text stays whatever it says.
+    on: true,
+    heading: "Case Data",
+    says: phrase("to show how many visas the State Department issued for that country in its newest month"),
+  },
+  {
+    name: "H1B_FOLLOW_OPEN (emails about an employer's H-1B filings)",
+    // A Convex setting (convex/lib/h1bFollow.ts), so the text stays whatever it says.
+    on: true,
+    heading: 'id="email-alerts"',
+    says: phrase("If you follow an employer's H-1B filings, we keep your email address and the employer"),
+  },
+  {
+    name: "H4_STATUS_OPEN (a spouse's or child's H-4 status beside the H-1B)",
+    // A Convex setting (convex/lib/h4Status.ts), so the text stays whatever it says.
+    on: true,
+    heading: "Case Data",
+    says: phrase("For your spouse's or child's H-4 status, if you add it beside your H-1B"),
+  },
+  {
+    name: "CASE_OUTCOMES_OPEN (how a case was decided, and the Notice to Appear)",
+    // A Convex setting (convex/lib/caseOutcomes.ts caseOutcomesOpen), so the text stays whatever it says.
+    on: true,
+    heading: "Case Data",
+    says: phrase("How a case was decided, if you enter it"),
+  },
+  {
+    name: "COURT_FOLLOW_OPEN (emails about one immigration court)",
+    // A Convex setting (convex/lib/courtFollow.ts), so the text stays whatever it says.
+    on: true,
+    heading: 'id="email-alerts"',
+    says: phrase("If you follow an immigration court, we keep your email address, the court and the figures we last sent you for it"),
+  },
+  {
+    name: "VISA_REFUSAL_OPEN (a visa refused at the consulate, and its ground)",
+    // A Convex setting (convex/lib/visaRefusal.ts visaRefusalOpen), so the text stays whatever it says.
+    on: true,
+    heading: "Case Data",
+    says: phrase("For an immigrant visa refused at a consulate, if you enter them"),
+  },
+  {
+    name: "DOL_REVIEW_STEPS_OPEN (a wage review and supervised recruitment)",
+    // A Convex setting (convex/lib/dolReviewSteps.ts), so the text stays whatever it says.
+    on: true,
+    heading: "Case Data",
+    says: phrase("the days a redetermination, a Center Director review or a BALCA review of the wage was asked for and answered"),
+  },
+  {
+    name: "PRIORITY_DATE_OUTSIDE_OPEN (the priority date in Telegram and the extension)",
+    // A Convex setting (convex/lib/savedPriorityDate.ts priorityDateOutsideOpen), so the text stays whatever it says.
+    on: true,
+    heading: "Telegram Messages",
+    says: phrase("with the priority date you're waiting on"),
+  },
+  {
+    name: "FIRM_ROAD_ESTIMATES_OPEN (an estimate on a firm's client's asylum, TPS or other such case)",
+    on: FIRM_ROAD_ESTIMATES_OPEN,
+    heading: "Case Data",
+    says: phrase("and when each step may be decided"),
+  },
   {
     name: "TELEGRAM_MONTH_OPEN (a form and filing month followed in Telegram)",
     // A Convex setting, so the text stays whatever it says (convex/lib/monthAlerts.ts telegramMonthOpen).
@@ -235,7 +305,7 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     name: "PAPERS_OPEN (OPT, I-539, Supplement J and PERM request dates on a shared timeline)",
     on: PAPERS_OPEN,
     heading: "Timelines You Share",
-    says: /papers[\s"+]+beside[\s"+]+your[\s"+]+case:[\s\S]{0,400}request[\s"+]+for[\s"+]+information[\s\S]{0,200}premium[\s"+]+processing/,
+    says: /papers[\s"+]+beside[\s"+]+your[\s"+]+case:[\s\S]{0,400}request[\s"+]+for[\s"+]+information[\s\S]{0,700}premium[\s"+]+processing/,
   },
   {
     name: "MORE_PAPERS_OPEN (an I-130's evidence request, an I-129F, an O-1 petition, an I-751 and an N-400 on a shared timeline)",

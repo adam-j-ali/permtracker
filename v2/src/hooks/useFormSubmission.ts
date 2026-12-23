@@ -47,7 +47,7 @@ export interface UseFormSubmissionProps {
   onSuccess: (formDataOrCaseId: CaseFormData | Id<"cases">) => void | Promise<void>;
   markNavigating: () => void;
   setDateServerErrors: (errors: Record<string, string>) => void;
-  setLegacyErrors: (errors: Record<string, string>) => void;
+  setLegacyErrors: (errors: Record<string, string>, by?: "form" | "server") => void;
   setWarnings: (warnings: Record<string, string>) => void;
   setShowErrorSummary: (show: boolean) => void;
   clearAllErrors: () => void;
@@ -207,7 +207,7 @@ export function useFormSubmission({
 
         if (serverErrors && serverErrors.length > 0) {
           const errorMap = errorsToFieldMap(serverErrors);
-          setLegacyErrors(errorMap);
+          setLegacyErrors(errorMap, "server");
           setShowErrorSummary(true);
           setDateServerErrors(errorMap);
 

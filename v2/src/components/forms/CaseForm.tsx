@@ -298,23 +298,8 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
     setWarnings,
     clearFieldError,
     clearAllErrors,
-    clearErrorsByPrefix,
     clearProfessionalErrors,
-  } = useFormErrors(rhfErrors, dateFieldErrors);
-
-  // Clear RFI/RFE errors when entries change
-  const rfiEntriesJson = JSON.stringify(formData.rfiEntries);
-  const rfeEntriesJson = JSON.stringify(formData.rfeEntries);
-
-  useEffect(() => {
-    clearErrorsByPrefix("rfiEntries");
-    clearErrorsByPrefix("rfi");
-  }, [rfiEntriesJson, clearErrorsByPrefix]);
-
-  useEffect(() => {
-    clearErrorsByPrefix("rfeEntries");
-    clearErrorsByPrefix("rfe");
-  }, [rfeEntriesJson, clearErrorsByPrefix]);
+  } = useFormErrors(rhfErrors, dateFieldErrors, formData);
 
   // ============================================================================
   // AUTO-CALCULATION

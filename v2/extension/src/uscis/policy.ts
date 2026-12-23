@@ -10,3 +10,7 @@ export const USCIS_READING_PRIVACY_LINE =
 /** What a signed-in extension leaves on our side (convex/lib/extensionLink.ts SESSION_DAYS). */
 export const EXTENSION_TOKEN_PRIVACY_LINE =
   "If you sign in to our Chrome extension, we keep a fingerprint of that browser's sign-in token (its SHA-256 hash), the extension it went to and when it stops, until you sign out or 180 days pass.";
+
+/** What a signed-in extension's case card shows beside the bulletin line, while PRIORITY_DATE_OUTSIDE_OPEN is on. */
+export const EXTENSION_PRIORITY_PRIVACY_LINE =
+  "When you sign in to the extension, a saved case also shows the priority date its visa bulletin line is counted from.";
