@@ -20,6 +20,7 @@ import { SiteImage } from "@/components/ui/site-image";
 import { RivalEvidence } from "@/components/compare/RivalEvidence";
 import { FoldCaret } from "@/components/data/Fold";
 import { OpenOnHash } from "@/components/legal/OpenOnHash";
+import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import { MarkIcon } from "@/components/compare/marks";
 import { MarkSprite } from "@/components/compare/MarkSprite";
 import { TrackerMatrix } from "@/components/compare/TrackerMatrix";
@@ -65,6 +66,45 @@ export const revalidate = 86400;
 const checked = checkedPhrase(readingDays(RIVALS));
 
 /** Whole days between two Eastern days. */
+/** The lists after the first one, folded so the first answers come first. The id is where a link opens one. */
+const LATER_GROUPS = GROUPS.slice(1).map((g) => ({ ...g, id: g.key === "greenCard" ? "green-card-sites" : `${g.key}-sites` }));
+
+/** Who each site suits, one row a site. */
+function FitTable({ trackers }: { trackers: readonly Tracker[] }) {
+  return (
+    <div className="mt-5 overflow-hidden border-2 border-border">
+      <table className="w-full border-collapse text-left text-base">
+        <thead className="bg-tint">
+          <tr>
+            <th scope="col" className="px-4 py-3 font-heading font-bold">Site{" "}</th>
+            <th scope="col" className="px-4 py-3 font-heading font-bold">Best for{" "}</th>
+            <th scope="col" className="hidden px-4 py-3 font-heading font-bold md:table-cell">Data from{" "}</th>
+            <th scope="col" className="hidden px-4 py-3 font-heading font-bold lg:table-cell">Cost{" "}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {trackers.map((t) => (
+            <tr key={t.slug} className={t.slug === PERM_TRACKER.slug ? "border-t-2 border-border bg-sage" : "border-t border-border/25"}>
+              <th scope="row" className="px-4 py-3 align-top font-semibold">
+                {t.slug === PERM_TRACKER.slug ? (
+                  <>{t.name}{" "}<span className="block text-sm font-normal text-soft">this site</span></>
+                ) : (
+                  <Link href={`/compare/${t.slug}`} prefetch={false} className="link -my-3 inline-flex min-h-11 items-center">
+                    {t.name}
+                  </Link>
+                )}{" "}
+              </th>
+              <td className="px-4 py-3 align-top">{keepWhole(t.bestFor)}{" "}</td>
+              <td className="hidden px-4 py-3 align-top text-soft md:table-cell">{keepWhole(t.dataFrom)}{" "}</td>
+              <td className="hidden px-4 py-3 align-top text-soft lg:table-cell">{keepWhole(t.price)}{" "}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /** A site's strengths, less any its "does that we don't" list already says (it opens with the same words). */
 function ownStrengths(t: Tracker): string[] {
   return t.strengths.filter((s) => !t.beatsUs.some((b) => b.startsWith(s.slice(0, 25))));
@@ -168,36 +208,22 @@ export default async function ComparePage() {
         <h2 id="fit" className="font-heading text-2xl font-bold">
           Who each one suits
         </h2>{" "}
-        <div className="mt-5 overflow-hidden border-2 border-border">
-          <table className="w-full border-collapse text-left text-base">
-            <thead className="bg-tint">
-              <tr>
-                <th scope="col" className="px-4 py-3 font-heading font-bold">Site{" "}</th>
-                <th scope="col" className="px-4 py-3 font-heading font-bold">Best for{" "}</th>
-                <th scope="col" className="hidden px-4 py-3 font-heading font-bold md:table-cell">Data from{" "}</th>
-                <th scope="col" className="hidden px-4 py-3 font-heading font-bold lg:table-cell">Cost{" "}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {dolFirst(trackers).map((t) => (
-                <tr key={t.slug} className={t.slug === PERM_TRACKER.slug ? "border-t-2 border-border bg-sage" : "border-t border-border/25"}>
-                  <th scope="row" className="px-4 py-3 align-top font-semibold">
-                    {t.slug === PERM_TRACKER.slug ? (
-                      <>{t.name}{" "}<span className="block text-sm font-normal text-soft">this site</span></>
-                    ) : (
-                      <Link href={`/compare/${t.slug}`} prefetch={false} className="link -my-3 inline-flex min-h-11 items-center">
-                        {t.name}
-                      </Link>
-                    )}{" "}
-                  </th>
-                  <td className="px-4 py-3 align-top">{keepWhole(t.bestFor)}{" "}</td>
-                  <td className="hidden px-4 py-3 align-top text-soft md:table-cell">{keepWhole(t.dataFrom)}{" "}</td>
-                  <td className="hidden px-4 py-3 align-top text-soft lg:table-cell">{keepWhole(t.price)}{" "}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <FitTable trackers={dolFirst(trackers).filter((t) => t.group === GROUPS[0].key)} />
+        {LATER_GROUPS.map((g) => {
+          const later = dolFirst(trackers).filter((t) => t.group === g.key);
+          if (!later.length) return null;
+          return (
+            <details key={g.key} id={`${g.id}-answers`} className="group/fold mt-4 scroll-mt-24">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-2 [&::-webkit-details-marker]:hidden">
+                <h3 className="font-heading text-lg font-bold">
+                  {keepWhole(g.label)}: who each one suits ({later.length})
+                </h3>{" "}
+                <FoldCaret />
+              </summary>{" "}
+              <FitTable trackers={later} />
+            </details>
+          );
+        })}
       </section>{" "}
       <section aria-labelledby="grid" className="mt-14">
         <h2 id="grid" className="font-heading text-2xl font-bold">
@@ -229,11 +255,8 @@ export default async function ComparePage() {
         {GROUPS.map((g) => {
           const rivals = RIVALS.filter((t) => t.group === g.key);
           if (!rivals.length) return null;
-          return (
-            <Fragment key={g.key}>
-              <h3 className="mt-8 font-heading text-lg font-bold">
-                {keepWhole(g.label)}{" "}
-              </h3>{" "}
+          const later = LATER_GROUPS.find((l) => l.key === g.key);
+          const list = (
               <ul aria-label={g.label} className="mt-4 space-y-6">
                 {rivals.map((t) => {
                   const shot = HOME_SHOTS[t.slug];
@@ -308,6 +331,23 @@ export default async function ComparePage() {
                   );
                 })}
               </ul>
+          );
+          return later ? (
+            <details key={g.key} id={later.id} className="group/group mt-8 scroll-mt-24">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-2 [&::-webkit-details-marker]:hidden">
+                <h3 className="font-heading text-lg font-bold">
+                  {keepWhole(g.label)} ({rivals.length})
+                </h3>{" "}
+                <CaretDownIcon weight="bold" aria-hidden="true" className="size-5 shrink-0 text-muted-foreground group-open/group:rotate-180" />
+              </summary>{" "}
+              {list}
+            </details>
+          ) : (
+            <Fragment key={g.key}>
+              <h3 className="mt-8 font-heading text-lg font-bold">
+                {keepWhole(g.label)}{" "}
+              </h3>{" "}
+              {list}
             </Fragment>
           );
         })}
