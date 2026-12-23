@@ -21,8 +21,9 @@ import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } fr
 import { getCurrentUserId, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
 import { dropQueued } from "./lib/alertOutboxStore";
 import { caseTitle } from "./lib/caseLabel";
-import { CASE_RECEIPT_FIELDS, RECEIPT_ALERT_ONE_CLICK, receiptsOfCase, type CaseReceiptField } from "./lib/caseReceipts";
+import { CASE_RECEIPT_FIELDS, RECEIPT_ALERT_ONE_CLICK, RECEIPT_DECIDED_FIELDS, receiptsOfCase, type CaseReceiptField } from "./lib/caseReceipts";
 import { isPlausibleEmail } from "./lib/emailShape";
+import { RECEIPT_DATE_FIELDS } from "./lib/receiptReconcile";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
 import { MAX_RECEIPTS_ON_SAVED_CASES, watchableReceipt } from "./lib/uscisWatch";
 import { addWatcher, adoptWatch, deleteWatch, receiptRow, watchesFor } from "./lib/uscisWatchStore";
@@ -57,6 +58,13 @@ const receiptValidator = v.object({
   form: v.string(),
   receipt: v.string(),
   watch: watchValidator,
+  /** The case's own days for this receipt, null where it holds none: the day count's start and end. */
+  days: v.object({
+    filed: v.union(v.string(), v.null()),
+    received: v.union(v.string(), v.null()),
+    approved: v.union(v.string(), v.null()),
+    denied: v.union(v.string(), v.null()),
+  }),
 });
 
 const listValidator = v.object({
@@ -112,13 +120,23 @@ async function watchesByReceipt(ctx: QueryCtx, email: string | null): Promise<Ma
   return out;
 }
 
+function daysOf(c: Doc<"cases">, field: CaseReceiptField): ReceiptRow["days"] {
+  const day = (key: string | undefined): string | null => {
+    const value = key ? (c as Record<string, unknown>)[key] : null;
+    return typeof value === "string" && value !== "" ? value : null;
+  };
+  const start = RECEIPT_DATE_FIELDS[field];
+  const end = RECEIPT_DECIDED_FIELDS[field];
+  return { filed: day(start.filed), received: day(start.receipt), approved: day(end.approved), denied: day(end.denied) };
+}
+
 async function rowsFor(ctx: QueryCtx, email: string | null, cases: readonly Doc<"cases">[]): Promise<ReceiptRow[]> {
   const watches = await watchesByReceipt(ctx, email);
   const out: ReceiptRow[] = [];
   for (const c of cases) {
     for (const r of receiptsOfCase(c)) {
       if (out.length >= RECEIPTS_LISTED_MAX) return out;
-      out.push({ caseId: c._id, caseLabel: caseTitle(c), ...r, watch: watches.get(r.receipt) ?? OFF });
+      out.push({ caseId: c._id, caseLabel: caseTitle(c), ...r, watch: watches.get(r.receipt) ?? OFF, days: daysOf(c, r.field) });
     }
   }
   return out;

@@ -1,5 +1,5 @@
 /**
- * The Telegram bot's lookups (/office, /nvc, /consulate, /wages, /premium, /approvals): which place the chat's words name, and its figures worded
+ * The Telegram bot's lookups (/office, /nvc, /consulate, /wages, /premium, /approvals, /court): which place the chat's words name, and its figures worded
  * from the same readings its page prints (src/lib/telegramLookup.ts). Convex asks with the site's shared secret, as it
  * asks /api/telegram-daily, after charging the chat and the lookups' own day's pool (convex/telegramLookup.ts), and
  * sends the answer. It reads, never writes.
@@ -13,7 +13,9 @@ import { NextResponse } from "next/server";
 
 import { readApprovalsAsk } from "@convex/lib/telegramApprovals";
 import { LOOKUP_KINDS, lookupWordsMax, type LookupKind } from "@convex/lib/telegramLookup";
+import { lookUpCourt } from "@/lib/courtAnswer";
 import { getConsularIndex, getWorkPosts } from "@/lib/db/consularPosts";
+import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { postNiv, type PostNiv } from "@/lib/db/nivIssuances";
 import { doc } from "@/lib/db/publicData";
 import { storedWageLevels, wageAreas } from "@/lib/db/reference";
@@ -119,6 +121,13 @@ async function formTime(page: NonNullable<ReturnType<typeof formAsked>>) {
   return formTimeAnswer(page, posted, easternDay(), formLately(page.form, { pair, sample, weeks }));
 }
 
+/** "/court Miami": no court document at all is a failed read, never "no such court". */
+async function court(asked: string) {
+  const courts = await getEoirCourts();
+  if (!courts) throw new Error("no immigration court figures could be read");
+  return lookUpCourt(asked, courts);
+}
+
 /** What /wages reads: the areas of DOL's newest wage file, the job's code, and that code's levels there. */
 function wageReads(): Parameters<typeof lookUpWages>[1] {
   const seriesYear = seriesYearFor(easternDay());
@@ -159,7 +168,9 @@ export async function POST(request: Request): Promise<NextResponse> {
               ? await lookUpWages(ask.q, wageReads())
               : ask.kind === "premium"
                 ? premiumAnswer(ask.q, await getSamplePremium().catch(softFail<PremiumClocksDoc | null>("telegram-lookup.premium", null)))
-                : nvcAnswer((await doc<{ readings?: NvcReadingLike[] }>("nvc_timeframes"))?.readings?.[0] ?? null);
+                : ask.kind === "court"
+                  ? await court(ask.q)
+                  : nvcAnswer((await doc<{ readings?: NvcReadingLike[] }>("nvc_timeframes"))?.readings?.[0] ?? null);
     return NextResponse.json({ answer }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     softFail(`telegram-lookup.${ask.kind}`, null)(error);

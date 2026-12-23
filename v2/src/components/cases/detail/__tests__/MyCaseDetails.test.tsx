@@ -137,3 +137,35 @@ describe("whether a pending USCIS step can be asked about yet, on the step it be
     expect((await screen.findByTestId("inquiry-i485")).textContent).toContain("USCIS's cutoff for asking about your I-485 couldn't be read just now.");
   });
 });
+
+describe("an own road's immigration court", () => {
+  const add = () => screen.queryByRole("link", { name: "Add the court and hearings" });
+
+  it("is offered on a TPS or DACA case, shown once kept, and never asked of an OPT or naturalization case", () => {
+    for (const [caseBasis, asked] of [["tps", true], ["daca", true], ["opt", false], ["n400", false]] as const) {
+      const { unmount } = render(<MyCaseDetails caseId={ID} caseData={{ _id: ID, caseBasis }} />);
+      expect(!!add(), caseBasis).toBe(asked);
+      unmount();
+    }
+    const courtHearings = [{ id: "hearing-1-a", date: "2999-06-02", kind: "master" }];
+    for (const caseBasis of ["tps", "daca", "opt"]) {
+      const { unmount } = render(<MyCaseDetails caseId={ID} caseData={{ _id: ID, caseBasis, courtHearings }} />);
+      expect(screen.getAllByRole("region", { name: "Immigration court" }), caseBasis).toHaveLength(1);
+      expect(add()).toBeNull();
+      unmount();
+    }
+  });
+});
+
+describe("an EB-5 card's conditions", () => {
+  const eb5 = { _id: ID, caseBasis: "employment", ebCategory: "EB-5", greenCardPath: "adjustment", i485ApprovalDate: "2998-06-02" };
+  const link = () => screen.queryByRole("link", { name: "How long an I-829 takes" });
+
+  it("name the I-829's 90 days under the card, received or not, and only on an EB-5", () => {
+    for (const [more, shown] of [[{}, true], [{ cardReceivedDate: "2998-07-01" }, true], [{ ebCategory: "EB-2" }, false]] as const) {
+      const { unmount } = render(<MyCaseDetails caseId={ID} caseData={{ ...eb5, ...more }} />);
+      expect(!!link(), JSON.stringify(more)).toBe(shown);
+      unmount();
+    }
+  });
+});

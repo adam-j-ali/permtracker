@@ -262,7 +262,7 @@ function RoadCard({ c, today, compact, kind, name }: { c: MyCaseCard; today: str
           <p className="mt-2 text-base text-muted-foreground">
             {g.here?.state === "now" ? (
               <>
-                <span className="font-mono font-bold text-foreground">{dayCount(g.since.days)}</span>
+                <span className={cn("font-heading font-bold tabular-nums text-foreground", compact ? "text-xl" : "text-3xl")}>{dayCount(g.since.days)}</span>
                 {" so far. "}
               </>
             ) : null}

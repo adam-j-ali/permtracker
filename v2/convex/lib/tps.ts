@@ -193,3 +193,16 @@ export function designationEvents(c: TpsFacts): { label: string; date: string }[
   if (d.period && !d.continues) out.push({ label: "TPS period ends", date: d.period.to });
   return out;
 }
+
+/** The designated countries a notice's title names, by code: "South Sudan" is never Sudan's. */
+export function countriesNamedIn(title: string): string[] {
+  let rest = title.toLowerCase();
+  const out: string[] = [];
+  const named = DESIGNATIONS.map((d) => ({ code: d.country, name: d.name.split(" (")[0]!.toLowerCase() }));
+  for (const { code, name } of named.sort((a, b) => b.name.length - a.name.length)) {
+    if (!rest.includes(name)) continue;
+    out.push(code);
+    rest = rest.split(name).join(" ");
+  }
+  return out;
+}

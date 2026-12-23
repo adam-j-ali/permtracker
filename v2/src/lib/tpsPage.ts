@@ -7,7 +7,7 @@
 import { DESIGNATIONS } from "@convex/lib/tpsDesignations";
 import type { PolicyNotice } from "@/lib/db/policyNotices";
 import { toCsv } from "@/lib/lists/csv";
-import { reregistrationWindow, type ReregistrationWindow, type TpsDesignation } from "@convex/lib/tps";
+import { countriesNamedIn, reregistrationWindow, type ReregistrationWindow, type TpsDesignation } from "@convex/lib/tps";
 
 /**
  * In force (a designation whose period runs, or USCIS says goes on), in force until a termination's day still ahead,
@@ -96,6 +96,26 @@ export function courtOrderGroups(): CourtOrderGroup[] {
     }
   }
   return [...groups.values()].sort((a, b) => b.day.localeCompare(a.day) || a.court.localeCompare(b.court));
+}
+
+/**
+ * By country, the newest Federal Register document about its TPS that's later than the notice the record was read from:
+ * until someone reads it into the record, the page can't call that country's dates current. A document filed for public
+ * inspection counts, since it's printed within days; one withdrawn doesn't.
+ */
+export function newerNotices(notices: readonly PolicyNotice[]): Map<string, PolicyNotice> {
+  const out = new Map<string, PolicyNotice>();
+  for (const n of notices) {
+    if (n.source !== "federal-register" && n.source !== "public-inspection") continue;
+    if (n.status === "withdrawn" || !/temporary protected status/i.test(n.title)) continue;
+    for (const code of countriesNamedIn(n.title)) {
+      const held = DESIGNATIONS.find((d) => d.country === code)!.notice;
+      if (n.publicationDate <= held.published || held.url.includes(`/${n.documentNumber}/`)) continue;
+      const other = out.get(code);
+      if (!other || n.publicationDate > other.publicationDate) out.set(code, n);
+    }
+  }
+  return out;
 }
 
 /** How many notices the page lists. */

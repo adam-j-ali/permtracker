@@ -102,6 +102,8 @@ describe("inquiryAsks: the posting each pending step reads", () => {
 
   it("gives an I-589 no line until USCIS's own rule for asking about one is read, at an asylum office or in court", () => {
     const c = { caseBasis: "asylum", i589FilingDate: "2026-01-05", asylumOffice: "newark" };
+    // Its work permit is category (c)(8): the (c)(9) posting is never asked for it.
+    expect(inquiryAsks({ ...c, eadFilingDate: "2026-07-05" }, TODAY)).toEqual([]);
     expect(inquiryAsks(c, TODAY)).toEqual([]);
     expect(inquiryAsks({ caseBasis: "asylum", i589FilingDate: "2026-01-05", immigrationCourt: "newark" }, TODAY)).toEqual([]);
   });

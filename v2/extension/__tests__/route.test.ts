@@ -33,6 +33,14 @@ describe("routeQuery", () => {
     expect(routeQuery("IOE091234567")).toMatchObject({ kind: "invalid" });
   });
 
+  it("sends words with immigration court in them to the court lookup, the place alone", () => {
+    expect(routeQuery("Miami immigration court")).toEqual({ kind: "court", name: "Miami" });
+    expect(routeQuery("the Immigration Court in San Francisco")).toEqual({ kind: "court", name: "San Francisco" });
+    expect(routeQuery("immigration court")).toMatchObject({ kind: "invalid", message: expect.stringContaining("city") });
+    // A company with the word court alone is still a company.
+    expect(routeQuery("Food Court Holdings")).toEqual({ kind: "employer", name: "Food Court Holdings" });
+  });
+
   it("sends anything else to the employer lookup, and refuses the empty and the endless", () => {
     expect(routeQuery("Google LLC")).toEqual({ kind: "employer", name: "Google LLC" });
     expect(routeQuery("   ")).toEqual({ kind: "empty" });

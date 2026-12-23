@@ -30,7 +30,7 @@ import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmation
 import { MS_PER_DAY, easternDay } from "./lib/time";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
-import { cleanGroups, groupWords, policyGroupOf, policyNews } from "./lib/policyAlerts";
+import { cleanGroups, followsItem, groupWords, policyNews, withFollowed } from "./lib/policyAlerts";
 
 const log = createLogger("PolicyAlerts");
 
@@ -72,8 +72,8 @@ export const subscribe = internalMutation({
   handler: async (ctx, args) => {
     const email = args.email.trim().toLowerCase();
     if (!isPlausibleEmail(email)) return { ok: false, message: "That email address doesn't look right." };
-    const groups = cleanGroups(args.groups);
-    if (!groups) return { ok: false, message: "Pick at least one kind of change." };
+    const asked = cleanGroups(args.groups);
+    if (!asked) return { ok: false, message: "Pick at least one kind of change." };
 
     const ip = args.ip?.trim();
     if (ip && ip !== "unknown" && !args.fromQueue) {
@@ -81,12 +81,16 @@ export const subscribe = internalMutation({
       if (!perIp.allowed) return { ok: false, message: connectionThrottleReply(perIp.resetInMs), throttled: true };
     }
     const existing = await rowFor(ctx, email);
+    const now = Date.now();
+    const lastSent = existing?.lastConfirmationSentAt ?? 0;
+    const cooling = !!existing && lastSent > 0 && now - lastSent < CONFIRMATION_COOLDOWN_MS;
+    // What this joins: a choice still waiting on the confirmation just sent, else what's followed now.
+    const held = (cooling ? existing.pendingGroups : undefined) ?? (existing && isLive(existing) ? existing.groups : []);
+    const groups = withFollowed(asked, held);
     // Already following exactly these: nothing to confirm, and the same words as any other sign-up.
     if (existing && isLive(existing) && existing.groups.join() === groups.join()) return { ok: true, message: NEUTRAL_REPLY };
 
-    const now = Date.now();
-    const lastSent = existing?.lastConfirmationSentAt ?? 0;
-    if (existing && lastSent > 0 && now - lastSent < CONFIRMATION_COOLDOWN_MS) {
+    if (cooling) {
       // Inside the last confirmation's ten minutes: that email's link confirms whatever is staged when it's clicked,
       // and its page names it, so the newer choice is staged and no second email goes.
       await ctx.db.patch(existing._id, { pendingGroups: groups });
@@ -274,7 +278,7 @@ export const owedFor = internalQuery({
     const told = f.toldThrough;
     const news = await ctx.db.query("policyNews").withIndex("by_recorded", (q) => q.gt("recordedAt", told)).take(NEWS_READ);
     if (news.length === 0) return null;
-    const mine = news.filter((n) => f.groups.includes(policyGroupOf(n.type) ?? ""));
+    const mine = news.filter((n) => followsItem(f.groups, n));
     return {
       id: f._id,
       groups: f.groups,
