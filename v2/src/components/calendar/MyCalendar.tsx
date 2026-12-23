@@ -7,7 +7,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { useRoadWindow } from "@/components/cases/useRoadWindow";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import type { CalendarQueryRow } from "@/lib/calendar/fromQuery";
-import { caseRoadView, roadWindowWords, type RoadWindow } from "@/lib/caseRoadView";
+import { caseRoadView, roadWindowWords, windowSourceWords, type RoadWindow } from "@/lib/caseRoadView";
 import { accountCalendar, type AccountCase, type CalendarCase, type CalendarDay } from "@/lib/myCase/accountCalendar";
 import { dayCount } from "@/lib/myCase/roadGlance";
 import type { CaseName } from "@/lib/myCase/whose";
@@ -60,7 +60,7 @@ function CaseLine({ of, className }: { of: CaseName | null; className?: string }
 function EstimateCard({ w, first, today }: { w: CaseWindow; first: boolean; today: string }) {
   return (
     <li className={first ? "object object-mine p-5" : "bg-tint p-5"} data-likely-window>
-      <p className="font-mono text-sm font-bold text-muted-foreground">{w.source === "posted" ? "USCIS's posted time" : "Our estimate"}</p>{" "}
+      <p className="font-mono text-sm font-bold text-muted-foreground">{windowSourceWords(w, (d) => shortDate(d) ?? d) ?? "Our estimate"}</p>{" "}
       <p className="mt-1 font-heading text-2xl font-bold leading-tight">
         <KeepWhole>{roadWindowWords(w, (d) => shortDate(d) ?? d, today)}</KeepWhole>
       </p>{" "}
@@ -70,7 +70,7 @@ function EstimateCard({ w, first, today }: { w: CaseWindow; first: boolean; toda
       <CaseLine of={w.of} />{" "}
       <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
         <span aria-hidden="true" className="bg-hatch inline-block h-3 w-8 border-2 border-input text-input" />
-        {w.source === "posted" ? "USCIS's posted time for a decision, not a set day" : "An estimate, not a set day"}
+        {w.basis === "premium" ? "The day USCIS must act by, unless it asks for evidence" : w.source === "posted" ? "A time for most cases, not a set day" : "An estimate, not a set day"}
       </p>
     </li>
   );

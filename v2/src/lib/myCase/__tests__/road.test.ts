@@ -11,6 +11,7 @@ describe("a person's own case as their road", () => {
       ["perm", "now"],
       ["petition", "ahead"],
       ["line", "ahead"],
+      ["undecided", "ahead"],
       ["card", "ahead"],
     ]);
     const perm = r.steps[1]!;
@@ -67,8 +68,33 @@ describe("a person's own case as their road", () => {
 
   it("gives a self-petition no PERM steps and names its own form", () => {
     const r = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-5", countryOfBirth: "CN" });
-    expect(r.steps.map((s) => s.key)).toEqual(["petition", "line", "card"]);
+    expect(r.steps.map((s) => s.key)).toEqual(["petition", "line", "undecided", "card"]);
     expect(r.steps[0]!.title).toBe("I-526");
+  });
+
+  it("shows the step nobody has picked a path for, and asks which one, before the green card is ever where they are", () => {
+    const now = (c: Record<string, unknown>) => myCaseRoad(c).steps.filter((s) => s.state === "now").map((s) => s.title);
+    const ir = { caseBasis: "family", familyCategory: "IR", countryOfBirth: "MX", i130FilingDate: "2025-01-10", i130ApprovalDate: "2026-06-01" };
+    const r = myCaseRoad(ir);
+    expect(r.steps.map((s) => s.key)).toEqual(["petition", "line", "undecided", "card"]);
+    expect(now(ir)).toEqual(["I-485 or consulate"]);
+    expect(r.steps.at(-1)!.state).toBe("ahead");
+    expect(r.ask).toMatchObject({ field: "greenCardPath", question: "Where will you finish your green card?" });
+    // Skipped, it stays undecided: no date or number of either path is asked for.
+    expect(myCaseRoad(ir, { skip: new Set(["greenCardPath"]) }).ask).toBeNull();
+    // Waiting in line, the undecided step is ahead; picked or held, it's that path's own step.
+    expect(now({ ...ir, familyCategory: "F4" })).toEqual(["Visa availability"]);
+    expect(now({ ...ir, greenCardPath: "consular" })).toEqual(["Consular processing"]);
+    expect(myCaseRoad({ ...ir, i485FilingDate: "2026-07-01" }).steps.map((s) => s.key)).toEqual(["petition", "line", "adjustment", "card"]);
+    // An asylee has one path, never an undecided one.
+    expect(myCaseRoad({ caseBasis: "asylum", asylumDecisionDate: "2026-01-01" }).steps.some((s) => s.key === "undecided")).toBe(false);
+  });
+
+  it("asks a spouse or child on the main case which path, without saying a petition of theirs is approved", () => {
+    const r = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "MX", derivative: true, householdOf: "main", visaCurrent: true });
+    expect(r.steps.map((s) => [s.key, s.state])).toEqual([["line", "done"], ["undecided", "now"], ["card", "ahead"]]);
+    expect(r.ask?.field).toBe("greenCardPath");
+    expect(r.ask?.help).not.toMatch(/approved/);
   });
 
   it("asks nothing once the card is in", () => {
@@ -266,6 +292,7 @@ describe("a denial on the person's own road", () => {
       ["perm", "stopped"],
       ["petition", "ahead"],
       ["line", "ahead"],
+      ["undecided", "ahead"],
       ["card", "ahead"],
     ]);
     expect(r.steps[1]!.dates.find((d) => d.field === "eta9089DenialDate")).toMatchObject({ label: "Denied", value: "2026-11-30" });

@@ -8,7 +8,7 @@
 import { bulletinCategoryOf, caseRoadShown, chargeabilityOf, greenCardPathOf, hasNoGreenCard, isEbCategory, petitionFormOf, workPermitOnAsylum, type CaseRoad } from "../perm/greenCard";
 import { eta9089Filed, i485Filed, type FiledInput } from "../perm/filed";
 import { casePriorityDate } from "../perm/calculators/priorityDate";
-import { holdsPermNumber, holdsWageRequest } from "../dolCaseNumber";
+import { certifiedByDol, holdsWageRequest } from "../dolCaseNumber";
 import { noticeLabel, noticeStep, type AccountNotice } from "../../../src/lib/uscis/accountNotices";
 import { USCIS_STATUS_GROUPS } from "../../../src/lib/uscis/statusGroups";
 import type { CaseStatus, ProgressStatus } from "../perm/statusTypes";
@@ -395,16 +395,11 @@ function approvedOnReceipt(c: RoadCase, id: CaseRoadStepId): boolean {
 }
 
 /**
- * Whether DOL's own live record says the PERM case on this road was certified: the status the hourly checks keep on the
- * case (`liveStatus`, convex/appCaseWatch.ts) for its PERM number. DOL's live service gives no decision day for a case
- * its published files don't hold yet, so without this a certified case stayed "at PERM" with a decision estimate and a
- * queue position (Dec 20 2026).
+ * Whether DOL's own live record says the PERM case on this road was certified (certifiedByDol). DOL's live service gives
+ * no decision day for a case its published files don't hold yet, so without this a certified case stayed "at PERM" with
+ * a decision estimate and a queue position (Dec 20 2026).
  */
-function certifiedOnDol(c: RoadCase, id: CaseRoadStepId): boolean {
-  if (id !== "perm") return false;
-  // The live status is the DOL case number box's own, so only a PERM number in that box counts.
-  return holdsPermNumber({ caseNumber: c.caseNumber as string | null | undefined }) && typeof c.liveStatus === "string" && c.liveStatus.trim().toUpperCase() === "CERTIFIED";
-}
+const certifiedOnDol = (c: RoadCase, id: CaseRoadStepId): boolean => id === "perm" && certifiedByDol(c);
 
 /** A fact a proof rests on: a step under way or decided, a field on the case, or the case's stored stage. */
 type ProofFact =
@@ -1120,7 +1115,7 @@ export function nowStepLabel(c: RoadCase): string | null {
 const GREEN_CARD_STEP_IDS: ReadonlySet<string> = new Set<string>([
   ...ROAD.map((s) => s.id),
   "i130", "asylum", "card",
-  "petition", "line", "adjustment", "consulate",
+  "petition", "line", "adjustment", "consulate", "undecided",
 ]);
 
 /**

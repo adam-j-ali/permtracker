@@ -51,6 +51,7 @@ const ROAD_STEP_OF: Partial<Record<MyRoadStep["key"], CaseRoadStepId>> = {
   line: "visa",
   adjustment: "i485",
   consulate: "consular",
+  undecided: "i485",
   card: "card",
 };
 
@@ -63,6 +64,8 @@ export interface MyRoadStep {
     | "line"
     | "adjustment"
     | "consulate"
+    /** The step before the card while no path is picked and neither one holds anything. */
+    | "undecided"
     | "card"
     | TpsStepId
     | DacaStepId
@@ -114,6 +117,8 @@ export const END: Record<MyRoadStep["key"], string> = {
   line: "lineDone",
   adjustment: "i485ApprovalDate",
   consulate: "visaIssuedDate",
+  // Picking a path replaces it with that path's own step.
+  undecided: "greenCardPath",
   card: "cardReceivedDate",
   tpsFiled: "i821FilingDate",
   tpsBiometrics: "i821BiometricsDate",
@@ -379,6 +384,9 @@ export function myCaseRoad(
       ],
     });
   }
+  // Neither path picked nor started: the step is either one, named as the one road names it (caseRoadView), so the
+  // green card never reads as where the person is.
+  if (!showAdjustment && !showConsular) steps.push({ key: "undecided", title: "I-485 or consulate", numbers: [], dates: [] });
   steps.push({ key: "card", title: "Green card", numbers: [], dates: [one("cardReceivedDate", "date", "Card received")] });
 
   // Each step's state by the one road's rule (greenCardStepStatesOf): done only once its decision is recorded or a later
@@ -394,6 +402,10 @@ export function myCaseRoad(
   const now = placed.find((s) => s.state === "now" && s.key !== "line") ?? placed.find((s) => s.state === "now") ?? null;
   const petitionDone = placed.some((s) => s.key === "petition" && s.state === "done");
 
+  // The path is asked once the petition is approved, or once the undecided step is where the person is (a spouse's or
+  // child's own road has no petition on it).
+  const needsPath = !path && (petitionDone || placed.some((s) => s.key === "undecided" && s.state === "now"));
+
   // What the case is for comes before anything else on the person's own road while it holds nothing.
   // Any empty case of the person's own: the road, or a second case of their own beside it ("A new case of my own").
   const needsGoal = (c.ownRoad === true || c.ownCase === true) && !basis && !pick.ebCategory && !steps.some(stepStarted);
@@ -404,7 +416,7 @@ export function myCaseRoad(
     !petitionDone &&
     !c.eta9089CertificationDate &&
     !i140Filed(c as FiledInput);
-  const ask = nextAsk({ about, now, needsPath: !path && petitionDone, form, skip, needsGoal, needsCertified, waitsInLine, w: whoseOf(c) });
+  const ask = nextAsk({ about, now, needsPath, petitionDone, form, skip, needsGoal, needsCertified, waitsInLine, w: whoseOf(c) });
   // Counted: what moves an estimate. Facts about the person, each finished step's closing day, and the step they're
   // on, its number and the day it was filed. The country of citizenship moves none.
   const known = [
@@ -414,7 +426,7 @@ export function myCaseRoad(
         f.field !== "citizenshipCountry" &&
         f.field !== "caseBasis" &&
         (f.field !== "countryOfBirth" || waitsInLine) &&
-        (f.field !== "greenCardPath" || petitionDone || !!path),
+        (f.field !== "greenCardPath" || petitionDone || needsPath || !!path),
     ),
     ...placed.flatMap((s) => {
       if (s.state === "done") return s.dates.filter((d) => d.field === endOf(s.key));
@@ -787,7 +799,7 @@ export function whoseOf(c: { householdRole?: unknown }): Whose {
   return SELF;
 }
 
-function nextAsk({ about, now, needsPath, form, skip, needsGoal, needsCertified = false, waitsInLine, w = SELF }: { about: MyCaseField[]; now: MyRoadStep | null; needsPath: boolean; form: string; skip: ReadonlySet<string>; needsGoal: boolean; needsCertified?: boolean; waitsInLine: boolean; w?: Whose }): MyRoadAsk | null {
+function nextAsk({ about, now, needsPath, petitionDone, form, skip, needsGoal, needsCertified = false, waitsInLine, w = SELF }: { about: MyCaseField[]; now: MyRoadStep | null; needsPath: boolean; petitionDone: boolean; form: string; skip: ReadonlySet<string>; needsGoal: boolean; needsCertified?: boolean; waitsInLine: boolean; w?: Whose }): MyRoadAsk | null {
   if (needsGoal && !skip.has("goal")) {
     return { field: "goal", kind: "goal", question: "What is this case for?", help: "It sets your road's steps. Not every case has a wage request or PERM.", step: null };
   }
@@ -829,7 +841,7 @@ function nextAsk({ about, now, needsPath, form, skip, needsGoal, needsCertified 
       field: "greenCardPath",
       kind: "path",
       question: w === SELF ? "Where will you finish your green card?" : `Where will ${w.who} finish their green card?`,
-      help: `In the US with an I-485, or abroad at a consulate. Your ${form} is approved, so this is next.`,
+      help: `In the US with an I-485, or abroad at a consulate.${petitionDone ? ` Your ${form} is approved, so this is next.` : ""}`,
       step: null,
     };
   }

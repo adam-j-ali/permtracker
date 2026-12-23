@@ -15,6 +15,7 @@
 
 import { useMemo, useState, useCallback, useEffect, useRef } from "react";
 import { format, parseISO } from "date-fns";
+import { certifiedByDol, dolNumberKey } from "@convex/lib/dolCaseNumber";
 import { eta9089Filed, i130Filed, i140Filed, type FiledInput } from "@convex/lib/perm/filed";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import { captureError } from "@/lib/sentry";
@@ -273,9 +274,11 @@ function getGreenCardSummary(values: Partial<CaseFormData>): string | undefined 
 }
 
 /**
- * Hook to manage section states
+ * Hook to manage section states. `saved` is the case as it's stored: DOL's own answer sits on it (`liveStatus`) and
+ * isn't part of the form, so it's read only while the form still holds the number that answer is about.
  */
-export function useSectionState(values: Partial<CaseFormData>) {
+export function useSectionState(values: Partial<CaseFormData>, saved?: { caseNumber?: unknown; liveStatus?: unknown }) {
+  const dolCertified = !!saved && certifiedByDol(saved) && dolNumberKey(values.caseNumber) === dolNumberKey(saved.caseNumber);
   // Each road opens at its first section: a PERM's PWD, a no-PERM case's I-140, a family case's I-130.
   const road = caseRoadOf(values);
   const [expanded, setExpanded, toggleExpanded] = useToggleMap<SectionName>({
@@ -351,13 +354,18 @@ export function useSectionState(values: Partial<CaseFormData>) {
       summary: getETA9089Summary(values),
     });
 
-    // I-140 Section - Needs ETA 9089 certification date, unless the category needs no labor certification
-    const i140Enabled = !needsLaborCertification(values) || !!values.eta9089CertificationDate || i140Filed(values as FiledInput);
+    // I-140 Section - Needs the certification: its day, or DOL's own answer while the day is still blank. A category
+    // that needs no labor certification opens with neither.
+    const i140Enabled = !needsLaborCertification(values) || !!values.eta9089CertificationDate || dolCertified || i140Filed(values as FiledInput);
     const i140Complete = isI140Complete(values);
     const i140State = createSectionState({
       isOpen: expanded.i140,
       isEnabled: i140Enabled,
       disabledReason: !i140Enabled ? 'Enter ETA 9089 certification date first' : undefined,
+      statusInfo:
+        dolCertified && needsLaborCertification(values) && !values.eta9089CertificationDate && !i140Filed(values as FiledInput)
+          ? 'Certified, says DOL. Add the certification date for the last day to file.'
+          : undefined,
       isComplete: i140Complete,
       summary: getI140Summary(values),
     });
@@ -398,7 +406,7 @@ export function useSectionState(values: Partial<CaseFormData>) {
       greenCard: greenCardState,
       notes: notesState,
     };
-  }, [values, expanded]);
+  }, [values, expanded, dolCertified]);
 
   // ============================================================================
   // Auto-open/collapse on prerequisite changes

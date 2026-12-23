@@ -6,6 +6,7 @@ import { caseRoadView, dacaStepStates, nowStepLabel } from "@convex/lib/road/cas
 import { DACA_ROAD } from "@convex/lib/road/steps";
 import { roadDays } from "@convex/lib/roadDays";
 import { switchedDetailsRefused } from "@convex/lib/roadSwitches";
+import { roadStepLines } from "@/lib/caseRoadView";
 import { officialWindow, type StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { dacaPostedTimes } from "@/lib/caseStepFigures";
 import { myCaseRoad } from "@/lib/myCase/road";
@@ -137,6 +138,14 @@ describe("the DACA road's estimate, counted from its own filing", () => {
     expect(officialWindow("i821d", figures, { i821dFilingDate: "2026-01-01" })).toBeNull();
     expect(officialWindow("i821d", figures, { dacaRequestType: "renewal", i821dFilingDate: "2026-01-01", i821dApprovalDate: "2026-03-01" })).toBeNull();
     expect(officialWindow("dacaEad", figures, { eadFilingDate: "2026-01-01" })).toBeNull();
+  });
+
+  it("says when a renewal is likely decided with the day USCIS posted the time, on every form of the line", () => {
+    const c = { caseBasis: "daca", caseStatus: "i140", dacaRequestType: "renewal", i821dFilingDate: "2026-01-01" } as never;
+    const line = (today: string) => roadStepLines(figures, c, (d) => d, today).dacaDecision;
+    expect(line("2026-02-01")).toBe("USCIS's posted time (as of 2026-12-09) puts the decision around 2026-04-18.");
+    expect(line("2026-04-18")).toBe("By USCIS's posted time (as of 2026-12-09), the decision is likely any day now.");
+    expect(line("2026-04-19")).toBe("By USCIS's posted time (as of 2026-12-09), the decision was likely by 2026-04-18. That day has passed.");
   });
 
   it("names a first request that waits, so USCIS's own sentence on first requests shows beside it", () => {
