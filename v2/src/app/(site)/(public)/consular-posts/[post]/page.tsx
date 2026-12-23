@@ -435,6 +435,11 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
           <ReportedRowsLink set="consulate-reports" filters={{ consulate: post.name }}>
             {`See each case people reported in ${post.name}, with its dates`}
           </ReportedRowsLink>{" "}
+          {searchOn() && onlyName(post.name, index.posts.map((q) => q.name)) ? (
+            <ReportedRowsLink set="reported-steps" filters={{ consulate: post.name }}>
+              {`See each step finished in ${post.name}, one row each`}
+            </ReportedRowsLink>
+          ) : null}{" "}
           {/* A step with too few reports here is listed with its ask: the report form is on this page. */}
           {thinSteps.length ? (
             <div className="mt-3">
