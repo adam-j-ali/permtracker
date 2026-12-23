@@ -18,6 +18,9 @@ import { NextResponse } from "next/server";
 import { writeBoardDoc } from "@/lib/db/board";
 
 import { postsUsing } from "@/lib/content";
+import { getFilingsByDay } from "@/lib/db/filingsByDay";
+import { wageMonthsMoving } from "@/lib/filingsByDay";
+import { softFail } from "@/lib/softRead";
 
 import { SWEEP_PAGES, SWEEP_PARTS, SWEEP_UNLISTED } from "./paths";
 import { secretMatches } from "@/lib/secretMatch";
@@ -37,7 +40,9 @@ export async function POST(request: Request): Promise<NextResponse> {
   );
   // The articles that print the sweep's figures, read from the articles each run: a new one needs no list. They go
   // in `paths` with the pages (IndexNow, Cloudflare's purge); the embeds and badges are expired apart.
-  const paths = [...new Set([...SWEEP_PAGES, ...postsUsing(SWEEP_PARTS)])];
+  // A wage-request month with a request still waiting moves with the hub; unread, its own half hour stands.
+  const months = wageMonthsMoving(await getFilingsByDay().catch(softFail("api/revalidate-sweep/route.months", null)));
+  const paths = [...new Set([...SWEEP_PAGES, ...postsUsing(SWEEP_PARTS), ...months.map((m) => `/pwd-cases/${m}`)])];
   for (const path of [...paths, ...SWEEP_UNLISTED]) revalidatePath(path);
   return NextResponse.json({ revalidated: paths.length + SWEEP_UNLISTED.length, paths, unlisted: SWEEP_UNLISTED, board, now: Date.now() });
 }

@@ -50,6 +50,13 @@ export interface FilingsDoc {
   programs: Record<FilingProgram, { days: FilingDay[]; liveFrom: string | null }>;
 }
 
+/** The wage-request months whose figures can still move, newest first: one with a request waiting, at most a year of
+ * them. A month's page reads this document, so the sweep expires these with the hub. */
+export function wageMonthsMoving(doc: FilingsDoc | null): string[] {
+  const waiting = (doc?.programs.pwd.days ?? []).filter((d) => d.waiting > 0).map((d) => d.day.slice(0, 7));
+  return [...new Set(waiting)].sort().reverse().slice(0, 12);
+}
+
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
 
