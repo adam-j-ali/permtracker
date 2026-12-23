@@ -582,7 +582,7 @@ export async function PermBoard({
             label="Next steps after PERM"
             steps={[
               { href: "#month-alert", label: "Email me when DOL reaches my month" },
-              { href: "/tools/i140-calculator", label: "The step after PERM: the I-140 wait" },
+              { href: "/uscis-processing-times/i-140", label: "The step after PERM: the I-140" },
             ]}
           />{" "}
 

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { GLOSSARY, glossaryLetters, glossarySorted } from "../glossary";
 import { stageFromSlug } from "@/components/rfi/stageMeta";
+import { FORM_PAGES } from "@/lib/uscisForms";
 
 const PUBLIC = join(process.cwd(), "src/app/(site)/(public)");
 const GUIDES = join(process.cwd(), "content/guides");
@@ -15,6 +16,8 @@ function routeExists(href: string): boolean {
   if (path.startsWith("/guides/")) return existsSync(join(GUIDES, `${path.slice("/guides/".length)}.mdx`));
   // The review stages are one route with a closed slug list (`dynamicParams = false`): a slug off the list is a 404.
   if (path.startsWith("/perm-rfi-audit/")) return stageFromSlug(path.slice("/perm-rfi-audit/".length)) !== null;
+  // The USCIS form pages are one route with a closed list too, beside a few with folders of their own.
+  if (FORM_PAGES.some((f) => path === `/uscis-processing-times/${f.slug}`)) return true;
   return existsSync(join(PUBLIC, path.slice(1), "page.tsx"));
 }
 
@@ -42,6 +45,7 @@ describe("glossary", () => {
     // Control: the check can see a missing route, and a stage slug off the list.
     expect(routeExists("/no-such-page-anywhere")).toBe(false);
     expect(routeExists("/perm-rfi-audit/analyst-review")).toBe(false);
+    expect(routeExists("/uscis-processing-times/i-999")).toBe(false);
   });
 
   it("cites only eCFR sections", () => {

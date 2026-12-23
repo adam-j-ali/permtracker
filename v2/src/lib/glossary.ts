@@ -278,7 +278,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     slug: "i-140",
     definition:
       "The immigrant petition the employer files with USCIS on the certified PERM. Its approval fixes the priority date and the category. USCIS publishes quarterly receipt, approval and denial counts. Premium processing is available.",
-    see: [{ label: "I-140 queue", href: "/tools/i140-calculator" }],
+    see: [{ label: "I-140 processing time", href: "/uscis-processing-times/i-140" }],
   },
   {
     term: "I-693",
@@ -379,7 +379,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     definition:
       "Once an I-485 has been pending 180 days, it may be approved on a new job offer in the same or a similar occupation, filed on Supplement J. Whether the new job is same or similar is USCIS's finding.",
     cite: CFR8("245", "245.25"),
-    see: [{ label: "Priority date retention calculator", href: "/tools/priority-date-retention" }],
+    see: [{ label: "Priority date retention calculator", href: "/tools/job-change-check#exact-days" }],
   },
   {
     term: "Premium processing",

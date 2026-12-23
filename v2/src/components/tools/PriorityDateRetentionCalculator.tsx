@@ -48,7 +48,9 @@ export function PriorityDateRetentionCalculator() {
         ...(DATE_RE.test(withdrew) ? { employerWithdrew: withdrew } : {}),
       });
       const warnings: string[] = [];
-      if (DATE_RE.test(withdrew) && withdrew < approved) warnings.push("The withdrawal date is before the approval date. Check both dates.");
+      if (r.withdrawal?.beforeApproval) {
+        warnings.push("The withdrawal date is before the approval date, and a petition withdrawn first isn't approved. Check both dates.");
+      }
       return { kind: "ok", r, warnings };
     } catch {
       return { kind: "error", error: "Enter dates as YYYY-MM-DD." };
@@ -81,7 +83,7 @@ export function PriorityDateRetentionCalculator() {
         today={today}
         leftWord="to go"
         marks={
-          result?.kind === "ok" && result.r.withdrawal
+          result?.kind === "ok" && result.r.withdrawal && !result.r.withdrawal.beforeApproval
             ? [{ at: result.r.withdrawal.on, label: "Employer withdrew", tone: result.r.withdrawal.autoRevokes ? "warn" : "good" }]
             : []
         }
@@ -108,7 +110,7 @@ export function PriorityDateRetentionCalculator() {
                 <dd className="font-heading text-xl font-bold tabular-nums">{long(result.r.portableFrom)}</dd>
               </div>
             ) : null}{" "}
-            {result.r.withdrawal ? (
+            {result.r.withdrawal && !result.r.withdrawal.beforeApproval ? (
               <div className="grid grid-cols-1 gap-y-1 border-b-2 border-border [&>*]:min-w-0 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline sm:gap-x-4">
                 <dt className="text-base">
                   A withdrawal on {long(result.r.withdrawal.on)}, {formatInt(result.r.withdrawal.daysAfterApproval)} days after approval
@@ -118,13 +120,15 @@ export function PriorityDateRetentionCalculator() {
                 </dd>
               </div>
             ) : null}{" "}
-            <div className="grid grid-cols-1 gap-y-1 border-b-2 border-border [&>*]:min-w-0 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline sm:gap-x-4">
-              <dt className="text-base"><KeepWhole>{"The priority date, for a future EB-1, EB-2 or EB-3 petition"}</KeepWhole></dt>{" "}
-              <dd className="font-heading text-xl font-bold">Retained</dd>
-            </div>
+            {result.r.priorityDateRetained ? (
+              <div className="grid grid-cols-1 gap-y-1 border-b-2 border-border [&>*]:min-w-0 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline sm:gap-x-4">
+                <dt className="text-base"><KeepWhole>{"The priority date, for a future EB-1, EB-2 or EB-3 petition"}</KeepWhole></dt>{" "}
+                <dd className="font-heading text-xl font-bold">Retained</dd>
+              </div>
+            ) : null}
           </dl>{" "}
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Retained unless USCIS revoked the approval for fraud, willful misrepresentation, material error, or an invalidated
+            An approved petition&apos;s date is retained unless USCIS revoked the approval for fraud, willful misrepresentation, material error, or an invalidated
             labor certification, which the dates can&apos;t tell. USCIS decides on Supplement J whether a new job is
             &ldquo;same or similar&rdquo;, and arithmetic can&apos;t settle it.
           </p>{" "}

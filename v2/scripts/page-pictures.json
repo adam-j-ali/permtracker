@@ -121,8 +121,8 @@
   },
   "calculators/i140": {
     "capture": {
-      "url": "/tools/i140-calculator",
-      "clip": "fromm:I-140",
+      "url": "/uscis-processing-times/i-140",
+      "clip": "fromm:How deep is the I-140 queue?",
       "maxHeight": 1150,
       "wait": 3000
     },
@@ -132,8 +132,8 @@
   "calculators/i140-phone": {
     "narrowOf": "i140",
     "capture": {
-      "url": "/tools/i140-calculator",
-      "clip": "fromm:I-140",
+      "url": "/uscis-processing-times/i-140",
+      "clip": "fromm:How deep is the I-140 queue?",
       "maxHeight": 760,
       "wait": 3000,
       "width": 390,

@@ -16,6 +16,7 @@
  */
 
 import { useEffect, useId, useState } from "react";
+import type { FollowKind } from "@convex/lib/followKinds";
 import { AlertDone, AlertNote, EmailField, TickRow } from "@/components/alerts/AlertParts";
 import { Button } from "@/components/ui/button";
 import { EVERY_CASE_LABEL, type FollowScope } from "@/lib/employerCaseMoves";
@@ -36,10 +37,10 @@ export function EmployerFollowForm({
   source: string;
   /** Whether the form opens with "every case" ticked (`defaultFollowScope`). */
   defaultScope?: FollowScope;
-  /** A law firm is followed one way, by DOL's quarterly file (convex/lib/firmFollow.ts), and by email only. */
-  kind?: "employer" | "firm";
+  /** A law firm (convex/lib/firmFollow.ts) and an employer's H-1B filings (h1bFollow.ts) are followed one way, by email. */
+  kind?: FollowKind;
 }) {
-  const firm = kind === "firm";
+  const oneWay = kind !== "employer";
   const { observe, onFocusCapture } = useAlertFormTelemetry("employer", source);
   const emailId = useId();
   const noteId = useId();
@@ -70,7 +71,7 @@ export function EmployerFollowForm({
       const res = await fetch(endpoint!, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: address, slug, source, ...(firm ? { kind } : { scope }) }),
+        body: JSON.stringify({ email: address, slug, source, ...(oneWay ? { kind } : { scope }) }),
       });
       const body = (await res.json().catch(() => null)) as { message?: string } | null;
       setMessage(String(body?.message ?? "Something went wrong. Try again in a moment."));
@@ -89,7 +90,7 @@ export function EmployerFollowForm({
 
   return (
     <form ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} aria-describedby={noteId} className="print:hidden">
-      {firm ? null : (
+      {oneWay ? null : (
         <TickRow id={everyId} checked={scope === "each"} onChange={(on) => setScope(on ? "each" : "group")} className="mb-1">
           {EVERY_CASE_LABEL}
         </TickRow>
@@ -117,7 +118,7 @@ export function EmployerFollowForm({
         <AlertNote id={noteId} className="mt-2" />
       )}{" "}
       {/* The group follow with no email: the days DOL moves the employer's cases as a group, never every case. */}
-      {firm ? null : (
+      {oneWay ? null : (
         <>
           <EmployerPushAlert slug={slug} className="mt-2" />{" "}
           <EmployerTelegramAlert slug={slug} />

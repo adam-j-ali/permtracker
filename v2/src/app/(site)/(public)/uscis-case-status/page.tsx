@@ -160,7 +160,7 @@ const READING = [
     note: "The other half of the same process: the labor certification that comes before the I-140.",
   },
   {
-    href: "/tools/i140-calculator",
+    href: "/uscis-processing-times/i-140#queue",
     label: "The I-140 queue",
     note: "USCIS's published I-140 volumes and processing times, which is what a receipt number is waiting in.",
   },

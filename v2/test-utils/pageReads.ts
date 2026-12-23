@@ -625,7 +625,6 @@ const STEPS_SHOWN: Record<string, readonly string[]> = {
   "/perm-rfi-audit": ["perm"],
   "/pwd-cases": ["pwd"],
   "/tools/eb2-vs-eb3": ["i485"],
-  "/tools/i140-calculator": ["i140"],
   "/tools/i140-trends": ["i140"],
   "/tools/i485-queue-position": ["i485"],
   "/tools/perm-timeline-calculator": ["perm"],

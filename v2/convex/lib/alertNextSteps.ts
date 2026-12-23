@@ -108,7 +108,7 @@ export const NEXT_PATHS = {
   waitingGuide: "/guides/waiting-on-your-green-card",
   greenCardLine: "/tools/i485-queue-position#people-ahead",
   planner: "/tools/green-card-timeline",
-  i140Wait: "/tools/i140-calculator",
+  i140Wait: "/uscis-processing-times/i-140",
   priorityDates: "/tools/i485-queue-position#bulletin",
   familyCutoffs: "/visa-bulletin/family",
   consulates: "/consular-posts",
@@ -143,7 +143,7 @@ const at = (path: string) => `${SITE_URL}${path}`;
 export const NEXT_LINKS = {
   i140Wait: {
     href: at(NEXT_PATHS.i140Wait),
-    text: "I-140 wait: how long USCIS takes, and the premium processing clock",
+    text: "I-140 processing time: how long USCIS takes, and the premium processing clock",
   },
   uscisLookup: {
     href: at(NEXT_PATHS.uscisLookup),

@@ -42,10 +42,16 @@ export interface RetentionResult {
   withdrawalSafeFrom: string;
   /** I-485 filing plus 180 days: from this day the job can change under 204(j). */
   portableFrom: string | null;
-  /** When a withdrawal date was given: whether it fell inside the 180 days. */
-  withdrawal: { on: string; daysAfterApproval: number; autoRevokes: boolean } | null;
-  /** Whether the priority date is retained for a future petition under 204.5(e), absent a for-cause revocation. */
-  priorityDateRetained: boolean;
+  /**
+   * When a withdrawal date was given: whether it fell inside the 180 days. `beforeApproval` means the two dates
+   * can't both be right (a petition withdrawn while pending isn't approved), so `autoRevokes` is null.
+   */
+  withdrawal: { on: string; daysAfterApproval: number; beforeApproval: boolean; autoRevokes: boolean | null } | null;
+  /**
+   * Whether the priority date is retained for a future petition under 204.5(e), absent a for-cause revocation.
+   * Null when the withdrawal is dated before the approval: only an approved petition gives a date to keep.
+   */
+  priorityDateRetained: boolean | null;
   citations: string[];
 }
 
@@ -74,7 +80,13 @@ export function calculatePriorityDateRetention(input: RetentionInput): Retention
     // 205.1(a)(3)(iii)(C): a withdrawal 180 days or more after approval (or
     // after the I-485 was filed) does not revoke. Either clock suffices.
     const afterI485 = input.i485Filed ? differenceInCalendarDays(on, parseISO(input.i485Filed)) : -1;
-    withdrawal = { on: input.employerWithdrew, daysAfterApproval: days, autoRevokes: days < RETENTION_DAYS && afterI485 < RETENTION_DAYS };
+    const beforeApproval = days < 0;
+    withdrawal = {
+      on: input.employerWithdrew,
+      daysAfterApproval: days,
+      beforeApproval,
+      autoRevokes: beforeApproval ? null : days < RETENTION_DAYS && afterI485 < RETENTION_DAYS,
+    };
   }
   // 204.5(e): retained unless revoked for cause. An automatic revocation
   // inside 180 days is not a for-cause revocation, so the date survives it
@@ -83,7 +95,7 @@ export function calculatePriorityDateRetention(input: RetentionInput): Retention
     withdrawalSafeFrom: retentionDayFrom(input.i140Approved),
     portableFrom,
     withdrawal,
-    priorityDateRetained: true,
+    priorityDateRetained: withdrawal?.beforeApproval ? null : true,
     citations: (["priority-date-kept", "withdrawal-180", "closure-180", "portability", "supplement-j"] as const).map(ruleLine),
   };
 }

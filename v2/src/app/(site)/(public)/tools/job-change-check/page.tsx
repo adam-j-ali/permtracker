@@ -5,6 +5,7 @@ import I140ClocksFigure from "@/components/figures/i140-clocks/I140ClocksFigure"
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
 import { JobChangeCheck } from "@/components/tools/JobChangeCheck";
+import { PriorityDateRetentionCalculator } from "@/components/tools/PriorityDateRetentionCalculator";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { CaveatFold } from "@/components/ui/note";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -18,7 +19,8 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 /**
  * Changing jobs or laid off: what happens to the priority date, the I-140, the PERM and wage request, the I-485 and
  * the status. The short answer first, then a few questions and the answer for the reader's own case. Every rule and
- * its source is `JOB_CHANGE_RULES`; the decisions are `checkJobChange`.
+ * its source is `JOB_CHANGE_RULES`; the decisions are `checkJobChange`. The exact days each 180-day clock runs, from
+ * the reader's own dates, are the second part (`calculatePriorityDateRetention`), once a page of its own.
  */
 
 const PATH = "/tools/job-change-check";
@@ -45,11 +47,11 @@ const SHORT_ANSWER = [
 const FAQS = [
   {
     q: "Do I lose my priority date if I'm laid off?",
-    a: "Not once your I-140 is approved. Under 8 CFR 204.5(e) an approved I-140's priority date carries to any later EB-1, EB-2 or EB-3 petition. You'd lose it only if USCIS revoked the approval for fraud, a willful misrepresentation, a revoked or invalidated labor certification, or a material error. An employer's withdrawal isn't one of those. Before the I-140 is approved, there's no date to keep yet.",
+    a: "Not once your I-140 is approved. Under 8 CFR 204.5(e) an approved I-140's priority date carries to any later EB-1, EB-2 or EB-3 petition. You'd lose it only if USCIS revoked the approval for fraud, a willful misrepresentation, a revoked or invalidated labor certification, or a material error. Since a rule that took effect January 17, 2017, an employer's withdrawal or closing doesn't cost you the date. Before the I-140 is approved, there's no date to keep yet.",
   },
   {
     q: "Can my employer cancel my approved I-140 after I leave?",
-    a: "It can withdraw it. Under 8 CFR 205.1(a)(3)(iii)(C), a withdrawal 180 days or more after approval, or once your I-485 has been pending 180 days, leaves the I-140 approved. Earlier than both, the withdrawal revokes it. The same 180 days apply if the employer's business ends. Either way, the priority date stays yours.",
+    a: "It can withdraw it. Under 8 CFR 205.1(a)(3)(iii)(C), a withdrawal 180 days or more after approval, or once your I-485 has been pending 180 days, leaves the I-140 approved. Earlier than both, the withdrawal revokes it, which matters for H-1B extensions past six years. The same 180 days apply if the employer's business ends. Either way, the priority date stays yours.",
   },
   {
     q: "What's AC21 portability?",
@@ -107,6 +109,18 @@ export default function JobChangeCheckPage() {
         <JobChangeCheck />
       </section>{" "}
 
+      <section id="exact-days" aria-labelledby="exact-days-title" className="mt-12 scroll-mt-24">
+        <h2 id="exact-days-title" className="font-heading text-2xl font-bold">
+          Priority date retention: the exact days, from your dates
+        </h2>{" "}
+        <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
+          <KeepWhole>{"The day a withdrawal stops revoking your I-140, and the day a pending I-485 can move to a new job."}</KeepWhole>
+        </p>{" "}
+        <div data-embed="pd-retention" className="mt-5">
+          <PriorityDateRetentionCalculator />
+        </div>
+      </section>{" "}
+
       <CaveatFold title="What this can't tell you" className="mt-12">
         <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed text-soft">
           <li>Whether a new job is similar enough. USCIS decides that on the evidence.</li>{" "}
@@ -151,10 +165,10 @@ export default function JobChangeCheckPage() {
       <ToolPageFooter
         currentHref={PATH}
         reading={[
-          { href: "/tools/priority-date-retention", label: "Priority date retention", note: "the exact days each 180-day clock runs, from your dates" },
           { href: "/guides/three-180-day-clocks", label: "The three 180-day clocks", note: "certification validity, I-140 protection, I-485 portability" },
           { href: "/guides/employer-layoffs-and-your-perm", label: "When your employer has layoffs", note: "what a layoff does to a PERM still in progress" },
           { href: "/tools/h1b-six-year-limit", label: "H-1B six-year limit", note: "extensions past six years on a PERM or an approved I-140" },
+          { href: "/tools/i485-queue-position", label: "Your place in the green card line", note: "whether your date is current this month" },
         ]}
       />
     </div>

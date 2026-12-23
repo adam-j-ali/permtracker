@@ -286,7 +286,7 @@ export default async function SelfPetitionPage() {
             </Link>
           </li>{" "}
           <li>
-            <Link href="/tools/i140-calculator" className="link inline-flex min-h-11 items-center">
+            <Link href="/uscis-processing-times/i-140#queue" className="link inline-flex min-h-11 items-center">
               <KeepWhole>{"The I-140 queue by category"}</KeepWhole>
             </Link>
           </li>{" "}
