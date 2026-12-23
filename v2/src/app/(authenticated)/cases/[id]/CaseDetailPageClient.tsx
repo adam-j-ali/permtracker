@@ -58,7 +58,7 @@ import { usePageContextUpdater } from "@/lib/ai/page-context";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { usePremiumFormsOpen } from "@/hooks/usePremiumFormsOpen";
 import { useH2AppealOpen, useWorkVisaDetailsOpen } from "@/hooks/useWorkVisaDetailsOpen";
-import { PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
+import { familyFollowsCase, PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
 import { CASE_TYPE_LABELS, caseBasisOf, caseRoadOf, caseTypeOf, greenCardPathOf, isRecruitmentComplete, petitionFormOf, shownProgress } from "@/lib/perm";
 import { CaseReceiptsCard } from "@/components/cases/detail/CaseReceiptsCard";
 import { WorkVisaOverview } from "@/components/cases/detail/WorkVisaOverview";
@@ -730,7 +730,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
                 answer={road === "perm" && atDol ? <CaseEstimateSection caseData={caseData} /> : null}
               />
               {road === "perm" && !atDol ? <CaseEstimateSection caseData={caseData} /> : null}
-              <HouseholdCard caseId={caseId} own k1={caseBasisOf(caseData) === "k1"} />
+              <HouseholdCard caseId={caseId} own k1={caseBasisOf(caseData) === "k1"} follows={familyFollowsCase(caseData)} />
             </div>
           ) : PERSONAL_ONLY_BASES.has(caseBasisOf(caseData)) ? (
             <div className="space-y-6">

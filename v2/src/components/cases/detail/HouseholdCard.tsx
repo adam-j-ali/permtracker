@@ -182,8 +182,9 @@ function AddOneCase({ mainCaseId, whose, label }: { mainCaseId: Id<"cases">; who
  * case is made and linked in one tap. `h1b`: the case is an H-1B, whose family is in H-4 status through it; there a
  * person can start only their spouse's work permit case, and only while that kind is open. `k1`: the case is a K-1, whose
  * children are K-2s on its petition: only a child's case can be started from it.
+ * `follows`: false where no spouse or child gets a green card through the case (familyFollowsCase).
  */
-export function HouseholdCard({ caseId, own = false, h1b = false, k1 = false }: { caseId: Id<"cases">; own?: boolean; h1b?: boolean; k1?: boolean }) {
+export function HouseholdCard({ caseId, own = false, h1b = false, k1 = false, follows = true }: { caseId: Id<"cases">; own?: boolean; h1b?: boolean; k1?: boolean; follows?: boolean }) {
   const id = useId();
   const view = useQuery(api.households.forCase, { caseId });
   const link = useMutation(api.households.link);
@@ -254,6 +255,8 @@ export function HouseholdCard({ caseId, own = false, h1b = false, k1 = false }: 
                   ? "Your unmarried children under 21 can come on a K-2 visa through your I-129F. Add theirs to follow each one here; every case keeps its own dates and alerts."
                   : "Link the cases of this person's children, who can come on a K-2 visa through the I-129F. Linking changes nothing in any case.",
               )
+            : own && !follows
+            ? "Add a spouse's or child's own case to follow it here beside yours. Every case keeps its own dates and alerts."
             : own
             ? "Your spouse and unmarried children under 21 can usually get their green cards through your case. Add theirs to follow each one here; every case keeps its own dates and alerts."
             : "Link derivative applications to the main applicant's case. Linking changes nothing in any case."}

@@ -38,7 +38,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** A case, read for its DACA facts: any object, its other fields ignored. */
 type DacaFacts = object;
 const factsOf = (c: DacaFacts) =>
-  c as { dacaExpirationDate?: unknown; dacaRenewalFilingDate?: unknown; i821dApprovalDate?: unknown; dacaRequestType?: unknown; i821dDenialDate?: unknown };
+  c as { dacaExpirationDate?: unknown; dacaRenewalFilingDate?: unknown; i821dFilingDate?: unknown; i821dReceiptNumber?: unknown; i821dApprovalDate?: unknown; dacaRequestType?: unknown; i821dDenialDate?: unknown };
 const dayOf = (v: unknown): string | null => (typeof v === "string" && DAY.test(v) ? v : null);
 const minusDays = (day: string, n: number) => dayFromNumber(dayNumber(day) - n);
 
@@ -80,10 +80,23 @@ export function dacaRenewalFiled(c: DacaFacts): boolean {
   return approved ? filed >= approved : true;
 }
 
+/**
+ * Whether the request this case follows is itself the renewal, with USCIS and undecided: the period in force has its
+ * renewal in, so nothing here asks for another. It ticks no step of the road, which waits on that request's decision.
+ */
+function renewalWithUscis(c: DacaFacts): boolean {
+  const f = factsOf(c);
+  const sent = !!dayOf(f.i821dFilingDate) || (typeof f.i821dReceiptNumber === "string" && f.i821dReceiptNumber.trim() !== "");
+  return f.dacaRequestType === "renewal" && sent && !dayOf(f.i821dApprovalDate) && !dayOf(f.i821dDenialDate);
+}
+
+/** Whether the period in force needs no renewal request from the person: one was filed after it, or is with USCIS now. */
+export const dacaRenewalIn = (c: DacaFacts): boolean => dacaRenewalFiled(c) || renewalWithUscis(c);
+
 /** The window USCIS recommends, as two dated marks, while the person hasn't filed the renewal; none with no end date. */
 export function dacaWindowEvents(c: DacaFacts): { label: string; date: string }[] {
   const ends = dayOf(factsOf(c).dacaExpirationDate);
-  if (!ends || dacaRenewalFiled(c)) return [];
+  if (!ends || dacaRenewalIn(c)) return [];
   return [
     { label: "Recommended renewal window opens", date: minusDays(ends, RENEWAL_EARLIEST_DAYS) },
     { label: "Recommended renewal window ends", date: minusDays(ends, RENEWAL_LATEST_DAYS) },
@@ -106,7 +119,7 @@ export function dacaRenewalEvents(c: DacaFacts): { label: string; date: string }
  */
 export function dacaRenewalLines(c: DacaFacts, today: string, day: (iso: string) => string): string[] {
   const w = dacaRenewalWindow(c, today);
-  if (!w || dacaRenewalFiled(c)) return [];
+  if (!w || dacaRenewalIn(c)) return [];
   if (w.state === "upcoming") {
     return [
       `USCIS recommends filing your renewal between ${day(w.opens)} and ${day(w.closes)}, 120 to 150 days before your DACA ends on ${day(w.ends)}.`,
@@ -125,7 +138,7 @@ export function dacaRenewalLines(c: DacaFacts, today: string, day: (iso: string)
  */
 export function dacaWeekLines(c: DacaFacts, today: string, day: (iso: string) => string): string[] {
   const w = dacaRenewalWindow(c, today);
-  if (!w || dacaRenewalFiled(c)) return [];
+  if (!w || dacaRenewalIn(c)) return [];
   if (w.state === "upcoming" && dayNumber(w.opens) - dayNumber(today) <= WEEK_NOTE_LEAD_DAYS) {
     return [`USCIS's recommended window for your DACA renewal opens ${day(w.opens)}.`];
   }
