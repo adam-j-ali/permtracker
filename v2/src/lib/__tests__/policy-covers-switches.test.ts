@@ -11,7 +11,7 @@ import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
-import { BIOMETRICS_OUTCOME_OPEN, MORE_PAPERS_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
+import { BIOMETRICS_OUTCOME_OPEN, MORE_PAPERS_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
 import { REVIEW_EDIT_OPEN } from "@convex/lib/reviewEdit";
 import { HOUSEHOLD_OPEN } from "@convex/households";
 import { TELEGRAM_DAILY_ON } from "@convex/lib/telegramDailyParts";
@@ -242,6 +242,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: MORE_PAPERS_OPEN,
     heading: "Timelines You Share",
     says: /papers[\s"+]+beside[\s"+]+your[\s"+]+case:[\s\S]{0,600}request[\s"+]+for[\s"+]+evidence[\s"+]+on[\s"+]+the[\s"+]+I-130[\s\S]{0,200}I-129F[\s\S]{0,120}O-1[\s\S]{0,120}I-751[\s\S]{0,120}N-400/,
+  },
+  {
+    name: "STATUS_PAPERS_OPEN (a work permit that rests on asylum, TPS or parole on a shared timeline)",
+    on: STATUS_PAPERS_OPEN,
+    heading: "Timelines You Share",
+    says: /work[\s"+]+permit[\s"+]+that[\s"+]+rests[\s"+]+on[\s"+]+a[\s"+]+pending[\s"+]+asylum[\s"+]+case[\s\S]{0,80}TPS[\s\S]{0,40}parole/,
   },
   {
     name: "WORK_DETAILS_OPEN (the field of work, research or industry, and who filed, on an NIW or EB-1 timeline)",

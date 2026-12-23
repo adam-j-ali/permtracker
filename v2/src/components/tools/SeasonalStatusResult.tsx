@@ -146,7 +146,10 @@ function SeasonalDetails({
   if (!record && !posting) return null;
   const firstDay = record?.beginDate ?? posting?.beginDate ?? null;
   const decideBy = pending && !ruleShownElsewhere && /^H-300-/.test(caseNumber) ? h2aDecideBy(firstDay) : null;
-  const industry = naicsTitle(record?.naics ?? detail?.naics);
+  const industry = naicsTitle(record?.naics ?? detail?.naics ?? posting?.naics);
+  // A case DOL has accepted and not yet published has its job's code and industry in the feed alone. One source gives
+  // both the code and its title, so a title never sits beside another source's code.
+  const job = record?.socTitle || record?.socCode ? record : posting?.socTitle || posting?.socCode ? posting : null;
   const required = detail ? needPhrase(detail.education, detail.experienceMonths) : null;
   const alternative = detail ? needPhrase(detail.altEducation, detail.altExperienceMonths) : null;
   const firm = record?.attorneyName ?? null;
@@ -173,17 +176,17 @@ function SeasonalDetails({
         ),
       ],
     ]),
-    ...(record?.socTitle || record?.socCode
+    ...(job
       ? [
           {
             label: "Occupation",
             value: (
               <>
-                {record.socTitle ?? "Not given"}
-                {record.socCode ? (
+                {job.socTitle ?? "Not given"}
+                {job.socCode ? (
                   <span className="font-mono text-sm font-normal text-muted-foreground">
                     {" "}
-                   , <SocCodeLink code={record.socCode} />
+                   , <SocCodeLink code={job.socCode} />
                   </span>
                 ) : null}
               </>
@@ -191,6 +194,7 @@ function SeasonalDetails({
           },
         ]
       : []),
+    ...rowsOf([["Employer is in", worksitePhrase(posting?.employerCity ?? null, null, posting?.employerState ?? null)]]),
     ...(industry ? [{ label: "Industry", value: `${industry.title} (NAICS ${industry.code})` }] : []),
     ...(firm
       ? [
@@ -357,32 +361,43 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
     );
   }
 
+  // No status to show, but DOL's feed may still hold the job it accepted: shown under either answer below.
+  const accepted = (
+    <SeasonalDetails record={null} posting={posting} application={match?.application ?? null} pending={false} caseNumber={caseNumber} />
+  );
   if (!row && isLookupGap(dolMiss)) {
-    return <DolUnanswered caseNumber={caseNumber} label={form} miss={dolMiss} watch="seasonal" />;
+    return (
+      <>
+        <DolUnanswered caseNumber={caseNumber} label={form} miss={dolMiss} watch="seasonal" /> {accepted}
+      </>
+    );
   }
 
   if (!row) {
     return (
-      <AnswerPanel
-        verdict="No record"
-        direction="flat"
-        label={
-          <>
-            {form} <span translate="no">{caseNumber}</span>
-          </>
-        }
-        actions={
-          <div className="mt-6 border-t border-foreground/10 pt-6">
-            <WatchThisNumber caseNumber={caseNumber} program="seasonal" variant="inline" />
-          </div>
-        }
-      >
-        DOL&apos;s case system answered and holds nothing under this number. Check it on{" "}
-        <a target="_blank" href="https://flag.dol.gov/case-status-search" className="link" rel="noopener">
-          DOL&apos;s case status page
-        </a>
-        .
-      </AnswerPanel>
+      <>
+        <AnswerPanel
+          verdict="No record"
+          direction="flat"
+          label={
+            <>
+              {form} <span translate="no">{caseNumber}</span>
+            </>
+          }
+          actions={
+            <div className="mt-6 border-t border-foreground/10 pt-6">
+              <WatchThisNumber caseNumber={caseNumber} program="seasonal" variant="inline" />
+            </div>
+          }
+        >
+          DOL&apos;s case system answered and holds nothing under this number. Check it on{" "}
+          <a target="_blank" href="https://flag.dol.gov/case-status-search" className="link" rel="noopener">
+            DOL&apos;s case status page
+          </a>
+          .
+        </AnswerPanel>{" "}
+        {accepted}
+      </>
     );
   }
 

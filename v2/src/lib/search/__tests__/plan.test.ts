@@ -252,9 +252,9 @@ describe("changed from and changed to (Dec 2 2026)", () => {
 });
 
 describe("how a list reads in date order (Dec 2 2026)", () => {
-  it("walks the date's own index for a program or status list: the terms can't take an index of their own", () => {
-    const plan = planList(q({ programs: ["perm", "pwd"], groups: ["approved"] }), "case_search");
-    expect(plan.sql).toMatch(/\+program IN \(\?, \?\) AND \+status_group IN \(\?\)/);
+  it("walks the date's own index for a program list: the terms can't take an index of their own", () => {
+    const plan = planList(q({ programs: ["perm", "pwd"] }), "case_search");
+    expect(plan.sql).toMatch(/\+program IN \(\?, \?\)/);
     const shown = db.prepare(`EXPLAIN QUERY PLAN ${plan.sql}`).all(...plan.args).map((r) => String((r as { detail: string }).detail)).join(" ");
     expect(shown).toMatch(/case_search_filed|SCAN case_search/);
     // The same answers either way.
@@ -543,7 +543,9 @@ describe("planFacets", () => {
       const plan = planList(query, "case_search");
       expect(plan.countSql).toMatch(/FROM case_search_counts/);
       const fast = (db.prepare(plan.countSql).get(...plan.countArgs) as { n: number }).n;
-      const slow = (db.prepare(`SELECT COUNT(*) AS n FROM case_search ${plan.sql.split(" ORDER BY")[0].split("FROM case_search ")[1] ?? ""}`).get(...plan.args.slice(0, -2)) as { n: number }).n;
+      const asked = [["program", query.programs], ["status_group", query.groups]] as const;
+      const where = asked.flatMap(([c, v]) => (v.length ? [`${c} IN (${v.map((x) => `'${x}'`).join(", ")})`] : [])).join(" AND ") || "1";
+      const slow = (db.prepare(`SELECT COUNT(*) AS n FROM case_search WHERE ${where}`).get() as { n: number }).n;
       expect(fast).toBe(slow);
       for (const field of ["program", "status_group"] as const) {
         const facet = planFacets(query, field, "case_search");

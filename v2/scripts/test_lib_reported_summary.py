@@ -190,7 +190,8 @@ def main() -> int:
     check([x["id"] for x in rs.SIDE_STEPS] == [
         "rfe-answer", "rfe-decision", "i485-rfe-answer", "i485-rfe-decision", "i485j", "h4-i539", "h4-ead-together", "h4-ead-alone",
         "i539-visitor", "i539-l2", "i539-student-premium", "i539-student-regular", "opt-premium", "opt-regular", "opt-card",
-        "stem-premium", "stem-regular", "stem-card", "i130-rfe-answer", "i129f", "o1-premium", "o1-regular", "i751", "n400", "cert-to-i140-eb2", "cert-to-i140-eb3", "i140-denied-niw", "i485-denied"]
+        "stem-premium", "stem-regular", "stem-card", "i130-rfe-answer", "i129f", "o1-premium", "o1-regular", "i751", "n400",
+        *(f"ead-{k}-{t}" for k in ("asylum", "tps", "parole") for t in ("first", "renewal", "card")), "cert-to-i140-eb2", "cert-to-i140-eb3", "i140-denied-niw", "i485-denied"]
           and all(x["group"] == "side" for x in rs.SIDE_STEPS), "the side figures, in their group")
     side = lambda sid: next(x for x in rs.SIDE_STEPS if x["id"] == sid)  # noqa: E731
     both = {"i140_rfe_issued": ago(300), "i140_rfe_answered": ago(270), "i140_decided": ago(250), "i140_decision": "approved",
@@ -238,6 +239,16 @@ def main() -> int:
     rfi = {"perm_filed": ago(400), "perm_rfi": ago(100), "perm_decided": ago(20), "perm_decision": "approved"}
     check([d for _, d in rs.spans([rfi], step("perm-rfi"))] == [300] and [d for _, d in rs.spans([rfi], step("perm-rfi-decided"))] == [80],
           "a PERM's RFI, from the filing and to the decision")
+    # A work permit from asylum, TPS or parole: first and renewal apart, in the one median and nowhere finer.
+    tps = {"ead_tps_filed": ago(200), "ead_tps_approved": ago(80), "ead_tps_card": ago(70), "ead_tps_round": "renewal"}
+    check(days("ead-tps-renewal", tps) == [120] and days("ead-tps-first", tps) == [] and days("ead-tps-card", tps) == [10]
+          and days("ead-asylum-renewal", tps) == [], "a TPS renewal counts as one alone")
+    six = [dict(tps, category="EB-2", office="SFV", perm_filed=ago(900))] * 6
+    kept = {k: str(v) for k, v in rs.step_days(six, TODAY).items()}
+    check(not any("ead-" in k or "ead-" in v for k, v in kept.items()) and "ead-tps" not in str(rs.step_places(six, TODAY)),
+          "never by office, and never in a reader's own time frame")
+    named = lambda n: {x["id"] for x in rs.summarize(six[:n], TODAY)["side"]} & {s["id"] for s in rs.STATUS_STEPS}  # noqa: E731
+    check(named(4) == set() and named(6) == {"ead-tps-renewal", "ead-tps-card"}, "four people aren't named at all, six are a median")
     # A person who gave only such papers has no green card case to count at the top.
     got = rs.headline([dict(opt, as_of=ago(1)), dict(rfi, as_of=ago(1))], TODAY)
     check(got["cases"] == 1 and got["heard"] == 1, f"papers alone aren't a green card case: {got}")
@@ -247,7 +258,7 @@ def main() -> int:
     check(cats(ew * 2 + [dict(ew[0], category="EB-3")]) == {("EB-3", 3)}, "fewer count with the EB-3s, never alone")
     check(len(rs.spans(ew, step("i140-regular"))) == 1, "and they're PERM-based, so they count in its regular time")
     whole = rs.summarize(rfe_cases + [dict(h4, h4_ead_route="alone")] * 6, TODAY)
-    check([x["id"] for x in whole["side"]] == [x["id"] for x in rs.SIDE_STEPS]
+    check([x["id"] for x in whole["side"]] == [x["id"] for x in rs.PLACED_SIDE]
           and not {x["id"] for x in whole["side"]} & {x["id"] for x in whole["steps"]}
           and next(x for x in whole["side"] if x["id"] == "h4-ead-alone")["median"] == 150,
           "the summary carries them apart from the steps, each with its figure")

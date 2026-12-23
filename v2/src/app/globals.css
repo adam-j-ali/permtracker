@@ -2113,7 +2113,8 @@ html.privacy-mask [data-private] ::placeholder {
     padding: 0.5rem 0.75rem;
     background: var(--foreground);
     color: var(--background);
-    border: 1px solid var(--border);
+    /* The page's own colour, so the box keeps an edge on an ink panel too. */
+    border: 1px solid var(--background);
     font-size: 0.875rem;
     line-height: 1.35;
     font-variant-numeric: tabular-nums;

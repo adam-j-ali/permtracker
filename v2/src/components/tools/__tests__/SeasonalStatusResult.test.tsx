@@ -112,6 +112,15 @@ async function page(caseNumber = "H-400-25301-000123") {
 }
 
 describe("a seasonal case's links", () => {
+  it("shows an accepted case's occupation, industry and employer's place from the feed before DOL publishes it", async () => {
+    reads.record = null;
+    reads.posting = { ...POSTING, socCode: "37-3011", socTitle: "Landscaping Workers", naics: "561730", employerCity: "WACO", employerState: "TX" };
+    await page();
+    expect(screen.getByRole("link", { name: "37-3011" })).toBeInTheDocument();
+    expect(screen.getByText(/NAICS 561730/)).toBeInTheDocument();
+    expect(screen.getByText("Waco, TX")).toBeInTheDocument();
+  });
+
   it("links the occupation's code, the law firm, the job order and the wage determination", async () => {
     await page();
     expect(screen.getByRole("link", { name: "37-3011" })).toHaveAttribute("href", "/soc-codes?q=37-3011");
