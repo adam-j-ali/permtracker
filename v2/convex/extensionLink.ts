@@ -23,7 +23,6 @@ import { EXTENSION_RECEIPTS_ACTION, EXTENSION_RECEIPTS_DAILY_MAX, EXTENSION_RECE
 import { hashApiKey, randomBase62 } from "./lib/apiKeyFormat";
 import { audienceOf } from "./lib/audience";
 import { extractUserIdFromAction, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
-import { dateToISODate } from "./lib/dateTypes";
 import { liveSession, sessionNow } from "./lib/extensionSession";
 import { isPlausibleEmail } from "./lib/emailShape";
 import {
@@ -182,7 +181,7 @@ export const account = query({
       readUserCases(ctx, userId, CASES_READ),
       provedEmail(ctx, userId),
     ]);
-    const today = dateToISODate(new Date());
+    const today = easternDay();
     const watchOn = profile?.watchSavedCases !== false;
     const all = orderSummaries(read.cases.map((c) => summarizeCase(c, today, watchOn)));
     return {

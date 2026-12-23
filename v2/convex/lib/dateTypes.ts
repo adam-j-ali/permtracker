@@ -107,7 +107,7 @@ export function tryParseISODate(value: string | undefined | null): ISODate | und
  * @returns Branded ISODate string
  *
  * @example
- * const today = dateToISODate(new Date());
+ * const filed = dateToISODate(new Date(2026, 11, 22)); // for today, use easternDay (./time.ts)
  */
 export function dateToISODate(date: Date): ISODate {
   const year = date.getFullYear();
