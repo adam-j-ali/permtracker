@@ -188,6 +188,8 @@ export interface CaseStatusResultProps {
   detail?: PermCaseDetail | null;
 }
 
+const daysAgo = (n: number): string => (n === 1 ? "1 day ago" : `${formatInt(n)} days ago`);
+
 /**
  * Does DOL's disclosure record show a decision on this case?
  *
@@ -696,7 +698,7 @@ function Answer({
       {filingDate ? (
         <>
           It was filed {formatAsOf(filingDate)}
-          {elapsed !== null && !isFinal ? <>, {formatInt(elapsed)} days ago</> : null}.
+          {elapsed !== null && !isFinal ? <>, {daysAgo(elapsed)}</> : null}.
         </>
       ) : null}{" "}
       {isFinal && decided?.decisionDate ? (
@@ -832,7 +834,7 @@ function TheRecord({
     {
       label: "Filed",
       value: filingDate
-        ? `${formatAsOf(filingDate)}${elapsed !== null && !isFinal ? ` (${formatInt(elapsed)} days ago)` : ""}`
+        ? `${formatAsOf(filingDate)}${elapsed !== null && !isFinal ? ` (${daysAgo(elapsed)})` : ""}`
         : "Not recorded",
     },
     { label: "Employer", value: employerName ?? "Not recorded", raw: !!employerName },
@@ -840,7 +842,7 @@ function TheRecord({
     {
       label: "Checked against DOL",
       value: check
-        ? `${formatAsOf(check.date)} (${check.ageDays === 0 ? "today" : `${check.ageDays} days ago`})`
+        ? `${formatAsOf(check.date)} (${check.ageDays === 0 ? "today" : daysAgo(check.ageDays)})`
         : "Not recorded",
     },
   ];
