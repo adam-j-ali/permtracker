@@ -47,10 +47,10 @@ from lib_db import (  # noqa: E402
     run_groups, run_independently, run_stmts, stamp_freshness, stmt, write_doc,
 )
 from ingest_case_status_direct import (  # noqa: E402
-    BATCH, PACE_S, decode_filing_date, log, lookup_with_retry,
+    BATCH, PACE_S, log, lookup_with_retry,
 )
 from lib_days import today_et  # noqa: E402
-from lib_flag_serials import SERIAL_MOD, case_number, day_code, prefix_of, serial_of  # noqa: E402
+from lib_flag_serials import SERIAL_MOD, case_number, day_code, decode_filing_date, prefix_of, queue_date, serial_of  # noqa: E402
 from lib_holidays import decided_on  # noqa: E402
 from lib_slugs import slugify  # noqa: E402
 
@@ -60,6 +60,10 @@ PROGRAMS: dict[str, dict] = {
     "pwd": {
         "label": "prevailing wage",
         "table": "pwd_case_status",
+        # The filing day is DOL's submitted time as an Eastern day (`queue_date`), as for a PERM: that is the day DOL's
+        # quarterly file gives for all 100,899 requests both hold (the Dec 2 2026 copy). A program without this takes
+        # its number's own day.
+        "filed_by_time": True,
         "events": "pwd_case_events",
         # P-100 is a wage request for a PERM job; P-200 to P-203 one for an
         # H-1B, H-1B1 Chile, H-1B1 Singapore or E-3 job (DOL's answer names the
@@ -484,6 +488,11 @@ def _insert_sql(table: str) -> str:
             " last_checked_at, source, fetched_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
 
 
+def filed_day(program: str, number: str, submitted: str | None) -> str | None:
+    """The day a new case is stored as filed: DOL's submitted time read in Eastern time, or its number's own day."""
+    return queue_date(number, submitted) if PROGRAMS[program].get("filed_by_time") else decode_filing_date(number)
+
+
 def insert_hits(db: Database, hits: list[dict], source: str) -> int:
     """INSERT OR IGNORE each confirmed case into its program's table, in one
     pipeline. Returns rows actually added."""
@@ -499,7 +508,7 @@ def insert_hits(db: Database, hits: list[dict], source: str) -> int:
         note_status(program, status)
         name = (v.get("employerName") or "").strip() or None
         stmts.append(stmt(_insert_sql(PROGRAMS[program]["table"]), [
-            cn, decode_filing_date(cn), status, is_final(status, program), name,
+            cn, filed_day(program, cn, v.get("submittedDate")), status, is_final(status, program), name,
             slugify(name) if name else None, v.get("jobTitle"),
             (v.get("visaType") or "").strip() or None, v.get("submittedDate"),
             now_iso, now_iso, source, stamp]))

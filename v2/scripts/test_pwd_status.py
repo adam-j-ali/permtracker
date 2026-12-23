@@ -11,6 +11,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
+import ingest_pwd_status_direct as ingest  # noqa: E402
 from ingest_pwd_status_direct import (  # noqa: E402
     BATCH, PREFIX, PWD_FINAL, RESUME_QUIET_HOURS, candidate_batches, day_code,
     is_final, resume_decision, serial_of,
@@ -294,8 +295,60 @@ def seasonal_open_by_form() -> None:
           {f: sum(sum(s.values()) for s in y.values()) for f, y in doc["openByForm"].items()}, doc["pendingByPrefix"])
 
 
+def filing_day_by_program() -> None:
+    """A wage request filed in the evening is stored on its Eastern day; the other programs keep their number's day."""
+    stored: list = []
+    saved = (ingest.run_stmts, ingest.stmt)
+    try:
+        ingest.stmt = lambda sql, args: (args[0], args[1])
+        ingest.run_stmts = lambda _db, stmts: stored.extend(stmts) or [1] * len(stored)
+        ingest.insert_hits(None, [  # type: ignore[arg-type]
+            {"caseNumber": "P-100-26275-000101", "caseStatus": "IN PROCESS", "submittedDate": "2026-10-02T01:30:00.26Z"},
+            {"caseNumber": "P-200-26275-000102", "caseStatus": "IN PROCESS", "submittedDate": "2026-10-02T15:30:00Z"},
+            {"caseNumber": "P-100-26275-000103", "caseStatus": "IN PROCESS"},
+            {"caseNumber": "I-200-26275-000104", "caseStatus": "IN PROCESS", "submittedDate": "2026-10-02T01:30:00.26Z"},
+        ], "test")
+    finally:
+        ingest.run_stmts, ingest.stmt = saved
+    check("each new case's filing day", stored, [
+        ("P-100-26275-000101", "2026-10-01"), ("P-200-26275-000102", "2026-10-02"),
+        ("P-100-26275-000103", "2026-10-02"), ("I-200-26275-000104", "2026-10-02")])
+
+
+def backfill_reads_wage_requests() -> None:
+    """The backfill moves only the wage requests whose day is wrong, and a second read finds none."""
+    import sqlite3
+
+    import backfill_filing_days as bf
+
+    class Lite:
+        c = sqlite3.connect(":memory:")
+
+    lite = Lite()
+    lite.c.executescript("CREATE TABLE pwd_case_status (case_number TEXT PRIMARY KEY, filing_date TEXT, submitted_date TEXT);"
+                         "CREATE TABLE pwd_cases (case_number TEXT PRIMARY KEY, received_date TEXT);")
+    lite.c.executemany("INSERT INTO pwd_case_status VALUES (?,?,?)", [
+        ("P-100-26275-000101", "2026-10-02", "2026-10-02T01:30:00.26Z"),
+        ("P-100-26275-000102", "2026-10-02", "2026-10-02T15:30:00Z"),
+        ("P-203-26275-000103", "2026-10-02", "2026-10-02T03:59:59Z")])
+    lite.c.execute("INSERT INTO pwd_cases VALUES ('P-100-26275-000101', '2026-10-01')")
+    saved = (bf.query_rows, bf.write_filing_days)
+    try:
+        bf.query_rows = lambda db, sql, args: db.c.execute(sql, args).fetchall()
+        moves, held = bf.read_moves(lite, size=2, program="pwd")
+        check("the wage requests that move", moves, [
+            ("P-100-26275-000101", "2026-10-02", "2026-10-01"), ("P-203-26275-000103", "2026-10-02", "2026-10-01")])
+        check("every wage request is read", sum(held.values()), 3)
+        lite.c.executemany("UPDATE pwd_case_status SET filing_date = ? WHERE case_number = ?", [(new, cn) for cn, _old, new in moves])
+        check("nothing is left after a write", bf.read_moves(lite, program="pwd")[0], [])
+    finally:
+        bf.query_rows, bf.write_filing_days = saved
+
+
 def main() -> int:
     print("pwd status ingest")
+    filing_day_by_program()
+    backfill_reads_wage_requests()
     run_status_and_exit()
     active_pass_band()
     perm_summary_block()

@@ -58,6 +58,7 @@ export const pwd = makeFlagProgram({
   // P-100 and P-200 to P-203 (PERM, H-1B, H-1B1 and E-3 jobs); P-400 and P-500 (H-2B and CW-1) are seasonalCases.ts's.
   numberRe: PWD_NUMBER_RE,
   finalStatuses: PWD_FINAL_STATUSES,
+  filedByTime: true,
   docKey: "pwd_live_summary",
   discoverySource: PWD_DISCOVERY_SOURCE,
   budgetPrefix: "pwd_discovery_budget_",

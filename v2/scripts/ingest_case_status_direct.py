@@ -1629,10 +1629,10 @@ def filing_day_moves(rows) -> list[tuple[str, str | None, str]]:
     return out
 
 
-def write_filing_days(db, moves: list[tuple[str, str | None, str]]) -> int:
+def write_filing_days(db, moves: list[tuple[str, str | None, str]], table: str = "perm_case_status") -> int:
     """Write each move by its case number, only where the row still holds the day it was read with."""
     return sum(run_stmts(db, (
-        stmt("UPDATE perm_case_status SET filing_date = ? WHERE case_number = ? AND filing_date IS ?", [new, cn, old])
+        stmt(f"UPDATE {table} SET filing_date = ? WHERE case_number = ? AND filing_date IS ?", [new, cn, old])
         for cn, old, new in moves), one_commit=True))
 
 
