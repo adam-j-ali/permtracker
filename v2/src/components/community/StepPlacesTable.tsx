@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { FilterableStatTable, type Facet, type StatColumn } from "@/components/tools/FilterableStatTable";
 import { IntentLink } from "@/components/ui/intent-link";
-import { KeepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { formatInt } from "@/lib/format";
 import type { PackedStepPlaces, PlaceName } from "@/lib/stepPlaces";
@@ -68,6 +68,13 @@ export function StepPlacesTable({ data, start }: { data: PackedStepPlaces; start
           <option key={s.key} value={s.key}>{`${s.label} `}</option>
         ))}
       </ChoiceBox>{" "}
+      {data.thin.length > 0 ? (
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-soft">
+          {keepWhole(
+            `Too few reports yet at any one place: ${data.thin.map((t) => `${t.label} (${formatInt(t.n)} in the last 12 months)`).join("; ")}.`,
+          )}
+        </p>
+      ) : null}{" "}
       <div className="mt-4">
         {/* A new table per step: its search, sort and page belong to the step picked. */}
         <FilterableStatTable

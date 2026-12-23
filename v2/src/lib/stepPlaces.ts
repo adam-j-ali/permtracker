@@ -27,10 +27,19 @@ export interface PlacedStep {
   places: PlaceRow[];
 }
 
+/** A step no place could be listed for, with how many finished it anywhere in the last 12 months. */
+export interface ThinStep {
+  id: string;
+  label: string;
+  n: number;
+}
+
 export interface StepPlaces {
   today: string;
   employment: PlacedStep[];
   family: PlacedStep[];
+  /** Absent in a figure stored before the build named them. */
+  thin?: { employment: ThinStep[]; family: ThinStep[] };
 }
 
 export function parseStepPlaces(body: string | null | undefined): StepPlaces | null {
@@ -116,6 +125,7 @@ export interface PickedStep {
 export interface PackedStepPlaces {
   places: PlaceName[];
   steps: PickedStep[];
+  thin: { label: string; n: number }[];
 }
 
 /** The centers reports can name; USCIS's own list calls Texas "SSC", so these carry their names here. */
@@ -137,6 +147,8 @@ export function packStepPlaces(data: StepPlaces, ids?: readonly string[], basis?
   const places: PlaceName[] = [];
   const at = new Map<string, number>();
   const steps: PickedStep[] = [];
+  const thin: PackedStepPlaces["thin"] = [];
+  const named = (b: string, label: string) => (b === "family" && !basis ? `${label} (family-based)` : label);
   for (const b of basis ? [basis] : (["employment", "family"] as const)) {
     const found = ids ? ids.flatMap((id) => data[b].find((s) => s.id === id) ?? []) : data[b];
     for (const s of found) {
@@ -149,8 +161,12 @@ export function packStepPlaces(data: StepPlaces, ids?: readonly string[], basis?
         }
         return [i, p.n, p.median, p.p90];
       });
-      steps.push({ key: `${b}:${s.id}`, label: b === "family" && !basis ? `${s.label} (family-based)` : s.label, rows, search: stepSearchHref(`${b}:${s.id}`, s.places[0]?.kind ?? "office") });
+      steps.push({ key: `${b}:${s.id}`, label: named(b, s.label), rows, search: stepSearchHref(`${b}:${s.id}`, s.places[0]?.kind ?? "office") });
+    }
+    const unplaced = data.thin?.[b] ?? [];
+    for (const s of ids ? ids.flatMap((id) => unplaced.find((t) => t.id === id) ?? []) : unplaced) {
+      thin.push({ label: named(b, s.label), n: s.n });
     }
   }
-  return steps.length ? { places, steps } : null;
+  return steps.length ? { places, steps, thin } : null;
 }
