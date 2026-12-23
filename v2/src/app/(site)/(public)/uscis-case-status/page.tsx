@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { ArrowRightIcon, ArrowSquareOutIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 
+import { I130CategoryNote } from "@/components/uscis/I130Categories";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { PageBasics } from "@/components/data/PageBasics";
 import { FaqList } from "@/components/tools/FaqList";
@@ -315,7 +316,12 @@ export default async function UscisCaseStatusPage({
       ) : null}
       {/* How many cases around it are still open answers the next question, so it sits with the answer. */}
       {receipt ? <ReceiptSampleNote receipt={receipt} form={seen?.form ?? null} /> : null}
-      {seen?.form === "I-130" && seen.month ? <SameMonthStillOpen form="I-130" month={seen.month} /> : null}
+      {seen?.form === "I-130" && seen.month ? (
+        <>
+          <SameMonthStillOpen form="I-130" month={seen.month} />{" "}
+          <I130CategoryNote className="mt-3" />
+        </>
+      ) : null}
       {/* One optional question, then the lookup's box. */}
       {watchable ? <LookupQuestion source="uscis-receipt" className="mt-10" /> : null}{" "}
       {/* The result ends with the lookup's box, where the receipt's email alert always sat (#watch): the alert, or the

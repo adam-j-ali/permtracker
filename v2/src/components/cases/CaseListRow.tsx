@@ -20,7 +20,7 @@ import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
 import { CaseBadges } from "./CaseCardParts";
 import { LiveStatusChip, isFlaggedStatus } from "./LiveStatusChip";
 import { caseStageVisual } from "@/components/status/stage-visuals";
-import { formatClosureReasonLabel, formatCompactDate, formatDeadlineDate } from "./case-card.utils";
+import { formatClosureReasonLabel, formatDeadlineDate } from "./case-card.utils";
 import { CountdownChip } from "./DeadlineCountdown";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -59,7 +59,7 @@ export const CaseListRow = memo(function CaseListRow({
   // the stage it stopped at ("Working on it"), which reads as still open.
   const why = isClosed ? formatClosureReasonLabel(c.closedReason) : "";
   const closedLine = isClosed
-    ? `Closed${c.closedAt ? ` ${formatCompactDate(c.closedAt)}` : ""}${why ? `: ${why}` : ""}`
+    ? `Closed${c.closedAt ? ` ${formatDeadlineDate(c.closedAt)}` : ""}${why ? `: ${why}` : ""}`
     : null;
 
   return (

@@ -37,7 +37,7 @@ function parseLocalDate(dateStr: string): Date {
   return new Date(`${dateStr}T12:00:00`);
 }
 
-/** The deadline's date alone, e.g. "Oct 22, 2026". */
+/** A case date alone, e.g. "Oct 22, 2026": a deadline's, a closing's or a card's. */
 export function formatDeadlineDate(deadline: string): string {
   return parseLocalDate(deadline).toLocaleDateString("en-US", {
     month: "short",
@@ -58,19 +58,6 @@ export function countdownParts(daysUntil: number): { value: string; unit: string
   if (daysUntil < 0) return { value: String(-daysUntil), unit: daysUntil === -1 ? "day late" : "days late" };
   if (daysUntil === 0) return { value: "Due", unit: "today" };
   return { value: String(daysUntil), unit: daysUntil === 1 ? "day left" : "days left" };
-}
-
-/**
- * Format date for compact display in expanded content.
- * Shows month/day/year in short format.
- */
-export function formatCompactDate(dateStr: string): string {
-  const date = parseLocalDate(dateStr);
-  return date.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
 }
 
 /**

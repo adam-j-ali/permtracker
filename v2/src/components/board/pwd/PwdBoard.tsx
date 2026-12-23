@@ -259,6 +259,21 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
             filesThrough={nowDocs.trend?.filesThrough ?? null}
           />{" "}
 
+          {summary && summary.byMonth.length > 0 ? (
+            <details className="mt-4">
+              <summary className="link inline-flex min-h-11 cursor-pointer items-center font-bold">Open a filing month&apos;s own page</summary>
+              <ul className="flex flex-wrap gap-x-5">
+                {summary.byMonth.map((m) => (
+                  <li key={m.month}>
+                    <Link href={`/pwd-cases/${m.month}`} className="link inline-flex min-h-11 items-center">
+                      {formatMonth(m.month) ?? m.month}
+                    </Link>{" "}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}{" "}
+
           {/* Someone reading where the line stands is waiting on a month of their own: the email box sits under the months. */}
           <section id="month-alert" className="mt-8 scroll-mt-24">
             <QueueAlertForm source="pwd-cases" newestMonth={currentMonthEastern()} queue="pwd-oews" allowPwdChoice />

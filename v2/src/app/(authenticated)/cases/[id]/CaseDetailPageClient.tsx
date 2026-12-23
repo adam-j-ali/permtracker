@@ -23,14 +23,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { CaseStageBadge } from "@/components/status/case-stage-badge";
 import { normaliseCaseNumber } from "@/lib/caseNumberShape";
 import { LiveStatusChip } from "@/components/cases/LiveStatusChip";
@@ -74,9 +66,9 @@ import { Ac21Card } from "@/components/cases/detail/Ac21Card";
 import { EmployerRecordCard } from "@/components/cases/detail/EmployerRecordCard";
 import { readerToday } from "@/lib/readerToday";
 import type { CaseDetailData } from "@/components/cases/detail/case-detail-types";
-import { formatCompactDate } from "@/components/cases/case-card.utils";
+import { formatDeadlineDate } from "@/components/cases/case-card.utils";
 import { caseWriteErrorMessage } from "@/lib/caseWriteErrors";
-import { CASE_DELETE_WARNING } from "@/lib/cases/deleteWarning";
+import { DeleteCaseDialog } from "@/components/cases/DeleteCaseDialog";
 import {
   MAX_DOCUMENTS_PER_CASE,
   MAX_DOCUMENT_NAME_LENGTH,
@@ -165,55 +157,6 @@ function NotFoundState() {
         Back to cases
       </Button>
     </div>
-  );
-}
-
-// ============================================================================
-// DELETE CONFIRMATION DIALOG
-// ============================================================================
-
-interface DeleteConfirmDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onConfirm: () => void;
-  isLoading: boolean;
-  caseName: string;
-}
-
-function DeleteConfirmDialog({
-  open,
-  onOpenChange,
-  onConfirm,
-  isLoading,
-  caseName,
-}: DeleteConfirmDialogProps) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Delete case</DialogTitle>
-          <DialogDescription>
-            Delete &quot;<span data-private>{caseName}</span>&quot;? {CASE_DELETE_WARNING}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={isLoading}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="destructive"
-            onClick={onConfirm}
-            disabled={isLoading}
-          >
-            {isLoading ? "Deleting..." : "Delete case"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
 
@@ -578,11 +521,11 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   return (
     <div className="space-y-8">
       {printer.sheet}
-      <DeleteConfirmDialog
+      <DeleteCaseDialog
         open={deleteDialogOpen}
-        onOpenChange={setDeleteDialogOpen}
+        onCancel={() => setDeleteDialogOpen(false)}
         onConfirm={handleDelete}
-        isLoading={isDeleting}
+        isDeleting={isDeleting}
         caseName={caseName}
       />
 
@@ -859,8 +802,8 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
       <footer className="space-y-3 border-t border-border pt-4">
         <NotLegalAdviceNotice variant="deadline" className="border-t-0 pt-0" />
         <p className="text-sm text-muted-foreground">
-          Created {formatCompactDate(new Date(caseData.createdAt).toISOString())}, Updated{" "}
-          {formatCompactDate(new Date(caseData.updatedAt).toISOString())}
+          Created {formatDeadlineDate(new Date(caseData.createdAt).toISOString())}, Updated{" "}
+          {formatDeadlineDate(new Date(caseData.updatedAt).toISOString())}
         </p>
       </footer>
     </div>

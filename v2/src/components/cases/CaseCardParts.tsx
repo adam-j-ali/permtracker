@@ -5,7 +5,7 @@
  */
 
 import { Badge, ToneBadge } from "@/components/ui/badge";
-import { countShownDates, formatCompactDate } from "./case-card.utils";
+import { countShownDates, formatDeadlineDate } from "./case-card.utils";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -65,7 +65,7 @@ function DateSection({ title, dates }: { title: string; dates: Array<{ label: st
         {shown.map((d) => (
           <div key={d.label} className="flex justify-between gap-3">
             <dt className="text-muted-foreground">{keepWhole(d.label)}</dt>{" "}
-            <dd className="tabular-nums">{formatCompactDate(d.value)}</dd>
+            <dd className="tabular-nums">{formatDeadlineDate(d.value)}</dd>
           </div>
         ))}
       </dl>

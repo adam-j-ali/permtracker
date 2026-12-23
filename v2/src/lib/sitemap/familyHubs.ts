@@ -90,6 +90,7 @@ export const FAMILY_HUBS: Readonly<Record<string, FamilyHub>> = {
   "/h1b-employers/[state]": { hub: "/h1b-employers", owed: UNTESTED },
   "/law-firm-rankings/[state]": { hub: "/law-firm-rankings", owed: UNTESTED },
   "/perm-queue/[month]": { hub: "/perm-queue", owed: UNTESTED },
+  "/pwd-cases/[month]": { hub: "/pwd-cases", owed: UNTESTED },
   "/perm-rfi-audit/[stage]": { hub: "/perm-rfi-audit", owed: UNTESTED },
 };
 
