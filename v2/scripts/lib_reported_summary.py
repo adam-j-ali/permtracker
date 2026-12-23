@@ -690,14 +690,28 @@ def step_days(cases: list[dict], today: dt.date) -> dict[str, dict]:
 def place_figure(group: list[dict], listed: list[dict], step: dict, today: dt.date) -> dict:
     """A step's figure at one place. Under the floor, a count can point at one person, so its counts come from the
     place's publicly listed cases alone: a private case adds to a figure, never to a small number beside a place."""
-    fig = step_figure(group, step, today)
-    if fig["n"] < FLOOR:
-        seen = step_figure(listed, step, today)
-        fig["n"], fig["allTime"] = min(fig["n"], seen["n"]), min(fig["allTime"], seen["allTime"])
-        for month, own in zip(fig["months"], seen["months"]):
-            if month["median"] is None:
-                month["n"] = min(month["n"], own["n"])
+    fig, seen = step_figure(group, step, today), step_figure(listed, step, today)
+    for key in ("n", "allTime"):
+        if fig[key] < FLOOR:
+            fig[key] = min(fig[key], seen[key])
+    # Each month on its own: a well-filled step can still have one person's month.
+    for month, own in zip(fig["months"], seen["months"]):
+        if month["n"] < FLOOR:
+            month["n"] = min(month["n"], own["n"])
     return fig
+
+
+def place_waiting(group: list[dict], listed: list[dict], today: dt.date) -> dict:
+    """Who's waiting at one place, by the same rule: a step with fewer than MIN_CELL people counts its publicly listed
+    ones alone, and so do the totals under it."""
+    out, seen = waiting(group, today), waiting(listed, today)
+    for key in ("heard", "unlisted"):
+        if out[key] < MIN_CELL:
+            out[key] = min(out[key], seen[key])
+    for row, own in zip(out["byStage"], seen["byStage"]):
+        if row["count"] < MIN_CELL:
+            row["count"] = min(row["count"], own["count"])
+    return out
 
 
 def by_place(cases: list[dict], field: str) -> dict[str, list[dict]]:
@@ -726,7 +740,7 @@ def office_summaries(cases: list[dict], today: dt.date, family: bool = False,
             continue
         out[code] = {"today": today.isoformat(), "cases": len(group),
                      "steps": [place_figure(group, seen.get(code, []), s, today) for s in steps],
-                     "waiting": waiting(group, today)}
+                     "waiting": place_waiting(group, seen.get(code, []), today)}
         if not family:
             out[code]["i140Steps"] = [place_figure(group, seen.get(code, []), s, today) for s in CENTER_STEPS]
     return out

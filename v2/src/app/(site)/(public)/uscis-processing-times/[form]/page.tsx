@@ -141,7 +141,7 @@ import { softFail } from "@/lib/softRead";
 import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
 import { decisionsReach } from "@/lib/decisionsOverTime";
 import { getFormDecisions, getTwoWeeks } from "@/lib/db/uscisDecisions";
-import { placeHref } from "@/lib/uscisOffices";
+import { officeByCode, placeHref } from "@/lib/uscisOffices";
 import { getSampleCenters, getSampleMonths, getSamplePremium, getSampleSteps } from "@/lib/db/uscisSample";
 import { ServiceCenters } from "@/components/uscis/ServiceCenters";
 import type { PremiumClocksDoc } from "@/lib/premiumSample";
@@ -530,14 +530,15 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         : postedRows(postedForms.flatMap((f) => postedByCategory(fresh, f)))
     : [];
   const officeLists = byOffice?.lists ?? [];
-  // The pages of the places USCIS's newest posting names for this form; one with no page ("FOD") is left out.
+  // The pages of the centers and directorates USCIS's newest posting names for this form. The field offices have their
+  // own list under it (`officeLists`), and one with no page ("FOD") is left out.
   const placesHere = [
     ...new Map(
       (posted?.newest ?? [])
         .filter((r) => r.form === page.form)
         .flatMap((r) => {
           const href = placeHref(r.office);
-          return href ? [[href, { href, name: r.officeLabel ?? r.office }] as const] : [];
+          return href && !officeByCode(r.office)?.state ? [[href, { href, name: r.officeLabel ?? r.office }] as const] : [];
         }),
     ).values(),
   ];

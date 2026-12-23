@@ -627,6 +627,19 @@ def main() -> int:
     check(rs.all_summaries(at, TODAY)["office:BOS"]["steps"] and
           next(s for s in rs.all_summaries(at, TODAY)["office:BOS"]["steps"] if s["id"] == "i485-gc")["n"] == 0,
           "without the listed cases a small count is 0")
+    # A step over the floor can still hold one person's month, and a waiting step one person: both from listed cases.
+    late = nyc_cases + [i485(400, 40, office="NYC", category="EB-2")]
+    lone = next(s for s in rs.office_summaries(late, TODAY, listed=nyc_cases)["NYC"]["steps"] if s["id"] == "i485-gc")
+    seen_months = next(s for s in rs.office_summaries(late, TODAY, listed=late)["NYC"]["steps"] if s["id"] == "i485-gc")["months"]
+    check(sum(m["n"] for m in lone["months"]) <= sum(m["n"] for m in seen_months)
+          and all(m["n"] >= rs.FLOOR or m["n"] <= sum(1 for c in nyc_cases if c["i485_decided"][:7] == m["month"]) for m in lone["months"]),
+          f"no month's small count from a private case: {lone['months']}")
+    stage = lambda own, code: {r["id"]: r["count"] for r in own[code]["waiting"]["byStage"]}
+    five = pending("MIA") + pending("MIA")[:1]
+    check(sum(stage(rs.office_summaries(five, TODAY, listed=five), "MIA").values()) == 5
+          and sum(stage(rs.office_summaries(pending("MIA") + [hidden], TODAY, listed=[]), "MIA").values()) == 0
+          and rs.office_summaries(pending("MIA") + [hidden], TODAY, listed=[])["MIA"]["waiting"]["heard"] in (0, 5),
+          "a waiting step under five counts its listed people alone")
     fams = next(s for s in sp["family"] if s["id"] == "i485-gc")["places"]
     check([(r["code"], r["n"]) for r in fams] == [("NYC", 1)], f"family kept apart: {fams}")
     check(all(s["group"] != "perm" for s in sp["employment"]), "no PERM step is timed by a place")

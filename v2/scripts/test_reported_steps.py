@@ -31,6 +31,15 @@ ours = {(s["from"], s["to"]) for s in st.STEPS}
 check(theirs == ours, f"the same steps as the figures: missing {sorted(theirs - ours)}, extra {sorted(ours - theirs)}")
 check(len({s["id"] for s in st.STEPS}) == len(st.STEPS), "each step has its own id")
 
+# A figure's own name for a kind of a step ("i140-none-niw") finds that step and kind in the search.
+by_id = {s["id"]: s for s in st.STEPS}
+for d in (*rs.STEPS, *rs.SIDE_STEPS, *rs.CENTER_STEPS):
+    also = st.ALSO_CALLED.get(d["id"], {"step": d["id"]})
+    step = by_id.get(also["step"])
+    check(bool(step) and (step["from"], step["to"]) == (d["from"], d["to"])
+          and also.get("premium") == (d["premium"] or {None: None, "none": "regular"}.get(d.get("premium_is"), "premium")),
+          f"{d['id']} is a step the search holds: {also}")
+
 # Posted in public is a row; shared on this site, private or a repeat never is.
 i485 = {"i485_receipt": "2026-01-05", "i485_decided": "2026-07-01", "i485_decision": "approved", "office": "SFV", "category": "EB-2"}
 rows = st.step_rows([case(**i485)], TODAY)

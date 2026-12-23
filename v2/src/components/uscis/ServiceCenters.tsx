@@ -28,7 +28,7 @@ export function ServiceCenters({ reports, checks, only }: { reports: CenterSumma
   return (
     <PageSection id="service-centers" title={only ? "I-140s at this center" : "By service center"}>
       <p className="max-w-3xl text-base leading-relaxed">
-        {keepWhole(`USCIS posts no time for ${only ? "this center" : "either center"} on its own. These are people's reports and our own receipt checks, each said apart.`)}
+        {keepWhole(`USCIS no longer posts a time for ${only ? "this center" : "either center"} on its own. These are people's reports and our own receipt checks, each said apart.`)}
       </p>{" "}
       {codes.map((code) => {
         const place = NAMES[code]!;
