@@ -93,8 +93,10 @@ export function MyTimeline({
             <KeepWhole>
               {ownForm
                 ? `No dates yet. Add the day your ${ownForm} was filed on your case page, and each date shows here on its step.`
-                : "No dates yet. Add the day your PERM, petition or I-485 was filed on your case page, and each one " +
-                  "shows here on its step."}
+                : timeline
+                  ? "No dates yet. Add this case's dates on your case page, and each one shows here on its step."
+                  : "No dates yet. Add the day your PERM, petition or I-485 was filed on your case page, and each one " +
+                    "shows here on its step."}
             </KeepWhole>
           </p>{" "}
           {caseId ? (
