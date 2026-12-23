@@ -43,10 +43,15 @@ function receiptOf(r: SearchRow): Partial<SearchCase> {
   };
 }
 
-export function caseOf(r: SearchRow): SearchCase {
+/**
+ * A case as a page or the search's answer carries it. A reported case's own number in the index names the site and the
+ * post it came from, which would lead back to the person who wrote it, so it never leaves the server: the row carries
+ * its place in the list instead (`at`, from the array it's mapped over).
+ */
+export function caseOf(r: SearchRow, at = 0): SearchCase {
   return {
     program: r.program,
-    caseNumber: r.case_number,
+    caseNumber: r.program === "report" ? `reported-${at + 1}` : r.case_number,
     status: r.status,
     statusGroup: r.status_group,
     filedOn: r.filed_on,
