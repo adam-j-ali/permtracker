@@ -29,10 +29,18 @@ git fetch -q origin main
 head=$(git rev-parse HEAD)
 [ "$head" = "$(git rev-parse origin/main)" ] || fail "HEAD ${head:0:8} isn't what origin/main holds (push first, or pull)"
 # By headSha: `gh run list --commit` has answered nothing here (v2/CLAUDE.md, Sep 30 2026).
-result=$(gh run list --workflow test.yml --branch main --limit 40 --json headSha,conclusion,status \
-  --jq "[.[] | select(.headSha == \"$head\" and .status == \"completed\")] | map(.conclusion)
-        | if index(\"success\") then \"success\" elif length > 0 then .[0] else \"none yet\" end" \
-  2>/dev/null || echo "unreadable")
+tests_result() {
+  gh run list --workflow test.yml --branch main --limit 40 --json headSha,conclusion,status \
+    --jq "[.[] | select(.headSha == \"$head\" and .status == \"completed\")] | map(.conclusion)
+          | if index(\"success\") then \"success\" elif length > 0 then .[0] else \"none yet\" end" \
+    2>/dev/null || echo "unreadable"
+}
+# GitHub's list can lag its own runs by a few seconds (Dec 23 2026: a green run read as none yet), so a run it doesn't show
+# yet, or can't be read, is asked for four times over a minute. A failed run is refused at once.
+for try in 1 2 3 4; do
+  result=$(tests_result)
+  case "$result" in "none yet" | "unreadable" | "") [ "$try" = 4 ] || sleep "${TESTS_READ_WAIT:-20}" ;; *) break ;; esac
+done
 [ "$result" = "success" ] || fail "GitHub's Tests run for ${head:0:8} is $result, not success"
 
 echo "convex:deploy: ${head:0:8} on main, clean, pushed, and its Tests passed"

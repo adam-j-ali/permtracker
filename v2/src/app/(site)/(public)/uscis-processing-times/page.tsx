@@ -37,6 +37,7 @@ import { softFail } from "@/lib/softRead";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { formatInt } from "@/lib/format";
 import { longDate } from "@convex/lib/months";
+import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
 import { PageBasics } from "@/components/data/PageBasics";
 import { RecordStrip } from "@/components/home/RecordStrip";
 import { BarRows, QuarterlyEmpty, type BarRow } from "@/components/data/BarRows";
@@ -688,6 +689,11 @@ export default async function UscisProcessingTimesPage() {
           <li>
             <Link href="/green-card-timelines" className="link inline-flex min-h-11 items-center">
               Timelines people shared, by step and by office
+            </Link>
+          </li>{" "}
+          <li>
+            <Link href={shareTimelineHref({ route: null, basis: "employment" })} className="link inline-flex min-h-11 items-center">
+              Add your dates to those timelines
             </Link>
           </li>
         </ul>
