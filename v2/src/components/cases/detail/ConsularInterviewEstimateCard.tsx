@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { CalendarCheckIcon } from "@phosphor-icons/react";
 
+import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { InterviewEstimateAnswer } from "@/components/consular/InterviewEstimate";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { useConsularScheduling, type ReportedSpan } from "@/hooks/useConsularScheduling";
@@ -13,6 +14,7 @@ import { IV_CATEGORY_LABEL } from "@/lib/consular/scheduling";
 import { CONSULAR_DETAILS_OPEN } from "@/lib/perm";
 
 import { longDate } from "@convex/lib/months";
+import { easternDay } from "@convex/lib/time";
 
 import type { CaseDetailData } from "./case-detail-types";
 
@@ -31,7 +33,11 @@ export function ConsularInterviewEstimateCard({ caseData }: { caseData: CaseDeta
   const held = caseData.consularAdminProcessingDate && !caseData.visaIssuedDate ? caseData.consularAdminProcessingDate : null;
   const { scheduling, failed } = useConsularScheduling(post, !!complete || held !== null);
 
-  if (!post) return null;
+  // Without a consulate or a documentarily complete month there's no estimate to carry the worldwide pause's line, so
+  // it stands on its own until the case's interview has been held.
+  const today = easternDay();
+  const pause = !caseData.visaIssuedDate && !held && !(caseData.consularInterviewDate && caseData.consularInterviewDate < today) ? <ConsularPauseNote /> : null;
+  if (!post) return pause;
   const kind = ivKindOf(caseData);
   const caseMonth = complete ? complete.slice(0, 7) : "";
   const postHref = `/consular-posts/${post}`;
@@ -56,9 +62,12 @@ export function ConsularInterviewEstimateCard({ caseData }: { caseData: CaseDeta
             </Link>
           </>
         ) : !complete ? (
-          <p className="text-soft">
-            {keepWhole("Add the day the case was documentarily complete in the case form to see when NVC should schedule the interview.")}
-          </p>
+          <>
+            {pause}{" "}
+            <p className="text-soft">
+              {keepWhole("Add the day the case was documentarily complete in the case form to see when NVC should schedule the interview.")}
+            </p>
+          </>
         ) : failed ? (
           <p className="text-data-warn-ink">The consulate&rsquo;s scheduling couldn&rsquo;t be read just now. Try again in a minute.</p>
         ) : scheduling ? (

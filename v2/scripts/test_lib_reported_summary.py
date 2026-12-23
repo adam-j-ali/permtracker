@@ -7,6 +7,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -653,6 +654,30 @@ def main() -> int:
     fams = next(s for s in sp["family"] if s["id"] == "i485-gc")["places"]
     check([(r["code"], r["n"]) for r in fams] == [("NYC", 1)], f"family kept apart: {fams}")
     check(all(s["group"] != "perm" for s in sp["employment"]), "no PERM step is timed by a place")
+    # The NIW and EB-1 details (Dec 21 2026): the decided share approved by each value of each detail, each category
+    # apart, a group only from DETAIL_FLOOR decided cases, with its Wilson 95% interval; never a date in a group.
+    det = lambda cat, decision, **kw: {"category": cat, "workField": "computing", "dependent": False,  # noqa: E731
+                                       "decision": decision, **kw}
+    rows = [det("EB-2 NIW", "approved", filedBy="lawyer") for _ in range(9)] + [det("EB-2 NIW", "denied", filedBy="self")]
+    rows += [det("EB-2 NIW", "approved", workField="engineering") for _ in range(9)]  # nine decided: under the floor
+    rows += [det("EB-2 NIW", None) for _ in range(4)]                                  # still waiting: on neither side
+    rows += [det("EB-2 NIW", "approved", dependent=True)]                              # a dependent: the same petition
+    rows += [det("EB-1", "approved", workSector="research") for _ in range(10)]
+    view = rs.detail_view(rows, TODAY)
+    niw = {(g["detail"], g["value"]): g for g in view["niw"]}
+    check(set(niw) == {("workField", "computing")}, f"only a group with ten decided cases shows: {sorted(niw)}")
+    g = niw.get(("workField", "computing"), {})
+    check(g.get("decided") == 10 and g.get("approved") == 9 and g.get("share") == 0.9,
+          f"approved over decided, waiting and dependents left out: {g}")
+    check(round(g.get("low", 0), 2) == 59.58 and round(g.get("high", 0), 2) == 98.21,
+          f"the Wilson 95% interval on 9 of 10: {g.get('low')} to {g.get('high')}")
+    eb1 = {(g["detail"], g["value"]) for g in view["eb1"]}
+    check(eb1 == {("workField", "computing"), ("workSector", "research")}, f"EB-1 counted apart from the NIW: {eb1}")
+    check(view["floor"] == rs.DETAIL_FLOOR == 10 and view["today"] == TODAY.isoformat(), "the floor and the day it says")
+    dated = [v for k in ("niw", "eb1") for grp in view[k] for v in grp.values() if re.match(r"^\d{4}-\d{2}", str(v))]
+    check(dated == [], f"no group carries a date: {dated}")
+    check(rs.DETAILS_KEY in rs.all_summaries([], TODAY, details=rows) and rs.DETAILS_KEY not in rs.all_summaries([], TODAY),
+          "stored only when the export sent the details")
 
     print(f"{failures} failed")
     return 1 if failures else 0

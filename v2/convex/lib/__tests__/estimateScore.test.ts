@@ -51,4 +51,17 @@ describe("scoreEstimate", () => {
     expect(scoreEstimate(perm, { eta9089CertificationDate: "2027-06-01", rfiEntries: [{ receivedDate: "2027-01-02" }] })).toMatchObject({ exception: true });
     expect(scoreEstimate(perm, { eta9089CertificationDate: "2027-01-15" })).toMatchObject({ outcome: "inside", exception: false });
   });
+
+  it("reads an audit by its letter's day once DOL's status says CERTIFIED, and leaves one before the estimate alone", () => {
+    const perm = { step: "perm", from: "2027-01-01", to: "2027-02-01", week: "2026-12-14" };
+    const certified = { eta9089CertificationDate: "2027-06-01", liveStatus: "CERTIFIED" };
+    expect(scoreEstimate(perm, { ...certified, eta9089AuditDate: "2027-01-20" })).toMatchObject({ outcome: "late", exception: true });
+    expect(scoreEstimate(perm, { ...certified, eta9089AuditDate: "2026-11-20" })).toMatchObject({ exception: false });
+  });
+
+  it("treats a certification after a denial as an exception, and a plain denial as a scored decision", () => {
+    const perm = { step: "perm", from: "2027-01-01", to: "2027-02-01", week: "2026-12-14" };
+    expect(scoreEstimate(perm, { eta9089DenialDate: "2027-01-20", eta9089CertificationDate: "2027-09-01" })).toMatchObject({ exception: true });
+    expect(scoreEstimate(perm, { eta9089DenialDate: "2027-01-20" })).toMatchObject({ outcome: "inside", exception: false });
+  });
 });

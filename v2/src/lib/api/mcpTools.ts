@@ -232,13 +232,13 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_timelines",
     title: "Get the timelines people reported",
     description:
-      "How long each green card step took for people who reported their own cases, each counted once: median and quartile days by month, and who's still waiting. Employment-based unless basis is family; the two are never mixed. view places: one step at every office, center and consulate, or every step at one of them. Self-reported: say so when quoting it. USCIS's own posted times are get_uscis_figures.",
+      "How long each green card, OPT, H-4 or I-539 step took for people who reported their own cases, each counted once: median and quartile days by month, and who's still waiting. Employment-based unless basis is family; the two are never mixed. view places: by office, center and consulate. Self-reported: say so when quoting it. USCIS's own posted times are get_uscis_figures.",
     ops: { getTimelines: {} },
     words: {
       office: "A USCIS office's three-letter code.",
       consulate: "A consulate's slug, from get_consulates.",
       basis: "employment when left out. Not with consulate.",
-      step: "One step's id, from steps, for its figure over any time frame.",
+      step: "One step's id, from steps or beside, for its figure over any time frame.",
       time: "With step: 1, 2, 3, 6 or 12 months back, a month (2026-11), two days (2026-07-01..2026-09-30) or all.",
       countedBy: "With step: count cases by the day it finished or started.",
       view: "places: each place's count, middle wait and 9 in 10. Send step, office, center or consulate with it.",

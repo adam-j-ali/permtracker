@@ -69,8 +69,8 @@ case "$job" in
     python3 scripts/ingest_i485_inventory.py || { rc=1; fail ingest_i485_inventory.py "ingest exited non-zero"; }
     # Older months, from the Internet Archive's copies of USCIS's files (Oct 28 2026). It loads only
     # months not held and names any the Archive won't serve in its own run row, so a busy Archive costs
-    # a month's wait, never this job's status.
-    timeout 30m python3 scripts/ingest_i485_inventory.py --archive || true
+    # a month's wait, never this job's status. A crash or the time limit leaves no such row, so it's written here.
+    timeout 30m python3 scripts/ingest_i485_inventory.py --archive || fail "ingest_i485_inventory.py --archive" "the Archive's older months stopped early (exit $?)"
     if [ -s "$changed" ]; then
       REVALIDATE_SECRET="$(sed -n 's/^REVALIDATE_SECRET=//p' /srv/permtracker/app/env/production.env | head -1)"
       code=$(curl -s -m 60 -o /dev/null -w "%{http_code}" -X POST -H "Host: permtracker.app" \

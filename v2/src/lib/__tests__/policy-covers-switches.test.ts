@@ -11,7 +11,8 @@ import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
-import { BIOMETRICS_OUTCOME_OPEN, MORE_PAPERS_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN } from "@convex/lib/communityTimeline";
+import { BIOMETRICS_OUTCOME_OPEN, MORE_PAPERS_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
+import { REVIEW_EDIT_OPEN } from "@convex/lib/reviewEdit";
 import { HOUSEHOLD_OPEN } from "@convex/households";
 import { TELEGRAM_DAILY_ON } from "@convex/lib/telegramDailyParts";
 import { telegramAccountLinkOn } from "@convex/lib/telegramAccount";
@@ -92,6 +93,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: CASE_CONSULATE_STEPS_OPEN,
     heading: "Case Data",
     says: phrase("and to show you how long people there reported each step took"),
+  },
+  {
+    name: "REVIEW_EDIT_OPEN (changing the words of a review already sent)",
+    on: REVIEW_EDIT_OPEN,
+    heading: "Reviews",
+    says: phrase("This browser keeps a key for the last review you sent from it, so you can change its words later."),
   },
   {
     name: "SEARCH_MISS_ON",
@@ -235,6 +242,14 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: MORE_PAPERS_OPEN,
     heading: "Timelines You Share",
     says: /papers[\s"+]+beside[\s"+]+your[\s"+]+case:[\s\S]{0,600}request[\s"+]+for[\s"+]+evidence[\s"+]+on[\s"+]+the[\s"+]+I-130[\s\S]{0,200}I-129F[\s\S]{0,120}O-1[\s\S]{0,120}I-751[\s\S]{0,120}N-400/,
+  },
+  {
+    name: "WORK_DETAILS_OPEN (the field of work, research or industry, and who filed, on an NIW or EB-1 timeline)",
+    on: WORK_DETAILS_OPEN,
+    heading: "Timelines You Share",
+    says: phrase(
+      "On an NIW or EB-1 timeline you may also add your field of work, whether your work is research or industry, and whether you or a lawyer filed. They're optional, shown only in totals, and never with your other dates.",
+    ),
   },
   {
     name: "HEARING_DATES_OPEN (an immigration court case's court and hearings)",

@@ -35,10 +35,10 @@ describe("the USCIS receipt box reads the number as it's typed (RT1, Nov 25 2026
 
   it("names the first character that can't belong, and offers the one-tap fix for a usual typo", () => {
     render(<UscisReceiptForm />);
-    fireEvent.change(field(), { target: { value: "LIN26O4214850" } });
+    fireEvent.change(field(), { target: { value: "LIN35O4214850" } });
     expect(hint()).toMatch(/Character 6 should be a digit/);
-    fireEvent.click(screen.getByRole("button", { name: "Use LIN2604214850" }));
-    expect(field().value).toBe("LIN2604214850");
+    fireEvent.click(screen.getByRole("button", { name: "Use LIN3504214850" }));
+    expect(field().value).toBe("LIN3504214850");
     expect(hint()).not.toMatch(/should be/);
   });
 

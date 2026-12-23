@@ -9,6 +9,7 @@
  * speak this shape, and STATUS_RANK must match RANK in the Python script.
  */
 
+import { RECEIPTS_STALE_MINUTES } from "./receiptWatch";
 import { latePasses, type PassRow } from "./newsPasses";
 import { signupVerdict, type SignupMethods } from "./signupMethods";
 import { channelOf } from "./alertRoutes";
@@ -168,7 +169,7 @@ export interface Facts {
    * When the server last posted what block and receipt alerts read: the newest day of block moves stored (a new day
    * comes with each day's first sample load), and the USCIS receipt checker's last results. Absent in older reports.
    */
-  feeds?: { blockDayAt: number | null; receiptResultsAt: number | null; receiptsWatched: number; receiptLag?: ReceiptLag | null; passes?: PassRow[] };
+  feeds?: { blockDayAt: number | null; receiptResultsAt: number | null; receiptsWatched: number; receiptLag?: ReceiptLag | null; receiptGap?: ReceiptGap | null; passes?: PassRow[] };
   /** Browser notifications and Telegram messages since yesterday (convex/channelSends.ts); absent in older reports. */
   channels?: Array<{ day: string; channel: "push" | "telegram"; sent: number; failed: number; closed: number; held: number }>;
   /** Confirmations waiting in convex/confirmationQueue.ts (absent in older callers). */
@@ -298,12 +299,18 @@ export function feedSection(f: Facts, now: number): ReportSection | null {
       stale.push(`the receipt checker quiet ${hours(now - feeds.receiptResultsAt)}`);
     }
   }
+  const minutesOf = (n: number) => `${formatInt(n)} minute${n === 1 ? "" : "s"}`;
+  if (feeds.receiptGap) {
+    const { changes, medianMinutes, longestMinutes } = feeds.receiptGap;
+    lines.push(
+      `Receipt changes this week were seen a median of ${minutesOf(medianMinutes)} after the check before, ${minutesOf(longestMinutes)} at the longest: the most each could have waited for us (${formatInt(changes)} change${changes === 1 ? "" : "s"})`,
+    );
+    // The pages and the Privacy Policy say every hour.
+    if (medianMinutes > RECEIPTS_STALE_MINUTES) stale.push(`receipts checked ${minutesOf(medianMinutes)} apart, where the site says every hour`);
+  }
   if (feeds.receiptLag) {
     const { alerts, medianMs, longestMs } = feeds.receiptLag;
-    const minutes = (ms: number) => {
-      const n = Math.round(ms / MS_PER_MINUTE);
-      return `${n} minute${n === 1 ? "" : "s"}`;
-    };
+    const minutes = (ms: number) => minutesOf(Math.round(ms / MS_PER_MINUTE));
     lines.push(
       `Receipt alerts this week went out a median of ${minutes(medianMs)} after we read the change, ${minutes(longestMs)} at the longest (${alerts} alert${alerts === 1 ? "" : "s"})`,
     );
@@ -316,6 +323,13 @@ export function feedSection(f: Facts, now: number): ReportSection | null {
     summary: late.length + stale.length > 0 ? [...late, ...stale].join("; ") : "both posted on time",
     lines,
   };
+}
+
+/** The week's receipt moves: minutes between the check that saw each and the one before it. */
+export interface ReceiptGap {
+  changes: number;
+  medianMinutes: number;
+  longestMinutes: number;
 }
 
 /** The week's receipt alerts: how long after the checker read each change its email went. */

@@ -20,6 +20,8 @@ export const latest = query({
       v.null(),
       v.object({ down: v.boolean(), since: v.number(), reason: v.string(), blips: v.array(v.number()) }),
     ),
+    /** The followed receipts' own check: the same watch, its own row. */
+    receipts: v.union(v.null(), v.object({ down: v.boolean(), since: v.number(), reason: v.string(), blips: v.array(v.number()) })),
     errors: v.array(v.object({ route: v.string(), at: v.number(), operation: v.string() })),
     report: v.union(
       v.null(),
@@ -32,6 +34,7 @@ export const latest = query({
   handler: async (ctx) => {
     await requireAdmin(ctx);
     const row = await ctx.db.query("serverWatch").withIndex("by_key", (q) => q.eq("key", "server")).unique();
+    const receipts = await ctx.db.query("serverWatch").withIndex("by_key", (q) => q.eq("key", "receipts")).unique();
     const newest = new Map<string, { route: string; at: number; operation: string }>();
     for (const e of await ctx.db.query("systemErrors").withIndex("by_created_at").order("desc").take(ERRORS_READ)) {
       if (e.route && !newest.has(e.route)) newest.set(e.route, { route: e.route, at: e.createdAt, operation: e.operation });
@@ -41,6 +44,7 @@ export const latest = query({
     return {
       // The single database misses are kept a day by the watch itself (BLIP_KEEP_MS).
       watch: row ? { down: row.down, since: row.since, reason: row.reason, blips: row.blips ?? [] } : null,
+      receipts: receipts ? { down: receipts.down, since: receipts.since, reason: receipts.reason, blips: [] } : null,
       errors: [...newest.values()],
       report: report
         ? { day: report.day, sections: report.sections.map((s) => ({ key: s.key, status: s.status, summary: s.summary })) }

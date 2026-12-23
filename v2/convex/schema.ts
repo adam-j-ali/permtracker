@@ -2227,6 +2227,11 @@ export default defineSchema({
     receipts: v.number(),
     /** When the checker last posted results. */
     lastResultsAt: v.optional(v.number()),
+    /**
+     * Our own lag, for the owner's report: for each move of the last week, the whole minutes between the check that saw
+     * it and the one before, and the Eastern day. Kept here, never on the receipt, so it says nothing of whose it was.
+     */
+    moveGaps: v.optional(v.array(v.object({ day: v.string(), minutes: v.number() }))),
   }).index("by_key", ["key"]),
 
   /**
@@ -2539,6 +2544,26 @@ export default defineSchema({
     route: v.optional(v.union(v.literal("adjustment"), v.literal("consular"))),
     /** Whose case: the main applicant or a spouse or child filing with them (lib APPLICANTS). */
     applicant: v.optional(v.union(v.literal("principal"), v.literal("dependent"))),
+    /**
+     * An NIW or EB-1 timeline's details (lib WORK_FIELDS, WORK_SECTORS, FILERS): the field of work, research or industry,
+     * and who filed. Shown only in totals and never with the dates (the Privacy Policy's timelines part): no public read
+     * returns them, and the server's summary reads them through `exportDetails`, which carries no date.
+     * No save writes them while WORK_DETAILS_OPEN is off.
+     */
+    workField: v.optional(
+      v.union(
+        v.literal("computing"),
+        v.literal("engineering"),
+        v.literal("life-sciences"),
+        v.literal("physical-sciences"),
+        v.literal("business"),
+        v.literal("social-sciences"),
+        v.literal("arts"),
+        v.literal("other"),
+      ),
+    ),
+    workSector: v.optional(v.union(v.literal("research"), v.literal("industry"), v.literal("both"))),
+    filedBy: v.optional(v.union(v.literal("self"), v.literal("lawyer"))),
     premium: v.optional(v.boolean()),
     i140Center: v.optional(v.union(v.literal("nebraska"), v.literal("texas"), v.literal("other"))),
     /** The USCIS office holding the I-485: USCIS's three-letter code, one of src/lib/uscisOffices.json. */
@@ -3103,6 +3128,11 @@ export default defineSchema({
      * NOTE_KEYS_KEPT (a double send gets its own). Absent on reviews stored before Nov 4 2026: they take no note.
      */
     noteKeys: v.optional(v.array(v.string())),
+    /** The keys, made the same way, of the tokens that let this review's own browser change its words (REVIEW_EDIT_OPEN). */
+    editKeys: v.optional(v.array(v.string())),
+    /** New words for a review already shown: they wait for approval here while the approved ones stay in `text`. */
+    editText: v.optional(v.string()),
+    editAt: v.optional(v.number()),
     /**
      * On a waiting rating from an alert email: the same person's written review, which takes its place in the
      * queue (Nov 2 2026). Approving that review deletes this row; declining or deleting it clears the field, so
@@ -3114,6 +3144,7 @@ export default defineSchema({
     .index("by_created", ["createdAt"])
     .index("by_senja_id", ["senjaId"])
     .index("by_note_at", ["privateNoteAt"])
+    .index("by_edit_at", ["editAt"])
     .index("by_rater_key", ["raterKey"]),
 
   /**
@@ -3748,8 +3779,8 @@ export default defineSchema({
     .index("by_user", ["userId"]),
 
   /**
-   * The off-server check on the server (convex/serverWatch.ts): one row, the
-   * alarm's state, so it emails when trouble starts, every 6 hours while it
+   * The off-server checks (convex/serverWatch.ts): a row each for the server
+   * ("server") and the followed receipts ("receipts"), the alarm's state, so it emails when trouble starts, every 6 hours while it
    * lasts, and once on recovery.
    */
   serverWatch: defineTable({

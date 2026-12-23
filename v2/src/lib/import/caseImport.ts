@@ -857,9 +857,13 @@ function normalizeAndValidateCase(
     normalized.employerName = employerName;
   }
 
-  // Handle missing beneficiaryIdentifier (optional field - use placeholder for imports)
-  if (!beneficiaryIdentifier || typeof beneficiaryIdentifier !== "string" || !beneficiaryIdentifier.trim()) {
-    // Use placeholder for all imports (beneficiaryIdentifier is optional in schema)
+  // The foreign worker's name is optional. The app's own export and a spreadsheet leave it empty when the case has none
+  // (a person's own TPS or DACA case never has one), so it stays empty; an older export always held one, so a missing
+  // name there is marked for the person to fill in.
+  const named = typeof beneficiaryIdentifier === "string" && beneficiaryIdentifier.trim() !== "";
+  if (!named && (format === "v2" || format === "csv")) {
+    beneficiaryIdentifier = "";
+  } else if (!named) {
     beneficiaryIdentifier = BENEFICIARY_PLACEHOLDER;
     needsBeneficiary = true;
     warnings.push({

@@ -466,6 +466,20 @@ describe("the server's alert feeds", () => {
     expect(lines(null)).toHaveLength(1);
   });
 
+  it("says how long a change could have waited for us, and warns once the checks are too far apart for the site's words", () => {
+    const at = (medianMinutes: number) =>
+      convexSections(
+        facts({ feeds: { blockDayAt: null, receiptResultsAt: NOW - HOUR, receiptsWatched: 5, receiptGap: { changes: 9, medianMinutes, longestMinutes: 168 } } }),
+        RESEND_SEND_ONLY,
+        NOW,
+      ).find((x) => x.key === "feeds")!;
+    expect(at(58).status).toBe("ok");
+    expect(at(58).lines[1]).toBe(
+      "Receipt changes this week were seen a median of 58 minutes after the check before, 168 minutes at the longest: the most each could have waited for us (9 changes)",
+    );
+    expect(at(100).summary).toBe("receipts checked 100 minutes apart, where the site says every hour");
+  });
+
   it("asks for a look once more than 1,500 receipts are watched, before the cap refuses anyone", () => {
     const at = (receiptsWatched: number) =>
       convexSections(facts({ feeds: { blockDayAt: NOW - HOUR, receiptResultsAt: NOW - HOUR, receiptsWatched } }), RESEND_SEND_ONLY, NOW).find(

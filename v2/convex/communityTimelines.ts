@@ -51,6 +51,7 @@ import {
   tallyCodes,
   thirdFta0,
   timelineTextFields,
+  WORK_DETAILS_OPEN,
   toBoardRow,
   toOfficeRow,
   typedCodes,
@@ -58,6 +59,7 @@ import {
   type AccountEvent,
   type TimelineRecord,
   whoIsWaiting,
+  workDetailsRow,
 } from "./lib/communityTimeline";
 import { checkTimeline } from "./lib/communityTimelineNvc";
 import { getResend } from "./lib/email";
@@ -134,6 +136,10 @@ const timelineInput = v.object({
   country: v.optional(v.union(v.string(), v.null())),
   route: v.optional(v.union(v.string(), v.null())),
   applicant: v.optional(v.union(v.string(), v.null())),
+  // An NIW or EB-1 timeline's details, each checked against the lib's list (WORK_FIELDS, WORK_SECTORS, FILERS).
+  workField: v.optional(v.union(v.string(), v.null())),
+  workSector: v.optional(v.union(v.string(), v.null())),
+  filedBy: v.optional(v.union(v.string(), v.null())),
   premium: v.optional(v.union(v.boolean(), v.null())),
   i140Center: v.optional(v.union(v.string(), v.null())),
   fieldOffice: v.optional(v.union(v.string(), v.null())),
@@ -249,7 +255,7 @@ function readCase(raw: string | undefined): string | undefined | null {
  * The self-reported fields of a row, every one written so an edit can clear it: the lib's one list (the National Visa
  * Center's steps in it only while their switch is on), and four beside it. Read at each call, so the switch is too.
  */
-const fieldKeys = () => [...timelineTextFields(NVC_TIMELINE_OPEN), "premium", "accountEvents", "contacts", "moreRfes", ...(PAPERS_OPEN ? (["papers"] as const) : [])] as const;
+const fieldKeys = () => [...timelineTextFields(NVC_TIMELINE_OPEN, BIOMETRICS_OUTCOME_OPEN, WORK_DETAILS_OPEN), "premium", "accountEvents", "contacts", "moreRfes", ...(PAPERS_OPEN ? (["papers"] as const) : [])] as const;
 
 /** A row from before reviews existed has no status until `backfillStatus` runs; it was public then, so it reads as approved. */
 const statusOf = (r: Doc<"communityTimelines">) => r.status ?? "approved";
@@ -860,6 +866,38 @@ export const exportForMerge = internalQuery({
       nvcDocumentarilyCompleteOn: NVC_TIMELINE_OPEN && r.route === "consular" ? r.nvcDocumentarilyCompleteOn : undefined,
       accountEvents: (r.accountEvents ?? []).flatMap((e) => (e.code ? [{ on: e.on, form: e.form, code: e.code }] : [])),
     }));
+  },
+});
+
+const workDetailsRowV = v.object({
+  category: v.union(v.literal("eb2-niw"), v.literal("eb1")),
+  workField: v.optional(v.string()),
+  workSector: v.optional(v.string()),
+  filedBy: v.optional(v.string()),
+  applicant: v.optional(v.string()),
+  i140Approved: v.boolean(),
+  greenCard: v.boolean(),
+  i140RfeDenied: v.boolean(),
+});
+
+/**
+ * The NIW and EB-1 details of every shown timeline that gave one, for the totals in the server's summary
+ * (scripts/lib_reported_summary.py detail_view, through GET /reported-export). Internal, and kept apart from
+ * `exportForMerge`: a row holds the category, the details, whose case it is and how the I-140 ended, never a date, an id
+ * or a case number (lib `workDetailsRow`), and the rows are sorted by those values, so none lines up with a dated row.
+ */
+export const exportDetails = internalQuery({
+  args: {},
+  returns: v.array(workDetailsRowV),
+  handler: async (ctx) => {
+    if (!WORK_DETAILS_OPEN) return [];
+    const rows = await ctx.db.query("communityTimelines").order("desc").take(SCAN_CAP);
+    return rows
+      .filter(shows)
+      .flatMap((r) => workDetailsRow(asRecord(r)) ?? [])
+      .map((r) => ({ row: r, key: JSON.stringify(r) }))
+      .sort((a, b) => a.key.localeCompare(b.key))
+      .map((x) => x.row);
   },
 });
 

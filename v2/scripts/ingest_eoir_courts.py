@@ -720,6 +720,7 @@ def count_applications(t: Tally, rows: Iterator[tuple]) -> None:
         try:
             pid = int(pid_s)
         except ValueError:
+            t.skipped["an asylum application with no usable proceeding id"] += 1
             continue
         dec = dec.strip()
         key = pj[pid] if 0 < pid < len(pj) else 0
@@ -749,8 +750,9 @@ def count_representatives(t: Tally, rows: Iterator[tuple]) -> None:
         try:
             case = int(case_s)
         except ValueError:
-            continue
+            case = 0
         if not 0 < case < MAX_ID:
+            t.skipped["a representative's form with no usable case id"] += 1
             continue
         filed = day(e28)
         if filed and (case >= len(first) or not first[case] or filed[0] < first[case]):

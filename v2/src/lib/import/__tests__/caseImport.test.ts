@@ -636,6 +636,20 @@ describe("parseCaseImportFile", () => {
   // BENEFICIARY PLACEHOLDER TESTS
   // ============================================================================
   describe("beneficiary placeholder", () => {
+    it("leaves a name empty in the app's own export and in a spreadsheet, and asks for nothing", async () => {
+      const own = JSON.stringify({ version: "v5", cases: [{ caseBasis: "tps", employerName: "", caseStatus: "i485", progressStatus: "filed", i821FilingDate: "2026-06-10" }] });
+      for (const file of [
+        new File([own], "perm-cases.json", { type: "application/json" }),
+        new File(["Employer,Job title\nTech Corp,Engineer\n"], "cases.csv", { type: "text/csv" }),
+      ]) {
+        const result = await parseCaseImportFile(file);
+        expect(result.valid).toHaveLength(1);
+        expect(result.valid[0]?.beneficiaryIdentifier).toBe("");
+        expect(result.casesNeedingBeneficiary).toBe(0);
+        expect(result.warnings.filter((w) => w.field === "beneficiaryIdentifier")).toEqual([]);
+      }
+    });
+
     it("BENEFICIARY_PLACEHOLDER constant is exported correctly", () => {
       expect(BENEFICIARY_PLACEHOLDER).toBe("[NEEDS ENTRY]");
     });

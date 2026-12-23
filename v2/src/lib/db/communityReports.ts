@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 
+import reported from "../../../scripts/data/reported_steps.json";
 import { fromRow, type ReportedCase } from "../reportedCases";
 import { tableColumns } from "./tableColumns";
 import { rows } from "./client";
@@ -38,6 +39,58 @@ export const getOfficeReportedCases = cache(async (office: string): Promise<Repo
   }
   return got.map(fromRow);
 });
+
+/** One finished step of one reported case, as its page's table prints it. */
+export interface ReportedStepRow {
+  step: string;
+  days: number;
+  started: string;
+  finished: string;
+  premium: "premium" | "regular" | null;
+  category: string | null;
+  /** The USCIS office or the consulate, when the report named one. */
+  place: string | null;
+}
+
+/** The rows a page lists before it points to the master search for the rest. */
+export const NEWEST_STEPS = 30;
+
+/**
+ * The newest finished steps people reported, of the steps asked for (`stepsOfForm`), a row each with its own dates and days (`reported_steps`,
+ * scripts/lib_reported_steps.py, which holds `listed` cases alone: no timeline shared on this site is ever a row). A
+ * page that isn't about family petitions leaves family cases out, as its figures do. `category` keeps one category.
+ * Empty before the first build; any other failure throws.
+ */
+export async function getNewestReportedSteps(ids: readonly string[], { family = false, category }: { family?: boolean; category?: string } = {}): Promise<ReportedStepRow[]> {
+  if (ids.length === 0) return [];
+  let got: Row[];
+  try {
+    got = await rows<Row>(
+      "SELECT step, days, started, finished, premium, category_code, office_name, post_name FROM reported_steps " +
+        `WHERE step IN (${ids.map(() => "?").join(", ")}) ` +
+        (family ? "" : "AND (kind IS NULL OR kind <> 'family') ") +
+        (category ? "AND category_code = ? " : "") +
+        `ORDER BY finished DESC, row_id LIMIT ${NEWEST_STEPS}`,
+      category ? [...ids, category] : [...ids],
+    );
+  } catch (e) {
+    if (/no such table/i.test(String(e))) return [];
+    throw e;
+  }
+  const words = reported.categories as Readonly<Record<string, string>>;
+  return got.map((r) => ({
+    step: reported.steps.find((s) => s.id === r.step)?.label ?? String(r.step),
+    days: Number(r.days),
+    started: String(r.started),
+    finished: String(r.finished),
+    premium: r.premium === "premium" || r.premium === "regular" ? r.premium : null,
+    category: r.category_code && r.category_code !== "unsaid" ? (words[String(r.category_code)] ?? null) : null,
+    place: r.office_name ? String(r.office_name) : r.post_name ? String(r.post_name) : null,
+  }));
+}
+
+/** The reported steps of one form, by id. */
+export const stepsOfForm = (form: string): string[] => reported.steps.filter((s) => s.form === form).map((s) => s.id);
 
 /** When the reported-cases list was last built, epoch ms, or null before the first build. */
 export const getReportedCasesBuiltAt = cache(async (): Promise<number | null> => {

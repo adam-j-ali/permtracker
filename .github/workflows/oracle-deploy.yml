@@ -278,7 +278,8 @@ jobs:
           # rest: the same list the Cloudflare step below drops copies of. None
           # on a manual run (no "before"); a failure here never fails the deploy.
           if [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            node scripts/gsc_queue.mjs --since "$BEFORE" --warm-list > "$S/warm-first.txt" 2>/dev/null || : > "$S/warm-first.txt"
+            node scripts/gsc_queue.mjs --since "$BEFORE" --warm-list > "$S/warm-first.txt" 2>/dev/null \
+              || { : > "$S/warm-first.txt"; echo "::error title=Carried on::the changed pages weren't listed, so none was warmed first"; }
             echo "warm first: $(grep -c . "$S/warm-first.txt" || true) changed pages and families"
           fi
           tar --zstd -cf "$RUNNER_TEMP/release.tar.zst" -C "$S" .
@@ -359,7 +360,9 @@ jobs:
           curl -s -o /dev/null -w 'the built site answered HTTP %{http_code}\n' http://127.0.0.1:3000/
           : > "$RUNNER_TEMP/changed.txt"
           if [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            node scripts/gsc_queue.mjs --since "$BEFORE" --indexnow-list 2>/dev/null | head -30 > "$RUNNER_TEMP/changed.txt" || :
+            node scripts/gsc_queue.mjs --since "$BEFORE" --indexnow-list > "$RUNNER_TEMP/changed-all.txt" 2>/dev/null \
+              || echo "::error title=Carried on::the changed pages weren't listed, so the page checks left them out"
+            head -30 "$RUNNER_TEMP/changed-all.txt" > "$RUNNER_TEMP/changed.txt" || :
           fi
           echo "changed pages added to the checks: $(grep -c . "$RUNNER_TEMP/changed.txt" || true)"
           code=0
@@ -395,7 +398,7 @@ jobs:
             echo "::error::a page's answer starts below a phone's first screen (first-screen lines above); it won't ship"
             code=1
           elif [ "$fs" != 0 ]; then
-            echo "::warning::the first-screen audit itself failed (exit $fs), so it checked nothing; read its lines above"
+            echo "::error title=Carried on::the first-screen audit itself failed (exit $fs), so it checked nothing"
           fi
           if [ "$code" != 0 ]; then
             echo "::error::a page check failed on this build, so it won't ship; the findings are above"
@@ -451,8 +454,9 @@ jobs:
       # (Sentry 5N, Nov 2 to 5 2026, all within about 90 minutes of a deploy).
       # nginx tags that data "rsc" (permtracker.conf, $pt_cache_tag) and this
       # drops the tag once traffic has switched; pages keep their stored
-      # copies. Skips cleanly without the secrets and never fails the deploy;
-      # a refusal fails this step, so it shows.
+      # copies. Skips cleanly without the secrets and never fails the deploy.
+      # GitHub records a step that carried on as passed, so each one here names
+      # itself in a "Carried on" note, which the morning report reads.
       - name: Drop Cloudflare's navigation data from the build before
         if: steps.plan.outputs.ship == 'true'
         continue-on-error: true
@@ -463,6 +467,7 @@ jobs:
           if [ -z "$CF_PURGE_TOKEN" ] || [ -z "$CF_ZONE_ID" ]; then
             echo "::notice::CF_PURGE_TOKEN or CF_ZONE_ID not set: the build before's navigation data stays at Cloudflare up to an hour"; exit 0
           fi
+          trap 'echo "::error title=Carried on::the navigation data from the build before stayed at Cloudflare"' ERR
           # Cloudflare's answer goes to a file and is read as JSON: nothing fetched is run.
           curl -sS --max-time 30 -o "$RUNNER_TEMP/rsc-purge.json" -X POST "https://api.cloudflare.com/client/v4/zones/$CF_ZONE_ID/purge_cache" \
             -H "Authorization: Bearer $CF_PURGE_TOKEN" -H "Content-Type: application/json" \
@@ -489,7 +494,8 @@ jobs:
           if [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             echo "no previous commit to compare with; skipping the purge"; exit 0
           fi
-          node scripts/gsc_queue.mjs --since "$BEFORE" --purge
+          node scripts/gsc_queue.mjs --since "$BEFORE" --purge \
+            || { echo "::error title=Carried on::Cloudflare kept its old copies of the pages this release changed"; exit 1; }
 
       # Names withheld at a person's request (scripts/withhold.py,
       # docs/PRIVACY_REMOVALS.md): drop Cloudflare's copies of every page that
@@ -524,6 +530,7 @@ jobs:
           if [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             echo "no previous commit to compare with; skipping"; exit 0
           fi
+          trap 'echo "::error title=Carried on::Bing and the other IndexNow engines were not told of the changed pages"' ERR
           node scripts/gsc_queue.mjs --since "$BEFORE" --indexnow-list > "$RUNNER_TEMP/indexnow-urls.txt"
           echo "$(wc -l < "$RUNNER_TEMP/indexnow-urls.txt" | tr -d ' ') page(s) changed since ${BEFORE::12}"
           node scripts/indexnow.mjs --urls "$RUNNER_TEMP/indexnow-urls.txt"

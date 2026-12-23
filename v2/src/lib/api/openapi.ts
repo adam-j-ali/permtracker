@@ -89,7 +89,7 @@ import {
 import { ASSISTANT_TOOLS, toolFor } from "./mcpTools";
 
 /** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
-export const API_VERSION = "1.19.0";
+export const API_VERSION = "1.20.0";
 
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
 
@@ -1283,10 +1283,10 @@ export const ENDPOINTS: EndpointDoc[] = [
       schemaName: "Me",
       example: {
         key: { id: "k_example", sandbox: false, scopes: ["read"], expiresAt: null },
-        plan: { id: "plus", name: "Plus", perMinute: 60, perDay: 5000, perMonth: 100000, keys: 5, sandboxKeys: 2, exportRows: 1000, exportRowsPerDay: 20000, liveLookupsPerDay: 200, webhookEndpoints: 5, webhookWatches: 100 },
+        plan: { id: "plus", name: "Plus", perMinute: 30, perDay: 3000, perMonth: 30000, keys: 3, sandboxKeys: 2, exportRows: 1000, exportRowsPerDay: 20000, liveLookupsPerDay: 200, webhookEndpoints: 5, webhookWatches: 100 },
         accountPlan: { id: "free", name: "Free" },
         paywall: { enforced: false, note: "Every account gets the Plus plan's limits, free." },
-        usage: { today: 12, thisMonth: 340, remainingToday: 4988, remainingThisMonth: 99660, liveLookupsToday: 0, liveLookupsRemainingToday: 200, exportRowsToday: 0, exportRowsRemainingToday: 20000, dayResetsInSeconds: 40210, monthResetsInSeconds: 1450000 },
+        usage: { today: 12, thisMonth: 340, remainingToday: 2988, remainingThisMonth: 29660, liveLookupsToday: 0, liveLookupsRemainingToday: 200, exportRowsToday: 0, exportRowsRemainingToday: 20000, dayResetsInSeconds: 40210, monthResetsInSeconds: 1450000 },
       },
     },
   },

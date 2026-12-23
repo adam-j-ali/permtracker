@@ -19,10 +19,11 @@
  *
  * Where each kind goes, its push's level and its reminders are the routing list's
  * (scripts/data/alert_routes.json, convex/lib/alertRoutes.ts): watch.quiet,
- * watch.database, watch.disk and watch.blip.
+ * watch.database, watch.disk, watch.blip and watch.receipts (its rule: receiptWatch.ts).
  */
 import { isSentNow, levelOf, remindMsOf } from "./alertRoutes";
 import type { PushLevel } from "./phonePush";
+import { RECEIPTS_QUIET } from "./receiptWatch";
 
 /** The sampler writes every 10 minutes; three missed writes is an alarm. */
 export const STALE_MS = 35 * 60 * 1000;
@@ -35,12 +36,13 @@ export const BLIP_KEEP_MS = 24 * 60 * 60 * 1000;
 /** judge's words for a database that didn't answer: the one reason a single check may be a blip. */
 export const DB_MISS = "the server's database did not answer";
 
-export type WatchRoute = "watch.quiet" | "watch.database" | "watch.disk";
+export type WatchRoute = "watch.quiet" | "watch.database" | "watch.disk" | "watch.receipts";
 
 /** The routing list's kind for one of judge's reasons. */
 export function routeOfReason(reason: string): WatchRoute {
   if (reason.startsWith(DB_MISS)) return "watch.database";
   if (reason.startsWith("the server's disk")) return "watch.disk";
+  if (reason.startsWith(RECEIPTS_QUIET)) return "watch.receipts";
   return "watch.quiet";
 }
 
@@ -82,6 +84,10 @@ export interface WatchState {
 /** since: when the trouble started (for a clear, the start of the trouble that ended). */
 export type WatchMail = { kind: "start" | "still" | "clear"; reason: string; since: number } | null;
 
+/** What to do about receipts that stopped updating. */
+export const RECEIPTS_TODO =
+  "On the Mac that checks them, see that its browsers are open and saving, then the log of the job that sends the answers: \"sent\": 0 run after run means it has no new ones, or thinks it isn't the host.";
+
 /**
  * The push for this email, or null: a start or a clear pushes when the routing list sends its kind by phone, at the
  * kind's level; a reminder never does.
@@ -91,6 +97,11 @@ export function pushFor(mail: WatchMail): { level: PushLevel; title: string; tod
   const route = routeOfReason(mail.reason);
   const level = levelOf(route);
   if (level === null) return null;
+  if (route === "watch.receipts") {
+    return mail.kind === "clear"
+      ? { level: "clear", title: "Receipt alerts: updating again", todo: "" }
+      : { level, title: "Receipt alerts: stopped updating", todo: RECEIPTS_TODO };
+  }
   if (mail.kind === "clear") return { level: "clear", title: "PERM Tracker server: reporting again", todo: "" };
   return route === "watch.disk"
     ? { level, title: "PERM Tracker server: disk nearly full", todo: "ssh permtracker and follow the runbook's disk steps." }
@@ -104,9 +115,9 @@ export function mailsNow(mail: WatchMail): boolean {
 
 /**
  * The next state, and the email this check should send (start, reminder, recovery, or none). Every field is set,
- * `undefined` included, so a patch with it clears what's over.
+ * `undefined` included, so a patch with it clears what's over. `startedAt`: when the trouble began, for a check that knows.
  */
-export function step(prev: WatchState | null, reason: string | null, now: number): { next: WatchState; mail: WatchMail } {
+export function step(prev: WatchState | null, reason: string | null, now: number, startedAt: number = now): { next: WatchState; mail: WatchMail } {
   const blips = (prev?.blips ?? []).filter((t) => now - t < BLIP_KEEP_MS);
   const settled = { pendingSince: undefined, pendingReason: undefined, blips };
   if (reason) {
@@ -120,7 +131,7 @@ export function step(prev: WatchState | null, reason: string | null, now: number
           mail: null,
         };
       }
-      const since = prev?.pendingSince ?? now;
+      const since = prev?.pendingSince ?? startedAt;
       return { next: { down: true, since, mailedAt: now, reason, ...settled }, mail: { kind: "start", reason, since } };
     }
     const remind = remindMsOf(routeOfReason(reason), REMIND_MS);

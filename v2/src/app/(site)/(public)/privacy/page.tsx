@@ -913,6 +913,13 @@ export default function PrivacyPage() {
                 </KeepWhole>
               </li>{" "}
               <li>
+                <KeepWhole>
+                  {"On an NIW or EB-1 timeline you may also add your field of work, whether your work is research or " +
+                    "industry, and whether you or a lawyer filed. They’re optional, shown only in totals, and never " +
+                    "with your other dates."}
+                </KeepWhole>
+              </li>{" "}
+              <li>
                 No account is needed. Your browser keeps a random key for your
                 timeline, and we keep only a one-way hash of it. Anyone using
                 that browser can change or remove the timeline, and removing it

@@ -2372,16 +2372,18 @@ def load_new_mexico(f: str | None) -> list[dict]:
     exact: dict[int, list[str]] = {y: [c.format(year=y) for c in NM_CANDIDATES] for y in years_to_read("NM")}
     out: list[dict] = []
     captured: list[str] = []
+    unread: list[str] = []
     for y, urls in exact.items():
         try:
             copy = newest_copy(urls, is_pdf)
         except LookupError:
+            unread.append(str(y))
             continue
         captured.append(copy.captured)
         out.extend(parse_new_mexico(copy.data, plain_url(copy.url)))
         pause()
     if captured:
-        note_source("NM", captured_note(captured))
+        note_source("NM", captured_note(captured) + (f"; no copy read for {', '.join(unread)}" if unread else ""))
         return reassign(out)
     # No exact name answered: the folder's own index, the route before Nov 1 2026.
     files: dict[int, list[str]] = {}

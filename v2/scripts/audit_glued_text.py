@@ -132,7 +132,8 @@ def sitemap_paths(base: str) -> list[str]:
     root = base.rstrip("/")
     try:
         body = _fetch(root + "/sitemap.xml")
-    except Exception:
+    except Exception as exc:  # noqa: BLE001 - the fallback list is scanned, and the run says why
+        print(f"sitemap unread: {type(exc).__name__}: {exc}")
         return []
 
     def paths_in(doc: str) -> list[str]:
@@ -148,8 +149,8 @@ def sitemap_paths(base: str) -> list[str]:
     for child in paths_in(body):
         try:
             out.extend(paths_in(_fetch(root + child)))
-        except Exception:
-            continue
+        except Exception as exc:  # noqa: BLE001 - the other files' pages are still scanned, and the run names this one
+            print(f"sitemap file unread, its pages left out: {child} ({type(exc).__name__}: {exc})")
     return out
 
 

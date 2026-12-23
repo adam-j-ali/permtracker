@@ -707,6 +707,9 @@ crons.interval(
   {},
 );
 
+/** Every 15 minutes: the USCIS receipts people follow are still being checked (convex/lib/receiptWatch.ts). */
+crons.interval("receipt-watch", { minutes: 15 }, internal.serverWatch.checkReceipts, {});
+
 /**
  * Every hour: new accounts still arrive, by email and through Google (convex/signupWatch.ts). It judges the last full
  * hour, so :35 leaves an account made at its very end the time to type its code.

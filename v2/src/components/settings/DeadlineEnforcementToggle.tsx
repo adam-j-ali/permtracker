@@ -103,7 +103,7 @@ export default function DeadlineEnforcementToggle() {
           <li>Cases are closed when the PWD expires before ETA 9089 filing, unless recruitment began while it was valid</li>{" "}
           <li>Cases are closed when filing windows pass without action</li>{" "}
           <li>You&apos;ll see a notification when cases are auto-closed</li>{" "}
-          <li>Closed cases can still be viewed but not edited</li>
+          <li>You can still open a closed case, and reopen it from its page</li>
         </ul>
       </div>
     </SettingsCard>

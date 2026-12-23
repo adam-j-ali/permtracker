@@ -2,7 +2,8 @@
  * Scoring the estimates a person was shown for their own case's steps (PT-13): each shown window is kept once a week
  * (convex/estimateRecords.ts) and, once the step's decision is on the case, read against it. A decision inside the
  * window is a hit; before or after it, a miss by the days to the nearest edge. A step that met a request for evidence,
- * a request for information, an audit or a move to another USCIS office is an exception: scored apart, never counted against the normal estimate.
+ * a request for information, an audit, a denial later reversed or a move to another USCIS office is an exception: scored
+ * apart, never counted against the normal estimate.
  * Only totals are ever published, never a case.
  */
 import { daysBetween, namedRfeForm, type RfeEntryForm } from "./perm";
@@ -31,7 +32,7 @@ export interface EstimateScore {
   outcome: "inside" | "early" | "late";
   /** Days from the decision to the window's nearest edge; 0 inside it. */
   missDays: number;
-  /** The step met an RFE (or a notice of intent to deny, entered with them), an RFI, an audit or an office move after the estimate was shown. */
+  /** The step met an RFE (or a notice of intent to deny, entered with them), an RFI, an audit, a reversed denial or an office move after the estimate was shown. */
   exception: boolean;
   decidedOn: string;
 }
@@ -73,12 +74,20 @@ export function scoreEstimate(shown: EstimateShown, c: Record<string, unknown>):
   if (!decidedOn || decidedOn < shown.week) return null;
   const outcome = decidedOn < shown.from ? "early" : decidedOn > shown.to ? "late" : "inside";
   const missDays = outcome === "early" ? daysBetween(decidedOn, shown.from) : outcome === "late" ? daysBetween(shown.to, decidedOn) : 0;
-  const audit = shown.step === "perm" && typeof c.liveStatus === "string" && /audit/i.test(c.liveStatus);
-  const moved = shown.step === "i485" ? day(c.i485TransferDate) : null;
+  const perm = shown.step === "perm";
+  const during = (v: unknown) => {
+    const d = day(v);
+    return d !== null && d >= shown.week && d <= decidedOn;
+  };
+  // DOL's status reads CERTIFIED or DENIED by the time a decision is on the case, so the audit letter's own day says it.
+  const audit = perm && (during(c.eta9089AuditDate) || (typeof c.liveStatus === "string" && /audit/i.test(c.liveStatus)));
+  // Certified after a denial: the day is the end of a reconsideration or an appeal, which the estimate never dated.
+  const reversed = perm && day(c.eta9089CertificationDate) !== null && during(c.eta9089DenialDate);
   const exception =
     audit ||
-    (moved !== null && moved >= shown.week && moved <= decidedOn) ||
-    (shown.step === "perm" && metAfter(c.rfiEntries, shown.week, decidedOn)) ||
+    reversed ||
+    (shown.step === "i485" && during(c.i485TransferDate)) ||
+    (perm && metAfter(c.rfiEntries, shown.week, decidedOn)) ||
     metAfter(rfesFor(c.rfeEntries, shown.step), shown.week, decidedOn);
   return { outcome, missDays, exception, decidedOn };
 }

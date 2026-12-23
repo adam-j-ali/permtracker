@@ -3,7 +3,18 @@ import { cache } from "react";
 
 import { parseReportView, reportView, type BusiestPost, type PostReportMonths, type ReportView } from "../consularReportView";
 import { parsePriorityDateView, type PriorityDateView } from "../priorityDateCohorts";
-import { parseSincePause, parseSummary, reportedSummaryKey, type PlaceSummary, type ReportedSummary, type SincePause, type StepFigure } from "../reportedSummary";
+import {
+  WORK_DETAILS_KEY,
+  parseSincePause,
+  parseSummary,
+  parseWorkDetailOutcomes,
+  reportedSummaryKey,
+  type PlaceSummary,
+  type ReportedSummary,
+  type SincePause,
+  type StepFigure,
+  type WorkDetailOutcomes,
+} from "../reportedSummary";
 import { parseStepPlaces, type StepPlaces } from "../stepPlaces";
 import { STEP_GROUP_NAMES } from "../stepSources";
 import { parseStepDays, stepTimes, type CountedBy, type PlaceFigure, type StepBasis, type StepChoice, type StepTimes } from "../stepTimes";
@@ -41,6 +52,12 @@ export const getOfficeFamilySummary = async (code: string): Promise<PlaceSummary
 
 export const getPostSummary = async (slug: string): Promise<PlaceSummary | null> =>
   parseSummary<PlaceSummary>(await read(`post:${slug}`));
+
+/**
+ * The NIW's and EB-1's decided share approved by field of work, research or industry, and who filed (the build's
+ * "niw-eb1-details"): totals only, each group past its floor. Null before the build makes them.
+ */
+export const getWorkDetailOutcomes = async (): Promise<WorkDetailOutcomes | null> => parseWorkDetailOutcomes(await read(WORK_DETAILS_KEY));
 
 /** People with your priority date (the build's "priority-dates"): every line, or null before the build makes it. */
 export const getPriorityDateView = async (): Promise<PriorityDateView | null> => parsePriorityDateView(await read("priority-dates"));

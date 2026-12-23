@@ -21,9 +21,23 @@ import {
   isSortOrder,
 } from "./lib/caseListTypes";
 import { filterBySearch, projectCaseForCard, sortCases, determineReopenStatus } from "./lib/caseListHelpers";
-import { calculateDerivedDates, resolveEta9089ExpirationDate, resolvePwdExpirationDate } from "./lib/derivedCalculations";
+import {
+  calculateDerivedDates,
+  expirationAfterDayChange,
+  resolveEta9089ExpirationDate,
+  resolvePwdExpirationDate,
+} from "./lib/derivedCalculations";
 import { addsRefusals } from "./lib/fillGuard";
-import { validateCase, mapToValidatorFormat, calculateAutoStatus, firstStageOf, isCaseOpen, shownProgress } from "./lib/perm";
+import {
+  calculateAutoStatus,
+  calculateI140FilingDeadline,
+  calculatePWDExpiration,
+  firstStageOf,
+  isCaseOpen,
+  mapToValidatorFormat,
+  shownProgress,
+  validateCase,
+} from "./lib/perm";
 import {
   ASYLUM_TEXT_FIELDS,
   CASE_DETAIL_TEXT_FIELDS,
@@ -1134,6 +1148,14 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     return dbVal;
   };
 
+  const pwdDeterminationDate = resolve(args.pwdDeterminationDate, caseDoc.pwdDeterminationDate);
+  const pwdExpirationDate = expirationAfterDayChange(
+    { day: caseDoc.pwdDeterminationDate, expires: caseDoc.pwdExpirationDate },
+    { day: pwdDeterminationDate, expires: resolve(args.pwdExpirationDate, caseDoc.pwdExpirationDate) },
+    calculatePWDExpiration,
+  );
+  const eta9089CertificationDate = resolve(args.eta9089CertificationDate, caseDoc.eta9089CertificationDate);
+
   // Merge existing case data with updates to calculate derived dates
   // Uses resolve() so null signals "clear this field" instead of falling back to old value
   const mergedData = {
@@ -1146,8 +1168,8 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     noticeOfFilingEndDate: resolve(args.noticeOfFilingEndDate, caseDoc.noticeOfFilingEndDate),
     additionalRecruitmentEndDate: resolve(args.additionalRecruitmentEndDate, caseDoc.additionalRecruitmentEndDate),
     additionalRecruitmentMethods: args.additionalRecruitmentMethods ?? caseDoc.additionalRecruitmentMethods,
-    pwdExpirationDate: resolve(args.pwdExpirationDate, caseDoc.pwdExpirationDate),
-    pwdDeterminationDate: resolve(args.pwdDeterminationDate, caseDoc.pwdDeterminationDate),
+    pwdExpirationDate,
+    pwdDeterminationDate,
     additionalRecruitmentStartDate: resolve(args.additionalRecruitmentStartDate, caseDoc.additionalRecruitmentStartDate),
     isProfessionalOccupation: args.isProfessionalOccupation ?? caseDoc.isProfessionalOccupation,
   };
@@ -1201,8 +1223,8 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   const fullCaseData = {
     // PWD dates
     pwdFilingDate: resolve(args.pwdFilingDate, caseDoc.pwdFilingDate),
-    pwdDeterminationDate: resolve(args.pwdDeterminationDate, caseDoc.pwdDeterminationDate),
-    pwdExpirationDate: resolve(args.pwdExpirationDate, caseDoc.pwdExpirationDate),
+    pwdDeterminationDate,
+    pwdExpirationDate,
     // Recruitment dates
     sundayAdFirstDate: mergedData.sundayAdFirstDate,
     sundayAdSecondDate: mergedData.sundayAdSecondDate,
@@ -1218,10 +1240,14 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     recruitmentEndDate: derivedDates.recruitmentEndDate,
     // ETA 9089 dates
     eta9089FilingDate: resolve(args.eta9089FilingDate, caseDoc.eta9089FilingDate),
-    eta9089CertificationDate: resolve(args.eta9089CertificationDate, caseDoc.eta9089CertificationDate),
+    eta9089CertificationDate,
     eta9089ExpirationDate: resolveEta9089ExpirationDate(
-      resolve(args.eta9089CertificationDate, caseDoc.eta9089CertificationDate),
-      resolve(args.eta9089ExpirationDate, caseDoc.eta9089ExpirationDate)
+      eta9089CertificationDate,
+      expirationAfterDayChange(
+        { day: caseDoc.eta9089CertificationDate, expires: caseDoc.eta9089ExpirationDate },
+        { day: eta9089CertificationDate, expires: resolve(args.eta9089ExpirationDate, caseDoc.eta9089ExpirationDate) },
+        calculateI140FilingDeadline,
+      ),
     ),
     eta9089DenialDate: resolve(args.eta9089DenialDate, caseDoc.eta9089DenialDate),
     eta9089ReconsiderationDate: resolve(args.eta9089ReconsiderationDate, caseDoc.eta9089ReconsiderationDate),
