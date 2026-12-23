@@ -1,32 +1,16 @@
 /**
- * The reader's own receipt number, carried to a block's list in this browser tab alone (sessionStorage), so its row can
- * be marked without the number going into an address, an event or a request.
+ * The reader's own receipt number, carried from the box or lookup it was typed in to a block's list, so its row can be
+ * marked. It lives in this page's memory alone: never in an address, an event, a request or the browser's storage, and
+ * a reload or a closed tab forgets it.
  */
 
-const KEY = "your-receipt";
 const WHOLE = /^[A-Z]{3}\d{10}$/;
-
-/** A whole receipt number as the lists print it, or null for anything else. */
-const whole = (input: string): string | null => {
-  const r = input.replace(/[\s-]/g, "").toUpperCase();
-  return WHOLE.test(r) ? r : null;
-};
+let last: string | null = null;
 
 /** Keeps the number the reader just looked up; anything that isn't one whole number forgets the last. */
 export function rememberReceipt(input: string): void {
-  try {
-    const r = whole(input);
-    if (r) window.sessionStorage.setItem(KEY, r);
-    else window.sessionStorage.removeItem(KEY);
-  } catch {
-    // Storage refused (private browsing): nothing is marked.
-  }
+  const r = input.replace(/[\s-]/g, "").toUpperCase();
+  last = WHOLE.test(r) ? r : null;
 }
 
-export function rememberedReceipt(): string | null {
-  try {
-    return window.sessionStorage.getItem(KEY);
-  } catch {
-    return null;
-  }
-}
+export const rememberedReceipt = (): string | null => last;
