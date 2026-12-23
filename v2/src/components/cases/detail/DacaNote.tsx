@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { DACA_PAGE, dacaRenewalLines, INITIAL_REQUESTS_WORDS, initialRequestWaiting } from "@convex/lib/daca";
@@ -36,7 +37,10 @@ export function DacaRenewalNote({ caseData, className }: { caseData: Record<stri
         </p>
       ))}{" "}
       <p>
-        <DacaPageLink />
+        <DacaPageLink />{" "}
+        <Link href="/uscis-processing-times/i-821d#posted-follow" className="link inline-flex min-h-11 items-center font-semibold">
+          <KeepWhole>Email me when USCIS posts a new I-821D time</KeepWhole>
+        </Link>
       </p>{" "}
       <SavedFactAsk uses={["roadDays"]} />
     </div>
