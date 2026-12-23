@@ -32,6 +32,7 @@ import { StageBand } from "@/components/scroll/StageBand";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { OPEN_DATA_CREDIT } from "@/lib/openData";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { formatInt } from "@/lib/format";
 
 const TITLE = "PERM Tracker API and MCP Server";
 const DESCRIPTION =
@@ -48,8 +49,6 @@ export const metadata: Metadata = withSocialCard(
 );
 
 export const dynamic = "force-static";
-
-const fmt = (n: number) => n.toLocaleString("en-US");
 
 /**
  * A real answer from the keyless lookup, kept as printed (the site's own address in place of the local server it
@@ -241,8 +240,8 @@ export default function DevelopersPage() {
               ).map(([label, f, p]) => (
                 <tr key={label}>
                   <th scope="row" className="px-4 py-3 font-semibold">{label}{" "}</th>
-                  <td className="px-4 py-3 font-mono tabular-nums">{f === 0 ? "None" : fmt(f)}{" "}</td>
-                  <td className="px-4 py-3 font-mono tabular-nums">{fmt(p)}{" "}</td>
+                  <td className="px-4 py-3 font-mono tabular-nums">{f === 0 ? "None" : formatInt(f)}{" "}</td>
+                  <td className="px-4 py-3 font-mono tabular-nums">{formatInt(p)}{" "}</td>
                 </tr>
               ))}
             </tbody>
@@ -439,9 +438,9 @@ export default function DevelopersPage() {
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
           <code className="font-mono">/v1/exports/cases</code> takes the case search&rsquo;s own parameters and returns
-          the whole answer, up to {fmt(plus.exportRows)} rows on Plus, as JSON or CSV (cells a spreadsheet would run as
+          the whole answer, up to {formatInt(plus.exportRows)} rows on Plus, as JSON or CSV (cells a spreadsheet would run as
           a formula are written as text). When more matched, X-Export-Truncated says so. An export counts as one call,
-          and its rows count toward {fmt(plus.exportRowsPerDay)} export rows a day on Plus; X-Export-Rows-Left-Today
+          and its rows count toward {formatInt(plus.exportRowsPerDay)} export rows a day on Plus; X-Export-Rows-Left-Today
           says what&rsquo;s left.
         </p>{" "}
         <Code>{`curl -H "Authorization: Bearer YOUR_KEY" \
@@ -449,8 +448,8 @@ export default function DevelopersPage() {
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
           Add <code className="font-mono">live=1</code> to a case lookup and a number our records don&rsquo;t hold yet
           is asked of DOL right now, then kept, so the nightly sweep follows it. A case we hold answers from our record
-          and costs nothing. Plus has {fmt(plus.liveLookupsPerDay)} a day, and every account together{" "}
-          {fmt(API_LIVE_DAILY_CAP)}, so DOL never sees a spike from us. A refusal names the limit and when it
+          and costs nothing. Plus has {formatInt(plus.liveLookupsPerDay)} a day, and every account together{" "}
+          {formatInt(API_LIVE_DAILY_CAP)}, so DOL never sees a spike from us. A refusal names the limit and when it
           resets.
         </p>
       </section>

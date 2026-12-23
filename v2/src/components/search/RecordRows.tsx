@@ -10,7 +10,7 @@ import { Pagination, PER_PAGE_OPTIONS } from "@/components/ui/pagination";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SortMark } from "@/components/ui/sort-mark";
-import { formatInt, lowerFirst } from "@/lib/format";
+import { formatDays, formatInt, lowerFirst } from "@/lib/format";
 import { csvCapNote } from "@/lib/lists/serverList";
 import { apiUrl } from "@/lib/search/address";
 import {
@@ -63,8 +63,6 @@ function columnLabel(set: RecordSet, key: string, group: readonly string[]): str
   const m = group.length && !group.includes(key) ? measure(set, key) : null;
   return m ? m.label : fieldOf(set, key)!.label;
 }
-
-const waitWords = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
 
 /** A counts view's figure by its key. */
 const measure = (set: RecordSet, key: string) => measuresOf(set).find((m) => m.key === key) ?? null;
@@ -263,11 +261,11 @@ function AnswerLine({ set, answer, ask }: { set: RecordSet; answer: RecordWire |
       {answer.total.wait ? (
         <>
           {" The middle wait is "}
-          <strong className="font-mono tabular-nums">{waitWords(answer.total.wait.middle)}</strong>
+          <strong className="font-mono tabular-nums">{formatDays(answer.total.wait.middle)}</strong>
           {answer.total.wait.p90 === null ? null : (
             <>
               {", and 9 in 10 took "}
-              <strong className="font-mono tabular-nums">{waitWords(answer.total.wait.p90)}</strong>
+              <strong className="font-mono tabular-nums">{formatDays(answer.total.wait.p90)}</strong>
               {" or less"}
             </>
           )}
@@ -325,7 +323,7 @@ function Rows({
       return v === null || v === undefined ? (
         <span className="text-soft">{m.thin}</span>
       ) : (
-        <span className="font-mono whitespace-nowrap tabular-nums">{waitWords(Number(v))}</span>
+        <span className="font-mono whitespace-nowrap tabular-nums">{formatDays(Number(v))}</span>
       );
     }
     const words = <Cell f={f} v={v} grouped={grouped && group.includes(key)} />;

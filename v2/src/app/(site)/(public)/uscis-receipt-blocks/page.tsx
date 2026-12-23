@@ -76,6 +76,7 @@ import { ShareLine } from "@/components/updates/ShareLine";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { RECEIPT_PREFIXES } from "@/lib/uscis/receipt";
+import { formatInt } from "@/lib/format";
 
 const TITLE = "USCIS Receipt Blocks: Where Approvals Are Now";
 const DESCRIPTION =
@@ -95,7 +96,6 @@ export const metadata: Metadata = withSocialCard(
 // The sample loads nightly; an hour's window keeps the page current within the morning.
 export const revalidate = 3600;
 
-const int = (n: number) => n.toLocaleString("en-US");
 /** The blocks the day's moves name; the rest are counted in one line. */
 const MOVED_BLOCKS_SHOWN = 30;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -197,7 +197,6 @@ export default async function UscisReceiptBlocksPage() {
       })
     : null;
 
-
   // The step pages' one layout (src/components/board/step/StepPage.tsx, Dec 2 2026). The pick is the receipt months:
   // the sample holds no record of decisions by USCIS's own day that a page can read (its moves are dated by the day our
   // check saw them), so its pick and compare is by the month USCIS received the cases, one form at a time.
@@ -297,18 +296,18 @@ export default async function UscisReceiptBlocksPage() {
                 </div>{" "}
                 <div className="border-2 border-border bg-card p-5">
                   <p className="text-sm font-bold text-muted-foreground">Cases in the sample</p>{" "}
-                  <p className="mt-2 font-heading text-4xl font-bold leading-none tabular-nums">{int(meta.cases)}</p>{" "}
+                  <p className="mt-2 font-heading text-4xl font-bold leading-none tabular-nums">{formatInt(meta.cases)}</p>{" "}
                   <p className="mt-2 text-base">Every form, online and paper filings.</p>
                 </div>{" "}
                 <div className="border-2 border-border bg-card p-5">
                   <p className="text-sm font-bold text-muted-foreground">Online blocks with cases</p>{" "}
-                  <p className="mt-2 font-heading text-4xl font-bold leading-none tabular-nums">{int(held.length)}</p>{" "}
+                  <p className="mt-2 font-heading text-4xl font-bold leading-none tabular-nums">{formatInt(held.length)}</p>{" "}
                   <p className="mt-2 text-base">Each block is 100,000 online (IOE) receipt numbers.</p>
                 </div>
                 {issued ? (
                   <div className="border-2 border-border bg-card p-5">
                     <p className="text-sm font-bold text-muted-foreground">Online receipts issued a day</p>{" "}
-                    <p className="mt-2 font-heading text-4xl font-bold leading-none tabular-nums">{int(issued.perDay)}</p>{" "}
+                    <p className="mt-2 font-heading text-4xl font-bold leading-none tabular-nums">{formatInt(issued.perDay)}</p>{" "}
                     <p className="mt-2 text-base">
                       <KeepWhole>
                         {`New online (IOE) receipt numbers USCIS issued in the week to ${formatMonthDay(issued.to)}${
@@ -361,7 +360,7 @@ export default async function UscisReceiptBlocksPage() {
                   What moved on {movedOn}
                 </h2>{" "}
                 <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-                  {`The sample saw ${int(movesDoc.total)} cases change status that day, in ${int(moved.rows.length + movesDoc.more)} blocks. ${
+                  {`The sample saw ${formatInt(movesDoc.total)} cases change status that day, in ${formatInt(moved.rows.length + movesDoc.more)} blocks. ${
                     movedAt ? `Counted ${checkedLabel(movedAt)}, once the day was whole. ` : ""
                   }Each bar shows what they changed to.`}
                 </p>{" "}
@@ -374,16 +373,16 @@ export default async function UscisReceiptBlocksPage() {
                       {" "}
                       <Link href={`/uscis-receipt-blocks/${block}`} className="blk-row flex-1">
                         <span className="blk-id">{block}</span>{" "}
-                        <span className="blk-meta">{`${int(moves)} changed, ${lead}`}</span>
+                        <span className="blk-meta">{`${formatInt(moves)} changed, ${lead}`}</span>
                       </Link>{" "}
-                      <BlockMixBar mix={mix} label={`${block}: the ${int(moves)} cases that changed status`} size="sm" />
+                      <BlockMixBar mix={mix} label={`${block}: the ${formatInt(moves)} cases that changed status`} size="sm" />
                     </li>
                   ))}
                 </ul>{" "}
                 <ListPages listId="moved-blocks" total={movedShown.length} perPage={15} phonePerPage={10} paramKey="moved" noun="blocks" />
                 {movedRest.blocks > 0 ? (
                   <p className="mt-2 text-base text-muted-foreground">
-                    {`The other ${int(movedRest.blocks)} ${movedRest.blocks === 1 ? "block" : "blocks"} had ${int(movedRest.cases)} ${movedRest.cases === 1 ? "change" : "changes"} between them. Each block's page shows its own.`}
+                    {`The other ${formatInt(movedRest.blocks)} ${movedRest.blocks === 1 ? "block" : "blocks"} had ${formatInt(movedRest.cases)} ${movedRest.cases === 1 ? "change" : "changes"} between them. Each block's page shows its own.`}
                   </p>
                 ) : null}{" "}
                 <div className="mt-6 max-w-2xl border-2 border-border bg-card p-5">
@@ -416,7 +415,7 @@ export default async function UscisReceiptBlocksPage() {
                         value={monthWaitText(wait)}
                         note={
                           <>
-                            {keepWhole(`Filed in ${monthYear(reached.month)}: ${pct(reached.decided)} of ${int(reached.counted)} decided.`)}
+                            {keepWhole(`Filed in ${monthYear(reached.month)}: ${pct(reached.decided)} of ${formatInt(reached.counted)} decided.`)}
                             {page ? (
                               <>
                                 {" "}
@@ -486,7 +485,7 @@ export default async function UscisReceiptBlocksPage() {
                 rows={held.map(({ block, forms: f }): BlockLinkRow => {
                   const total = f.reduce((n, x) => n + x.counted, 0);
                   const top = f.find((x) => x.form === "I-485") ?? f[0]!;
-                  return [block, `${int(total)} cases, ${top.form} ${pct(top.approved.share)} approved`];
+                  return [block, `${formatInt(total)} cases, ${top.form} ${pct(top.approved.share)} approved`];
                 })}
               />{" "}
               <ListPages listId="blocks" total={held.length} perPage={60} phonePerPage={25} noun="blocks" />
@@ -504,7 +503,7 @@ export default async function UscisReceiptBlocksPage() {
                 <BlockLinkList
                   id="paper-blocks"
                   metaRight
-                  rows={paperBlocks.map(({ block, total, office }): BlockLinkRow => [block, `${office}, ${int(total)} cases checked`])}
+                  rows={paperBlocks.map(({ block, total, office }): BlockLinkRow => [block, `${office}, ${formatInt(total)} cases checked`])}
                 />{" "}
                 <ListPages listId="paper-blocks" total={paperBlocks.length} perPage={60} phonePerPage={25} paramKey="paper" noun="blocks" />
               </section>

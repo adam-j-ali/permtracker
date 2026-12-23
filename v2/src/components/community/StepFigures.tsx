@@ -4,7 +4,7 @@ import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 
 import { TrendChip } from "@/components/data/FigureRow";
 import { postNameFromSlug } from "@/lib/consular/postName";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatDays } from "@/lib/format";
 import { averageWords, stepTrend, stepsIn, WHY_MEDIAN, windowText, withinWords, type SideFigure, type StepFigure, type StepGroup, type StepMonth } from "@/lib/reportedSummary";
 import type { SourceKind } from "@/lib/sourceKind";
 import { cn } from "@/lib/utils";
@@ -53,7 +53,6 @@ export interface AgencyMark {
   steps: readonly string[];
 }
 
-const days = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
 const cases = (n: number) => `${formatInt(n)} ${n === 1 ? "case" : "cases"}`;
 const monthName = (ym: string) =>
   new Date(`${ym}-15T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "short", timeZone: "UTC" });
@@ -91,7 +90,7 @@ function MonthBars({ months }: { months: readonly StepMonth[] }) {
 
 const monthLine = (m: StepMonth) =>
   m.median !== null
-    ? `${monthName(m.month)}: ${days(m.median)}, ${cases(m.n)}`
+    ? `${monthName(m.month)}: ${formatDays(m.median)}, ${cases(m.n)}`
     : m.n === 0
       ? `${monthName(m.month)}: none finished`
       : `${monthName(m.month)}: ${cases(m.n)}, too few for a median`;
@@ -153,7 +152,7 @@ function StepRow({
               <>
                 <span className="whitespace-nowrap">
                   <span className="text-sm text-muted-foreground">median</span>{" "}
-                  <span className="font-heading text-lg font-bold tabular-nums">{days(s.median!)}</span>
+                  <span className="font-heading text-lg font-bold tabular-nums">{formatDays(s.median!)}</span>
                 </span>{" "}
                 {trend ? <TrendChip trend={trend} className="whitespace-nowrap" /> : null}
               </>
@@ -166,7 +165,7 @@ function StepRow({
           {own.map((m) => (
             <Fragment key={m.name}>
               <span className="mt-1.5 block pl-5 text-sm tabular-nums text-soft">
-                {keepWhole(`${m.name}: ${m.value === days(m.days) ? "" : "about "}${days(m.days)}`)}
+                {keepWhole(`${m.name}: ${m.value === formatDays(m.days) ? "" : "about "}${formatDays(m.days)}`)}
               </span>{" "}
             </Fragment>
           ))}
@@ -189,10 +188,10 @@ function StepRow({
               .
             </p>
           ) : null}{" "}
-          <p>{`Median ${days(s.median!)}, the middle half ${formatInt(s.p25!)} to ${days(s.p75!)}.`}</p>{" "}
+          <p>{`Median ${formatDays(s.median!)}, the middle half ${formatInt(s.p25!)} to ${formatDays(s.p75!)}.`}</p>{" "}
           {withinWords(s) ? <p>{withinWords(s)}</p> : null}{" "}
           {average ? <p>{WHY_MEDIAN}</p> : null}{" "}
-          {trend ? <p>{`${trend.text} ${trend.dir === "level" ? "from" : "than"} the 6 months before (${days(s.before!.median)}, ${cases(s.before!.n)}).`}</p> : null}{" "}
+          {trend ? <p>{`${trend.text} ${trend.dir === "level" ? "from" : "than"} the 6 months before (${formatDays(s.before!.median)}, ${cases(s.before!.n)}).`}</p> : null}{" "}
           {own.map((m) => (
             <Fragment key={m.name}>
               <p>{keepWhole(`The ${m.kind === "measured" ? "ring" : "dashed line"} is ${m.name.replace(/^Our/, "our")}: ${m.value}.${m.note ? ` ${m.note}` : ""}`)}</p>{" "}

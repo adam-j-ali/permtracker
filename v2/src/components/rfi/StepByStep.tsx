@@ -1,6 +1,6 @@
 import { certifiedShareOfOutcomes } from "@convex/lib/approval";
 import type { ActivityDay } from "@/lib/activityStats";
-import { formatShareOf } from "@/lib/format";
+import { formatShareOf, formatInt } from "@/lib/format";
 import { Fragment, type ReactNode } from "react";
 import { EnvelopeSimpleIcon, HourglassMediumIcon, SealCheckIcon, TimerIcon } from "@phosphor-icons/react/ssr";
 
@@ -35,7 +35,6 @@ import { keepWhole } from "@/components/ui/keep-whole";
  */
 
 const pct = (x: number) => formatShareOf(x, 1);
-const int = (n: number) => n.toLocaleString("en-US");
 
 /** The stages a case can be diverted into, in the order the process runs. */
 const STEPS: ReadonlyArray<{ status: string; title: string }> = [
@@ -91,7 +90,7 @@ export function MoveBar({ rows, label }: { rows: MoveRow[]; label: string }) {
             key={r.to}
             className={cn("h-full border-r border-foreground/30 last:border-r-0", MOVE_FILL[r.tone])}
             style={{ width: `${r.share * 100}%` }}
-            data-tip={`${r.label}\n${int(r.n)} cases, ${pct(r.share)}`}
+            data-tip={`${r.label}\n${formatInt(r.n)} cases, ${pct(r.share)}`}
             aria-hidden="true"
           />
         ))}
@@ -110,7 +109,7 @@ export function MoveKey({ rows }: { rows: MoveRow[] }) {
             <span aria-hidden="true" className={cn("size-3 shrink-0 border border-foreground/40", MOVE_FILL[r.tone])} />
             <span>
               {keepWhole(r.label)} <b className="font-bold tabular-nums">{pct(r.share)}</b>{" "}
-              <span className="text-muted-foreground tabular-nums">({int(r.n)})</span>
+              <span className="text-muted-foreground tabular-nums">({formatInt(r.n)})</span>
             </span>
           </li>
         </Fragment>
@@ -174,9 +173,9 @@ export function RfiJourney({
     <div>
       <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${narrow ? "" : "lg:grid-cols-4"} [&>*]:min-w-0`}>
         {path ? (
-          <Figure kind="measured" icon={<EnvelopeSimpleIcon weight="bold" className="text-primary-text" />} label="RFIs we watched DOL issue" value={int(path.entered)}>
-            {int(path.inRfi)} waiting on the reply, {int(path.repliedWaiting)} replied and back in review,{" "}
-            {int(decided)} decided.
+          <Figure kind="measured" icon={<EnvelopeSimpleIcon weight="bold" className="text-primary-text" />} label="RFIs we watched DOL issue" value={formatInt(path.entered)}>
+            {formatInt(path.inRfi)} waiting on the reply, {formatInt(path.repliedWaiting)} replied and back in review,{" "}
+            {formatInt(decided)} decided.
           </Figure>
         ) : null}{" "}
         {clock ? (
@@ -188,7 +187,7 @@ export function RfiJourney({
           <Figure kind="measured" icon={<HourglassMediumIcon weight="bold" className="text-primary-text" />} label="Once the reply is in" value={`${clock.afterLeaveDays.p50} days`}>
             Half were decided within {clock.afterLeaveDays.p50} days of going back to review
             {clock.afterLeaveDays.p75 !== null ? `, 3 in 4 within ${clock.afterLeaveDays.p75}` : ""}
-            {clock.afterLeaveWatched ? `, over ${int(clock.afterLeaveWatched)} decided cases` : ""}.
+            {clock.afterLeaveWatched ? `, over ${formatInt(clock.afterLeaveWatched)} decided cases` : ""}.
           </Figure>
         ) : null}{" "}
         {path && afterReply > 0 ? (
@@ -204,19 +203,19 @@ export function RfiJourney({
                   { value: path.afterReply.withdrawn, tone: "withdrawn" },
                   { value: path.afterReply.other, tone: "none" },
                 ]}
-                label={`After a reply: ${int(path.afterReply.certified)} certified, ${int(path.afterReply.denied)} denied and ${int(path.afterReply.withdrawn)} withdrawn`}
+                label={`After a reply: ${formatInt(path.afterReply.certified)} certified, ${formatInt(path.afterReply.denied)} denied and ${formatInt(path.afterReply.withdrawn)} withdrawn`}
               />
             }
           >
-            {int(path.afterReply.certified)} of the {int(afterReply)} decided after a reply so far.
+            {formatInt(path.afterReply.certified)} of the {formatInt(afterReply)} decided after a reply so far.
           </Figure>
         ) : null}
       </div>{" "}
       {outcomeRows.length > 0 ? (
         <div className="mt-6">
-          <p className="text-base font-semibold">How the {int(decided)} decided RFIs ended</p>{" "}
+          <p className="text-base font-semibold">How the {formatInt(decided)} decided RFIs ended</p>{" "}
           <div className="mt-2">
-            <MoveBar rows={outcomeRows} label={`How ${int(decided)} decided RFIs ended`} />
+            <MoveBar rows={outcomeRows} label={`How ${formatInt(decided)} decided RFIs ended`} />
             <MoveKey rows={outcomeRows} />
           </div>
         </div>
@@ -234,7 +233,7 @@ export function RfiJourney({
                   <div className="mt-1 h-3 w-full bg-muted" aria-hidden="true">
                     <div className="h-full border-r-2 border-data-good-ink bg-chart-green" style={{ width: `${c.share * 100}%` }} />
                   </div>{" "}
-                  <span className="mt-1 block text-sm text-muted-foreground">of the {int(c.n)} that ended{since ? ` since ${formatAsOf(since)}` : ""}</span>
+                  <span className="mt-1 block text-sm text-muted-foreground">of the {formatInt(c.n)} that ended{since ? ` since ${formatAsOf(since)}` : ""}</span>
                 </dd>
               </div>
             ))}
@@ -291,8 +290,8 @@ export function StageMoves({
           <b className="font-bold">
             {pct(recon.certifiedShare)} of decided motions to reconsider ended in certification
           </b>{" "}
-          ({int(recon.certified)} of {int(recon.decided)}). Another {int(recon.reopened)} were sent back for review or put
-          on hold, and {int(recon.refused)} were refused with a NORD or a denial.
+          ({formatInt(recon.certified)} of {formatInt(recon.decided)}). Another {formatInt(recon.reopened)} were sent back for review or put
+          on hold, and {formatInt(recon.refused)} were refused with a NORD or a denial.
         </p>
       ) : null}{" "}
       <ol className="mt-5 divide-y-2 divide-border border-2 border-border bg-card">
@@ -303,12 +302,12 @@ export function StageMoves({
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <h3 className="font-heading text-lg font-bold">{keepWhole(s.title)}</h3>{" "}
                 <p className="text-sm text-muted-foreground">
-                  {int(s.moves!.total)} moves seen
+                  {formatInt(s.moves!.total)} moves seen
                   {s.dwell ? `, typically ${s.dwell.p50} days at this step` : ""}
                 </p>
               </div>{" "}
               <div className="mt-3">
-                <MoveBar rows={s.moves!.rows} label={`${s.title}: where ${int(s.moves!.total)} cases went next`} />
+                <MoveBar rows={s.moves!.rows} label={`${s.title}: where ${formatInt(s.moves!.total)} cases went next`} />
                 <MoveKey rows={s.moves!.rows} />
               </div>
             </li>

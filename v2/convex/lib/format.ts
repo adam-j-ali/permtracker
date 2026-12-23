@@ -55,6 +55,11 @@ export function formatShareOf(n: number, total: number): string {
   return text;
 }
 
+/** 1 to "1 day", 1200 to "1,200 days". */
+export function formatDays(n: number): string {
+  return `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
+}
+
 /** 139026.51 to "$139,027". Whole dollars: a wage published to the cent is not a fact. */
 export function formatDollars(n: number): string {
   return `$${formatInt(Math.round(n))}`;

@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { formatAsOf } from "@/lib/dolFormat";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatDays } from "@/lib/format";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { SAMPLE_GROUP_TINT } from "@/lib/uscisSample";
 import { daysBetween } from "@convex/lib/time";
@@ -15,8 +15,6 @@ import {
   type RoadStep,
   type StepTimesDoc,
 } from "@/lib/uscisSteps";
-
-const days = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
 
 /** When a step began, in words: USCIS's own day, the stretch between our two looks, or the days we saw it. */
 function whenLine(s: RoadStep, before: RoadStep | undefined): string {
@@ -85,12 +83,12 @@ export function ReceiptRoad({
                 {s.afterDays !== null && s.afterDays > 0 ? (
                   <p className="mt-1 inline-block border-2 border-foreground bg-tint px-2 py-0.5 text-sm font-bold">
                     {s.exact ? "" : "About "}
-                    {days(s.afterDays)} after USCIS received it
+                    {formatDays(s.afterDays)} after USCIS received it
                   </p>
                 ) : null}
                 {i === road.steps.length - 1 && lasted !== null && lasted > 0 ? (
                   <p className="mt-1 text-sm font-semibold">
-                    {`At this step for ${s.exact ? "" : "about "}${days(lasted)} by our last check`}
+                    {`At this step for ${s.exact ? "" : "about "}${formatDays(lasted)} by our last check`}
                   </p>
                 ) : null}
               </div>
@@ -109,7 +107,7 @@ export function ReceiptRoad({
               <p className="text-sm leading-relaxed">
                 {"Half of the "}
                 {keepWhole(f.form)}
-                {` cases we watched reached ${stepTarget(f.to)} within ${days(f.median ?? 0)}`}
+                {` cases we watched reached ${stepTarget(f.to)} within ${formatDays(f.median ?? 0)}`}
                 {f.from === "received" ? " of being received" : ` of ${stepTarget(f.from)}`}
                 {f.medianLow !== null && f.medianHigh !== null && f.medianLow !== f.medianHigh
                   ? ` (likely ${formatInt(f.medianLow)} to ${formatInt(f.medianHigh)} days)`
@@ -122,7 +120,7 @@ export function ReceiptRoad({
       </ol>{" "}
       {steps && isYoung(steps) ? (
         <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          {`We began looking at each case every week on ${formatAsOf(steps.since)}, so the step times are measured over ${days(steps.days)} so far. A long step shows once enough weeks pass.`}
+          {`We began looking at each case every week on ${formatAsOf(steps.since)}, so the step times are measured over ${formatDays(steps.days)} so far. A long step shows once enough weeks pass.`}
         </p>
       ) : null}{" "}
       <p className="mt-2 text-sm">

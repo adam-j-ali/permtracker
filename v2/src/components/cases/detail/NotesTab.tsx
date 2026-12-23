@@ -32,16 +32,7 @@ import { fmtTimestamp } from "./case-detail-utils";
 import { CharLimit, CharLimitNote, useCharLimit } from "@/components/ui/char-limit";
 import { NOTES_PER_CASE_MAX, liveNotes, notesLimitMessage } from "@/components/forms/notesLimit";
 import { ChoiceRow } from "@/components/ui/choice-row";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDeleteDialog } from "./ConfirmDeleteDialog";
 import { longDate } from "@convex/lib/months";
 
 const PRIORITY_LABELS: Record<NotePriority, string> = {
@@ -632,29 +623,16 @@ export function NotesTab({ notes, onUpdateNotes }: NotesTabProps) {
         </div>
       </div>
 
-      {/* Delete confirmation: a real dialog (focus kept inside, Escape closes). */}
-      <AlertDialog open={confirmDeleteId !== null} onOpenChange={(open) => (open || deleting ? null : setConfirmDeleteId(null))}>
-        <AlertDialogContent onCloseAutoFocus={returnFocus}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this note?</AlertDialogTitle>
-            <AlertDialogDescription>It&apos;s deleted for good and can&apos;t be brought back.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>Keep it</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault();
-                if (confirmDeleteId) void deleteNote(confirmDeleteId);
-              }}
-              disabled={deleting}
-              aria-busy={deleting}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {deleting ? "Deleting…" : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDeleteDialog
+        open={confirmDeleteId !== null}
+        what="note"
+        deleting={deleting}
+        onKeep={() => setConfirmDeleteId(null)}
+        onDelete={() => {
+          if (confirmDeleteId) void deleteNote(confirmDeleteId);
+        }}
+        onCloseAutoFocus={returnFocus}
+      />
     </div>
   );
 }

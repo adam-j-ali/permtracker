@@ -15,7 +15,7 @@
  * Days are counted by `daysBetween` (convex/lib/time.ts), the one day difference for the site and Convex.
  */
 import { daysBetween } from "@/lib/time";
-import { formatInt } from "@/lib/format";
+import { formatDays } from "@/lib/format";
 
 export interface CourtClock {
   /** Days from the start to today. */
@@ -57,22 +57,20 @@ export function hearingClockStart(hearings: readonly HearingDay[] | null | undef
   return past[0] ?? null;
 }
 
-const dayWord = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
-
 /**
  * The clock in words: `headline` is "Open N days. The court's median is M days."; `detail` says what the median is
  * and how the case stands against it. A floor under the median isn't compared: the case may already be past it.
  */
 export function courtClockWords(clock: CourtClock, fy: number | null): { headline: string; detail: string } {
   const { days, median, atLeast } = clock;
-  const headline = `Open ${atLeast ? "at least " : ""}${dayWord(days)}. The court's median is ${dayWord(median)}.`;
+  const headline = `Open ${atLeast ? "at least " : ""}${formatDays(days)}. The court's median is ${formatDays(median)}.`;
   const year = fy ? `in FY${fy}` : "in its newest full year";
-  const what = `Half the cases this court decided ${year} took ${dayWord(median)} or less, from the day it received the case to the decision.`;
+  const what = `Half the cases this court decided ${year} took ${formatDays(median)} or less, from the day it received the case to the decision.`;
   const floor = atLeast ? "at least " : "";
   const parts = [what];
-  if (days > median) parts.push(`This case has been open ${floor}${dayWord(days - median)} longer than that.`);
+  if (days > median) parts.push(`This case has been open ${floor}${formatDays(days - median)} longer than that.`);
   else if (days === median) parts.push(`This case has been open ${atLeast ? "at least" : "exactly"} that long.`);
-  else if (!atLeast) parts.push(`This case is ${dayWord(median - days)} short of it.`);
+  else if (!atLeast) parts.push(`This case is ${formatDays(median - days)} short of it.`);
   if (atLeast) parts.push("Counted from the first hearing listed, so the case may have been open longer.");
   return { headline, detail: parts.join(" ") };
 }

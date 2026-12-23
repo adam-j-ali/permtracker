@@ -8,16 +8,7 @@ import {
   type DocumentCategory,
 } from "@/lib/documents";
 import { Button } from "@/components/ui/button";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDeleteDialog } from "./ConfirmDeleteDialog";
 import { fmtTimestamp } from "./case-detail-utils";
 import type { CaseDetailData } from "./case-detail-types";
 
@@ -766,29 +757,14 @@ export function DocumentsTab({
         </div>
       </div>
 
-      {/* Delete confirmation: a real dialog (focus kept inside, Escape closes). */}
-      <AlertDialog open={confirmDeleteId !== null} onOpenChange={(open) => (open || deleting ? null : setConfirmDeleteId(null))}>
-        <AlertDialogContent onCloseAutoFocus={returnFocus}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this document?</AlertDialogTitle>
-            <AlertDialogDescription>It&apos;s deleted for good and can&apos;t be brought back.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>Keep it</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault();
-                void handleConfirmDelete();
-              }}
-              disabled={deleting}
-              aria-busy={deleting}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {deleting ? "Deleting…" : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDeleteDialog
+        open={confirmDeleteId !== null}
+        what="document"
+        deleting={deleting}
+        onKeep={() => setConfirmDeleteId(null)}
+        onDelete={() => void handleConfirmDelete()}
+        onCloseAutoFocus={returnFocus}
+      />
 
       {/* Fullscreen viewer */}
       {fullscreenDoc && (

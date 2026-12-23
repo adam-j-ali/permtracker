@@ -50,6 +50,7 @@ import { MONTH_FORMS } from "@convex/lib/monthAlerts";
 import { easternDay } from "@convex/lib/time";
 
 import { DECISIONS_FRAME, DecisionsHead, DecisionsSkeleton } from "./DecisionsShell";
+import { formatInt } from "@/lib/format";
 
 // Rendered per request: it reads its filters from the address. A day's rows are read once per half hour per server
 // copy (src/lib/db/uscisDecisions.ts), so a visit costs no database read past the first.
@@ -101,8 +102,6 @@ function Choice({ href, picked, children }: { href: string; picked: boolean; chi
     </Link>
   );
 }
-
-const int = (n: number) => n.toLocaleString("en-US");
 
 /** Everything that reads the day's decisions: streamed behind the page's own skeleton (DecisionsShell.tsx). */
 async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }) {
@@ -196,7 +195,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                         <span aria-hidden="true" className={`inline-block size-3 shrink-0 border border-foreground ${CASE_STATUS_MARK[SAMPLE_GROUP_TINT[t.group] ?? "flat"]}`} />
                         {t.word}
                       </span>{" "}
-                      <span className="mt-1 block font-mono text-4xl font-bold tabular-nums">{int(n)}</span>
+                      <span className="mt-1 block font-mono text-4xl font-bold tabular-nums">{formatInt(n)}</span>
                     </Link>
                   </li>
                 );
@@ -207,7 +206,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
               <li>
                 {" "}
                 <Choice href={href({ group: "all" })} picked={ask.group === "all"}>
-                  {`Every decision (${int(got.counts.all)})`}
+                  {`Every decision (${formatInt(got.counts.all)})`}
                 </Choice>
               </li>
               {OTHER_GROUPS.filter((g) => (got.counts.group[g] ?? 0) > 0 || ask.group === g).map((g) => (
@@ -215,7 +214,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                   {" "}
                   <Choice href={href({ group: g })} picked={ask.group === g}>
                     <span aria-hidden="true" className={`inline-block size-3 shrink-0 border border-foreground ${CASE_STATUS_MARK[SAMPLE_GROUP_TINT[g] ?? "flat"]}`} />
-                    {`${SAMPLE_GROUP_WORD[g] ?? g} (${int(got.counts.group[g] ?? 0)})`}
+                    {`${SAMPLE_GROUP_WORD[g] ?? g} (${formatInt(got.counts.group[g] ?? 0)})`}
                   </Choice>
                 </li>
               ))}
@@ -249,7 +248,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                   <li key={f}>
                   {" "}
                     <Choice href={href({ form: f })} picked={ask.form === f}>
-                      <KeepWhole>{f}</KeepWhole> <span className="font-mono tabular-nums">{int(n)}</span>
+                      <KeepWhole>{f}</KeepWhole> <span className="font-mono tabular-nums">{formatInt(n)}</span>
                     </Choice>
                   </li>
                 ))}
@@ -266,7 +265,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                       <option value="">Every form</option>
                       {allForms.map((f) => (
                         <option key={f} value={f}>
-                          {`${f} (${int(got.counts.form[f] ?? 0)})`}
+                          {`${f} (${formatInt(got.counts.form[f] ?? 0)})`}
                         </option>
                       ))}
                     </select>
@@ -290,7 +289,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                   <li key={c}>
                   {" "}
                     <Choice href={href({ center: c })} picked={ask.center === c}>
-                      <span className="font-mono">{c}</span> <span className="font-mono tabular-nums">{int(n)}</span>
+                      <span className="font-mono">{c}</span> <span className="font-mono tabular-nums">{formatInt(n)}</span>
                     </Choice>
                   </li>
                 ))}
@@ -311,7 +310,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                     <li key={m}>
                   {" "}
                       <Choice href={href({ month: m })} picked={ask.month === m}>
-                        {MONTH(m)} <span className="font-mono tabular-nums">{int(n)}</span>
+                        {MONTH(m)} <span className="font-mono tabular-nums">{formatInt(n)}</span>
                       </Choice>
                     </li>
                   ))}
@@ -331,7 +330,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                         <option value="">Any month</option>
                         {allMonths.map((m) => (
                           <option key={m} value={m}>
-                            {`${MONTH(m)} (${int(got.counts.month[m] ?? 0)})`}
+                            {`${MONTH(m)} (${formatInt(got.counts.month[m] ?? 0)})`}
                           </option>
                         ))}
                       </select>
@@ -346,7 +345,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
           </section>{" "}
           <section aria-labelledby="list-title" className="mt-10">
             <h2 id="list-title" className="font-heading text-2xl font-bold">
-              {`${int(got.total)} ${got.total === 1 ? "case" : "cases"} ${groupWord}, ${dayName(ask.day)}`}
+              {`${formatInt(got.total)} ${got.total === 1 ? "case" : "cases"} ${groupWord}, ${dayName(ask.day)}`}
             </h2>{" "}
             {got.total === 0 ? (
               <p className="mt-3 text-base text-muted-foreground">Nothing matches these choices that day. Pick another form, center or day.</p>

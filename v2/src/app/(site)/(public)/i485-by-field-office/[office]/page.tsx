@@ -87,7 +87,7 @@ import {
 import { officeKey, placeHref, postedPlaceBySlug, POSTED_PLACES, sourceCodes, USCIS_OFFICES, isCenter, officeBySlug, officePlace, theOffice, type UscisOffice } from "@/lib/uscisOffices";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatDays } from "@/lib/format";
 import { StepsByStage } from "@/components/community/StepFigures";
 import { WhoIsWaiting } from "@/components/community/TimelineBoard";
 import { getOfficeFamilySummary, getOfficeSummary } from "@/lib/db/reportedSummary";
@@ -193,8 +193,6 @@ function trendSentence(t: PendingTrend): string {
 /** "December 9, 2026", or the ISO day when it can't be read as one. */
 const day = (iso: string) => formatAsOf(iso) ?? iso;
 
-const daysWord = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
-
 /** "1st", "2nd", "3rd", "12th". */
 function ordinal(n: number): string {
   const tens = n % 100;
@@ -230,7 +228,6 @@ function yearTrend(c: YearChange): FigureTrend {
 
 /** The quarter in words alone: "April to June 2026". */
 const quarterWords = quarterMonths;
-
 
 /** "the largest", "the 2nd largest". */
 const largest = (rank: number) => (rank === 1 ? "the largest" : `the ${ordinal(rank)} largest`);
@@ -492,7 +489,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
     );
   } else if (gcStep && gcStep.median !== null) {
     lead = keepWhole(
-      `People whose I-485 was here report a median of ${daysWord(gcStep.median)} from filing to the green card, in ${windowText(gcStep.windowDays)}.`,
+      `People whose I-485 was here report a median of ${formatDays(gcStep.median)} from filing to the green card, in ${windowText(gcStep.windowDays)}.`,
     );
   } else if (decidesOnly && current && decided) {
     lead = (
@@ -521,7 +518,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           ownNow && ownNow[0] === posted.published ? ` and ${monthsPhrase(ownNow[1])} for family-based ones here` : ""
         }, as of ${day(posted.published)}.`
       : gcStep && gcStep.median !== null
-        ? `people report a median of ${daysWord(gcStep.median)} from filing to the green card, in ${windowText(gcStep.windowDays)}.`
+        ? `people report a median of ${formatDays(gcStep.median)} from filing to the green card, in ${windowText(gcStep.windowDays)}.`
         : decidesOnly && current && decided
           ? `USCIS counted ${formatInt(decided)} employment-based ones decided in the three months to ${day(current.quarterEnd)}.`
           : current && current.row.empPending !== null
@@ -587,9 +584,9 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         icon={<UsersIcon weight="bold" className="text-primary-text" />}
         // An element, so the card sets it at the size USCIS's "10.5 months" takes beside it: a bare
         // "356 days" reads as a number and printed larger, people's figure louder than USCIS's.
-        value={<>{daysWord(s.median!)}</>}
+        value={<>{formatDays(s.median!)}</>}
         trend={stepTrend(s) ?? undefined}
-        note={`The median of ${formatInt(s.n)} ${who}, in ${windowText(s.windowDays)}${s.before ? ", against the 6 months before" : ""}.${s.p25 !== null && s.p75 !== null ? ` The middle half took ${formatInt(s.p25)} to ${daysWord(s.p75)}.` : ""}`}
+        note={`The median of ${formatInt(s.n)} ${who}, in ${windowText(s.windowDays)}${s.before ? ", against the 6 months before" : ""}.${s.p25 !== null && s.p75 !== null ? ` The middle half took ${formatInt(s.p25)} to ${formatDays(s.p75)}.` : ""}`}
       />{" "}
     </Fragment>
   );

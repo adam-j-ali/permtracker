@@ -4,7 +4,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
 import { formatAsOf } from "@/lib/dolFormat";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatDays } from "@/lib/format";
 import { CASE_STATUS_MARK } from "@/lib/statusTone";
 import { SAMPLE_GROUP_TINT } from "@/lib/uscisSample";
 import {
@@ -24,8 +24,6 @@ import {
  * figures count only the moves the sample saw in its window, which the line under them says.
  */
 
-const days = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
-
 /**
  * Which moves the figures count, in words: the window, a one-line credit under the figures. What the window means for
  * a long status is in the method fold.
@@ -33,7 +31,7 @@ const days = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
 function windowLine(doc: NextStatusesDoc): string {
   const from = formatAsOf(doc.from) ?? doc.from;
   const to = formatAsOf(doc.as_of) ?? doc.as_of;
-  return `From the moves our sample saw in the ${days(doc.days)} from ${from} to ${to}.`;
+  return `From the moves our sample saw in the ${formatDays(doc.days)} from ${from} to ${to}.`;
 }
 
 /** How the figures are counted, folded under them. */
@@ -41,7 +39,7 @@ export function NextStatusMethod({ doc, className }: { doc: NextStatusesDoc; cla
   return (
     <FinePrint summary="How we count what comes next" className={className}>
       <p>
-        {`The figures count the moves our sample saw in its last ${days(doc.days)}. A status that usually lasts longer than that shows only its quicker cases so far.`}
+        {`The figures count the moves our sample saw in its last ${formatDays(doc.days)}. A status that usually lasts longer than that shows only its quicker cases so far.`}
       </p>{" "}
       <p className="mt-2">
         Our sample checks a spread of USCIS receipt numbers on USCIS&apos;s case status page every few days. When a
@@ -89,7 +87,7 @@ function NextList({ entry }: { entry: NextEntry }) {
             </span>{" "}
             <p className="text-sm text-muted-foreground">
               {`${formatInt(s.n)} of ${formatInt(entry.moves)} cases`}
-              {s.median !== null ? `, a median of ${days(s.median)} later, from the ${formatInt(s.timed)} we could time` : ""}
+              {s.median !== null ? `, a median of ${formatDays(s.median)} later, from the ${formatInt(s.timed)} we could time` : ""}
             </p>
           </li>
         );
@@ -138,7 +136,7 @@ function entryLine(e: NextEntry): string {
   const parts = e.next.map((s) => {
     const { share, low, high } = nextShare(s.n, e.moves);
     const margin = low && high && low !== high ? ` (likely ${low} to ${high})` : "";
-    const median = s.median !== null ? `, a median of ${days(s.median)}` : "";
+    const median = s.median !== null ? `, a median of ${formatDays(s.median)}` : "";
     return `${s.status ? `“${s.status}”` : "any other status"} ${share}${margin}${median}`;
   });
   return `${e.form}, after “${e.status}”: ${parts.join("; ")}. From ${formatInt(e.moves)} cases.`;

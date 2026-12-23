@@ -53,6 +53,7 @@ import {
 } from "@/lib/uscisRfe";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { formatInt } from "@/lib/format";
 
 const TITLE = "USCIS RFE Rates: H-1B, L-1, O-1 and More";
 const DESCRIPTION =
@@ -73,8 +74,6 @@ export const metadata: Metadata = withSocialCard(
 
 // Quarterly data on a weekly window, like the other USCIS quarterly pages.
 export const revalidate = 604800;
-
-const int = (n: number) => n.toLocaleString("en-US");
 
 /**
  * H-1B decisions with an RFE, one column a month. The column's height is the
@@ -113,9 +112,9 @@ function MonthChart({ points, label }: { points: RfeMonthPoint[]; label: string 
           const w = Math.max(bw - 1, 1);
           const tip = [
             monthLabel(p.fy, p.month),
-            `${pct(p.rfeShare)} of ${int(p.completions)} decisions had an RFE`,
+            `${pct(p.rfeShare)} of ${formatInt(p.completions)} decisions had an RFE`,
             p.rfeCompletions > 0
-              ? `${int(p.rfeApproved)} of those ${int(p.rfeCompletions)} were approved (${pct(p.rfeApproved / p.rfeCompletions)})`
+              ? `${formatInt(p.rfeApproved)} of those ${formatInt(p.rfeCompletions)} were approved (${pct(p.rfeApproved / p.rfeCompletions)})`
               : "none had an RFE",
           ].join("\n");
           return (
@@ -155,7 +154,7 @@ function YearBars({ label, years, top }: { label: string; years: RfeYear[]; top:
           const h = top > 0 ? ((H - B) * share) / top : 0;
           const tip = [
             `${label}, FY${yr.fy}${yr.complete ? "" : ` (${yr.months} months)`}`,
-            `${pct(yr.rfeShare)} of ${int(yr.completions)} decisions had an RFE`,
+            `${pct(yr.rfeShare)} of ${formatInt(yr.completions)} decisions had an RFE`,
             yr.rfeCompletions > 0 ? `${pct(yr.approvedAfterRfe)} of those approved` : "none had an RFE",
           ].join("\n");
           return (
@@ -283,7 +282,7 @@ export default async function UscisRfeRatesPage() {
             <p className="text-sm font-bold text-muted-foreground">{span}</p>{" "}
             <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{pct(h1b.now.rfeShare)}</p>{" "}
             <p className="mt-2 text-base">
-              of the {int(h1b.now.completions)}<KeepWhole>{" H-1B petitions USCIS decided had an RFE ("}</KeepWhole>{int(h1b.now.rfeCompletions)}).
+              of the {formatInt(h1b.now.completions)}<KeepWhole>{" H-1B petitions USCIS decided had an RFE ("}</KeepWhole>{formatInt(h1b.now.rfeCompletions)}).
             </p>
           </div>{" "}
           {before ? (
@@ -291,7 +290,7 @@ export default async function UscisRfeRatesPage() {
               <p className="text-sm font-bold text-muted-foreground">The same months a year earlier, {spanBefore}</p>{" "}
               <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{pct(before.rfeShare)}</p>{" "}
               <p className="mt-2 text-base">
-                of {int(before.completions)} decided had an RFE ({int(before.rfeCompletions)}).
+                of {formatInt(before.completions)} decided had an RFE ({formatInt(before.rfeCompletions)}).
               </p>
             </div>
           ) : null}
@@ -376,7 +375,7 @@ export default async function UscisRfeRatesPage() {
                   </div>{" "}
                   <p className="mt-1 font-heading text-3xl font-bold tabular-nums">{pct(latest.rfeShare)}</p>{" "}
                   <p className="text-sm text-soft">
-                    of {int(latest.completions)} decided had an RFE
+                    of {formatInt(latest.completions)} decided had an RFE
                     {latest.approvedAfterRfe !== null ? `, ${pct(latest.approvedAfterRfe)} of those approved` : ""}
                   </p>{" "}
                   <div className="mt-3">

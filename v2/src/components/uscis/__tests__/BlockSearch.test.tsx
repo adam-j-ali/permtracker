@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/lib/navigationProgress", () => ({ pushWithProgress: (_r: unknown, href: string) => push(href) }));
 vi.mock("@/components/search/useOwnNumbers", async (actual) => ({
   ...(await actual<typeof import("@/components/search/useOwnNumbers")>()),
-  useOwnNumbers: () => ({ cases: [], receipts: [{ number: "IOE0900000001", label: "" }] }),
+  useOwnNumbers: () => ({ cases: [], receipts: [{ number: "IOE0000000001", label: "" }] }),
 }));
 
 const { BlockSearch } = await import("../BlockSearch");
@@ -27,10 +27,10 @@ describe("a saved receipt picked in the block search", () => {
   it("is remembered for the block's list, and never put in the address", () => {
     render(<BlockSearch />);
     fireEvent.focus(screen.getByRole("textbox"));
-    fireEvent.click(screen.getByRole("link", { name: /IOE0900000001/ }));
-    expect(rememberedReceipt()).toBe("IOE0900000001");
+    fireEvent.click(screen.getByRole("link", { name: /IOE0000000001/ }));
+    expect(rememberedReceipt()).toBe("IOE0000000001");
     expect(sessionStorage.length).toBe(0);
     expect(localStorage.length).toBe(0);
-    expect(push).toHaveBeenCalledWith("/uscis-receipt-blocks/IOE09000");
+    expect(push).toHaveBeenCalledWith("/uscis-receipt-blocks/IOE00000");
   });
 });

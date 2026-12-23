@@ -8,7 +8,7 @@ import { RequestFailed } from "@/components/tools/RequestFailed";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { TimeFrameBoxes } from "@/components/ui/time-frame";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatDays } from "@/lib/format";
 import type { PlaceFigure } from "@/lib/stepTimes";
 import { timeFrameKey, type TimeFrame } from "@/lib/timeFrame";
 import { EARLIEST } from "@/components/community/HowSoon";
@@ -20,7 +20,6 @@ export interface PlaceRow extends PlaceFigure {
   windowDays: number | null;
 }
 
-const days = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
 const people = (n: number) => `${formatInt(n)} ${n === 1 ? "person" : "people"}`;
 
 /**
@@ -76,8 +75,8 @@ export function PlaceSteps({ place, rows, today, caption, shareHref }: { place: 
                         <th scope="row" className="py-2 pr-3 text-left font-semibold">
                           {keepWhole(r.label)}{" "}
                         </th>
-                        <td className="py-2 pr-3 whitespace-nowrap">{days(r.median!)} </td>
-                        <td className="py-2 pr-3 whitespace-nowrap">{r.p90 === null ? "Too few" : days(r.p90)} </td>
+                        <td className="py-2 pr-3 whitespace-nowrap">{formatDays(r.median!)} </td>
+                        <td className="py-2 pr-3 whitespace-nowrap">{r.p90 === null ? "Too few" : formatDays(r.p90)} </td>
                         <td className="py-2 whitespace-nowrap">
                           {formatInt(r.n)}
                           {!time && (r.windowDays ?? 0) > 200 ? <span className="block text-sm text-muted-foreground">12 months</span> : null}{" "}

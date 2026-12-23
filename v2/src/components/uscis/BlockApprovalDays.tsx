@@ -1,8 +1,7 @@
 import { BarRows } from "@/components/data/BarRows";
 import type { BlockApprovalDay } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
-
-const int = (n: number) => n.toLocaleString("en-US");
+import { formatInt } from "@/lib/format";
 
 /** One block's approvals by day, newest first: the days the sample's moves hold, with the forms under each. */
 export function BlockApprovalDays({ block, days }: { block: string; days: readonly BlockApprovalDay[] }) {
@@ -22,9 +21,9 @@ export function BlockApprovalDays({ block, days }: { block: string; days: readon
         rows={days.map((d) => ({
           key: d.day,
           label: formatAsOf(d.day) ?? d.day,
-          sub: d.forms.map((f) => `${int(f.n)} ${f.form ?? "other"}`).join(", "),
+          sub: d.forms.map((f) => `${formatInt(f.n)} ${f.form ?? "other"}`).join(", "),
           value: d.n,
-          text: int(d.n),
+          text: formatInt(d.n),
         }))}
       />
     </section>

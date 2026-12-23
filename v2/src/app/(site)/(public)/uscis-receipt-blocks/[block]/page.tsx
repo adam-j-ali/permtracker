@@ -71,10 +71,10 @@ import {
   topForms,
 } from "@/lib/uscisSample";
 import { yearNotStarted } from "@convex/lib/receiptBlocks";
+import { formatInt } from "@/lib/format";
 
 export const revalidate = 3600;
 
-const int = (n: number) => n.toLocaleString("en-US");
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 /** The forms a green card timeline has a date for, so only their blocks ask for one. */
@@ -219,7 +219,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {paper
-            ? `How the cases among the ${int(parsed.size)} paper receipt numbers that start ${block} are moving${meta ? `, ${formatAsOf(meta.as_of)}` : ""}. They're ${paper.where}.`
+            ? `How the cases among the ${formatInt(parsed.size)} paper receipt numbers that start ${block} are moving${meta ? `, ${formatAsOf(meta.as_of)}` : ""}. They're ${paper.where}.`
             : `How the cases among the 100,000 online receipt numbers that start ${block} are moving${meta ? `, ${formatAsOf(meta.as_of)}` : ""}.`}
         </p>
       </header>{" "}
@@ -277,12 +277,12 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
                 <p className="mt-2 text-base">
                   {countedExactly(lead.approved, coverage.every) ? (
                     <>
-                      {int(lead.approved.count)} of {int(lead.counted)} checked.{" "}
+                      {formatInt(lead.approved.count)} of {formatInt(lead.counted)} checked.{" "}
                       {coverage.every ? "Every number in the block was checked, so this is an exact count." : null}
                     </>
                   ) : (
                     <>
-                      {int(lead.approved.count)} of {int(lead.counted)} sampled, likely between {pct(lead.approved.low)} and{" "}
+                      {formatInt(lead.approved.count)} of {formatInt(lead.counted)} sampled, likely between {pct(lead.approved.low)} and{" "}
                       {pct(lead.approved.high)} of the block&apos;s {keepWhole(lead.form)} cases.
                     </>
                   )}
@@ -290,7 +290,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
               </div>{" "}
               <div className="border-2 border-border bg-card p-5">
                 <p className="text-sm font-bold text-muted-foreground">{coverage.every ? "Cases counted" : "Cases in the estimate"}</p>{" "}
-                <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{int(total)}</p>{" "}
+                <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{formatInt(total)}</p>{" "}
                 <p className="mt-2 text-base">
                   Across {forms.length} {forms.length === 1 ? "form" : "forms"}, each counted at its newest status.
                   {coverage.every ? null : " Only numbers checked one by one or drawn at random count here, so numbers people typed in don't bend the shares."}
@@ -325,7 +325,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
                     {forms.map((f) => (
                       <tr key={f.form} className="border-t-2 border-border">
                         <th scope="row" className="px-4 py-2 font-mono font-bold">{keepWhole(f.form)}{" "}</th>
-                        <td className="px-4 py-2 text-right tabular-nums">{int(f.counted)}{" "}</td>
+                        <td className="px-4 py-2 text-right tabular-nums">{formatInt(f.counted)}{" "}</td>
                         <td className="px-4 py-2 text-right tabular-nums">{pct(f.approved.share)}{" "}</td>
                         {exact ? null : (
                           <td className="px-4 py-2 tabular-nums text-muted-foreground">
@@ -367,7 +367,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
           </h2>{" "}
           <div className="max-w-2xl border-2 border-border bg-card p-5">
             <p className="text-sm font-bold text-muted-foreground">Cases checked so far</p>{" "}
-            <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{int(mix.total)}</p>{" "}
+            <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{formatInt(mix.total)}</p>{" "}
             <p className="mt-2 text-base">
               {formCount
                 ? `Across ${formCount} ${formCount === 1 ? "form" : "forms"}, each case counted at its newest status.`
