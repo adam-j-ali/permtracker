@@ -11,7 +11,8 @@ import { cn } from "@/lib/utils";
  * fails a file that imports next/image itself.
  *
  * An article or card picture holds a flat tint until it arrives, so a slow one isn't a blank hole. A colour, never a
- * blurred copy: a copy per picture would travel in every page that lists them.
+ * blurred copy here: a copy per picture would travel in every page that lists them. Only an article's one hero carries
+ * its own (ArticleHeader).
  *
  * A client component because a loader is a function, and a function can't pass from a server component to Next's
  * Image. Server components render it all the same; the HTML holds the same <img>.
