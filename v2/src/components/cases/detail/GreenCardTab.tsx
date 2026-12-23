@@ -53,6 +53,7 @@ import { ResponseEntryGrid } from "./ResponseEntryGrid";
 import { BulletinAlertSwitch } from "./BulletinAlertSwitch";
 import { useBulletinLine } from "./useBulletinLine";
 import { bulletinSentence } from "@/lib/visaAvailability";
+import { PlaceStepsForCase } from "./PlaceStepsForCase";
 import { StepEstimatesCard } from "./StepEstimatesCard";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
 import { CaseReceiptsCard } from "./CaseReceiptsCard";
@@ -460,6 +461,8 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
       {/* Its figures are employment-based (USCIS's posted time for those I-485s, people's employment timelines), and
           family cases never count in those, so a family case doesn't borrow them. */}
       {path === "adjustment" && !family ? <StepEstimatesCard caseData={caseData} /> : null}
+
+      <PlaceStepsForCase caseData={caseData as unknown as Record<string, unknown>} />
 
       {/* The case's own interview estimate: its consulate's scheduling month against its documentarily complete month. */}
       {path === "consular" ? <ConsularInterviewEstimateCard caseData={caseData} /> : null}

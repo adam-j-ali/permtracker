@@ -33,38 +33,11 @@ import { HowSoon } from "@/components/community/HowSoon";
 import { getCenterSummaries, getFamilySummary, getReportedSummary, getStepChoices, getStepPlaces } from "@/lib/db/reportedSummary";
 import { STEP_PLACES_ID, StepPlacesSection } from "@/components/community/StepPlacesSection";
 import { packStepPlaces } from "@/lib/stepPlaces";
+import { FAMILY_FORMS, FORM_SIDE, FORM_STEPS, placeStepsOf } from "@/lib/formSteps";
 import { howSoonFigure, withinRows } from "@/lib/reportedSummary";
 import { getStepMarks } from "@/lib/db/stepMarks";
 import { StepFigures, waitingLine, WaitingSteps } from "@/components/community/StepFigures";
 import type { ReportedSummary } from "@/lib/reportedSummary";
-
-/** The steps people report for each form, from the hourly build's summary (scripts/lib_reported_summary.py). */
-const FORM_STEPS: Readonly<Record<string, readonly string[]>> = {
-  "I-140": ["cert-to-i140", "i140-premium", "i140-regular", "i140-premium-niw", "i140-regular-niw", "i140-rfe"],
-  "I-485": ["i485-bio", "i485-ead", "i485-ap", "i485-office", "i485-notice", "i485-interview", "notice-interview", "i485-gc", "office-gc", "interview-gc", "gc-card"],
-  "I-765": ["i485-ead"],
-  "I-131": ["i485-ap"],
-  "I-129": ["lca-h1b", "h1b-premium", "h1b-regular"],
-  // Family steps: read from the family summary, never set against employment-based people's reports.
-  "I-130": ["i130", "i130-nvc"],
-};
-
-/** Figures beside the case (the summary's `side`) a form's page draws after its steps, once each has enough cases. */
-const FORM_SIDE: Readonly<Partial<Record<string, readonly string[]>>> = {
-  "I-485": ["i485j"],
-  "I-765": ["opt-premium", "opt-regular", "opt-card", "stem-premium", "stem-regular", "stem-card", "h4-ead-together", "h4-ead-alone"],
-  "I-539": ["i539-visitor", "i539-student-premium", "i539-student-regular", "i539-l2", "h4-i539"],
-};
-
-/** Steps a form's page lists place by place beside those above: an I-140 kind of premium, and each form's evidence requests. */
-const FORM_PLACE_STEPS: Readonly<Partial<Record<string, readonly string[]>>> = {
-  "I-140": [
-    ...["perm", "niw"].flatMap((k) => ["with", "after", "yes", "none"].map((t) => `i140-${t}-${k}`)),
-    "rfe-answer",
-    "rfe-decision",
-  ],
-  "I-485": ["i485-rfe-answer", "i485-rfe-decision"],
-};
 
 /** The step that answers "how soon do people get it?" on each form's page, and what it brings, as a reader calls it. */
 const SOON_STEP: Partial<Record<string, { step: string; title: string }>> = {
@@ -82,8 +55,6 @@ const REGULAR_STEP: Partial<Record<string, { step: string; who: string }>> = {
   "I-129": { step: "h1b-regular", who: "an H-1B petition" },
 };
 
-/** The forms whose reported steps are family-based people's own (the build's "family" summary). */
-const FAMILY_FORMS: ReadonlySet<string> = new Set(["I-130"]);
 import { getPostedHistory, getPostedPair, getPostedReadings, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { getEb5Receipts, getHumanitarianPetitions, getSijTiming, getWaiverApplications } from "@/lib/db/uscisFigures";
@@ -592,7 +563,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   // Asylum in immigration court, for the one form USCIS posts no time for. A failed read loses only its section.
   const courtDoc = page.form === "I-589" ? await getEoirCourts().catch(softFail("uscis-processing-times/[form]/page.eoirCourts", null)) : null;
   // This form's steps, place by place. A failed read loses only that section.
-  const placeIds = [...(FORM_STEPS[page.form] ?? []), ...(FORM_SIDE[page.form] ?? []), ...(FORM_PLACE_STEPS[page.form] ?? [])];
+  const placeIds = placeStepsOf(page.form);
   const stepPlaces = placeIds.length
     ? await getStepPlaces().catch(softFail("uscis-processing-times/[form]/page.stepPlaces", null))
     : null;

@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { CASE_CONSULATE_STEPS_OPEN } from "@/lib/stepPlaces";
 import { SEARCH_MISS_ON } from "@/lib/funnelEvents";
 import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
 import { EMPLOYER_CHANNELS_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON, TELEGRAM_RATINGS_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
@@ -85,6 +86,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: true,
     heading: "Email Alerts Without an Account",
     says: phrase("If you follow one country's TPS, we keep your email address and the country"),
+  },
+  {
+    name: "CASE_CONSULATE_STEPS_OPEN (people's reported times at a case's own consulate)",
+    on: CASE_CONSULATE_STEPS_OPEN,
+    heading: "Case Data",
+    says: phrase("and to show you how long people there reported each step took"),
   },
   {
     name: "SEARCH_MISS_ON",
