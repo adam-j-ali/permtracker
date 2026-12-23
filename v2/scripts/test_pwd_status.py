@@ -296,7 +296,8 @@ def seasonal_open_by_form() -> None:
 
 
 def filing_day_by_program() -> None:
-    """A wage request filed in the evening is stored on its Eastern day; the other programs keep their number's day."""
+    """A wage request filed in the evening is stored on its Eastern day; so is every other program's case. An H-2A application
+    with no submitted time has no day: its number is its job order's."""
     stored: list = []
     saved = (ingest.run_stmts, ingest.stmt)
     try:
@@ -314,7 +315,7 @@ def filing_day_by_program() -> None:
         ingest.run_stmts, ingest.stmt = saved
     check("each new case's filing day", stored, [
         ("P-100-26275-000101", "2026-10-01"), ("P-200-26275-000102", "2026-10-02"),
-        ("P-100-26275-000103", "2026-10-02"), ("I-200-26275-000104", "2026-10-02"),
+        ("P-100-26275-000103", "2026-10-02"), ("I-200-26275-000104", "2026-10-01"),
         ("H-300-26275-000105", "2026-10-20"), ("H-300-26275-000106", None)])
 
 

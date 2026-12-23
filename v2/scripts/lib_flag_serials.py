@@ -82,7 +82,8 @@ def queue_date(case_number: str, submitted: str | None, received: str | None = N
 
     DOL prints submittedDate as a time in UTC, often with no zone, so a case filed after 8 PM Eastern (7 PM in winter)
     carries the next day, in the time and in its number. The filing day is the priority date, so the time is read as an
-    Eastern day: on Dec 23 2026 that equalled the quarterly file's day for 149,482 cases. A time of exactly 00:00:00
+    Eastern day: on Dec 23 2026 that equalled the quarterly file's day for 149,482 PERMs, and
+    on the Dec 2 2026 copy for 712,817 of the 712,824 wage requests, LCAs and seasonal cases checked. A time of exactly 00:00:00
     (most rows up to mid-2024) is a date with no time and stands as printed.
 
     The quarterly file wins when it gives the printed day or the day before it, and never otherwise: about 1,120 cases

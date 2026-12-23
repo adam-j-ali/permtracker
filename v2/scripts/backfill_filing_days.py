@@ -6,7 +6,7 @@ reads every case, 20,000 numbers at a time, and prints what would change per fil
 
     python3 scripts/backfill_filing_days.py            # what would change, nothing written
     python3 scripts/backfill_filing_days.py --write
-    python3 scripts/backfill_filing_days.py --program pwd            # wage requests; seasonal for H-2A, H-2B and CW-1
+    python3 scripts/backfill_filing_days.py --program pwd            # wage requests; also seasonal and lca
 
 After a write, rebuild what's counted by filing day (printed at the end).
 """
@@ -31,6 +31,9 @@ PROGRAMS = {
     # DOL's prevailing wage file holds the H-2B and CW-1 wage requests.
     "seasonal": {"table": "seasonal_case_status", "file": "seasonal_cases", "file2": "pwd_cases",
                  "docs": "python3 scripts/ingest_pwd_status_direct.py --active"},
+    # The LCA file is in a database of its own; its case numbers and received days are kept beside the live table.
+    "lca": {"table": "lca_case_status", "file": "lca_case_numbers",
+            "docs": "python3 scripts/ingest_pwd_status_direct.py --active"},
 }
 AFTER = ("python3 scripts/build_filings_by_day.py", "python3 scripts/build_entity_detail.py --live-recent-only",
          "python3 scripts/build_case_index.py")

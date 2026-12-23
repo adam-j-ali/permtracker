@@ -37,11 +37,6 @@ export interface FlagProgramConfig {
   /** Anchored regex for a tidied number, e.g. /^P-\d{3}-\d{5}-\d+$/. */
   numberRe: RegExp;
   finalStatuses: ReadonlySet<string>;
-  /**
-   * A case is filed on DOL's submitted time read as an Eastern day (convex/lib/filingDay.ts), as the ingest stores it
-   * (`filed_by_time` in scripts/ingest_pwd_status_direct.py). Absent, it's the number's own day.
-   */
-  filedByTime?: boolean;
   /** perm_docs key written by the ingest. */
   docKey: string;
   /** Source stamp for a case recorded by a visitor's lookup. */
@@ -599,10 +594,8 @@ export function makeFlagProgram(config: FlagProgramConfig): FlagProgram {
     const rec = answer.rec;
     const status = rec.caseStatus.trim();
     const isFinal = config.finalStatuses.has(status.toUpperCase());
-    const numberDay = parseCaseNumber(caseNumber)?.filingDate ?? null;
-    const filingDate = config.filedByTime
-      ? flagFilingDay(caseNumber, rec.submittedDate, numberDay)
-      : (numberDay ?? rec.submittedDate?.slice(0, 10) ?? null);
+    // The ingest's own rule (queue_date in scripts/lib_flag_serials.py).
+    const filingDate = flagFilingDay(caseNumber, rec.submittedDate, parseCaseNumber(caseNumber)?.filingDate);
     const nowIso = now.toISOString();
     const name = rec.employerName?.trim() || null;
     // A withheld employer (src/lib/privacy/withheld.ts) gets no link and no
