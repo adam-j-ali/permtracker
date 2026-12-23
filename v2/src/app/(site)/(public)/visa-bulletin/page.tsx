@@ -64,6 +64,7 @@ import { softFail } from "@/lib/softRead";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { pdHref } from "@/lib/priorityDateCohorts";
+import ShareButtons from "@/components/content/ShareButtons";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { SkipTheWait } from "@/components/tools/SkipTheWait";
 
@@ -480,6 +481,9 @@ export default async function VisaBulletinPage() {
         <FaqList items={faqs} />
       </div>
 
+      <div className="mt-8">
+        <ShareButtons title={`${monthLabel(last.bulletinMonth)} visa bulletin`} url="/visa-bulletin" />
+      </div>{" "}
       <StepBothSources here="/visa-bulletin" groups={["i485", "consular"]} />{" "}
       <DataProvenance
         datasets={["visa-bulletin", "i485-inventory"]}

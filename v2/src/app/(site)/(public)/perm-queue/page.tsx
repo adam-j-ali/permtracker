@@ -3,6 +3,7 @@ import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { CaseNextStep } from "@/components/tools/CaseNextStep";
 import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
+import ShareButtons from "@/components/content/ShareButtons";
 import { QUEUE_TITLE, dolNow, queuePageHead } from "@/lib/dolNow";
 import { getPermLine } from "@/lib/db/permLine";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
@@ -53,6 +54,9 @@ export default async function PermQueuePage() {
         <>
           {/* The stories that used these figures sit just under the board's sources. */}
           <CitedBy path="/perm-queue" />{" "}
+          <div className="mt-8">
+            <ShareButtons title="PERM backlog and processing times" url="/perm-queue" />
+          </div>{" "}
           <CaseNextStep question="Where's your own case in this queue?" source="perm-queue-end" className="mt-12 max-w-2xl" />
         </>
       }
