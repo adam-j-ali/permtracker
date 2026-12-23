@@ -260,13 +260,21 @@ def band(t0: date, ahead: float, pace: float, fast: float, slow: float) -> tuple
     return t0 + timedelta(days=early), t0 + timedelta(days=late)
 
 
-def coverage(bands: dict[str, tuple[date, date]], decided: dict[str, date], end: date,
+def withdrew(cn: str, decided: dict[str, date], how: dict[str, str], end: date) -> bool:
+    """The employer withdrew the case by END: no decision of DOL's to grade, so every score here leaves it out, as the
+    daily sample does (isGradedOutcome in src/lib/scorecard/score.ts)."""
+    d = decided.get(cn)
+    return d is not None and d <= end and how.get(cn, "").startswith("WITHDRAWN")
+
+
+def coverage(bands: dict[str, tuple[date, date]], decided: dict[str, date], how: dict[str, str], end: date,
              pred: dict[str, date]) -> dict:
     """Of the cases DATED at least a week before END, how many DOL decided
     inside their printed range. The judged set is fixed by the prediction, not
     by the range, so a different range shape is scored on the same cases; a
     case still pending at END is a miss (no survivorship)."""
-    judged = [cn for cn, p in pred.items() if cn in bands and (end - p).days >= 7]
+    judged = [cn for cn, p in pred.items() if cn in bands and (end - p).days >= 7
+              and not withdrew(cn, decided, how, end)]
     inside = sum(1 for cn in judged if cn in decided and bands[cn][0] <= decided[cn] <= bands[cn][1])
     return {"judged": len(judged), "insideShare": round(inside / len(judged), 3) if judged else None}
 
@@ -427,6 +435,13 @@ def predict(cases: list[dict], t0: date, pace: float, in_line_only: bool,
     return out
 
 
+def printed(cases: list[dict], t0: date, pace: float, in_line_only: bool, exact_day: bool) -> tuple[dict[str, date], dict[str, float]]:
+    """Each case's date as the site prints it, late December's slower days included, and the cases ahead of it."""
+    ahead: dict[str, float] = {}
+    flat = predict(cases, t0, pace, in_line_only, ahead, exact_day)
+    return {**flat, **site_dates(t0, ahead, pace)}, ahead
+
+
 def near_set(pred: dict[str, date], end: date, horizon_days: int) -> set[str]:
     """The cases the CURRENT rule dates within `horizon_days` after END.
 
@@ -436,8 +451,8 @@ def near_set(pred: dict[str, date], end: date, horizon_days: int) -> set[str]:
     return {cn for cn, p in pred.items() if (p - end).days <= horizon_days}
 
 
-def score(pred: dict[str, date], decided: dict[str, date], end: date, cases: set[str]) -> dict:
-    near = {cn: pred[cn] for cn in cases if cn in pred}
+def score(pred: dict[str, date], decided: dict[str, date], how: dict[str, str], end: date, cases: set[str]) -> dict:
+    near = {cn: pred[cn] for cn in cases if cn in pred and not withdrew(cn, decided, how, end)}
     dec = {cn: decided[cn] for cn in near if cn in decided and decided[cn] <= end}
     errs = [(dec[cn] - near[cn]).days for cn in dec]
     right = sum(1 for cn, p in near.items() if (p <= end) == (cn in dec))
@@ -499,8 +514,8 @@ def range_samples(pred: dict[str, date], decided: dict[str, date], how: dict[str
         if (end - p).days < RANGE_JUDGE_DAYS:
             continue  # not yet judgeable: its date is too recent
         d = decided.get(cn)
-        if d is not None and d <= end and how.get(cn, "").startswith("WITHDRAWN"):
-            continue  # the employer withdrew: not DOL deciding
+        if withdrew(cn, decided, how, end):
+            continue
         b = out[bucket_of((p - t0).days)]
         b["judged"] += 1
         if d is not None and d <= end:
@@ -555,7 +570,7 @@ def served_coverage(ranges: dict[str, tuple[date, date]], pred: dict[str, date],
         if cn not in ranges or (end - p).days < RANGE_JUDGE_DAYS:
             continue
         d = decided.get(cn)
-        if d is not None and d <= end and how.get(cn, "").startswith("WITHDRAWN"):
+        if withdrew(cn, decided, how, end):
             continue
         judged += 1
         if d is None or d > end:
@@ -616,10 +631,10 @@ def origin_run(db: Database, rec: Record, t0: date, end: date, prior_model: list
     rc = rival_c(cases, t0, chosen)
     return {
         "t0": t0.isoformat(), "pace": round(pace, 1),
-        "ours": score(current, decided, end, chosen),
+        "ours": score(current, decided, how, end, chosen),
         # The pace alone, no late December, on the same cases, for the comparison.
-        "flat": score(flat, decided, end, chosen),
-        "rivalC": score(rc, decided, end, chosen),
+        "flat": score(flat, decided, how, end, chosen),
+        "rivalC": score(rc, decided, how, end, chosen),
         "fixedRange": served_coverage(fixed, current, decided, how, end),
         "measuredRange": served_coverage(measured, current, decided, how, end) if prior_model else None,
         "_samples": range_samples(current, decided, how, t0, end),
@@ -758,11 +773,11 @@ def main() -> int:
         print("::warning::backtest: fewer than 14 days of decisions before T0; nothing scored")
         return 0
     cases, decided = rebuild(db, t0)
+    how = decided_how(db, t0)
     window = (end - t0).days
-    ahead: dict[str, float] = {}
-    current = predict(cases, t0, pace, True, ahead, exact_day=True)
-    everyone = predict(cases, t0, pace, False)
-    even = predict(cases, t0, pace, True)
+    current, ahead = printed(cases, t0, pace, True, True)
+    everyone, _ = printed(cases, t0, pace, False, False)
+    even, _ = printed(cases, t0, pace, True, False)
     chosen = near_set(current, end, window)
     spread = weekday_spread(db, t0, pace)
     bands = ({cn: band(t0, a, pace, *spread) for cn, a in ahead.items() if a > 0}
@@ -773,11 +788,11 @@ def main() -> int:
         "pace": round(pace, 1),
         "pendingAtT0": len(cases),
         "inLineAtT0": sum(1 for x in cases if x["st0"] == IN_LINE),
-        "current": score(current, decided, end, chosen),
-        "allPending": score(everyone, decided, end, chosen),
-        "evenSpread": score(even, decided, end, chosen),
-        "rangeCoverage": coverage(bands, decided, end, current),
-        "method": "analyst review ahead, the same month counted by filing day, over the calendar mean of the 28 days before T0",
+        "current": score(current, decided, how, end, chosen),
+        "allPending": score(everyone, decided, how, end, chosen),
+        "evenSpread": score(even, decided, how, end, chosen),
+        "rangeCoverage": coverage(bands, decided, how, end, current),
+        "method": "analyst review ahead, the same month counted by filing day, over the calendar mean of the 28 days before T0, late December slower; withdrawals left out",
     }
     frontier, avg_days = frontier_at(db, t0)
     if frontier:

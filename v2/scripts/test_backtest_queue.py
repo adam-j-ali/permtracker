@@ -69,21 +69,26 @@ pred = {"x": date(2026, 9, 20), "y": date(2026, 9, 22), "z": date(2026, 10, 30)}
 decided = {"x": date(2026, 9, 18), "y": date(2026, 9, 25)}
 chosen = near_set(pred, date(2026, 9, 25), 12)
 check(chosen == {"x", "y"}, "the near set is what the current rule dates within the window")
-s = score(pred, decided, date(2026, 9, 25), chosen)
+s = score(pred, decided, {}, date(2026, 9, 25), chosen)
 check(s["decided"] == 2 and s["typicalMissDays"] == 2.5, "typical miss is the median absolute error")
 check(s["biasDays"] == 0.5, "bias is signed: decided minus predicted")
 check(s["decidedByEndRight"] == 1.0, "both were predicted by END and both were decided by END")
-late = score({"x": date(2026, 9, 20)}, {}, date(2026, 9, 25), {"x"})
+late = score({"x": date(2026, 9, 20)}, {}, {}, date(2026, 9, 25), {"x"})
 check(late["decided"] == 0 and late["decidedByEndRight"] == 0.0,
       "a case predicted by END and still pending counts against the rule")
+# A withdrawal is the employer's act: no decision to grade, on this figure as on every other.
+wd = score(pred, decided, {"x": "CERTIFIED", "y": "WITHDRAWN"}, date(2026, 9, 25), chosen)
+check(wd["cases"] == 1 and wd["decided"] == 1 and wd["typicalMissDays"] == 2, "a withdrawn case is left out of the score")
 
 # ---- range coverage: judged by the prediction, pending counts as a miss ---
 pred = {"a": date(2026, 9, 15), "b": date(2026, 9, 16), "c": date(2026, 9, 24)}
 bands = {"a": (date(2026, 9, 14), date(2026, 9, 18)), "b": (date(2026, 9, 15), date(2026, 9, 20)),
          "c": (date(2026, 9, 22), date(2026, 9, 28))}
-cov = coverage(bands, {"a": date(2026, 9, 17)}, date(2026, 9, 25), pred)
+cov = coverage(bands, {"a": date(2026, 9, 17)}, {}, date(2026, 9, 25), pred)
 check(cov["judged"] == 2, "only cases dated a week before END are judged (c is too recent)")
 check(cov["insideShare"] == 0.5, "a decided inside, b still pending: one of two")
+cov = coverage(bands, {"a": date(2026, 9, 17), "b": date(2026, 9, 17)}, {"b": "WITHDRAWN"}, date(2026, 9, 25), pred)
+check(cov == {"judged": 1, "insideShare": 1.0}, "a withdrawn case is left out of the range's check")
 
 # ---- the left-behind section (Oct 7 2026) ---------------------------------
 # A waiting case counts against a date that has passed; a decided one by its error.
