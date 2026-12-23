@@ -12,6 +12,8 @@
  * (convex/lib/k1Road.ts). A road on a pending USCIS step also says when it's likely decided, in the app's own sentence
  * (roadDecisionLine). Pure, so the cron and its test share it.
  */
+import { ASYLEE_RELATIVE_FIELDS } from "./asyleeRelative";
+import { CASE_OUTCOME_FIELDS } from "./caseOutcomes";
 import { shownWorker } from "./caseLabel";
 import { canAskNow, cutoffsFrom, inquiryAsks, inquirySentence, stepInquiry } from "../../src/lib/caseInquiry";
 import { needsStepFigures, roadStepLines, roadStepWindow } from "../../src/lib/caseRoadView";
@@ -32,7 +34,9 @@ import { n400WeekLines } from "./naturalization";
 import { o1WeekLines } from "./o1Road";
 import { capGapWeekLines, optWeekLines } from "./optRoad";
 import { asylumWeekLines } from "./roadDays";
+import { STEP_DETAIL_FIELDS } from "./stepDetails";
 import { countriesNamedIn, tpsWeekLines } from "./tps";
+import { VISA_REFUSAL_FIELDS } from "./visaRefusal";
 import { workedLabel, type EmployerMove } from "../../src/lib/employerStages";
 import { lowerFirst } from "./format";
 
@@ -57,9 +61,20 @@ export const UPDATED_LINE = "This case was updated this week.";
 /** The parts of a saved case the email reads. */
 export type DigestRoadCase = OwnRoadCandidate & RoadCase & { _id: string; beneficiaryIdentifier?: string | null };
 
-/** The road's own dates (its steps' events, the agency's notices included) from this week, oldest first, one sentence each. */
+/**
+ * What the Privacy Policy keeps to the case's own page, so no email says it: a visa refusal and its ground (which can name
+ * a crime), how an asylum office or a judge decided a case, an I-730, and a fingerprint appointment or I-130 interview.
+ */
+const CASE_PAGE_ONLY: ReadonlySet<string> = new Set([...VISA_REFUSAL_FIELDS, ...CASE_OUTCOME_FIELDS, ...ASYLEE_RELATIVE_FIELDS, ...STEP_DETAIL_FIELDS]);
+
+const forEmail = (c: RoadCase): RoadCase => Object.fromEntries(Object.entries(c).filter(([field]) => !CASE_PAGE_ONLY.has(field))) as RoadCase;
+
+/**
+ * The road's own dates (its steps' events, the agency's notices included) from this week, oldest first, one sentence
+ * each; without the ones kept to the case's own page.
+ */
 export function roadMovesThisWeek(c: RoadCase, today: string): string[] {
-  return caseRoadView(c)
+  return caseRoadView(forEmail(c))
     .flatMap((s) => s.events)
     .filter((e) => {
       const ago = daysBetween(e.date, today);
