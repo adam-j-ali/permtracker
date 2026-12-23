@@ -33,6 +33,7 @@ import { toast } from "@/lib/toast";
 import { captureError } from "@/lib/sentry";
 import { handleOperationError } from "@/lib/errors";
 import { api } from "@convex/_generated/api";
+import type { Id } from "@convex/_generated/dataModel";
 import { toImportCaseArgs } from "@/lib/import/importArgs";
 import { usePageContextUpdater } from "@/lib/ai/page-context";
 import { Button } from "@/components/ui/button";
@@ -72,7 +73,7 @@ import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { useNavigationLoading } from "@/hooks/useNavigationLoading";
 import { CasesLoadingSkeleton, NewUserEmptyState } from "./components";
 import { sortCases } from "@convex/lib/caseListHelpers";
-import { compareByCustomOrder, orderLookup } from "@/lib/cases/customOrder";
+import { compareByCustomOrder, orderAfterDrag, orderLookup } from "@/lib/cases/customOrder";
 import { CASE_DELETE_WARNING, caseDeleteWarning } from "@/lib/cases/deleteWarning";
 import {
   exportFullCasesJSON,
@@ -541,16 +542,24 @@ function CaseManagerCases() {
 
       // Save to Convex (auto-save) - save current sort as base for custom order
       try {
+        // The whole list in the order it stood in, with this page's cases in their new places.
+        const whole = await convex.query(api.cases.listFiltered, { sortBy: sort.sortBy, sortOrder: sort.sortOrder, pageSize: 0 });
         await saveCaseOrderMutation({
-          caseIds: newOrder,
+          caseIds: orderAfterDrag(whole.cases.map((c) => c._id), newOrder) as Id<"cases">[],
           filters: {
             status: filters.status,
             progressStatus: filters.progressStatus,
             searchQuery: filters.searchQuery,
             favoritesOnly: filters.favoritesOnly,
           },
-          baseSortMethod: sort.sortBy === "custom" || sort.sortBy === "favorites" ? "deadline" : sort.sortBy,
-          baseSortOrder: sort.sortOrder,
+          // What a case added later sorts by: a drag on a dragged list keeps what the list was first dragged over.
+          baseSortMethod:
+            sort.sortBy === "custom"
+              ? (customOrderData?.baseSortMethod ?? "deadline")
+              : sort.sortBy === "favorites"
+                ? "deadline"
+                : sort.sortBy,
+          baseSortOrder: sort.sortBy === "custom" ? (customOrderData?.baseSortOrder ?? "asc") : sort.sortOrder,
         });
 
         // Clear local order so the server's reactive query takes over,
@@ -559,7 +568,11 @@ function CaseManagerCases() {
         // The saved order shows only under "Custom order". A drop made under another sort turns the sort to it,
         // or the list would go on showing the other sort and the card would snap back.
         if (sort.sortBy !== "custom") {
-          handleSortChange({ sortBy: "custom", sortOrder: sort.sortOrder });
+          // On the same page: every case is where it was, but for the drag.
+          const dragged: CaseListSort = { sortBy: "custom", sortOrder: sort.sortOrder };
+          setSort(dragged);
+          setStoredSort(dragged);
+          updateURL(filters, dragged, currentPage);
         }
         toast.success("Order saved");
       } catch (error) {
@@ -574,7 +587,10 @@ function CaseManagerCases() {
       saveCaseOrderMutation,
       filters,
       sort,
-      handleSortChange,
+      convex,
+      customOrderData,
+      currentPage,
+      updateURL,
     ]
   );
 

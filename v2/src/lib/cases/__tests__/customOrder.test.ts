@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { compareByCustomOrder, orderLookup, placeIn } from "../customOrder";
+import { compareByCustomOrder, orderAfterDrag, orderLookup, placeIn } from "../customOrder";
 
 describe("the order a person set by hand", () => {
   const order = orderLookup(["first", "second", "third"]);
@@ -23,5 +23,19 @@ describe("the order a person set by hand", () => {
 
   it("leaves two cases that aren't on the list to the caller", () => {
     expect(compareByCustomOrder(order, "new", "newer")).toBeUndefined();
+  });
+});
+
+describe("a drag on one page of a longer list", () => {
+  it("moves only that page's cases, in the places they held", () => {
+    expect(orderAfterDrag(["a", "b", "c", "d", "e"], ["d", "c"])).toEqual(["a", "b", "d", "c", "e"]);
+  });
+
+  it("leaves the cases a filter hides where they were", () => {
+    expect(orderAfterDrag(["a", "x", "b", "y", "c"], ["c", "a", "b"])).toEqual(["c", "x", "a", "y", "b"]);
+  });
+
+  it("ignores a case the account no longer holds", () => {
+    expect(orderAfterDrag(["a", "b"], ["b", "gone", "a"])).toEqual(["b", "a"]);
   });
 });

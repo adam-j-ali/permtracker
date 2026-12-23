@@ -5,6 +5,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createAuthenticatedContext, createTestContext, finishScheduledFunctions, setupSchedulerTests } from "../../test-utils/convex";
 import { api } from "../_generated/api";
+import { orderAfterDrag } from "../lib/customOrder";
 import { CHAT_LIMITS } from "../lib/chatLimits";
 import { BULK_CHANGE_BATCH, BULK_DELETE_BATCH, inBatches } from "../../src/lib/cases/bulkBatches";
 
@@ -50,6 +51,23 @@ describe("an account with 500 conversations and 2,000 cases", () => {
     expect((await me.query(api.cases.get, { id: found.cases[0]!._id }))?.employerName).toBe("Employer 1234");
     expect(await me.query(api.cases.listFilteredIds, {})).toHaveLength(CASES);
     expect(await me.query(api.chatCaseData.queryCases, { countOnly: true })).toMatchObject({ count: CASES });
+  });
+
+  it("keeps a dragged order across pages: the case placed first opens page 1, and a new case joins by the sort it was dragged over", async () => {
+    const { me } = await largeAccount();
+    const byName = { sortBy: "employer", sortOrder: "asc" };
+    const all = (await me.query(api.cases.listFiltered, { ...byName, pageSize: 0 })).cases.map((c) => c._id);
+    // The last case of page 2 dragged to that page's top.
+    const page2 = all.slice(12, 24);
+    const dragged = [page2[11]!, ...page2.slice(0, 11)];
+    const order = orderAfterDrag(all, dragged) as typeof all;
+    const { saveCaseOrder } = api.userCaseOrder;
+    await me.mutation(saveCaseOrder, { caseIds: order.slice(0, -1), filters: {}, baseSortMethod: "employer", baseSortOrder: "asc" });
+    const ids = async (page: number) =>
+      (await me.query(api.cases.listFiltered, { sortBy: "custom", page, pageSize: 12 })).cases.map((c) => c._id);
+    expect(await ids(1)).toEqual(all.slice(0, 12));
+    expect(await ids(2)).toEqual(dragged);
+    expect((await ids(Math.ceil(CASES / 12))).slice(-1)).toEqual(order.slice(-1));
   });
 
   it("closes, reopens and deletes a whole selection", async () => {
