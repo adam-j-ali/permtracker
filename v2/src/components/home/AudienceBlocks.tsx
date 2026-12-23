@@ -28,7 +28,7 @@ const ITEMS: readonly string[] = [
   "Change one date and every date after it recalculates",
   "Reminders by email and push, calendar sync and a weekly case summary",
   "Wage expiration, recruitment clocks, the ETA 9089 window, audit and RFI responses, the I-140 cutoff",
-  "Import cases from a JSON file, export to CSV or JSON any time, an AI assistant over your caseload",
+  "Import cases from a CSV or JSON file, export to CSV or JSON any time, an AI assistant over your caseload",
   "Client data encrypted at rest and isolated per account, sessions that end after 30 minutes idle, and a privacy mask for screen sharing",
 ];
 

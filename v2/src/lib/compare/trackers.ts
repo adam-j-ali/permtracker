@@ -216,7 +216,7 @@ export const PERM_TRACKER: Tracker = {
     community: { mark: "yes", note: "Applicants' green card timelines, their PERM dates checked against DOL, and consular interview reports with 221(g) requests. No forum", evidence: { url: `${OURS}/green-card-timelines` } },
     attorney: {
       mark: "yes",
-      note: `Free, with every PERM deadline worked out per case${WORK_VISA_CASES_OPEN ? ", and H-1B, H-2A and H-2B cases' dates and reminders beside them" : ""}. Up to 50 PERM or wage request numbers pasted at once become cases, each filled from DOL's record`,
+      note: `Free, with every PERM deadline worked out per case${WORK_VISA_CASES_OPEN ? ", and H-1B, H-2A, H-2B and CW-1 cases' dates and reminders beside them" : ""}. Up to 50 PERM or wage request numbers pasted at once become cases, each filled from DOL's record`,
       evidence: { url: `${OURS}/for-attorneys` },
     },
     firmLink: CLIENT_LINK_OPEN

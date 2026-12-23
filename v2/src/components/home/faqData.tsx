@@ -136,10 +136,10 @@ export const HOME_FAQS: HomeFaqItem[] = [
   {
     question: "Can I import my existing cases?",
     answer:
-      "Yes. Upload a JSON file of cases, such as an export from PERM Tracker. Every case is checked before anything is saved, and duplicates are flagged. You can export to CSV or JSON at any time.",
+      "Yes. Upload a CSV or JSON file of cases, such as an export from PERM Tracker. Every case is checked before anything is saved, and duplicates are flagged. You can export to CSV or JSON at any time.",
     rich: (
       <>
-        Yes. Upload a JSON file of cases, such as an export from PERM Tracker.
+        Yes. Upload a CSV or JSON file of cases, such as an export from PERM Tracker.
         Every case is checked before anything is saved, and duplicates are
         flagged. You can export to CSV or JSON at any time.
       </>
