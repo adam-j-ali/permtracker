@@ -1,0 +1,55 @@
+/**
+ * How the cases our USCIS sample holds have ended, form by form: each case at its newest status, added up over every
+ * receipt month of the stored month figures (`uscis_sample_months`). Counts, never a rate: some months are checked far
+ * more fully than others, so a share of the pooled counts would lean toward them.
+ */
+import { formFigure, type SampleGroup, type SampleMonthsDoc } from "@convex/lib/sampleMonths";
+
+export interface FormEndings {
+  form: string;
+  counted: number;
+  approved: number;
+  denied: number;
+  /** Withdrawn, closed or revoked. */
+  other: number;
+  /** Still waiting, or waiting on an evidence request. */
+  open: number;
+}
+
+/** A form with fewer cases than this is left to the "Other forms" row. */
+export const FORM_ENDINGS_FLOOR = 100;
+
+/** Forms people follow here, listed whatever their count, with what to say when the sample holds none. */
+export const FORM_ENDINGS_ALWAYS = ["I-821", "I-589"] as const;
+
+export const OTHER_FORMS = "Other forms";
+
+export function formEndings(doc: SampleMonthsDoc): { rows: FormEndings[]; without: string[] } {
+  const forms = new Set(Object.values(doc.by_month).flatMap((m) => Object.keys(m).filter((k) => !k.startsWith("_"))));
+  const all = [...forms].map((form): FormEndings => {
+    const row = { form, counted: 0, approved: 0, denied: 0, other: 0, open: 0 };
+    for (const month of Object.values(doc.by_month)) {
+      const f = formFigure(month, form);
+      if (!f) continue;
+      const n = (g: SampleGroup) => Number(f.groups[g]?.count ?? 0);
+      row.approved += n("approved");
+      row.denied += n("denied");
+      row.other += n("withdrawn") + n("closed") + n("revoked");
+      row.open += n("waiting") + n("rfe");
+    }
+    row.counted = row.approved + row.denied + row.other + row.open;
+    return row;
+  });
+  const listed = (r: FormEndings) => r.counted >= FORM_ENDINGS_FLOOR || (r.counted > 0 && (FORM_ENDINGS_ALWAYS as readonly string[]).includes(r.form));
+  const rows = all.filter(listed).sort((a, b) => b.counted - a.counted || a.form.localeCompare(b.form));
+  const rest = all.filter((r) => !listed(r) && r.counted > 0);
+  if (rest.length) {
+    rows.push(
+      rest.reduce(
+        (t, r) => ({ ...t, counted: t.counted + r.counted, approved: t.approved + r.approved, denied: t.denied + r.denied, other: t.other + r.other, open: t.open + r.open }),
+        { form: OTHER_FORMS, counted: 0, approved: 0, denied: 0, other: 0, open: 0 },
+      ),
+    );
+  }
+  return { rows, without: FORM_ENDINGS_ALWAYS.filter((f) => !rows.some((r) => r.form === f)) };
+}

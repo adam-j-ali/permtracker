@@ -1,0 +1,62 @@
+import Link from "next/link";
+
+import { keepWhole, KeepWhole } from "@/components/ui/keep-whole";
+import { I130CategoryNote } from "@/components/uscis/I130Categories";
+import { ScrollBox } from "@/components/ui/scroll-box";
+import { formatAsOf } from "@/lib/dolFormat";
+import { formatInt } from "@/lib/format";
+import { formEndings, OTHER_FORMS } from "@/lib/uscis/formEndings";
+import type { SampleMonthsDoc } from "@/lib/uscisSample";
+
+const HEADS = ["Approved", "Denied", "Withdrawn or closed", "Still open", "Cases checked"] as const;
+
+/** How the cases our sample holds have ended, form by form, as counts with the day they're from. */
+export function FormEndingsTable({ doc }: { doc: SampleMonthsDoc }) {
+  const { rows, without } = formEndings(doc);
+  if (!rows.length) return null;
+  return (
+    <section id="how-cases-ended" className="mt-10 scroll-mt-24" aria-labelledby="how-cases-ended-h">
+      <h2 id="how-cases-ended-h" className="font-heading text-2xl font-bold">
+        How each form&apos;s cases have ended
+      </h2>{" "}
+      <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
+        <KeepWhole>
+          {`The online cases our sample has checked, each at its newest status, as of ${formatAsOf(doc.as_of)}. These are counts, not approval rates: we check some filing months far more fully than others.`}
+        </KeepWhole>
+      </p>{" "}
+      <ScrollBox label="How each form's cases have ended" className="mt-4">
+        <table className="w-full border-2 border-border bg-card text-left text-sm">
+          <thead>
+            <tr className="border-b-2 border-border">
+              <th scope="col" className="p-2 font-bold">Form{" "}</th>
+              {HEADS.map((h) => (
+                <th key={h} scope="col" className="p-2 text-right font-bold">{h}{" "}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.form} className="border-t border-border/40">
+                <th scope="row" className="p-2 font-bold">{r.form === OTHER_FORMS ? r.form : keepWhole(r.form)}{" "}</th>
+                {[r.approved, r.denied, r.other, r.open, r.counted].map((n, i) => (
+                  <td key={HEADS[i]} className="p-2 text-right tabular-nums">{formatInt(n)}{" "}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </ScrollBox>{" "}
+      {rows.some((r) => r.form === "I-130") ? <I130CategoryNote className="mt-2" /> : null}{" "}
+      {without.length ? (
+        <p className="mt-2 max-w-2xl text-base leading-relaxed">
+          <KeepWhole>{`No figure for ${without.join(" or ")}: the sample hasn't checked a case of it with a known filing month.`}</KeepWhole>
+        </p>
+      ) : null}{" "}
+      <p className="mt-2 text-base">
+        <Link href="/uscis-decisions" className="link inline-flex min-h-11 items-center">
+          Approvals and denials day by day
+        </Link>
+      </p>
+    </section>
+  );
+}
