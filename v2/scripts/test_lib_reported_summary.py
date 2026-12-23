@@ -348,7 +348,7 @@ def main() -> int:
           "and every side figure, with ids of its own")
     posts = [dict(nvc_complete=ago(100 + k), consular_interview=ago(40 + k), post="mumbai") for k in range(25)]
     keys = set(rs.all_summaries(posts + office, TODAY))
-    check(keys == {"all", "family", "priority-dates", "centers", "office:SFV", "post:mumbai"},
+    check(keys == {"all", "family", "priority-dates", "centers", "stepplaces", "office:SFV", "post:mumbai"},
           "one summary for all (employment-based), one for family cases, the priority date lines, each busy office and each busy consulate")
 
     # A self-petition's priority date is its I-140's filing day; an employer's petition's isn't.
@@ -599,6 +599,21 @@ def main() -> int:
           and len(view["days"]) == rs.SILENT_DAYS and view["days"][-1]["day"] == TODAY.isoformat(),
           f"people per day, each once, the window ending today: {view and (view['people'], by_day.get(ago(2)))}")
     check(rs.silent_update_view(sil[:4], TODAY) is None, "under the floor in all, no figure")
+
+    # Every step, place by place: the same figure as the place's own page, a thin place counted with no wait.
+    at = [i485(100 + k, 40 + k, office="NYC", category="EB-2") for k in range(6)]
+    at += [i485(100, 50, office="BOS", category="EB-2"), i485(90, 30, office="NYC", category="Family")]
+    sp = rs.step_places(at, TODAY)
+    rows = next(s for s in sp["employment"] if s["id"] == "i485-gc")["places"]
+    nyc = next(r for r in rows if r["code"] == "NYC")
+    own = next(s for s in rs.office_summaries(at, TODAY)["NYC"]["steps"] if s["id"] == "i485-gc")
+    check((nyc["n"], nyc["median"], nyc["p90"], nyc["windowDays"]) == (own["n"], own["median"], own["p90"], own["windowDays"]),
+          f"a place's figure equals its own page's: {nyc} {own['n']} {own['median']}")
+    bos = next(r for r in rows if r["code"] == "BOS")
+    check(bos["n"] == 1 and bos["median"] is None and bos["p90"] is None, f"under the floor: counted, no wait: {bos}")
+    fam = next(s for s in sp["family"] if s["id"] == "i485-gc")["places"]
+    check([(r["code"], r["n"]) for r in fam] == [("NYC", 1)], f"family kept apart: {fam}")
+    check(all(s["group"] != "perm" for s in sp["employment"]), "no PERM step is timed by a place")
 
     print(f"{failures} failed")
     return 1 if failures else 0

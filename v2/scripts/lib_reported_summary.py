@@ -739,6 +739,53 @@ def place_days(cases: list[dict], today: dt.date) -> dict[str, dict]:
     return out
 
 
+#: Every step under one key, place by place ("stepplaces", src/lib/db/reportedSummary.ts getStepPlaces).
+STEP_PLACES_KEY = "stepplaces"
+#: A report's own place field only times the steps that happen there: the I-485's field office takes the I-485 and, as
+#: the office pages do, the I-140 rows and the evidence requests; the I-140's center takes the I-140 alone; the
+#: consulate its own steps. A PERM wait filed under the office a case later reached would be a figure about nothing.
+I140_SIDE = ("rfe-answer", "rfe-decision")
+I485_SIDE = ("i485-rfe-answer", "i485-rfe-decision", "i485j")
+PLACE_KINDS = (
+    ("office", lambda s: s["group"] in ("i485", "i140") or s["id"] in I140_SIDE + I485_SIDE),
+    ("center", lambda s: s["group"] == "i140" or s["id"] in I140_SIDE),
+    ("post", lambda s: s["group"] == "consular"),
+)
+
+
+def step_places(cases: list[dict], today: dt.date) -> dict:
+    """For every step, every place with one or more cases: how many, the middle wait and the days nine in ten took or
+    less (null under the floor), and the window used. A figure is step_figure over the same cases as that place's own
+    page: employment-based and family-based apart, and a consulate's over every category, as its page does."""
+    out: dict = {"today": today.isoformat()}
+    for basis in ("employment", "family"):
+        own = [c for c in cases if case_basis(c) == basis]
+        groups: dict[str, dict[str, list[dict]]] = {kind: {} for kind, _ in PLACE_KINDS}
+        for kind, _ in PLACE_KINDS:
+            # post_summaries reads every case at a consulate, so the employment rows do too.
+            for c in cases if kind == "post" and basis == "employment" else own:
+                code = c.get(kind)
+                if code and (kind != "center" or code in CENTERS):
+                    groups[kind].setdefault(code, []).append(c)
+        steps = []
+        for s in STEPS + (CENTER_STEPS + SIDE_STEPS if basis == "employment" else ()):
+            if basis == "employment" and s.get("family_only"):
+                continue
+            places = []
+            for kind, takes in PLACE_KINDS:
+                if not takes(s):
+                    continue
+                for code, group in sorted(groups[kind].items()):
+                    fig = step_figure(group, s, today)
+                    if fig["n"]:
+                        places.append({"kind": kind, "code": code, "n": fig["n"], "median": fig["median"],
+                                       "p90": fig.get("p90"), "windowDays": fig["windowDays"]})
+            if places:
+                steps.append({"id": s["id"], "label": s["label"], "group": s["group"], "places": places})
+        out[basis] = steps
+    return out
+
+
 def post_summaries(cases: list[dict], today: dt.date) -> dict[str, dict]:
     """Each consulate with OFFICE_FLOOR cases or more: its two steps."""
     by_post: dict[str, list[dict]] = {}
@@ -1313,6 +1360,7 @@ def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None 
            "priority-dates": priority_date_view(cases, today)}
     out.update({f"office:{k}": v for k, v in office_summaries(cases, today).items()})
     out["centers"] = center_summaries(cases, today)
+    out[STEP_PLACES_KEY] = step_places(cases, today)
     out.update({f"office-family:{k}": v for k, v in office_summaries(cases, today, family=True).items()})
     out.update({f"post:{k}": v for k, v in post_summaries(cases, today).items()})
     if reports is not None:
