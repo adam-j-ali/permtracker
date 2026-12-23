@@ -44,7 +44,7 @@ export function StepAnswer({
       </div>{" "}
       {answer.trend && moved ? (
         <div>
-          <Sparkline points={answer.trend.points} tone={moved.tone} className="h-12" />{" "}
+          <Sparkline points={answer.trend.points} label={answer.label} tips={answer.trend.tips} tone={moved.tone} className="h-12" />{" "}
           <TrendChip trend={{ text: moved.text, dir: moved.dir, tone: moved.tone }} className="mt-2" />
         </div>
       ) : null}

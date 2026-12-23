@@ -203,14 +203,17 @@ export const getUscisFormMedian = cache(
 );
 
 /** One form's median months for its newest quarters, oldest first: the trend under the newest median. */
-export const getUscisFormMedianSeries = cache(async (form: string, quarters = 8): Promise<number[]> => {
+export const getUscisFormMedianSeries = cache(async (form: string, quarters = 8): Promise<{ fy: number; quarter: number; months: number }[]> => {
   const got = await rows<Record<string, unknown>>(
-    `SELECT median_months FROM uscis_form_quarters
+    `SELECT fy, quarter, median_months FROM uscis_form_quarters
       WHERE form = ? AND median_months > 0
       ORDER BY fy DESC, quarter DESC LIMIT ?`,
     [form, quarters],
   ).catch(beforeFirstLoad([] as Record<string, unknown>[]));
-  return got.map((r) => Number(r.median_months)).filter(Number.isFinite).reverse();
+  return got
+    .map((r) => ({ fy: Number(r.fy), quarter: Number(r.quarter), months: Number(r.median_months) }))
+    .filter((r) => Number.isFinite(r.months))
+    .reverse();
 });
 
 // ---------------------------------------------------------------------------
