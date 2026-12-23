@@ -38,6 +38,7 @@ import { MasterSearch } from "@/components/search/MasterSearch";
 import { searchOn } from "@/lib/search/switch";
 import { PERM_CASES } from "@/lib/search/presets";
 import { PendingLink } from "@/components/ui/pending-link";
+import { GuideNext } from "@/components/content/GuideNext";
 
 /*
  * The page's list is the one case search, preset to decided PERM cases, newest decision first (PERM_CASES), so every
@@ -267,6 +268,7 @@ export default async function PermCasesPage() {
       </section>
       <StepBothSources here="/perm-cases" groups={["perm"]} />{" "}
       <PageBasics page="perm-cases" />{" "}
+      <GuideNext slug="find-your-dol-case-number">{"How to find your DOL case number"}</GuideNext>{" "}
       <DataProvenance datasets={DATASETS} />
     </div>
   );

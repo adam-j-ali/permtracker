@@ -304,6 +304,7 @@ export default async function PlaceInLinePage() {
             { href: "/tools/green-card-timeline", label: "The whole timeline", note: "Where the wait for a visa number sits against every stage before it." },
             { href: "/tools/eb2-vs-eb3", label: "EB-2 and EB-3 side by side", note: "The same count for both lines at one priority date." },
             { href: "/i140-awaiting-visa", label: "Approved I-140s waiting for a visa", note: "USCIS's count the people-ahead figure spreads, by category and country." },
+            { href: "/guides/read-your-priority-date-history", label: "Read your priority date history", note: "How the cutoff for your line has moved, and what that says." },
             { href: "/guides/ultimate-perm-guide-2026", label: "The full PERM guide", note: "How the priority date is set, and what preserves it." },
           ]}
         />

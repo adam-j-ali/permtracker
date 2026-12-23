@@ -41,6 +41,7 @@ import {
 import { US_STATE_NAMES, stateName } from "@/lib/usStateNames";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PendingLink } from "@/components/ui/pending-link";
+import { GuideNext } from "@/components/content/GuideNext";
 
 /**
  * Find a green card sponsor by job, place and what its record shows: the
@@ -518,6 +519,7 @@ export default async function SponsorFinderPage({
           exempt. With every state chosen, State is the one most of an employer&apos;s cases name.
         </p>
       </FinePrint>{" "}
+      <GuideNext slug="green-card-sponsors-for-your-job">{"How to find green card sponsors for your job"}</GuideNext>{" "}
       <DataProvenance datasets={["perm-cases", "perm-case-status", "entities", "lca-disclosure"]} />
     </div>
   );
