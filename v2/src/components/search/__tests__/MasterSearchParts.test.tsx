@@ -6,6 +6,7 @@
  * mark the period under way and list a period's cases; a comparison says its change as a number, a percent and the
  * two periods.
  */
+import { RECEIVED_DAYS_ON } from "@/lib/search/receivedDays";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
@@ -234,7 +235,7 @@ describe("FilterPanel", () => {
     expect(block).toHaveAttribute("aria-invalid", "true");
     fireEvent.change(within(fold).getAllByLabelText(/From/)[0]!, { target: { value: "2026-03" } });
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ receivedFrom: "2026-03" }));
-    fireEvent.change(within(fold).getAllByLabelText(/From/)[1]!, { target: { value: "2026-11-01" } });
+    fireEvent.change(within(fold).getAllByLabelText(/From/)[RECEIVED_DAYS_ON ? 2 : 1]!, { target: { value: "2026-11-01" } });
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ movedFrom: "2026-11-01" }));
   });
 
@@ -428,7 +429,7 @@ describe("ResultsList", () => {
     expect(within(table).queryByText(/\d+ days/)).toBeNull();
     expect(within(table).queryByRole("button", { name: /Employer/ })).toBeNull();
     expect(screen.getByRole("columnheader", { name: /Status last moved/ })).toHaveAttribute("aria-sort", "descending");
-    for (const [name, sort] of [[/^Receipt$/, "case-asc"], [/^Form$/, "form-asc"], [/^Received$/, "filed-desc"]] as const) {
+    for (const [name, sort] of [[/^Receipt$/, "case-asc"], [/^Form$/, "form-asc"], [RECEIVED_DAYS_ON ? /^Received month$/ : /^Received$/, "filed-desc"]] as const) {
       fireEvent.click(within(table).getByRole("button", { name }));
       expect(onSort).toHaveBeenLastCalledWith(sort);
     }

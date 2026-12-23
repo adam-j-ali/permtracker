@@ -14,6 +14,7 @@ import { entityHref } from "@/lib/entityPayload";
 import { formatDollars, formatInt } from "@/lib/format";
 import { PROGRAM_ONE, SOURCE_LABEL } from "@/lib/search/address";
 import type { Program, Sort, Source } from "@/lib/search/query";
+import { RECEIVED_DAYS_ON } from "@/lib/search/receivedDays";
 import { daysBetween } from "@/lib/time";
 import { MONTH_ABBR, shortDate } from "@convex/lib/months";
 import { cn } from "@/lib/utils";
@@ -58,6 +59,7 @@ type Column =
   | "days"
   | "wage"
   | "form"
+  | "received"
   | "moved";
 
 /** Each sortable field's two orders, the one a first press gives first. */
@@ -75,6 +77,7 @@ const COLUMN_SORTS: Record<Column, [Sort, Sort]> = {
   days: ["days-asc", "days-desc"],
   wage: ["wage-desc", "wage-asc"],
   form: ["form-asc", "form-desc"],
+  received: ["received-desc", "received-asc"],
   moved: ["moved-desc", "moved-asc"],
 };
 
@@ -400,7 +403,7 @@ export function ResultsList({
                   ["status", "Status"],
                 ])}
                 {head([["form", "Form"]])}
-                {head([["filed", "Received"]])}
+                {head(RECEIVED_DAYS_ON ? [["filed", "Received month"], ["received", "Received day"]] : [["filed", "Received"]])}
                 {head([["moved", "Status last moved"]])}
                 {head([["decided", "Decided"]])}
               </tr>

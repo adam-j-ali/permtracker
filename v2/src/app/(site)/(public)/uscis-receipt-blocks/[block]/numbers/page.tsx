@@ -24,6 +24,9 @@ import { getBlockCaseCounts, getBlockCases, getSampleMeta } from "@/lib/db/uscis
 import { formatAsOf } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { clampPage } from "@/lib/pageItems";
+import { SEARCH_PATH } from "@/lib/search/address";
+import { EMPTY_QUERY, searchToParams } from "@/lib/search/query";
+import { RECEIVED_DAYS_ON } from "@/lib/search/receivedDays";
 import { withSocialCard } from "@/lib/socialCard";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { BLOCK_NUMBERS_PER, groupCounts, SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
@@ -66,6 +69,10 @@ function Choice({ href, picked, children }: { href: string; picked: boolean; chi
     </Link>
   );
 }
+
+/** The block's receipts in the case search, newest received day first. */
+const byReceivedDay = (block: string) =>
+  `${SEARCH_PATH}?${searchToParams({ ...EMPTY_QUERY, programs: ["uscis"], blocks: [block], sort: "received-desc" })}`;
 
 /** The pages a range wider than a block lists; its blocks list the rest. */
 const WIDE_PAGES = 100;
@@ -244,6 +251,14 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
                 noun="numbers"
                 label={`Pages of the numbers ${where}`}
               />{" "}
+              {isOne && RECEIVED_DAYS_ON ? (
+                <p className="mt-4 max-w-2xl text-base leading-relaxed">
+                  <Link href={byReceivedDay(block)} className="link">
+                    See this block by the day USCIS received each case
+                  </Link>
+                  , where its page gave one.
+                </p>
+              ) : null}{" "}
               <ReceiptCadenceLine className="mt-4 max-w-2xl text-base leading-relaxed" />
             </>
           )}
