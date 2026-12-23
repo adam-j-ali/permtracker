@@ -3,6 +3,7 @@
 import { WarningIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { ShowAll } from "@/components/ui/show-all";
 import { fmtISODate } from "./case-detail-utils";
 
 interface ResponseEntry {
@@ -54,7 +55,9 @@ export function ResponseEntryGrid({
           </span>
         </div>
         {entries.length > 0 ? (
-          <div className="detail-card-body space-y-4">
+          <div className="detail-card-body">
+            <ShowAll maxHeight="22rem">
+            <div className="space-y-4">
             {entries.map((entry, i) => (
               <div key={i} className="bg-tint p-3 border-2 border-border">
                 <div className="mb-1 text-sm font-semibold">{keepWhole(`${named} ${i + 1}`)}</div>
@@ -74,6 +77,8 @@ export function ResponseEntryGrid({
                 </div>
               </div>
             ))}
+            </div>
+            </ShowAll>
           </div>
         ) : (
           <div className="detail-card-body">
