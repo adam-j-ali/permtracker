@@ -159,7 +159,7 @@ function HeldRow({ caseId, caseData, field, label }: { caseId: string; caseData:
         {open ? (
           <FactEditor caseData={{ ...caseData, _id: caseId as Id<"cases"> }} field={field} label={label} kind={kind} onDone={done} />
         ) : (
-          <button type="button" data-fact={field} onClick={() => start(field)} className="link inline-flex min-h-11 items-center font-mono text-sm">
+          <button type="button" data-fact={field} onClick={() => start(field)} className="link inline-flex min-h-11 min-w-11 items-center justify-end font-mono text-sm">
             {/* A receipt or case number is the client's: the privacy mask blurs it. */}
             {value && /(ReceiptNumber|CaseNumber)$/.test(field) ? <span data-private>{value}</span> : (value ?? "Add")}
             {/* The visible words first, so a spoken name holds what the eye reads. */}
