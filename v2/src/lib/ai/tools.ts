@@ -1273,7 +1273,6 @@ export const UpdateCaseInputSchema = z.object({
   i130ReceiptNumber: z.string().max(100).optional().describe('USCIS receipt number for the I-130'),
 
   // An H-1B or H-2 case
-  caseType: z.enum(ASSISTANT_CASE_TYPES).optional().describe('The kind of case: a green card (the default), an H-1B, an H-2A or an H-2B'),
   workVisaDetails: WorkVisaDetails.optional(),
   h1bRecapturedDays: z.number().int().min(0).max(2190).optional().describe('An H-1B case: whole days spent outside the US, added back to the six years'),
 
