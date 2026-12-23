@@ -489,6 +489,7 @@ import type * as lib_webhookQueue from "../lib/webhookQueue.js";
 import type * as lib_webhookSign from "../lib/webhookSign.js";
 import type * as lib_asyleeRelative from "../lib/asyleeRelative.js";
 import type * as lib_stepDetails from "../lib/stepDetails.js";
+import type * as lib_savedPriorityDate from "../lib/savedPriorityDate.js";
 import type * as lib_visaRefusal from "../lib/visaRefusal.js";
 import type * as lib_wilson from "../lib/wilson.js";
 import type * as lib_withheldNames from "../lib/withheldNames.js";
@@ -1050,6 +1051,7 @@ declare const fullApi: ApiFromModules<{
   "lib/webhookSign": typeof lib_webhookSign;
   "lib/asyleeRelative": typeof lib_asyleeRelative;
   "lib/stepDetails": typeof lib_stepDetails;
+  "lib/savedPriorityDate": typeof lib_savedPriorityDate;
   "lib/visaRefusal": typeof lib_visaRefusal;
   "lib/wilson": typeof lib_wilson;
   "lib/withheldNames": typeof lib_withheldNames;

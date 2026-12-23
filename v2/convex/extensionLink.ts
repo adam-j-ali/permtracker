@@ -149,6 +149,7 @@ const caseSummary = v.object({
   nextDeadline: v.union(v.object({ label: v.string(), date: v.string(), daysUntil: v.number() }), v.null()),
   receipts: v.array(v.object({ form: v.string(), receipt: v.string() })),
   bulletinLine: v.union(v.object({ category: v.string(), country: v.string() }), v.null()),
+  priorityDate: v.optional(v.string()),
 });
 
 const accountValidator = v.object({

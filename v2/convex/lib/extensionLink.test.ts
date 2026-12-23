@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { allowedExtensionIds, orderSummaries, redirectFor, summarizeCase, type CaseForExtension } from "./extensionLink";
 
@@ -56,6 +56,20 @@ describe("summarizeCase", () => {
       category: "EB2",
       country: "worldwide",
     });
+  });
+
+  it("sends the priority date the line is counted from only while its switch is on, a kept one named as kept", () => {
+    const c = { ...base, ebCategory: "EB-2", countryOfBirth: "IN", eta9089FilingDate: "2024-05-01" };
+    expect(summarizeCase(c, "2026-11-29", true)).not.toHaveProperty("priorityDate");
+    vi.stubEnv("PRIORITY_DATE_OUTSIDE_OPEN", "on");
+    expect(summarizeCase(c, "2026-11-29", true).priorityDate).toBe("May 1, 2024, the ETA 9089's filing day");
+    expect(summarizeCase({ ...c, retainedPriorityDate: "2019-03-03" }, "2026-11-29", true).priorityDate).toBe("Mar 3, 2019, kept from an earlier approved I-140");
+    // An EB-4 or EB-5 keeps no earlier date (8 CFR 204.5(e)(1)), and a later one never replaces the case's own.
+    expect(summarizeCase({ ...c, ebCategory: "EB-5", i140FilingDate: "2025-01-02", retainedPriorityDate: "2019-03-03" }, "2026-11-29", true).priorityDate).toBe("Jan 2, 2025, the I-526's filing day");
+    expect(summarizeCase({ ...c, retainedPriorityDate: "2025-03-03" }, "2026-11-29", true).priorityDate).toBe("May 1, 2024, the ETA 9089's filing day");
+    // No bulletin line, no date: an immediate relative waits in none.
+    expect(summarizeCase({ ...base, eta9089FilingDate: "2024-05-01" }, "2026-11-29", true)).not.toHaveProperty("priorityDate");
+    vi.unstubAllEnvs();
   });
 
   it("gives an open case's soonest deadline from the dashboard's own list, and a closed one none", () => {
