@@ -43,6 +43,7 @@ import { getVisaAnnualLimits } from "@/lib/db/visaLimits";
 import { latestLimits, latestUsage } from "@/lib/visaLimits";
 import { formatInt } from "@/lib/format";
 import { getBulletinBoard, BOARD_COUNTRIES, type BoardCell } from "@/lib/db/bulletin";
+import { StateNotes } from "@/components/bulletin/StateNotes";
 import { UscisChartNote } from "@/components/bulletin/UscisChartNote";
 import { getUscisCharts } from "@/lib/uscisChartsFetch";
 import { computeI485Position } from "@/lib/i485/position";
@@ -307,7 +308,8 @@ export default async function VisaBulletinPage() {
           </ScrollBox>
           </CountryColumns>
         </>
-      ) : null}
+      ) : null}{" "}
+      <StateNotes month={last.bulletinMonth} className="mt-8" />{" "}
       {/* Where the reader's own date stands, as two ways in right after the answer. */}
       <nav aria-label="Your priority date" className="mt-5 grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
         {[

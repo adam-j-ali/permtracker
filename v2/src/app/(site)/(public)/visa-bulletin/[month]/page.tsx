@@ -17,6 +17,7 @@
 
 import { CountryColumns } from "@/components/bulletin/CountryColumns";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
+import { StateNotes } from "@/components/bulletin/StateNotes";
 import { UscisChartNote } from "@/components/bulletin/UscisChartNote";
 import { getUscisCharts } from "@/lib/uscisChartsFetch";
 import type { Metadata } from "next";
@@ -385,6 +386,7 @@ export default async function BulletinMonthPage({
           {noFilingChart || !prevHasFiling ? null : <TallyBar name="Dates for filing" t={dffTally} />}
         </section>
       ) : null}{" "}
+      <StateNotes month={month} className="mt-8" />{" "}
 
       <ChartTable title="Final action dates" rows={fa} since={sinceLabel} />{" "}
       {noFilingChart ? (
