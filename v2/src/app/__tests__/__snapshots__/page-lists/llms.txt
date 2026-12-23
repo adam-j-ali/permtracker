@@ -187,6 +187,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 ### The I-140 and premium processing
 
 - [Do you get the premium fee back if USCIS takes longer than 15 business days?](https://permtracker.app/guides/i140-processing-times-and-premium#do-you-get-the-premium-fee-back-after-15-business-days)
+- [When is the last day USCIS has to act on my premium case?](https://permtracker.app/premium-processing#clock)
 - [How long does premium processing take for an I-140?](https://permtracker.app/uscis-processing-times/i-140#premium-sample)
 - [How much is premium processing, and which forms have it?](https://permtracker.app/premium-processing)
 - [Can I add premium processing to an I-140 that's already filed?](https://permtracker.app/guides/i140-processing-times-and-premium#who-files-it-and-how)
