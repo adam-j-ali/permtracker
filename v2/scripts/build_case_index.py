@@ -14,6 +14,7 @@ USCIS sample's receipts to `uscis_search` (RECEIPT_TABLE, Dec 9 2026). All three
     python3 scripts/build_case_index.py --dry-run            # read and compare; write nothing, say what would change
     python3 scripts/build_case_index.py --family lca --from I-200-20 --to I-200-23   # one part of a family
     python3 scripts/build_case_index.py --indexes            # the indexes, the words table and its triggers
+    python3 scripts/build_case_index.py --index case_search_prog_grp_state_filed   # one of those indexes alone
     python3 scripts/build_case_index.py --local DIR          # read DIR/main.db and DIR/lca.db, write DIR/search.db
     python3 scripts/build_case_index.py --changed-since-hours 2   # the catch-up: the cases that moved lately
 
@@ -140,6 +141,10 @@ def index_ddl(table: str) -> list[str]:
         # 0.008 s for RFI ISSUED (1,251 cases), 0.07 s for ANALYST REVIEW (68,307), 1.3 s for CERTIFIED (1.4 million).
         ("status_prog_grp", "status, program, status_group", "status IS NOT NULL"),
     ]
+    if table == MAIN_TABLE:
+        # One program, status and state in filing order (Dec 23 2026: the approved PERM cases of California, newest
+        # filing first, took over 0.7 s, walking every newer case). An LCA is decided in a week, so its walk is short.
+        shapes.append(("prog_grp_state_filed", "program, status_group, state, filed_on", "state IS NOT NULL"))
     # Then a sort on every column (Dec 9 2026): each walks its own index past a few thousand matches.
     return [f"CREATE INDEX IF NOT EXISTS {table}_{name} ON {table} ({cols})" + (f" WHERE {where}" if where else "")
             for name, cols, where in shapes] + sort_index_ddl(table, "dol")
@@ -884,6 +889,21 @@ def build_daily(db, table: str, log=print) -> None:
     log(f"  {time.time() - t:7.2f} s  {table}_daily made, filled and connected")
 
 
+def build_index(db, name: str, log=print) -> bool:
+    """One of the contract's indexes by its full name, with the planner's statistics for it, and nothing else. False
+    when no index has that name. For the night, as build_indexes is."""
+    ddl = {sql.split(" EXISTS ", 1)[1].split(" ON ", 1)[0]: sql
+           for sql in [*index_ddl(MAIN_TABLE), *index_ddl(LCA_TABLE), *receipt_index_ddl()]}
+    if name not in ddl:
+        return False
+    # Without its own statistics SQLite guesses a new index is narrow, and could pick it for searches it doesn't suit.
+    for sql in (ddl[name], f"ANALYZE {name}"):
+        t = time.time()
+        db.execute(sql)
+        log(f"  {time.time() - t:7.2f} s  {sql[:110]}")
+    return True
+
+
 def build_indexes(db, log=print) -> None:
     """The contract's indexes, the words table and the counts table, one statement at a time, each one's time
     printed. For the night: an index over a big table holds the write lock while it builds."""
@@ -990,6 +1010,7 @@ def main(argv: list[str] | None = None, db=None) -> int:
     ap.add_argument("--cases-file", help="a file of case numbers, one a line")
     ap.add_argument("--dry-run", action="store_true", help="read and compare, write nothing")
     ap.add_argument("--indexes", action="store_true", help="build the indexes, the words table and its triggers")
+    ap.add_argument("--index", metavar="NAME", help="build one of those indexes alone, by its full name")
     ap.add_argument("--receipt-days", action="store_true",
                     help="add the day USCIS received each case to the receipts' table, then (once filled) its index")
     ap.add_argument("--report-places", action="store_true",
@@ -1028,6 +1049,12 @@ def main(argv: list[str] | None = None, db=None) -> int:
     if args.report_places:
         add_report_places(db)
         record_run(db, f"{SCRIPT} --report-places", status="ok", rows_written=0, note="the reports' places", started_at=started)
+        return 0
+    if args.index:
+        if not build_index(db, args.index):
+            print(f"--index {args.index}: no index has that name", file=sys.stderr)
+            return 2
+        record_run(db, f"{SCRIPT} --index", status="ok", rows_written=0, note=args.index, started_at=started)
         return 0
     if args.indexes:
         build_indexes(db)
