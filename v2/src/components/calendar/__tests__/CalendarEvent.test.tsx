@@ -6,6 +6,7 @@ import type { EventProps } from "react-big-calendar";
 import { createCalendarEvent, type CalendarEvent as CalendarEventType } from "@/lib/calendar/types";
 import { RENEWAL_DEADLINE_NOTES } from "@/lib/perm";
 import type { Id } from "@convex/_generated/dataModel";
+import { eventSentence } from "@/components/cases/case-card.utils";
 import { CalendarEvent, urgentWords } from "../CalendarEvent";
 
 /**
@@ -144,6 +145,29 @@ describe("an urgent deadline on the calendar grid", () => {
     // Assert
     const link = screen.getByRole("link", { name: /ETA 9089 filing window closes: Acme Corp/ });
     expect(link).toHaveTextContent(/^\s*ETA 9089 filing window closes: Acme Corp$/);
+  });
+});
+
+describe("a recorded step on the calendar grid", () => {
+  const filed = createCalendarEvent({ ...event, id: "filed", title: "I-130 filed: Acme Corp", deadlineType: "i130Filed", isFilingWindow: false, daysUntil: -22 });
+
+  it("says how long ago it happened, never that it's late, in the summary and to a screen reader", async () => {
+    // Arrange
+    const user = userEvent.setup();
+    render(<CalendarEvent {...({ event: filed, title: filed.title } as unknown as EventProps<CalendarEventType>)} />);
+    // Act
+    await user.tab();
+    // Assert
+    expect(screen.getByRole("link", { name: "I-130 filed: Acme Corp, 22 days ago" })).toBeInTheDocument();
+    expect((await screen.findAllByText("22 days ago")).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/late/i)).not.toBeInTheDocument();
+  });
+
+  it("keeps the same words in the grid's own tooltip", () => {
+    expect(eventSentence("I-130 filed", filed)).toBe("I-130 filed, 22 days ago.");
+    expect(eventSentence("I-130 filed", { urgency: "done", daysUntil: -1 })).toBe("I-130 filed, 1 day ago.");
+    expect(eventSentence("RFE due", { urgency: "overdue", daysUntil: -2 })).toBe("RFE due, 2 days late.");
+    expect(eventSentence("Biometrics", { urgency: "urgent", daysUntil: 3 })).toBe("Biometrics, in 3 days.");
   });
 });
 

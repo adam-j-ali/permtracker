@@ -228,7 +228,7 @@ export function CalendarView({
       formats={formats}
       popup
       selectable={false}
-      tooltipAccessor={(event) => eventSentence(masked ? splitEventTitle(event).what : event.title, event.daysUntil)}
+      tooltipAccessor={(event) => eventSentence(masked ? splitEventTitle(event).what : event.title, event)}
       style={{ minHeight: 700 }}
     />
   );

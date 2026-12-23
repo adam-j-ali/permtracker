@@ -4,7 +4,7 @@
  */
 
 
-import { lowerFirst } from "@convex/lib/format";
+import { formatDays, lowerFirst } from "@convex/lib/format";
 
 /**
  * Format closure reason for display.
@@ -71,8 +71,15 @@ export function countShownDates(dates: object): number {
   return Object.entries(dates).filter(([key, value]) => key !== "created" && key !== "updated" && Boolean(value)).length;
 }
 
+type EventDay = { daysUntil: number; urgency: string };
+
+/** When a calendar event falls, in words. A recorded step that's past is done ("22 days ago"), never late. */
+export function eventWhen({ daysUntil, urgency }: EventDay): string {
+  return urgency === "done" ? `${formatDays(-daysUntil)} ago` : countdownWords(daysUntil);
+}
+
 /** A calendar event as one sentence, for its hover title. */
-export function eventSentence(what: string, daysUntil: number): string {
-  const words = countdownWords(daysUntil);
+export function eventSentence(what: string, day: EventDay): string {
+  const words = eventWhen(day);
   return `${what}, ${lowerFirst(words)}.`;
 }
