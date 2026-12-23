@@ -5,6 +5,7 @@
  * Integrates with lib/perm validators for PERM-specific rules.
  */
 import { z } from 'zod';
+import { format, parseISO } from 'date-fns';
 import type { Id } from '@convex/_generated/dataModel';
 import { isSocCode } from '@convex/lib/socCode';
 import { INPUT_LIMITS } from '@convex/lib/validation';
@@ -541,7 +542,7 @@ function validateProfessionalRecruitment(data: CrossValidationData, ctx: Validat
       if (maxDateInfo && methodDate > maxDateInfo.date) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `Method date must be on or before ${maxDateInfo.dateStr} (${maxDateInfo.reason})`,
+          message: `Method date must be on or before ${format(parseISO(maxDateInfo.dateStr), 'MMM d, yyyy')} (${maxDateInfo.reason})`,
           path: ['additionalRecruitmentMethods', index, 'date'],
         });
       }
@@ -570,7 +571,7 @@ function validateProfessionalRecruitment(data: CrossValidationData, ctx: Validat
       if (maxDateInfo && endDate > maxDateInfo.date) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `End date must be on or before ${maxDateInfo.dateStr} (${maxDateInfo.reason})`,
+          message: `End date must be on or before ${format(parseISO(maxDateInfo.dateStr), 'MMM d, yyyy')} (${maxDateInfo.reason})`,
           path: ['additionalRecruitmentMethods', index, 'endDate'],
         });
       }
@@ -591,7 +592,7 @@ function validateProfessionalRecruitment(data: CrossValidationData, ctx: Validat
         if (maxDateInfo && entryDate > maxDateInfo.date) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: `Entry date must be on or before ${maxDateInfo.dateStr} (${maxDateInfo.reason})`,
+            message: `Entry date must be on or before ${format(parseISO(maxDateInfo.dateStr), 'MMM d, yyyy')} (${maxDateInfo.reason})`,
             path: ['additionalRecruitmentMethods', index, 'subEntries', subIndex, 'date'],
           });
         }
