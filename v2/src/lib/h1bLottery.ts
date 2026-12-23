@@ -83,3 +83,21 @@ export const lotteryByLevel = () => ({
 /** The same in one line, for a chat message. */
 export const lotteryLine = (): string =>
   `In the H-1B lottery, DHS estimated these chances of selection when it set the weighting: ${WEIGHTED_ESTIMATE.levels.map((l) => `level ${l.level} ${Math.round(l.percent)}%`).join(", ")}.`;
+
+/**
+ * What happens after a registration, in order, for the newest season USCIS has dated. The days and the cap's close are
+ * the registration page's, the start day is the cap season page's (revised Nov 9 2026), and the filing period is the
+ * rule's, 8 CFR 214.2(h)(8)(iii)(D). USCIS dates each season on its own, so another year's days aren't worked out here.
+ */
+export const H1B_SEASON = {
+  fy: 2027,
+  read: "2026-12-23",
+  capSeasonPage: "https://www.uscis.gov/working-in-the-united-states/temporary-workers/h-1b-specialty-occupations/h-1b-cap-season",
+  rule: "https://www.law.cornell.edu/cfr/text/8/214.2",
+  steps: [
+    { when: "March 4 to 19, 2026", what: "Employers registered", detail: "The period closed at 5:00 PM Eastern on March 19." },
+    { when: "By March 31, 2026", what: "USCIS planned to tell those selected", detail: "The notice goes to the employer's and its attorney's USCIS online accounts, so ask one of them for it." },
+    { when: "April 1, 2026", what: "Petitions could be filed", detail: "Only for someone selected, and within the filing period printed on the selection notice, which is at least 90 days." },
+    { when: "October 1, 2026", what: "The first day a cap job could start", detail: "A cap petition can't ask for an earlier start." },
+  ],
+} as const;

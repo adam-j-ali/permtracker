@@ -20,7 +20,7 @@ export function validateStemReports(c: Partial<Record<StemReportField | 'optStar
     if (!value) continue;
     const issue = (message: string) => errors.push(error('V-STEM-02', field, `${STEM_REPORT_LABELS[field]}: ${message}`));
     if (!isCalendarDay(value)) issue(`${value} isn't a real day. Use a date like 2026-03-15.`);
-    else if (value > today) issue(`that day hasn't come yet (${value}). Add it once it's done.`);
+    else if (value > today) issue(`that day hasn't come yet (${inWords(value)}). Add it once it's done.`);
     else if (field !== 'optTrainingPlanDate' && c.optStartDate && value < c.optStartDate) issue(`it can't come before your STEM extension starts (${inWords(c.optStartDate)}).`);
   }
   return createValidationResult(errors, []);

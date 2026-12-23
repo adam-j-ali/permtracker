@@ -2,9 +2,10 @@
 /**
  * How a fact is typed: a case or receipt number, a date, one of the fixed lists (category, country, path, a field's
  * own `choice` list in src/lib/myCase/choices.ts, a consulate, a USCIS field office, the kind of case), a yes or no,
- * free text (an employer, a job title, NVC's case number), or a count of days (an OPT road's days counted earlier).
+ * free text (an employer, a job title, NVC's case number), a count of days (an OPT road's days counted earlier),
+ * or an amount in dollars a year (the wage DOL set and the wage the employer offers).
  */
-export type MyCaseFieldKind = "number" | "date" | "category" | "country" | "path" | "choice" | "yesno" | "post" | "text" | "office" | "basis" | "days";
+export type MyCaseFieldKind = "number" | "date" | "category" | "country" | "path" | "choice" | "yesno" | "post" | "text" | "office" | "basis" | "days" | "money";
 
 export interface MyCaseField {
   field: string;

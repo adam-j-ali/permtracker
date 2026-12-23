@@ -3,6 +3,8 @@
  * (PT-13; the scoring rule is convex/lib/estimateScore.ts). One record per case, step and week: the window shown
  * first that week, frozen. Scored once the step's decision is on the case; only totals are ever published.
  *
+ * The USCIS steps' totals are counted after each day's scoring (tallyShown) and read by the public scorecard (uscisTotals).
+ *
  * Off until its Privacy Policy line is live: ESTIMATE_SCORING=on (`npx convex env set ESTIMATE_SCORING on --prod`),
  * the policy text first, then this switch. Off, nothing is kept.
  */
@@ -12,6 +14,7 @@ import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { getCurrentUserIdOrNull } from "./lib/auth";
 import { scoreEstimate, SCORED_STEPS } from "./lib/estimateScore";
+import { addTo, emptyTotals, estimateTotalsValidator, gradeShown, publicTotals } from "./lib/estimateTotals";
 import { easternDay } from "./lib/time";
 
 export function scoringOpen(): boolean {
@@ -82,6 +85,71 @@ export const scoreDue = internalMutation({
       if (s) await ctx.db.patch(r._id, s);
     }
     if (!page.isDone) await ctx.scheduler.runAfter(0, internal.estimateRecords.scoreDue, { cursor: page.continueCursor });
+    else if (scoringOpen()) await ctx.scheduler.runAfter(0, internal.estimateRecords.tallyShown, {});
     return null;
+  },
+});
+
+const TALLY_BATCH = 100;
+
+/**
+ * Count the day's totals for the USCIS steps, a page at a time in case and step order, so the first record of each pair
+ * is the first range that case was shown. The last page replaces the one stored row.
+ */
+export const tallyShown = internalMutation({
+  args: { cursor: v.optional(v.string()), last: v.optional(v.string()), totals: v.optional(estimateTotalsValidator) },
+  returns: v.null(),
+  handler: async (ctx, a) => {
+    const today = easternDay();
+    const page = await ctx.db
+      .query("estimateRecords")
+      .withIndex("by_case_step_week")
+      .paginate({ cursor: a.cursor ?? null, numItems: TALLY_BATCH });
+    let last = a.last;
+    let totals = a.totals ?? emptyTotals();
+    for (const r of page.page) {
+      const key = `${r.caseId}|${r.step}`;
+      if (key === last) continue;
+      last = key;
+      const c = await ctx.db.get(r.caseId);
+      const graded = c ? gradeShown(r, c as unknown as Record<string, unknown>, today) : null;
+      if (graded) totals = addTo(totals, graded);
+    }
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(0, internal.estimateRecords.tallyShown, { cursor: page.continueCursor, last, totals });
+      return null;
+    }
+    const held = await ctx.db.query("estimateTotals").first();
+    if (held) await ctx.db.replace(held._id, { on: today, totals });
+    else await ctx.db.insert("estimateTotals", { on: today, totals });
+    return null;
+  },
+});
+
+const COUNT = v.union(v.number(), v.null());
+
+/** The USCIS steps' totals as the public scorecard prints them; null while scoring is off or before the first count. */
+export const uscisTotals = query({
+  args: {},
+  returns: v.union(
+    v.null(),
+    v.object({
+      on: v.string(),
+      rows: v.array(
+        v.object({
+          group: v.union(v.literal("i140"), v.literal("i140-posted"), v.literal("i485"), v.literal("i485-posted")),
+          recorded: COUNT,
+          graded: COUNT,
+          exceptions: COUNT,
+          grade: v.union(v.null(), v.object({ inside: v.number(), early: v.number(), late: v.number(), undecided: v.number() })),
+          readableOn: v.union(v.string(), v.null()),
+        }),
+      ),
+    }),
+  ),
+  handler: async (ctx) => {
+    if (!scoringOpen()) return null;
+    const held = await ctx.db.query("estimateTotals").first();
+    return held ? { on: held.on, rows: publicTotals(held.totals) } : null;
   },
 });

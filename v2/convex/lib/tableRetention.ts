@@ -123,6 +123,7 @@ export const TABLE_RETENTION: Record<string, { kind: RetentionKind; rule: string
   authOutcomes: { kind: "pruned", rule: "one row per Eastern day, cleared with the daily report's history" },
   serverWatch: { kind: "bounded", rule: "one row, the off-server alarm's state" },
   estimateRecords: { kind: "account", rule: "one shown estimate per case, step and week, scored when the step is decided; deleted with its case and with the account" },
+  estimateTotals: { kind: "bounded", rule: "one row, the daily totals of the graded estimates, replaced each day" },
   emailedEstimates: { kind: "account", rule: "one row per case, the range the Monday email last gave; deleted with its case and with the account" },
   newsworthyPushes: { kind: "pruned", rule: "one row per newsworthy item pushed to the owner's phone, deleted after 7 days (PUSHED_KEEP_DAYS)" },
   emailDays: { kind: "pruned", rule: "one row per day, deleted after 400 days (RETENTION_DAYS)" },
