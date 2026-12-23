@@ -1301,7 +1301,7 @@ html:has(.chapter-ground) {
 /* Recruitment method row — mockup matching */
 .recruit-info { flex: 1; min-width: 0; }
 .recruit-title { font-family: var(--font-heading); font-weight: 700; font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.recruit-detail{ font-family: var(--font-mono); font-feature-settings: "zero"; font-size: 0.875rem; color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recruit-detail{ font-family: var(--font-mono); font-feature-settings: "zero"; font-size: 0.875rem; color: var(--muted-foreground); overflow-wrap: anywhere; }
 .recruit-date{ font-family: var(--font-mono); font-feature-settings: "zero"; font-size: 0.875rem; font-weight: 700; white-space: nowrap; flex-shrink: 0; color: var(--muted-foreground); }
 /* On a phone a method's dates go under its name (past the 28px mark and its 12px gap): beside it, "Jul 10 to Aug 10"
    cut "Employer's Website" to "Employ...". */
@@ -1312,7 +1312,7 @@ html:has(.chapter-ground) {
 .recruit-sub-entries { margin-top: 4px; display: flex; flex-direction: column; gap: 2px; }
 .recruit-sub-entry{ display: flex; align-items: baseline; gap: 6px; font-family: var(--font-mono); font-feature-settings: "zero"; font-size: 0.875rem; color: var(--muted-foreground); }
 .recruit-sub-date { font-weight: 600; white-space: nowrap; }
-.recruit-sub-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
+.recruit-sub-desc { min-width: 0; overflow-wrap: anywhere; }
 
 @layer base {
   * {

@@ -237,7 +237,9 @@ export function TimelineRow({
           type="button"
           onClick={handleCaseNameClick}
           className={cn(
-            "truncate font-semibold text-sm text-foreground leading-tight text-left",
+            // A row with no job title under it has room for the name on two lines.
+            caseData.positionTitle ? "truncate" : "line-clamp-2",
+            "font-semibold text-sm text-foreground leading-tight text-left",
             "hover:text-primary-text hover:underline transition-colors",
             "cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/50"
           )}

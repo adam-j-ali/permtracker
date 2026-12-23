@@ -209,7 +209,7 @@ export function CalendarMobileList({
               const { what, employer } = splitEventTitle(event);
               // Under a title that ends with the employer: the job and the person. The employer again only when the
               // title doesn't name it ("Job order end: Atlas" over "Atlas" said it twice).
-              const sub = caseData ? (employer ? caseSubtitle(caseData) : caseOneLine(caseData)) : name;
+              const sub = caseData ? (employer ? caseSubtitle(caseData) : (caseData.ownName ?? caseOneLine(caseData))) : name;
               const stageColor = CALENDAR_STAGE_COLORS[event.stage] ?? "#6B7280";
               return (
                 <li key={event.id} className="relative border-b border-border">

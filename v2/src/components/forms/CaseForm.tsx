@@ -697,7 +697,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   // A section with an error in it never reads as done: no green check, and no summary of what needs fixing.
   const inError = new Set(Object.keys(mergedErrors).map((f) => getFieldSection(f)));
   const shownState = (name: SectionName) =>
-    inError.has(name) ? { ...sectionStates[name], isComplete: false, summary: undefined, statusInfo: "Something here needs fixing" } : sectionStates[name];
+    inError.has(name) ? { ...sectionStates[name], isComplete: false, summary: undefined, statusInfo: "Something here needs fixing", needsFixing: true } : sectionStates[name];
   const focusNext = useFocusNext();
 
   const scrollToField = useCallback(

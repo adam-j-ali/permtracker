@@ -11,7 +11,7 @@ import { RecruitmentReportCard } from "./recruitment/RecruitmentReportCard";
 import { SameMonthLine } from "./recruitment/SameMonthLine";
 import { ShareWithClient } from "./recruitment/ShareWithClient";
 import { format, parseISO, differenceInDays } from "date-fns";
-import { ChartBarIcon, CheckIcon, ClockIcon, FileTextIcon, FlagIcon, NewspaperIcon, UsersIcon } from "@phosphor-icons/react";
+import { ChartBarIcon, CheckIcon, ClockIcon, FileTextIcon, FlagIcon, NewspaperIcon, PencilSimpleIcon, UsersIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { getMethodLabel } from "@/lib/recruitment";
 import { isBusinessDay, getFederalHolidays, getFirstRecruitmentDate, getLastRecruitmentDate, isBasicRecruitmentComplete, isProfessionalRecruitmentComplete, calculateFilingWindowFromCase, calculateRecruitmentWindowFromCase, pwdBearingFromCase, secondAdInJournal } from "@/lib/perm";
@@ -22,6 +22,7 @@ import type { CaseDetailData } from "./case-detail-types";
 import { fmtISODate, fmtISOShort, computeWindowStatus } from "./case-detail-utils";
 import { WindowCard } from "./WindowCard";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { ShowAll } from "@/components/ui/show-all";
 
 // NOF mini-calendar using central business day logic from @/lib/perm
 function NOFMiniCalendar({ start, end }: { start: string; end: string }) {
@@ -335,18 +336,22 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
           </Link>
 
           {/* Additional Methods */}
-          <Link href={buildEditSectionUrl(caseData._id, "recruitment")} className="detail-card-link" title="Edit in case form">
             <div className="detail-card">
               <div className="detail-card-head ch-rec">
                 <h2 className="flex items-center gap-1.5">
                   <UsersIcon className="h-3.5 w-3.5" />
                   Additional methods
                 </h2>{" "}
-                <span className="head-badge">{methods.length} / {caseData.isProfessionalOccupation ? Math.max(3, methods.length) : methods.length}</span>
+                <span className="head-badge">{methods.length} / {caseData.isProfessionalOccupation ? Math.max(3, methods.length) : methods.length}</span>{" "}
+                {/* A link of its own: the card holds a button, which can't sit inside a link. */}
+                <Link href={buildEditSectionUrl(caseData._id, "recruitment")} className="icon-btn" title="Edit in case form" aria-label="Edit the additional methods">
+                  <PencilSimpleIcon aria-hidden="true" />
+                </Link>
               </div>
               <div className="detail-card-body" >
                 {methods.length > 0 ? (
-                  methods.map((method, i) => {
+                  <ShowAll maxHeight="20rem">
+                  {methods.map((method, i) => {
                   const hasDate = !!(method.date || method.startDate || (method.subEntries && method.subEntries.length > 0));
                   const dateDisplay = method.startDate && method.endDate
                     ? `${fmtISOShort(method.startDate)} to ${fmtISOShort(method.endDate)}`
@@ -383,7 +388,8 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                       )}
                     </div>
                   );
-                })
+                })}
+                  </ShowAll>
               ) : (
                 <div className="detail-empty-state">
                   <div className="detail-empty-state-title">No methods</div>
@@ -394,7 +400,6 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
               )}
             </div>
           </div>
-          </Link>
         </div>
       </div>
 
@@ -445,9 +450,9 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
           {(caseData.recruitmentNotes || caseData.recruitmentSummaryCustom) && (
             <div style={{ padding: "16px 20px" }}>
               <div style={{ fontSize: "0.875rem", color: "var(--muted-foreground)", marginBottom: 6 }}>Result</div>
-              <div className="line-clamp-4" style={{ fontSize: "0.875rem", lineHeight: 1.55 }} title={caseData.recruitmentSummaryCustom || caseData.recruitmentNotes || undefined}>
+              <ShowAll maxHeight="6.2em" className="text-sm leading-[1.55] whitespace-pre-line">
                 {caseData.recruitmentSummaryCustom || caseData.recruitmentNotes}
-              </div>
+              </ShowAll>
             </div>
           )}
         </div>

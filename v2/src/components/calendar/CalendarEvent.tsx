@@ -155,7 +155,7 @@ export function CalendarEvent({ event }: CalendarEventProps) {
             onClick={(e) => e.stopPropagation()}
           />
         </TooltipTrigger>
-        <TooltipContent side="top" sideOffset={8} collisionPadding={10} className="overflow-hidden p-0 shadow-hard">
+        <TooltipContent side="top" sideOffset={8} collisionPadding={10} className="overflow-hidden bg-card p-0 text-foreground shadow-hard">
           <CaseSummary event={event} />
         </TooltipContent>
       </Tooltip>

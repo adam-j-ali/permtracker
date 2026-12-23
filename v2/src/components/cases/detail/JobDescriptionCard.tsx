@@ -17,6 +17,7 @@ import { fmtCurrency } from "./case-detail-utils";
 import { PublicNumber } from "./PublicNumber";
 import { socWagePageHref } from "@/lib/cases/publicLinks";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { ShowAll } from "@/components/ui/show-all";
 
 /** Saving and clearing the case's job description. Each throws when the write fails, so the editor stays open. */
 export interface JobDescEditProps {
@@ -187,6 +188,8 @@ export function JobDescriptionCard({ caseData, jobDescProps }: { caseData: CaseD
       ) : blocks.length ? (
         <div className="detail-card-body space-y-3 border-t-2 border-border">
           <p className="text-sm font-semibold">Job description</p>
+          <ShowAll maxHeight="15rem">
+          <div className="space-y-3">
           {blocks.map((b, i) =>
             b.kind === "paragraph" ? (
               <p key={i} className="max-w-prose text-base leading-relaxed">
@@ -202,6 +205,8 @@ export function JobDescriptionCard({ caseData, jobDescProps }: { caseData: CaseD
               </ul>
             ),
           )}
+          </div>
+          </ShowAll>
         </div>
       ) : (
         <div className="detail-card-body border-t-2 border-border">
