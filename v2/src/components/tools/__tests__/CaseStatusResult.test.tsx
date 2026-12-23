@@ -515,7 +515,7 @@ describe("CaseStatusResult, pending case", () => {
     // hold less than `ahead`. A reader adding up the columns must find that
     // difference explained rather than contradicted.
     expect(container.textContent).toMatch(
-      /Another 723 were filed earlier still and remain open/,
+      /Another 723 are in older months, which DOL has mostly finished, and are still in its line/,
     );
   });
 });
@@ -1115,7 +1115,7 @@ describe("CaseNotFound", () => {
     expect(text).not.toContain("Yours");
     expect(text).not.toMatch(/before yours/);
     expect(text).toContain("This month");
-    expect(text).toMatch(/the total filed before that month/);
+    expect(text).toMatch(/filed in months before this one/);
   });
 
   it("still says 'yours' when the case really was found", () => {
@@ -1123,7 +1123,7 @@ describe("CaseNotFound", () => {
     // never attributes anything to anybody.
     const { container } = renderPending();
     expect(container.textContent).toContain("Yours");
-    expect(container.textContent).toMatch(/the total filed before yours/);
+    expect(container.textContent).toMatch(/filed in months before yours/);
   });
 
   it("decodes the number so the month it is showing is accounted for", () => {
