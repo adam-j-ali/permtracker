@@ -42,7 +42,7 @@ export function filedLastMonth(
   byMonth: readonly { month: string; total: number }[] | null | undefined,
   today: string,
   against: "previous" | "last-year" = "previous",
-): { label: string; value: string; kind: "measured"; spark: number[]; trend?: FigureTrend } | undefined {
+): { label: string; value: string; kind: "measured"; spark: number[]; sparkTips: string[]; trend?: FigureTrend } | undefined {
   if (!byMonth) return undefined;
   const thisMonth = today.slice(0, 7);
   const all = byMonth
@@ -64,5 +64,5 @@ export function filedLastMonth(
         : { text: `${Math.abs(pct)}% ${pct > 0 ? "more" : "fewer"} than ${prior}`, dir: pct > 0 ? "up" : "down", tone: "info" };
   }
   // Our own count of filings in DOL's case-status service, month by month.
-  return { label: `Filed in ${name}`, value: formatInt(last.total), kind: "measured", spark: done.map((m) => m.total), ...(trend ? { trend } : {}) };
+  return { label: `Filed in ${name}`, value: formatInt(last.total), kind: "measured", spark: done.map((m) => m.total), sparkTips: done.map((m) => `${formatMonth(m.month) ?? m.month}\n${formatInt(m.total)} filed`), ...(trend ? { trend } : {}) };
 }

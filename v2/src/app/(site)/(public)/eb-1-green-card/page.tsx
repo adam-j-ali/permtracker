@@ -32,6 +32,7 @@ import { softFail } from "@/lib/softRead";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { approvedShareOfDecisions } from "@convex/lib/approval";
 import { shiftMonth } from "@convex/lib/months";
+import { monthsPhrase } from "@/lib/uscisQuarterlyShape";
 
 /**
  * "How long does an EB-1 take, and who qualifies?" The first screen is USCIS's posted I-140 time for each of the three
@@ -149,7 +150,7 @@ export default async function Eb1Page() {
                 label={`${k.short} I-140 posted time`}
                 icon={<HourglassMediumIcon weight="bold" className="text-primary-text" />}
                 value={line.last.text}
-                visual={line.points.length > 1 ? <Sparkline points={line.points.map((p) => p[1])} tone={trend?.tone ?? "neutral"} className="h-10" /> : undefined}
+                visual={line.points.length > 1 ? <Sparkline points={line.points.map((p) => p[1])} label={`${k.short} posted time at each posting`} tips={line.points.map((p) => `Posted ${day(p[0])}\n${monthsPhrase(p[1])}`)} tone={trend?.tone ?? "neutral"} className="h-10" /> : undefined}
                 trend={trend ?? undefined}
                 note={`${k.name}. USCIS's ${day(line.last.published)} posting.${days ? ` With premium processing, ${days} business days.` : ""}`}
               />{" "}

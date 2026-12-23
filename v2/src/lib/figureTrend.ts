@@ -10,6 +10,8 @@ export interface TrendSeries {
   /** Which way is good for a person waiting: fewer days or cases is "down". */
   goodWhen: "down" | "up";
   per: "quarter" | "month" | "year";
+  /** What each point says when it's read, one per point: "July 2026\n7.1 months". */
+  tips?: string[];
 }
 
 export interface TrendReading {

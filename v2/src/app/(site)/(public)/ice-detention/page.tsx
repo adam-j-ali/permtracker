@@ -92,7 +92,7 @@ export default async function IceDetentionPage() {
   const change = before ? (last.adp - before.adp) / before.adp : null;
   const held = doc.now?.total?.total ?? null;
   const cbpShare = last.adpCbp !== undefined ? last.adpCbp / last.adp : null;
-  const trail = doc.months.filter((m) => !m.partial).slice(-24).map((m) => m.adp);
+  const trail = doc.months.filter((m) => !m.partial).slice(-24);
   const shown = doc.months.slice(-CHART_MONTHS);
   const parts = [
     { key: "convicted", label: "Convicted of a crime", value: last.adpConvicted ?? 0 },
@@ -141,7 +141,7 @@ export default async function IceDetentionPage() {
           icon={<UsersThreeIcon weight="bold" />}
           value={formatInt(last.adp)}
           note={`in ${monthName(last.month)}`}
-          visual={trail.length > 1 ? <Sparkline points={trail} tone="neutral" className="mt-2 h-10" /> : undefined}
+          visual={trail.length > 1 ? <Sparkline points={trail.map((m) => m.adp)} label="People held each month" tips={trail.map((m) => `${monthYear(m.month) ?? m.month}\n${formatInt(m.adp)} held on an average day`)} tone="neutral" className="mt-2 h-10" /> : undefined}
           trend={
             change !== null && before
               ? {

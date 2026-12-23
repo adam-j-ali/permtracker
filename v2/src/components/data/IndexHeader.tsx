@@ -33,6 +33,8 @@ export interface IndexFigure {
   trend?: FigureTrend;
   /** The figure over time, oldest first: drawn as a spark line. */
   spark?: readonly number[];
+  /** What each point of the line says when it's read, one per point. */
+  sparkTips?: readonly string[];
   /** The figure as a share of something: drawn as a split bar, with the sentence that says it. */
   split?: { parts: readonly SplitPart[]; label: string };
 }
@@ -61,7 +63,7 @@ export function IndexFigures({ figures, className }: { figures: IndexFigure[]; c
           }
           visual={
             f.spark && f.spark.length > 1 ? (
-              <Spark values={f.spark} />
+              <Spark values={f.spark} label={`${f.label}, over time`} tips={f.sparkTips} />
             ) : f.split ? (
               <SplitBar parts={f.split.parts} label={f.split.label} />
             ) : undefined

@@ -34,7 +34,7 @@ export interface LcaNowStripProps {
   /** How long the LCAs DOL certified on its newest day waited: DOL working days, and that day. */
   wait: { workdays: number; on: string } | null;
   /** The last whole month's filings against the eleven before (src/lib/figureVisuals.ts, filedLastMonth). */
-  filed: { label: string; value: string; spark: readonly number[]; trend?: FigureTrend } | null;
+  filed: { label: string; value: string; spark: readonly number[]; sparkTips: readonly string[]; trend?: FigureTrend } | null;
   /** DOL's published files: the LCAs they hold and the day they run through. */
   file: { rows: number; through: string | null } | null;
   /**
@@ -137,7 +137,7 @@ export function LcaNowStrip({ working, reading, waiting, wait, filed, file, week
           icon={<CalendarPlusIcon weight="bold" className={ICON} />}
           value={filed.value}
           trend={filed.trend}
-          visual={filed.spark.length > 1 ? <Spark values={filed.spark} /> : undefined}
+          visual={filed.spark.length > 1 ? <Spark values={filed.spark} label="Filed each month" tips={filed.sparkTips} /> : undefined}
           note="LCAs in DOL's case-status service, by the month filed"
         />
       ) : null}{" "}

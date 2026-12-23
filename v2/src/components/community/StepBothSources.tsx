@@ -52,7 +52,7 @@ export function AgencyFigure({ g, h, here, linkText }: { g?: StepGroup; h: Offic
       value={h.value}
       kind={h.kind}
       trend={moved ? { text: moved.text, dir: moved.dir, tone: moved.tone } : undefined}
-      visual={moved && h.trend ? <Sparkline points={h.trend.points} tone={moved.tone} className="mt-2" /> : undefined}
+      visual={moved && h.trend ? <Sparkline points={h.trend.points} label={h.label} tips={h.trend.tips} tone={moved.tone} className="mt-2" /> : undefined}
       note={
         <>
           {keepWhole(h.when)}{" "}

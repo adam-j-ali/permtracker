@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 import { Spark, SplitBar } from "../FigureVisual";
+import { Sparkline } from "../Sparkline";
 
 describe("the small picture inside a summary figure", () => {
   it("a spark line is hidden from a screen reader, since the figure's chip says it in words", () => {
@@ -22,6 +23,20 @@ describe("the small picture inside a summary figure", () => {
   it("a flat series draws a level line, never a division by zero", () => {
     const { container } = render(<Spark values={[5, 5, 5]} />);
     expect(container.querySelector("path")?.getAttribute("d")).not.toMatch(/NaN|Infinity/);
+  });
+
+  it("a line given its days reads out each point by keyboard, and one with a point unnamed stays decoration", async () => {
+    const tips = ["May 2026\n3 filed", "June 2026\n5 filed", "July 2026\n4 filed"];
+    for (const chart of [<Spark key="a" values={[3, 5, 4]} label="Filed each month" tips={tips} />, <Sparkline key="b" points={[3, 5, 4]} tone="good" label="Filed each month" tips={tips} />]) {
+      const { container, unmount } = render(chart);
+      expect(container.querySelectorAll("[data-tip]")).toHaveLength(3);
+      const stop = container.querySelector<HTMLElement>("[tabindex='0']")!;
+      fireEvent.keyDown(stop, { key: "End" });
+      expect(screen.getByRole("status")).toHaveTextContent("July 2026, 4 filed");
+      unmount();
+    }
+    const { container } = render(<Sparkline points={[3, 5, 4]} tone="good" label="Filed each month" tips={tips.slice(1)} />);
+    expect(container.querySelector("svg")!.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("a split bar is one picture named by its sentence, with a part for each share", () => {

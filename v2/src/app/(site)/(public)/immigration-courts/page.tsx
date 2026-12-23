@@ -73,7 +73,7 @@ export default async function ImmigrationCourtsPage() {
   const outcomes = outcomeRows(n.outcomes);
   const years = fiscalYears(n);
   // The decided figure's history: the fiscal years up to the one shown (a year still running would draw a false fall).
-  const decidedLine = years.filter((y) => Number(y) <= doc.fy).slice(-6).map((y) => n.completed_by_fy[y] ?? 0);
+  const decidedLine = years.filter((y) => Number(y) <= doc.fy).slice(-6).map((y) => ({ fy: y, n: n.completed_by_fy[y] ?? 0 }));
   const most = Math.max(...years.map((y) => Math.max(n.received_by_fy[y] ?? 0, n.completed_by_fy[y] ?? 0)));
   // A decided year opens in the search; the search counts decisions, so received years open nothing.
   const yearRows = (series: Record<string, number>, tone: BarRow["tone"], href?: (y: string) => string | undefined): BarRow[] =>
@@ -132,7 +132,7 @@ export default async function ImmigrationCourtsPage() {
           value={formatInt(decided)}
           visual={
             decidedLine.length > 1 ? (
-              <Sparkline points={decidedLine} tone={decided >= decidedBefore ? "good" : "bad"} className="mt-2 h-10" />
+              <Sparkline points={decidedLine.map((d) => d.n)} label="Decided each fiscal year" tips={decidedLine.map((d) => `FY${d.fy}\n${formatInt(d.n)} decided`)} tone={decided >= decidedBefore ? "good" : "bad"} className="mt-2 h-10" />
             ) : undefined
           }
           trend={
