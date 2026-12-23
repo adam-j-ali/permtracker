@@ -1478,12 +1478,45 @@ def test_center_figures():
           f"each center adds its own paper blocks, the range summed with them: {lin}")
 
 
+def test_a_timed_out_request_goes_again_in_smaller_parts():
+    import ingest_uscis_sample as m
+    import lib_db
+    was, sleep = lib_db.run_stmts, m.time.sleep
+    calls: list[int] = []
+
+    def slow_past(limit, message="libsql error: {\"code\": \"TRANSACTION_TIMEOUT\"}"):
+        def run(db, stmts, per_request=200, one_commit=False):
+            calls.append(per_request)
+            check(one_commit and len(stmts) == 500, "every statement goes again, each request one transaction")
+            if per_request > limit:
+                raise RuntimeError(message)
+            return [1] * len(stmts)
+        return run
+
+    try:
+        m.time.sleep = lambda s_: None
+        chunk = [{"n": i} for i in range(500)]
+        lib_db.run_stmts = slow_past(100)
+        m.write_chunk(None, chunk)
+        check(calls == [500, 100], f"500 at once, then 100 at a time: {calls}")
+        for limit, message, want in ((0, "TRANSACTION_TIMEOUT", [500, 100, 20]), (0, "UNIQUE constraint failed", [500])):
+            calls.clear()
+            lib_db.run_stmts = slow_past(limit, message)
+            try:
+                m.write_chunk(None, chunk)
+                check(False, "a load that can't write must stop")
+            except RuntimeError as exc:
+                check(message in str(exc) and calls == want, f"{message}: tried {calls}, then stopped")
+    finally:
+        lib_db.run_stmts, m.time.sleep = was, sleep
+
+
 def main() -> int:
     for fn in (test_center_figures, test_the_month_so_far, test_decision_days_across_months, test_decisions_by_weekday, test_this_week_against_last, test_an_asked_blocks_load, test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_a_stopped_cases_load_resumes_where_it_stopped, test_block_rows, test_day_moves,
                test_a_history_file_already_loaded_is_skipped_at_once, test_the_history_budget_comes_from_the_command,
                test_a_resumed_history_load_reuses_its_step_times, test_a_stopped_load_still_writes_every_move_and_the_days_moves,
                test_a_decision_takes_the_day_uscis_dates_it, test_a_case_is_approved_once, test_frozen_estimates_kept_only_when_sent,
-               test_the_last_load_is_kept_compressed):
+               test_the_last_load_is_kept_compressed, test_a_timed_out_request_goes_again_in_smaller_parts):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0
