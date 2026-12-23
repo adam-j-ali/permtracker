@@ -9,10 +9,14 @@ import { analytics } from "@/lib/analytics";
 import type { CaseCard } from "@/lib/myCase/caseCards";
 import { casesWords, layoutCasesPicture } from "@/lib/myCase/casesPicture";
 
+/** The forms that say a person sought asylum, TPS or DACA: never on a picture beside other cases unasked. */
+const CLOSE_HELD: ReadonlySet<string> = new Set(["I-589", "I-821", "I-821D"]);
+
 /**
- * A person's cases as a picture to share or save, and as words to paste. Two choices, both the careful way until they
- * say otherwise about their family: exact days on it, and their family's cases. Loaded when asked for
- * (ShareMyCasesButton), so no page carries the drawing code.
+ * A person's cases as a picture to share or save, and as words to paste. The choices are the careful way until they say
+ * otherwise: exact days on it, their family's cases, and an asylum, TPS or DACA case beside their other ones, which
+ * stays off the picture until they put it there. Loaded when asked for (ShareMyCasesButton), so no page carries the
+ * drawing code.
  */
 export function ShareMyCases({ cards, today }: { cards: readonly CaseCard[]; today: string }) {
   const id = useId();
@@ -20,7 +24,11 @@ export function ShareMyCases({ cards, today }: { cards: readonly CaseCard[]; tod
   const hasFamily = own.length > 0 && own.length < cards.length;
   const [dates, setDates] = useState(true);
   const [family, setFamily] = useState(false);
-  const shown = hasFamily && !family ? own : cards;
+  const [closeHeld, setCloseHeld] = useState(false);
+  const inView = hasFamily && !family ? own : cards;
+  const held = inView.filter((c) => CLOSE_HELD.has(c.form)).length;
+  const hasHeld = held > 0 && held < inView.length;
+  const shown = useMemo(() => (hasHeld && !closeHeld ? inView.filter((c) => !CLOSE_HELD.has(c.form)) : inView), [inView, hasHeld, closeHeld]);
   const layout = useMemo(() => layoutCasesPicture(shown, today, { dates }), [shown, today, dates]);
   const words = casesWords(shown, today, { dates });
   return (
@@ -32,6 +40,11 @@ export function ShareMyCases({ cards, today }: { cards: readonly CaseCard[]; tod
         {hasFamily ? (
           <label htmlFor={`${id}-family`} className="inline-flex min-h-11 cursor-pointer items-center gap-3 text-base font-semibold">
             <Switch id={`${id}-family`} checked={family} onCheckedChange={setFamily} /> My family&apos;s cases
+          </label>
+        ) : null}{" "}
+        {hasHeld ? (
+          <label htmlFor={`${id}-held`} className="inline-flex min-h-11 cursor-pointer items-center gap-3 text-base font-semibold">
+            <Switch id={`${id}-held`} checked={closeHeld} onCheckedChange={setCloseHeld} /> Asylum, TPS and DACA cases
           </label>
         ) : null}
       </div>{" "}
