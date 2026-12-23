@@ -28,6 +28,8 @@ import { LEFT_SHOWN, searchToParams, type SearchQuery } from "./query";
 import { questionFor, readsAsQuestion } from "./questions";
 import { staticIndex, type SiteIndexEntry } from "./siteIndex";
 import { understand } from "./understand";
+import { readQuery } from "@/lib/universalQuery";
+import { easternDay } from "@convex/lib/time";
 
 /** The longest line read: the search's own cap, applied before anything walks the words. */
 export const FIND_TEXT_MAX = SEARCH_TEXT_MAX;
@@ -50,7 +52,7 @@ export interface FindReads {
   jobFilings(text: string): Promise<number>;
 }
 
-export type FindReason = "empty" | "batch" | "names" | "record" | "number" | "page" | "question" | "name" | "name-search" | "search";
+export type FindReason = "empty" | "batch" | "names" | "record" | "number" | "page" | "question" | "name" | "name-search" | "search" | "day";
 
 export interface FindAnswer {
   href: string;
@@ -184,6 +186,9 @@ export async function findTarget(raw: string, reads: FindReads, { master }: { ma
 
   const record = targetFor(line);
   if (record) return { href: record, reason: "record" };
+  // A day alone, however it's written: that day's filings.
+  const dated = readQuery(line, easternDay());
+  if (dated.kind === "date" && dated.href) return { href: dated.href, reason: "day" };
   // A receipt cut short: 7 to 12 characters open their range of receipts (every number in it the sample checked, with
   // its status), the same page the receipt blocks box opens; any other partial receipt goes to the lookup, whose page
   // says what the whole one looks like.

@@ -11,6 +11,7 @@ import { getPwdSummary, permScope } from "@/lib/db/pwdCases";
 import { formatMonth } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
+import { prettyStatus } from "@/lib/statusTone";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { pwdMonthOutcomes } from "@/lib/pwdBoardMonths";
 import { softFail } from "@/lib/softRead";
@@ -68,6 +69,11 @@ export default async function WageMonthPage({ params }: { params: Promise<{ mont
     waiting += d.waiting;
   }
   const outcomes = pwdMonthOutcomes(summary?.perm, month);
+  // The requests still open, split by the status DOL shows: in process and waiting on an employer's answer are
+  // different waits. The biggest first.
+  const open = Object.entries(summary?.perm?.openByMonth[month] ?? {})
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => b[1] - a[1]);
   const at = months.indexOf(month);
   const before = months[at - 1];
   const after = months[at + 1];
@@ -109,6 +115,25 @@ export default async function WageMonthPage({ params }: { params: Promise<{ mont
               </div>
             ))}
           </dl>{" "}
+          {open.length ? (
+            <>
+              <h3 className="mt-6 font-heading text-xl font-bold">Still open, by DOL&apos;s status</h3>{" "}
+              <ul className="mt-3 space-y-3">
+                {open.map(([status, n]) => (
+                  <li key={status}>
+                    <p className="flex justify-between gap-3 text-base">
+                      <span>{keepWhole(prettyStatus(status))}</span>{" "}
+                      <span className="font-mono tabular-nums">{formatInt(n)}</span>
+                    </p>{" "}
+                    {/* The count is in words above, so the bar is for the eye alone. */}
+                    <span aria-hidden="true" className="mt-1 block h-3 border-2 border-border">
+                      <span className="block h-full min-w-[2px] bg-data-warn" style={{ width: `${(n / open[0]![1]) * 100}%` }} />
+                    </span>{" "}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}{" "}
           <p className="mt-3 text-sm text-soft">
             <KeepWhole>PERM wage requests only, by our check of DOL&apos;s case-status service.</KeepWhole>
           </p>
