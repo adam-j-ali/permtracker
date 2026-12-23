@@ -20,6 +20,7 @@ import { CalculatorTour, OPENING } from "@/components/tools/CalculatorTour";
 import { SITE_URL } from "@/lib/constants/site";
 import { CALCULATOR_PAGES, SECTIONS, pageName } from "@/lib/siteMap";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
 // Its calculators run from the wage request to citizenship, the H-1B and OPT, so the title and H1 name more than PERM.
@@ -164,7 +165,7 @@ export default function CalculatorsPage() {
       {/* The hub's real job: route the reader's situation to the right
           tool, in the order the process happens. */}
       <section className="mt-10">
-        <h2 className="font-heading text-2xl font-bold">Which one answers your question?</h2>
+        <PhoneFold until="md" title={<h2 className="font-heading text-2xl font-bold">Which one answers your question?</h2>}>
         <div className="mt-6 relative overflow-x-auto">
           <table className="w-full border-t-2 border-[var(--object-border)] text-left text-sm">
             <thead className="dark border-b border-black bg-[#141414] text-foreground">
@@ -210,6 +211,7 @@ export default function CalculatorsPage() {
             </tbody>
           </table>
         </div>
+        </PhoneFold>
       </section>
 
       <section className="mt-12">

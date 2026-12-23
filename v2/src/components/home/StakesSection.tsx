@@ -8,6 +8,7 @@ import {
   RFI_DUE_DAYS,
 } from "@convex/lib/perm/constants";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PhoneFold } from "@/components/ui/phone-fold";
 
 /**
  * The attorney page's case for computing deadlines: each deadline that can
@@ -72,7 +73,8 @@ export function StakesSection() {
           PERM deadlines are counted in days. These are the {STAKES.length} that lose a case, and what the app does about
           each.
         </p>{" "}
-        <ul className="mt-10 grid grid-cols-1 gap-5 [&>*]:min-w-0 md:grid-cols-2 xl:grid-cols-3">
+        <PhoneFold phoneOnly anchored className="mt-4 sm:mt-0" title={<span className="text-base font-bold">The {STAKES.length} deadlines, one by one</span>}>
+        <ul className="mt-4 sm:mt-10 grid grid-cols-1 gap-5 [&>*]:min-w-0 md:grid-cols-2 xl:grid-cols-3">
           {STAKES.map((s) => (
             <li
               key={s.title}
@@ -88,6 +90,7 @@ export function StakesSection() {
             </li>
           ))}
         </ul>
+        </PhoneFold>
       </div>
     </section>
   );
