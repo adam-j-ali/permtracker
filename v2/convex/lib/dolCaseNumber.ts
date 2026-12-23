@@ -78,6 +78,7 @@ export function holdsPermNumber(n: CaseNumbers): boolean {
  * (`liveStatus`, convex/appCaseWatch.ts), which is the DOL case number box's own, so only a PERM number in that box
  * counts. It carries no day: the certification date stays the person's to enter, and no deadline is counted from it.
  */
-export function certifiedByDol(c: { caseNumber?: unknown; liveStatus?: unknown }): boolean {
-  return typeof c.caseNumber === "string" && holdsPermNumber({ caseNumber: c.caseNumber }) && typeof c.liveStatus === "string" && c.liveStatus.trim().toUpperCase() === "CERTIFIED";
+export function certifiedByDol(c: object): boolean {
+  const { caseNumber, liveStatus } = c as { caseNumber?: unknown; liveStatus?: unknown };
+  return typeof caseNumber === "string" && holdsPermNumber({ caseNumber }) && typeof liveStatus === "string" && liveStatus.trim().toUpperCase() === "CERTIFIED";
 }
