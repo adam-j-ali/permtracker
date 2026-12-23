@@ -46,9 +46,8 @@ export interface Wall {
    * The part of `ahead` that the drawn segments actually hold.
    *
    * Always the smaller of the two, because the drawing starts at the front
-   * and `ahead` also counts cases still open in months DOL has otherwise
-   * finished: a case in audit or on appeal since 2024 is undecided and was
-   * filed earlier. The page states both rather than letting a reader add up
+   * and `ahead` also counts cases still in line in months DOL has mostly
+   * finished. Holds, RFIs and appeals are in neither (see `inLine`). The page states both rather than letting a reader add up
    * the segments and find a figure that disagrees with the headline.
    */
   drawnAhead: number;

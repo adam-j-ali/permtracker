@@ -71,7 +71,7 @@ export function CaseWall({
   const tipFor = (s: Wall["segments"][number]) =>
     [
       month(s.month),
-      `${n(s.pending)} undecided in DOL's normal queue`,
+      `${n(s.pending)} still in DOL's line`,
       `${Math.round(s.share).toFixed(0)}% of the cases drawn`,
       s.isSubject ? (ownCase ? "Your filing month" : "The month this number decodes to") : null,
       s.isFront ? "The oldest month still open" : null,
@@ -165,10 +165,10 @@ export function CaseWall({
       </ChartTips>
 
       <p className="mt-4 border-t-2 border-border pt-3 text-sm leading-relaxed text-muted-foreground">
-        <b className="font-bold text-foreground">{`${n(wall.drawnAhead)} undecided cases`}</b>
-        {` in DOL's normal queue sit in the months drawn here, between the oldest month still open and ${ownCase ? "yours" : "this one"}.`}
+        <b className="font-bold text-foreground">{`${n(wall.drawnAhead)} ${wall.drawnAhead === 1 ? "case" : "cases"}`}</b>
+        {` in DOL's line ${wall.drawnAhead === 1 ? "sits" : "sit"} in the months drawn here, between the oldest month with many cases still open and ${ownCase ? "yours" : "this one"}.`}
         {wall.ahead > wall.drawnAhead
-          ? ` Another ${n(wall.ahead - wall.drawnAhead)} were filed earlier still and remain open: cases held up in an audit, an appeal or a request for information, in months DOL has otherwise finished. Counting them takes the total filed before ${ownCase ? "yours" : "that month"} to ${n(wall.ahead)}.`
+          ? ` Another ${n(wall.ahead - wall.drawnAhead)} ${wall.ahead - wall.drawnAhead === 1 ? "is in an older month, which DOL has mostly finished, and is" : "are in older months, which DOL has mostly finished, and are"} still in its line. Together, ${n(wall.ahead)} ${wall.ahead === 1 ? "was" : "were"} filed in months before ${ownCase ? "yours" : "this one"}.`
           : null}
         {publishedFront ? (
           <>
