@@ -46,6 +46,8 @@ const sharedConfig = {
 // module registry (the cause of historical CI-only flakiness under shuffle).
 // They run in the "unit-isolated" project; the "unit" project excludes them.
 const ISOLATED_UNIT_FILES = [
+  // The page guard's rule for a ?code= in an address, its sign-in library mocked (Dec 23 2026).
+  "src/lib/auth/__tests__/googleCode.test.ts",
   // One place's stored figures, for a case's card and the assistant, their reads mocked (Dec 23 2026).
   "src/app/api/place-steps/__tests__/route.test.ts",
   "src/lib/api/__tests__/placeAnswer.test.ts",

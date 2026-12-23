@@ -61,9 +61,9 @@ export function PostVisasByMonth({ post, months, search = false }: { post: strin
       </div>{" "}
       <ColumnChart
         columns={months.map((m) => ({
-            ...column(m),
-            href: search && m[1] ? searchRows("iv-issued", { dim: "post", place: post, month: m[0] }) : undefined,
-          }))}
+          ...column(m),
+          href: search && m[1] ? searchRows("iv-issued", { dim: "post", place: post, month: m[0] }) : undefined,
+        }))}
         label={`Immigrant visas issued in ${post} each month`}
         first={monthTick(first) ?? ""}
         last={monthTick(newest) ?? ""}

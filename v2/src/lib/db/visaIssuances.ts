@@ -128,8 +128,7 @@ export async function lineIssuance(bulletinCategory: string, country: string): P
   };
 }
 
-
-/** Each of `keys`' immigrant visas by month from `from`, every category; a failed read throws. */
+/** Every country's immigrant visas by month from `from`, all categories together; a failed read throws. */
 export async function issuedByCountryMonth(from: string): Promise<{ month: string; key: string; n: number }[]> {
   const got = await rows<{ month: string; group_key: string; n: unknown }>(
     "SELECT month, group_key, sum(n) AS n FROM visa_issuances WHERE dim = 'fsc' AND month >= ? GROUP BY month, group_key",
