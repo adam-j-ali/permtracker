@@ -72,7 +72,7 @@ export function CaseNameEditor({ caseId, name }: { caseId: Id<"cases">; name: st
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         maxLength={ROAD_NAME_MAX}
-        placeholder="Like Mom's green card"
+        placeholder="Like Mom's case"
         aria-describedby={noteId}
         autoFocus
         data-private

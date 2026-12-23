@@ -90,7 +90,7 @@ describe("DeleteNowDialog", () => {
       renderWithProviders(<DeleteNowDialog {...defaultProps} />);
 
       expect(
-        screen.getByText("All your PERM cases and related data")
+        screen.getByText("All your cases and related data")
       ).toBeInTheDocument();
       expect(
         screen.getByText("Notification preferences and history")

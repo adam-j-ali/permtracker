@@ -89,7 +89,7 @@ const UNNAMED = "A case";
  * Starts a spouse's or child's case. On the person's own side (`own`) it's made at once, linked to the main applicant's
  * case (myRoad.start), and its page opens to fill in; on a case manager's side it's the case form, then linked here.
  */
-function AddFamilyCase({ own, mainCaseId }: { own: boolean; mainCaseId: Id<"cases"> }) {
+function AddFamilyCase({ own, mainCaseId, follows }: { own: boolean; mainCaseId: Id<"cases">; follows: boolean }) {
   const start = useMutation(api.myRoad.start);
   const router = useRouter();
   const [busy, setBusy] = useState<HouseholdRole | null>(null);
@@ -140,7 +140,7 @@ function AddFamilyCase({ own, mainCaseId }: { own: boolean; mainCaseId: Id<"case
   return (
     <div className="flex flex-wrap gap-3">
       {(["spouse", "child"] as const).map((r) => (
-        <Button key={r} variant="outline" className="min-h-11" onClick={() => setAsking(r)} disabled={busy !== null}>
+        <Button key={r} variant="outline" className="min-h-11" onClick={() => (follows ? setAsking(r) : void add(r, false))} disabled={busy !== null} loading={!follows && busy === r}>
           <PlusIcon className="size-4" weight="bold" aria-hidden="true" /> {r === "spouse" ? "Add your spouse’s case" : "Add your child’s case"}
         </Button>
       ))}
@@ -342,7 +342,7 @@ export function HouseholdCard({ caseId, own = false, h1b = false, k1 = false, fo
               <AddOneCase mainCaseId={view.main.caseId} whose="child" label="Add your child’s K-2 case" />
             ) : null
           ) : (
-            <AddFamilyCase own={own} mainCaseId={view.main.caseId} />
+            <AddFamilyCase own={own} mainCaseId={view.main.caseId} follows={follows} />
           )
         )}
       </div>

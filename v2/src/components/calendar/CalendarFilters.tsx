@@ -15,7 +15,7 @@
  *
  * Features:
  * - Deadline type toggles grouped by stage
- * - "Show completed (green card received)" toggle
+ * - "Show completed cases" toggle
  * - "Show Closed/Archived" toggle
  * - "Case Selection" button with badge showing selection status
  * - Collapsible filter sections on mobile
@@ -390,7 +390,7 @@ export function CalendarFilters({
               htmlFor="show-completed"
               className="text-sm cursor-pointer whitespace-nowrap"
             >
-              <KeepWhole>{"Show completed (green card received)"}</KeepWhole>
+              <KeepWhole>{"Show completed cases"}</KeepWhole>
             </Label>
           </div>
 

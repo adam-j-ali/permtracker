@@ -129,7 +129,7 @@ export function YourGreenCard({
         </div>{" "}
         {sample ? (
           <p className="mt-2 flex max-w-2xl flex-wrap items-center gap-x-4 text-base text-muted-foreground">
-            <span>Add a USCIS receipt or your PERM case below, and this becomes your own road.</span>{" "}
+            <span>{dolRoad ? "Add a USCIS receipt or your PERM case below, and this becomes your own road." : "Add a USCIS receipt below, and this becomes your own road."}</span>{" "}
             {onTour ? (
               <button type="button" onClick={onTour} className="link inline-flex min-h-11 items-center gap-1.5 font-semibold">
                 <SignpostIcon aria-hidden="true" weight="bold" className="size-4" /> Take a short tour
