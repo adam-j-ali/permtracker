@@ -91,6 +91,24 @@ const JOB_ORDER_FIELDS: QuickEditFieldConfig[] = [
   },
 ];
 
+/** The wage determination and its expiry. */
+const PWD_DETERMINATION_FIELDS: QuickEditFieldConfig[] = [
+  {
+    name: "pwdDeterminationDate",
+    label: "Determination date",
+    type: "date",
+    triggersCalculation: true,
+    placeholder: "Enter when received",
+  },
+  {
+    name: "pwdExpirationDate",
+    label: "Expiration date",
+    type: "date",
+    autoCalculated: true,
+    placeholder: "Auto-calculated",
+  },
+];
+
 /**
  * The certification and its auto-calculated expiry: the step after a filing,
  * a reconsideration or a BALCA review, whichever certified the case.
@@ -145,22 +163,12 @@ export const ACTION_CONFIG: Record<NextActionName, ActionConfig> = {
 
   "Wait for PWD": {
     type: "editable",
-    fields: [
-      {
-        name: "pwdDeterminationDate",
-        label: "Determination date",
-        type: "date",
-        triggersCalculation: true,
-        placeholder: "Enter when received",
-      },
-      {
-        name: "pwdExpirationDate",
-        label: "Expiration date",
-        type: "date",
-        autoCalculated: true,
-        placeholder: "Auto-calculated",
-      },
-    ],
+    fields: PWD_DETERMINATION_FIELDS,
+  },
+
+  "Add the determination date": {
+    type: "editable",
+    fields: PWD_DETERMINATION_FIELDS,
   },
 
   "Start recruitment": {
@@ -248,6 +256,16 @@ export const ACTION_CONFIG: Record<NextActionName, ActionConfig> = {
   "Wait for certification": {
     type: "editable",
     fields: [...CERTIFICATION_FIELDS, DENIAL_FIELD],
+  },
+
+  "Add the certification date": {
+    type: "editable",
+    fields: CERTIFICATION_FIELDS,
+  },
+
+  "Add the denial date": {
+    type: "editable",
+    fields: [DENIAL_FIELD],
   },
 
   "Answer the audit": {

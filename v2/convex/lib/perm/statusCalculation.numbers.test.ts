@@ -3,7 +3,7 @@
  * never the wage request. A date on the step still decides how far along it is.
  */
 import { describe, expect, it } from "vitest";
-import { calculateAutoStatus } from "./statusCalculation";
+import { calculateAutoStatus, getWaitingPeriod } from "./statusCalculation";
 
 describe("a step's number places the road there", () => {
   it("puts an employment road with only an I-140 receipt at the I-140, filed", () => {
@@ -37,6 +37,18 @@ describe("a step's number places the road there", () => {
     for (const caseNumber of ["I-200-26152-966538", "IOE0000000086", "A-7", "2026-114"]) {
       expect(calculateAutoStatus({ caseNumber }), caseNumber).toEqual({ caseStatus: "pwd", progressStatus: "working" });
     }
+  });
+  it("reads the I-140's receipt day and an I-589's receipt number as filings", () => {
+    expect(calculateAutoStatus({ eta9089CertificationDate: "2026-06-01", i140ReceiptDate: "2026-07-01" })).toEqual({ caseStatus: "i140", progressStatus: "filed" });
+    expect(calculateAutoStatus({ caseBasis: "asylum", i589ReceiptNumber: "IOE0000000086" })).toEqual({ caseStatus: "i485", progressStatus: "filed" });
+  });
+  it("runs no waiting period once the ETA 9089 has a number", () => {
+    const done = {
+      pwdDeterminationDate: "2026-05-01", jobOrderStartDate: "2026-10-01", jobOrderEndDate: "2026-11-02", sundayAdFirstDate: "2026-10-04",
+      sundayAdSecondDate: "2026-10-11", noticeOfFilingStartDate: "2026-10-05", noticeOfFilingEndDate: "2026-10-20",
+    };
+    expect(getWaitingPeriod(done, "2026-11-10")).not.toBeNull();
+    expect(getWaitingPeriod({ ...done, eta9089CaseNumber: "G-100-26212-140019" }, "2026-11-10")).toBeNull();
   });
   it("reads a PERM number typed only in the ETA 9089's own box", () => {
     expect(calculateAutoStatus({ caseNumber: "2026-114", eta9089CaseNumber: "G-100-26212-140019" }).caseStatus).toBe("eta9089");

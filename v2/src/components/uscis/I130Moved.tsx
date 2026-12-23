@@ -44,6 +44,27 @@ export function I130Moved({ move }: { move: I130Move }) {
       <p className="mt-1 text-base leading-relaxed">
         The office decides it, with or without an interview. USCIS posts no time for the step after a move, so your office&apos;s own pace is the closest guide: how many it decides in a quarter, against how many it has waiting.
       </p>{" "}
+      <p className="mt-2 text-base leading-relaxed">
+        <a href="https://www.uscis.gov/about-us/find-a-uscis-office/field-offices" target="_blank" rel="noopener noreferrer" className="link">
+          Field offices hold the interviews
+        </a>
+        . When the relative is in the U.S. and can apply for the green card here,{" "}
+        <a href="https://www.uscis.gov/i-130" target="_blank" rel="noopener noreferrer" className="link">
+          {keepWhole("USCIS generally keeps the approved I-130")}
+        </a>{" "}
+        for that application.
+      </p>{" "}
+      <p className="mt-2 text-base leading-relaxed">
+        If USCIS asks for more evidence, send it the way the notice says, all at once and with the request, under{" "}
+        <a href="https://www.ecfr.gov/current/title-8/section-103.2#p-103.2(b)(11)" target="_blank" rel="noopener noreferrer" className="link">
+          8 CFR 103.2(b)(11)
+        </a>
+        . Its{" "}
+        <a href="https://www.uscis.gov/policy-manual/volume-1-part-e-chapter-6" target="_blank" rel="noopener noreferrer" className="link">
+          deadline is at most 12 weeks
+        </a>
+        .
+      </p>{" "}
       <ul className="mt-1">
         <li>
           <Link href="#offices" className="link inline-flex min-h-11 items-center">Find your office&apos;s count</Link>{" "}
