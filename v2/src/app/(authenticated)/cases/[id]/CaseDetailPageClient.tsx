@@ -730,9 +730,13 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
                 caseId={caseId}
                 caseData={caseData as unknown as Record<string, unknown>}
                 answer={road === "perm" && atDol ? <CaseEstimateSection caseData={caseData} /> : null}
+                after={
+                  <>
+                    {road === "perm" && !atDol ? <CaseEstimateSection caseData={caseData} /> : null}
+                    <HouseholdCard caseId={caseId} own k1={caseBasisOf(caseData) === "k1"} follows={familyFollowsCase(caseData)} />
+                  </>
+                }
               />
-              {road === "perm" && !atDol ? <CaseEstimateSection caseData={caseData} /> : null}
-              <HouseholdCard caseId={caseId} own k1={caseBasisOf(caseData) === "k1"} follows={familyFollowsCase(caseData)} />
             </div>
           ) : PERSONAL_ONLY_BASES.has(caseBasisOf(caseData)) ? (
             <div className="space-y-6">

@@ -18,6 +18,7 @@ vi.mock("convex/react", () => ({
     if (name === "myRoad:setBasis") return async () => ({ ok: true, message: "Saved." });
     // DOL's status noted on the road when its PERM number is saved (src/lib/myCase/fillFromDol.ts).
     if (name === "myRoad:noteDolStatus") return async () => false;
+    if (name === "myRoad:setGoal") return async () => ({ ok: true, message: "Saved." });
     throw new Error(`unexpected mutation ${name}`);
   },
 }));
@@ -167,5 +168,16 @@ describe("an EB-5 card's conditions", () => {
       expect(!!link(), JSON.stringify(more)).toBe(shown);
       unmount();
     }
+  });
+});
+
+describe("a blank case of one's own", () => {
+  it("shows only what the case is for, never a step, documents or the family card", () => {
+    render(<MyCaseDetails caseId={ID} caseData={{ ownCase: true }} after={<p>family card</p>} />);
+    expect(screen.getByText("What is this case for?")).toBeInTheDocument();
+    for (const gone of [/Your road/, /Your documents/, /Your I-539/, /family card/, /I-140/]) expect(screen.queryByText(gone)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Skip for now" }));
+    expect(screen.getByRole("heading", { name: "Your road" })).toBeInTheDocument();
+    expect(screen.getByText("family card")).toBeInTheDocument();
   });
 });
