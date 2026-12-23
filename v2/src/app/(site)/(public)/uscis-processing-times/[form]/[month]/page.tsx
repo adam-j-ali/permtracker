@@ -1,7 +1,7 @@
 /**
  * /uscis-processing-times/i-765/2026-04: the I-765 page marked at April 2026, the address a shared receipt month
  * carries (lib/uscisMonthShare.ts). It is the form's page itself, with that month's row in our sample's section marked
- * and brought into view, so the link opens where its figures are.
+ * and its figures linked from the first screen, so the link opens at the title.
  *
  * Its own preview is the month's card (opengraph-image.tsx beside it: the form, the month and the bar's shape, with no
  * figure), and its preview words carry no figure either. It isn't a page of its own for search: canonical to the
