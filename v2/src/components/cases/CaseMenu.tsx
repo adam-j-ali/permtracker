@@ -1,13 +1,14 @@
 "use client";
 
 /**
- * A case's menu (edit, close or reopen, delete), the same on its folder in the grid and its row in the list.
+ * A case's menu (edit, close or reopen, delete), the same on its folder in the grid and its row in the list. Its words,
+ * order and the set-apart delete are the case page's menu's.
  */
 
 import Link from "next/link";
 import { ArchiveIcon, ArrowCounterClockwiseIcon, DotsThreeIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
 import type { useCardMutations } from "./useCardMutations";
 
@@ -34,25 +35,26 @@ export function CaseMenu({
       <DropdownMenuContent align="end">
         {/* A closed case is edited like any other, as its own page offers. */}
         <DropdownMenuItem asChild>
-          <Link href={`/cases/${c._id}/edit`} aria-label="Edit">
+          <Link href={`/cases/${c._id}/edit`}>
             <PencilSimpleIcon className="mr-2 size-4" />
-            Edit
+            Edit case
           </Link>
         </DropdownMenuItem>
         {c.caseStatus === "closed" ? (
-          <DropdownMenuItem onSelect={actions.reopen} disabled={actions.busy === "reopening"} aria-label="Reopen">
+          <DropdownMenuItem onSelect={actions.reopen} disabled={actions.busy === "reopening"}>
             <ArrowCounterClockwiseIcon className="mr-2 size-4" />
-            Reopen
+            Reopen case
           </DropdownMenuItem>
         ) : (
-          <DropdownMenuItem onSelect={() => onArchiveRequest?.(c._id, caseName)} aria-label="Close">
+          <DropdownMenuItem onSelect={() => onArchiveRequest?.(c._id, caseName)}>
             <ArchiveIcon className="mr-2 size-4" />
-            Close
+            Close case
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem onSelect={() => onDeleteRequest?.(c._id, caseName)} aria-label="Delete">
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="destructive" onSelect={() => onDeleteRequest?.(c._id, caseName)}>
           <TrashIcon className="mr-2 size-4" />
-          Delete
+          Delete case
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
