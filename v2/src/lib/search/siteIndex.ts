@@ -55,6 +55,7 @@ export const MAIN_JOBS: readonly string[] = [
 export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   // Renamed Nov 25 2026 (one name per page): the words people searched under the old names stay findable.
   "/perm-queue": "queue backlog pending waiting in process how many cases ahead line processing time processing times how long perm takes",
+  "/tools/green-card-renewal": "renew green card renewal i-90 i90 card expired expiring expires replace permanent resident card 10 year ten year six months early",
   "/tools/asylum-clock": "asylum clock ead work permit employment authorization c8 (c)(8) i-765 i-589 150 days 180 days asylum seeker when can i work",
   "/self-petition": "self petition self-petition self petitioning niw national interest waiver eb-1a eb1a extraordinary ability without employer no employer sponsor myself",
   "/premium-processing": "premium processing i-907 i907 pp fee cost how much 15 business days 30 45 refund expedite faster forms h-1b o-1 opt",

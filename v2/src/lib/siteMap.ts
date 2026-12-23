@@ -108,6 +108,7 @@ export type DataSection =
   | "court-decisions"
   | "immigration-judges"
   | "asylum-clock"
+  | "green-card-renewal"
   | "pwd-validity"
   | "deadlines"
   | "rfi-deadline"
@@ -272,6 +273,7 @@ export const SECTIONS: DataNavSection[] = [
 
   // The steps past the green card: removing the conditions on a two-year card, then citizenship.
   t("i751-window", "After the green card", "I-751 filing window", "/tools/i751-filing-window", "The 90 days to file to remove conditions."),
+  t("green-card-renewal", "After the green card", "Green card renewal window", "/tools/green-card-renewal", "The first day you can file the I-90."),
   t("n400-early-filing", "After the green card", "N-400 early filing date", "/tools/n400-early-filing", "The first day you can apply for citizenship."),
 
   s("employers", "Employers and firms", "Employers", "/perm-employers"),
