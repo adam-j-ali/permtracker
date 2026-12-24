@@ -23,6 +23,11 @@ export const BOLD_PICTURES = {
   find: { width: 276, height: 200, src: "/images/bold/find.svg", ground: ["#DDEBFF", "#1B2A40"] },
   bell: { width: 276, height: 200, src: "/images/bold/bell.svg", ground: ["#FFF3CC", "#38321A"] },
   signpost: { width: 276, height: 200, src: "/images/bold/signpost.svg", ground: ["#DDF2E8", "#17322A"] },
+  family: { width: 276, height: 200, src: "/images/bold/family.svg", ground: ["#FFF3CC", "#38321A"] },
+  passport: { width: 276, height: 200, src: "/images/bold/passport.svg", ground: ["#DDEBFF", "#1B2A40"] },
+  certificate: { width: 276, height: 200, src: "/images/bold/certificate.svg", ground: ["#D9E6FF", "#1A2744"] },
+  shield: { width: 276, height: 200, src: "/images/bold/shield.svg", ground: ["#DDF2E8", "#17322A"] },
+  scales: { width: 276, height: 200, src: "/images/bold/scales.svg", ground: ["#FCEBCB", "#3A2E17"] },
   plug: { width: 276, height: 200, src: "/images/bold/plug.svg", ground: ["#D9E6FF", "#1A2744"] },
 } as const satisfies Record<string, { width: number; height: number; src: string; ground: readonly [string, string] }>;
 

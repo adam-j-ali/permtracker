@@ -1,0 +1,60 @@
+import type { BoldPictureName } from "@/lib/boldPictures";
+
+/**
+ * How each USCIS form is shown to someone who knows it by what it does and not by its number: the words people use for
+ * it, and its picture. `called` sits over the figure on the form's own page; `title` is the same thing short enough to
+ * follow "I-730 Processing Time: " in a search result (the title keeps to 60 characters with the brand).
+ *
+ * A form without `title` keeps the title it's already found under (FOUND_TITLES in the page).
+ */
+export interface FormFace {
+  called: string;
+  picture: BoldPictureName;
+  title?: string;
+}
+
+export const FORM_FACES: Readonly<Record<string, FormFace>> = {
+  "I-140": { called: "Employer's green card petition", picture: "employer" },
+  "I-485": { called: "Green card application inside the US", picture: "card" },
+  "I-765": { called: "Work permit (EAD)", picture: "card" },
+  "I-131": { called: "Travel document and advance parole", picture: "passport" },
+  "I-129": { called: "Work visa petition: H-1B, L-1, O-1 and more", picture: "employer" },
+  "I-539": { called: "Extending or changing status", picture: "passport" },
+  "I-130": { called: "Petition for a husband, wife or relative", picture: "family" },
+  "I-360": { called: "VAWA, juvenile and special immigrant petition", picture: "shield" },
+  "I-824": { called: "Action on an approved case", picture: "folder" },
+  "I-290B": { called: "Appeal or motion", picture: "scales" },
+  "I-751": { called: "Removing conditions on a marriage green card", picture: "card" },
+  "I-90": { called: "Green card renewal or replacement", picture: "card" },
+  "N-400": { called: "Citizenship by naturalization", picture: "certificate" },
+  "I-589": { called: "Asylum application", picture: "shield", title: "Asylum" },
+  "I-129F": { called: "K-1 visa for a fiancé(e)", picture: "family", title: "K-1 Fiancé(e) Visa" },
+  "I-526": { called: "EB-5 investor's own petition", picture: "coins", title: "EB-5 Investor" },
+  "I-526E": { called: "EB-5 investor in a regional center project", picture: "coins", title: "Regional Center EB-5" },
+  "I-829": { called: "Removing conditions on an EB-5 green card", picture: "coins", title: "EB-5 Condition Removal" },
+  "I-956": { called: "Becoming an EB-5 regional center", picture: "coins", title: "New Regional Center" },
+  "I-956F": { called: "Approval of an EB-5 project", picture: "coins", title: "EB-5 Project Approval" },
+  "I-821": { called: "Temporary Protected Status (TPS)", picture: "shield", title: "TPS" },
+  "I-821D": { called: "DACA, first time or renewal", picture: "shield", title: "DACA" },
+  "I-601": { called: "Waiver of inadmissibility", picture: "scales", title: "Inadmissibility Waiver" },
+  "I-601A": { called: "Provisional waiver for unlawful presence", picture: "scales", title: "Provisional Waiver" },
+  "I-212": { called: "Permission to come back after removal", picture: "passport", title: "Return After Removal" },
+  "I-612": { called: "Waiver of the J-1 two-year home stay", picture: "scales", title: "J-1 Two-Year Waiver" },
+  "I-730": { called: "Bringing a refugee's or asylee's family", picture: "family", title: "Refugee/Asylee Family" },
+  "I-914": { called: "T visa, for victims of trafficking", picture: "shield", title: "T Visa" },
+  "I-918": { called: "U visa, for victims of crimes", picture: "shield", title: "U Visa" },
+  "I-929": { called: "Family of someone with a U visa", picture: "family", title: "U Visa Family" },
+  "I-817": { called: "Family Unity benefits", picture: "family", title: "Family Unity" },
+  "I-600": { called: "Adopting an orphan from abroad", picture: "family", title: "Orphan Adoption" },
+  "I-600A": { called: "Approval before adopting an orphan", picture: "family", title: "Orphan Pre-Approval" },
+  "I-800": { called: "Adopting from a Hague Convention country", picture: "family", title: "Hague Adoption" },
+  "I-800A": { called: "Approval before a Hague adoption", picture: "family", title: "Hague Pre-Approval" },
+  "N-565": { called: "Replacing a citizenship certificate", picture: "certificate", title: "Replace a Certificate" },
+  "N-600": { called: "Certificate of citizenship", picture: "certificate", title: "Proof of Citizenship" },
+  "N-600K": { called: "Citizenship for a child living abroad", picture: "certificate", title: "Child Living Abroad" },
+  "I-102": { called: "Replacing an I-94", picture: "passport", title: "Replace an I-94" },
+  "I-129CW": { called: "CW-1 worker in the Northern Marianas", picture: "employer", title: "CW-1 Worker" },
+  "I-407": { called: "Giving up a green card", picture: "card", title: "Give Up a Green Card" },
+  "I-765V": { called: "Work permit for an abused spouse", picture: "card", title: "Abused Spouse EAD" },
+  "G-325A": { called: "Deferred action (other than DACA)", picture: "shield", title: "Deferred Action" },
+};
