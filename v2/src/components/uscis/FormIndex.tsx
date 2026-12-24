@@ -40,7 +40,7 @@ export function FormIndex({ forms }: { forms: ReadonlyArray<{ form: string; slug
                       {/* Folded, the numbers say what's inside; open, they're right below. */}
                       <span className="sm:hidden">
                         <KeepWhole>{inside(g.forms)}</KeepWhole>
-                      </span>
+                      </span>{" "}
                       <span className="max-sm:hidden">{`${g.forms.length} forms`}</span>
                     </span>
                   </span>

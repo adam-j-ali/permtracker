@@ -245,7 +245,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
   ) : (
     <>
       {summary.median !== null
-        ? `The typical PERM case we can date at ${stageInSentence(status)} has waited ${formatInt(summary.median)} days so far. `
+        ? `The typical PERM case we can date at ${stageInSentence(status)} has waited ${formatDays(summary.median)} so far. `
         : ""}
       {formatInt(cases)} PERM {cases === 1 ? "case is" : "cases are"} at {stageInSentence(status)} today.
       {exits.length > 0 ? ` ${formatInt(exits.length)} left this step since August 30.` : ""}
@@ -258,10 +258,10 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
     {
       kind: "measured",
       label: "Waited so far, typically",
-      value: summary.median !== null ? `${formatInt(summary.median)} days` : "Not yet",
+      value: summary.median !== null ? formatDays(summary.median) : "Not yet",
       note:
         summary.median !== null
-          ? `${formatInt(summary.known)} with a start on record; the longest ${formatInt(summary.longest ?? 0)} days`
+          ? `${formatInt(summary.known)} with a start on record; the longest ${formatDays(summary.longest ?? 0)}`
           : "no case here has a start on record yet",
     },
     {
@@ -307,7 +307,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
       {listing === "list" ? <JsonLdScript schema={datasetSchema} /> : null}
       <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
         <IndexHeader
-          picture="folder"
+          picture={meta.picture ?? "folder"}
           title={`PERM ${stageInSentence(status)}`}
           lede={lede}
           ledeAnswers

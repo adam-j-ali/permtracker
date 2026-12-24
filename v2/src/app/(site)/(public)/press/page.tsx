@@ -30,6 +30,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { softFail } from "@/lib/softRead";
 import { getSampleMeta } from "@/lib/db/uscisSample";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "Press and Data for Journalists";
 const DESCRIPTION =
@@ -113,6 +114,8 @@ export default async function PressPage() {
     <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-10 sm:px-6 sm:pt-14">
       <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] [&>*]:min-w-0">
         <div>
+          {/* Wide, today's record fills the other half. */}
+          <PagePicture name="news" className="lg:hidden" />{" "}
           <h1 className="font-heading text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
             Press: data for journalists
           </h1>{" "}
